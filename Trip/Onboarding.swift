@@ -5,95 +5,274 @@ import UIKit
 struct OnboardingView: View {
   @Binding var profile: Profile
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduce
   @ViewState private var step = 0
   @ViewState private var selection: PhotosPickerItem?
   @ViewState private var showingCamera = false
+  @ViewState private var draft: Profile
+  @ViewState private var showSplit = false
+  @ViewState private var appeared = false
+  @ViewState private var loading = false
+  @ViewState private var photoError = false
   private let faces = ["🐧", "🌿", "😊", "🐱", "🦊", "🐻", "🌸", "☀️", "🐨", "🦋", "🌈", "🐸"]
 
+  init(profile: Binding<Profile>) {
+    _profile = profile
+    _draft = State(initialValue: profile.wrappedValue)
+  }
+
+  private var name: String { draft.name.trimmingCharacters(in: .whitespacesAndNewlines) }
+  private var motion: Animation? { reduce ? nil : .smooth(duration: 0.52) }
+
   var body: some View {
-    NavigationStack {
-      VStack(spacing: 28) {
-        HStack(spacing: 6) {
-          ForEach(0..<3) { i in
-            Capsule().fill(i == step ? Color.accentColor : Color.secondary.opacity(0.25)).frame(
-              width: i == step ? 28 : 8, height: 6)
-          }
-        }.accessibilityLabel("Step \(step + 1) of 3")
-        Spacer()
-        if step == 2 {
-          Group {
-            if let data = profile.photo, let image = UIImage(data: data) {
-              Image(uiImage: image).resizable().scaledToFill()
+    GeometryReader { geo in
+      VStack(spacing: 0) {
+        header
+        ScrollView {
+          VStack(alignment: .leading, spacing: 18) {
+            Spacer(minLength: 32)
+            if step == 0 {
+              headline("Where to next?")
+              Text("Your itinerary, ideas and shared expenses, all in one place. Even offline.")
+                .font(.custom("Tupa-Text", size: 19)).foregroundStyle(.white.opacity(0.81))
+            } else if step == 1 {
+              headline("A day in Lisbon")
+              preview
+              Text("Claude and ChatGPT integrations are awaiting approval.")
+                .font(.footnote).foregroundStyle(.white.opacity(0.73))
             } else {
-              Text(profile.emoji).font(.system(size: 76))
+              passport
             }
           }
-          .frame(width: 112, height: 112).clipShape(Circle())
-          TextField("Your name", text: $profile.name).tupaField()
-            .textContentType(.name)
-          LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6)) {
-            ForEach(faces, id: \.self) { face in
-              Button(face) {
-                profile.emoji = face
-                profile.photo = nil
-              }
-              .font(.title2).frame(minWidth: 44, minHeight: 44)
-              .overlay(
-                Circle().stroke(
-                  profile.emoji == face && profile.photo == nil ? Color.accentColor : .clear,
-                  lineWidth: 2))
-            }
-          }
-          PhotosPicker(selection: $selection, matching: .images) {
-            Label("Choose a photo", systemImage: "photo")
-          }
-          .onChange(of: selection) { _, item in
-            Task { profile.photo = try? await item?.loadTransferable(type: Data.self) }
-          }
-          if UIImagePickerController.isSourceTypeAvailable(.camera) {
-            Button {
-              showingCamera = true
-            } label: {
-              Label("Take a photo", systemImage: "camera")
-            }
-          }
-        } else {
-          CoverView(trip: nil).frame(height: 210).clipShape(.rect(cornerRadius: 32))
-            .overlay {
-              Image(systemName: step == 0 ? "airplane" : "person.2.fill").font(
-                .system(size: 52, weight: .light)
-              ).foregroundStyle(.white).contentTransition(.symbolEffect(.replace))
-            }
-          Text(step == 0 ? "Welcome to Tupa" : "Plan together")
-            .font(.largeTitle.weight(.semibold)).multilineTextAlignment(.center)
-          Text(
-            step == 0
-              ? "A calm place for the details of your next trip."
-              : "Keep plans and expenses offline. Share a copy when you choose. Claude and ChatGPT integrations are pending approval."
+          .frame(
+            maxWidth: .infinity, minHeight: max(0, geo.size.height - 174), alignment: .bottomLeading
           )
-          .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .padding(.horizontal, 26)
+          .padding(.bottom, 8)
+          .id(step)
+          .transition(reduce ? .identity : .opacity.combined(with: .offset(y: 16)))
+        }.scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
+        footer
+      }
+      .opacity(appeared ? 1 : 0)
+      .offset(y: appeared || reduce ? 0 : 12)
+    }
+    .background { backdrop.ignoresSafeArea() }
+    .environment(\.colorScheme, .dark)
+    .onAppear { withAnimation(motion) { appeared = true } }
+    .sheet(isPresented: $showingCamera) {
+      CameraPicker { if let photo = $0 { setPhoto(photo) } }
+    }
+    .task(id: selection) {
+      guard let selection else { return }
+      loading = true
+      let result = try? await selection.loadTransferable(type: Data.self)
+      guard !Task.isCancelled else { return }
+      loading = false
+      if let result { setPhoto(result) } else { photoError = true }
+      self.selection = nil
+    }
+    .alert("Couldn’t open this photo", isPresented: $photoError) { Button("OK") {} }
+  }
+
+  private func setPhoto(_ data: Data) {
+    guard let image = UIImage(data: data),
+      let small = image.preparingThumbnail(of: CGSize(width: 512, height: 512)),
+      let bytes = small.jpegData(compressionQuality: 0.86)
+    else {
+      photoError = true
+      return
+    }
+    withAnimation(motion) { draft.photo = bytes }
+  }
+
+  private var backdrop: some View {
+    GeometryReader { geo in
+      ZStack(alignment: .top) {
+        Color(red: 0.057, green: 0.067, blue: 0.116)
+        Landscape(
+          scene: ["coast", "city", "mountains"][step], code: ["TUPA", "LIS", ""][step],
+          scroll: 0, seed: 3.4
+        )
+        .frame(height: min(geo.size.height, geo.size.width * 1.65))
+        .mask(
+          LinearGradient(
+            stops: [.init(color: .white, location: 0.74), .init(color: .clear, location: 1)],
+            startPoint: .top, endPoint: .bottom)
+        )
+        .id(step).transition(.opacity)
+        LinearGradient(
+          stops: [
+            .init(color: .black.opacity(0.32), location: 0),
+            .init(color: .clear, location: 0.23),
+            .init(color: .black.opacity(step == 0 ? 0.02 : 0.32), location: 0.46),
+            .init(color: .black.opacity(0.18), location: 1),
+          ], startPoint: .top, endPoint: .bottom)
+        if step == 0 {
+          DepartureTrail().frame(height: min(geo.size.width * 0.38, geo.size.height * 0.19))
+            .padding(.top, geo.size.height * 0.20)
         }
-        Spacer()
-        Button(step == 2 ? "Get started" : "Continue") {
-          if step < 2 {
-            withAnimation(.easeInOut) { step += 1 }
-          } else {
-            profile.name = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
-            profile.onboarded = true
-            dismiss()
+      }.accessibilityHidden(true)
+    }.ignoresSafeArea(.keyboard)
+  }
+
+  private var header: some View {
+    HStack {
+      Text("Tupa Trip").font(.custom("Tupa-Display", size: 23))
+      Spacer()
+      if profile.onboarded {
+        Button {
+          dismiss()
+        } label: {
+          Image(systemName: "xmark").frame(width: 30, height: 30)
+        }
+        .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Close")
+      }
+    }.padding(.horizontal, 26).frame(height: 62)
+  }
+
+  private func headline(_ title: LocalizedStringKey) -> some View {
+    Text(title).font(.custom("Tupa-Display", size: step == 0 ? 52 : 36))
+      .tracking(-1.2).minimumScaleFactor(0.8).accessibilityAddTraits(.isHeader)
+  }
+
+  private var preview: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      Picker("Preview", selection: $showSplit) {
+        Text("Itinerary").tag(false)
+        Text("Shared expenses").tag(true)
+      }.pickerStyle(.segmented)
+      HStack(spacing: 12) {
+        Glyph("food", 32)
+        VStack(alignment: .leading, spacing: 4) {
+          Text("Dinner in Alfama").font(.custom("Tupa-Strong", size: 18))
+          Text(showSplit ? "Split three ways" : "7:30 PM · Lisbon").font(.callout).foregroundStyle(
+            .secondary)
+        }
+        Spacer(minLength: 0)
+        if showSplit {
+          Text("€24 each").font(.custom("Tupa-Strong", size: 16))
+        } else {
+          TravelerStack(people: [
+            Traveler(name: "Sam", emoji: "🦊"), Traveler(name: "Mia", emoji: "🐨"),
+            Traveler(name: "Jo", emoji: "🌿"),
+          ])
+        }
+      }.id(showSplit).transition(.opacity).accessibilityElement(children: .combine)
+    }.padding(16).glassEffect(.regular, in: .rect(cornerRadius: 26))
+      .animation(reduce ? nil : .smooth(duration: 0.32), value: showSplit)
+  }
+
+  private var passport: some View {
+    VStack(alignment: .leading, spacing: 18) {
+      PersonAvatar(name: draft.name, emoji: draft.emoji, photo: draft.photo, size: 86)
+        .id(draft.photo == nil ? draft.emoji : "photo")
+        .transition(reduce ? .identity : .scale(scale: 0.86).combined(with: .opacity))
+      headline("Who’s traveling?")
+      TextField("Your name", text: $draft.name).textContentType(.name)
+        .font(.custom("Tupa-Strong", size: 21)).padding(.horizontal, 18).frame(minHeight: 56)
+        .glassEffect(.regular, in: .rect(cornerRadius: 20)).tint(.white)
+      LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 6)], spacing: 8) {
+        ForEach(faces, id: \.self) { face in
+          let chosen = draft.photo == nil && draft.emoji == face
+          Button {
+            withAnimation(motion) {
+              draft.emoji = face
+              draft.photo = nil
+            }
+          } label: {
+            Text(face).font(.system(size: 26)).frame(width: 44, height: 44)
+              .background(.white.opacity(chosen ? 0.22 : 0), in: .circle)
+              .scaleEffect(chosen && !reduce ? 1.08 : 1)
+          }.buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : []).disabled(loading)
+        }
+      }
+      HStack {
+        PhotosPicker(selection: $selection, matching: .images) {
+          Label("Choose a photo", systemImage: "photo").frame(minHeight: 30)
+        }
+        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+          Button {
+            showingCamera = true
+          } label: {
+            Image(systemName: "camera").frame(width: 30, height: 30)
           }
+          .buttonBorderShape(.circle).accessibilityLabel("Take a photo")
         }
-        .buttonStyle(.glassProminent).controlSize(.large).frame(maxWidth: .infinity)
-        .disabled(step == 2 && profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        if loading { ProgressView() }
+      }.buttonStyle(.glass).disabled(loading)
+    }
+  }
+
+  private var footer: some View {
+    HStack(spacing: 14) {
+      if step > 0 {
+        Button {
+          withAnimation(motion) { step -= 1 }
+        } label: {
+          Image(systemName: "chevron.left").frame(width: 30, height: 30)
+        }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Back")
       }
-      .padding(28)
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          if profile.onboarded { Button("Close") { dismiss() } }
+      HStack(spacing: 5) {
+        ForEach(0..<3) { index in
+          Capsule().fill(.white.opacity(step == index ? 1 : 0.32))
+            .frame(width: step == index ? 23 : 6, height: 6)
         }
-      }
-      .sheet(isPresented: $showingCamera) { CameraPicker { profile.photo = $0 } }
+      }.accessibilityElement(children: .ignore).accessibilityLabel("Step \(step + 1) of 3")
+      Spacer(minLength: 0)
+      Button {
+        if step < 2 {
+          withAnimation(motion) { step += 1 }
+        } else {
+          let replaying = profile.onboarded
+          draft.name = name
+          draft.onboarded = true
+          profile = draft
+          if replaying { dismiss() }
+        }
+      } label: {
+        HStack(spacing: 12) {
+          Text(step == 2 ? "Let’s go" : "Continue").font(.custom("Tupa-Strong", size: 17))
+          ActionLine("arrowRight", 20)
+        }.foregroundStyle(.black).padding(.horizontal, 7).frame(minHeight: 36)
+      }.buttonStyle(.glassProminent).tint(.white).controlSize(.large)
+        .disabled(step == 2 && (name.isEmpty || loading))
+    }.padding(.horizontal, 26).padding(.vertical, 16)
+  }
+}
+
+// Draw the dotted trail and the plane from the same quadratic, including its tangent.
+private struct DepartureTrail: View {
+  @Environment(\.accessibilityReduceMotion) private var reduce
+  @ViewState private var arrived = false
+  var body: some View {
+    FlightPath(progress: arrived || reduce ? 1 : 0)
+      .onAppear { withAnimation(reduce ? nil : .easeInOut(duration: 2.4)) { arrived = true } }
+  }
+}
+
+private struct FlightPath: View, Animatable {
+  var progress: CGFloat
+  var animatableData: CGFloat {
+    get { progress }
+    set { progress = newValue }
+  }
+  var body: some View {
+    GeometryReader { geo in
+      let w = geo.size.width
+      let h = geo.size.height
+      let t = progress
+      let point = CGPoint(x: w * (0.12 + 0.68 * t), y: h * (0.94 - 1.52 * t + 1.04 * t * t))
+      Path { path in
+        path.move(to: CGPoint(x: w * 0.12, y: h * 0.94))
+        path.addQuadCurve(
+          to: point, control: CGPoint(x: w * (0.12 + 0.34 * t), y: h * (0.94 - 0.76 * t)))
+      }.stroke(
+        .white.opacity(0.72), style: StrokeStyle(lineWidth: 1.7, lineCap: .round, dash: [2, 6]))
+      Circle().fill(.white).frame(width: 7, height: 7).position(x: w * 0.12, y: h * 0.94)
+      Image(systemName: "airplane").font(.system(size: 23)).foregroundStyle(.white)
+        .rotationEffect(.radians(atan2(h * (2.08 * t - 1.52), w * 0.68)))
+        .position(point)
     }
   }
 }

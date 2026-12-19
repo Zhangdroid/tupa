@@ -84,7 +84,7 @@ final class Tilt: ObservableObject {
   }
 }
 
-private struct Landscape: View {
+struct Landscape: View {
   let scene: String
   let code: String
   let scroll: CGFloat
