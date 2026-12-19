@@ -456,9 +456,9 @@ struct TripEditor: View {
         HStack(spacing: 12) {
           ActionLine(place.id == places.first?.id ? "flag" : "pin", 19)
           VStack(alignment: .leading, spacing: 2) {
-            Text(place.name).font(.custom("Tupa-Strong", size: 16))
-            if !place.detail.isEmpty {
-              Text(place.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(place.shortName).font(.custom("Tupa-Strong", size: 16))
+            if !place.subtitle.isEmpty {
+              Text(place.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
           }
           Spacer()
@@ -508,8 +508,9 @@ struct TripEditor: View {
                 VStack(alignment: .leading, spacing: 3) {
                   Text(result.title).font(.custom("Tupa-Strong", size: 15)).foregroundStyle(
                     .primary)
-                  if !result.subtitle.isEmpty {
-                    Text(result.subtitle).font(.custom("Tupa-Text", size: 13)).foregroundStyle(
+                  let subtitle = Destination.compact(result.subtitle, subtitle: true)
+                  if !subtitle.isEmpty {
+                    Text(subtitle).font(.custom("Tupa-Text", size: 13)).foregroundStyle(
                       .secondary)
                   }
                 }
@@ -873,7 +874,8 @@ struct TripEditor: View {
         Locale(identifier: "en_" + $0.identifier).currency?.identifier
       } ?? nil
     return Destination(
-      name: name, detail: detail, zone: item?.timeZone?.identifier, latitude: coord?.latitude,
+      name: name, detail: detail, country: item?.addressRepresentations?.region?.identifier,
+      zone: item?.timeZone?.identifier, latitude: coord?.latitude,
       longitude: coord?.longitude, currency: currency)
   }
 

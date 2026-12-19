@@ -107,8 +107,8 @@ struct DaySection: View {
             )
             .monospacedDigit()
           }
-          .font(.system(size: 12, weight: .medium))
-          .foregroundStyle(.secondary)
+          .font(.custom("Tupa-Text", size: 11))
+          .foregroundStyle(.white.opacity(0.65)).opacity(0.88)
           .accessibilityLabel(
             "\(forecast.condition.words), high \(TripWeatherModel.temperature(forecast.high)), low \(TripWeatherModel.temperature(forecast.low))"
           )
@@ -140,19 +140,8 @@ struct DaySection: View {
   private var dayContents: some View {
     VStack(alignment: .leading, spacing: 4) {
       if stops.isEmpty {
-        Button(action: onAdd) {
-          Label {
-            Text("Add a plan")
-          } icon: {
-            ActionLine("addCircle", 20)
-          }
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint("Add a place or activity to this day")
+        AddPlanButton(action: onAdd)
+          .accessibilityHint("Add a place or activity to this day")
       } else {
         ForEach(Array(stops.enumerated()), id: \.element.id) { row, stop in
           if isRoute(stop) {
@@ -203,7 +192,8 @@ struct DaySection: View {
                 }
               }
               if !stop.location.isEmpty {
-                Text(stop.location).font(.custom("Tupa-Text", size: 13)).foregroundStyle(.secondary)
+                Text(Destination.compact(stop.location)).font(.custom("Tupa-Text", size: 13))
+                  .foregroundStyle(.secondary)
                   .lineLimit(1)
               }
               if !stop.notes.isEmpty {
@@ -441,8 +431,8 @@ private struct DaySkyArt: View {
     let rain = [.rain, .thunder, .drizzle, .sleet, .snow].contains(condition)
     let phase = variation(2) * 6.28
     let center = CGPoint(
-      x: s.width * (0.51 + 0.22 * variation(0)) + p.x * 9,
-      y: 21 + variation(1) * 29 + 4 * sin(t * 0.35 + phase) + p.y * 7)
+      x: s.width * (0.42 + 0.48 * variation(0)) + p.x * 9,
+      y: -16 - variation(1) * 18 + 4 * sin(t * 0.35 + phase) + p.y * 7)
     func glow(_ c: CGPoint, _ radius: Double, _ color: Color, _ opacity: Double) {
       let rect = CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2)
       ctx.fill(
@@ -456,35 +446,30 @@ private struct DaySkyArt: View {
           center: c, startRadius: 0, endRadius: radius))
     }
     if sun {
-      let r = 11 + variation(3) * 9
-      let warmth = Color(red: 1, green: 0.68 + variation(4) * 0.19, blue: 0.39)
-      glow(center, 126, warmth, 0.32)
-      glow(center, r * 2.3, .yellow, 0.23)
-      let box = CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r)
-      ctx.fill(
-        Path(ellipseIn: box),
-        with: .linearGradient(
-          Gradient(colors: [.white.opacity(0.70), warmth.opacity(0.28)]), startPoint: box.origin,
-          endPoint: CGPoint(x: box.maxX, y: box.maxY)))
-      for i in 0..<3 {
-        let a = Double(i) * 0.22 + 1.8 + 0.12 * sin(t * 0.31 + phase)
-        var beam = Path()
-        beam.move(to: center)
-        for b in [a - 0.06, a + 0.06] {
-          beam.addLine(to: CGPoint(x: center.x + cos(b) * 108, y: center.y + sin(b) * 108))
-        }
-        beam.closeSubpath()
-        ctx.fill(
-          beam,
-          with: .radialGradient(
-            Gradient(colors: [.white.opacity(0.09), .clear]), center: center, startRadius: 0,
-            endRadius: 108))
+      let warmth = Color(red: 1, green: 0.72 + variation(4) * 0.17, blue: 0.47)
+      let shift = sin(t * 0.34 + phase)
+      glow(center, 148 + shift * 6, warmth, 0.29)
+      glow(center, 72, .white, 0.24)
+      let direction = 0.16 + variation(7) * 0.62 + shift * 0.05
+      for i in 0..<5 {
+        let length = 42 + variation(11 + i) * 76
+        let x = center.x - direction * length + p.x * Double(i) * 2
+        let y = center.y + length
+        let size = 2 + variation(33 + i) * 9
+        let alpha = 0.065 + 0.044 * sin(phase + Double(i) * 1.31 + t * 0.57)
+        glow(CGPoint(x: x, y: y), size, i.isMultiple(of: 2) ? .white : warmth, alpha)
+      }
+      for i in 0..<12 {
+        let f = variation(i + 45)
+        let x = center.x + f * 146 - 73 + 5 * sin(t * 0.51 + Double(i))
+        let y = 5 + variation(i + 90) * 76 + 4 * cos(t * 0.35 + Double(i))
+        glow(CGPoint(x: x, y: y), 1.2 + f * 1.4, .white, 0.16 + 0.14 * sin(t * 0.84 + Double(i)))
       }
     } else {
       glow(CGPoint(x: s.width * 0.78, y: 16), 140, rain ? .cyan : .white, 0.16)
     }
     // Feathered overlapping banks at different depths.
-    for layer in 0..<(sun && condition == .clear ? 1 : 3) {
+    for layer in 0..<(condition == .clear ? 0 : 3) {
       let depth = Double(layer + 1)
       let x =
         s.width * (0.62 + variation(8 + layer) * 0.26) + sin(t * 0.19 * depth + phase) * 14 + p.x
@@ -511,7 +496,7 @@ private struct DaySkyArt: View {
       let z = variation(i + 60)
       let progress = (t * (snow ? 0.28 : 0.78) * (0.7 + z) + variation(i + 120))
         .truncatingRemainder(dividingBy: 1)
-      let length = snow ? 0.12 : 3 + z * 8
+      let length = snow ? 0.12 : 3 + z * 6
       let slope = 0.34 * p.x - 0.09
       let x = s.width * (0.42 + variation(i + 180) * 0.60) + slope * (progress - 0.5) * 99
       let y = 19 + progress * 105 + p.y * z * 9
@@ -519,18 +504,18 @@ private struct DaySkyArt: View {
       path.move(to: CGPoint(x: x, y: y))
       path.addLine(to: CGPoint(x: x + slope * length, y: y + length))
       ctx.stroke(
-        path, with: .color(.white.opacity((0.12 + z * 0.27) * sin(progress * .pi))),
-        style: StrokeStyle(lineWidth: snow ? 1.3 + z * 1.7 : 0.6 + z * 0.7, lineCap: .round))
+        path, with: .color(.white.opacity((0.09 + z * 0.19) * sin(progress * .pi))),
+        style: StrokeStyle(lineWidth: snow ? 1.3 + z * 1.7 : 0.48 + z * 0.54, lineCap: .round))
     }
   }
 }
 
 private func weatherTint(_ condition: TripWeatherCondition) -> Color {
   switch condition {
-  case .clear, .partlyCloudy: .orange
-  case .cloudy, .fog, .haze: .gray
+  case .clear, .partlyCloudy: Color(red: 1, green: 0.85, blue: 0.58)
+  case .cloudy, .fog, .haze: .white.opacity(0.7)
   case .windy: .teal
-  case .drizzle, .rain, .thunder, .snow, .sleet: .blue
+  case .drizzle, .rain, .thunder, .snow, .sleet: Color(red: 0.66, green: 0.85, blue: 1)
   }
 }
 

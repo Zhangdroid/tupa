@@ -94,3 +94,8 @@ let thirds = Ledger(itinerary, profile)
 precondition(thirds.balances["JPY"]!.values.reduce(0, +) == 0)
 precondition(thirds.transfers.allSatisfy { $0.amount == 33 || $0.amount == 34 })
 print("Destination compatibility, FX, custom splits, missing rates, settlement and rounding passed")
+precondition(Destination.compact("San Diego, CA, United States", home: "US") == "San Diego, CA")
+precondition(
+  Destination.compact("San Diego, CA, United States", home: "JP") == "San Diego, CA, United States")
+precondition(Destination.compact("United States", home: "US") == "United States")
+print("Local addresses and international country visibility passed")

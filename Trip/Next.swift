@@ -54,16 +54,12 @@ struct PhaseSummary: View {
         .foregroundStyle(.white.opacity(0.65))
       Text(countdown).font(.custom("Tupa-Display", size: 30)).minimumScaleFactor(0.75)
       if let date = firstOpenDay {
-        Button {
-          onDay(date)
-        } label: {
-          Label(
-            "\(emptyDayCount) open \(emptyDayCount == 1 ? "day" : "days") · Add a plan",
-            systemImage: "calendar"
-          )
-          .font(.custom("Tupa-Strong", size: 16)).frame(maxWidth: .infinity, alignment: .leading)
-          .contentShape(Rectangle())
-        }.buttonStyle(.plain).padding(.top, 4)
+        HStack {
+          Text("\(emptyDayCount) open \(emptyDayCount == 1 ? "day" : "days")").font(.subheadline)
+            .foregroundStyle(.secondary)
+          Spacer()
+          AddPlanButton { onDay(date) }
+        }
       } else {
         Label("Your trip is all planned", systemImage: "checkmark").font(
           .custom("Tupa-Text", size: 16)
@@ -79,7 +75,7 @@ struct PhaseSummary: View {
       ).day ?? 0)
     return days == 0
       ? "Your trip starts today"
-      : days == 1 ? "Tomorrow" : "\(days) days until \(trip.city.isEmpty ? trip.title : trip.city)"
+      : days == 1 ? "Tomorrow" : "\(days) days until \(trip.greetingPlace)"
   }
   private var emptyDayCount: Int {
     var count = 0
@@ -112,7 +108,7 @@ struct PhaseSummary: View {
                     ? "Tomorrow · "
                     : trip.daysTo(stop.date, from: now) > 1
                       ? trip.local(stop.date, day: true) + " · " : "") + trip.local(stop.date)
-                    + (stop.location.isEmpty ? "" : " · \(stop.location)")
+                    + (stop.location.isEmpty ? "" : " · \(Destination.compact(stop.location))")
                 ).font(.custom("Tupa-Text", size: 14)).foregroundStyle(.secondary).lineLimit(2)
               }
               Spacer(minLength: 0)
@@ -123,7 +119,7 @@ struct PhaseSummary: View {
         }
       } else {
         Text("Nothing planned next").font(.custom("Tupa-Strong", size: 19)).foregroundStyle(.white)
-        Button(action: onAdd) { Label("Add something", systemImage: "plus") }.buttonStyle(.glass)
+        AddPlanButton(action: onAdd)
       }
     }
   }
@@ -209,5 +205,19 @@ struct TripLinks: View {
         }
       }.frame(maxWidth: .infinity, minHeight: 94, alignment: .leading).padding(16).skySurface(24)
     }.buttonStyle(.plain).accessibilityLabel("Open \(title), \(detail)")
+  }
+}
+
+struct AddPlanButton: View {
+  let action: () -> Void
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: 6) {
+        ActionLine("plus", 16)
+        Text("Add a plan").font(.custom("Tupa-Strong", size: 14))
+      }.foregroundStyle(.white.opacity(0.91)).padding(.horizontal, 14).frame(minHeight: 34)
+        .glassEffect(.clear.tint(.white.opacity(0.065)).interactive(), in: .capsule)
+        .frame(minHeight: 44).contentShape(.capsule)
+    }.buttonStyle(.plain)
   }
 }

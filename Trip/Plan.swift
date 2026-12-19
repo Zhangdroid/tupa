@@ -133,7 +133,7 @@ struct PlanView: View {
     }
     .sheet(isPresented: $fullMap) {
       NavigationStack {
-        TripMap(stops: placed, expanded: true).navigationTitle(trip.city)
+        TripMap(stops: placed, expanded: true).navigationTitle(trip.routeName)
           .navigationBarTitleDisplayMode(.inline)
           .toolbar { Button("Done") { fullMap = false } }
       }
@@ -355,7 +355,7 @@ struct PlanView: View {
     return formatter.string(from: now)
   }
   private var briefingLines: [String] {
-    let place = trip.city.isEmpty ? trip.title : trip.city
+    let place = trip.greetingPlace
     let hour = calendar.component(.hour, from: now)
     let hello =
       hour < 5
@@ -422,7 +422,7 @@ struct PlanView: View {
       let (i, line) = entry
       let source = (i == 0 ? "" : " ") + line
       let important = [
-        trip.city.isEmpty ? trip.title : trip.city, clock,
+        trip.greetingPlace, clock,
         weather.current.map { TripWeatherModel.temperature($0.temp) } ?? "", next?.title ?? "",
         next.map { trip.local($0.date) } ?? "",
       ].filter { !$0.isEmpty }.sorted { $0.count > $1.count }
@@ -466,6 +466,8 @@ struct PlanView: View {
             : ["🌧️", "⛈️", "🌨️"].contains(chunk)
               ? .rain : ["☁️", "🌤️", "🌫️", "💨"].contains(chunk) ? .cloud : chunk == "☀️" ? .sun : .none
         if chunk == temp { accent = degrees <= 4 ? .frost : degrees >= 30 ? .heat : .none }
+        if special && accent == .none { accent = .bob }
+        if chunk == "❄️" { accent = .snow }
         if chunk == "✨" { accent = .spark }
         if chunk == "🌙" { accent = .moon }
         if chunk == "✈️" { accent = .flight }
@@ -508,7 +510,7 @@ private struct LivingBrief: View {
   }
 }
 private enum InlineAccent {
-  case none, link, wave, rain, cloud, sun, frost, heat, moon, spark, flight
+  case none, link, wave, rain, cloud, sun, frost, heat, moon, spark, flight, bob, snow
 }
 private struct PhraseIndex: TextAttribute {
   let value: Int
@@ -552,7 +554,23 @@ private struct PhraseFocus: TextRenderer {
             Path(ellipseIn: dot),
             with: .color((style == .heat ? Color.orange : .white).opacity(sin(f * .pi) * 0.83)))
         }
-      case .moon, .spark:
+      case .moon, .snow, .bob:
+        let angle = style == .snow ? clock * 25 : (style == .moon ? 10 : 5) * sin(clock * 1.6)
+        if style == .moon {
+          let glint = pow(max(0, sin(clock * 1.7)), 3.0)
+          var star = Path()
+          let x = box.maxX - 4
+          let y = box.minY + 5
+          star.move(to: CGPoint(x: x - 3, y: y))
+          star.addLine(to: CGPoint(x: x + 3, y: y))
+          star.move(to: CGPoint(x: x, y: y - 3))
+          star.addLine(to: CGPoint(x: x, y: y + 3))
+          layer.stroke(star, with: .color(.white.opacity(glint * 0.83)), lineWidth: 1)
+        }
+        layer.translateBy(x: box.midX, y: box.midY + 1.5 * sin(clock * 1.65))
+        layer.rotate(by: .degrees(angle))
+        layer.translateBy(x: -box.midX, y: -box.midY)
+      case .spark:
         layer.opacity = 0.88 + 0.12 * sin(clock * 2)
         layer.translateBy(x: 0, y: 1.2 * sin(clock * 1.4))
       case .flight:
@@ -680,7 +698,8 @@ private struct StopDetails: View {
                 Divider()
                 HStack(spacing: 14) {
                   ActionLine("pin", 23).foregroundStyle(.secondary)
-                  Text(item.location).font(.custom("Tupa-Text", size: 16)).textSelection(.enabled)
+                  Text(Destination.compact(item.location)).font(.custom("Tupa-Text", size: 16))
+                    .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                   Spacer(minLength: 0)
                   if item.hasPlace { DirectionsButton(stop: item, profile: $profile, inline: true) }

@@ -93,6 +93,9 @@ private struct Landscape: View {
       let y = h * (ratio < 0.88 ? 0.55 : ratio < 1.42 ? 0.50 : 0.61)
       ZStack(alignment: .topLeading) {
         plane(name + "sky", w, h, unit, -0.20)
+        if !reduce && w > 120 && phase == .active {
+          SkyDrift(scene: scene).frame(width: w, height: h)
+        }
         Text(code).font(.custom("Tupa-Display", fixedSize: letter)).tracking(-letter * 0.04)
           .lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.black.opacity(0.30))
           .frame(width: w * 0.90, alignment: .leading)
@@ -215,5 +218,43 @@ struct CoverView: View {
         Self.put(prepared, url.absoluteString as NSString)
         loaded = url
       }
+  }
+}
+
+private struct SkyDrift: View {
+  let scene: String
+  @ViewState private var visible = true
+  var body: some View {
+    TimelineView(.animation(minimumInterval: 1.0 / 15, paused: !visible)) { tick in
+      let t = tick.date.timeIntervalSinceReferenceDate
+      Canvas { ctx, size in
+        let w = size.width
+        let h = size.height
+        for i in 0..<3 {
+          let phase = Double(i) * 2.1
+          let x = w * (0.2 + 0.31 * Double(i) + 0.085 * sin(t * 0.11 + phase))
+          let y = h * (0.17 + 0.052 * Double(i) + 0.02 * cos(t * 0.2 + phase))
+          var haze = ctx
+          haze.translateBy(x: x, y: y)
+          haze.scaleBy(x: 1, y: 0.15)
+          let r = w * 0.29
+          haze.fill(
+            Path(ellipseIn: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r)),
+            with: .radialGradient(
+              Gradient(colors: [.white.opacity(0.095), .white.opacity(0)]), center: .zero,
+              startRadius: 0, endRadius: r))
+        }
+        for i in 1...14 {
+          let f = Double(i)
+          let y = h * Double(i * 37 % 39) / 100 + sin(t * 0.28 + f) * 4
+          let x = w * Double(i * 53 % 97) / 100 + cos(t * 0.17 + f) * 7
+          let opacity = max(0, sin(t * (0.59 + f / 35) + f * 1.92))
+          let r = scene == "snow" ? 2.3 : 1.6
+          ctx.fill(
+            Path(ellipseIn: CGRect(x: x, y: y, width: r, height: r)),
+            with: .color(.white.opacity(opacity * 0.43)))
+        }
+      }
+    }.onScrollVisibilityChange(threshold: 0.01) { visible = $0 }.allowsHitTesting(false)
   }
 }
