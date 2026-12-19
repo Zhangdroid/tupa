@@ -41,7 +41,7 @@ struct TravelerStack: View {
   }
 }
 
-private final class Tilt: ObservableObject {
+final class Tilt: ObservableObject {
   static let shared = Tilt()
   @Published var point = CGPoint.zero
   private let manager = CMMotionManager()

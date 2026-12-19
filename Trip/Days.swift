@@ -45,9 +45,12 @@ struct DaySection: View {
       ZStack {
 
         if let forecast {
-          DaySkyArt(condition: forecast.condition)
-            .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
-            .allowsHitTesting(false)
+          DaySkyArt(
+            condition: forecast.condition,
+            seed: calendar.ordinality(of: .day, in: .era, for: day) ?? index
+          )
+          .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
+          .allowsHitTesting(false)
         }
       }
     }
@@ -395,79 +398,128 @@ private struct RouteTrack: View {
 }
 
 private struct DaySkyArt: View {
+  let condition: TripWeatherCondition
+  let seed: Int
   @Environment(\.accessibilityReduceMotion) private var reduce
   @Environment(\.scenePhase) private var phase
+  @ObservedObject private var tilt = Tilt.shared
+  @ViewState private var owner = UUID()
   @ViewState private var visible = false
-  let condition: TripWeatherCondition
 
-  private var colors: [Color] {
-    switch condition {
-    case .clear: [Color.orange.opacity(0.15), Color.yellow.opacity(0.035)]
-    case .partlyCloudy: [Color.cyan.opacity(0.13), Color.orange.opacity(0.04)]
-    case .cloudy, .fog, .haze: [Color.gray.opacity(0.14), Color.blue.opacity(0.035)]
-    case .windy: [Color.teal.opacity(0.12), Color.cyan.opacity(0.035)]
-    case .drizzle, .rain, .thunder, .sleet: [Color.blue.opacity(0.16), Color.indigo.opacity(0.04)]
-    case .snow: [Color.cyan.opacity(0.12), Color.white.opacity(0.03)]
-    }
+  private var active: Bool { visible && !reduce && phase == .active }
+  // Stable across redraws and uncorrelated for adjacent dates.
+  private func variation(_ n: Int) -> Double {
+    let v = sin(Double(seed) * 12.9898 + Double(n) * 78.233) * 43758.5453
+    return v - floor(v)
   }
 
   var body: some View {
-    GeometryReader { proxy in
-      ZStack(alignment: .topTrailing) {
-        LinearGradient(colors: colors, startPoint: .topTrailing, endPoint: .bottomLeading)
-        TimelineView(
-          .animation(minimumInterval: 1.0 / 20, paused: reduce || !visible || phase != .active)
-        ) { tick in
-          let t = reduce ? 0 : tick.date.timeIntervalSinceReferenceDate
-          Canvas { context, size in
-            paint(&context, size, t)
-          }.frame(width: 158, height: 104)
-        }
+    Color.clear.overlay(alignment: .topTrailing) {
+      TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !active)) { tick in
+        let time = reduce ? 0 : tick.date.timeIntervalSinceReferenceDate
+        let point = reduce ? CGPoint.zero : tilt.point
+        Canvas { ctx, size in
+          paint(&ctx, size, time, point)
+        }.frame(height: 140)
+          .visualEffect { [reduce] view, geo in
+            let drift = min(1, max(-1, (geo.frame(in: .global).midY - 390) / 380))
+            return view.offset(y: reduce ? 0 : -drift * 9)
+          }
       }
     }.onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+      .onChange(of: active, initial: true) { _, on in tilt.listen(owner, active: on) }
+      .onDisappear {
+        visible = false
+        tilt.listen(owner, active: false)
+      }
       .accessibilityHidden(true)
   }
 
-  private func paint(_ ctx: inout GraphicsContext, _ s: CGSize, _ t: Double) {
-    let x = s.width - 57
-    if condition == .clear || condition == .partlyCloudy {
-      let color = Color.yellow
-      let radius = 25.0 + sin(t * 1.4) * 1.5
+  private func paint(_ ctx: inout GraphicsContext, _ s: CGSize, _ t: Double, _ p: CGPoint) {
+    let sun = condition == .clear || condition == .partlyCloudy
+    let rain = [.rain, .thunder, .drizzle, .sleet, .snow].contains(condition)
+    let phase = variation(2) * 6.28
+    let center = CGPoint(
+      x: s.width * (0.51 + 0.22 * variation(0)) + p.x * 9,
+      y: 21 + variation(1) * 29 + 4 * sin(t * 0.35 + phase) + p.y * 7)
+    func glow(_ c: CGPoint, _ radius: Double, _ color: Color, _ opacity: Double) {
+      let rect = CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2)
       ctx.fill(
-        Path(
-          ellipseIn: CGRect(x: x - radius, y: 23 - radius, width: radius * 2, height: radius * 2)),
-        with: .color(color.opacity(0.20)))
-      for i in 0..<12 {
-        let a = Double(i) * Double.pi / 6 + t * 0.19
-        var ray = Path()
-        ray.move(to: CGPoint(x: x + cos(a) * 34, y: 23 + sin(a) * 34))
-        ray.addLine(to: CGPoint(x: x + cos(a) * 45, y: 23 + sin(a) * 45))
-        ctx.stroke(
-          ray, with: .color(color.opacity(0.25)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+        Path(ellipseIn: rect),
+        with: .radialGradient(
+          Gradient(stops: [
+            .init(color: color.opacity(opacity), location: 0),
+            .init(color: color.opacity(opacity * 0.38), location: 0.42),
+            .init(color: color.opacity(0), location: 1),
+          ]),
+          center: c, startRadius: 0, endRadius: radius))
+    }
+    if sun {
+      let r = 11 + variation(3) * 9
+      let warmth = Color(red: 1, green: 0.68 + variation(4) * 0.19, blue: 0.39)
+      glow(center, 126, warmth, 0.32)
+      glow(center, r * 2.3, .yellow, 0.23)
+      let box = CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r)
+      ctx.fill(
+        Path(ellipseIn: box),
+        with: .linearGradient(
+          Gradient(colors: [.white.opacity(0.70), warmth.opacity(0.28)]), startPoint: box.origin,
+          endPoint: CGPoint(x: box.maxX, y: box.maxY)))
+      for i in 0..<3 {
+        let a = Double(i) * 0.22 + 1.8 + 0.12 * sin(t * 0.31 + phase)
+        var beam = Path()
+        beam.move(to: center)
+        for b in [a - 0.06, a + 0.06] {
+          beam.addLine(to: CGPoint(x: center.x + cos(b) * 108, y: center.y + sin(b) * 108))
+        }
+        beam.closeSubpath()
+        ctx.fill(
+          beam,
+          with: .radialGradient(
+            Gradient(colors: [.white.opacity(0.09), .clear]), center: center, startRadius: 0,
+            endRadius: 108))
+      }
+    } else {
+      glow(CGPoint(x: s.width * 0.78, y: 16), 140, rain ? .cyan : .white, 0.16)
+    }
+    // Feathered overlapping banks at different depths.
+    for layer in 0..<(sun && condition == .clear ? 1 : 3) {
+      let depth = Double(layer + 1)
+      let x =
+        s.width * (0.62 + variation(8 + layer) * 0.26) + sin(t * 0.19 * depth + phase) * 14 + p.x
+        * depth * 5
+      let y = 11 + depth * 12 + p.y * depth * 3 + (sun ? 19 : 0)
+      var cloud = ctx
+      cloud.translateBy(x: x, y: y)
+      cloud.scaleBy(x: 1, y: 0.44)
+      for i in 0..<6 {
+        let c = CGPoint(x: Double(i - 3) * 22, y: variation(i + layer * 10) * 28)
+        let radius = 29 + variation(20 + i) * 24
+        cloud.fill(
+          Path(
+            ellipseIn: CGRect(
+              x: c.x - radius, y: c.y - radius, width: 2 * radius, height: 2 * radius)),
+          with: .radialGradient(
+            Gradient(colors: [.white.opacity(sun ? 0.105 : 0.082), .white.opacity(0)]), center: c,
+            startRadius: 0, endRadius: radius))
       }
     }
-    guard condition != .clear else { return }
-    let drift = sin(t * 0.95) * 10
-    var cloud = Path()
-    cloud.addRoundedRect(
-      in: CGRect(x: 37 + drift, y: 26, width: 103, height: 27),
-      cornerSize: CGSize(width: 14, height: 14))
-    cloud.addEllipse(in: CGRect(x: 54 + drift, y: 16, width: 35, height: 33))
-    cloud.addEllipse(in: CGRect(x: 76 + drift, y: 6, width: 47, height: 45))
-    ctx.fill(cloud, with: .color(.white.opacity(0.16)))
-    if [.rain, .drizzle, .thunder, .sleet, .snow].contains(condition) {
-      let snow = condition == .snow
-      for i in 0..<11 {
-        let v = (t * (snow ? 0.46 : 1.1) + Double(i) * 0.39).truncatingRemainder(dividingBy: 1)
-        let start = 50 + Double(i) * 8 + drift - v * 9
-        let y = 53 + v * 35
-        var drop = Path()
-        drop.move(to: CGPoint(x: start, y: y))
-        drop.addLine(to: CGPoint(x: start - (snow ? 0 : 2), y: y + (snow ? 0.2 : 6)))
-        ctx.stroke(
-          drop, with: .color(.white.opacity(0.33 * sin(v * .pi))),
-          style: StrokeStyle(lineWidth: snow ? 3 : 1.6, lineCap: .round))
-      }
+    guard rain else { return }
+    let snow = condition == .snow
+    for i in 0..<(condition == .drizzle ? 22 : 46) {
+      let z = variation(i + 60)
+      let progress = (t * (snow ? 0.28 : 0.78) * (0.7 + z) + variation(i + 120))
+        .truncatingRemainder(dividingBy: 1)
+      let length = snow ? 0.12 : 3 + z * 8
+      let slope = 0.34 * p.x - 0.09
+      let x = s.width * (0.42 + variation(i + 180) * 0.60) + slope * (progress - 0.5) * 99
+      let y = 19 + progress * 105 + p.y * z * 9
+      var path = Path()
+      path.move(to: CGPoint(x: x, y: y))
+      path.addLine(to: CGPoint(x: x + slope * length, y: y + length))
+      ctx.stroke(
+        path, with: .color(.white.opacity((0.12 + z * 0.27) * sin(progress * .pi))),
+        style: StrokeStyle(lineWidth: snow ? 1.3 + z * 1.7 : 0.6 + z * 0.7, lineCap: .round))
     }
   }
 }
