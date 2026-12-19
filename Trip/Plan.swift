@@ -10,7 +10,6 @@ struct PlanView: View {
   @ViewState private var showingPeople = false
   @ViewState private var panel: PlanPanel?
   @ViewState private var scroll: CGFloat = 0
-  @ViewState private var editCenter = CGPoint.zero
   @ViewState private var editing = false
   @ViewState private var fullMap = false
   @ViewState private var details: Stop?
@@ -54,27 +53,16 @@ struct PlanView: View {
       case .money: MoneyView(trip: $trip, profile: profile)
       }
     }
-    .safeAreaInset(edge: .top, spacing: 0) {
-      HStack(spacing: 12) {
-        Button {
-          self.panel = nil
-        } label: {
-          ActionLine("back", 24).frame(width: 30, height: 30)
-        }
-        .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Back to plan")
-        Text(trip.title).font(.custom("Tupa-Strong", size: 16)).lineLimit(1).foregroundStyle(
-          .white)
-        Spacer()
-      }.padding(.horizontal, 16).padding(.vertical, 8)
-        .background(
-          LinearGradient(
-            colors: [.black.opacity(0.40), .clear], startPoint: .top, endPoint: .bottom
-          ).ignoresSafeArea(edges: .top))
-    }
     .environment(\.colorScheme, .dark)
-    .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 22)))
-
+    .transition(
+      reduceMotion
+        ? .opacity
+        : .asymmetric(
+          insertion: .opacity.combined(with: .offset(y: 14)).animation(
+            .smooth(duration: 0.46).delay(0.15)),
+          removal: .opacity.combined(with: .offset(y: 10)).animation(.easeInOut(duration: 0.25))))
   }
+
   private var content: some View {
     ZStack {
       CoverView(trip: trip, scroll: scroll).ignoresSafeArea()
@@ -89,42 +77,52 @@ struct PlanView: View {
         ], startPoint: .top,
         endPoint: .bottom
       ).ignoresSafeArea()
-      itinerary.scaleEffect(panel == nil || reduceMotion ? 1 : 0.975).offset(
-        y: panel == nil || reduceMotion ? 0 : -20
-      ).opacity(panel == nil ? 1 : 0).allowsHitTesting(panel == nil).accessibilityHidden(
-        panel != nil)
-      if let panel { panelView(panel) }
+      itinerary
+        .offset(y: panel == nil || reduceMotion ? 0 : -9)
+        .opacity(panel == nil ? 1 : 0)
+        .allowsHitTesting(panel == nil).accessibilityHidden(panel != nil)
+        .animation(
+          reduceMotion
+            ? .linear(duration: 0.15)
+            : (panel == nil ? .smooth(duration: 0.42).delay(0.14) : .easeInOut(duration: 0.26)),
+          value: panel)
+      if let panel { panelView(panel).zIndex(1) }
     }
-    .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: panel)
-    .toolbar(panel == nil ? .visible : .hidden, for: .navigationBar)
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbarBackground(.hidden, for: .navigationBar)
-    .toolbarColorScheme(.dark, for: .navigationBar)
-    .toolbar {
-      ToolbarItem(placement: .topBarTrailing) {
+    .overlay(alignment: .topLeading) {
+      GeometryReader { proxy in
+        movingTitle(proxy.frame(in: .global), max(190, proxy.size.height * 0.45))
+      }.allowsHitTesting(false)
+    }
+    .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.32), value: panel)
+    .toolbar(.hidden, for: .navigationBar)
+    .safeAreaInset(edge: .top, spacing: 0) {
+      HStack(spacing: 14) {
+        Button {
+          if panel != nil { panel = nil } else { dismiss() }
+        } label: {
+          Image(systemName: "chevron.backward").font(.title3.weight(.semibold))
+            .frame(width: 30, height: 30)
+        }.buttonStyle(.glass).buttonBorderShape(.circle)
+          .accessibilityLabel(panel == nil ? "Back" : "Back to plan")
+        Spacer(minLength: 0)
         Button {
           editing = true
         } label: {
-          ActionLine("edit", 22)
-            .onGeometryChange(for: CGPoint.self) { geo in
-              let frame = geo.frame(in: .global)
-              return CGPoint(x: frame.midX, y: frame.midY)
-            } action: {
-              editCenter = $0
-            }
-        }.accessibilityLabel("Edit trip")
-      }
-      ToolbarItem(placement: .topBarTrailing) {
+          ActionLine("edit", 22).frame(width: 30, height: 30)
+        }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Edit trip")
         Button {
           showingPeople = true
         } label: {
           if trip.travelers.isEmpty {
-            Image(systemName: "person.2")
+            Image(systemName: "person.2").frame(width: 44, height: 44).glassEffect(in: .circle)
           } else {
             TravelerStack(people: trip.travelers, toolbar: true)
           }
-        }.accessibilityLabel("People").accessibilityValue("\(trip.travelers.count) travelers")
-      }.sharedBackgroundVisibility(.hidden)
+        }.buttonStyle(.plain).accessibilityLabel("People").accessibilityValue(
+          "\(trip.travelers.count) travelers")
+      }
+      .foregroundStyle(.white).environment(\.colorScheme, .dark)
+      .padding(.horizontal, 16).frame(height: 56)
     }
     .sheet(isPresented: $editing) {
       NavigationStack {
@@ -219,8 +217,9 @@ struct PlanView: View {
           }
           .environment(\.colorScheme, .dark)
           .reveal(cards, 2, reduceMotion)
+          .transition(.opacity)
         }
-      }
+      }.animation(.easeInOut(duration: 0.24), value: panel)
   }
 
   private var placed: [Stop] { trip.mappedStops }
@@ -313,7 +312,7 @@ struct PlanView: View {
             cards = true
           }
         }
-        .overlay(alignment: .topLeading) { movingTitle(geo.frame(in: .global), baseline) }
+
       }
     }.environment(\.timeZone, calendar.timeZone)
   }
@@ -362,14 +361,12 @@ struct PlanView: View {
     let width = frame.width
     let room = max(1, width - 64)
     let size = TripTitle.pointSize(trip.title, width: room)
-    let t = min(1, max(0, scroll / 72))
+    let t: CGFloat = panel == nil ? min(1, max(0, scroll / 72)) : 1
     let lift: CGFloat = entered || reduceMotion ? 1 : 0
     let stack = CGFloat(max(0, min(2, trip.travelers.count - 1))) * 22
-    let editX = editCenter.x - frame.minX
-    let editY = editCenter.y - frame.minY
-    let measured = editX > width * 0.4 && editX < width && (-60 ... -8).contains(editY)
-    let targetY = measured ? editY : -28
-    let available = max(44, (measured ? editX : width - 106 - stack) - 32 - 72)
+    let targetY: CGFloat = -28
+    // Reserve the two 44pt controls and the actual overlapping avatar stack.
+    let available = max(44, width - 16 - (44 + stack) - 14 - 44 - 12 - 72)
     let font = UIFont(name: "Tupa-Display", size: 21) ?? UIFont.boldSystemFont(ofSize: 21)
     let titleWidth = (trip.title as NSString).size(withAttributes: [.font: font]).width
     let compact = max(18, min(21, 21 * available / max(1, titleWidth))) / size
@@ -380,8 +377,8 @@ struct PlanView: View {
       Text(trip.dateLine).textCase(.uppercase).tracking(1).font(.custom("Tupa-Strong", size: 11))
         .lineLimit(1).opacity(1 - t).offset(y: -74 * progress)
       Text(trip.title).font(.custom("Tupa-Display", size: size)).tracking(-size * 0.02)
-        .lineLimit(t > 0.65 ? 1 : 2).truncationMode(.tail)
-        .frame(width: room + (available / scale - room) * t, alignment: .leading)
+        .lineLimit(1).truncationMode(.tail)
+        .frame(width: (room * (1 - t) + available * t) / scale, alignment: .leading)
         .visualEffect { text, geometry in
           // Keep the rendered line centered on the toolbar, independent of the date row.
           let top = geometry.frame(in: .named("trip-heading")).minY
