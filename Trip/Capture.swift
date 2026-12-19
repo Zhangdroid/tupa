@@ -22,6 +22,8 @@ struct CaptureView: View {
   @Binding var trip: Trip
   var initial: Stop? = nil
   var asIdea: Bool = false
+  private let selectedDay: Date?
+  @Environment(\.tripNow) private var now
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @StateObject private var dictation = Dictation()
@@ -45,6 +47,7 @@ struct CaptureView: View {
   ]
 
   init(trip: Binding<Trip>, initial: Stop? = nil, asIdea: Bool = false, day: Date? = nil) {
+    selectedDay = day
     _status = State(initialValue: initial?.status.capitalized ?? "Planned")
     _checkout = State(initialValue: initial?.end)
     _trip = trip
@@ -172,6 +175,7 @@ struct CaptureView: View {
               withAnimation(reduceMotion ? nil : .snappy) {
                 mode = asIdea ? .idea : .activity
                 inferMode()
+                suggestDate(for: mode)
                 title = text
                 showEditor = true
               }
@@ -295,13 +299,24 @@ struct CaptureView: View {
     }
   }
 
+  private func suggestDate(for item: CaptureMode) {
+    guard initial == nil else { return }
+    if item == .expense {
+      date = now
+      return
+    }
+    let day = selectedDay ?? (trip.isActive(now) || trip.undated == true ? now : trip.start)
+    let hour = item == .food ? 19 : item == .lodging ? 15 : 10
+    date = trip.calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+  }
+
   private func choose(_ item: CaptureMode) {
     dictation.stop()
     withAnimation(reduceMotion ? nil : .snappy) {
       mode = item
       title = text
       showEditor = true
-      if item == .expense { date = Date() }
+      suggestDate(for: item)
     }
   }
   private func inferMode() {
