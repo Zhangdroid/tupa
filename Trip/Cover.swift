@@ -151,9 +151,9 @@ struct Landscape: View {
       }
   }
 
-  // Median silhouette height of the first terrain plane, wide / hero / portrait.
+  // Calibrated silhouette height of the first terrain plane, wide / hero / portrait.
   private static let horizons: [String: [CGFloat]] = [
-    "city": [0.40, 0.42, 0.57], "coast": [0.46, 0.47, 0.61],
+    "city": [0.38, 0.40, 0.55], "coast": [0.46, 0.47, 0.61],
     "countryside": [0.43, 0.45, 0.59], "desert": [0.43, 0.44, 0.59],
     "mountains": [0.30, 0.32, 0.50], "snow": [0.48, 0.49, 0.62],
     "tropics": [0.51, 0.51, 0.65],

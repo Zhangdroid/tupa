@@ -36,7 +36,7 @@ struct OnboardingView: View {
               Text("Your itinerary, ideas and shared expenses, all in one place. Even offline.")
                 .font(.custom("Tupa-Text", size: 19)).foregroundStyle(.white.opacity(0.81))
             } else if step == 1 {
-              headline("A day in Lisbon")
+              headline("A day in Tokyo")
               preview
               Text("Claude and ChatGPT integrations are awaiting approval.")
                 .font(.footnote).foregroundStyle(.white.opacity(0.73))
@@ -91,7 +91,7 @@ struct OnboardingView: View {
       ZStack(alignment: .top) {
         Color(red: 0.057, green: 0.067, blue: 0.116)
         Landscape(
-          scene: ["coast", "city", "mountains"][step], code: ["TUPA", "LIS", ""][step],
+          scene: ["coast", "city", "mountains"][step], code: ["TUPA", "TYO", ""][step],
           scroll: 0, seed: 3.4
         )
         .frame(height: min(geo.size.height, geo.size.width * 1.65))
@@ -145,13 +145,13 @@ struct OnboardingView: View {
       HStack(spacing: 12) {
         Glyph("food", 32)
         VStack(alignment: .leading, spacing: 4) {
-          Text("Dinner in Alfama").font(.custom("Tupa-Strong", size: 18))
-          Text(showSplit ? "Split three ways" : "7:30 PM · Lisbon").font(.callout).foregroundStyle(
-            .secondary)
+          Text("Dinner in Ueno").font(.custom("Tupa-Strong", size: 18))
+          Text(showSplit ? "Split three ways" : "7:30 PM · Tokyo").font(.callout).foregroundStyle(
+            .white.opacity(0.78))
         }
         Spacer(minLength: 0)
         if showSplit {
-          Text("€24 each").font(.custom("Tupa-Strong", size: 16))
+          Text("¥3,600 each").font(.custom("Tupa-Strong", size: 16))
         } else {
           TravelerStack(people: [
             Traveler(name: "Sam", emoji: "🦊"), Traveler(name: "Mia", emoji: "🐨"),
@@ -172,7 +172,10 @@ struct OnboardingView: View {
       TextField("Your name", text: $draft.name).textContentType(.name)
         .font(.custom("Tupa-Strong", size: 21)).padding(.horizontal, 18).frame(minHeight: 56)
         .glassEffect(.regular, in: .rect(cornerRadius: 20)).tint(.white)
-      LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 6)], spacing: 8) {
+      LazyVGrid(
+        columns: Array(repeating: GridItem(.flexible(minimum: 44), spacing: 0), count: 6),
+        spacing: 8
+      ) {
         ForEach(faces, id: \.self) { face in
           let chosen = draft.photo == nil && draft.emoji == face
           Button {
