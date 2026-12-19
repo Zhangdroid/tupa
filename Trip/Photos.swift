@@ -9,10 +9,28 @@ struct CoverPhoto: Codable, Equatable, Identifiable {
   var thumb: URL
 }
 
+private actor PhotoSearchCache {
+  static let shared = PhotoSearchCache()
+  private var entries: [String: (Date, [CoverPhoto])] = [:]
+  func search(_ query: String) async throws -> [CoverPhoto] {
+    let key = query.lowercased()
+    if let (date, photos) = entries[key], Date().timeIntervalSince(date) < 86400 { return photos }
+    let result = try await CoverPhotoService.fetch(query)
+    if entries.count >= 40, let oldest = entries.min(by: { $0.value.0 < $1.value.0 })?.key {
+      entries[oldest] = nil
+    }
+    entries[key] = (.now, result)
+    return result
+  }
+}
+
 enum CoverPhotoService {
   static let origin = URL(string: "https://tupa.one/api/photos")!
 
   static func search(_ query: String) async throws -> [CoverPhoto] {
+    try await PhotoSearchCache.shared.search(query)
+  }
+  fileprivate static func fetch(_ query: String) async throws -> [CoverPhoto] {
     var components = URLComponents(
       url: origin.appending(path: "search"), resolvingAgainstBaseURL: false)!
     components.queryItems = [URLQueryItem(name: "query", value: query)]

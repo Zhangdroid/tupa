@@ -37,6 +37,7 @@
 		E1CBA7829AC2B3AD95AABA21 /* Home.swift in Sources */ = {isa = PBXBuildFile; fileRef = 510926F1A34C763D46A1F6DC /* Home.swift */; };
 		EF3C650593057470215660EF /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = D551CFDD2CCCBAD602F72ADD /* MapLibre */; };
 		F07BFA40058AD0CB16CC8A65 /* Map-light.json in Resources */ = {isa = PBXBuildFile; fileRef = 0415333A23E0C5E2705B5C2A /* Map-light.json */; };
+		F08038467E1FEE8895125741 /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = B67B83E4B0AC6D5AA89AABFE /* Currency.swift */; };
 		F20225F23B7B4AC588B3A614 /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = E210048F7ED1D16C740DF8AA /* Onboarding.swift */; };
 		FB41B718884147E780C6A7CD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4DFDE65CF4D4F9A005591DB2 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
@@ -67,6 +68,7 @@
 		ACFE7E79CDD8C28DED7CF57E /* Fixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Fixtures.swift; sourceTree = "<group>"; };
 		B3E855E0B223626C96DED9A4 /* Days.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Days.swift; sourceTree = "<group>"; };
 		B4921CA9671BA88499DF47FA /* Directions.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Directions.swift; sourceTree = "<group>"; };
+		B67B83E4B0AC6D5AA89AABFE /* Currency.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Currency.swift; sourceTree = "<group>"; };
 		BE4B1C475033BCFCD7A279F4 /* Tupa-Strong.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Tupa-Strong.ttf"; sourceTree = "<group>"; };
 		C91EBBE47A93F25AE854CB74 /* TripMap.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TripMap.swift; sourceTree = "<group>"; };
 		D0E6DEE51AA45D8DD05EAFED /* Scenarios.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Scenarios.swift; sourceTree = "<group>"; };
@@ -167,6 +169,7 @@
 				0415333A23E0C5E2705B5C2A /* Map-light.json */,
 				49C592B9D0D77700CB147BAE /* Map-dark.json */,
 				C91EBBE47A93F25AE854CB74 /* TripMap.swift */,
+				B67B83E4B0AC6D5AA89AABFE /* Currency.swift */,
 			);
 			name = Trip;
 			path = Trip;
@@ -280,6 +283,7 @@
 				C4D91C595BB420A10FD2CFD5 /* Sky.swift in Sources */,
 				66710867747190922FED1AC2 /* TripMap.swift in Sources */,
 				0A8E035ACC655A6A1E4C1462 /* Parallax.swift in Sources */,
+				F08038467E1FEE8895125741 /* Currency.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

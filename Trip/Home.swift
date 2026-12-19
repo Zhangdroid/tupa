@@ -197,11 +197,11 @@ extension Trip {
     }
   }
   var dateLine: String {
-    guard undated != true else { return city }
+    guard undated != true else { return routeName }
     let f = DateIntervalFormatter()
     f.timeZone = calendar.timeZone
     f.dateTemplate = "MMMd"
-    return [f.string(from: start, to: max(start, end)), city].filter { !$0.isEmpty }.joined(
+    return [f.string(from: start, to: max(start, end)), routeName].filter { !$0.isEmpty }.joined(
       separator: " · ")
   }
   func local(_ date: Date, day: Bool = false) -> String {
@@ -337,6 +337,7 @@ struct TripEditor: View {
   @ViewState private var photosLoading = false
   @ViewState private var photosError = false
   @ViewState private var showPhotos = false
+  @ViewState private var manualSearch = false
   @ViewState private var showLibrary = false
   @ViewState private var showCamera = false
   @ViewState private var showSuggestions = false
@@ -348,14 +349,21 @@ struct TripEditor: View {
   @FocusState private var cityFocused: Bool
   @FocusState private var photoFocused: Bool
   @ViewState private var initialized = false
-  @ViewState private var resolvedCity = ""
+  @ViewState private var places: [Destination] = []
+  @ViewState private var inferredTitle: String?
+  @ViewState private var inferTitle = true
+  @ViewState private var currency = Locale.current.currency?.identifier ?? "USD"
+  @ViewState private var currencyChosen = false
+  @ViewState private var selecting = false
+  @ViewState private var activeDate: Int?
+  private var primary: String { places.first?.name ?? "" }
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var editing: Bool { existing != nil }
   private var cleanTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
   private var preview: Trip {
     Trip(
-      title: cleanTitle.isEmpty ? "Where to?" : cleanTitle, city: city,
+      title: cleanTitle.isEmpty ? "Where to?" : cleanTitle, city: primary,
       start: start, end: max(start, end), timeZone: timeZone, latitude: latitude,
       longitude: longitude, cover: cover, unsplash: unsplash, scene: scene, undated: undated)
   }
@@ -364,16 +372,34 @@ struct TripEditor: View {
     ScrollViewReader { reader in
       ScrollView {
         VStack(alignment: .leading, spacing: 20) {
-          hero.padding(.horizontal, -20)
+          hero.padding(.horizontal, -20).id("cover")
           sceneStrip
           if showPhotos { photoSection.transition(.opacity) }
           destination
           dateSection
+          HStack {
+            ActionLine("coin", 20)
+            Text("Trip currency").font(.custom("Tupa-Strong", size: 16))
+            Spacer()
+            CurrencyButton(
+              code: Binding(
+                get: { currency },
+                set: {
+                  currency = $0
+                  currencyChosen = true
+                }))
+          }.padding(.horizontal, 16).padding(.vertical, 8).background(
+            .primary.opacity(0.045), in: .rect(cornerRadius: 20))
         }.padding(.horizontal, 20).padding(.bottom, 28)
       }
       .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
       .toolbar(.hidden, for: .navigationBar)
       .ignoresSafeArea(edges: .top)
+      .onChange(of: primary) { _, value in
+        if !value.isEmpty && !naming && !cityFocused {
+          withAnimation(reduceMotion ? nil : .smooth) { reader.scrollTo("cover", anchor: .top) }
+        }
+      }
       .onChange(of: cityFocused) { _, focused in
         if focused {
           withAnimation(reduceMotion ? nil : .snappy) {
@@ -383,6 +409,17 @@ struct TripEditor: View {
       }
     }
     .onAppear { loadExisting() }
+    .task(id: cleanTitle) { await inferPlace(cleanTitle) }
+    .task(id: primary) {
+      guard !primary.isEmpty else {
+        photoChoices = []
+        return
+      }
+      photoQuery = String(primary.split(separator: ",").first ?? "")
+      manualSearch = false
+      withAnimation(reduceMotion ? nil : .smooth) { showPhotos = true }
+      photoChoices = []
+    }
     .presentationDragIndicator(.hidden)
     .onChange(of: title) { _, value in
       if value.contains("\n") {
@@ -414,22 +451,50 @@ struct TripEditor: View {
 
   private var destination: some View {
     VStack(alignment: .leading, spacing: 11) {
-      sectionHeading("DESTINATION")
+      sectionHeading("DESTINATIONS")
+      ForEach(places) { place in
+        HStack(spacing: 12) {
+          ActionLine(place.id == places.first?.id ? "flag" : "pin", 19)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(place.name).font(.custom("Tupa-Strong", size: 16))
+            if !place.detail.isEmpty {
+              Text(place.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+          }
+          Spacer()
+          Menu {
+            if place.id != places.first?.id {
+              Button("Make first stop", systemImage: "flag") {
+                update([place] + places.filter { $0.id != place.id })
+              }
+            }
+            Button("Remove", systemImage: "trash", role: .destructive) {
+              update(places.filter { $0.id != place.id })
+            }
+          } label: {
+            ActionLine("more", 20).frame(width: 44, height: 44)
+          }.accessibilityLabel("Options for \(place.name)")
+        }.padding(.leading, 14).padding(.trailing, 4).padding(.vertical, 5).background(
+          .primary.opacity(0.05), in: .rect(cornerRadius: 16))
+      }
+
       HStack(spacing: 12) {
         ActionLine("pin", 18).foregroundStyle(.secondary)
-        TextField("City, region, or country", text: $city)
+        TextField(places.isEmpty ? "City, region, or country" : "Add another stop", text: $city)
           .font(.custom("Tupa-Text", size: 16)).textInputAutocapitalization(.words)
           .autocorrectionDisabled().focused($cityFocused).submitLabel(.search)
           .onChange(of: city) { _, value in
-            if value != resolvedCity {
-              latitude = nil
-              longitude = nil
-              timeZone = TimeZone.current.identifier
-            }
             if cityFocused { searchCompleter.search(value) }
             showSuggestions = cityFocused && !value.isEmpty
           }
           .onChange(of: cityFocused) { _, focused in showSuggestions = focused && !city.isEmpty }
+          .onSubmit { Task { await resolveTyped() } }
+        if selecting {
+          ProgressView()
+        } else if !city.isEmpty {
+          Button("Add destination", systemImage: "plus.circle") { Task { await resolveTyped() } }
+            .labelStyle(.iconOnly)
+        }
       }.tupaField().id("destination")
       if showSuggestions && !searchCompleter.results.isEmpty {
         VStack(spacing: 0) {
@@ -475,15 +540,6 @@ struct TripEditor: View {
   private var sceneStrip: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 10) {
-        Button {
-          openUnsplash()
-        } label: {
-          VStack(spacing: 3) {
-            ActionLine("search", 17)
-            Text("Unsplash").font(.custom("Tupa-Strong", size: 12))
-          }.padding(.horizontal, 10).frame(minWidth: 76, minHeight: 48)
-            .background(.primary.opacity(showPhotos ? 0.14 : 0.06), in: .rect(cornerRadius: 13))
-        }.buttonStyle(.plain).accessibilityLabel("Search Unsplash")
         ForEach(scenes, id: \.self) { option in
           let selected = scene == option && cover == nil && unsplash == nil
           Button {
@@ -528,12 +584,19 @@ struct TripEditor: View {
           .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Cancel")
           Spacer()
           Button {
-            save()
+            if city.isEmpty {
+              save()
+            } else {
+              Task {
+                await resolveTyped()
+                save()
+              }
+            }
           } label: {
             ActionLine("check", 21).frame(width: 30, height: 30)
           }
           .buttonStyle(.glassProminent).buttonBorderShape(.circle).tint(.white)
-          .foregroundStyle(.black).disabled(cleanTitle.isEmpty).accessibilityLabel(
+          .foregroundStyle(.black).disabled(cleanTitle.isEmpty || selecting).accessibilityLabel(
             editing ? "Save" : "Create")
         }
       }
@@ -601,12 +664,18 @@ struct TripEditor: View {
           Spacer()
         }.padding(16).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
       } else {
-        VStack(spacing: 0) {
-          dateRow("Arrive", date: $start)
-          Divider().padding(.leading, 50)
-          dateRow("Leave", date: $end)
-        }.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-          .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(.primary.opacity(0.06)))
+        HStack(spacing: 6) {
+          dateTile(0, "Arrive", start)
+          ActionLine("arrowRight", 16).foregroundStyle(.secondary)
+          dateTile(1, "Leave", end)
+        }
+        if let activeDate {
+          DatePicker(
+            activeDate == 0 ? "Arrive" : "Leave", selection: activeDate == 0 ? $start : $end,
+            in: (activeDate == 0 ? Date.distantPast : start)..., displayedComponents: .date
+          )
+          .datePickerStyle(.graphical).id(activeDate).transition(.opacity)
+        }
         if end > start {
           let nights = max(
             1, Calendar.current.dateComponents([.day], from: start, to: end).day ?? 1)
@@ -620,24 +689,36 @@ struct TripEditor: View {
   private func openUnsplash() {
     naming = false
     cityFocused = false
-    withAnimation(reduceMotion ? nil : .smooth) { showPhotos = true }
+    withAnimation(reduceMotion ? nil : .smooth) {
+      manualSearch = true
+      showPhotos = true
+    }
     photoFocused = true
   }
 
   private var photoSection: some View {
     VStack(alignment: .leading, spacing: 11) {
       HStack {
-        Text("Unsplash").font(.headline)
+        Text(manualSearch ? "Unsplash" : "\(photoQuery) · Unsplash").font(
+          .custom("Tupa-Strong", size: 14)
+        ).lineLimit(1)
+        if !manualSearch {
+          Button {
+            openUnsplash()
+          } label: {
+            ActionLine("search", 16).frame(width: 44, height: 44)
+          }.accessibilityLabel("Search photos")
+        }
         Spacer()
         Button("Done") { withAnimation(reduceMotion ? nil : .smooth) { showPhotos = false } }
       }
       Group {
-        TextField("Search photos", text: $photoQuery)
-          .font(.custom("Tupa-Text", size: 15)).textInputAutocapitalization(.words)
-          .autocorrectionDisabled()
-          .focused($photoFocused).tupaField()
-          .onAppear { photoFocused = true }
-          .task(id: photoQuery) { await searchPhotos(photoQuery) }
+        if manualSearch {
+          TextField("Search photos", text: $photoQuery)
+            .font(.custom("Tupa-Text", size: 15)).textInputAutocapitalization(.words)
+            .autocorrectionDisabled()
+            .focused($photoFocused).tupaField()
+        }
         if photosLoading {
           ProgressView("Finding photos…").font(.custom("Tupa-Text", size: 13)).frame(
             maxWidth: .infinity, alignment: .leading)
@@ -679,7 +760,7 @@ struct TripEditor: View {
             .foregroundStyle(.secondary)
         }
       }
-    }
+    }.task(id: photoQuery) { await searchPhotos(photoQuery) }
   }
 
   private func sectionHeading(_ title: String) -> some View {
@@ -689,17 +770,24 @@ struct TripEditor: View {
     }
   }
 
-  private func dateRow(_ label: String, date: Binding<Date>) -> some View {
-    HStack(spacing: 12) {
-      ActionLine("calendar", 19)
-      Text(label).font(.custom("Tupa-Strong", size: 14))
-      Spacer()
-      DatePicker(
-        label, selection: date, in: (label == "Arrive" ? Date.distantPast : start)...,
-        displayedComponents: .date
-      )
-      .labelsHidden().datePickerStyle(.compact)
-    }.padding(.leading, 15).padding(.trailing, 12).frame(minHeight: 54)
+  private func dateTile(_ index: Int, _ label: LocalizedStringKey, _ value: Date) -> some View {
+    Button {
+      withAnimation(reduceMotion ? nil : .smooth) { activeDate = activeDate == index ? nil : index }
+    } label: {
+      VStack(alignment: .leading, spacing: 6) {
+        HStack(spacing: 6) {
+          ActionLine("calendar", 15)
+          Text(label).font(.custom("Tupa-Strong", size: 13))
+        }.foregroundStyle(.secondary)
+        Text(value, format: .dateTime.month(.abbreviated).day()).font(
+          .custom("Tupa-Display", size: 24))
+        Text(value, format: .dateTime.weekday(.wide).year()).font(.caption).foregroundStyle(
+          .secondary)
+      }.frame(maxWidth: .infinity, alignment: .leading).padding(15)
+        .background(
+          activeDate == index ? Color.accentColor.opacity(0.13) : Color.primary.opacity(0.05),
+          in: .rect(cornerRadius: 20))
+    }.buttonStyle(.plain).accessibilityAddTraits(activeDate == index ? .isSelected : [])
   }
 
   private func loadExisting() {
@@ -707,8 +795,10 @@ struct TripEditor: View {
     initialized = true
     guard let trip = existing else { return }
     title = trip.title
-    city = trip.city
-    resolvedCity = city
+    places = trip.places
+    inferTitle = false
+    currency = trip.currency
+    currencyChosen = true
     start = day(trip.start, from: trip.calendar, to: .current)
     end = day(trip.end, from: trip.calendar, to: .current)
     undated = trip.undated == true
@@ -732,7 +822,9 @@ struct TripEditor: View {
     if let existing, let index = trips.firstIndex(where: { $0.id == existing.id }) {
       var updated = existing
       updated.title = cleanTitle
-      updated.city = city
+      updated.city = primary
+      updated.destinations = places
+      updated.currency = currency
       updated.start = arrival
       updated.end = endDate
       updated.undated = undated
@@ -746,35 +838,106 @@ struct TripEditor: View {
     } else {
       trips.append(
         Trip(
-          title: cleanTitle, city: city, start: arrival, end: endDate,
+          title: cleanTitle, city: primary, start: arrival, end: endDate,
           timeZone: timeZone, latitude: latitude, longitude: longitude, cover: cover,
           travelers: [Traveler(name: profile.name, emoji: profile.emoji, photo: profile.photo)],
-          unsplash: unsplash, scene: scene, undated: undated))
+          currency: currency, unsplash: unsplash, scene: scene, undated: undated,
+          destinations: places))
     }
     dismiss()
   }
 
+  private func update(_ next: [Destination], inferred: String? = nil) {
+    let changed = next.first != places.first
+    withAnimation(reduceMotion ? nil : .smooth) {
+      inferTitle = inferred != nil
+      inferredTitle = inferred
+      places = next
+      if changed {
+        let first = next.first
+        latitude = first?.latitude
+        longitude = first?.longitude
+        timeZone = first?.zone ?? TimeZone.current.identifier
+        if !currencyChosen {
+          currency = first?.currency ?? Locale.current.currency?.identifier ?? "USD"
+        }
+        if first == nil { showPhotos = false }
+      }
+    }
+  }
+
+  private func place(_ name: String, _ detail: String, _ item: MKMapItem?) -> Destination {
+    let coord = item?.location.coordinate
+    let currency =
+      item?.addressRepresentations?.region.map {
+        Locale(identifier: "en_" + $0.identifier).currency?.identifier
+      } ?? nil
+    return Destination(
+      name: name, detail: detail, zone: item?.timeZone?.identifier, latitude: coord?.latitude,
+      longitude: coord?.longitude, currency: currency)
+  }
+
+  private func append(_ place: Destination) {
+    if !places.contains(where: {
+      $0.name.localizedCaseInsensitiveCompare(place.name) == .orderedSame
+        && $0.detail == place.detail
+    }) {
+      update(places + [place])
+    }
+    city = ""
+    cityFocused = false
+    showSuggestions = false
+    searchCompleter.results = []
+  }
+
+  @MainActor private func inferPlace(_ input: String) async {
+    guard inferTitle, !editing, city.isEmpty, places.isEmpty || inferredTitle != nil else { return }
+    if inferredTitle != nil && input != inferredTitle {
+      update([], inferred: input)
+    }
+    guard (2...48).contains(input.count), input.split(separator: " ").count <= 5 else { return }
+    do {
+      try await Task.sleep(for: .milliseconds(650))
+      let request = MKLocalSearch.Request()
+      request.naturalLanguageQuery = input
+      request.resultTypes = .address
+      let results = try await MKLocalSearch(request: request).start().mapItems
+      guard !Task.isCancelled, cleanTitle == input, inferTitle, city.isEmpty,
+        let match = results.first(where: {
+          $0.name?.localizedCaseInsensitiveCompare(input) == .orderedSame
+        })
+      else { return }
+      update([place(match.name ?? input, "", match)], inferred: input)
+    } catch {}
+  }
+
+  @MainActor private func resolveTyped() async {
+    let input = city.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !input.isEmpty, !selecting else { return }
+    selecting = true
+    defer { selecting = false }
+    let request = MKLocalSearch.Request()
+    request.naturalLanguageQuery = input
+    request.resultTypes = .address
+    let item = try? await MKLocalSearch(request: request).start().mapItems.first
+    guard input == city.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+    append(place(input, "", item))
+  }
+
   @MainActor private func select(_ result: MKLocalSearchCompletion) async {
+    guard !selecting else { return }
+    selecting = true
+    defer { selecting = false }
     let input = city
     let request = MKLocalSearch.Request(completion: result)
-    guard let item = try? await MKLocalSearch(request: request).start().mapItems.first else {
-      return
-    }
+    let item = try? await MKLocalSearch(request: request).start().mapItems.first
     guard input == city else { return }
-    let coordinate = item.location.coordinate
-    city = [result.title, result.subtitle].filter { !$0.isEmpty }.joined(separator: ", ")
-    resolvedCity = city
-    latitude = coordinate.latitude
-    longitude = coordinate.longitude
-    if let zone = item.timeZone { timeZone = zone.identifier }
-    showSuggestions = false
-    cityFocused = false
-    searchCompleter.results = []
+    append(place(result.title, result.subtitle, item))
   }
 
   @MainActor private func searchPhotos(_ input: String) async {
     let query = input.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard query.isEmpty || query.count >= 2 else {
+    guard query.isEmpty || query.count >= 2 || !manualSearch else {
       photoChoices = []
       photosLoading = false
       photosError = false

@@ -15,6 +15,16 @@ struct Traveler: Codable, Identifiable, Equatable {
   var photo: Data?
 }
 
+struct Destination: Codable, Equatable, Identifiable {
+  var id = UUID.v7()
+  var name: String
+  var detail = ""
+  var zone: String?
+  var latitude: Double?
+  var longitude: Double?
+  var currency: String?
+}
+
 struct Trip: Codable, Identifiable, Equatable {
   var id = UUID.v7()
   var title: String
@@ -33,6 +43,18 @@ struct Trip: Codable, Identifiable, Equatable {
   var unsplash: CoverPhoto?
   var scene: String?
   var undated: Bool?
+  var destinations: [Destination]?
+  var places: [Destination] {
+    destinations
+      ?? (city.isEmpty
+        ? []
+        : [
+          Destination(
+            id: id, name: city, zone: timeZone, latitude: latitude, longitude: longitude,
+            currency: currency)
+        ])
+  }
+  var routeName: String { places.map(\.name).joined(separator: " → ") }
   var calendar: Calendar {
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = TimeZone(identifier: timeZone) ?? .current
