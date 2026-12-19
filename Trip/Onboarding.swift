@@ -6,7 +6,29 @@ struct OnboardingView: View {
   @Binding var profile: Profile
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduce
-  @ViewState private var step = 0
+  private enum Page: Int, CaseIterable {
+    case welcome, example, profile
+    var scene: String {
+      switch self {
+      case .welcome: "coast"
+      case .example: "city"
+      case .profile: "mountains"
+      }
+    }
+    var code: String {
+      switch self {
+      case .welcome: "TUPA"
+      case .example: "TYO"
+      case .profile: ""
+      }
+    }
+  }
+  @ViewState private var page = Page.welcome
+  private var step: Int { page.rawValue }
+  private func move(_ delta: Int) {
+    guard let next = Page(rawValue: step + delta) else { return }
+    withAnimation(motion) { page = next }
+  }
   @ViewState private var selection: PhotosPickerItem?
   @ViewState private var showingCamera = false
   @ViewState private var draft: Profile
@@ -22,6 +44,18 @@ struct OnboardingView: View {
   }
 
   private var name: String { draft.name.trimmingCharacters(in: .whitespacesAndNewlines) }
+  private var sceneMotion: Animation? {
+    reduce ? nil : .timingCurve(0.32, 0.02, 0.16, 1, duration: 0.96)
+  }
+
+  private var pageTransition: AnyTransition {
+    guard !reduce else { return .identity }
+    return .asymmetric(
+      insertion: .opacity.combined(with: .offset(y: 18)).animation(
+        .easeOut(duration: 0.46).delay(0.29)),
+      removal: .opacity.combined(with: .offset(y: -10)).animation(.easeIn(duration: 0.23)))
+  }
+
   private var motion: Animation? { reduce ? nil : .smooth(duration: 0.52) }
 
   var body: some View {
@@ -50,7 +84,7 @@ struct OnboardingView: View {
           .padding(.horizontal, 26)
           .padding(.bottom, 8)
           .id(step)
-          .transition(reduce ? .identity : .opacity.combined(with: .offset(y: 16)))
+          .transition(pageTransition)
         }.scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
         footer
       }
@@ -90,17 +124,38 @@ struct OnboardingView: View {
     GeometryReader { geo in
       ZStack(alignment: .top) {
         Color(red: 0.057, green: 0.067, blue: 0.116)
-        Landscape(
-          scene: ["coast", "city", "mountains"][step], code: ["TUPA", "TYO", ""][step],
-          scroll: 0, seed: 3.4
-        )
+        // Each new scene covers the previous one with a feathered leading
+        // edge. Keeping stable identities lets a back tap reverse mid-flight.
+        ZStack {
+          ForEach(Page.allCases, id: \.self) { scene in
+            let index = scene.rawValue
+            let distance = max(-1, min(1, index - step))
+            Landscape(
+              scene: scene.scene, code: scene.code,
+              scroll: 0, seed: 3.4, pageOffset: reduce ? 0 : CGFloat(distance),
+              activePage: index == step
+            )
+            .mask(alignment: .leading) {
+              let width = geo.size.width
+              LinearGradient(
+                stops: [
+                  .init(color: .clear, location: 0),
+                  .init(color: .white, location: 0.5),
+                  .init(color: .white, location: 1),
+                ], startPoint: .leading, endPoint: .trailing
+              )
+              .frame(width: width * 2)
+              .offset(x: index <= step ? -width : width)
+            }
+          }
+        }
+        .animation(sceneMotion, value: step)
         .frame(height: min(geo.size.height, geo.size.width * 1.65))
         .mask(
           LinearGradient(
             stops: [.init(color: .white, location: 0.74), .init(color: .clear, location: 1)],
             startPoint: .top, endPoint: .bottom)
         )
-        .id(step).transition(.opacity)
         LinearGradient(
           stops: [
             .init(color: .black.opacity(0.32), location: 0),
@@ -111,6 +166,13 @@ struct OnboardingView: View {
         if step == 0 {
           DepartureTrail().frame(height: min(geo.size.width * 0.38, geo.size.height * 0.19))
             .padding(.top, geo.size.height * 0.20)
+            .transition(
+              reduce
+                ? .identity
+                : .asymmetric(
+                  insertion: .opacity.animation(.easeIn(duration: 0.45).delay(0.25)),
+                  removal: .opacity.combined(with: .offset(x: 30, y: -8)).animation(
+                    .easeIn(duration: 0.28))))
         }
       }.accessibilityHidden(true)
     }.ignoresSafeArea(.keyboard)
@@ -211,7 +273,7 @@ struct OnboardingView: View {
     HStack(spacing: 14) {
       if step > 0 {
         Button {
-          withAnimation(motion) { step -= 1 }
+          move(-1)
         } label: {
           Image(systemName: "chevron.left").frame(width: 30, height: 30)
         }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Back")
@@ -225,8 +287,9 @@ struct OnboardingView: View {
       Spacer(minLength: 0)
       Button {
         if step < 2 {
-          withAnimation(motion) { step += 1 }
+          move(1)
         } else {
+          guard !name.isEmpty, !loading else { return }
           let replaying = profile.onboarded
           draft.name = name
           draft.onboarded = true
