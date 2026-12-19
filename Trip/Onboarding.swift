@@ -44,16 +44,16 @@ struct OnboardingView: View {
   }
 
   private var name: String { draft.name.trimmingCharacters(in: .whitespacesAndNewlines) }
-  private var sceneMotion: Animation? {
-    reduce ? nil : .timingCurve(0.32, 0.02, 0.16, 1, duration: 0.96)
+  private var sceneMotion: Animation {
+    reduce ? .linear(duration: 0.16) : .timingCurve(0.42, 0, 0.28, 1, duration: 1.16)
   }
 
   private var pageTransition: AnyTransition {
-    guard !reduce else { return .identity }
+    guard !reduce else { return .opacity }
     return .asymmetric(
-      insertion: .opacity.combined(with: .offset(y: 18)).animation(
-        .easeOut(duration: 0.46).delay(0.29)),
-      removal: .opacity.combined(with: .offset(y: -10)).animation(.easeIn(duration: 0.23)))
+      insertion: .opacity.combined(with: .offset(y: 9)).animation(
+        .easeOut(duration: 0.55).delay(0.32)),
+      removal: .opacity.combined(with: .offset(y: -5)).animation(.easeInOut(duration: 0.34)))
   }
 
   private var motion: Animation? { reduce ? nil : .smooth(duration: 0.52) }
@@ -124,32 +124,21 @@ struct OnboardingView: View {
     GeometryReader { geo in
       ZStack(alignment: .top) {
         Color(red: 0.057, green: 0.067, blue: 0.116)
-        // Each new scene covers the previous one with a feathered leading
-        // edge. Keeping stable identities lets a back tap reverse mid-flight.
+        // Keep the lower scene fully opaque. Fading both scenes simultaneously
+        // exposes the dark backing at the midpoint and produces a visible flash.
         ZStack {
           ForEach(Page.allCases, id: \.self) { scene in
-            let index = scene.rawValue
-            let distance = max(-1, min(1, index - step))
+            let current = scene == page
             Landscape(
-              scene: scene.scene, code: scene.code,
-              scroll: 0, seed: 3.4, pageOffset: reduce ? 0 : CGFloat(distance),
-              activePage: index == step
+              scene: scene.scene, code: scene.code, scroll: 0, seed: 3.4,
+              activePage: current
             )
-            .mask(alignment: .leading) {
-              let width = geo.size.width
-              LinearGradient(
-                stops: [
-                  .init(color: .clear, location: 0),
-                  .init(color: .white, location: 0.5),
-                  .init(color: .white, location: 1),
-                ], startPoint: .leading, endPoint: .trailing
-              )
-              .frame(width: width * 2)
-              .offset(x: index <= step ? -width : width)
-            }
+            .compositingGroup()
+            .scaleEffect(reduce || current ? 1 : 1.025, anchor: UnitPoint(x: 0.5, y: 0.6))
+            .opacity(scene.rawValue <= step ? 1 : 0)
           }
         }
-        .animation(sceneMotion, value: step)
+        .animation(sceneMotion, value: page)
         .frame(height: min(geo.size.height, geo.size.width * 1.65))
         .mask(
           LinearGradient(
@@ -162,7 +151,9 @@ struct OnboardingView: View {
             .init(color: .clear, location: 0.23),
             .init(color: .black.opacity(step == 0 ? 0.02 : 0.32), location: 0.46),
             .init(color: .black.opacity(0.18), location: 1),
-          ], startPoint: .top, endPoint: .bottom)
+          ], startPoint: .top, endPoint: .bottom
+        )
+        .animation(sceneMotion, value: page)
         if step == 0 {
           DepartureTrail().frame(height: min(geo.size.width * 0.38, geo.size.height * 0.19))
             .padding(.top, geo.size.height * 0.20)
@@ -171,8 +162,7 @@ struct OnboardingView: View {
                 ? .identity
                 : .asymmetric(
                   insertion: .opacity.animation(.easeIn(duration: 0.45).delay(0.25)),
-                  removal: .opacity.combined(with: .offset(x: 30, y: -8)).animation(
-                    .easeIn(duration: 0.28))))
+                  removal: .opacity.animation(.easeInOut(duration: 0.4))))
         }
       }.accessibilityHidden(true)
     }.ignoresSafeArea(.keyboard)
@@ -271,13 +261,12 @@ struct OnboardingView: View {
 
   private var footer: some View {
     HStack(spacing: 14) {
-      if step > 0 {
-        Button {
-          move(-1)
-        } label: {
-          Image(systemName: "chevron.left").frame(width: 30, height: 30)
-        }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Back")
-      }
+      Button {
+        move(-1)
+      } label: {
+        Image(systemName: "chevron.left").frame(width: 30, height: 30)
+      }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Back")
+        .opacity(step > 0 ? 1 : 0).allowsHitTesting(step > 0).accessibilityHidden(step == 0)
       HStack(spacing: 5) {
         ForEach(0..<3) { index in
           Capsule().fill(.white.opacity(step == index ? 1 : 0.32))

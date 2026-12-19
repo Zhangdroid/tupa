@@ -94,7 +94,6 @@ struct Landscape: View {
   @ViewState private var owner = UUID()
   @ViewState private var visible = false
   let seed: Double
-  var pageOffset: CGFloat = 0
   var activePage = true
 
   var body: some View {
@@ -119,7 +118,6 @@ struct Landscape: View {
         )
         .frame(width: w, height: h).scaleEffect(1.17)
         .offset(x: reduce ? 0 : -tilt.point.x * unit * 4, y: reduce ? 0 : -tilt.point.y * unit * 4)
-        .offset(x: pageOffset * w * 0.035)
         Text(code).font(.custom("Tupa-Display", fixedSize: letter)).tracking(-letter * 0.04)
           .lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(
             scene == "snow" ? .white.opacity(0.30) : .black.opacity(0.30)
@@ -127,7 +125,6 @@ struct Landscape: View {
           .frame(width: w * 0.90, height: letter * 1.35, alignment: .leading)
           .offset(x: w * 0.05, y: y - letter * 0.675)
           .offset(x: reduce ? 0 : tilt.point.x * unit * 5, y: reduce ? 0 : tilt.point.y * unit * 5)
-          .offset(x: pageOffset * w * 0.12)
         plane(name + "far", w, h, unit, 0.12)
         plane(name + "middle", w, h, unit, 0.54)
         plane(name + "land", w, h, unit, 1.0)
@@ -183,10 +180,8 @@ struct Landscape: View {
         }
       }
       .scaleEffect(1.17)
-      // Keep the travel inside the overscan, even at maximum tilt.
-      .offset(x: pageOffset * width * (0.018 + max(0, depth) * 0.046))
       .offset(
-        x: strength * tilt.point.x * horizontal * (1 - abs(pageOffset)),
+        x: strength * tilt.point.x * horizontal,
         y: strength * (tilt.point.y * vertical + travel)
       )
       .visualEffect { view, geo in
