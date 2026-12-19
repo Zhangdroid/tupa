@@ -44,7 +44,7 @@ struct MoneyView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 22) {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .center) {
           VStack(alignment: .leading, spacing: 4) {
             HStack {
               Glyph("money")
@@ -57,9 +57,9 @@ struct MoneyView: View {
           Button {
             showingNew = true
           } label: {
-            Label("Add expense", systemImage: "plus")
+            ActionLine("plus", 25).frame(width: 30, height: 30)
           }
-          .buttonStyle(.glassProminent)
+          .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Add expense")
         }
         if !transfers.isEmpty {
           VStack(alignment: .leading, spacing: 12) {
@@ -138,40 +138,111 @@ private struct ExpenseForm: View {
   private var parsed: Decimal { Decimal(string: amount) ?? 0 }
   var body: some View {
     NavigationStack {
-      Form {
-        TextField("Description", text: $title).tupaField()
-        TextField("Amount", text: $amount).tupaField().keyboardType(.decimalPad)
-        LabeledContent("Currency", value: trip.currency)
-        Section("Paid by") {
-          Picker("Traveler", selection: $payer) {
-            ForEach(trip.travelers) { Text($0.name).tag($0.id) }
+      ScrollView {
+        VStack(alignment: .leading, spacing: 22) {
+          VStack(alignment: .leading, spacing: 8) {
+            Text("AMOUNT").font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1.4)
+              .foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+              Text(currency.isEmpty ? trip.currency : currency).font(
+                .custom("Tupa-Strong", size: 17)
+              ).foregroundStyle(.secondary)
+              TextField("0", text: $amount).font(.custom("Tupa-Display", size: 46)).keyboardType(
+                .decimalPad
+              ).accessibilityLabel("Amount")
+            }
+            Rectangle().fill(.primary.opacity(0.1)).frame(height: 1)
           }
-        }
-        Section("Split between") {
-          ForEach(trip.travelers) { person in
-            Toggle(
-              person.name,
-              isOn: Binding(
-                get: { participants.contains(person.id) },
-                set: { on in
-                  if on { participants.insert(person.id) } else { participants.remove(person.id) }
-                }))
+          VStack(alignment: .leading, spacing: 9) {
+            Text("DESCRIPTION").font(.system(size: 11, weight: .bold, design: .rounded)).tracking(
+              1.3
+            ).foregroundStyle(.secondary)
+            TextField("What was this for?", text: $title).tupaField()
           }
-        }
-        if !participants.isEmpty && parsed > 0 {
-          Text(
-            "Each pays \((parsed / Decimal(participants.count)).formatted(.currency(code: currency.isEmpty ? trip.currency : currency)))"
-          )
-        }
+          VStack(alignment: .leading, spacing: 11) {
+            Text("PAID BY").font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1.3)
+              .foregroundStyle(.secondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+              HStack(spacing: 12) {
+                ForEach(trip.travelers) { person in
+                  Button {
+                    payer = person.id
+                  } label: {
+                    VStack(spacing: 6) {
+                      PersonAvatar(
+                        name: person.name, emoji: person.emoji, photo: person.photo, size: 48
+                      )
+                      .overlay(
+                        Circle().stroke(
+                          payer == person.id ? Color.accentColor : .clear, lineWidth: 2.5
+                        ).padding(-3))
+                      Text(person.name).font(.custom("Tupa-Text", size: 12)).foregroundStyle(
+                        payer == person.id ? .primary : .secondary
+                      ).lineLimit(1)
+                    }.frame(width: 64)
+                  }.buttonStyle(.plain).accessibilityAddTraits(
+                    payer == person.id ? .isSelected : [])
+                }
+              }.padding(.vertical, 4)
+            }
+          }
+          VStack(alignment: .leading, spacing: 11) {
+            HStack {
+              Text("SPLIT BETWEEN").font(.system(size: 11, weight: .bold, design: .rounded))
+                .tracking(1.3).foregroundStyle(.secondary)
+              Spacer()
+              Text("\(participants.count) people").font(.custom("Tupa-Text", size: 13))
+                .foregroundStyle(.secondary)
+            }
+            VStack(spacing: 0) {
+              ForEach(trip.travelers) { person in
+                Button {
+                  if participants.contains(person.id) {
+                    participants.remove(person.id)
+                  } else {
+                    participants.insert(person.id)
+                  }
+                } label: {
+                  HStack(spacing: 11) {
+                    PersonAvatar(
+                      name: person.name, emoji: person.emoji, photo: person.photo, size: 34)
+                    Text(person.name).font(.custom("Tupa-Text", size: 16)).foregroundStyle(.primary)
+                    Spacer()
+                    Image(
+                      systemName: participants.contains(person.id)
+                        ? "checkmark.circle.fill" : "circle"
+                    )
+                    .font(.title3).foregroundStyle(
+                      participants.contains(person.id)
+                        ? Color.accentColor : Color.secondary.opacity(0.4))
+                  }.frame(minHeight: 52).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                if person.id != trip.travelers.last?.id { Divider().padding(.leading, 45) }
+              }
+            }.padding(.horizontal, 14).glassEffect(.regular, in: .rect(cornerRadius: 20))
+            if !participants.isEmpty && parsed > 0 {
+              let hasCustomSplit =
+                expense.map {
+                  Set($0.participants) == participants && $0.amount == parsed && $0.shares != nil
+                } ?? false
+              Text(
+                hasCustomSplit
+                  ? "Existing custom split retained"
+                  : "About \((parsed / Decimal(participants.count)).formatted(.currency(code: currency.isEmpty ? trip.currency : currency))) each"
+              )
+              .font(.custom("Tupa-Text", size: 14)).foregroundStyle(.secondary)
+            }
+          }
+        }.padding(22).padding(.bottom, 20)
       }
-      .scrollContentBackground(.hidden).navigationTitle(
-        expense == nil ? "New expense" : "Edit expense"
-      )
+      .background(Color.clear)
+      .navigationTitle(expense == nil ? "New expense" : "Edit expense")
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Save", action: save).disabled(
-            title.trimmingCharacters(in: .whitespaces).isEmpty || parsed <= 0
+          Button("Save", action: save).fontWeight(.semibold).disabled(
+            title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || parsed <= 0
               || participants.isEmpty || trip.travelers.isEmpty)
         }
       }
@@ -194,7 +265,10 @@ private struct ExpenseForm: View {
     let updated = Expense(
       id: expense?.id ?? UUID.v7(), title: title, amount: parsed, payer: payer,
       participants: Array(participants), date: expense?.date ?? .now,
-      currency: currency.isEmpty ? trip.currency : currency.uppercased())
+      currency: currency.isEmpty ? trip.currency : currency.uppercased(),
+      shares: expense.map { old in
+        Set(old.participants) == participants && old.amount == parsed ? old.shares : nil
+      } ?? nil)
     if let index = trip.expenses.firstIndex(where: { $0.id == updated.id }) {
       trip.expenses[index] = updated
     } else {

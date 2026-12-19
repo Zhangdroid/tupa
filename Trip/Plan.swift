@@ -46,6 +46,34 @@ struct PlanView: View {
   @ViewState private var cards = false
   @Environment(\.dismiss) private var dismiss
 
+  private func panelView(_ panel: PlanPanel) -> some View {
+    Group {
+      switch panel {
+      case .ideas: IdeasView(trip: $trip)
+      case .money: MoneyView(trip: $trip)
+      }
+    }
+    .safeAreaInset(edge: .top, spacing: 0) {
+      HStack(spacing: 12) {
+        Button {
+          self.panel = nil
+        } label: {
+          ActionLine("back", 24).frame(width: 30, height: 30)
+        }
+        .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Back to plan")
+        Text(trip.title).font(.custom("Tupa-Strong", size: 16)).lineLimit(1).foregroundStyle(
+          .white)
+        Spacer()
+      }.padding(.horizontal, 16).padding(.vertical, 8)
+        .background(
+          LinearGradient(
+            colors: [.black.opacity(0.40), .clear], startPoint: .top, endPoint: .bottom
+          ).ignoresSafeArea(edges: .top))
+    }
+    .environment(\.colorScheme, .dark)
+    .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 22)))
+
+  }
   var body: some View {
     ZStack {
       CoverView(trip: trip, scroll: scroll).ignoresSafeArea()
@@ -64,27 +92,14 @@ struct PlanView: View {
         y: panel == nil || reduceMotion ? 0 : -20
       ).opacity(panel == nil ? 1 : 0).allowsHitTesting(panel == nil).accessibilityHidden(
         panel != nil)
-      if let panel {
-        Group {
-          switch panel {
-          case .ideas: IdeasView(trip: $trip)
-          case .money: MoneyView(trip: $trip)
-          }
-        }.environment(\.colorScheme, .dark)
-          .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 22)))
-      }
+      if let panel { panelView(panel) }
     }
     .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: panel)
-    .navigationBarBackButtonHidden(panel != nil)
+    .toolbar(panel == nil ? .visible : .hidden, for: .navigationBar)
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackground(.hidden, for: .navigationBar)
     .toolbarColorScheme(.dark, for: .navigationBar)
     .toolbar {
-      if panel != nil {
-        ToolbarItem(placement: .topBarLeading) {
-          Button("Back", systemImage: "chevron.left") { panel = nil }
-        }
-      }
       ToolbarItem(placement: .topBarTrailing) {
         Button {
           editing = true
@@ -375,39 +390,126 @@ struct PlanView: View {
     let next = trip.next(at: now)
     let text = lines.enumerated().reduce(Text("")) { value, entry in
       let (i, line) = entry
-      var part = AttributedString((i == 0 ? "" : " ") + line)
-      part.foregroundColor = .white.opacity(0.67)
-      for emoji in line
-      where emoji.unicodeScalars.contains(where: {
-        $0.properties.isEmojiPresentation || $0.value == 0xfe0f
-      }) {
-        if let range = part.range(of: String(emoji)) { part[range].foregroundColor = .white }
-      }
-      for word in [
+      let source = (i == 0 ? "" : " ") + line
+      let important = [
         trip.city.isEmpty ? trip.title : trip.city, trip.local(now),
         weather.current.map { TripWeatherModel.temperature($0.temp) } ?? "", next?.title ?? "",
         next.map { trip.local($0.date) } ?? "",
-      ] where !word.isEmpty {
-        if let range = part.range(of: word) {
-          part[range].foregroundColor = .white
-          if word == next?.title {
-            part[range].link = URL(string: "tupa-day://next")
-            part[range].underlineStyle = Text.LineStyle(pattern: .dash, color: .white.opacity(0.72))
+      ].filter { !$0.isEmpty }.sorted { $0.count > $1.count }
+      var remaining = source[...]
+      var result = value
+      while !remaining.isEmpty {
+        let word = important.first { remaining.hasPrefix($0) }
+        let first = remaining.first!
+        let special = first.unicodeScalars.contains {
+          $0.properties.isEmojiPresentation || $0.value == 0xfe0f
+        }
+        var chunk = word ?? String(first)
+        remaining = remaining.dropFirst(chunk.count)
+        if word == nil && !special {
+          while let ch = remaining.first,
+            ch.isASCII && !important.contains(where: { remaining.hasPrefix($0) })
+          {
+            chunk.append(ch)
+            remaining = remaining.dropFirst()
           }
         }
+        let linked = word != nil && word == next?.title
+        var part = AttributedString(chunk)
+        part.foregroundColor = .white.opacity(word != nil || special ? 1 : 0.67)
+        if linked {
+          part.link = URL(string: "tupa-day://next")
+          part.underlineStyle = Text.LineStyle(pattern: .dot, color: .clear)
+        }
+        let accent: InlineAccent =
+          linked
+          ? .link
+          : chunk == "👋"
+            ? .wave
+            : ["🌧️", "⛈️", "🌨️"].contains(chunk)
+              ? .rain : ["☁️", "🌤️", "🌫️", "💨"].contains(chunk) ? .cloud : chunk == "☀️" ? .sun : .none
+        let span = Text(part).customAttribute(PhraseIndex(value: i, accent: accent))
+        result = Text("\(result)\(span)")
       }
-      return Text("\(value)\(Text(part).customAttribute(PhraseIndex(value:i)))")
+      return result
     }
-    return text.font(.custom("Tupa-Display", size: lines.joined().count > 95 ? 22 : 24))
-      .tracking(-0.35).lineSpacing(2).tint(.white)
-      .textRenderer(PhraseFocus(time: elapsed)).fixedSize(horizontal: false, vertical: true)
-      .shadow(color: .black.opacity(0.30), radius: 4, y: 1)
+    let moving =
+      !reduceMotion && scenePhase == .active && cards && scroll < 510 && panel == nil && !capture
+      && details == nil && !fullMap && !showingPeople && !editing
+    return LivingBrief(
+      text: text, size: lines.joined().count > 95 ? 22 : 24, elapsed: elapsed, moving: moving)
   }
 }
 
-private struct PhraseIndex: TextAttribute { let value: Int }
+private struct LivingBrief: View {
+  let text: Text
+  let size: CGFloat
+  let elapsed: Double
+  let moving: Bool
+  var body: some View {
+    TimelineView(.animation(minimumInterval: 1 / 24, paused: !moving)) { tick in
+      text.font(.custom("Tupa-Display", size: size)).tracking(-0.35).lineSpacing(3).tint(.white)
+        .textRenderer(
+          PhraseFocus(time: elapsed, clock: moving ? tick.date.timeIntervalSinceReferenceDate : 0)
+        )
+        .fixedSize(horizontal: false, vertical: true)
+        .shadow(color: .black.opacity(0.30), radius: 4, y: 1)
+    }
+  }
+}
+private enum InlineAccent { case none, link, wave, rain, cloud, sun }
+private struct PhraseIndex: TextAttribute {
+  let value: Int
+  let accent: InlineAccent
+}
 private struct PhraseFocus: TextRenderer {
   var time: Double
+  var clock: Double
+
+  private func drawHighlight(_ run: Text.Layout.Run, in context: inout GraphicsContext) {
+    let style = run[PhraseIndex.self]?.accent ?? .none
+    let box = run.typographicBounds.rect
+    var layer = context
+    if style == .link {
+      let y = box.maxY - 1
+      var path = Path()
+      path.move(to: CGPoint(x: box.minX + 1, y: y))
+      path.addLine(to: CGPoint(x: box.maxX - 1, y: y))
+      layer.stroke(
+        path, with: .color(.white.opacity(0.62)),
+        style: StrokeStyle(lineWidth: 1.15, lineCap: .round, dash: [0.45, 3.1]))
+    } else if clock != 0 {
+      switch style {
+      case .wave:
+        let t = clock.truncatingRemainder(dividingBy: 6.8)
+        if t < 1.15 {
+          let x = box.midX
+          let y = box.minY + box.height * 0.82
+          layer.translateBy(x: x, y: y)
+          layer.rotate(by: .degrees(17 * sin(t * 4 * Double.pi / 1.15) * sin(t * Double.pi / 1.15)))
+          layer.translateBy(x: -x, y: -y)
+        }
+      case .cloud, .rain:
+        layer.translateBy(x: sin(clock * 1.25) * 1.7, y: sin(clock * 1.9) * 0.85)
+        if style == .rain {
+          for i in 0..<3 {
+            let progress = (clock * 1.25 + Double(i) * 0.36).truncatingRemainder(dividingBy: 1)
+            let drop = CGRect(
+              x: box.midX + CGFloat(i - 1) * 5 - progress * 1.4, y: box.maxY - 7 + progress * 6,
+              width: 1.25, height: 2.4)
+            layer.fill(
+              Path(ellipseIn: drop), with: .color(.cyan.opacity(0.75 * sin(progress * Double.pi))))
+          }
+        }
+      case .sun:
+        layer.translateBy(x: box.midX, y: box.midY)
+        layer.rotate(by: .degrees(8 * sin(clock * 1.35)))
+        layer.translateBy(x: -box.midX, y: -box.midY)
+      default: break
+      }
+    }
+    layer.draw(run)
+  }
   var animatableData: Double {
     get { time }
     set { time = newValue }
@@ -421,7 +523,7 @@ private struct PhraseFocus: TextRenderer {
       let key = run[PhraseIndex.self]?.value ?? 0
       let phase = (time - Double(key) * 0.58) / 0.418
       if phase >= 1 {
-        context.draw(run)
+        drawHighlight(run, in: &context)
         continue
       }
       if phase <= 0 { continue }
@@ -478,72 +580,120 @@ private struct StopDetails: View {
   var body: some View {
     NavigationStack {
       if let item = trip.items.first(where: { $0.id == stop.id }) {
-        List {
-          Section {
-            HStack(spacing: 12) {
-              Glyph(item.kind, 28)
-              Text(item.title).font(.custom("Tupa-Display", size: 25))
-            }
-            Label(item.status, systemImage: "checkmark.circle")
-            Label(
-              item.date.formatted(
-                Date.FormatStyle(
-                  date: .abbreviated, time: .shortened, timeZone: trip.calendar.timeZone)),
-              systemImage: "calendar")
-            if let end = item.end {
-              Label(
-                end.formatted(
-                  Date.FormatStyle(
-                    date: .abbreviated, time: .shortened, timeZone: trip.calendar.timeZone)),
-                systemImage: "clock")
-            }
-            if !item.location.isEmpty {
-              HStack {
-                Label(item.location, systemImage: "mappin")
+        ScrollView {
+          VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 12) {
+              HStack(spacing: 8) {
+                Glyph(item.kind, 25)
+                Text(item.kind.uppercased()).font(.custom("Tupa-Strong", size: 12)).tracking(1)
+                  .foregroundStyle(.secondary)
                 Spacer()
-                if item.hasPlace { DirectionsButton(stop: item, profile: $profile) }
+                HStack(spacing: 5) {
+                  ActionLine(item.status.lowercased() == "booked" ? "check" : "flag", 16)
+                  Text(item.status.capitalized).font(.custom("Tupa-Strong", size: 13))
+                }.padding(.horizontal, 11).padding(.vertical, 6).background(
+                  .primary.opacity(0.06), in: .capsule)
               }
+              Text(item.title).font(.custom("Tupa-Display", size: 32)).tracking(-0.6).fixedSize(
+                horizontal: false, vertical: true)
             }
-            if let ref = item.confirmation {
-              Label(ref, systemImage: "ticket").textSelection(.enabled)
+            VStack(alignment: .leading, spacing: 15) {
+              HStack(spacing: 14) {
+                ActionLine("calendar", 23).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 3) {
+                  Text(trip.local(item.date, day: true)).font(.custom("Tupa-Strong", size: 17))
+                  Text(timeRange(item)).font(.custom("Tupa-Text", size: 15)).foregroundStyle(
+                    .secondary)
+                }
+                Spacer()
+              }
+              if !item.location.isEmpty {
+                Divider()
+                HStack(spacing: 14) {
+                  ActionLine("pin", 23).foregroundStyle(.secondary)
+                  Text(item.location).font(.custom("Tupa-Text", size: 16)).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                  Spacer(minLength: 0)
+                  if item.hasPlace { DirectionsButton(stop: item, profile: $profile, inline: true) }
+                }
+              }
+              if let ref = item.confirmation, !ref.isEmpty {
+                Divider()
+                HStack(spacing: 14) {
+                  ActionLine("ticket", 23).foregroundStyle(.secondary)
+                  VStack(alignment: .leading, spacing: 3) {
+                    Text("Confirmation").font(.custom("Tupa-Text", size: 13)).foregroundStyle(
+                      .secondary)
+                    Text(ref).font(.custom("Tupa-Strong", size: 17)).textSelection(.enabled)
+                  }
+                  Spacer()
+                  Button {
+                    UIPasteboard.general.string = ref
+                  } label: {
+                    ActionLine("copy").frame(width: 44, height: 44)
+                  }.accessibilityLabel("Copy confirmation")
+                }
+              }
+            }.padding(18).glassEffect(.regular, in: .rect(cornerRadius: 24))
+            if !item.notes.isEmpty {
+              VStack(alignment: .leading, spacing: 6) {
+                Text("NOTES").font(.custom("Tupa-Strong", size: 11)).tracking(1.2).foregroundStyle(
+                  .secondary)
+                Text(item.notes).font(.custom("Tupa-Text", size: 17)).lineSpacing(3).textSelection(
+                  .enabled)
+              }.padding(.horizontal, 6)
             }
-            if !item.notes.isEmpty { Text(item.notes).textSelection(.enabled) }
+          }.padding(.horizontal, 20).padding(.vertical, 8)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) {
+            Button {
+              dismiss()
+            } label: {
+              ActionLine("close")
+            }.accessibilityLabel("Close")
           }
-          Section {
-            Menu("Move to day", systemImage: "calendar.badge.clock") {
-              ForEach(0..<min(120, max(1, 1 + trip.daysTo(trip.end, from: trip.start))), id: \.self)
-              { i in
-                if let day = trip.calendar.date(byAdding: .day, value: i, to: trip.start) {
-                  Button(trip.local(day, day: true)) {
-                    guard let index = trip.items.firstIndex(where: { $0.id == item.id }) else {
-                      return
+          ToolbarItemGroup(placement: .topBarTrailing) {
+            Button {
+              editing = true
+            } label: {
+              ActionLine("edit")
+            }.accessibilityLabel("Edit")
+            Menu {
+              Menu("Move to day", systemImage: "calendar.badge.clock") {
+                ForEach(
+                  0..<min(120, max(1, 1 + trip.daysTo(trip.end, from: trip.start))), id: \.self
+                ) { i in
+                  if let day = trip.calendar.date(byAdding: .day, value: i, to: trip.start) {
+                    Button(trip.local(day, day: true)) {
+                      guard let index = trip.items.firstIndex(where: { $0.id == item.id }) else {
+                        return
+                      }
+                      let delta = trip.daysTo(day, from: item.date)
+                      trip.items[index].date =
+                        trip.calendar.date(byAdding: .day, value: delta, to: item.date) ?? item.date
+                      if let end = item.end {
+                        trip.items[index].end = trip.calendar.date(
+                          byAdding: .day, value: delta, to: end)
+                      }
+                      dismiss()
                     }
-                    let delta = trip.daysTo(day, from: item.date)
-                    trip.items[index].date =
-                      trip.calendar.date(byAdding: .day, value: delta, to: item.date) ?? item.date
-                    if let end = item.end {
-                      trip.items[index].end = trip.calendar.date(
-                        byAdding: .day, value: delta, to: end)
-                    }
-                    dismiss()
                   }
                 }
               }
-            }
-            Button("Move to ideas", systemImage: "lightbulb") {
-              trip.ideas.append(item)
-              trip.items.removeAll { $0.id == item.id }
-              dismiss()
-            }
-            Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
+              Button("Move to ideas", systemImage: "lightbulb") {
+                trip.ideas.append(item)
+                trip.items.removeAll { $0.id == item.id }
+                dismiss()
+              }
+              Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
+            } label: {
+              ActionLine("more")
+            }.accessibilityLabel("More actions")
           }
-        }.scrollContentBackground(.hidden).navigationTitle(item.kind).navigationBarTitleDisplayMode(
-          .inline
-        )
-        .toolbar {
-          ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
-          ToolbarItem(placement: .primaryAction) { Button("Edit") { editing = true } }
         }
+        .presentationDetents([.fraction(0.62), .large])
         .sheet(isPresented: $editing) { CaptureView(trip: $trip, initial: item).sheetStyle() }
         .confirmationDialog("Delete this stop?", isPresented: $deleting) {
           Button("Delete", role: .destructive) {
@@ -553,5 +703,11 @@ private struct StopDetails: View {
         }
       }
     }
+  }
+  private func timeRange(_ item: Stop) -> String {
+    let start = trip.local(item.date)
+    guard let end = item.end else { return start }
+    if trip.calendar.isDate(item.date, inSameDayAs: end) { return "\(start) – \(trip.local(end))" }
+    return "\(start) – \(trip.local(end,day:true)), \(trip.local(end))"
   }
 }

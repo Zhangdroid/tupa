@@ -1,5 +1,48 @@
 import SwiftUI
 
+private struct CaptureTagLayout: Layout {
+  var horizontalSpacing: CGFloat = 8
+  var verticalSpacing: CGFloat = 8
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = proposal.width ?? .infinity
+    var x: CGFloat = 0
+    var y: CGFloat = 0
+    var rowHeight: CGFloat = 0
+    for subview in subviews {
+      let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+      if x > 0 && x + size.width > width {
+        y += rowHeight + verticalSpacing
+        x = 0
+        rowHeight = 0
+      }
+      x += size.width + horizontalSpacing
+      rowHeight = max(rowHeight, size.height)
+    }
+    return CGSize(width: width.isFinite ? width : x, height: y + rowHeight)
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    var x = bounds.minX
+    var y = bounds.minY
+    var rowHeight: CGFloat = 0
+    for subview in subviews {
+      let size = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
+      if x > bounds.minX && x + size.width > bounds.maxX {
+        y += rowHeight + verticalSpacing
+        x = bounds.minX
+        rowHeight = 0
+      }
+      subview.place(
+        at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: size.width, height: size.height))
+      x += size.width + horizontalSpacing
+      rowHeight = max(rowHeight, size.height)
+    }
+  }
+}
+
 private enum CaptureMode: String, CaseIterable, Identifiable {
   case flight = "Flight"
   case food = "Restaurant"
@@ -64,11 +107,10 @@ struct CaptureView: View {
 
   @ViewState private var hint = ""
   @ViewState private var status = "Planned"
-  @Environment(\.dynamicTypeSize) private var typeSize
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 14) {
           HStack(spacing: 12) {
             if showEditor { Glyph(mode.rawValue, 30) }
             Text(showEditor ? mode.rawValue : "Add to this trip").font(
@@ -81,7 +123,7 @@ struct CaptureView: View {
           } else {
             composer.transition(.opacity.combined(with: .offset(x: reduceMotion ? 0 : -15)))
           }
-        }.padding(.horizontal, 20).padding(.bottom, 32)
+        }.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
       }
       .scrollDismissesKeyboard(.interactively)
       .navigationBarTitleDisplayMode(.inline)
@@ -123,8 +165,8 @@ struct CaptureView: View {
   }
 
   private var composer: some View {
-    VStack(alignment: .leading, spacing: 18) {
-      VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: 12) {
+      VStack(alignment: .leading, spacing: 8) {
         TextField(
           "Add a plan or an expense", text: $text,
           prompt: Text(dictation.isListening ? "Listening…" : hint).foregroundColor(.secondary),
@@ -186,23 +228,23 @@ struct CaptureView: View {
               "Review details")
           }
         }
-      }.padding(16).glassEffect(.regular, in: .rect(cornerRadius: 24))
-      LazyVGrid(
-        columns: Array(
-          repeating: GridItem(.flexible(), spacing: 9), count: typeSize.isAccessibilitySize ? 2 : 3),
-        spacing: 10
-      ) {
+      }.padding(14).glassEffect(.regular, in: .rect(cornerRadius: 22))
+      CaptureTagLayout(horizontalSpacing: 8, verticalSpacing: 2) {
         ForEach(CaptureMode.allCases) { item in
           Button {
             choose(item)
           } label: {
             HStack(spacing: 6) {
-              Glyph(item.rawValue, 21)
-              Text(item.short).font(.custom("Tupa-Strong", size: 15)).minimumScaleFactor(0.8)
-                .lineLimit(1)
+              Glyph(item.rawValue, 19)
+              Text(item.short).font(.custom("Tupa-Strong", size: 15))
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, minHeight: 46).contentShape(Capsule())
-          }.buttonStyle(.plain).glassEffect(.regular.interactive(), in: .capsule)
+            .padding(.horizontal, 12).frame(minHeight: 35).glassEffect(
+              .regular.interactive(), in: .capsule
+            )
+            .frame(minHeight: 44).contentShape(Capsule())
+          }.buttonStyle(.plain)
+            .accessibilityLabel(item.rawValue)
         }
       }
     }
@@ -357,6 +399,10 @@ struct CaptureView: View {
       stop.title = name
       stop.date = date
       stop.kind = kind
+      if stop.location != location {
+        stop.latitude = nil
+        stop.longitude = nil
+      }
       stop.location = location
       stop.notes =
         mode == .flight && !flightNumber.isEmpty ? "\(flightNumber.uppercased())\n\(notes)" : notes

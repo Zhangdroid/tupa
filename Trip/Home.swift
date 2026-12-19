@@ -5,6 +5,7 @@ import SwiftUI
 import UIKit
 
 struct HomeView: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Binding var profile: Profile
   @Binding var trips: [Trip]
   let namespace: Namespace.ID
@@ -101,7 +102,7 @@ struct HomeView: View {
         if !pastTrips.isEmpty {
           VStack(spacing: 10) {
             Button {
-              withAnimation(.snappy) { showPast.toggle() }
+              withAnimation(reduceMotion ? nil : .snappy) { showPast.toggle() }
             } label: {
               HStack {
                 Text("PAST TRIPS").font(.caption.weight(.semibold)).tracking(1.1).foregroundStyle(
@@ -304,6 +305,7 @@ struct TripEditor: View {
   @ViewState private var city = ""
   @ViewState private var start = Calendar.current.startOfDay(for: Date())
   @ViewState private var end = Calendar.current.date(byAdding: .day, value: 4, to: Date()) ?? Date()
+  @ViewState private var undated = false
   @ViewState private var cover: Data?
   @ViewState private var photoItem: PhotosPickerItem?
   @ViewState private var unsplash: CoverPhoto?
@@ -311,40 +313,272 @@ struct TripEditor: View {
   @ViewState private var photoChoices: [CoverPhoto] = []
   @ViewState private var photosLoading = false
   @ViewState private var photosError = false
-  @ViewState private var suggestions: [MKLocalSearchCompletion] = []
+  @ViewState private var showPhotos = false
+  @ViewState private var showLibrary = false
+  @ViewState private var showCamera = false
+  @ViewState private var showSuggestions = false
   @ViewState private var timeZone = TimeZone.current.identifier
   @ViewState private var latitude: Double?
   @ViewState private var longitude: Double?
+  @ViewState private var scene = "coast"
   @StateObject private var searchCompleter = PlaceCompleter()
+  @FocusState private var cityFocused: Bool
+  @FocusState private var photoFocused: Bool
+  @ViewState private var initialized = false
+  @ViewState private var resolvedCity = ""
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var editing: Bool { existing != nil }
+  private var cleanTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
+  private var preview: Trip {
+    Trip(
+      title: cleanTitle.isEmpty ? "Where to?" : cleanTitle, city: city,
+      start: start, end: max(start, end), timeZone: timeZone, latitude: latitude,
+      longitude: longitude, cover: cover, unsplash: unsplash, scene: scene, undated: undated)
+  }
+
   var body: some View {
-    Form {
-      Section {
-        ZStack(alignment: .bottomLeading) {
-          CoverView(trip: draftTrip).frame(height: 210).overlay(
-            LinearGradient(
-              colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom))
-          TextField("Trip name", text: $title).font(
-            .custom("Tupa-Display", size: 28)
-          ).foregroundStyle(.white).padding(18)
-        }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-        PhotosPicker(selection: $photoItem, matching: .images) {
-          Label(cover == nil ? "Choose a cover photo" : "Change cover photo", systemImage: "photo")
-        }.onChange(of: photoItem) { _, item in
-          Task {
-            if let data = try? await item?.loadTransferable(type: Data.self) {
-              cover = data
-              unsplash = nil
-            }
+    ScrollViewReader { reader in
+      ScrollView {
+        VStack(alignment: .leading, spacing: 20) {
+          hero
+          if showPhotos { photoSection.transition(.opacity) }
+          VStack(alignment: .leading, spacing: 10) {
+            Text("TRIP NAME").font(.custom("Tupa-Strong", size: 11)).tracking(1.2).foregroundStyle(
+              .secondary)
+            TextField("Give this trip a name", text: $title, axis: .vertical)
+              .font(.custom("Tupa-Text", size: 18)).lineLimit(1...2).tupaField()
+              .submitLabel(.done)
+          }
+          destination
+          dateSection
+        }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 28)
+      }
+      .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
+      .navigationTitle(editing ? "Edit trip" : "New trip").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel", systemImage: "xmark") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button(editing ? "Save" : "Create") { save() }.disabled(cleanTitle.isEmpty)
+        }
+      }
+      .onChange(of: cityFocused) { _, focused in
+        if focused {
+          withAnimation(reduceMotion ? nil : .snappy) {
+            reader.scrollTo("destination", anchor: .center)
           }
         }
-        TextField("Search Unsplash", text: $photoQuery).tupaField().autocorrectionDisabled()
-          .onChange(of: photoQuery) { _, query in Task { await searchPhotos(query) } }
+      }
+    }
+    .onAppear { loadExisting() }
+    .onChange(of: start) { _, value in if end < value { end = value } }
+    .onChange(of: photoItem) { _, item in
+      Task {
+        if let data = try? await item?.loadTransferable(type: Data.self) {
+          cover = data
+          unsplash = nil
+          showPhotos = false
+        }
+      }
+    }
+    .photosPicker(isPresented: $showLibrary, selection: $photoItem, matching: .images)
+    .sheet(isPresented: $showCamera) {
+      CameraPicker { data in
+        if let data {
+          cover = data
+          unsplash = nil
+          showPhotos = false
+        }
+      }.ignoresSafeArea()
+    }
+  }
+
+  private var destination: some View {
+    VStack(alignment: .leading, spacing: 11) {
+      sectionHeading("DESTINATION")
+      HStack(spacing: 12) {
+        ActionLine("pin", 18).foregroundStyle(.secondary)
+        TextField("City, region, or country", text: $city)
+          .font(.custom("Tupa-Text", size: 16)).textInputAutocapitalization(.words)
+          .autocorrectionDisabled().focused($cityFocused).submitLabel(.search)
+          .onChange(of: city) { _, value in
+            if value != resolvedCity {
+              latitude = nil
+              longitude = nil
+              timeZone = TimeZone.current.identifier
+            }
+            if cityFocused { searchCompleter.search(value) }
+            showSuggestions = cityFocused && !value.isEmpty
+          }
+          .onChange(of: cityFocused) { _, focused in showSuggestions = focused && !city.isEmpty }
+      }.tupaField().id("destination")
+      if showSuggestions && !searchCompleter.results.isEmpty {
+        VStack(spacing: 0) {
+          ForEach(Array(searchCompleter.results.prefix(5).enumerated()), id: \.offset) {
+            _, result in
+            Button {
+              Task { await select(result) }
+            } label: {
+              HStack(spacing: 12) {
+                Glyph("place", 21)
+                VStack(alignment: .leading, spacing: 3) {
+                  Text(result.title).font(.custom("Tupa-Strong", size: 15)).foregroundStyle(
+                    .primary)
+                  if !result.subtitle.isEmpty {
+                    Text(result.subtitle).font(.custom("Tupa-Text", size: 13)).foregroundStyle(
+                      .secondary)
+                  }
+                }
+                Spacer()
+                ActionLine("arrowRight", 15).foregroundStyle(.tertiary)
+              }.padding(.horizontal, 15).padding(.vertical, 12).contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            if result.title != searchCompleter.results.prefix(5).last?.title {
+              Divider().padding(.leading, 48)
+            }
+          }
+        }.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.06)))
+      }
+      if latitude != nil {
+        Label(
+          TimeZone(identifier: timeZone)?.localizedName(for: .generic, locale: .current)
+            ?? timeZone, systemImage: "clock"
+        )
+        .font(.custom("Tupa-Text", size: 12)).foregroundStyle(.secondary).padding(.leading, 3)
+      }
+    }
+  }
+
+  private var hero: some View {
+    GeometryReader { proxy in
+      ZStack(alignment: .bottomLeading) {
+        CoverView(trip: preview)
+        LinearGradient(
+          colors: [.clear, .black.opacity(0.18), .black.opacity(0.76)], startPoint: .top,
+          endPoint: .bottom)
+        VStack(alignment: .leading, spacing: 12) {
+          HStack {
+
+            Spacer()
+            Menu {
+              Button("Photo library", systemImage: "photo") { showLibrary = true }
+              if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button("Camera", systemImage: "camera") { showCamera = true }
+              }
+              Button("Unsplash", systemImage: "magnifyingglass") {
+                withAnimation(reduceMotion ? nil : .smooth) { showPhotos = true }
+                photoFocused = true
+              }
+              Section("Illustrations") {
+                ForEach(
+                  ["coast", "city", "mountains", "countryside", "desert", "snow", "tropics"],
+                  id: \.self
+                ) { option in
+                  Button {
+                    withAnimation(reduceMotion ? nil : .smooth) {
+                      scene = option
+                      cover = nil
+                      unsplash = nil
+                      photoItem = nil
+                      showPhotos = false
+                    }
+                  } label: {
+                    if scene == option && cover == nil && unsplash == nil {
+                      Label(option.capitalized, systemImage: "checkmark")
+                    } else {
+                      Text(option.capitalized)
+                    }
+                  }
+                }
+              }
+            } label: {
+              Label("Cover", systemImage: "photo").font(.custom("Tupa-Strong", size: 14))
+                .padding(.horizontal, 6).frame(minHeight: 30)
+            }.buttonStyle(.glass).environment(\.colorScheme, .dark)
+          }
+          Spacer()
+          if !city.isEmpty {
+            Text(city.uppercased()).font(.custom("Tupa-Strong", size: 11)).tracking(1.1).lineLimit(
+              1)
+          }
+          TripTitle(
+            title: cleanTitle.isEmpty ? "Where to?" : cleanTitle, width: proxy.size.width - 40)
+          if !undated {
+            Text(
+              (start..<max(start.addingTimeInterval(1), end)).formatted(
+                .interval.month(.abbreviated).day())
+            ).font(.custom("Tupa-Text", size: 14))
+          }
+        }.foregroundStyle(.white).padding(20)
+      }.frame(height: 228).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(
+          RoundedRectangle(cornerRadius: 26).strokeBorder(.white.opacity(0.2), lineWidth: 0.8))
+    }.frame(height: 228)
+  }
+
+  private var dateSection: some View {
+    VStack(alignment: .leading, spacing: 11) {
+      HStack(alignment: .firstTextBaseline) {
+        sectionHeading("WHEN")
+        Spacer()
+        Button {
+          withAnimation(reduceMotion ? nil : .snappy) { undated.toggle() }
+        } label: {
+          Text(undated ? "Add dates" : "Not sure yet").font(.custom("Tupa-Strong", size: 13))
+            .foregroundStyle(.tint)
+        }.buttonStyle(.plain)
+      }
+      if undated {
+        HStack(spacing: 12) {
+          ActionLine("calendar", 20)
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Dates are flexible").font(.custom("Tupa-Strong", size: 15))
+            Text("You can add them whenever plans take shape.").font(.custom("Tupa-Text", size: 12))
+              .foregroundStyle(.secondary)
+          }
+          Spacer()
+        }.padding(16).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+      } else {
+        VStack(spacing: 0) {
+          dateRow("Arrive", date: $start)
+          Divider().padding(.leading, 50)
+          dateRow("Leave", date: $end)
+        }.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: 19).strokeBorder(.primary.opacity(0.06)))
+        if end > start {
+          let nights = max(
+            1, Calendar.current.dateComponents([.day], from: start, to: end).day ?? 1)
+          Text("\(nights) \(nights == 1 ? "night" : "nights")").font(.custom("Tupa-Text", size: 12))
+            .foregroundStyle(.secondary).padding(.leading, 4)
+        }
+      }
+    }
+  }
+
+  private var photoSection: some View {
+    VStack(alignment: .leading, spacing: 11) {
+      HStack {
+        Text("Unsplash").font(.headline)
+        Spacer()
+        Button("Done") { withAnimation(reduceMotion ? nil : .smooth) { showPhotos = false } }
+      }
+      Group {
+        TextField("Search photos", text: $photoQuery)
+          .font(.custom("Tupa-Text", size: 15)).textInputAutocapitalization(.words)
+          .autocorrectionDisabled()
+          .focused($photoFocused).tupaField().onChange(of: photoQuery) { _, value in
+            Task { await searchPhotos(value) }
+          }
         if photosLoading {
-          ProgressView("Finding photos…")
+          ProgressView("Finding photos…").font(.custom("Tupa-Text", size: 13)).frame(
+            maxWidth: .infinity, alignment: .leading)
         } else if photosError {
-          Text("Photos are unavailable right now.").font(.caption).foregroundStyle(.secondary)
+          Text("Photo search is unavailable. Try again shortly.").font(
+            .custom("Tupa-Text", size: 13)
+          ).foregroundStyle(.secondary)
         } else if !photoChoices.isEmpty {
           ScrollView(.horizontal) {
             HStack(spacing: 10) {
@@ -356,125 +590,122 @@ struct TripEditor: View {
                     AsyncImage(url: photo.thumb) { image in
                       image.resizable().scaledToFill()
                     } placeholder: {
-                      Color.secondary.opacity(0.2)
+                      RoundedRectangle(cornerRadius: 13).fill(.secondary.opacity(0.14)).overlay(
+                        ProgressView())
                     }
-                    .frame(width: 120, height: 86).clipShape(RoundedRectangle(cornerRadius: 12))
+                    .frame(width: 132, height: 92).clipShape(RoundedRectangle(cornerRadius: 13))
                     if unsplash?.id == photo.id {
-                      Image(systemName: "checkmark.circle.fill").padding(5).foregroundStyle(.white)
-                        .background(.black.opacity(0.45), in: Circle())
+                      Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(
+                        .white
+                      ).shadow(radius: 4).padding(7)
                     }
-                  }
-                }.buttonStyle(.plain).accessibilityLabel("Photo by \(photo.author)")
+                  }.overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(.white.opacity(0.35)))
+                }.buttonStyle(.plain).accessibilityLabel("Choose photo by \(photo.author)")
               }
             }
           }.scrollIndicators(.hidden)
           if let selected = unsplash {
-            Text("Photo by \(selected.author) on Unsplash").font(.caption).foregroundStyle(
-              .secondary)
+            Text("Photo by \(selected.author) on Unsplash").font(.custom("Tupa-Text", size: 12))
+              .foregroundStyle(.secondary)
           }
-        }
-        HStack {
-          Spacer()
-          Button {
-            cover = nil
-            unsplash = nil
-            photoItem = nil
-          } label: {
-            Label("Use illustration", systemImage: "sparkles")
-          }
-        }
-      }
-      Section("Destination") {
-        TextField("City or place", text: $city).textContentType(.addressCity).onChange(of: city) {
-          _, value in searchCompleter.search(value)
-        }
-        ForEach(Array(searchCompleter.results.prefix(4).enumerated()), id: \.offset) { _, result in
-          Button {
-            Task { await select(result) }
-          } label: {
-            VStack(alignment: .leading) {
-              Text(result.title)
-              if !result.subtitle.isEmpty {
-                Text(result.subtitle).font(.caption).foregroundStyle(.secondary)
-              }
-            }
-          }
-        }
-      }
-      Section("Dates") {
-        DatePicker("Arrive", selection: $start, displayedComponents: .date)
-        DatePicker("Leave", selection: $end, in: start..., displayedComponents: .date)
-        LabeledContent(
-          "Time zone",
-          value: TimeZone(identifier: timeZone)?.localizedName(for: .standard, locale: .current)
-            ?? timeZone)
-      }
-      if !profile.name.isEmpty {
-        Section {
-          HStack {
-            Text(profile.emoji)
-            Text(profile.name)
-          }
+        } else if photoQuery.count >= 2 {
+          Text("No photos found for that search.").font(.custom("Tupa-Text", size: 13))
+            .foregroundStyle(.secondary)
         }
       }
     }
-    .scrollContentBackground(.hidden).navigationTitle(editing ? "Edit trip" : "New trip")
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-      ToolbarItem(placement: .confirmationAction) {
-        Button("Save") { save() }.disabled(
-          title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-      }
-    }
-    .onAppear {
-      if let existing {
-        title = existing.title
-        city = existing.city
-        start = existing.start
-        end = existing.end
-        cover = existing.cover
-        unsplash = existing.unsplash
-        photoQuery = existing.city
-        timeZone = existing.timeZone
-        latitude = existing.latitude
-        longitude = existing.longitude
-      }
-    }
-    .onChange(of: start) { _, day in if end < day { end = day } }
   }
 
-  private var draftTrip: Trip? {
-    Trip(
-      title: title.isEmpty ? "Where will you go?" : title, city: city, start: start, end: end,
-      timeZone: timeZone, latitude: latitude, longitude: longitude, cover: cover, unsplash: unsplash
-    )
+  private func sectionHeading(_ title: String) -> some View {
+    VStack(alignment: .leading, spacing: 3) {
+      Text(title).font(.custom("Tupa-Strong", size: 11)).tracking(1.2).foregroundStyle(.secondary)
+
+    }
   }
+
+  private func dateRow(_ label: String, date: Binding<Date>) -> some View {
+    HStack(spacing: 12) {
+      ActionLine("calendar", 19)
+      Text(label).font(.custom("Tupa-Strong", size: 14))
+      Spacer()
+      DatePicker(
+        label, selection: date, in: (label == "Arrive" ? Date.distantPast : start)...,
+        displayedComponents: .date
+      )
+      .labelsHidden().datePickerStyle(.compact)
+    }.padding(.leading, 15).padding(.trailing, 12).frame(minHeight: 54)
+  }
+
+  private func loadExisting() {
+    guard !initialized else { return }
+    initialized = true
+    guard let trip = existing else { return }
+    title = trip.title
+    city = trip.city
+    resolvedCity = city
+    start = day(trip.start, from: trip.calendar, to: .current)
+    end = day(trip.end, from: trip.calendar, to: .current)
+    undated = trip.undated == true
+    cover = trip.cover
+    unsplash = trip.unsplash
+    timeZone = trip.timeZone
+    latitude = trip.latitude
+    longitude = trip.longitude
+    scene = trip.scene ?? "coast"
+    photoQuery = ""
+  }
+
+  private func day(_ value: Date, from source: Calendar, to target: Calendar) -> Date {
+    target.date(from: source.dateComponents([.year, .month, .day], from: value)) ?? value
+  }
+
   private func save() {
-    let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !cleanTitle.isEmpty else { return }
+    let endDate = day(max(start, end), from: .current, to: preview.calendar)
+    let arrival = day(start, from: .current, to: preview.calendar)
     if let existing, let index = trips.firstIndex(where: { $0.id == existing.id }) {
       var updated = existing
-      updated.title = clean
+      updated.title = cleanTitle
       updated.city = city
-      updated.undated = false
-      updated.start = start
-      updated.end = end
+      updated.start = arrival
+      updated.end = endDate
+      updated.undated = undated
       updated.timeZone = timeZone
       updated.latitude = latitude
       updated.longitude = longitude
       updated.cover = cover
       updated.unsplash = unsplash
+      updated.scene = scene
       trips[index] = updated
     } else {
       trips.append(
         Trip(
-          title: clean, city: city, start: start, end: end, timeZone: timeZone, latitude: latitude,
-          longitude: longitude, cover: cover,
+          title: cleanTitle, city: city, start: arrival, end: endDate,
+          timeZone: timeZone, latitude: latitude, longitude: longitude, cover: cover,
           travelers: [Traveler(name: profile.name, emoji: profile.emoji, photo: profile.photo)],
-          unsplash: unsplash))
+          unsplash: unsplash, scene: scene, undated: undated))
     }
     dismiss()
   }
+
+  @MainActor private func select(_ result: MKLocalSearchCompletion) async {
+    let input = city
+    let request = MKLocalSearch.Request(completion: result)
+    guard let item = try? await MKLocalSearch(request: request).start().mapItems.first else {
+      return
+    }
+    guard input == city else { return }
+    let coordinate = item.location.coordinate
+    city = [result.title, result.subtitle].filter { !$0.isEmpty }.joined(separator: ", ")
+    resolvedCity = city
+    latitude = coordinate.latitude
+    longitude = coordinate.longitude
+    if let zone = item.timeZone { timeZone = zone.identifier }
+    showSuggestions = false
+    cityFocused = false
+    searchCompleter.results = []
+  }
+
   @MainActor private func searchPhotos(_ input: String) async {
     let query = input.trimmingCharacters(in: .whitespacesAndNewlines)
     guard query.count >= 2 else {
@@ -486,7 +717,7 @@ struct TripEditor: View {
     photosLoading = true
     photosError = false
     do {
-      try await Task.sleep(for: .milliseconds(800))
+      try await Task.sleep(for: .milliseconds(450))
       guard query == photoQuery.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
       let found = try await CoverPhotoService.search(query)
       guard query == photoQuery.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
@@ -496,23 +727,13 @@ struct TripEditor: View {
     }
     photosLoading = false
   }
+
   private func choose(_ photo: CoverPhoto) {
+    withAnimation(reduceMotion ? nil : .smooth) { showPhotos = false }
     unsplash = photo
     cover = nil
     photoItem = nil
     Task { await CoverPhotoService.track(photo) }
-  }
-  @MainActor private func select(_ result: MKLocalSearchCompletion) async {
-    let request = MKLocalSearch.Request(completion: result)
-    guard let item = try? await MKLocalSearch(request: request).start().mapItems.first,
-      let zone = item.timeZone
-    else { return }
-    let coordinate = item.location.coordinate
-    city = [result.title, result.subtitle].filter { !$0.isEmpty }.joined(separator: ", ")
-    latitude = coordinate.latitude
-    longitude = coordinate.longitude
-    timeZone = zone.identifier
-    searchCompleter.results = []
   }
 }
 
