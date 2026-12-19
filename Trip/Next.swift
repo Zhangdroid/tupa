@@ -65,7 +65,7 @@ struct PhaseSummary: View {
   private var before: some View {
     VStack(alignment: .leading, spacing: 14) {
       Text("UPCOMING TRIP").font(.custom("Tupa-Strong", size: 11)).tracking(1.4)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.white.opacity(0.65))
       Text(countdown).font(.custom("Tupa-Display", size: 30)).minimumScaleFactor(0.75)
       if let date = firstOpenDay {
         Button {
@@ -110,7 +110,7 @@ struct PhaseSummary: View {
       Text(nextStop.map { $0.date <= now } == true ? "NOW" : "UP NEXT").font(
         .custom("Tupa-Strong", size: 11)
       ).tracking(1.4)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.white.opacity(0.65))
       if let stop = nextStop {
         HStack(spacing: 10) {
           Button {
@@ -136,8 +136,7 @@ struct PhaseSummary: View {
           if stop.hasPlace { DirectionsButton(stop: stop, profile: $profile) }
         }
       } else {
-        Text("Nothing planned next").font(.custom("Tupa-Text", size: 17)).foregroundStyle(
-          .secondary)
+        Text("Nothing planned next").font(.custom("Tupa-Strong", size: 19)).foregroundStyle(.white)
         Button(action: onAdd) { Label("Add something", systemImage: "plus") }.buttonStyle(.glass)
       }
     }

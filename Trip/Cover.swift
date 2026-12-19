@@ -46,6 +46,7 @@ final class Tilt: ObservableObject {
   @Published var point = CGPoint.zero
   private let manager = CMMotionManager()
   private var motion = Parallax()
+  private(set) var lastWave: TimeInterval = 0
   private var owners = Set<UUID>()
   func listen(_ id: UUID, active: Bool) {
     if active { owners.insert(id) } else { owners.remove(id) }
@@ -60,6 +61,10 @@ final class Tilt: ObservableObject {
     manager.startDeviceMotionUpdates(to: .main) { [weak self] value, _ in
       guard let self, !owners.isEmpty, let value else { return }
       let rate = value.rotationRate
+      if abs(rate.z) + abs(rate.y) > 2.6 {
+        let now = Date.timeIntervalSinceReferenceDate
+        if now - lastWave > 1.5 { lastWave = now }
+      }
       motion.update(time: value.timestamp, pitch: rate.x, yaw: rate.y, roll: rate.z)
       let next = motion.point
       if abs(next.x - point.x) + abs(next.y - point.y) > 0.002 { point = next }

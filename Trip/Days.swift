@@ -94,7 +94,8 @@ struct DaySection: View {
         Text(isToday ? "TODAY · DAY \(index + 1)" : "DAY \(index + 1)")
           .font(.custom("Tupa-Strong", size: 11))
           .tracking(1.3)
-          .foregroundStyle(isToday ? Color.accentColor : Color.secondary)
+          .foregroundStyle(
+            isToday ? Color(red: 1, green: 0.86, blue: 0.65) : Color.white.opacity(0.68))
         Spacer(minLength: 4)
         if let forecast {
           HStack(spacing: 5) {

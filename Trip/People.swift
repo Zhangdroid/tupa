@@ -223,15 +223,24 @@ struct PersonAvatar: View {
   let emoji: String
   let photo: Data?
   var size: CGFloat = 42
+  private var backdrop: Color {
+    switch emoji {
+    case "🌿", "🐸", "🐨": Color(red: 0.85, green: 0.94, blue: 0.88)
+    case "🐱", "🦊", "🐻", "☀️", "😊": Color(red: 1, green: 0.91, blue: 0.79)
+    case "🌸", "🦋", "🌈": Color(red: 0.95, green: 0.88, blue: 0.96)
+    default: Color(red: 0.88, green: 0.94, blue: 0.97)
+    }
+  }
   var body: some View {
     Group {
       if let photo, let image = UIImage(data: photo) {
         Image(uiImage: image).resizable().scaledToFill()
       } else {
         Text(emoji.isEmpty ? String(name.prefix(1)) : emoji).font(.system(size: size * 0.52))
+          .foregroundStyle(.black.opacity(0.78))
       }
     }
-    .frame(width: size, height: size).background(Color(uiColor: .secondarySystemBackground))
+    .frame(width: size, height: size).background(backdrop)
     .clipShape(Circle())
     .accessibilityLabel(name.isEmpty ? "Avatar" : name)
   }

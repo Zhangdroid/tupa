@@ -327,6 +327,14 @@ struct PlanView: View {
       .allowsHitTesting(false)
   }
 
+  private var clockText: String {
+    let formatter = DateFormatter()
+    formatter.timeZone = calendar.timeZone
+    formatter.timeStyle = .short
+    formatter.dateFormat = formatter.dateFormat.replacingOccurrences(
+      of: "(?<![hHkK])([hHkK])(?![hHkK])", with: "$1$1", options: .regularExpression)
+    return formatter.string(from: now)
+  }
   private var briefingLines: [String] {
     let place = trip.city.isEmpty ? trip.title : trip.city
     let hour = calendar.component(.hour, from: now)
@@ -340,7 +348,7 @@ struct PlanView: View {
       weather.current.map {
         ": \(TripWeatherModel.temperature($0.temp)), \($0.condition.words.lowercased())"
       } ?? ""
-    let time = trip.local(now)
+    let time = clockText
     if trip.undated == true { return ["It’s \(time) in \(place)\(conditions) \(sky)."] }
     if phase == .after { return ["Welcome back from \(place)."] }
     if phase == .before {
@@ -387,12 +395,15 @@ struct PlanView: View {
 
   private var greetingBlock: some View {
     let lines = briefingLines
+    let clock = clockText
+    let temp = weather.current.map { TripWeatherModel.temperature($0.temp) }
+    let degrees = weather.current?.temp ?? 21
     let next = trip.next(at: now)
     let text = lines.enumerated().reduce(Text("")) { value, entry in
       let (i, line) = entry
       let source = (i == 0 ? "" : " ") + line
       let important = [
-        trip.city.isEmpty ? trip.title : trip.city, trip.local(now),
+        trip.city.isEmpty ? trip.title : trip.city, clock,
         weather.current.map { TripWeatherModel.temperature($0.temp) } ?? "", next?.title ?? "",
         next.map { trip.local($0.date) } ?? "",
       ].filter { !$0.isEmpty }.sorted { $0.count > $1.count }
@@ -417,17 +428,28 @@ struct PlanView: View {
         let linked = word != nil && word == next?.title
         var part = AttributedString(chunk)
         part.foregroundColor = .white.opacity(word != nil || special ? 1 : 0.67)
+        if chunk == clock {
+          part.font = .system(.title2, design: .rounded, weight: .bold).monospacedDigit()
+        }
+        if chunk == temp {
+          if degrees < 18 { part.foregroundColor = Color(red: 0.69, green: 0.90, blue: 1) }
+          if degrees >= 26 { part.foregroundColor = Color(red: 1, green: 0.76, blue: 0.62) }
+        }
         if linked {
           part.link = URL(string: "tupa-day://next")
           part.underlineStyle = Text.LineStyle(pattern: .dot, color: .clear)
         }
-        let accent: InlineAccent =
+        var accent: InlineAccent =
           linked
           ? .link
           : chunk == "👋"
             ? .wave
             : ["🌧️", "⛈️", "🌨️"].contains(chunk)
               ? .rain : ["☁️", "🌤️", "🌫️", "💨"].contains(chunk) ? .cloud : chunk == "☀️" ? .sun : .none
+        if chunk == temp { accent = degrees <= 4 ? .frost : degrees >= 30 ? .heat : .none }
+        if chunk == "✨" { accent = .spark }
+        if chunk == "🌙" { accent = .moon }
+        if chunk == "✈️" { accent = .flight }
         let span = Text(part).customAttribute(PhraseIndex(value: i, accent: accent))
         result = Text("\(result)\(span)")
       }
@@ -437,7 +459,10 @@ struct PlanView: View {
       !reduceMotion && scenePhase == .active && cards && scroll < 510 && panel == nil && !capture
       && details == nil && !fullMap && !showingPeople && !editing
     return LivingBrief(
-      text: text, size: lines.joined().count > 95 ? 22 : 24, elapsed: elapsed, moving: moving)
+      text: text, size: 23, elapsed: elapsed, moving: moving
+    )
+    .contentTransition(.opacity)
+    .animation(reduceMotion || !cards ? nil : .smooth(duration: 0.42), value: lines)
   }
 }
 
@@ -446,18 +471,26 @@ private struct LivingBrief: View {
   let size: CGFloat
   let elapsed: Double
   let moving: Bool
+  @ViewState private var listener = UUID()
   var body: some View {
     TimelineView(.animation(minimumInterval: 1 / 24, paused: !moving)) { tick in
       text.font(.custom("Tupa-Display", size: size)).tracking(-0.35).lineSpacing(3).tint(.white)
         .textRenderer(
-          PhraseFocus(time: elapsed, clock: moving ? tick.date.timeIntervalSinceReferenceDate : 0)
+          PhraseFocus(
+            time: elapsed, clock: moving ? tick.date.timeIntervalSinceReferenceDate : 0,
+            wave: Tilt.shared.lastWave)
         )
         .fixedSize(horizontal: false, vertical: true)
         .shadow(color: .black.opacity(0.30), radius: 4, y: 1)
+    }.onChange(of: moving, initial: true) { _, enabled in
+      Tilt.shared.listen(listener, active: enabled)
     }
+    .onDisappear { Tilt.shared.listen(listener, active: false) }
   }
 }
-private enum InlineAccent { case none, link, wave, rain, cloud, sun }
+private enum InlineAccent {
+  case none, link, wave, rain, cloud, sun, frost, heat, moon, spark, flight
+}
 private struct PhraseIndex: TextAttribute {
   let value: Int
   let accent: InlineAccent
@@ -465,6 +498,7 @@ private struct PhraseIndex: TextAttribute {
 private struct PhraseFocus: TextRenderer {
   var time: Double
   var clock: Double
+  let wave: Double
 
   private func drawHighlight(_ run: Text.Layout.Run, in context: inout GraphicsContext) {
     let style = run[PhraseIndex.self]?.accent ?? .none
@@ -481,7 +515,7 @@ private struct PhraseFocus: TextRenderer {
     } else if clock != 0 {
       switch style {
       case .wave:
-        let t = clock.truncatingRemainder(dividingBy: 6.8)
+        let t = max(0, clock - wave).truncatingRemainder(dividingBy: 6.8)
         if t < 1.15 {
           let x = box.midX
           let y = box.minY + box.height * 0.82
@@ -489,6 +523,22 @@ private struct PhraseFocus: TextRenderer {
           layer.rotate(by: .degrees(17 * sin(t * 4 * Double.pi / 1.15) * sin(t * Double.pi / 1.15)))
           layer.translateBy(x: -x, y: -y)
         }
+      case .frost, .heat:
+        for i in 0..<4 {
+          let f = (clock * 0.48 + Double(i) * 0.27).truncatingRemainder(dividingBy: 1)
+          let x = box.minX + box.width * (0.14 + Double(i) * 0.23) + sin(f * 6) * 1.8
+          let y = box.minY + 2 + (style == .heat ? 1 - f : f) * 7
+          let dot = CGRect(x: x, y: y, width: 2, height: style == .heat ? 3.5 : 2)
+          layer.fill(
+            Path(ellipseIn: dot),
+            with: .color((style == .heat ? Color.orange : .white).opacity(sin(f * .pi) * 0.83)))
+        }
+      case .moon, .spark:
+        layer.opacity = 0.88 + 0.12 * sin(clock * 2)
+        layer.translateBy(x: 0, y: 1.2 * sin(clock * 1.4))
+      case .flight:
+        let hop = max(0, sin(clock * 1.3))
+        layer.translateBy(x: hop * 1.8, y: -hop * 2)
       case .cloud, .rain:
         layer.translateBy(x: sin(clock * 1.25) * 1.7, y: sin(clock * 1.9) * 0.85)
         if style == .rain {
