@@ -166,3 +166,10 @@ extension Destination {
     return "\(shortName), \(label)"
   }
 }
+
+enum GreetingSchedule {
+  static func shouldPlay(last: Date?, now: Date, calendar: Calendar) -> Bool {
+    guard let last else { return true }
+    return !calendar.isDate(last, inSameDayAs: now)
+  }
+}

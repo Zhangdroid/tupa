@@ -42,6 +42,7 @@ struct PlanView: View {
 
   @ViewState private var entered = false
   @ViewState private var elapsed = 0.0
+  @ViewState private var fullGreeting = false
   @ViewState private var dayToAdd: Date?
   @ViewState private var cards = false
   @Environment(\.dismiss) private var dismiss
@@ -181,9 +182,18 @@ struct PlanView: View {
       .task {
         guard !entered else { return }
 
+        // This is a device preference shared by all trips. The scenario clock
+        // and the destination time zone must not change when the intro repeats.
+        let defaults = UserDefaults.standard
+        let key = "trip.lastFullGreeting"
+        let last = defaults.object(forKey: key) as? Date
+        let today = Date()
+        fullGreeting =
+          !reduceMotion
+          && GreetingSchedule.shouldPlay(last: last, now: today, calendar: .autoupdatingCurrent)
+        if fullGreeting { defaults.set(today, forKey: key) }
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.36)) { entered = true }
-        if reduceMotion {
-          elapsed = 4
+        guard fullGreeting else {
           cards = true
           return
         }
@@ -529,8 +539,9 @@ struct PlanView: View {
       !reduceMotion && scenePhase == .active && cards && scroll < 510 && panel == nil && !capture
       && details == nil && !fullMap && !showingPeople && !editing
     return LivingBrief(
-      text: text, size: 23, elapsed: elapsed, moving: moving
+      text: text, size: 23, elapsed: fullGreeting ? elapsed : 4, moving: moving
     )
+    .reveal(fullGreeting || cards, 0, reduceMotion || fullGreeting)
     .contentTransition(.opacity)
     .animation(reduceMotion || !cards ? nil : .smooth(duration: 0.42), value: lines)
   }

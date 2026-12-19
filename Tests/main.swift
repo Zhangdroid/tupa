@@ -150,3 +150,15 @@ precondition(zooPhoto?.name != LandmarkQuery.key("San Diego Zoo Safari Park"))
 precondition(LandmarkQuery(title: "Zoo", latitude: nil, longitude: nil) == nil)
 precondition(LandmarkQuery.key("Musée d’Orsay") == LandmarkQuery.key("Musee d'Orsay"))
 print("Landmark matching and coordinate rounding passed")
+
+do {
+  var local = Calendar(identifier: .gregorian)
+  local.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+  let late = local.date(from: DateComponents(year: 2026, month: 12, day: 18, hour: 23, minute: 59))!
+  precondition(GreetingSchedule.shouldPlay(last: nil, now: late, calendar: local))
+  precondition(
+    !GreetingSchedule.shouldPlay(last: local.startOfDay(for: late), now: late, calendar: local))
+  precondition(
+    GreetingSchedule.shouldPlay(last: late, now: late.addingTimeInterval(60), calendar: local))
+  print("Daily greeting across visits and local midnight passed")
+}
