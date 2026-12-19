@@ -132,3 +132,13 @@ do {
   precondition(parse("动物园") == visit.start && parse("2月31日") == visit.start)
   print("Spoken calendar dates and place extraction passed")
 }
+
+precondition(
+  Destination.cardAddress("2920 Zoo Dr, San Diego, CA 92101, United States") == "2920 Zoo Dr")
+precondition(
+  Destination.cardAddress("Hotel, 12 Market St, Suite 4, San Francisco, CA 94103")
+    == "12 Market St, Suite 4")
+precondition(Destination.cardAddress("100 Main Ave\nSan Diego, CA 92101") == "100 Main Ave")
+precondition(Destination.cardAddress("東京都新宿区歌舞伎町1-19-1") == "東京都新宿区歌舞伎町1-19-1")
+precondition(Destination.cardAddress("SFO → SAN") == "SFO → SAN")
+print("Street-only itinerary labels, units and routes passed")

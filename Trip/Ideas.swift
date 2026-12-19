@@ -31,7 +31,7 @@ struct IdeasView: View {
                 VStack(alignment: .leading, spacing: 3) {
                   Text(idea.title).font(.headline).lineLimit(2)
                   if !idea.location.isEmpty {
-                    Text(Destination.compact(idea.location)).font(.caption).foregroundStyle(
+                    Text(Destination.cardAddress(idea.location)).font(.caption).foregroundStyle(
                       .secondary
                     ).lineLimit(1)
                   }

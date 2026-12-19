@@ -33,7 +33,7 @@ struct TripMap: View {
           VStack(alignment: .leading, spacing: 3) {
             Text(stop.title).font(.custom("Tupa-Strong", size: 17)).lineLimit(2)
             if !stop.location.isEmpty && stop.location != stop.title {
-              Text(Destination.compact(stop.location)).font(.subheadline).foregroundStyle(
+              Text(Destination.cardAddress(stop.location)).font(.subheadline).foregroundStyle(
                 .secondary
               ).lineLimit(1)
             }

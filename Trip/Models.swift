@@ -94,6 +94,38 @@ struct Expense: Codable, Identifiable, Equatable {
 }
 
 extension Destination {
+  // Display only. Keep the original address for details, sharing and navigation.
+  static func cardAddress(_ address: String) -> String {
+    guard !address.contains("→") else { return address }
+    let parts = compact(address).components(separatedBy: CharacterSet(charactersIn: ",，\n"))
+      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    guard let first = parts.first else { return "" }
+    // A place name can precede the street. Don't treat a ZIP or unit as a street.
+    let street =
+      #"(?i)^\d+[a-z]?(?:[-–/]\d+)?\s+\S+|\b(?:st|street|rd|road|dr|drive|ave|avenue|way|blvd|boulevard|ln|lane|hwy|highway|plaza|pkwy|parkway|ct|court|terrace|cir|circle)\.?$"#
+    if let i = parts.prefix(2).firstIndex(where: {
+      $0.range(of: street, options: .regularExpression) != nil
+    }) {
+      var line = parts[i]
+      if i + 1 < parts.count,
+        parts[i + 1].range(
+          of: #"(?i)^(?:#|(?:apt|unit|suite|ste|floor|fl|room)\b)"#, options: .regularExpression)
+          != nil
+      {
+        line += ", " + parts[i + 1]
+      }
+      return line
+    }
+    if parts.count >= 3,
+      parts.dropFirst().contains(where: {
+        $0.range(of: #"^[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?$"#, options: .regularExpression) != nil
+      })
+    {
+      return first
+    }
+    return compact(address)
+  }
+
   // Locale is a display preference. Preserve the full address for maps and sharing.
   static func compact(
     _ address: String, home: String? = Locale.current.region?.identifier, subtitle: Bool = false

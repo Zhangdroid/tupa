@@ -108,7 +108,7 @@ struct PhaseSummary: View {
                     ? "Tomorrow · "
                     : trip.daysTo(stop.date, from: now) > 1
                       ? trip.local(stop.date, day: true) + " · " : "") + trip.local(stop.date)
-                    + (stop.location.isEmpty ? "" : " · \(Destination.compact(stop.location))")
+                    + (stop.location.isEmpty ? "" : " · \(Destination.cardAddress(stop.location))")
                 ).font(.custom("Tupa-Text", size: 14)).foregroundStyle(.secondary).lineLimit(2)
               }
               Spacer(minLength: 0)

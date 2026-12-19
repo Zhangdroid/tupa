@@ -204,7 +204,7 @@ struct DaySection: View {
                 }
               }
               if !stop.location.isEmpty {
-                Text(Destination.compact(stop.location)).font(.custom("Tupa-Text", size: 13))
+                Text(Destination.cardAddress(stop.location)).font(.custom("Tupa-Text", size: 13))
                   .foregroundStyle(.secondary)
                   .lineLimit(1)
               }
