@@ -10,6 +10,7 @@ struct PlanView: View {
   @ViewState private var showingPeople = false
   @ViewState private var panel: PlanPanel?
   @ViewState private var scroll: CGFloat = 0
+  @ViewState private var editCenter = CGPoint.zero
   @ViewState private var editing = false
   @ViewState private var fullMap = false
   @ViewState private var details: Stop?
@@ -105,6 +106,12 @@ struct PlanView: View {
           editing = true
         } label: {
           ActionLine("edit", 22)
+            .onGeometryChange(for: CGPoint.self) { geo in
+              let frame = geo.frame(in: .global)
+              return CGPoint(x: frame.midX, y: frame.midY)
+            } action: {
+              editCenter = $0
+            }
         }.accessibilityLabel("Edit trip")
       }
       ToolbarItem(placement: .topBarTrailing) {
@@ -306,7 +313,7 @@ struct PlanView: View {
             cards = true
           }
         }
-        .overlay(alignment: .topLeading) { movingTitle(geo.size.width, baseline) }
+        .overlay(alignment: .topLeading) { movingTitle(geo.frame(in: .global), baseline) }
       }
     }.environment(\.timeZone, calendar.timeZone)
   }
@@ -351,28 +358,41 @@ struct PlanView: View {
     }
   }
 
-  private func movingTitle(_ width: CGFloat, _ baseline: CGFloat) -> some View {
+  private func movingTitle(_ frame: CGRect, _ baseline: CGFloat) -> some View {
+    let width = frame.width
     let room = max(1, width - 64)
     let size = TripTitle.pointSize(trip.title, width: room)
     let t = min(1, max(0, scroll / 72))
     let lift: CGFloat = entered || reduceMotion ? 1 : 0
     let stack = CGFloat(max(0, min(2, trip.travelers.count - 1))) * 22
-    let available = max(44, width - 204 - stack)
+    let editX = editCenter.x - frame.minX
+    let editY = editCenter.y - frame.minY
+    let measured = editX > width * 0.4 && editX < width && (-60 ... -8).contains(editY)
+    let targetY = measured ? editY : -28
+    let available = max(44, (measured ? editX : width - 106 - stack) - 32 - 72)
     let font = UIFont(name: "Tupa-Display", size: 21) ?? UIFont.boldSystemFont(ofSize: 21)
-    let measured = (trip.title as NSString).size(withAttributes: [.font: font]).width
-    let compact = max(18, min(21, 21 * available / max(1, measured))) / size
+    let titleWidth = (trip.title as NSString).size(withAttributes: [.font: font]).width
+    let compact = max(18, min(21, 21 * available / max(1, titleWidth))) / size
     let scale = (1 - lift) + lift * ((22 / size) * (1 - t) + compact * t)
-    let y = (baseline - 60) * (1 - lift) + lift * (22 - 78 * t - min(0, scroll))
+    let startY = (baseline - 60) * (1 - lift) + lift * (22 - min(0, scroll))
+    let progress = t * lift
     return VStack(alignment: .leading, spacing: 4) {
       Text(trip.dateLine).textCase(.uppercase).tracking(1).font(.custom("Tupa-Strong", size: 11))
-        .lineLimit(1).opacity(1 - t)
+        .lineLimit(1).opacity(1 - t).offset(y: -74 * progress)
       Text(trip.title).font(.custom("Tupa-Display", size: size)).tracking(-size * 0.02)
         .lineLimit(t > 0.65 ? 1 : 2).truncationMode(.tail)
         .frame(width: room + (available / scale - room) * t, alignment: .leading)
-        .scaleEffect(scale, anchor: .topLeading)
+        .visualEffect { text, geometry in
+          // Keep the rendered line centered on the toolbar, independent of the date row.
+          let top = geometry.frame(in: .named("trip-heading")).minY
+          let endY = targetY - top - geometry.size.height * scale / 2
+          return text.scaleEffect(scale, anchor: .topLeading)
+            .offset(y: progress * (endY - startY))
+        }
         .accessibilityAddTraits(.isHeader)
     }.frame(width: room, alignment: .leading)
-      .offset(x: 32 + t * 34, y: y).foregroundStyle(.white).shadow(
+      .coordinateSpace(name: "trip-heading")
+      .offset(x: 32 + progress * 40, y: startY).foregroundStyle(.white).shadow(
         color: .black.opacity(0.35), radius: 4
       )
       .allowsHitTesting(false)

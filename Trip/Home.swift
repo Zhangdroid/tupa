@@ -53,7 +53,7 @@ struct HomeView: View {
             PersonAvatar(name: profile.name, emoji: profile.emoji, photo: profile.photo, size: 44)
               .contentShape(Circle())
           }.buttonStyle(.plain).accessibilityLabel("Settings")
-        }
+        }.zIndex(1)
         if let featured {
           NavigationLink(value: featured.id) {
             HomeTripCard(trip: featured, featured: true, now: today)
@@ -234,7 +234,7 @@ private struct HomeTripCard: View {
       } else {
         GeometryReader { geo in
           ZStack(alignment: .bottomLeading) {
-            CoverView(trip: trip)
+            CoverView(trip: trip).allowsHitTesting(false)
             LinearGradient(
               stops: [
                 .init(color: .black.opacity(0.18), location: 0),
@@ -269,7 +269,7 @@ private struct HomeTripCard: View {
           (featured ? min(520, max(408, (height + 90) * 0.49)) : 230) + max(0, extra - 48) * 2
         }
       }
-    }
+    }.contentShape(.rect(cornerRadius: compact ? 12 : 28))
   }
   private func status(_ t: Trip) -> String {
     if t.undated == true { return "Someday" }
