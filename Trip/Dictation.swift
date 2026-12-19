@@ -19,6 +19,44 @@ private actor RecordingSession {
   }
 }
 
+// A tap runs on the audio thread. Never move the engine's borrowed buffers
+// across queues or let recognizer work block capture.
+private final class MicrophoneStream: @unchecked Sendable {
+  private let converter: AVAudioConverter
+  private let format: AVAudioFormat
+  private let samples: AsyncStream<[Float]>.Continuation
+
+  init(input: AVAudioFormat, samples: AsyncStream<[Float]>.Continuation) throws {
+    guard input.channelCount > 0, input.sampleRate > 0,
+      let format = AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1),
+      let converter = AVAudioConverter(from: input, to: format)
+    else { throw CocoaError(.fileReadUnknown) }
+    self.converter = converter
+    self.format = format
+    self.samples = samples
+  }
+
+  func append(_ buffer: AVAudioPCMBuffer) {
+    let frames =
+      AVAudioFrameCount(ceil(Double(buffer.frameLength) * 16000 / buffer.format.sampleRate)) + 32
+    guard let pcm = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return }
+    var sent = false
+    let status = converter.convert(to: pcm, error: nil) { _, result in
+      if sent {
+        result.pointee = .noDataNow
+        return nil
+      }
+      sent = true
+      result.pointee = .haveData
+      return buffer
+    }
+    guard status != .error, pcm.frameLength > 0, let channel = pcm.floatChannelData?[0] else {
+      return
+    }
+    samples.yield(Array(UnsafeBufferPointer(start: channel, count: Int(pcm.frameLength))))
+  }
+}
+
 @MainActor final class Dictation: ObservableObject {
   @Published private(set) var isListening = false
   @Published private(set) var busy = false
@@ -26,12 +64,19 @@ private actor RecordingSession {
   @Published private(set) var language: String?
   @Published private(set) var choices: [String] = []
   @Published var failure: String?
-  private var recorder: AVAudioRecorder?
+  private var engine: AVAudioEngine?
+  private var request: SFSpeechAudioBufferRecognitionRequest?
+  private var detectorWork: Task<Void, Never>?
+  private var timeout: Task<Void, Never>?
+  private var pass = UUID()
+  private var activeCode: String?
+  private var firstVoice: Int?
+  private var lastVoice = 0
+  private var preferences: [String] = []
   private var work: Task<Void, Never>?
   private var recognition: SFSpeechRecognitionTask?
   private var recognizer: SFSpeechRecognizer?
   private var generation = UUID()
-  private var audioURL: URL?
   private var hints: [String] = []
   private var speechAllowed = false
   // Warm the detector while recording. Only the model survives across sheets.
@@ -48,7 +93,6 @@ private actor RecordingSession {
     }
     return detector
   }
-  private var model: SpokenLanguage?
   private var prefix = ""
   private var captured: [Float] = []
 
@@ -77,34 +121,34 @@ private actor RecordingSession {
         await RecordingSession.shared.finish(token)
         return
       }
-      let url = FileManager.default.temporaryDirectory.appendingPathComponent(
-        "tupa-dictation-\(token).wav")
-      audioURL = url
-      let input = try AVAudioRecorder(
-        url: url,
-        settings: [
-          AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: 16000, AVNumberOfChannelsKey: 1,
-          AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false,
-          AVLinearPCMIsBigEndianKey: false,
-        ])
-      input.isMeteringEnabled = true
-      guard input.record(forDuration: 45) else { throw CocoaError(.fileWriteUnknown) }
+      let engine = AVAudioEngine()
+      let input = engine.inputNode
+      let format = input.outputFormat(forBus: 0)
+      let (stream, sink) = AsyncStream<[Float]>.makeStream()
+      let converter = try MicrophoneStream(input: format, samples: sink)
+      input.installTap(onBus: 0, bufferSize: 2048, format: format, block: Self.tap(converter))
+      self.engine = engine
+      engine.prepare()
+      try engine.start()
       _ = Self.prepareDetector()
-      recorder = input
+      preferences =
+        Locale.preferredLanguages + UITextInputMode.activeInputModes.compactMap(\.primaryLanguage)
       isListening = true
       busy = false
+      // Speculate only for partial captions. The local detector makes the final
+      // language choice and can replay the entire prefix into a new recognizer.
+      if let code = Locale.current.language.languageCode?.identifier { beginPass(code) }
       work = Task { [weak self] in
-        var peak: Float = -100
-        var quiet = 0
-        while !Task.isCancelled && input.isRecording {
-          try? await Task.sleep(for: .milliseconds(100))
-          input.updateMeters()
-          let volume = input.averagePower(forChannel: 0)
-          peak = max(peak, volume)
-          quiet = volume < max(-49, peak - 25) ? quiet + 1 : 0
-          if peak > -43 && quiet >= 10 { break }
+        for await chunk in stream {
+          guard let self, self.generation == token, self.isListening, !Task.isCancelled else {
+            return
+          }
+          self.consume(chunk)
         }
-        if !Task.isCancelled && self?.generation == token { self?.stop() }
+      }
+      timeout = Task { [weak self] in
+        do { try await Task.sleep(for: .seconds(45)) } catch { return }
+        if self?.generation == token { self?.stop() }
       }
     } catch {
       cancel()
@@ -112,87 +156,140 @@ private actor RecordingSession {
     }
   }
 
-  func stop() {
-    guard isListening, let url = audioURL else { return }
-    work?.cancel()
-    recorder?.stop()
-    recorder = nil
-    isListening = false
-    Task { [generation] in await RecordingSession.shared.finish(generation) }
-    do {
-      let file = try AVAudioFile(forReading: url)
-      guard file.length > 1800,
-        let buffer = AVAudioPCMBuffer(
-          pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length))
-      else { throw CocoaError(.fileReadCorruptFile) }
-      try file.read(into: buffer)
-      guard let data = buffer.floatChannelData?[0] else { throw CocoaError(.fileReadCorruptFile) }
-      captured = Array(UnsafeBufferPointer(start: data, count: Int(buffer.frameLength)))
-      guard captured.contains(where: { abs($0) > 0.004 }) else {
-        throw CocoaError(.fileReadCorruptFile)
+  nonisolated private static func tap(_ converter: MicrophoneStream) -> AVAudioNodeTapBlock {
+    { buffer, _ in converter.append(buffer) }
+  }
+
+  private func consume(_ chunk: [Float]) {
+    let power = chunk.reduce(Float.zero) { $0 + $1 * $1 } / Float(chunk.count)
+    if power > 0.000025 {
+      if firstVoice == nil { firstVoice = captured.count }
+      lastVoice = captured.count + chunk.count
+    }
+    captured.append(contentsOf: chunk)
+    appendAudio(chunk)
+    guard let firstVoice else { return }
+    if choices.isEmpty && detectorWork == nil && lastVoice - firstVoice >= 14400 {
+      detectLanguage()
+    }
+    if captured.count - lastVoice >= 16000 { stop() }
+  }
+
+  private func detectLanguage() {
+    let token = generation
+    let preferred = Set(
+      preferences.compactMap { Locale(identifier: $0).language.languageCode?.identifier })
+    let samples = Array(captured.dropFirst(max(0, (firstVoice ?? 0) - 2400)))
+    detectorWork?.cancel()
+    detectorWork = Task { [weak self] in
+      let model = await Self.prepareDetector()?.value
+      let detected = await model?.identify(samples, preferred: preferred) ?? []
+      guard let self, !Task.isCancelled, token == self.generation else { return }
+      self.detectorWork = nil
+      self.choices = detected
+      guard let code = detected.first ?? self.activeCode else {
+        if !self.isListening {
+          self.failure = "Language not recognized. Please try again."
+          self.complete()
+        }
+        return
       }
-      recognize()
-    } catch {
-      cancel()
-      failure = "No speech detected. Try again."
+      if self.activeCode != code || self.request == nil { self.beginPass(code) }
+      if !self.isListening { self.finishPass(code) }
     }
   }
 
-  func recognize(as override: String? = nil) {
-    guard let url = audioURL, !captured.isEmpty else { return }
+  private func endCapture() {
+    timeout?.cancel()
+    timeout = nil
     work?.cancel()
-    recognition?.cancel()
-    generation = UUID()
-    let token = generation
+    work = nil
+    engine?.inputNode.removeTap(onBus: 0)
+    engine?.stop()
+    engine = nil
+    isListening = false
+    Task { [generation] in await RecordingSession.shared.finish(generation) }
+  }
+
+  func stop() {
+    guard isListening else { return }
+    endCapture()
+    guard captured.count > 1800, captured.contains(where: { abs($0) > 0.004 }) else {
+      cancel()
+      failure = "No speech detected. Try again."
+      return
+    }
     busy = true
-    let samples = captured
-    let preferences =
-      Locale.preferredLanguages + UITextInputMode.activeInputModes.compactMap(\.primaryLanguage)
-    let preferred = Set(
-      preferences.compactMap { Locale(identifier: $0).language.languageCode?.identifier })
-    work = Task { [weak self] in
-      guard let self else { return }
-      let loaded = await Self.prepareDetector()?.value
-      guard token == generation else { return }
-      model = loaded
-      if override == nil {
-        let detected = await model?.identify(samples, preferred: preferred) ?? []
-        guard token == generation else { return }
-        choices = detected
-      }
-      guard let code = override ?? choices.first else {
-        complete()
-        failure = "Language not recognized. Please try again."
-        return
-      }
-      language = code
-      let locale = Self.locale(code, preferences)
-      if speechAllowed, let recognizer = SFSpeechRecognizer(locale: locale),
-        recognizer.supportsOnDeviceRecognition
-      {
-        self.recognizer = recognizer
-        let request = SFSpeechURLRecognitionRequest(url: url)
-        request.requiresOnDeviceRecognition = true
-        request.shouldReportPartialResults = true
-        request.contextualStrings = hints
-        recognition = recognizer.recognitionTask(with: request) { [weak self] result, error in
-          let value = result?.bestTranscription.formattedString ?? ""
-          let finished = result?.isFinal == true
-          Task { @MainActor in
-            guard let self, self.generation == token, self.busy else { return }
-            if !value.isEmpty { self.transcript = self.prefix + value }
-            if finished && !value.isEmpty {
-              self.complete()
-            } else if error != nil || finished {
-              self.fallback(code, token)
-            }
-          }
+    // Recheck with the complete phrase so a short ambiguous opening cannot
+    // lock the recording into the wrong language.
+    detectLanguage()
+  }
+
+  private func appendAudio(_ chunk: [Float]) {
+    guard let request, !chunk.isEmpty,
+      let format = AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1),
+      let pcm = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(chunk.count))
+    else { return }
+    pcm.frameLength = pcm.frameCapacity
+    pcm.floatChannelData![0].update(from: chunk, count: chunk.count)
+    request.append(pcm)
+  }
+
+  private func resetPass() {
+    pass = UUID()
+    recognition?.cancel()
+    recognition = nil
+    recognizer = nil
+    request = nil
+    activeCode = nil
+  }
+
+  private func beginPass(_ code: String) {
+    resetPass()
+    let id = pass
+    activeCode = code
+    guard speechAllowed,
+      let recognizer = SFSpeechRecognizer(locale: Self.locale(code, preferences)),
+      recognizer.supportsOnDeviceRecognition, recognizer.isAvailable
+    else { return }
+    self.recognizer = recognizer
+    let request = SFSpeechAudioBufferRecognitionRequest()
+    request.requiresOnDeviceRecognition = true
+    request.shouldReportPartialResults = true
+    request.contextualStrings = hints
+    self.request = request
+    recognition = recognizer.recognitionTask(with: request) { [weak self] result, error in
+      let value = result?.bestTranscription.formattedString ?? ""
+      let finished = result?.isFinal == true
+      let failed = error != nil
+      Task { @MainActor in
+        guard let self, self.pass == id else { return }
+        if !value.isEmpty { self.transcript = self.prefix + value }
+        guard finished || failed else { return }
+        if self.isListening || self.detectorWork != nil {
+          self.resetPass()
+        } else if finished && !value.isEmpty {
+          self.complete()
+        } else {
+          self.fallback(code, self.generation)
         }
-        try? await Task.sleep(for: .seconds(10))
-        if !Task.isCancelled && token == generation && busy { fallback(code, token) }
-      } else {
-        fallback(code, token)
       }
+    }
+    appendAudio(captured)
+  }
+
+  private func finishPass(_ code: String) {
+    language = code
+    guard let request else {
+      fallback(code, generation)
+      return
+    }
+    request.endAudio()
+    let id = pass
+    work = Task { [weak self] in
+      do { try await Task.sleep(for: .seconds(6)) } catch { return }
+      guard let self, self.pass == id, self.busy else { return }
+      self.fallback(code, self.generation)
     }
   }
 
@@ -218,13 +315,12 @@ private actor RecordingSession {
     generation = UUID()
     let current = generation
     work?.cancel()
-    recognition?.cancel()
-    recognition = nil
-    recognizer = nil
+    resetPass()
     let samples = captured
     work = Task { [weak self] in
-      guard let self else { return }
+      let model = await Self.prepareDetector()?.value
       let value = await model?.transcribe(samples, language: code) ?? ""
+      guard let self else { return }
       guard current == generation else { return }
       if !value.isEmpty {
         transcript = prefix + value
@@ -238,65 +334,29 @@ private actor RecordingSession {
   private func complete() {
     work?.cancel()
     work = nil
+    resetPass()
     busy = false
-    model = nil
-    recognition?.cancel()
-    recognition = nil
-    recognizer = nil
-    if let url = audioURL {
-      try? FileManager.default.removeItem(at: url)
-      audioURL = nil
-    }
   }
 
   func retry(as code: String) {
     guard !busy, !isListening, !captured.isEmpty else { return }
-    // Keep only PCM in memory after the first pass. Apple accepts a temporary file.
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent(
-      "tupa-dictation-\(UUID()).caf")
-    do {
-      try writeSamples(url)
-      audioURL = url
-      recognize(as: code)
-    } catch {
-      try? FileManager.default.removeItem(at: url)
-      failure = "Couldn’t replay this recording."
-    }
-  }
-  private func writeSamples(_ url: URL) throws {
-    let format = AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1)!
-    let buffer = AVAudioPCMBuffer(
-      pcmFormat: format, frameCapacity: AVAudioFrameCount(captured.count))!
-    buffer.frameLength = buffer.frameCapacity
-    buffer.floatChannelData![0].update(from: captured, count: captured.count)
-    let file = try AVAudioFile(forWriting: url, settings: format.settings)
-    try file.write(from: buffer)
+    busy = true
+    beginPass(code)
+    finishPass(code)
   }
 
   func cancel() {
-    let previous = generation
+    endCapture()
     generation = UUID()
-    work?.cancel()
-    work = nil
-    recognition?.cancel()
-    recognition = nil
-    recognizer = nil
-    recorder?.stop()
-    recorder = nil
-    if audioURL != nil {
-      Task { await RecordingSession.shared.finish(previous) }
-    }
-    isListening = false
-    busy = false
+    detectorWork?.cancel()
+    detectorWork = nil
+    complete()
+    firstVoice = nil
+    lastVoice = 0
     choices = []
     language = nil
-    model = nil
     captured = []
     transcript = ""
     failure = nil
-    if let url = audioURL {
-      try? FileManager.default.removeItem(at: url)
-      audioURL = nil
-    }
   }
 }

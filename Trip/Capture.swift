@@ -172,8 +172,8 @@ struct CaptureView: View {
           prompt: Text(dictation.isListening ? "Listening…" : hint).foregroundColor(.secondary),
           axis: .vertical
         )
-        .font(.custom("Tupa-Text", size: 20)).lineLimit(3...7).disabled(
-          dictation.busy || dictation.isListening
+        .font(.custom("Tupa-Text", size: 20)).lineLimit(3...7).allowsHitTesting(
+          !dictation.busy && !dictation.isListening
         )
         .task(id: reduceMotion || !text.isEmpty || dictation.isListening) {
           guard !reduceMotion, text.isEmpty, !dictation.isListening else {
@@ -280,6 +280,7 @@ struct CaptureView: View {
             .frame(minHeight: 44).contentShape(Capsule())
           }.buttonStyle(.plain)
             .accessibilityLabel(item.rawValue)
+            .disabled(dictation.busy || dictation.isListening)
         }
       }
     }
