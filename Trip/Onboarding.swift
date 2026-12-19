@@ -8,20 +8,6 @@ struct OnboardingView: View {
   @Environment(\.accessibilityReduceMotion) private var reduce
   private enum Page: Int, CaseIterable {
     case welcome, example, profile
-    var scene: String {
-      switch self {
-      case .welcome: "coast"
-      case .example: "city"
-      case .profile: "mountains"
-      }
-    }
-    var code: String {
-      switch self {
-      case .welcome: "TUPA"
-      case .example: "TYO"
-      case .profile: ""
-      }
-    }
   }
   @ViewState private var page = Page.welcome
   private var step: Int { page.rawValue }
@@ -52,7 +38,7 @@ struct OnboardingView: View {
     guard !reduce else { return .opacity }
     return .asymmetric(
       insertion: .opacity.combined(with: .offset(y: 9)).animation(
-        .easeOut(duration: 0.55).delay(0.32)),
+        .easeOut(duration: 0.62).delay(0.44)),
       removal: .opacity.combined(with: .offset(y: -5)).animation(.easeInOut(duration: 0.34)))
   }
 
@@ -124,27 +110,14 @@ struct OnboardingView: View {
     GeometryReader { geo in
       ZStack(alignment: .top) {
         Color(red: 0.057, green: 0.067, blue: 0.116)
-        // Keep the lower scene fully opaque. Fading both scenes simultaneously
-        // exposes the dark backing at the midpoint and produces a visible flash.
-        ZStack {
-          ForEach(Page.allCases, id: \.self) { scene in
-            let current = scene == page
-            Landscape(
-              scene: scene.scene, code: scene.code, scroll: 0, seed: 3.4,
-              activePage: current
-            )
-            .compositingGroup()
-            .scaleEffect(reduce || current ? 1 : 1.025, anchor: UnitPoint(x: 0.5, y: 0.6))
-            .opacity(scene.rawValue <= step ? 1 : 0)
-          }
-        }
-        .animation(sceneMotion, value: page)
-        .frame(height: min(geo.size.height, geo.size.width * 1.65))
-        .mask(
-          LinearGradient(
-            stops: [.init(color: .white, location: 0.74), .init(color: .clear, location: 1)],
-            startPoint: .top, endPoint: .bottom)
-        )
+        JourneySkyline(position: CGFloat(step), reduce: reduce)
+          .animation(reduce ? .linear(duration: 0.18) : .linear(duration: 1.35), value: page)
+          .frame(height: min(geo.size.height, geo.size.width * 1.65))
+          .mask(
+            LinearGradient(
+              stops: [.init(color: .white, location: 0.74), .init(color: .clear, location: 1)],
+              startPoint: .top, endPoint: .bottom)
+          )
         LinearGradient(
           stops: [
             .init(color: .black.opacity(0.32), location: 0),
@@ -293,6 +266,160 @@ struct OnboardingView: View {
       }.buttonStyle(.glassProminent).tint(.white).controlSize(.large)
         .disabled(step == 2 && (name.isEmpty || loading))
     }.padding(.horizontal, 26).padding(.vertical, 16)
+  }
+}
+
+// A continuous camera position drives every layer in both directions. The
+// cloud silhouettes are shared across destinations, not swapped bitmaps.
+private struct JourneySkyline: View, Animatable {
+  var position: CGFloat
+  let reduce: Bool
+  var animatableData: CGFloat {
+    get { position }
+    set { position = newValue }
+  }
+  @ObservedObject private var tilt = Tilt.shared
+  @ViewState private var owner = UUID()
+  @Environment(\.scenePhase) private var phase
+
+  private func ease(_ x: CGFloat, _ low: CGFloat, _ high: CGFloat) -> CGFloat {
+    let t = min(1, max(0, (x - low) / (high - low)))
+    return t * t * (3 - 2 * t)
+  }
+
+  private var daylight: CGFloat { ease(position, 0, 1) + ease(position, 1, 2) }
+
+  private func shade(_ night: Int, _ dawn: Int, _ day: Int) -> Color {
+    let a = daylight
+    func channel(_ shift: Int) -> Double {
+      let x = Double((night >> shift) & 255)
+      let y = Double((dawn >> shift) & 255)
+      let z = Double((day >> shift) & 255)
+      return (x + (y - x) * min(1, a) + (z - y) * max(0, a - 1)) / 255
+    }
+    return Color(red: channel(16), green: channel(8), blue: channel(0))
+  }
+
+  var body: some View {
+    GeometryReader { proxy in
+      let w = proxy.size.width
+      let h = proxy.size.height
+      let motion = reduce ? CGPoint.zero : tilt.point
+      ZStack(alignment: .topLeading) {
+        LinearGradient(
+          stops: [
+            .init(color: shade(0x181434, 0x30315b, 0x24538b), location: 0),
+            .init(color: shade(0x543569, 0x8b789c, 0x659bce), location: 0.39),
+            .init(color: shade(0xe58b7f, 0xffc194, 0xffe6c4), location: 0.68),
+            .init(color: shade(0x684266, 0x73536b, 0x445e77), location: 1),
+          ], startPoint: .top, endPoint: .bottom)
+        skyDetails(w, h)
+        ForEach(0..<2, id: \.self) { index in
+          lettering(index, w, h, motion)
+        }
+        ForEach(0..<3, id: \.self) { depth in
+          ForEach(0..<3, id: \.self) { scene in
+            terrain(scene, depth, w, h, motion)
+          }
+        }
+      }.frame(width: w, height: h).clipped()
+    }
+    .onChange(of: !reduce && phase == .active, initial: true) { _, active in
+      tilt.listen(owner, active: active)
+    }
+    .onDisappear { tilt.listen(owner, active: false) }
+  }
+
+  private func skyDetails(_ w: CGFloat, _ h: CGFloat) -> some View {
+    let time = daylight
+    let drift = reduce ? 0 : time
+    return ZStack(alignment: .topLeading) {
+      Canvas { ctx, size in
+        for i in 1...40 {
+          let x = CGFloat((i * 73) % 97) / 97 * size.width
+          let y = CGFloat((i * i * 11) % 103) / 103 * size.height * 0.51
+          let diameter = CGFloat(1 + i % 3) * 0.72
+          ctx.fill(
+            Path(ellipseIn: CGRect(x: x, y: y, width: diameter, height: diameter)),
+            with: .color(.white.opacity(0.16 + Double(i % 4) * 0.07)))
+        }
+      }.opacity(1 - ease(position, 0.3, 1.65))
+      Circle().fill(shade(0xf5cca4, 0xffdfa4, 0xfff8dc))
+        .frame(width: w * 0.108, height: w * 0.108)
+        .background { Circle().fill(.white.opacity(0.12)).scaleEffect(1.48) }
+        .shadow(color: .orange.opacity(0.34), radius: 22)
+        .position(x: w * (0.83 - drift * 0.055), y: h * (0.75 - drift * 0.19))
+        .opacity(ease(position, 0.38, 0.95))
+      ForEach(0..<3, id: \.self) { i in
+        let widths: [CGFloat] = [0.39, 0.28, 0.32]
+        let origins: [CGFloat] = [0.02, 0.69, 0.18]
+        let speeds: [CGFloat] = [0.15, 0.105, 0.23]
+        let altitudes: [CGFloat] = [0.28, 0.35, 0.46]
+        let width = w * widths[i]
+        JourneyCloud().fill(shade(0xebafa0, 0xffd1b4, 0xfffaf1))
+          .frame(width: width, height: width * 0.17)
+          .opacity(0.29 + CGFloat(i) * 0.045)
+          .position(x: w * (origins[i] + speeds[i] * drift), y: h * (altitudes[i] - drift * 0.012))
+      }
+    }.frame(width: w, height: h)
+  }
+
+  // Type sinks behind the existing ridge first. The next name only rises
+  // once the new skyline can mask its lower edge.
+  private func lettering(_ index: Int, _ w: CGFloat, _ h: CGFloat, _ motion: CGPoint) -> some View {
+    let d = abs(position - CGFloat(index))
+    let sink = reduce ? 0 : ease(d, 0, 0.31)
+    let size = min(w * 0.28, h * 0.28)
+    let y = h * (index == 0 ? 0.625 : 0.56) - size * 0.14
+    return Text(index == 0 ? "TUPA" : "TYO")
+      .font(.custom("Tupa-Display", fixedSize: size)).tracking(-size * 0.04)
+      .foregroundStyle(.black.opacity(0.3)).lineLimit(1)
+      .frame(width: w * 0.9, height: size * 1.35, alignment: .leading)
+      .offset(x: w * 0.05 + motion.x * 4, y: y - size * 0.675 + size * 0.82 * sink + motion.y * 4)
+      .opacity(1 - ease(d, 0.12, 0.34))
+  }
+
+  private func terrain(_ index: Int, _ depth: Int, _ w: CGFloat, _ h: CGFloat, _ motion: CGPoint)
+    -> some View
+  {
+    let scene = ["coast", "city", "mountains"][index]
+    let plane = ["far", "middle", "land"][depth]
+    let prefix = scene + (h / w < 0.88 ? "-wide-" : h / w < 1.42 ? "-hero-" : "-")
+    let d = abs(position - CGFloat(index))
+    let layer = CGFloat(depth)
+    // Near objects leave first and arrive last. A long shared interval
+    // leaves a band of low hills in front of the sky throughout the change.
+    let descent = ease(d, 0.18 - layer * 0.075, 0.84 - layer * 0.075)
+    let fall: CGFloat = index == 2 ? 0.57 : 0.40
+    let offset = reduce ? 0 : h * fall * descent
+    let opacity = reduce ? 1 - ease(d, 0, 1) : 1 - ease(descent, 0.52, 1)
+    return Image(prefix + plane).resizable().scaledToFill()
+      .frame(width: w, height: h)
+      .background {
+        if index == 0 && depth == 2 {
+          Image(prefix + "beacon").resizable().scaledToFill()
+            .frame(width: w, height: h).opacity(0.68 * (1 - ease(d, 0, 0.31)))
+        }
+      }
+      .scaleEffect(1.17)
+      .offset(x: motion.x * (3 + layer * 6), y: offset + motion.y * (3 + layer * 5))
+      .opacity(opacity)
+  }
+}
+
+private struct JourneyCloud: Shape {
+  func path(in rect: CGRect) -> Path {
+    func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+      CGPoint(x: x * rect.width, y: (1 - y) * rect.height)
+    }
+    var path = Path()
+    path.move(to: p(0, 0))
+    path.addCurve(to: p(0.26, 0.5), control1: p(0.02, 0.55), control2: p(0.16, 0.6))
+    path.addCurve(to: p(0.58, 0.7), control1: p(0.3, 1.05), control2: p(0.52, 1.1))
+    path.addCurve(to: p(0.86, 0.45), control1: p(0.66, 0.95), control2: p(0.84, 0.85))
+    path.addCurve(to: p(1, 0), control1: p(0.96, 0.45), control2: p(1, 0.2))
+    path.closeSubpath()
+    return path
   }
 }
 

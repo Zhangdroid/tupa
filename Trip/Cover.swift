@@ -94,7 +94,6 @@ struct Landscape: View {
   @ViewState private var owner = UUID()
   @ViewState private var visible = false
   let seed: Double
-  var activePage = true
 
   var body: some View {
     GeometryReader { proxy in
@@ -114,7 +113,7 @@ struct Landscape: View {
         plane(name + "sky", w, h, unit, -0.20)
         QuietAir(
           asset: name + "air", snow: scene == "snow", seed: seed,
-          active: activePage && visible && !reduce && w > 120 && phase == .active
+          active: visible && !reduce && w > 120 && phase == .active
         )
         .frame(width: w, height: h).scaleEffect(1.17)
         .offset(x: reduce ? 0 : -tilt.point.x * unit * 4, y: reduce ? 0 : -tilt.point.y * unit * 4)
