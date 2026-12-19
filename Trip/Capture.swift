@@ -74,6 +74,9 @@ struct CaptureView: View {
   @ViewState private var text = ""
   @ViewState private var title = ""
   @ViewState private var location = ""
+  @ViewState private var selectedPlace: PlaceSuggestion?
+  @FocusState private var lookingForPlace: Bool
+  @Environment(\.scenePhase) private var scenePhase
   @ViewState private var notes = ""
   @ViewState private var flightNumber = ""
   @ViewState private var amount = ""
@@ -125,7 +128,7 @@ struct CaptureView: View {
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button {
-            dictation.stop()
+            dictation.cancel()
             if showEditor && initial == nil {
               withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
                 showEditor = false
@@ -147,7 +150,7 @@ struct CaptureView: View {
         }
       }
       .alert(
-        "Couldn’t save",
+        "Add to trip",
         isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
       ) {
         Button("OK", role: .cancel) {}
@@ -155,7 +158,9 @@ struct CaptureView: View {
         Text(error ?? "Please try again.")
       }
       .onChange(of: dictation.transcript) { _, next in if !next.isEmpty { text = next } }
-      .onDisappear { dictation.stop() }
+      .onChange(of: dictation.failure) { _, message in if let message { error = message } }
+      .onDisappear { dictation.cancel() }
+      .onChange(of: scenePhase) { _, phase in if phase == .background { dictation.cancel() } }
     }
   }
 
@@ -167,7 +172,9 @@ struct CaptureView: View {
           prompt: Text(dictation.isListening ? "Listening…" : hint).foregroundColor(.secondary),
           axis: .vertical
         )
-        .font(.custom("Tupa-Text", size: 20)).lineLimit(3...7)
+        .font(.custom("Tupa-Text", size: 20)).lineLimit(3...7).disabled(
+          dictation.busy || dictation.isListening
+        )
         .task(id: reduceMotion || !text.isEmpty || dictation.isListening) {
           guard !reduceMotion, text.isEmpty, !dictation.isListening else {
             hint = examples[0]
@@ -187,35 +194,55 @@ struct CaptureView: View {
           } catch {}
         }
         HStack {
+          if dictation.busy {
+            ProgressView().controlSize(.small)
+            Text("Transcribing…").font(.footnote).foregroundStyle(.secondary)
+          } else if let language = dictation.language {
+            Menu {
+              ForEach(
+                dictation.choices
+                  + ["en", "zh", "ja", "ko", "de", "fr", "es"].filter {
+                    !dictation.choices.contains($0)
+                  }, id: \.self
+              ) { code in
+                Button(Locale.current.localizedString(forLanguageCode: code) ?? code) {
+                  dictation.retry(as: code)
+                }
+              }
+            } label: {
+              HStack(spacing: 5) {
+                Image(systemName: "waveform")
+                Text(Locale.current.localizedString(forLanguageCode: language) ?? language)
+                ActionLine("down", 12)
+              }.font(.footnote).frame(minHeight: 44)
+            }.accessibilityHint("Transcribe the recording in another language")
+          } else if dictation.isListening {
+            Image(systemName: "waveform").symbolEffect(
+              .variableColor.iterative, options: .repeating)
+            Text("Listening…").font(.footnote)
+          }
           Spacer()
           Button {
             Task {
               if dictation.isListening {
                 dictation.stop()
               } else {
-                await dictation.start()
-                if !dictation.isListening {
-                  error =
-                    "On-device dictation is unavailable. Check microphone and speech permissions."
-                }
+                await dictation.start(
+                  keeping: text,
+                  hints: trip.places.map(\.name) + (trip.items + trip.ideas).map(\.title))
               }
             }
           } label: {
             ActionLine(dictation.isListening ? "stop" : "mic", 24).frame(width: 44, height: 44)
               .foregroundStyle(dictation.isListening ? Color.red : Color.primary)
               .background(.primary.opacity(0.07), in: .circle)
-          }.buttonStyle(.plain).accessibilityLabel(
+          }.buttonStyle(.plain).disabled(dictation.busy).accessibilityLabel(
             dictation.isListening ? "Stop dictation" : "Dictate")
-          if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+          if !dictation.busy && !dictation.isListening
+            && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          {
             Button {
-              dictation.stop()
-              withAnimation(reduceMotion ? nil : .snappy) {
-                mode = asIdea ? .idea : .activity
-                inferMode()
-                suggestDate(for: mode)
-                title = text
-                showEditor = true
-              }
+              review(nil)
             } label: {
               ActionLine("arrowRight", 23).frame(width: 30, height: 30)
             }
@@ -224,6 +251,9 @@ struct CaptureView: View {
           }
         }
       }.padding(14).glassEffect(.regular, in: .rect(cornerRadius: 22))
+      if !dictation.busy && !dictation.isListening && !ActivityIntent(text).query.isEmpty {
+        ActivityPlaces(trip: trip, input: text) { place in review(place) }
+      }
       CaptureTagLayout(horizontalSpacing: 8, verticalSpacing: 2) {
         ForEach(CaptureMode.allCases) { item in
           Button {
@@ -285,7 +315,27 @@ struct CaptureView: View {
           TextField("Amount", text: $amount).keyboardType(.decimalPad)
         }.tupaField()
       } else if mode != .flight {
-        TextField("Location", text: $location).tupaField()
+        HStack(spacing: 10) {
+          ActionLine("pin", 18).foregroundStyle(.secondary)
+          TextField("Location", text: $location, axis: .vertical).lineLimit(1...3)
+            .autocorrectionDisabled().focused($lookingForPlace)
+            .onChange(of: location) { _, value in
+              if value != selectedPlace?.label { selectedPlace = nil }
+            }
+          if !location.isEmpty {
+            Button {
+              location = ""
+              lookingForPlace = true
+            } label: {
+              ActionLine("close", 16).frame(width: 32, height: 32)
+            }.accessibilityLabel("Clear location")
+          }
+        }.tupaField()
+        if lookingForPlace && !location.isEmpty && selectedPlace == nil {
+          ActivityPlaces(trip: trip, input: location, addressMode: true) { place in apply(place) }
+        } else if location.isEmpty && !ActivityIntent(title).query.isEmpty {
+          ActivityPlaces(trip: trip, input: title) { place in apply(place) }
+        }
       }
       VStack(spacing: 10) {
         DatePicker(selection: $date, displayedComponents: .date) {
@@ -350,8 +400,36 @@ struct CaptureView: View {
     date = trip.calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
   }
 
+  private func apply(_ place: PlaceSuggestion) {
+    lookingForPlace = false
+    withAnimation(reduceMotion ? nil : .smooth) {
+      if title.isEmpty || ActivityIntent(title).generic { title = place.title }
+      selectedPlace = place
+      location = place.label
+    }
+  }
+  private func review(_ place: PlaceSuggestion?) {
+    dictation.cancel()
+    withAnimation(reduceMotion ? nil : .snappy) {
+      mode = asIdea ? .idea : .activity
+      if !asIdea { inferMode() }
+      suggestDate(for: mode)
+      title = text
+      location = ""
+      selectedPlace = nil
+      let intent = ActivityIntent(text)
+      if intent.tomorrow { date = trip.calendar.date(byAdding: .day, value: 1, to: now) ?? date }
+      if let hour = intent.hour {
+        date =
+          trip.calendar.date(bySettingHour: hour, minute: intent.minute, second: 0, of: date)
+          ?? date
+      }
+      if let place { apply(place) }
+      showEditor = true
+    }
+  }
   private func choose(_ item: CaptureMode) {
-    dictation.stop()
+    dictation.cancel()
     withAnimation(reduceMotion ? nil : .snappy) {
       mode = item
       title = text
@@ -361,13 +439,21 @@ struct CaptureView: View {
   }
   private func inferMode() {
     let value = text.lowercased()
-    if value.contains("ua ") || value.contains("flight") || value.contains("plane") {
+    if value.contains("ua ") || value.contains("flight") || value.contains("plane")
+      || value.contains("航班") || value.contains("飞机")
+    {
       mode = .flight
-    } else if value.contains("hotel") || value.contains("stay") {
+    } else if value.contains("hotel") || value.contains("stay") || value.contains("酒店")
+      || value.contains("住宿")
+    {
       mode = .lodging
-    } else if value.contains("dinner") || value.contains("restaurant") || value.contains("lunch") {
+    } else if value.contains("dinner") || value.contains("restaurant") || value.contains("lunch")
+      || value.contains("餐厅") || value.contains("晚餐") || value.contains("午餐")
+    {
       mode = .food
-    } else if value.contains("paid") || value.contains("$") || value.contains("expense") {
+    } else if value.contains("paid") || value.contains("$") || value.contains("expense")
+      || value.contains("花了") || value.contains("付款")
+    {
       mode = .expense
     }
   }
@@ -401,6 +487,10 @@ struct CaptureView: View {
       if stop.location != location {
         stop.latitude = nil
         stop.longitude = nil
+      }
+      if let place = selectedPlace, place.label == location {
+        stop.latitude = place.latitude
+        stop.longitude = place.longitude
       }
       stop.location = location
       stop.notes =

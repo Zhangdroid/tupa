@@ -24,20 +24,27 @@
 		6368E765F3960CF8CBB7BE9D /* Fixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACFE7E79CDD8C28DED7CF57E /* Fixtures.swift */; };
 		66710867747190922FED1AC2 /* TripMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = C91EBBE47A93F25AE854CB74 /* TripMap.swift */; };
 		75C965138FC72272940BA3E8 /* Capture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1A3336ADD848C8941F3F7D1 /* Capture.swift */; };
+		7A0D5DE5A607BF43DA6BE269 /* WhisperCPP-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1DF100BEF029D4656686AC24 /* WhisperCPP-LICENSE.txt */; };
 		84610E950B0113FC2FF476E9 /* People.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F17C801CF1A5B0036F66085 /* People.swift */; };
+		A639B6B86AC744E8F4722969 /* ggml-tiny-q5_1.bin in Resources */ = {isa = PBXBuildFile; fileRef = 60A0173AFB81557262AC1C30 /* ggml-tiny-q5_1.bin */; };
 		AAEA1F86B1EAD0F6112C773C /* Dictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B2FE63BD98DE808A23FB1E /* Dictation.swift */; };
 		AD29E623D387E9F0C51B5BB2 /* Directions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4921CA9671BA88499DF47FA /* Directions.swift */; };
 		AE06361EE6D108847C0170BA /* Tupa-Display.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 73732025C47CBEE0156A5EED /* Tupa-Display.ttf */; };
+		B10AC1ADE82BED7A8E8C89B4 /* SpokenLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D073EE9B4ED26E2A5725DF32 /* SpokenLanguage.swift */; };
+		C0BBB0BF208A962FBA6D9045 /* Whisper-LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = 422448F13309FA8481051192 /* Whisper-LICENSE.txt */; };
+		C12186A7E2707BB3D786CF96 /* ActivityIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABAB3F6D446B0E85B112FD29 /* ActivityIntent.swift */; };
 		C48849DBED9B8B23DB848F42 /* Tupa-Text.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 05DCFECA3881D05591CEC45B /* Tupa-Text.ttf */; };
 		C4D91C595BB420A10FD2CFD5 /* Sky.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37902E483935C45D25DAA14B /* Sky.swift */; };
 		C506FFD4A2E9B5FF780655D1 /* Plan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 991C2AA240CFC953F3420B79 /* Plan.swift */; };
 		C6C9808B0308949612520D96 /* Days.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E855E0B223626C96DED9A4 /* Days.swift */; };
 		CE5649A34966EA487DAD5BA9 /* Cover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DDF89487AB1C9D52C75700E /* Cover.swift */; };
 		D360B655C711050AFD924CB9 /* Photos.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2976522C823EE671667B651 /* Photos.swift */; };
+		DA9BC289EBC3F72F05FD15B9 /* VoiceRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = A7CFC1F44AEDC8123F33993B /* VoiceRuntime */; };
 		E1CBA7829AC2B3AD95AABA21 /* Home.swift in Sources */ = {isa = PBXBuildFile; fileRef = 510926F1A34C763D46A1F6DC /* Home.swift */; };
 		EF3C650593057470215660EF /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = D551CFDD2CCCBAD602F72ADD /* MapLibre */; };
 		F07BFA40058AD0CB16CC8A65 /* Map-light.json in Resources */ = {isa = PBXBuildFile; fileRef = 0415333A23E0C5E2705B5C2A /* Map-light.json */; };
 		F08038467E1FEE8895125741 /* Currency.swift in Sources */ = {isa = PBXBuildFile; fileRef = B67B83E4B0AC6D5AA89AABFE /* Currency.swift */; };
+		F113D345AA26BA4353E7258B /* ActivityPlaces.swift in Sources */ = {isa = PBXBuildFile; fileRef = E49C34478ED83CBA843E1C8B /* ActivityPlaces.swift */; };
 		F20225F23B7B4AC588B3A614 /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = E210048F7ED1D16C740DF8AA /* Onboarding.swift */; };
 		FB41B718884147E780C6A7CD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4DFDE65CF4D4F9A005591DB2 /* Assets.xcassets */; };
 		FBB0D14C7924F4343095A178 /* Ledger.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D38BDA1CE7F2A7FDF45A54 /* Ledger.swift */; };
@@ -48,15 +55,18 @@
 		05DCFECA3881D05591CEC45B /* Tupa-Text.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Tupa-Text.ttf"; sourceTree = "<group>"; };
 		0DFB10F3DC9071378C433742 /* Weather.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Weather.swift; sourceTree = "<group>"; };
 		11B2FE63BD98DE808A23FB1E /* Dictation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Dictation.swift; sourceTree = "<group>"; };
+		1DF100BEF029D4656686AC24 /* WhisperCPP-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "WhisperCPP-LICENSE.txt"; sourceTree = "<group>"; };
 		248EED5ABB06B59CA38A3B1B /* Models.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		2E181ECCD648FBF70FC1AAA2 /* Ideas.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Ideas.swift; sourceTree = "<group>"; };
 		37902E483935C45D25DAA14B /* Sky.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Sky.swift; sourceTree = "<group>"; };
 		3DDF89487AB1C9D52C75700E /* Cover.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Cover.swift; sourceTree = "<group>"; };
+		422448F13309FA8481051192 /* Whisper-LICENSE.txt */ = {isa = PBXFileReference; includeInIndex = 1; path = "Whisper-LICENSE.txt"; sourceTree = "<group>"; };
 		49C592B9D0D77700CB147BAE /* Map-dark.json */ = {isa = PBXFileReference; includeInIndex = 1; path = "Map-dark.json"; sourceTree = "<group>"; };
 		4DFDE65CF4D4F9A005591DB2 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		510926F1A34C763D46A1F6DC /* Home.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Home.swift; sourceTree = "<group>"; };
 		5F17C801CF1A5B0036F66085 /* People.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = People.swift; sourceTree = "<group>"; };
 		5F9841576E6EBAD94D8D420C /* TupaTrip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TupaTrip.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		60A0173AFB81557262AC1C30 /* ggml-tiny-q5_1.bin */ = {isa = PBXFileReference; includeInIndex = 1; path = "ggml-tiny-q5_1.bin"; sourceTree = "<group>"; };
 		680FE7EA89E0B9392A1C58FC /* ViewState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ViewState.swift; sourceTree = "<group>"; };
 		727D2D6F153CFA34BE8DEFE7 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		73732025C47CBEE0156A5EED /* Tupa-Display.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Tupa-Display.ttf"; sourceTree = "<group>"; };
@@ -65,6 +75,7 @@
 		9E2BE6FA605935E6A2B23245 /* Next.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Next.swift; sourceTree = "<group>"; };
 		A1A3336ADD848C8941F3F7D1 /* Capture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Capture.swift; sourceTree = "<group>"; };
 		A732678160E8DCA67035F373 /* Money.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Money.swift; sourceTree = "<group>"; };
+		ABAB3F6D446B0E85B112FD29 /* ActivityIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ActivityIntent.swift; sourceTree = "<group>"; };
 		AC2E9E59BFC8B2327AA1C243 /* Design.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
 		ACFE7E79CDD8C28DED7CF57E /* Fixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Fixtures.swift; sourceTree = "<group>"; };
 		B3E855E0B223626C96DED9A4 /* Days.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Days.swift; sourceTree = "<group>"; };
@@ -72,10 +83,12 @@
 		B67B83E4B0AC6D5AA89AABFE /* Currency.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Currency.swift; sourceTree = "<group>"; };
 		BE4B1C475033BCFCD7A279F4 /* Tupa-Strong.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Tupa-Strong.ttf"; sourceTree = "<group>"; };
 		C91EBBE47A93F25AE854CB74 /* TripMap.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TripMap.swift; sourceTree = "<group>"; };
+		D073EE9B4ED26E2A5725DF32 /* SpokenLanguage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpokenLanguage.swift; sourceTree = "<group>"; };
 		D0E6DEE51AA45D8DD05EAFED /* Scenarios.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Scenarios.swift; sourceTree = "<group>"; };
 		D2976522C823EE671667B651 /* Photos.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Photos.swift; sourceTree = "<group>"; };
 		D3D72D8C543FEF7E36BB942C /* TupaTrip.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TupaTrip.swift; sourceTree = "<group>"; };
 		E210048F7ED1D16C740DF8AA /* Onboarding.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Onboarding.swift; sourceTree = "<group>"; };
+		E49C34478ED83CBA843E1C8B /* ActivityPlaces.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ActivityPlaces.swift; sourceTree = "<group>"; };
 		EBA1B27143CEA80AA44D6349 /* LocalStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalStore.swift; sourceTree = "<group>"; };
 		F12D7B123ADC2B859DC242C8 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F5D38BDA1CE7F2A7FDF45A54 /* Ledger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Ledger.swift; sourceTree = "<group>"; };
@@ -88,12 +101,24 @@
 			files = (
 				1D68D8579018DB6646376D9E /* Foundation.framework in Frameworks */,
 				EF3C650593057470215660EF /* MapLibre in Frameworks */,
+				DA9BC289EBC3F72F05FD15B9 /* VoiceRuntime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		015527963C72D08B9EB93909 /* VoiceRuntime */ = {
+			isa = PBXGroup;
+			children = (
+				60A0173AFB81557262AC1C30 /* ggml-tiny-q5_1.bin */,
+				422448F13309FA8481051192 /* Whisper-LICENSE.txt */,
+				1DF100BEF029D4656686AC24 /* WhisperCPP-LICENSE.txt */,
+			);
+			name = VoiceRuntime;
+			path = VoiceRuntime;
+			sourceTree = "<group>";
+		};
 		1A7A38D1147704EFFBE15425 /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
@@ -122,6 +147,7 @@
 				CC3861C0E8059283B726AE3B /* Trip */,
 				F12D7B123ADC2B859DC242C8 /* Info.plist */,
 				1A7A38D1147704EFFBE15425 /* Fonts */,
+				015527963C72D08B9EB93909 /* VoiceRuntime */,
 			);
 			sourceTree = "<group>";
 		};
@@ -173,6 +199,9 @@
 				C91EBBE47A93F25AE854CB74 /* TripMap.swift */,
 				B67B83E4B0AC6D5AA89AABFE /* Currency.swift */,
 				F5D38BDA1CE7F2A7FDF45A54 /* Ledger.swift */,
+				D073EE9B4ED26E2A5725DF32 /* SpokenLanguage.swift */,
+				ABAB3F6D446B0E85B112FD29 /* ActivityIntent.swift */,
+				E49C34478ED83CBA843E1C8B /* ActivityPlaces.swift */,
 			);
 			name = Trip;
 			path = Trip;
@@ -204,6 +233,7 @@
 			name = TupaTrip;
 			packageProductDependencies = (
 				D551CFDD2CCCBAD602F72ADD /* MapLibre */,
+				A7CFC1F44AEDC8123F33993B /* VoiceRuntime */,
 			);
 			productName = TupaTrip;
 			productReference = 5F9841576E6EBAD94D8D420C /* TupaTrip.app */;
@@ -230,6 +260,7 @@
 			minimizedProjectReferenceProxies = 0;
 			packageReferences = (
 				DE65E0D65D852FB458EF9B19 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
+				47542AC810F4D92BBD238FE1 /* XCLocalSwiftPackageReference "VoiceRuntime" */,
 			);
 			preferredProjectObjectVersion = 100;
 			productRefGroup = EE2E93682A838CC52A21B146 /* Products */;
@@ -252,6 +283,9 @@
 				C48849DBED9B8B23DB848F42 /* Tupa-Text.ttf in Resources */,
 				F07BFA40058AD0CB16CC8A65 /* Map-light.json in Resources */,
 				571002DDBC8D45523DB5B199 /* Map-dark.json in Resources */,
+				A639B6B86AC744E8F4722969 /* ggml-tiny-q5_1.bin in Resources */,
+				C0BBB0BF208A962FBA6D9045 /* Whisper-LICENSE.txt in Resources */,
+				7A0D5DE5A607BF43DA6BE269 /* WhisperCPP-LICENSE.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -288,6 +322,9 @@
 				0A8E035ACC655A6A1E4C1462 /* Parallax.swift in Sources */,
 				F08038467E1FEE8895125741 /* Currency.swift in Sources */,
 				FBB0D14C7924F4343095A178 /* Ledger.swift in Sources */,
+				B10AC1ADE82BED7A8E8C89B4 /* SpokenLanguage.swift in Sources */,
+				C12186A7E2707BB3D786CF96 /* ActivityIntent.swift in Sources */,
+				F113D345AA26BA4353E7258B /* ActivityPlaces.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -483,6 +520,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		47542AC810F4D92BBD238FE1 /* XCLocalSwiftPackageReference "VoiceRuntime" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = VoiceRuntime;
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		DE65E0D65D852FB458EF9B19 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -495,6 +539,10 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A7CFC1F44AEDC8123F33993B /* VoiceRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = VoiceRuntime;
+		};
 		D551CFDD2CCCBAD602F72ADD /* MapLibre */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = DE65E0D65D852FB458EF9B19 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
