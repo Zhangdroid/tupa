@@ -6,4 +6,9 @@ bin=$(mktemp -d)
 trap 'rm -rf "$bin"' EXIT
 swiftc -D DEBUG Trip/Fixtures.swift Shared/LocalStore.swift Trip/Models.swift Trip/Photos.swift Tests/main.swift -o "$bin/test"
 "$bin/test"
-xcrun swiftc -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -target arm64-apple-ios26.0 -D DEBUG -swift-version 5 -typecheck Shared/*.swift Trip/*.swift
+framework=$(find "$HOME/Library/Developer/Xcode/DerivedData" -path '*/SourcePackages/artifacts/maplibre-gl-native-distribution/MapLibre/MapLibre.xcframework/ios-arm64/MapLibre.framework' -print -quit)
+if [ -z "$framework" ]; then
+  echo "Resolve MapLibre in Xcode before running the iOS type check." >&2
+  exit 1
+fi
+xcrun swiftc -F "$(dirname "$framework")" -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -target arm64-apple-ios26.0 -D DEBUG -swift-version 5 -typecheck Shared/*.swift Trip/*.swift

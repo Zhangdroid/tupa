@@ -1,4 +1,3 @@
-import MapKit
 import SwiftUI
 import UIKit
 
@@ -128,6 +127,19 @@ struct PlanView: View {
       id: "\(trip.latitude ?? 0)/\(trip.longitude ?? 0)/\(trip.timeZone)/\(scenePhase == .active)"
     ) {
       if scenePhase == .active { await weather.load(for: trip) }
+    }
+    .task(id: stops.map { $0.id.uuidString + $0.location } + [trip.city]) {
+      for stop in stops where stop.latitude == nil && stop.hasPlace {
+        guard !Task.isCancelled else { return }
+        if let point = await StopLookup.coordinate(for: stop, in: trip), !Task.isCancelled,
+          let idx = trip.items.firstIndex(where: {
+            $0.id == stop.id && $0.location == stop.location
+          })
+        {
+          trip.items[idx].latitude = point.latitude
+          trip.items[idx].longitude = point.longitude
+        }
+      }
     }
     .task {
       guard !entered else { return }
@@ -453,28 +465,6 @@ extension TripWeatherCondition {
     case .snow, .sleet: "❄️"
     case .thunder: "⛈️"
     }
-  }
-}
-
-private struct TripMap: View {
-  let stops: [Stop]
-  let expanded: Bool
-  var body: some View {
-    Map(interactionModes: expanded ? .all : []) {
-      ForEach(stops) { stop in
-        if let lat = stop.latitude, let lng = stop.longitude {
-          Marker(stop.title, coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lng))
-            .tint(.indigo)
-        }
-      }
-    }.mapStyle(.standard(pointsOfInterest: .excludingAll))
-      .overlay(alignment: .bottomLeading) {
-        if !expanded {
-          Label("\(stops.count) places", systemImage: "mappin").font(
-            .custom("Tupa-Strong", size: 13)
-          ).padding(10).glassEffect().padding(.leading, 12).padding(.bottom, 26)
-        }
-      }
   }
 }
 
