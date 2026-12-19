@@ -75,6 +75,17 @@ private struct TripRoot: View {
     @ViewState private var demoProfile = Profile(name: "Sam", onboarded: true)
   #endif
 
+  #if DEBUG
+    private func apply(_ choice: Scenario) {
+      let data = choice.snapshot(now: Date())
+      demoTrips = data.trips
+      demoProfile = Profile(name: "Sam", emoji: "🐧", onboarded: true)
+      simulated = data.clock
+      scenario = choice.id
+      version = UUID()
+    }
+  #endif
+
   @ViewBuilder private var real: some View {
     if !loaded {
       ProgressView()
@@ -98,13 +109,16 @@ private struct TripRoot: View {
         .id(version)
         .environment(\.tripNow, simulated ?? tick.date)
         .overlay {
-          ScenarioHandle(active: scenario) { choice in
-            let data = choice.snapshot(now: Date())
-            demoTrips = data.trips
-            demoProfile = Profile(name: "Sam", onboarded: true)
-            simulated = data.clock
-            scenario = choice.id
-            version = UUID()
+          if UserDefaults.standard.string(forKey: "TupaScenario") == nil {
+            ScenarioHandle(active: scenario) { choice in apply(choice) }
+          }
+        }
+        .task {
+          // Screenshot runs pass -TupaScenario <id> to open a scenario without the handle.
+          if let id = UserDefaults.standard.string(forKey: "TupaScenario"),
+            let choice = Scenario.all.first(where: { $0.id == id })
+          {
+            apply(choice)
           }
         }
       #else
@@ -314,9 +328,17 @@ private struct TripNavigation: View {
   @Binding var trips: [Trip]
   @Namespace private var namespace
   @Environment(\.accessibilityReduceMotion) private var reduce
+  @State private var path: [UUID] = []
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       HomeView(profile: $profile, trips: $trips, namespace: namespace)
+        #if DEBUG
+          .task {
+            if UserDefaults.standard.bool(forKey: "TupaOpenTrip"), let first = trips.first {
+              path = [first.id]
+            }
+          }
+        #endif
         .navigationDestination(for: UUID.self) { id in
           if let index = trips.firstIndex(where: { $0.id == id }) {
             let plan = PlanView(trip: $trips[index], profile: $profile)

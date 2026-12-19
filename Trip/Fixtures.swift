@@ -26,7 +26,8 @@ enum Sample {
       trip.items.append(
         Stop(
           title: "Shanghai to Tokyo", date: at(0, 9, 40), kind: "Flight", location: "PVG → HND",
-          notes: "ANA · NH 920 · 23A", confirmation: "K7Q2XZ", status: "Booked", end: at(0, 13, 35))
+          confirmation: "K7Q2XZ", status: "Booked", end: at(0, 13, 35), carrier: "ANA",
+          number: "NH 920", seat: "23A", price: 2380, priceCurrency: "CNY", who: [people[0].id])
       )
       trip.items.append(
         Stop(
@@ -35,8 +36,9 @@ enum Sample {
       trip.items.append(
         Stop(
           title: "Hotel Gracery Shinjuku", date: at(0, 15, 0), kind: "Lodging",
-          location: "東京都新宿区歌舞伎町1-19-1", notes: "Standard Twin", confirmation: "4021 885 117",
-          status: "Booked", end: at(2, 11, 0), latitude: 35.6948, longitude: 139.7016))
+          location: "東京都新宿区歌舞伎町1-19-1", confirmation: "4021 885 117",
+          status: "Booked", end: at(2, 11, 0), latitude: 35.6948, longitude: 139.7016,
+          room: "Standard Twin"))
       trip.items.append(
         Stop(
           title: "Dinner at Omoide Yokocho", date: at(0, 19, 0), kind: "Restaurant",
@@ -60,8 +62,8 @@ enum Sample {
       trip.items.append(
         Stop(
           title: "Nozomi to Kyoto", date: at(2, 11, 51), kind: "Transport",
-          location: "Shinagawa → Kyoto", notes: "JR Central · Nozomi 33 · Car 7, 12E",
-          confirmation: "EX-55190", status: "Booked", end: at(2, 14, 6)))
+          location: "Shinagawa → Kyoto", confirmation: "EX-55190", status: "Booked",
+          end: at(2, 14, 6), carrier: "JR Central", number: "Nozomi 33", seat: "Car 7, 12E"))
       trip.items.append(
         Stop(
           title: "Ryokan Yachiyo", date: at(2, 15, 0), kind: "Lodging", location: "京都市左京区南禅寺福地町34",
@@ -96,8 +98,35 @@ enum Sample {
       trip.items.append(
         Stop(
           title: "Osaka to Shanghai", date: at(4, 15, 5), kind: "Flight", location: "KIX → PVG",
-          notes: "China Eastern · MU 516", confirmation: "K7Q2XZ", status: "Booked",
-          end: at(4, 16, 55)))
+          confirmation: "K7Q2XZ", status: "Booked", end: at(4, 16, 55), carrier: "China Eastern",
+          number: "MU 516"))
+      for (title, kind, notes, latitude, longitude) in [
+        ("Kiyomizu-dera", "Activity", "Go at opening time for the view without the crowds.", 34.9949,
+          135.785),
+        ("Nishiki Market", "Restaurant", "", 35.005, 135.7649),
+        ("Ghibli Museum", "Activity", "Book tickets two weeks ahead.", 35.6962, 139.5704),
+        ("Shibuya Sky at sunset", "Activity", "", 35.6585, 139.7022),
+      ] {
+        trip.ideas.append(
+          Stop(
+            title: title, date: at(0, 9, 0), kind: kind, notes: notes, status: "Planned",
+            latitude: latitude, longitude: longitude))
+      }
+      let ids = people.map(\.id)
+      trip.expenses = [
+        Expense(
+          title: "Ichiran ramen", amount: 3960, payer: ids[0], participants: ids,
+          date: at(1, 20, 40), currency: "JPY"),
+        Expense(
+          title: "teamLab Planets tickets", amount: 11400, payer: ids[1], participants: ids,
+          date: at(1, 14, 50), currency: "JPY"),
+        Expense(
+          title: "Kaiseki dinner", amount: 54000, payer: ids[2], participants: ids,
+          date: at(2, 19, 30), currency: "JPY"),
+        Expense(
+          title: "Matcha and wagashi", amount: 2640, payer: ids[0],
+          participants: Array(ids.prefix(2)), date: at(3, 11, 10), currency: "JPY"),
+      ]
     } else {
       trip.items.append(
         Stop(

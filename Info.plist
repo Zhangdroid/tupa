@@ -53,6 +53,8 @@
 		<string>uber</string>
 		<string>lyft</string>
 	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo for your traveler profile.</string>
 	<key>NSMicrophoneUsageDescription</key>

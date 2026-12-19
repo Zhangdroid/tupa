@@ -1,0 +1,66 @@
+{
+"en": [
+ {"shot":"01","sky":"dusk","tag":"Today","head":"Your whole trip,\non one calm page","sub":"Local time, the weather and what comes next."},
+ {"shot":"02","sky":"dawn","tag":"Every day","head":"Flights, trains\nand hotels in order","sub":"Times stay in the trip’s own time zone."},
+ {"shot":"05","sky":"night","tag":"Bookings","head":"Ready at\nthe gate","sub":"Flight number, seat, confirmation and price in one place."},
+ {"shot":"03","sky":"day","tag":"Ideas","head":"Save places for\nwhen a day opens up","sub":"Photos and a short introduction for well-known places."},
+ {"shot":"04","sky":"dusk","tag":"Money","head":"Split costs\nwithout the math","sub":"Any currency. See who pays whom at the end."},
+ {"shot":"06","sky":"dawn","tag":"Together","head":"Plan it together\nin iCloud","sub":"Invite friends to a trip. No new account, no ads."}
+],
+"zh-Hans": [
+ {"shot":"01","sky":"dusk","tag":"今天","head":"整个旅程\n一页看清","sub":"当地时间、天气，还有接下来要去哪儿。"},
+ {"shot":"02","sky":"dawn","tag":"每一天","head":"航班、火车、酒店\n按时间排好","sub":"时间始终按目的地的时区显示。"},
+ {"shot":"05","sky":"night","tag":"预订","head":"到了登机口\n一眼就找到","sub":"航班号、座位、确认号和价格都在一起。"},
+ {"shot":"03","sky":"day","tag":"灵感","head":"想去的地方\n先存起来","sub":"知名景点自带照片和简短介绍。"},
+ {"shot":"04","sky":"dusk","tag":"花费","head":"一起花的钱\n不用算","sub":"支持各种货币，最后谁该给谁一目了然。"},
+ {"shot":"06","sky":"dawn","tag":"一起","head":"用 iCloud\n和朋友一起计划","sub":"邀请朋友加入旅行。无需注册，没有广告。"}
+],
+"zh-Hant": [
+ {"shot":"01","sky":"dusk","tag":"今天","head":"整趟旅程\n一頁看清","sub":"當地時間、天氣，還有接下來要去哪裡。"},
+ {"shot":"02","sky":"dawn","tag":"每一天","head":"航班、火車、飯店\n依時間排好","sub":"時間一律以目的地的時區顯示。"},
+ {"shot":"05","sky":"night","tag":"預訂","head":"到了登機門\n一眼就找到","sub":"航班號碼、座位、確認碼和價格都在一起。"},
+ {"shot":"03","sky":"day","tag":"靈感","head":"想去的地方\n先存起來","sub":"知名景點附有照片和簡短介紹。"},
+ {"shot":"04","sky":"dusk","tag":"花費","head":"一起花的錢\n不用算","sub":"支援各種貨幣，最後誰該給誰一目了然。"},
+ {"shot":"06","sky":"dawn","tag":"一起","head":"用 iCloud\n和朋友一起規劃","sub":"邀請朋友加入旅行。不用註冊，沒有廣告。"}
+],
+"ja": [
+ {"shot":"01","sky":"dusk","tag":"今日","head":"旅のすべてを\n1ページに","sub":"現地時間、天気、次の予定がひと目でわかります。"},
+ {"shot":"02","sky":"dawn","tag":"毎日","head":"飛行機も電車もホテルも\n時間順に","sub":"時刻はいつも旅先のタイムゾーンで表示。"},
+ {"shot":"05","sky":"night","tag":"予約","head":"搭乗口で\nすぐ見つかる","sub":"便名、座席、予約番号、料金をまとめて。"},
+ {"shot":"03","sky":"day","tag":"アイデア","head":"行きたい場所は\nとりあえず保存","sub":"有名な場所には写真と短い紹介が付きます。"},
+ {"shot":"04","sky":"dusk","tag":"お金","head":"割り勘の計算は\nおまかせ","sub":"どの通貨でもOK。最後に誰が誰に払うかがわかります。"},
+ {"shot":"06","sky":"dawn","tag":"いっしょに","head":"iCloudで\nみんなと計画","sub":"友だちを旅に招待。登録不要、広告なし。"}
+],
+"ko": [
+ {"shot":"01","sky":"dusk","tag":"오늘","head":"여행의 모든 것을\n한 페이지에","sub":"현지 시간, 날씨, 다음 일정을 한눈에."},
+ {"shot":"02","sky":"dawn","tag":"매일","head":"항공편, 기차, 호텔을\n시간 순서대로","sub":"시간은 항상 여행지 시간대로 보여요."},
+ {"shot":"05","sky":"night","tag":"예약","head":"탑승구 앞에서도\n바로 확인","sub":"편명, 좌석, 예약 번호, 가격을 한곳에."},
+ {"shot":"03","sky":"day","tag":"아이디어","head":"가고 싶은 곳은\n일단 저장","sub":"유명한 장소는 사진과 짧은 소개가 함께 나와요."},
+ {"shot":"04","sky":"dusk","tag":"비용","head":"더치페이 계산은\n맡겨 두세요","sub":"어떤 통화든 괜찮아요. 누가 누구에게 보낼지 알려 줘요."},
+ {"shot":"06","sky":"dawn","tag":"함께","head":"iCloud로\n함께 계획하기","sub":"친구를 여행에 초대하세요. 가입도 광고도 없어요."}
+],
+"fr": [
+ {"shot":"01","sky":"dusk","tag":"Aujourd’hui","head":"Tout votre voyage\nsur une page","sub":"L’heure locale, la météo et la suite du programme."},
+ {"shot":"02","sky":"dawn","tag":"Chaque jour","head":"Vols, trains et hôtels\ndans l’ordre","sub":"Les horaires restent à l’heure de la destination."},
+ {"shot":"05","sky":"night","tag":"Réservations","head":"Tout est prêt\nà la porte","sub":"Numéro de vol, siège, confirmation et prix au même endroit."},
+ {"shot":"03","sky":"day","tag":"Idées","head":"Gardez des lieux\npour plus tard","sub":"Photos et courte présentation pour les lieux connus."},
+ {"shot":"04","sky":"dusk","tag":"Dépenses","head":"Partagez les frais\nsans calculer","sub":"Toutes les devises. Qui doit quoi à qui, à la fin."},
+ {"shot":"06","sky":"dawn","tag":"Ensemble","head":"Préparez-le à plusieurs\navec iCloud","sub":"Invitez vos amis. Sans compte, sans publicité."}
+],
+"de": [
+ {"shot":"01","sky":"dusk","tag":"Heute","head":"Die ganze Reise\nauf einer Seite","sub":"Ortszeit, Wetter und was als Nächstes kommt."},
+ {"shot":"02","sky":"dawn","tag":"Jeder Tag","head":"Flüge, Züge und Hotels\nin Reihenfolge","sub":"Zeiten bleiben in der Zeitzone des Reiseziels."},
+ {"shot":"05","sky":"night","tag":"Buchungen","head":"Alles bereit\nam Gate","sub":"Flugnummer, Sitz, Bestätigung und Preis an einem Ort."},
+ {"shot":"03","sky":"day","tag":"Ideen","head":"Orte merken\nfür später","sub":"Fotos und eine kurze Einführung zu bekannten Orten."},
+ {"shot":"04","sky":"dusk","tag":"Kosten","head":"Kosten teilen\nohne Rechnen","sub":"In jeder Währung. Am Ende siehst du, wer wem zahlt."},
+ {"shot":"06","sky":"dawn","tag":"Gemeinsam","head":"Zusammen planen\nmit iCloud","sub":"Lade Freunde zur Reise ein. Ohne Konto, ohne Werbung."}
+],
+"es": [
+ {"shot":"01","sky":"dusk","tag":"Hoy","head":"Todo tu viaje\nen una página","sub":"La hora local, el tiempo y lo que viene después."},
+ {"shot":"02","sky":"dawn","tag":"Cada día","head":"Vuelos, trenes y hoteles\nen orden","sub":"Las horas siempre en la zona horaria del destino."},
+ {"shot":"05","sky":"night","tag":"Reservas","head":"Todo listo\nen la puerta","sub":"Número de vuelo, asiento, confirmación y precio juntos."},
+ {"shot":"03","sky":"day","tag":"Ideas","head":"Guarda sitios\npara más adelante","sub":"Fotos y una breve introducción de los lugares conocidos."},
+ {"shot":"04","sky":"dusk","tag":"Gastos","head":"Divide gastos\nsin hacer cuentas","sub":"En cualquier moneda. Al final, quién paga a quién."},
+ {"shot":"06","sky":"dawn","tag":"Juntos","head":"Planéalo en grupo\ncon iCloud","sub":"Invita a tus amigos. Sin cuentas nuevas ni anuncios."}
+]
+}

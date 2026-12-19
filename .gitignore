@@ -50,3 +50,7 @@ tooling/fonts/.cache/
 # Cloudflare local dev state
 .wrangler/
 .build/
+
+# Generated App Store screenshots
+marketing/raw/
+marketing/out/

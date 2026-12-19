@@ -176,7 +176,7 @@ private struct IdeaCard<Panel: View>: View {
         if current, let summary { introduction(summary).transition(.opacity) }
         if !idea.notes.isEmpty {
           Text(idea.notes).font(.custom("Tupa-Text", size: 15)).lineSpacing(2)
-            .fixedSize(horizontal: false, vertical: true).padding(.bottom, 10)
+            .fixedSize(horizontal: false, vertical: true).padding(.bottom, 12)
         }
         if mappable { maps }
         if current, photo != nil || summary != nil {
@@ -260,7 +260,7 @@ private struct IdeaCard<Panel: View>: View {
           }.foregroundStyle(.secondary)
         }
       }.frame(minHeight: 44).contentShape(Rectangle())
-    }.buttonStyle(.plain).padding(.bottom, 6)
+    }.buttonStyle(.plain).padding(.bottom, 8)
       .accessibilityLabel(Text(summary.text))
       .accessibilityHint(
         !truncates ? Text(verbatim: "") : expanded ? Text("Shows less.") : Text("Shows the full introduction."))
@@ -268,24 +268,16 @@ private struct IdeaCard<Panel: View>: View {
   }
 
   private var maps: some View {
-    HStack(spacing: 8) {
-      mapButton("Apple Maps", label: "Open \(idea.title) in Apple Maps", url: appleMaps)
-      mapButton("Google Maps", label: "Open \(idea.title) in Google Maps", url: googleMaps)
-      Spacer(minLength: 0)
-    }.padding(.bottom, 10)
-  }
-
-  private func mapButton(_ title: LocalizedStringKey, label: LocalizedStringKey, url: URL?)
-    -> some View
-  {
-    Button {
-      if let url { openURL(url) }
+    Menu {
+      Button("Apple Maps") { if let appleMaps { openURL(appleMaps) } }.disabled(appleMaps == nil)
+      Button("Google Maps") { if let googleMaps { openURL(googleMaps) } }.disabled(googleMaps == nil)
     } label: {
       HStack(spacing: 5) {
         ActionLine("pin", 15)
-        Text(title).font(.custom("Tupa-Strong", size: 13)).lineLimit(1)
+        Text("Map").font(.custom("Tupa-Strong", size: 13)).lineLimit(1)
       }.frame(minHeight: 30)
-    }.buttonStyle(.glass).disabled(url == nil).accessibilityLabel(Text(label))
+    }.buttonStyle(.glass).accessibilityLabel(Text("Show \(idea.title) on a map"))
+      .padding(.top, 4).padding(.bottom, 14)
   }
 
   /// What a maps search should look for: the place, and where, when there are no coordinates.

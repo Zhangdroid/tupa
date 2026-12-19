@@ -180,6 +180,14 @@ struct PlanView: View {
         }
       }
       .task {
+        #if DEBUG
+          let launch = UserDefaults.standard
+          if launch.string(forKey: "TupaPanel") == "ideas" { panel = .ideas }
+          if launch.string(forKey: "TupaPanel") == "money" { panel = .money }
+          if launch.string(forKey: "TupaDetails") == "flight" {
+            details = stops.first { $0.isTravel }
+          }
+        #endif
         guard !entered else { return }
 
         // This is a device preference shared by all trips. The scenario clock
@@ -316,6 +324,15 @@ struct PlanView: View {
           }.padding(.horizontal, 16).padding(.bottom, 20).frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+        #if DEBUG
+          .task {
+            let day = UserDefaults.standard.integer(forKey: "TupaDay")
+            guard day > 0, dates.indices.contains(day - 1) else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            cards = true
+            reader.scrollTo(dates[day - 1], anchor: .top)
+          }
+        #endif
         .onScrollGeometryChange(for: CGFloat.self) {
           $0.contentOffset.y + $0.contentInsets.top
         } action: { _, y in
