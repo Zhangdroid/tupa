@@ -207,13 +207,11 @@ struct PlanView: View {
       .sheet(isPresented: $showingPeople) { PeopleView(trip: $trip).sheetStyle() }
       .overlay(alignment: .bottomTrailing) {
         if panel != .money {
-          Button {
+          FloatingAddButton(label: panel == .ideas ? "Add an idea" : "Add to this trip") {
             capture = true
-          } label: {
-            ActionLine("plus", 34).frame(width: 52, height: 52)
-          }.buttonStyle(.glassProminent).buttonBorderShape(.circle).controlSize(.small)
-            .accessibilityLabel("Add to this trip")
-            .padding(.trailing, 16).padding(.bottom, 4).reveal(cards, 2, reduceMotion)
+          }
+          .environment(\.colorScheme, .dark)
+          .reveal(cards, 2, reduceMotion)
         }
       }
   }
@@ -554,25 +552,25 @@ private struct PhraseFocus: TextRenderer {
             Path(ellipseIn: dot),
             with: .color((style == .heat ? Color.orange : .white).opacity(sin(f * .pi) * 0.83)))
         }
-      case .moon, .snow, .bob:
-        let angle = style == .snow ? clock * 25 : (style == .moon ? 10 : 5) * sin(clock * 1.6)
-        if style == .moon {
-          let glint = pow(max(0, sin(clock * 1.7)), 3.0)
-          var star = Path()
-          let x = box.maxX - 4
-          let y = box.minY + 5
-          star.move(to: CGPoint(x: x - 3, y: y))
-          star.addLine(to: CGPoint(x: x + 3, y: y))
-          star.move(to: CGPoint(x: x, y: y - 3))
-          star.addLine(to: CGPoint(x: x, y: y + 3))
-          layer.stroke(star, with: .color(.white.opacity(glint * 0.83)), lineWidth: 1)
-        }
-        layer.translateBy(x: box.midX, y: box.midY + 1.5 * sin(clock * 1.65))
+      case .moon:
+        let glint = pow(max(0, sin(clock * 1.7)), 3.0)
+        var star = Path()
+        let x = box.maxX - 4
+        let y = box.minY + 5
+        star.move(to: CGPoint(x: x - 3, y: y))
+        star.addLine(to: CGPoint(x: x + 3, y: y))
+        star.move(to: CGPoint(x: x, y: y - 3))
+        star.addLine(to: CGPoint(x: x, y: y + 3))
+        layer.stroke(star, with: .color(.white.opacity(glint * 0.83)), lineWidth: 1)
+      case .snow, .bob:
+        let angle =
+          style == .snow ? clock.truncatingRemainder(dividingBy: 36) * 10 : 3 * sin(clock * 0.92)
+        layer.translateBy(x: box.midX, y: box.midY)
         layer.rotate(by: .degrees(angle))
         layer.translateBy(x: -box.midX, y: -box.midY)
       case .spark:
         layer.opacity = 0.88 + 0.12 * sin(clock * 2)
-        layer.translateBy(x: 0, y: 1.2 * sin(clock * 1.4))
+
       case .flight:
         let hop = max(0, sin(clock * 1.3))
         layer.translateBy(x: hop * 1.8, y: -hop * 2)

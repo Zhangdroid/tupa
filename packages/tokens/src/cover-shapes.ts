@@ -28,6 +28,7 @@ export type CoverInput = {
 export type CoverFill = string | { readonly gradient: string };
 
 export type CoverMark = {
+  readonly motion?: 'air' | 'beacon';
   readonly d: string;
   readonly fill: CoverFill;
   readonly opacity?: number;
@@ -616,6 +617,7 @@ export function drawCover(input: CoverInput): CoverDrawing {
         mini ? 7 : sq ? 16 : 50,
         mini ? 1.5 : 1,
       ),
+      ...(night && { motion: 'air' as const }),
       fill: p.star,
       opacity: p.starOpacity,
     });
@@ -649,10 +651,11 @@ export function drawCover(input: CoverInput): CoverDrawing {
     let d = '';
     for (let k = 0; k < (sq ? 2 : 3); k++) {
       const cw = w * cr.range(0.22, 0.36);
-      const cx = sideRight ? cr.range(0.08, 0.5) * w : cr.range(0.5, 0.92) * w;
-      d += cloud(cx, h * cr.range(0.14, 0.32), cw, cw * 0.22);
+      const pos = [0.19, 0.43, 0.09][k] ?? 0.2;
+      const cx = (sideRight ? pos : 1 - pos) * w;
+      d += cloud(cx, h * (0.135 + k * 0.115), cw, Math.min(h * 0.08, cw * 0.19));
     }
-    skyMarks.push({ d, fill: p.cloud, opacity: p.cloudOpacity });
+    skyMarks.push({ d, fill: p.cloud, opacity: p.cloudOpacity * 0.78, motion: 'air' });
   }
   skyMarks.push(
     { d: circle(sx, sy, sr * 1.4), fill: p.sun, opacity: 0.16 },
@@ -750,10 +753,8 @@ export function drawCover(input: CoverInput): CoverDrawing {
           for (let x = -10; x < w + 10; x += step * lr.range(0.7, 1.1)) {
             d += circle(x, fn(x), step * lr.range(0.55, 0.85));
           }
-          marks.push({
-            d: d + area(sample(fn, w, 15), w, h),
-            fill: mixColor(c, p.canopy, season === 'winter' ? 0.15 : 0.55),
-          });
+          const foliage = mixColor(c, p.canopy, season === 'winter' ? 0.15 : 0.55);
+          marks.push({ d: area(sample(fn, w, 15), w, h), fill: foliage }, { d, fill: foliage });
         }
         layers.push({ marks });
       }
@@ -794,7 +795,20 @@ export function drawCover(input: CoverInput): CoverDrawing {
         if (i === n - 2 && !mini) {
           // A cabin with a warm window: the place you're heading to.
           const cx = sideRight ? w * 0.3 : w * 0.7;
-          const hs = house(cx, fn(cx) + 2, sq ? 12 : 20);
+          const cabin = fn(cx) + 2;
+          const hs = house(cx, cabin, sq ? 12 : 20);
+          marks.push(
+            { d: rect(cx - (sq ? 6 : 10), cabin - 1, sq ? 12 : 20, 5), fill: depth(i) },
+            {
+              d: poly([
+                [cx - 17, cabin + 4],
+                [cx, cabin + 2],
+                [cx + 17, cabin + 5],
+                [cx + 6, cabin + 7],
+              ]),
+              fill: snow,
+            },
+          );
           marks.push(
             { d: hs.wall, fill: depth(i) },
             { d: hs.roof, fill: mixColor(L.snow, haze, 0.1) },
@@ -930,7 +944,7 @@ export function drawCover(input: CoverInput): CoverDrawing {
       });
       layers.push({
         marks: [
-          glint(sx, lake + 4, sr * 2.2, mini ? 3 : 6, sq ? 4 : 6),
+          glint(sx, lake + 4, sr * 1.75, mini ? 3 : 6, sq ? 4 : 5),
           { d: shimmer, fill: p.foam, opacity: 0.25 },
         ],
       });
@@ -974,6 +988,21 @@ export function drawCover(input: CoverInput): CoverDrawing {
               mirror ? -1 : 1,
             );
           }
+          const dir = mirror ? 1 : -1;
+          const ledge = (k: number): Pt => [
+            crest.c[0] + dir * k * s,
+            crest.c[1] + (k - 1.2) * s * 0.12 + 0.5,
+          ];
+          marks.push({
+            d: poly([
+              crest.c,
+              ledge(1),
+              ledge(5),
+              [ledge(6)[0], crest.c[1] + amp * 0.88],
+              [crest.c[0], crest.c[1] + amp],
+            ]),
+            fill: litC,
+          });
           marks.push({ d, fill: mixColor(shade, p.ink, 0.45) });
         }
         if (i === n - 1 && !mini) {
@@ -1074,7 +1103,18 @@ export function drawCover(input: CoverInput): CoverDrawing {
       for (let k = 0; k < (mini ? 1 : 2); k++) {
         const x = left ? w * (0.14 + k * 0.17) : w * (0.86 - k * 0.17);
         const ph = h * (mini ? 0.82 : sq ? 0.66 : 0.6) * (k > 0 ? 0.76 : 1);
-        palms += bigPalm(pr, x, h * 0.88, ph, (left ? 1 : -1) * ph * 0.24);
+        const root = h * (k === 0 ? 0.88 : 0.91);
+        nearMarks.push({
+          d: poly([
+            [x - 5, root - 1],
+            [x + 5, root - 2],
+            [x + (left ? -1 : 1) * ph * 0.27, root + 5],
+            [x + 1, root + 1],
+          ]),
+          fill: L.detail,
+          opacity: 0.2,
+        });
+        palms += bigPalm(pr, x, root, ph, (left ? 1 : -1) * ph * 0.24);
       }
       nearMarks.push({ d: palms, fill: L.detail });
       layers.push({ marks: nearMarks });
@@ -1146,40 +1186,64 @@ export function drawCover(input: CoverInput): CoverDrawing {
       const ex = left ? -30 : w + 30;
       const dir = left ? 1 : -1;
       const at = (k: number) => ex + dir * (hw * k + 30);
+      // The village and tower sit on one flat shelf. The curved slope only
+      // begins beyond the entire footprint, even in the tallest layout.
+      const floor = top + 2;
+      const shelf = at(0.76);
+      const cliff = (k: number) => top + (h - top) * k;
       const head: CoverMark[] = [
         {
-          d: `${smooth([
-            [ex, top],
-            [at(0.5), top + 2],
-            [at(0.85), top + (h - top) * 0.2],
-            [at(1), h * 0.84],
-            [at(1.15), h + 30],
-          ])}L${f(ex)} ${f(h + 30)}Z`,
+          d: `M${f(ex)} ${f(floor)}H${f(shelf)}C${f(at(0.94))} ${f(floor)} ${f(at(0.85))} ${f(cliff(0.42))} ${f(at(1.03))} ${f(cliff(0.6))}L${f(at(1.2))} ${f(h + 20)}H${f(ex)}Z`,
           fill: near,
         },
         {
-          d: `${smooth([
-            [ex, top],
-            [at(0.5), top + 2],
-            [at(0.85), top + (h - top) * 0.2],
-          ])}L${f(at(0.6))} ${f(top + (h - top) * 0.12)}L${f(ex)} ${f(top + 8)}Z`,
-          fill: mixColor(near, low ? warm : hor, 0.22),
+          d: poly([
+            [ex, floor],
+            [shelf, floor],
+            [at(0.82), floor + 2],
+            [at(0.72), floor + 6],
+            [at(0.55), floor + 5],
+            [at(0.32), floor + 10],
+            [ex, floor + 7],
+          ]),
+          fill: mixColor(near, low ? warm : hor, 0.32),
         },
         {
-          d: `${smooth([
-            [ex + dir * (hw + 26), h * 0.84],
-            [ex + dir * (hw * 1.12 + 34), h * 0.9],
-            [at(1.3), h * 0.97],
-          ])}L${f(at(1.3))} ${f(h * 0.985)}L${f(ex + dir * (hw + 26))} ${f(h * 0.85)}Z`,
-          fill: p.foam,
-          opacity: 0.5,
+          d: poly([
+            [at(0.87), cliff(0.24)],
+            [at(0.74), cliff(0.63)],
+            [at(0.91), cliff(0.39)],
+            [at(0.98), cliff(0.56)],
+            [at(0.91), cliff(0.85)],
+            [at(1.06), cliff(0.62)],
+          ]),
+          fill: mixColor(near, hor, 0.12),
+        },
+        {
+          d: poly([
+            [at(0.9), cliff(0.63)],
+            [at(1.06), cliff(0.56)],
+            [at(1.12), cliff(0.64)],
+            [at(1.17), cliff(0.65)],
+            [at(1.23), cliff(0.79)],
+            [at(1.38), cliff(0.87)],
+            [at(1.4), h + 20],
+            [at(0.94), h + 20],
+          ]),
+          fill: near,
         },
       ];
       const lx = at(0.62);
       const lhH = h * (mini ? 0.32 : sq ? 0.26 : 0.24);
-      const lh = lighthouse(lx, top + 3, lhH);
+      const lh = lighthouse(lx, floor, lhH);
+      const lamp = floor - lhH * 0.83;
+      const footing = lhH * 0.16;
+      head.push({
+        d: rect(lx - footing, floor - 1, footing * 2, 4),
+        fill: mixColor(near, p.tower, 0.34),
+      });
       if (low || night) {
-        const ly = top + 3 - lhH * 0.86;
+        const ly = lamp;
         const bx = lx + dir * w * 0.7;
         head.push(
           {
@@ -1189,22 +1253,27 @@ export function drawCover(input: CoverInput): CoverDrawing {
               [bx, ly + h * 0.06],
             ]),
             fill: L.window,
-            opacity: 0.28,
+            opacity: 0.24,
+            motion: 'beacon',
           },
-          { d: circle(lx, ly, lhH * 0.35), fill: L.window, opacity: 0.3 },
+          { d: circle(lx, ly, lhH * 0.26), fill: L.window, opacity: 0.18, motion: 'beacon' },
         );
       }
       head.push(
         { d: lh.tower, fill: p.tower },
         { d: lh.stripe, fill: p.stripe },
         { d: lh.cap, fill: near },
+        { d: rect(lx - lhH * 0.068, lamp - lhH * 0.05, lhH * 0.136, lhH * 0.09), fill: L.window },
+        { d: rect(lx - lhH * 0.112, lamp + lhH * 0.04, lhH * 0.224, lhH * 0.025), fill: near },
+        { d: rect(lx - lhH * 0.028, floor - lhH * 0.105, lhH * 0.056, lhH * 0.105), fill: near },
+        { d: rect(lx - lhH * 0.015, floor - lhH * 0.63, lhH * 0.03, lhH * 0.056), fill: near },
       );
       if (!mini) {
         let walls = '';
         let roofs = '';
         let wins = '';
         for (let k = 0; k < (sq ? 3 : 5); k++) {
-          const hs = house(ex + dir * (30 + hw * (0.08 + k * 0.09)), top + 3, sq ? 8 : 12);
+          const hs = house(ex + dir * (30 + hw * (0.08 + k * 0.09)), floor, sq ? 8 : 12);
           walls += hs.wall;
           roofs += hs.roof;
           wins += hs.win;
@@ -1241,6 +1310,10 @@ export function drawCover(input: CoverInput): CoverDrawing {
           if (i === n - 2 && !mini) {
             const hx = sideRight ? w * 0.3 : w * 0.66;
             const hs = house(hx, fn(hx) + 2, sq ? 10 : 16);
+            marks.push({
+              d: rect(hx - (sq ? 5 : 8), fn(hx) + 1, sq ? 10 : 16, 4),
+              fill: mixColor(c, p.foam, 0.32),
+            });
             let lane = '';
             for (let k = 0; k < (sq ? 4 : 7); k++) {
               const cx = hx + (k + 1) * (sq ? 6 : 9) * (sideRight ? 1 : -1);

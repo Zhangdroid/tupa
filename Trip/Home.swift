@@ -141,13 +141,7 @@ struct HomeView: View {
     }
     .overlay(alignment: .bottomTrailing) {
       if !trips.isEmpty {
-        Button {
-          showingEditor = true
-        } label: {
-          ActionLine("plus", 26).frame(width: 40, height: 40)
-        }.buttonStyle(.glass).buttonBorderShape(.circle)
-          .accessibilityLabel("New trip")
-          .padding(.trailing, 22).padding(.bottom, 16)
+        FloatingAddButton(label: "New trip") { showingEditor = true }
           .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
       }
     }
@@ -553,7 +547,10 @@ struct TripEditor: View {
             }
           } label: {
             ZStack {
-              ForEach(["sky", "far", "middle", "land"], id: \.self) { layer in
+              ForEach(
+                ["sky", "air", "far", "middle"]
+                  + (option == "coast" ? ["beacon", "land"] : ["land"]), id: \.self
+              ) { layer in
                 Image(option + "-wide-" + layer).resizable().scaledToFill().frame(
                   width: 70, height: 48)
               }

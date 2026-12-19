@@ -74,7 +74,7 @@ async function render(scene, seed, season, sky, landmark) {
       .join('');
     const layers = d.layers.map(
       (l, i) =>
-        marks(l.marks) +
+        marks(l.marks.filter((m) => !m.motion)) +
         (l.mirror
           ? '<clipPath id="m' +
             i +
@@ -92,7 +92,11 @@ async function render(scene, seed, season, sky, landmark) {
           : ''),
     );
     const planes = [
-      ['sky', marks(d.sky)],
+      ['sky', marks(d.sky.filter((m) => !m.motion))],
+      ['air', marks(d.sky.filter((m) => m.motion === 'air'))],
+      ...(scene === 'coast'
+        ? [['beacon', marks(d.layers.flatMap((l) => l.marks).filter((m) => m.motion === 'beacon'))]]
+        : []),
       ['far', marks([d.lettering.fade]) + layers[0]],
       ['middle', layers.slice(1, -1).join('')],
       ['land', layers.at(-1) + marks(d.front) + (d.veil ? marks([d.veil]) : '')],

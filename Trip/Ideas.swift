@@ -34,7 +34,9 @@ struct IdeasView: View {
                 VStack(alignment: .leading, spacing: 3) {
                   Text(idea.title).font(.headline).lineLimit(2)
                   if !idea.location.isEmpty {
-                    Text(idea.location).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(Destination.compact(idea.location)).font(.caption).foregroundStyle(
+                      .secondary
+                    ).lineLimit(1)
                   }
                 }
                 Spacer(minLength: 4)
@@ -45,7 +47,8 @@ struct IdeasView: View {
                 } label: {
                   Label(openID == idea.id ? "Close" : "Schedule", systemImage: "calendar")
                     .labelStyle(.titleAndIcon).font(.subheadline.weight(.medium))
-                }.buttonStyle(.glass).tint(openID == idea.id ? .primary : .accentColor)
+                }.buttonStyle(.glass).foregroundStyle(
+                  .white.opacity(openID == idea.id ? 0.72 : 0.96))
               }.padding(.vertical, 8)
               if openID == idea.id {
                 schedulePanel(idea).transition(.opacity.combined(with: .move(edge: .top)))
@@ -74,7 +77,7 @@ struct IdeasView: View {
               } label: {
                 Text(day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
                   .font(.subheadline).padding(.horizontal, 12).padding(.vertical, 9)
-              }.buttonStyle(.glassProminent).tint(.accentColor)
+              }.buttonStyle(.glass).foregroundStyle(.white)
             }
           }
         }

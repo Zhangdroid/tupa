@@ -87,3 +87,27 @@ extension View {
       }
   }
 }
+
+struct FloatingAddButton: View {
+  let label: LocalizedStringKey
+  let action: () -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduce
+  @Environment(\.colorScheme) private var scheme
+  @ViewState private var opened = false
+  var body: some View {
+    Button {
+      opened.toggle()
+      action()
+    } label: {
+      ActionLine("plus", 26)
+        .foregroundStyle(scheme == .dark ? Color.white : Color.primary)
+        .rotationEffect(.degrees(!reduce && opened ? 90 : 0))
+        .animation(reduce ? nil : .smooth(duration: 0.32), value: opened)
+        .frame(width: 40, height: 40)
+    }
+    .buttonStyle(.glass).buttonBorderShape(.circle)
+    .sensoryFeedback(.selection, trigger: opened)
+    .accessibilityLabel(Text(label))
+    .padding(.trailing, 22).padding(.bottom, 16)
+  }
+}

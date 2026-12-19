@@ -81,6 +81,7 @@ private struct Landscape: View {
   @ObservedObject private var tilt = Tilt.shared
   @ViewState private var owner = UUID()
   @ViewState private var visible = false
+  @ViewState private var drift = false
 
   var body: some View {
     GeometryReader { proxy in
@@ -93,6 +94,14 @@ private struct Landscape: View {
       let y = h * (ratio < 0.88 ? 0.55 : ratio < 1.42 ? 0.50 : 0.61)
       ZStack(alignment: .topLeading) {
         plane(name + "sky", w, h, unit, -0.20)
+        plane(name + "air", w, h, unit, -0.2)
+          .offset(x: scene == "snow" ? 0 : (drift ? 1 : -1) * min(w * 0.038, 16))
+          .opacity(scene == "snow" && drift ? 0.56 : 1)
+          .animation(
+            reduce || phase != .active
+              ? nil
+              : .easeInOut(duration: scene == "snow" ? 4.4 : 10).repeatForever(autoreverses: true),
+            value: drift)
         if !reduce && w > 120 && phase == .active {
           SkyDrift(scene: scene).frame(width: w, height: h)
         }
@@ -103,6 +112,13 @@ private struct Landscape: View {
           .offset(x: reduce ? 0 : tilt.point.x * unit * 5, y: reduce ? 0 : tilt.point.y * unit * 5)
         plane(name + "far", w, h, unit, 0.12)
         plane(name + "middle", w, h, unit, 0.54)
+        if scene == "coast" {
+          plane(name + "beacon", w, h, unit, 1)
+            .opacity(drift ? 0.24 : 1)
+            .animation(
+              reduce || phase != .active
+                ? nil : .easeInOut(duration: 3.6).repeatForever(autoreverses: true), value: drift)
+        }
         plane(name + "land", w, h, unit, 1.0)
       }.frame(width: w, height: h).clipped()
         .mask {
@@ -120,6 +136,7 @@ private struct Landscape: View {
         tilt.listen(owner, active: !reduce && phase == .active)
       }
       .onChange(of: visible && !reduce && phase == .active, initial: true) { _, active in
+        drift = active
         tilt.listen(owner, active: active)
       }
       .onDisappear {
