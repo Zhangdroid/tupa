@@ -2,6 +2,15 @@ import MapKit
 import MapLibre
 import SwiftUI
 
+extension Trip {
+  var mappedStops: [Stop] {
+    items.filter { stop in
+      guard let lat = stop.latitude, let lon = stop.longitude else { return false }
+      return CLLocationCoordinate2DIsValid(.init(latitude: lat, longitude: lon))
+    }.sorted { $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date < $1.date }
+  }
+}
+
 struct TripMap: View {
   let stops: [Stop]
   let expanded: Bool
@@ -23,7 +32,7 @@ struct TripMap: View {
 }
 
 private final class StopPin: MLNPointAnnotation {
-  var kind = ""
+  var number = 0
 }
 
 private struct MapCanvas: UIViewRepresentable {
@@ -48,13 +57,13 @@ private struct MapCanvas: UIViewRepresentable {
     guard c.previous != stops else { return }
     c.previous = stops
     if let annotations = map.annotations { map.removeAnnotations(annotations) }
-    let pins = stops.compactMap { stop -> StopPin? in
+    let pins = stops.enumerated().compactMap { index, stop -> StopPin? in
       guard let lat = stop.latitude, let lon = stop.longitude else { return nil }
       let point = StopPin()
       point.coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
       guard CLLocationCoordinate2DIsValid(point.coordinate) else { return nil }
       point.title = stop.title
-      point.kind = stop.kind
+      point.number = index + 1
       return point
     }
     guard let first = pins.first else { return }
@@ -79,42 +88,36 @@ private struct MapCanvas: UIViewRepresentable {
     { true }
     func mapView(_ mapView: MLNMapView, lineWidthForPolylineAnnotation annotation: MLNPolyline)
       -> CGFloat
-    { 2.5 }
+    { 1.8 }
     func mapView(_ mapView: MLNMapView, strokeColorForShapeAnnotation annotation: MLNShape)
       -> UIColor
-    { UIColor.systemIndigo.withAlphaComponent(0.70) }
+    { UIColor(red: 0.52, green: 0.49, blue: 0.43, alpha: 0.68) }
     func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
       guard let pin = annotation as? StopPin else { return nil }
       let view =
         mapView.dequeueReusableAnnotationView(withIdentifier: "stop")
         ?? MLNAnnotationView(reuseIdentifier: "stop")
-      let kind = Glyph(pin.kind).name
-      let icon: String
-      switch kind {
-      case "lodging": icon = "home"
-      case "food": icon = "food"
-      case "transport": icon = "car"
-      case "flight": icon = "plane"
-      case "activity": icon = "ticket"
-      default: icon = "pin"
-      }
-      view.bounds = CGRect(x: 0, y: 0, width: 34, height: 34)
-      view.backgroundColor = UIColor(red: 0.14, green: 0.17, blue: 0.26, alpha: 1)
-      view.layer.cornerRadius = 17
-      view.layer.borderColor = UIColor.white.cgColor
-      view.layer.borderWidth = 1.75
-      view.layer.shadowOpacity = 0.20
-      view.layer.shadowOffset = CGSize(width: 0, height: 2)
+      let ink = UIColor(red: 0.17, green: 0.19, blue: 0.21, alpha: 1)
+      view.bounds = CGRect(x: 0, y: 0, width: 28, height: 28)
+      view.backgroundColor = UIColor(red: 1, green: 0.975, blue: 0.92, alpha: 1)
+      view.layer.cornerRadius = 14
+      view.layer.borderWidth = 0.75
+      view.layer.borderColor = ink.withAlphaComponent(0.24).cgColor
+      view.layer.shadowColor = ink.cgColor
       view.layer.shadowRadius = 3
-      let image =
-        (view.viewWithTag(71) as? UIImageView)
-        ?? UIImageView(frame: view.bounds.insetBy(dx: 7, dy: 7))
-      image.tag = 71
-      image.contentMode = .scaleAspectFit
-      image.tintColor = .white
-      image.image = UIImage(named: "action-" + icon)?.withRenderingMode(.alwaysTemplate)
-      if image.superview == nil { view.addSubview(image) }
-      view.accessibilityLabel = pin.title
+      view.layer.shadowOpacity = 0.24
+      view.layer.shadowOffset = CGSize(width: 0, height: 2)
+      let label =
+        (view.viewWithTag(71) as? UILabel) ?? UILabel(frame: view.bounds.insetBy(dx: 3, dy: 0))
+      label.tag = 71
+      label.textAlignment = .center
+      label.font = UIFont(name: "Tupa-Strong", size: 15) ?? UIFont.boldSystemFont(ofSize: 15)
+      label.textColor = ink
+      label.adjustsFontSizeToFitWidth = true
+      label.minimumScaleFactor = 0.5
+      label.text = String(pin.number)
+      if label.superview == nil { view.addSubview(label) }
+      view.accessibilityLabel = "\(pin.number). \(pin.title ?? "")"
       return view
     }
   }

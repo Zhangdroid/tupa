@@ -156,36 +156,55 @@ struct DaySection: View {
   }
 
   private func stopRow(_ stop: Stop, row: Int) -> some View {
-    HStack(alignment: .top, spacing: 10) {
-      Text(trip.local(stop.date))
-        .font(.custom("Tupa-Strong", size: 12))
-        .monospacedDigit()
-        .foregroundStyle(.secondary)
-        .frame(width: 54, alignment: .trailing)
-        .padding(.top, 8)
-      VStack(spacing: 0) {
-        Circle().fill(isCurrent(stop) ? Color.orange : kindTint(stop.kind)).frame(
-          width: 7, height: 7
-        ).padding(.top, 10)
-        if row < stops.count - 1 {
-          Rectangle().fill(.primary.opacity(0.1)).frame(width: 1).frame(minHeight: 31)
+    let number = trip.mappedStops.firstIndex { $0.id == stop.id }.map { $0 + 1 }
+    let current = isCurrent(stop)
+    let connectedAbove = row > 0 && !isRoute(stops[row - 1])
+    let connectedBelow = row + 1 < stops.count && !isRoute(stops[row + 1])
+    return HStack(alignment: .top, spacing: 9) {
+      Text(trip.local(stop.date)).font(.custom("Tupa-Strong", size: 12)).monospacedDigit()
+        .foregroundStyle(.white.opacity(current ? 1 : 0.72)).lineLimit(1).minimumScaleFactor(0.76)
+        .frame(width: 58, height: 22, alignment: .trailing).padding(.top, 7)
+      Color.clear.frame(width: 22)
+        .overlay {
+          Canvas { context, size in
+            let gap: CGFloat = number == nil ? 6 : 13
+            var path = Path()
+            if connectedAbove {
+              path.move(to: CGPoint(x: 11, y: 0))
+              path.addLine(to: CGPoint(x: 11, y: 20 - gap))
+            }
+            if connectedBelow {
+              path.move(to: CGPoint(x: 11, y: 20 + gap))
+              path.addLine(to: CGPoint(x: 11, y: size.height))
+            }
+            context.stroke(path, with: .color(.white.opacity(0.27)), lineWidth: 0.85)
+          }.padding(.vertical, -2)
         }
-      }.frame(width: 8)
+        .overlay(alignment: .top) {
+          ZStack {
+            if let number {
+              Circle().fill(.white.opacity(current ? 0.95 : 0.12))
+              Circle().strokeBorder(.white.opacity(0.28), lineWidth: 0.75)
+              Text("\(number)").font(.custom("Tupa-Strong", size: 12)).foregroundStyle(
+                current ? Color.black : Color.white
+              ).lineLimit(1).minimumScaleFactor(0.6)
+            } else {
+              Circle().fill(.white.opacity(current ? 1 : 0.6)).frame(width: 6, height: 6)
+            }
+            if current { Circle().stroke(.white.opacity(0.32), lineWidth: 1).padding(-3) }
+          }.frame(width: 22, height: 22).padding(.top, 7)
+        }.accessibilityHidden(true)
       HStack(alignment: .top, spacing: 8) {
         Button {
           onSelect(stop)
         } label: {
           HStack(alignment: .top, spacing: 9) {
-            Glyph(stop.kind, 23)
+            if number == nil { Glyph(stop.kind, 21) }
             VStack(alignment: .leading, spacing: 3) {
               HStack(spacing: 5) {
                 Text(stop.title).font(.custom("Tupa-Strong", size: 16)).foregroundStyle(
                   .primary
                 ).lineLimit(2)
-                if isCurrent(stop) {
-                  Circle().fill(.orange).frame(width: 5, height: 5).accessibilityLabel(
-                    "Happening now")
-                }
                 if stop.status.lowercased() == "booked" {
                   Image(systemName: "checkmark.circle.fill").font(.system(size: 11))
                     .foregroundStyle(.secondary)
@@ -203,12 +222,15 @@ struct DaySection: View {
             }
             Spacer(minLength: 0)
           }
-          .padding(.vertical, 7)
+          .padding(.top, 7).padding(.bottom, 12).frame(minHeight: 44)
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-          [stop.title, stop.location, trip.local(stop.date)].filter { !$0.isEmpty }.joined(
+          [
+            current ? "Happening now" : "", number.map { "Stop \($0)" } ?? "", stop.title,
+            stop.location, trip.local(stop.date),
+          ].filter { !$0.isEmpty }.joined(
             separator: ", ")
         )
         .contextMenu {
@@ -362,28 +384,40 @@ private struct RouteSky: View {
 private struct RouteTrack: View {
   let flight: Bool
   @Environment(\.accessibilityReduceMotion) private var reduce
+  @ViewState private var progress: CGFloat = 0
   var body: some View {
-    ZStack {
-      Path { path in
-        path.move(to: CGPoint(x: 3, y: 37))
-        path.addQuadCurve(to: CGPoint(x: 79, y: 37), control: CGPoint(x: 41, y: 0))
-      }.stroke(
-        .white.opacity(0.82), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [2, 3]))
-      ForEach([3, 79], id: \.self) { x in
-        Circle().fill(.white).frame(width: 5, height: 5).position(x: CGFloat(x), y: 37)
+    let t = reduce ? 0 : progress
+    let center = CGPoint(x: 41 + t * 17, y: 18.5 + t * t * 3.70)
+    ZStack(alignment: .topLeading) {
+      Canvas { ctx, size in
+        var visible = Path(CGRect(origin: .zero, size: size))
+        visible.addEllipse(in: CGRect(x: center.x - 18, y: center.y - 18, width: 36, height: 36))
+        ctx.clip(to: visible, style: FillStyle(eoFill: true))
+        var route = Path()
+        route.move(to: CGPoint(x: 3, y: 37))
+        route.addQuadCurve(to: CGPoint(x: 79, y: 37), control: CGPoint(x: 41, y: 0))
+        ctx.stroke(
+          route, with: .color(.white.opacity(0.63)),
+          style: StrokeStyle(lineWidth: 1.1, lineCap: .round, dash: [1.5, 3.5]))
+        for x: CGFloat in [3, 79] {
+          ctx.fill(
+            Path(ellipseIn: CGRect(x: x - 2.2, y: 34.8, width: 4.4, height: 4.4)),
+            with: .color(.white.opacity(0.87)))
+        }
       }
-      Group {
-        if flight {
-          Image(systemName: "airplane").font(.system(size: 21, weight: .medium))
-        } else {
-          Image(systemName: "tram.fill").font(.system(size: 17))
-        }
-      }.frame(width: 28, height: 28).shadow(color: .black.opacity(0.28), radius: 2, y: 1)
-        .visualEffect { [reduce] view, geo in
-          let t = reduce ? 0 : min(1, max(-1, (360 - geo.frame(in: .global).midY) / 300))
-          return view.rotationEffect(.degrees(flight ? t * 29 : 0)).offset(
-            x: t * 23, y: t * t * 6.78 - 9.5)
-        }
+      Image(systemName: flight ? "airplane" : "tram.fill")
+        .font(.system(size: flight ? 17 : 15, weight: .medium))
+        .rotationEffect(.degrees(flight ? Double(t) * 23 : 0))
+        .frame(width: 32, height: 32)
+        .glassEffect(.regular.tint(.black.opacity(0.12)), in: .circle)
+        .position(center)
+    }
+    .onGeometryChange(for: CGFloat.self) { geo in
+      let bounds = geo.bounds(of: .scrollView) ?? CGRect(x: 0, y: 0, width: 390, height: 780)
+      let mid = geo.frame(in: .scrollView).midY
+      return min(1, max(-1, (bounds.height / 2 - mid) / max(1, bounds.height * 0.42)))
+    } action: { next in
+      if !reduce { progress = next }
     }
   }
 }
@@ -516,16 +550,5 @@ private func weatherTint(_ condition: TripWeatherCondition) -> Color {
   case .cloudy, .fog, .haze: .white.opacity(0.7)
   case .windy: .teal
   case .drizzle, .rain, .thunder, .snow, .sleet: Color(red: 0.66, green: 0.85, blue: 1)
-  }
-}
-
-private func kindTint(_ kind: String) -> Color {
-  switch kind.lowercased() {
-  case "flight": .blue
-  case "lodging": .purple
-  case "transport": .indigo
-  case "restaurant": .orange
-  case "note": .secondary
-  default: .teal
   }
 }

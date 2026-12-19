@@ -116,7 +116,7 @@ struct PlanView: View {
           } else {
             TravelerStack(people: trip.travelers)
           }
-        }.accessibilityLabel("People")
+        }.accessibilityLabel("People").accessibilityValue("\(trip.travelers.count) travelers")
       }.sharedBackgroundVisibility(.hidden)
     }
     .sheet(isPresented: $editing) {
@@ -216,7 +216,7 @@ struct PlanView: View {
       }
   }
 
-  private var placed: [Stop] { stops.filter { $0.latitude != nil && $0.longitude != nil } }
+  private var placed: [Stop] { trip.mappedStops }
   private func forecast(_ day: Date) -> TripForecastDay? {
     if day < calendar.startOfDay(for: now) { return nil }
     let key = day.formatted(
@@ -247,7 +247,10 @@ struct PlanView: View {
             } else {
               PhaseSummary(
                 trip: $trip, profile: $profile, now: now, onSelect: { details = $0 },
-                onDay: { show($0, reader) }, onMoney: { panel = .money }, onAdd: { capture = true }
+                onDay: {
+                  dayToAdd = $0
+                  capture = true
+                }, onMoney: { panel = .money }, onAdd: { capture = true }
               )
               .reveal(cards, 0, reduceMotion)
             }

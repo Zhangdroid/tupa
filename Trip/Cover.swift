@@ -34,10 +34,18 @@ struct TravelerStack: View {
   let people: [Traveler]
   var body: some View {
     HStack(spacing: -7) {
-      ForEach(people.prefix(3)) { person in
+      ForEach(people.prefix(people.count > 3 ? 2 : 3)) { person in
         PersonAvatar(name: person.name, emoji: person.emoji, photo: person.photo, size: 30)
       }
-    }.accessibilityElement(children: .ignore).accessibilityLabel("\(people.count) travelers")
+      if people.count > 3 {
+        Text("+\(people.count-2)").font(.custom("Tupa-Strong", size: 12)).foregroundStyle(
+          .black.opacity(0.79)
+        )
+        .lineLimit(1).minimumScaleFactor(0.58).frame(width: 30, height: 30).background(
+          Color(white: 0.95), in: .circle)
+      }
+    }.frame(maxWidth: 76, alignment: .trailing).fixedSize().accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(people.count) travelers")
   }
 }
 
