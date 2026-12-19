@@ -10,9 +10,11 @@ struct OnboardingView: View {
     case welcome, example, profile
   }
   @ViewState private var page = Page.welcome
+  @FocusState private var editingName: Bool
   private var step: Int { page.rawValue }
   private func move(_ delta: Int) {
     guard let next = Page(rawValue: step + delta) else { return }
+    editingName = false
     withAnimation(motion) { page = next }
   }
   @ViewState private var selection: PhotosPickerItem?
@@ -34,12 +36,35 @@ struct OnboardingView: View {
     reduce ? .linear(duration: 0.16) : .timingCurve(0.42, 0, 0.28, 1, duration: 1.16)
   }
 
-  private var pageTransition: AnyTransition {
-    guard !reduce else { return .opacity }
-    return .asymmetric(
-      insertion: .opacity.combined(with: .offset(y: 9)).animation(
-        .easeOut(duration: 0.62).delay(0.44)),
-      removal: .opacity.combined(with: .offset(y: -5)).animation(.easeInOut(duration: 0.34)))
+  private var travel: Animation { .linear(duration: reduce ? 0.18 : 1.35) }
+  private var position: CGFloat { appeared ? CGFloat(step) : -0.78 }
+
+  private func entrance(
+    _ destination: Page, _ order: CGFloat, lift: CGFloat = 20,
+    focus: Bool = false
+  ) -> some ViewModifier {
+    JourneyEntrance(
+      position: position, destination: CGFloat(destination.rawValue),
+      order: order, lift: lift, focus: focus, reduce: reduce)
+  }
+
+  @ViewBuilder private func pageContent(_ destination: Page) -> some View {
+    switch destination {
+    case .welcome:
+      headline("Where to next?", size: 52)
+        .modifier(entrance(.welcome, 0, lift: 22, focus: true))
+      Text("Your itinerary, ideas and shared expenses, all in one place. Even offline.")
+        .font(.custom("Tupa-Text", size: 19)).foregroundStyle(.white.opacity(0.81))
+        .modifier(entrance(.welcome, 1.4, lift: 15))
+    case .example:
+      headline("A day in Tokyo").modifier(entrance(.example, 0, focus: true))
+      preview.modifier(entrance(.example, 1, lift: 27))
+      Text("Claude and ChatGPT integrations are awaiting approval.")
+        .font(.footnote).foregroundStyle(.white.opacity(0.73))
+        .modifier(entrance(.example, 2.6, lift: 12))
+    case .profile:
+      passport
+    }
   }
 
   private var motion: Animation? { reduce ? nil : .smooth(duration: 0.52) }
@@ -47,39 +72,33 @@ struct OnboardingView: View {
   var body: some View {
     GeometryReader { geo in
       VStack(spacing: 0) {
-        header
-        ScrollView {
-          VStack(alignment: .leading, spacing: 18) {
-            Spacer(minLength: 32)
-            if step == 0 {
-              headline("Where to next?")
-              Text("Your itinerary, ideas and shared expenses, all in one place. Even offline.")
-                .font(.custom("Tupa-Text", size: 19)).foregroundStyle(.white.opacity(0.81))
-            } else if step == 1 {
-              headline("A day in Tokyo")
-              preview
-              Text("Claude and ChatGPT integrations are awaiting approval.")
-                .font(.footnote).foregroundStyle(.white.opacity(0.73))
-            } else {
-              passport
-            }
+        header.modifier(JourneyAccent(position: CGFloat(step), distance: -4, reduce: reduce))
+        // Keep each layout intact while its individual elements come and go.
+        ZStack {
+          ForEach(Page.allCases, id: \.self) { destination in
+            ScrollView {
+              VStack(alignment: .leading, spacing: 18) {
+                Spacer(minLength: 32)
+                pageContent(destination)
+              }
+              .frame(
+                maxWidth: .infinity, minHeight: max(0, geo.size.height - 174),
+                alignment: .bottomLeading
+              )
+              .padding(.horizontal, 26).padding(.bottom, 8)
+            }.scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
+              .allowsHitTesting(destination == page)
+              .accessibilityHidden(destination != page)
           }
-          .frame(
-            maxWidth: .infinity, minHeight: max(0, geo.size.height - 174), alignment: .bottomLeading
-          )
-          .padding(.horizontal, 26)
-          .padding(.bottom, 8)
-          .id(step)
-          .transition(pageTransition)
-        }.scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
+        }
         footer
       }
-      .opacity(appeared ? 1 : 0)
-      .offset(y: appeared || reduce ? 0 : 12)
+      .animation(travel, value: page)
+      .animation(reduce ? nil : .linear(duration: 0.86), value: appeared)
     }
     .background { backdrop.ignoresSafeArea() }
     .environment(\.colorScheme, .dark)
-    .onAppear { withAnimation(motion) { appeared = true } }
+    .onAppear { appeared = true }
     .sheet(isPresented: $showingCamera) {
       CameraPicker { if let photo = $0 { setPhoto(photo) } }
     }
@@ -111,7 +130,7 @@ struct OnboardingView: View {
       ZStack(alignment: .top) {
         Color(red: 0.057, green: 0.067, blue: 0.116)
         JourneySkyline(position: CGFloat(step), reduce: reduce)
-          .animation(reduce ? .linear(duration: 0.18) : .linear(duration: 1.35), value: page)
+          .animation(travel, value: page)
           .frame(height: min(geo.size.height, geo.size.width * 1.65))
           .mask(
             LinearGradient(
@@ -156,8 +175,8 @@ struct OnboardingView: View {
     }.padding(.horizontal, 26).frame(height: 62)
   }
 
-  private func headline(_ title: LocalizedStringKey) -> some View {
-    Text(title).font(.custom("Tupa-Display", size: step == 0 ? 52 : 36))
+  private func headline(_ title: LocalizedStringKey, size: CGFloat = 36) -> some View {
+    Text(title).font(.custom("Tupa-Display", size: size))
       .tracking(-1.2).minimumScaleFactor(0.8).accessibilityAddTraits(.isHeader)
   }
 
@@ -166,7 +185,7 @@ struct OnboardingView: View {
       Picker("Preview", selection: $showSplit) {
         Text("Itinerary").tag(false)
         Text("Shared expenses").tag(true)
-      }.pickerStyle(.segmented)
+      }.pickerStyle(.segmented).modifier(entrance(.example, 1.4, lift: 6))
       HStack(spacing: 12) {
         Glyph("food", 32)
         VStack(alignment: .leading, spacing: 4) {
@@ -184,6 +203,7 @@ struct OnboardingView: View {
           ])
         }
       }.id(showSplit).transition(.opacity).accessibilityElement(children: .combine)
+        .modifier(entrance(.example, 2, lift: 10))
     }.padding(16).glassEffect(.regular, in: .rect(cornerRadius: 26))
       .animation(reduce ? nil : .smooth(duration: 0.32), value: showSplit)
   }
@@ -193,15 +213,18 @@ struct OnboardingView: View {
       PersonAvatar(name: draft.name, emoji: draft.emoji, photo: draft.photo, size: 86)
         .id(draft.photo == nil ? draft.emoji : "photo")
         .transition(reduce ? .identity : .scale(scale: 0.86).combined(with: .opacity))
-      headline("Who’s traveling?")
-      TextField("Your name", text: $draft.name).textContentType(.name)
+        .modifier(entrance(.profile, 0, lift: 32))
+      headline("Who’s traveling?").modifier(entrance(.profile, 0.8, focus: true))
+      TextField("Your name", text: $draft.name).textContentType(.name).focused($editingName)
         .font(.custom("Tupa-Strong", size: 21)).padding(.horizontal, 18).frame(minHeight: 56)
         .glassEffect(.regular, in: .rect(cornerRadius: 20)).tint(.white)
+        .modifier(entrance(.profile, 1.6, lift: 18))
       LazyVGrid(
         columns: Array(repeating: GridItem(.flexible(minimum: 44), spacing: 0), count: 6),
         spacing: 8
       ) {
-        ForEach(faces, id: \.self) { face in
+        ForEach(faces.indices, id: \.self) { i in
+          let face = faces[i]
           let chosen = draft.photo == nil && draft.emoji == face
           Button {
             withAnimation(motion) {
@@ -213,6 +236,7 @@ struct OnboardingView: View {
               .background(.white.opacity(chosen ? 0.22 : 0), in: .circle)
               .scaleEffect(chosen && !reduce ? 1.08 : 1)
           }.buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : []).disabled(loading)
+            .modifier(entrance(.profile, 2.1 + CGFloat(i) * 0.12, lift: 13))
         }
       }
       HStack {
@@ -229,6 +253,7 @@ struct OnboardingView: View {
         }
         if loading { ProgressView() }
       }.buttonStyle(.glass).disabled(loading)
+        .modifier(entrance(.profile, 3.8, lift: 12))
     }
   }
 
@@ -239,6 +264,7 @@ struct OnboardingView: View {
       } label: {
         Image(systemName: "chevron.left").frame(width: 30, height: 30)
       }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Back")
+        .scaleEffect(step == 0 && !reduce ? 0.84 : 1)
         .opacity(step > 0 ? 1 : 0).allowsHitTesting(step > 0).accessibilityHidden(step == 0)
       HStack(spacing: 5) {
         ForEach(0..<3) { index in
@@ -260,12 +286,65 @@ struct OnboardingView: View {
         }
       } label: {
         HStack(spacing: 12) {
-          Text(step == 2 ? "Let’s go" : "Continue").font(.custom("Tupa-Strong", size: 17))
+          ZStack {
+            Text("Continue").opacity(step == 2 ? 0 : 1).accessibilityHidden(step == 2)
+              .offset(y: step == 2 && !reduce ? -7 : 0)
+            Text("Let’s go").opacity(step == 2 ? 1 : 0).accessibilityHidden(step != 2)
+              .offset(y: step == 2 || reduce ? 0 : 7)
+          }.font(.custom("Tupa-Strong", size: 17))
           ActionLine("arrowRight", 20)
+            .modifier(
+              JourneyAccent(position: CGFloat(step), distance: 6, reduce: reduce, horizontal: true))
         }.foregroundStyle(.black).padding(.horizontal, 7).frame(minHeight: 36)
       }.buttonStyle(.glassProminent).tint(.white).controlSize(.large)
         .disabled(step == 2 && (name.isEmpty || loading))
     }.padding(.horizontal, 26).padding(.vertical, 16)
+      .animation(reduce ? nil : .smooth(duration: 0.64).delay(0.18), value: page)
+      .opacity(appeared ? 1 : 0).offset(y: appeared || reduce ? 0 : 10)
+  }
+}
+
+// Evaluate against the same page coordinate as the skyline. No timers or
+// delayed state changes survive a reversal. Later elements tuck away first.
+private struct JourneyEntrance: ViewModifier, Animatable {
+  var position: CGFloat
+  let destination: CGFloat
+  let order: CGFloat
+  let lift: CGFloat
+  let focus: Bool
+  let reduce: Bool
+  var animatableData: CGFloat {
+    get { position }
+    set { position = newValue }
+  }
+  func body(content: Content) -> some View {
+    let distance = abs(position - destination)
+    let end = 0.56 - order * 0.064
+    let t = max(0, min(1, distance / end))
+    let hidden = t * t * (3 - 2 * t)
+    return
+      content
+      .blur(radius: reduce || !focus || hidden == 1 ? 0 : 3.5 * hidden)
+      .opacity(1 - hidden)
+      .offset(y: reduce ? 0 : lift * hidden)
+      .allowsHitTesting(hidden < 0.45)
+      .accessibilityHidden(hidden > 0.55)
+  }
+}
+
+private struct JourneyAccent: ViewModifier, Animatable {
+  var position: CGFloat
+  let distance: CGFloat
+  let reduce: Bool
+  var horizontal = false
+  var animatableData: CGFloat {
+    get { position }
+    set { position = newValue }
+  }
+  func body(content: Content) -> some View {
+    let wave = reduce ? 0 : pow(sin(position * .pi), 2)
+    return content.offset(x: horizontal ? wave * distance : 0, y: horizontal ? 0 : wave * distance)
+      .opacity(1 - wave * 0.19)
   }
 }
 
