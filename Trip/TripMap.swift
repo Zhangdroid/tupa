@@ -16,18 +16,20 @@ struct TripMap: View {
   let expanded: Bool
   @Environment(\.colorScheme) private var scheme
   var body: some View {
-    MapCanvas(stops: stops, expanded: expanded, night: scheme == .dark)
-      .id(scheme)
-      .overlay(alignment: .bottomLeading) {
-        if !expanded {
-          HStack(spacing: 5) {
-            Glyph("place", 17)
-            Text("\(stops.count) places").font(.custom("Tupa-Strong", size: 13))
-          }
-          .padding(.horizontal, 12).padding(.vertical, 8).glassEffect().padding(.leading, 14)
-          .padding(.bottom, 14)
+    GeometryReader { proxy in
+      MapCanvas(stops: stops, expanded: expanded, night: scheme == .dark, size: proxy.size)
+    }
+    .id(scheme)
+    .overlay(alignment: .bottomLeading) {
+      if !expanded {
+        HStack(spacing: 5) {
+          Glyph("place", 17)
+          Text("\(stops.count) places").font(.custom("Tupa-Strong", size: 13))
         }
+        .padding(.horizontal, 12).padding(.vertical, 8).glassEffect().padding(.leading, 14)
+        .padding(.bottom, 14)
       }
+    }
   }
 }
 
@@ -39,11 +41,14 @@ private struct MapCanvas: UIViewRepresentable {
   let stops: [Stop]
   let expanded: Bool
   let night: Bool
+  let size: CGSize
   func makeCoordinator() -> Coordinator { Coordinator() }
   func makeUIView(context: Context) -> MLNMapView {
     let style = Bundle.main.url(
       forResource: night ? "Map-dark" : "Map-light", withExtension: "json")
-    let map = MLNMapView(frame: CGRect(x: 0, y: 0, width: 340, height: 210), styleURL: style)
+    let map = MLNMapView(
+      frame: CGRect(x: 0, y: 0, width: max(1, size.width), height: max(1, size.height)),
+      styleURL: style)
     map.delegate = context.coordinator
     map.showsLogoView = false
     map.attributionButton.tintColor = night ? .white : .darkGray
@@ -58,7 +63,8 @@ private struct MapCanvas: UIViewRepresentable {
   }
   func updateUIView(_ map: MLNMapView, context: Context) {
     let c = context.coordinator
-    guard c.previous != stops else { return }
+    guard size.width > 90, size.height > 100, c.previous != stops || c.size != size else { return }
+    c.size = size
     c.previous = stops
     if let annotations = map.annotations { map.removeAnnotations(annotations) }
     let pins = stops.compactMap { stop -> StopPin? in
@@ -88,6 +94,7 @@ private struct MapCanvas: UIViewRepresentable {
   }
   final class Coordinator: NSObject, MLNMapViewDelegate {
     var previous: [Stop] = []
+    var size = CGSize.zero
     func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: MLNAnnotation) -> Bool
     { true }
     func mapView(_ mapView: MLNMapView, lineWidthForPolylineAnnotation annotation: MLNPolyline)

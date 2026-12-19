@@ -291,30 +291,8 @@ struct PlanView: View {
               trip: trip, profile: profile, onIdeas: { panel = .ideas }, onMoney: { panel = .money }
             ).reveal(
               cards, 4, reduceMotion)
-            if let url = weather.attribution,
-              (weather.current != nil && phase != .after)
-                || dates.contains(where: { forecast($0) != nil })
-            {
-              Link(destination: url) {
-                HStack(spacing: 6) {
-                  Text(" Weather").font(.system(size: 13, weight: .medium))
-                  Text("Data sources").font(.custom("Tupa-Text", size: 13))
-                  Image(systemName: "arrow.up.right").font(.caption2)
-                }
-                .foregroundStyle(.white.opacity(0.86)).frame(minHeight: 44)
-              }.accessibilityLabel("Apple Weather data sources").reveal(cards, 4, reduceMotion)
-            }
-            if let credit = trip.unsplash {
-              HStack(spacing: 3) {
-                Text("Photo by")
-                Link(credit.author, destination: credit.profile)
-                Text("on")
-                Link("Unsplash", destination: credit.page)
-              }
-              .font(.custom("Tupa-Text", size: 10)).foregroundStyle(.white.opacity(0.72)).tint(
-                .white.opacity(0.75))
-            }
-          }.padding(.horizontal, 16).padding(.bottom, 108).frame(maxWidth: .infinity)
+            credits.reveal(cards, 4, reduceMotion)
+          }.padding(.horizontal, 16).padding(.bottom, 20).frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
         .onScrollGeometryChange(for: CGFloat.self) {
@@ -331,6 +309,34 @@ struct PlanView: View {
         .overlay(alignment: .topLeading) { movingTitle(geo.size.width, baseline) }
       }
     }.environment(\.timeZone, calendar.timeZone)
+  }
+
+  private var credits: some View {
+    let showWeather =
+      weather.attribution != nil
+      && ((weather.current != nil && phase != .after)
+        || dates.contains(where: { forecast($0) != nil }))
+    return VStack(spacing: 0) {
+      if showWeather, let url = weather.attribution {
+        Link(destination: url) {
+          HStack(spacing: 4) {
+            Text(" Weather").font(.system(size: 11, weight: .medium))
+            Text("Data sources")
+            Image(systemName: "arrow.up.right").font(.system(size: 8))
+          }.frame(minHeight: 44).contentShape(Rectangle())
+        }.accessibilityLabel("Apple Weather data sources")
+      }
+      if let credit = trip.unsplash {
+        HStack(spacing: 3) {
+          Text("Photo by")
+          Link(credit.author, destination: credit.profile).frame(minHeight: 44)
+          Text("on")
+          Link("Unsplash", destination: credit.page).frame(minHeight: 44)
+        }
+      }
+    }.font(.custom("Tupa-Text", size: 11)).multilineTextAlignment(.center)
+      .foregroundStyle(.white.opacity(0.59)).tint(.white.opacity(0.67))
+      .padding(.horizontal, 64).frame(maxWidth: .infinity, minHeight: 82, alignment: .bottom)
   }
 
   private func show(_ date: Date, _ reader: ScrollViewProxy) {

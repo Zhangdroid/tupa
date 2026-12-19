@@ -224,8 +224,7 @@ struct CoverView: View {
     GeometryReader { proxy in
       let _ = loaded
       if let photo {
-        Image(uiImage: photo).resizable().scaledToFill().frame(
-          width: proxy.size.width, height: proxy.size.height)
+        PhotoPlane(image: photo, size: proxy.size, scroll: scroll)
       } else {
         Landscape(
           scene: scene, code: code, scroll: scroll, seed: Double(trip?.id.uuid.15 ?? 57) * 0.137)
@@ -277,5 +276,42 @@ private struct QuietAir: View {
           }
         }
     }.onScrollVisibilityChange(threshold: 0.01) { inFrame = $0 }.allowsHitTesting(false)
+  }
+}
+
+/// A single image with spare pixels on each edge. Only the bitmap moves.
+private struct PhotoPlane: View {
+  let image: UIImage
+  let size: CGSize
+  let scroll: CGFloat
+  @ObservedObject private var tilt = Tilt.shared
+  @ViewState private var owner = UUID()
+  @ViewState private var visible = false
+  @Environment(\.scenePhase) private var phase
+  @Environment(\.accessibilityReduceMotion) private var reduce
+  private var active: Bool { visible && phase == .active && !reduce && size.width > 120 }
+  var body: some View {
+    let w = max(1, size.width)
+    let h = max(1, size.height)
+    let x = min(w * 0.029, 11)
+    let y = min(h * 0.014, 8)
+    let inset = min(h * 0.021, 14)
+    let travel = min(1, max(-1, scroll / 480))
+    return Image(uiImage: image).resizable().scaledToFill()
+      .frame(width: w, height: h)
+      .scaleEffect(reduce || w <= 120 ? 1 : 1.078)
+      .offset(x: active ? tilt.point.x * x : 0, y: active ? tilt.point.y * y - inset * travel : 0)
+      .visualEffect { [reduce] view, geo in
+        let mid = geo.frame(in: .scrollView).midY
+        let height = geo.bounds(of: .scrollView)?.height ?? 0
+        let t = height > 0 ? max(-1, min(1, (height / 2 - mid) / height * 2)) : 0
+        return view.offset(y: reduce || w <= 120 || travel != 0 ? 0 : t * inset)
+      }
+      .onAppear { visible = true }
+      .onChange(of: active, initial: true) { _, on in tilt.listen(owner, active: on) }
+      .onDisappear {
+        visible = false
+        tilt.listen(owner, active: false)
+      }
   }
 }
