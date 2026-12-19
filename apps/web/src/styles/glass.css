@@ -1,0 +1,35 @@
+/* Tailwind CSS for the Liquid Glass components (src/components/liquid-glass),
+   which are styled with its utility classes. Only the theme and utilities:
+   no preflight, so site.css keeps the page's own base styles. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+@source '../components/liquid-glass';
+@source '../islands';
+@source '../import';
+
+/* The part of Tailwind's preflight the components rely on, kept to the
+   islands so the rest of the page keeps its own base styles. */
+@layer base {
+  tupa-island :where(*, ::before, ::after) {
+    border: 0 solid;
+  }
+
+  tupa-island :where(button) {
+    margin: 0;
+    padding: 0;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    border-radius: 0;
+    appearance: none;
+  }
+
+  tupa-island :where(h3) {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+}

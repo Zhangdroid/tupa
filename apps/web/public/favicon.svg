@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="cream" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F8F3EA"/><stop offset="1" stop-color="#F0E7D8"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="16" x2="0" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3468D6"/><stop offset="0.48" stop-color="#82A6EA"/>
+      <stop offset="0.85" stop-color="#F3A570"/><stop offset="1" stop-color="#FFD6A2"/>
+    </linearGradient>
+    <clipPath id="arch"><path d="M25 41 A25 25 0 0 1 75 41 V79 Q75 82 72 82 H28 Q25 82 25 79 Z"/></clipPath>
+    <filter id="gray"><feColorMatrix type="saturate" values="0"/></filter>
+  </defs>
+  <rect width="100" height="100" rx="22.5" fill="url(#cream)"/><g clip-path="url(#arch)">
+      <rect x="0" y="0" width="100" height="100" fill="url(#sky)"/>
+      <path d="M31 66 Q43 34 67 30" fill="none" stroke="#FFF6E8" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0.1 4" opacity="0.9"/>
+      <circle cx="67" cy="30" r="2.6" fill="#FFF6E8"/>
+      <circle cx="50" cy="66" r="9" fill="#FFF1D6"/>
+      <path d="M21 82 V70 Q39 63 52 68 T81 66 V82 Z" fill="#2C4878"/>
+    </g>
+</svg>

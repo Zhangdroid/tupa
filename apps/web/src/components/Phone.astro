@@ -1,0 +1,93 @@
+---
+// A drawing of Tupa Trip on an iPhone: one day of a family trip to San Diego.
+// It is a picture, so screen readers hear only its label.
+import Glyph from './Glyph.astro';
+
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+const days = [
+  { day: 'Thu', date: '12', current: true },
+  { day: 'Fri', date: '13' },
+  { day: 'Sat', date: '14' },
+  { day: 'Sun', date: '15' },
+];
+const plans = [
+  { glyph: 'flight', title: 'Flight AS 1234', meta: 'SEA → SAN', time: '9:40' },
+  { glyph: 'lodging', title: 'Hotel check-in', meta: 'Coronado', time: '15:00' },
+  { glyph: 'food', title: 'Fish tacos by the bay', meta: 'Table for four', time: '19:30' },
+] as const;
+---
+
+<div class="phone" role="img" aria-label={label}>
+  <div class="phone-screen" aria-hidden="true">
+    <div class="phone-status">
+      <span>9:41</span>
+      <span class="phone-island"></span>
+      <span class="phone-signal">
+        <i></i>
+        <i></i>
+        <i></i>
+      </span>
+    </div>
+    <div class="phone-sky">
+      <span class="phone-sun"></span>
+      <svg class="phone-land" viewBox="0 0 100 30" preserveAspectRatio="none" focusable="false">
+        <path class="door-land" d="M0 30 V17 Q26 6 50 13 T100 11 V30 Z"></path>
+      </svg>
+      <div class="phone-trip">
+        <span class="phone-chip">Trip</span>
+        <span class="phone-title">San Diego</span>
+        <span class="phone-dates">Feb 12 – 15 · 4 days</span>
+      </div>
+    </div>
+    <div class="phone-days">
+      {days.map((d) => (
+        <span class:list={['phone-day', { current: d.current }]}>
+          <small>{d.day}</small>
+          {d.date}
+        </span>
+      ))}
+    </div>
+    <div class="phone-list">
+      {plans.map((p) => (
+        <div class="phone-row">
+          <Glyph name={p.glyph} size={22} />
+          <span class="phone-row-text">
+            <b>{p.title}</b>
+            <small>{p.meta}</small>
+          </span>
+          <span class="phone-time">{p.time}</span>
+        </div>
+      ))}
+      <div class="phone-row idea">
+        <Glyph name="activity" size={22} />
+        <span class="phone-row-text">
+          <b>Whale watching</b>
+          <small>Idea · maybe Friday</small>
+        </span>
+      </div>
+    </div>
+    <div class="phone-costs">
+      <Glyph name="money" size={22} />
+      <span class="phone-row-text">
+        <b>Shared costs</b>
+        <small>Riley owes you $58.20</small>
+      </span>
+      <span class="phone-amount">$412.80</span>
+    </div>
+    <div class="phone-tabs">
+      <span class="current">
+        <Glyph name="calendar" size={18} />
+      </span>
+      <span>
+        <Glyph name="place" size={18} />
+      </span>
+      <span>
+        <Glyph name="money" size={18} />
+      </span>
+    </div>
+  </div>
+</div>

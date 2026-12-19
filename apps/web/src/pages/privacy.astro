@@ -1,0 +1,169 @@
+---
+import PageHead from '../components/PageHead.astro';
+import Page from '../layouts/Page.astro';
+import { site } from '../values';
+---
+
+<Page
+  title={`Privacy policy · ${site.appName}`}
+  description={`How ${site.appName} handles your data: it stays on your devices and in your own iCloud. We run no database and do no tracking.`}
+  current="privacy"
+>
+  <main id="main">
+    <PageHead title="Privacy policy" narrow>
+      <Fragment slot="eyebrow">
+        Effective <time datetime={site.policyDate}>{site.policyDateText}</time>
+      </Fragment>
+    </PageHead>
+    <article class="wrap sheet prose legal">
+      <p class="lede">
+        {site.appName} is built so that we never hold your data. This policy covers the{' '}
+        {site.appName}
+        apps, starting with {site.tripAppName}, the {site.appName} connector for AI assistants, and
+        this website.
+      </p>
+
+      <div class="callout">
+        <p>
+          <strong>In short:</strong>
+        </p>
+        <ul>
+          <li>Your trips live on your device and in your own iCloud.</li>
+          <li>We run no database and have no accounts.</li>
+          <li>The connector builds a link in memory and keeps nothing.</li>
+          <li>There is no tracking, no advertising, and we sell nothing.</li>
+        </ul>
+      </div>
+
+      <h2>Your trips and expenses</h2>
+      <p>
+        {site.tripAppName} stores what you add (trips, plans, bookings, ideas, travelers and
+        expenses) in a database on your device. To sync between your devices and share a trip with
+        the people you travel with, it uses your own iCloud account through Apple’s CloudKit. That
+        data is stored by Apple under
+        <a href="https://www.apple.com/legal/privacy/">Apple’s privacy policy</a>. We can’t read it,
+        and we have no copy of it.
+      </p>
+      <p>
+        When you share a trip, the people you invite can see and change it, and Apple stores it in
+        the iCloud account of the person who shared it.
+      </p>
+
+      <h2>We run no database</h2>
+      <p>
+        We have no user accounts, no sign-in and no database of our own. We don’t receive your
+        trips, your contacts, your location or your expenses, so there is nothing about you stored
+        with us.
+      </p>
+
+      <h2>The assistant connector</h2>
+      <p>
+        The {site.appName} connector at <code>{site.mcpUrl}</code> lets an AI assistant such as
+        Claude or ChatGPT hand things to {site.tripAppName}. When you ask your assistant to add a
+        trip, bookings or expenses to {site.appName}, the assistant sends those details to the
+        connector. The connector runs on Cloudflare Workers. It checks the details, turns them into
+        a link in memory, and returns the link to your assistant. It doesn’t store what it receives,
+        doesn’t write it to a log, and forgets it when the request ends.
+      </p>
+      <p>
+        Cloudflare, which runs the network the connector and this website are served from, processes
+        each request to deliver it. Cloudflare may keep request details such as your IP address, the
+        time, the address requested and your browser or app’s user agent in its own logs for
+        security and operations, under
+        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>. Those
+        details don’t include what your assistant sent. We have turned off Cloudflare’s Workers Logs
+        for the connector and this website; Cloudflare shows us only totals such as the number of
+        requests and errors.
+      </p>
+      <p>
+        Your assistant is run by another company, such as Anthropic or OpenAI. What you share in a
+        chat, and the link the connector returns, are handled under that company’s privacy policy.
+      </p>
+
+      <h2>Import links</h2>
+      <p>
+        A link from the connector looks like <code>{site.linkBase}#3.…</code>. Everything it holds
+        is after the <code>#</code>. Browsers never send that part to a server, so when you open the
+        link, our website receives only the address <code>{site.linkBase}</code>. The page then
+        reads the link in your browser to show a preview and sends nothing anywhere.
+      </p>
+      <p>
+        The link is compressed, not encrypted. Anyone who has it can read the trip, bookings or
+        expenses in it, so share it only with people you’d share those details with.
+      </p>
+
+      <h2>Exchange rates</h2>
+      <p>
+        To convert expenses between currencies, {site.tripAppName} fetches exchange rates from
+        public sources: the European Central Bank’s reference rates through
+        <a href="https://frankfurter.dev">Frankfurter</a>, and the free
+        <a href="https://github.com/fawazahmed0/exchange-api">exchange-api</a> served by jsDelivr
+        and Cloudflare Pages. Each request contains only two currency codes and a date. As with any
+        request on the internet, these services see your IP address.
+      </p>
+
+      <h2>Place search</h2>
+      <p>
+        When you search for a place, {site.tripAppName} on iPhone and iPad uses Apple Maps, under
+        Apple’s privacy policy. On other platforms, it sends only the text you type to a public
+        geocoding service, which also sees your IP address. When you ask for directions,
+        {site.tripAppName} opens Apple Maps or Google Maps with the destination.
+      </p>
+
+      <h2>Trip covers</h2>
+      <p>
+        To find a photo for a trip’s cover, {site.tripAppName} sends the trip’s places to this
+        website, which asks Unsplash on the app’s behalf without passing on your IP address. The
+        answer, a list of photos for that place, is kept for a day so the next person to search for
+        the same place gets it without asking Unsplash again; nothing about who asked is kept. The
+        photos themselves load from Unsplash, which sees your IP address, under Unsplash’s privacy
+        policy. When you pick a photo, Unsplash is told it was chosen, as its terms require.
+        Illustrated covers are made on your device by Apple’s Image Playground and are not sent
+        anywhere.
+      </p>
+
+      <h2>This website</h2>
+      <p>
+        This website sets no cookies and loads nothing from other sites: no analytics, no tracking
+        pixels, no third-party fonts and no third-party scripts. Cloudflare serves it and may log
+        requests as described above.
+      </p>
+
+      <h2>No tracking, no ads, no selling</h2>
+      <p>
+        The {site.appName} apps contain no analytics, advertising or tracking code. We don’t track
+        you across apps or websites, we show no ads, and we don’t sell or share personal data,
+        because we don’t have any.
+      </p>
+
+      <h2>Children</h2>
+      <p>
+        {site.appName} isn’t directed at children. Since we collect nothing, we collect nothing from
+        children either.
+      </p>
+
+      <h2>Your choices and rights</h2>
+      <p>
+        You decide what goes into {site.appName}, and you can delete it at any time: delete a trip
+        in the app, or delete the app’s data from iCloud in your device’s settings. The
+        <a href="/support#delete">support page</a> shows how. Because we hold no personal data about
+        you, there is nothing for us to access, correct, export or delete on our side. If you have a
+        question about your data, write to us.
+      </p>
+
+      <h2>Changes</h2>
+      <p>
+        If we change how {site.appName} handles data, we’ll update this page and its effective date
+        before the change takes effect. If a change means we would receive data we don’t receive
+        today, the apps will ask you first.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        {site.appName} is run by {site.operator}. Write to
+        <a href={`mailto:${site.supportEmail}`}>{site.supportEmail}</a> with any question about this
+        policy.
+      </p>
+    </article>
+  </main>
+</Page>

@@ -1,0 +1,24 @@
+{
+  "name": "tupa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "vp check",
+    "fix": "vp check --fix",
+    "test": "vp test",
+    "web": "pnpm --filter @tupa/web dev",
+    "build": "pnpm --filter @tupa/web build",
+    "assets:ios": "node tooling/icons.mjs && node tooling/covers.mjs && vp fmt Trip/Assets.xcassets"
+  },
+  "devDependencies": {
+    "@fontsource-variable/gabarito": "^5.3.1",
+    "esbuild": "0.28.2",
+    "sharp": "0.35.5",
+    "typescript": "^7.1.2",
+    "vite-plus": "^1.11.1"
+  },
+  "engines": {
+    "node": ">=24.11"
+  },
+  "packageManager": "pnpm@12.30.1"
+}

@@ -1,0 +1,207 @@
+import Combine
+import CoreMotion
+import SwiftUI
+
+struct TripTitle: View {
+  let title: String
+  let width: CGFloat
+  @Environment(\.dynamicTypeSize) private var dynamicType
+  static func pointSize(_ title: String, width: CGFloat, scale: CGFloat = 1) -> CGFloat {
+    for size: CGFloat in [44, 34, 32] {
+      let font =
+        UIFont(name: "Tupa-Display", size: size * scale)
+        ?? UIFont.boldSystemFont(ofSize: size * scale)
+      if (title as NSString).size(withAttributes: [.font: font, .kern: -size * 0.02]).width <= width
+      {
+        return size
+      }
+    }
+    return 28
+  }
+  @ScaledMetric private var scale: CGFloat = 1
+  var body: some View {
+    let size = Self.pointSize(title, width: width, scale: scale)
+    Text(title).font(.custom("Tupa-Display", size: size)).tracking(-size * 0.02)
+      .lineLimit(dynamicType.isAccessibilitySize ? 3 : 2).fixedSize(
+        horizontal: false, vertical: true
+      )
+      .multilineTextAlignment(.leading).frame(maxWidth: width, alignment: .leading)
+      .accessibilityAddTraits(.isHeader)
+  }
+}
+
+struct TravelerStack: View {
+  let people: [Traveler]
+  var body: some View {
+    HStack(spacing: -7) {
+      ForEach(people.prefix(3)) { person in
+        PersonAvatar(name: person.name, emoji: person.emoji, photo: person.photo, size: 30)
+      }
+    }.accessibilityElement(children: .ignore).accessibilityLabel("\(people.count) travelers")
+  }
+}
+
+private final class Tilt: ObservableObject {
+  static let shared = Tilt()
+  @Published var point = CGPoint.zero
+  private let manager = CMMotionManager()
+  private var rest: CMAcceleration?
+  private var owners = Set<UUID>()
+  func listen(_ id: UUID, active: Bool) {
+    if active { owners.insert(id) } else { owners.remove(id) }
+    if owners.isEmpty {
+      manager.stopDeviceMotionUpdates()
+      rest = nil
+      point = .zero
+      return
+    }
+    guard manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
+    manager.deviceMotionUpdateInterval = 1 / 30
+    manager.startDeviceMotionUpdates(to: .main) { [weak self] value, _ in
+      guard let self, let g = value?.gravity else { return }
+      if rest == nil { rest = g }
+      guard let rest else { return }
+      let x = min(12, max(-12, (rest.x - g.x) * 38))
+      let y = min(7, max(-7, (g.z - rest.z) * 26))
+      let next = CGPoint(x: point.x * 0.76 + x * 0.24, y: point.y * 0.76 + y * 0.24)
+      if abs(next.x - point.x) + abs(next.y - point.y) > 0.035 { point = next }
+    }
+  }
+}
+
+private struct Landscape: View {
+  let scene: String
+  let code: String
+  let scroll: CGFloat
+  @Environment(\.accessibilityReduceMotion) var reduce
+  @Environment(\.scenePhase) var phase
+  @ObservedObject private var tilt = Tilt.shared
+  @ViewState private var owner = UUID()
+  @ViewState private var visible = false
+
+  var body: some View {
+    GeometryReader { proxy in
+      let w = max(1, proxy.size.width)
+      let h = min(proxy.size.height, w * 1.65)
+      let ratio = h / w
+      let name = scene + "-" + (ratio < 0.88 ? "wide-" : ratio < 1.42 ? "hero-" : "")
+      let unit = min(min(w, h) / 280, 1)
+      let letter = min(w * 0.30, h * 0.35)
+      let y = h * (ratio < 0.88 ? 0.55 : ratio < 1.42 ? 0.50 : 0.61)
+      ZStack(alignment: .topLeading) {
+        plane(name + "sky", w, h, unit, 0.08)
+        Text(code).font(.custom("Tupa-Display", fixedSize: letter)).tracking(-letter * 0.04)
+          .lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.black.opacity(0.30))
+          .frame(width: w * 0.90, alignment: .leading)
+          .offset(x: w * 0.05, y: y - letter * 0.88)
+          .offset(x: reduce ? 0 : tilt.point.x * 0.20, y: reduce ? 0 : tilt.point.y * 0.20)
+        plane(name + "far", w, h, unit, 0.30)
+        plane(name + "middle", w, h, unit, 0.62)
+        plane(name + "land", w, h, unit, 1.0)
+      }.frame(width: w, height: h).clipped()
+        .mask {
+          if proxy.size.height > h {
+            LinearGradient(
+              stops: [.init(color: .white, location: 0.72), .init(color: .clear, location: 1)],
+              startPoint: .top, endPoint: .bottom)
+          } else {
+            Rectangle()
+          }
+        }
+    }.background(Color(red: 0.09, green: 0.13, blue: 0.19))
+      .onAppear { visible = true }
+      .onChange(of: visible && !reduce && phase == .active, initial: true) { _, active in
+        tilt.listen(owner, active: active)
+      }
+      .onDisappear {
+        visible = false
+        tilt.listen(owner, active: false)
+      }
+  }
+
+  private func plane(
+    _ asset: String, _ width: CGFloat, _ height: CGFloat, _ unit: CGFloat, _ depth: CGFloat
+  ) -> some View {
+    let strength = reduce ? 0 : unit * depth
+    let travel = min(1, max(-1, scroll / 420)) * 9
+    return Image(asset).resizable().scaledToFill()
+      .frame(width: width, height: height)
+      .scaleEffect(1.13)
+      .offset(x: strength * tilt.point.x, y: strength * (tilt.point.y + travel))
+      .visualEffect { view, geo in
+        let drift = min(1, max(-1, (390 - geo.frame(in: .global).midY) / 330))
+        return view.offset(y: strength * drift * 10)
+      }
+  }
+}
+
+struct CoverView: View {
+  let trip: Trip?
+  var scroll: CGFloat = 0
+  @ViewState private var loaded: URL?
+  private static let cache = NSCache<NSString, UIImage>()
+  private var scene: String {
+    if let value = trip?.scene,
+      ["coast", "city", "mountains", "countryside", "desert", "snow", "tropics"].contains(value)
+    {
+      return value
+    }
+    let name = trip?.city.lowercased() ?? ""
+    if name.contains("san diego") || name.isEmpty { return "coast" }
+    if name.contains("mount") || name.contains("alps") { return "mountains" }
+    if let lat = trip?.latitude {
+      if abs(lat) > 60 { return "snow" }
+      if abs(lat) < 23.5 { return "tropics" }
+    }
+    return "city"
+  }
+  private var code: String {
+    let city = trip?.city.components(separatedBy: ",").first ?? "Tupa"
+    let codes = [
+      "San Diego": "SAN", "San Francisco": "SFO", "Los Angeles": "LAX", "東京と京都": "京",
+      "Lisbon": "LIS", "Porto": "OPO", "Iceland": "KEF", "Tokyo": "HND", "New York": "NYC",
+      "Paris": "CDG", "Seville": "SVQ", "Madeira": "FNC",
+    ]
+    return codes[city] ?? String(city.uppercased().prefix(4))
+  }
+  private var photo: UIImage? {
+    if let data = trip?.cover {
+      let key = String(data.hashValue) as NSString
+      if let image = Self.cache.object(forKey: key) { return image }
+      if let image = UIImage(data: data) {
+        Self.put(image, key)
+        return image
+      }
+    }
+    if let url = trip?.unsplash?.url {
+      return Self.cache.object(forKey: url.absoluteString as NSString)
+    }
+    return nil
+  }
+  private static func put(_ image: UIImage, _ key: NSString) {
+    cache.totalCostLimit = 100 * 1024 * 1024
+    cache.setObject(image, forKey: key, cost: Int(image.size.width * image.size.height * 4))
+  }
+  var body: some View {
+    GeometryReader { proxy in
+      let _ = loaded
+      if let photo {
+        Image(uiImage: photo).resizable().scaledToFill().frame(
+          width: proxy.size.width, height: proxy.size.height)
+      } else {
+        Landscape(scene: scene, code: code, scroll: scroll)
+      }
+    }.clipped().accessibilityHidden(true)
+      .task(id: trip?.unsplash?.url) {
+        guard photo == nil, let url = trip?.unsplash?.url, url.scheme == "https",
+          url.host == "images.unsplash.com"
+        else { return }
+        guard let (data, _) = try? await URLSession.shared.data(from: url),
+          let image = UIImage(data: data), !Task.isCancelled
+        else { return }
+        let prepared = await image.byPreparingForDisplay() ?? image
+        Self.put(prepared, url.absoluteString as NSString)
+        loaded = url
+      }
+  }
+}

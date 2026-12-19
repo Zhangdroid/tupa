@@ -1,0 +1,56 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "tupa-web",
+  // A small Worker in front of the static files: it redirects www to the apex
+  // and adds the security headers in src/headers.ts. Cloudflare applies
+  // _headers and _redirects only to files served without the Worker, so both
+  // live in code instead.
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    // Built by `pnpm --filter @tupa/web build`. Deploy after building.
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    // /privacy serves privacy.html, and /privacy.html redirects to /privacy.
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+  // Tupa's own domains. Self-hosters change these, or deploy with --domain;
+  // see docs/self-hosting.md.
+  "routes": [
+    { "pattern": "tupa.one", "custom_domain": true },
+    { "pattern": "www.tupa.one", "custom_domain": true },
+  ],
+  "workers_dev": false,
+  // Cover photo searches (src/photos.ts): each address may ask 30 times a
+  // minute, so nobody can spend the shared Unsplash quota. The Unsplash key is
+  // a secret: `wrangler secret put UNSPLASH_ACCESS_KEY`.
+  "ratelimits": [
+    { "name": "PHOTO_LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+    // Flight lookups (src/flights.ts), for the same reason.
+    { "name": "FLIGHT_LIMIT", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
+    // Weather at a destination (src/weather.ts), for the same reason.
+    { "name": "WEATHER_LIMIT", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } },
+  ],
+  // Flight lookups (src/flights.ts) come from AeroDataBox through RapidAPI;
+  // the key is a secret: `wrangler secret put AERODATABOX_KEY`. Without it,
+  // lookups are off. Set AERODATABOX_URL if it was bought elsewhere, or use
+  // FLIGHTS_SOURCE=mock in .dev.vars for local work. A KV namespace bound as
+  // FLIGHTS_STORE keeps every flight found for good, so one flight on one day
+  // costs one upstream lookup, ever.
+  // Weather (src/weather.ts) comes from Apple's WeatherKit. The key is a secret,
+  // `wrangler secret put WEATHERKIT_KEY` with the .p8 file's contents; the
+  // other three are its ID, the team and the Services ID. Without them,
+  // weather is off and the app leaves it out of the briefing.
+  "vars": {
+    "FLIGHTS_SOURCE": "aerodatabox",
+    "WEATHER_SOURCE": "weatherkit",
+    "WEATHERKIT_TEAM_ID": "RD548YMR7R",
+    "WEATHERKIT_KEY_ID": "V6ZLV9H3QR",
+    "WEATHERKIT_SERVICE_ID": "one.tupa.weather",
+  },
+  "kv_namespaces": [{ "binding": "FLIGHTS_STORE", "id": "3069571008344650a7eac4598b545b38" }],
+  // No Workers Logs: the privacy policy says so.
+  "observability": { "enabled": false },
+}

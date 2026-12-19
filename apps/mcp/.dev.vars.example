@@ -1,0 +1,11 @@
+# Copy to .dev.vars to try another deployment's settings with `pnpm dev`.
+# Every variable is optional; see docs/self-hosting.md.
+TUPA_APP_NAME=Tupa
+TUPA_LINK_ORIGIN=https://tupa.one
+TUPA_LINK_PATH=/i
+TUPA_MCP_ORIGIN=https://mcp.tupa.one
+TUPA_BUNDLE_ID_PREFIX=one.tupa
+TUPA_ICLOUD_CONTAINER=iCloud.one.tupa
+# Set these once you have them. Both are served by the Worker on the link domain.
+# TUPA_APPLE_TEAM_ID=ABCDE12345
+# TUPA_OPENAI_APPS_CHALLENGE=

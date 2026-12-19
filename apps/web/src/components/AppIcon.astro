@@ -1,0 +1,57 @@
+---
+// The Tupa Trip icon, drawn like apps/trip/assets/icon-src/make.mjs: a cabin's
+// arched door with the trip's evening sky inside. Its colors are the --door-*
+// variables in site.css, which switch to the dark icon's sky in dark mode.
+// `door` leaves out the cream tile and crops to the arch.
+import { uniqueId } from './ids';
+
+interface Props {
+  size?: number;
+  door?: boolean;
+  class?: string;
+}
+
+const { size, door = false, class: className } = Astro.props;
+const id = uniqueId('door');
+const ARCH = 'M25 41 A25 25 0 0 1 75 41 V79 Q75 82 72 82 H28 Q25 82 25 79 Z';
+---
+
+<svg
+  class:list={['door-art', className]}
+  viewBox={door ? '25 16 50 66' : '0 0 100 100'}
+  width={size}
+  height={size === undefined ? undefined : door ? (size * 66) / 50 : size}
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    <linearGradient id={`${id}-cream`} x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" class="door-cream-top"></stop>
+      <stop offset="1" class="door-cream-bottom"></stop>
+    </linearGradient>
+    <linearGradient id={`${id}-sky`} x1="0" y1="16" x2="0" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0" class="door-sky-0"></stop>
+      <stop offset="0.48" class="door-sky-1"></stop>
+      <stop offset="0.85" class="door-sky-2"></stop>
+      <stop offset="1" class="door-sky-3"></stop>
+    </linearGradient>
+    <clipPath id={`${id}-arch`}>
+      <path d={ARCH}></path>
+    </clipPath>
+  </defs>
+  {!door && <rect width="100" height="100" rx="22.5" fill={`url(#${id}-cream)`} />}
+  <g clip-path={`url(#${id}-arch)`}>
+    <rect width="100" height="100" fill={`url(#${id}-sky)`}></rect>
+    <path
+      class="door-trail"
+      d="M31 66 Q43 34 67 30"
+      fill="none"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-dasharray="0.1 4"
+    ></path>
+    <circle class="door-moon" cx="67" cy="30" r="2.6"></circle>
+    <circle class="door-sun" cx="50" cy="66" r="9"></circle>
+    <path class="door-land" d="M21 82 V70 Q39 63 52 68 T81 66 V82 Z"></path>
+  </g>
+</svg>

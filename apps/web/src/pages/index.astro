@@ -1,0 +1,275 @@
+---
+import AppIcon from '../components/AppIcon.astro';
+import CopyField from '../components/CopyField.astro';
+import GlassCard from '../components/GlassCard.astro';
+import GlassLink from '../components/GlassLink.astro';
+import Glyph from '../components/Glyph.astro';
+import Phone from '../components/Phone.astro';
+import Page from '../layouts/Page.astro';
+import { config, site } from '../values';
+
+const features = [
+  {
+    glyph: 'calendar',
+    title: 'Day by day',
+    body: 'Lay out each day in order, keep ideas that have no day yet, and mark plans as maybe.',
+  },
+  {
+    glyph: 'flight',
+    title: 'Bookings together',
+    body: 'Flights, stays, trains, car rentals, tickets and tables, each on the day it happens.',
+  },
+  {
+    glyph: 'place',
+    title: 'Every place on one map',
+    body: 'See where the whole trip goes, and open directions in Apple Maps or Google Maps.',
+  },
+  {
+    glyph: 'money',
+    title: 'Costs, split fairly',
+    body: 'Keep track of who paid and how it’s split, in any currency, converted at public exchange rates.',
+  },
+  {
+    glyph: 'lodging',
+    title: 'Planned together',
+    body: 'Share a trip through iCloud with the people you travel with, so everyone can add to it.',
+  },
+  {
+    glyph: 'activity',
+    title: 'A cover for every trip',
+    body: 'Pick a photo from Unsplash, use one of your own, or make an illustration with Image Playground.',
+  },
+] as const;
+
+const promises = [
+  {
+    title: 'On your iPhone first',
+    body: 'Everything you add is saved on your device first, so the app opens instantly and keeps working offline.',
+  },
+  {
+    title: 'Synced through your iCloud',
+    body: 'Your devices, and the people you share a trip with, stay in step through Apple’s CloudKit, in your own iCloud account.',
+  },
+  {
+    title: 'No accounts, no database',
+    body: 'There is no sign-in, and we run no database. Nothing about you is stored with us.',
+  },
+  {
+    title: 'No tracking, no ads',
+    body: 'No analytics or advertising code, in the apps or on this website. We have nothing to sell.',
+  },
+];
+---
+
+<Page
+  title={`${site.tripAppName}: plan the trip, keep it yours`}
+  description={`${site.tripAppName} keeps your days, bookings, ideas and shared costs in one calm place, on your iPhone and in your own iCloud. Plan with Claude, ChatGPT or Gemini through the ${site.appName} connector.`}
+>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <div class="hero-icon">
+            <AppIcon size={88} />
+          </div>
+          <p class="status-chip">
+            <span class="dot" aria-hidden="true"></span>
+            {config.appStoreUrl === undefined
+              ? 'Coming soon to the App Store'
+              : 'Now on the App Store'}
+          </p>
+          <h1 id="hero-title" class="display">
+            Plan the trip.
+            <br />
+            Keep it yours.
+          </h1>
+          <p class="lede">
+            {site.tripAppName} keeps your days, bookings, ideas and shared costs in one calm place.
+            It lives on your iPhone and in your own iCloud, never on our servers.
+          </p>
+          <div class="cta-row">
+            {config.appStoreUrl !== undefined && (
+              <GlassLink
+                tone="primary"
+                href={config.appStoreUrl}
+                label={`Get ${site.tripAppName}`}
+              />
+            )}
+            <GlassLink
+              tone={config.appStoreUrl === undefined ? 'primary' : 'clear'}
+              href="/docs"
+              label="Connect your AI assistant"
+            />
+            <GlassLink href="#features" label="See what it does" />
+          </div>
+        </div>
+
+        <div class="stage">
+          <AppIcon door class="stage-door" />
+          <Phone
+            label={`${site.tripAppName} on an iPhone, showing the first day of a four-day trip to San Diego: a flight, a hotel check-in, dinner, an idea for whale watching, and the trip’s shared costs.`}
+          />
+          <GlassCard class="stage-card" aria-hidden>
+            <p class="stage-card-from">From your assistant</p>
+            <div class="stage-card-body">
+              <AppIcon size={36} />
+              <span>
+                <b>Four days in San Diego</b>
+                <small>11 plans · 3 ideas</small>
+              </span>
+            </div>
+            <span class="button primary small">Open in {site.appName}</span>
+          </GlassCard>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section" aria-labelledby="features-title">
+      <div class="wrap">
+        <header class="section-head">
+          <p class="eyebrow">{site.tripAppName}</p>
+          <h2 id="features-title" class="section-title">
+            Everything for the trip, in one place.
+          </h2>
+          <p class="section-lede">
+            From the first idea to splitting the last dinner, the whole trip stays together, and
+            stays with you.
+          </p>
+        </header>
+        <ul class="feature-grid">
+          {features.map((f) => (
+            <li>
+              <GlassCard class="feature">
+                <span class="tile">
+                  <Glyph name={f.glyph} size={28} />
+                </span>
+                <h3>{f.title}</h3>
+                <p>{f.body}</p>
+              </GlassCard>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section id="privacy" class="section night" aria-labelledby="privacy-title">
+      <div class="night-sky" aria-hidden="true"></div>
+      <div class="wrap night-grid">
+        <header class="section-head">
+          <p class="eyebrow">Local-first</p>
+          <h2 id="privacy-title" class="section-title">
+            Your trips live with you.
+          </h2>
+          <p class="section-lede">
+            {site.appName} is built so that we never hold your data. Your bookings, plans and
+            receipts stay on your devices and in your iCloud, where only you and the people you
+            invite can see them.
+          </p>
+          <p>
+            <GlassLink href="/privacy" label="Read the privacy policy" />
+          </p>
+        </header>
+        <ul class="promise-list">
+          {promises.map((p) => (
+            <li>
+              <GlassCard class="promise" tone="night">
+                <h3>{p.title}</h3>
+                <p>{p.body}</p>
+              </GlassCard>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section id="assistants" class="section" aria-labelledby="assistants-title">
+      <div class="wrap assist-grid">
+        <header class="section-head">
+          <p class="eyebrow">The {site.appName} connector</p>
+          <h2 id="assistants-title" class="section-title">
+            Plan with your assistant. Save in {site.appName}.
+          </h2>
+          <p class="section-lede">
+            Add the {site.appName} connector to Claude, ChatGPT or Gemini. Plan a trip in the chat,
+            paste a booking or share a receipt, and your assistant hands it to {site.tripAppName} as
+            one link. You review it in the app, and nothing is saved until you add it.
+          </p>
+          <ol class="steps-mini">
+            <li>
+              <b>Add the connector</b>
+              <span>No account and no sign-in. Use this server URL:</span>
+              <CopyField value={site.mcpUrl} label="Server URL" />
+            </li>
+            <li>
+              <b>Ask in your own words</b>
+              <span>“Add my hotel in Kyoto to my Japan trip in {site.appName}.”</span>
+            </li>
+            <li>
+              <b>Review, then save</b>
+              <span>Open the link on your iPhone and check the preview before you add it.</span>
+            </li>
+          </ol>
+          <p class="cta-row">
+            <GlassLink tone="primary" href="/docs" label="Read the setup guide" />
+          </p>
+        </header>
+
+        <figure class="chat-figure" aria-label="An example conversation with an assistant">
+          <GlassCard class="chat">
+            <p class="chat-user">
+              Plan four days in San Diego in February with the kids. We want whale watching and
+              maybe the zoo. Add it to {site.appName}.
+            </p>
+            <div class="chat-reply">
+              <p>Here’s your trip. Open it in {site.appName} to check the plan and save it.</p>
+              <div class="chat-card">
+                <div class="chat-card-sky" aria-hidden="true">
+                  <AppIcon door class="chat-card-art" />
+                </div>
+                <div class="chat-card-body">
+                  <p class="chat-card-title">Four days in San Diego</p>
+                  <p class="chat-card-meta">Feb 12 – 15 · 11 plans · 3 ideas</p>
+                  <span class="button primary small" aria-hidden="true">
+                    Open in {site.appName}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <p class="footnote">
+              The connector only builds the link. It can’t see your trips, and it keeps nothing.
+            </p>
+          </GlassCard>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section closing" aria-labelledby="closing-title">
+      <div class="wrap">
+        <GlassCard class="closing-card">
+          <AppIcon size={72} />
+          <h2 id="closing-title" class="section-title">
+            {config.appStoreUrl === undefined
+              ? `${site.tripAppName} is coming soon to the App Store.`
+              : `${site.tripAppName} is on the App Store.`}
+          </h2>
+          <p class="section-lede">
+            {config.appStoreUrl === undefined
+              ? `It’s in the works for iPhone. Until then, the connector already works: its links open a preview on this website.`
+              : `Get it for iPhone, and plan your next trip with the people you travel with.`}
+          </p>
+          <p class="cta-row center">
+            {config.appStoreUrl !== undefined && (
+              <GlassLink
+                tone="primary"
+                href={config.appStoreUrl}
+                label={`Get ${site.tripAppName}`}
+              />
+            )}
+            <GlassLink href={`mailto:${site.supportEmail}`} label="Write to us" />
+          </p>
+        </GlassCard>
+      </div>
+    </section>
+  </main>
+</Page>

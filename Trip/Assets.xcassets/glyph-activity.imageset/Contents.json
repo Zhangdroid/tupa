@@ -1,0 +1,27 @@
+{
+  "images": [
+    {
+      "filename": "glyph-activity-light.png",
+      "idiom": "universal",
+      "scale": "3x"
+    },
+    {
+      "filename": "glyph-activity-dark.png",
+      "idiom": "universal",
+      "scale": "3x",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    }
+  ],
+  "info": {
+    "version": 1,
+    "author": "xcode"
+  },
+  "properties": {
+    "template-rendering-intent": "original"
+  }
+}

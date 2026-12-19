@@ -1,0 +1,21 @@
+---
+import AppIcon from '../components/AppIcon.astro';
+import GlassLink from '../components/GlassLink.astro';
+import Page from '../layouts/Page.astro';
+import { site } from '../values';
+---
+
+<Page title={`Page not found · ${site.appName}`} noindex>
+  <main id="main" class="lost">
+    <div class="wrap narrow lost-inner">
+      <AppIcon door class="lost-door" />
+      <p class="eyebrow">Error 404</p>
+      <h1 class="display">Page not found</h1>
+      <p class="lede">There’s nothing at this address.</p>
+      <p class="cta-row center">
+        <GlassLink tone="primary" href="/" label="Go to the home page" />
+        <GlassLink href="/support" label="Get help" />
+      </p>
+    </div>
+  </main>
+</Page>

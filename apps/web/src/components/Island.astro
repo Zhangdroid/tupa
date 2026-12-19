@@ -1,0 +1,19 @@
+---
+// A Liquid Glass island (src/islands): rendered here to HTML, hydrated in the
+// browser by src/scripts/islands.ts. Content in the default slot reaches the
+// island as `html`.
+import { islands, type IslandName } from '../islands';
+
+interface Props {
+  name: IslandName;
+  props?: Record<string, unknown>;
+}
+
+const { name, props = {} } = Astro.props;
+const html = Astro.slots.has('default') ? await Astro.slots.render('default') : undefined;
+const Component = islands[name] as (props: Record<string, unknown>) => unknown;
+---
+
+<tupa-island data-name={name} data-props={JSON.stringify(props)}>
+  <Component {...props} {...(html === undefined ? {} : { html })} />
+</tupa-island>
