@@ -19,7 +19,9 @@ enum CoverPhotoService {
     var request = URLRequest(url: components.url!)
     request.timeoutInterval = 6
     let (data, response) = try await URLSession.shared.data(for: request)
-    guard (response as? HTTPURLResponse)?.statusCode == 200 else { return [] }
+    guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+      throw URLError(.badServerResponse)
+    }
     let result = try JSONDecoder().decode(PhotosReply.self, from: data)
     return result.photos.compactMap { photo in
       guard let raw = URL(string: photo.url), let thumb = URL(string: photo.thumb),

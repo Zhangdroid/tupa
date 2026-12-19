@@ -475,6 +475,15 @@ struct TripEditor: View {
   private var sceneStrip: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 10) {
+        Button {
+          openUnsplash()
+        } label: {
+          VStack(spacing: 3) {
+            ActionLine("search", 17)
+            Text("Unsplash").font(.custom("Tupa-Strong", size: 12))
+          }.padding(.horizontal, 10).frame(minWidth: 76, minHeight: 48)
+            .background(.primary.opacity(showPhotos ? 0.14 : 0.06), in: .rect(cornerRadius: 13))
+        }.buttonStyle(.plain).accessibilityLabel("Search Unsplash")
         ForEach(scenes, id: \.self) { option in
           let selected = scene == option && cover == nil && unsplash == nil
           Button {
@@ -542,8 +551,7 @@ struct TripEditor: View {
             Button("Camera", systemImage: "camera") { showCamera = true }
           }
           Button("Unsplash", systemImage: "magnifyingglass") {
-            withAnimation(reduceMotion ? nil : .smooth) { showPhotos = true }
-            photoFocused = true
+            openUnsplash()
           }
         } label: {
           ActionLine("camera", 22).frame(width: 30, height: 30)
@@ -609,6 +617,13 @@ struct TripEditor: View {
     }
   }
 
+  private func openUnsplash() {
+    naming = false
+    cityFocused = false
+    withAnimation(reduceMotion ? nil : .smooth) { showPhotos = true }
+    photoFocused = true
+  }
+
   private var photoSection: some View {
     VStack(alignment: .leading, spacing: 11) {
       HStack {
@@ -620,9 +635,9 @@ struct TripEditor: View {
         TextField("Search photos", text: $photoQuery)
           .font(.custom("Tupa-Text", size: 15)).textInputAutocapitalization(.words)
           .autocorrectionDisabled()
-          .focused($photoFocused).tupaField().onChange(of: photoQuery) { _, value in
-            Task { await searchPhotos(value) }
-          }
+          .focused($photoFocused).tupaField()
+          .onAppear { photoFocused = true }
+          .task(id: photoQuery) { await searchPhotos(photoQuery) }
         if photosLoading {
           ProgressView("Finding photos…").font(.custom("Tupa-Text", size: 13)).frame(
             maxWidth: .infinity, alignment: .leading)
@@ -759,7 +774,7 @@ struct TripEditor: View {
 
   @MainActor private func searchPhotos(_ input: String) async {
     let query = input.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard query.count >= 2 else {
+    guard query.isEmpty || query.count >= 2 else {
       photoChoices = []
       photosLoading = false
       photosError = false
@@ -770,10 +785,12 @@ struct TripEditor: View {
     do {
       try await Task.sleep(for: .milliseconds(450))
       guard query == photoQuery.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
-      let found = try await CoverPhotoService.search(query)
+      let found = try await CoverPhotoService.search(query.isEmpty ? "travel landscape" : query)
+      try Task.checkCancellation()
       guard query == photoQuery.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
       photoChoices = found
     } catch {
+      guard !Task.isCancelled else { return }
       if query == photoQuery.trimmingCharacters(in: .whitespacesAndNewlines) { photosError = true }
     }
     photosLoading = false

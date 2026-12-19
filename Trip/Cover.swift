@@ -45,28 +45,24 @@ private final class Tilt: ObservableObject {
   static let shared = Tilt()
   @Published var point = CGPoint.zero
   private let manager = CMMotionManager()
-  private var rest: CMAttitude?
+  private var motion = Parallax()
   private var owners = Set<UUID>()
   func listen(_ id: UUID, active: Bool) {
     if active { owners.insert(id) } else { owners.remove(id) }
     if owners.isEmpty {
       manager.stopDeviceMotionUpdates()
-      rest = nil
+      motion = Parallax()
       point = .zero
       return
     }
     guard manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
-    manager.deviceMotionUpdateInterval = 1 / 30
+    manager.deviceMotionUpdateInterval = 1 / 60
     manager.startDeviceMotionUpdates(to: .main) { [weak self] value, _ in
-      guard let self, let attitude = value?.attitude else { return }
-      if rest == nil { rest = attitude.copy() as? CMAttitude }
-      guard let rest else { return }
-      attitude.multiply(byInverseOf: rest)
-      let q = attitude.quaternion
-      let x = min(25, max(-25, (q.y - q.z * 0.72) * 185))
-      let y = min(13, max(-13, q.x * 98))
-      let next = CGPoint(x: point.x * 0.66 + x * 0.34, y: point.y * 0.66 + y * 0.34)
-      if abs(next.x - point.x) + abs(next.y - point.y) > 0.035 { point = next }
+      guard let self, !owners.isEmpty, let value else { return }
+      let rate = value.rotationRate
+      motion.update(time: value.timestamp, pitch: rate.x, yaw: rate.y, roll: rate.z)
+      let next = motion.point
+      if abs(next.x - point.x) + abs(next.y - point.y) > 0.002 { point = next }
     }
   }
 }
@@ -96,7 +92,7 @@ private struct Landscape: View {
           .lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.black.opacity(0.30))
           .frame(width: w * 0.90, alignment: .leading)
           .offset(x: w * 0.05, y: y - letter * 0.88)
-          .offset(x: reduce ? 0 : tilt.point.x * 0.20, y: reduce ? 0 : tilt.point.y * 0.20)
+          .offset(x: reduce ? 0 : tilt.point.x * unit * 5, y: reduce ? 0 : tilt.point.y * unit * 5)
         plane(name + "far", w, h, unit, 0.12)
         plane(name + "middle", w, h, unit, 0.54)
         plane(name + "land", w, h, unit, 1.0)
@@ -111,7 +107,10 @@ private struct Landscape: View {
           }
         }
     }.background(Color(red: 0.09, green: 0.13, blue: 0.19))
-      .onAppear { visible = true }
+      .onAppear {
+        visible = true
+        tilt.listen(owner, active: !reduce && phase == .active)
+      }
       .onChange(of: visible && !reduce && phase == .active, initial: true) { _, active in
         tilt.listen(owner, active: active)
       }
@@ -125,17 +124,20 @@ private struct Landscape: View {
     _ asset: String, _ width: CGFloat, _ height: CGFloat, _ unit: CGFloat, _ depth: CGFloat
   ) -> some View {
     let strength = reduce ? 0 : unit * depth
-    let travel = min(1, max(-1, scroll / 340)) * 15
+    // Reserve separate overscan for tilt and both scroll effects.
+    let travel = min(1, max(-1, scroll / 340)) * min(12, height * 0.018)
+    let horizontal = min(25, width * 0.08)
+    let vertical = min(26, height * 0.052)
     return Image(asset).resizable().scaledToFill()
       .frame(width: width, height: height)
       .scaleEffect(1.17)
       .offset(
-        x: strength * tilt.point.x,
-        y: min(height * 0.056, max(-height * 0.056, strength * (tilt.point.y + travel)))
+        x: strength * tilt.point.x * horizontal,
+        y: strength * (tilt.point.y * vertical + travel)
       )
       .visualEffect { view, geo in
         let drift = min(1, max(-1, (390 - geo.frame(in: .global).midY) / 330))
-        return view.offset(y: strength * drift * min(12, height * 0.025))
+        return view.offset(y: strength * drift * min(9, height * 0.014))
       }
   }
 }

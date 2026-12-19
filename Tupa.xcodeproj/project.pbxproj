@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0A8E035ACC655A6A1E4C1462 /* Parallax.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95A13F87F16504C4C7D75654 /* Parallax.swift */; };
 		124A5049B4C53F3FC3F7B606 /* Weather.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DFB10F3DC9071378C433742 /* Weather.swift */; };
 		18423F4673CE7DE39DF23A53 /* Tupa-Strong.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BE4B1C475033BCFCD7A279F4 /* Tupa-Strong.ttf */; };
 		1BAC7397D638A6CA11E5B401 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC2E9E59BFC8B2327AA1C243 /* Design.swift */; };
@@ -57,6 +58,7 @@
 		680FE7EA89E0B9392A1C58FC /* ViewState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ViewState.swift; sourceTree = "<group>"; };
 		727D2D6F153CFA34BE8DEFE7 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		73732025C47CBEE0156A5EED /* Tupa-Display.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Tupa-Display.ttf"; sourceTree = "<group>"; };
+		95A13F87F16504C4C7D75654 /* Parallax.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Parallax.swift; sourceTree = "<group>"; };
 		991C2AA240CFC953F3420B79 /* Plan.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Plan.swift; sourceTree = "<group>"; };
 		9E2BE6FA605935E6A2B23245 /* Next.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Next.swift; sourceTree = "<group>"; };
 		A1A3336ADD848C8941F3F7D1 /* Capture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Capture.swift; sourceTree = "<group>"; };
@@ -134,6 +136,7 @@
 				680FE7EA89E0B9392A1C58FC /* ViewState.swift */,
 				AC2E9E59BFC8B2327AA1C243 /* Design.swift */,
 				37902E483935C45D25DAA14B /* Sky.swift */,
+				95A13F87F16504C4C7D75654 /* Parallax.swift */,
 			);
 			name = Shared;
 			path = Shared;
@@ -276,6 +279,7 @@
 				1BAC7397D638A6CA11E5B401 /* Design.swift in Sources */,
 				C4D91C595BB420A10FD2CFD5 /* Sky.swift in Sources */,
 				66710867747190922FED1AC2 /* TripMap.swift in Sources */,
+				0A8E035ACC655A6A1E4C1462 /* Parallax.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

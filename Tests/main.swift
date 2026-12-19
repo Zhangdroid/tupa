@@ -38,3 +38,18 @@ for choice in scenarios {
   if choice.id == "sample" { precondition(snapshot.trips.first?.expenses.count == 3) }
 }
 print("All 13 scenario choices passed")
+
+var tilt = Parallax()
+for step in 0...45 {
+  tilt.update(time: Double(step) / 60, pitch: 1, yaw: 0, roll: 0)
+}
+precondition(tilt.point.y > 0.99 && tilt.point.x == 0)
+for step in 46...65 {
+  tilt.update(time: Double(step) / 60, pitch: -1, yaw: 1, roll: 0)
+}
+precondition(tilt.point.y < 0.1 && tilt.point.x > 0.9)
+for step in 66...115 {
+  tilt.update(time: Double(step) / 60, pitch: 0, yaw: -1, roll: 0)
+}
+precondition(tilt.point.x < -0.99 && tilt.point.y < 0)
+print("Independent pitch, yaw and reversal at travel limits passed")

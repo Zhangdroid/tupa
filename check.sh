@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 export CLANG_MODULE_CACHE_PATH="${TMPDIR:-/tmp}/tupa-module-cache"
 bin=$(mktemp -d)
 trap 'rm -rf "$bin"' EXIT
-swiftc -D DEBUG Trip/Fixtures.swift Shared/LocalStore.swift Trip/Models.swift Trip/Photos.swift Tests/main.swift -o "$bin/test"
+swiftc -D DEBUG Trip/Fixtures.swift Shared/LocalStore.swift Shared/Parallax.swift Trip/Models.swift Trip/Photos.swift Tests/main.swift -o "$bin/test"
 "$bin/test"
 framework=$(find "$HOME/Library/Developer/Xcode/DerivedData" -path '*/SourcePackages/artifacts/maplibre-gl-native-distribution/MapLibre/MapLibre.xcframework/ios-arm64/MapLibre.framework' -print -quit)
 if [ -z "$framework" ]; then
