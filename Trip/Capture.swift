@@ -8,14 +8,12 @@ private enum CaptureMode: String, CaseIterable, Identifiable {
   case expense = "Expense"
   case idea = "Idea"
   var id: String { rawValue }
-  var symbol: String {
+  var short: String {
     switch self {
-    case .flight: "airplane"
-    case .food: "fork.knife"
-    case .activity: "sparkles"
-    case .lodging: "bed.double"
-    case .expense: "creditcard"
-    case .idea: "lightbulb"
+    case .food: "Dinner"
+    case .lodging: "Stay"
+    case .activity: "Event"
+    default: rawValue
     }
   }
 }
@@ -42,11 +40,12 @@ struct CaptureView: View {
   @ViewState private var flightLookupMessage: String?
   @ViewState private var lookingUpFlight = false
   private let examples = [
-    "Dinner at a little place near the river", "Visit the art museum Saturday morning",
+    "Dinner with Mia · $85", "Museum visit at 10 AM",
     "UA 837 to Tokyo on June 12", "Hotel in Kyoto for three nights",
   ]
 
   init(trip: Binding<Trip>, initial: Stop? = nil, asIdea: Bool = false, day: Date? = nil) {
+    _status = State(initialValue: initial?.status.capitalized ?? "Planned")
     _checkout = State(initialValue: initial?.end)
     _trip = trip
     self.initial = initial
@@ -60,88 +59,49 @@ struct CaptureView: View {
     _showEditor = State(initialValue: initial != nil)
   }
 
+  @ViewState private var hint = ""
+  @ViewState private var status = "Planned"
+  @Environment(\.dynamicTypeSize) private var typeSize
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(alignment: .leading, spacing: 22) {
-          VStack(alignment: .leading, spacing: 10) {
-            Text("Add to this trip").font(.system(.largeTitle, design: .serif, weight: .semibold))
+        VStack(alignment: .leading, spacing: 20) {
+          HStack(spacing: 12) {
+            if showEditor { Glyph(mode.rawValue, 30) }
+            Text(showEditor ? mode.rawValue : "Add to this trip").font(
+              .custom("Tupa-Display", size: 30)
+            )
+            .contentTransition(.opacity)
           }
-          if !showEditor {
-            HStack(alignment: .bottom, spacing: 10) {
-              TextField(
-                dictation.isListening ? "Listening…" : examples[exampleIndex], text: $text,
-                axis: .vertical
-              )
-              .lineLimit(3...7).padding(14).glassEffect(.regular, in: .rect(cornerRadius: 18))
-              .onChange(of: text) { _, value in if !value.isEmpty { title = value } }
-              Button {
-                Task {
-                  if dictation.isListening {
-                    dictation.stop()
-                    text = dictation.transcript
-                  } else {
-                    await dictation.start()
-                  }
-                }
-              } label: {
-                Image(systemName: dictation.isListening ? "stop.fill" : "mic.fill").font(.title3)
-                  .frame(width: 48, height: 48)
-              }.buttonStyle(.glassProminent).accessibilityLabel(
-                dictation.isListening ? "Stop dictation" : "Dictate")
-            }
+          if showEditor {
+            editor.transition(.opacity.combined(with: .offset(x: reduceMotion ? 0 : 15)))
+          } else {
+            composer.transition(.opacity.combined(with: .offset(x: reduceMotion ? 0 : -15)))
           }
-          if text.isEmpty && !showEditor {
-            LazyVGrid(
-              columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())],
-              spacing: 10
-            ) {
-              ForEach(CaptureMode.allCases) { item in
-                Button {
-                  choose(item)
-                } label: {
-                  VStack(spacing: 9) {
-                    Image(systemName: item.symbol).font(.title3)
-                    Text(
-                      item == .idea
-                        ? "Idea"
-                        : item == .expense
-                          ? "Expense"
-                          : item == .flight
-                            ? "Flight"
-                            : item == .food ? "Food" : item == .lodging ? "Stay" : "Activity"
-                    ).font(.caption.weight(.medium))
-                  }
-                  .frame(maxWidth: .infinity).padding(.vertical, 14).background(
-                    .thinMaterial, in: RoundedRectangle(cornerRadius: 17))
-                }.buttonStyle(.plain)
-              }
-            }
-          }
-          if !text.isEmpty && !showEditor {
-            Button("Review details") {
-              withAnimation(reduceMotion ? nil : .snappy) {
-                inferMode()
-                title = text
-                showEditor = true
-              }
-            }.buttonStyle(.borderedProminent)
-          }
-          if showEditor { editor }
-        }.padding(20).padding(.bottom, 32)
+        }.padding(.horizontal, 20).padding(.bottom, 32)
       }
-      .background(Color.clear)
+      .scrollDismissesKeyboard(.interactively)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
-          Button("Cancel") {
+          Button {
             dictation.stop()
-            dismiss()
+            if showEditor && initial == nil {
+              withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
+                showEditor = false
+                error = nil
+              }
+            } else {
+              dismiss()
+            }
+          } label: {
+            ActionLine(showEditor && initial == nil ? "back" : "close")
           }
+          .accessibilityLabel(showEditor && initial == nil ? "Back" : "Close")
         }
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .confirmationAction) {
           if showEditor {
-            Button(initial == nil ? "Add" : "Save") { save() }.fontWeight(.semibold).disabled(
+            Button(initial == nil ? "Add" : "Save") { save() }.disabled(
               title.trimmingCharacters(in: .whitespaces).isEmpty && mode != .expense)
           }
         }
@@ -156,73 +116,190 @@ struct CaptureView: View {
       }
       .onChange(of: dictation.transcript) { _, next in if !next.isEmpty { text = next } }
       .onDisappear { dictation.stop() }
-      .task {
-        guard !reduceMotion else { return }
-        while !Task.isCancelled {
-          try? await Task.sleep(for: .seconds(4))
-          guard !Task.isCancelled else { return }
-          withAnimation(.easeInOut(duration: 0.25)) {
-            exampleIndex = (exampleIndex + 1) % examples.count
+    }
+  }
+
+  private var composer: some View {
+    VStack(alignment: .leading, spacing: 18) {
+      VStack(alignment: .leading, spacing: 10) {
+        TextField(
+          "Add a plan or an expense", text: $text,
+          prompt: Text(dictation.isListening ? "Listening…" : hint).foregroundColor(.secondary),
+          axis: .vertical
+        )
+        .font(.custom("Tupa-Text", size: 20)).lineLimit(3...7)
+        .task(id: reduceMotion || !text.isEmpty || dictation.isListening) {
+          guard !reduceMotion, text.isEmpty, !dictation.isListening else {
+            hint = examples[0]
+            return
           }
+          do {
+            while !Task.isCancelled {
+              let sample = examples[exampleIndex]
+              hint = ""
+              for ch in sample {
+                try await Task.sleep(for: .milliseconds(36))
+                hint.append(ch)
+              }
+              try await Task.sleep(for: .milliseconds(1450))
+              exampleIndex = (exampleIndex + 1) % examples.count
+            }
+          } catch {}
+        }
+        HStack {
+          Spacer()
+          Button {
+            Task {
+              if dictation.isListening {
+                dictation.stop()
+              } else {
+                await dictation.start()
+                if !dictation.isListening {
+                  error =
+                    "On-device dictation is unavailable. Check microphone and speech permissions."
+                }
+              }
+            }
+          } label: {
+            ActionLine(dictation.isListening ? "stop" : "mic", 24).frame(width: 44, height: 44)
+              .foregroundStyle(dictation.isListening ? Color.red : Color.primary)
+              .background(.primary.opacity(0.07), in: .circle)
+          }.buttonStyle(.plain).accessibilityLabel(
+            dictation.isListening ? "Stop dictation" : "Dictate")
+          if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            Button {
+              dictation.stop()
+              withAnimation(reduceMotion ? nil : .snappy) {
+                mode = asIdea ? .idea : .activity
+                inferMode()
+                title = text
+                showEditor = true
+              }
+            } label: {
+              ActionLine("arrowRight", 23).frame(width: 30, height: 30)
+            }
+            .buttonStyle(.glassProminent).buttonBorderShape(.circle).accessibilityLabel(
+              "Review details")
+          }
+        }
+      }.padding(16).glassEffect(.regular, in: .rect(cornerRadius: 24))
+      LazyVGrid(
+        columns: Array(
+          repeating: GridItem(.flexible(), spacing: 9), count: typeSize.isAccessibilitySize ? 2 : 3),
+        spacing: 10
+      ) {
+        ForEach(CaptureMode.allCases) { item in
+          Button {
+            choose(item)
+          } label: {
+            HStack(spacing: 6) {
+              Glyph(item.rawValue, 21)
+              Text(item.short).font(.custom("Tupa-Strong", size: 15)).minimumScaleFactor(0.8)
+                .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, minHeight: 46).contentShape(Capsule())
+          }.buttonStyle(.plain).glassEffect(.regular.interactive(), in: .capsule)
         }
       }
     }
   }
 
   private var editor: some View {
-    VStack(alignment: .leading, spacing: 16) {
-      HStack(spacing: 8) {
-        ForEach(CaptureMode.allCases) { item in
-          Button {
-            withAnimation(reduceMotion ? nil : .snappy) { mode = item }
-          } label: {
-            Image(systemName: item.symbol).frame(width: 38, height: 38).background(
-              mode == item ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.1),
-              in: Circle())
-          }.accessibilityLabel(item.rawValue).accessibilityAddTraits(
-            mode == item ? .isSelected : [])
-        }
-      }
-      TextField(mode == .expense ? "What was it for?" : "Name", text: $title).font(.title3)
-      if mode == .expense {
-        TextField("Amount", text: $amount).keyboardType(.decimalPad)
-      } else if mode == .flight {
-        TextField("Flight number", text: $flightNumber).textInputAutocapitalization(.characters)
-          .autocorrectionDisabled()
-        Button {
-          Task { await lookupFlight() }
-        } label: {
-          HStack {
-            if lookingUpFlight { ProgressView() }
-            Text(lookingUpFlight ? "Looking up flight…" : "Look up flight")
+    VStack(alignment: .leading, spacing: 14) {
+      if initial == nil {
+        HStack(spacing: 4) {
+          ForEach(CaptureMode.allCases) { item in
+            Button {
+              withAnimation(reduceMotion ? nil : .snappy) { mode = item }
+            } label: {
+              Glyph(item.rawValue, 23).frame(maxWidth: .infinity, minHeight: 44).contentShape(
+                Circle()
+              )
+              .background { if mode == item { Circle().fill(.primary.opacity(0.10)) } }
+            }.buttonStyle(.plain).accessibilityLabel(item.rawValue).accessibilityAddTraits(
+              mode == item ? .isSelected : [])
           }
-        }.buttonStyle(.bordered)
-        if let flightLookupMessage {
-          Text(flightLookupMessage).font(.caption).foregroundStyle(.secondary)
         }
       }
-      if mode != .flight && mode != .expense { TextField("Location", text: $location) }
-      DatePicker(
-        mode == .lodging ? "Check-in" : "Date", selection: $date,
-        displayedComponents: [.date, .hourAndMinute])
-      if mode == .lodging {
-        let next = trip.calendar.date(byAdding: .day, value: 1, to: date) ?? date
-        DatePicker(
-          "Check-out",
-          selection: Binding(get: { max(checkout ?? next, next) }, set: { checkout = $0 }),
-          in: next..., displayedComponents: .date)
+      if mode == .flight {
+        HStack {
+          TextField("Flight number", text: $flightNumber).textInputAutocapitalization(.characters)
+            .autocorrectionDisabled().tupaField()
+          Button {
+            Task { await lookupFlight() }
+          } label: {
+            if lookingUpFlight { ProgressView() } else { ActionLine("search", 22) }
+          }.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large).disabled(
+            lookingUpFlight
+          ).accessibilityLabel("Look up flight")
+        }
+        if let flightLookupMessage {
+          Text(flightLookupMessage).font(.footnote).foregroundStyle(.secondary)
+        }
       }
-      TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...5)
-      if let error { Text(error).font(.footnote).foregroundStyle(.red) }
-    }.textFieldStyle(.roundedBorder).padding(16).background(
-      .regularMaterial, in: RoundedRectangle(cornerRadius: 22))
+      TextField(mode == .expense ? "Description" : "Name", text: $title).tupaField()
+      if mode == .expense {
+        TextField("Amount", text: $amount).keyboardType(.decimalPad).tupaField()
+      } else if mode != .flight {
+        TextField("Location", text: $location).tupaField()
+      }
+      VStack(spacing: 10) {
+        DatePicker(selection: $date, displayedComponents: .date) {
+          Label {
+            Text(mode == .lodging ? "Check-in" : "Day")
+          } icon: {
+            ActionLine("calendar")
+          }
+        }
+        Divider()
+        DatePicker(selection: $date, displayedComponents: .hourAndMinute) {
+          Label {
+            Text("Time")
+          } icon: {
+            ActionLine("clock")
+          }
+        }
+        if mode == .lodging {
+          let next = trip.calendar.date(byAdding: .day, value: 1, to: date) ?? date
+          Divider()
+          DatePicker(
+            selection: Binding(get: { max(checkout ?? next, next) }, set: { checkout = $0 }),
+            in: next..., displayedComponents: .date
+          ) {
+            Label {
+              Text("Check-out")
+            } icon: {
+              ActionLine("calendar")
+            }
+          }
+        }
+        if mode != .expense && mode != .idea && !asIdea {
+          Divider()
+          HStack {
+            Label {
+              Text("Status")
+            } icon: {
+              ActionLine("flag")
+            }
+            Spacer()
+            Picker("Status", selection: $status) {
+              ForEach(["Planned", "Booked", "Maybe"], id: \.self) { Text($0).tag($0) }
+            }.labelsHidden()
+          }
+        }
+      }.font(.custom("Tupa-Strong", size: 16)).padding(16).glassEffect(
+        .regular, in: .rect(cornerRadius: 22))
+      if mode != .expense {
+        TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...5).tupaField()
+      }
+    }
   }
 
   private func choose(_ item: CaptureMode) {
     dictation.stop()
     withAnimation(reduceMotion ? nil : .snappy) {
       mode = item
-      text = ""
+      title = text
       showEditor = true
       if item == .expense { date = Date() }
     }
@@ -260,7 +337,7 @@ struct CaptureView: View {
         error = "Add a name before saving."
         return
       }
-      let kind = mode == .flight ? "Flight" : mode.rawValue
+      let kind = initial?.kind ?? mode.rawValue
       var stop = initial ?? Stop(title: name, date: date)
       stop.title = name
       stop.date = date
@@ -268,11 +345,11 @@ struct CaptureView: View {
       stop.location = location
       stop.notes =
         mode == .flight && !flightNumber.isEmpty ? "\(flightNumber.uppercased())\n\(notes)" : notes
-      stop.status = mode == .idea || asIdea ? "Maybe" : "Planned"
+      stop.status = mode == .idea || asIdea ? "Maybe" : status
       stop.end =
         mode == .lodging
         ? max(checkout ?? date, trip.calendar.date(byAdding: .day, value: 1, to: date) ?? date)
-        : nil
+        : initial?.end
       if let initial {
         if let index = trip.items.firstIndex(where: { $0.id == initial.id }) {
           trip.items[index] = stop
@@ -298,7 +375,7 @@ struct CaptureView: View {
     var components = URLComponents(string: "https://tupa.one/api/flights/lookup")
     components?.queryItems = [
       URLQueryItem(name: "number", value: compact),
-      URLQueryItem(name: "date", value: Self.dayString(date)),
+      URLQueryItem(name: "date", value: dayString(date)),
     ]
     guard let url = components?.url else {
       flightLookupMessage = "Flight lookup is unavailable."
@@ -319,9 +396,10 @@ struct CaptureView: View {
       flightLookupMessage = "Flight lookup is unavailable. You can add the flight manually."
     }
   }
-  private static func dayString(_ date: Date) -> String {
+  private func dayString(_ date: Date) -> String {
     let formatter = DateFormatter()
     formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.timeZone = trip.calendar.timeZone
     formatter.dateFormat = "yyyy-MM-dd"
     return formatter.string(from: date)
   }
