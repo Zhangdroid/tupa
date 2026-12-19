@@ -34,6 +34,20 @@ private actor RecordingSession {
   private var audioURL: URL?
   private var hints: [String] = []
   private var speechAllowed = false
+  // Warm the detector while recording. Only the model survives across sheets.
+  private static var detector: Task<SpokenLanguage, Never>?
+  private static var releaseDetector: Task<Void, Never>?
+  private static func prepareDetector() -> Task<SpokenLanguage, Never>? {
+    if detector == nil, let path = Bundle.main.path(forResource: "ggml-tiny-q5_1", ofType: "bin") {
+      detector = Task.detached(priority: .userInitiated) { SpokenLanguage(path: path) }
+    }
+    releaseDetector?.cancel()
+    releaseDetector = Task {
+      do { try await Task.sleep(for: .seconds(90)) } catch { return }
+      detector = nil
+    }
+    return detector
+  }
   private var model: SpokenLanguage?
   private var prefix = ""
   private var captured: [Float] = []
@@ -75,6 +89,7 @@ private actor RecordingSession {
         ])
       input.isMeteringEnabled = true
       guard input.record(forDuration: 45) else { throw CocoaError(.fileWriteUnknown) }
+      _ = Self.prepareDetector()
       recorder = input
       isListening = true
       busy = false
@@ -87,7 +102,7 @@ private actor RecordingSession {
           let volume = input.averagePower(forChannel: 0)
           peak = max(peak, volume)
           quiet = volume < max(-49, peak - 25) ? quiet + 1 : 0
-          if peak > -43 && quiet >= 16 { break }
+          if peak > -43 && quiet >= 10 { break }
         }
         if !Task.isCancelled && self?.generation == token { self?.stop() }
       }
@@ -137,12 +152,9 @@ private actor RecordingSession {
       preferences.compactMap { Locale(identifier: $0).language.languageCode?.identifier })
     work = Task { [weak self] in
       guard let self else { return }
-      if model == nil, let path = Bundle.main.path(forResource: "ggml-tiny-q5_1", ofType: "bin") {
-        let loaded = await Task.detached(priority: .userInitiated) { SpokenLanguage(path: path) }
-          .value
-        guard token == generation else { return }
-        model = loaded
-      }
+      let loaded = await Self.prepareDetector()?.value
+      guard token == generation else { return }
+      model = loaded
       if override == nil {
         let detected = await model?.identify(samples, preferred: preferred) ?? []
         guard token == generation else { return }
@@ -227,6 +239,8 @@ private actor RecordingSession {
     work?.cancel()
     work = nil
     busy = false
+    model = nil
+    recognition?.cancel()
     recognition = nil
     recognizer = nil
     if let url = audioURL {

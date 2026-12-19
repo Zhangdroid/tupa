@@ -107,3 +107,28 @@ precondition(ActivityIntent("下午三点半去水族馆").hour == 15 && Activit
 precondition(ActivityIntent("Balboa Park").name(near: "San Diego") == "balboa park")
 precondition(ActivityIntent("paid $40").query.isEmpty)
 print("Bilingual activity intent, destination context and time parsing passed")
+
+do {
+  let cal = trip.calendar
+  func at(_ month: Int, _ day: Int, _ hour: Int = 10, _ minute: Int = 0) -> Date {
+    cal.date(
+      from: DateComponents(
+        year: month == 1 ? 2027 : 2026, month: month, day: day, hour: hour, minute: minute))!
+  }
+  var visit = trip
+  visit.start = at(12, 18)
+  visit.end = at(1, 3)
+  func parse(_ phrase: String) -> Date {
+    ActivityIntent(phrase).resolvedDate(defaultDate: visit.start, trip: visit, now: visit.start)
+  }
+  let phrase = "我二十一号去动物园"
+  precondition(parse(phrase) == at(12, 21))
+  precondition(ActivityIntent(phrase).name(near: "San Diego") == "San Diego zoo")
+  precondition(parse("21号下午三点半去动物园") == at(12, 21, 15, 30))
+  precondition(parse("十二月二十一日去动物园") == at(12, 21))
+  precondition(parse("go to the zoo on the 21st") == at(12, 21))
+  precondition(parse("一號去動物園") == at(1, 1))
+  precondition(parse("明天上午九点去动物园") == at(12, 19, 9))
+  precondition(parse("动物园") == visit.start && parse("2月31日") == visit.start)
+  print("Spoken calendar dates and place extraction passed")
+}

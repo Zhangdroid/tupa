@@ -218,8 +218,8 @@ struct CaptureView: View {
             }.accessibilityHint("Transcribe the recording in another language")
           } else if dictation.isListening {
             Image(systemName: "waveform").symbolEffect(
-              .variableColor.iterative, options: .repeating)
-            Text("Listening…").font(.footnote)
+              .variableColor.iterative, options: .repeating, isActive: !reduceMotion)
+            if !text.isEmpty { Text("Listening…").font(.footnote) }
           }
           Spacer()
           Button {
@@ -233,20 +233,30 @@ struct CaptureView: View {
               }
             }
           } label: {
-            ActionLine(dictation.isListening ? "stop" : "mic", 24).frame(width: 44, height: 44)
-              .foregroundStyle(dictation.isListening ? Color.red : Color.primary)
-              .background(.primary.opacity(0.07), in: .circle)
-          }.buttonStyle(.plain).disabled(dictation.busy).accessibilityLabel(
-            dictation.isListening ? "Stop dictation" : "Dictate")
+            ZStack {
+              if dictation.isListening {
+                RoundedRectangle(cornerRadius: 4).fill(.red).frame(width: 15, height: 15)
+                  .transition(.scale.combined(with: .opacity))
+              } else {
+                ActionLine("mic", 22).foregroundStyle(.primary)
+                  .transition(.scale.combined(with: .opacity))
+              }
+            }.frame(width: 30, height: 30)
+          }.buttonStyle(.glass).buttonBorderShape(.circle)
+            .frame(minWidth: 44, minHeight: 44)
+            .animation(reduceMotion ? nil : .smooth(duration: 0.22), value: dictation.isListening)
+            .disabled(dictation.busy).accessibilityLabel(
+              dictation.isListening ? "Stop dictation" : "Dictate")
           if !dictation.busy && !dictation.isListening
             && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
           {
             Button {
               review(nil)
             } label: {
-              ActionLine("arrowRight", 23).frame(width: 30, height: 30)
+              ActionLine("arrowRight", 23).foregroundStyle(.black).frame(width: 30, height: 30)
             }
-            .buttonStyle(.glassProminent).buttonBorderShape(.circle).accessibilityLabel(
+            .buttonStyle(.glassProminent).tint(.white).buttonBorderShape(.circle)
+            .accessibilityLabel(
               "Review details")
           }
         }
@@ -391,6 +401,7 @@ struct CaptureView: View {
 
   private func suggestDate(for item: CaptureMode) {
     guard initial == nil else { return }
+    defer { date = ActivityIntent(text).resolvedDate(defaultDate: date, trip: trip, now: now) }
     if item == .expense {
       date = now
       return
@@ -417,13 +428,6 @@ struct CaptureView: View {
       title = text
       location = ""
       selectedPlace = nil
-      let intent = ActivityIntent(text)
-      if intent.tomorrow { date = trip.calendar.date(byAdding: .day, value: 1, to: now) ?? date }
-      if let hour = intent.hour {
-        date =
-          trip.calendar.date(bySettingHour: hour, minute: intent.minute, second: 0, of: date)
-          ?? date
-      }
       if let place { apply(place) }
       showEditor = true
     }
