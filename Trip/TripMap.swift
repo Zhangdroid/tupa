@@ -14,12 +14,44 @@ extension Trip {
 struct TripMap: View {
   let stops: [Stop]
   let expanded: Bool
+  @Binding var profile: Profile
+  @ViewState private var selected: Stop?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorScheme) private var scheme
   var body: some View {
     GeometryReader { proxy in
-      MapCanvas(stops: stops, expanded: expanded, night: scheme == .dark, size: proxy.size)
+      MapCanvas(stops: stops, expanded: expanded, night: scheme == .dark, size: proxy.size) {
+        stop in
+        if expanded { selected = stop }
+      }
     }
     .id(scheme)
+    .overlay(alignment: .bottom) {
+      if expanded, let stop = selected {
+        HStack(spacing: 12) {
+          Glyph(stop.kind, 28)
+          VStack(alignment: .leading, spacing: 3) {
+            Text(stop.title).font(.custom("Tupa-Strong", size: 17)).lineLimit(2)
+            if !stop.location.isEmpty && stop.location != stop.title {
+              Text(Destination.compact(stop.location)).font(.subheadline).foregroundStyle(
+                .secondary
+              ).lineLimit(1)
+            }
+          }.frame(maxWidth: .infinity, alignment: .leading)
+          DirectionsButton(stop: stop, profile: $profile)
+          Button {
+            selected = nil
+          } label: {
+            Image(systemName: "xmark").font(.body.weight(.medium)).frame(width: 44, height: 44)
+          }.buttonStyle(.plain).accessibilityLabel("Close")
+        }.padding(.leading, 16).padding(.trailing, 6).padding(.vertical, 12)
+          .glassEffect(.regular, in: .rect(cornerRadius: 26))
+          .padding(.horizontal, 16).padding(.bottom, 54)
+          .id(stop.id)
+          .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 12)))
+      }
+    }
+    .animation(reduceMotion ? nil : .smooth(duration: 0.26), value: selected?.id)
     .overlay(alignment: .bottomLeading) {
       if !expanded {
         HStack(spacing: 5) {
@@ -34,7 +66,15 @@ struct TripMap: View {
 }
 
 private final class StopPin: MLNPointAnnotation {
-  var kind = ""
+  var stop: Stop?
+}
+
+private final class RouteMapView: MLNMapView {
+  var didLayout: (() -> Void)?
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    didLayout?()
+  }
 }
 
 private struct MapCanvas: UIViewRepresentable {
@@ -42,14 +82,19 @@ private struct MapCanvas: UIViewRepresentable {
   let expanded: Bool
   let night: Bool
   let size: CGSize
+  let select: (Stop) -> Void
   func makeCoordinator() -> Coordinator { Coordinator() }
   func makeUIView(context: Context) -> MLNMapView {
     let style = Bundle.main.url(
       forResource: night ? "Map-dark" : "Map-light", withExtension: "json")
-    let map = MLNMapView(
+    let map = RouteMapView(
       frame: CGRect(x: 0, y: 0, width: max(1, size.width), height: max(1, size.height)),
       styleURL: style)
-    map.delegate = context.coordinator
+    let coordinator = context.coordinator
+    map.delegate = coordinator
+    map.didLayout = { [weak coordinator, weak map] in
+      if let map { coordinator?.fit(map) }
+    }
     map.showsLogoView = false
     map.attributionButton.tintColor = night ? .white : .darkGray
     map.attributionButtonMargins = CGPoint(x: 14, y: 14)
@@ -63,46 +108,88 @@ private struct MapCanvas: UIViewRepresentable {
   }
   func updateUIView(_ map: MLNMapView, context: Context) {
     let c = context.coordinator
-    guard size.width > 90, size.height > 100, c.previous != stops || c.size != size else { return }
-    c.size = size
+    c.select = select
+    c.expanded = expanded
+    guard c.previous != stops else { return }
     c.previous = stops
-    if let annotations = map.annotations { map.removeAnnotations(annotations) }
-    let pins = stops.compactMap { stop -> StopPin? in
+    if !c.pins.isEmpty { map.removeAnnotations(c.pins) }
+    c.pins = stops.compactMap { stop -> StopPin? in
       guard let lat = stop.latitude, let lon = stop.longitude else { return nil }
       let point = StopPin()
       point.coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
       guard CLLocationCoordinate2DIsValid(point.coordinate) else { return nil }
       point.title = stop.title
-      point.kind = stop.kind
+      point.stop = stop
       return point
     }
-    guard let first = pins.first else { return }
-    if pins.count > 1 {
-      var coords = pins.map(\.coordinate)
-      let count = UInt(coords.count)
-      let line = MLNPolyline(coordinates: &coords, count: count)
-      map.addAnnotation(line)
-    }
-    map.addAnnotations(pins)
-    if pins.count == 1 {
-      map.setCenter(first.coordinate, zoomLevel: 13, animated: false)
-    } else {
-      map.showAnnotations(
-        pins, edgePadding: UIEdgeInsets(top: 34, left: 38, bottom: 56, right: 38), animated: false,
-        completionHandler: nil)
-    }
+    map.addAnnotations(c.pins)
+    c.fitted = .zero
+    if c.ready, let style = map.style { c.drawRoute(style) }
+    c.fit(map)
   }
   final class Coordinator: NSObject, MLNMapViewDelegate {
     var previous: [Stop] = []
-    var size = CGSize.zero
-    func mapView(_ mapView: MLNMapView, annotationCanShowCallout annotation: MLNAnnotation) -> Bool
-    { true }
-    func mapView(_ mapView: MLNMapView, lineWidthForPolylineAnnotation annotation: MLNPolyline)
-      -> CGFloat
-    { 1.8 }
-    func mapView(_ mapView: MLNMapView, strokeColorForShapeAnnotation annotation: MLNShape)
-      -> UIColor
-    { UIColor(red: 0.52, green: 0.49, blue: 0.43, alpha: 0.68) }
+    var pins: [StopPin] = []
+    var expanded = false
+    var ready = false
+    var fitted = CGSize.zero
+    var select: ((Stop) -> Void)?
+
+    func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+      ready = true
+      fitted = .zero
+      drawRoute(style)
+      fit(mapView)
+    }
+
+    func fit(_ map: MLNMapView) {
+      let size = map.bounds.size
+      guard ready, size.width > 100, size.height > 130, fitted != size, let first = pins.first
+      else { return }
+      fitted = size
+      let center = CLLocation(
+        latitude: first.coordinate.latitude, longitude: first.coordinate.longitude)
+      if pins.allSatisfy({
+        center.distance(
+          from: CLLocation(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude))
+          < 80
+      }) {
+        map.setCenter(first.coordinate, zoomLevel: 15, animated: false)
+      } else {
+        let bottom: CGFloat = expanded ? min(164, size.height * 0.28) : 56
+        map.showAnnotations(
+          pins,
+          edgePadding: UIEdgeInsets(top: expanded ? 66 : 34, left: 38, bottom: bottom, right: 38),
+          animated: false, completionHandler: nil)
+      }
+    }
+
+    func drawRoute(_ style: MLNStyle) {
+      let key = "tupa-route"
+      if let old = style.layer(withIdentifier: key) { style.removeLayer(old) }
+      if let old = style.source(withIdentifier: key) { style.removeSource(old) }
+      var coords = pins.map(\.coordinate)
+      guard coords.count > 1 else { return }
+      let count = UInt(coords.count)
+      let line = MLNPolyline(coordinates: &coords, count: count)
+      let source = MLNShapeSource(identifier: key, shape: line, options: nil)
+      style.addSource(source)
+      let route = MLNLineStyleLayer(identifier: key, source: source)
+      route.lineColor = NSExpression(
+        forConstantValue: UIColor(red: 0.44, green: 0.51, blue: 0.56, alpha: 1))
+      route.lineOpacity = NSExpression(forConstantValue: 0.78)
+      route.lineWidth = NSExpression(forConstantValue: 2.0)
+      route.lineDashPattern = NSExpression(forConstantValue: [1.15, 2.5])
+      route.lineCap = NSExpression(forConstantValue: "round")
+      route.lineJoin = NSExpression(forConstantValue: "round")
+      style.addLayer(route)
+    }
+
+    func mapView(_ mapView: MLNMapView, didSelect annotation: MLNAnnotation) {
+      guard expanded, let stop = (annotation as? StopPin)?.stop else { return }
+      mapView.deselectAnnotation(annotation, animated: false)
+      select?(stop)
+    }
     func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
       guard let pin = annotation as? StopPin else { return nil }
       let view =
@@ -121,7 +208,7 @@ private struct MapCanvas: UIViewRepresentable {
         ?? UIImageView(frame: view.bounds.insetBy(dx: 5, dy: 5))
       image.tag = 71
       image.image = UIImage(
-        named: "glyph-" + Glyph(pin.kind).name, in: .main,
+        named: "glyph-" + Glyph(pin.stop?.kind ?? "place").name, in: .main,
         compatibleWith: UITraitCollection(userInterfaceStyle: .light))?.withRenderingMode(
           .alwaysOriginal)
       image.contentMode = .scaleAspectFit

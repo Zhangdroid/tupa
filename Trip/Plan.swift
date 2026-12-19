@@ -114,7 +114,7 @@ struct PlanView: View {
           if trip.travelers.isEmpty {
             Image(systemName: "person.2")
           } else {
-            TravelerStack(people: trip.travelers)
+            TravelerStack(people: trip.travelers, toolbar: true)
           }
         }.accessibilityLabel("People").accessibilityValue("\(trip.travelers.count) travelers")
       }.sharedBackgroundVisibility(.hidden)
@@ -133,7 +133,7 @@ struct PlanView: View {
     }
     .fullScreenCover(isPresented: $fullMap) {
       NavigationStack {
-        TripMap(stops: placed, expanded: true).navigationTitle(trip.routeName)
+        TripMap(stops: placed, expanded: true, profile: $profile).navigationTitle(trip.routeName)
           .navigationBarTitleDisplayMode(.inline)
           .toolbar { Button("Done") { fullMap = false } }
       }
@@ -255,7 +255,7 @@ struct PlanView: View {
               .reveal(cards, 0, reduceMotion)
             }
             if !placed.isEmpty {
-              TripMap(stops: placed, expanded: false)
+              TripMap(stops: placed, expanded: false, profile: $profile)
                 .frame(height: max(1, geo.size.width - 32) * 0.59)
                 .overlay {
                   // Leave the attribution control accessible in the bottom-right corner.
@@ -323,15 +323,21 @@ struct PlanView: View {
             Text(" Weather").font(.system(size: 11, weight: .medium))
             Text("Data sources")
             Image(systemName: "arrow.up.right").font(.system(size: 8))
-          }.frame(minHeight: 44).contentShape(Rectangle())
+          }.padding(.bottom, 4).frame(minHeight: 44, alignment: .bottom).contentShape(Rectangle())
         }.accessibilityLabel("Apple Weather data sources")
       }
       if let credit = trip.unsplash {
-        HStack(spacing: 3) {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
           Text("Photo by")
-          Link(credit.author, destination: credit.profile).frame(minHeight: 44)
+          Link(destination: credit.profile) {
+            Text(credit.author).padding(.top, 4).frame(minHeight: 44, alignment: .top).contentShape(
+              Rectangle())
+          }
           Text("on")
-          Link("Unsplash", destination: credit.page).frame(minHeight: 44)
+          Link(destination: credit.page) {
+            Text("Unsplash").padding(.top, 4).frame(minHeight: 44, alignment: .top).contentShape(
+              Rectangle())
+          }
         }
       }
     }.font(.custom("Tupa-Text", size: 11)).multilineTextAlignment(.center)
@@ -350,13 +356,21 @@ struct PlanView: View {
     let size = TripTitle.pointSize(trip.title, width: room)
     let t = min(1, max(0, scroll / 72))
     let lift: CGFloat = entered || reduceMotion ? 1 : 0
-    let compact = min(15 / size, max(0.24, (width - 247) / room))
+    let stack = CGFloat(max(0, min(2, trip.travelers.count - 1))) * 22
+    let available = max(44, width - 204 - stack)
+    let font = UIFont(name: "Tupa-Display", size: 21) ?? UIFont.boldSystemFont(ofSize: 21)
+    let measured = (trip.title as NSString).size(withAttributes: [.font: font]).width
+    let compact = max(18, min(21, 21 * available / max(1, measured))) / size
     let scale = (1 - lift) + lift * ((22 / size) * (1 - t) + compact * t)
-    let y = (baseline - 60) * (1 - lift) + lift * (22 - 80 * t - min(0, scroll))
+    let y = (baseline - 60) * (1 - lift) + lift * (22 - 78 * t - min(0, scroll))
     return VStack(alignment: .leading, spacing: 4) {
       Text(trip.dateLine).textCase(.uppercase).tracking(1).font(.custom("Tupa-Strong", size: 11))
         .lineLimit(1).opacity(1 - t)
-      TripTitle(title: trip.title, width: room).scaleEffect(scale, anchor: .topLeading)
+      Text(trip.title).font(.custom("Tupa-Display", size: size)).tracking(-size * 0.02)
+        .lineLimit(t > 0.65 ? 1 : 2).truncationMode(.tail)
+        .frame(width: room + (available / scale - room) * t, alignment: .leading)
+        .scaleEffect(scale, anchor: .topLeading)
+        .accessibilityAddTraits(.isHeader)
     }.frame(width: room, alignment: .leading)
       .offset(x: 32 + t * 34, y: y).foregroundStyle(.white).shadow(
         color: .black.opacity(0.35), radius: 4

@@ -32,20 +32,24 @@ struct TripTitle: View {
 
 struct TravelerStack: View {
   let people: [Traveler]
+  var toolbar = false
+  private var diameter: CGFloat { toolbar ? 44 : 30 }
   var body: some View {
-    HStack(spacing: -7) {
+    HStack(spacing: toolbar ? -22 : -7) {
       ForEach(people.prefix(people.count > 3 ? 2 : 3)) { person in
-        PersonAvatar(name: person.name, emoji: person.emoji, photo: person.photo, size: 30)
+        PersonAvatar(name: person.name, emoji: person.emoji, photo: person.photo, size: diameter)
       }
       if people.count > 3 {
         Text("+\(people.count-2)").font(.custom("Tupa-Strong", size: 12)).foregroundStyle(
           .black.opacity(0.79)
         )
-        .lineLimit(1).minimumScaleFactor(0.58).frame(width: 30, height: 30).background(
+        .lineLimit(1).minimumScaleFactor(0.58).frame(width: diameter, height: diameter).background(
           Color(white: 0.95), in: .circle)
       }
-    }.frame(maxWidth: 76, alignment: .trailing).fixedSize().accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(people.count) travelers")
+    }.frame(maxWidth: toolbar ? 88 : 76, alignment: .trailing).fixedSize().accessibilityElement(
+      children: .ignore
+    )
+    .accessibilityLabel("\(people.count) travelers")
   }
 }
 
@@ -99,7 +103,12 @@ private struct Landscape: View {
       let name = scene + "-" + (ratio < 0.88 ? "wide-" : ratio < 1.42 ? "hero-" : "")
       let unit = min(min(w, h) / 280, 1)
       let letter = min(w * 0.28, h * 0.30)
-      let y = h * (ratio < 0.88 ? 0.29 : ratio < 1.42 ? 0.31 : 0.41)
+      let layout = ratio < 0.88 ? 0 : ratio < 1.42 ? 1 : 2
+      let assetRatio: CGFloat = [0.65, 1.15, 1.65][layout]
+      // Match the ridge after aspect-fill cropping and the overscan used by plane().
+      let ridge = Self.horizons[scene]?[layout] ?? 0.5
+      let horizon = h / 2 + (ridge - 0.5) * max(h, w * assetRatio) * 1.17
+      let y = max(letter * 0.41, horizon - letter * 0.14)
       ZStack(alignment: .topLeading) {
         plane(name + "sky", w, h, unit, -0.20)
         QuietAir(
@@ -108,7 +117,6 @@ private struct Landscape: View {
         )
         .frame(width: w, height: h).scaleEffect(1.17)
         .offset(x: reduce ? 0 : -tilt.point.x * unit * 4, y: reduce ? 0 : -tilt.point.y * unit * 4)
-        plane(name + "far", w, h, unit, 0.12)
         Text(code).font(.custom("Tupa-Display", fixedSize: letter)).tracking(-letter * 0.04)
           .lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(
             scene == "snow" ? .white.opacity(0.30) : .black.opacity(0.30)
@@ -116,6 +124,7 @@ private struct Landscape: View {
           .frame(width: w * 0.90, height: letter * 1.35, alignment: .leading)
           .offset(x: w * 0.05, y: y - letter * 0.675)
           .offset(x: reduce ? 0 : tilt.point.x * unit * 5, y: reduce ? 0 : tilt.point.y * unit * 5)
+        plane(name + "far", w, h, unit, 0.12)
         plane(name + "middle", w, h, unit, 0.54)
         plane(name + "land", w, h, unit, 1.0)
       }.frame(width: w, height: h).clipped()
@@ -141,6 +150,14 @@ private struct Landscape: View {
         tilt.listen(owner, active: false)
       }
   }
+
+  // Median silhouette height of the first terrain plane, wide / hero / portrait.
+  private static let horizons: [String: [CGFloat]] = [
+    "city": [0.40, 0.42, 0.57], "coast": [0.46, 0.47, 0.61],
+    "countryside": [0.43, 0.45, 0.59], "desert": [0.43, 0.44, 0.59],
+    "mountains": [0.30, 0.32, 0.50], "snow": [0.48, 0.49, 0.62],
+    "tropics": [0.51, 0.51, 0.65],
+  ]
 
   private func plane(
     _ asset: String, _ width: CGFloat, _ height: CGFloat, _ unit: CGFloat, _ depth: CGFloat
