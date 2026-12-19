@@ -25,14 +25,14 @@ struct TripMap: View {
             Text("\(stops.count) places").font(.custom("Tupa-Strong", size: 13))
           }
           .padding(.horizontal, 12).padding(.vertical, 8).glassEffect().padding(.leading, 14)
-          .padding(.bottom, 30)
+          .padding(.bottom, 14)
         }
       }
   }
 }
 
 private final class StopPin: MLNPointAnnotation {
-  var number = 0
+  var kind = ""
 }
 
 private struct MapCanvas: UIViewRepresentable {
@@ -45,6 +45,10 @@ private struct MapCanvas: UIViewRepresentable {
       forResource: night ? "Map-dark" : "Map-light", withExtension: "json")
     let map = MLNMapView(frame: CGRect(x: 0, y: 0, width: 340, height: 210), styleURL: style)
     map.delegate = context.coordinator
+    map.showsLogoView = false
+    map.attributionButton.tintColor = night ? .white : .darkGray
+    map.attributionButtonMargins = CGPoint(x: 14, y: 14)
+    map.automaticallyAdjustsContentInset = false
     map.isRotateEnabled = false
     map.isPitchEnabled = false
     map.isScrollEnabled = expanded
@@ -57,13 +61,13 @@ private struct MapCanvas: UIViewRepresentable {
     guard c.previous != stops else { return }
     c.previous = stops
     if let annotations = map.annotations { map.removeAnnotations(annotations) }
-    let pins = stops.enumerated().compactMap { index, stop -> StopPin? in
+    let pins = stops.compactMap { stop -> StopPin? in
       guard let lat = stop.latitude, let lon = stop.longitude else { return nil }
       let point = StopPin()
       point.coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
       guard CLLocationCoordinate2DIsValid(point.coordinate) else { return nil }
       point.title = stop.title
-      point.number = index + 1
+      point.kind = stop.kind
       return point
     }
     guard let first = pins.first else { return }
@@ -98,26 +102,24 @@ private struct MapCanvas: UIViewRepresentable {
         mapView.dequeueReusableAnnotationView(withIdentifier: "stop")
         ?? MLNAnnotationView(reuseIdentifier: "stop")
       let ink = UIColor(red: 0.17, green: 0.19, blue: 0.21, alpha: 1)
-      view.bounds = CGRect(x: 0, y: 0, width: 28, height: 28)
-      view.backgroundColor = UIColor(red: 1, green: 0.975, blue: 0.92, alpha: 1)
-      view.layer.cornerRadius = 14
-      view.layer.borderWidth = 0.75
-      view.layer.borderColor = ink.withAlphaComponent(0.24).cgColor
+      view.bounds = CGRect(x: 0, y: 0, width: 32, height: 32)
+      view.backgroundColor = .white
+      view.layer.cornerRadius = 16
       view.layer.shadowColor = ink.cgColor
       view.layer.shadowRadius = 3
-      view.layer.shadowOpacity = 0.24
+      view.layer.shadowOpacity = 0.20
       view.layer.shadowOffset = CGSize(width: 0, height: 2)
-      let label =
-        (view.viewWithTag(71) as? UILabel) ?? UILabel(frame: view.bounds.insetBy(dx: 3, dy: 0))
-      label.tag = 71
-      label.textAlignment = .center
-      label.font = UIFont(name: "Tupa-Strong", size: 15) ?? UIFont.boldSystemFont(ofSize: 15)
-      label.textColor = ink
-      label.adjustsFontSizeToFitWidth = true
-      label.minimumScaleFactor = 0.5
-      label.text = String(pin.number)
-      if label.superview == nil { view.addSubview(label) }
-      view.accessibilityLabel = "\(pin.number). \(pin.title ?? "")"
+      let image =
+        (view.viewWithTag(71) as? UIImageView)
+        ?? UIImageView(frame: view.bounds.insetBy(dx: 5, dy: 5))
+      image.tag = 71
+      image.image = UIImage(
+        named: "glyph-" + Glyph(pin.kind).name, in: .main,
+        compatibleWith: UITraitCollection(userInterfaceStyle: .light))?.withRenderingMode(
+          .alwaysOriginal)
+      image.contentMode = .scaleAspectFit
+      if image.superview == nil { view.addSubview(image) }
+      view.accessibilityLabel = pin.title
       return view
     }
   }

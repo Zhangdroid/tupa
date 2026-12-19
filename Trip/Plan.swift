@@ -131,7 +131,7 @@ struct PlanView: View {
         \.timeZone, calendar.timeZone
       ).sheetStyle()
     }
-    .sheet(isPresented: $fullMap) {
+    .fullScreenCover(isPresented: $fullMap) {
       NavigationStack {
         TripMap(stops: placed, expanded: true).navigationTitle(trip.routeName)
           .navigationBarTitleDisplayMode(.inline)
@@ -255,13 +255,24 @@ struct PlanView: View {
               .reveal(cards, 0, reduceMotion)
             }
             if !placed.isEmpty {
-              Button {
-                fullMap = true
-              } label: {
-                TripMap(stops: placed, expanded: false).allowsHitTesting(false)
-                  .frame(height: (geo.size.width - 32) * 0.59).clipShape(.rect(cornerRadius: 28))
-              }.buttonStyle(.plain).accessibilityLabel("Open trip map").reveal(
-                cards, 1, reduceMotion)
+              TripMap(stops: placed, expanded: false)
+                .frame(height: max(1, geo.size.width - 32) * 0.59)
+                .overlay {
+                  // Leave the attribution control accessible in the bottom-right corner.
+                  Button {
+                    fullMap = true
+                  } label: {
+                    Color.clear.contentShape(Rectangle())
+                      .overlay(alignment: .topTrailing) {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right").font(
+                          .system(size: 13, weight: .semibold)
+                        )
+                        .frame(width: 32, height: 32).glassEffect(.regular, in: .circle).padding(13)
+                      }
+                  }.buttonStyle(.plain).accessibilityLabel("Open trip map")
+                    .padding(.bottom, 48)
+                }
+                .clipShape(.rect(cornerRadius: 28)).reveal(cards, 1, reduceMotion)
             }
             if trip.undated != true {
               ForEach(Array(dates.enumerated()), id: \.element) { i, day in

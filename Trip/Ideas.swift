@@ -4,6 +4,9 @@ struct IdeasView: View {
   @Binding var trip: Trip
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @ViewState private var openID: UUID?
+  @ViewState private var chosen = Date()
+  @Environment(\.tripNow) private var now
+  private var motion: Animation? { reduceMotion ? nil : .smooth(duration: 0.38) }
   @ViewState private var confirmation: String?
 
   var body: some View {
@@ -21,12 +24,6 @@ struct IdeasView: View {
             description: Text(
               "Save places and activities here, then add them to a day of your trip."))
         } else {
-          if let confirmation {
-            Label(confirmation, systemImage: "checkmark.circle.fill")
-              .font(.subheadline).padding().frame(maxWidth: .infinity, alignment: .leading)
-              .skySurface(16)
-              .transition(.move(edge: .top).combined(with: .opacity))
-          }
           ForEach(trip.ideas) { idea in
             VStack(spacing: 0) {
               HStack(spacing: 12) {
@@ -41,87 +38,114 @@ struct IdeasView: View {
                 }
                 Spacer(minLength: 4)
                 Button {
-                  withAnimation(reduceMotion ? nil : .snappy(duration: 0.32)) {
-                    openID = openID == idea.id ? nil : idea.id
-                  }
+                  if openID != idea.id { chosen = proposed(idea) }
+                  withAnimation(motion) { openID = openID == idea.id ? nil : idea.id }
                 } label: {
-                  Label(openID == idea.id ? "Close" : "Schedule", systemImage: "calendar")
-                    .labelStyle(.titleAndIcon).font(.subheadline.weight(.medium))
-                }.buttonStyle(.glass).foregroundStyle(
-                  .white.opacity(openID == idea.id ? 0.72 : 0.96))
+                  HStack(spacing: 5) {
+                    ActionLine(openID == idea.id ? "up" : "calendar", 17)
+                    if openID != idea.id { Text("Schedule").font(.custom("Tupa-Strong", size: 14)) }
+                  }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(.plain).foregroundStyle(.white.opacity(0.88))
+                  .accessibilityLabel(openID == idea.id ? "Close" : "Schedule")
               }.padding(.vertical, 8)
               if openID == idea.id {
-                schedulePanel(idea).transition(.opacity.combined(with: .move(edge: .top)))
+                schedulePanel(idea).transition(.opacity)
               }
-            }.padding(14).skySurface(24)
+            }.padding(.horizontal, 16).padding(.vertical, 6).skySurface(24).clipShape(
+              .rect(cornerRadius: 24))
           }
         }
       }.padding().padding(.bottom, 88)
     }
-    .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: confirmation)
+    .environment(\.timeZone, trip.calendar.timeZone)
+    .overlay(alignment: .top) {
+      if let confirmation {
+        Label(confirmation, systemImage: "checkmark.circle.fill")
+          .font(.subheadline).padding(14).glassEffect(.regular, in: .capsule)
+          .allowsHitTesting(false).transition(.opacity)
+      }
+    }.task(id: confirmation) {
+      guard confirmation != nil else { return }
+      do {
+        try await Task.sleep(for: .seconds(2))
+        withAnimation(motion) { confirmation = nil }
+      } catch {}
+    }
   }
 
-  @ViewBuilder private func schedulePanel(_ idea: Stop) -> some View {
-    let days = tripDays
+  private var allowedDays: ClosedRange<Date> {
+    let cal = trip.calendar
+    let first = cal.startOfDay(for: trip.start)
+    let end = cal.startOfDay(for: max(trip.end, trip.start))
+    return first...(cal.date(byAdding: .day, value: 1, to: end)?.addingTimeInterval(-1) ?? end)
+  }
+
+  private func proposed(_ idea: Stop) -> Date {
+    let cal = trip.calendar
+    let base =
+      allowedDays.contains(idea.date) ? idea.date : allowedDays.contains(now) ? now : trip.start
+    let hour = cal.component(.hour, from: idea.date)
+    return cal.date(
+      bySettingHour: hour == 0 ? 10 : hour, minute: cal.component(.minute, from: idea.date),
+      second: 0, of: base) ?? base
+  }
+
+  private func schedulePanel(_ idea: Stop) -> some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Choose a day").font(.subheadline.weight(.medium))
-      if days.isEmpty {
+      Divider()
+      if trip.undated == true {
         Text("Add trip dates before scheduling an idea.").font(.footnote).foregroundStyle(
           .secondary)
       } else {
-        ScrollView(.horizontal, showsIndicators: false) {
-          HStack(spacing: 8) {
-            ForEach(days, id: \.self) { day in
-              Button {
-                schedule(idea, on: day)
-              } label: {
-                Text(day.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                  .font(.subheadline).padding(.horizontal, 12).padding(.vertical, 9)
-              }.buttonStyle(.glass).foregroundStyle(.white)
-            }
+        DatePicker(selection: $chosen, in: allowedDays, displayedComponents: .date) {
+          Label {
+            Text("Day")
+          } icon: {
+            ActionLine("calendar", 18)
           }
         }
+        DatePicker(selection: $chosen, displayedComponents: .hourAndMinute) {
+          Label {
+            Text("Time")
+          } icon: {
+            ActionLine("clock", 18)
+          }
+        }
+        let count = trip.items.filter { trip.calendar.isDate($0.date, inSameDayAs: chosen) }.count
+        HStack(spacing: 8) {
+          Text(count == 0 ? "Open day" : count == 1 ? "1 other plan" : "\(count) other plans")
+            .font(.custom("Tupa-Text", size: 13)).foregroundStyle(.secondary)
+          Spacer()
+          Button {
+            schedule(idea)
+          } label: {
+            HStack(spacing: 6) {
+              ActionLine("check", 16)
+              Text("Add to plan").font(.custom("Tupa-Strong", size: 15))
+            }
+            .padding(.horizontal, 16).frame(minHeight: 44).foregroundStyle(.black.opacity(0.85))
+            .background(.white.opacity(0.92), in: .capsule)
+          }.buttonStyle(.plain).disabled(!allowedDays.contains(chosen))
+        }
       }
-      Button("Cancel", role: .cancel) {
-        withAnimation(reduceMotion ? nil : .snappy) { openID = nil }
-      }.font(.subheadline)
-    }
-    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-    .skySurface(16)
-    .padding(.bottom, 10)
+    }.font(.custom("Tupa-Strong", size: 16)).padding(.bottom, 10)
   }
 
-  private var tripDays: [Date] {
-    let calendar = trip.calendar
-    guard trip.end >= trip.start else { return [] }
-    var dates: [Date] = []
-    var day = calendar.startOfDay(for: trip.start)
-    let last = calendar.startOfDay(for: trip.end)
-    while day <= last {
-      dates.append(day)
-      guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-      day = next
+  private func schedule(_ idea: Stop) {
+    guard let index = trip.ideas.firstIndex(where: { $0.id == idea.id }),
+      allowedDays.contains(chosen)
+    else { return }
+    var planned = idea
+    planned.date = chosen
+    if let end = idea.end {
+      planned.end = chosen.addingTimeInterval(max(0, end.timeIntervalSince(idea.date)))
     }
-    return dates
-  }
-  private func schedule(_ idea: Stop, on date: Date) {
-    guard let index = trip.ideas.firstIndex(where: { $0.id == idea.id }) else { return }
-    var planned = trip.ideas.remove(at: index)
-    planned.date = date
     planned.status = "Planned"
-    if !trip.items.contains(where: { $0.id == planned.id }) { trip.items.append(planned) }
-    withAnimation(reduceMotion ? nil : .snappy(duration: 0.32)) {
+    withAnimation(motion) {
+      trip.ideas.remove(at: index)
+      if !trip.items.contains(where: { $0.id == planned.id }) { trip.items.append(planned) }
       openID = nil
-      confirmation = "\(idea.title) added to your plan"
-    }
-  }
-  private func icon(_ kind: String) -> String {
-    switch kind.lowercased() {
-    case "food", "restaurant": return "fork.knife"
-    case "stay", "hotel", "lodging": return "bed.double"
-    case "transport", "transit": return "tram"
-    case "sight", "sightseeing", "activity": return "sparkles"
-    default: return "mappin.and.ellipse"
+      confirmation = "\(idea.title) · \(trip.local(chosen,day:true))"
     }
   }
 }

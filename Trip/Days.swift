@@ -156,7 +156,6 @@ struct DaySection: View {
   }
 
   private func stopRow(_ stop: Stop, row: Int) -> some View {
-    let number = trip.mappedStops.firstIndex { $0.id == stop.id }.map { $0 + 1 }
     let current = isCurrent(stop)
     let connectedAbove = row > 0 && !isRoute(stops[row - 1])
     let connectedBelow = row + 1 < stops.count && !isRoute(stops[row + 1])
@@ -164,42 +163,36 @@ struct DaySection: View {
       Text(trip.local(stop.date)).font(.custom("Tupa-Strong", size: 12)).monospacedDigit()
         .foregroundStyle(.white.opacity(current ? 1 : 0.72)).lineLimit(1).minimumScaleFactor(0.76)
         .frame(width: 58, height: 22, alignment: .trailing).padding(.top, 7)
-      Color.clear.frame(width: 22)
+      Color.clear.frame(width: 13)
         .overlay {
           Canvas { context, size in
-            let gap: CGFloat = number == nil ? 6 : 13
+            let gap: CGFloat = current ? 10 : 6
             var path = Path()
             if connectedAbove {
-              path.move(to: CGPoint(x: 11, y: 0))
-              path.addLine(to: CGPoint(x: 11, y: 20 - gap))
+              path.move(to: CGPoint(x: size.width / 2, y: 0))
+              path.addLine(to: CGPoint(x: size.width / 2, y: 20 - gap))
             }
             if connectedBelow {
-              path.move(to: CGPoint(x: 11, y: 20 + gap))
-              path.addLine(to: CGPoint(x: 11, y: size.height))
+              path.move(to: CGPoint(x: size.width / 2, y: 20 + gap))
+              path.addLine(to: CGPoint(x: size.width / 2, y: size.height))
             }
             context.stroke(path, with: .color(.white.opacity(0.27)), lineWidth: 0.85)
           }.padding(.vertical, -2)
         }
         .overlay(alignment: .top) {
           ZStack {
-            if let number {
-              Circle().fill(.white.opacity(current ? 0.95 : 0.12))
-              Circle().strokeBorder(.white.opacity(0.28), lineWidth: 0.75)
-              Text("\(number)").font(.custom("Tupa-Strong", size: 12)).foregroundStyle(
-                current ? Color.black : Color.white
-              ).lineLimit(1).minimumScaleFactor(0.6)
-            } else {
-              Circle().fill(.white.opacity(current ? 1 : 0.6)).frame(width: 6, height: 6)
+            Circle().fill(.white.opacity(current ? 1 : 0.58)).frame(width: 6, height: 6)
+            if current {
+              Circle().stroke(.white.opacity(0.5), lineWidth: 1).frame(width: 13, height: 13)
             }
-            if current { Circle().stroke(.white.opacity(0.32), lineWidth: 1).padding(-3) }
-          }.frame(width: 22, height: 22).padding(.top, 7)
+          }.frame(width: 13, height: 22).padding(.top, 7)
         }.accessibilityHidden(true)
       HStack(alignment: .top, spacing: 8) {
         Button {
           onSelect(stop)
         } label: {
           HStack(alignment: .top, spacing: 9) {
-            if number == nil { Glyph(stop.kind, 21) }
+            Glyph(stop.kind, 21)
             VStack(alignment: .leading, spacing: 3) {
               HStack(spacing: 5) {
                 Text(stop.title).font(.custom("Tupa-Strong", size: 16)).foregroundStyle(
@@ -228,7 +221,7 @@ struct DaySection: View {
         .buttonStyle(.plain)
         .accessibilityLabel(
           [
-            current ? "Happening now" : "", number.map { "Stop \($0)" } ?? "", stop.title,
+            current ? "Happening now" : "", stop.title,
             stop.location, trip.local(stop.date),
           ].filter { !$0.isEmpty }.joined(
             separator: ", ")

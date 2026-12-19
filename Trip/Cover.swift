@@ -89,7 +89,7 @@ private struct Landscape: View {
   @ObservedObject private var tilt = Tilt.shared
   @ViewState private var owner = UUID()
   @ViewState private var visible = false
-  @ViewState private var drift = false
+  let seed: Double
 
   var body: some View {
     GeometryReader { proxy in
@@ -98,35 +98,25 @@ private struct Landscape: View {
       let ratio = h / w
       let name = scene + "-" + (ratio < 0.88 ? "wide-" : ratio < 1.42 ? "hero-" : "")
       let unit = min(min(w, h) / 280, 1)
-      let letter = min(w * 0.30, h * 0.35)
-      let y = h * (ratio < 0.88 ? 0.55 : ratio < 1.42 ? 0.50 : 0.61)
+      let letter = min(w * 0.28, h * 0.30)
+      let y = h * (ratio < 0.88 ? 0.29 : ratio < 1.42 ? 0.31 : 0.41)
       ZStack(alignment: .topLeading) {
         plane(name + "sky", w, h, unit, -0.20)
-        plane(name + "air", w, h, unit, -0.2)
-          .offset(x: scene == "snow" ? 0 : (drift ? 1 : -1) * min(w * 0.038, 16))
-          .opacity(scene == "snow" && drift ? 0.56 : 1)
-          .animation(
-            reduce || phase != .active
-              ? nil
-              : .easeInOut(duration: scene == "snow" ? 4.4 : 10).repeatForever(autoreverses: true),
-            value: drift)
-        if !reduce && w > 120 && phase == .active {
-          SkyDrift(scene: scene).frame(width: w, height: h)
-        }
-        Text(code).font(.custom("Tupa-Display", fixedSize: letter)).tracking(-letter * 0.04)
-          .lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.black.opacity(0.30))
-          .frame(width: w * 0.90, alignment: .leading)
-          .offset(x: w * 0.05, y: y - letter * 0.88)
-          .offset(x: reduce ? 0 : tilt.point.x * unit * 5, y: reduce ? 0 : tilt.point.y * unit * 5)
+        QuietAir(
+          asset: name + "air", snow: scene == "snow", seed: seed,
+          active: visible && !reduce && w > 120 && phase == .active
+        )
+        .frame(width: w, height: h).scaleEffect(1.17)
+        .offset(x: reduce ? 0 : -tilt.point.x * unit * 4, y: reduce ? 0 : -tilt.point.y * unit * 4)
         plane(name + "far", w, h, unit, 0.12)
+        Text(code).font(.custom("Tupa-Display", fixedSize: letter)).tracking(-letter * 0.04)
+          .lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(
+            scene == "snow" ? .white.opacity(0.30) : .black.opacity(0.30)
+          )
+          .frame(width: w * 0.90, height: letter * 1.35, alignment: .leading)
+          .offset(x: w * 0.05, y: y - letter * 0.675)
+          .offset(x: reduce ? 0 : tilt.point.x * unit * 5, y: reduce ? 0 : tilt.point.y * unit * 5)
         plane(name + "middle", w, h, unit, 0.54)
-        if scene == "coast" {
-          plane(name + "beacon", w, h, unit, 1)
-            .opacity(drift ? 0.24 : 1)
-            .animation(
-              reduce || phase != .active
-                ? nil : .easeInOut(duration: 3.6).repeatForever(autoreverses: true), value: drift)
-        }
         plane(name + "land", w, h, unit, 1.0)
       }.frame(width: w, height: h).clipped()
         .mask {
@@ -144,7 +134,6 @@ private struct Landscape: View {
         tilt.listen(owner, active: !reduce && phase == .active)
       }
       .onChange(of: visible && !reduce && phase == .active, initial: true) { _, active in
-        drift = active
         tilt.listen(owner, active: active)
       }
       .onDisappear {
@@ -163,6 +152,15 @@ private struct Landscape: View {
     let vertical = min(26, height * 0.052)
     return Image(asset).resizable().scaledToFill()
       .frame(width: width, height: height)
+      .background {
+        // Apply the exact same transform to the lantern and beam. No animated
+        // modifier can interpolate a previous sensor sample independently.
+        if scene == "coast" && asset.hasSuffix("-land") {
+          Image(String(asset.dropLast(4)) + "beacon").resizable().scaledToFill()
+            .frame(width: width, height: height)
+            .opacity(0.68)
+        }
+      }
       .scaleEffect(1.17)
       .offset(
         x: strength * tilt.point.x * horizontal,
@@ -229,7 +227,8 @@ struct CoverView: View {
         Image(uiImage: photo).resizable().scaledToFill().frame(
           width: proxy.size.width, height: proxy.size.height)
       } else {
-        Landscape(scene: scene, code: code, scroll: scroll)
+        Landscape(
+          scene: scene, code: code, scroll: scroll, seed: Double(trip?.id.uuid.15 ?? 57) * 0.137)
       }
     }.clipped().accessibilityHidden(true)
       .task(id: trip?.unsplash?.url) {
@@ -246,40 +245,37 @@ struct CoverView: View {
   }
 }
 
-private struct SkyDrift: View {
-  let scene: String
-  @ViewState private var visible = true
+private struct QuietAir: View {
+  let asset: String
+  let snow: Bool
+  let seed: Double
+  let active: Bool
+  @ViewState private var inFrame = true
   var body: some View {
-    TimelineView(.animation(minimumInterval: 1.0 / 15, paused: !visible)) { tick in
+    TimelineView(.animation(minimumInterval: 1.0 / 12, paused: !active || !inFrame)) { tick in
       let t = tick.date.timeIntervalSinceReferenceDate
-      Canvas { ctx, size in
-        let w = size.width
-        let h = size.height
-        for i in 0..<3 {
-          let phase = Double(i) * 2.1
-          let x = w * (0.2 + 0.31 * Double(i) + 0.085 * sin(t * 0.11 + phase))
-          let y = h * (0.17 + 0.052 * Double(i) + 0.02 * cos(t * 0.2 + phase))
-          var haze = ctx
-          haze.translateBy(x: x, y: y)
-          haze.scaleBy(x: 1, y: 0.15)
-          let r = w * 0.29
-          haze.fill(
-            Path(ellipseIn: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r)),
-            with: .radialGradient(
-              Gradient(colors: [.white.opacity(0.095), .white.opacity(0)]), center: .zero,
-              startRadius: 0, endRadius: r))
+      let wave =
+        sin(t * (0.064 + 0.009 * cos(seed)) + seed) * 0.67 + sin(t * 0.113 + seed * 3) * 0.33
+      Image(asset).resizable().scaledToFill()
+        .offset(x: active && !snow ? wave * 5.5 : 0)
+        .opacity(snow && active ? 0.90 + 0.09 * wave : 1)
+        .overlay {
+          if active {
+            Canvas { ctx, size in
+              for i in 1...7 {
+                let f = Double(i)
+                let a = t * (0.23 + f * 0.026) + f * 2.91 + seed
+                let c = CGPoint(
+                  x: size.width * Double(i * 53 % 97) / 100,
+                  y: size.height * Double(i * 37 % 39) / 100)
+                let r = snow ? 1.6 : 1.15
+                ctx.fill(
+                  Path(ellipseIn: CGRect(x: c.x, y: c.y, width: r, height: r)),
+                  with: .color(.white.opacity(0.1 + 0.1 * sin(a))))
+              }
+            }
+          }
         }
-        for i in 1...14 {
-          let f = Double(i)
-          let y = h * Double(i * 37 % 39) / 100 + sin(t * 0.28 + f) * 4
-          let x = w * Double(i * 53 % 97) / 100 + cos(t * 0.17 + f) * 7
-          let opacity = max(0, sin(t * (0.59 + f / 35) + f * 1.92))
-          let r = scene == "snow" ? 2.3 : 1.6
-          ctx.fill(
-            Path(ellipseIn: CGRect(x: x, y: y, width: r, height: r)),
-            with: .color(.white.opacity(opacity * 0.43)))
-        }
-      }
-    }.onScrollVisibilityChange(threshold: 0.01) { visible = $0 }.allowsHitTesting(false)
+    }.onScrollVisibilityChange(threshold: 0.01) { inFrame = $0 }.allowsHitTesting(false)
   }
 }
