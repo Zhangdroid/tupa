@@ -67,6 +67,20 @@ struct Trip: Codable, Identifiable, Equatable {
   }
 }
 
+extension Trip {
+  // The editor stores calendar days in the device's time zone until save.
+  static func editorTitle(
+    _ input: String, destinations: [Destination], start: Date, undated: Bool, now: Date = .now
+  ) -> String {
+    let custom = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard custom.isEmpty else { return custom }
+    guard let first = destinations.first?.name.trimmingCharacters(in: .whitespacesAndNewlines),
+      !first.isEmpty else { return "" }
+    let year = String(Calendar(identifier: .gregorian).component(.year, from: undated ? now : start))
+    return String(localized: "\(first) \(year)")
+  }
+}
+
 struct Stop: Codable, Identifiable, Equatable {
   var id = UUID.v7()
   var title: String

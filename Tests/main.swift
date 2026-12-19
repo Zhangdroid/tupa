@@ -162,3 +162,20 @@ do {
     GreetingSchedule.shouldPlay(last: late, now: late.addingTimeInterval(60), calendar: local))
   print("Daily greeting across visits and local midnight passed")
 }
+
+do {
+  let sanDiego = Destination(name: "San Diego")
+  let tokyo = Destination(name: "Tokyo")
+  let cal = Calendar(identifier: .gregorian)
+  let depart = cal.date(from: DateComponents(year: 2027, month: 1, day: 1))!
+  let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 18))!
+  func name(_ text: String, _ places: [Destination], flexible: Bool = false) -> String {
+    Trip.editorTitle(text, destinations: places, start: depart, undated: flexible, now: now)
+  }
+  precondition(name("", [sanDiego]) == "San Diego 2027")
+  precondition(name("  ", [tokyo, sanDiego]) == "Tokyo 2027")
+  precondition(name("", [sanDiego, tokyo], flexible: true) == "San Diego 2026")
+  precondition(name("  Winter break ", [tokyo]) == "Winter break")
+  precondition(name("Weekend", []) == "Weekend" && name("", []).isEmpty)
+  print("Trip title fallback, first destination, manual names and flexible dates passed")
+}

@@ -350,14 +350,19 @@ struct TripEditor: View {
   @ViewState private var currencyChosen = false
   @ViewState private var selecting = false
   @ViewState private var activeDate: Int?
+  @ViewState private var headerPinned = false
   private var primary: String { places.first?.name ?? "" }
+  private var resolvedTitle: String {
+    Trip.editorTitle(title, destinations: places, start: start, undated: undated)
+  }
+  private var pendingCity: String { city.trimmingCharacters(in: .whitespacesAndNewlines) }
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var editing: Bool { existing != nil }
   private var cleanTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
   private var preview: Trip {
     Trip(
-      title: cleanTitle.isEmpty ? "Where to?" : cleanTitle, city: primary,
+      title: resolvedTitle.isEmpty ? "Where to?" : resolvedTitle, city: primary,
       start: start, end: max(start, end), timeZone: timeZone, latitude: latitude,
       longitude: longitude, cover: cover, unsplash: unsplash, scene: scene, undated: undated)
   }
@@ -388,6 +393,12 @@ struct TripEditor: View {
       }
       .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
       .toolbar(.hidden, for: .navigationBar)
+      .onScrollGeometryChange(for: Bool.self) {
+        $0.contentOffset.y + $0.contentInsets.top > 110
+      } action: { _, pinned in
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.24)) { headerPinned = pinned }
+      }
+      .overlay(alignment: .top) { editorBar(reader) }
       .ignoresSafeArea(edges: .top)
       .onChange(of: primary) { _, value in
         if !value.isEmpty && !naming && !cityFocused {
@@ -569,43 +580,75 @@ struct TripEditor: View {
     }.scrollIndicators(.hidden).scrollClipDisabled()
   }
 
-  private var hero: some View {
-    VStack(spacing: 0) {
-      ZStack {
-        Text(editing ? "Edit trip" : "New trip").font(.custom("Tupa-Strong", size: 17))
-        HStack {
-          Button {
-            dismiss()
-          } label: {
-            ActionLine("close", 21).frame(width: 30, height: 30)
-          }
-          .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Cancel")
-          Spacer()
-          Button {
-            if city.isEmpty {
-              save()
-            } else {
-              Task {
-                await resolveTyped()
-                save()
-              }
-            }
-          } label: {
-            ActionLine("check", 21).frame(width: 30, height: 30)
-          }
-          .buttonStyle(.glassProminent).buttonBorderShape(.circle).tint(.white)
-          .foregroundStyle(.black).disabled(cleanTitle.isEmpty || selecting).accessibilityLabel(
-            editing ? "Save" : "Create")
+  private func editorBar(_ reader: ScrollViewProxy) -> some View {
+    HStack(spacing: 12) {
+      Button { dismiss() } label: {
+        ActionLine("close", 21).frame(width: 30, height: 30)
+      }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Cancel")
+      Group {
+        if headerPinned && !resolvedTitle.isEmpty {
+          Text(verbatim: resolvedTitle)
+        } else {
+          Text(editing ? "Edit trip" : "New trip")
         }
       }
-      Spacer(minLength: 104)
+      .font(.custom("Tupa-Strong", size: 17)).lineLimit(1).truncationMode(.tail)
+      .contentTransition(.opacity).frame(maxWidth: .infinity)
+      Button {
+        if pendingCity.isEmpty {
+          if resolvedTitle.isEmpty {
+            withAnimation(reduceMotion ? nil : .smooth) { reader.scrollTo("cover", anchor: .top) }
+            naming = true
+          } else {
+            save()
+          }
+        } else {
+          Task {
+            await resolveTyped()
+            if pendingCity.isEmpty { save() }
+          }
+        }
+      } label: {
+        Group {
+          if selecting { ProgressView().tint(.black) }
+          else { ActionLine("check", 21).foregroundStyle(.black) }
+        }.frame(width: 30, height: 30)
+      }
+      .buttonStyle(.glassProminent).buttonBorderShape(.circle).tint(.white)
+      .disabled(selecting).accessibilityLabel(editing ? "Save" : "Create")
+    }
+    .foregroundStyle(.white).environment(\.colorScheme, .dark)
+    .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 12)
+    .background {
+      if headerPinned {
+        Rectangle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
+          .mask(LinearGradient(stops: [.init(color: .white, location: 0.78), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+          .padding(.bottom, -16).allowsHitTesting(false).transition(.opacity)
+      }
+    }
+  }
+
+  private var hero: some View {
+    VStack(spacing: 0) {
+      Spacer(minLength: 126)
       HStack(alignment: .center, spacing: 12) {
-        TextField(
-          "Trip name", text: $title,
-          prompt: Text("Name your trip").foregroundColor(.white.opacity(0.86)), axis: .vertical
-        )
-        .font(.custom("Tupa-Display", size: cleanTitle.count > 16 ? 29 : 35))
-        .lineLimit(1...3).focused($naming).submitLabel(.done).tint(.white)
+        VStack(alignment: .leading, spacing: 4) {
+          HStack(spacing: 6) {
+            ActionLine("edit", 14)
+            Text("Trip name").textCase(.uppercase).tracking(1).font(.custom("Tupa-Strong", size: 11))
+          }.foregroundStyle(.white.opacity(0.9)).accessibilityHidden(true)
+          TextField(
+            "Trip name", text: $title,
+            prompt: (resolvedTitle.isEmpty ? Text("Name your trip") : Text(verbatim: resolvedTitle))
+              .foregroundColor(.white.opacity(0.94)), axis: .vertical
+          )
+          .font(.custom("Tupa-Display", size: resolvedTitle.count > 16 ? 29 : 35))
+          .lineLimit(1...3).focused($naming).submitLabel(.done).tint(.white)
+          .accessibilityValue(Text(verbatim: resolvedTitle))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        .onTapGesture { naming = true }
+        .shadow(color: .black.opacity(0.24), radius: 4, y: 1)
         Menu {
           Button("Photo library", systemImage: "photo") { showLibrary = true }
           if UIImagePickerController.isSourceTypeAvailable(.camera) {
@@ -630,7 +673,7 @@ struct TripEditor: View {
     }.padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 24).frame(minHeight: 290)
       .foregroundStyle(.white).environment(\.colorScheme, .dark)
       .background {
-        CoverView(trip: preview).id(unsplash?.id ?? (cover == nil ? scene : "photo"))
+        CoverView(trip: preview).allowsHitTesting(false).id(unsplash?.id ?? (cover == nil ? scene : "photo"))
           .transition(.opacity)
           .overlay(
             LinearGradient(
@@ -814,12 +857,13 @@ struct TripEditor: View {
   }
 
   private func save() {
-    guard !cleanTitle.isEmpty else { return }
+    let name = resolvedTitle
+    guard !name.isEmpty else { return }
     let endDate = day(max(start, end), from: .current, to: preview.calendar)
     let arrival = day(start, from: .current, to: preview.calendar)
     if let existing, let index = trips.firstIndex(where: { $0.id == existing.id }) {
       var updated = existing
-      updated.title = cleanTitle
+      updated.title = name
       updated.city = primary
       updated.destinations = places
       updated.currency = currency
@@ -836,7 +880,7 @@ struct TripEditor: View {
     } else {
       trips.append(
         Trip(
-          title: cleanTitle, city: primary, start: arrival, end: endDate,
+          title: name, city: primary, start: arrival, end: endDate,
           timeZone: timeZone, latitude: latitude, longitude: longitude, cover: cover,
           travelers: [Traveler(name: profile.name, emoji: profile.emoji, photo: profile.photo)],
           currency: currency, unsplash: unsplash, scene: scene, undated: undated,
