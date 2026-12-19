@@ -77,6 +77,7 @@ struct CaptureView: View {
   @ViewState private var notes = ""
   @ViewState private var flightNumber = ""
   @ViewState private var amount = ""
+  @ViewState private var currency: String?
   @ViewState private var date = Date()
   @ViewState private var checkout: Date?
   @ViewState private var showEditor = false
@@ -279,7 +280,10 @@ struct CaptureView: View {
       }
       TextField(mode == .expense ? "Description" : "Name", text: $title).tupaField()
       if mode == .expense {
-        TextField("Amount", text: $amount).keyboardType(.decimalPad).tupaField()
+        HStack {
+          CurrencyButton(code: Binding(get: { currency ?? trip.currency }, set: { currency = $0 }))
+          TextField("Amount", text: $amount).keyboardType(.decimalPad)
+        }.tupaField()
       } else if mode != .flight {
         TextField("Location", text: $location).tupaField()
       }
@@ -382,7 +386,8 @@ struct CaptureView: View {
       trip.expenses.append(
         Expense(
           title: name.isEmpty ? "Expense" : name, amount: value, payer: payer,
-          participants: trip.travelers.map(\.id), date: date, currency: trip.currency))
+          participants: trip.travelers.map(\.id), date: date, currency: currency ?? trip.currency,
+          settlement: false))
     } else {
       guard !name.isEmpty else {
         error = "Add a name before saving."

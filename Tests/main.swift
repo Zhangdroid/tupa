@@ -53,3 +53,44 @@ for step in 66...115 {
 }
 precondition(tilt.point.x < -0.99 && tilt.point.y < 0)
 print("Independent pitch, yaw and reversal at travel limits passed")
+
+var itinerary = trip
+itinerary.destinations = [Destination(name: "San Diego"), Destination(name: "Tokyo")]
+precondition(itinerary.routeName == "San Diego → Tokyo")
+precondition(trip.places.first?.name == "San Diego")
+let a = UUID.v7()
+let b = UUID.v7()
+let c = UUID.v7()
+itinerary.expenses = [
+  Expense(title: "Dinner", amount: 12, payer: a, participants: [a, b], currency: "USD"),
+  Expense(
+    title: "Tickets", amount: 1000, payer: b, participants: [a, b], currency: "JPY",
+    shares: [a.uuidString: 200, b.uuidString: 800]),
+]
+var profile = Profile()
+let original = Ledger(itinerary, profile)
+precondition(original.totals == ["USD": 12, "JPY": 1000] && original.transfers.count == 2)
+profile.settleCurrency = "USD"
+let pendingRates = Ledger(itinerary, profile)
+precondition(
+  pendingRates.missing.count == 1 && pendingRates.transfers.isEmpty
+    && pendingRates.totals == original.totals)
+let request = pendingRates.missing[0]
+itinerary.rates = [request.id: RateQuote(rate: 0.01, date: request.day, source: "Manual")]
+let converted = Ledger(itinerary, profile)
+precondition(converted.totals == ["USD": 22])
+precondition(converted.transfers == [Transfer(from: b, to: a, amount: 4, currency: "USD")])
+itinerary.expenses.append(
+  Expense(title: "Settlement", amount: 4, payer: b, participants: [a], settlement: true))
+let paid = Ledger(itinerary, profile)
+precondition(paid.transfers.isEmpty && paid.totals == converted.totals)
+let decoded = try JSONDecoder().decode(Trip.self, from: JSONEncoder().encode(itinerary))
+precondition(decoded.destinations == itinerary.destinations && decoded.rates == itinerary.rates)
+itinerary.settleCurrency = ""
+itinerary.expenses = [
+  Expense(title: "Test", amount: 100, payer: a, participants: [a, b, c], currency: "JPY")
+]
+let thirds = Ledger(itinerary, profile)
+precondition(thirds.balances["JPY"]!.values.reduce(0, +) == 0)
+precondition(thirds.transfers.allSatisfy { $0.amount == 33 || $0.amount == 34 })
+print("Destination compatibility, FX, custom splits, missing rates, settlement and rounding passed")

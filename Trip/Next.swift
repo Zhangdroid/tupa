@@ -33,20 +33,6 @@ struct PhaseSummary: View {
   private var selfID: UUID? {
     trip.travelers.first(where: { $0.name == profile.name })?.id ?? trip.travelers.first?.id
   }
-  private var balance: Decimal {
-    guard let id = selfID else { return 0 }
-    return trip.expenses.reduce(Decimal.zero) { total, expense in
-      guard expense.currency == trip.currency, !expense.participants.isEmpty else { return total }
-      var value = total
-      if expense.payer == id { value += expense.amount }
-      if expense.participants.contains(id) {
-        value -=
-          expense.shares?[id.uuidString] ?? expense.amount / Decimal(expense.participants.count)
-      }
-      return value
-    }
-  }
-
   var body: some View {
     Group {
       switch phase {
@@ -142,16 +128,27 @@ struct PhaseSummary: View {
     }
   }
   private var after: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text(balance == 0 ? "Trip complete" : balance > 0 ? "You are owed" : "You owe")
-        .font(.custom("Tupa-Display", size: 27))
-      Text(
-        balance == 0
-          ? "Your trip is all settled." : abs(balance).formatted(.currency(code: trip.currency))
-      )
-      .font(.custom("Tupa-Strong", size: 23)).contentTransition(.numericText())
-      if balance != 0 {
-        Button("Review trip spending", action: onMoney).buttonStyle(.glassProminent)
+    let ledger = Ledger(trip, profile)
+    let pending = !ledger.missing.isEmpty
+    let remaining = ledger.balances.keys.sorted().filter { code in
+      selfID.map { (ledger.balances[code]?[$0] ?? 0) != 0 } ?? false
+    }
+    return VStack(alignment: .leading, spacing: 10) {
+      Text("Trip complete").font(.custom("Tupa-Display", size: 27))
+      if pending {
+        Text("Waiting for exchange rates")
+      } else if remaining.isEmpty {
+        Text("Your trip is all settled.")
+      } else if let id = selfID {
+        ForEach(remaining, id: \.self) { code in
+          let balance = ledger.balances[code]?[id] ?? 0
+          let value = abs(balance).formatted(.currency(code: code).presentation(.isoCode))
+          Text(balance > 0 ? "You are owed \(value)" : "You owe \(value)").font(
+            .custom("Tupa-Strong", size: 19))
+        }
+      }
+      if pending || !remaining.isEmpty {
+        Button("Review trip spending", action: onMoney).buttonStyle(.glass)
       }
     }
   }
@@ -159,12 +156,17 @@ struct PhaseSummary: View {
 
 struct TripLinks: View {
   let trip: Trip
+  let profile: Profile
   var onIdeas: () -> Void
   var onMoney: () -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  private var total: Decimal {
-    trip.expenses.reduce(0) { $0 + ($1.currency == trip.currency ? $1.amount : 0) }
+  private var spending: String {
+    let ledger = Ledger(trip, profile)
+    if ledger.codes.isEmpty { return "No expenses yet" }
+    return ledger.codes.map { code in
+      (ledger.totals[code] ?? 0).formatted(.currency(code: code).presentation(.isoCode))
+    }.joined(separator: " · ")
   }
   var body: some View {
     ViewThatFits(in: .horizontal) {
@@ -188,7 +190,7 @@ struct TripLinks: View {
   private var moneyCard: some View {
     linkCard(
       title: "Money",
-      detail: total == 0 ? "No expenses yet" : total.formatted(.currency(code: trip.currency)),
+      detail: spending,
       symbol: "money", action: onMoney)
   }
   private func linkCard(title: String, detail: String, symbol: String, action: @escaping () -> Void)

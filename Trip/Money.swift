@@ -7,41 +7,15 @@ struct MoneyView: View {
   @ViewState private var showingSettlement = false
 
   private var people: [Traveler] { trip.travelers }
-  private var balances: [UUID: Decimal] {
-    var result = Dictionary(uniqueKeysWithValues: people.map { ($0.id, Decimal.zero) })
-    for expense in trip.expenses {
-      guard !expense.participants.isEmpty else { continue }
-      let share = expense.amount / Decimal(expense.participants.count)
-      result[expense.payer, default: 0] += expense.amount
-      for person in expense.participants {
-        result[person, default: 0] -= expense.shares?[person.uuidString] ?? share
-      }
-    }
-    return result
-  }
-  private var transfers: [(UUID, UUID, Decimal)] {
-    var debtors = balances.filter { $0.value < 0 }.map { ($0.key, -$0.value) }.sorted {
-      $0.1 > $1.1
-    }
-    var creditors = balances.filter { $0.value > 0 }.map { ($0.key, $0.value) }.sorted {
-      $0.1 > $1.1
-    }
-    var result: [(UUID, UUID, Decimal)] = []
-    while !debtors.isEmpty && !creditors.isEmpty {
-      let amount = min(debtors[0].1, creditors[0].1)
-      result.append((debtors[0].0, creditors[0].0, amount))
-      debtors[0].1 -= amount
-      creditors[0].1 -= amount
-      if debtors[0].1 == 0 { debtors.removeFirst() }
-      if creditors[0].1 == 0 { creditors.removeFirst() }
-    }
-    return result
-  }
-  private var total: Decimal {
-    trip.expenses.filter { $0.title != "Settlement" }.reduce(0) { $0 + $1.amount }
-  }
-
+  let profile: Profile
+  @ViewState private var options = false
+  @ViewState private var manual: RateRequest?
+  @ViewState private var rateInput = ""
+  @ViewState private var refreshing = false
+  @Environment(\.accessibilityReduceMotion) private var reduce
   var body: some View {
+    let ledger = Ledger(trip, profile)
+    let transfers = ledger.transfers
     ScrollView {
       VStack(alignment: .leading, spacing: 22) {
         HStack(alignment: .center) {
@@ -50,8 +24,14 @@ struct MoneyView: View {
               Glyph("money")
               Text("Trip spending").font(.custom("Tupa-Strong", size: 17))
             }
-            Text(total.formatted(.currency(code: trip.currency))).font(
-              .custom("Tupa-Display", size: 34))
+            ForEach(
+              ledger.codes.isEmpty ? [trip.target(profile) ?? trip.currency] : ledger.codes,
+              id: \.self
+            ) { code in
+              Text(
+                (ledger.totals[code] ?? 0).formatted(.currency(code: code).presentation(.isoCode))
+              ).font(.custom("Tupa-Display", size: 30)).lineLimit(1).minimumScaleFactor(0.6)
+            }
           }
           Spacer()
           Button {
@@ -61,15 +41,42 @@ struct MoneyView: View {
           }
           .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Add expense")
         }
+        VStack(alignment: .leading, spacing: 10) {
+          Button {
+            withAnimation(reduce ? nil : .smooth) { options.toggle() }
+          } label: {
+            HStack {
+              ActionLine("coin", 19)
+              Text(
+                trip.target(profile).map { "Settle in \($0)" } ?? "Settle in original currencies"
+              ).font(.custom("Tupa-Strong", size: 15))
+              Spacer()
+              ActionLine(options ? "up" : "down", 16)
+            }.frame(minHeight: 44).contentShape(Rectangle())
+          }.buttonStyle(.plain)
+          if options {
+            SettlementOptions(
+              selection: $trip.settleCurrency, fallback: profile.settleCurrency ?? "",
+              allowReset: true)
+          }
+          if !ledger.missing.isEmpty {
+            Text("Showing original amounts until all rates are available.").font(.footnote)
+              .foregroundStyle(.secondary)
+          }
+          if options || !ledger.missing.isEmpty { rateList }
+        }.padding(.horizontal, 16).padding(.vertical, 6).skySurface(22)
         if !transfers.isEmpty {
           VStack(alignment: .leading, spacing: 12) {
             Text("Settle up").font(.headline)
             ForEach(transfers.indices, id: \.self) { index in
               let transfer = transfers[index]
               HStack {
-                Text("\(name(transfer.0)) pays \(name(transfer.1))")
+                Text("\(name(transfer.from)) pays \(name(transfer.to))")
                 Spacer()
-                Text(transfer.2.formatted(.currency(code: trip.currency))).monospacedDigit()
+                Text(
+                  transfer.amount.formatted(
+                    .currency(code: transfer.currency).presentation(.isoCode))
+                ).monospacedDigit()
               }.font(.subheadline)
             }
             Button("Record settlement") { showingSettlement = true }
@@ -85,21 +92,34 @@ struct MoneyView: View {
           }
           ForEach(trip.expenses) { expense in
             Button {
-              editing = expense
+              if !expense.isPayment { editing = expense }
             } label: {
               HStack(spacing: 12) {
                 Glyph("money", 25)
                 VStack(alignment: .leading, spacing: 3) {
                   Text(expense.title).font(.headline).foregroundStyle(.primary)
-                  Text("Paid by \(name(expense.payer)) · split \(expense.participants.count) ways")
-                    .font(.caption).foregroundStyle(.secondary)
+                  Text(
+                    expense.isPayment
+                      ? "\(name(expense.payer)) paid \(expense.participants.first.map(name) ?? "")"
+                      : "Paid by \(name(expense.payer)) · split \(expense.participants.count) ways"
+                  )
+                  .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(expense.amount.formatted(.currency(code: expense.currency))).font(
+                Text(
+                  expense.amount.formatted(.currency(code: expense.currency).presentation(.isoCode))
+                ).font(
                   .subheadline.weight(.semibold)
                 ).foregroundStyle(.primary)
               }.contentShape(Rectangle())
             }.buttonStyle(.plain).padding(.vertical, 5)
+              .contextMenu {
+                Button("Delete", systemImage: "trash", role: .destructive) {
+                  withAnimation(reduce ? nil : .smooth) {
+                    trip.expenses.removeAll { $0.id == expense.id }
+                  }
+                }
+              }
           }.onDelete { offsets in trip.expenses.remove(atOffsets: offsets) }
         }.padding(18).skySurface()
       }.padding()
@@ -115,15 +135,76 @@ struct MoneyView: View {
     ) {
       ForEach(transfers.indices, id: \.self) { index in
         let t = transfers[index]
-        Button("\(name(t.0)) paid \(name(t.1)) · \(t.2.formatted(.currency(code: trip.currency)))")
-        {
+        Button(
+          "\(name(t.from)) paid \(name(t.to)) · \(t.amount.formatted(.currency(code:t.currency).presentation(.isoCode)))"
+        ) {
           trip.expenses.append(
             Expense(
-              title: "Settlement", amount: t.2, payer: t.0, participants: [t.1],
-              currency: trip.currency))
+              title: "Settlement", amount: t.amount, payer: t.from, participants: [t.to],
+              currency: t.currency, settlement: true))
         }
       }
     }
+  }
+  private var rateList: some View {
+    let requests = trip.requests(profile)
+    return VStack(alignment: .leading, spacing: 8) {
+      ForEach(requests) { request in
+        Button {
+          rateInput = ""
+          manual = request
+        } label: {
+          HStack {
+            VStack(alignment: .leading, spacing: 4) {
+              Text("\(request.from) → \(request.to) · \(request.day)").font(
+                .subheadline.weight(.semibold))
+              if let quote = trip.rates?[request.id] {
+                Text("\(quote.rate.formatted()) · \(quote.source) · \(quote.date)").font(.caption)
+                  .foregroundStyle(.secondary)
+              } else {
+                Text("Enter rate").font(.caption)
+              }
+            }
+            Spacer()
+            ActionLine("edit", 17)
+          }.frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+      }
+      if !requests.isEmpty {
+        Button(refreshing ? "Checking rates…" : "Refresh rates", systemImage: "arrow.clockwise") {
+          Task {
+            refreshing = true
+            defer { refreshing = false }
+            for request in requests where trip.rates?[request.id]?.source != "Manual" {
+              if let quote = await request.fetch(), trip.rates?[request.id]?.source != "Manual" {
+                setRate(request, quote)
+              }
+            }
+          }
+        }.buttonStyle(.glass).disabled(refreshing)
+      }
+    }.alert(
+      "Exchange rate",
+      isPresented: Binding(get: { manual != nil }, set: { if !$0 { manual = nil } }),
+      presenting: manual
+    ) { request in
+      TextField("Rate", text: $rateInput).keyboardType(.decimalPad)
+      Button("Save") {
+        if let value = Decimal(string: rateInput.replacingOccurrences(of: ",", with: ".")),
+          value > 0
+        {
+          setRate(request, RateQuote(rate: value, date: request.day, source: "Manual"))
+        }
+      }
+      Button("Cancel", role: .cancel) {}
+    } message: { request in
+      Text("How many \(request.to) for 1 \(request.from) on \(request.day)?")
+    }
+  }
+  private func setRate(_ request: RateRequest, _ quote: RateQuote) {
+    var rates = trip.rates ?? [:]
+    rates[request.id] = quote
+    trip.rates = rates
   }
   private func name(_ id: UUID) -> String {
     people.first(where: { $0.id == id })?.name ?? "Traveler"
@@ -139,7 +220,11 @@ private struct ExpenseForm: View {
   @ViewState private var payer = UUID()
   @ViewState private var participants: Set<UUID> = []
   @ViewState private var currency = ""
-  private var parsed: Decimal { Decimal(string: amount) ?? 0 }
+  @ViewState private var expenseDate = Date()
+  @ViewState private var initialized = false
+  private var parsed: Decimal {
+    Decimal(string: amount.replacingOccurrences(of: ",", with: ".")) ?? 0
+  }
   var body: some View {
     NavigationStack {
       ScrollView {
@@ -148,9 +233,7 @@ private struct ExpenseForm: View {
             Text("AMOUNT").font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1.4)
               .foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-              Text(currency.isEmpty ? trip.currency : currency).font(
-                .custom("Tupa-Strong", size: 17)
-              ).foregroundStyle(.secondary)
+              CurrencyButton(code: $currency)
               TextField("0", text: $amount).font(.custom("Tupa-Display", size: 46)).keyboardType(
                 .decimalPad
               ).accessibilityLabel("Amount")
@@ -164,6 +247,8 @@ private struct ExpenseForm: View {
             TextField("What was this for?", text: $title).tupaField()
           }
           VStack(alignment: .leading, spacing: 11) {
+            DatePicker("Paid on", selection: $expenseDate, displayedComponents: .date).environment(
+              \.timeZone, trip.calendar.timeZone)
             Text("PAID BY").font(.system(size: 11, weight: .bold, design: .rounded)).tracking(1.3)
               .foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
@@ -253,7 +338,10 @@ private struct ExpenseForm: View {
         }
       }
       .onAppear {
+        guard !initialized else { return }
+        initialized = true
         if let expense {
+          expenseDate = expense.date
           title = expense.title
           amount = NSDecimalNumber(decimal: expense.amount).stringValue
           payer = expense.payer
@@ -270,8 +358,9 @@ private struct ExpenseForm: View {
   private func save() {
     let updated = Expense(
       id: expense?.id ?? UUID.v7(), title: title, amount: parsed, payer: payer,
-      participants: Array(participants), date: expense?.date ?? .now,
+      participants: Array(participants), date: expenseDate,
       currency: currency.isEmpty ? trip.currency : currency.uppercased(),
+      settlement: false,
       shares: expense.map { old in
         Set(old.participants) == participants && old.amount == parsed ? old.shares : nil
       } ?? nil)

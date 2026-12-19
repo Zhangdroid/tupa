@@ -6,6 +6,7 @@ struct Profile: Codable, Equatable {
   var photo: Data?
   var maps = "ask"
   var onboarded = false
+  var settleCurrency: String?
 }
 
 struct Traveler: Codable, Identifiable, Equatable {
@@ -43,6 +44,8 @@ struct Trip: Codable, Identifiable, Equatable {
   var unsplash: CoverPhoto?
   var scene: String?
   var undated: Bool?
+  var settleCurrency: String?
+  var rates: [String: RateQuote]?
   var destinations: [Destination]?
   var places: [Destination] {
     destinations
@@ -84,5 +87,6 @@ struct Expense: Codable, Identifiable, Equatable {
   var participants: [UUID]
   var date = Date()
   var currency = "USD"
+  var settlement: Bool?
   var shares: [String: Decimal]?
 }

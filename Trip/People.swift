@@ -34,6 +34,18 @@ struct SettingsView: View {
             }
           }
         }
+        Section("Money") {
+          SettlementOptions(selection: $profile.settleCurrency, fallback: "").padding(.vertical, 6)
+          NavigationLink {
+            RateLookup()
+          } label: {
+            Label {
+              Text("Exchange rates")
+            } icon: {
+              Glyph("money")
+            }
+          }
+        }
         Section("AI assistant") {
           Label {
             Text("Plan with your own AI assistant")

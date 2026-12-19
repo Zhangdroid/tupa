@@ -50,7 +50,7 @@ struct PlanView: View {
     Group {
       switch panel {
       case .ideas: IdeasView(trip: $trip)
-      case .money: MoneyView(trip: $trip)
+      case .money: MoneyView(trip: $trip, profile: profile)
       }
     }
     .safeAreaInset(edge: .top, spacing: 0) {
@@ -74,7 +74,7 @@ struct PlanView: View {
     .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 22)))
 
   }
-  var body: some View {
+  private var content: some View {
     ZStack {
       CoverView(trip: trip, scroll: scroll).ignoresSafeArea()
         .scaleEffect(reduceMotion ? 1 : 1 + min(0.08, abs(scroll) / 3500), anchor: .top)
@@ -143,62 +143,79 @@ struct PlanView: View {
     ) {
       if scenePhase == .active { await weather.load(for: trip) }
     }
-    .task(id: stops.map { $0.id.uuidString + $0.location } + [trip.city]) {
-      for stop in stops where stop.latitude == nil && stop.hasPlace {
-        guard !Task.isCancelled else { return }
-        if let point = await StopLookup.coordinate(for: stop, in: trip), !Task.isCancelled,
-          let idx = trip.items.firstIndex(where: {
-            $0.id == stop.id && $0.location == stop.location
-          })
-        {
-          trip.items[idx].latitude = point.latitude
-          trip.items[idx].longitude = point.longitude
+  }
+
+  @MainActor private func loadRates() async {
+    for request in trip.requests(profile) where trip.rates?[request.id] == nil {
+      guard !Task.isCancelled else { return }
+      if let quote = await request.fetch(), !Task.isCancelled {
+        var cache = trip.rates ?? [:]
+        if cache[request.id] == nil {
+          cache[request.id] = quote
+          trip.rates = cache
         }
       }
     }
-    .task {
-      guard !entered else { return }
+  }
 
-      withAnimation(reduceMotion ? nil : .smooth(duration: 0.36)) { entered = true }
-      if reduceMotion {
-        elapsed = 4
-        cards = true
-        return
+  var body: some View {
+    content.task(id: trip.requests(profile)) { await loadRates() }
+      .task(id: stops.map { $0.id.uuidString + $0.location } + [trip.city]) {
+        for stop in stops where stop.latitude == nil && stop.hasPlace {
+          guard !Task.isCancelled else { return }
+          if let point = await StopLookup.coordinate(for: stop, in: trip), !Task.isCancelled,
+            let idx = trip.items.firstIndex(where: {
+              $0.id == stop.id && $0.location == stop.location
+            })
+          {
+            trip.items[idx].latitude = point.latitude
+            trip.items[idx].longitude = point.longitude
+          }
+        }
       }
-      do {
-        try await Task.sleep(for: .milliseconds(440))
-        let duration = Double(briefingLines.count - 1) * 0.58 + 0.50
-        withAnimation(.linear(duration: duration)) { elapsed = duration }
-        try await Task.sleep(for: .seconds(duration))
-        withAnimation(.smooth(duration: 0.45)) { cards = true }
-      } catch {
-        cards = true
-        elapsed = 4
+      .task {
+        guard !entered else { return }
+
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.36)) { entered = true }
+        if reduceMotion {
+          elapsed = 4
+          cards = true
+          return
+        }
+        do {
+          try await Task.sleep(for: .milliseconds(440))
+          let duration = Double(briefingLines.count - 1) * 0.58 + 0.50
+          withAnimation(.linear(duration: duration)) { elapsed = duration }
+          try await Task.sleep(for: .seconds(duration))
+          withAnimation(.smooth(duration: 0.45)) { cards = true }
+        } catch {
+          cards = true
+          elapsed = 4
+        }
       }
-    }
-    .sheet(
-      isPresented: $capture,
-      onDismiss: {
-        selectedStop = nil
-        dayToAdd = nil
+      .sheet(
+        isPresented: $capture,
+        onDismiss: {
+          selectedStop = nil
+          dayToAdd = nil
+        }
+      ) {
+        CaptureView(trip: $trip, initial: selectedStop, asIdea: panel == .ideas, day: dayToAdd)
+          .environment(\.timeZone, calendar.timeZone)
+          .presentationDetents([.fraction(0.68), .large]).sheetStyle().preferredColorScheme(.dark)
       }
-    ) {
-      CaptureView(trip: $trip, initial: selectedStop, asIdea: panel == .ideas, day: dayToAdd)
-        .environment(\.timeZone, calendar.timeZone)
-        .presentationDetents([.fraction(0.68), .large]).sheetStyle().preferredColorScheme(.dark)
-    }
-    .sheet(isPresented: $showingPeople) { PeopleView(trip: $trip).sheetStyle() }
-    .overlay(alignment: .bottomTrailing) {
-      if panel != .money {
-        Button {
-          capture = true
-        } label: {
-          ActionLine("plus", 34).frame(width: 52, height: 52)
-        }.buttonStyle(.glassProminent).buttonBorderShape(.circle).controlSize(.small)
-          .accessibilityLabel("Add to this trip")
-          .padding(.trailing, 16).padding(.bottom, 4).reveal(cards, 2, reduceMotion)
+      .sheet(isPresented: $showingPeople) { PeopleView(trip: $trip).sheetStyle() }
+      .overlay(alignment: .bottomTrailing) {
+        if panel != .money {
+          Button {
+            capture = true
+          } label: {
+            ActionLine("plus", 34).frame(width: 52, height: 52)
+          }.buttonStyle(.glassProminent).buttonBorderShape(.circle).controlSize(.small)
+            .accessibilityLabel("Add to this trip")
+            .padding(.trailing, 16).padding(.bottom, 4).reveal(cards, 2, reduceMotion)
+        }
       }
-    }
   }
 
   private var placed: [Stop] { stops.filter { $0.latitude != nil && $0.longitude != nil } }
@@ -258,7 +275,9 @@ struct PlanView: View {
                 .id(day).reveal(cards, min(4, i + 2), reduceMotion)
               }
             }
-            TripLinks(trip: trip, onIdeas: { panel = .ideas }, onMoney: { panel = .money }).reveal(
+            TripLinks(
+              trip: trip, profile: profile, onIdeas: { panel = .ideas }, onMoney: { panel = .money }
+            ).reveal(
               cards, 4, reduceMotion)
             if let url = weather.attribution,
               (weather.current != nil && phase != .after)
