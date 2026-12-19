@@ -14,7 +14,15 @@ private final class LibraryWriter: @unchecked Sendable {
   private var persisted = Set<String>()
   private let profileID = "00000000-0000-7000-8000-000000000001"
 
-  func open() throws -> (Profile, [Trip]) {
+  func open() async throws -> (Profile, [Trip]) {
+    try await withCheckedThrowingContinuation { continuation in
+      queue.async { [self] in
+        continuation.resume(with: Result { try readLibrary() })
+      }
+    }
+  }
+
+  private func readLibrary() throws -> (Profile, [Trip]) {
     let folder = try FileManager.default.url(
       for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
     let device = UserDefaults.standard.string(forKey: "writer") ?? UUID.v7().uuidString
@@ -51,6 +59,7 @@ private struct TripRoot: View {
   @ViewState private var trips: [Trip] = []
   @ViewState private var writer = LibraryWriter()
   @ViewState private var loaded = false
+  @ViewState private var loading = false
   @ViewState private var failed = false
   @ViewState private var pending: Trip?
   @Environment(\.accessibilityReduceMotion) private var reduce
@@ -99,11 +108,11 @@ private struct TripRoot: View {
       #endif
     }
     .animation(reduce ? nil : .smooth, value: profile.onboarded)
-    .task { if !loaded { load() } }
+    .task { await load() }
     .onChange(of: profile) { save() }
     .onChange(of: trips) { save() }
     .alert("Your library could not be read or saved.", isPresented: $failed) {
-      Button("Retry") { if loaded { save() } else { load() } }
+      Button("Retry") { if loaded { save() } else { Task { await load() } } }
     }
     .onOpenURL { url in
       let access = url.startAccessingSecurityScopedResource()
@@ -131,9 +140,12 @@ private struct TripRoot: View {
       Text(trip.title)
     }
   }
-  private func load() {
+  private func load() async {
+    guard !loaded, !loading else { return }
+    loading = true
+    defer { loading = false }
     do {
-      (profile, trips) = try writer.open()
+      (profile, trips) = try await writer.open()
       loaded = true
     } catch { failed = true }
   }
