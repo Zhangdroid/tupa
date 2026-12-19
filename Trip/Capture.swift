@@ -51,12 +51,13 @@ private enum CaptureMode: String, CaseIterable, Identifiable {
   case expense = "Expense"
   case idea = "Idea"
   var id: String { rawValue }
+  var label: String { Wording.kind(rawValue) }
   var short: String {
     switch self {
-    case .food: "Dinner"
-    case .lodging: "Stay"
-    case .activity: "Event"
-    default: rawValue
+    case .food: String(localized: "Dinner")
+    case .lodging: String(localized: "Stay")
+    case .activity: String(localized: "Event")
+    default: label
     }
   }
 }
@@ -80,6 +81,10 @@ struct CaptureView: View {
   @ViewState private var notes = ""
   @ViewState private var flightNumber = ""
   @ViewState private var amount = ""
+  @ViewState private var price = ""
+  @ViewState private var priceCurrency: String?
+  /// Who the plan is for; empty means everyone.
+  @ViewState private var who: Set<UUID> = []
   @ViewState private var currency: String?
   @ViewState private var date = Date()
   @ViewState private var checkout: Date?
@@ -89,8 +94,9 @@ struct CaptureView: View {
   @ViewState private var flightLookupMessage: String?
   @ViewState private var lookingUpFlight = false
   private let examples = [
-    "Dinner with Mia · $85", "Museum visit at 10 AM",
-    "UA 837 to Tokyo on June 12", "Hotel in Kyoto for three nights",
+    String(localized: "Dinner with Mia · $85"), String(localized: "Museum visit at 10 AM"),
+    String(localized: "UA 837 to Tokyo on June 12"),
+    String(localized: "Hotel in Kyoto for three nights"),
   ]
 
   init(trip: Binding<Trip>, initial: Stop? = nil, asIdea: Bool = false, day: Date? = nil) {
@@ -105,6 +111,10 @@ struct CaptureView: View {
     _title = State(initialValue: initial?.title ?? "")
     _location = State(initialValue: initial?.location ?? "")
     _notes = State(initialValue: initial?.notes ?? "")
+    _flightNumber = State(initialValue: initial?.number ?? "")
+    _price = State(initialValue: initial?.price.map { "\($0)" } ?? "")
+    _priceCurrency = State(initialValue: initial?.priceCurrency)
+    _who = State(initialValue: Set(initial?.who ?? []))
     _date = State(initialValue: initial?.date ?? day ?? trip.wrappedValue.start)
     _showEditor = State(initialValue: initial != nil)
   }
@@ -123,7 +133,7 @@ struct CaptureView: View {
         }.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
       }
       .scrollDismissesKeyboard(.interactively)
-      .navigationTitle(showEditor ? mode.rawValue : "Add to trip")
+      .navigationTitle(showEditor ? mode.label : String(localized: "Add to trip"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
@@ -155,7 +165,7 @@ struct CaptureView: View {
       ) {
         Button("OK", role: .cancel) {}
       } message: {
-        Text(error ?? "Please try again.")
+        Text(error ?? String(localized: "Please try again."))
       }
       .onChange(of: dictation.transcript) { _, next in if !next.isEmpty { text = next } }
       .onChange(of: dictation.failure) { _, message in if let message { error = message } }
@@ -388,16 +398,72 @@ struct CaptureView: View {
             }
             Spacer()
             Picker("Status", selection: $status) {
-              ForEach(["Planned", "Booked", "Maybe"], id: \.self) { Text($0).tag($0) }
+              ForEach(["Planned", "Booked", "Maybe"], id: \.self) { Text(Wording.status($0)).tag($0) }
             }.labelsHidden()
           }
         }
       }.font(.custom("Tupa-Strong", size: 16)).padding(16).glassEffect(
         .regular, in: .rect(cornerRadius: 22))
+      if mode != .expense && trip.travelers.count > 1 {
+        VStack(alignment: .leading, spacing: 10) {
+          Label {
+            Text("Who’s going")
+          } icon: {
+            ActionLine("people")
+          }.font(.custom("Tupa-Strong", size: 16))
+          ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+              chip(String(localized: "Everyone"), selected: who.isEmpty) { who = [] }
+              ForEach(trip.travelers) { person in
+                chip(person.name, selected: who.contains(person.id), person: person) {
+                  if who.contains(person.id) { who.remove(person.id) } else { who.insert(person.id) }
+                  if who.count == trip.travelers.count { who = [] }
+                }
+              }
+            }
+          }
+        }.padding(16).glassEffect(.regular, in: .rect(cornerRadius: 22))
+      }
+      if mode != .expense && mode != .idea && !asIdea {
+        HStack {
+          CurrencyButton(
+            code: Binding(get: { priceCurrency ?? trip.currency }, set: { priceCurrency = $0 }))
+          TextField("Price", text: $price).keyboardType(.decimalPad)
+        }.tupaField()
+      }
       if mode != .expense {
         TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...5).tupaField()
       }
+      if let initial, trip.items.contains(where: { $0.id == initial.id }) {
+        Button {
+          trip.items.removeAll { $0.id == initial.id }
+          var idea = initial
+          idea.status = "Maybe"
+          trip.ideas.append(idea)
+          dismiss()
+        } label: {
+          HStack(spacing: 9) {
+            Glyph("idea", 20)
+            Text("Move to ideas").font(.custom("Tupa-Strong", size: 16))
+          }.frame(maxWidth: .infinity, minHeight: 36)
+        }.buttonStyle(.glass)
+      }
     }
+  }
+
+  private func chip(
+    _ label: String, selected: Bool, person: Traveler? = nil, action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      HStack(spacing: 6) {
+        if let person {
+          PersonAvatar(name: person.name, emoji: person.emoji, photo: person.photo, size: 22)
+        }
+        Text(label).font(.custom("Tupa-Strong", size: 14))
+      }.padding(.horizontal, 12).frame(minHeight: 36)
+        .background(.primary.opacity(selected ? 0.14 : 0.05), in: .capsule)
+        .overlay { Capsule().stroke(.primary.opacity(selected ? 0.35 : 0), lineWidth: 1) }
+    }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
   }
 
   private func suggestDate(for item: CaptureMode) {
@@ -467,21 +533,21 @@ struct CaptureView: View {
     if mode == .expense {
       guard let value = Decimal(string: amount.replacingOccurrences(of: ",", with: ".")), value > 0
       else {
-        error = "Enter an amount greater than zero."
+        error = String(localized: "Enter an amount greater than zero.")
         return
       }
       guard let payer = trip.travelers.first?.id else {
-        error = "Add a traveler first."
+        error = String(localized: "Add a traveler first.")
         return
       }
       trip.expenses.append(
         Expense(
-          title: name.isEmpty ? "Expense" : name, amount: value, payer: payer,
+          title: name.isEmpty ? String(localized: "Expense") : name, amount: value, payer: payer,
           participants: trip.travelers.map(\.id), date: date, currency: currency ?? trip.currency,
           settlement: false))
     } else {
       guard !name.isEmpty else {
-        error = "Add a name before saving."
+        error = String(localized: "Add a name before saving.")
         return
       }
       let kind = initial?.kind ?? mode.rawValue
@@ -498,8 +564,15 @@ struct CaptureView: View {
         stop.longitude = place.longitude
       }
       stop.location = location
-      stop.notes =
-        mode == .flight && !flightNumber.isEmpty ? "\(flightNumber.uppercased())\n\(notes)" : notes
+      stop.notes = notes
+      stop.who = who.isEmpty ? nil : trip.travelers.map(\.id).filter { who.contains($0) }
+      if mode == .flight {
+        let number = flightNumber.trimmingCharacters(in: .whitespaces).uppercased()
+        stop.number = number.isEmpty ? nil : number
+      }
+      let cleanPrice = price.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)
+      stop.price = Decimal(string: cleanPrice).flatMap { $0 > 0 ? $0 : nil }
+      stop.priceCurrency = stop.price == nil ? nil : (priceCurrency ?? trip.currency)
       stop.status = mode == .idea || asIdea ? "Maybe" : status
       stop.end =
         mode == .lodging
@@ -522,7 +595,7 @@ struct CaptureView: View {
   private func lookupFlight() async {
     let compact = flightNumber.uppercased().filter { $0.isLetter || $0.isNumber }
     guard compact.count >= 3 else {
-      flightLookupMessage = "Enter an airline code and flight number."
+      flightLookupMessage = String(localized: "Enter an airline code and flight number.")
       return
     }
     lookingUpFlight = true
@@ -533,22 +606,22 @@ struct CaptureView: View {
       URLQueryItem(name: "date", value: dayString(date)),
     ]
     guard let url = components?.url else {
-      flightLookupMessage = "Flight lookup is unavailable."
+      flightLookupMessage = String(localized: "Flight lookup is unavailable.")
       return
     }
     do {
       let (data, _) = try await URLSession.shared.data(from: url)
       let answer = try JSONDecoder().decode(PrivateFlightResponse.self, from: data)
       guard let leg = answer.flights.first else {
-        flightLookupMessage = "No matching flight was found. You can still add it manually."
+        flightLookupMessage = String(localized: "No matching flight was found. You can still add it manually.")
         return
       }
       flightNumber = "\(leg.carrier) \(leg.number)"
       location = "\(leg.from.city ?? leg.from.name) → \(leg.to.city ?? leg.to.name)"
-      title = "Flight \(flightNumber): \(leg.from.code) to \(leg.to.code)"
-      flightLookupMessage = "Route found: \(location)"
+      title = String(localized: "Flight \(flightNumber): \(leg.from.code) to \(leg.to.code)")
+      flightLookupMessage = String(localized: "Route found: \(location)")
     } catch {
-      flightLookupMessage = "Flight lookup is unavailable. You can add the flight manually."
+      flightLookupMessage = String(localized: "Flight lookup is unavailable. You can add the flight manually.")
     }
   }
   private func dayString(_ date: Date) -> String {

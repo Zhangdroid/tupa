@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 @main
 struct TupaTrip: App {
+  @UIApplicationDelegateAdaptor(TupaAppDelegate.self) private var delegate
   var body: some Scene {
     WindowGroup { TripRoot() }
   }
@@ -62,7 +63,10 @@ private struct TripRoot: View {
   @ViewState private var loading = false
   @ViewState private var failed = false
   @ViewState private var pending: Trip?
+  @ViewState private var linkImport: LinkImport?
+  @ViewState private var linkFailure: TupaLink.Failure?
   @Environment(\.accessibilityReduceMotion) private var reduce
+  @Environment(\.scenePhase) private var phase
   #if DEBUG
     @ViewState private var scenario = "real"
     @ViewState private var version = UUID()
@@ -109,12 +113,26 @@ private struct TripRoot: View {
     }
     .animation(reduce ? nil : .smooth, value: profile.onboarded)
     .task { await load() }
-    .onChange(of: profile) { save() }
-    .onChange(of: trips) { save() }
+    .onChange(of: profile) { old, new in
+      save()
+      push(profile: new)
+      follow(old, new)
+    }
+    .onChange(of: trips) { old, new in
+      save()
+      push(old, new)
+    }
+    .onChange(of: phase) { _, phase in
+      if phase == .active && loaded { Task { await TripSync.shared.syncNow() } }
+    }
     .alert("Your library could not be read or saved.", isPresented: $failed) {
       Button("Retry") { if loaded { save() } else { Task { await load() } } }
     }
+    .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+      if let url = activity.webpageURL { open(link: url) }
+    }
     .onOpenURL { url in
+      if TupaLink.isImport(url) { return open(link: url) }
       let access = url.startAccessingSecurityScopedResource()
       defer { if access { url.stopAccessingSecurityScopedResource() } }
       if let data = try? Data(contentsOf: url),
@@ -139,6 +157,30 @@ private struct TripRoot: View {
     } message: { trip in
       Text(trip.title)
     }
+    .sheet(item: Binding(get: { loaded && profile.onboarded ? linkImport : nil }, set: { linkImport = $0 })) { item in
+      LinkImportSheet(payload: item.payload, trips: $trips, profile: profile)
+    }
+    .alert(
+      linkFailure == .newerVersion ? "Update Tupa to open this link." : "This link is damaged.",
+      isPresented: Binding(get: { linkFailure != nil }, set: { if !$0 { linkFailure = nil } })
+    ) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text(
+        linkFailure == .newerVersion
+          ? "It was made by a newer version of Tupa."
+          : "Ask your assistant to make the link again.")
+    }
+  }
+  private func open(link url: URL) {
+    guard TupaLink.isImport(url) else { return }
+    do {
+      linkImport = LinkImport(payload: try TupaLink.decode(url))
+    } catch let failure as TupaLink.Failure {
+      linkFailure = failure
+    } catch {
+      linkFailure = .damaged
+    }
   }
   private func load() async {
     guard !loaded, !loading else { return }
@@ -147,7 +189,100 @@ private struct TripRoot: View {
     do {
       (profile, trips) = try await writer.open()
       loaded = true
-    } catch { failed = true }
+    } catch {
+      failed = true
+      return
+    }
+    await TripSync.shared.start { incoming in
+      Task { @MainActor in receive(incoming) }
+    }
+    resendAll()
+  }
+
+  // MARK: iCloud
+
+  private static let encoder: JSONEncoder = {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    return encoder
+  }()
+
+  private func push(profile: Profile) {
+    guard loaded, profile.onboarded, let json = try? Self.encoder.encode(profile) else { return }
+    Task { await TripSync.shared.push(zone: TripSync.profileZone, json: json) }
+  }
+
+  private func push(_ old: [Trip], _ new: [Trip]) {
+    guard loaded else { return }
+    let before = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    let changed = new.filter { before[$0.id] != $0 }.compactMap { trip in
+      (try? Self.encoder.encode(trip)).map { (trip.id.uuidString, $0) }
+    }
+    let kept = Set(new.map(\.id))
+    let removed = old.filter { !kept.contains($0.id) }.map(\.id.uuidString)
+    guard !changed.isEmpty || !removed.isEmpty else { return }
+    Task {
+      for (zone, json) in changed { await TripSync.shared.push(zone: zone, json: json) }
+      for zone in removed { await TripSync.shared.remove(zone: zone) }
+    }
+  }
+
+  /// Keeps the person's own traveler in every trip looking like their profile.
+  private func follow(_ old: Profile, _ new: Profile) {
+    guard loaded, old.onboarded, new.onboarded,
+      old.name != new.name || old.emoji != new.emoji || old.photo != new.photo
+    else { return }
+    let name = old.name.trimmingCharacters(in: .whitespaces)
+    guard !name.isEmpty else { return }
+    var next = trips
+    for t in next.indices {
+      for p in next[t].travelers.indices
+      where next[t].travelers[p].name.localizedCaseInsensitiveCompare(name) == .orderedSame {
+        next[t].travelers[p].name = new.name
+        next[t].travelers[p].emoji = new.emoji
+        next[t].travelers[p].photo = new.photo
+        next[t].travelers[p].photoFile = new.photo == nil ? nil : next[t].travelers[p].photoFile
+      }
+    }
+    if next != trips { trips = next }
+  }
+
+  private func resendAll() {
+    push(profile: profile)
+    push([], trips)
+  }
+
+  private func receive(_ incoming: TripSync.Incoming) {
+    if incoming.resend { resendAll() }
+    let decoder = JSONDecoder()
+    var next = trips
+    for zone in incoming.gone {
+      next.removeAll { $0.id.uuidString == zone }
+    }
+    for (zone, data) in incoming.documents {
+      if zone == TripSync.profileZone {
+        if let remote = try? decoder.decode(Profile.self, from: data), remote != profile {
+          profile = remote
+        }
+        continue
+      }
+      guard var trip = try? decoder.decode(Trip.self, from: data), trip.id.uuidString == zone
+      else { continue }
+      if incoming.joined.contains(zone), !profile.name.isEmpty,
+        !trip.travelers.contains(where: {
+          $0.name.localizedCaseInsensitiveCompare(profile.name) == .orderedSame
+        })
+      {
+        trip.travelers.append(
+          Traveler(name: profile.name, emoji: profile.emoji, photo: profile.photo))
+      }
+      if let index = next.firstIndex(where: { $0.id == trip.id }) {
+        if next[index] != trip { next[index] = trip }
+      } else {
+        next.append(trip)
+      }
+    }
+    if next != trips { trips = next }
   }
   private func save() {
     guard loaded else { return }

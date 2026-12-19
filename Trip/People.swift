@@ -168,10 +168,13 @@ struct PeopleView: View {
               }
             }.padding(.horizontal, 14).background(
               .primary.opacity(0.045), in: .rect(cornerRadius: 24))
-            ShareLink(item: trip, preview: SharePreview(trip.title)) {
+            ShareLink(
+              item: TripInvite(zone: trip.id.uuidString, title: trip.title),
+              preview: SharePreview(trip.title)
+            ) {
               HStack(spacing: 9) {
                 ActionLine("share", 19)
-                Text("Share a trip copy").font(.custom("Tupa-Strong", size: 16))
+                Text("Invite to this trip").font(.custom("Tupa-Strong", size: 16))
               }.frame(maxWidth: .infinity, minHeight: 36)
             }.buttonStyle(.glass)
           }.padding(.horizontal, 18).padding(.vertical, 14)
@@ -282,6 +285,7 @@ private struct PersonDetail: View {
   let canRemove: Bool
   let remove: () -> Void
   @ViewState private var selection: PhotosPickerItem?
+  @ViewState private var cropping: PendingPhoto?
   @ViewState private var draft = ""
   @Environment(\.accessibilityReduceMotion) private var reduce
   var body: some View {
@@ -296,6 +300,7 @@ private struct PersonDetail: View {
         withAnimation(reduce ? nil : .smooth) {
           selection = nil
           person.photo = nil
+          person.photoFile = nil
           person.emoji = face
         }
       }
@@ -307,7 +312,7 @@ private struct PersonDetail: View {
           }.font(.subheadline).frame(minHeight: 32)
         }.buttonStyle(.glass).task(id: selection) {
           if let data = try? await selection?.loadTransferable(type: Data.self), !Task.isCancelled {
-            person.photo = data
+            cropping = PendingPhoto(data)
           }
         }
         Spacer()
@@ -318,6 +323,12 @@ private struct PersonDetail: View {
         }
       }
     }
+    .fullScreenCover(item: $cropping) { photo in
+      AvatarCropper(photo: photo) { data in
+        person.photo = data
+        person.photoFile = nil
+      }
+    }
   }
 }
 
@@ -326,6 +337,7 @@ struct ProfileEditor: View {
   @Environment(\.dismiss) private var dismiss
   @ViewState private var selection: PhotosPickerItem?
   @ViewState private var showingCamera = false
+  @ViewState private var cropping: PendingPhoto?
   private let faces = ["🐧", "🌿", "😊", "🐱", "🦊", "🐻", "🌸", "☀️", "🐨", "🦋", "🌈", "🐸"]
   var body: some View {
     Form {
@@ -343,6 +355,7 @@ struct ProfileEditor: View {
             Button(face) {
               profile.emoji = face
               profile.photo = nil
+              profile.photoFile = nil
             }
             .font(.title2).frame(minWidth: 44, minHeight: 44)
             .overlay(
@@ -355,7 +368,12 @@ struct ProfileEditor: View {
           Label("Choose from library", systemImage: "photo")
         }
         .onChange(of: selection) { _, item in
-          Task { profile.photo = try? await item?.loadTransferable(type: Data.self) }
+          Task {
+            if let data = try? await item?.loadTransferable(type: Data.self) {
+              cropping = PendingPhoto(data)
+            }
+            selection = nil
+          }
         }
         if UIImagePickerController.isSourceTypeAvailable(.camera) {
           Button {
@@ -370,7 +388,13 @@ struct ProfileEditor: View {
       .inline
     )
     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-    .sheet(isPresented: $showingCamera) { CameraPicker { profile.photo = $0 } }
+    .sheet(isPresented: $showingCamera) { CameraPicker { cropping = $0.flatMap(PendingPhoto.init) } }
+    .fullScreenCover(item: $cropping) { photo in
+      AvatarCropper(photo: photo) { data in
+        profile.photo = data
+        profile.photoFile = nil
+      }
+    }
   }
 }
 
@@ -399,5 +423,120 @@ struct PersonAvatar: View {
     .frame(width: size, height: size).background(backdrop)
     .clipShape(Circle())
     .accessibilityLabel(name.isEmpty ? "Avatar" : name)
+  }
+}
+
+/// A photo waiting to be cropped into an avatar.
+struct PendingPhoto: Identifiable {
+  let id = UUID()
+  let image: UIImage
+  init?(_ data: Data) {
+    guard let image = UIImage(data: data),
+      let upright = image.preparingThumbnail(of: Self.fit(image.size, 2048))
+    else { return nil }
+    self.image = upright
+  }
+  private static func fit(_ size: CGSize, _ longest: CGFloat) -> CGSize {
+    let scale = min(1, longest / max(size.width, size.height, 1))
+    return CGSize(width: size.width * scale, height: size.height * scale)
+  }
+}
+
+/// Lets the person move and zoom a photo inside a circle, then saves a square avatar.
+struct AvatarCropper: View {
+  let photo: PendingPhoto
+  let onDone: (Data) -> Void
+  @Environment(\.dismiss) private var dismiss
+  @ViewState private var zoom: CGFloat = 1
+  @ViewState private var settledZoom: CGFloat = 1
+  @ViewState private var offset: CGSize = .zero
+  @ViewState private var settledOffset: CGSize = .zero
+
+  var body: some View {
+    NavigationStack {
+      GeometryReader { geo in
+        let side = min(geo.size.width, geo.size.height) - 48
+        let size = photo.image.size
+        let scale = side / max(1, min(size.width, size.height)) * zoom
+        ZStack {
+          Color.black.ignoresSafeArea()
+          Image(uiImage: photo.image).resizable()
+            .frame(width: size.width * scale, height: size.height * scale)
+            .offset(offset)
+          Rectangle().fill(.black.opacity(0.55)).ignoresSafeArea()
+            .mask {
+              Rectangle().ignoresSafeArea().overlay {
+                Circle().frame(width: side, height: side).blendMode(.destinationOut)
+              }.compositingGroup()
+            }
+            .allowsHitTesting(false)
+          Circle().stroke(.white.opacity(0.8), lineWidth: 1).frame(width: side, height: side)
+            .allowsHitTesting(false)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .gesture(
+          SimultaneousGesture(
+            DragGesture()
+              .onChanged { value in
+                offset = clamp(
+                  CGSize(
+                    width: settledOffset.width + value.translation.width,
+                    height: settledOffset.height + value.translation.height), side, zoom)
+              }
+              .onEnded { _ in settledOffset = offset },
+            MagnifyGesture()
+              .onChanged { value in
+                zoom = min(6, max(1, settledZoom * value.magnification))
+                offset = clamp(offset, side, zoom)
+              }
+              .onEnded { _ in
+                settledZoom = zoom
+                settledOffset = offset
+              }
+          )
+        )
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+          ToolbarItem(placement: .confirmationAction) {
+            Button("Choose") {
+              if let data = crop(side) { onDone(data) }
+              dismiss()
+            }.fontWeight(.semibold)
+          }
+        }
+      }
+      .navigationTitle("Move and scale").navigationBarTitleDisplayMode(.inline)
+      .toolbarBackground(.hidden, for: .navigationBar)
+    }
+    .environment(\.colorScheme, .dark)
+  }
+
+  /// Keeps the photo covering the whole circle.
+  private func clamp(_ value: CGSize, _ side: CGFloat, _ zoom: CGFloat) -> CGSize {
+    let size = photo.image.size
+    let scale = side / max(1, min(size.width, size.height)) * zoom
+    let x = max(0, (size.width * scale - side) / 2)
+    let y = max(0, (size.height * scale - side) / 2)
+    return CGSize(width: min(x, max(-x, value.width)), height: min(y, max(-y, value.height)))
+  }
+
+  private func crop(_ side: CGFloat) -> Data? {
+    let size = photo.image.size
+    let scale = side / max(1, min(size.width, size.height)) * zoom
+    let output: CGFloat = 512
+    let k = output / side
+    let shown = CGSize(width: size.width * scale, height: size.height * scale)
+    let origin = CGPoint(
+      x: (side - shown.width) / 2 + offset.width, y: (side - shown.height) / 2 + offset.height)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let image = UIGraphicsImageRenderer(size: CGSize(width: output, height: output), format: format)
+      .image { _ in
+        photo.image.draw(
+          in: CGRect(
+            x: origin.x * k, y: origin.y * k, width: shown.width * k, height: shown.height * k))
+      }
+    return image.jpegData(compressionQuality: 0.86)
   }
 }

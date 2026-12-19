@@ -55,7 +55,7 @@ struct PhaseSummary: View {
       Text(countdown).font(.custom("Tupa-Display", size: 30)).minimumScaleFactor(0.75)
       if let date = firstOpenDay {
         HStack {
-          Text("\(emptyDayCount) open \(emptyDayCount == 1 ? "day" : "days")").font(.subheadline)
+          Text("\(emptyDayCount) open days").font(.subheadline)
             .foregroundStyle(.secondary)
           Spacer()
           AddPlanButton { onDay(date) }
@@ -74,8 +74,10 @@ struct PhaseSummary: View {
         [.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: trip.start)
       ).day ?? 0)
     return days == 0
-      ? "Your trip starts today"
-      : days == 1 ? "Tomorrow" : "\(days) days until \(trip.greetingPlace)"
+      ? String(localized: "Your trip starts today")
+      : days == 1
+        ? String(localized: "Tomorrow")
+        : String(localized: "\(days) days until \(trip.greetingPlace)")
   }
   private var emptyDayCount: Int {
     var count = 0
@@ -104,11 +106,13 @@ struct PhaseSummary: View {
                 Text(stop.title).font(.custom("Tupa-Display", size: 19)).foregroundStyle(.primary)
                   .lineLimit(2)
                 Text(
-                  (trip.daysTo(stop.date, from: now) == 1
-                    ? "Tomorrow · "
-                    : trip.daysTo(stop.date, from: now) > 1
-                      ? trip.local(stop.date, day: true) + " · " : "") + trip.local(stop.date)
-                    + (stop.location.isEmpty ? "" : " · \(Destination.cardAddress(stop.location))")
+                  [
+                    trip.daysTo(stop.date, from: now) == 1
+                      ? String(localized: "Tomorrow")
+                      : trip.daysTo(stop.date, from: now) > 1 ? trip.local(stop.date, day: true) : "",
+                    trip.local(stop.date),
+                    stop.location.isEmpty ? "" : Destination.cardAddress(stop.location),
+                  ].filter { !$0.isEmpty }.joined(separator: " · ")
                 ).font(.custom("Tupa-Text", size: 14)).foregroundStyle(.secondary).lineLimit(2)
               }
               Spacer(minLength: 0)
@@ -159,7 +163,7 @@ struct TripLinks: View {
 
   private var spending: String {
     let ledger = Ledger(trip, profile)
-    if ledger.codes.isEmpty { return "No expenses yet" }
+    if ledger.codes.isEmpty { return String(localized: "No expenses yet") }
     return ledger.codes.map { code in
       (ledger.totals[code] ?? 0).formatted(.currency(code: code).presentation(.isoCode))
     }.joined(separator: " · ")
@@ -178,14 +182,14 @@ struct TripLinks: View {
   }
   private var ideasCard: some View {
     linkCard(
-      title: "Ideas",
+      title: String(localized: "Ideas"),
       detail: trip.ideas.isEmpty
-        ? "No ideas yet" : "\(trip.ideas.count) \(trip.ideas.count == 1 ? "idea" : "ideas")",
+        ? String(localized: "No ideas yet") : String(localized: "\(trip.ideas.count) ideas"),
       symbol: "ideas", action: onIdeas)
   }
   private var moneyCard: some View {
     linkCard(
-      title: "Money",
+      title: String(localized: "Money"),
       detail: spending,
       symbol: "money", action: onMoney)
   }

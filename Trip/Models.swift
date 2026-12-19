@@ -7,6 +7,8 @@ struct Profile: Codable, Equatable {
   var maps = "ask"
   var onboarded = false
   var settleCurrency: String?
+  /// The photo in iCloud, by hash; kept while the photo itself is still on its way.
+  var photoFile: String?
 }
 
 struct Traveler: Codable, Identifiable, Equatable {
@@ -14,6 +16,7 @@ struct Traveler: Codable, Identifiable, Equatable {
   var name: String
   var emoji = "🌿"
   var photo: Data?
+  var photoFile: String?
 }
 
 struct Destination: Codable, Equatable, Identifiable {
@@ -48,6 +51,8 @@ struct Trip: Codable, Identifiable, Equatable {
   var settleCurrency: String?
   var rates: [String: RateQuote]?
   var destinations: [Destination]?
+  /// The cover in iCloud, by hash; kept while the photo itself is still on its way.
+  var coverFile: String?
   var places: [Destination] {
     destinations
       ?? (city.isEmpty
@@ -93,6 +98,47 @@ struct Stop: Codable, Identifiable, Equatable {
   var end: Date?
   var latitude: Double?
   var longitude: Double?
+  /// Flights and transport: the airline or operator, the flight or service number, the seat.
+  var carrier: String?
+  var number: String?
+  var seat: String?
+  /// What it costs in total, as booked.
+  var price: Decimal?
+  var priceCurrency: String?
+  /// Who the booking is with, its room type, and a link to it.
+  var provider: String?
+  var room: String?
+  var link: String?
+  /// The travelers it is for; nil when it is for everyone.
+  var who: [UUID]?
+}
+
+extension Trip {
+  /// The traveler who is the person using the app, matched by name.
+  func me(_ profile: Profile) -> Traveler? {
+    let name = profile.name.trimmingCharacters(in: .whitespaces)
+    guard !name.isEmpty else { return nil }
+    return travelers.first { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }
+  }
+  /// The travelers a plan is for, when it is not for everyone.
+  func people(_ stop: Stop) -> [Traveler]? {
+    guard let who = stop.who, !who.isEmpty else { return nil }
+    let people = travelers.filter { who.contains($0.id) }
+    return people.isEmpty || people.count == travelers.count ? nil : people
+  }
+  func isMine(_ stop: Stop, _ profile: Profile) -> Bool {
+    guard let people = people(stop), let me = me(profile) else { return true }
+    return people.contains { $0.id == me.id }
+  }
+}
+
+extension Stop {
+  var isTravel: Bool { ["flight", "transport"].contains(kind.lowercased()) }
+  /// "NH 106 · Seat 12A", for a flight or train.
+  var travelLine: String? {
+    let parts = [number ?? carrier, seat.map { String(localized: "Seat \($0)") }].compactMap { $0 }
+    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+  }
 }
 
 struct Expense: Codable, Identifiable, Equatable {
@@ -185,5 +231,31 @@ enum GreetingSchedule {
   static func shouldPlay(last: Date?, now: Date, calendar: Calendar) -> Bool {
     guard let last else { return true }
     return !calendar.isDate(last, inSameDayAs: now)
+  }
+}
+
+/// Kinds and statuses are stored in English; these are their names on screen.
+enum Wording {
+  static func kind(_ raw: String) -> String {
+    switch raw.lowercased() {
+    case "flight": String(localized: "Flight")
+    case "restaurant", "food": String(localized: "Restaurant")
+    case "activity": String(localized: "Activity")
+    case "lodging": String(localized: "Lodging")
+    case "expense": String(localized: "Expense")
+    case "idea": String(localized: "Idea")
+    case "transport": String(localized: "Transport")
+    case "note": String(localized: "Note")
+    default: raw
+    }
+  }
+
+  static func status(_ raw: String) -> String {
+    switch raw.lowercased() {
+    case "planned": String(localized: "Planned")
+    case "booked": String(localized: "Booked")
+    case "maybe": String(localized: "Maybe")
+    default: raw.capitalized
+    }
   }
 }

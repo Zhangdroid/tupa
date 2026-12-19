@@ -229,9 +229,24 @@ struct CoverView: View {
       }
     }
     if let url = trip?.unsplash?.url {
-      return Self.cache.object(forKey: url.absoluteString as NSString)
+      let key = url.absoluteString as NSString
+      if let image = Self.cache.object(forKey: key) { return image }
+      // Kept on disk too, so the cover is there at once after the app was in the background.
+      if let data = try? Data(contentsOf: Self.file(url)), let image = UIImage(data: data) {
+        Self.put(image, key)
+        return image
+      }
     }
     return nil
+  }
+  private static func file(_ url: URL) -> URL {
+    let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent("Covers", isDirectory: true)
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let name = url.absoluteString.utf8.reduce(UInt64(14_695_981_039_346_656_037)) {
+      ($0 ^ UInt64($1)) &* 1_099_511_628_211
+    }
+    return folder.appendingPathComponent(String(name, radix: 16) + ".jpg")
   }
   private static func put(_ image: UIImage, _ key: NSString) {
     cache.totalCostLimit = 100 * 1024 * 1024
@@ -255,6 +270,7 @@ struct CoverView: View {
           let image = UIImage(data: data), !Task.isCancelled
         else { return }
         let prepared = await image.byPreparingForDisplay() ?? image
+        try? data.write(to: Self.file(url), options: .atomic)
         Self.put(prepared, url.absoluteString as NSString)
         loaded = url
       }

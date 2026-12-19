@@ -68,7 +68,7 @@ struct DaySection: View {
 
   @ViewBuilder private var header: some View {
     let summary =
-      stops.isEmpty ? "No plans" : "\(stops.count) \(stops.count == 1 ? "plan" : "plans")"
+      stops.isEmpty ? String(localized: "No plans") : String(localized: "\(stops.count) plans")
     if isPast {
       Button(action: toggle) {
         headerContents(summary: summary)
@@ -159,10 +159,7 @@ struct DaySection: View {
     let current = isCurrent(stop)
     let connectedAbove = row > 0 && !isRoute(stops[row - 1])
     let connectedBelow = row + 1 < stops.count && !isRoute(stops[row + 1])
-    return HStack(alignment: .top, spacing: 9) {
-      Text(trip.local(stop.date)).font(.custom("Tupa-Strong", size: 12)).monospacedDigit()
-        .foregroundStyle(.white.opacity(current ? 1 : 0.72)).lineLimit(1).minimumScaleFactor(0.76)
-        .frame(width: 58, height: 22, alignment: .trailing).padding(.top, 7)
+    return HStack(alignment: .top, spacing: 8) {
       Color.clear.frame(width: 13)
         .overlay {
           Canvas { context, size in
@@ -170,10 +167,10 @@ struct DaySection: View {
             var path = Path()
             if connectedAbove {
               path.move(to: CGPoint(x: size.width / 2, y: 0))
-              path.addLine(to: CGPoint(x: size.width / 2, y: 20 - gap))
+              path.addLine(to: CGPoint(x: size.width / 2, y: 15 - gap))
             }
             if connectedBelow {
-              path.move(to: CGPoint(x: size.width / 2, y: 20 + gap))
+              path.move(to: CGPoint(x: size.width / 2, y: 15 + gap))
               path.addLine(to: CGPoint(x: size.width / 2, y: size.height))
             }
             context.stroke(path, with: .color(.white.opacity(0.27)), lineWidth: 0.85)
@@ -185,7 +182,7 @@ struct DaySection: View {
             if current {
               Circle().stroke(.white.opacity(0.5), lineWidth: 1).frame(width: 13, height: 13)
             }
-          }.frame(width: 13, height: 22).padding(.top, 7)
+          }.frame(width: 13, height: 16).padding(.top, 7)
         }.accessibilityHidden(true)
       HStack(alignment: .top, spacing: 8) {
         Button {
@@ -194,6 +191,8 @@ struct DaySection: View {
           HStack(alignment: .top, spacing: 9) {
             LandmarkArtwork(stop: stop, iconSize: 21)
             VStack(alignment: .leading, spacing: 3) {
+              Text(timeLine(stop)).font(.custom("Tupa-Strong", size: 12)).monospacedDigit()
+                .foregroundStyle(.primary.opacity(current ? 1 : 0.62)).lineLimit(1)
               HStack(spacing: 5) {
                 Text(stop.title).font(.custom("Tupa-Strong", size: 16)).foregroundStyle(
                   .primary
@@ -206,12 +205,9 @@ struct DaySection: View {
               if !stop.location.isEmpty {
                 Text(Destination.cardAddress(stop.location)).font(.custom("Tupa-Text", size: 13))
                   .foregroundStyle(.secondary)
-                  .lineLimit(1)
-              }
-              if !stop.notes.isEmpty {
-                Text(stop.notes).font(.custom("Tupa-Text", size: 13)).foregroundStyle(.secondary)
                   .lineLimit(2)
               }
+              if let people = trip.people(stop) { WhoLine(people: people) }
             }
             Spacer(minLength: 0)
           }
@@ -221,7 +217,7 @@ struct DaySection: View {
         .buttonStyle(.plain)
         .accessibilityLabel(
           [
-            current ? "Happening now" : "", stop.title,
+            current ? String(localized: "Happening now") : "", stop.title,
             stop.location, trip.local(stop.date),
           ].filter { !$0.isEmpty }.joined(
             separator: ", ")
@@ -240,6 +236,15 @@ struct DaySection: View {
     }
   }
 
+  /// "9:30 AM", or "3:00 PM – 11:00 AM" for a stay, above the title.
+  private func timeLine(_ stop: Stop) -> String {
+    guard let end = stop.end, end > stop.date else { return trip.local(stop.date) }
+    if trip.calendar.isDate(stop.date, inSameDayAs: end) {
+      return "\(trip.local(stop.date)) – \(trip.local(end))"
+    }
+    return trip.local(stop.date)
+  }
+
   private func isCurrent(_ stop: Stop) -> Bool {
     guard isToday else { return false }
     if let end = stop.end { return stop.date <= now && end > now }
@@ -249,6 +254,26 @@ struct DaySection: View {
   private func isRoute(_ stop: Stop) -> Bool {
     let kind = stop.kind.lowercased()
     return kind == "flight" || kind == "transport"
+  }
+}
+
+/// Who a plan is for, when it is not everyone.
+struct WhoLine: View {
+  let people: [Traveler]
+  var names = true
+  var body: some View {
+    HStack(spacing: 5) {
+      HStack(spacing: -6) {
+        ForEach(people.prefix(4)) { person in
+          PersonAvatar(name: person.name, emoji: person.emoji, photo: person.photo, size: 20)
+        }
+      }
+      if names {
+        Text(people.map(\.name).formatted(.list(type: .and)))
+          .font(.custom("Tupa-Text", size: 13)).foregroundStyle(.secondary).lineLimit(1)
+      }
+    }.accessibilityElement(children: .ignore)
+      .accessibilityLabel(people.map(\.name).formatted(.list(type: .and)))
   }
 }
 
@@ -281,9 +306,10 @@ private struct RouteStopCard: View {
           }.clipped()
         HStack(spacing: 9) {
           Glyph(stop.kind, 20)
-          Text(stop.notes.isEmpty ? stop.title : stop.notes).font(.custom("Tupa-Strong", size: 13))
+          Text(stop.travelLine ?? stop.title).font(.custom("Tupa-Strong", size: 13))
             .lineLimit(2)
           Spacer(minLength: 0)
+          if let people = trip.people(stop) { WhoLine(people: people, names: false) }
           if stop.status.lowercased() == "booked" {
             ActionLine("check", 16).accessibilityLabel("Booked")
           }

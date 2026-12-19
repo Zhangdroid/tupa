@@ -25,34 +25,12 @@ struct IdeasView: View {
               "Save places and activities here, then add them to a day of your trip."))
         } else {
           ForEach(trip.ideas) { idea in
-            VStack(spacing: 0) {
-              HStack(spacing: 12) {
-                Glyph(idea.kind, 26)
-                VStack(alignment: .leading, spacing: 3) {
-                  Text(idea.title).font(.headline).lineLimit(2)
-                  if !idea.location.isEmpty {
-                    Text(Destination.cardAddress(idea.location)).font(.caption).foregroundStyle(
-                      .secondary
-                    ).lineLimit(1)
-                  }
-                }
-                Spacer(minLength: 4)
-                Button {
-                  if openID != idea.id { chosen = proposed(idea) }
-                  withAnimation(motion) { openID = openID == idea.id ? nil : idea.id }
-                } label: {
-                  HStack(spacing: 5) {
-                    ActionLine(openID == idea.id ? "up" : "calendar", 17)
-                    if openID != idea.id { Text("Schedule").font(.custom("Tupa-Strong", size: 14)) }
-                  }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                }.buttonStyle(.plain).foregroundStyle(.white.opacity(0.88))
-                  .accessibilityLabel(openID == idea.id ? "Close" : "Schedule")
-              }.padding(.vertical, 8)
-              if openID == idea.id {
-                schedulePanel(idea).transition(.opacity)
-              }
-            }.padding(.horizontal, 16).padding(.vertical, 6).skySurface(24).clipShape(
-              .rect(cornerRadius: 24))
+            IdeaCard(idea: idea, area: Destination.compact(trip.city), open: openID == idea.id) {
+              if openID != idea.id { chosen = proposed(idea) }
+              withAnimation(motion) { openID = openID == idea.id ? nil : idea.id }
+            } panel: {
+              schedulePanel(idea)
+            }
           }
         }
       }.padding().padding(.bottom, 88)
@@ -147,5 +125,200 @@ struct IdeasView: View {
       openID = nil
       confirmation = "\(idea.title) · \(trip.local(chosen,day:true))"
     }
+  }
+}
+
+/// One idea, with what helps decide on it: a photo, a short introduction and the place on a map.
+private struct IdeaCard<Panel: View>: View {
+  let idea: Stop
+  /// The trip's city, to search near when the idea has no address of its own.
+  let area: String
+  let open: Bool
+  let toggle: () -> Void
+  @ViewBuilder let panel: () -> Panel
+  @AppStorage("showLandmarkPhotos") private var lookups = true
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.openURL) private var openURL
+  @ViewState private var visible = false
+  @ViewState private var loaded: LandmarkQuery?
+  @ViewState private var photo: LandmarkImage?
+  @ViewState private var bitmap: UIImage?
+  @ViewState private var summary: LandmarkSummary?
+  @ViewState private var expanded = false
+  @ViewState private var truncates = false
+  @ViewState private var shownHeight: CGFloat = 0
+  @ViewState private var fullHeight: CGFloat = 0
+  private var motion: Animation? { reduceMotion ? nil : .smooth(duration: 0.34) }
+
+  private var query: LandmarkQuery? {
+    guard lookups, !["flight", "train", "transport", "transit"].contains(idea.kind.lowercased())
+    else { return nil }
+    return LandmarkQuery(title: idea.title, latitude: idea.latitude, longitude: idea.longitude)
+  }
+  private var current: Bool { query != nil && loaded == query }
+  /// Notes and journeys are not places to look up on a map.
+  private var mappable: Bool {
+    !["note", "flight", "train", "transport", "transit"].contains(idea.kind.lowercased())
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if current, let photo, let bitmap {
+        Link(destination: photo.source) {
+          Color.clear.frame(height: 172).overlay {
+            Image(uiImage: bitmap).resizable().scaledToFill()
+          }.clipped().contentShape(Rectangle())
+        }.accessibilityLabel("Photo of \(idea.title) on Wikimedia Commons")
+          .transition(.opacity)
+      }
+      VStack(alignment: .leading, spacing: 0) {
+        header
+        if current, let summary { introduction(summary).transition(.opacity) }
+        if !idea.notes.isEmpty {
+          Text(idea.notes).font(.custom("Tupa-Text", size: 15)).lineSpacing(2)
+            .fixedSize(horizontal: false, vertical: true).padding(.bottom, 10)
+        }
+        if mappable { maps }
+        if current, photo != nil || summary != nil {
+          LandmarkCredits(photo: photo, summary: summary).transition(.opacity)
+        }
+        if open { panel().transition(.opacity) }
+      }.padding(.horizontal, 16).padding(.vertical, 6)
+    }
+    .skySurface(24).clipShape(.rect(cornerRadius: 24))
+    .onScrollVisibilityChange(threshold: 0.05) { visible = $0 }
+    .task(id: visible ? query : nil) {
+      guard visible, let query, loaded != query else { return }
+      try? await Task.sleep(for: .milliseconds(200))
+      guard !Task.isCancelled else { return }
+      async let text = LandmarkLibrary.shared.summary(query)
+      let picture = await LandmarkLibrary.shared.photo(query)
+      var prepared: UIImage?
+      if let picture, let image = UIImage(data: picture.data) {
+        prepared = await image.byPreparingThumbnail(ofSize: CGSize(width: 960, height: 960)) ?? image
+      }
+      let intro = await text
+      guard !Task.isCancelled else { return }
+      withAnimation(motion) {
+        photo = prepared == nil ? nil : picture
+        bitmap = prepared
+        summary = intro
+        loaded = query
+      }
+    }
+  }
+
+  private var header: some View {
+    HStack(spacing: 12) {
+      Glyph(idea.kind, 26)
+      VStack(alignment: .leading, spacing: 3) {
+        Text(idea.title).font(.headline).lineLimit(3)
+        if !idea.location.isEmpty {
+          Text(Destination.cardAddress(idea.location)).font(.caption).foregroundStyle(.secondary)
+            .lineLimit(1)
+        }
+      }
+      Spacer(minLength: 4)
+      Button(action: toggle) {
+        HStack(spacing: 5) {
+          ActionLine(open ? "up" : "calendar", 17)
+          if !open { Text("Schedule").font(.custom("Tupa-Strong", size: 14)) }
+        }.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+      }.buttonStyle(.plain).foregroundStyle(.white.opacity(0.88))
+        .accessibilityLabel(open ? "Close" : "Schedule")
+    }.padding(.vertical, 8)
+  }
+
+  private func introduction(_ summary: LandmarkSummary) -> some View {
+    Button {
+      guard truncates || expanded else { return }
+      withAnimation(motion) { expanded.toggle() }
+    } label: {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(summary.text).font(.custom("Tupa-Text", size: 15)).lineSpacing(2)
+          .foregroundStyle(.primary.opacity(0.86)).multilineTextAlignment(.leading)
+          .lineLimit(expanded ? nil : 4)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            shownHeight = height
+            if !expanded { truncates = fullHeight > height + 1 }
+          }
+          .background(alignment: .top) {
+            Text(summary.text).font(.custom("Tupa-Text", size: 15)).lineSpacing(2)
+              .fixedSize(horizontal: false, vertical: true).hidden()
+              .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                fullHeight = height
+                if !expanded { truncates = height > shownHeight + 1 }
+              }
+              .accessibilityHidden(true)
+          }
+        if truncates {
+          HStack(spacing: 4) {
+            Group { if expanded { Text("Less") } else { Text("More") } }
+              .font(.custom("Tupa-Strong", size: 13))
+            ActionLine(expanded ? "up" : "down", 13)
+          }.foregroundStyle(.secondary)
+        }
+      }.frame(minHeight: 44).contentShape(Rectangle())
+    }.buttonStyle(.plain).padding(.bottom, 6)
+      .accessibilityLabel(Text(summary.text))
+      .accessibilityHint(
+        !truncates ? Text(verbatim: "") : expanded ? Text("Shows less.") : Text("Shows the full introduction."))
+      .accessibilityRemoveTraits(truncates ? [] : .isButton)
+  }
+
+  private var maps: some View {
+    HStack(spacing: 8) {
+      mapButton("Apple Maps", label: "Open \(idea.title) in Apple Maps", url: appleMaps)
+      mapButton("Google Maps", label: "Open \(idea.title) in Google Maps", url: googleMaps)
+      Spacer(minLength: 0)
+    }.padding(.bottom, 10)
+  }
+
+  private func mapButton(_ title: LocalizedStringKey, label: LocalizedStringKey, url: URL?)
+    -> some View
+  {
+    Button {
+      if let url { openURL(url) }
+    } label: {
+      HStack(spacing: 5) {
+        ActionLine("pin", 15)
+        Text(title).font(.custom("Tupa-Strong", size: 13)).lineLimit(1)
+      }.frame(minHeight: 30)
+    }.buttonStyle(.glass).disabled(url == nil).accessibilityLabel(Text(label))
+  }
+
+  /// What a maps search should look for: the place, and where, when there are no coordinates.
+  private var searchText: String {
+    let place = idea.location.isEmpty ? area : idea.location
+    let title = idea.title.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !place.isEmpty, !title.isEmpty, !place.localizedCaseInsensitiveContains(title) else {
+      return title.isEmpty ? place : title
+    }
+    return title + ", " + place
+  }
+
+  private var coordinate: String? {
+    guard let lat = idea.latitude, let lon = idea.longitude else { return nil }
+    return "\(lat),\(lon)"
+  }
+
+  /// Apple Maps searches for the name near the idea, so the place card shows ratings and reviews.
+  private var appleMaps: URL? {
+    var url = URLComponents(string: "https://maps.apple.com/")
+    if let coordinate, !idea.title.isEmpty {
+      url?.queryItems = [.init(name: "q", value: idea.title), .init(name: "sll", value: coordinate)]
+    } else {
+      guard !searchText.isEmpty else { return nil }
+      url?.queryItems = [.init(name: "q", value: searchText)]
+    }
+    return url?.url
+  }
+
+  private var googleMaps: URL? {
+    var url = URLComponents(string: "https://www.google.com/maps/search/")
+    guard let query = searchText.isEmpty ? coordinate : searchText else { return nil }
+    url?.queryItems = [.init(name: "api", value: "1"), .init(name: "query", value: query)]
+    return url?.url
   }
 }

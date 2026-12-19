@@ -30,39 +30,96 @@ struct LandmarkImage: Sendable {
   let terms: URL
 }
 
+/// The lead of the matched Wikipedia article, in the reader's language when that wiki has one.
+struct LandmarkSummary: Sendable, Equatable {
+  let text: String
+  let page: URL
+}
+
+/// The Wikipedia edition used for introductions: the device language when Tupa supports it.
+struct LandmarkWiki: Sendable, Equatable {
+  let code: String
+  let variant: String?
+  var host: String { "\(code).wikipedia.org" }
+  static let supported = ["en", "zh", "ja", "ko", "fr", "de", "es"]
+  static func preferred(_ identifiers: [String] = Locale.preferredLanguages) -> LandmarkWiki {
+    let language = Locale.Language(identifier: identifiers.first ?? "en")
+    let code = language.languageCode?.identifier ?? "en"
+    guard supported.contains(code) else { return LandmarkWiki(code: "en", variant: nil) }
+    guard code == "zh" else { return LandmarkWiki(code: code, variant: nil) }
+    let traditional =
+      language.script == .hanTraditional
+      || ["TW", "HK", "MO"].contains(language.region?.identifier ?? "")
+    return LandmarkWiki(code: "zh", variant: traditional ? "zh-hant" : "zh-hans")
+  }
+}
+
+/// Remembers one kind of lookup per place, and shares a request that is already on its way.
+private final class LandmarkShelf<Value: Sendable> {
+  let limit: Int
+  var cache: [LandmarkQuery: (until: Date, value: Value?)] = [:]
+  var pending: [LandmarkQuery: Task<Value?, Never>] = [:]
+  init(limit: Int) { self.limit = limit }
+}
+
 actor LandmarkLibrary {
   static let shared = LandmarkLibrary()
-  private var cache: [LandmarkQuery: (Date, LandmarkImage?)] = [:]
-  private var pending: [LandmarkQuery: Task<LandmarkImage?, Never>] = [:]
+  private struct Article: Sendable {
+    let title: String
+    let local: String?
+  }
+  private let photos = LandmarkShelf<LandmarkImage>(limit: 24)
+  private let articles = LandmarkShelf<Article>(limit: 64)
+  private let summaries = LandmarkShelf<LandmarkSummary>(limit: 64)
+  private let wiki = LandmarkWiki.preferred()
   private var nextRequest = Date.distantPast
 
   func photo(_ query: LandmarkQuery) async -> LandmarkImage? {
-    if let (until, result) = cache[query], until > .now { return result }
-    if let task = pending[query] { return await task.value }
-    let task = Task { try? await self.fetch(query) }
-    pending[query] = task
+    await remembered(photos, query) { try await self.fetchPhoto(query) }
+  }
+
+  func summary(_ query: LandmarkQuery) async -> LandmarkSummary? {
+    await remembered(summaries, query) { try await self.fetchSummary(query) }
+  }
+
+  private func article(_ query: LandmarkQuery) async -> Article? {
+    await remembered(articles, query) { try await self.fetchArticle(query) }
+  }
+
+  private func remembered<Value: Sendable>(
+    _ shelf: LandmarkShelf<Value>, _ query: LandmarkQuery,
+    _ work: @escaping @Sendable () async throws -> Value?
+  ) async -> Value? {
+    if let hit = shelf.cache[query], hit.until > .now { return hit.value }
+    if let task = shelf.pending[query] { return await task.value }
+    let task = Task { try? await work() }
+    shelf.pending[query] = task
     let result = await task.value
-    pending[query] = nil
-    if cache.count >= 24, let oldest = cache.min(by: { $0.value.0 < $1.value.0 }) {
-      cache[oldest.key] = nil
+    shelf.pending[query] = nil
+    if shelf.cache.count >= shelf.limit,
+      let oldest = shelf.cache.min(by: { $0.value.until < $1.value.until })
+    {
+      shelf.cache[oldest.key] = nil
     }
-    cache[query] = (Date().addingTimeInterval(result == nil ? 180 : 86400), result)
+    shelf.cache[query] = (Date().addingTimeInterval(result == nil ? 180 : 86400), result)
     return result
   }
 
-  private func get(_ url: URL) async throws -> Data {
-    guard url.scheme == "https", let host = url.host,
+  private func get(_ url: URL, language: String? = nil) async throws -> Data {
+    let hosts =
       [
-        "www.wikidata.org", "en.wikipedia.org", "commons.wikimedia.org", "upload.wikimedia.org",
-        "thumb.wikimedia.org",
-      ].contains(host)
-    else { throw URLError(.badURL) }
+        "www.wikidata.org", "commons.wikimedia.org", "upload.wikimedia.org", "thumb.wikimedia.org",
+      ] + LandmarkWiki.supported.map { "\($0).wikipedia.org" }
+    guard url.scheme == "https", let host = url.host, hosts.contains(host) else {
+      throw URLError(.badURL)
+    }
     let slot = max(nextRequest, Date())
     nextRequest = slot.addingTimeInterval(0.25)
     if slot > Date() { try await Task.sleep(for: .seconds(max(0, slot.timeIntervalSinceNow))) }
     var request = URLRequest(url: url, timeoutInterval: 8)
     request.setValue(
       "TupaTrip/0.1 (https://github.com/Zhangdroid/tupa)", forHTTPHeaderField: "User-Agent")
+    if let language { request.setValue(language, forHTTPHeaderField: "Accept-Language") }
     let (data, response) = try await URLSession.shared.data(for: request)
     guard (response as? HTTPURLResponse)?.statusCode == 200, data.count < 4_000_000 else {
       throw URLError(.badServerResponse)
@@ -112,20 +169,37 @@ actor LandmarkLibrary {
     struct Field: Decodable { var value: String }
     var query: Result
   }
+  private struct Summary: Decodable {
+    struct Links: Decodable {
+      struct Page: Decodable { var page: URL }
+      var mobile: Page?
+      var desktop: Page?
+    }
+    var type: String
+    var extract: String?
+    var links: Links?
+    enum CodingKeys: String, CodingKey {
+      case type, extract
+      case links = "content_urls"
+    }
+  }
 
-  private func fetch(_ query: LandmarkQuery) async throws -> LandmarkImage? {
+  /// The one English Wikipedia article near the place whose name or label matches its title.
+  private func fetchArticle(_ query: LandmarkQuery) async throws -> Article? {
     let nearby: Nearby = try await api(
       "www.wikidata.org",
       ["list": "geosearch", "gscoord": query.area, "gsradius": "1400", "gslimit": "50"])
     let ids = nearby.query.geosearch.map(\.title)
     guard !ids.isEmpty else { return nil }
+    let local = wiki.code == "en" ? nil : "\(wiki.code)wiki"
     let places: Entities = try await api(
       "www.wikidata.org",
       [
         "action": "wbgetentities", "ids": ids.joined(separator: "|"), "props": "labels|sitelinks",
-        "languages": "en|zh|zh-hans|zh-hant|ja|ko|de|es|fr", "sitefilter": "enwiki",
+        "languages": "en|zh|zh-hans|zh-hant|ja|ko|de|es|fr",
+        "sitefilter": ["enwiki", local].compactMap { $0 }.joined(separator: "|"),
       ])
-    let matches = ids.compactMap { id -> String? in
+    let matches = ids.compactMap { id -> Article? in
       guard let entity = places.entities[id], let title = entity.sitelinks?["enwiki"]?.title else {
         return nil
       }
@@ -134,9 +208,14 @@ actor LandmarkLibrary {
           || entity.labels?.values.contains(where: { LandmarkQuery.key($0.value) == query.name })
             == true
       else { return nil }
-      return title
+      return Article(title: title, local: local.flatMap { entity.sitelinks?[$0]?.title })
     }
-    guard matches.count == 1, let title = matches.first else { return nil }
+    guard matches.count == 1 else { return nil }
+    return matches.first
+  }
+
+  private func fetchPhoto(_ query: LandmarkQuery) async throws -> LandmarkImage? {
+    guard let title = await article(query)?.title else { return nil }
     let pages: Pages = try await api(
       "en.wikipedia.org",
       ["titles": title, "prop": "pageimages", "piprop": "name", "pilicense": "free"])
@@ -164,6 +243,39 @@ actor LandmarkLibrary {
     let bytes = try await get(info.thumburl)
     return LandmarkImage(
       data: bytes, source: info.descriptionurl, author: author, license: license, terms: terms)
+  }
+
+  /// The article's lead from the REST summary, which skips disambiguation pages.
+  private func fetchSummary(_ query: LandmarkQuery) async throws -> LandmarkSummary? {
+    guard let article = await article(query) else { return nil }
+    if let local = article.local,
+      let summary = try? await summary(of: local, on: wiki)
+    {
+      return summary
+    }
+    return try await summary(of: article.title, on: LandmarkWiki(code: "en", variant: nil))
+  }
+
+  private func summary(of title: String, on wiki: LandmarkWiki) async throws -> LandmarkSummary? {
+    var allowed = CharacterSet.urlPathAllowed
+    allowed.remove(charactersIn: "/?#")
+    guard
+      let name = title.replacingOccurrences(of: " ", with: "_")
+        .addingPercentEncoding(withAllowedCharacters: allowed)
+    else { return nil }
+    var url = URLComponents()
+    url.scheme = "https"
+    url.host = wiki.host
+    url.percentEncodedPath = "/api/rest_v1/page/summary/" + name
+    guard let target = url.url else { throw URLError(.badURL) }
+    let result = try JSONDecoder().decode(
+      Summary.self, from: await get(target, language: wiki.variant))
+    let text = (result.extract ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    guard result.type == "standard", text.count >= 40,
+      let page = result.links?.mobile?.page ?? result.links?.desktop?.page,
+      page.scheme == "https", page.host?.hasSuffix(".wikipedia.org") == true
+    else { return nil }
+    return LandmarkSummary(text: text, page: page)
   }
 }
 
@@ -204,10 +316,7 @@ actor LandmarkLibrary {
               Image(uiImage: bitmap).resizable().scaledToFit()
                 .clipShape(.rect(cornerRadius: 20))
             }.accessibilityLabel("Photo of \(stop.title) on Wikimedia Commons")
-            ViewThatFits(in: .horizontal) {
-              HStack(spacing: 8) { credits(photo) }
-              VStack(alignment: .leading, spacing: 0) { credits(photo) }
-            }.font(.caption).tint(.secondary)
+            LandmarkCredits(photo: photo)
           }.padding(.top, 16).transition(.opacity)
         } else {
           Color.clear.frame(height: 0).accessibilityHidden(true)
@@ -229,9 +338,27 @@ actor LandmarkLibrary {
         }
       }
     }
-    @ViewBuilder private func credits(_ photo: LandmarkImage) -> some View {
-      Link(destination: photo.source) { Text("Photo by \(photo.author)").frame(minHeight: 44) }
-      Link(destination: photo.terms) { Text(photo.license).frame(minHeight: 44) }
+  }
+
+  /// Author and license of a Wikimedia photo, and the article an introduction came from.
+  struct LandmarkCredits: View {
+    var photo: LandmarkImage?
+    var summary: LandmarkSummary? = nil
+    var body: some View {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 8) { links }
+        VStack(alignment: .leading, spacing: 0) { links }
+      }.font(.caption).tint(.secondary)
+    }
+    @ViewBuilder private var links: some View {
+      if let summary {
+        Link(destination: summary.page) { Text("Wikipedia").frame(minHeight: 44) }
+          .accessibilityLabel("Read more on Wikipedia")
+      }
+      if let photo {
+        Link(destination: photo.source) { Text("Photo by \(photo.author)").frame(minHeight: 44) }
+        Link(destination: photo.terms) { Text(photo.license).frame(minHeight: 44) }
+      }
     }
   }
 #endif

@@ -207,7 +207,7 @@ struct MoneyView: View {
     trip.rates = rates
   }
   private func name(_ id: UUID) -> String {
-    people.first(where: { $0.id == id })?.name ?? "Traveler"
+    people.first(where: { $0.id == id })?.name ?? String(localized: "Traveler")
   }
 }
 

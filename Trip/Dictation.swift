@@ -105,7 +105,7 @@ private final class MicrophoneStream: @unchecked Sendable {
     guard generation == token else { return }
     guard audio else {
       busy = false
-      failure = "Allow microphone access in Settings to dictate."
+      failure = String(localized: "Allow microphone access in Settings to dictate.")
       return
     }
     let speech = await withCheckedContinuation { continuation in
@@ -152,7 +152,7 @@ private final class MicrophoneStream: @unchecked Sendable {
       }
     } catch {
       cancel()
-      failure = "Couldn’t start the microphone. Please try again."
+      failure = String(localized: "Couldn’t start the microphone. Please try again.")
     }
   }
 
@@ -189,7 +189,7 @@ private final class MicrophoneStream: @unchecked Sendable {
       self.choices = detected
       guard let code = detected.first ?? self.activeCode else {
         if !self.isListening {
-          self.failure = "Language not recognized. Please try again."
+          self.failure = String(localized: "Language not recognized. Please try again.")
           self.complete()
         }
         return
@@ -216,7 +216,7 @@ private final class MicrophoneStream: @unchecked Sendable {
     endCapture()
     guard captured.count > 1800, captured.contains(where: { abs($0) > 0.004 }) else {
       cancel()
-      failure = "No speech detected. Try again."
+      failure = String(localized: "No speech detected. Try again.")
       return
     }
     busy = true
@@ -325,7 +325,7 @@ private final class MicrophoneStream: @unchecked Sendable {
       if !value.isEmpty {
         transcript = prefix + value
       } else {
-        failure = "Couldn’t transcribe this recording."
+        failure = String(localized: "Couldn’t transcribe this recording.")
       }
       complete()
     }

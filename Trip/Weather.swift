@@ -21,17 +21,17 @@ enum TripWeatherCondition: String, Codable {
 
   var words: String {
     switch self {
-    case .clear: "Clear"
-    case .partlyCloudy: "Partly cloudy"
-    case .cloudy: "Cloudy"
-    case .fog: "Fog"
-    case .haze: "Hazy"
-    case .windy: "Windy"
-    case .drizzle: "Drizzle"
-    case .rain: "Rain"
-    case .thunder: "Thunderstorms"
-    case .snow: "Snow"
-    case .sleet: "Sleet"
+    case .clear: String(localized: "Clear")
+    case .partlyCloudy: String(localized: "Partly cloudy")
+    case .cloudy: String(localized: "Cloudy")
+    case .fog: String(localized: "Fog")
+    case .haze: String(localized: "Hazy")
+    case .windy: String(localized: "Windy")
+    case .drizzle: String(localized: "Drizzle")
+    case .rain: String(localized: "Rain")
+    case .thunder: String(localized: "Thunderstorms")
+    case .snow: String(localized: "Snow")
+    case .sleet: String(localized: "Sleet")
     }
   }
 }

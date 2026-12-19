@@ -186,36 +186,71 @@ private struct MapCanvas: UIViewRepresentable {
     }
 
     func mapView(_ mapView: MLNMapView, didSelect annotation: MLNAnnotation) {
-      guard expanded, let stop = (annotation as? StopPin)?.stop else { return }
+      // Never keep a pin selected: a selected pin can stop being drawn after the map moves.
       mapView.deselectAnnotation(annotation, animated: false)
+      guard expanded, let stop = (annotation as? StopPin)?.stop else { return }
       select?(stop)
     }
     func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
       guard let pin = annotation as? StopPin else { return nil }
       let view =
-        mapView.dequeueReusableAnnotationView(withIdentifier: "stop")
-        ?? MLNAnnotationView(reuseIdentifier: "stop")
-      let ink = UIColor(red: 0.17, green: 0.19, blue: 0.21, alpha: 1)
-      view.bounds = CGRect(x: 0, y: 0, width: 32, height: 32)
-      view.backgroundColor = .white
-      view.layer.cornerRadius = 16
-      view.layer.shadowColor = ink.cgColor
-      view.layer.shadowRadius = 3
-      view.layer.shadowOpacity = 0.20
-      view.layer.shadowOffset = CGSize(width: 0, height: 2)
-      let image =
-        (view.viewWithTag(71) as? UIImageView)
-        ?? UIImageView(frame: view.bounds.insetBy(dx: 5, dy: 5))
-      image.tag = 71
-      image.image = UIImage(
-        named: "glyph-" + Glyph(pin.stop?.kind ?? "place").name, in: .main,
-        compatibleWith: UITraitCollection(userInterfaceStyle: .light))?.withRenderingMode(
-          .alwaysOriginal)
-      image.contentMode = .scaleAspectFit
-      if image.superview == nil { view.addSubview(image) }
-      view.accessibilityLabel = pin.title
+        mapView.dequeueReusableAnnotationView(withIdentifier: PinView.reuse) as? PinView
+        ?? PinView(reuseIdentifier: PinView.reuse)
+      view.show(kind: pin.stop?.kind ?? "place", title: pin.title)
       return view
     }
+  }
+}
+
+/// A stop on the map: its glyph on Liquid Glass.
+private final class PinView: MLNAnnotationView {
+  static let reuse = "stop-glass"
+  private let glass = UIVisualEffectView(effect: UIGlassEffect(style: .regular))
+  private let icon = UIImageView()
+
+  override init(reuseIdentifier: String?) {
+    super.init(reuseIdentifier: reuseIdentifier)
+    frame = CGRect(x: 0, y: 0, width: 34, height: 34)
+    scalesWithViewingDistance = false
+    glass.frame = bounds
+    glass.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    glass.layer.cornerRadius = 17
+    glass.clipsToBounds = true
+    glass.isUserInteractionEnabled = false
+    addSubview(glass)
+    icon.frame = bounds.insetBy(dx: 6, dy: 6)
+    icon.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    icon.contentMode = .scaleAspectFit
+    glass.contentView.addSubview(icon)
+    layer.shadowColor = UIColor.black.cgColor
+    layer.shadowRadius = 4
+    layer.shadowOpacity = 0.16
+    layer.shadowOffset = CGSize(width: 0, height: 2)
+    isAccessibilityElement = true
+    accessibilityTraits = .button
+  }
+
+  required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+  func show(kind: String, title: String?) {
+    icon.image = UIImage(
+      named: "glyph-" + Glyph(kind).name, in: .main,
+      compatibleWith: UITraitCollection(userInterfaceStyle: .light))?.withRenderingMode(
+        .alwaysOriginal)
+    accessibilityLabel = title
+    isHidden = false
+    alpha = 1
+  }
+
+  override func prepareForReuse() {
+    super.prepareForReuse()
+    isHidden = false
+    alpha = 1
+    transform = .identity
+  }
+
+  override func setSelected(_ selected: Bool, animated: Bool) {
+    // Selection opens the stop; the pin itself does not change.
   }
 }
 

@@ -272,12 +272,14 @@ private struct HomeTripCard: View {
     }.contentShape(.rect(cornerRadius: compact ? 12 : 28))
   }
   private func status(_ t: Trip) -> String {
-    if t.undated == true { return "Someday" }
+    if t.undated == true { return String(localized: "Someday") }
     if t.isActive(now) {
-      return "Day \(1+t.daysTo(now,from:t.start)) of \(1+t.daysTo(t.end,from:t.start))"
+      let day = 1 + t.daysTo(now, from: t.start)
+      let total = 1 + t.daysTo(t.end, from: t.start)
+      return String(localized: "Day \(day) of \(total)")
     }
     let days = t.daysTo(t.start, from: now)
-    return days == 1 ? "Tomorrow" : "In \(days) days"
+    return days == 1 ? String(localized: "Tomorrow") : String(localized: "In \(days) days")
   }
   private func dock(_ t: Trip) -> some View {
     let stop = t.isActive(now) ? t.next(at: now) : nil
@@ -362,7 +364,7 @@ struct TripEditor: View {
   private var cleanTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
   private var preview: Trip {
     Trip(
-      title: resolvedTitle.isEmpty ? "Where to?" : resolvedTitle, city: primary,
+      title: resolvedTitle.isEmpty ? String(localized: "Where to?") : resolvedTitle, city: primary,
       start: start, end: max(start, end), timeZone: timeZone, latitude: latitude,
       longitude: longitude, cover: cover, unsplash: unsplash, scene: scene, undated: undated)
   }
@@ -720,7 +722,7 @@ struct TripEditor: View {
         if end > start {
           let nights = max(
             1, Calendar.current.dateComponents([.day], from: start, to: end).day ?? 1)
-          Text("\(nights) \(nights == 1 ? "night" : "nights")").font(.custom("Tupa-Text", size: 12))
+          Text("\(nights) nights").font(.custom("Tupa-Text", size: 12))
             .foregroundStyle(.secondary).padding(.leading, 4)
         }
       }
@@ -804,7 +806,7 @@ struct TripEditor: View {
     }.task(id: photoQuery) { await searchPhotos(photoQuery) }
   }
 
-  private func sectionHeading(_ title: String) -> some View {
+  private func sectionHeading(_ title: LocalizedStringKey) -> some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(title).font(.custom("Tupa-Strong", size: 11)).tracking(1.2).foregroundStyle(.secondary)
 
@@ -873,6 +875,7 @@ struct TripEditor: View {
       updated.timeZone = timeZone
       updated.latitude = latitude
       updated.longitude = longitude
+      if updated.cover != cover { updated.coverFile = nil }
       updated.cover = cover
       updated.unsplash = unsplash
       updated.scene = scene

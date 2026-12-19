@@ -18,6 +18,7 @@ struct OnboardingView: View {
     withAnimation(motion) { page = next }
   }
   @ViewState private var selection: PhotosPickerItem?
+  @ViewState private var cropping: PendingPhoto?
   @ViewState private var showingCamera = false
   @ViewState private var draft: Profile
   @ViewState private var showSplit = false
@@ -112,17 +113,17 @@ struct OnboardingView: View {
       self.selection = nil
     }
     .alert("Couldn’t open this photo", isPresented: $photoError) { Button("OK") {} }
+    .fullScreenCover(item: $cropping) { photo in
+      AvatarCropper(photo: photo) { data in withAnimation(motion) { draft.photo = data } }
+    }
   }
 
   private func setPhoto(_ data: Data) {
-    guard let image = UIImage(data: data),
-      let small = image.preparingThumbnail(of: CGSize(width: 512, height: 512)),
-      let bytes = small.jpegData(compressionQuality: 0.86)
-    else {
+    guard let photo = PendingPhoto(data) else {
       photoError = true
       return
     }
-    withAnimation(motion) { draft.photo = bytes }
+    cropping = photo
   }
 
   private var backdrop: some View {

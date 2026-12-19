@@ -49,6 +49,10 @@
 		F20225F23B7B4AC588B3A614 /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = E210048F7ED1D16C740DF8AA /* Onboarding.swift */; };
 		FB41B718884147E780C6A7CD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4DFDE65CF4D4F9A005591DB2 /* Assets.xcassets */; };
 		FBB0D14C7924F4343095A178 /* Ledger.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5D38BDA1CE7F2A7FDF45A54 /* Ledger.swift */; };
+		A1C0DE0000000000000000B1 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000A1 /* Localizable.xcstrings */; };
+		A1C0DE0000000000000000B2 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000A2 /* InfoPlist.xcstrings */; };
+		A1C0DE0000000000000000B3 /* ImportLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000A3 /* ImportLink.swift */; };
+		A1C0DE0000000000000000B4 /* TripSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0000000000000000A4 /* TripSync.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -94,6 +98,10 @@
 		EBA1B27143CEA80AA44D6349 /* LocalStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalStore.swift; sourceTree = "<group>"; };
 		F12D7B123ADC2B859DC242C8 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F5D38BDA1CE7F2A7FDF45A54 /* Ledger.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Ledger.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000000A1 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		A1C0DE0000000000000000A2 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		A1C0DE0000000000000000A3 /* ImportLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImportLink.swift; sourceTree = "<group>"; };
+		A1C0DE0000000000000000A4 /* TripSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TripSync.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -205,6 +213,10 @@
 				ABAB3F6D446B0E85B112FD29 /* ActivityIntent.swift */,
 				E49C34478ED83CBA843E1C8B /* ActivityPlaces.swift */,
 				619B9224B09A35170A98B177 /* Landmarks.swift */,
+				A1C0DE0000000000000000A3 /* ImportLink.swift */,
+				A1C0DE0000000000000000A4 /* TripSync.swift */,
+				A1C0DE0000000000000000A2 /* InfoPlist.xcstrings */,
+				A1C0DE0000000000000000A1 /* Localizable.xcstrings */,
 			);
 			name = Trip;
 			path = Trip;
@@ -258,6 +270,13 @@
 			knownRegions = (
 				en,
 				Base,
+				"zh-Hans",
+				"zh-Hant",
+				ja,
+				ko,
+				fr,
+				de,
+				es,
 			);
 			mainGroup = 8A8FDD77FB2778A856C80233;
 			minimizedProjectReferenceProxies = 0;
@@ -286,6 +305,8 @@
 				C48849DBED9B8B23DB848F42 /* Tupa-Text.ttf in Resources */,
 				F07BFA40058AD0CB16CC8A65 /* Map-light.json in Resources */,
 				571002DDBC8D45523DB5B199 /* Map-dark.json in Resources */,
+				A1C0DE0000000000000000B2 /* InfoPlist.xcstrings in Resources */,
+				A1C0DE0000000000000000B1 /* Localizable.xcstrings in Resources */,
 				A639B6B86AC744E8F4722969 /* ggml-tiny-q5_1.bin in Resources */,
 				C0BBB0BF208A962FBA6D9045 /* Whisper-LICENSE.txt in Resources */,
 				7A0D5DE5A607BF43DA6BE269 /* WhisperCPP-LICENSE.txt in Resources */,
@@ -300,6 +321,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				2B4CE4029F14B7F7F1CD4DDA /* LocalStore.swift in Sources */,
+				A1C0DE0000000000000000B3 /* ImportLink.swift in Sources */,
+				A1C0DE0000000000000000B4 /* TripSync.swift in Sources */,
 				612B79277D0C2BE785855775 /* ViewState.swift in Sources */,
 				75C965138FC72272940BA3E8 /* Capture.swift in Sources */,
 				AAEA1F86B1EAD0F6112C773C /* Dictation.swift in Sources */,
@@ -458,9 +481,11 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = TupaTrip.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = RD548YMR7R;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -484,9 +509,11 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = TupaTrip.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = RD548YMR7R;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;

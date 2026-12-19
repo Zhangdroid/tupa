@@ -194,7 +194,12 @@ struct PlanView: View {
         if fullGreeting { defaults.set(today, forKey: key) }
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.36)) { entered = true }
         guard fullGreeting else {
-          cards = true
+          // Show the greeting once, complete: wait briefly for the weather so the text
+          // does not appear and then change in front of the person.
+          for _ in 0..<8 where weather.current == nil {
+            try? await Task.sleep(for: .milliseconds(90))
+          }
+          withAnimation(reduceMotion ? nil : .smooth(duration: 0.5)) { cards = true }
           return
         }
         do {
@@ -416,34 +421,57 @@ struct PlanView: View {
   private var briefingLines: [String] {
     let place = trip.greetingPlace
     let hour = calendar.component(.hour, from: now)
-    let hello =
-      hour < 5
-      ? "Late night" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
     let sky =
       weather.current.map { $0.condition.emoji(day: $0.daylight) }
       ?? (hour < 6 || hour >= 19 ? "🌙" : "☀️")
-    let conditions =
-      weather.current.map {
-        ": \(TripWeatherModel.temperature($0.temp)), \($0.condition.words.lowercased())"
-      } ?? ""
+    let temp = weather.current.map { TripWeatherModel.temperature($0.temp) }
+    let words = weather.current.map { $0.condition.words.localizedLowercase }
     let time = clockText
-    if trip.undated == true { return ["It’s \(time) in \(place)\(conditions) \(sky)."] }
-    if phase == .after { return ["Welcome back from \(place)."] }
+    if trip.undated == true {
+      if let temp, let words {
+        return [String(localized: "It’s \(time) in \(place): \(temp), \(words) \(sky).")]
+      }
+      return [String(localized: "It’s \(time) in \(place) \(sky).")]
+    }
+    if phase == .after { return [String(localized: "Welcome back from \(place).")] }
     if phase == .before {
       let count = trip.daysTo(trip.start, from: now)
-      let nextFlight = stops.first { $0.kind == "Flight" && $0.date >= now }
+      let flights = stops.filter { $0.kind == "Flight" && $0.date >= now }
+      let nextFlight = flights.first { trip.isMine($0, profile) }
+      let otherFlight = flights.first { !trip.isMine($0, profile) }
       var lines = [
-        count == 1 ? "You’re off to \(place) tomorrow!" : "\(place) is \(count) days away.",
-        "It’s \(time) there\(conditions) \(sky).",
+        count == 1
+          ? String(localized: "You’re off to \(place) tomorrow!")
+          : String(localized: "\(place) is \(count) days away."),
+        temp.flatMap { temp in
+          words.map { String(localized: "It’s \(time) there: \(temp), \($0) \(sky).") }
+        } ?? String(localized: "It’s \(time) there \(sky)."),
       ]
       if let nextFlight {
-        lines.append("Your flight leaves at \(trip.local(nextFlight.date)) ✈️.")
-      } else if let hotel = stops.first(where: { $0.kind == "Lodging" }) {
-        lines.append("You’re staying at \(hotel.title) 🏨.")
+        lines.append(String(localized: "Your flight leaves at \(trip.local(nextFlight.date)) ✈️."))
+      }
+      if let otherFlight, let name = trip.people(otherFlight)?.map(\.name).first {
+        lines.append(
+          String(localized: "\(name)’s flight leaves at \(trip.local(otherFlight.date)) ✈️."))
+      } else if nextFlight == nil, let hotel = stops.first(where: { $0.kind == "Lodging" }) {
+        lines.append(String(localized: "You’re staying at \(hotel.title) 🏨."))
       }
       return lines
     }
-    var lines = ["\(hello) from \(place)! 👋", "It’s \(time)\(conditions) \(sky)."]
+    let hello =
+      hour < 5
+      ? String(localized: "Late night from \(place)! 👋")
+      : hour < 12
+        ? String(localized: "Good morning from \(place)! 👋")
+        : hour < 17
+          ? String(localized: "Good afternoon from \(place)! 👋")
+          : String(localized: "Good evening from \(place)! 👋")
+    var lines = [
+      hello,
+      temp.flatMap { temp in
+        words.map { String(localized: "It’s \(time): \(temp), \($0) \(sky).") }
+      } ?? String(localized: "It’s \(time) \(sky)."),
+    ]
     if let item = trip.next(at: now) {
       let days = trip.daysTo(item.date, from: now)
       let icon: String =
@@ -456,17 +484,17 @@ struct PlanView: View {
         default: "📍"
         }
       if item.date <= now {
-        lines.append("\(item.title) is on now.")
+        lines.append(String(localized: "\(item.title) is on now."))
       } else if days == 0 {
-        lines.append("Next up: \(item.title) at \(trip.local(item.date)).")
+        lines.append(String(localized: "Next up: \(item.title) at \(trip.local(item.date))."))
       } else if days == 1 {
-        lines.append("Tomorrow: \(item.title).")
+        lines.append(String(localized: "Tomorrow: \(item.title)."))
       } else {
-        lines.append("Next up, on \(trip.local(item.date,day:true)): \(item.title).")
+        lines.append(String(localized: "Next up, on \(trip.local(item.date,day:true)): \(item.title)."))
       }
       lines[lines.count - 1] += " \(icon)"
     } else {
-      lines.append("Nothing else is planned today ✨.")
+      lines.append(String(localized: "Nothing else is planned today ✨."))
     }
     return lines
   }
@@ -733,12 +761,12 @@ private struct StopDetails: View {
               VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                   Glyph(item.kind, 25)
-                  Text(item.kind.uppercased()).font(.custom("Tupa-Strong", size: 12)).tracking(1)
+                  Text(Wording.kind(item.kind).uppercased()).font(.custom("Tupa-Strong", size: 12)).tracking(1)
                     .foregroundStyle(.secondary)
                   Spacer()
                   HStack(spacing: 5) {
                     ActionLine(item.status.lowercased() == "booked" ? "check" : "flag", 16)
-                    Text(item.status.capitalized).font(.custom("Tupa-Strong", size: 13))
+                    Text(Wording.status(item.status)).font(.custom("Tupa-Strong", size: 13))
                   }.padding(.horizontal, 11).padding(.vertical, 6).background(
                     .primary.opacity(0.06), in: .capsule)
                 }
@@ -767,6 +795,61 @@ private struct StopDetails: View {
                   Spacer(minLength: 0)
                   if item.hasPlace { DirectionsButton(stop: item, profile: $profile, inline: true) }
                 }
+                if item.hasPlace { RideButtons(stop: item, trip: trip).padding(.leading, 37) }
+              }
+              if item.isTravel, item.carrier != nil || item.number != nil || item.seat != nil {
+                Divider()
+                HStack(spacing: 14) {
+                  Glyph(item.kind, 23)
+                  VStack(alignment: .leading, spacing: 3) {
+                    if let number = item.number {
+                      Text(number).font(.custom("Tupa-Strong", size: 17)).textSelection(.enabled)
+                    }
+                    let detail = [item.number == nil ? nil : item.carrier, item.seat.map {
+                      String(localized: "Seat \($0)")
+                    }].compactMap { $0 }
+                    if let carrier = item.number == nil ? item.carrier : nil {
+                      Text(carrier).font(.custom("Tupa-Strong", size: 17))
+                    }
+                    if !detail.isEmpty {
+                      Text(detail.joined(separator: " · ")).font(.custom("Tupa-Text", size: 15))
+                        .foregroundStyle(.secondary)
+                    }
+                  }
+                  Spacer()
+                }
+              }
+              if let room = item.room ?? item.provider {
+                Divider()
+                HStack(spacing: 14) {
+                  ActionLine(item.room == nil ? "receipt" : "home", 23).foregroundStyle(.secondary)
+                  VStack(alignment: .leading, spacing: 3) {
+                    Text(room).font(.custom("Tupa-Strong", size: 17))
+                    if item.room != nil, let provider = item.provider {
+                      Text(provider).font(.custom("Tupa-Text", size: 15)).foregroundStyle(.secondary)
+                    }
+                  }
+                  Spacer()
+                }
+              }
+              if let price = item.price {
+                Divider()
+                HStack(spacing: 14) {
+                  ActionLine("coin", 23).foregroundStyle(.secondary)
+                  VStack(alignment: .leading, spacing: 3) {
+                    Text("Price").font(.custom("Tupa-Text", size: 13)).foregroundStyle(.secondary)
+                    Text(price.formatted(.currency(code: item.priceCurrency ?? trip.currency)))
+                      .font(.custom("Tupa-Strong", size: 17)).monospacedDigit()
+                  }
+                  Spacer()
+                  if recorded(item) {
+                    Text("In expenses").font(.custom("Tupa-Text", size: 14)).foregroundStyle(
+                      .secondary)
+                  } else {
+                    Button("Add to expenses") { addExpense(item) }
+                      .font(.custom("Tupa-Strong", size: 14)).buttonStyle(.glass)
+                  }
+                }
               }
               if let ref = item.confirmation, !ref.isEmpty {
                 Divider()
@@ -786,6 +869,14 @@ private struct StopDetails: View {
                 }
               }
             }.padding(18).glassEffect(.regular, in: .rect(cornerRadius: 24))
+            if let link = item.link.flatMap(URL.init(string:)), link.scheme?.hasPrefix("http") == true {
+              Link(destination: link) {
+                HStack(spacing: 9) {
+                  ActionLine("share", 18)
+                  Text("Open booking").font(.custom("Tupa-Strong", size: 16))
+                }.frame(maxWidth: .infinity, minHeight: 36)
+              }.buttonStyle(.glass)
+            }
             if !item.notes.isEmpty {
               VStack(alignment: .leading, spacing: 6) {
                 Text("NOTES").font(.custom("Tupa-Strong", size: 11)).tracking(1.2).foregroundStyle(
@@ -846,6 +937,9 @@ private struct StopDetails: View {
         }
         .presentationDetents([.fraction(0.62), .large])
         .sheet(isPresented: $editing) { CaptureView(trip: $trip, initial: item).sheetStyle() }
+        .onChange(of: trip.items.contains { $0.id == stop.id }) { _, still in
+          if !still { dismiss() }
+        }
         .confirmationDialog("Delete this stop?", isPresented: $deleting) {
           Button("Delete", role: .destructive) {
             trip.items.removeAll { $0.id == item.id }
@@ -854,6 +948,22 @@ private struct StopDetails: View {
         }
       }
     }
+  }
+  private func recorded(_ item: Stop) -> Bool {
+    trip.expenses.contains {
+      $0.title == item.title && $0.amount == item.price
+        && $0.currency == (item.priceCurrency ?? trip.currency)
+    }
+  }
+  private func addExpense(_ item: Stop) {
+    guard let price = item.price, let payer = trip.travelers.first(where: {
+      $0.name == profile.name
+    })?.id ?? trip.travelers.first?.id else { return }
+    trip.expenses.append(
+      Expense(
+        title: item.title, amount: price, payer: payer, participants: trip.travelers.map(\.id),
+        date: min(item.date, Date()), currency: item.priceCurrency ?? trip.currency,
+        settlement: false))
   }
   private func timeRange(_ item: Stop) -> String {
     let start = trip.local(item.date)
