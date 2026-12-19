@@ -111,13 +111,6 @@ struct CaptureView: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
-          HStack(spacing: 12) {
-            if showEditor { Glyph(mode.rawValue, 30) }
-            Text(showEditor ? mode.rawValue : "Add to this trip").font(
-              .custom("Tupa-Display", size: 30)
-            )
-            .contentTransition(.opacity)
-          }
           if showEditor {
             editor.transition(.opacity.combined(with: .offset(x: reduceMotion ? 0 : 15)))
           } else {
@@ -126,6 +119,7 @@ struct CaptureView: View {
         }.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 24)
       }
       .scrollDismissesKeyboard(.interactively)
+      .navigationTitle(showEditor ? mode.rawValue : "Add to trip")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {

@@ -104,8 +104,12 @@ struct MoneyView: View {
         }.padding(18).skySurface()
       }.padding()
     }
-    .sheet(isPresented: $showingNew) { ExpenseForm(trip: $trip, expense: nil).sheetStyle() }
-    .sheet(item: $editing) { expense in ExpenseForm(trip: $trip, expense: expense).sheetStyle() }
+    .sheet(isPresented: $showingNew) {
+      ExpenseForm(trip: $trip, expense: nil).sheetStyle().preferredColorScheme(.dark)
+    }
+    .sheet(item: $editing) { expense in
+      ExpenseForm(trip: $trip, expense: expense).sheetStyle().preferredColorScheme(.dark)
+    }
     .confirmationDialog(
       "Record a settlement", isPresented: $showingSettlement, titleVisibility: .visible
     ) {
@@ -239,7 +243,9 @@ private struct ExpenseForm: View {
       .navigationTitle(expense == nil ? "New expense" : "Edit expense")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel", systemImage: "xmark") { dismiss() }
+        }
         ToolbarItem(placement: .confirmationAction) {
           Button("Save", action: save).fontWeight(.semibold).disabled(
             title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || parsed <= 0

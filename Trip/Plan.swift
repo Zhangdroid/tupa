@@ -185,7 +185,7 @@ struct PlanView: View {
     ) {
       CaptureView(trip: $trip, initial: selectedStop, asIdea: panel == .ideas, day: dayToAdd)
         .environment(\.timeZone, calendar.timeZone)
-        .presentationDetents([.fraction(0.82), .large]).sheetStyle()
+        .presentationDetents([.fraction(0.68), .large]).sheetStyle().preferredColorScheme(.dark)
     }
     .sheet(isPresented: $showingPeople) { PeopleView(trip: $trip).sheetStyle() }
     .overlay(alignment: .bottomTrailing) {
@@ -309,7 +309,7 @@ struct PlanView: View {
   }
 
   private func movingTitle(_ width: CGFloat, _ baseline: CGFloat) -> some View {
-    let room = width - 64
+    let room = max(1, width - 64)
     let size = TripTitle.pointSize(trip.title, width: room)
     let t = min(1, max(0, scroll / 72))
     let lift: CGFloat = entered || reduceMotion ? 1 : 0

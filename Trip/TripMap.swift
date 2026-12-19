@@ -88,17 +88,31 @@ private struct MapCanvas: UIViewRepresentable {
       let view =
         mapView.dequeueReusableAnnotationView(withIdentifier: "stop")
         ?? MLNAnnotationView(reuseIdentifier: "stop")
-      view.frame = CGRect(x: 0, y: 0, width: 32, height: 32)
-      view.backgroundColor = .secondarySystemBackground
-      view.layer.cornerRadius = 16
-      view.layer.shadowOpacity = 0.18
+      let kind = Glyph(pin.kind).name
+      let icon: String
+      switch kind {
+      case "lodging": icon = "home"
+      case "food": icon = "food"
+      case "transport": icon = "car"
+      case "flight": icon = "plane"
+      case "activity": icon = "ticket"
+      default: icon = "pin"
+      }
+      view.bounds = CGRect(x: 0, y: 0, width: 34, height: 34)
+      view.backgroundColor = UIColor(red: 0.14, green: 0.17, blue: 0.26, alpha: 1)
+      view.layer.cornerRadius = 17
+      view.layer.borderColor = UIColor.white.cgColor
+      view.layer.borderWidth = 1.75
+      view.layer.shadowOpacity = 0.20
       view.layer.shadowOffset = CGSize(width: 0, height: 2)
-      view.layer.shadowRadius = 4
+      view.layer.shadowRadius = 3
       let image =
         (view.viewWithTag(71) as? UIImageView)
-        ?? UIImageView(frame: view.bounds.insetBy(dx: 5, dy: 5))
+        ?? UIImageView(frame: view.bounds.insetBy(dx: 7, dy: 7))
       image.tag = 71
-      image.image = UIImage(named: "glyph-" + Glyph(pin.kind).name)
+      image.contentMode = .scaleAspectFit
+      image.tintColor = .white
+      image.image = UIImage(named: "action-" + icon)?.withRenderingMode(.alwaysTemplate)
       if image.superview == nil { view.addSubview(image) }
       view.accessibilityLabel = pin.title
       return view

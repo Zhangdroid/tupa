@@ -45,7 +45,7 @@ private final class Tilt: ObservableObject {
   static let shared = Tilt()
   @Published var point = CGPoint.zero
   private let manager = CMMotionManager()
-  private var rest: CMAcceleration?
+  private var rest: CMAttitude?
   private var owners = Set<UUID>()
   func listen(_ id: UUID, active: Bool) {
     if active { owners.insert(id) } else { owners.remove(id) }
@@ -58,12 +58,14 @@ private final class Tilt: ObservableObject {
     guard manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
     manager.deviceMotionUpdateInterval = 1 / 30
     manager.startDeviceMotionUpdates(to: .main) { [weak self] value, _ in
-      guard let self, let g = value?.gravity else { return }
-      if rest == nil { rest = g }
+      guard let self, let attitude = value?.attitude else { return }
+      if rest == nil { rest = attitude.copy() as? CMAttitude }
       guard let rest else { return }
-      let x = min(12, max(-12, (rest.x - g.x) * 38))
-      let y = min(7, max(-7, (g.z - rest.z) * 26))
-      let next = CGPoint(x: point.x * 0.76 + x * 0.24, y: point.y * 0.76 + y * 0.24)
+      attitude.multiply(byInverseOf: rest)
+      let q = attitude.quaternion
+      let x = min(25, max(-25, (q.y - q.z * 0.72) * 185))
+      let y = min(13, max(-13, q.x * 98))
+      let next = CGPoint(x: point.x * 0.66 + x * 0.34, y: point.y * 0.66 + y * 0.34)
       if abs(next.x - point.x) + abs(next.y - point.y) > 0.035 { point = next }
     }
   }
@@ -82,21 +84,21 @@ private struct Landscape: View {
   var body: some View {
     GeometryReader { proxy in
       let w = max(1, proxy.size.width)
-      let h = min(proxy.size.height, w * 1.65)
+      let h = max(1, min(proxy.size.height, w * 1.65))
       let ratio = h / w
       let name = scene + "-" + (ratio < 0.88 ? "wide-" : ratio < 1.42 ? "hero-" : "")
       let unit = min(min(w, h) / 280, 1)
       let letter = min(w * 0.30, h * 0.35)
       let y = h * (ratio < 0.88 ? 0.55 : ratio < 1.42 ? 0.50 : 0.61)
       ZStack(alignment: .topLeading) {
-        plane(name + "sky", w, h, unit, 0.08)
+        plane(name + "sky", w, h, unit, -0.20)
         Text(code).font(.custom("Tupa-Display", fixedSize: letter)).tracking(-letter * 0.04)
           .lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.black.opacity(0.30))
           .frame(width: w * 0.90, alignment: .leading)
           .offset(x: w * 0.05, y: y - letter * 0.88)
           .offset(x: reduce ? 0 : tilt.point.x * 0.20, y: reduce ? 0 : tilt.point.y * 0.20)
-        plane(name + "far", w, h, unit, 0.30)
-        plane(name + "middle", w, h, unit, 0.62)
+        plane(name + "far", w, h, unit, 0.12)
+        plane(name + "middle", w, h, unit, 0.54)
         plane(name + "land", w, h, unit, 1.0)
       }.frame(width: w, height: h).clipped()
         .mask {
@@ -123,14 +125,17 @@ private struct Landscape: View {
     _ asset: String, _ width: CGFloat, _ height: CGFloat, _ unit: CGFloat, _ depth: CGFloat
   ) -> some View {
     let strength = reduce ? 0 : unit * depth
-    let travel = min(1, max(-1, scroll / 420)) * 9
+    let travel = min(1, max(-1, scroll / 340)) * 15
     return Image(asset).resizable().scaledToFill()
       .frame(width: width, height: height)
-      .scaleEffect(1.13)
-      .offset(x: strength * tilt.point.x, y: strength * (tilt.point.y + travel))
+      .scaleEffect(1.17)
+      .offset(
+        x: strength * tilt.point.x,
+        y: min(height * 0.056, max(-height * 0.056, strength * (tilt.point.y + travel)))
+      )
       .visualEffect { view, geo in
         let drift = min(1, max(-1, (390 - geo.frame(in: .global).midY) / 330))
-        return view.offset(y: strength * drift * 10)
+        return view.offset(y: strength * drift * min(12, height * 0.025))
       }
   }
 }

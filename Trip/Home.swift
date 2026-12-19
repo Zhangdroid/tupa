@@ -39,7 +39,7 @@ struct HomeView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 24) {
-        HStack(alignment: .bottom) {
+        HStack(alignment: .center) {
           VStack(alignment: .leading, spacing: 4) {
             Text(today, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
               .textCase(.uppercase).font(.custom("Tupa-Strong", size: 11)).tracking(1)
@@ -50,17 +50,9 @@ struct HomeView: View {
           Button {
             showingSettings = true
           } label: {
-            ActionLine("settings", 23)
-          }
-          .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large).accessibilityLabel(
-            "Settings")
-          Button {
-            showingEditor = true
-          } label: {
-            ActionLine("plus", 25)
-          }
-          .buttonStyle(.glassProminent).buttonBorderShape(.circle).controlSize(.large)
-          .accessibilityLabel("New trip")
+            PersonAvatar(name: profile.name, emoji: profile.emoji, photo: profile.photo, size: 44)
+              .contentShape(Circle())
+          }.buttonStyle(.plain).accessibilityLabel("Settings")
         }
         if let featured {
           NavigationLink(value: featured.id) {
@@ -89,14 +81,33 @@ struct HomeView: View {
             }
           }
         } else if trips.isEmpty {
-          VStack(alignment: .leading, spacing: 18) {
-            HomeTripCard(trip: nil, featured: true)
-            Text("A little room for the places you’re going.").font(.body).foregroundStyle(
-              .secondary)
-            Button("Plan your first trip", systemImage: "plus") { showingEditor = true }
-              .buttonStyle(.glassProminent)
-            Button("Explore a sample trip", systemImage: "sparkles") { addSample() }
-              .buttonStyle(.bordered)
+          VStack(spacing: 12) {
+            ZStack(alignment: .bottomLeading) {
+              CoverView(trip: nil)
+              LinearGradient(
+                colors: [.clear, .black.opacity(0.69)], startPoint: .center, endPoint: .bottom)
+              VStack(alignment: .leading, spacing: 20) {
+                Text("Where will you go?").font(.custom("Tupa-Display", size: 40))
+                  .foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                Button {
+                  showingEditor = true
+                } label: {
+                  HStack(spacing: 8) {
+                    ActionLine("plus", 20)
+                    Text("Plan your first trip").font(.custom("Tupa-Strong", size: 17))
+                  }.padding(.horizontal, 6).frame(minHeight: 34)
+                }.buttonStyle(.glassProminent).tint(.white).foregroundStyle(.black)
+              }.padding(24)
+            }.containerRelativeFrame(.vertical) { h, _ in max(384, min(h * 0.69, 590)) }
+              .clipShape(.rect(cornerRadius: 32))
+            Button {
+              withAnimation(reduceMotion ? nil : .smooth) { addSample() }
+            } label: {
+              HStack(spacing: 8) {
+                ActionLine("compass", 19)
+                Text("Explore a sample trip").font(.custom("Tupa-Strong", size: 16))
+              }.frame(minHeight: 48)
+            }.buttonStyle(.plain).foregroundStyle(.secondary)
           }
         }
         if !pastTrips.isEmpty {
@@ -126,7 +137,19 @@ struct HomeView: View {
           }
         }
       }
-      .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 40)
+      .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, trips.isEmpty ? 40 : 104)
+    }
+    .overlay(alignment: .bottomTrailing) {
+      if !trips.isEmpty {
+        Button {
+          showingEditor = true
+        } label: {
+          ActionLine("plus", 26).frame(width: 40, height: 40)
+        }.buttonStyle(.glass).buttonBorderShape(.circle)
+          .accessibilityLabel("New trip")
+          .padding(.trailing, 22).padding(.bottom, 16)
+          .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
+      }
     }
     .background {
       LinearGradient(
@@ -341,29 +364,16 @@ struct TripEditor: View {
     ScrollViewReader { reader in
       ScrollView {
         VStack(alignment: .leading, spacing: 20) {
-          hero
+          hero.padding(.horizontal, -20)
+          sceneStrip
           if showPhotos { photoSection.transition(.opacity) }
-          VStack(alignment: .leading, spacing: 10) {
-            Text("TRIP NAME").font(.custom("Tupa-Strong", size: 11)).tracking(1.2).foregroundStyle(
-              .secondary)
-            TextField("Give this trip a name", text: $title, axis: .vertical)
-              .font(.custom("Tupa-Text", size: 18)).lineLimit(1...2).tupaField()
-              .submitLabel(.done)
-          }
           destination
           dateSection
-        }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 28)
+        }.padding(.horizontal, 20).padding(.bottom, 28)
       }
       .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
-      .navigationTitle(editing ? "Edit trip" : "New trip").navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel", systemImage: "xmark") { dismiss() }
-        }
-        ToolbarItem(placement: .confirmationAction) {
-          Button(editing ? "Save" : "Create") { save() }.disabled(cleanTitle.isEmpty)
-        }
-      }
+      .toolbar(.hidden, for: .navigationBar)
+      .ignoresSafeArea(edges: .top)
       .onChange(of: cityFocused) { _, focused in
         if focused {
           withAnimation(reduceMotion ? nil : .snappy) {
@@ -373,6 +383,13 @@ struct TripEditor: View {
       }
     }
     .onAppear { loadExisting() }
+    .presentationDragIndicator(.hidden)
+    .onChange(of: title) { _, value in
+      if value.contains("\n") {
+        title = value.replacingOccurrences(of: "\n", with: " ")
+        naming = false
+      }
+    }
     .onChange(of: start) { _, value in if end < value { end = value } }
     .onChange(of: photoItem) { _, item in
       Task {
@@ -452,71 +469,105 @@ struct TripEditor: View {
     }
   }
 
-  private var hero: some View {
-    GeometryReader { proxy in
-      ZStack(alignment: .bottomLeading) {
-        CoverView(trip: preview)
-        LinearGradient(
-          colors: [.clear, .black.opacity(0.18), .black.opacity(0.76)], startPoint: .top,
-          endPoint: .bottom)
-        VStack(alignment: .leading, spacing: 12) {
-          HStack {
+  private let scenes = ["coast", "city", "mountains", "countryside", "desert", "snow", "tropics"]
+  @FocusState private var naming: Bool
 
-            Spacer()
-            Menu {
-              Button("Photo library", systemImage: "photo") { showLibrary = true }
-              if UIImagePickerController.isSourceTypeAvailable(.camera) {
-                Button("Camera", systemImage: "camera") { showCamera = true }
+  private var sceneStrip: some View {
+    ScrollView(.horizontal) {
+      HStack(spacing: 10) {
+        ForEach(scenes, id: \.self) { option in
+          let selected = scene == option && cover == nil && unsplash == nil
+          Button {
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.42)) {
+              scene = option
+              cover = nil
+              unsplash = nil
+              photoItem = nil
+              showPhotos = false
+            }
+          } label: {
+            ZStack {
+              ForEach(["sky", "far", "middle", "land"], id: \.self) { layer in
+                Image(option + "-wide-" + layer).resizable().scaledToFill().frame(
+                  width: 70, height: 48)
               }
-              Button("Unsplash", systemImage: "magnifyingglass") {
-                withAnimation(reduceMotion ? nil : .smooth) { showPhotos = true }
-                photoFocused = true
-              }
-              Section("Illustrations") {
-                ForEach(
-                  ["coast", "city", "mountains", "countryside", "desert", "snow", "tropics"],
-                  id: \.self
-                ) { option in
-                  Button {
-                    withAnimation(reduceMotion ? nil : .smooth) {
-                      scene = option
-                      cover = nil
-                      unsplash = nil
-                      photoItem = nil
-                      showPhotos = false
-                    }
-                  } label: {
-                    if scene == option && cover == nil && unsplash == nil {
-                      Label(option.capitalized, systemImage: "checkmark")
-                    } else {
-                      Text(option.capitalized)
-                    }
-                  }
+            }.clipShape(.rect(cornerRadius: 13))
+              .overlay {
+                if selected {
+                  Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette)
+                    .foregroundStyle(.black, .white).font(.title3).transition(
+                      .scale.combined(with: .opacity))
                 }
               }
-            } label: {
-              Label("Cover", systemImage: "photo").font(.custom("Tupa-Strong", size: 14))
-                .padding(.horizontal, 6).frame(minHeight: 30)
-            }.buttonStyle(.glass).environment(\.colorScheme, .dark)
+          }.buttonStyle(.plain).accessibilityLabel(option.capitalized)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+      }
+    }.scrollIndicators(.hidden).scrollClipDisabled()
+  }
+
+  private var hero: some View {
+    VStack(spacing: 0) {
+      ZStack {
+        Text(editing ? "Edit trip" : "New trip").font(.custom("Tupa-Strong", size: 17))
+        HStack {
+          Button {
+            dismiss()
+          } label: {
+            ActionLine("close", 21).frame(width: 30, height: 30)
           }
+          .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Cancel")
           Spacer()
-          if !city.isEmpty {
-            Text(city.uppercased()).font(.custom("Tupa-Strong", size: 11)).tracking(1.1).lineLimit(
-              1)
+          Button {
+            save()
+          } label: {
+            ActionLine("check", 21).frame(width: 30, height: 30)
           }
-          TripTitle(
-            title: cleanTitle.isEmpty ? "Where to?" : cleanTitle, width: proxy.size.width - 40)
-          if !undated {
-            Text(
-              (start..<max(start.addingTimeInterval(1), end)).formatted(
-                .interval.month(.abbreviated).day())
-            ).font(.custom("Tupa-Text", size: 14))
+          .buttonStyle(.glassProminent).buttonBorderShape(.circle).tint(.white)
+          .foregroundStyle(.black).disabled(cleanTitle.isEmpty).accessibilityLabel(
+            editing ? "Save" : "Create")
+        }
+      }
+      Spacer(minLength: 104)
+      HStack(alignment: .center, spacing: 12) {
+        TextField(
+          "Trip name", text: $title,
+          prompt: Text("Name your trip").foregroundColor(.white.opacity(0.86)), axis: .vertical
+        )
+        .font(.custom("Tupa-Display", size: cleanTitle.count > 16 ? 29 : 35))
+        .lineLimit(1...3).focused($naming).submitLabel(.done).tint(.white)
+        Menu {
+          Button("Photo library", systemImage: "photo") { showLibrary = true }
+          if UIImagePickerController.isSourceTypeAvailable(.camera) {
+            Button("Camera", systemImage: "camera") { showCamera = true }
           }
-        }.foregroundStyle(.white).padding(20)
-      }.frame(height: 228).clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(
-          RoundedRectangle(cornerRadius: 26).strokeBorder(.white.opacity(0.2), lineWidth: 0.8))
-    }.frame(height: 228)
+          Button("Unsplash", systemImage: "magnifyingglass") {
+            withAnimation(reduceMotion ? nil : .smooth) { showPhotos = true }
+            photoFocused = true
+          }
+        } label: {
+          ActionLine("camera", 22).frame(width: 30, height: 30)
+        }
+        .buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Cover photo")
+      }
+      if !undated {
+        Text(
+          (start..<max(start.addingTimeInterval(1), end)).formatted(
+            .interval.month(.abbreviated).day())
+        )
+        .font(.custom("Tupa-Strong", size: 14)).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 6)
+      }
+    }.padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 24).frame(minHeight: 290)
+      .foregroundStyle(.white).environment(\.colorScheme, .dark)
+      .background {
+        CoverView(trip: preview).id(unsplash?.id ?? (cover == nil ? scene : "photo"))
+          .transition(.opacity)
+          .overlay(
+            LinearGradient(
+              colors: [.black.opacity(0.34), .clear, .black.opacity(0.67)], startPoint: .top,
+              endPoint: .bottom))
+      }
   }
 
   private var dateSection: some View {

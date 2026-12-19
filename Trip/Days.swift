@@ -265,15 +265,10 @@ private struct RouteStopCard: View {
         }.padding(.horizontal, 15).padding(.vertical, 21)
           .background {
             RouteSky(
+              flight: flight,
               from: Sky(hour: trip.calendar.component(.hour, from: stop.date)),
               to: Sky(hour: trip.calendar.component(.hour, from: stop.end ?? stop.date))
             )
-            .scaleEffect(1.14)
-            .visualEffect { [reduce] view, geo in
-              view.offset(
-                y: reduce ? 0 : min(6, max(-6, (geo.frame(in: .global).midY - 360) * -0.024)))
-            }
-            .clipped()
           }.clipped()
         HStack(spacing: 9) {
           Glyph(stop.kind, 20)
@@ -303,6 +298,7 @@ private struct RouteStopCard: View {
 }
 
 private struct RouteSky: View {
+  let flight: Bool
   let from: Sky
   let to: Sky
   var body: some View {
@@ -319,20 +315,35 @@ private struct RouteSky: View {
         colors: [.white.opacity(0.30), .clear], center: .topTrailing, startRadius: 0, endRadius: 112
       )
       Canvas { ctx, s in
-        for i in 0..<2 {
-          var cloud = Path()
-          let height = s.height * (i == 0 ? 0.76 : 0.9)
-          cloud.move(to: CGPoint(x: 0, y: height))
-          for n in 0..<9 {
-            let x = CGFloat(n) * s.width / 9
-            cloud.addQuadCurve(
-              to: CGPoint(x: x + s.width / 9, y: height),
-              control: CGPoint(x: x + s.width / 18, y: height - CGFloat((n * 7 + i * 5) % 14 + 5)))
+        // Two ridgelines share the horizon, with a soft inversion layer for flights.
+        for layer in 0...1 {
+          let w = s.width
+          let h = s.height
+          let base = h * (layer == 0 ? 0.68 : 0.81)
+          var ridge = Path()
+          ridge.move(to: CGPoint(x: 0, y: base))
+          for i in 1...48 {
+            let f = CGFloat(i) / 48
+            let a = f * 12 + CGFloat(layer) * 4
+            let y = base + 9 * sin(a) + 5 * cos(a * 2.4) + (flight ? 0 : 4 * sin(a * 7))
+            ridge.addLine(to: CGPoint(x: w * f, y: y))
           }
-          cloud.addLine(to: CGPoint(x: s.width, y: s.height))
-          cloud.addLine(to: CGPoint(x: 0, y: s.height))
-          cloud.closeSubpath()
-          ctx.fill(cloud, with: .color(.white.opacity(0.14)))
+          ridge.addLine(to: CGPoint(x: w, y: h))
+          ridge.addLine(to: CGPoint(x: 0, y: h))
+          ridge.closeSubpath()
+          ctx.fill(ridge, with: .color(.indigo.opacity(layer == 0 ? 0.22 : 0.42)))
+        }
+        if flight {
+          for i in 0..<6 {
+            let x = s.width * CGFloat((i * 31 + 8) % 100) / 100
+            let y = s.height * CGFloat(66 + (i * 13) % 31) / 100
+            for j in -2...2 {
+              let r = CGFloat(19 - abs(j) * 5)
+              let rect = CGRect(
+                x: x + CGFloat(j) * 14 - r, y: y - r * 0.64, width: 2 * r, height: r * 1.45)
+              ctx.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.085)))
+            }
+          }
         }
         if to == .night || from == .night {
           for i in 1...23 {
@@ -369,20 +380,24 @@ private struct RouteTrack: View {
       }
       Group {
         if flight {
-          ActionLine("plane", 21).rotationEffect(.degrees(42))
+          Image(systemName: "airplane").font(.system(size: 21, weight: .medium))
         } else {
-          Image(systemName: "tram").font(.callout)
+          Image(systemName: "tram.fill").font(.system(size: 17))
         }
-      }.frame(width: 35, height: 35).glassEffect(.regular.tint(.black.opacity(0.2)), in: .circle)
+      }.frame(width: 28, height: 28).shadow(color: .black.opacity(0.28), radius: 2, y: 1)
         .visualEffect { [reduce] view, geo in
           let t = reduce ? 0 : min(1, max(-1, (360 - geo.frame(in: .global).midY) / 300))
-          return view.offset(x: t * 18, y: t * t * 5 - 9).rotationEffect(.degrees(t * 12))
+          return view.rotationEffect(.degrees(flight ? t * 29 : 0)).offset(
+            x: t * 23, y: t * t * 6.78 - 9.5)
         }
     }
   }
 }
 
 private struct DaySkyArt: View {
+  @Environment(\.accessibilityReduceMotion) private var reduce
+  @Environment(\.scenePhase) private var phase
+  @ViewState private var visible = false
   let condition: TripWeatherCondition
 
   private var colors: [Color] {
@@ -400,16 +415,60 @@ private struct DaySkyArt: View {
     GeometryReader { proxy in
       ZStack(alignment: .topTrailing) {
         LinearGradient(colors: colors, startPoint: .topTrailing, endPoint: .bottomLeading)
-        Image(systemName: condition.symbol)
-          .symbolRenderingMode(.palette)
-          .foregroundStyle(weatherTint(condition).opacity(0.13), Color.secondary.opacity(0.08))
-          .font(.system(size: min(proxy.size.width * 0.5, 140), weight: .ultraLight))
-          .rotationEffect(.degrees(-12))
-          .offset(x: 18, y: -35)
-          .blur(radius: 0.5)
+        TimelineView(
+          .animation(minimumInterval: 1.0 / 20, paused: reduce || !visible || phase != .active)
+        ) { tick in
+          let t = reduce ? 0 : tick.date.timeIntervalSinceReferenceDate
+          Canvas { context, size in
+            paint(&context, size, t)
+          }.frame(width: 158, height: 104)
+        }
+      }
+    }.onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+      .accessibilityHidden(true)
+  }
+
+  private func paint(_ ctx: inout GraphicsContext, _ s: CGSize, _ t: Double) {
+    let x = s.width - 57
+    if condition == .clear || condition == .partlyCloudy {
+      let color = Color.yellow
+      let radius = 25.0 + sin(t * 1.4) * 1.5
+      ctx.fill(
+        Path(
+          ellipseIn: CGRect(x: x - radius, y: 23 - radius, width: radius * 2, height: radius * 2)),
+        with: .color(color.opacity(0.20)))
+      for i in 0..<12 {
+        let a = Double(i) * Double.pi / 6 + t * 0.19
+        var ray = Path()
+        ray.move(to: CGPoint(x: x + cos(a) * 34, y: 23 + sin(a) * 34))
+        ray.addLine(to: CGPoint(x: x + cos(a) * 45, y: 23 + sin(a) * 45))
+        ctx.stroke(
+          ray, with: .color(color.opacity(0.25)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
       }
     }
-    .accessibilityHidden(true)
+    guard condition != .clear else { return }
+    let drift = sin(t * 0.95) * 10
+    var cloud = Path()
+    cloud.addRoundedRect(
+      in: CGRect(x: 37 + drift, y: 26, width: 103, height: 27),
+      cornerSize: CGSize(width: 14, height: 14))
+    cloud.addEllipse(in: CGRect(x: 54 + drift, y: 16, width: 35, height: 33))
+    cloud.addEllipse(in: CGRect(x: 76 + drift, y: 6, width: 47, height: 45))
+    ctx.fill(cloud, with: .color(.white.opacity(0.16)))
+    if [.rain, .drizzle, .thunder, .sleet, .snow].contains(condition) {
+      let snow = condition == .snow
+      for i in 0..<11 {
+        let v = (t * (snow ? 0.46 : 1.1) + Double(i) * 0.39).truncatingRemainder(dividingBy: 1)
+        let start = 50 + Double(i) * 8 + drift - v * 9
+        let y = 53 + v * 35
+        var drop = Path()
+        drop.move(to: CGPoint(x: start, y: y))
+        drop.addLine(to: CGPoint(x: start - (snow ? 0 : 2), y: y + (snow ? 0.2 : 6)))
+        ctx.stroke(
+          drop, with: .color(.white.opacity(0.33 * sin(v * .pi))),
+          style: StrokeStyle(lineWidth: snow ? 3 : 1.6, lineCap: .round))
+      }
+    }
   }
 }
 
