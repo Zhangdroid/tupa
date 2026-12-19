@@ -192,7 +192,7 @@ struct DaySection: View {
           onSelect(stop)
         } label: {
           HStack(alignment: .top, spacing: 9) {
-            Glyph(stop.kind, 21)
+            LandmarkArtwork(stop: stop, iconSize: 21)
             VStack(alignment: .leading, spacing: 3) {
               HStack(spacing: 5) {
                 Text(stop.title).font(.custom("Tupa-Strong", size: 16)).foregroundStyle(

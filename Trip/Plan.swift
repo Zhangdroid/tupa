@@ -718,20 +718,23 @@ private struct StopDetails: View {
       if let item = trip.items.first(where: { $0.id == stop.id }) {
         ScrollView {
           VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 12) {
-              HStack(spacing: 8) {
-                Glyph(item.kind, 25)
-                Text(item.kind.uppercased()).font(.custom("Tupa-Strong", size: 12)).tracking(1)
-                  .foregroundStyle(.secondary)
-                Spacer()
-                HStack(spacing: 5) {
-                  ActionLine(item.status.lowercased() == "booked" ? "check" : "flag", 16)
-                  Text(item.status.capitalized).font(.custom("Tupa-Strong", size: 13))
-                }.padding(.horizontal, 11).padding(.vertical, 6).background(
-                  .primary.opacity(0.06), in: .capsule)
+            VStack(alignment: .leading, spacing: 0) {
+              VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) {
+                  Glyph(item.kind, 25)
+                  Text(item.kind.uppercased()).font(.custom("Tupa-Strong", size: 12)).tracking(1)
+                    .foregroundStyle(.secondary)
+                  Spacer()
+                  HStack(spacing: 5) {
+                    ActionLine(item.status.lowercased() == "booked" ? "check" : "flag", 16)
+                    Text(item.status.capitalized).font(.custom("Tupa-Strong", size: 13))
+                  }.padding(.horizontal, 11).padding(.vertical, 6).background(
+                    .primary.opacity(0.06), in: .capsule)
+                }
+                Text(item.title).font(.custom("Tupa-Display", size: 32)).tracking(-0.6).fixedSize(
+                  horizontal: false, vertical: true)
               }
-              Text(item.title).font(.custom("Tupa-Display", size: 32)).tracking(-0.6).fixedSize(
-                horizontal: false, vertical: true)
+              LandmarkArtwork(stop: item)
             }
             VStack(alignment: .leading, spacing: 15) {
               HStack(spacing: 14) {

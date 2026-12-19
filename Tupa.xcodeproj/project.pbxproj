@@ -17,6 +17,7 @@
 		2ECB6EBD2932422B69753303 /* Ideas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E181ECCD648FBF70FC1AAA2 /* Ideas.swift */; };
 		40E2475F96C97EE8FCF74CAF /* Scenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0E6DEE51AA45D8DD05EAFED /* Scenarios.swift */; };
 		4B7677848F933BE7D023405F /* Money.swift in Sources */ = {isa = PBXBuildFile; fileRef = A732678160E8DCA67035F373 /* Money.swift */; };
+		55F9527FC73C87E9E8272DF0 /* Landmarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 619B9224B09A35170A98B177 /* Landmarks.swift */; };
 		571002DDBC8D45523DB5B199 /* Map-dark.json in Resources */ = {isa = PBXBuildFile; fileRef = 49C592B9D0D77700CB147BAE /* Map-dark.json */; };
 		5A22E2A872D69A9854EBD9FC /* Next.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E2BE6FA605935E6A2B23245 /* Next.swift */; };
 		612B79277D0C2BE785855775 /* ViewState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 680FE7EA89E0B9392A1C58FC /* ViewState.swift */; };
@@ -67,6 +68,7 @@
 		5F17C801CF1A5B0036F66085 /* People.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = People.swift; sourceTree = "<group>"; };
 		5F9841576E6EBAD94D8D420C /* TupaTrip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TupaTrip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		60A0173AFB81557262AC1C30 /* ggml-tiny-q5_1.bin */ = {isa = PBXFileReference; includeInIndex = 1; path = "ggml-tiny-q5_1.bin"; sourceTree = "<group>"; };
+		619B9224B09A35170A98B177 /* Landmarks.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Landmarks.swift; sourceTree = "<group>"; };
 		680FE7EA89E0B9392A1C58FC /* ViewState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ViewState.swift; sourceTree = "<group>"; };
 		727D2D6F153CFA34BE8DEFE7 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		73732025C47CBEE0156A5EED /* Tupa-Display.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Tupa-Display.ttf"; sourceTree = "<group>"; };
@@ -202,6 +204,7 @@
 				D073EE9B4ED26E2A5725DF32 /* SpokenLanguage.swift */,
 				ABAB3F6D446B0E85B112FD29 /* ActivityIntent.swift */,
 				E49C34478ED83CBA843E1C8B /* ActivityPlaces.swift */,
+				619B9224B09A35170A98B177 /* Landmarks.swift */,
 			);
 			name = Trip;
 			path = Trip;
@@ -325,6 +328,7 @@
 				B10AC1ADE82BED7A8E8C89B4 /* SpokenLanguage.swift in Sources */,
 				C12186A7E2707BB3D786CF96 /* ActivityIntent.swift in Sources */,
 				F113D345AA26BA4353E7258B /* ActivityPlaces.swift in Sources */,
+				55F9527FC73C87E9E8272DF0 /* Landmarks.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

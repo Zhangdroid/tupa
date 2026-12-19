@@ -6,6 +6,7 @@ struct SettingsView: View {
   @Binding var profile: Profile
   @Environment(\.dismiss) private var dismiss
   @ViewState private var showOnboarding = false
+  @AppStorage("showLandmarkPhotos") private var showLandmarkPhotos = true
 
   var body: some View {
     NavigationStack {
@@ -22,6 +23,13 @@ struct SettingsView: View {
           }
         }
         Section("Display") {
+          Toggle(isOn: $showLandmarkPhotos) {
+            Label {
+              Text("Landmark photos")
+            } icon: {
+              Glyph("activity")
+            }
+          }
           Picker(selection: $profile.maps) {
             Text("Ask each time").tag("ask")
             Text("Apple Maps").tag("apple")

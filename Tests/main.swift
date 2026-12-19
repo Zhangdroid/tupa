@@ -142,3 +142,11 @@ precondition(Destination.cardAddress("100 Main Ave\nSan Diego, CA 92101") == "10
 precondition(Destination.cardAddress("東京都新宿区歌舞伎町1-19-1") == "東京都新宿区歌舞伎町1-19-1")
 precondition(Destination.cardAddress("SFO → SAN") == "SFO → SAN")
 print("Street-only itinerary labels, units and routes passed")
+
+let zooPhoto = LandmarkQuery(title: "San Diego Zoo", latitude: 32.7353, longitude: -117.149)
+precondition(zooPhoto?.area == "32.74|-117.15")
+precondition(zooPhoto?.name == LandmarkQuery.key("San Diego Zoo"))
+precondition(zooPhoto?.name != LandmarkQuery.key("San Diego Zoo Safari Park"))
+precondition(LandmarkQuery(title: "Zoo", latitude: nil, longitude: nil) == nil)
+precondition(LandmarkQuery.key("Musée d’Orsay") == LandmarkQuery.key("Musee d'Orsay"))
+print("Landmark matching and coordinate rounding passed")

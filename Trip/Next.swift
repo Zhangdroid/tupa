@@ -99,7 +99,7 @@ struct PhaseSummary: View {
             onSelect(stop)
           } label: {
             HStack(spacing: 12) {
-              Glyph(stop.kind, 28)
+              LandmarkArtwork(stop: stop, iconSize: 28)
               VStack(alignment: .leading, spacing: 4) {
                 Text(stop.title).font(.custom("Tupa-Display", size: 19)).foregroundStyle(.primary)
                   .lineLimit(2)
