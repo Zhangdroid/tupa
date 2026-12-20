@@ -23,6 +23,7 @@ const env = {
   TUPA_EMBED_MODEL: '',
   TUPA_VISION_MODEL: '',
   TUPA_EXTENSION: '',
+  TUPA_BACKUP_DIR: '',
   WRANGLER_SEND_METRICS: 'false',
   WRANGLER_HIDE_BANNER: 'true',
   WRANGLER_REGISTRY_PATH: join(temp, 'registry'),
@@ -137,19 +138,51 @@ try {
     {},
     src,
   );
-  const smoke = spawn(process.execPath, ['scripts/smoke.mjs'], {
-    stdio: 'inherit',
-    env: {
-      ...env,
-      TUPA_DISPOSABLE: '1',
-      TUPA_URL: url,
-      TUPA_BOOTSTRAP: key,
-      TUPA_RESTORE_URL: local,
-      TUPA_RESTORE_BOOTSTRAP: localKey,
-    },
-  });
-  const [code] = await once(smoke, 'exit');
-  if (code !== 0) throw Error('Adapter roundtrip failed');
+  if (process.argv.includes('--conformance')) {
+    const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+    for (const [name, origin, bootstrap] of [
+      ['Node', local, localKey],
+      ['Workers', url, key],
+    ]) {
+      console.log('Running v1 conformance on ' + name);
+      const report = execFileSync(python, ['-I', '-B', 'conformance/v1/run.py'], {
+        stdio: ['ignore', 'pipe', 'inherit'],
+        env: {
+          ...env,
+          TUPA_DISPOSABLE: '1',
+          TUPA_TEST_URL: origin,
+          TUPA_TEST_BOOTSTRAP: bootstrap,
+        },
+      });
+      await writeFile(join(temp, name + '.json'), report);
+      console.log(name + ' v1 conformance passed.');
+    }
+    execFileSync(
+      python,
+      [
+        '-I',
+        '-B',
+        'conformance/v1/compare.py',
+        join(temp, 'Node.json'),
+        join(temp, 'Workers.json'),
+      ],
+      { stdio: 'inherit' },
+    );
+  } else {
+    const smoke = spawn(process.execPath, ['scripts/smoke.mjs'], {
+      stdio: 'inherit',
+      env: {
+        ...env,
+        TUPA_DISPOSABLE: '1',
+        TUPA_URL: url,
+        TUPA_BOOTSTRAP: key,
+        TUPA_RESTORE_URL: local,
+        TUPA_RESTORE_BOOTSTRAP: localKey,
+      },
+    });
+    const [code] = await once(smoke, 'exit');
+    if (code !== 0) throw Error('Adapter roundtrip failed');
+  }
   if (storage) {
     if (!methods.has('PUT') || !methods.has('GET') || !methods.has('DELETE'))
       throw Error('S3 fixture was not fully exercised');

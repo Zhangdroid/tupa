@@ -1,0 +1,47 @@
+# Tupa v1 conformance
+
+Copy this directory to test an implementation in any language. The runner uses Python 3.9+ and its standard library. It sends HTTP and MCP requests over the network. It does not import server code, use the Tupa SDK, inspect storage, generate expectations from the candidate's OpenAPI document or require Node.js.
+
+## Test a replacement
+
+1. Take one copy of this directory from the baseline revision. Keep it outside the implementation being rewritten. Use that same copy for both runs.
+2. Start a fresh, disposable instance with closed registration, an unused bootstrap secret, no remote inference and the v1 HTTP and MCP endpoints enabled. Set its origin for passkey ceremonies. Do not point this suite at an existing installation. It permanently consumes initial setup and writes synthetic accounts, credentials, files and change history. Use isolated storage, disable real email delivery and destroy the instance after the run.
+3. Inject the server's disposable bootstrap secret privately into the runner as `TUPA_TEST_BOOTSTRAP`. The runner never reads a project environment file. Set `TUPA_TEST_URL` to an HTTPS origin or a loopback HTTP origin. Confirm the disposable target with `TUPA_DISPOSABLE=1`. The runner does not follow redirects.
+4. Run the baseline, then start a separate fresh candidate and replace both the origin and bootstrap secret. Keep progress on stderr and save the single JSON report from stdout. The example uses a POSIX shell. On Windows use `python` in place of `python3` if necessary.
+
+```sh
+export TUPA_DISPOSABLE=1
+export TUPA_TEST_URL=http://127.0.0.1:8787
+python3 -I -B run.py > baseline.json
+
+# After changing the injected secret to the candidate's bootstrap secret
+export TUPA_TEST_URL=http://127.0.0.1:9797
+python3 -I -B run.py > candidate.json
+python3 -I -B compare.py baseline.json candidate.json
+```
+
+Use the process exit code in automation. Setup errors can terminate the run before a report is available. A failed, skipped or missing baseline case fails compatibility. The comparator checks the protocol, test and fixture fingerprint, and scale before comparing case IDs. Keep the baseline report and the exact suite revision together. The fingerprint detects different inputs. It does not authenticate an untrusted report.
+
+## Coverage
+
+| File                                | Observable behavior                                                                                                                                                                                                                                         |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Access](test_access.py)            | Closed registration, refresh rotation, sign-out, account and zone boundaries, token scopes, credential reset, invitation approval and replay, guest downgrade, temporary links, revocation, MCP tools, model visibility and API discovery                   |
+| [Data](test_data.py)                | Record envelopes, validation, imports, Unicode search, relations, history, restore, field clocks, tombstones, concurrent retries, partial batch replay, sync cursors, timeline boundaries, immutable source IDs, resumable assets and download invalidation |
+| [Memory](test_memory.py)            | Calendar ambiguity, English email revisions and cancellations, bilingual retrieval, supporting excerpts, GPS radius, stale indexes, time-only grants, changed evidence, MCP opt-in, independent revocation and denied reads                                 |
+| [Entities](test_entities.py)        | Profile compatibility and search, typed link direction, AI attribution, denied cross-zone links                                                                                                                                                             |
+| [Ongoing grants](test_policies.py)  | Field-only projections, live edits, excluded records, HTTP and MCP pagination, revocation, rejection of broader policies                                                                                                                                    |
+| [Shared purchases](test_finance.py) | Two authenticated views, partial and concurrent reimbursements, stable keys, stale snapshots, identity proof, member exit, private annotations and guarded import and restore                                                                               |
+| [Snapshot](snapshot.json)           | A static version 1 record with unknown extension fields, Unicode, field clocks and source identity. The destination must preserve it when remapping the zone.                                                                                               |
+
+Each case gets its own zone. The runner checks service behavior through requests and uses public memory status and processing endpoints to wait for indexing. It accepts JSON and event-stream MCP responses. Generated IDs, storage layout, internal queue mechanics and ranking implementations may differ. The snapshot and expected outcomes are maintained independently of the implementation.
+
+## Optional scale comparison
+
+Add `--scale 1000` to **both** invocations of `run.py` for a repeatable city search workload. Larger values such as 10000 and 100000 add more distractors. The seed is 42. Results include time to write and index distractors and p95 wall time over 40 warm sequential HTTP searches including connection setup. The city metrics measure recall over four labeled items and precision among up to ten returned hits. Three text matches are required. A fourth GPS-only match is welcome. Radius search is checked separately.
+
+Timings are diagnostic. Compare on equivalent hardware with the same network and model settings. Conformance cannot establish operational equivalence on its own. Before switching a real installation, rehearse migration from a backup, restart and recovery, compare records and file hashes, test old clients, and measure representative workloads. Keep a rollback path.
+
+## Maintaining v1
+
+Add a case for each externally visible behavior or regression. Use public requests, fixed inputs and independently reviewed expectations. Include denial, retry and stale-state cases where applicable. Avoid prescribing internal algorithms or reproducing known bugs as required behavior. Fix ambiguous fixtures explicitly. Keep incompatible semantics in a separate version. During a rewrite, run the frozen baseline before accepting changes to expectations.

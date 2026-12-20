@@ -19,6 +19,12 @@ Tupa is building an open-source family of personal apps with a shared design sys
 
 Use English in the repository and Conventional Commits. Before release run the [release checks](README.md#develop-and-deploy). For portability changes, verify affected hosts and exercise mixed storage with `node scripts/roundtrip.mjs --s3` and local OCR with `node scripts/memory-smoke.mjs` where relevant.
 
+## Backend compatibility
+
+Keep the [versioned conformance suite](conformance/v1/README.md) runnable outside this repository against any implementation. For public behavior changes and regressions, add independent HTTP or MCP cases with reviewed expectations. Keep SDK imports, database access, framework internals and host startup outside that suite. Retain implementation tests for races, failures and performance that require internal control. Run `pnpm test:contract` for protocol and permission changes.
+
+For rewrites, run the same frozen suite from the baseline revision against both services and compare reports. Preserve existing cases. Document intentional contract changes separately and version incompatible behavior.
+
 ## Setting up Tupa for a user
 
 Follow the [agent checklist](docs/setup.md#agent-checklist). Start with a plan. Keep secrets out of chat. Confirm unapproved costs or public exposure before provisioning. Verify existing installations with `--check` and reserve smoke tests for disposable instances.
