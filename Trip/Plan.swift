@@ -96,7 +96,7 @@ struct PlanView: View {
     }
     .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.32), value: panel)
     .toolbar(.hidden, for: .navigationBar)
-    .safeAreaInset(edge: .top, spacing: 0) {
+    .safeAreaBar(edge: .top, spacing: 0) {
       HStack(spacing: 14) {
         Button {
           if panel != nil { panel = nil } else { dismiss() }
@@ -328,6 +328,8 @@ struct PlanView: View {
           }.padding(.horizontal, 16).padding(.bottom, 20).frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+        // Blur the cards under the top bar so they never collide with the trip title.
+        .scrollEdgeEffectStyle(.soft, for: .top)
         #if DEBUG
           .task {
             let day = UserDefaults.standard.integer(forKey: "TupaDay")
