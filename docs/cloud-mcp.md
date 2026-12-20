@@ -1,6 +1,6 @@
-# Tupa Cloud MCP
+# Tupa MCP
 
-The personal cloud serves Streamable HTTP at `POST /mcp`. The public Trip connector is separate and has no access to cloud records. Use a bearer token from `POST /v1/me/tokens`. Prefer a short-lived read token bound to one zone. Clients must be able to send the Authorization header. OAuth discovery and client registration are not implemented.
+Tupa serves Streamable HTTP at `POST /mcp`. The public Trip connector is separate and has no access to cloud records. Use a bearer token from `POST /v1/me/tokens`. Prefer a short-lived read token bound to one zone. Clients must be able to send the Authorization header. OAuth discovery and client registration are not implemented.
 
 Read tools are `search`, `list_records`, `get_record`, `get_related`, `get_timeline`, `find_people`, `find_places`, `list_files` and `get_file`. File tools return metadata only. Use the authenticated HTTP API for bytes.
 

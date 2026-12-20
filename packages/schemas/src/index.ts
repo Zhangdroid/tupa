@@ -41,7 +41,10 @@ const schemas = {
     evidence: text.optional(),
   },
 };
-export const kinds = Object.keys(schemas).map((k) => 'tupa.' + k);
+export const builtins = Object.fromEntries(
+  Object.entries(schemas).map(([name, shape]) => ['tupa.' + name, z.looseObject(shape)]),
+) as Record<string, z.ZodType>;
+export const kinds = Object.keys(builtins);
 export const kind = z
   .string()
   .regex(/^[a-z][\w-]*(\.[a-z][\w-]*)+$/)
@@ -57,8 +60,8 @@ export const payload = z.record(
 );
 export type Payload = z.infer<typeof payload>;
 export function validate(type: string, data: Payload) {
-  const shape = schemas[type.slice(5) as keyof typeof schemas];
-  if (type.startsWith('tupa.') && shape) z.looseObject(shape).parse(data);
+  kind.parse(type);
+  builtins[type]?.parse(data);
   if (data.assetId !== undefined) hash.parse(data.assetId);
   if (data.location !== undefined) location.parse(data.location);
   if (data.occurredAt !== undefined) time.parse(data.occurredAt);
@@ -79,19 +82,20 @@ export const mutation = z.strictObject({
   clock: clock.optional(),
 });
 export type Mutation = z.input<typeof mutation>;
-export interface CloudRecord {
-  id: string;
-  zoneId: string;
-  type: string;
-  source?: string | undefined;
-  schemaVersion: 1;
-  createdAt: string;
-  updatedAt: string;
-  updatedBy: string;
-  clocks: Record<string, string>;
-  deleted: boolean;
-  payload: Payload;
-}
+export const recordEnvelope = z.strictObject({
+  id: uuid,
+  zoneId: uuid,
+  type: kind,
+  source: z.string().min(1).max(1024).optional(),
+  schemaVersion: z.literal(1),
+  createdAt: time,
+  updatedAt: clock,
+  updatedBy: z.string().min(1).max(256),
+  clocks: z.record(z.string(), clock),
+  deleted: z.boolean(),
+  payload,
+});
+export type CloudRecord = z.infer<typeof recordEnvelope>;
 export function upgrade(record: CloudRecord) {
   if (record.schemaVersion !== 1) throw new Error('unsupported_schema');
   return record;

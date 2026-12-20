@@ -1,0 +1,134 @@
+import { parseArgs } from 'node:util';
+import { spawnSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { plan, targets, select } from './start/targets.mjs';
+import { environment } from '../server/runtime/environment.ts';
+import { modelPlan, shortcuts, modelBindings } from '../server/ai/config.ts';
+
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+const fields = [...new Set(Object.values(targets).flatMap((t) => Object.keys(t.fields)))];
+const usage =
+  'node scripts/start.mjs [' +
+  Object.keys(targets).join('|') +
+  '] [target options] [--ai shortcut] [--plan [--json] | --apply | --check]';
+function execute(name, args, env = process.env) {
+  const result = spawnSync(name, args, {
+    stdio: 'inherit',
+    env,
+    shell: process.platform === 'win32' && name === 'pnpm',
+  });
+  if (result.error?.code === 'ENOENT')
+    throw Error('Install ' + name + ' before continuing. See docs/setup.md.');
+  if (result.status !== 0) throw Error(name + ' did not finish successfully.');
+}
+function install() {
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  if (major < 24 || (major === 24 && minor < 11)) throw Error('Install Node.js 24.11 or later.');
+  execute('pnpm', ['install', '--frozen-lockfile']);
+}
+async function verify(origin, retries) {
+  const get = (path) =>
+    fetch(origin + path, { redirect: 'error', signal: AbortSignal.timeout(5000) });
+  for (let i = 0; i <= retries; i++) {
+    const health = await get('/health').catch(() => null);
+    if (health?.ok && (await health.json().catch(() => null))?.service === 'tupa-cloud') {
+      const response = await get('/v1/records');
+      await response.body?.cancel();
+      if (response.status !== 401)
+        throw Error(
+          'Unexpected response from the private records endpoint. Review access before adding data.',
+        );
+      console.log(
+        'Verified Tupa at ' + origin + ' — health OK, anonymous records request rejected.',
+      );
+      return;
+    }
+    if (i < retries) await delay(1000);
+  }
+  throw Error('Tupa did not answer at ' + origin + '. Check the host and retry with --check.');
+}
+async function main() {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      ...Object.fromEntries([...fields, 'ai'].map((name) => [name, { type: 'string' }])),
+      plan: { type: 'boolean' },
+      json: { type: 'boolean' },
+      apply: { type: 'boolean' },
+      check: { type: 'boolean' },
+      help: { type: 'boolean' },
+    },
+  });
+  if (values.help) return console.log(usage);
+  if (
+    positionals.length > 1 ||
+    [values.apply, values.check, values.plan || values.json].filter(Boolean).length > 1
+  )
+    throw Error(usage);
+  const target = positionals[0];
+  const input = Object.fromEntries(
+    fields.filter((f) => values[f] !== undefined).map((f) => [f, values[f]]),
+  );
+  if (!target && (values.apply || values.check || Object.keys(input).length)) throw Error(usage);
+  const spec = plan(target, input);
+  if (values.ai !== undefined) process.env.TUPA_AI = values.ai;
+  const env = environment();
+  const ai = modelPlan(env);
+  const blocked = !!target && ai.mode === 'local' && select(target).localAI === false;
+  spec.ai = {
+    ...ai,
+    ...(blocked
+      ? { error: 'This host cannot reach a local model. Use off or a remote service.' }
+      : {}),
+  };
+  if (ai.mode === 'local' && target && !blocked) {
+    spec.ai.requires = ['A running Ollama instance with the selected model installed'];
+    if (target === 'nas')
+      spec.changes.push(
+        'Download and start the local Ollama container. Model weights require a separate pull.',
+      );
+  }
+  if (!target) spec.ai.shortcuts = shortcuts.map(({ id }) => id);
+  if (blocked || ai.missing.length) delete spec.apply;
+  if (spec.apply && values.ai !== undefined) spec.apply.splice(-1, 0, '--ai', ai.mode);
+  if (values.json) return console.log(JSON.stringify(spec));
+  if (!target)
+    return console.log(
+      usage +
+        '\n' +
+        Object.values(targets)
+          .map((t) => t.title + ' — ' + t.purpose)
+          .join('\n'),
+    );
+  if (spec.question) throw Error(spec.question + ' ' + spec.required.join(' '));
+  const origin = spec.origin.replace('http://localhost:', 'http://127.0.0.1:');
+  if (values.check) return verify(origin, 0);
+  console.log(
+    [spec.title, spec.origin, spec.storage, spec.exposure, ...spec.changes, 'AI — ' + ai.mode].join(
+      '\n',
+    ),
+  );
+  if (spec.resources) console.log(JSON.stringify(spec.resources));
+  if (blocked) throw Error(spec.ai.error);
+  if (ai.missing.length)
+    throw Error('Set ' + ai.missing.join(', ') + ' in .env or the process environment.');
+  if (!values.apply) return console.log('To continue: ' + spec.apply.join(' '));
+  const driver = select(target);
+  await driver.apply(spec, { install, execute, bindings: modelBindings(env) });
+  await verify(origin, driver.retries ?? 4);
+  if (driver.ownerArgs)
+    console.log(
+      'First account only — run privately: ' +
+        ['node', 'scripts/setup.mjs', ...driver.ownerArgs].join(' '),
+    );
+  if (driver.hint) console.log(driver.hint);
+}
+try {
+  await main();
+} catch (error) {
+  const reason =
+    error.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION' ? 'Unknown option. ' + usage : error.message;
+  console.error(process.argv.includes('--json') ? JSON.stringify({ error: reason }) : reason);
+  process.exit(1);
+}

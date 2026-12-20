@@ -1,0 +1,9 @@
+{
+  "name": "tupa-example-vercel",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.109",
+    "ai": "7.1.15"
+  }
+}

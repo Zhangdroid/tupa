@@ -1,6 +1,7 @@
+import type { MetadataAdapter, ObjectAdapter } from './contracts';
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import type { DB, Storage, Arg } from '../core/platform';
-export function cloudflare(database: D1Database, bucket: R2Bucket) {
+export function d1(database: D1Database): MetadataAdapter {
   const stmt = (sql: string, args: Arg[]) =>
     args.length ? database.prepare(sql).bind(...args) : database.prepare(sql);
   const db: DB = {
@@ -14,6 +15,9 @@ export function cloudflare(database: D1Database, bucket: R2Bucket) {
       if (queries.length) await database.batch(queries.map(([sql, ...args]) => stmt(sql, args)));
     },
   };
+  return { protocol: 'tupa.sqlite.v1', db };
+}
+export function r2(bucket: R2Bucket): ObjectAdapter {
   const storage: Storage = {
     async get(key) {
       return (await bucket.get(key))?.arrayBuffer() ?? null;
@@ -25,5 +29,5 @@ export function cloudflare(database: D1Database, bucket: R2Bucket) {
       await bucket.delete(key);
     },
   };
-  return { db, storage };
+  return { protocol: 'tupa.objects.v1', storage };
 }

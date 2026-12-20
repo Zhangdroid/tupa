@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 const wrangler = resolve('node_modules/.bin/wrangler');
@@ -6,6 +6,10 @@ process.chdir('server');
 function run(args, output = 'inherit') {
   return execFileSync(wrangler, args, { stdio: ['ignore', output, 'inherit'], encoding: 'utf8' });
 }
+if (existsSync('.wrangler/install-secrets.json'))
+  throw Error(
+    'Use the existing deployment instructions in docs/setup.md for a guided installation.',
+  );
 const config = JSON.parse(readFileSync('wrangler.json', 'utf8'));
 const name = process.env.TUPA_CLOUD_NAME || 'tupa-cloud-dev';
 if (!/^[a-z][a-z0-9-]{2,47}$/.test(name)) throw Error('invalid name');

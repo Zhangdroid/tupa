@@ -1,3 +1,4 @@
+import type { Invocation, ModelProfile } from '@tupa/schemas/inference';
 import type { CloudRecord, Mutation, Payload } from '@tupa/schemas';
 export class CloudError extends Error {
   constructor(
@@ -93,6 +94,29 @@ export class TupaClient implements SyncProvider {
   private async json<T>(path: string, method = 'GET', body?: unknown) {
     const response = await this.send(path, method, body);
     return (await response.json()) as T;
+  }
+  schema(type: string) {
+    return this.json<{ type: string; schemaVersion: number; payload: unknown }>(
+      'schemas/' + encodeURIComponent(type),
+    );
+  }
+  models() {
+    return this.json<{
+      version: 1;
+      items: Array<
+        ModelProfile & {
+          requiresApproval: boolean;
+          contracts: Record<string, { input: unknown; output: unknown }>;
+        }
+      >;
+    }>('ai/models');
+  }
+  invoke(request: Invocation) {
+    return this.json<{ version: 1; model: string; task: string; output: unknown }>(
+      'ai/invoke',
+      'POST',
+      request,
+    );
   }
   async register(
     email: string,

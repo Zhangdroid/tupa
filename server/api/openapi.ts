@@ -1,7 +1,8 @@
+import { invocation } from '@tupa/schemas/inference';
 import { shareBodies } from '../sharing/routes';
 import { z } from 'zod';
 import { kind, mutation, payload, uuid } from '@tupa/schemas';
-import { restored } from '../records/records';
+import { recordEnvelope as restored } from '@tupa/schemas';
 import {
   displayName,
   emailAddress,
@@ -74,6 +75,7 @@ const bodies: Record<string, z.ZodType> = {
     format: z.enum(['markdown', 'json', 'ics', 'vcard']),
     content: z.string().max(256000),
   }),
+  'POST /v1/ai/invoke': invocation,
   'POST /v1/ai/preview': z.object({
     question: z.string().min(1).max(256),
     q: z.string().optional(),
@@ -196,7 +198,7 @@ export function openapi(app: CloudApp) {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'Tupa Cloud', version: '0.1.0' },
+    info: { title: 'Tupa', version: '0.1.0' },
     paths,
     components: { schemas, securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } },
   };

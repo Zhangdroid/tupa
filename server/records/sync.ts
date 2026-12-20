@@ -9,7 +9,7 @@ import type { Platform } from '../core/platform';
 
 export function syncRoutes(app: CloudApp, platform: Platform) {
   const db = platform.db;
-  const records = (p: Principal) => new Records(db, p);
+  const records = (p: Principal) => new Records(db, p, platform.catalog);
   app.get('/v1/sync', async (c) => {
     const p = c.get('principal');
     const result = await records(p).pull(

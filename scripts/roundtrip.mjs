@@ -15,6 +15,8 @@ const key = secret(),
   localKey = secret();
 const env = {
   ...process.env,
+  TUPA_AI: 'off',
+  TUPA_EXTENSION: '',
   WRANGLER_SEND_METRICS: 'false',
   WRANGLER_HIDE_BANNER: 'true',
   WRANGLER_REGISTRY_PATH: join(temp, 'registry'),

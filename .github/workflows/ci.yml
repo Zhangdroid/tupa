@@ -25,13 +25,16 @@ jobs:
         run: vp check
       - name: Test
         run: vp test
+      - name: Test setup plans and provisioning safeguards
+        run: node --test scripts/start.test.mjs
       - name: Verify cloud archive integrity
         run: node --test scripts/archive.test.mjs
       - name: Round-trip from Workers emulation into standalone storage
         run: pnpm cloud:roundtrip
       - name: Test the self-hosted container
         run: |
-          docker compose up --build --wait --wait-timeout 120
+          node scripts/start.mjs nas --apply
+          node scripts/start.mjs nas --check
           TUPA_DISPOSABLE=1 TUPA_BOOTSTRAP="$(docker compose exec -T cloud cat /data/bootstrap)" pnpm cloud:smoke
       - name: Stop the test container
         if: always()

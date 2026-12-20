@@ -1,6 +1,6 @@
-# Tupa Cloud archives
+# Tupa archives
 
-Use the archive CLI to copy a zone from a Tupa Cloud server, verify the copy offline, or restore it to a new zone on another compatible server. It runs with Node.js 24 and the repository script.
+Use the archive CLI to copy a zone from a Tupa server, verify the copy offline, or restore it to a new zone on another compatible server. It runs with Node.js 24 and the repository script.
 
 ## Export and verify
 

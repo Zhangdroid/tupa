@@ -1,0 +1,73 @@
+# Run Tupa
+
+Choose where to keep your data. Each option runs the same API. No AI account is required.
+
+| Pick          | Best for                   | Where data lives                           | Network                                        |
+| ------------- | -------------------------- | ------------------------------------------ | ---------------------------------------------- |
+| This computer | A first look or a Mac mini | SQLite and a file directory                | Loopback                                       |
+| NAS           | A server you leave on      | A named Docker volume                      | Loopback until you configure remote access     |
+| Cloudflare    | A managed installation     | D1 and a private R2 bucket in your account | Public HTTPS endpoint with closed registration |
+
+## Start with an agent
+
+Give your coding agent the repository and this request.
+
+> Set up Tupa. Ask where my data should live and whether I want local AI, a hosted service, or neither. Use AGENTS.md to plan, tell me which permissions and keys I need, then verify the service.
+
+Start with `node scripts/start.mjs --plan --json`. It uses Node.js 24.11+ without installing packages. Select the host. The planner reports required tools, exposure, planned changes and missing secret names. It never signs in or contacts a model. No setup UI is required. See [agent instructions](../AGENTS.md#setting-up-tupa-for-a-user).
+
+## Configure once
+
+AI is optional and off on a fresh install. For a persistent choice, copy [.env.example](../.env.example) to a private `.env` in the project root only if one does not already exist. Restrict access to your account. Keep the file out of version control. Set `TUPA_AI` as described in [model setup](cloud-ai.md). A shell variable takes precedence over the file. The flag `--ai` overrides this choice for one command. A plan reports names only and omits the apply command until the required inputs exist.
+
+```sh
+node scripts/start.mjs local --ai openai --plan --json
+node scripts/start.mjs local --plan --json
+node scripts/start.mjs local --apply
+```
+
+The first command previews a hosted option. The next two use your saved settings. Running without `--apply` leaves the installation unchanged. The installer verifies `/health` and the refusal of anonymous reads on `/v1/records`. Use `--check` to repeat those checks. This does not test model credentials.
+
+### This computer
+
+Run `node scripts/start.mjs local --apply` with Node.js 24.11+ and [pnpm](../package.json). Leave the terminal open. Tupa listens at [localhost:8787](http://localhost:8787). Stop it with Ctrl+C. Restart with the same command. Records and files live under `.tupa-cloud` unless you set `TUPA_DATA`. Set `PORT` for a different port. Use the same settings for the private first-account helper `node scripts/setup.mjs` if needed. See [account setup](cloud-auth.md).
+
+### NAS or Docker
+
+Run `node scripts/start.mjs nas --apply` on the Docker host. For local AI, see [the model setup](cloud-ai.md) before starting. If it has no Node.js installation, use Docker Compose v2 directly from the checkout.
+
+```sh
+docker compose up -d --build --wait
+```
+
+On a desktop Docker host, run `node scripts/setup.mjs --nas`. For a headless NAS, tunnel the loopback port from your computer with `ssh -L 8787:127.0.0.1:8787 user@nas`. In your own private terminal on the NAS, run `docker compose exec -T cloud cat /data/bootstrap` from the checkout. Enter the key at [localhost:8787](http://localhost:8787). Never send it to an agent. Pick a stable HTTPS origin before enrolling a passkey for remote access.
+
+The `cloud-data` volume mounts at `/data`. Stop with `docker compose down`. Keep the volume. See [private access and guest tunnels](cloud-nas.md) to connect Tailscale or Cloudflare Tunnel.
+
+### Cloudflare
+
+The installer targets **new installations** on workers.dev. Use a fresh checkout, enable R2 and check your account limits. Configure your workers.dev subdomain in the Cloudflare dashboard. A public hostname can incur charges.
+
+1. Run `pnpm install --frozen-lockfile` and `pnpm exec wrangler login`. If Wrangler lists multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` for the intended account.
+2. Run `node scripts/start.mjs cloudflare --worker tupa.your-subdomain.workers.dev --plan --json` with a new hostname. The first label becomes the Worker and D1 name. The bucket uses the same name with `-files` appended.
+3. Review the plan. Run its `apply` command after authorizing any costs and the transfer of the selected model settings as Worker secrets. The installer checks for collisions, provisions storage, applies migrations and publishes the Worker. It checks the published URL against the requested hostname before enabling the owner helper.
+4. Keep an encrypted backup of `server/.wrangler/install-secrets.json`. Losing or changing the pepper prevents verification of existing passwords. Run `node scripts/setup.mjs --worker` privately to open or copy the first-owner link if needed.
+
+The installer refuses to reuse a checkout with saved deployment state. If provisioning stops partway through, inspect the dashboard for already created resources. The installer never deletes remote resources automatically. Keep both the deployment configuration and secrets. Verify the account, hostname and resource identities before continuing manually.
+
+### Existing installations
+
+Use `--check` to verify an existing service. For example, run `node scripts/start.mjs cloudflare --worker tupa.your-subdomain.workers.dev --check`. This checks HTTP readiness and anonymous access without creating an account. Existing installations keep their passwords, passkeys and IDs.
+
+Back up before upgrades. For a guided Cloudflare installation, review `server/wrangler.generated.json` and confirm its account, Worker, D1 and bucket before updating. Apply append-only migrations and deploy with that same configuration.
+
+```sh
+pnpm exec wrangler d1 migrations apply DB --remote --config server/wrangler.generated.json
+pnpm exec wrangler deploy --config server/wrangler.generated.json --keep-vars --strict
+```
+
+A Worker rollback does not roll back SQL. Never rotate an existing pepper during deployment. The older `pnpm cloud:deploy` and `pnpm cloud:setup --dev` commands remain available for the development Worker. Use [archives](cloud-archive.md) to move a zone to a different host. Archive exports exclude credentials and sessions. Back up the entire stopped data directory for full local recovery.
+
+## Configure integrations
+
+Start with [sharing](cloud-sharing.md), [MCP](cloud-mcp.md), or [model profiles](cloud-ai.md). To extend the backend, see [contracts and adapters](extensions.md).

@@ -1,15 +1,33 @@
+import { requireThat } from '../core/platform';
+import { rateLimit } from '../auth/credentials';
 import { z } from 'zod';
 import { json } from '../api/request';
 import type { Principal } from '../core/platform';
 import { Records } from '../records/records';
 import { list } from '../records/query';
-import { mockGroundedAnswer } from './providers';
+import { mockGroundedAnswer } from './grounding';
 import type { CloudApp } from '../api/types';
 import type { Platform } from '../core/platform';
 
 export function aiRoutes(app: CloudApp, platform: Platform) {
   const db = platform.db;
-  const records = (p: Principal) => new Records(db, p);
+  const records = (p: Principal) => new Records(db, p, platform.catalog);
+  function operator(p: Principal) {
+    requireThat(p.scope === 'session' && p.admin === 1, 403, 'owner_required');
+  }
+  app.get('/v1/ai/models', (c) => {
+    operator(c.get('principal'));
+    return c.json({ version: 1, items: platform.models?.list() ?? [] });
+  });
+  app.post('/v1/ai/invoke', async (c) => {
+    const principal = c.get('principal');
+    operator(principal);
+    const models = platform.models;
+    requireThat(models, 404, 'model_not_found');
+    await rateLimit(platform, 'ai-invoke', principal.user, 60);
+    const signal = AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(60000)]);
+    return c.json(await models.invoke(await json(c), signal));
+  });
   app.post('/v1/ai/preview', async (c) => {
     const r = records(c.get('principal'));
     const { question, q } = z

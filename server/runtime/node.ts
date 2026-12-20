@@ -3,20 +3,37 @@ import { serve } from '@hono/node-server';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { random, type Platform } from '../core/platform';
-import { local } from '../storage/local';
+import { localFiles, sqliteDatabase } from '../storage/local';
+import { services, extensionAPI, type ExtensionFactory } from '../core/extensions';
+import { pathToFileURL } from 'node:url';
 import { createApp } from '../api/app';
-const root = resolve(process.env.TUPA_DATA || '.tupa-cloud');
-const store = local(root, resolve('server/storage/migrations'));
+import { environment } from './environment';
+const env = environment();
+const root = resolve(env.TUPA_DATA || '.tupa-cloud');
+mkdirSync(root, { recursive: true, mode: 0o700 });
+const plugin = env.TUPA_EXTENSION;
+const factory: ExtensionFactory | undefined = plugin
+  ? (await import(pathToFileURL(resolve(plugin)).href)).default
+  : undefined;
+if (plugin && typeof factory !== 'function') throw Error('invalid_extension_factory');
+const store = services(
+  env,
+  {
+    metadata: () => sqliteDatabase(root, resolve('server/storage/migrations')),
+    objects: () => localFiles(root),
+  },
+  factory?.(extensionAPI),
+);
 const path = join(root, 'bootstrap');
-if (!process.env.TUPA_BOOTSTRAP && !existsSync(path))
+if (!env.TUPA_BOOTSTRAP && !existsSync(path))
   writeFileSync(path, random(), { mode: 0o600, flag: 'wx' });
-const registration = process.env.TUPA_REGISTRATION;
+const registration = env.TUPA_REGISTRATION;
 const platform: Platform = {
   ...store,
-  shareOrigin: process.env.TUPA_SHARE_ORIGIN,
-  origin: process.env.TUPA_ORIGIN || 'http://localhost:' + (process.env.PORT || '8787'),
+  shareOrigin: env.TUPA_SHARE_ORIGIN,
+  origin: env.TUPA_ORIGIN || 'http://localhost:' + (env.PORT || '8787'),
   registration: registration === 'open' || registration === 'invite' ? registration : 'closed',
-  bootstrap: process.env.TUPA_BOOTSTRAP || readFileSync(path, 'utf8').trim(),
+  bootstrap: env.TUPA_BOOTSTRAP || readFileSync(path, 'utf8').trim(),
   async deliver(email, kind, token) {
     const dir = join(root, 'outbox');
     mkdirSync(dir, { mode: 0o700, recursive: true });
@@ -30,25 +47,25 @@ const app = createApp(platform);
 const server = serve(
   {
     fetch: app.fetch,
-    hostname: process.env.TUPA_HOST || '127.0.0.1',
-    port: Number(process.env.PORT || 8787),
+    hostname: env.TUPA_HOST || '127.0.0.1',
+    port: Number(env.PORT || 8787),
   },
-  (info) => console.log('Tupa Cloud listening on port ' + info.port),
+  (info) => console.log('Tupa listening on port ' + info.port),
 );
 const listeners = [server];
-if (process.env.TUPA_GUEST_PORT) {
-  const share = new URL(process.env.TUPA_SHARE_ORIGIN ?? '');
+if (env.TUPA_GUEST_PORT) {
+  const share = new URL(env.TUPA_SHARE_ORIGIN ?? '');
   if (
     share.protocol !== 'https:' ||
-    share.origin !== process.env.TUPA_SHARE_ORIGIN ||
+    share.origin !== env.TUPA_SHARE_ORIGIN ||
     share.origin === platform.origin
   )
     throw Error('Provide a distinct HTTPS guest origin');
   listeners.push(
     serve({
       fetch: guestListener(app).fetch,
-      hostname: process.env.TUPA_HOST || '127.0.0.1',
-      port: Number(process.env.TUPA_GUEST_PORT),
+      hostname: env.TUPA_HOST || '127.0.0.1',
+      port: Number(env.TUPA_GUEST_PORT),
     }),
   );
 }

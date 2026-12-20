@@ -1,0 +1,47 @@
+import { z } from 'zod';
+
+// Names identify installed adapters, tasks and local aliases. Model IDs belong to the runtime.
+export const identifier = z.string().regex(/^[a-z][a-z0-9._-]{0,79}$/);
+export const modelProfile = z.strictObject({
+  version: z.literal(1),
+  id: identifier,
+  protocol: identifier,
+  model: z.string().trim().min(1).max(512),
+  endpoint: z.string().url().max(2048).optional(),
+  tasks: z.array(identifier).min(1).max(32),
+});
+export type ModelProfile = z.infer<typeof modelProfile>;
+export const invocation = z.strictObject({
+  version: z.literal(1),
+  model: identifier,
+  task: identifier,
+  input: z.json(),
+  approvedEndpoint: z.string().max(2048).optional(),
+});
+export type Invocation = z.infer<typeof invocation>;
+export const chatInput = z.strictObject({
+  system: z.string().max(32000).optional(),
+  messages: z
+    .array(
+      z.strictObject({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().min(1).max(64000),
+      }),
+    )
+    .min(1)
+    .max(100),
+  maxTokens: z.int().positive().max(32768),
+});
+export const chatOutput = z.strictObject({
+  text: z.string().max(1000000),
+  reason: z.string().max(128),
+  usage: z
+    .strictObject({
+      inputTokens: z.int().nonnegative(),
+      outputTokens: z.int().nonnegative(),
+      totalTokens: z.int().nonnegative(),
+    })
+    .optional(),
+});
+export type ChatInput = z.infer<typeof chatInput>;
+export type ChatOutput = z.infer<typeof chatOutput>;

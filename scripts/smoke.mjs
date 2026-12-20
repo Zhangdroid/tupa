@@ -105,7 +105,7 @@ try {
   assert.equal((await visit('GET')).status, 403);
   console.log('Passkey options, guest isolation, editing and revocation passed.');
   const payload = {
-    title: 'Tupa cloud smoke',
+    title: 'Tupa smoke',
     content: 'Sunset 海边日落',
     tags: ['trip'],
     location: { lat: 32.85, lng: -117.27 },

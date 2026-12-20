@@ -25,6 +25,8 @@ it('gates MCP writes and forwards the original bearer and selected zone', async 
   app.get('/v1/search', (c) => {
     expect(c.req.header('authorization')).toBe('Bearer sample');
     expect(c.req.header('x-zone-id')).toBe(zoneId);
+    if (c.req.query('offset'))
+      expect(c.req.query()).toMatchObject({ lat: '37.77', lng: '-122.4', km: '8', offset: '10' });
     return c.json({ items: [{ id: 'found' }] });
   });
   mcpRoutes(app);
@@ -45,6 +47,12 @@ it('gates MCP writes and forwards the original bearer and selected zone', async 
   expect(await rpc('tools/call', { name: 'search', arguments: { q: 'sample' } })).toContain(
     'found',
   );
+  expect(
+    await rpc('tools/call', {
+      name: 'search',
+      arguments: { lat: 37.77, lng: -122.4, km: 8, offset: 10 },
+    }),
+  ).toContain('found');
   expect(
     await rpc('tools/call', {
       name: 'create_note',

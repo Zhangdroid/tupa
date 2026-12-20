@@ -1,15 +1,19 @@
-import type { CloudRecord } from '@tupa/schemas';
+import { checkedEndpoint, isLoopback } from './endpoint';
+import { presets, type WireFormat } from './presets';
+export { mockGroundedAnswer, retrieveGroundedContext } from './grounding';
+export type { GroundingScope, GroundedCitation, GroundedAnswer } from './grounding';
 
 type JsonObject = Record<string, unknown>;
 
-export type AIProviderConfig =
-  | { provider: 'mock' }
-  | { provider: 'openai' | 'anthropic'; model: string }
-  | { provider: 'openai-compatible'; model: string; baseUrl: string }
-  | { provider: 'deepseek' | 'ollama'; model: string; baseUrl?: string };
-
+export interface AIProviderConfig {
+  provider: string;
+  model?: string;
+  baseUrl?: string;
+  endpoint?: string;
+}
 export interface AICredentials {
-  apiKey?: string;
+  apiKey?: string | undefined;
+  headers?: Readonly<Record<string, string>> | undefined;
 }
 
 export interface AITool {
@@ -62,47 +66,27 @@ export class AIError extends Error {
   }
 }
 
-type NetworkConfig = Exclude<AIProviderConfig, { provider: 'mock' }>;
-
-const endpoints = {
-  openai: ['https://api.openai.com/v1', '/chat/completions'],
-  anthropic: ['https://api.anthropic.com/v1', '/messages'],
-  'openai-compatible': ['', '/chat/completions'],
-  deepseek: ['https://api.deepseek.com', '/chat/completions'],
-  ollama: ['http://127.0.0.1:11434', '/api/chat'],
-} as const;
-
-const isLoopback = (url: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-
+type NetworkConfig = WireFormat & { model: string };
+function formatFor(config: AIProviderConfig) {
+  if (!Object.hasOwn(presets, config.provider)) throw new AIError('invalid_config');
+  return presets[config.provider]!;
+}
 export function aiEndpoint(config: AIProviderConfig): string | undefined {
   if (config.provider === 'mock') return;
-  const [baseUrl, path] = endpoints[config.provider];
-  let url: URL;
+  const format = formatFor(config);
   try {
-    url = new URL(('baseUrl' in config ? config.baseUrl : undefined) ?? baseUrl);
+    const url = checkedEndpoint(config.endpoint ?? config.baseUrl ?? format.baseUrl ?? '');
+    if (!config.endpoint) url.pathname = url.pathname.replace(/\/+$/, '') + format.path;
+    return url.href;
   } catch {
     throw new AIError('invalid_config');
   }
-  const local =
-    (config.provider === 'ollama' || config.provider === 'openai-compatible') &&
-    url.protocol === 'http:' &&
-    isLoopback(url);
-  if (
-    (!local && url.protocol !== 'https:') ||
-    url.username ||
-    url.password ||
-    url.href.includes('?') ||
-    url.href.includes('#')
-  )
-    throw new AIError('invalid_config');
-  url.pathname = url.pathname.replace(/\/+$/, '') + path;
-  return url.href;
 }
 
 function providerBody(config: NetworkConfig, request: AIRequest) {
   const { messages, system, maxTokens, output, tools = [] } = request;
   const base = { model: config.model, stream: true };
-  if (config.provider === 'anthropic') {
+  if (config.framing === 'messages') {
     return {
       ...base,
       messages,
@@ -137,7 +121,7 @@ function providerBody(config: NetworkConfig, request: AIRequest) {
         }
       : {}),
   };
-  if (config.provider === 'ollama') {
+  if (config.framing === 'ollama-chat') {
     return {
       ...body,
       options: { num_predict: maxTokens },
@@ -145,7 +129,7 @@ function providerBody(config: NetworkConfig, request: AIRequest) {
     };
   }
   const chat = { ...body, stream_options: { include_usage: true } };
-  if (config.provider === 'deepseek' || config.provider === 'openai-compatible') {
+  if (!config.strict) {
     if (output)
       chatMessages.unshift({
         role: 'system',
@@ -387,17 +371,24 @@ export async function* streamAI(
   }
 
   const endpoint = aiEndpoint(config);
-  if (!endpoint || !config.model.trim()) throw new AIError('invalid_config');
-  const ollama = config.provider === 'ollama';
-  const onDevice =
-    (ollama || config.provider === 'openai-compatible') && isLoopback(new URL(endpoint));
+  if (!endpoint || !config.model?.trim()) throw new AIError('invalid_config');
+  const format = formatFor(config);
+  const ollama = format.framing === 'ollama-chat';
+  const onDevice = isLoopback(new URL(endpoint));
   if (!onDevice && execution.approvedEndpoint !== endpoint) {
     throw new AIError('remote_approval_required');
   }
   const apiKey = execution.credentials?.apiKey;
-  if (!ollama && !onDevice && !apiKey) throw new AIError('credentials_required');
+  if (
+    !ollama &&
+    !onDevice &&
+    !apiKey &&
+    !Object.keys(execution.credentials?.headers ?? {}).length &&
+    !config.endpoint
+  )
+    throw new AIError('credentials_required');
   const headers = new Headers({ 'content-type': 'application/json' });
-  const anthropic = config.provider === 'anthropic';
+  const anthropic = format.framing === 'messages';
   if (anthropic) headers.set('anthropic-version', '2023-06-01');
   if (apiKey) {
     try {
@@ -409,7 +400,16 @@ export async function* streamAI(
       throw new AIError('invalid_config');
     }
   }
-  const body = JSON.stringify(providerBody(config, request));
+  for (const [name, value] of Object.entries(execution.credentials?.headers ?? {})) {
+    if (!/^(?:x-[a-z0-9-]+|cf-aig-[a-z0-9-]+|authorization)$/i.test(name) || headers.has(name))
+      throw new AIError('invalid_config');
+    try {
+      headers.set(name, value);
+    } catch {
+      throw new AIError('invalid_config');
+    }
+  }
+  const body = JSON.stringify(providerBody({ ...format, model: config.model }, request));
   let response: Response;
   try {
     const send = execution.fetch ?? globalThis.fetch;
@@ -468,60 +468,4 @@ export async function* streamAI(
       ? { inputTokens: input, outputTokens: output, totalTokens: total ?? input + output }
       : undefined;
   yield* finalEvents(request, outputText, calls, usage, finish);
-}
-
-export interface GroundingScope {
-  zoneId: string;
-  limit?: number;
-}
-
-export interface GroundedCitation {
-  recordId: string;
-  type: string;
-  excerpt: string;
-}
-
-export interface GroundedAnswer {
-  answer: string;
-  citations: readonly GroundedCitation[];
-}
-
-const groundingFields = ['title', 'name', 'subject', 'content'] as const;
-const excerptLength = 280;
-const terms = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-
-export function retrieveGroundedContext(
-  question: string,
-  authorizedRecords: readonly CloudRecord[],
-  scope: GroundingScope,
-): GroundedCitation[] {
-  const query = new Set(terms(question.slice(0, 2048)));
-  if (!scope.zoneId || !query.size) return [];
-  const limit = Math.min(Math.max(scope.limit ?? 5, 0), 20);
-  const matches = authorizedRecords.flatMap((record) => {
-    if (record.deleted || record.zoneId !== scope.zoneId) return [];
-    const excerpt = groundingFields
-      .map((field) => record.payload[field])
-      .filter((value): value is string => typeof value === 'string')
-      .map((value) => value.slice(0, excerptLength).trim())
-      .filter(Boolean)
-      .join(' — ')
-      .slice(0, excerptLength);
-    const score = [...new Set(terms(excerpt))].filter((term) => query.has(term)).length;
-    return score ? [{ citation: { recordId: record.id, type: record.type, excerpt }, score }] : [];
-  });
-  matches.sort(
-    (left, right) =>
-      right.score - left.score || left.citation.recordId.localeCompare(right.citation.recordId),
-  );
-  return matches.slice(0, limit).map(({ citation }) => citation);
-}
-
-export function mockGroundedAnswer(
-  question: string,
-  authorizedRecords: readonly CloudRecord[],
-  scope: GroundingScope,
-): GroundedAnswer {
-  const citations = retrieveGroundedContext(question, authorizedRecords, scope);
-  return { answer: citations.map(({ excerpt }) => excerpt).join('\n'), citations };
 }

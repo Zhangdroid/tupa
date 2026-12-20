@@ -1,16 +1,10 @@
-export type Arg = string | number | null;
-export type Statement = [string, ...Arg[]];
-export interface DB {
-  all<T = Record<string, unknown>>(sql: string, ...args: Arg[]): Promise<T[]>;
-  run(sql: string, ...args: Arg[]): Promise<number>;
-  batch(queries: Statement[]): Promise<void>;
-}
-export interface Storage {
-  get(key: string): Promise<ArrayBuffer | null>;
-  put(key: string, body: ArrayBuffer): Promise<void>;
-  delete(key: string): Promise<void>;
-}
+import type { Models } from '../ai/service';
+import type { RecordCatalog } from '@tupa/schemas/catalog';
+import type { DB, Storage } from '../storage/contracts';
+export type { DB, Storage, Arg, Statement } from '../storage/contracts';
 export interface Platform {
+  models?: Models;
+  catalog?: RecordCatalog;
   shareOrigin?: string | undefined;
   origin?: string | undefined;
   passwordIterations?: number;

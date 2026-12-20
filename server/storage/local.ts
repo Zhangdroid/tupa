@@ -1,10 +1,11 @@
+import { connectStorage, type MetadataAdapter, type ObjectAdapter } from './contracts';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { readFile, writeFile, unlink, mkdir, rename } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { random, type DB, type Storage, type Arg } from '../core/platform';
 
-export function local(root: string, migrations: string) {
+export function sqliteDatabase(root: string, migrations: string): MetadataAdapter {
   mkdirSync(root, { recursive: true, mode: 0o700 });
   const sqlite = new DatabaseSync(join(root, 'cloud.sqlite'));
   sqlite.exec(
@@ -43,6 +44,9 @@ export function local(root: string, migrations: string) {
       });
     },
   };
+  return { protocol: 'tupa.sqlite.v1', db, close: () => sqlite.close() };
+}
+export function localFiles(root: string): ObjectAdapter {
   function path(key: string) {
     if (!/^(assets\/)?[a-f0-9-]{36}\/[a-f0-9]{64}(\/[a-f0-9]{64})?$/.test(key))
       throw Error('invalid_key');
@@ -72,5 +76,8 @@ export function local(root: string, migrations: string) {
       }
     },
   };
-  return { db, storage, close: () => sqlite.close() };
+  return { protocol: 'tupa.objects.v1', storage };
+}
+export function local(root: string, migrations: string) {
+  return connectStorage(sqliteDatabase(root, migrations), localFiles(root));
 }

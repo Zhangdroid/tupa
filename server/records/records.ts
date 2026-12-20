@@ -1,31 +1,8 @@
-import { z } from 'zod';
-import {
-  clock,
-  kind,
-  mutation,
-  payload,
-  time,
-  upgrade,
-  uuid,
-  validate,
-  type CloudRecord,
-  type Payload,
-} from '@tupa/schemas';
+import { defaultCatalog, type RecordCatalog } from '@tupa/schemas/catalog';
+import { recordEnvelope as restored } from '@tupa/schemas';
+import { mutation, upgrade, uuid, type CloudRecord, type Payload } from '@tupa/schemas';
 import { bytes, id, requireThat, Failure, type DB, type Principal } from '../core/platform';
 
-export const restored = z.strictObject({
-  id: uuid,
-  zoneId: uuid,
-  type: kind,
-  source: z.string().min(1).max(1024).optional(),
-  schemaVersion: z.literal(1),
-  createdAt: time,
-  updatedAt: clock,
-  updatedBy: z.string().min(1).max(256),
-  clocks: z.record(z.string(), clock),
-  deleted: z.boolean(),
-  payload,
-});
 const read = (doc: string) => upgrade(JSON.parse(doc) as CloudRecord);
 function tick(previous: string | undefined, writer: string) {
   const [ms = '0', counter = '0'] = previous?.split('-') ?? [];
@@ -64,6 +41,7 @@ export class Records {
   constructor(
     readonly db: DB,
     readonly who: Principal,
+    readonly catalog: RecordCatalog = defaultCatalog,
   ) {}
   get zone() {
     return this.who.zoneId;
@@ -93,7 +71,7 @@ export class Records {
   async write(r: CloudRecord, op: string, prev?: CloudRecord) {
     const doc = JSON.stringify(r);
     requireThat(bytes(doc).length <= 128 * 1024, 413, 'record_too_large');
-    validate(r.type, r.payload);
+    this.catalog.validate(r.type, r.payload);
     if (r.type === 'tupa.relation') {
       const { from, to } = r.payload;
       requireThat(from !== to, 422, 'self_relation');

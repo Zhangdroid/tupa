@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { kinds } from '@tupa/schemas';
+import { defaultCatalog } from '@tupa/schemas/catalog';
 import { json, session } from '../api/request';
 import { digest, id, Failure, requireThat, type Principal } from '../core/platform';
 import { Records } from './records';
@@ -11,8 +11,14 @@ import type { Platform } from '../core/platform';
 export function recordRoutes(app: CloudApp, platform: Platform) {
   const db = platform.db;
   const object = z.record(z.string(), z.unknown());
-  const records = (p: Principal) => new Records(db, p);
-  app.get('/v1/schemas', (c) => c.json({ types: kinds, schemaVersion: 1 }));
+  const records = (p: Principal) => new Records(db, p, platform.catalog);
+  const catalog = platform.catalog ?? defaultCatalog;
+  app.get('/v1/schemas', (c) => c.json({ types: catalog.types, schemaVersion: 1 }));
+  app.get('/v1/schemas/:type', (c) => {
+    const schema = catalog.describe(c.req.param('type'));
+    requireThat(schema, 404, 'schema_not_found');
+    return c.json(schema);
+  });
   for (const path of ['/v1/records', '/v1/timeline', '/v1/search']) {
     app.get(path, async (c) => c.json(await list(records(c.get('principal')), c.req.query())));
   }

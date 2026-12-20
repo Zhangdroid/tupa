@@ -6,6 +6,13 @@ services:
     ports:
       - '127.0.0.1:8787:8787'
     environment:
+      TUPA_AI: ${TUPA_AI:-}
+      TUPA_AI_MODEL: ${TUPA_AI_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      TUPA_MODELS: ${TUPA_MODELS:-}
+      TUPA_MODEL_CREDENTIALS: ${TUPA_MODEL_CREDENTIALS:-}
       TUPA_ORIGIN: ${TUPA_ORIGIN:-http://localhost:8787}
     volumes:
       - cloud-data:/data
@@ -20,5 +27,17 @@ services:
       timeout: 5s
       retries: 3
 
+  model:
+    image: ollama/ollama:latest
+    profiles: ['local-ai']
+    network_mode: 'service:cloud'
+    environment:
+      OLLAMA_HOST: '127.0.0.1:11434'
+      OLLAMA_NO_CLOUD: '1'
+    volumes:
+      - model-data:/root/.ollama
+    restart: unless-stopped
+
 volumes:
+  model-data:
   cloud-data:
