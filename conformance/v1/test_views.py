@@ -1,0 +1,64 @@
+"""Personal views for explicit visits and other selected shared facts."""
+
+import json
+
+from wire import Case
+
+
+class PersonalViews(Case):
+    def setUp(self):
+        super().setUp()
+        self.viewer = self.api.create("tupa.participant", {"name": "Private Viewer"})["id"]
+        self.other_person = self.api.create("tupa.participant", {"name": "Other Person"})["id"]
+        self.binding = self.owner.post("me/bindings", {"zoneId": self.zone,
+                                                       "participantId": self.viewer}, 201)["id"]
+
+    def authorize(self, purpose):
+        self.owner.post("me/projection-policy", {"zoneId": self.zone, "purpose": purpose,
+                                                 "enabled": True}, 204)
+        grant = self.owner.post("me/projection-grants", {"bindingId": self.binding,
+                                                        "appId": "example.app", "purpose": purpose}, 201)
+        return self.public.as_token(grant["token"])
+
+    def only(self, app, purpose, expected):
+        page = app.get("projections")
+        self.assertEqual(page["purpose"], purpose)
+        self.assertEqual(len(page["items"]), 1)
+        item = page["items"][0]
+        self.assertEqual(item, {**expected, "key": item["key"], "revision": item["revision"]})
+        for secret in [self.zone, self.viewer, self.other_person, "Private", "hidden"]:
+            self.assertNotIn(secret, json.dumps(page))
+        return item
+
+    def test_explicit_visits_exclude_precise_location_and_companions(self):
+        purpose = "places.visits.v1"
+        app = self.authorize(purpose)
+        place = self.api.create("tupa.place", {"name": "Old Town", "address": "Private street",
+                                               "location": {"lat": 37.77, "lng": -122.41}})
+        value = {"participantId": self.viewer, "placeId": place["id"], "day": "2026-12-21"}
+        visit = self.api.create("tupa.visit", {"visit": value})
+        self.api.create("tupa.visit", {"visit": {**value, "selected": True,
+                                                  "participantId": self.other_person}})
+        self.assertEqual(app.get("projections")["items"], [])
+        outside = self.owner.create("tupa.place", {"name": "Elsewhere"})
+        for wrong in [outside["id"], self.viewer]:
+            self.api.create("tupa.visit", {"visit": {**value, "placeId": wrong}}, 422)
+        route = "records/" + visit["id"]
+        patch = {"patch": {"visit": {**value, "selected": True}}, "expected": visit["updatedAt"]}
+        current = self.api.call("PATCH", route, patch)
+        original = self.only(app, purpose, {"day": value["day"], "place": "Old Town"})
+        source = "records/" + place["id"]
+        self.api.call("PATCH", source, {"patch": {"address": "hidden"}})
+        self.assertEqual(app.get("projections")["items"], [original])
+        self.api.call("PATCH", source, {"patch": {"name": "Harbour"}})
+        changed = self.only(app, purpose, {"day": value["day"], "place": "Harbour"})
+        self.assertEqual(original["key"], changed["key"])
+        self.assertNotEqual(original["revision"], changed["revision"])
+        self.api.call("PATCH", route, {"patch": {"visit": value}, "expected": current["updatedAt"]})
+        self.api.call("PATCH", route, patch, 409)
+        self.assertEqual(app.get("projections")["items"], [])
+        self.api.create("tupa.visit", {"visit": {**value, "selected": True}})
+        self.api.delete(source, 200)
+        self.assertEqual(app.get("projections")["items"], [])
+        app.get("records", 401)
+        app.rpc(status=401)

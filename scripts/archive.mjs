@@ -96,6 +96,7 @@ function restoreOrder(records) {
   }
   const participants = [],
     ordinary = [],
+    linked = [],
     pairs = [],
     payments = [],
     relations = [];
@@ -103,6 +104,7 @@ function restoreOrder(records) {
     if (record.type === 'tupa.repaymentReversal') continue;
     if (record.type === 'tupa.participant') participants.push(record);
     else if (record.type === 'tupa.relation') relations.push(record);
+    else if (record.type === 'tupa.visit') linked.push(record);
     else if (record.type !== 'tupa.repayment') ordinary.push(record);
     else if (reversed.has(record.id)) {
       pairs.push(record, reversed.get(record.id));
@@ -110,7 +112,7 @@ function restoreOrder(records) {
     } else payments.push(record);
   }
   requireThat(!reversed.size, 'Missing reversed repayment.');
-  return [...participants, ...ordinary, ...pairs, ...payments, ...relations];
+  return [...participants, ...ordinary, ...linked, ...pairs, ...payments, ...relations];
 }
 
 function validateContents(records, assets, zoneId) {

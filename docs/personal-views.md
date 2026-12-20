@@ -103,7 +103,7 @@ await cache.refresh();
 const perCurrency = balances(cache.read()!.items);
 ```
 
-Each item includes only `key`, `revision`, `kind`, `day`, `currency`, `spendingMinor`, `cashDeltaMinor` and `balanceDeltaMinor`. Uninvolved viewers receive no item. Neither titles, receipts, identifiers of participants and source records nor other people's splits are sent. The random namespace separates installation, zone, participant, account, app and purpose. Renewing the grant preserves the same source keys. A revision fingerprints the authorized fields. It is opaque and unordered. The helper sums once per key and returns exact BigInt totals per currency. Serialize totals as decimal strings at a JSON boundary.
+Each item includes only `key`, `revision`, `kind`, `day`, `currency`, `spendingMinor`, `cashDeltaMinor` and `balanceDeltaMinor`. Uninvolved viewers receive no item. Neither titles, receipts, identifiers of participants and source records nor other people's splits are sent. For other purposes use the corresponding page validator and the same cache. The random namespace separates installation, zone, participant, account, app and purpose. Renewing the grant preserves the same source keys. A revision fingerprints the authorized fields. It is opaque and unordered. The helper sums once per key and returns exact BigInt totals per currency. Serialize totals as decimal strings at a JSON boundary.
 
 The service computes a live snapshot for a bounded group on each page. Set `limit` to 1–100 and pass both `after=next` and the same `snapshot` to continue. Every page rechecks access before release. A changed snapshot or a concurrent source write can produce HTTP 409. Retry from the beginning. Very large histories will need measured indexing or an incremental feed.
 
@@ -111,8 +111,23 @@ The cache swaps only complete pages as a single SQLite write. Use `cache.start(o
 
 Private classification is independent. A trusted account client can store `tupa.projectionNote` with `key` and optional `note`, `category` or `accountId` in Personal only. A projection token has no private zone access. Keep annotations detached while the source is unavailable. Do not silently turn a live view into permanent personal transactions. Broader Personal credentials still have their ordinary permissions.
 
+## Visits shared with a places app
+
+The registered purpose `places.visits.v1` returns the current place name and the calendar day of each selected visit for the bound participant. Use `visitPage` from `@tupa/schemas/projections` with the same cache. A finance credential cannot read visits. Each purpose has its own policy, consent and credential, even for the same app.
+
+```ts
+const place = await trip.create('tupa.place', { name: 'Old Town' });
+await trip.create('tupa.visit', {
+  visit: { participantId, placeId: place.id, day: '2026-12-20', selected: true },
+});
+```
+
+Only the owner session can write the visit. Selection is off when omitted. Show the exact place name before consent. Names can be sensitive and can change later. The projection excludes coordinates, addresses, attachments, participant lists and unrelated visits. The source zone still exposes its records to ordinary zone readers. A visit is explicit. No location is inferred from photos or itineraries. Removing the linked place hides the visit while it is deleted. Restoring the place restores eligibility.
+
+Use `revise` with the complete nested visit and current revision for selection changes or deletion. Setting `selected` to false removes the item after refresh. An older offline edit cannot re-enable it after a newer revision.
+
 ## Adding a different use case
 
-Reuse bindings, policies, opaque keys, paging and cache invalidation. Keep business calculations in a separate pure module like [finance](../packages/schemas/src/finance.ts). Register a reviewed purpose, allowed input types, a subject-specific function and a strict result schema in the [catalog](../server/projections/catalog.ts). Define a matching page validator and portable tests. The caller cannot choose arbitrary fields. A [reading progress test](../server/projections/projections.test.ts) checks that a private note stays hidden and cannot change the public revision. Only the finance purpose is enabled in the current contract. Relationships that span multiple records may need a different data query.
+Reuse bindings, policies, opaque keys, paging and cache invalidation. Keep business calculations in a separate pure module like [finance](../packages/schemas/src/finance.ts). Register a reviewed purpose, allowed input types, a subject-specific function and a strict result schema in the [catalog](../server/projections/catalog.ts). Define a matching page validator and portable tests. The caller cannot choose arbitrary fields. A [reading progress test](../server/projections/projections.test.ts) checks that a private note stays hidden and cannot change the public revision. The optional linked record is resolved in the same zone. The catalog chooses the linked type and one label field. The end user cannot supply SQL paths or choose extra fields.
 
 Run [independent HTTP cases](../conformance/v1/test_finance.py) on both hosts with `pnpm test:contract`. SDK and service tests also cover local failures, interrupted reads and revocation during processing.

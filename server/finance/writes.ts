@@ -12,7 +12,7 @@ import { requireThat, type DB, type Principal } from '../core/platform';
 // Validate related rows against a single generation. Records.write includes the
 // generation in its conditional write, so a competing insert (including a
 // second repayment) forces validation to start over on both SQLite and D1.
-export async function validateDependencies(
+export async function validateFinancialWrite(
   db: DB,
   p: Principal,
   record: CloudRecord,

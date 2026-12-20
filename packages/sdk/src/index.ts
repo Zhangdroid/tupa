@@ -1,6 +1,6 @@
 import type {
   Binding,
-  FinancialPage,
+  ProjectionPage,
   ProjectionGrant,
   ProjectionRequest,
 } from '@tupa/schemas/projections';
@@ -401,7 +401,7 @@ export class TupaClient implements SyncProvider {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(page))
       if (value !== undefined) params.set(key, String(value));
-    return this.json<FinancialPage>('projections' + (params.size ? '?' + params : ''));
+    return this.json<ProjectionPage>('projections' + (params.size ? '?' + params : ''));
   }
   createAppGrant(input: AppGrantInput) {
     return this.json<AppGrant & { token: string }>('me/app-grants', 'POST', input);

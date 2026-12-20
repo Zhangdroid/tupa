@@ -1,3 +1,4 @@
+import { visitRecord } from './selected';
 import { financialRecords } from './finance';
 import { z } from 'zod';
 import { profiles } from './entities';
@@ -48,6 +49,7 @@ export const builtins = Object.fromEntries(
   Object.entries(schemas).map(([name, shape]) => ['tupa.' + name, z.looseObject(shape)]),
 ) as Record<string, z.ZodType>;
 Object.assign(builtins, financialRecords, {
+  'tupa.visit': visitRecord,
   'tupa.participant': z.strictObject({ name: text }),
   'tupa.projectionNote': z.strictObject({
     key: hash,

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { TupaClient } from '@tupa/sdk';
 import { OfflineReplica, sqliteDriver } from '@tupa/sdk/offline';
 import { ProjectionCache } from '@tupa/sdk/projections';
-import { financialPage } from '@tupa/schemas/projections';
+import { financialPage, visitPage } from '@tupa/schemas/projections';
 import { equalShares } from '@tupa/schemas/finance';
 import { fixture } from '../runtime/test-installation';
 import { guestListener } from '../sharing/guest-listener';
@@ -255,4 +255,47 @@ it('does not send a stale view if a purchase disappears during projection', asyn
   };
   await expect(reader.projectionPage()).rejects.toMatchObject({ status: 409 });
   expect((await reader.projectionPage()).items).toEqual([]);
+});
+
+it('keeps visit snapshots independent of finance access in the same app and zone', async () => {
+  const { client, transport, platform, zoneId, payer, binding, reader } = await trip();
+  const purpose = 'places.visits.v1';
+  await client.setProjectionPolicy(zoneId, purpose, true);
+  const grant = await client.createProjectionGrant({
+    purpose,
+    bindingId: binding.id,
+    appId: 'example.money',
+  });
+  const visits = new TupaClient(platform.origin, { accessToken: grant.token }, transport);
+  const place = await client.create('tupa.place', {
+    name: 'Harbour',
+    location: { lat: 0, lng: 0 },
+  });
+  await client.create('tupa.visit', {
+    visit: { placeId: place.id, participantId: payer, selected: true, day: '2026-12-20' },
+  });
+  const db = new DatabaseSync(':memory:');
+  try {
+    const cache = new ProjectionCache(
+      sqliteDriver(db),
+      grant,
+      (cursor) => visits.projectionPage(cursor),
+      visitPage,
+    );
+    await cache.refresh();
+    expect(cache.read()?.items).toEqual([
+      {
+        place: 'Harbour',
+        day: '2026-12-20',
+        key: expect.any(String),
+        revision: expect.any(String),
+      },
+    ]);
+    await client.setProjectionPolicy(zoneId, purpose, false);
+    await expect(cache.refresh()).rejects.toMatchObject({ status: 401 });
+    expect(cache.read()).toBeUndefined();
+    expect((await reader.projectionPage()).items).toHaveLength(1);
+  } finally {
+    db.close();
+  }
 });

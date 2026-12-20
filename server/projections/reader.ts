@@ -4,15 +4,47 @@ import type { CloudApp } from '../api/types';
 import { digest, requireThat, type DB } from '../core/platform';
 import { access, describe, type Access } from './access';
 
+interface SourceRow {
+  id: string;
+  type: string;
+  data: string;
+  label?: string;
+}
+
+async function sources(db: DB, viewer: Access, definition: Projection<object>) {
+  const { link } = definition;
+  if (!link)
+    return db.all<SourceRow>(
+      `SELECT id,type,json_extract(doc,'$.payload') AS data FROM records
+      WHERE zone=? AND deleted=0 AND type IN (SELECT value FROM json_each(?)) ORDER BY id`,
+      viewer.zone,
+      JSON.stringify(definition.types),
+    );
+  const field = '$.payload.' + link.field + '.';
+  return db.all<SourceRow>(
+    `SELECT r.id,r.type,json_extract(r.doc,'$.payload') AS data,json_extract(target.doc,?) AS label
+    FROM records r JOIN records target ON target.zone=r.zone AND target.id=json_extract(r.doc,?)
+    WHERE r.zone=? AND r.type=? AND r.deleted=0 AND target.deleted=0 AND target.type=?
+      AND json_extract(r.doc,?)=? AND json_extract(r.doc,?)=1 ORDER BY r.id`,
+    '$.payload.' + link.label,
+    field + link.reference,
+    viewer.zone,
+    link.type,
+    link.target,
+    field + 'participantId',
+    viewer.participant,
+    field + 'selected',
+  );
+}
 export async function render<T extends object>(
   definition: Projection<T>,
-  rows: { id: string; type: string; data: string }[],
+  rows: SourceRow[],
   viewer: Pick<Access, 'participant' | 'seed'>,
 ) {
   const items = [];
   for (const row of rows) {
     if (!definition.types.includes(row.type)) continue;
-    const value = definition.project(row.type, JSON.parse(row.data), viewer.participant);
+    const value = definition.project(row.type, JSON.parse(row.data), viewer.participant, row.label);
     if (value === undefined) continue;
     const fields = definition.output.parse(value);
     const key = await digest('entry:' + viewer.seed + ':' + row.id);
@@ -36,12 +68,7 @@ export function projectionReader(app: CloudApp, db: DB) {
     const hash = await digest(raw);
     const viewer = await access(db, hash);
     const definition = definitions[viewer.purpose];
-    const rows = await db.all<{ id: string; type: string; data: string }>(
-      `SELECT id,type,json_extract(doc,'$.payload') AS data FROM records
-      WHERE zone=? AND deleted=0 AND type IN (SELECT value FROM json_each(?)) ORDER BY id`,
-      viewer.zone,
-      JSON.stringify(definition.types),
-    );
+    const rows = await sources(db, viewer, definition);
     const items = await render(definition, rows, viewer);
     const { scope } = await describe(viewer);
     const snapshot = await digest(

@@ -1,5 +1,6 @@
+import { linkedFact } from '@tupa/schemas/selected';
 import { isFinancial } from '@tupa/schemas/finance';
-import { validateDependencies } from '../finance/writes';
+import { validateDependencies } from './dependencies';
 import { validEndpoints } from '@tupa/schemas/entities';
 import { defaultCatalog, type RecordCatalog } from '@tupa/schemas/catalog';
 import { recordEnvelope as restored } from '@tupa/schemas';
@@ -214,14 +215,14 @@ export class Records {
       requireThat(type && (!m.type || m.type === type), 422, 'invalid_type');
       requireThat(!old || !m.source || old.source === m.source, 409, 'immutable_source');
       const stamp = m.clock ?? tick(old?.updatedAt, this.who.user);
-      if (isFinancial(type)) {
+      if (isFinancial(type) || linkedFact(type)) {
         if (old) {
           requireThat(
             m.expected === old.updatedAt && stamp > old.updatedAt,
             409,
             'revision_conflict',
           );
-          requireThat(type === 'tupa.purchase', 409, 'immutable_repayment');
+          requireThat(!isFinancial(type) || type === 'tupa.purchase', 409, 'immutable_repayment');
         } else requireThat(m.expected === undefined && !m.deleted, 409, 'revision_conflict');
       } else requireThat(m.expected === undefined, 400, 'unexpected_revision');
       const data: Payload = { ...old?.payload };
