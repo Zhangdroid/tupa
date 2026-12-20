@@ -21,15 +21,20 @@ export function sqliteDatabase(root: string, migrations: string): MetadataAdapte
       throw e;
     }
   }
-  for (const name of readdirSync(migrations)
-    .filter((n) => n.endsWith('.sql'))
-    .sort()) {
+  try {
+    // A failed release must not leave a partly migrated installation behind.
     atomic(() => {
-      if (!sqlite.prepare('SELECT 1 FROM migrations WHERE name=?').get(name)) {
+      for (const name of readdirSync(migrations)
+        .filter((n) => n.endsWith('.sql'))
+        .sort()) {
+        if (sqlite.prepare('SELECT 1 FROM migrations WHERE name=?').get(name)) continue;
         sqlite.exec(readFileSync(join(migrations, name), 'utf8'));
         sqlite.prepare('INSERT INTO migrations VALUES(?)').run(name);
       }
     });
+  } catch (error) {
+    sqlite.close();
+    throw error;
   }
   const db: DB = {
     async all<T>(sql: string, ...args: Arg[]) {

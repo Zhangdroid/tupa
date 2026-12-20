@@ -4,7 +4,7 @@ RUN npm install --global pnpm@12.30.1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY server ./server
 COPY packages ./packages
-COPY scripts/build.mjs ./scripts/build.mjs
+COPY scripts/build.mjs scripts/recovery-core.mjs ./scripts/
 RUN pnpm install --frozen-lockfile --ignore-scripts && node scripts/build.mjs
 
 FROM node:24-bookworm-slim

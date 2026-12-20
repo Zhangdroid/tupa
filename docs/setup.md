@@ -74,7 +74,7 @@ pnpm exec wrangler d1 migrations apply DB --remote --config server/wrangler.gene
 pnpm exec wrangler deploy --config server/wrangler.generated.json --keep-vars --strict
 ```
 
-A Worker rollback does not roll back SQL. Never rotate an existing pepper during deployment. The older `pnpm cloud:deploy` and `pnpm cloud:setup --dev` commands remain available for the development Worker. Use [archives](cloud-archive.md) to move a zone to a different host. Archive exports exclude credentials and sessions. Back up the entire stopped data directory for full local recovery.
+A Worker rollback does not roll back SQL. Never rotate an existing pepper during deployment. The older `pnpm cloud:deploy` and `pnpm cloud:setup --dev` commands remain available for the development Worker. Use [archives](cloud-archive.md) to move a zone to a different host. Archive exports exclude credentials and sessions. For Node with local SQLite and files, follow the [backup, restore and upgrade guide](recovery.md). Set `TUPA_BACKUP_DIR` to an existing private directory outside the data directory to require a verified snapshot before applying pending migrations. Stop other writers first. Protect backups like the running installation. They include sessions and may include account recovery material.
 
 ## Configure integrations
 

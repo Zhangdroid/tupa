@@ -11,6 +11,7 @@
     "cloud:setup": "node scripts/setup.mjs",
     "cloud:dev": "node scripts/build.mjs --start",
     "cloud:archive": "node scripts/archive.mjs",
+    "cloud:recovery": "node scripts/recovery.mjs",
     "cloud:smoke": "node scripts/smoke.mjs",
     "cloud:deploy": "node scripts/deploy.mjs",
     "cloud:roundtrip": "node scripts/roundtrip.mjs",

@@ -1,0 +1,231 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  cp,
+  link,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { backup, restore, upgrade, verify } from './recovery-core.mjs';
+
+const migrations = fileURLToPath(new URL('../server/storage/migrations/', import.meta.url));
+const cli = fileURLToPath(new URL('./recovery.mjs', import.meta.url));
+const zone = '01900000-0000-7000-8000-000000000001';
+const bytes = Buffer.from([0, 255, 4, 1]);
+const hash = createHash('sha256').update(bytes).digest('hex');
+const key = 'assets/' + zone + '/' + hash + '/' + '1'.repeat(64);
+
+async function fixture(t, old = false) {
+  const root = await mkdtemp(join(tmpdir(), 'tupa-recovery-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const source = join(root, 'source');
+  const archive = join(root, 'archive');
+  const target = join(root, 'target');
+  await mkdir(join(source, 'outbox'), { recursive: true });
+  await writeFile(join(source, 'bootstrap'), 'disposable');
+  await writeFile(join(source, 'outbox', 'message.json'), '{}');
+  const object = join(source, 'files', old ? zone + '/' + hash : key);
+  await mkdir(dirname(object), { recursive: true });
+  await writeFile(object, bytes);
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  try {
+    db.exec('PRAGMA journal_mode=WAL; CREATE TABLE migrations(name TEXT PRIMARY KEY)');
+    for (const name of (await readdir(migrations)).filter((n) => n.endsWith('.sql')).sort()) {
+      db.exec(await readFile(join(migrations, name), 'utf8'));
+      db.prepare('INSERT INTO migrations VALUES(?)').run(name);
+      if (old) break;
+    }
+    db.exec(`
+      INSERT INTO users(id,email,pass,name,quota,created) VALUES('user','a@example.test','x','A',0,0);
+      INSERT INTO spaces VALUES('space','user');
+      INSERT INTO zones VALUES('${zone}','space','Personal');
+    `);
+    db.prepare('INSERT INTO blobs(zone,hash,size,created) VALUES(?,?,?,0)').run(
+      zone,
+      hash,
+      bytes.length,
+    );
+    if (!old) {
+      db.prepare('INSERT INTO asset_objects VALUES(?,?,0,0)').run(key, zone);
+      db.prepare('UPDATE blobs SET storage_key=?').run(key);
+    }
+    db.prepare(
+      "INSERT INTO records VALUES(?, 'id', 'tupa.note', ?, 'op', '1', '1', 0, 'needle', NULL)",
+    ).run(zone, JSON.stringify({ payload: { title: 'Needle' } }));
+  } finally {
+    db.close();
+  }
+  return { source, root, archive, target, object };
+}
+
+function query(root, sql) {
+  const db = new DatabaseSync(join(root, 'cloud.sqlite'), { readOnly: true });
+  try {
+    return db.prepare(sql).get();
+  } finally {
+    db.close();
+  }
+}
+
+await test('CLI round trip preserves users, history, FTS, files and private state', async (t) => {
+  const { source, archive, target } = await fixture(t);
+  for (const args of [
+    ['backup', source, archive],
+    ['verify', archive],
+    ['restore', archive, target],
+  ]) {
+    const result = spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(JSON.parse(result.stdout).files, 4);
+    assert.ok(!result.stdout.includes('disposable'));
+  }
+  assert.deepEqual(await readFile(join(target, 'files', key)), bytes);
+  assert.equal(await readFile(join(target, 'bootstrap'), 'utf8'), 'disposable');
+  assert.equal(await readFile(join(target, 'outbox/message.json'), 'utf8'), '{}');
+  assert.equal(query(target, 'SELECT id FROM users').id, 'user');
+  assert.equal(query(target, 'SELECT op FROM changes').op, 'op');
+  assert.equal(
+    query(target, "SELECT search FROM record_fts WHERE record_fts MATCH 'needle'").search,
+    'needle',
+  );
+  assert.deepEqual((await readdir(join(archive, 'data'))).sort(), [
+    'bootstrap',
+    'cloud.sqlite',
+    'files',
+    'outbox',
+  ]);
+  if (process.platform !== 'win32') {
+    assert.equal((await lstat(archive)).mode & 0o077, 0);
+    assert.equal((await lstat(join(target, 'bootstrap'))).mode & 0o077, 0);
+  }
+});
+
+await test('upgrade applies real append-only migrations to a copy and preserves the source', async (t) => {
+  const { source, target } = await fixture(t, true);
+  const before = await readFile(join(source, 'cloud.sqlite'));
+  await upgrade(source, target);
+  assert.deepEqual(await readFile(join(source, 'cloud.sqlite')), before);
+  assert.equal(
+    query(target, 'SELECT count(*) n FROM migrations').n,
+    (await readdir(migrations)).filter((n) => n.endsWith('.sql')).length,
+  );
+  assert.equal(
+    query(target, "SELECT search FROM record_fts WHERE record_fts MATCH 'needle'").search,
+    'needle',
+  );
+  assert.deepEqual(await readFile(join(target, 'files', zone, hash)), bytes);
+});
+
+await test('bad migration or history gap cannot replace or mutate the previous installation', async (t) => {
+  const { source, root, target } = await fixture(t);
+  const before = await readFile(join(source, 'cloud.sqlite'));
+  const scripts = join(root, 'migrations');
+  await cp(migrations, scripts, { recursive: true });
+  await writeFile(join(scripts, '9999_test.sql'), "UPDATE users SET name='Changed'; INVALID;");
+  await assert.rejects(upgrade(source, target, scripts));
+  await writeFile(
+    join(scripts, '9999_test.sql'),
+    "DELETE FROM migrations WHERE name='0002_auth.sql';",
+  );
+  await assert.rejects(upgrade(source, target, scripts), /incompatible_migrations/);
+  await writeFile(join(scripts, '9999_test.sql'), 'DROP TABLE changes;');
+  await assert.rejects(upgrade(source, target, scripts), /missing_table/);
+  await rm(join(scripts, '0002_auth.sql'));
+  await assert.rejects(upgrade(source, target, scripts), /incompatible_migrations/);
+  assert.deepEqual(await readFile(join(source, 'cloud.sqlite')), before);
+  assert.deepEqual((await readdir(root)).sort(), ['migrations', 'source']);
+});
+
+await test('refuses existing targets, nested copies and symlinks in any path', async (t) => {
+  const { source, root, archive, target } = await fixture(t);
+  await backup(source, archive);
+  await assert.rejects(backup(source, archive), /destination_exists/);
+  await assert.rejects(restore(archive, source), /destination_exists/);
+  await assert.rejects(upgrade(source, source), /destination_exists/);
+  await assert.rejects(backup(source, join(source, 'files', 'nested')), /nested_destination/);
+  const alias = join(root, 'alias');
+  await symlink(source, alias, 'dir');
+  await assert.rejects(backup(alias, target), /unsafe_directory/);
+  await assert.rejects(backup(source, join(alias, 'nested')), /unsafe_directory/);
+  await symlink(source, join(archive, 'data', 'linked'), 'dir');
+  await assert.rejects(restore(archive, target), /unsafe_entry/);
+  await link(join(source, 'bootstrap'), join(source, 'linked'));
+  await assert.rejects(backup(source, target), /unsafe_entry/);
+});
+
+await test('corruption, extra files and manifest traversal fail before publishing a restore', async (t) => {
+  const { source, archive, target } = await fixture(t);
+  await backup(source, archive);
+  const extra = join(archive, 'data', 'extra');
+  await writeFile(extra, 'extra');
+  await assert.rejects(verify(archive), /archive_mismatch/);
+  await rm(extra);
+  const path = join(archive, 'manifest.json');
+  const original = await readFile(path, 'utf8');
+  await writeFile(path, original.replace('bootstrap', '../bootstrap'));
+  await assert.rejects(restore(archive, target), /archive_mismatch/);
+  await writeFile(path, original);
+  await writeFile(join(archive, 'data', 'bootstrap'), 'tamper');
+  await assert.rejects(restore(archive, target), /archive_mismatch/);
+  await assert.rejects(lstat(target), { code: 'ENOENT' });
+});
+
+await test('a dirty WAL, missing local object or corrupt database cannot produce a backup', async (t) => {
+  const { source, archive, object } = await fixture(t);
+  const wal = join(source, 'cloud.sqlite-wal');
+  await writeFile(wal, 'pending');
+  await assert.rejects(backup(source, archive), /unclean_database/);
+  await rm(wal);
+  await writeFile(object, Buffer.alloc(bytes.length));
+  await assert.rejects(backup(source, archive), /missing_or_corrupt_object/);
+  await rm(object);
+  await assert.rejects(backup(source, archive), /missing_or_corrupt_object/);
+  await writeFile(join(source, 'cloud.sqlite'), 'broken');
+  await assert.rejects(backup(source, archive));
+  await assert.rejects(lstat(archive), { code: 'ENOENT' });
+});
+
+await test('preserves pending upload parts and excludes empty WAL sidecars', async (t) => {
+  const { source, archive, target } = await fixture(t);
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  const partKey = key.slice(0, -64) + '2'.repeat(64);
+  try {
+    db.prepare('INSERT INTO asset_objects VALUES(?,?,0,0)').run(partKey, zone);
+    db.prepare('INSERT INTO asset_uploads VALUES(?,?,?,?,?)').run(
+      'upload',
+      zone,
+      hash,
+      bytes.length,
+      1,
+    );
+    db.prepare('INSERT INTO asset_parts VALUES(?,?,?,?)').run('upload', 0, hash, partKey);
+  } finally {
+    db.close();
+  }
+  await assert.rejects(backup(source, archive), /missing_or_corrupt_object/);
+  await writeFile(join(source, 'files', partKey), bytes);
+  await writeFile(join(source, 'cloud.sqlite-wal'), '');
+  await writeFile(join(source, 'cloud.sqlite-shm'), 'transient');
+  await backup(source, archive);
+  await restore(archive, target);
+  assert.deepEqual(await readFile(join(target, 'files', partKey)), bytes);
+  assert.deepEqual((await readdir(target)).sort(), [
+    'bootstrap',
+    'cloud.sqlite',
+    'files',
+    'outbox',
+  ]);
+  assert.equal(query(target, 'SELECT hash FROM asset_parts').hash, hash);
+});

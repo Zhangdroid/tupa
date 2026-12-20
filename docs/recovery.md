@@ -1,0 +1,59 @@
+# Recover a local installation
+
+These commands cover the Node server with its built-in SQLite and local file adapters. Use a dedicated `TUPA_DATA` directory. The copy contains every ordinary file there, including accounts, sessions, record history, object bytes, incomplete uploads, search indexes, the local bootstrap file and any undelivered outbox messages. Keep external configuration, credentials and the matching server release separately so you can start the restored installation with the same origin and settings.
+
+A full backup is sensitive, unencrypted and installation-specific. Restrict directory access, encrypt offline copies, and keep an independent copy away from the host. The SHA-256 manifest detects accidental corruption. It cannot authenticate a backup from an untrusted party. Use [the portable archive](cloud-archive.md) for moving zone data across adapters. These commands cannot back up D1, S3, R2, external databases or extension-managed data.
+
+## Before starting
+
+1. Stop the service normally. Wait for all writers and indexers to exit. Disable automatic restarts. Keep the data directory, parent directories and backup location private and stable during the operation. A filesystem scan cannot reliably detect an idle live server.
+2. Choose an existing, writable parent outside the source tree for each **new** destination. Do not pre-create the final directory. Avoid symlinks, hard links and special files. Allow enough free space for the full copy plus a temporary database copy in the system temporary directory.
+3. Use Node.js 24.11 or later from the release checkout. These examples assume the installation lives at `/srv/tupa/data` and that `/mnt/private` is an existing private backup volume.
+
+## Back up and verify
+
+```sh
+node scripts/recovery.mjs backup /srv/tupa/data /mnt/private/tupa-001
+node scripts/recovery.mjs verify /mnt/private/tupa-001
+```
+
+The archive contains `manifest.json` and `data/`. Verify again after copying to another disk. Verification checks the file list, byte counts and SHA-256 values, SQLite integrity and foreign keys, and the bytes behind stored blobs and uploaded parts. The CLI prints file and byte totals on success. Any nonzero exit requires investigation. Never run a server on the archive.
+
+If `unclean_database` is reported, preserve a separate offline copy of the complete directory including SQLite sidecars. Do not delete the WAL, SHM or journal manually. Once all writers have stopped, use the previous working server release with the original configuration to let SQLite recover, then shut it down normally and retry the backup. If recovery fails, keep the damaged copy for diagnosis and restore a known-good backup.
+
+## Restore and rehearse an upgrade
+
+```sh
+node scripts/recovery.mjs restore /mnt/private/tupa-001 /srv/tupa/recovered
+node scripts/recovery.mjs upgrade /srv/tupa/recovered /srv/tupa/candidate
+```
+
+Restore verifies the copy before publishing the destination. To recover at the same version, use the restored directory with the matching server release. For an upgrade, run the second command from the new release. It also accepts the original stopped data directory as input. It checks that applied migration names form a prefix of this release's ordered SQL files, applies remaining migrations on a copy in one transaction, and validates the result. Use only trusted release files. The database records migration names and does not track historical SQL checksums.
+
+Keep clients disconnected while you test a candidate. Point `TUPA_DATA` at it with the matching binary and original settings. Check `/health`, log in, compare a known zone, retrieve a file, search and inspect record history. Verify sync on a disposable client before allowing normal writes. Avoid exposing two copies of the same identity or resending restored outbox messages. Old backups may also revive revoked credentials or grants. Review these before reopening access.
+
+If verification fails, stop the candidate, keep it for diagnosis and switch back to the untouched original directory with its original server version. A rollback loses writes accepted only by the candidate. Preserve such writes and reconcile them before cutover. Failed commands clean up their own staging directory. A process interruption can leave a private `.tupa-stage-*` sibling. Treat it as incomplete and retry with a fresh name.
+
+## Opt-in startup backup
+
+Set `TUPA_BACKUP_DIR` to a private existing directory outside `TUPA_DATA`. For containers, mount a separate persistent writable volume for this path. On Node startup, an existing local installation with pending migrations gets a new `pre-migration-*` archive. The server verifies it before opening writable storage, and startup stops on failure. This option requires the built-in local storage and no extensions. A fresh install or one already up to date gets no new snapshot.
+
+Startup migrates the original directory in place. All pending local SQL migrations run in one transaction. With startup backups enabled, missing or out-of-order migration history blocks startup. Use the staged `upgrade` above when you want to test on a separate copy. For rollback after an in-place migration, stop the new server, restore the verified pre-migration archive to a fresh directory and start the old release there. Schedule regular stopped backups separately, retain known-good copies, and rehearse restoration periodically.
+
+## Schedule a stopped backup
+
+Use the host scheduler, for example a systemd timer, cron, launchd or Windows Task Scheduler. Run one job at a time in a maintenance window with access only to the service controls, data and backup directories. Have the job stop the server through its service manager, wait for a clean exit and run the following commands from the release directory. This example uses a POSIX shell.
+
+```sh
+set -eu
+umask 077
+archive="/mnt/private/tupa-$(date -u +%Y%m%dT%H%M%SZ)"
+node scripts/recovery.mjs backup /srv/tupa/data "$archive"
+node scripts/recovery.mjs verify "$archive"
+```
+
+Configure the job's cleanup step to restart the same release if the job stopped it, including on backup failure. Report either failure to the operator and check service health after restart. Replicate only verified archives. Track the last successful backup independently of the schedule and retain multiple versions. The CLI never deletes older copies.
+
+## Rehearse with disposable data
+
+After `pnpm build`, run `python3 -I -B scripts/recovery-smoke.py` on macOS or Linux. It starts disposable loopback servers, simulates a release with a pending migration and restores its pre-migration snapshot. It verifies sign-in, original file bytes, history, search and continued sync through HTTP. The script uses the local Node release and CLI for process management. The [portable HTTP and MCP suite](../conformance/v1/README.md) runs separately against any implementation.

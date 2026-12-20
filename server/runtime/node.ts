@@ -11,9 +11,13 @@ import { services, extensionAPI, type ExtensionFactory } from '../core/extension
 import { pathToFileURL } from 'node:url';
 import { createApp } from '../api/app';
 import { environment } from './environment';
+import { backupBeforeMigration } from './preflight';
 const env = environment();
 const root = resolve(env.TUPA_DATA || '.tupa-cloud');
 mkdirSync(root, { recursive: true, mode: 0o700 });
+const migrations = resolve('server/storage/migrations');
+if (await backupBeforeMigration(root, migrations, env))
+  console.log('Verified local backup before migration.');
 const plugin = env.TUPA_EXTENSION;
 const factory: ExtensionFactory | undefined = plugin
   ? (await import(pathToFileURL(resolve(plugin)).href)).default
@@ -22,7 +26,7 @@ if (plugin && typeof factory !== 'function') throw Error('invalid_extension_fact
 const store = services(
   env,
   {
-    metadata: () => sqliteDatabase(root, resolve('server/storage/migrations')),
+    metadata: () => sqliteDatabase(root, migrations),
     objects: () => localFiles(root),
     media: localMedia,
   },

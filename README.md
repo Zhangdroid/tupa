@@ -24,13 +24,18 @@ In the planned apps, you can edit a trip offline and sync when you reconnect. Yo
 
 **The illustration is a product concept.** We're building the shared foundation first. This repository currently ships the self-hosted service, a TypeScript SDK, an MCP server and small account and sharing pages. The full app suite and its shared UI are in development. The earlier Trip and Fitness prototypes are preserved in the [archive](#application-archive).
 
-| Try today                                        | What it does                                                                                               |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| [Connect two apps](server/memory/memory.test.ts) | Import a booking and link it to a trip from another client without copying the email.                      |
-| [Search your memory](docs/search.md)             | Find an appointment, recognized text in a photo or a sampled video frame. Follow the result to its source. |
-| [Invite a friend](docs/cloud-sharing.md)         | Share one space, choose read or edit access and revoke it later.                                           |
-| [Bring your own AI](docs/cloud-ai.md)            | Grant a compatible agent scoped tools or choose different models for different tasks.                      |
-| [Move your data](docs/cloud-archive.md)          | Export a space with its records and original files, then restore it on a different host.                   |
+| Try today                                              | What it does                                                                                               |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| [Connect two apps](server/memory/memory.test.ts)       | Import a booking and link it to a trip from another client without copying the email.                      |
+| [Search your memory](docs/search.md)                   | Find an appointment, recognized text in a photo or a sampled video frame. Follow the result to its source. |
+| [Invite a friend](docs/cloud-sharing.md)               | Share one space, choose read or edit access and revoke it later.                                           |
+| [Bring your own AI](docs/cloud-ai.md)                  | Grant a compatible agent scoped tools or choose different models for different tasks.                      |
+| [Reuse shared facts privately](docs/personal-views.md) | Record a purchase once. Let each participant authorize only their personal financial activity.             |
+| [Edit records offline](docs/offline.md)                | Keep edits in SQLite across restarts and reconcile with the cloud on reconnect.                            |
+| [Link people and events](docs/entities.md)             | Connect people, organizations, places and events inside a space.                                           |
+| [Limit app access](docs/app-grants.md)                 | Share selected evidence or ongoing structured times, then revoke access independently.                     |
+| [Recover a local installation](docs/recovery.md)       | Verify a stopped installation backup and rehearse upgrades in a separate directory.                        |
+| [Move your data](docs/cloud-archive.md)                | Export a space with its records and original files, then restore it on a different host.                   |
 
 ## Get started
 
@@ -80,6 +85,10 @@ Apps and agents use the same permission checks. Keep records, original files and
 
 </details>
 
+## Verify another implementation
+
+The [v1 conformance suite](conformance/v1/README.md) runs independently against any disposable server using Python 3.9+ and the standard library. Copy it out of this checkout to compare implementations. In this repository, `pnpm test:contract` starts temporary Node and Workers instances, runs the same cases on both and compares their reports. Set `PYTHON` to select an interpreter.
+
 ## Develop and deploy
 
 - [HTTP entry point](server/api/app.ts) wires middleware and routes. A running instance publishes the [OpenAPI description](server/api/openapi.ts) at `/openapi.json`.
@@ -90,8 +99,10 @@ Apps and agents use the same permission checks. Keep records, original files and
 ```sh
 pnpm check
 pnpm test
-node --test scripts/start.test.mjs scripts/archive.test.mjs
+pnpm test:contract
+node --test scripts/start.test.mjs scripts/archive.test.mjs scripts/recovery.test.mjs
 pnpm build
+python3 -I -B scripts/recovery-smoke.py
 pnpm cloud:roundtrip
 ```
 
