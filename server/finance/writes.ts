@@ -1,4 +1,4 @@
-import { isFinancial, outstanding, purchase, repayment } from '@tupa/schemas/finance';
+import { isFinancial, outstanding, purchase, repayment, reversal } from '@tupa/schemas/finance';
 import type { CloudRecord } from '@tupa/schemas';
 import { requireThat, type DB, type Principal } from '../core/platform';
 
@@ -57,6 +57,35 @@ export async function validateDependencies(
     }
   } else {
     requireThat(!deleted && !previous, 409, 'immutable_repayment');
+    if (type === 'tupa.repaymentReversal') {
+      const r = reversal.parse(payload.reversal);
+      const [payment] = await db.all<{ data: string }>(
+        `SELECT json_extract(doc,'$.payload.repayment') AS data
+        FROM records WHERE zone=? AND id=? AND type='tupa.repayment' AND deleted=0`,
+        zone,
+        r.repaymentId,
+      );
+      requireThat(payment, 422, 'invalid_repayment');
+      const original = repayment.parse(JSON.parse(payment.data));
+      requireThat(
+        r.day >= original.day &&
+          r.currency === original.currency &&
+          r.minor === original.minor &&
+          r.from === original.from &&
+          r.to === original.to &&
+          r.purchaseId === original.purchaseId,
+        422,
+        'invalid_reversal',
+      );
+      const [existing] = await db.all(
+        `SELECT 1 FROM records WHERE zone=? AND type='tupa.repaymentReversal'
+        AND json_extract(doc,'$.payload.reversal.repaymentId')=?`,
+        zone,
+        r.repaymentId,
+      );
+      requireThat(!existing, 409, 'already_reversed');
+      return state!.seq;
+    }
     const r = repayment.parse(payload.repayment);
     const [parent] = await db.all<{ data: string }>(
       `SELECT json_extract(doc,'$.payload.purchase') AS data
@@ -76,7 +105,9 @@ export async function validateDependencies(
     const rows = await db.all<{ data: string }>(
       `SELECT json_extract(doc,'$.payload.repayment') AS data FROM records
       WHERE zone=? AND type='tupa.repayment' AND json_extract(doc,'$.payload.repayment.purchaseId')=?
-      AND json_extract(doc,'$.payload.repayment.from')=?`,
+      AND json_extract(doc,'$.payload.repayment.from')=?
+      AND NOT EXISTS(SELECT 1 FROM records rev WHERE rev.zone=records.zone AND rev.type='tupa.repaymentReversal'
+        AND json_extract(rev.doc,'$.payload.reversal.repaymentId')=records.id)`,
       zone,
       r.purchaseId,
       r.from,

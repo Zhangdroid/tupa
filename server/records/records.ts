@@ -221,7 +221,7 @@ export class Records {
             409,
             'revision_conflict',
           );
-          requireThat(type !== 'tupa.repayment', 409, 'immutable_repayment');
+          requireThat(type === 'tupa.purchase', 409, 'immutable_repayment');
         } else requireThat(m.expected === undefined && !m.deleted, 409, 'revision_conflict');
       } else requireThat(m.expected === undefined, 400, 'unexpected_revision');
       const data: Payload = { ...old?.payload };

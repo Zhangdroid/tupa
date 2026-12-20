@@ -55,8 +55,14 @@ A positive balance means others owe the viewer. A negative one means the viewer 
 - Owner sessions manage participants and confirm repayments. An active guest editor can also record and revise purchases. Guest viewers cannot edit. A generic write token cannot perform these financial writes. Keep account credentials on trusted clients.
 - Use stable UUIDv7 record and operation IDs in `POST /v1/sync` for offline writes and retries. The server checks a purchase, its members and existing repayments against the current zone generation when committing each operation. A simultaneous change causes revalidation. A batch may have an accepted prefix. Retry with the same IDs.
 - Purchase changes require `expected` equal to the previous record's `updatedAt`. Replace the complete nested purchase in one patch. Before any repayments, use `trip.revise(dinner, { patch: { purchase: corrected } })` or `trip.revise(dinner, { deleted: true })`. A stale or missing revision returns HTTP 409. The generic delete and history restore shortcuts do not supply this precondition.
-- Repayments are immutable, partial or full, in the purchase currency from one debtor to its payer. A repayment locks the purchase against further changes or deletion. Confirm carefully. Reversals and netting across purchases are outside v1.
+- Repayments are immutable, partial or full, in the purchase currency from one debtor to its payer. A repayment locks the purchase against further changes or deletion. Confirm carefully. Netting across purchases is outside v1.
 - [OfflineReplica](offline.md) records each expected revision automatically. A conflict keeps pending operations and can block the queue. Compare `confirmed(id)` with `get(id)` and inspect `pending()`. Only after explicit review, call `acceptConfirmed(id, reviewedRevision, reviewedOperationIds)` with the ordered IDs for that record. This discards exactly those pending edits and accepts the reviewed cloud version. A changed queue or revision fails closed. Queue a corrected split separately if needed.
+
+### Correct a mistaken repayment
+
+Apply [0010](../server/storage/migrations/0010_repayment_reversals.sql) before enabling corrections. An owner session can append a single immutable `tupa.repaymentReversal` with `{ reversal: { ...original.payload.repayment, repaymentId: original.id, day: correctionDay } }`. Reuse the same operation ID across retries. The day must be on or after the payment date. The service checks the original zone, purchase, participants, currency and exact amount. The original payment and purchase remain locked. The full amount becomes payable again. Record a replacement payment separately if needed.
+
+The v1 personal view shows both movements as transfers with opposite cash and balance signs. Neither contributes spending or income. The linked IDs stay in the source zone. A reversal only corrects the ledger and never initiates a bank transaction.
 
 ## Connect a participant to an app
 

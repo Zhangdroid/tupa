@@ -10,7 +10,7 @@ export interface Projection<T extends object> {
 }
 export const definitions: Record<ProjectionRequest['purpose'], Projection<object>> = {
   'finance.activity.v1': {
-    types: ['tupa.purchase', 'tupa.repayment'],
+    types: ['tupa.purchase', 'tupa.repayment', 'tupa.repaymentReversal'],
     output: activity,
     project: personalActivity,
   },

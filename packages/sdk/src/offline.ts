@@ -267,7 +267,7 @@ export class OfflineReplica {
         throw Error('invalid_patch');
       const current = this.get(id);
       if (current && isFinancial(current.type)) {
-        if (current.type === 'tupa.repayment') throw Error('immutable_repayment');
+        if (current.type !== 'tupa.purchase') throw Error('immutable_repayment');
         change.expected = current.updatedAt;
       }
       if (!current && !change.type) throw Error('record_not_found');

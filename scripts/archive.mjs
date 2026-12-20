@@ -84,6 +84,35 @@ function validateAssets(assets) {
   }
 }
 
+// Restore cancelled transfers as adjacent pairs before applying surviving
+// transfers. Archive order may differ from the original commit order.
+function restoreOrder(records) {
+  const reversed = new Map();
+  for (const record of records) {
+    if (record.type !== 'tupa.repaymentReversal') continue;
+    const id = record.payload.reversal?.repaymentId;
+    requireThat(id && !reversed.has(id), 'Invalid reversal reference.');
+    reversed.set(id, record);
+  }
+  const participants = [],
+    ordinary = [],
+    pairs = [],
+    payments = [],
+    relations = [];
+  for (const record of records) {
+    if (record.type === 'tupa.repaymentReversal') continue;
+    if (record.type === 'tupa.participant') participants.push(record);
+    else if (record.type === 'tupa.relation') relations.push(record);
+    else if (record.type !== 'tupa.repayment') ordinary.push(record);
+    else if (reversed.has(record.id)) {
+      pairs.push(record, reversed.get(record.id));
+      reversed.delete(record.id);
+    } else payments.push(record);
+  }
+  requireThat(!reversed.size, 'Missing reversed repayment.');
+  return [...participants, ...ordinary, ...pairs, ...payments, ...relations];
+}
+
 function validateContents(records, assets, zoneId) {
   const assetHashes = new Set(assets.map(({ hash }) => hash));
   const recordIds = new Set();
@@ -98,6 +127,7 @@ function validateContents(records, assets, zoneId) {
       'A record references an asset missing from the archive.',
     );
   }
+  restoreOrder(records);
   const endpoints = new Set(records.filter((r) => r.type !== 'tupa.relation').map((r) => r.id));
   for (const record of records) {
     if (record.type !== 'tupa.relation') continue;
@@ -330,12 +360,7 @@ export async function importArchive(directory, options) {
     });
     await response.body?.cancel();
   }
-  const priority = (type) => (type === 'tupa.participant' ? 0 : type === 'tupa.repayment' ? 2 : 1);
-  const ordinaryRecords = records
-    .filter((record) => record.type !== 'tupa.relation')
-    .sort((a, b) => priority(a.type) - priority(b.type));
-  const relations = records.filter((record) => record.type === 'tupa.relation');
-  for (const record of [...ordinaryRecords, ...relations]) {
+  for (const record of restoreOrder(records)) {
     const response = await request('POST', '/v1/restore', {
       body: JSON.stringify({ record }),
       headers: { 'content-type': 'application/json' },

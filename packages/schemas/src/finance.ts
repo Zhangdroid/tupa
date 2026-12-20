@@ -32,7 +32,9 @@ export const repayment = z
   })
   .refine((item) => item.from !== item.to);
 
+export const reversal = repayment.safeExtend({ repaymentId: z.uuidv7() });
 export const financialRecords = {
+  'tupa.repaymentReversal': z.strictObject({ reversal }),
   'tupa.purchase': z.strictObject({ purchase }),
   'tupa.repayment': z.strictObject({ repayment }),
 };
@@ -104,10 +106,15 @@ export function personalActivity(
       balanceDeltaMinor: paid - spendingMinor,
     };
   }
-  if (type === 'tupa.repayment') {
-    const r = financialRecords[type].parse(data).repayment;
+  if (type === 'tupa.repayment' || type === 'tupa.repaymentReversal') {
+    const r =
+      type === 'tupa.repayment'
+        ? financialRecords[type].parse(data).repayment
+        : financialRecords[type].parse(data).reversal;
     if (viewer !== r.to && viewer !== r.from) return;
-    const cashDeltaMinor = viewer === r.to ? r.minor : -r.minor;
+    // The v1 view exposes the direction of the transfer, never the linked source ID.
+    const cashDeltaMinor =
+      (viewer === r.to ? r.minor : -r.minor) * (type === 'tupa.repayment' ? 1 : -1);
     return {
       kind: 'repayment',
       day: r.day,

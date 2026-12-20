@@ -231,14 +231,18 @@ await test('restores participants before purchases, then payments even when feed
   const payment = makeRecord(5, 'tupa.repayment', {
     repayment: { ...amount, purchaseId: purchase.id, from: guest.id, to: payer.id, minor: 8 },
   });
-  const records = [payment, purchase, payer, guest];
+  const earlier = { ...payment, id: uuid(6) };
+  const correction = makeRecord(7, 'tupa.repaymentReversal', {
+    reversal: { ...earlier.payload.repayment, repaymentId: earlier.id },
+  });
+  const records = [payment, purchase, payer, guest, correction, earlier];
   await exportArchive(directory, {
     ...options,
     fetch(url) {
       if (url.pathname === '/v1/sync')
         return Response.json({
           items: records.map((record, index) => ({ seq: index + 1, record })),
-          cursor: 4,
+          cursor: records.length,
           hasMore: false,
         });
       return Response.json({ items: [] });
@@ -253,5 +257,12 @@ await test('restores participants before purchases, then payments even when feed
       return new Response(null, { status: 204 });
     },
   });
-  assert.deepEqual(restored, [payer.id, guest.id, purchase.id, payment.id]);
+  assert.deepEqual(restored, [
+    payer.id,
+    guest.id,
+    purchase.id,
+    earlier.id,
+    correction.id,
+    payment.id,
+  ]);
 });

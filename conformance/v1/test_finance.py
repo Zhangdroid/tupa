@@ -254,3 +254,31 @@ class Finance(Case):
         self.public.as_token(guest).delete("shared")
         reader.get("projections", 401)
         self.assertNotIn(member["id"], [b["id"] for b in self.other.get(BINDINGS)["items"]])
+
+    def test_reverse_once_then_replace_an_incorrect_repayment(self):
+        self.policy()
+        payer, _ = self.grant(self.owner, self.bind(0))
+        binding, _, _ = self.participant()
+        debtor, _ = self.grant(self.other, binding)
+        doc = self.buy()
+        r = self.repayment(doc, 2800)
+        paid = self.api.create("tupa.repayment", {"repayment": r})
+        reversal = {**r, "repaymentId": paid["id"], "day": "2026-12-22"}
+        for change in [{"minor": 1}, {"from": self.people[2]}, {"day": "2026-12-19"}]:
+            self.api.create("tupa.repaymentReversal", {"reversal": {**reversal, **change}}, 422)
+        self.owner.create("tupa.repaymentReversal", {"reversal": reversal}, 422)
+        def reverse(_):
+            return self.api.create("tupa.repaymentReversal", {"reversal": reversal}, (201, 409))
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(reverse, range(2)))
+        self.assertEqual([r["error"] for r in results if "error" in r], ["already_reversed"])
+        correction, = [r for r in results if "id" in r]
+        self.api.call("PATCH", "records/" + correction["id"],
+                      {"deleted": True, "expected": correction["updatedAt"]}, 409)
+        self.assertEqual(self.api.get("records/" + paid["id"]), paid)
+        self.assertEqual(self.totals(payer), (3000, -12000, 9000))
+        self.assertEqual(self.totals(debtor), (3000, 0, -3000))
+        self.api.create("tupa.repayment", {"repayment": self.repayment(doc, 3000)})
+        self.assertEqual(self.totals(payer), (3000, -9000, 6000))
+        self.assertEqual(self.totals(debtor), (3000, -3000, 0))
