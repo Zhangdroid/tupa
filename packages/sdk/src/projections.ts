@@ -82,7 +82,7 @@ export class ProjectionCache<T extends Entry> {
     });
     return this.running;
   }
-  private async collect() {
+  private async collect(retrySnapshot = true): Promise<void> {
     this.stale = true;
     if (!this.checkExpiry()) throw Error('projection_unavailable');
     const items: T[] = [];
@@ -126,6 +126,15 @@ export class ProjectionCache<T extends Entry> {
         cursor = { after: page.next, snapshot: page.snapshot };
       }
     } catch (error) {
+      // A concurrent edit invalidates the cursor. Start with an empty page
+      // set once, then leave the last complete snapshot stale until next sync.
+      if (
+        retrySnapshot &&
+        error instanceof CloudError &&
+        error.status === 409 &&
+        error.message === 'snapshot_changed'
+      )
+        return this.collect(false);
       if (error instanceof CloudError && (error.status === 401 || error.status === 403))
         this.clear();
       throw error;

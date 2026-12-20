@@ -299,3 +299,47 @@ it('keeps visit snapshots independent of finance access in the same app and zone
     db.close();
   }
 });
+
+it('restarts paging once on a snapshot change and never combines old and new pages', async () => {
+  const { reader, client, grant, purchase, receipt } = await trip();
+  const second = await client.create('tupa.purchase', purchase(2000));
+  let current = receipt;
+  const db = new DatabaseSync(':memory:');
+  try {
+    let firstPages = 0,
+      editsLeft = 1;
+    const cache = new ProjectionCache(
+      sqliteDriver(db),
+      grant,
+      async (cursor) => {
+        if (!cursor) firstPages++;
+        if (cursor && editsLeft > 0) {
+          editsLeft--;
+          current = await client.revise(current, { patch: purchase(10000 - firstPages * 1000) });
+        }
+        return reader.projectionPage({ ...cursor, limit: 1 });
+      },
+      financialPage,
+    );
+    await cache.refresh();
+    const complete = cache.read()!;
+    expect(firstPages).toBe(2);
+    expect(complete.stale).toBe(false);
+    expect(complete.items.map((item) => item.spendingMinor).sort((a, b) => a - b)).toEqual([
+      1000, 4500,
+    ]);
+    editsLeft = 2;
+    await expect(cache.refresh()).rejects.toMatchObject({
+      status: 409,
+      message: 'snapshot_changed',
+    });
+    expect(firstPages).toBe(4);
+    expect(cache.read()).toEqual({ ...complete, stale: true });
+    await client.revise(second, { deleted: true });
+    await cache.refresh();
+    expect(cache.read()?.items.map((item) => item.spendingMinor)).toEqual([3000]);
+    expect(cache.read()?.stale).toBe(false);
+  } finally {
+    db.close();
+  }
+});
