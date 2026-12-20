@@ -94,10 +94,10 @@
   </g>
   <path d="M824 327a10 10 0 0 1 0-20 14 14 0 0 1 27 4 8 8 0 0 1-2 16H824Z" class="line" stroke="#ffb672"/>
   <text x="870" y="134" class="heading">Local / NAS</text><text x="870" y="161" class="small">Node.js · Docker</text>
-  <text x="816" y="199" class="feature">SQLite + file system</text>
+  <text x="816" y="199" class="feature">SQLite + disk or S3</text>
   <text x="943" y="250" text-anchor="middle" class="cap">OR</text>
   <text x="870" y="311" class="heading">Cloudflare</text><text x="870" y="338" class="small">Workers</text>
-  <text x="816" y="376" class="feature">D1 + R2</text>
+  <text x="816" y="376" class="feature">D1 + R2 or S3</text>
   <!-- Host defaults can be replaced one contract at a time. -->
   <path d="M557 404V443 M212 473V459Q212 443 228 443H899Q915 443 915 459V473 M557 443V473" class="line" stroke="#77b9ba"/>
   <circle cx="557" cy="443" r="5" fill="#9fefcd"/>

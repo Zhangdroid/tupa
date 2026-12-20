@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1176" height="732" viewBox="0 0 1176 732" role="img" aria-labelledby="title desc">
+<title id="title">Tupa product vision — one weekend, four connected apps</title>
+<desc id="desc">A hotel confirmation in Mail becomes a Calendar event and a stop in Trips. Photos remembers the weekend. They share a private memory with permission to share selected plans, use an AI assistant or change storage.</desc>
+<defs>
+ <linearGradient id="bg" x2="0.95" y2="1"><stop stop-color="#111b30"/><stop offset="1" stop-color="#090f1b"/></linearGradient>
+ <radialGradient id="aurora"><stop stop-color="#1b8d8c" stop-opacity=".47"/><stop offset="1" stop-color="#0f1527" stop-opacity="0"/></radialGradient>
+ <linearGradient id="glass" x1="0" x2=".66" y2="1"><stop stop-color="#25384d"/><stop offset="1" stop-color="#142034"/></linearGradient>
+ <linearGradient id="mint" x1="0" x2=".84" y2="1"><stop stop-color="#c6ffb8"/><stop offset=".55" stop-color="#63edcb"/><stop offset="1" stop-color="#70b7ff"/></linearGradient>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#577aca"/><stop offset=".55" stop-color="#ff947b"/><stop offset="1" stop-color="#ffda8a"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#76bdc9"/><stop offset="1" stop-color="#255380"/></linearGradient>
+ <linearGradient id="coast" x2=".25" y2="1"><stop stop-color="#8dd8da"/><stop offset="1" stop-color="#2e6082"/></linearGradient>
+ <style>
+ text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;fill:#f4f8ff}
+ .app{font-weight:660;font-size:24px;letter-spacing:-.55px}
+ .bold{font-size:20px;font-weight:630;letter-spacing:-.25px}
+ .muted{font-size:17px;fill:#b9c9db}
+ .cap{font:600 14px "SFMono-Regular",Consolas,monospace;letter-spacing:1.8px;fill:#afc4da}
+ .stroke{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.2}
+ .wire{fill:none;stroke:#65ddca;stroke-opacity:.66;stroke-width:1.65}
+ .dot{fill:#93f5da;stroke:#21404f;stroke-width:4}
+ </style>
+ <clipPath id="canvas"><rect width="1176" height="732" rx="30"/></clipPath>
+ <clipPath id="land"><rect width="220" height="118" rx="14"/></clipPath>
+ <clipPath id="photo"><rect width="220" height="128" rx="14"/></clipPath>
+ <g id="bridge">
+  <rect width="220" height="128" fill="url(#sky)"/>
+  <circle cx="162" cy="68" r="27" fill="#ffebac"/>
+  <path fill="#9b647c" d="M0 81L45 62 77 80 117 57 149 80 194 67 220 82V95H0"/>
+  <path fill="#4a537d" d="M0 64L53 83 88 77 131 86 174 78 220 64V98H0"/>
+  <path fill="url(#water)" d="M0 88H220V128H0Z"/>
+  <path stroke="#ffd7a9" opacity=".8" stroke-width="2" d="M141 91h37m-30 5h22m-16 5h24m-31 5h30m-10 6h6"/>
+  <path fill="none" stroke="#a63739" stroke-width="2" d="M-10 62Q18 61 49 13Q90 96 160 52Q189 70 235 66"/>
+  <path stroke="#ae3836" stroke-width="1.1" d="M56.7 27.0V73 M64.9 39.0V73 M73.5 48.8V73 M82.7 56.6V73 M92.3 62.2V73 M102.4 65.8V73 M112.9 67.2V73 M124.0 66.6V73 M135.5 63.8V73 M147.5 59.0V73"/>
+  <path stroke="#b53c37" stroke-width="5" d="M43 106V12M55 106V12M43 19H55M43 34H55M43 51H55M43 65H55M43 85H55"/>
+  <path stroke="#a43e43" stroke-width="3" d="M157 92V50M163 92V50M157 56H163M157 65H163M157 77H163"/>
+  <path fill="#752f40" d="M0 66L220 74V77L0 73Z"/>
+  <path fill="#1c3955" d="M0 91L29 96 52 109 89 122 98 128H0Z M220 87L195 96 180 111 149 128H220Z"/>
+  <path class="stroke" stroke="#feefca" stroke-width="1.5" d="M124 28q4 -2 7 3q3 -5 7 -3m-26 10q3 -2 5 2q2 -4 5 -2"/>
+ </g>
+</defs>
+<g clip-path="url(#canvas)">
+<rect width="1176" height="732" fill="url(#bg)"/><ellipse fill="url(#aurora)" cx="567" cy="396" rx="796" ry="479"/>
+<g transform="translate(45,36)"><path fill="url(#mint)" d="M0 2H54L44 16H0Z"/><path fill="#70e4cf" d="M17 17H36L26 45H8Z"/><path fill="#4babac" d="M17 17H36L14 26Z"/></g>
+<text x="107" y="79" style="font-size:51px;font-weight:740;letter-spacing:-2.3px">Tupa</text>
+<text x="1131" y="66" text-anchor="end" class="cap">PRODUCT VISION  /  CONCEPT UI</text>
+<text x="44" y="134" style="font-size:34px;letter-spacing:-1.05px;font-weight:620">One weekend, four apps, one memory.</text>
+<g class="wire"><path d="M174 420V451Q174 466 190 466H986Q1002 466 1002 451V420 M450 420V466M726 420V466 M588 466V488 M588 584V609 M210 637V624Q210 609 225 609H951Q966 609 966 624V637M588 607V637"/></g>
+<g transform="translate(44,166)">
+ <rect width="260" height="264" rx="24" fill="url(#glass)" stroke="#455a71"/>
+ <g transform="translate(21,19)" class="stroke" stroke="#91c5ff"><path d="M1 5H25V23H1Z M1 6L13 15 25 6"/></g>
+ <text class="app" x="60" y="42">Mail</text>
+ <circle cy="264" cx="130" r="6" class="dot"/>
+ </g><g transform="translate(320,166)">
+ <rect width="260" height="264" rx="24" fill="url(#glass)" stroke="#455a71"/>
+ <g transform="translate(21,19)" class="stroke" stroke="#ff9886"><path d="M2 6H24V24H2Z M2 12H24 M8 3V9 M18 3V9 M8 17H11 M15 17H18"/></g>
+ <text class="app" x="60" y="42">Calendar</text>
+ <circle cy="264" cx="130" r="6" class="dot"/>
+ </g><g transform="translate(596,166)">
+ <rect width="260" height="264" rx="24" fill="url(#glass)" stroke="#455a71"/>
+ <g transform="translate(21,19)" class="stroke" stroke="#76efd4"><path d="M1 7L9 3 17 7 25 3V21L17 25 9 21 1 25Z M9 3V21 M17 7V25"/></g>
+ <text class="app" x="60" y="42">Trips</text>
+ <circle cy="264" cx="130" r="6" class="dot"/>
+ </g><g transform="translate(872,166)">
+ <rect width="260" height="264" rx="24" fill="url(#glass)" stroke="#455a71"/>
+ <g transform="translate(21,19)" class="stroke" stroke="#dbb4ff"><path d="M2 4H24V23H2Z M2 19L9 12 16 19 20 15 24 19 M18 9h.2"/></g>
+ <text class="app" x="60" y="42">Photos</text>
+ <circle cy="264" cx="130" r="6" class="dot"/>
+ </g>
+<g transform="translate(64,166)">
+ <path stroke="#43576d" d="M0 63H220"/>
+ <circle cx="18" cy="101" r="18" fill="#334f70"/><path class="stroke" stroke="#a0cbf9" d="M9 110H27M12 109V93H24V109M16 97H20M16 101H20M18 106V109"/>
+ <text class="bold" x="47" y="98">Harbor House</text><text class="muted" x="47" y="120">Booking confirmed</text>
+ <rect y="145" width="220" height="95" fill="#0f1d32" rx="14"/>
+ <text x="15" y="172" class="cap" style="fill:#9ccfff">CHECK-IN</text><text x="15" y="203" class="app">June 12 · 3 PM</text>
+ <text class="muted" x="15" y="226">San Francisco</text>
+</g>
+<g transform="translate(340,166)">
+ <text x="0" y="87" class="bold">June</text>
+ <rect x="86" y="99" width="47" height="60" rx="17" fill="#ffab91"/>
+ <g text-anchor="middle" transform="translate(17,0)"><text y="118" class="cap" >W</text><text y="145" class="bold" >10</text></g><g text-anchor="middle" transform="translate(63,0)"><text y="118" class="cap" >T</text><text y="145" class="bold" >11</text></g><g text-anchor="middle" transform="translate(109,0)"><text y="118" class="cap" style="fill:#341e29">F</text><text y="145" class="bold" style="fill:#341e29">12</text></g><g text-anchor="middle" transform="translate(155,0)"><text y="118" class="cap" >S</text><text y="145" class="bold" >13</text></g><g text-anchor="middle" transform="translate(201,0)"><text y="118" class="cap" >S</text><text y="145" class="bold" >14</text></g>
+ <rect y="176" width="220" height="65" fill="#483745" rx="14"/><rect x="10" y="187" width="4" height="43" rx="2" fill="#ffab91"/>
+ <text x="26" y="202" class="bold">Hotel check-in</text><text class="muted" x="26" y="226" style="fill:#ffc8b9">3 PM · Harbor House</text>
+</g>
+<g transform="translate(616,166)">
+ <g transform="translate(0,63)" clip-path="url(#land)"><use xlink:href="#bridge"/></g>
+ <text y="212" class="app">San Francisco</text>
+ <text y="236" class="muted">Jun 12–14  ·  2 nights</text>
+</g>
+<g transform="translate(892,166)">
+ <g transform="translate(0,63)" clip-path="url(#photo)">
+ <rect width="220" height="128" fill="url(#coast)"/>
+ <path d="M-7 68L36 39 52 52 72 40 103 63 159 47 186 66 223 36V132H0Z" fill="#386381"/>
+ <path d="M0 81L45 65 91 93 118 71 152 84 225 54V132H0Z" fill="#153b58"/>
+ <path d="M0 85Q53 74 104 92T230 86V130H0Z" fill="#5aa7b7"/>
+ <path stroke="#ffe4bd" d="M53 101h30m-51 7h33m12 9h20" stroke-width="2" opacity=".8"/>
+ <circle cx="59" cy="42" r="18" fill="#ffedc5"/>
+ <path d="M0 77Q18 74 41 100L71 132H0Z" fill="#122d43"/>
+ <g transform="translate(115 0)"><use xlink:href="#bridge" x="-6"/></g>
+ <path d="M106 0V128" stroke="#19293b" stroke-width="7"/>
+ </g>
+ <text y="219" class="bold">Golden Gate</text><text y="241" class="muted">Saturday, June 13</text>
+</g>
+<circle cx="588" cy="466" r="5" fill="#9cf5dc"/>
+<rect x="109" y="488" width="958" height="96" rx="23" fill="#183642" stroke="url(#mint)" stroke-width="1.7"/>
+<g transform="translate(138,515)" class="stroke" stroke="#95f6d6"><path d="M0 12L22 1 44 12 22 24Z M0 22L22 34 44 22M0 32L22 44 44 32"/></g>
+<text x="204" y="529" class="app">Your private memory</text><text x="204" y="557" class="muted">Bookings, places, dates and photos stay linked.</text>
+<path d="M651 506V566" stroke="#44646e"/>
+<text x="680" y="527" class="muted">“When can we check in?”</text><text x="680" y="557" class="bold" style="fill:#9df6d6">3 PM · From the hotel email</text>
+<g transform="translate(210,637)" text-anchor="middle"><circle r="5" fill="#86dbcb"/><text y="34" class="bold">Your devices</text><text y="60" class="muted">Local-first apps and sync</text></g><g transform="translate(588,637)" text-anchor="middle"><circle r="5" fill="#86dbcb"/><text y="34" class="bold">Your storage</text><text y="60" class="muted">Computer, NAS or cloud</text></g><g transform="translate(966,637)" text-anchor="middle"><circle r="5" fill="#86dbcb"/><text y="34" class="bold">Your choice of AI</text><text y="60" class="muted">Local or hosted models</text></g>
+</g></svg>

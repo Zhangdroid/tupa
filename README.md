@@ -1,18 +1,32 @@
 # Tupa
 
-**One backend for your apps and AI agents.**
+**A family of personal apps with a shared memory you own.**
 
-Tupa gives your data a home you control. Apps can read and sync the same records, friends can access a space you share, and an agent can search just the records you allow. Run it on your computer, a NAS or Cloudflare.
+Your plans live in a calendar. Your bookings live in email. Your photos live somewhere else. Tupa brings them together in a set of local-first apps that feel familiar from the first tap. You choose where your data lives, who can see it and which AI can help.
 
-[Get started](docs/setup.md) · [Set up with an agent](AGENTS.md#setting-up-tupa-for-a-user) · [Build an adapter](docs/extensions.md) · [Explore the code](server)
+[Run Tupa](docs/setup.md) · [Explore memory](docs/search.md) · [Choose your setup](docs/portability.md) · [Build an app](packages/sdk)
 
-![Apps, agents and people connect to Tupa. Shared schemas and access rules work across deployment targets, storage adapters and optional AI models.](docs/architecture.svg)
+![Product concept showing one hotel booking across Mail, Calendar, Trips and Photos, connected by a private memory that can answer a question from the original email.](docs/vision.svg)
 
-## One trip, three ways to use it
+## Imagine planning a weekend away
 
-A travel app saves a booking, a place and a receipt in a trip space. A friend opens the itinerary in a browser. An agent with a read-only MCP token for that space can look up the booking. Your other spaces stay private.
+A confirmation arrives in **Mail**. You add it to **Trips**. **Calendar** shows when to check in, and the photos you take that weekend appear alongside the places you visited. When a friend asks, “What time can we get into the hotel?”, your assistant can answer and show you the original email.
 
-Those records have stable IDs, typed fields and links to each other. Another app can work with the same data through the API. To change hosts, [export the space](docs/cloud-archive.md) and restore the records and original files on the new installation.
+You share the itinerary with your friend. Your inbox stays private.
+
+We want that same continuity across fitness, notes, expenses and the next app someone builds. The apps will share a design system, so you learn how to search, edit and share once. Each can still use the interactions that feel right on a phone, in a browser or on a desktop.
+
+## Where we are
+
+**The illustration is a product concept.** We're building the shared foundation first. This repository currently ships the self-hosted service, a TypeScript SDK, an MCP server and small account and sharing pages. The full app suite and its shared UI are in development. The earlier Trip and Fitness prototypes are preserved in the [archive](#application-archive).
+
+| Try today                                        | What it does                                                                                               |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| [Connect two apps](server/memory/memory.test.ts) | Import a booking and link it to a trip from another client without copying the email.                      |
+| [Search your memory](docs/search.md)             | Find an appointment, recognized text in a photo or a sampled video frame. Follow the result to its source. |
+| [Invite a friend](docs/cloud-sharing.md)         | Share one space, choose read or edit access and revoke it later.                                           |
+| [Bring your own AI](docs/cloud-ai.md)            | Grant a compatible agent scoped tools or choose different models for different tasks.                      |
+| [Move your data](docs/cloud-archive.md)          | Export a space with its records and original files, then restore it on a different host.                   |
 
 ## Get started
 
@@ -22,7 +36,7 @@ With Node.js 24.11+ and pnpm 12.30.1, start locally from a checkout. No AI key o
 node scripts/start.mjs local --apply
 ```
 
-For a [NAS or Cloudflare](docs/setup.md), choose the host and Tupa selects storage. Add optional AI through a private [.env](.env.example) or Worker secrets. Leave AI off to start.
+Run it on [a computer, NAS or Cloudflare](docs/setup.md). Start with the storage defaults or choose an existing S3 bucket independently. Add optional AI through a private [.env](.env.example) or Worker secrets. Leave AI off to start.
 
 ### Let an agent set it up
 
@@ -39,25 +53,28 @@ The [machine-readable planner](scripts/start.mjs) works before dependency instal
 - **Models** · Bind a model to a [task and protocol](docs/cloud-ai.md). Connect a local server, a gateway or your own adapter. Inference is off until configured.
 - **Hosting** · Register a [deployment target](scripts/start/registry.mjs) to add it to the agent planner.
 
-## Personal memory
+## How the service fits together
 
-Import a calendar or a message, upload an original, then use the same search API from an app or the read-only MCP tool `search_memory`. Results link to records, recognized text and sampled video frames. Appointment matches include time zone and source evidence. [Try memory search](docs/search.md).
+Apps and agents use the same permission checks. Keep records, original files and AI on different services if you like. The [portability guide](docs/portability.md) shows how to combine them.
 
-Mix [runtime, storage and AI](docs/portability.md) independently. For example, run a Worker with D1 and an existing S3 bucket, or run Node locally with SQLite, offline OCR and a hosted chat model. Vendor-specific code lives in adapters.
+![Technical overview of HTTP, MCP, access control, sync and independently configured storage and inference.](docs/architecture.svg)
 
-## Find a feature
+<details>
+<summary>Find a feature in the code</summary>
 
-| What you want to understand                     | Source                                                                                                                                      | Guide                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| First account, login, sessions and recovery     | [Authentication](server/auth) · [Passkeys](server/auth/passkeys.ts)                                                                         | [Sign-in](docs/cloud-auth.md)                                    |
-| Invite a friend, grant access or revoke it      | [Sharing](server/sharing) · [Guest listener](server/sharing/guest-listener.ts)                                                              | [Sharing and permissions](docs/cloud-sharing.md)                 |
-| Store, edit, search and sync data               | [Records](server/records) · [Sync](server/records/sync.ts) · [Search](server/records/query.ts)                                              | [Data API](docs/protocol.md#api-and-isolation)                   |
-| Upload files, serve downloads and count storage | [Assets](server/assets)                                                                                                                     | [Private files](docs/cloud-assets.md)                            |
-| See exactly where information lives             | [SQLite and local files](server/storage/local.ts) · [D1 and R2](server/storage/cloudflare.ts) · [SQL migrations](server/storage/migrations) | [Storage lifecycle](docs/protocol.md#sync-and-storage-lifecycle) |
-| Move data to another installation               | [Archive command](scripts/archive.mjs) · [Migration test](scripts/roundtrip.mjs)                                                            | [Export and restore](docs/cloud-archive.md)                      |
-| Configure an AI provider                        | [AI](server/ai) · [Task contracts](server/ai/contracts.ts)                                                                                  | [Provider options](docs/cloud-ai.md)                             |
-| Connect an MCP client                           | [MCP](server/mcp)                                                                                                                           | [Permissions and tools](docs/cloud-mcp.md)                       |
-| Find the built-in account and guest pages       | [Portal](server/portal) · [Translations](server/portal/translations.ts)                                                                     | [Guest access](docs/cloud-nas.md)                                |
+| What you want to understand                     | Source                                                                                                                                                                   | Guide                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| First account, login, sessions and recovery     | [Authentication](server/auth) · [Passkeys](server/auth/passkeys.ts)                                                                                                      | [Sign-in](docs/cloud-auth.md)                                    |
+| Invite a friend, grant access or revoke it      | [Sharing](server/sharing) · [Guest listener](server/sharing/guest-listener.ts)                                                                                           | [Sharing and permissions](docs/cloud-sharing.md)                 |
+| Store, edit, search and sync data               | [Records](server/records) · [Sync](server/records/sync.ts) · [Search](server/records/query.ts)                                                                           | [Data API](docs/protocol.md#api-and-isolation)                   |
+| Upload files, serve downloads and count storage | [Assets](server/assets)                                                                                                                                                  | [Private files](docs/cloud-assets.md)                            |
+| See exactly where information lives             | [SQLite and local files](server/storage/local.ts) · [D1 and R2](server/storage/cloudflare.ts) · [S3](server/storage/s3.ts) · [SQL migrations](server/storage/migrations) | [Storage lifecycle](docs/protocol.md#sync-and-storage-lifecycle) |
+| Move data to another installation               | [Archive command](scripts/archive.mjs) · [Migration test](scripts/roundtrip.mjs)                                                                                         | [Export and restore](docs/cloud-archive.md)                      |
+| Configure an AI provider                        | [AI](server/ai) · [Task contracts](server/ai/contracts.ts)                                                                                                               | [Provider options](docs/cloud-ai.md)                             |
+| Connect an MCP client                           | [MCP](server/mcp)                                                                                                                                                        | [Permissions and tools](docs/cloud-mcp.md)                       |
+| Find the built-in account and guest pages       | [Portal](server/portal) · [Translations](server/portal/translations.ts)                                                                                                  | [Guest access](docs/cloud-nas.md)                                |
+
+</details>
 
 ## Develop and deploy
 
