@@ -108,3 +108,49 @@ class Trip(Case):
             self.assertEqual(item["event"]["timeZone"], "Asia/Tokyo")
             self.assertEqual(item["event"]["localTime"], local)
             self.assertEqual(item["event"]["start"], "2027-03-12T15:30:00.000Z")
+
+    def test_shared_weekend_reconnect_settle_and_leave(self):
+        header = self.api.create("tupa.trip", {"title": "Kyoto", "tripV1": {
+            "startDay": "2027-03-13", "endDay": "2027-03-14", "timeZone": "Asia/Tokyo",
+            "currency": "JPY", "budgetMinor": 18000}})
+        people = [self.api.create("tupa.participant", {"name": name})["id"]
+                  for name in ("Host", "Visitor", "Sam", "Kai")]
+        event = self.api.create("tupa.event", {"title": "Dinner", "start": "2027-03-13T19:00:00+09:00",
+                                                "itineraryV1": {"kind": "meal", "timeZone": "Asia/Tokyo"}})
+        invite = self.owner.post("shares", {"zoneId": self.zone, "role": "edit", "label": "Visitor"}, 201)
+        claim = self.public.post("shares/claim", {"invitation": invite["invitation"], "name": "Visitor"}, 201)
+        guest = self.public.as_token(claim["accessToken"]).in_zone(self.zone)
+        guest.get("sync", 403)
+        contact = "shares/" + invite["id"]
+        self.owner.post(contact + "/approve", {"code": claim["code"]}, 204)
+        initial = guest.get("sync")
+        self.assertEqual(initial["items"][0]["record"], header)
+        self.assertFalse(initial["hasMore"])
+        self.api.call("PATCH", "records/" + event["id"], {"patch": {"title": "Dinner upstairs"}})
+        expense_id = "01900000-0000-7000-8000-000000000041"
+        ops = [
+            {"op": "01900000-0000-7000-8000-000000000042", "id": event["id"],
+             "patch": {"start": "2027-03-13T19:30:00+09:00"}},
+            {"op": "01900000-0000-7000-8000-000000000043", "id": expense_id,
+             "type": "tupa.purchase", "patch": {"purchase": {
+                 "title": "Dinner", "totalMinor": 12000, "day": "2027-03-13", "currency": "JPY",
+                 "payer": people[0], "shares": [{"participant": member, "minor": 3000} for member in people]}}},
+        ]
+        batch = {"operations": ops}
+        saved = guest.post("sync", batch)
+        self.assertEqual(guest.post("sync", batch), saved)
+        updated = self.api.get("sync?cursor=" + str(initial["cursor"]))
+        self.assertEqual(len(updated["items"]), 3)
+        self.assertEqual(updated["items"][-2]["record"]["payload"]["title"], "Dinner upstairs")
+        self.assertEqual(updated["items"][-2]["record"]["payload"]["start"], ops[0]["patch"]["start"])
+        self.assertEqual(updated["items"][-1]["record"]["updatedBy"], claim["id"])
+        payment = {"repayment": {"day": "2027-03-14", "purchaseId": expense_id,
+                                 "from": people[1], "to": people[0], "minor": 3000, "currency": "JPY"}}
+        guest.create("tupa.repayment", payment, 403)
+        self.api.create("tupa.repayment", payment)
+        self.assertEqual(guest.get("records?type=tupa.repayment")["items"][0]["payload"], payment)
+        guest.delete("shared")
+        guest.post("sync", batch, 403)
+        guest.get("records/" + expense_id, 403)
+        self.assertEqual(self.api.get("records/" + expense_id), saved["items"][1])
+        self.assertEqual(len(self.api.get("records?type=tupa.repayment")["items"]), 1)

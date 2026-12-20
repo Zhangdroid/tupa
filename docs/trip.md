@@ -2,6 +2,8 @@
 
 Use one dedicated zone per trip and one live `tupa.trip` record in it. The zone ID is the sync and access boundary. The record ID identifies the itinerary header. The zone name must be unique in the account. Display the trip title, which can repeat. Do not share Personal or reuse a past trip's zone for a new audience. Zone readers can see the full history and attachments, even after a record is deleted.
 
+The [shared weekend case](../conformance/v1/test_trip.py) exercises the complete guest flow with synthetic accounts. The [SDK integration test](../server/records/trip.test.ts) covers offline creation, multiple pages, the international date line, currency separation, partial repayment, over-budget display and conflict recovery. Use disposable servers only when running these tests.
+
 ## Home screen
 
 Call `client.ownedRecords('tupa.trip', { limit: 30 })` with an account session. This maps to `GET /v1/me/records?type=tupa.trip&limit=30`. The type is required. Pass the returned `next` as `after` until it is null. The server lists live records in owned zones, including Personal, ordered by zone ID then record ID. The account directory ignores any selected zone. A restricted app token or guest cannot use it. Filter archived headers locally. Sort dates for display after collecting the pages.
