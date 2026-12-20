@@ -50,6 +50,12 @@ Use positive safe integers for amounts in the currency's minor units. Supply the
 
 A positive balance means others owe the viewer. A negative one means the viewer owes others. A repayment is a transfer with zero spending and no income. After three repayments Zhuo's spending is 3,000, net cash is −3,000 and balance is zero. The shared purchase remains 12,000.
 
+### Divide a bill by portions
+
+Use `weightedShares(totalMinor, rows)` from `@tupa/schemas/finance` for portions or percentages. For 101 minor units and weights 2, 1, 1 the participant with two portions receives a share of 51 and the others 25 each. Use whole-number ratios such as 125 and 375 for 1.25 and 3.75 portions. Zero weight means zero spending. The sum of weights must be positive.
+
+The SDK floors exact shares, then assigns the remaining units in descending order of fractional remainder. Ties use ascending participant ID. The output is sorted by ID. Show the exact allocation before saving. Store only the returned `shares` on the purchase. A future client can read the amounts without reproducing the calculation. Recalculate and review if the total changes.
+
 ### Combine a trip and a household in Money
 
 A household can record a shared bill with the same purchase and repayment types. Give the household a separate zone, participants, policy, binding and grant. Names are never identity links. Keep a separate cache per authorized scope. A shared app ID alone never connects the sources.

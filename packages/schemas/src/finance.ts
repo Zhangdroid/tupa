@@ -81,6 +81,37 @@ export function equalShares(totalMinor: number, participants: readonly string[])
   }));
 }
 
+// Largest remainder apportionment. Compare integer remainders so neither
+// the size of the bill nor input order changes who gets an extra minor unit.
+export function weightedShares(
+  totalMinor: number,
+  rows: readonly { participant: string; weight: number }[],
+) {
+  const total = BigInt(minor.positive().parse(totalMinor));
+  const inputs = z
+    .array(z.strictObject({ participant, weight: minor }))
+    .min(1)
+    .parse(rows);
+  if (new Set(inputs.map((row) => row.participant)).size !== inputs.length)
+    throw Error('duplicate_participant');
+  const sum = inputs.reduce((n, row) => n + BigInt(row.weight), 0n);
+  if (!sum) throw Error('empty_allocation');
+  let left = total;
+  const shares = inputs.map(({ participant, weight }) => {
+    const value = total * BigInt(weight);
+    const base = value / sum;
+    left -= base;
+    return { participant, minor: Number(base), remainder: value % sum };
+  });
+  const byId = (a: { participant: string }, b: { participant: string }) =>
+    a.participant < b.participant ? -1 : a.participant > b.participant ? 1 : 0;
+  shares.sort((a, b) =>
+    a.remainder === b.remainder ? byId(a, b) : a.remainder > b.remainder ? -1 : 1,
+  );
+  for (let i = 0; i < Number(left); i++) shares[i]!.minor++;
+  return shares.sort(byId).map(({ participant, minor }) => ({ participant, minor }));
+}
+
 export function contributions(p: Purchase) {
   return p.payers ?? [{ participant: p.payer!, minor: p.totalMinor }];
 }

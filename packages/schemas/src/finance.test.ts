@@ -2,6 +2,7 @@ import { expect, it } from 'vite-plus/test';
 import {
   balances,
   equalShares,
+  weightedShares,
   outstanding,
   personalActivity,
   purchase,
@@ -92,4 +93,35 @@ it('nets each contribution against its share before distributing payments', () =
   expect(() => outstanding(first, p, second, [payment, payment])).toThrow(
     'inconsistent_repayments',
   );
+});
+
+it('allocates weighted portions exactly, including zero shares, ties and large integer weights', () => {
+  const portions = [first, second, third, fourth].map((participant, i) => ({
+    participant,
+    weight: [2, 1, 1, 0][i]!,
+  }));
+  const amounts = weightedShares(101, portions);
+  expect(amounts.map((row) => row.minor)).toEqual([51, 25, 25, 0]);
+  expect(weightedShares(101, portions.slice().reverse())).toEqual(amounts);
+  expect(weightedShares(2, portions).map((row) => row.minor)).toEqual([1, 1, 0, 0]);
+  expect(
+    purchase.parse({ ...fields, totalMinor: 101, payer: fourth, shares: amounts }).shares,
+  ).toEqual(amounts);
+  for (const total of [1, 2, 3, 99, 100, 101, Number.MAX_SAFE_INTEGER]) {
+    const same = portions.map(({ participant }) => ({
+      participant,
+      weight: Number.MAX_SAFE_INTEGER,
+    }));
+    expect(weightedShares(total, same)).toEqual(
+      equalShares(
+        total,
+        same.map((row) => row.participant),
+      ),
+    );
+    const allocation = weightedShares(total, portions);
+    expect(allocation.reduce((sum, row) => sum + BigInt(row.minor), 0n)).toBe(BigInt(total));
+  }
+  for (const weight of [0, -1, 0.5, Number.MAX_SAFE_INTEGER + 1])
+    expect(() => weightedShares(100, [{ participant: first, weight }])).toThrow();
+  expect(() => weightedShares(100, [portions[0]!, portions[0]!])).toThrow('duplicate_participant');
 });
