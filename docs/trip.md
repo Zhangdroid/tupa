@@ -1,0 +1,69 @@
+# Build a Trip client
+
+Use one dedicated zone per trip and one live `tupa.trip` record in it. The zone ID is the sync and access boundary. The record ID identifies the itinerary header. The zone name must be unique in the account. Display the trip title, which can repeat. Do not share Personal or reuse a past trip's zone for a new audience. Zone readers can see the full history and attachments, even after a record is deleted.
+
+## Open a trip
+
+Use a signed-in `TupaClient` from `@tupa/sdk`. Store credentials in secure storage, including rotated credentials. The TypeScript sources live in `packages/sdk` and `packages/schemas`. Other languages can use JSON at `/v1` with a bearer token and `X-Zone-Id` for zone requests. Inspect `GET /openapi.json` and `GET /v1/schemas/{type}`. See the [independent examples](../conformance/v1/test_trip.py).
+
+```ts
+import { OfflineReplica, sqliteDriver } from '@tupa/sdk/offline';
+import { equalShares } from '@tupa/schemas/finance';
+
+// Supply a signed-in client, its origin and a private SQLite database.
+// Save the scope for reopening. Only allocate a zone for a new trip.
+const { id: accountId } = await client.account();
+const { id: zoneId } = await client.createZone('Kyoto · March 2027');
+const replica = new OfflineReplica(sqliteDriver(db), { origin, accountId, zoneId }, client);
+
+const trip = replica.create('tupa.trip', {
+  title: 'Kyoto',
+  tripV1: {
+    destination: 'Kyoto, Japan',
+    startDay: '2027-03-12',
+    endDay: '2027-03-14',
+    timeZone: 'Asia/Tokyo',
+    currency: 'JPY',
+    budgetMinor: 80000,
+  },
+});
+replica.create('tupa.booking', {
+  title: 'Hotel',
+  start: '2027-03-12T15:00:00+09:00',
+  end: '2027-03-14T11:00:00+09:00',
+  itineraryV1: { kind: 'stay', timeZone: 'Asia/Tokyo', place: 'Kyoto Station' },
+});
+replica.create('tupa.event', {
+  title: 'Lunch',
+  start: '2027-03-13T12:30:00+09:00',
+  itineraryV1: { kind: 'meal', timeZone: 'Asia/Tokyo' },
+});
+const task = replica.create('tupa.task', { title: 'Pack adapters', done: false });
+replica.update(task.id, { done: true });
+const people = ['Lee', 'Kai'].map((name) => replica.create('tupa.participant', { name }).id);
+replica.create('tupa.purchase', {
+  purchase: {
+    day: '2027-03-13',
+    currency: 'JPY',
+    totalMinor: 3200,
+    payer: people[0]!,
+    shares: equalShares(3200, people),
+  },
+});
+await replica.sync();
+```
+
+Read from SQLite immediately and refresh on reconnect. Keep one replica per scope. Call `await replica.stop()` before closing. See [offline records](offline.md) for pending edits, pause and retry, background errors, attachments and driver requirements.
+
+## Screen contracts
+
+| Screen            | Records and rules                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview          | `tupa.trip` requires only `title`. All fields inside `tripV1` are optional. Dates are inclusive local ISO days. End needs start. Budget needs a three-letter uppercase currency and uses integer minor units. Set `archived: true` to hide a trip from the active list. Archiving never revokes access.                                                                   |
+| Day plan          | Use `tupa.event` for activities and `tupa.booking` for reservations. With `itineraryV1`, provide a top-level ISO instant `start` with offset or Z and optional `end`. Compare instants and group starts with `localDay(start, timeZone)` from `@tupa/schemas/trip`. Display arrivals in `endTimeZone` when supplied. Handle an unscheduled title-only booking separately. |
+| Details           | `itineraryV1` requires a nonempty `kind` and IANA `timeZone`. Suggested kinds include `flight`, `train`, `stay`, `meal` and `activity`. Optional fields are `endTimeZone`, `place`, `address` and `notes`. Use `tupa.place` for a reusable destination, and a [relation](entities.md) to connect an event to its venue.                                                   |
+| Packing and notes | Use `tupa.task` with `title` and `done`, or `tupa.note` with `title` and `content`. A trip note is shared. Keep private notes and sensitive booking credentials outside the trip.                                                                                                                                                                                         |
+| Expenses          | Create participants before purchases. Use [purchases, repayments and reversals](personal-views.md). Call `settlementPreview` with the complete local zone snapshot. Sum each currency separately. A participant name does not grant access.                                                                                                                               |
+| Sharing           | [Invite and approve](cloud-sharing.md) explicitly. A viewer can read. An editor can modify itinerary records and purchases. Owner sessions manage participants, attachments, repayments and permission policies. Money and Places require [separate consent](personal-views.md).                                                                                          |
+
+To read the whole local snapshot, page `replica.list({after, limit})` using the last ID until the result is empty. Replace nested fields like `tripV1` in full and preserve unknown keys. A trip header tombstone does not delete the other records or the zone. Never present it as erasing the trip. Keep shared data out of logs, crash reports and AI calls without permission.

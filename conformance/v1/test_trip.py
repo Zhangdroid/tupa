@@ -1,0 +1,41 @@
+"""Trip planning through portable zone records, without an app or SDK."""
+
+from wire import Case
+
+
+class Trip(Case):
+    def test_undated_and_planned_trips_keep_local_days_and_budget_units(self):
+        legacy = self.api.create("tupa.trip", {"title": "Someday", "custom": True})
+        details = {"destination": "Kyoto", "startDay": "2027-03-12", "endDay": "2027-03-14",
+                   "timeZone": "Asia/Tokyo", "currency": "JPY", "budgetMinor": 80000}
+        route = "records/" + legacy["id"]
+        saved = self.api.call("PATCH", route, {"patch": {"tripV1": details}})
+        self.assertEqual(saved["payload"], {**legacy["payload"], "tripV1": details})
+        for change in ({"endDay": "2027-03-01"}, {"startDay": "2027-02-29"},
+                       {"timeZone": "Invalid/City"}, {"currency": "yen"}, {"budgetMinor": 1.5}):
+            self.api.call("PATCH", route, {"patch": {"tripV1": {**details, **change}}}, 400)
+        self.api.create("tupa.trip", {"title": "No currency", "tripV1": {"budgetMinor": 0}}, 400)
+        self.assertEqual(self.api.get(route), saved)
+        self.assertIn("tripV1", self.api.get("schemas/tupa.trip")["payload"]["properties"])
+
+    def test_cross_date_line_booking_and_itinerary_survive_edits_and_sync(self):
+        self.api.create("tupa.booking", {"title": "Unscheduled"})
+        value = {"title": "Flight", "start": "2027-03-12T17:00:00+09:00",
+                 "end": "2027-03-12T11:00:00-08:00",
+                 "itineraryV1": {"kind": "flight", "timeZone": "Asia/Tokyo",
+                                 "endTimeZone": "America/Los_Angeles"}}
+        flight = self.api.create("tupa.booking", value)
+        for kind in ("tupa.booking", "tupa.event"):
+            for change in ({"start": "2027-03-12T12:00:00"}, {"end": "2027-03-12T07:59:00Z"},
+                           {"itineraryV1": {"kind": "stay", "timeZone": "Bad/Zone"}}):
+                self.api.create(kind, {**value, **change}, 400)
+        self.api.create("tupa.booking", {"title": "Missing date", "itineraryV1": value["itineraryV1"]}, 400)
+        stop = self.api.create("tupa.event", {"title": "Lunch", "start": "2027-03-12T13:00:00-08:00",
+                                             "itineraryV1": {"kind": "meal", "timeZone": "America/Los_Angeles"}})
+        page = self.api.get("timeline?from=2027-03-12T08:00:00Z&to=2027-03-13T00:00:00Z")
+        self.assertEqual(page["items"], [stop, flight])
+        task = self.api.create("tupa.task", {"title": "Pack", "done": False})
+        route = "records/" + task["id"]
+        self.api.call("PATCH", route, {"patch": {"done": True}})
+        self.assertTrue(self.api.get(route)["payload"]["done"])
+        self.assertEqual(self.api.get("records/" + flight["id"])["payload"], value)

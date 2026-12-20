@@ -1,3 +1,4 @@
+import { tripDetails, itineraryDetails, scheduledItem } from './trip';
 import { visitRecord, highlightRecord } from './selected';
 import { financialRecords } from './finance';
 import { z } from 'zod';
@@ -19,7 +20,13 @@ const schemas = {
   note: { ...title, content: z.string() },
   book: { ...title },
   bookmark: { ...title, url: z.url({ protocol: /^https?$/ }) },
-  event: { ...title, start: time, end: time.optional(), entityV1: profiles.event.optional() },
+  event: {
+    ...title,
+    itineraryV1: itineraryDetails.optional(),
+    start: time,
+    end: time.optional(),
+    entityV1: profiles.event.optional(),
+  },
   task: { ...title, done: z.boolean().optional() },
   reminder: { ...title, due: time },
   person: { name: text, entityV1: profiles.person.optional() },
@@ -30,8 +37,8 @@ const schemas = {
   email: { subject: z.string(), from: text },
   conversation: { ...title },
   message: { content: z.string() },
-  trip: { ...title },
-  booking: { ...title },
+  trip: { ...title, tripV1: tripDetails.optional() },
+  booking: { ...title, itineraryV1: itineraryDetails.optional() },
   expense: { amount: z.number(), currency: z.string().regex(/^[A-Z]{3}$/) },
   workout: { duration: z.number().nonnegative(), exercises: z.array(z.json()) },
   exercise: { name: text },
@@ -78,6 +85,8 @@ export type Payload = z.infer<typeof payload>;
 export function validate(type: string, data: Payload) {
   kind.parse(type);
   builtins[type]?.parse(data);
+  if ((type === 'tupa.booking' || type === 'tupa.event') && data.itineraryV1 !== undefined)
+    scheduledItem.parse(data);
   if (data.assetId !== undefined) hash.parse(data.assetId);
   if (data.location !== undefined) location.parse(data.location);
   if (data.occurredAt !== undefined) time.parse(data.occurredAt);

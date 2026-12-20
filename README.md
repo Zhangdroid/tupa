@@ -26,6 +26,7 @@ In the planned apps, you can edit a trip offline and sync when you reconnect. Yo
 
 | Try today                                              | What it does                                                                                               |
 | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| [Build a Trip client](docs/trip.md)                    | Plan activities and reservations, share a trip and split purchases through the SDK.                        |
 | [Connect two apps](server/memory/memory.test.ts)       | Import a booking and link it to a trip from another client without copying the email.                      |
 | [Search your memory](docs/search.md)                   | Find an appointment, recognized text in a photo or a sampled video frame. Follow the result to its source. |
 | [Invite a friend](docs/cloud-sharing.md)               | Share one space, choose read or edit access and revoke it later.                                           |
