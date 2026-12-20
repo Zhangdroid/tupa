@@ -18,6 +18,10 @@ Select compute, metadata, objects, media decoding and each model task independen
 
 Keep the import checks in server/core/portability.test.ts, the Windows smoke test and the local Workers and container tests passing. Exercise mixed backends with scripts/roundtrip.mjs --s3 and test Node OCR with scripts/memory-smoke.mjs. Report platform and capability gaps honestly.
 
+## Self-hosting first
+
+All core capabilities must work without a Tupa account service, license check, subscription, telemetry endpoint or a vendor-operated control plane. Keep optional future hosting concerns outside the record schema, API, SDK and app UX. Use per-installation configuration for storage, credentials and resource policy. Preserve export and restore across operators. Read [the hosting boundary](docs/hosting.md) before changing isolation or resource policies.
+
 ## Developing Tupa
 
 Tupa is a modular, self-hosted backend. Use the shared record envelope and [adapter contracts](docs/extensions.md). Choose drivers at the host boundary. Keep vendor names out of domain schemas and task definitions. New deployment adapters register once in `scripts/start/targets.mjs`.

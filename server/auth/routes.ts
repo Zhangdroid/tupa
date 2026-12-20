@@ -168,7 +168,7 @@ export function authRoutes(app: CloudApp, platform: Platform) {
         data.email,
         pass,
         data.name ?? data.email.split('@')[0] ?? data.email,
-        1024 ** 3,
+        platform.initialQuotaBytes ?? 1024 ** 3,
         now,
         Number(bootstrap),
         ticketHash,

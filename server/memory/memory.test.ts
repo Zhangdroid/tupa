@@ -300,3 +300,34 @@ it('discards inference that finishes after an edit', async () => {
   await client.processMemory(1);
   expect(await platform.db.all("SELECT 1 FROM memory_parts WHERE excerpt='before'")).toEqual([]);
 }, 30000);
+
+it('lets an independent app reuse a mail booking without copying its body', async () => {
+  const { app, client, post } = await fixture();
+  const message = await post('import', {
+    format: 'eml',
+    content: [
+      'From: Travel desk <desk@example.test>',
+      'Subject: Hotel booking',
+      'Message-ID: <stay@example.test>',
+      '',
+      'Reservation in San Francisco on December 21, 2026 at 3:00 PM',
+    ].join('\r\n'),
+  });
+  await client.processMemory();
+  const tripApp = new TupaClient('https://example.test', undefined, async (url, init) =>
+    app.request(url instanceof URL ? url.href : url, init),
+  );
+  await tripApp.login('owner@example.test', 'only a disposable fixture');
+  const evidence = await tripApp.searchMemory({ q: 'hotel', day: '2026-12-21' });
+  expect(evidence.answer).toMatchObject({ recordId: message.items[0]!.id, localTime: '15:00' });
+  const trip = await tripApp.create('tupa.trip', { title: 'Winter trip' });
+  await tripApp.create('tupa.relation', {
+    from: trip.id,
+    to: message.items[0]!.id,
+    kind: 'lodging',
+    origin: 'manual',
+  });
+  const linked = await client.related(trip.id);
+  expect(linked.items[0]?.record.id).toBe(message.items[0]!.id);
+  expect(trip.payload).not.toHaveProperty('body');
+}, 30000);

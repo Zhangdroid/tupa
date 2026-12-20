@@ -29,8 +29,9 @@ async function account(url, key, inviter) {
   const email = 'tupa-lab-' + suffix() + '@example.com';
   const password = 'Tupa!' + suffix();
   let token;
-  const request = async (path, method = 'GET', body, status) => {
+  const request = async (path, method = 'GET', body, status, zoneId) => {
     const headers = token ? { Authorization: 'Bearer ' + token } : {};
+    if (zoneId) headers['X-Zone-Id'] = zoneId;
     const init = { method, headers, redirect: 'error' };
     if (body instanceof Uint8Array) init.body = body;
     else if (body !== undefined) {
@@ -68,21 +69,24 @@ try {
   accounts.push(a);
   const b = await account(origin, undefined, a);
   accounts.push(b);
-  const item = await b.request('/v1/records', 'POST', {
+  const memoryZone = await b.request('/v1/zones', 'POST', { name: 'Indexing fixture' });
+  const memoryRequest = (path, method, body) =>
+    b.request(path, method, body, undefined, memoryZone.id);
+  const item = await memoryRequest('/v1/records', 'POST', {
     type: 'tupa.event',
     payload: { title: 'Behind the wheel drive test', start: '2026-12-21T18:30:00Z' },
   });
-  await b.request('/v1/memory/process', 'POST', { limit: 2 });
-  const memory = await b.request('/v1/memory/search', 'POST', {
+  await memoryRequest('/v1/memory/process', 'POST', { limit: 2 });
+  const memory = await memoryRequest('/v1/memory/search', 'POST', {
     q: 'Driving test',
     day: '2026-12-21',
     timeZone: 'America/Los_Angeles',
   });
   assert.equal(memory.answer?.recordId, item.id);
   assert.equal(memory.answer?.localTime, '10:30');
-  await b.request('/v1/records/' + item.id, 'DELETE');
+  await memoryRequest('/v1/records/' + item.id, 'DELETE');
   assert.equal(
-    (await b.request('/v1/memory/search', 'POST', { q: 'Driving test' })).items.length,
+    (await memoryRequest('/v1/memory/search', 'POST', { q: 'Driving test' })).items.length,
     0,
   );
   console.log('Memory indexing, time zones and removal passed.');

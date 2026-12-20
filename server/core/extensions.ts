@@ -8,12 +8,13 @@ import type { ModelEnv } from '../ai/config';
 import { z } from 'zod';
 import { createCatalog } from '@tupa/schemas/catalog';
 import { chatTask, defineTask, type ModelAdapter } from '../ai/contracts';
-import { modelsFromEnvironment } from '../ai/service';
+import { modelsFromEnvironment, type AuthorizeTask } from '../ai/service';
 import { connectStorage, type MetadataAdapter, type ObjectAdapter } from '../storage/contracts';
 
 // A trusted installation supplies these once at startup. Never resolve modules from a request.
 export interface Extensions {
   version: 1;
+  policy?: { initialQuotaBytes?: number; authorizeTask?: AuthorizeTask };
   records?: Readonly<Record<string, z.ZodType>>;
   models?: readonly ModelAdapter[];
   profiles?: readonly ModelProfile[];
@@ -31,7 +32,18 @@ export function services(
 ) {
   if (extensions.version !== 1) throw Error('unsupported_extension_version');
   const catalog = createCatalog(extensions.records);
-  const models = modelsFromEnvironment(env, extensions.models, extensions.profiles);
+  const policy = extensions.policy;
+  const initialQuotaBytes = z
+    .int()
+    .nonnegative()
+    .default(1024 ** 3)
+    .parse(policy?.initialQuotaBytes);
+  const models = modelsFromEnvironment(
+    env,
+    extensions.models,
+    extensions.profiles,
+    policy?.authorizeTask,
+  );
   const memory = memoryConfig(env, models, extensions.media ?? defaults.media);
   const metadata = (extensions.metadata ?? defaults.metadata)();
   try {
@@ -43,6 +55,7 @@ export function services(
     try {
       return {
         ...connectStorage(metadata, objects),
+        initialQuotaBytes,
         models,
         catalog,
         memory,

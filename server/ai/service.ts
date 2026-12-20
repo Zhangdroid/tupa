@@ -18,7 +18,14 @@ const credentials = z.strictObject({
   apiKey: z.string().min(1).optional(),
   headers: z.record(z.string(), z.string()).optional(),
 });
+// Trusted host policy. No prompts, files, credentials or user-controlled destinations cross this boundary.
+export type AuthorizeTask = (task: {
+  profile: string;
+  task: string;
+  remote: boolean;
+}) => Promise<boolean>;
 export interface ModelOptions {
+  authorizeTask?: AuthorizeTask | undefined;
   profiles?: readonly ModelProfile[];
   adapters?: readonly ModelAdapter[];
   secrets?: Readonly<Record<string, AICredentials>>;
@@ -130,6 +137,14 @@ export function createModels(options: ModelOptions = {}) {
       );
       const input = task.parse(request.input);
       signal.throwIfAborted();
+      if (options.authorizeTask) {
+        requireThat(
+          await options.authorizeTask({ profile: profile.id, task: task.id, remote }),
+          403,
+          'task_disabled',
+        );
+        signal.throwIfAborted();
+      }
       // A trusted protocol gets one destination. No redirects, ambient credentials or implicit fallback.
       const transport: typeof fetch = async (url, init) => {
         const address = url instanceof Request ? url.url : new URL(url).href;
@@ -176,12 +191,18 @@ export function modelsFromEnvironment(
   env: ModelEnv,
   adapters: readonly ModelAdapter[] = [],
   additional: readonly ModelProfile[] = [],
+  authorizeTask?: AuthorizeTask,
 ) {
   try {
     const config = modelConfig(env);
     const profiles = z.array(modelProfile).parse(config.profiles);
     const secrets = z.record(identifier, credentials).parse(config.secrets);
-    return createModels({ profiles: [...profiles, ...additional], adapters, secrets });
+    return createModels({
+      profiles: [...profiles, ...additional],
+      adapters,
+      secrets,
+      authorizeTask,
+    });
   } catch {
     // Do not include parser diagnostics from private configuration.
     throw Error('invalid_model_configuration');

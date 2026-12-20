@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createCatalog } from '@tupa/schemas/catalog';
 import { TupaClient } from '@tupa/sdk';
 import { services } from './extensions';
-import { sqliteDatabase } from '../storage/local';
+import { localFiles, sqliteDatabase } from '../storage/local';
 import { createApp } from '../api/app';
 import { chatTask } from '../ai/contracts';
 import { id, digest } from './platform';
@@ -123,3 +123,73 @@ it('protects reserved schemas and rejects incompatible extensions at startup', (
     'unsupported_extension_version',
   );
 });
+
+it('isolates two installations with separate storage, accounts and inference policies', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'tupa-instances-'));
+  const allow = vi.fn(async () => false);
+  function instance(name: string, restricted = false) {
+    const data = join(root, name);
+    const store = services(
+      {},
+      {
+        metadata: () =>
+          sqliteDatabase(data, fileURLToPath(new URL('../storage/migrations', import.meta.url))),
+        objects: () => localFiles(data),
+      },
+      {
+        version: 1,
+        ...(restricted ? { policy: { initialQuotaBytes: 2, authorizeTask: allow } } : {}),
+        models: [
+          {
+            id: 'test',
+            transport: 'in-process',
+            version: 1,
+            tasks: [chatTask(async () => ({ text: name, reason: 'stop' }))],
+          },
+        ],
+        profiles: [{ id: 'model', model: 'test', protocol: 'test', version: 1, tasks: ['chat'] }],
+      },
+    );
+    const app = createApp({
+      ...store,
+      registration: 'open',
+      passwordIterations: 100000,
+      pepper: name,
+    });
+    const client = new TupaClient('https://example.test', undefined, async (input, init) =>
+      app.request(input instanceof URL ? input.href : input, init),
+    );
+    return { store, app, client };
+  }
+  const a = instance('a'),
+    b = instance('b', true);
+  try {
+    for (const { client } of [a, b])
+      await client.register('same@example.test', 'two separate installations');
+    const saved = await a.client.create('tupa.note', { title: 'Private', content: 'Only A' });
+    await expect(b.client.get(saved.id)).rejects.toThrow();
+    const response = await b.app.request('/v1/records', {
+      headers: { Authorization: 'Bearer ' + a.client.credentials.accessToken },
+    });
+    expect(response.status).toBe(401);
+    expect((await a.client.storage()).account?.quota).toBe(1024 ** 3);
+    expect((await b.client.storage()).account?.quota).toBe(2);
+    const bytes = new Uint8Array([1, 2, 3]).buffer,
+      hash = await digest(bytes);
+    await a.client.upload(hash, bytes);
+    await expect(b.client.upload(hash, bytes)).rejects.toThrow();
+    const input = {
+      version: 1 as const,
+      model: 'model',
+      task: 'chat',
+      input: { messages: [{ role: 'user', content: 'private' }], maxTokens: 1 },
+    };
+    expect((await a.client.invoke(input)).output).toMatchObject({ text: 'a' });
+    await expect(b.client.invoke(input)).rejects.toThrow('task_disabled');
+    expect(allow.mock.calls).toEqual([[{ profile: 'model', task: 'chat', remote: false }]]);
+  } finally {
+    a.store.close();
+    b.store.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 30000);

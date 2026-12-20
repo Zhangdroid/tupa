@@ -5,6 +5,7 @@ import type { RecordCatalog } from '@tupa/schemas/catalog';
 import type { DB, Storage } from '../storage/contracts';
 export type { DB, Storage, Arg, Statement } from '../storage/contracts';
 export interface Platform {
+  initialQuotaBytes?: number;
   models?: Models;
   memory?: MemoryConfig;
   vectorLookup?: VectorLookup;
