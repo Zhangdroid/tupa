@@ -5,19 +5,32 @@ const minor = z.int().nonnegative();
 const currency = z.string().regex(/^[A-Z]{3}$/);
 const day = z.iso.date();
 
+const allocation = z.strictObject({ participant, minor });
+function sumsTo(rows: readonly z.infer<typeof allocation>[], total: number) {
+  return (
+    new Set(rows.map((row) => row.participant)).size === rows.length &&
+    rows.reduce((sum, row) => sum + BigInt(row.minor), 0n) === BigInt(total)
+  );
+}
+
 export const purchase = z
   .strictObject({
     day,
     title: z.string().trim().min(1).max(1024).optional(),
     currency,
     totalMinor: minor.positive(),
-    payer: participant,
-    shares: z.array(z.strictObject({ participant, minor })).min(1),
+    payer: participant.optional(),
+    payers: z
+      .array(allocation.extend({ minor: minor.positive() }))
+      .min(1)
+      .optional(),
+    shares: z.array(allocation).min(1),
   })
-  .superRefine(({ shares, totalMinor }, ctx) => {
+  .superRefine(({ shares, payer, payers, totalMinor }, ctx) => {
     if (
-      new Set(shares.map((s) => s.participant)).size !== shares.length ||
-      shares.reduce((sum, s) => sum + BigInt(s.minor), 0n) !== BigInt(totalMinor)
+      !sumsTo(shares, totalMinor) ||
+      Boolean(payer) === Boolean(payers) ||
+      (payers && !sumsTo(payers, totalMinor))
     )
       ctx.addIssue({ code: 'custom', message: 'Invalid allocation' });
   });
@@ -56,24 +69,34 @@ export function equalShares(totalMinor: number, participants: readonly string[])
   }));
 }
 
+export function contributions(p: Purchase) {
+  return p.payers ?? [{ participant: p.payer!, minor: p.totalMinor }];
+}
+
+// Positive means owed to this participant. Pass only active repayments.
+export function positions(purchaseId: string, p: Purchase, payments: readonly Repayment[] = []) {
+  const net = new Map<string, number>();
+  for (const { participant, minor } of contributions(p)) net.set(participant, minor);
+  for (const { participant, minor } of p.shares)
+    net.set(participant, (net.get(participant) ?? 0) - minor);
+  for (const r of payments) {
+    if (r.purchaseId !== purchaseId || r.currency !== p.currency) continue;
+    const debit = net.get(r.from) ?? 0,
+      credit = net.get(r.to) ?? 0;
+    if (r.minor > Math.min(-debit, credit)) throw Error('inconsistent_repayments');
+    net.set(r.from, debit + r.minor);
+    net.set(r.to, credit - r.minor);
+  }
+  return net;
+}
+
 export function outstanding(
   purchaseId: string,
   p: Purchase,
   debtor: string,
   payments: readonly Repayment[],
 ) {
-  if (debtor === p.payer) return 0;
-  const share = p.shares.find((s) => s.participant === debtor)?.minor ?? 0;
-  return payments.reduce(
-    (n, r) =>
-      r.purchaseId === purchaseId &&
-      r.from === debtor &&
-      r.to === p.payer &&
-      r.currency === p.currency
-        ? n - r.minor
-        : n,
-    share,
-  );
+  return Math.max(0, -(positions(purchaseId, p, payments).get(debtor) ?? 0));
 }
 
 export const activity = z.strictObject({
@@ -94,7 +117,7 @@ export function personalActivity(
   if (type === 'tupa.purchase') {
     const p = financialRecords[type].parse(data).purchase;
     const share = p.shares.find((s) => s.participant === viewer);
-    const paid = viewer === p.payer ? p.totalMinor : 0;
+    const paid = contributions(p).find((row) => row.participant === viewer)?.minor ?? 0;
     if (!paid && !share?.minor) return;
     const spendingMinor = share?.minor ?? 0;
     return {

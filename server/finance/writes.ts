@@ -1,4 +1,11 @@
-import { isFinancial, outstanding, purchase, repayment, reversal } from '@tupa/schemas/finance';
+import {
+  isFinancial,
+  positions,
+  contributions,
+  purchase,
+  repayment,
+  reversal,
+} from '@tupa/schemas/finance';
 import type { CloudRecord } from '@tupa/schemas';
 import { requireThat, type DB, type Principal } from '../core/platform';
 
@@ -27,8 +34,10 @@ export async function validateDependencies(
       const [used] = await db.all(
         `SELECT 1 FROM records r WHERE r.zone=? AND r.type='tupa.purchase' AND r.deleted=0
         AND (json_extract(r.doc,'$.payload.purchase.payer')=? OR EXISTS (
+          SELECT 1 FROM json_each(r.doc,'$.payload.purchase.payers') p WHERE json_extract(p.value,'$.participant')=?) OR EXISTS (
           SELECT 1 FROM json_each(r.doc,'$.payload.purchase.shares') s WHERE json_extract(s.value,'$.participant')=?)) LIMIT 1`,
         zone,
+        id,
         id,
         id,
       );
@@ -37,7 +46,9 @@ export async function validateDependencies(
   } else if (type === 'tupa.purchase') {
     const value = purchase.parse(payload.purchase);
     if (!deleted) {
-      const members = [...new Set([value.payer, ...value.shares.map((s) => s.participant)])];
+      const members = [
+        ...new Set([...contributions(value), ...value.shares].map((s) => s.participant)),
+      ];
       const [valid] = await db.all<{ n: number }>(
         `SELECT count(*) AS n FROM records WHERE zone=? AND type='tupa.participant'
         AND deleted=0 AND id IN (SELECT value FROM json_each(?))`,
@@ -95,33 +106,28 @@ export async function validateDependencies(
     );
     requireThat(parent, 422, 'invalid_purchase');
     const expense = purchase.parse(JSON.parse(parent.data));
+    const initial = positions(r.purchaseId, expense);
     requireThat(
       expense.currency === r.currency &&
-        expense.payer === r.to &&
-        expense.shares.some((s) => s.participant === r.from),
+        (initial.get(r.from) ?? 0) < 0 &&
+        (initial.get(r.to) ?? 0) > 0,
       422,
       'invalid_repayment',
     );
     const rows = await db.all<{ data: string }>(
       `SELECT json_extract(doc,'$.payload.repayment') AS data FROM records
       WHERE zone=? AND type='tupa.repayment' AND json_extract(doc,'$.payload.repayment.purchaseId')=?
-      AND json_extract(doc,'$.payload.repayment.from')=?
       AND NOT EXISTS(SELECT 1 FROM records rev WHERE rev.zone=records.zone AND rev.type='tupa.repaymentReversal'
         AND json_extract(rev.doc,'$.payload.reversal.repaymentId')=records.id)`,
       zone,
       r.purchaseId,
-      r.from,
     );
-    requireThat(
-      outstanding(
-        r.purchaseId,
-        expense,
-        r.from,
-        rows.map((row) => repayment.parse(JSON.parse(row.data))),
-      ) >= r.minor,
-      409,
-      'overpayment',
+    const net = positions(
+      r.purchaseId,
+      expense,
+      rows.map((row) => repayment.parse(JSON.parse(row.data))),
     );
+    requireThat(r.minor <= Math.min(-net.get(r.from)!, net.get(r.to)!), 409, 'overpayment');
   }
   return state!.seq;
 }

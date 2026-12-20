@@ -68,3 +68,28 @@ it('keeps currencies separate and detects mixed revisions when combining cached 
   expect(result.get('USD')?.balanceDeltaMinor).toBe(10n);
   expect(() => balances([item, { ...item, revision: 'two' }])).toThrow('mixed_revisions');
 });
+
+it('nets each contribution against its share before distributing payments', () => {
+  const p = purchase.parse({
+    ...fields,
+    totalMinor: 100,
+    shares: equalShares(100, [first, second, third, fourth]),
+    payers: [
+      { participant: first, minor: 70 },
+      { participant: second, minor: 10 },
+      { participant: third, minor: 20 },
+    ],
+  });
+  expect(outstanding(first, p, second, [])).toBe(15);
+  expect(outstanding(first, p, third, [])).toBe(5);
+  expect(personalActivity('tupa.purchase', { purchase: p }, second)).toMatchObject({
+    cashDeltaMinor: -10,
+    spendingMinor: 25,
+    balanceDeltaMinor: -15,
+  });
+  const payment = { ...fields, purchaseId: first, from: second, to: first, minor: 15 };
+  expect(outstanding(first, p, second, [payment])).toBe(0);
+  expect(() => outstanding(first, p, second, [payment, payment])).toThrow(
+    'inconsistent_repayments',
+  );
+});

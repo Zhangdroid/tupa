@@ -282,3 +282,37 @@ class Finance(Case):
         self.api.create("tupa.repayment", {"repayment": self.repayment(doc, 3000)})
         self.assertEqual(self.totals(payer), (3000, -9000, 6000))
         self.assertEqual(self.totals(debtor), (3000, -3000, 0))
+
+    def test_multiple_payers_cannot_overpay_a_creditor_or_overdraw_a_debtor(self):
+        self.policy()
+        mine, _ = self.grant(self.owner, self.bind(0))
+        member, _, _ = self.participant()
+        alex, _ = self.grant(self.other, member)
+        p = self.split()
+        p.pop("payer")
+        a, b, c, d = self.people
+        p["payers"] = [{"participant": a, "minor": 8000}, {"participant": b, "minor": 4000}]
+        for invalid in [{"payer": a}, {"payers": []},
+                        {"payers": [{"participant": a, "minor": 6000}] * 2},
+                        {"payers": [{"participant": a, "minor": 12001}]},
+                        {"payers": [{"participant": a, "minor": 12000}, {"participant": b, "minor": 0}]}]:
+            self.api.create("tupa.purchase", {"purchase": {**p, **invalid}}, 400)
+        purchase = self.api.create("tupa.purchase", {"purchase": p})
+        self.assertEqual(self.totals(mine), (3000, -8000, 5000))
+        self.assertEqual(self.totals(alex), (3000, -4000, 1000))
+
+        def pay(debtor, creditor, amount, status=201):
+            transfer = {**self.repayment(purchase, amount), "from": debtor, "to": creditor}
+            return self.api.create("tupa.repayment", {"repayment": transfer}, status)
+
+        pay(b, a, 1000, 422)
+        pay(c, d, 1000, 422)
+        pay(c, b, 1001, 409)
+        pay(c, b, 1000)
+        pay(d, b, 1, 409)
+        pay(c, a, 2001, 409)
+        pay(c, a, 2000)
+        pay(d, a, 3000)
+        self.assertEqual(self.totals(mine), (3000, -3000, 0))
+        self.assertEqual(self.totals(alex), (3000, -3000, 0))
+        self.assertEqual(len(alex.get("projections")["items"]), 2)
