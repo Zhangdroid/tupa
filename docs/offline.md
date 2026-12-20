@@ -1,0 +1,62 @@
+# Offline records
+
+Use `@tupa/sdk/offline` for a local SQLite view of a single zone. The app can open the database, read records and queue edits without reaching the host. A `SyncProvider` exchanges records with the user's cloud through the existing v1 sync protocol. The cloud decides the final value of each field.
+
+## Open a replica
+
+This example uses Node's built-in SQLite driver. The app supplies an authenticated `TupaClient` and the origin, account ID and zone ID saved after an earlier sign-in. Keep credentials in the platform's secure store.
+
+```ts
+import { DatabaseSync } from 'node:sqlite';
+import type { TupaClient } from '@tupa/sdk';
+import { OfflineReplica, sqliteDriver, type ReplicaScope } from '@tupa/sdk/offline';
+
+function openZone(client: TupaClient, scope: ReplicaScope, path: string) {
+  const db = new DatabaseSync(path);
+  const replica = new OfflineReplica(sqliteDriver(db), scope, client.syncProvider(scope));
+
+  return {
+    replica,
+    async close() {
+      try {
+        await replica.stop();
+      } finally {
+        db.close();
+      }
+    },
+  };
+}
+```
+
+Use a durable, private file path. Open one replica per active scope. Supply the canonical host origin without a path, the stable account ID returned by `client.account()` and a zone UUID. The provider verifies the account on first network access and pins requests to that session and zone. After a sign-out or account change, stop using the previous replica. Reopen it with a new provider only after signing back in as the same account.
+
+Scope keys isolate host, account, zone and optional grant in SQLite. They do not authenticate access to a local file. The app must gate access to the cache and protect it at rest. Revoking a grant on the host cannot erase data already downloaded. The built-in provider supports account sessions only. A custom provider must bind its authority to exactly one scope, enforce permissions on the server and reject scope mismatches in `assertScope`. Never put tokens into the scope or use an account replica to serve a restricted app or AI.
+
+## Edit and reconnect
+
+```ts
+const trip = replica.create('tupa.trip', { title: 'Weekend' });
+replica.update(trip.id, { title: 'Weekend in Kyoto', packing: true });
+replica.update(trip.id, {}, ['packing']);
+const trips = replica.list({ type: 'tupa.trip', limit: 30 });
+const { pending, cursor } = replica.status();
+```
+
+- `get(id)` includes tombstones and returns `undefined` for an unknown ID. `list({type, after, limit})` skips tombstones and returns records in ascending ID order. Pass the last ID as `after` for the next page. The default page size is 50.
+- `create(type, payload, source?)`, `update(id, patch, unset?)`, `delete(id)` and `restore(id)` return the local view immediately. Editing a deleted record does not restore it. Each edit stores the view, an operation UUID and the device's hybrid logical clock in one SQLite transaction. An invalid edit or failed commit leaves the earlier view and queue intact.
+- Call `await replica.sync()` on reconnect or an explicit refresh. Concurrent calls share a single run. Edits made during a run are queued for the next one. Read the local view again after sync to show remote changes.
+- For automatic foreground sync, call `replica.start({ intervalMs: 30000, onError })` with a non-throwing callback that marks the UI offline or reports an actionable error. This schedules an immediate attempt, wakes on local writes and retries at the chosen interval. Call `await replica.stop()` before closing the database. It stops scheduling and waits for any active sync, which can reject. The app owns network timeouts and lifecycle events.
+
+## Recovery and conflicts
+
+Sync first pulls ordered pages and checks the zone. Each transaction saves the confirmed snapshots, overlays every pending local edit and advances the cursor and clock together. The cursor can have gaps. A malformed page rolls back as a unit.
+
+The replica sends the queued operations in order, up to ten per request. After a partial response or crash, it retries the original operation IDs and clocks. A replayed receipt may predate another device's update. The replica pulls the feed again and only removes confirmed operations when the confirmed snapshots cover their field clocks. The server chooses the latest clock for each top-level field and the deletion flag separately. A newer remote value may therefore replace a local edit after confirmation. Unsent edits remain visible over the new snapshot.
+
+An error leaves unconfirmed work queued. The app can inspect `status()` and, for recovery, `pending()`. Pending mutations contain personal data. Avoid logging them or raw error details. A permanent rejection can block later operations. Surface the error, preserve the database and address the cause before retrying. For example, upload an asset before syncing a record that references it. The SDK does not drop rejected edits or automate asset uploads.
+
+## Other SQLite runtimes
+
+Implement `OfflineSQLite` with synchronous `exec(sql)`, `run(sql, ...params)` and `all(sql, ...params)` on one connection. Support multi-statement schema initialization, positional bindings, transactions and rows keyed by column name. Propagate failures. The runtime also needs Web Crypto random bytes, URL parsing and UTF-8 encoding. No provider SDK or Node import is required by the replica.
+
+Node SQLite is covered by `pnpm test packages/sdk/src/offline.test.ts`. Native and browser drivers, device background jobs and UI performance remain unverified. Run synchronous database work off the UI thread for large workloads.

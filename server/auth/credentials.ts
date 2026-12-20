@@ -108,14 +108,36 @@ export async function findPrincipal(
   deletionOnly = false,
 ): Promise<Principal> {
   requireThat(tokenPattern.test(rawToken), 401, 'invalid_token');
-  const token = await digest(rawToken);
+  return lookupPrincipal(platform, await digest(rawToken), requestedZone, deletionOnly);
+}
+
+// Reuse the authenticated digest without carrying raw bearer credentials into services.
+export async function recheckPrincipal(platform: Platform, previous: Principal) {
+  const current = await lookupPrincipal(platform, previous.token, previous.zoneId, false);
+  requireThat(
+    current.user === previous.user &&
+      current.space === previous.space &&
+      current.zone === previous.zone &&
+      current.scope === previous.scope &&
+      current.appGrant === previous.appGrant,
+    403,
+    'access_changed',
+  );
+}
+
+async function lookupPrincipal(
+  platform: Platform,
+  token: string,
+  requestedZone: string | undefined,
+  deletionOnly: boolean,
+) {
   const now = Date.now();
   const [principal] = await platform.db.all<Omit<Principal, 'zoneId'> & { zoneId: string | null }>(
-    `SELECT t.user,t.device,t.token,t.scope,t.zone,s.id AS space,z.id AS zoneId,u.admin,u.verified
+    `SELECT t.user,t.device,t.token,t.scope,t.zone,t.app_grant AS appGrant,s.id AS space,z.id AS zoneId,u.admin,u.verified
      FROM sessions t JOIN users u ON u.id=t.user JOIN spaces s ON s.owner=t.user
      LEFT JOIN zones p ON p.space=s.id AND p.name='Personal'
      LEFT JOIN zones z ON z.space=s.id AND z.id=coalesce(?,t.zone,p.id)
-     WHERE t.token=? AND t.scope IN ('session','read','write') AND t.until_ms>? AND (
+     WHERE t.token=? AND t.scope IN ('session','read','write','evidence') AND t.until_ms>? AND (
        (u.deleting=0 AND t.expires>?) OR (u.deleting!=0 AND ?=1 AND t.scope='session')
      )`,
     requestedZone ?? null,

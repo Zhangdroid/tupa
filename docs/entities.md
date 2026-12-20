@@ -1,0 +1,42 @@
+# Shared entities and directed links
+
+Use the ordinary record, sync, history and archive APIs. Keep an entity's identity stable by reusing its zone and record ID. Names and aliases are search hints. Two people can have the same name. An address book entry stays a separate contact until explicitly linked to a person.
+
+| Record type         | Required fields                | Optional fields inside `entityV1` |
+| ------------------- | ------------------------------ | --------------------------------- |
+| `tupa.person`       | `name`                         | `givenName`, `familyName`         |
+| `tupa.organization` | `name`                         | `legalName`                       |
+| `tupa.place`        | `name`                         | `address`                         |
+| `tupa.event`        | `title`, ISO timestamp `start` | `description`                     |
+
+All four profiles accept `aliases`, an array of nonblank strings. Existing top-level `location` on places and `end` on events remain valid. The optional profile is a single field for conflict resolution. Preserve unknown fields when updating it. Inspect `GET /v1/schemas/{type}` for field schemas.
+
+Create a `tupa.relation` in the same zone with `from`, `to`, `kind` and `origin`. Use the full kind including the prefix. The server checks endpoint types on writes, including sync and restore. Restore endpoints first. Unrelated existing kinds continue to work.
+
+| Kind                       | From                         | To                       |
+| -------------------------- | ---------------------------- | ------------------------ |
+| `tupa.entity.v1.mentions`  | Any record except a relation | Any of the four entities |
+| `tupa.entity.v1.attendee`  | Event                        | Person                   |
+| `tupa.entity.v1.venue`     | Event                        | Place                    |
+| `tupa.entity.v1.organizer` | Event                        | Person or organization   |
+| `tupa.entity.v1.member`    | Person                       | Organization             |
+| `tupa.entity.v1.identity`  | Contact                      | Person                   |
+
+```ts
+import { entityLink } from '@tupa/schemas/entities';
+
+const person = await client.create('tupa.person', {
+  name: 'Sam Liu',
+  entityV1: { aliases: ['Sam'] },
+});
+const team = await client.create('tupa.organization', { name: 'Cycling Club' });
+await client.create('tupa.relation', entityLink('member', person, team, { origin: 'manual' }));
+```
+
+`origin` records the writer's attribution. Use `import` for imported assertions. For `ai`, supply a confidence between 0 and 1 and nonblank `evidence` describing the basis, such as a reference to a section in the linked record. Attribution is a claim by the writer. The server does not infer links, validate claims or merge identities automatically. Read both directions through `GET /v1/records/{id}/related`. Deleted neighbors and deleted links are hidden there. Historical payloads remain in zone history.
+
+## Private references across zones
+
+A link never grants access. Even the owner cannot make an edge between zones. All fields of a relation, including its evidence, are visible to zone readers. Keep private source identifiers and content out of these fields.
+
+An authorized app can keep its own local association between an entity and an `EvidenceRef`. For each display call `resolveEvidence(ref, (page) => scopedClient.listEvidence(page))` with a fresh app-grant lookup. Forward the pagination arguments for ongoing grants. Use the value for display only. Clear it on missing evidence or authorization error. A changed revision or digest requires a new match. This helper checks identity. Server-side app grant checks enforce access. There is no durable cross-zone graph or automatic copying of evidence.

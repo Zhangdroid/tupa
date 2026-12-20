@@ -84,7 +84,25 @@ try {
   });
   assert.equal(memory.answer?.recordId, item.id);
   assert.equal(memory.answer?.localTime, '10:30');
+  const time = memory.items[0].evidence.find((entry) => entry.ref.kind === 'event.time');
+  assert.equal(time.value, '2026-12-21T18:30:00.000Z');
+  const grant = await b.request('/v1/me/app-grants', 'POST', {
+    appId: 'example.calendar',
+    zoneId: memoryZone.id,
+    sources: [time.ref],
+  });
+  const readAsApp = (path) =>
+    fetch(origin + '/v1/' + path, {
+      headers: { Authorization: 'Bearer ' + grant.token },
+      redirect: 'error',
+    });
+  assert.deepEqual((await (await readAsApp('memory/evidence')).json()).items, [time]);
+  assert.equal((await readAsApp('records/' + item.id)).status, 403);
   await memoryRequest('/v1/records/' + item.id, 'DELETE');
+  assert.deepEqual((await (await readAsApp('memory/evidence')).json()).items, []);
+  await b.request('/v1/me/app-grants/' + grant.id, 'DELETE');
+  assert.equal((await readAsApp('memory/evidence')).status, 401);
+  console.log('Time-only app grant, removal and revocation passed.');
   assert.equal(
     (await memoryRequest('/v1/memory/search', 'POST', { q: 'Driving test' })).items.length,
     0,

@@ -1,4 +1,6 @@
+import { financialRecords } from './finance';
 import { z } from 'zod';
+import { profiles } from './entities';
 export const uuid = z.uuidv7();
 export const time = z.iso.datetime({ offset: true });
 export const hash = z.string().regex(/^[a-f0-9]{64}$/);
@@ -15,12 +17,13 @@ const schemas = {
   audio: { ...asset, duration: z.number().nonnegative().optional() },
   note: { ...title, content: z.string() },
   bookmark: { ...title, url: z.url({ protocol: /^https?$/ }) },
-  event: { ...title, start: time, end: time.optional() },
+  event: { ...title, start: time, end: time.optional(), entityV1: profiles.event.optional() },
   task: { ...title, done: z.boolean().optional() },
   reminder: { ...title, due: time },
-  person: { name: text },
+  person: { name: text, entityV1: profiles.person.optional() },
+  organization: { name: text, entityV1: profiles.organization.optional() },
   contact: { name: text, email: z.email().optional() },
-  place: { name: text, location: location.optional() },
+  place: { name: text, location: location.optional(), entityV1: profiles.place.optional() },
   location: { location },
   email: { subject: z.string(), from: text },
   conversation: { ...title },
@@ -44,6 +47,15 @@ const schemas = {
 export const builtins = Object.fromEntries(
   Object.entries(schemas).map(([name, shape]) => ['tupa.' + name, z.looseObject(shape)]),
 ) as Record<string, z.ZodType>;
+Object.assign(builtins, financialRecords, {
+  'tupa.participant': z.strictObject({ name: text }),
+  'tupa.projectionNote': z.strictObject({
+    key: hash,
+    category: text.optional(),
+    note: z.string().optional(),
+    accountId: uuid.optional(),
+  }),
+});
 export const kinds = Object.keys(builtins);
 export const kind = z
   .string()
@@ -80,6 +92,7 @@ export const mutation = z.strictObject({
   unset: z.array(z.string().max(128)).max(128).default([]),
   deleted: z.boolean().optional(),
   clock: clock.optional(),
+  expected: clock.optional(),
 });
 export type Mutation = z.input<typeof mutation>;
 export const recordEnvelope = z.strictObject({

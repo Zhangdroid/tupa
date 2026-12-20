@@ -70,6 +70,7 @@ interface Facts {
   status?: string;
   event?: { drivingTest: boolean; source: string; evidence: string; timeZone: string };
 }
+export const eventTypes = ['tupa.email', 'tupa.event', 'tupa.booking', 'tupa.reminder'];
 export function eventFacts(r: CloudRecord, defaultZone: string): Facts {
   const p = r.payload;
   const text = [p.subject, p.title, p.service, p.body, p.content, p.description]
@@ -78,8 +79,7 @@ export function eventFacts(r: CloudRecord, defaultZone: string): Facts {
     .split(/^>|^On .+ wrote:|^---+\s*Original Message/im)[0]!
     .trim();
   const changed = instant(p.sentAt) ?? instant(p.modifiedAt) ?? Number(r.updatedAt.slice(0, 13));
-  if (!['tupa.email', 'tupa.event', 'tupa.booking', 'tupa.reminder'].includes(r.type))
-    return { changed };
+  if (!eventTypes.includes(r.type)) return { changed };
   const zone = validZone(string(p.timeZone)) ? string(p.timeZone) : defaultZone;
   const id =
     string(p.eventUid) ||

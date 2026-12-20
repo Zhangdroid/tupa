@@ -33,39 +33,67 @@ export function tokens(text: string) {
       : [w],
   );
 }
+const stopWords = new Set([
+  'a',
+  'the',
+  'of',
+  'my',
+  'i',
+  'is',
+  'what',
+  'when',
+  'at',
+  'on',
+  'time',
+  'tomorrow',
+  'today',
+  '明天',
+  '今天',
+  '几点',
+  '我明',
+  '天的',
+  '我的',
+]);
 export function expanded(q: string, extra: string[][] = []) {
-  const text = normalize(q);
-  const related = [...concepts, ...extra]
-    .filter((group) => group.some((s) => text.includes(normalize(s))))
-    .flat();
-  const terms = [...new Set([...tokens(text), ...related.flatMap(tokens)])]
-    .filter(
-      (t) =>
-        ![
-          'a',
-          'the',
-          'of',
-          'my',
-          'i',
-          'is',
-          'what',
-          'when',
-          'at',
-          'on',
-          'time',
-          'tomorrow',
-          'today',
-          '明天',
-          '今天',
-          '几点',
-          '我明',
-          '天的',
-          '我的',
-        ].includes(t),
-    )
-    .slice(0, 35);
+  const words = tokens(q);
+  const phrases = new Set<string>();
+  const related = new Set<string>();
+  // Use the same tokens as the index. Match the longest alias first so a place
+  // name doesn't also expand a shorter generic word inside it.
+  const matches = new Map<number, { length: number; groups: string[][] }>();
+  for (const group of [...concepts, ...extra]) {
+    for (const alias of group) {
+      const parts = tokens(alias);
+      if (!parts.length) continue;
+      for (let i = words.indexOf(parts[0]!); i >= 0; i = words.indexOf(parts[0]!, i + 1)) {
+        if (!parts.every((word, j) => words[i + j] === word)) continue;
+        const previous = matches.get(i);
+        if (!previous || parts.length > previous.length)
+          matches.set(i, { length: parts.length, groups: [group] });
+        else if (parts.length === previous.length) previous.groups.push(group);
+      }
+    }
+  }
+  for (let i = 0; i < words.length;) {
+    const match = matches.get(i);
+    if (match) {
+      phrases.add(words.slice(i, i + match.length).join(' '));
+      for (const group of match.groups) for (const alias of group) related.add(alias);
+      i += match.length;
+    } else {
+      const word = words[i++]!;
+      if (!stopWords.has(word)) phrases.add(word);
+    }
+  }
+  for (const alias of related) {
+    const phrase = tokens(alias).join(' ');
+    if (phrase) phrases.add(phrase);
+  }
   return {
-    match: terms.map((t) => '"' + t + '"').join(' OR '),
+    match: [...phrases]
+      .slice(0, 35)
+      .map((t) => '"' + t + '"')
+      .join(' OR '),
     embedding: [q, ...related].join(' ').slice(0, 1600),
   };
 }

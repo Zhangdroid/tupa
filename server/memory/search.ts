@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { kind } from '@tupa/schemas';
 import { requireThat, type Platform, type Principal, type Arg, type DB } from '../core/platform';
+import { currentSeries, searchEvidence } from './evidence';
 import { expanded } from './terms';
-import { dayBounds, dayFor, driving, validZone } from './events';
+import { dayBounds, dayFor, driving, eventTypes, validZone } from './events';
 
 export const memoryQuery = z.strictObject({
   q: z.string().trim().min(1).max(512),
@@ -60,26 +61,36 @@ function cosine(a: number[], b: number[]) {
 export const sqliteVectors: VectorLookup = async ({ db, zone, model, vector, type }) => {
   const hits: { part: number; similarity: number }[] = [];
   let before = Number.MAX_SAFE_INTEGER;
-  for (let i = 0; i < 32; i++) {
+  const pageSize = 64;
+  const maxPages = 32;
+  let truncated = false;
+  for (let i = 0; i < maxPages; i++) {
+    // Read a single extra row at the boundary to distinguish a full page from truncation.
+    const last = i === maxPages - 1;
     const rows = await db.all<{ part: number; vector: string }>(
       `SELECT p.rowid AS part,p.vector FROM memory_parts p
    JOIN records r ON p.zone=r.zone AND p.id=r.id WHERE p.zone=? AND p.model=? AND p.vector IS NOT NULL
    AND p.rowid<? AND r.deleted=0` +
         (type ? ' AND r.type=?' : '') +
-        ' ORDER BY p.rowid DESC LIMIT 64',
+        ' ORDER BY p.rowid DESC LIMIT ?',
       zone,
       model,
       before,
       ...(type ? [type] : []),
+      last ? pageSize + 1 : pageSize,
     );
+    if (rows.length > pageSize) {
+      truncated = true;
+      rows.pop();
+    }
     for (const row of rows) {
       before = row.part;
       const similarity = cosine(vector, JSON.parse(row.vector));
       if (similarity > 0.28) hits.push({ part: row.part, similarity });
     }
-    if (rows.length < 64) return { hits, truncated: false };
+    if (rows.length < pageSize) break;
   }
-  return { hits, truncated: true };
+  return { hits, truncated };
 };
 export async function coverage(db: DB, zone: string) {
   const [row] = await db.all<{ pending: number; failed: number; indexed: number }>(
@@ -176,16 +187,25 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
       scope +
       typed +
       ` AND r.deleted=0
- AND (d.series IS NULL OR NOT EXISTS(SELECT 1 FROM memory_docs newer WHERE newer.zone=d.zone AND newer.series=d.series AND newer.changed>d.changed))
+ AND ${currentSeries}
  `,
     ids,
     ...args,
   );
-  const status = await db.all<{ pending: number }>(
-    `SELECT count(*) AS pending FROM memory_jobs WHERE zone ` + scope,
+  // An exhausted media job must not block unrelated appointments. A missing
+  // event projection could contain a cancellation, even outside the requested day.
+  const [status] = await db.all<{ pending: number; failed: number; missingEvents: number }>(
+    `SELECT count(*) FILTER (WHERE j.attempts<4) AS pending,
+      count(*) FILTER (WHERE j.attempts>=4) AS failed,
+      count(*) FILTER (WHERE j.attempts>=4 AND EXISTS (
+        SELECT 1 FROM records r WHERE r.zone=j.zone AND r.id=j.id AND r.deleted=0
+        AND r.type IN (SELECT value FROM json_each(?))
+        AND NOT EXISTS (SELECT 1 FROM memory_docs d WHERE d.zone=r.zone AND d.id=r.id AND d.op=r.op)
+      )) AS missingEvents FROM memory_jobs j WHERE j.zone ` + scope,
+    JSON.stringify(eventTypes),
     key,
   );
-  const pending = status[0]?.pending ?? 0;
+  const { pending, failed, missingEvents } = status!;
   function result(row: Row) {
     const details = JSON.parse(row.details) as {
       event?: { drivingTest: boolean; source: string; evidence: string; timeZone: string };
@@ -251,30 +271,52 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
     ? undefined
     : pending
       ? 'indexing'
-      : likely.length > 1
-        ? 'ambiguous'
-        : single
-          ? 'match'
-          : onDay.length
-            ? 'unverified'
-            : 'no_confirmed_match';
+      : missingEvents
+        ? 'unverified'
+        : likely.length > 1
+          ? 'ambiguous'
+          : single
+            ? 'match'
+            : onDay.length
+              ? 'unverified'
+              : 'no_confirmed_match';
+  // Limit discovery only after resolving ambiguity. Always include the answer's evidence.
+  const items = distinct.slice(0, f.limit);
+  if (decision === 'match' && single) {
+    // Prefer a matching passage containing the actual time over a short subject line.
+    const evidence = single.event?.evidence;
+    const citation =
+      evidence &&
+      ranked.find(
+        (item) =>
+          item.zoneId === single.zoneId &&
+          item.recordId === single.recordId &&
+          item.methods.includes('text') &&
+          item.excerpt.includes(evidence),
+      );
+    const index = items.indexOf(single);
+    items[index < 0 ? items.length - 1 : index] = citation || single;
+  }
   return {
     version: 1,
     timeZone: zone,
     day,
-    coverage: { pending, vectors },
+    coverage: { pending, failed, vectors },
     answer:
       decision === 'match' && single
         ? {
             state: decision,
             zoneId: single.zoneId,
             recordId: single.recordId,
+            revision: single.revision,
             start: single.event!.start,
             localTime: single.event!.localTime,
           }
         : decision
           ? { state: decision }
           : undefined,
-    items: distinct.slice(0, f.limit),
+    items: await Promise.all(
+      items.map(async (item) => ({ ...item, evidence: await searchEvidence(item) })),
+    ),
   };
 }

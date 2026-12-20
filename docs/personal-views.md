@@ -1,0 +1,112 @@
+# One shared fact, different personal views
+
+A trip can track purchases, splits and repayments without a ledger app. An independent ledger can read each consenting member's own activity. The cloud stores a shared fact once. A **projection** is the part a specific recipient may see, computed on the service. Keep annotations in the user's personal zone.
+
+Apply [0009_personal_views.sql](../server/storage/migrations/0009_personal_views.sql) after the earlier migrations. Node applies these at startup. Apply the migration to D1 before upgrading a Worker. A [zone archive](cloud-archive.md) includes participant records and shared facts. Restore participants before purchases, then repayments and relations. Re-establish identity, consent and private associations on the destination. The portable archive omits bindings, credentials and projection namespaces. Protect [full installation backups](recovery.md) as live credentials.
+
+## Record the shared facts
+
+Use one zone per shared activity. The zone owner creates `tupa.participant` records with a name. A participant ID represents a position in this group, separate from an address book entry or login. Unregistered people can participate. Never reuse someone's participant ID for a different person. A participant referenced by a live purchase cannot be deleted. Remove a departing person's access separately.
+
+```ts
+import { equalShares } from '@tupa/schemas/finance';
+
+// trip is the owner's authenticated client with this zone selected.
+const people = [];
+for (const name of ['Zhuo', 'Alex', 'Sam', 'Kai']) {
+  people.push((await trip.create('tupa.participant', { name })).id);
+}
+const purchase = {
+  title: 'Dinner',
+  day: '2026-12-20',
+  currency: 'JPY',
+  totalMinor: 12000,
+  payer: people[0]!,
+  shares: equalShares(12000, people),
+};
+const dinner = await trip.create('tupa.purchase', { purchase });
+
+// Record a real transfer once it is confirmed.
+await trip.create('tupa.repayment', {
+  repayment: {
+    day: '2026-12-21',
+    purchaseId: dinner.id,
+    currency: 'JPY',
+    from: people[1]!,
+    to: people[0]!,
+    minor: 3000,
+  },
+});
+```
+
+Use positive safe integers for amounts in the currency's minor units. Supply the local accounting date and an uppercase three-letter currency code. Clients choose the currency scale. The service does no conversion. Explicit shares are nonnegative, unique per participant and must sum to the purchase total. Equal splitting assigns remaining minor units in ascending participant ID order. The payer may have no share. The original `tupa.expense` remains readable with its original amount semantics and generates no inferred activity.
+
+| Event from the viewer's perspective | Spending | Cash change | Balance change |
+| ----------------------------------- | -------: | ----------: | -------------: |
+| Zhuo pays for the group             |    3,000 |     −12,000 |         +9,000 |
+| Alex participates                   |    3,000 |           0 |         −3,000 |
+| Alex repays Zhuo, seen by Zhuo      |        0 |      +3,000 |         −3,000 |
+| Same payment, seen by Alex          |        0 |      −3,000 |         +3,000 |
+
+A positive balance means others owe the viewer. A negative one means the viewer owes others. A repayment is a transfer with zero spending and no income. After three repayments Zhuo's spending is 3,000, net cash is −3,000 and balance is zero. The shared purchase remains 12,000.
+
+### Writes and conflicts
+
+- Owner sessions manage participants and confirm repayments. An active guest editor can also record and revise purchases. Guest viewers cannot edit. A generic write token cannot perform these financial writes. Keep account credentials on trusted clients.
+- Use stable UUIDv7 record and operation IDs in `POST /v1/sync` for offline writes and retries. The server checks a purchase, its members and existing repayments against the current zone generation when committing each operation. A simultaneous change causes revalidation. A batch may have an accepted prefix. Retry with the same IDs.
+- Purchase changes require `expected` equal to the previous record's `updatedAt`. Replace the complete nested purchase in one patch. Before any repayments, use `trip.revise(dinner, { patch: { purchase: corrected } })` or `trip.revise(dinner, { deleted: true })`. A stale or missing revision returns HTTP 409. The generic delete and history restore shortcuts do not supply this precondition.
+- Repayments are immutable, partial or full, in the purchase currency from one debtor to its payer. A repayment locks the purchase against further changes or deletion. Confirm carefully. Reversals and netting across purchases are outside v1.
+- [OfflineReplica](offline.md) records each expected revision automatically. A conflict keeps pending operations and can block the queue. Compare `confirmed(id)` with `get(id)` and inspect `pending()`. Only after explicit review, call `acceptConfirmed(id, reviewedRevision, reviewedOperationIds)` with the ordered IDs for that record. This discards exactly those pending edits and accepts the reviewed cloud version. A changed queue or revision fails closed. Queue a corrected split separately if needed.
+
+## Connect a participant to an app
+
+Use a single installation. A binding requires a participant and an authenticated account. The owner enables a purpose per zone. Each participant then decides whether to delegate their view to a specific app. The same policy switch applies to the owner's own view. All management routes below require a login session except for the one guest proof route.
+
+| Action                                 | Endpoint                                                                   | SDK                                                                               |
+| -------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Bind self or propose a member          | POST /v1/me/bindings                                                       | `bindParticipant(zoneId, participantId, contactId?)`                              |
+| Prove an approved guest contact        | POST /v1/shared/bindings/{id}/prove                                        | `guest.proveBinding(id, challenge)`                                               |
+| Confirm the exact zone and participant | POST /v1/me/bindings/{id}/accept                                           | `member.acceptBinding(id, proofResponse)`                                         |
+| List or remove bindings                | GET /v1/me/bindings, DELETE /v1/me/bindings/{id}                           | `bindings()`, `removeBinding(id)`                                                 |
+| Enable, disable or inspect delegation  | POST or GET /v1/me/projection-policy                                       | `setProjectionPolicy(zoneId, purpose, enabled)`, `projectionPolicies()`           |
+| Grant, list or revoke a personal view  | POST or GET /v1/me/projection-grants, DELETE /v1/me/projection-grants/{id} | `createProjectionGrant(input)`, `projectionGrants()`, `revokeProjectionGrant(id)` |
+
+1. The owner binds their own participant directly. For another person, first approve a [non-temporary guest contact](cloud-sharing.md). A view-only guest qualifies. Pass the contact ID to create a pending binding. Deliver the binding ID and challenge privately to the intended contact. It expires in ten minutes.
+2. The guest client exchanges the challenge on its guest origin for a single-use proof. Verify the returned zone and participant with the user before accepting on the signed-in account. The guest credential stays on the guest surface. The proof expires at the original deadline. Issuing a replacement proof invalidates the previous one. Names and email addresses confer no access.
+3. Enable `finance.activity.v1` for that zone. Before asking for consent, show the recipient, group, duration and a sample of the exact fields below. Explain that future purchases, edits and repayments are included, and a payer can infer the total from cash outflow. A participant can grant only their own view.
+4. Issue a grant with `{ bindingId, appId: 'example.money', purpose: 'finance.activity.v1', expiresInDays: 7 }`. Valid durations are 1–90 days, bounded by membership. The app ID labels the intended recipient. Possession of the separate bearer proves access. Pass only the token, grant ID, opaque scope, purpose and expiry through a trusted channel. Store the token privately. Never give the recipient an owner session or guest token.
+
+### Read and refresh
+
+Use the dedicated bearer at `GET /v1/projections` without a zone header. It cannot read records, search, sync the trip, call AI or use MCP. The participant and zone come from the binding. The response contains version, purpose, scope, expiry, an opaque snapshot identifier, items and an optional next key.
+
+```ts
+import { TupaClient } from '@tupa/sdk';
+import { ProjectionCache } from '@tupa/sdk/projections';
+import { financialPage } from '@tupa/schemas/projections';
+import { balances } from '@tupa/schemas/finance';
+
+const reader = new TupaClient(origin, { accessToken: token });
+const cache = new ProjectionCache(
+  sqliteDriverForThisUser,
+  grantMetadata,
+  (cursor) => reader.projectionPage(cursor),
+  financialPage,
+);
+await cache.refresh();
+const perCurrency = balances(cache.read()!.items);
+```
+
+Each item includes only `key`, `revision`, `kind`, `day`, `currency`, `spendingMinor`, `cashDeltaMinor` and `balanceDeltaMinor`. Uninvolved viewers receive no item. Neither titles, receipts, identifiers of participants and source records nor other people's splits are sent. The random namespace separates installation, zone, participant, account, app and purpose. Renewing the grant preserves the same source keys. A revision fingerprints the authorized fields. It is opaque and unordered. The helper sums once per key and returns exact BigInt totals per currency. Serialize totals as decimal strings at a JSON boundary.
+
+The service computes a live snapshot for a bounded group on each page. Set `limit` to 1–100 and pass both `after=next` and the same `snapshot` to continue. Every page rechecks access before release. A changed snapshot or a concurrent source write can produce HTTP 409. Retry from the beginning. Very large histories will need measured indexing or an incremental feed.
+
+The cache swaps only complete pages as a single SQLite write. Use `cache.start(onError)` for foreground polling and `await cache.stop()` before closing. On a network error or interrupted snapshot show stale results. A confirmed denial clears the cache. Leaving, unbinding, disabling the policy or revoking the grant cuts off future access. Offline devices cannot discover revocation immediately. Reads enforce expiry. Call `cache.clear()` on sign-out and clear any derived indexes. Protect local storage. Previously exported bytes cannot be recalled.
+
+Private classification is independent. A trusted account client can store `tupa.projectionNote` with `key` and optional `note`, `category` or `accountId` in Personal only. A projection token has no private zone access. Keep annotations detached while the source is unavailable. Do not silently turn a live view into permanent personal transactions. Broader Personal credentials still have their ordinary permissions.
+
+## Adding a different use case
+
+Reuse bindings, policies, opaque keys, paging and cache invalidation. Keep business calculations in a separate pure module like [finance](../packages/schemas/src/finance.ts). Register a reviewed purpose, allowed input types, a subject-specific function and a strict result schema in the [catalog](../server/projections/catalog.ts). Define a matching page validator and portable tests. The caller cannot choose arbitrary fields. A [reading progress test](../server/projections/projections.test.ts) checks that a private note stays hidden and cannot change the public revision. Only the finance purpose is enabled in the current contract. Relationships that span multiple records may need a different data query.
+
+Run [independent HTTP cases](../conformance/v1/test_finance.py) on both hosts with `pnpm test:contract`. SDK and service tests also cover local failures, interrupted reads and revocation during processing.

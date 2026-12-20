@@ -1,3 +1,5 @@
+import { projectionBodies } from '../projections/access';
+import { appGrantInput } from '@tupa/schemas/evidence';
 import { memoryQuery } from '../memory/search';
 import { processInput } from '../memory/routes';
 import { invocation } from '@tupa/schemas/inference';
@@ -22,6 +24,7 @@ const signIn = z.object({
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
   ...shareBodies,
+  ...projectionBodies,
   'POST /v1/auth/passkeys/register/options': z.object({ password: passwordInput }),
   'POST /v1/auth/passkeys/register/verify': z.object({
     transaction: tokenInput,
@@ -51,7 +54,8 @@ const bodies: Record<string, z.ZodType> = {
   'PATCH /v1/me': z.object({ name: displayName }),
   'DELETE /v1/me': z.object({ password: passwordInput }),
   'POST /v1/me/password': z.object({ currentPassword: passwordInput, password: newPassword }),
-  'POST /v1/me/tokens': z.object({
+  'POST /v1/me/app-grants': appGrantInput,
+  'POST /v1/me/tokens': z.strictObject({
     label: z.string().optional(),
     scope: z.enum(['read', 'write']).default('read'),
     zoneId: uuid.optional(),
@@ -123,6 +127,7 @@ const queries: Record<string, string[]> = {
   '/v1/timeline': filters,
   '/v1/records/{id}/history': ['offset'],
   '/v1/sync': ['cursor', 'limit'],
+  '/v1/projections': ['limit', 'after', 'snapshot'],
   '/v1/assets': ['after'],
   '/v1/me/audit': ['before'],
 };
@@ -159,7 +164,28 @@ export function openapi(app: CloudApp) {
     if (method === 'GET')
       for (const name of queries[key] ?? [])
         parameters.push({ name, in: 'query', schema: { type: 'string' } });
-    if (!publicRoutes.has(key) && !key.startsWith('/v1/auth/') && !key.startsWith('/v1/me'))
+    if (op === 'GET /v1/memory/evidence') {
+      parameters.push(
+        {
+          name: 'limit',
+          in: 'query',
+          description: 'Ongoing grants only.',
+          schema: { type: 'integer', minimum: 1, maximum: 20 },
+        },
+        {
+          name: 'after',
+          in: 'query',
+          description: 'Pass next from an ongoing grant page.',
+          schema: { type: 'string', format: 'uuid' },
+        },
+      );
+    }
+    if (
+      key !== '/v1/projections' &&
+      !publicRoutes.has(key) &&
+      !key.startsWith('/v1/auth/') &&
+      !key.startsWith('/v1/me')
+    )
       parameters.push({
         in: 'header',
         name: 'X-Zone-Id',

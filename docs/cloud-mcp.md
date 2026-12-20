@@ -1,5 +1,7 @@
 # Tupa MCP
 
+For a selected time or excerpt, or ongoing access to structured times, use an [app grant](app-grants.md) with explicit MCP access. It exposes only `list_evidence`. Omit arguments for fixed selections. For ongoing grants, optionally pass `limit` (1–20) and use the returned `next` as `after` on the following page. The broader tools below require a separate credential.
+
 Use the read-only `search_memory` tool for ranked excerpts, appointment evidence and media anchors. It accepts a query, optional day, time zone, type and result limit. The default scope is the current zone. A zone-bound token cannot request all zones. See [memory search](search.md).
 
 Tupa serves Streamable HTTP at `POST /mcp`. The public Trip connector is separate and has no access to cloud records. Use a bearer token from `POST /v1/me/tokens`. Prefer a short-lived read token bound to one zone. Clients must be able to send the Authorization header. OAuth discovery and client registration are not implemented.

@@ -1,3 +1,5 @@
+import { projectionManagement } from '../projections/access';
+import { appGrantRoutes } from './app-grants';
 import { day, digest, id, random, requireThat } from '../core/platform';
 import type { Platform, Principal } from '../core/platform';
 import { bodyLimit } from 'hono/body-limit';
@@ -56,6 +58,9 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
     '*',
     bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: 'invalid_request' }, 413) }),
   );
+
+  appGrantRoutes(me, platform);
+  projectionManagement(me, platform);
 
   me.get('/', async (c) => c.json(await profile(platform, c.get('principal'))));
 
@@ -134,7 +139,8 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
   me.post('/tokens', async (c) => {
     const principal = c.get('principal');
     const { label, scope, zoneId, expiresInDays } = input(
-      z.object({
+      // Reject misplaced app-grant restrictions instead of silently issuing broader access.
+      z.strictObject({
         label: displayName.optional(),
         scope: z.enum(['read', 'write']).default('read'),
         zoneId: z.string().min(1).max(128).optional(),

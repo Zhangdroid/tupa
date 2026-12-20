@@ -9,11 +9,12 @@ export function guestListener(app: CloudApp) {
     const publicPage = method === 'GET' && path === '/share';
     const claim = method === 'POST' && path === '/v1/shares/claim';
     const guest = /^Bearer guest_[a-f0-9]{64}$/.test(c.req.header('Authorization') ?? '');
+    const proof = method === 'POST' && /^\/v1\/shared\/bindings\/[0-9a-f-]+\/prove$/.test(path);
     const api =
       /^\/v1\/(shared|records(\/[0-9a-f-]+(\/related)?)?|search|timeline|sync|assets\/[0-9a-f]{64})$/.test(
         path,
       );
-    if (publicPage || claim || (guest && api)) return app.fetch(c.req.raw);
+    if (publicPage || claim || (guest && (api || proof))) return app.fetch(c.req.raw);
     return c.notFound();
   });
   return gate;

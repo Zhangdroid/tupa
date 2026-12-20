@@ -1,0 +1,281 @@
+/// <reference types="node" />
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, expect, it, vi } from 'vite-plus/test';
+import type { CloudRecord, Mutation } from '@tupa/schemas';
+import type { SyncProvider } from './index';
+import { OfflineReplica, sqliteDriver } from './offline';
+
+const scope = {
+  origin: 'https://cloud.example',
+  accountId: 'owner',
+  zoneId: '018f0553-d644-7777-bb00-ae3a56c4e3a9',
+};
+const otherZone = '018f0553-d644-7777-bb00-ae3a56c4e3aa';
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+  vi.useRealTimers();
+  while (cleanups.length) cleanups.pop()!();
+});
+function open(file = ':memory:') {
+  const db = new DatabaseSync(file);
+  cleanups.push(() => {
+    if (db.isOpen) db.close();
+  });
+  return db;
+}
+
+// A scripted feed. Sequence numbers are deliberately non-contiguous across zones.
+function feed(records: CloudRecord[] = []) {
+  const pushes: Mutation[][] = [];
+  const provider: SyncProvider = {
+    async pull(cursor = 0, limit = 30) {
+      const page = records.slice(cursor / 2, cursor / 2 + limit);
+      const items = page.map((record, index) => ({ record, seq: cursor + 2 * index + 2 }));
+      const next = cursor + 2 * items.length;
+      return { zoneId: scope.zoneId, items, cursor: next, hasMore: next < records.length * 2 };
+    },
+    async push(operations) {
+      pushes.push(operations);
+      throw Error('offline');
+    },
+  };
+  return { records, pushes, provider };
+}
+
+it('persists the visible view, immutable operations and monotonic device clock across restarts', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tupa-offline-'));
+  cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, 'cache.sqlite');
+  const { provider, pushes } = feed();
+  const db = open(path);
+  const before = new OfflineReplica(sqliteDriver(db), scope, provider);
+  const note = before.create('tupa.note', { title: 'Local', content: '', tag: 'work' }, 'source');
+  before.update(note.id, { content: 'draft' }, ['tag']);
+  const removed = before.delete(note.id);
+  const saved = before.pending();
+  expect(before.list()).toEqual([]);
+  db.close();
+  const after = new OfflineReplica(sqliteDriver(open(path)), scope, provider);
+  expect(after.get(note.id)).toEqual(removed);
+  expect(after.pending()).toEqual(saved);
+  vi.useFakeTimers();
+  vi.setSystemTime(Date.now() - 60000);
+  const restored = after.restore(note.id);
+  expect(after.list({ type: 'tupa.note' })).toEqual([restored]);
+  expect(restored.payload).toEqual({ title: 'Local', content: 'draft' });
+  expect(restored.updatedAt > removed.updatedAt).toBe(true);
+  expect(restored.updatedAt.slice(21)).toBe(note.updatedAt.slice(21));
+  expect(after.status()).toEqual({ cursor: 0, pending: 4 });
+  expect(pushes).toEqual([]);
+});
+
+it('isolates origins, accounts, grants and zones and checks provider scope before opening', () => {
+  const db = sqliteDriver(open());
+  const { provider } = feed();
+  const replica = new OfflineReplica(db, scope, provider);
+  const { id } = replica.create('tupa.task', { title: 'Private' });
+  for (const extra of [
+    { origin: 'https://elsewhere.example' },
+    { accountId: 'other' },
+    { grantId: 'read' },
+    { zoneId: otherZone },
+  ]) {
+    const other = new OfflineReplica(db, { ...scope, ...extra }, provider);
+    expect(other.get(id)).toBeUndefined();
+    expect(other.pending()).toEqual([]);
+    expect(() => other.delete(id)).toThrow('record_not_found');
+  }
+  expect(
+    new OfflineReplica(db, { ...scope, origin: scope.origin + ':443/' }, provider).get(id),
+  ).toBeDefined();
+  expect(
+    () => new OfflineReplica(db, { ...scope, origin: scope.origin + '/path' }, provider),
+  ).toThrow('invalid_scope');
+  expect(
+    () =>
+      new OfflineReplica(db, scope, {
+        ...provider,
+        assertScope() {
+          throw Error('scope_mismatch');
+        },
+      }),
+  ).toThrow('scope_mismatch');
+});
+
+it('rolls back a failed edit and rejects invalid patches before writing', () => {
+  const db = open();
+  const replica = new OfflineReplica(sqliteDriver(db), scope, feed().provider);
+  const first = replica.create('tupa.task', { title: 'keep' });
+  expect(() => replica.update(first.id, { title: 'new' }, ['title'])).toThrow('invalid_patch');
+  expect(() => replica.update(first.id, {}, ['title'])).toThrow();
+  expect(() => replica.update(first.id, { memo: 'a'.repeat(131072) })).toThrow('record_too_large');
+  db.exec(
+    "CREATE TRIGGER fail BEFORE UPDATE ON tupa_docs_v1 BEGIN SELECT RAISE(ABORT,'disk full'); END;",
+  );
+  expect(() => replica.delete(first.id)).toThrow('disk full');
+  expect(replica.pending()).toHaveLength(1);
+  expect(replica.get(first.id)).toEqual(first);
+});
+
+it('treats a feed page and its cursor as one transaction and checks the zone before push', async () => {
+  const { provider, records, pushes } = feed();
+  const db = sqliteDriver(open());
+  const replica = new OfflineReplica(db, scope, provider);
+  const foreign = new OfflineReplica(sqliteDriver(open()), scope, provider);
+  const first = foreign.create('tupa.task', { title: 'first' });
+  const second = foreign.create('tupa.task', { title: 'second' });
+  records.push(first, { ...second, zoneId: otherZone });
+  replica.create('tupa.task', { title: 'local' });
+  await expect(replica.sync()).rejects.toThrow('zone_mismatch');
+  expect(replica.get(first.id)).toBeUndefined();
+  records[1] = second;
+  const pull = provider.pull.bind(provider);
+  provider.pull = async () => ({ ...(await pull()), cursor: 99 });
+  await expect(replica.sync()).rejects.toThrow('invalid_feed');
+  provider.pull = async () => ({ ...(await pull()), zoneId: otherZone });
+  await expect(replica.sync()).rejects.toThrow('zone_mismatch');
+  expect(replica.status()).toEqual({ pending: 1, cursor: 0 });
+  expect(pushes).toEqual([]);
+  provider.pull = pull;
+  await expect(replica.sync()).rejects.toThrow('offline');
+  const reopened = new OfflineReplica(db, scope, provider);
+  expect(reopened.status()).toEqual({ pending: 1, cursor: 4 });
+  expect(reopened.get(second.id)).toEqual(second);
+});
+
+it('replays identical IDs after partial commit and uses the latest feed over a stale receipt', async () => {
+  const { provider, records, pushes } = feed();
+  const db = sqliteDriver(open());
+  const replica = new OfflineReplica(db, scope, provider);
+  const first = replica.create('tupa.task', { title: 'local' });
+  const second = replica.create('tupa.task', { title: 'second' });
+  provider.push = async (operations) => {
+    pushes.push(operations);
+    records.push(first);
+    throw Error('disconnected');
+  };
+  await expect(replica.sync()).rejects.toThrow('disconnected');
+  const remoteClock = Date.now() + 10000 + '-999999-' + otherZone;
+  const latest = {
+    ...first,
+    updatedAt: remoteClock,
+    updatedBy: 'other',
+    payload: { title: 'winner' },
+    clocks: { 'p:title': remoteClock },
+  };
+  records.push(latest);
+  const reopened = new OfflineReplica(db, scope, provider);
+  provider.push = async (operations) => {
+    pushes.push(operations);
+    expect(reopened.get(first.id)?.payload.title).toBe('local');
+    records.push(second);
+    return { items: [first, second] };
+  };
+  await reopened.sync();
+  expect(pushes[1]).toEqual(pushes[0]);
+  expect(reopened.get(first.id)).toEqual(latest);
+  expect(reopened.status()).toEqual({ cursor: 6, pending: 0 });
+  const edited = reopened.update(first.id, { done: true });
+  expect(edited.updatedAt > remoteClock).toBe(true);
+  expect(edited.updatedAt.slice(14, 20)).toBe('000000');
+});
+
+it('retains edits on invalid receipts and on a stale feed after a successful push', async () => {
+  const { provider, records } = feed();
+  const replica = new OfflineReplica(sqliteDriver(open()), scope, provider);
+  const source = new OfflineReplica(sqliteDriver(open()), scope, provider);
+  const first = source.create('tupa.task', { title: 'remote' });
+  records.push(first);
+  await replica.sync();
+  const edited = replica.update(first.id, { done: true });
+  provider.push = async () => ({ items: [{ ...edited, zoneId: otherZone }] });
+  await expect(replica.sync()).rejects.toThrow('invalid_receipt');
+  provider.push = async () => ({ items: [edited] });
+  await expect(replica.sync()).rejects.toThrow('unconfirmed_write');
+  expect(replica.pending()).toHaveLength(1);
+  expect(replica.get(first.id)).toEqual(edited);
+  records.push(edited);
+  await replica.sync();
+  expect(replica.pending()).toEqual([]);
+});
+
+it('shares an in-flight sync and keeps newer edits over a remote delete until the next batch', async () => {
+  const { provider, records } = feed();
+  const replica = new OfflineReplica(sqliteDriver(open()), scope, provider);
+  const task = replica.create('tupa.task', { title: 'created' });
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  provider.push = async () => {
+    entered.resolve();
+    await release.promise;
+    const clock = Date.now() + 1000 + '-000000-' + otherZone;
+    records.push(task, {
+      ...task,
+      updatedAt: clock,
+      deleted: true,
+      clocks: { ...task.clocks, deleted: clock },
+    });
+    return { items: [task] };
+  };
+  const running = replica.sync();
+  await entered.promise;
+  expect(replica.sync()).toBe(running);
+  const updated = replica.update(task.id, { title: 'more' });
+  release.resolve();
+  await running;
+  expect(replica.status()).toEqual({ cursor: 4, pending: 1 });
+  expect(replica.list()).toEqual([]);
+  expect(replica.get(task.id)).toMatchObject({ payload: updated.payload, deleted: true });
+});
+
+it('follows multiple pages and bounds push batches and local query pages', async () => {
+  const { provider, records, pushes } = feed();
+  const replica = new OfflineReplica(sqliteDriver(open()), scope, provider);
+  const source = new OfflineReplica(sqliteDriver(open()), scope, provider);
+  for (let i = 0; i < 35; i++) records.push(source.create('tupa.task', { title: String(i) }));
+  for (let i = 0; i < 11; i++) replica.create('tupa.trip', { title: String(i) });
+  provider.push = async (operations) => {
+    pushes.push(operations);
+    const items = operations.map((m) => replica.get(m.id)!);
+    records.push(...items);
+    return { items };
+  };
+  await replica.sync();
+  expect(pushes.map((batch) => batch.length)).toEqual([10, 1]);
+  expect(replica.status()).toEqual({ cursor: 92, pending: 0 });
+  const tasks = replica.list({ type: 'tupa.task', limit: 30 });
+  expect(tasks).toHaveLength(30);
+  expect(replica.list({ type: 'tupa.task', after: tasks.at(-1)!.id })).toHaveLength(5);
+});
+
+it('retries on foreground timers, wakes for edits and stops without extra polling', async () => {
+  vi.useFakeTimers();
+  const { provider, records } = feed();
+  const replica = new OfflineReplica(sqliteDriver(open()), scope, provider);
+  const task = replica.create('tupa.task', { title: 'first' });
+  const onError = vi.fn();
+  const pull = vi.spyOn(provider, 'pull');
+  replica.start({ intervalMs: 500, onError });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(onError).toHaveBeenCalledOnce();
+  provider.push = async () => {
+    records.push(task);
+    return { items: [task] };
+  };
+  await vi.advanceTimersByTimeAsync(500);
+  expect(replica.pending()).toEqual([]);
+  const edited = replica.delete(task.id);
+  provider.push = async () => {
+    records.push(edited);
+    return { items: [edited] };
+  };
+  await vi.advanceTimersByTimeAsync(0);
+  expect(replica.pending()).toEqual([]);
+  await replica.stop();
+  pull.mockClear();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(pull).not.toHaveBeenCalled();
+});

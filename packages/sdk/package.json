@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./offline": "./src/offline.ts",
+    "./projections": "./src/projections.ts"
+  },
   "dependencies": {
     "@tupa/schemas": "workspace:*"
   }

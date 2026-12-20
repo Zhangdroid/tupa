@@ -1,0 +1,70 @@
+import { definitions, type Projection } from './catalog';
+import { pageInput } from '@tupa/schemas/projections';
+import type { CloudApp } from '../api/types';
+import { digest, requireThat, type DB } from '../core/platform';
+import { access, describe, type Access } from './access';
+
+export async function render<T extends object>(
+  definition: Projection<T>,
+  rows: { id: string; type: string; data: string }[],
+  viewer: Pick<Access, 'participant' | 'seed'>,
+) {
+  const items = [];
+  for (const row of rows) {
+    if (!definition.types.includes(row.type)) continue;
+    const value = definition.project(row.type, JSON.parse(row.data), viewer.participant);
+    if (value === undefined) continue;
+    const fields = definition.output.parse(value);
+    const key = await digest('entry:' + viewer.seed + ':' + row.id);
+    const revision = await digest(
+      'revision:' + viewer.seed + ':' + key + ':' + JSON.stringify(fields),
+    );
+    items.push({ ...fields, key, revision });
+  }
+  return items;
+}
+
+export function projectionReader(app: CloudApp, db: DB) {
+  // Separate credential surface. A projection token never resolves to an
+  // account or guest principal and cannot select a source zone.
+  app.get('/v1/projections', async (c) => {
+    const raw = c.req.header('authorization')?.match(/^Bearer (view_[a-f0-9]{64})$/i)?.[1];
+    requireThat(raw, 401, 'projection_required');
+    requireThat(c.req.header('x-zone-id') === undefined, 403, 'zone_forbidden');
+    const page = pageInput.parse(c.req.query());
+    requireThat(Object.values(c.req.queries()).every((args) => args?.length === 1));
+    const hash = await digest(raw);
+    const viewer = await access(db, hash);
+    const definition = definitions[viewer.purpose];
+    const rows = await db.all<{ id: string; type: string; data: string }>(
+      `SELECT id,type,json_extract(doc,'$.payload') AS data FROM records
+      WHERE zone=? AND deleted=0 AND type IN (SELECT value FROM json_each(?)) ORDER BY id`,
+      viewer.zone,
+      JSON.stringify(definition.types),
+    );
+    const items = await render(definition, rows, viewer);
+    const { scope } = await describe(viewer);
+    const snapshot = await digest(
+      'snapshot:' + scope + ':' + items.map((i) => i.revision).join(':'),
+    );
+    const offset = page.after ? items.findIndex((i) => i.key === page.after) + 1 : 0;
+    const end = offset + Number(page.limit ?? 100);
+    const current = await access(db, hash);
+    requireThat(current.seed === viewer.seed && current.id === viewer.id, 403, 'access_changed');
+    requireThat(current.generation === viewer.generation, 409, 'snapshot_changed');
+    requireThat(
+      !page.snapshot || (page.snapshot === snapshot && offset > 0),
+      409,
+      'snapshot_changed',
+    );
+    return c.json({
+      version: 1,
+      purpose: viewer.purpose,
+      scope,
+      snapshot,
+      expiresAt: current.expiresAt,
+      items: items.slice(offset, end),
+      ...(end < items.length ? { next: items[end - 1]!.key } : {}),
+    });
+  });
+}

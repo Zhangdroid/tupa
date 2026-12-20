@@ -1,3 +1,6 @@
+import { bindingProof } from '../projections/access';
+import { projectionReader } from '../projections/reader';
+import { storedGrant } from '@tupa/schemas/evidence';
 import { memoryRoutes } from '../memory/routes';
 import { portal } from '../portal/pages';
 import { sharingRoutes, guestPrincipal } from '../sharing/routes';
@@ -48,6 +51,8 @@ export function createApp(platform: Platform) {
   portal(app, platform);
   authRoutes(app, platform);
   sharingRoutes(app, platform);
+  projectionReader(app, platform.db);
+  bindingProof(app, platform);
   app.use('*', async (c, next) => {
     if (c.req.path.startsWith('/download/')) return next();
     const auth = c.req.header('authorization')?.match(/^Bearer (\S+)$/i);
@@ -55,7 +60,19 @@ export function createApp(platform: Platform) {
     const p = auth[1].startsWith('guest_')
       ? await guestPrincipal(platform, auth[1], c.req.header('x-zone-id'), c.req.method, c.req.path)
       : await authenticate(platform, auth[1], c.req.header('x-zone-id'));
-    if (
+    if (p.scope === 'evidence') {
+      requireThat(p.appGrant, 403, 'app_forbidden');
+      const grant = storedGrant.parse(JSON.parse(p.appGrant));
+      requireThat(
+        grant.zoneId === p.zoneId &&
+          p.zone === p.zoneId &&
+          ((c.req.method === 'GET' && c.req.path === '/v1/memory/evidence') ||
+            (grant.allowMcp && c.req.method === 'POST' && c.req.path === '/mcp')),
+        403,
+        'app_forbidden',
+      );
+      c.set('evidenceGrant', grant);
+    } else if (
       c.req.method !== 'GET' &&
       c.req.method !== 'HEAD' &&
       c.req.path !== '/mcp' &&

@@ -214,3 +214,44 @@ await test('rejects a stalled synchronization cursor and leaves the archive inco
   );
   await assert.rejects(readFile(join(directory, 'manifest.json')), { code: 'ENOENT' });
 });
+
+await test('restores participants before purchases, then payments even when feed order differs', async (t) => {
+  const directory = await fixture(t);
+  const payer = makeRecord(8, 'tupa.participant', { name: 'Payer' });
+  const guest = makeRecord(9, 'tupa.participant', { name: 'Guest' });
+  const amount = { currency: 'JPY', day: '2026-12-20' };
+  const purchase = makeRecord(4, 'tupa.purchase', {
+    purchase: {
+      ...amount,
+      totalMinor: 10,
+      payer: payer.id,
+      shares: [{ participant: guest.id, minor: 10 }],
+    },
+  });
+  const payment = makeRecord(5, 'tupa.repayment', {
+    repayment: { ...amount, purchaseId: purchase.id, from: guest.id, to: payer.id, minor: 8 },
+  });
+  const records = [payment, purchase, payer, guest];
+  await exportArchive(directory, {
+    ...options,
+    fetch(url) {
+      if (url.pathname === '/v1/sync')
+        return Response.json({
+          items: records.map((record, index) => ({ seq: index + 1, record })),
+          cursor: 4,
+          hasMore: false,
+        });
+      return Response.json({ items: [] });
+    },
+  });
+  const restored = [];
+  await importArchive(directory, {
+    ...options,
+    zone: targetZone,
+    fetch(_url, request) {
+      restored.push(JSON.parse(request.body).record.id);
+      return new Response(null, { status: 204 });
+    },
+  });
+  assert.deepEqual(restored, [payer.id, guest.id, purchase.id, payment.id]);
+});

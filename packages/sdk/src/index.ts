@@ -1,3 +1,11 @@
+import type {
+  Binding,
+  FinancialPage,
+  ProjectionGrant,
+  ProjectionRequest,
+} from '@tupa/schemas/projections';
+import type { ReplicaScope } from './offline';
+import type { AppGrant, AppGrantInput, Evidence } from '@tupa/schemas/evidence';
 import type { Invocation, ModelProfile } from '@tupa/schemas/inference';
 import type { CloudRecord, Mutation, Payload } from '@tupa/schemas';
 export class CloudError extends Error {
@@ -30,13 +38,31 @@ export interface Feed {
   cursor: number;
   hasMore: boolean;
 }
+interface Session {
+  credentials: Credentials;
+  accessToken: string;
+  refreshToken: string | undefined;
+  refreshing?: Promise<void> | undefined;
+}
 export interface SyncProvider {
+  syncProvider?(scope: ReplicaScope): SyncProvider;
+  assertScope?(scope: ReplicaScope): void;
   pull(cursor?: number, limit?: number): Promise<Feed>;
   push(operations: Mutation[]): Promise<{ items: CloudRecord[] }>;
 }
 export class TupaClient implements SyncProvider {
   private url: URL;
-  private refreshing: Promise<void> | undefined;
+  private active?: Session;
+  private session() {
+    const { accessToken, refreshToken } = this.credentials;
+    if (
+      this.active?.credentials !== this.credentials ||
+      this.active.accessToken !== accessToken ||
+      this.active.refreshToken !== refreshToken
+    )
+      this.active = { credentials: this.credentials, accessToken, refreshToken };
+    return this.active;
+  }
   constructor(
     origin: string,
     public credentials: Credentials = { accessToken: '' },
@@ -57,9 +83,12 @@ export class TupaClient implements SyncProvider {
     method: string,
     body?: unknown,
     retry = true,
+    session = this.session(),
+    zoneId = this.credentials.zoneId,
   ): Promise<Response> {
     const headers = new Headers();
-    const { accessToken, zoneId, refreshToken } = this.credentials;
+    if (this.session() !== session) throw Error('session_changed');
+    const { accessToken, refreshToken } = session;
     if (accessToken) headers.set('Authorization', 'Bearer ' + accessToken);
     if (zoneId) headers.set('X-Zone-Id', zoneId);
     const request: RequestInit = { headers, redirect: 'error', method };
@@ -69,18 +98,24 @@ export class TupaClient implements SyncProvider {
       request.body = JSON.stringify(body);
     }
     const res = await this.transport(new URL('/v1/' + path, this.url), request);
+    if (this.session() !== session) throw Error('session_changed');
     if (res.status === 401 && refreshToken && retry && !path.startsWith('auth/')) {
       if (this.credentials.accessToken === accessToken) {
-        this.refreshing ??= this.json<Credentials>('auth/refresh', 'POST', { refreshToken })
+        session.refreshing ??= this.json<Credentials>('auth/refresh', 'POST', { refreshToken })
           .then((next) => {
-            this.credentials = { ...next, ...(zoneId ? { zoneId } : {}) };
+            if (this.session() !== session) throw Error('session_changed');
+            const selected = this.credentials.zoneId;
+            this.credentials = { ...next, ...(selected ? { zoneId: selected } : {}) };
+            session.credentials = this.credentials;
+            session.accessToken = next.accessToken;
+            session.refreshToken = next.refreshToken;
           })
           .finally(() => {
-            this.refreshing = undefined;
+            session.refreshing = undefined;
           });
-        await this.refreshing;
+        await session.refreshing;
       }
-      return this.send(path, method, body, false);
+      return this.send(path, method, body, false, session, zoneId);
     }
     if (!res.ok) {
       const result = (await res.json().catch(() => null)) as { error?: unknown } | null;
@@ -308,6 +343,83 @@ export class TupaClient implements SyncProvider {
   delete(id: string) {
     return this.json<CloudRecord>('records/' + encodeURIComponent(id), 'DELETE');
   }
+  revise(
+    record: Pick<CloudRecord, 'id' | 'updatedAt'>,
+    change: { patch?: Payload; deleted?: boolean },
+  ) {
+    return this.json<CloudRecord>('records/' + encodeURIComponent(record.id), 'PATCH', {
+      ...change,
+      expected: record.updatedAt,
+    });
+  }
+  bindParticipant(zoneId: string, participantId: string, contactId?: string) {
+    return this.json<Binding & { challenge?: string; deadline?: number }>('me/bindings', 'POST', {
+      zoneId,
+      participantId,
+      contactId,
+    });
+  }
+  proveBinding(id: string, challenge: string) {
+    if (!this.credentials.accessToken.startsWith('guest_')) throw Error('guest_only');
+    return this.json<{ proof: string; zoneId: string; participantId: string }>(
+      'shared/bindings/' + encodeURIComponent(id) + '/prove',
+      'POST',
+      { challenge },
+    );
+  }
+  async acceptBinding(id: string, proof: { proof: string; zoneId: string; participantId: string }) {
+    await this.send('me/bindings/' + encodeURIComponent(id) + '/accept', 'POST', proof);
+  }
+  bindings() {
+    return this.json<{ items: Binding[] }>('me/bindings');
+  }
+  async removeBinding(id: string) {
+    await this.send('me/bindings/' + encodeURIComponent(id), 'DELETE');
+  }
+  projectionPolicies() {
+    return this.json<{ items: { zoneId: string; purpose: ProjectionRequest['purpose'] }[] }>(
+      'me/projection-policy',
+    );
+  }
+  async setProjectionPolicy(
+    zoneId: string,
+    purpose: ProjectionRequest['purpose'],
+    enabled: boolean,
+  ) {
+    await this.send('me/projection-policy', 'POST', { zoneId, purpose, enabled });
+  }
+  createProjectionGrant(input: ProjectionRequest) {
+    return this.json<ProjectionGrant & { token: string }>('me/projection-grants', 'POST', input);
+  }
+  projectionGrants() {
+    return this.json<{ items: ProjectionGrant[] }>('me/projection-grants');
+  }
+  async revokeProjectionGrant(id: string) {
+    await this.send('me/projection-grants/' + encodeURIComponent(id), 'DELETE');
+  }
+  projectionPage(page: { after?: string; snapshot?: string; limit?: number } = {}) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(page))
+      if (value !== undefined) params.set(key, String(value));
+    return this.json<FinancialPage>('projections' + (params.size ? '?' + params : ''));
+  }
+  createAppGrant(input: AppGrantInput) {
+    return this.json<AppGrant & { token: string }>('me/app-grants', 'POST', input);
+  }
+  appGrants() {
+    return this.json<{ items: AppGrant[] }>('me/app-grants');
+  }
+  async revokeAppGrant(id: string) {
+    await this.send('me/app-grants/' + encodeURIComponent(id), 'DELETE');
+  }
+  listEvidence({ limit, after }: { limit?: number; after?: string } = {}) {
+    const query = new URLSearchParams();
+    if (limit !== undefined) query.set('limit', String(limit));
+    if (after !== undefined) query.set('after', after);
+    return this.json<{ version: 1; items: Evidence[]; next?: string }>(
+      'memory/evidence' + (query.size ? '?' + query : ''),
+    );
+  }
   searchMemory(input: {
     q: string;
     day?: string;
@@ -317,12 +429,13 @@ export class TupaClient implements SyncProvider {
     scope?: 'zone' | 'all';
   }) {
     return this.json<{
-      coverage: { pending: number; vectors: string };
+      coverage: { pending: number; failed?: number; vectors: string };
       day?: string;
       timeZone: string;
       answer?: {
         state: string;
         recordId?: string;
+        revision?: string;
         zoneId?: string;
         localTime?: string;
         start?: string;
@@ -335,6 +448,7 @@ export class TupaClient implements SyncProvider {
         anchor: string;
         excerpt: string;
         methods: string[];
+        evidence?: Evidence[];
         title: string;
         event: {
           status: string;
@@ -360,6 +474,43 @@ export class TupaClient implements SyncProvider {
     return this.json<{ items: CloudRecord[]; next: number | null }>(
       'search?' + new URLSearchParams(filter),
     );
+  }
+  account() {
+    return this.json<{ id: string; zoneId: string }>('me');
+  }
+  /** Pin a replica to an account session. Opening local storage never needs a network call. */
+  syncProvider({ origin, accountId, zoneId, grantId }: ReplicaScope): SyncProvider {
+    const session = this.session();
+    if (
+      new URL(origin).origin !== this.url.origin ||
+      !zoneId ||
+      !accountId ||
+      grantId !== undefined
+    )
+      throw Error('invalid_scope');
+    let verified = false;
+    const request = async <T>(path: string, body?: unknown): Promise<T> => {
+      if (this.session() !== session) throw Error('session_changed');
+      if (!verified) {
+        if ((await this.account()).id !== accountId) throw Error('account_mismatch');
+        verified = true;
+      }
+      const res = await this.send(path, body ? 'POST' : 'GET', body, true, session, zoneId);
+      return (await res.json()) as T;
+    };
+    return {
+      assertScope: (scope) => {
+        if (
+          new URL(scope.origin).origin !== this.url.origin ||
+          scope.accountId !== accountId ||
+          scope.zoneId !== zoneId ||
+          scope.grantId !== undefined
+        )
+          throw Error('scope_mismatch');
+      },
+      pull: (cursor = 0, limit = 30) => request<Feed>('sync?cursor=' + cursor + '&limit=' + limit),
+      push: (operations) => request<{ items: CloudRecord[] }>('sync', { operations }),
+    };
   }
   pull(cursor = 0, limit = 30) {
     return this.json<Feed>('sync?cursor=' + cursor + '&limit=' + limit);

@@ -1,59 +1,12 @@
-import { afterEach, expect, it, vi } from 'vite-plus/test';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { expect, it, vi } from 'vite-plus/test';
 import { TupaClient } from '@tupa/sdk';
-import { localFiles, sqliteDatabase } from '../storage/local';
-import { createApp } from '../api/app';
-import { services, type Extensions } from '../core/extensions';
-import { digest } from '../core/platform';
+import { fixture } from '../runtime/test-installation';
+import { digest, type Statement } from '../core/platform';
 import { capabilityTask } from '../ai/capabilities';
 import { dayBounds, dayFor } from './events';
 import { processJobs } from './jobs';
-import type { MemoryEnv } from './engine';
+import { sqliteVectors } from './search';
 
-const cleanups: (() => void)[] = [];
-afterEach(() => {
-  for (const fn of cleanups.splice(0)) fn();
-});
-async function fixture(extension: Extensions = { version: 1 }, env: MemoryEnv = {}) {
-  const root = mkdtempSync(join(tmpdir(), 'tupa-memory-'));
-  const store = services(
-    { TUPA_TIME_ZONE: 'America/Los_Angeles', ...env },
-    {
-      metadata: () =>
-        sqliteDatabase(root, fileURLToPath(new URL('../storage/migrations', import.meta.url))),
-      objects: () => localFiles(root),
-    },
-    extension,
-  );
-  cleanups.push(() => {
-    store.close();
-    rmSync(root, { force: true, recursive: true });
-  });
-  const platform = {
-    ...store,
-    registration: 'open' as const,
-    passwordIterations: 100000,
-    pepper: 'fixture',
-  };
-  const app = createApp(platform);
-  const client = new TupaClient('https://example.test', undefined, async (url, init) =>
-    app.request(url instanceof URL ? url.href : url, init),
-  );
-  await client.register('owner@example.test', 'only a disposable fixture');
-  const post = async (path: string, body: unknown, token = client.credentials.accessToken) => {
-    const result = await app.request('/v1/' + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify(body),
-    });
-    expect(result.status).toBeLessThan(300);
-    return result.json() as Promise<{ token: string; items: { id: string }[] }>;
-  };
-  return { platform, client, post, app };
-}
 const question = { q: '我明天考驾照是几点？', day: '2026-12-21' };
 it('indexes an English email by appointment time, follows updates and respects cancellations', async () => {
   const { client, post } = await fixture();
@@ -331,3 +284,197 @@ it('lets an independent app reuse a mail booking without copying its body', asyn
   expect(linked.items[0]?.record.id).toBe(message.items[0]!.id);
   expect(trip.payload).not.toHaveProperty('body');
 }, 30000);
+
+it('separates exhausted retries from pending work and avoids confirming through missing events', async () => {
+  const { client, platform } = await fixture();
+  const event = await client.create('tupa.event', {
+    title: 'Road test',
+    start: '2026-12-21T18:00:00Z',
+  });
+  await client.processMemory();
+  const exhaust = async (id: string) => {
+    await platform.db.run('UPDATE memory_jobs SET attempts=4 WHERE id=?', id);
+    return client.searchMemory(question);
+  };
+  const note = await client.create('tupa.note', { title: 'Shopping', content: 'Milk' });
+  const hit = await exhaust(note.id);
+  expect(hit.coverage).toMatchObject({ pending: 0, failed: 1 });
+  expect(hit.answer).toMatchObject({ state: 'match', recordId: event.id });
+  const mail = await client.create('tupa.email', {
+    subject: 'Cancellation',
+    from: 'office@example.test',
+  });
+  const incomplete = await exhaust(mail.id);
+  expect(incomplete.coverage).toMatchObject({ pending: 0, failed: 2 });
+  expect(incomplete.answer).toEqual({ state: 'unverified' });
+  await client.delete(mail.id);
+  expect((await client.searchMemory(question)).answer?.state).toBe('match');
+});
+
+it('keeps multiword aliases intact and only expands complete Latin words', async () => {
+  const { client } = await fixture(
+    { version: 1 },
+    { TUPA_MEMORY_TERMS: JSON.stringify([['lunar voyage', '月球之旅']]) },
+  );
+  for (const title of [
+    'Lunar voyage',
+    'Another voyage',
+    'Lunar phase',
+    '月球之旅',
+    'A hotelier',
+    'A hotel',
+  ]) {
+    await client.create('tupa.note', { title, content: 'Diary' });
+  }
+  await client.processMemory(10);
+  const titles = async (q: string) =>
+    (await client.searchMemory({ q })).items.map((i) => i.title).sort();
+  expect(await titles('月球之旅')).toEqual(['Lunar voyage', '月球之旅']);
+  expect(await titles('lunar voyage')).toEqual(['Lunar voyage', '月球之旅']);
+  expect(await titles('hotelier')).toEqual(['A hotelier']);
+});
+
+it('revokes previously successful reads through HTTP, MCP and guest search with the index intact', async () => {
+  const { client, app, post, transport } = await fixture();
+  const privateNote = await client.create('tupa.note', {
+    title: 'PrivateMarker',
+    content: 'orchid',
+  });
+  await client.processMemory();
+  const room = await client.createZone('Album');
+  client.credentials.zoneId = room.id;
+  const shared = await client.create('tupa.note', { title: 'SharedMarker', content: 'orchid' });
+  await client.processMemory();
+  const { token, id } = await post('me/tokens', { scope: 'read', zoneId: room.id });
+  const call = async (mcp: boolean) => {
+    const args = { q: 'orchid' };
+    const response = await app.request(mcp ? '/mcp' : '/v1/memory/search', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify(
+        mcp
+          ? {
+              jsonrpc: '2.0',
+              id: 1,
+              method: 'tools/call',
+              params: { name: 'search_memory', arguments: args },
+            }
+          : args,
+      ),
+    });
+    return { status: response.status, text: await response.text() };
+  };
+  for (const mcp of [false, true]) {
+    const result = await call(mcp);
+    expect(result.status).toBe(200);
+    expect(result.text).toContain(shared.id);
+    expect(result.text).not.toContain(privateNote.id);
+    expect(result.text).not.toContain('PrivateMarker');
+  }
+  const invite = await client.share(room.id, 'Guest');
+  const { remote, code, contact } = await TupaClient.accept(invite.link, 'Guest', transport);
+  await client.approve(contact, code!);
+  const guest = remote.inZone(room.id);
+  expect((await guest.search({ q: 'orchid' })).items.map((i) => i.id)).toEqual([shared.id]);
+  await expect(guest.searchMemory({ q: 'orchid' })).rejects.toMatchObject({ status: 403 });
+  await client.revoke(contact, room.id);
+  await expect(guest.search({ q: 'orchid' })).rejects.toMatchObject({ status: 403 });
+  await expect(guest.pull()).rejects.toMatchObject({ status: 403 });
+  const revoke = await app.request('/v1/me/tokens/' + id, {
+    method: 'DELETE',
+    headers: { Authorization: 'Bearer ' + client.credentials.accessToken },
+  });
+  expect(revoke.status).toBe(204);
+  for (const mcp of [false, true]) {
+    const result = await call(mcp);
+    expect(result.status).toBe(401);
+    expect(JSON.parse(result.text)).toEqual({ error: 'invalid_token' });
+  }
+  expect((await client.searchMemory({ q: 'orchid' })).items.map((i) => i.recordId)).toEqual([
+    shared.id,
+  ]);
+});
+
+it('reports vector truncation only when another eligible vector exists', async () => {
+  const { client, platform } = await fixture();
+  const { db } = platform;
+  const record = await client.create('tupa.note', { title: 'Window', content: 'Size' });
+  await client.processMemory();
+  const part = (n: number): Statement => [
+    "INSERT INTO memory_parts(zone,id,anchor,excerpt,terms,model,vector) VALUES(?,?,?,'','','test',?)",
+    record.zoneId,
+    record.id,
+    'v' + n,
+    n === 0 ? '[1,0]' : '[0,1]',
+  ];
+  const lookup = () => sqliteVectors({ db, zone: record.zoneId, model: 'test', vector: [1, 0] });
+  await db.batch(Array.from({ length: 2048 }, (_, i) => part(i)));
+  const full = await lookup();
+  expect(full.hits).toHaveLength(1);
+  expect(full.truncated).toBe(false);
+  await db.batch([part(2048)]);
+  expect(await lookup()).toEqual({ hits: [], truncated: true });
+});
+
+it('rechecks a read token revoked during a slow vector lookup', async () => {
+  const started = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const { client, post, app, transport } = await fixture(
+    {
+      version: 1,
+      models: [
+        {
+          version: 1,
+          id: 'mock',
+          transport: 'in-process',
+          tasks: [capabilityTask('embed', async () => ({ vector: [1, 0] }))],
+        },
+      ],
+      profiles: [{ version: 1, id: 'local', model: 'fixture', protocol: 'mock', tasks: ['embed'] }],
+      async vectorLookup() {
+        started.resolve();
+        await finish.promise;
+        return { hits: [], truncated: false };
+      },
+    },
+    { TUPA_MEMORY_MODELS: 'auto' },
+  );
+  const note = await client.create('tupa.note', { title: 'Secret', content: 'orchid' });
+  await client.processMemory();
+  const { token, id } = await post('me/tokens', { scope: 'read', zoneId: note.zoneId });
+  const reader = new TupaClient('https://example.test', { accessToken: token }, transport);
+  const response = reader.searchMemory({ q: 'orchid' });
+  await started.promise;
+  try {
+    const revoke = await app.request('/v1/me/tokens/' + id, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer ' + client.credentials.accessToken },
+    });
+    expect(revoke.status).toBe(204);
+  } finally {
+    finish.resolve();
+  }
+  await expect(response).rejects.toMatchObject({ status: 401 });
+});
+
+it('includes the cited revision even when a cancellation outranks the active booking', async () => {
+  const { client } = await fixture();
+  await client.create('tupa.event', {
+    title: 'Road test',
+    status: 'cancelled',
+    start: '2026-12-21T18:00:00Z',
+  });
+  const active = await client.create('tupa.event', {
+    title: 'Behind the wheel test at the licensing office',
+    start: '2026-12-21T19:00:00Z',
+  });
+  await client.processMemory();
+  const result = await client.searchMemory({ ...question, limit: 1 });
+  expect(result.answer).toMatchObject({ state: 'match', recordId: active.id });
+  expect(result.items.map((row) => row.recordId)).toEqual([active.id]);
+  expect(result.answer).toMatchObject({ revision: result.items[0]!.revision });
+});

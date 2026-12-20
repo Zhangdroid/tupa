@@ -1,3 +1,6 @@
+import { isFinancial } from '@tupa/schemas/finance';
+import { validateDependencies } from '../finance/writes';
+import { validEndpoints } from '@tupa/schemas/entities';
 import { defaultCatalog, type RecordCatalog } from '@tupa/schemas/catalog';
 import { recordEnvelope as restored } from '@tupa/schemas';
 import { mutation, upgrade, uuid, type CloudRecord, type Payload } from '@tupa/schemas';
@@ -72,16 +75,37 @@ export class Records {
     const doc = JSON.stringify(r);
     requireThat(bytes(doc).length <= 128 * 1024, 413, 'record_too_large');
     this.catalog.validate(r.type, r.payload);
+    if (r.type === 'tupa.projectionNote') {
+      requireThat(
+        !this.who.guest &&
+          (
+            await this.db.all(
+              "SELECT 1 FROM zones WHERE id=? AND name='Personal' AND space=?",
+              this.zone,
+              this.who.space,
+            )
+          ).length,
+        403,
+        'private_zone_required',
+      );
+    }
     if (r.type === 'tupa.relation') {
-      const { from, to } = r.payload;
+      const { from, to, kind } = r.payload;
       requireThat(from !== to, 422, 'self_relation');
-      const endpoints = await this.db.all(
-        "SELECT id FROM records WHERE zone=? AND id IN (?,?) AND type!='tupa.relation'",
+      const endpoints = await this.db.all<{ id: string; type: string }>(
+        "SELECT id,type FROM records WHERE zone=? AND id IN (?,?) AND type!='tupa.relation'",
         this.zone,
         uuid.parse(from),
         uuid.parse(to),
       );
-      requireThat(endpoints.length === 2, 422, 'unknown_endpoint');
+      const source = endpoints.find((row) => row.id === from);
+      const target = endpoints.find((row) => row.id === to);
+      requireThat(source && target, 422, 'unknown_endpoint');
+      requireThat(
+        typeof kind === 'string' && validEndpoints(kind, source.type, target.type),
+        422,
+        'invalid_entity_endpoints',
+      );
     }
     const search = normalize(indexedValues(r.payload).join(' '));
     const values = [
@@ -96,12 +120,19 @@ export class Records {
       this.zone,
       r.id,
     ] as const;
-    const permitted = this.who.guest
+    let permitted = this.who.guest
       ? `EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
        WHERE c.id=? AND g.zone=? AND c.secret=? AND g.role='edit' AND c.state='active'
        AND min(g.expires,c.expires)>unixepoch('subsec')*1000)`
       : '1';
-    const auth = this.who.guest ? [this.who.user, this.zone, this.who.token] : [];
+    const auth: (string | number)[] = this.who.guest
+      ? [this.who.user, this.zone, this.who.token]
+      : [];
+    const generation = await validateDependencies(this.db, this.who, r, prev);
+    if (generation !== undefined) {
+      permitted += ' AND (SELECT coalesce(max(seq),0) FROM changes WHERE zone=?)=?';
+      auth.push(this.zone, generation);
+    }
     try {
       // The trigger appends the snapshot and reserves the operation ID in this transaction.
       return prev
@@ -161,7 +192,21 @@ export class Records {
       requireThat(Number(m.clock.slice(0, 13)) <= Date.now() + 120000, 422, 'future_clock');
     for (let attempt = 0; attempt < 4; attempt++) {
       const prior = await this.replay(m.op, m.id);
-      if (prior) return prior;
+      if (prior) {
+        if (isFinancial(prior.type) || (m.type && isFinancial(m.type))) {
+          requireThat(
+            (!m.type || m.type === prior.type) &&
+              (m.deleted === undefined || m.deleted === prior.deleted) &&
+              !m.unset.length &&
+              Object.entries(m.patch).every(
+                ([k, v]) => JSON.stringify(prior.payload[k]) === JSON.stringify(v),
+              ),
+            409,
+            'operation_reused',
+          );
+        }
+        return prior;
+      }
       const old = await this.get(m.id);
       if (mode === 'create') requireThat(!old, 409, 'record_exists');
       if (mode === 'edit') requireThat(old, 404, 'record_not_found');
@@ -169,6 +214,16 @@ export class Records {
       requireThat(type && (!m.type || m.type === type), 422, 'invalid_type');
       requireThat(!old || !m.source || old.source === m.source, 409, 'immutable_source');
       const stamp = m.clock ?? tick(old?.updatedAt, this.who.user);
+      if (isFinancial(type)) {
+        if (old) {
+          requireThat(
+            m.expected === old.updatedAt && stamp > old.updatedAt,
+            409,
+            'revision_conflict',
+          );
+          requireThat(type !== 'tupa.repayment', 409, 'immutable_repayment');
+        } else requireThat(m.expected === undefined && !m.deleted, 409, 'revision_conflict');
+      } else requireThat(m.expected === undefined, 400, 'unexpected_revision');
       const data: Payload = { ...old?.payload };
       const clocks = { ...old?.clocks };
       const apply = (k: string) => {

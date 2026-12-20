@@ -1,0 +1,469 @@
+import { isFinancial } from '@tupa/schemas/finance';
+import {
+  mutation,
+  recordEnvelope,
+  uuid,
+  validate,
+  type CloudRecord,
+  type Mutation,
+  type Payload,
+} from '@tupa/schemas';
+import type { SyncProvider } from './index';
+
+type Bind = string | number;
+type Row = Record<string, unknown>;
+
+/** Run all statements on the same SQLite connection. No network calls inside transactions. */
+export interface OfflineSQLite {
+  exec(sql: string): void;
+  run(sql: string, ...params: Bind[]): void;
+  all(sql: string, ...params: Bind[]): Row[];
+}
+
+/** Accepts node:sqlite DatabaseSync without importing Node into other runtimes. */
+export function sqliteDriver(db: {
+  exec(sql: string): void;
+  prepare(sql: string): { run(...args: Bind[]): unknown; all(...args: Bind[]): Row[] };
+}): OfflineSQLite {
+  return {
+    exec: (sql) => db.exec(sql),
+    run: (sql, ...params) => {
+      db.prepare(sql).run(...params);
+    },
+    all: (sql, ...params) => db.prepare(sql).all(...params),
+  };
+}
+
+export interface ReplicaScope {
+  origin: string;
+  accountId: string;
+  zoneId: string;
+  grantId?: string;
+}
+
+const schema = `
+CREATE TABLE IF NOT EXISTS tupa_replica_v1 (
+  scope TEXT PRIMARY KEY, device TEXT NOT NULL, clock TEXT NOT NULL DEFAULT '', cursor INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS tupa_docs_v1 (
+  scope TEXT NOT NULL, id TEXT NOT NULL, base TEXT, view TEXT NOT NULL, type TEXT NOT NULL, deleted INTEGER NOT NULL,
+  PRIMARY KEY(scope,id)
+);
+CREATE INDEX IF NOT EXISTS tupa_docs_by_type ON tupa_docs_v1(scope,type,deleted,id);
+CREATE TABLE IF NOT EXISTS tupa_outbox_v1 (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL, id TEXT NOT NULL, op TEXT NOT NULL UNIQUE, data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tupa_queue ON tupa_outbox_v1(scope,seq);
+CREATE INDEX IF NOT EXISTS tupa_queue_by_doc ON tupa_outbox_v1(scope,id,seq);
+`;
+
+function uuid7() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  let now = Date.now();
+  for (let i = 5; i >= 0; i--) {
+    b[i] = now % 256;
+    now = Math.floor(now / 256);
+  }
+  b[6] = 0x70 | (b[6]! & 15);
+  b[8] = 0x80 | (b[8]! & 63);
+  const hex = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join('-');
+}
+
+function tick(previous: string, device: string) {
+  const last = Number(previous.slice(0, 13));
+  const ms = Math.max(Date.now(), last);
+  const counter = ms === last ? Number(previous.slice(14, 20)) + 1 : 0;
+  return [
+    ms + Math.floor(counter / 1000000),
+    String(counter % 1000000).padStart(6, '0'),
+    device,
+  ].join('-');
+}
+
+type Edit = ReturnType<typeof mutation.parse> & { clock: string };
+function queued(row: Row): Edit {
+  const change = mutation.parse(JSON.parse(String(row.data)));
+  if (!change.clock) throw Error('missing_clock');
+  return { ...change, clock: change.clock };
+}
+
+// Keep the user's intent visible until the server accepts it. The confirmed
+// snapshot remains separate so a losing field can revert on acknowledgement.
+function overlay(base: CloudRecord, change: Edit): CloudRecord {
+  const result = {
+    ...base,
+    payload: { ...base.payload, ...change.patch },
+    clocks: { ...base.clocks },
+  };
+  for (const key of change.unset) delete result.payload[key];
+  for (const key of [...Object.keys(change.patch), ...change.unset])
+    result.clocks['p:' + key] = change.clock;
+  if (change.deleted !== undefined) {
+    result.deleted = change.deleted;
+    result.clocks.deleted = change.clock;
+  }
+  if (change.clock > result.updatedAt) result.updatedAt = change.clock;
+  return result;
+}
+
+function decode(value: unknown) {
+  return recordEnvelope.parse(JSON.parse(String(value)));
+}
+
+export class OfflineReplica {
+  private readonly scope: string;
+  private readonly zoneId: string;
+  private readonly accountId: string;
+  private running: Promise<void> | undefined;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private schedule: (() => void) | undefined;
+
+  constructor(
+    private readonly db: OfflineSQLite,
+    scope: ReplicaScope,
+    private readonly provider: SyncProvider,
+  ) {
+    const origin = new URL(scope.origin);
+    if (
+      !['http:', 'https:'].includes(origin.protocol) ||
+      origin.username ||
+      origin.password ||
+      origin.search ||
+      origin.hash ||
+      origin.pathname !== '/' ||
+      !scope.accountId ||
+      scope.accountId.length > 256 ||
+      scope.grantId === ''
+    )
+      throw Error('invalid_scope');
+    this.provider = provider.syncProvider?.(scope) ?? provider;
+    this.provider.assertScope?.(scope);
+    this.zoneId = uuid.parse(scope.zoneId);
+    this.accountId = scope.accountId;
+    this.scope = JSON.stringify([
+      origin.origin,
+      this.accountId,
+      this.zoneId,
+      scope.grantId ?? null,
+    ]);
+    db.exec(schema);
+    db.run('INSERT OR IGNORE INTO tupa_replica_v1(scope,device) VALUES(?,?)', this.scope, uuid7());
+  }
+
+  private atomic<T>(work: () => T) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = work();
+      this.db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  private rows(sql: string, ...args: Bind[]) {
+    return this.db.all(sql, this.scope, ...args);
+  }
+
+  status() {
+    const [row] =
+      this.rows(`SELECT cursor, (SELECT count(*) FROM tupa_outbox_v1 o WHERE o.scope=r.scope) AS pending
+       FROM tupa_replica_v1 r WHERE scope=?`);
+    return { cursor: Number(row!.cursor), pending: Number(row!.pending) };
+  }
+
+  get(id: string) {
+    const [row] = this.rows('SELECT view FROM tupa_docs_v1 WHERE scope=? AND id=?', id);
+    return row ? decode(row.view) : undefined;
+  }
+
+  list({ type, after = '', limit = 50 }: { type?: string; after?: string; limit?: number } = {}) {
+    if (!Number.isSafeInteger(limit) || limit < 1) throw Error('invalid_limit');
+    return this.rows(
+      'SELECT view FROM tupa_docs_v1 WHERE scope=? AND deleted=0 AND id>?' +
+        (type ? ' AND type=?' : '') +
+        ' ORDER BY id LIMIT ?',
+      after,
+      ...(type ? [type] : []),
+      limit,
+    ).map((r) => decode(r.view));
+  }
+
+  pending(): Mutation[] {
+    return this.rows('SELECT data FROM tupa_outbox_v1 WHERE scope=? ORDER BY seq').map(queued);
+  }
+
+  /** Last server snapshot, without the local overlay. Compare it with get() after a conflict. */
+  confirmed(id: string) {
+    const [row] = this.rows('SELECT base FROM tupa_docs_v1 WHERE scope=? AND id=?', id);
+    return row?.base ? decode(row.base) : undefined;
+  }
+
+  /** Explicitly abandon only the exact set of local changes reviewed by the user.
+   * Any change in the queue or server snapshot requires another review. */
+  acceptConfirmed(id: string, revision: string, reviewedOps: readonly string[]) {
+    if (this.running) throw Error('sync_in_progress');
+    return this.atomic(() => {
+      const base = this.confirmed(id);
+      const pending = this.rows(
+        'SELECT op FROM tupa_outbox_v1 WHERE scope=? AND id=? ORDER BY seq',
+        id,
+      );
+      if (
+        !base ||
+        base.updatedAt !== revision ||
+        !pending.length ||
+        pending.length !== reviewedOps.length ||
+        pending.some((row, i) => row.op !== reviewedOps[i])
+      )
+        throw Error('review_changed');
+      this.db.run('DELETE FROM tupa_outbox_v1 WHERE scope=? AND id=?', this.scope, id);
+      this.project(base);
+      return base;
+    });
+  }
+
+  create(type: string, payload: Payload, source?: string) {
+    return this.enqueue(uuid7(), {
+      type,
+      patch: payload,
+      ...(source === undefined ? {} : { source }),
+    });
+  }
+
+  update(id: string, patch: Payload, unset: string[] = []) {
+    return this.enqueue(id, { patch, unset });
+  }
+
+  delete(id: string) {
+    return this.enqueue(id, { deleted: true });
+  }
+  restore(id: string) {
+    return this.enqueue(id, { deleted: false });
+  }
+
+  private enqueue(id: string, fields: Omit<Mutation, 'id' | 'op' | 'clock'>) {
+    const doc = this.atomic(() => {
+      const [state] = this.rows('SELECT clock,device FROM tupa_replica_v1 WHERE scope=?');
+      const clock = tick(String(state!.clock), String(state!.device));
+      const change = { ...mutation.parse({ ...fields, id, op: uuid7(), clock }), clock };
+      if (
+        Object.keys(change.patch).length > 256 ||
+        change.unset.some(
+          (k) =>
+            Object.hasOwn(change.patch, k) ||
+            Object.hasOwn(Object.prototype, k) ||
+            k === 'prototype',
+        )
+      )
+        throw Error('invalid_patch');
+      const current = this.get(id);
+      if (current && isFinancial(current.type)) {
+        if (current.type === 'tupa.repayment') throw Error('immutable_repayment');
+        change.expected = current.updatedAt;
+      }
+      if (!current && !change.type) throw Error('record_not_found');
+      const base: CloudRecord = current ?? {
+        id,
+        zoneId: this.zoneId,
+        type: change.type!,
+        schemaVersion: 1,
+        deleted: false,
+        createdAt: new Date().toISOString(),
+        updatedAt: clock,
+        updatedBy: this.accountId,
+        payload: {},
+        clocks: {},
+        ...(change.source ? { source: change.source } : {}),
+      };
+      const view = overlay(base, change);
+      view.updatedBy = this.accountId;
+      validate(view.type, view.payload);
+      const value = JSON.stringify(view);
+      if (new TextEncoder().encode(value).length > 128 * 1024) throw Error('record_too_large');
+      this.db.run('UPDATE tupa_replica_v1 SET clock=? WHERE scope=?', clock, this.scope);
+      this.db.run(
+        'INSERT INTO tupa_outbox_v1(scope,id,op,data) VALUES(?,?,?,?)',
+        this.scope,
+        id,
+        change.op,
+        JSON.stringify(change),
+      );
+      this.db.run(
+        `INSERT INTO tupa_docs_v1(scope,id,view,type,deleted) VALUES(?,?,?,?,?)
+        ON CONFLICT(scope,id) DO UPDATE SET view=excluded.view,deleted=excluded.deleted`,
+        this.scope,
+        id,
+        value,
+        view.type,
+        Number(view.deleted),
+      );
+      return view;
+    });
+    this.schedule?.();
+    return doc;
+  }
+
+  private project(base: CloudRecord) {
+    const edits = this.rows(
+      'SELECT data FROM tupa_outbox_v1 WHERE scope=? AND id=? ORDER BY seq',
+      base.id,
+    );
+    const view = edits.map(queued).reduce(overlay, base);
+    if (edits.length) view.updatedBy = this.accountId;
+    this.db.run(
+      `INSERT INTO tupa_docs_v1(scope,id,base,view,type,deleted) VALUES(?,?,?,?,?,?)
+      ON CONFLICT(scope,id) DO UPDATE SET base=excluded.base,view=excluded.view,type=excluded.type,deleted=excluded.deleted`,
+      this.scope,
+      base.id,
+      JSON.stringify(base),
+      JSON.stringify(view),
+      base.type,
+      Number(view.deleted),
+    );
+  }
+
+  private async pull() {
+    for (;;) {
+      const cursor = this.status().cursor;
+      const page = await this.provider.pull(cursor, 30);
+      if (page.zoneId !== this.zoneId) throw Error('zone_mismatch');
+      if (
+        typeof page.hasMore !== 'boolean' ||
+        !Array.isArray(page.items) ||
+        (!page.items.length && page.hasMore)
+      )
+        throw Error('invalid_feed');
+      this.atomic(() => {
+        const [state] = this.rows('SELECT clock,cursor FROM tupa_replica_v1 WHERE scope=?');
+        if (state!.cursor !== cursor) throw Error('concurrent_sync');
+        let clock = String(state!.clock),
+          seq = cursor;
+        for (const item of page.items) {
+          if (!Number.isSafeInteger(item.seq) || item.seq <= seq) throw Error('invalid_feed');
+          const base = recordEnvelope.parse(item.record);
+          if (base.zoneId !== this.zoneId) throw Error('zone_mismatch');
+          if (Object.values(base.clocks).some((clock) => clock > base.updatedAt))
+            throw Error('invalid_feed');
+          this.project(base);
+          if (base.updatedAt > clock) clock = base.updatedAt;
+          seq = item.seq;
+        }
+        if (seq !== page.cursor) throw Error('invalid_feed');
+        this.db.run(
+          'UPDATE tupa_replica_v1 SET cursor=?,clock=? WHERE scope=?',
+          seq,
+          clock,
+          this.scope,
+        );
+      });
+      if (!page.hasMore) return;
+    }
+  }
+
+  private async reconcile() {
+    // A finite cut keeps a busy editor from blocking completion indefinitely.
+    const [last] = this.rows('SELECT max(seq) AS seq FROM tupa_outbox_v1 WHERE scope=?');
+    const end = Number(last!.seq);
+    await this.pull();
+    for (;;) {
+      const batch = this.rows(
+        'SELECT data FROM tupa_outbox_v1 WHERE scope=? AND seq<=? ORDER BY seq LIMIT 10',
+        end,
+      );
+      if (!batch.length) return;
+      // Leave room for request framing under the server's 1 MiB limit.
+      const sent: Edit[] = [];
+      let size = 0;
+      for (const row of batch) {
+        size += new TextEncoder().encode(String(row.data)).length;
+        if (size > 1000000) break;
+        sent.push(queued(row));
+      }
+      if (!sent.length) throw Error('operation_too_large');
+      const { items } = await this.provider.push(sent.map((m) => ({ ...m })));
+      if (items.length !== sent.length) throw Error('invalid_receipt');
+      for (const [i, item] of items.entries()) {
+        const receipt = recordEnvelope.parse(item);
+        if (receipt.zoneId !== this.zoneId || receipt.id !== sent[i]!.id)
+          throw Error('invalid_receipt');
+      }
+      // A replay returns the original receipt, which can predate another device's edits.
+      // Wait for the authoritative feed before removing any local operations.
+      await this.pull();
+      this.atomic(() => {
+        for (const m of sent)
+          this.db.run('DELETE FROM tupa_outbox_v1 WHERE scope=? AND op=?', this.scope, m.op);
+        for (const id of new Set(sent.map((m) => m.id))) {
+          const [row] = this.rows('SELECT base FROM tupa_docs_v1 WHERE scope=? AND id=?', id);
+          if (!row?.base) throw Error('unconfirmed_write');
+          const base = decode(row.base);
+          // An eventually consistent provider may not expose a successful
+          // push in this pull yet. Every affected field needs a winner.
+          for (const change of sent) {
+            if (change.id !== id) continue;
+            const keys = [...Object.keys(change.patch), ...change.unset].map((k) => 'p:' + k);
+            if (change.deleted !== undefined) keys.push('deleted');
+            if (
+              base.updatedAt < change.clock ||
+              keys.some((key) => (base.clocks[key] ?? '') < change.clock)
+            )
+              throw Error('unconfirmed_write');
+          }
+          this.project(base);
+        }
+      });
+    }
+  }
+
+  sync() {
+    this.running ??= this.reconcile().finally(() => {
+      this.running = undefined;
+    });
+    return this.running;
+  }
+
+  /** Opt into foreground polling. Call stop() before releasing the connection. */
+  start(options: { intervalMs?: number; onError: (error: unknown) => void }) {
+    const interval = options.intervalMs ?? 30000;
+    if (!Number.isSafeInteger(interval) || interval < 1) throw Error('invalid_interval');
+    void this.stop();
+    let active = false;
+    let rerun = false;
+    const schedule = (delay = 0) => {
+      if (active) {
+        rerun = true;
+        return;
+      }
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => {
+        this.timer = undefined;
+        active = true;
+        void this.sync()
+          .catch(options.onError)
+          .finally(() => {
+            active = false;
+            if (this.schedule === schedule) schedule(rerun ? 0 : interval);
+            rerun = false;
+          });
+      }, delay);
+    };
+    this.schedule = schedule;
+    schedule();
+  }
+
+  stop() {
+    this.schedule = undefined;
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    return this.running;
+  }
+}

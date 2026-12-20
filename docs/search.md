@@ -15,7 +15,7 @@ Text and dates are indexed even without model settings. The `auto` option select
 
 Import a UTF-8 message with `POST /v1/import` using `{"format":"eml","content":"..."}`. Calendar imports use `ics`. Apps can also create typed records such as `tupa.email` and `tupa.event` directly. Upload media bytes through the [asset API](cloud-assets.md) and create a photo, video or audio record with the asset hash. Preserve the original before resizing. Node reads available EXIF fields and uses derived coordinates for radius queries if an explicit location is missing. No connector continuously reads a mailbox or calendar.
 
-Call `POST /v1/memory/search`, the SDK's `searchMemory` or the read-only MCP tool `search_memory`. Use an authorized session or access token. Guest links do not include memory access.
+Call `POST /v1/memory/search`, the SDK's `searchMemory` or the read-only MCP tool `search_memory`. Use an authorized session or access token. Guest links do not include memory access. Each hit also has an `evidence` array. An owner can [authorize another app](app-grants.md) to read a specific time or excerpt.
 
 ```json
 {
@@ -27,7 +27,7 @@ Call `POST /v1/memory/search`, the SDK's `searchMemory` or the read-only MCP too
 
 The optional `day` field accepts a date such as `2026-12-21`. It takes precedence over relative dates. Use `type` for one record type. Results include the source zone, record, revision, excerpt, anchor and retrieval methods. A frame anchor includes the sample time in seconds. Check coverage and read the original before acting. Output is untrusted data. The default is one zone. Explicit `scope: "all"` searches text across the caller's own zones with an unrestricted token. Semantic search is single-zone to avoid routing multiple zones through a model.
 
-For dated questions, inspect `answer.state`. A match includes the source ID, UTC start and local time. Other states indicate indexing, ambiguity, unverified service or no confirmed match. The parser recognizes explicit event fields, a single unambiguous English date and time with a year, and a small set of relative day expressions in Chinese and English. It uses event time rather than message arrival time. Later matching series updates suppress earlier bookings within one zone. Supply stable `eventUid`, `confirmationId` or `threadId` and `sentAt` for best results. A generic DMV booking does not establish a driving test. This is bounded retrieval with heuristics, not a guarantee of schedule accuracy. The current ICS parser accepts UTC and date-only values, with no floating times, TZID conversion or recurring series expansion.
+For dated questions, inspect `answer.state`. A match includes the zone, record ID, revision, UTC start and local time. Even with a small result limit, the matching revision appears in `items`. When several text fragments match, the service prefers an excerpt containing the extracted time. The event evidence can still be separate from the selected excerpt. Other states indicate indexing, ambiguity, unverified service or no confirmed match. The parser recognizes explicit event fields, a single unambiguous English date and time with a year, and a small set of relative day expressions in Chinese and English. It uses event time rather than message arrival time. Later matching series updates suppress earlier bookings within one zone. Supply stable `eventUid`, `confirmationId` or `threadId` and `sentAt` for best results. A generic DMV booking does not establish a driving test. This is bounded retrieval with heuristics, not a guarantee of schedule accuracy. The current ICS parser accepts UTC and date-only values, with no floating times, TZID conversion or recurring series expansion.
 
 ## Replace one task at a time
 
@@ -41,9 +41,27 @@ For dated questions, inspect `answer.state`. A match includes the source ID, UTC
 
 SQL triggers enqueue inserts, invalidate stale edits and remove deleted projections. The [worker](../server/memory/jobs.ts) uses leases and revision guards to handle concurrent requests. Node polls automatically. On Workers configure a Cron Trigger for the exported scheduled handler or call `POST /v1/memory/process` with `{"limit":2}` from a session. Workers do not run Node binaries.
 
-Check `GET /v1/memory/status` for pending, failed and indexed counts. Incomplete jobs retry up to four attempts. An indexed row can have partial evidence. `POST /v1/memory/reindex` with `{}` queues the current zone again, including older records. Run it after changing a model or extractor. Preserve the original files. Rotate the model ID when replacing weights.
+Check `GET /v1/memory/status` for pending, failed and indexed counts. Incomplete jobs retry up to four attempts. Search coverage separates `pending` from `failed` across the selected zones. Dated answers report `indexing` while work is pending. If retries are exhausted and a current email, event, booking or reminder has no projection, the answer stays `unverified` because a missing update could change the answer. A failed note or photo alone does not block a date. An indexed row can have partial evidence. `POST /v1/memory/reindex` with `{}` queues the current zone again, including older records. Run it after changing a model or extractor. Preserve the original files. Rotate the model ID when replacing weights.
 
-The first version indexes up to 28 source fragments and embeds up to six fragments per record. It samples up to six frames ten seconds apart and at most three minutes of video audio, subject to the 32 MiB asset cap. A transcription model is optional. It combines FTS5, Chinese bigrams, [editable query vocabulary](../server/memory/terms.ts) and vector candidates. `TUPA_MEMORY_TERMS` adds synonym groups. The [default vector lookup](../server/memory/search.ts) scans up to 2,048 recent matching vectors, reports limited coverage and can be replaced by the host's `vectorLookup`. Different model profiles are kept separate. Large collections need an indexed vector driver and recall benchmarks. This service does not provide exhaustive city boundaries or automatic geocoding.
+The first version indexes up to 28 source fragments and embeds up to six fragments per record. It samples up to six frames ten seconds apart and at most three minutes of video audio, subject to the 32 MiB asset cap. A transcription model is optional. It combines FTS5, Chinese bigrams, [editable query vocabulary](../server/memory/terms.ts) and vector candidates. `TUPA_MEMORY_TERMS` adds synonym groups. Matching uses whole token sequences for configured phrases, so a single word from a multiword alias does not trigger a hit. The longest matching alias takes precedence over shorter ones at the same position. The [default vector lookup](../server/memory/search.ts) scans up to 2,048 recent matching vectors, reports limited coverage and can be replaced by the host's `vectorLookup`. Different model profiles are kept separate. Large collections need an indexed vector driver and recall benchmarks. This service does not provide exhaustive city boundaries or automatic geocoding.
+
+## Reproduce the retrieval baseline
+
+Use the [standalone contract tests](../conformance/v1/README.md) for cross-language comparisons. Their optional scale test includes HTTP transport. The local benchmark below measures the current implementation in process.
+
+`pnpm test` runs the [evaluation](../server/memory/evaluation.test.ts) with 40 synthetic records and the [memory regression tests](../server/memory/memory.test.ts). The tests use a temporary SQLite database and in-process HTTP requests through the SDK. No external models or personal data are needed. The server rechecks the caller before returning memory results, including MCP searches. Tests cover revocation during a slow lookup, subsequent reads with a revoked token and a guest losing access to a shared zone.
+
+For the larger runs, set `TUPA_BENCH_SIZE` to 1000, 10000 or 100000. For example, in a POSIX shell run
+
+```sh
+TUPA_BENCH_SIZE=10000 pnpm test server/memory/evaluation.test.ts --reporter=verbose --silent=false
+```
+
+The JSON report uses seed 42 and a fixed Los Angeles evening. Increasing the size adds short distractor notes with overlapping vocabulary. The labeled records stay fixed.
+
+- The two appointment questions must identify the revised email, its version, local and UTC times and a supporting body excerpt. A separate untimed holdout adds an alternative description of a second exam. Compare `holdout.actual` to `expected`. This diagnostic can fail even when the regression tests pass. The lexical engine can miss the second event and answer too confidently.
+- For each city query, `recallAt10` divides relevant hits in the first ten by all four labeled records. `returnedPrecisionAt10` divides relevant hits by the number actually returned, up to ten. `supported` checks the source zone, revision and excerpt. The minimum recall is three out of four. The GPS-only photo counts as a miss until place resolution exists. A separate radius query must find that photo and exclude the airport.
+- `p95Ms` is the nearest-rank percentile over 80 warm, sequential SDK queries, excluding network transport. Index throughput measures one local worker draining the queue. Database growth measures allocated SQLite pages after indexing minus pages after ingestion. It excludes the WAL and original files. Compare runs on the same host. These timings do not measure concurrent use, real media processing or provider costs.
 
 ## Design and next experiments
 

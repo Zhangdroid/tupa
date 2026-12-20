@@ -330,7 +330,10 @@ export async function importArchive(directory, options) {
     });
     await response.body?.cancel();
   }
-  const ordinaryRecords = records.filter((record) => record.type !== 'tupa.relation');
+  const priority = (type) => (type === 'tupa.participant' ? 0 : type === 'tupa.repayment' ? 2 : 1);
+  const ordinaryRecords = records
+    .filter((record) => record.type !== 'tupa.relation')
+    .sort((a, b) => priority(a.type) - priority(b.type));
   const relations = records.filter((record) => record.type === 'tupa.relation');
   for (const record of [...ordinaryRecords, ...relations]) {
     const response = await request('POST', '/v1/restore', {

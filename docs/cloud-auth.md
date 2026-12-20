@@ -55,6 +55,8 @@ All account management endpoints require a session bearer.
 | `GET /v1/me/audit`          | Optional `?before=<seq>`                 | `200`, `{events}` with up to 100 entries containing `seq`, `action`, `at`, and `device`, newest first |
 | `DELETE /v1/me`             | `{password}`                             | `204`, owned cloud data and account removed                                                           |
 
+For access to a single booking time or reviewed excerpt, create an [app grant](app-grants.md). App grants use separate credentials and have their own list and revocation endpoints.
+
 Personal access tokens default to `read` scope and 30 days. Callers can request `write` scope or an expiration between one and 90 days. A supplied zone ID binds the token to that owned zone. Other requests default to the Personal zone when the token and request leave the zone unspecified. The raw token is returned once.
 
 Account deletion returns `409` while an active upload holds a reservation. If a storage error interrupts a purge, the account stays locked and deletion returns `503`. Retry deletion on the same device with the same token and password while the original session is within its 30-day lifetime.

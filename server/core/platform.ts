@@ -63,6 +63,7 @@ export function equal(a: string, b: string) {
 export const day = 86400000;
 export interface Principal {
   guest?: boolean;
+  appGrant?: string | null;
   user: string;
   device: string;
   token: string;
