@@ -55,6 +55,12 @@ The replica sends the queued operations in order, up to ten per request. After a
 
 An error leaves unconfirmed work queued. The app can inspect `status()` and, for recovery, `pending()`. Pending mutations contain personal data. Avoid logging them or raw error details. A permanent rejection can block later operations. Surface the error, preserve the database and address the cause before retrying. For example, upload an asset before syncing a record that references it. The SDK does not drop rejected edits or automate asset uploads.
 
+### Unblock other edits
+
+After a failed sync, show the affected record and all its pending edits. Once the user has reviewed them, call `pauseRecord(id, reviewedOperationIds)` with those operation IDs in queue order. This persists a hold on that record, including later edits. A changed queue requires a fresh review. No payload or operation ID is rewritten. Paused edits remain visible locally, and both `status().pending` and `pending()` still include them. Use `paused()` to distinguish held records. A successful sync can therefore leave paused work.
+
+Retry sync for other records. A dependent record may also need to wait for its parent. After addressing the cause, call `resumeRecord(id)` and sync. For a revision conflict, compare `confirmed(id)` and `get(id)`. Only an explicit `acceptConfirmed(id, reviewedRevision, reviewedOperationIds)` discards the reviewed local edits and releases the hold. Pause, resume and conflict resolution require an idle replica. When polling, await `stop()` before changing the queue.
+
 ## Other SQLite runtimes
 
 Implement `OfflineSQLite` with synchronous `exec(sql)`, `run(sql, ...params)` and `all(sql, ...params)` on one connection. Support multi-statement schema initialization, positional bindings, transactions and rows keyed by column name. Propagate failures. The runtime also needs Web Crypto random bytes, URL parsing and UTF-8 encoding. No provider SDK or Node import is required by the replica.

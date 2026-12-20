@@ -101,3 +101,39 @@ it('pins sync retries across credential rotation and never overwrites a replacem
   await expect(provider.pull()).rejects.toThrow('session_changed');
   expect(mobile.credentials).toEqual({ accessToken: 'replacement' });
 });
+
+it('keeps a blocked create through restart while unrelated edits sync, then retries the same ID', async () => {
+  const { platform, client } = await fixture();
+  const { id: accountId, zoneId } = await client.account();
+  const db = new DatabaseSync(':memory:');
+  const open = () =>
+    new OfflineReplica(sqliteDriver(db), { zoneId, origin: platform.origin, accountId }, client);
+  try {
+    const first = open();
+    const data = new TextEncoder().encode('private fixture');
+    const assetId = Buffer.from(await crypto.subtle.digest('SHA-256', data)).toString('hex');
+    const doc = first.create('tupa.file', { title: 'Draft', assetId });
+    const note = first.create('tupa.note', { title: 'Other', content: 'Can sync' });
+    await expect(first.sync()).rejects.toMatchObject({ status: 422 });
+    const [op] = first.pending();
+    expect(() => first.pauseRecord(doc.id, ['wrong'])).toThrow('review_changed');
+    first.pauseRecord(doc.id, [op!.op]);
+    const replica = open();
+    expect(replica.paused()).toEqual([doc.id]);
+    replica.update(doc.id, { title: 'Revised' });
+    await replica.sync();
+    expect((await client.get(note.id)).payload).toEqual(note.payload);
+    expect(replica.get(doc.id)?.payload.title).toBe('Revised');
+    expect(replica.pending()).toHaveLength(2);
+    expect(replica.pending()[0]).toEqual(op);
+    expect(replica.status().pending).toBe(2);
+    await client.upload(assetId, data.buffer);
+    replica.resumeRecord(doc.id);
+    await replica.sync();
+    expect((await client.get(doc.id)).payload.title).toBe('Revised');
+    expect(replica.paused()).toEqual([]);
+    expect(replica.status().pending).toBe(0);
+  } finally {
+    db.close();
+  }
+});

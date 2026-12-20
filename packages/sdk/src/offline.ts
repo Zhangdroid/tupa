@@ -50,6 +50,9 @@ CREATE TABLE IF NOT EXISTS tupa_docs_v1 (
   PRIMARY KEY(scope,id)
 );
 CREATE INDEX IF NOT EXISTS tupa_docs_by_type ON tupa_docs_v1(scope,type,deleted,id);
+CREATE TABLE IF NOT EXISTS tupa_paused_v1 (
+  scope TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(scope,id)
+);
 CREATE TABLE IF NOT EXISTS tupa_outbox_v1 (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL, id TEXT NOT NULL, op TEXT NOT NULL UNIQUE, data TEXT NOT NULL
 );
@@ -201,6 +204,39 @@ export class OfflineReplica {
     return this.rows('SELECT data FROM tupa_outbox_v1 WHERE scope=? ORDER BY seq').map(queued);
   }
 
+  private checkReview(id: string, reviewedOps: readonly string[]) {
+    const pending = this.rows(
+      'SELECT op FROM tupa_outbox_v1 WHERE scope=? AND id=? ORDER BY seq',
+      id,
+    );
+    if (
+      !pending.length ||
+      pending.length !== reviewedOps.length ||
+      pending.some((row, i) => row.op !== reviewedOps[i])
+    )
+      throw Error('review_changed');
+  }
+
+  /** Pause all edits to one record without changing operation IDs or the local view. */
+  pauseRecord(id: string, reviewedOps: readonly string[]) {
+    if (this.running) throw Error('sync_in_progress');
+    this.atomic(() => {
+      this.checkReview(id, reviewedOps);
+      this.db.run('INSERT OR IGNORE INTO tupa_paused_v1(scope,id) VALUES(?,?)', this.scope, id);
+    });
+    this.schedule?.();
+  }
+  paused() {
+    return this.rows('SELECT id FROM tupa_paused_v1 WHERE scope=? ORDER BY id').map((row) =>
+      String(row.id),
+    );
+  }
+  resumeRecord(id: string) {
+    if (this.running) throw Error('sync_in_progress');
+    this.db.run('DELETE FROM tupa_paused_v1 WHERE scope=? AND id=?', this.scope, id);
+    this.schedule?.();
+  }
+
   /** Last server snapshot, without the local overlay. Compare it with get() after a conflict. */
   confirmed(id: string) {
     const [row] = this.rows('SELECT base FROM tupa_docs_v1 WHERE scope=? AND id=?', id);
@@ -213,18 +249,9 @@ export class OfflineReplica {
     if (this.running) throw Error('sync_in_progress');
     return this.atomic(() => {
       const base = this.confirmed(id);
-      const pending = this.rows(
-        'SELECT op FROM tupa_outbox_v1 WHERE scope=? AND id=? ORDER BY seq',
-        id,
-      );
-      if (
-        !base ||
-        base.updatedAt !== revision ||
-        !pending.length ||
-        pending.length !== reviewedOps.length ||
-        pending.some((row, i) => row.op !== reviewedOps[i])
-      )
-        throw Error('review_changed');
+      if (!base || base.updatedAt !== revision) throw Error('review_changed');
+      this.checkReview(id, reviewedOps);
+      this.db.run('DELETE FROM tupa_paused_v1 WHERE scope=? AND id=?', this.scope, id);
       this.db.run('DELETE FROM tupa_outbox_v1 WHERE scope=? AND id=?', this.scope, id);
       this.project(base);
       return base;
@@ -376,7 +403,9 @@ export class OfflineReplica {
     await this.pull();
     for (;;) {
       const batch = this.rows(
-        'SELECT data FROM tupa_outbox_v1 WHERE scope=? AND seq<=? ORDER BY seq LIMIT 10',
+        `SELECT data FROM tupa_outbox_v1 o WHERE o.scope=? AND o.seq<=?
+         AND NOT EXISTS(SELECT 1 FROM tupa_paused_v1 p WHERE p.scope=o.scope AND p.id=o.id)
+         ORDER BY o.seq LIMIT 10`,
         end,
       );
       if (!batch.length) return;
