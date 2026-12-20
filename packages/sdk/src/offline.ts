@@ -9,9 +9,10 @@ import {
   type Mutation,
   type Payload,
 } from '@tupa/schemas';
+import { assetHash } from './assets';
 import type { SyncProvider } from './index';
 
-type Bind = string | number;
+type Bind = string | number | Uint8Array;
 type Row = Record<string, unknown>;
 
 /** Run all statements on the same SQLite connection. No network calls inside transactions. */
@@ -57,6 +58,15 @@ CREATE TABLE IF NOT EXISTS tupa_paused_v1 (
 CREATE TABLE IF NOT EXISTS tupa_outbox_v1 (
   seq INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL, id TEXT NOT NULL, op TEXT NOT NULL UNIQUE, data TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS tupa_pending_files_v1 (
+  scope TEXT NOT NULL, op TEXT NOT NULL, hash TEXT NOT NULL, body BLOB NOT NULL,
+  PRIMARY KEY(scope,op)
+);
+CREATE INDEX IF NOT EXISTS tupa_files_by_hash ON tupa_pending_files_v1(scope,hash);
+CREATE TRIGGER IF NOT EXISTS tupa_release_file_v1 AFTER DELETE ON tupa_outbox_v1
+BEGIN
+  DELETE FROM tupa_pending_files_v1 WHERE scope=OLD.scope AND op=OLD.op;
+END;
 CREATE INDEX IF NOT EXISTS tupa_queue ON tupa_outbox_v1(scope,seq);
 CREATE INDEX IF NOT EXISTS tupa_queue_by_doc ON tupa_outbox_v1(scope,id,seq);
 `;
@@ -267,6 +277,32 @@ export class OfflineReplica {
     });
   }
 
+  async createWithAsset(type: string, payload: Payload, bytes: ArrayBuffer, source?: string) {
+    if (!this.provider.upload) throw Error('asset_upload_unsupported');
+    if (bytes.byteLength > 32 * 1024 * 1024) throw Error('asset_too_large');
+    const body = bytes.slice(0);
+    const patch = { ...payload };
+    const assetId = await assetHash(body);
+    if (patch.assetId !== undefined && patch.assetId !== assetId) throw Error('hash_mismatch');
+    return this.enqueue(
+      uuid7(),
+      {
+        type,
+        patch: { ...patch, assetId },
+        ...(source === undefined ? {} : { source }),
+      },
+      { hash: assetId, body: new Uint8Array(body) },
+    );
+  }
+
+  pendingAsset(hash: string) {
+    const [row] = this.rows(
+      'SELECT body FROM tupa_pending_files_v1 WHERE scope=? AND hash=? LIMIT 1',
+      hash,
+    );
+    return row ? new Uint8Array(row.body as Uint8Array).buffer : undefined;
+  }
+
   update(id: string, patch: Payload, unset: string[] = []) {
     return this.enqueue(id, { patch, unset });
   }
@@ -278,7 +314,11 @@ export class OfflineReplica {
     return this.enqueue(id, { deleted: false });
   }
 
-  private enqueue(id: string, fields: Omit<Mutation, 'id' | 'op' | 'clock'>) {
+  private enqueue(
+    id: string,
+    fields: Omit<Mutation, 'id' | 'op' | 'clock'>,
+    file?: { hash: string; body: Uint8Array },
+  ) {
     const doc = this.atomic(() => {
       const [state] = this.rows('SELECT clock,device FROM tupa_replica_v1 WHERE scope=?');
       const clock = tick(String(state!.clock), String(state!.device));
@@ -326,6 +366,14 @@ export class OfflineReplica {
         change.op,
         JSON.stringify(change),
       );
+      if (file)
+        this.db.run(
+          'INSERT INTO tupa_pending_files_v1(scope,op,hash,body) VALUES(?,?,?,?)',
+          this.scope,
+          change.op,
+          file.hash,
+          file.body,
+        );
       this.db.run(
         `INSERT INTO tupa_docs_v1(scope,id,view,type,deleted) VALUES(?,?,?,?,?)
         ON CONFLICT(scope,id) DO UPDATE SET view=excluded.view,deleted=excluded.deleted`,
@@ -398,6 +446,24 @@ export class OfflineReplica {
     }
   }
 
+  private async uploadPending(sent: readonly Edit[]) {
+    const uploaded = new Set<string>();
+    for (const change of sent) {
+      const hash = change.patch.assetId;
+      if (typeof hash !== 'string' || uploaded.has(hash)) continue;
+      const [file] = this.rows(
+        'SELECT hash,body FROM tupa_pending_files_v1 WHERE scope=? AND op=?',
+        change.op,
+      );
+      if (!file) continue;
+      if (!this.provider.upload) throw Error('asset_upload_unsupported');
+      const data = new Uint8Array(file.body as Uint8Array).buffer;
+      if (file.hash !== hash || (await assetHash(data)) !== hash) throw Error('asset_corrupt');
+      await this.provider.upload(hash, data);
+      uploaded.add(hash);
+    }
+  }
+
   private async reconcile() {
     // A finite cut keeps a busy editor from blocking completion indefinitely.
     const [last] = this.rows('SELECT max(seq) AS seq FROM tupa_outbox_v1 WHERE scope=?');
@@ -420,6 +486,7 @@ export class OfflineReplica {
         sent.push(queued(row));
       }
       if (!sent.length) throw Error('operation_too_large');
+      await this.uploadPending(sent);
       const { items } = await this.provider.push(sent.map((m) => ({ ...m })));
       if (items.length !== sent.length) throw Error('invalid_receipt');
       for (const [i, item] of items.entries()) {

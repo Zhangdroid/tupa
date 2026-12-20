@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { expect, it } from 'vite-plus/test';
 import { TupaClient } from '@tupa/sdk';
@@ -135,5 +138,63 @@ it('keeps a blocked create through restart while unrelated edits sync, then retr
     expect(replica.status().pending).toBe(0);
   } finally {
     db.close();
+  }
+});
+
+it('retries durable attachments after lost PUT and sync responses in the original zone only', async () => {
+  const { platform, client, transport } = await fixture();
+  const { id: accountId, zoneId } = await client.account();
+  const scope = { origin: platform.origin, accountId, zoneId };
+  const other = await client.createZone('Other');
+  let uploads = 0,
+    writes = 0;
+  const mobile = new TupaClient(platform.origin, { ...client.credentials }, async (url, init) => {
+    const response = await transport(url, init);
+    if (init?.method === 'PUT' && response.ok && ++uploads === 1) throw Error('lost_upload');
+    if (init?.method === 'POST' && path(url) === '/v1/sync' && response.ok && ++writes === 1)
+      throw Error('lost_sync');
+    return response;
+  });
+  const dir = mkdtempSync(join(tmpdir(), 'tupa-attachments-'));
+  const file = join(dir, 'local.db');
+  let db = new DatabaseSync(file);
+  try {
+    const open = () => new OfflineReplica(sqliteDriver(db), scope, mobile);
+    const initial = open();
+    const data = new TextEncoder().encode('offline receipt');
+    const original = data.slice().buffer;
+    const creating = initial.createWithAsset('tupa.file', { title: 'Receipt' }, data.buffer);
+    data.fill(0);
+    const doc = await creating;
+    const hash = doc.payload.assetId;
+    if (typeof hash !== 'string') throw Error('missing_hash');
+    await initial.createWithAsset('tupa.document', { title: 'Copy' }, original);
+    expect(uploads).toBe(0);
+    const pending = initial.pending();
+    mobile.credentials.zoneId = other.id;
+    await expect(initial.sync()).rejects.toThrow('lost_upload');
+    expect(writes).toBe(0);
+    db.close();
+    db = new DatabaseSync(file);
+    const reopened = open();
+    expect(reopened.pending()).toEqual(pending);
+    expect(reopened.pendingAsset(hash)).toEqual(original);
+    expect(
+      new OfflineReplica(sqliteDriver(db), { ...scope, zoneId: other.id }, mobile).pendingAsset(
+        hash,
+      ),
+    ).toBeUndefined();
+    await expect(reopened.sync()).rejects.toThrow('lost_sync');
+    expect(reopened.pendingAsset(hash)).toEqual(original);
+    await reopened.sync();
+    expect(uploads).toBe(3);
+    expect(reopened.pendingAsset(hash)).toBeUndefined();
+    expect(reopened.status().pending).toBe(0);
+    expect((await client.history(doc.id)).items).toHaveLength(1);
+    expect(await client.download(hash)).toEqual(original);
+    await expect(mobile.download(hash)).rejects.toMatchObject({ status: 404 });
+  } finally {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
   }
 });

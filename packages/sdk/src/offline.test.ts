@@ -279,3 +279,32 @@ it('retries on foreground timers, wakes for edits and stops without extra pollin
   await vi.advanceTimersByTimeAsync(1000);
   expect(pull).not.toHaveBeenCalled();
 });
+
+it('rolls back an attachment failure and never uploads paused or damaged bytes', async () => {
+  const db = open();
+  const { provider } = feed();
+  const upload = vi.fn(async () => {});
+  const replica = new OfflineReplica(sqliteDriver(db), scope, { ...provider, upload });
+  const data = new TextEncoder().encode('document').buffer;
+  await expect(
+    replica.createWithAsset('tupa.file', { title: 'A', assetId: '0'.repeat(64) }, data),
+  ).rejects.toThrow('hash_mismatch');
+  db.exec(
+    "CREATE TRIGGER fail_insert BEFORE INSERT ON tupa_pending_files_v1 BEGIN SELECT RAISE(ABORT,'no_space'); END;",
+  );
+  await expect(replica.createWithAsset('tupa.file', { title: 'A' }, data)).rejects.toThrow(
+    'no_space',
+  );
+  expect(replica.pending()).toEqual([]);
+  expect(replica.list()).toEqual([]);
+  db.exec('DROP TRIGGER fail_insert');
+  const record = await replica.createWithAsset('tupa.file', { title: 'A' }, data);
+  replica.pauseRecord(record.id, [replica.pending()[0]!.op]);
+  await replica.sync();
+  expect(upload).not.toHaveBeenCalled();
+  replica.resumeRecord(record.id);
+  db.exec("UPDATE tupa_pending_files_v1 SET body=x'00'");
+  await expect(replica.sync()).rejects.toThrow('asset_corrupt');
+  expect(upload).not.toHaveBeenCalled();
+  expect(replica.status().pending).toBe(1);
+});

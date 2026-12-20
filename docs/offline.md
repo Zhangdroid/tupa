@@ -47,13 +47,27 @@ const { pending, cursor } = replica.status();
 - Call `await replica.sync()` on reconnect or an explicit refresh. Concurrent calls share a single run. Edits made during a run are queued for the next one. Read the local view again after sync to show remote changes.
 - For automatic foreground sync, call `replica.start({ intervalMs: 30000, onError })` with a non-throwing callback that marks the UI offline or reports an actionable error. This schedules an immediate attempt, wakes on local writes and retries at the chosen interval. Call `await replica.stop()` before closing the database. It stops scheduling and waits for any active sync, which can reject. The app owns network timeouts and lifecycle events.
 
+## Attach files offline
+
+```ts
+const file = await replica.createWithAsset('tupa.file', { title: 'Dinner receipt' }, bytes);
+const hash = file.payload.assetId;
+if (typeof hash === 'string') {
+  const localBytes = replica.pendingAsset(hash);
+}
+```
+
+Pass an ArrayBuffer up to the v1 limit of 32 MiB. Await the result before showing a durable save. The SDK copies the bytes, calculates SHA-256 locally and commits the file, operation and record together. No connection is needed. The host and account checks run when syncing. A custom provider must implement idempotent `upload(hash, bytes)` and reject an unverified receipt. The SQLite driver must bind BLOBs and return them as Uint8Array. Protect the database and its journal like the source files.
+
+Sync verifies and uploads each active attachment before sending its record. A lost response can cause a whole-file retry. Matching files share one upload per batch. A pause keeps the bytes local. A failed record write can leave an unreferenced upload on the host. Acknowledgement or explicit conflict resolution removes the associated pending copy in the same transaction as the operation. `pendingAsset(hash)` only reads pending copies in this scope. Save a separate local copy if the file should stay available offline after sync.
+
 ## Recovery and conflicts
 
 Sync first pulls ordered pages and checks the zone. Each transaction saves the confirmed snapshots, overlays every pending local edit and advances the cursor and clock together. The cursor can have gaps. A malformed page rolls back as a unit.
 
 The replica sends the queued operations in order, up to ten per request. After a partial response or crash, it retries the original operation IDs and clocks. A replayed receipt may predate another device's update. The replica pulls the feed again and only removes confirmed operations when the confirmed snapshots cover their field clocks. The server chooses the latest clock for each top-level field and the deletion flag separately. A newer remote value may therefore replace a local edit after confirmation. Unsent edits remain visible over the new snapshot.
 
-An error leaves unconfirmed work queued. The app can inspect `status()` and, for recovery, `pending()`. Pending mutations contain personal data. Avoid logging them or raw error details. A permanent rejection can block later operations. Surface the error, preserve the database and address the cause before retrying. For example, upload an asset before syncing a record that references it. The SDK does not drop rejected edits or automate asset uploads.
+An error leaves unconfirmed work queued. The app can inspect `status()` and, for recovery, `pending()`. Pending mutations contain personal data. Avoid logging them or raw error details. A permanent rejection can block later operations. Surface the error, preserve the database and address the cause before retrying. For records created with a bare asset ID through `create`, supply the corresponding file to the same zone before sync. Only `createWithAsset` queues the bytes.
 
 ### Unblock other edits
 

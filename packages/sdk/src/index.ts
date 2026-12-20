@@ -1,3 +1,4 @@
+import { assetHash } from './assets';
 import type {
   Binding,
   ProjectionPage,
@@ -48,6 +49,7 @@ export interface SyncProvider {
   syncProvider?(scope: ReplicaScope): SyncProvider;
   assertScope?(scope: ReplicaScope): void;
   pull(cursor?: number, limit?: number): Promise<Feed>;
+  upload?(hash: string, data: ArrayBuffer): Promise<void>;
   push(operations: Mutation[]): Promise<{ items: CloudRecord[] }>;
 }
 export class TupaClient implements SyncProvider {
@@ -319,10 +321,7 @@ export class TupaClient implements SyncProvider {
     const hash = record.payload.assetId;
     if (typeof hash === 'string') {
       const data = await source.download(hash);
-      const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), (b) =>
-        b.toString(16).padStart(2, '0'),
-      ).join('');
-      if (hash !== digest) throw Error('asset_corrupt');
+      if (hash !== (await assetHash(data))) throw Error('asset_corrupt');
       await this.upload(hash, data);
     }
     return this.create(record.type, record.payload);
@@ -489,13 +488,17 @@ export class TupaClient implements SyncProvider {
     )
       throw Error('invalid_scope');
     let verified = false;
-    const request = async <T>(path: string, body?: unknown): Promise<T> => {
+    const request = async <T>(
+      path: string,
+      body?: unknown,
+      method = body ? 'POST' : 'GET',
+    ): Promise<T> => {
       if (this.session() !== session) throw Error('session_changed');
       if (!verified) {
         if ((await this.account()).id !== accountId) throw Error('account_mismatch');
         verified = true;
       }
-      const res = await this.send(path, body ? 'POST' : 'GET', body, true, session, zoneId);
+      const res = await this.send(path, method, body, true, session, zoneId);
       return (await res.json()) as T;
     };
     return {
@@ -509,6 +512,15 @@ export class TupaClient implements SyncProvider {
           throw Error('scope_mismatch');
       },
       pull: (cursor = 0, limit = 30) => request<Feed>('sync?cursor=' + cursor + '&limit=' + limit),
+      async upload(hash, data) {
+        const receipt = await request<{ hash: string; size: number }>(
+          'assets/' + encodeURIComponent(hash),
+          data,
+          'PUT',
+        );
+        if (receipt.hash !== hash || receipt.size !== data.byteLength)
+          throw Error('invalid_asset_receipt');
+      },
       push: (operations) => request<{ items: CloudRecord[] }>('sync', { operations }),
     };
   }
