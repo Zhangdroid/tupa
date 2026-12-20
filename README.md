@@ -18,6 +18,10 @@ We want that same continuity across fitness, notes, expenses and the next app so
 
 ## Where we are
 
+We’re starting with self-hosting. Our goal is to make every app feature free to self-host, without paid unlocks or limits on how many books or trips you can record. Your chosen infrastructure and AI providers may charge for usage.
+
+In the planned apps, you can edit a trip offline and sync when you reconnect. Your personal cloud holds the authoritative shared state. See the [hosting principles](docs/hosting.md) and [early product ideas](docs/ideas.md).
+
 **The illustration is a product concept.** We're building the shared foundation first. This repository currently ships the self-hosted service, a TypeScript SDK, an MCP server and small account and sharing pages. The full app suite and its shared UI are in development. The earlier Trip and Fitness prototypes are preserved in the [archive](#application-archive).
 
 | Try today                                        | What it does                                                                                               |

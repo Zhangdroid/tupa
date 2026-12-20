@@ -20,6 +20,12 @@ Keep the import checks in server/core/portability.test.ts, the Windows smoke tes
 
 ## Self-hosting first
 
+The user's self-hosted personal cloud is the single source of truth across devices and apps. Design clients for offline reads and writes. Persist pending edits across restarts and reconcile them through sync after reconnecting. Preserve unsynced work during refresh. Require explicit grants for cross-app memory and AI access.
+
+CloudKit was an early Trip experiment. Keep storage and sync independent of any required vendor. All app features must be free to self-host. Never gate features or record counts behind payment. Operator resource policies still apply.
+
+The [idea notebook](docs/ideas.md) contains proposals and experiments. Treat them as context, not implementation requirements or launch commitments.
+
 All core capabilities must work without a Tupa account service, license check, subscription, telemetry endpoint or a vendor-operated control plane. Keep optional future hosting concerns outside the record schema, API, SDK and app UX. Use per-installation configuration for storage, credentials and resource policy. Preserve export and restore across operators. Read [the hosting boundary](docs/hosting.md) before changing isolation or resource policies.
 
 ## Developing Tupa
