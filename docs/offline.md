@@ -103,6 +103,12 @@ The replica sends the queued operations in order, up to ten per request. After a
 
 An error leaves unconfirmed work queued. The app can inspect `status()` and, for recovery, `pending()`. Pending mutations contain personal data. Avoid logging them or raw error details. A permanent rejection can block later operations. Surface the error, preserve the database and address the cause before retrying. For records created with a bare asset ID through `create`, supply the corresponding file to the same zone before sync. Only `createWithAsset` queues the bytes.
 
+### Locate an error in a batch
+
+When a sync write fails, check `error instanceof CloudError` and `error.failedOperation`. When available it contains `{ index, id, op }` mapped from the submitted batch. Match the operation ID against `pending()` before presenting the affected record for review. Index zero means the first operation in that batch, not necessarily the start of the local queue. Do not automatically discard, pause or resubmit a rewritten edit. A stale response or a different session may no longer match.
+
+An earlier operation can already be committed remotely. Retrying original IDs is safe. A network error, authorization failure or older server can omit this hint. Never guess which record caused an unknown error.
+
 ### Unblock other edits
 
 After a failed sync, show the affected record and all its pending edits. Once the user has reviewed them, call `pauseRecord(id, reviewedOperationIds)` with those operation IDs in queue order. This persists a hold on that record, including later edits. A changed queue requires a fresh review. No payload or operation ID is rewritten. Paused edits remain visible locally, and both `status().pending` and `pending()` still include them. Use `paused()` to distinguish held records. A successful sync can therefore leave paused work.

@@ -243,7 +243,23 @@ export function openapi(app: CloudApp) {
           description: 'Request rejected',
           content: {
             'application/json': {
-              schema: { type: 'object', properties: { error: { type: 'string' } } },
+              schema: {
+                type: 'object',
+                properties: {
+                  error: { type: 'string' },
+                  ...(op === 'POST /v1/sync'
+                    ? {
+                        failedIndex: {
+                          type: 'integer',
+                          minimum: 0,
+                          maximum: 9,
+                          description:
+                            'Zero-based operation position when known. Earlier operations may already be committed.',
+                        },
+                      }
+                    : {}),
+                },
+              },
             },
           },
         },

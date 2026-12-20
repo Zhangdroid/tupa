@@ -13,6 +13,7 @@ export class CloudError extends Error {
   constructor(
     public readonly status: number,
     code: string,
+    public readonly failedOperation?: { index: number; id: string; op: string },
   ) {
     super(code);
   }
@@ -121,10 +122,25 @@ export class TupaClient implements SyncProvider {
       return this.send(path, method, body, false, session, zoneId);
     }
     if (!res.ok) {
-      const result = (await res.json().catch(() => null)) as { error?: unknown } | null;
+      const result = (await res.json().catch(() => null)) as {
+        error?: unknown;
+        failedIndex?: unknown;
+      } | null;
+      const index = result?.failedIndex;
+      const change =
+        path === 'sync' &&
+        method === 'POST' &&
+        res.status < 500 &&
+        typeof index === 'number' &&
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < 10
+          ? (body as { operations: Mutation[] }).operations[index]
+          : undefined;
       throw new CloudError(
         res.status,
         typeof result?.error === 'string' ? result.error : 'request_failed',
+        change && typeof index === 'number' ? { index, id: change.id, op: change.op } : undefined,
       );
     }
     return res;

@@ -313,3 +313,40 @@ it('discovers new trips across restarts and retries a lost zone receipt without 
     db.close();
   }
 });
+
+it('locates a blocked record by batch position without including personal fields in the error', async () => {
+  const { client, platform } = await fixture();
+  const { id: accountId, zoneId } = await client.account();
+  const db = new DatabaseSync(':memory:');
+  try {
+    const replica = new OfflineReplica(
+      sqliteDriver(db),
+      { origin: platform.origin, accountId, zoneId },
+      client,
+    );
+    const before = replica.create('tupa.task', { title: 'Before' });
+    const blocked = replica.create('tupa.file', {
+      title: 'Private title',
+      assetId: 'b'.repeat(64),
+    });
+    const after = replica.create('tupa.task', { title: 'After' });
+    const original = replica.pending();
+    const op = original[1]!.op;
+    const sync = replica.sync();
+    await expect(sync).rejects.toMatchObject({
+      status: 422,
+      failedOperation: { id: blocked.id, index: 1, op },
+    });
+    expect(await sync.catch((error: unknown) => JSON.stringify(error))).not.toContain(
+      'Private title',
+    );
+    expect(replica.pending()).toEqual(original);
+    replica.pauseRecord(blocked.id, [op]);
+    await replica.sync();
+    expect(replica.pending()).toEqual([original[1]]);
+    expect((await client.history(before.id)).items).toHaveLength(1);
+    expect((await client.get(after.id)).payload.title).toBe('After');
+  } finally {
+    db.close();
+  }
+});

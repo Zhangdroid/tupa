@@ -111,6 +111,23 @@ class Sync(Case):
         self.assertEqual(self.api.get("records")["items"], [])
         self.assertFalse(self.push(edit(7, deleted=False))["items"][0]["deleted"])
 
+    def test_batch_rejection_reports_only_the_position_and_error(self):
+        first = edit(1, type="tupa.note", patch={"title": "Draft", "content": "Keep"})
+        invalid = edit(2, id=uid(3), type="tupa.note", patch={"title": "Private title"})
+        last = edit(3, patch={"content": "Last"})
+        malformed = {**invalid, "op": "not-an-id"}
+        self.assertEqual(self.push(first, malformed, last, status=400),
+                         {"error": "invalid_request", "failedIndex": 1})
+        self.assertEqual(self.api.get("sync")["items"], [])
+        self.assertEqual(self.push(first, invalid, last, status=400),
+                         {"error": "invalid_request", "failedIndex": 1})
+        self.assertEqual(self.api.get("records/" + first["id"])["payload"]["content"], "Keep")
+        conflict = {**last, "type": "tupa.trip"}
+        self.assertEqual(self.push(first, conflict, status=422),
+                         {"error": "invalid_type", "failedIndex": 1})
+        self.push(first, last)
+        self.assertEqual(len(self.api.get("sync")["items"]), 2)
+
     def test_partial_batch_replay_and_cursor(self):
         initial = edit(1, type="tupa.note", patch={"title": "Draft", "content": "A"})
         next_edit = edit(2, patch={"title": "Final"})

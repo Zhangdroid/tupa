@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { mutation } from '@tupa/schemas';
 import { json } from '../api/request';
-import type { Principal } from '../core/platform';
+import { Failure, type Principal } from '../core/platform';
 import { Records } from './records';
 import { count, page } from './query';
 import type { CloudApp } from '../api/types';
@@ -20,11 +20,28 @@ export function syncRoutes(app: CloudApp, platform: Platform) {
   });
   app.post('/v1/sync', async (c) => {
     const r = records(c.get('principal'));
-    const { operations } = z
+    const batch = z
       .object({ operations: z.array(mutation).min(1).max(10) })
-      .parse(await json(c));
+      .safeParse(await json(c));
+    if (!batch.success) {
+      const path = batch.error.issues[0]?.path;
+      if (path?.[0] === 'operations' && typeof path[1] === 'number')
+        return c.json({ error: 'invalid_request', failedIndex: path[1] }, 400);
+      throw batch.error;
+    }
     const items = [];
-    for (const op of operations) items.push(await r.mutate(op));
+    for (const [failedIndex, op] of batch.data.operations.entries()) {
+      try {
+        items.push(await r.mutate(op));
+      } catch (error) {
+        // Return only the batch position. Do not echo user data or validation details.
+        if (error instanceof z.ZodError)
+          return c.json({ error: 'invalid_request', failedIndex }, 400);
+        if (error instanceof Failure && error.status >= 400 && error.status < 500)
+          return c.json({ error: error.message, failedIndex }, error.status as 400);
+        throw error;
+      }
+    }
     return c.json({ items });
   });
 }
