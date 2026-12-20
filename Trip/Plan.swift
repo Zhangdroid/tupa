@@ -259,6 +259,10 @@ struct PlanView: View {
         ScrollView {
           VStack(alignment: .leading, spacing: 16) {
             greetingBlock
+              // As the page scrolls, the greeting lags behind and fades so the cards slide over it.
+              .offset(y: max(0, scroll) * 0.5)
+              .opacity(1 - min(1, max(0, scroll) / 220))
+              .scaleEffect(1 - min(1, max(0, scroll) / 220) * 0.04, anchor: .top)
               .environment(
                 \.openURL,
                 OpenURLAction { url in
@@ -598,17 +602,29 @@ private struct LivingBrief: View {
   let elapsed: Double
   let moving: Bool
   @ViewState private var listener = UUID()
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// Time spent paused, so the accents continue from where they stopped instead of jumping.
+  @ViewState private var pausedTotal: Double = 0
+  @ViewState private var pausedAt: Double? = Date.timeIntervalSinceReferenceDate
   var body: some View {
-    TimelineView(.animation(minimumInterval: 1 / 24, paused: !moving)) { tick in
+    TimelineView(.animation(paused: !moving)) { tick in
+      let now = tick.date.timeIntervalSinceReferenceDate
+      let clock = (moving ? now : (pausedAt ?? now)) - pausedTotal
       text.font(.custom("Tupa-Display", size: size)).tracking(-0.35).lineSpacing(3).tint(.white)
         .textRenderer(
           PhraseFocus(
-            time: elapsed, clock: moving ? tick.date.timeIntervalSinceReferenceDate : 0,
-            wave: Tilt.shared.lastWave)
+            time: elapsed, clock: reduceMotion ? 0 : max(1, clock), wave: Tilt.shared.lastWave - pausedTotal)
         )
         .fixedSize(horizontal: false, vertical: true)
         .shadow(color: .black.opacity(0.30), radius: 4, y: 1)
     }.onChange(of: moving, initial: true) { _, enabled in
+      let now = Date.timeIntervalSinceReferenceDate
+      if enabled, let start = pausedAt {
+        pausedTotal += now - start
+        pausedAt = nil
+      } else if !enabled, pausedAt == nil {
+        pausedAt = now
+      }
       Tilt.shared.listen(listener, active: enabled)
     }
     .onDisappear { Tilt.shared.listen(listener, active: false) }
@@ -682,7 +698,7 @@ private struct PhraseFocus: TextRenderer {
         let hop = max(0, sin(clock * 1.3))
         layer.translateBy(x: hop * 1.8, y: -hop * 2)
       case .cloud, .rain:
-        layer.translateBy(x: sin(clock * 1.25) * 1.7, y: sin(clock * 1.9) * 0.85)
+        layer.translateBy(x: sin(clock * 0.8) * 1.6, y: sin(clock * 1.1) * 0.6)
         if style == .rain {
           for i in 0..<3 {
             let progress = (clock * 1.25 + Double(i) * 0.36).truncatingRemainder(dividingBy: 1)
@@ -695,7 +711,7 @@ private struct PhraseFocus: TextRenderer {
         }
       case .sun:
         layer.translateBy(x: box.midX, y: box.midY)
-        layer.rotate(by: .degrees(8 * sin(clock * 1.35)))
+        layer.rotate(by: .degrees(clock.truncatingRemainder(dividingBy: 40) * 9))
         layer.translateBy(x: -box.midX, y: -box.midY)
       default: break
       }

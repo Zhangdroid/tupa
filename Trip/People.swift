@@ -460,9 +460,12 @@ struct AvatarCropper: View {
         let scale = side / max(1, min(size.width, size.height)) * zoom
         ZStack {
           Color.black.ignoresSafeArea()
-          Image(uiImage: photo.image).resizable()
-            .frame(width: size.width * scale, height: size.height * scale)
-            .offset(offset)
+          // An overlay, so the zoomed photo never resizes the layout and moves the circle.
+          Color.clear.overlay {
+            Image(uiImage: photo.image).resizable()
+              .frame(width: size.width * scale, height: size.height * scale)
+              .offset(offset)
+          }
           Rectangle().fill(.black.opacity(0.55)).ignoresSafeArea()
             .mask {
               Rectangle().ignoresSafeArea().overlay {
@@ -473,7 +476,7 @@ struct AvatarCropper: View {
           Circle().stroke(.white.opacity(0.8), lineWidth: 1).frame(width: side, height: side)
             .allowsHitTesting(false)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(width: geo.size.width, height: geo.size.height)
         .contentShape(Rectangle())
         .gesture(
           SimultaneousGesture(
