@@ -23,7 +23,7 @@ Create a destination zone on the target server. Set `TUPA_URL`, `TUPA_TOKEN` and
 node scripts/archive.mjs import my-tupa-archive
 ```
 
-Import verifies the complete archive locally before uploading. It copies assets first, then records, then relations. The server assigns the destination zone and preserves record IDs. If a request fails partway through, retry the same archive against the same destination. The server accepts matching items and rejects divergent records with the same identity.
+Import verifies the complete archive locally before uploading. It checks asset and relation references, participants on active purchases, parent purchases for payments, original payments for reversals, and targets of visits and highlights. A deleted book or place can still be a valid target. The destination still validates the payload and enforces permissions. Import copies assets first and restores records in dependency order. Reversed payments and their corrections precede replacement payments. Relations come last. The server assigns the destination zone and preserves record IDs. If a request fails partway through, retry the same archive against the same destination. The server accepts matching items and rejects divergent records with the same identity.
 
 ## Directory format
 
@@ -33,4 +33,4 @@ Import verifies the complete archive locally before uploading. It copies assets 
 | `records.ndjson`  | One UTF-8 JSON object per line. Each is the latest complete cloud record, including its identity, payload, clocks, and deletion status. |
 | `assets/<sha256>` | Original binary bytes. The file name is the lowercase SHA-256 of the content. The manifest also lists its size in bytes.                |
 
-Accounts, credentials, zone memberships, and access tokens belong to the server that issued them and are outside the archive format.
+Accounts, credentials, zone memberships, participant bindings, projection policies and access grants stay on the issuing server. A selected highlight or visit keeps its selection in the source record. Before enabling projections on the new host, review selections and re-establish the intended identities and permissions.

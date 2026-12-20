@@ -234,8 +234,50 @@ try {
   assert.equal((await a.request('/v1/search?q=sunset')).items.length, 1);
   console.log('Quotas, idempotent import, deletion and version restore passed.');
   await a.request('/v1/records/' + imported.items[0].id, 'DELETE');
+  const addRecord = (type, payload) => a.request('/v1/records', 'POST', { type, payload });
+  const payer = await addRecord('tupa.participant', { name: 'Payer' });
+  const guest = await addRecord('tupa.participant', { name: 'Guest' });
+  const amount = { day: '2026-12-20', currency: 'JPY' };
+  const dinner = await addRecord('tupa.purchase', {
+    purchase: {
+      ...amount,
+      totalMinor: 100,
+      payers: [
+        { participant: payer.id, minor: 90 },
+        { participant: guest.id, minor: 10 },
+      ],
+      shares: [
+        { participant: payer.id, minor: 50 },
+        { participant: guest.id, minor: 50 },
+      ],
+    },
+  });
+  const repayment = { ...amount, from: guest.id, to: payer.id, purchaseId: dinner.id, minor: 40 };
+  const original = await addRecord('tupa.repayment', { repayment });
+  await addRecord('tupa.repaymentReversal', {
+    reversal: { ...repayment, repaymentId: original.id },
+  });
+  await addRecord('tupa.repayment', { repayment });
+  const selected = { participantId: payer.id, selected: true };
+  const book = await addRecord('tupa.book', { title: 'Guide' });
+  await addRecord('tupa.highlight', {
+    highlight: { ...selected, bookId: book.id, excerpt: 'Chapter one' },
+  });
+  const place = await addRecord('tupa.place', { name: 'Harbour' });
+  await addRecord('tupa.visit', { visit: { ...selected, placeId: place.id, day: amount.day } });
+  await a.request('/v1/records/' + place.id, 'DELETE');
+  const zoneId = payer.zoneId,
+    purpose = 'finance.activity.v1';
+  const binding = await a.request('/v1/me/bindings', 'POST', { zoneId, participantId: payer.id });
+  await a.request('/v1/me/projection-policy', 'POST', { zoneId, purpose, enabled: true });
+  const viewGrant = await a.request('/v1/me/projection-grants', 'POST', {
+    bindingId: binding.id,
+    purpose,
+    appId: 'example.money',
+  });
+  assert.equal((await a.request('/v1/me/projection-grants')).items.length, 1);
   const archive = join(tmp, 'archive');
-  const expected = { records: 4, assets: 1 };
+  const expected = { records: 14, assets: 1 };
   assert.deepEqual(await exportArchive(archive, a), expected);
   assert.deepEqual(await verifyArchive(archive), expected);
   const target = local ? await account(local, process.env.TUPA_RESTORE_BOOTSTRAP) : b;
@@ -248,6 +290,11 @@ try {
   assert.equal(restored.hasMore, false);
   assert.notEqual(restored.zoneId, note.zoneId);
   const lines = await readFile(join(archive, 'records.ndjson'), 'utf8');
+  for (const privateValue of [viewGrant.token, viewGrant.id, viewGrant.scope, binding.id])
+    assert.ok(!lines.includes(privateValue));
+  for (const route of ['bindings', 'projection-policy', 'projection-grants']) {
+    assert.deepEqual((await target.request('/v1/me/' + route)).items, []);
+  }
   const snapshots = new Map(
     lines
       .trimEnd()

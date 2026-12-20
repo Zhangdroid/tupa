@@ -144,7 +144,7 @@ await test('round trips latest records, tombstones and original binaries across 
   assert.deepEqual(restored, [note, photo, deleted, relation]);
 });
 
-await test('rejects missing tombstone assets and broken relations before restore', async (t) => {
+await test('rejects missing tombstone assets and broken references before restore', async (t) => {
   const directory = await fixture(t);
   await exportArchive(directory, { ...options, fetch: sourceFetch });
   const manifest = join(directory, 'manifest.json');
@@ -155,6 +155,20 @@ await test('rejects missing tombstone assets and broken relations before restore
       /missing from the archive/,
     ],
     [{ ...relation, payload: { ...relation.payload, to: uuid(9) } }, /invalid endpoints/],
+    [
+      makeRecord(6, 'tupa.visit', { visit: { participantId: photo.id, placeId: note.id } }),
+      /invalid tupa.participant/,
+    ],
+    [
+      makeRecord(6, 'tupa.purchase', {
+        purchase: { payers: [{ participant: note.id }], shares: [] },
+      }),
+      /invalid tupa.participant/,
+    ],
+    [
+      makeRecord(6, 'tupa.repayment', { repayment: { purchaseId: note.id } }),
+      /invalid tupa.purchase/,
+    ],
   ]) {
     const lines = [relation, note, photo, deleted]
       .map((row) => JSON.stringify(row.id === invalid.id ? invalid : row) + '\n')

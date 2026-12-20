@@ -117,12 +117,12 @@ function restoreOrder(records) {
 
 function validateContents(records, assets, zoneId) {
   const assetHashes = new Set(assets.map(({ hash }) => hash));
-  const recordIds = new Set();
+  const byId = new Map();
   for (const record of records) {
     validateRecord(record);
     requireThat(record.zoneId === zoneId, 'The archive contains records from different zones.');
-    requireThat(!recordIds.has(record.id), 'The archive contains a duplicate record ID.');
-    recordIds.add(record.id);
+    requireThat(!byId.has(record.id), 'The archive contains a duplicate record ID.');
+    byId.set(record.id, record);
     const assetId = record.payload.assetId;
     requireThat(
       assetId === undefined || assetHashes.has(assetId),
@@ -130,12 +130,39 @@ function validateContents(records, assets, zoneId) {
     );
   }
   restoreOrder(records);
-  const endpoints = new Set(records.filter((r) => r.type !== 'tupa.relation').map((r) => r.id));
-  for (const record of records) {
-    if (record.type !== 'tupa.relation') continue;
-    const { from, to } = record.payload;
+  function reference(id, type, live = false) {
+    const target = byId.get(id);
     requireThat(
-      from !== to && endpoints.has(from) && endpoints.has(to),
+      target?.type === type && (!live || !target.deleted),
+      'Missing or invalid ' + type + ' reference in archive.',
+    );
+  }
+  for (const record of records) {
+    const { type, payload } = record;
+    // Visits and highlights can still refer to a tombstone. Restoring the
+    // target later should reconnect the original records.
+    if (type === 'tupa.visit' || type === 'tupa.highlight') {
+      const fact = type === 'tupa.visit' ? payload.visit : payload.highlight;
+      reference(fact?.participantId, 'tupa.participant');
+      if (type === 'tupa.visit') reference(fact.placeId, 'tupa.place');
+      else reference(fact.bookId, 'tupa.book');
+    }
+    if (type === 'tupa.purchase' && !record.deleted) {
+      const purchase = payload.purchase;
+      const payers = purchase?.payers ?? [{ participant: purchase?.payer }];
+      requireThat(
+        Array.isArray(payers) && Array.isArray(purchase?.shares),
+        'Invalid purchase in archive.',
+      );
+      for (const row of [...payers, ...purchase.shares])
+        reference(row?.participant, 'tupa.participant', true);
+    }
+    if (type === 'tupa.repayment') reference(payload.repayment?.purchaseId, 'tupa.purchase', true);
+    if (type !== 'tupa.relation') continue;
+    const { from, to } = payload;
+    const endpoint = (id) => byId.has(id) && byId.get(id).type !== 'tupa.relation';
+    requireThat(
+      from !== to && endpoint(from) && endpoint(to),
       'A relation has invalid endpoints in the archive.',
     );
   }
