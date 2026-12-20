@@ -491,6 +491,8 @@ export class TupaClient implements SyncProvider {
         title: string;
         event: {
           status: string;
+          timeZone: string;
+          localTime: string | null;
           start: string | null;
           drivingTest: boolean;
           evidence: string;

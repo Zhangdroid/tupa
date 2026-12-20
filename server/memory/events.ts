@@ -80,7 +80,14 @@ export function eventFacts(r: CloudRecord, defaultZone: string): Facts {
     .trim();
   const changed = instant(p.sentAt) ?? instant(p.modifiedAt) ?? Number(r.updatedAt.slice(0, 13));
   if (!eventTypes.includes(r.type)) return { changed };
-  const zone = validZone(string(p.timeZone)) ? string(p.timeZone) : defaultZone;
+  const itinerary =
+    r.type === 'tupa.booking' || r.type === 'tupa.event' ? p.itineraryV1 : undefined;
+  const departure =
+    itinerary && typeof itinerary === 'object' && !Array.isArray(itinerary)
+      ? string(itinerary.timeZone)
+      : '';
+  const zone =
+    [departure, string(p.timeZone)].find((value) => value && validZone(value)) ?? defaultZone;
   const id =
     string(p.eventUid) ||
     (r.type === 'tupa.event' ? r.source : '') ||

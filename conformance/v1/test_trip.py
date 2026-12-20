@@ -91,3 +91,20 @@ class Trip(Case):
         trip = zone.create("tupa.trip", {"title": "Mountains"})
         self.assertEqual(self.owner.call("PUT", path, label), pending)
         self.assertEqual(zone.get("records")["items"], [trip])
+
+    def test_departure_zone_is_independent_of_the_day_requested_by_search(self):
+        booking = self.api.create("tupa.booking", {
+            "title": "Harbour ferry", "start": "2027-03-13T00:30:00+09:00",
+            "timeZone": "UTC", "itineraryV1": {"kind": "ferry", "timeZone": "Asia/Tokyo",
+                                               "endTimeZone": "America/Los_Angeles"}})
+        self.api.settle()
+        for zone, day, local in (("Asia/Tokyo", "2027-03-13", "00:30"),
+                                 ("America/Los_Angeles", "2027-03-12", "07:30")):
+            result = self.api.post("memory/search", {"q": "Harbour ferry", "timeZone": zone, "day": day})
+            self.assertEqual(result["timeZone"], zone)
+            item = result["items"][0]
+            self.assertEqual(item["recordId"], booking["id"])
+            self.assertTrue(item["inDay"])
+            self.assertEqual(item["event"]["timeZone"], "Asia/Tokyo")
+            self.assertEqual(item["event"]["localTime"], local)
+            self.assertEqual(item["event"]["start"], "2027-03-12T15:30:00.000Z")
