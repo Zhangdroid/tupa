@@ -299,19 +299,28 @@ export class OfflineReplica {
     return row?.base ? decode(row.base) : undefined;
   }
 
+  private resetReviewed(id: string, revision: string, reviewedOps: readonly string[]) {
+    const base = this.confirmed(id);
+    if (!base || base.updatedAt !== revision) throw Error('review_changed');
+    this.checkReview(id, reviewedOps);
+    this.db.run('DELETE FROM tupa_paused_v1 WHERE scope=? AND id=?', this.scope, id);
+    this.db.run('DELETE FROM tupa_outbox_v1 WHERE scope=? AND id=?', this.scope, id);
+    this.project(base);
+    return base;
+  }
+
   /** Explicitly abandon only the exact set of local changes reviewed by the user.
    * Any change in the queue or server snapshot requires another review. */
   acceptConfirmed(id: string, revision: string, reviewedOps: readonly string[]) {
     if (this.running) throw Error('sync_in_progress');
-    return this.atomic(() => {
-      const base = this.confirmed(id);
-      if (!base || base.updatedAt !== revision) throw Error('review_changed');
-      this.checkReview(id, reviewedOps);
-      this.db.run('DELETE FROM tupa_paused_v1 WHERE scope=? AND id=?', this.scope, id);
-      this.db.run('DELETE FROM tupa_outbox_v1 WHERE scope=? AND id=?', this.scope, id);
-      this.project(base);
-      return base;
-    });
+    return this.atomic(() => this.resetReviewed(id, revision, reviewedOps));
+  }
+
+  /** Replace a reviewed conflict with one new edit, preserving the old queue if validation fails. */
+  replaceReviewed(id: string, revision: string, reviewedOps: readonly string[], patch: Payload) {
+    if (this.running) throw Error('sync_in_progress');
+    if (!Object.keys(patch).length) throw Error('invalid_patch');
+    return this.enqueue(id, { patch }, { review: { revision, reviewedOps } });
   }
 
   create(type: string, payload: Payload, source?: string) {
@@ -362,9 +371,22 @@ export class OfflineReplica {
   private enqueue(
     id: string,
     fields: Omit<Mutation, 'id' | 'op' | 'clock'>,
-    { file, zoneName }: { file?: { hash: string; body: Uint8Array }; zoneName?: string } = {},
+    {
+      file,
+      zoneName,
+      review,
+    }: {
+      file?: { hash: string; body: Uint8Array };
+      zoneName?: string;
+      review?: { revision: string; reviewedOps: readonly string[] };
+    } = {},
   ) {
     const doc = this.atomic(() => {
+      if (review) {
+        const base = this.resetReviewed(id, review.revision, review.reviewedOps);
+        if (base.deleted || (base.type !== 'tupa.purchase' && !linkedFact(base.type)))
+          throw Error('replacement_unsupported');
+      }
       const [state] = this.rows('SELECT clock,device FROM tupa_replica_v1 WHERE scope=?');
       const clock = tick(String(state!.clock), String(state!.device));
       const change = { ...mutation.parse({ ...fields, id, op: uuid7(), clock }), clock };

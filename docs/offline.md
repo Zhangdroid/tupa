@@ -109,6 +109,25 @@ After a failed sync, show the affected record and all its pending edits. Once th
 
 Retry sync for other records. A dependent record may also need to wait for its parent. After addressing the cause, call `resumeRecord(id)` and sync. For a revision conflict, compare `confirmed(id)` and `get(id)`. Only an explicit `acceptConfirmed(id, reviewedRevision, reviewedOperationIds)` discards the reviewed local edits and releases the hold. Pause, resume and conflict resolution require an idle replica. When polling, await `stop()` before changing the queue.
 
+### Keep a reviewed correction
+
+When a purchase, selected visit or highlight conflicts, stop polling and show the local view, the confirmed revision and every pending edit for this record. Capture the revision and ordered operation IDs when presenting the review. Never refresh these identifiers silently when the user submits the form.
+
+```ts
+const confirmed = replica.confirmed(id);
+const reviewed = replica
+  .pending()
+  .filter((change) => change.id === id)
+  .map((change) => change.op);
+// Only after the user reviews both versions and chooses the corrected split.
+if (confirmed) {
+  replica.replaceReviewed(id, confirmed.updatedAt, reviewed, { purchase: corrected });
+  await replica.sync();
+}
+```
+
+The replacement releases a pause and replaces the reviewed edits in one SQLite transaction. It receives a new operation ID and requires the displayed server revision. A failed validation, changed queue or changed confirmed revision preserves the original edits. A concurrent server edit can still reject the replacement. Present the new conflict again. Deleted targets and immutable transfers are ineligible. A purchase with a recorded repayment remains locked by the server.
+
 ## Other SQLite runtimes
 
 Implement `OfflineSQLite` with synchronous `exec(sql)`, `run(sql, ...params)` and `all(sql, ...params)` on one connection. Support multi-statement schema initialization, positional bindings, transactions and rows keyed by column name. Propagate failures. The runtime also needs Web Crypto random bytes, URL parsing and UTF-8 encoding. No provider SDK or Node import is required by the replica.

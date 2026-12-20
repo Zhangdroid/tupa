@@ -343,3 +343,56 @@ it('restarts paging once on a snapshot change and never combines old and new pag
     db.close();
   }
 });
+
+it('atomically replaces only the reviewed split and requires fresh review after another edit', async () => {
+  const { client, zoneId, platform, purchase, receipt } = await trip();
+  const accountId = (await client.account()).id;
+  const db = new DatabaseSync(':memory:');
+  try {
+    const open = () =>
+      new OfflineReplica(sqliteDriver(db), { zoneId, origin: platform.origin, accountId }, client);
+    const local = open();
+    await local.sync();
+    local.update(receipt.id, purchase(10000));
+    const remote = await client.revise(receipt, { patch: purchase(8000) });
+    await expect(local.sync()).rejects.toMatchObject({ status: 409 });
+    const first = local.pending().map((change) => change.op);
+    local.pauseRecord(receipt.id, first);
+    local.update(receipt.id, purchase(9600));
+    expect(() =>
+      local.replaceReviewed(receipt.id, remote.updatedAt, first, purchase(9200)),
+    ).toThrow('review_changed');
+    const original = local.pending();
+    const ops = original.map((change) => change.op);
+    expect(() => local.replaceReviewed(receipt.id, receipt.updatedAt, ops, purchase(9200))).toThrow(
+      'review_changed',
+    );
+    expect(() =>
+      local.replaceReviewed(receipt.id, remote.updatedAt, ops, { purchase: {} }),
+    ).toThrow();
+    expect(local.pending()).toEqual(original);
+    expect(local.get(receipt.id)?.payload).toEqual(purchase(9600));
+    expect(local.paused()).toEqual([receipt.id]);
+    const revised = open();
+    revised.replaceReviewed(receipt.id, remote.updatedAt, ops, purchase(9200));
+    expect(revised.paused()).toEqual([]);
+    expect(revised.pending()).toHaveLength(1);
+    expect(revised.pending()[0]!.expected).toBe(remote.updatedAt);
+    expect(ops).not.toContain(revised.pending()[0]!.op);
+    const later = await client.revise(remote, { patch: purchase(7000) });
+    await expect(revised.sync()).rejects.toMatchObject({ status: 409 });
+    expect(revised.confirmed(receipt.id)?.payload).toEqual(purchase(7000));
+    expect(revised.get(receipt.id)?.payload).toEqual(purchase(9200));
+    revised.replaceReviewed(
+      receipt.id,
+      later.updatedAt,
+      revised.pending().map((change) => change.op),
+      purchase(7800),
+    );
+    await revised.sync();
+    expect((await client.get(receipt.id)).payload).toEqual(purchase(7800));
+    expect(revised.pending()).toEqual([]);
+  } finally {
+    db.close();
+  }
+});
