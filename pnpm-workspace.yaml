@@ -40,5 +40,6 @@ nodeLinker: hoisted
 
 # wrangler's bundler and the local Workers runtime check their native binaries.
 allowBuilds:
+  tesseract.js: false
   esbuild: true
   workerd: true

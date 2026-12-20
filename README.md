@@ -39,7 +39,11 @@ The [machine-readable planner](scripts/start.mjs) works before dependency instal
 - **Models** · Bind a model to a [task and protocol](docs/cloud-ai.md). Connect a local server, a gateway or your own adapter. Inference is off until configured.
 - **Hosting** · Register a [deployment target](scripts/start/registry.mjs) to add it to the agent planner.
 
-See the [search roadmap](docs/search.md) for multilingual queries, media indexing and evidence-backed answers.
+## Personal memory
+
+Import a calendar or a message, upload an original, then use the same search API from an app or the read-only MCP tool `search_memory`. Results link to records, recognized text and sampled video frames. Appointment matches include time zone and source evidence. [Try memory search](docs/search.md).
+
+Mix [runtime, storage and AI](docs/portability.md) independently. For example, run a Worker with D1 and an existing S3 bucket, or run Node locally with SQLite, offline OCR and a hosted chat model. Vendor-specific code lives in adapters.
 
 ## Find a feature
 

@@ -1,3 +1,6 @@
+import { portable } from './portable';
+import { startIndexer } from '../memory/jobs';
+import { localMedia } from './media';
 import { guestListener } from '../sharing/guest-listener';
 import { serve } from '@hono/node-server';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
@@ -21,8 +24,9 @@ const store = services(
   {
     metadata: () => sqliteDatabase(root, resolve('server/storage/migrations')),
     objects: () => localFiles(root),
+    media: localMedia,
   },
-  factory?.(extensionAPI),
+  portable(factory?.(extensionAPI), env.TUPA_EMBED_MODEL, env.TUPA_VISION_MODEL),
 );
 const path = join(root, 'bootstrap');
 if (!env.TUPA_BOOTSTRAP && !existsSync(path))
@@ -52,6 +56,7 @@ const server = serve(
   },
   (info) => console.log('Tupa listening on port ' + info.port),
 );
+const stopIndex = startIndexer(platform);
 const listeners = [server];
 if (env.TUPA_GUEST_PORT) {
   const share = new URL(env.TUPA_SHARE_ORIGIN ?? '');
@@ -74,6 +79,6 @@ for (const event of ['SIGTERM', 'SIGINT'])
     let remaining = listeners.length;
     for (const listener of listeners)
       listener.close(() => {
-        if (--remaining === 0) store.close();
+        if (--remaining === 0) void stopIndex().finally(() => store.close());
       });
   });

@@ -2,6 +2,8 @@
 
 A new installation works without a model. Agents can already use the authorized MCP tools. Model inference is independent and only runs on explicit input from an owner session. The retrieval preview never sends records to a model.
 
+For background processing see [memory](search.md). OCR, image interpretation, embedding, transcription and speech are separate [task contracts](../server/ai/capabilities.ts). Connecting chat alone never authorizes library analysis.
+
 ## Choose a shortcut
 
 Use [.env.example](../.env.example) as a template for a private root `.env`. Set `TUPA_AI` and only the matching key. An agent can check the required names with `node scripts/start.mjs local --ai anthropic --plan --json`. Never paste a secret in chat, a CLI argument or a URL.

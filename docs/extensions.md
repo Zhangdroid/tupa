@@ -51,6 +51,8 @@ The metadata protocol is deliberately narrower. Version 1 needs SQLite-compatibl
 
 A task defines its input and output. An adapter implements one or more tasks. An installation binds a public alias to one model, adapter, exact destination and enabled tasks. Several aliases can share a protocol, and an unsupported task fails before the handler runs. See [AI examples](cloud-ai.md). The [extension tests](../server/core/extensions.test.ts) exercise a custom type, model and object store together through the HTTP API.
 
+The [host compatibility guide](portability.md) describes the S3 adapter, portable OCR and supported runtime combinations.
+
 ## Deployment
 
 Add a trusted module next to [the NAS example](../scripts/start/nas.mjs). Supply a unique ID, version, public description, optional non-secret fields, a pure plan and an apply function. Register the module in [targets.mjs](../scripts/start/targets.mjs). The CLI derives its targets, accepted fields and JSON discovery from that list. Return the public origin for the shared health and privacy checks. Keep secrets outside the plan.

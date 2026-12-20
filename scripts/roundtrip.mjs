@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
+import { createServer as httpServer } from 'node:http';
 import { createServer } from 'node:net';
 const temp = await mkdtemp(join(tmpdir(), 'tupa-check-'));
 const config = resolve('server/wrangler.json');
@@ -16,6 +17,11 @@ const key = secret(),
 const env = {
   ...process.env,
   TUPA_AI: 'off',
+  TUPA_OBJECTS: 'default',
+  TUPA_MEMORY_MODELS: '',
+  TUPA_MEMORY_REMOTE: '',
+  TUPA_EMBED_MODEL: '',
+  TUPA_VISION_MODEL: '',
   TUPA_EXTENSION: '',
   WRANGLER_SEND_METRICS: 'false',
   WRANGLER_HIDE_BANNER: 'true',
@@ -45,7 +51,43 @@ async function start(cmd, args, options, number) {
   }
   throw Error('Server did not become ready');
 }
+const bucket = new Map();
+const methods = new Set();
+const fixture = httpServer(async (req, res) => {
+  if (
+    !req.url.startsWith('/tupa-fixture/') ||
+    !req.headers.authorization?.startsWith('AWS4-HMAC-SHA256 Credential=fixture/')
+  ) {
+    res.writeHead(403).end();
+    return;
+  }
+  methods.add(req.method);
+  if (req.method === 'PUT') {
+    const data = [];
+    for await (const part of req) data.push(part);
+    bucket.set(req.url, Buffer.concat(data));
+    res.end();
+  } else if (req.method === 'DELETE') {
+    bucket.delete(req.url);
+    res.writeHead(204).end();
+  } else if (req.method === 'GET' && bucket.has(req.url)) res.end(bucket.get(req.url));
+  else res.writeHead(404).end();
+});
 try {
+  let storage = '';
+  if (process.argv.includes('--s3')) {
+    fixture.listen(0, '127.0.0.1');
+    await once(fixture, 'listening');
+    storage = [
+      'TUPA_OBJECTS=s3',
+      'TUPA_S3_REGION=us-west-2',
+      'TUPA_S3_BUCKET=tupa-fixture',
+      'TUPA_S3_ACCESS_KEY_ID=fixture',
+      'TUPA_S3_SECRET_ACCESS_KEY=' + secret(),
+      'TUPA_S3_ENDPOINT=http://127.0.0.1:' + fixture.address().port,
+      '',
+    ].join('\n');
+  }
   const vars = join(temp, 'test.env');
   await writeFile(
     vars,
@@ -53,7 +95,8 @@ try {
       key +
       '\nTUPA_PEPPER=' +
       secret() +
-      '\n',
+      '\n' +
+      storage,
     {
       mode: 0o600,
     },
@@ -107,7 +150,13 @@ try {
   });
   const [code] = await once(smoke, 'exit');
   if (code !== 0) throw Error('Adapter roundtrip failed');
+  if (storage) {
+    if (!methods.has('PUT') || !methods.has('GET') || !methods.has('DELETE'))
+      throw Error('S3 fixture was not fully exercised');
+    console.log('Worker, D1 and signed S3 fixture passed.');
+  }
 } finally {
+  if (fixture.listening) fixture.close();
   for (const child of services)
     if (child.exitCode === null) {
       child.kill('SIGTERM');

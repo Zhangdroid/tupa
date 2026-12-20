@@ -36,7 +36,7 @@ it('routes by configured protocol with an exact approved endpoint and separate g
   expect(response.output).toMatchObject({ text: 'ok' });
   const [url, init] = fetch.mock.calls[0]!;
   expect(url).toBe(endpoint);
-  expect(init?.redirect).toBe('error');
+  expect(init?.redirect).toBe('manual');
   expect(JSON.parse(init?.body as string)).toMatchObject({ model: 'some-org/some-model' });
   expect(new Headers(init?.headers).get('cf-aig-gateway-id')).toBe('gateway-test');
   expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer fixture');

@@ -13,6 +13,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/build.mjs
+      - run: node scripts/memory-smoke.mjs
   check:
     runs-on: ubuntu-latest
     steps:
@@ -31,6 +40,8 @@ jobs:
         run: node --test scripts/archive.test.mjs
       - name: Round-trip from Workers emulation into standalone storage
         run: pnpm cloud:roundtrip
+      - name: Combine Workers and D1 with the S3 fixture
+        run: node scripts/roundtrip.mjs --s3
       - name: Test the self-hosted container
         run: |
           node scripts/start.mjs nas --apply
@@ -41,3 +52,5 @@ jobs:
         run: docker compose down --volumes
       - name: Build the standalone server
         run: pnpm build
+      - name: Check offline OCR
+        run: node scripts/memory-smoke.mjs

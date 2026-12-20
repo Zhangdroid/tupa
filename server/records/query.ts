@@ -53,8 +53,10 @@ export async function list(records: Records, filter: unknown) {
   }
   if (f.lat !== undefined || f.lng !== undefined || f.km !== undefined) {
     requireThat(f.lat !== undefined && f.lng !== undefined && f.km !== undefined);
-    const lat = "json_extract(doc,'$.payload.location.lat')",
-      lng = "json_extract(doc,'$.payload.location.lng')";
+    const coord = (axis: string, name: string) =>
+      `coalesce(json_extract(doc,'$.payload.location.${axis}'),(SELECT json_extract(details,'$.metadata.${name}') FROM memory_docs d WHERE d.zone=records.zone AND d.id=records.id AND d.op=records.op))`;
+    const lat = coord('lat', 'latitude'),
+      lng = coord('lng', 'longitude');
     const radians = Math.PI / 180;
     add(
       `sin(${lat}*?)*?+cos(${lat}*?)*?*cos((${lng}-?)*?)>=?`,

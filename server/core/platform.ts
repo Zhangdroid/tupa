@@ -1,9 +1,13 @@
+import type { VectorLookup } from '../memory/search';
+import type { MemoryConfig } from '../memory/engine';
 import type { Models } from '../ai/service';
 import type { RecordCatalog } from '@tupa/schemas/catalog';
 import type { DB, Storage } from '../storage/contracts';
 export type { DB, Storage, Arg, Statement } from '../storage/contracts';
 export interface Platform {
   models?: Models;
+  memory?: MemoryConfig;
+  vectorLookup?: VectorLookup;
   catalog?: RecordCatalog;
   shareOrigin?: string | undefined;
   origin?: string | undefined;

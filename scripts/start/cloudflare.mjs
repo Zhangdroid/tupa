@@ -1,3 +1,4 @@
+import { objectBindings } from '../../server/storage/config.ts';
 import { modelBindings } from '../../server/ai/config.ts';
 import { environment } from '../../server/runtime/environment.ts';
 import { unlinkSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -44,7 +45,15 @@ export function provision(
     account = env.CLOUDFLARE_ACCOUNT_ID,
   } = {},
 ) {
-  const bindings = modelBindings(env);
+  const bindings = { ...modelBindings(env), ...objectBindings(env) };
+  const external = bindings.TUPA_OBJECTS === 's3';
+  for (const key of [
+    'TUPA_TIME_ZONE',
+    'TUPA_MEMORY_MODELS',
+    'TUPA_MEMORY_REMOTE',
+    'TUPA_MEMORY_TERMS',
+  ])
+    if (env[key]) bindings[key] = env[key];
   if (bindings.TUPA_AI === 'local') throw Error('Choose a reachable service for Cloudflare.');
   const { worker, database, bucket } = spec.resources;
   const config = resolve(root, configPath),
@@ -74,8 +83,9 @@ export function provision(
   const databases = () => parse(command(['d1', 'list', '--json'], 'Reading D1 databases'));
   if (databases().some((d) => d.name === database))
     throw Error('D1 database already exists. Choose a fresh name.');
-  const buckets = command(['r2', 'bucket', 'list'], 'Reading R2 buckets');
-  if (buckets.includes(bucket)) throw Error('Possible R2 name collision. Choose a fresh name.');
+  const buckets = external ? '' : command(['r2', 'bucket', 'list'], 'Reading R2 buckets');
+  if (!external && buckets.includes(bucket))
+    throw Error('Possible R2 name collision. Choose a fresh name.');
   const binding = parse(readFileSync(join(root, 'server/wrangler.json'), 'utf8'));
   const key = () => randomBytes(32).toString('hex');
   mkdirSync(join(root, 'server/.wrangler'), { recursive: true, mode: 0o700 });
@@ -93,13 +103,15 @@ export function provision(
   const db = databases().find((row) => row.name === database);
   if (!db?.uuid)
     throw Error('New D1 database is not visible yet. Inspect the account before retrying.');
-  command(['r2', 'bucket', 'create', bucket, '--update-config=false'], 'Creating R2');
-  log('Created R2 ' + bucket);
+  if (!external)
+    command(['r2', 'bucket', 'create', bucket, '--update-config=false'], 'Creating R2');
+  if (!external) log('Created R2 ' + bucket);
   binding.name = worker;
   binding.account_id = account;
   binding.vars = { TUPA_ORIGIN: spec.origin };
   Object.assign(binding.d1_databases[0], { database_name: database, database_id: db.uuid });
-  binding.r2_buckets[0].bucket_name = bucket;
+  if (external) delete binding.r2_buckets;
+  else binding.r2_buckets[0].bucket_name = bucket;
   writeFileSync(config, JSON.stringify(binding), { mode: 0o600, flag: 'wx' });
   command(
     ['d1', 'migrations', 'apply', database, '--remote', '--config', config],

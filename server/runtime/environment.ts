@@ -1,3 +1,4 @@
+import { s3Keys, type StorageEnv } from '../storage/config.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { shortcuts, type ModelEnv } from '../ai/config.ts';
@@ -6,6 +7,10 @@ import { shortcuts, type ModelEnv } from '../ai/config.ts';
 export function environment(file = '.env', shell: NodeJS.ProcessEnv = process.env) {
   const values = existsSync(file) ? parseEnv(readFileSync(file, 'utf8')) : {};
   const keys = [
+    'TUPA_OBJECTS',
+    ...s3Keys,
+    'TUPA_VISION_MODEL',
+    'TUPA_EMBED_MODEL',
     'PORT',
     'CLOUDFLARE_ACCOUNT_ID',
     'TUPA_DATA',
@@ -18,11 +23,15 @@ export function environment(file = '.env', shell: NodeJS.ProcessEnv = process.en
     'TUPA_EXTENSION',
     'TUPA_AI',
     'TUPA_AI_MODEL',
+    'TUPA_TIME_ZONE',
+    'TUPA_MEMORY_MODELS',
+    'TUPA_MEMORY_REMOTE',
+    'TUPA_MEMORY_TERMS',
     'TUPA_MODELS',
     'TUPA_MODEL_CREDENTIALS',
     ...shortcuts.flatMap((s) => ('key' in s ? [s.key] : [])),
   ];
-  const result: NodeJS.ProcessEnv & ModelEnv = {};
+  const result: NodeJS.ProcessEnv & ModelEnv & StorageEnv = {};
   for (const k of keys) {
     const value = shell[k] ?? values[k];
     if (value !== undefined) result[k] = value;

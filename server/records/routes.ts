@@ -1,3 +1,4 @@
+import { parseMail } from '../memory/events';
 import { z } from 'zod';
 import { defaultCatalog } from '@tupa/schemas/catalog';
 import { json, session } from '../api/request';
@@ -98,13 +99,13 @@ export function recordRoutes(app: CloudApp, platform: Platform) {
     const r = records(c.get('principal'));
     const { format, content } = z
       .object({
-        format: z.enum(['markdown', 'json', 'ics', 'vcard']),
+        format: z.enum(['markdown', 'json', 'ics', 'vcard', 'eml']),
         content: z.string().max(256000),
       })
       .parse(await json(c));
     let parsed;
     try {
-      parsed = parseImport(format, content);
+      parsed = format === 'eml' ? await parseMail(content) : parseImport(format, content);
     } catch {
       throw new Failure(422, 'invalid_import');
     }

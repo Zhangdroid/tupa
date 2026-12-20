@@ -1,3 +1,4 @@
+import { memoryRoutes } from '../memory/routes';
 import { portal } from '../portal/pages';
 import { sharingRoutes, guestPrincipal } from '../sharing/routes';
 import { openapi } from './openapi';
@@ -54,7 +55,12 @@ export function createApp(platform: Platform) {
     const p = auth[1].startsWith('guest_')
       ? await guestPrincipal(platform, auth[1], c.req.header('x-zone-id'), c.req.method, c.req.path)
       : await authenticate(platform, auth[1], c.req.header('x-zone-id'));
-    if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && c.req.path !== '/mcp')
+    if (
+      c.req.method !== 'GET' &&
+      c.req.method !== 'HEAD' &&
+      c.req.path !== '/mcp' &&
+      !(c.req.method === 'POST' && c.req.path === '/v1/memory/search')
+    )
       requireThat(p.scope === 'session' || p.scope === 'write', 403, 'read_only');
     c.set('principal', p);
     await next();
@@ -64,6 +70,7 @@ export function createApp(platform: Platform) {
   recordRoutes(app, platform);
   syncRoutes(app, platform);
   aiRoutes(app, platform);
+  memoryRoutes(app, platform);
   assetRoutes(app, platform);
   mcpRoutes(app);
   return app;

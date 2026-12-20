@@ -1,0 +1,221 @@
+import type { CloudRecord } from '@tupa/schemas';
+import { digest, random, type Platform, type Statement } from '../core/platform';
+import { eventFacts } from './events';
+import { recordParts, tokens, type Part } from './terms';
+import type { Engine } from './engine';
+
+interface Job {
+  zone: string;
+  id: string;
+  op: string;
+  lease: string;
+  attempts: number;
+}
+const guard = 'EXISTS(SELECT 1 FROM memory_jobs WHERE zone=? AND id=? AND op=? AND lease=?)';
+function base64(buffer: ArrayBuffer) {
+  const data = new Uint8Array(buffer);
+  let value = '';
+  for (let i = 0; i < data.length; i += 16384)
+    value += String.fromCharCode(...data.subarray(i, i + 16384));
+  return btoa(value);
+}
+async function media(platform: Platform, engine: Engine, record: CloudRecord, parts: Part[]) {
+  const reader = platform.memory?.media;
+  const { type, payload: p, zoneId } = record;
+  const hash = p.assetId;
+  if (typeof hash !== 'string' || !['tupa.photo', 'tupa.video', 'tupa.audio'].includes(type))
+    return {};
+  const photo = type === 'tupa.photo',
+    video = type === 'tupa.video';
+  const vision = (engine.has('ocr') || engine.has('vision')) && (photo || video);
+  const speech = engine.has('transcribe') && !photo;
+  if (!vision && !speech && !(photo && reader)) return {};
+  const [asset] = await platform.db.all<{ storage_key: string | null; size: number }>(
+    'SELECT storage_key,size FROM blobs WHERE zone=? AND hash=?',
+    zoneId,
+    hash,
+  );
+  if (!asset) throw Error('missing_asset');
+  const bytes = await platform.storage.get(asset.storage_key ?? zoneId + '/' + hash);
+  if (!bytes || bytes.byteLength !== asset.size || (await digest(bytes)) !== hash)
+    throw Error('invalid_asset');
+  const meta = photo && reader ? await reader.metadata(bytes) : {};
+  if (meta.captured) parts.push({ anchor: 'exif', excerpt: meta.captured });
+  async function describe(mime: string, data: string, anchor: string) {
+    if (engine.has('ocr')) {
+      const { ocr } = await engine.run('ocr', { mime, data });
+      if (ocr) parts.push({ anchor: anchor + ':ocr', excerpt: ocr.slice(0, 3000) });
+    }
+    if (!engine.has('vision')) return;
+    const result = await engine.run('vision', { mime, data });
+    for (const [key, text] of Object.entries({
+      visualText: result.ocr,
+      tags: result.tags?.join(', '),
+      caption: result.caption,
+    })) {
+      if (text) parts.push({ anchor: anchor + ':' + key, excerpt: text.slice(0, 3000) });
+    }
+  }
+  if (vision && photo) {
+    const head = new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength));
+    await describe(
+      head[0] === 137 ? 'image/png' : head[0] === 82 ? 'image/webp' : 'image/jpeg',
+      base64(bytes),
+      'image',
+    );
+  }
+  if (vision && video) {
+    if (!reader) throw Error('decoder_required');
+    for (const frame of await reader.frames(bytes))
+      await describe('image/jpeg', frame.data, 'frame:' + frame.seconds);
+  }
+  if (speech) {
+    if (video && !reader) throw Error('decoder_required');
+    const data = video ? await reader!.audio(bytes) : base64(bytes);
+    if (data) {
+      const { text, segments } = await engine.run('transcribe', {
+        mime: video ? 'audio/wav' : (p.mime ?? 'audio/wav'),
+        data,
+      });
+      if (segments?.length)
+        for (const [i, s] of segments.slice(0, 16).entries())
+          parts.push({ anchor: 'audio:' + s.seconds + ':' + i, excerpt: s.text.slice(0, 2000) });
+      else if (text) parts.push({ anchor: 'transcript', excerpt: text.slice(0, 8000) });
+    }
+  }
+  return meta;
+}
+
+async function project(platform: Platform, job: Job) {
+  const { db, memory } = platform;
+  if (!memory) throw Error('unavailable');
+  const [row] = await db.all<{ doc: string; admin: number }>(
+    `SELECT r.doc,u.admin FROM records r JOIN zones z ON z.id=r.zone JOIN spaces s ON z.space=s.id JOIN users u ON u.id=s.owner
+ WHERE r.zone=? AND r.id=? AND r.op=? AND r.deleted=0 AND u.deleting=0`,
+    job.zone,
+    job.id,
+    job.op,
+  );
+  if (!row) return;
+  const record = JSON.parse(row.doc) as CloudRecord;
+  const engine = memory.forZone(job.zone, row.admin === 1);
+  const parts = recordParts(record.payload);
+  const facts = eventFacts(record, memory.zone);
+  let partial = false;
+  const meta = await media(platform, engine, record, parts).catch(() => {
+    partial = true;
+    return {};
+  });
+  if (engine.has('embed') && parts.length) {
+    // Bound inference work. Prefer visual evidence over file identifiers and short scalar fields.
+    const ordered = [...parts].sort(
+      (a, b) =>
+        Number(a.anchor.startsWith('payload')) - Number(b.anchor.startsWith('payload')) ||
+        b.excerpt.length - a.excerpt.length,
+    );
+    for (const part of ordered.slice(0, 6)) {
+      try {
+        part.vector = (await engine.run('embed', { text: part.excerpt })).vector;
+      } catch {
+        partial = true;
+        break;
+      }
+    }
+  }
+  const match = [job.zone, job.id, job.op, job.lease] as const;
+  const batch: Statement[] = [
+    ['DELETE FROM memory_docs WHERE zone=? AND id=? AND ' + guard, job.zone, job.id, ...match],
+    [
+      `INSERT INTO memory_docs(zone,id,op,series,changed,start,status,details)
+ SELECT ?,?,?,?,?,?,?,? WHERE ` + guard,
+      job.zone,
+      job.id,
+      job.op,
+      facts.series ?? null,
+      facts.changed,
+      facts.start ?? null,
+      facts.status ?? null,
+      JSON.stringify({ event: facts.event, metadata: meta, partial }),
+      ...match,
+    ],
+  ];
+  for (const part of parts) {
+    batch.push([
+      `INSERT INTO memory_parts(zone,id,anchor,excerpt,terms,model,vector)
+ SELECT ?,?,?,?,?,?,? WHERE ` + guard,
+      job.zone,
+      job.id,
+      part.anchor,
+      part.excerpt,
+      tokens(part.excerpt).join(' '),
+      part.vector ? engine.space : null,
+      part.vector ? JSON.stringify(part.vector) : null,
+      ...match,
+    ]);
+  }
+  batch.push(
+    partial
+      ? retry(job)
+      : ['DELETE FROM memory_jobs WHERE zone=? AND id=? AND op=? AND lease=?', ...match],
+  );
+  await db.batch(batch);
+  return partial ? 'partial' : 'complete';
+}
+function retry(job: Job): Statement {
+  return [
+    'UPDATE memory_jobs SET lease=NULL,attempts=attempts+1,due=? WHERE zone=? AND id=? AND op=? AND lease=?',
+    Date.now() + 30000 * 2 ** job.attempts,
+    job.zone,
+    job.id,
+    job.op,
+    job.lease,
+  ];
+}
+export async function processJobs(platform: Platform, limit: number, zone?: string) {
+  let processed = 0,
+    failed = 0;
+  for (let i = 0; i < limit; i++) {
+    const now = Date.now();
+    const [job] = await platform.db.all<Job>(
+      `UPDATE memory_jobs SET lease=?,due=? WHERE rowid=(
+ SELECT rowid FROM memory_jobs WHERE attempts<4 AND due<=? ` +
+        (zone ? 'AND zone=? ' : '') +
+        ` ORDER BY due,rowid LIMIT 1)
+ RETURNING *`,
+      random(),
+      now + 600000,
+      now,
+      ...(zone ? [zone] : []),
+    );
+    if (!job) break;
+    try {
+      const state = await project(platform, job);
+      if (state === 'complete') processed++;
+      else failed++;
+    } catch {
+      await platform.db.batch([retry(job)]);
+      failed++;
+    }
+  }
+  return { processed, failed };
+}
+export function startIndexer(platform: Platform) {
+  let stopped = false,
+    timer: ReturnType<typeof setTimeout>;
+  let pending: Promise<void> = Promise.resolve();
+  function schedule(delay: number) {
+    if (stopped) return;
+    timer = setTimeout(() => {
+      pending = processJobs(platform, 4).then(
+        (r) => schedule(r.processed ? 50 : 3000),
+        () => schedule(15000),
+      );
+    }, delay);
+  }
+  schedule(250);
+  return async () => {
+    stopped = true;
+    clearTimeout(timer);
+    await pending;
+  };
+}

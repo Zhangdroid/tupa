@@ -68,6 +68,24 @@ try {
   accounts.push(a);
   const b = await account(origin, undefined, a);
   accounts.push(b);
+  const item = await b.request('/v1/records', 'POST', {
+    type: 'tupa.event',
+    payload: { title: 'Behind the wheel drive test', start: '2026-12-21T18:30:00Z' },
+  });
+  await b.request('/v1/memory/process', 'POST', { limit: 2 });
+  const memory = await b.request('/v1/memory/search', 'POST', {
+    q: 'Driving test',
+    day: '2026-12-21',
+    timeZone: 'America/Los_Angeles',
+  });
+  assert.equal(memory.answer?.recordId, item.id);
+  assert.equal(memory.answer?.localTime, '10:30');
+  await b.request('/v1/records/' + item.id, 'DELETE');
+  assert.equal(
+    (await b.request('/v1/memory/search', 'POST', { q: 'Driving test' })).items.length,
+    0,
+  );
+  console.log('Memory indexing, time zones and removal passed.');
   const challenge = await a.request('/v1/auth/passkeys/login/options', 'POST', {});
   assert.equal(challenge.options.userVerification, 'required');
   const create = await a.request('/v1/auth/passkeys/register/options', 'POST', {
@@ -145,7 +163,8 @@ try {
     return JSON.parse(message);
   }
   const tools = (await rpc('tools/list', {})).result.tools;
-  assert.equal(tools.length, 9);
+  assert.equal(tools.length, 10);
+  assert.ok(tools.some((t) => t.name === 'search_memory'));
   assert.ok(tools.every((t) => t.annotations.readOnlyHint));
   const search = await rpc('tools/call', { name: 'search', arguments: { q: 'sunset' } });
   assert.equal(JSON.parse(search.result.content[0].text).items[0].id, note.id);

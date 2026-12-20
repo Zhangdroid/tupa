@@ -1,3 +1,4 @@
+import { objectPlan } from '../server/storage/config.ts';
 import { parseArgs } from 'node:util';
 import { spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -75,6 +76,24 @@ async function main() {
   if (values.ai !== undefined) process.env.TUPA_AI = values.ai;
   const env = environment();
   const ai = modelPlan(env);
+  spec.objects = objectPlan(env);
+  if (target && spec.objects.driver === 's3') {
+    spec.storage =
+      (target === 'cloudflare' ? 'D1' : 'SQLite') + ' and an existing private S3 bucket';
+    spec.requires = spec.requires
+      .filter((s) => s !== 'R2 enabled')
+      .map((s) =>
+        s.replace(
+          'Workers Scripts Write, D1 Edit and Workers R2 Storage Write',
+          'Workers Scripts Write and D1 Edit',
+        ),
+      )
+      .concat('S3 bucket access for object reads, writes and deletes');
+    spec.changes = spec.changes.map((s) =>
+      s.replace('Create D1 and R2', 'Create D1 and connect S3'),
+    );
+    if (spec.resources) delete spec.resources.bucket;
+  }
   const blocked = !!target && ai.mode === 'local' && select(target).localAI === false;
   spec.ai = {
     ...ai,
@@ -90,7 +109,7 @@ async function main() {
       );
   }
   if (!target) spec.ai.shortcuts = shortcuts.map(({ id }) => id);
-  if (blocked || ai.missing.length) delete spec.apply;
+  if (blocked || ai.missing.length || spec.objects.missing.length) delete spec.apply;
   if (spec.apply && values.ai !== undefined) spec.apply.splice(-1, 0, '--ai', ai.mode);
   if (values.json) return console.log(JSON.stringify(spec));
   if (!target)
@@ -110,6 +129,7 @@ async function main() {
     ),
   );
   if (spec.resources) console.log(JSON.stringify(spec.resources));
+  if (spec.objects.missing.length) throw Error('Missing ' + spec.objects.missing.join(', '));
   if (blocked) throw Error(spec.ai.error);
   if (ai.missing.length)
     throw Error('Set ' + ai.missing.join(', ') + ' in .env or the process environment.');

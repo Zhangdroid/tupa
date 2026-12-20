@@ -6,11 +6,19 @@
   "exports": "./runtime/worker.ts",
   "dependencies": {
     "@hono/node-server": "^2.1.13",
+    "@js-temporal/polyfill": "^0.5.1",
     "@modelcontextprotocol/server": "^2.6.0",
     "@simplewebauthn/server": "14.2.1",
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@tupa/schemas": "workspace:*",
     "@tupa/tokens": "workspace:*",
+    "aws4fetch": "^1.0.20",
+    "chrono-node": "^2.10.3",
+    "exifr": "^7.1.3",
     "hono": "^5.0.3",
+    "postal-mime": "^4.2.1",
+    "tesseract.js": "^7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

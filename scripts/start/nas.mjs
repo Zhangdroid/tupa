@@ -1,3 +1,4 @@
+import { environment } from '../../server/runtime/environment.ts';
 const command = ['docker', 'compose', 'up', '-d', '--build', '--wait', '--wait-timeout', '120'];
 export const nas = {
   version: 1,
@@ -25,7 +26,12 @@ export const nas = {
       DEEPSEEK_API_KEY: '',
       ...bindings,
     };
-    if (bindings.TUPA_AI === 'local') env.COMPOSE_PROFILES = 'local-ai';
+    if (
+      bindings.TUPA_AI === 'local' ||
+      environment().TUPA_EMBED_MODEL ||
+      environment().TUPA_VISION_MODEL
+    )
+      env.COMPOSE_PROFILES = 'local-ai';
     execute(command[0], command.slice(1), env);
   },
   ownerArgs: ['--nas'],

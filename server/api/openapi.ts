@@ -1,3 +1,5 @@
+import { memoryQuery } from '../memory/search';
+import { processInput } from '../memory/routes';
 import { invocation } from '@tupa/schemas/inference';
 import { shareBodies } from '../sharing/routes';
 import { z } from 'zod';
@@ -72,10 +74,12 @@ const bodies: Record<string, z.ZodType> = {
     size: z.int().min(0).max(33554432),
   }),
   'POST /v1/import': z.object({
-    format: z.enum(['markdown', 'json', 'ics', 'vcard']),
+    format: z.enum(['markdown', 'json', 'ics', 'vcard', 'eml']),
     content: z.string().max(256000),
   }),
   'POST /v1/ai/invoke': invocation,
+  'POST /v1/memory/search': memoryQuery,
+  'POST /v1/memory/process': processInput,
   'POST /v1/ai/preview': z.object({
     question: z.string().min(1).max(256),
     q: z.string().optional(),

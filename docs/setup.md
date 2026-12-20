@@ -1,6 +1,6 @@
 # Run Tupa
 
-Choose where to keep your data. Each option runs the same API. No AI account is required.
+Choose where to keep your data. These are the defaults. [Mix hosts, object stores and models](portability.md) independently. Each option runs the same API. No AI account is required.
 
 | Pick          | Best for                   | Where data lives                           | Network                                        |
 | ------------- | -------------------------- | ------------------------------------------ | ---------------------------------------------- |
@@ -46,11 +46,11 @@ The `cloud-data` volume mounts at `/data`. Stop with `docker compose down`. Keep
 
 ### Cloudflare
 
-The installer targets **new installations** on workers.dev. Use a fresh checkout, enable R2 and check your account limits. Configure your workers.dev subdomain in the Cloudflare dashboard. A public hostname can incur charges.
+The installer targets **new installations** on workers.dev. Use a fresh checkout, enable R2 when using the default file store and check your account limits. Configure your workers.dev subdomain in the Cloudflare dashboard. A public hostname can incur charges.
 
 1. Run `pnpm install --frozen-lockfile` and `pnpm exec wrangler login`. If Wrangler lists multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` for the intended account.
 2. Run `node scripts/start.mjs cloudflare --worker tupa.your-subdomain.workers.dev --plan --json` with a new hostname. The first label becomes the Worker and D1 name. The bucket uses the same name with `-files` appended.
-3. Review the plan. Run its `apply` command after authorizing any costs and the transfer of the selected model settings as Worker secrets. The installer checks for collisions, provisions storage, applies migrations and publishes the Worker. It checks the published URL against the requested hostname before enabling the owner helper.
+3. Review the plan. Run its `apply` command after authorizing any costs and the transfer of the selected model settings as Worker secrets. The installer checks for collisions, provisions D1 and the default R2 bucket (skipped for an existing S3 store), applies migrations and publishes the Worker. It checks the published URL against the requested hostname before enabling the owner helper.
 4. Keep an encrypted backup of `server/.wrangler/install-secrets.json`. Losing or changing the pepper prevents verification of existing passwords. Run `node scripts/setup.mjs --worker` privately to open or copy the first-owner link if needed.
 
 The installer refuses to reuse a checkout with saved deployment state. If provisioning stops partway through, inspect the dashboard for already created resources. The installer never deletes remote resources automatically. Keep both the deployment configuration and secrets. Verify the account, hostname and resource identities before continuing manually.

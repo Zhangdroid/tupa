@@ -308,6 +308,54 @@ export class TupaClient implements SyncProvider {
   delete(id: string) {
     return this.json<CloudRecord>('records/' + encodeURIComponent(id), 'DELETE');
   }
+  searchMemory(input: {
+    q: string;
+    day?: string;
+    timeZone?: string;
+    type?: string;
+    limit?: number;
+    scope?: 'zone' | 'all';
+  }) {
+    return this.json<{
+      coverage: { pending: number; vectors: string };
+      day?: string;
+      timeZone: string;
+      answer?: {
+        state: string;
+        recordId?: string;
+        zoneId?: string;
+        localTime?: string;
+        start?: string;
+      };
+      items: Array<{
+        zoneId: string;
+        recordId: string;
+        revision: string;
+        type: string;
+        anchor: string;
+        excerpt: string;
+        methods: string[];
+        title: string;
+        event: {
+          status: string;
+          start: string | null;
+          drivingTest: boolean;
+          evidence: string;
+        } | null;
+        inDay: boolean;
+        partial: boolean;
+      }>;
+    }>('memory/search', 'POST', input);
+  }
+  memoryStatus() {
+    return this.json<{ pending: number; failed: number; indexed: number }>('memory/status');
+  }
+  processMemory(limit = 2) {
+    return this.json<{ processed: number; failed: number }>('memory/process', 'POST', { limit });
+  }
+  reindexMemory() {
+    return this.json<{ pending: number }>('memory/reindex', 'POST', {});
+  }
   search(filter: Record<string, string>) {
     return this.json<{ items: CloudRecord[]; next: number | null }>(
       'search?' + new URLSearchParams(filter),

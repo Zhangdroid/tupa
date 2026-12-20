@@ -126,10 +126,18 @@ function icsItems(content: string): ImportItem[] {
         payload: {
           title: event.SUMMARY,
           start,
+          ...(event.UID && event.SEQUENCE && event.SEQUENCE !== '0' ? { eventUid: event.UID } : {}),
+          ...(event.STATUS ? { status: event.STATUS } : {}),
+          ...(event.DTSTAMP ? { modifiedAt: dateValue(event.DTSTAMP) } : {}),
           ...(event.DTEND ? { end: dateValue(event.DTEND) } : {}),
           ...(event.DESCRIPTION ? { description: event.DESCRIPTION } : {}),
         },
-        ...(event.UID ? { source: event.UID } : {}),
+        ...(event.UID
+          ? {
+              source:
+                event.UID + (event.SEQUENCE && event.SEQUENCE !== '0' ? '#' + event.SEQUENCE : ''),
+            }
+          : {}),
       });
       event = undefined;
     } else if (event) {

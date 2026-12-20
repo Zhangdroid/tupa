@@ -11,6 +11,7 @@ Start in the folder named after the feature. A feature's HTTP endpoints live in 
 | [assets](assets)   | Uploads, resumable transfers, temporary downloads and storage usage           |
 | [storage](storage) | Independent database and file adapters, plus ordered SQL migrations           |
 | [ai](ai)           | Model registry, task contracts, streaming protocols and retrieval             |
+| [memory](memory)   | Jobs, event extraction, multimodal fragments, vector lookup and search        |
 | [mcp](mcp)         | MCP tools with access scoped to the authenticated caller                      |
 | [portal](portal)   | Browser pages for owners and guests                                           |
 | [runtime](runtime) | Node.js and Cloudflare Workers startup                                        |

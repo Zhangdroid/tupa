@@ -5,6 +5,7 @@
 !scripts/build.mjs
 !server/package.json
 !server/*/*.ts
+!server/runtime/ocr.cjs
 !server/storage/migrations/*.sql
 !packages/*/package.json
 !packages/*/src/*.ts

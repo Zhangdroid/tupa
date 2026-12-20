@@ -1,0 +1,280 @@
+import { z } from 'zod';
+import { kind } from '@tupa/schemas';
+import { requireThat, type Platform, type Principal, type Arg, type DB } from '../core/platform';
+import { expanded } from './terms';
+import { dayBounds, dayFor, driving, validZone } from './events';
+
+export const memoryQuery = z.strictObject({
+  q: z.string().trim().min(1).max(512),
+  type: kind.optional(),
+  day: z.iso.date().optional(),
+  timeZone: z.string().max(100).refine(validZone).optional(),
+  scope: z.enum(['zone', 'all']).default('zone'),
+  limit: z.number().int().min(1).max(30).default(10),
+});
+interface Candidate {
+  part: number;
+  score: number;
+  method: 'text' | 'semantic';
+}
+interface Row {
+  part: number;
+  zone: string;
+  id: string;
+  op: string;
+  type: string;
+  series: string | null;
+  changed: number;
+  start: number | null;
+  status: string | null;
+  details: string;
+  anchor: string;
+  excerpt: string;
+  title: string;
+}
+export interface VectorQuery {
+  db: DB;
+  zone: string;
+  model: string;
+  vector: number[];
+  type?: string | undefined;
+}
+export type VectorLookup = (
+  input: VectorQuery,
+) => Promise<{ hits: { part: number; similarity: number }[]; truncated: boolean }>;
+function cosine(a: number[], b: number[]) {
+  if (a.length !== b.length) return -1;
+  let aa = 0,
+    bb = 0,
+    ab = 0;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i]!,
+      y = b[i]!;
+    aa += x * x;
+    bb += y * y;
+    ab += x * y;
+  }
+  return ab / Math.sqrt(aa * bb);
+}
+// Bounded exact search for small libraries. A host can supply an indexed lookup instead.
+export const sqliteVectors: VectorLookup = async ({ db, zone, model, vector, type }) => {
+  const hits: { part: number; similarity: number }[] = [];
+  let before = Number.MAX_SAFE_INTEGER;
+  for (let i = 0; i < 32; i++) {
+    const rows = await db.all<{ part: number; vector: string }>(
+      `SELECT p.rowid AS part,p.vector FROM memory_parts p
+   JOIN records r ON p.zone=r.zone AND p.id=r.id WHERE p.zone=? AND p.model=? AND p.vector IS NOT NULL
+   AND p.rowid<? AND r.deleted=0` +
+        (type ? ' AND r.type=?' : '') +
+        ' ORDER BY p.rowid DESC LIMIT 64',
+      zone,
+      model,
+      before,
+      ...(type ? [type] : []),
+    );
+    for (const row of rows) {
+      before = row.part;
+      const similarity = cosine(vector, JSON.parse(row.vector));
+      if (similarity > 0.28) hits.push({ part: row.part, similarity });
+    }
+    if (rows.length < 64) return { hits, truncated: false };
+  }
+  return { hits, truncated: true };
+};
+export async function coverage(db: DB, zone: string) {
+  const [row] = await db.all<{ pending: number; failed: number; indexed: number }>(
+    `SELECT
+ (SELECT count(*) FROM memory_jobs WHERE zone=? AND attempts<4) AS pending,
+ (SELECT count(*) FROM memory_jobs WHERE zone=? AND attempts>=4) AS failed,
+ (SELECT count(*) FROM memory_docs WHERE zone=?) AS indexed`,
+    zone,
+    zone,
+    zone,
+  );
+  return row!;
+}
+export async function searchMemory(platform: Platform, p: Principal, raw: unknown) {
+  const { db, memory } = platform;
+  requireThat(memory, 503, 'memory_unavailable');
+  const f = memoryQuery.parse(raw);
+  const all = f.scope === 'all';
+  requireThat(!p.guest && (!all || p.zone === null), 403, 'zone_forbidden');
+  const zone = f.timeZone ?? memory.zone;
+  const day = f.day ?? dayFor(f.q, zone);
+  let bounds: ReturnType<typeof dayBounds> | undefined;
+  try {
+    bounds = day ? dayBounds(day, zone) : undefined;
+  } catch {
+    requireThat(false, 400, 'invalid_day');
+  }
+  const scope = all ? 'IN (SELECT id FROM zones WHERE space=?)' : '=?';
+  const key = all ? p.space : p.zoneId;
+  const args: Arg[] = [key, ...(f.type ? [f.type] : [])];
+  const typed = f.type ? ' AND r.type=?' : '';
+  const { match, embedding } = expanded(f.q, memory.aliases);
+  const candidates: Candidate[] = [];
+  let vectors: 'disabled' | 'ready' | 'unavailable' | 'limited' = 'disabled';
+  const engine = memory.forZone(p.zoneId, p.admin === 1);
+  // A query approved for one remote destination cannot implicitly fan out across zones.
+  if (engine.space && !all) {
+    try {
+      const { vector } = await engine.run('embed', { text: embedding });
+      const found = await (platform.vectorLookup ?? sqliteVectors)({
+        db,
+        zone: p.zoneId,
+        model: engine.space,
+        vector,
+        type: f.type,
+      });
+      vectors = found.truncated ? 'limited' : 'ready';
+      for (const [i, hit] of found.hits
+        .sort((a, b) => b.similarity - a.similarity)
+        .slice(0, 60)
+        .entries()) {
+        candidates.push({ part: hit.part, score: 1 / (20 + i), method: 'semantic' });
+      }
+    } catch {
+      vectors = 'unavailable';
+    }
+  }
+  if (match && bounds) {
+    const dated = await db.all<{ part: number }>(
+      `SELECT m.rowid AS part FROM memory_docs d JOIN memory_parts m ON m.zone=d.zone AND m.id=d.id
+   JOIN records r ON r.zone=d.zone AND r.id=d.id JOIN memory_fts ON memory_fts.rowid=m.rowid
+   WHERE d.zone ` +
+        scope +
+        typed +
+        ' AND d.start>=? AND d.start<? AND memory_fts MATCH ? ORDER BY rank LIMIT 100',
+      ...args,
+      ...bounds,
+      match,
+    );
+    dated.forEach(({ part }, i) =>
+      candidates.push({ part, score: 1.4 / (20 + i), method: 'text' }),
+    );
+  }
+  if (match) {
+    const text = await db.all<{ part: number }>(
+      `SELECT m.rowid AS part FROM memory_fts
+  JOIN memory_parts m ON m.rowid=memory_fts.rowid JOIN records r ON r.zone=m.zone AND r.id=m.id
+  WHERE memory_fts MATCH ? AND m.zone ` +
+        scope +
+        typed +
+        ' AND r.deleted=0 ORDER BY rank LIMIT 160',
+      match,
+      ...args,
+    );
+    text.forEach(({ part }, i) => candidates.push({ part, score: 1.2 / (20 + i), method: 'text' }));
+  }
+  const ids = JSON.stringify([...new Set(candidates.map((c) => c.part))]);
+  const rows = await db.all<Row>(
+    `SELECT m.rowid AS part,m.zone,m.id,d.op,r.type,d.series,d.changed,d.start,d.status,d.details,m.anchor,m.excerpt,
+ substr(coalesce(json_extract(r.doc,'$.payload.title'),json_extract(r.doc,'$.payload.subject'),r.type),1,240) AS title
+ FROM memory_parts m JOIN memory_docs d ON d.zone=m.zone AND d.id=m.id
+ JOIN records r ON r.zone=d.zone AND r.id=d.id AND r.op=d.op
+ WHERE m.rowid IN (SELECT value FROM json_each(?)) AND m.zone ` +
+      scope +
+      typed +
+      ` AND r.deleted=0
+ AND (d.series IS NULL OR NOT EXISTS(SELECT 1 FROM memory_docs newer WHERE newer.zone=d.zone AND newer.series=d.series AND newer.changed>d.changed))
+ `,
+    ids,
+    ...args,
+  );
+  const status = await db.all<{ pending: number }>(
+    `SELECT count(*) AS pending FROM memory_jobs WHERE zone ` + scope,
+    key,
+  );
+  const pending = status[0]?.pending ?? 0;
+  function result(row: Row) {
+    const details = JSON.parse(row.details) as {
+      event?: { drivingTest: boolean; source: string; evidence: string; timeZone: string };
+      metadata: unknown;
+      partial: boolean;
+    };
+    const matches = candidates.filter((c) => c.part === row.part);
+    const event = row.status
+      ? {
+          ...details.event,
+          status: row.status,
+          start: row.start === null ? null : new Date(row.start).toISOString(),
+          localTime:
+            row.start === null
+              ? null
+              : new Intl.DateTimeFormat('en-GB', {
+                  timeZone: zone,
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hourCycle: 'h23',
+                }).format(row.start),
+        }
+      : null;
+    const inDay =
+      !bounds || (row.start !== null && row.start >= bounds[0] && row.start < bounds[1]);
+    const score =
+      matches.reduce((s, c) => s + c.score, 0) +
+      (bounds && inDay ? 0.12 : 0) +
+      (event?.drivingTest && driving.test(f.q) ? 0.06 : 0);
+    return {
+      zoneId: row.zone,
+      recordId: row.id,
+      revision: row.op,
+      type: row.type,
+      title: String(row.title),
+      anchor: row.anchor,
+      excerpt: row.excerpt.slice(0, 1200),
+      methods: [...new Set(matches.map((c) => c.method))],
+      score,
+      event,
+      metadata: details.metadata,
+      partial: details.partial,
+      inDay,
+    };
+  }
+  const ranked = rows
+    .map(result)
+    .sort((a, b) => b.score - a.score || a.recordId.localeCompare(b.recordId));
+  const seen = new Set<string>();
+  const distinct = ranked.filter((r) => {
+    const identity = r.zoneId + '/' + r.recordId;
+    if (seen.has(identity)) return false;
+    seen.add(identity);
+    return true;
+  });
+  const onDay = distinct.filter(
+    (r) =>
+      r.inDay && r.event?.start && r.event.status !== 'cancelled' && r.methods.includes('text'),
+  );
+  const likely = driving.test(f.q) ? onDay.filter((r) => r.event?.drivingTest) : onDay;
+  const single = likely.length === 1 ? likely[0] : undefined;
+  const decision = !day
+    ? undefined
+    : pending
+      ? 'indexing'
+      : likely.length > 1
+        ? 'ambiguous'
+        : single
+          ? 'match'
+          : onDay.length
+            ? 'unverified'
+            : 'no_confirmed_match';
+  return {
+    version: 1,
+    timeZone: zone,
+    day,
+    coverage: { pending, vectors },
+    answer:
+      decision === 'match' && single
+        ? {
+            state: decision,
+            zoneId: single.zoneId,
+            recordId: single.recordId,
+            start: single.event!.start,
+            localTime: single.event!.localTime,
+          }
+        : decision
+          ? { state: decision }
+          : undefined,
+    items: distinct.slice(0, f.limit),
+  };
+}

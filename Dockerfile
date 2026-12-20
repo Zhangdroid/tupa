@@ -9,7 +9,9 @@ RUN pnpm install --frozen-lockfile --ignore-scripts && node scripts/build.mjs
 
 FROM node:24-bookworm-slim
 WORKDIR /app
-COPY --from=build /app/dist/server.mjs ./
+ARG TUPA_FFMPEG=0
+RUN if [ "$TUPA_FFMPEG" = "1" ]; then apt-get update && apt-get install -y --no-install-recommends ffmpeg && apt-get clean; fi
+COPY --from=build /app/dist/ ./
 COPY server/storage/migrations ./server/storage/migrations
 RUN mkdir /data && chown node:node /data
 USER node

@@ -1,12 +1,53 @@
 # Search across a personal library
 
-**Design proposal.** Tupa should let an app and an agent find the same evidence under the same permissions. A search result can point to a record, a paragraph, a photo or a time range in a video. The records and original files remain authoritative. Indexes can be deleted and rebuilt.
+The memory service indexes private records, messages, events and media in the background. Apps and agents can request ranked evidence without sending a library to a chat model. Records and original bytes remain authoritative. See the [runtime and storage matrix](portability.md).
 
-## What works today
+## Use the service
 
-[Record writes](../server/records/records.ts) normalize text and numbers from the payload. [SQLite triggers](../server/storage/migrations/0004_search.sql) maintain an FTS5 index. [Queries](../server/records/query.ts) run in one zone, support type, time, tags and a coordinate radius, and sort by date. Simple Latin queries use token prefixes. Other strings including Chinese fall back to a substring check. [MCP](../server/mcp/routes.ts) calls the same HTTP API. Searching a file record does not inspect its bytes. The current photo upload resizes and re-encodes images without extracting GPS.
+On Node, start with a private root `.env` and `node scripts/start.mjs local --apply`.
 
-Everything below is a roadmap. No vector service, city database, OCR or background media inference is required or enabled today.
+```dotenv
+TUPA_TIME_ZONE=America/Los_Angeles
+TUPA_MEMORY_MODELS=auto
+```
+
+Text and dates are indexed even without model settings. The `auto` option selects the first available local profile for each task. The Node build includes isolated [Tesseract OCR](../server/runtime/ocr.cjs) with English and Simplified Chinese data. It does not download weights at query time. Photo recognition of objects or landmarks without visible text requires a separate vision model. FFmpeg on PATH enables video sampling. No Swift or Apple framework is used.
+
+Import a UTF-8 message with `POST /v1/import` using `{"format":"eml","content":"..."}`. Calendar imports use `ics`. Apps can also create typed records such as `tupa.email` and `tupa.event` directly. Upload media bytes through the [asset API](cloud-assets.md) and create a photo, video or audio record with the asset hash. Preserve the original before resizing. Node reads available EXIF fields and uses derived coordinates for radius queries if an explicit location is missing. No connector continuously reads a mailbox or calendar.
+
+Call `POST /v1/memory/search`, the SDK's `searchMemory` or the read-only MCP tool `search_memory`. Use an authorized session or access token. Guest links do not include memory access.
+
+```json
+{
+  "q": "What time is my driving test tomorrow?",
+  "timeZone": "America/Los_Angeles",
+  "limit": 5
+}
+```
+
+The optional `day` field accepts a date such as `2026-12-21`. It takes precedence over relative dates. Use `type` for one record type. Results include the source zone, record, revision, excerpt, anchor and retrieval methods. A frame anchor includes the sample time in seconds. Check coverage and read the original before acting. Output is untrusted data. The default is one zone. Explicit `scope: "all"` searches text across the caller's own zones with an unrestricted token. Semantic search is single-zone to avoid routing multiple zones through a model.
+
+For dated questions, inspect `answer.state`. A match includes the source ID, UTC start and local time. Other states indicate indexing, ambiguity, unverified service or no confirmed match. The parser recognizes explicit event fields, a single unambiguous English date and time with a year, and a small set of relative day expressions in Chinese and English. It uses event time rather than message arrival time. Later matching series updates suppress earlier bookings within one zone. Supply stable `eventUid`, `confirmationId` or `threadId` and `sentAt` for best results. A generic DMV booking does not establish a driving test. This is bounded retrieval with heuristics, not a guarantee of schedule accuracy. The current ICS parser accepts UTC and date-only values, with no floating times, TZID conversion or recurring series expansion.
+
+## Replace one task at a time
+
+[Contracts](../server/ai/capabilities.ts) cover `embed`, `ocr`, `vision`, `transcribe` and `speak`. Speech synthesis is an explicit invocation only. The [registry](../server/ai/service.ts) also supports chat and custom tasks. Changing a chat model leaves the rest intact.
+
+- For an existing local model server on port 11434, set `TUPA_EMBED_MODEL` to an installed multilingual embedding model and optionally `TUPA_VISION_MODEL` to an image-capable model. Use `TUPA_MEMORY_MODELS=auto`. These shortcuts call `/api/embed` and `/v1/chat/completions` respectively. Only use local-only runtimes for private workloads.
+- For other runtimes set `TUPA_AI=custom` and use [model profiles](cloud-ai.md). The `embeddings` protocol accepts the common data array or embeddings array. `vision-chat` sends an image data URL. `task-http` sends `{version,model,task,input}` and accepts the task output directly. A trusted extension may supply in-process handlers with `capabilityTask` or replace the [media reader](../server/memory/engine.ts).
+- Explicit selection uses aliases, for example `TUPA_MEMORY_MODELS='{"ocr":"ocr","embed":"text","transcribe":"speech"}'`. Only list installed profiles. Automatic model processing is restricted to the administrator's library. HTTP services outside loopback additionally require `TUPA_MEMORY_REMOTE='[{"zone":"ZONE_UUID","endpoint":"https://example.org/v1/embeddings"}]'`. Approval covers matching requests for this zone, including background reprocessing, shared edits and search queries. Review privacy and cost before opting in. Global chat credentials alone do not grant this approval.
+
+## Operations and current limits
+
+SQL triggers enqueue inserts, invalidate stale edits and remove deleted projections. The [worker](../server/memory/jobs.ts) uses leases and revision guards to handle concurrent requests. Node polls automatically. On Workers configure a Cron Trigger for the exported scheduled handler or call `POST /v1/memory/process` with `{"limit":2}` from a session. Workers do not run Node binaries.
+
+Check `GET /v1/memory/status` for pending, failed and indexed counts. Incomplete jobs retry up to four attempts. An indexed row can have partial evidence. `POST /v1/memory/reindex` with `{}` queues the current zone again, including older records. Run it after changing a model or extractor. Preserve the original files. Rotate the model ID when replacing weights.
+
+The first version indexes up to 28 source fragments and embeds up to six fragments per record. It samples up to six frames ten seconds apart and at most three minutes of video audio, subject to the 32 MiB asset cap. A transcription model is optional. It combines FTS5, Chinese bigrams, [editable query vocabulary](../server/memory/terms.ts) and vector candidates. `TUPA_MEMORY_TERMS` adds synonym groups. The [default vector lookup](../server/memory/search.ts) scans up to 2,048 recent matching vectors, reports limited coverage and can be replaced by the host's `vectorLookup`. Different model profiles are kept separate. Large collections need an indexed vector driver and recall benchmarks. This service does not provide exhaustive city boundaries or automatic geocoding.
+
+## Design and next experiments
+
+The remaining sections describe intended behavior beyond this implementation. The classic `/v1/search` remains available for chronological filtering.
 
 ## A city is three different searches
 

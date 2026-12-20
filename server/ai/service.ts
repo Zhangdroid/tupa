@@ -1,3 +1,4 @@
+import { taskAdapters } from './capabilities';
 import { modelConfig, type ModelEnv } from './config';
 import { z } from 'zod';
 import {
@@ -64,7 +65,11 @@ export function createModels(options: ModelOptions = {}) {
   >();
   const adapters = new Map<string, ModelAdapter>();
   const schemas = new Map<string, string>();
-  for (const driver of [...Object.keys(formats).map(httpChat), ...(options.adapters ?? [])]) {
+  for (const driver of [
+    ...Object.keys(formats).map(httpChat),
+    ...taskAdapters,
+    ...(options.adapters ?? []),
+  ]) {
     identifier.parse(driver.id);
     if (
       driver.version !== 1 ||
@@ -129,12 +134,17 @@ export function createModels(options: ModelOptions = {}) {
       const transport: typeof fetch = async (url, init) => {
         const address = url instanceof Request ? url.url : new URL(url).href;
         if (!endpoint || address !== endpoint) throw Error('unapproved_destination');
-        return (options.fetch ?? globalThis.fetch)(url, {
+        const response = await (options.fetch ?? globalThis.fetch)(url, {
           ...init,
           signal,
           credentials: 'omit',
-          redirect: 'error',
+          redirect: 'manual',
         });
+        if (response.status >= 300 && response.status < 400) {
+          await response.body?.cancel();
+          throw Error('unapproved_redirect');
+        }
+        return response;
       };
       try {
         const result = await task.execute(input, {
@@ -162,12 +172,16 @@ export function createModels(options: ModelOptions = {}) {
 }
 export type Models = ReturnType<typeof createModels>;
 
-export function modelsFromEnvironment(env: ModelEnv, adapters: readonly ModelAdapter[] = []) {
+export function modelsFromEnvironment(
+  env: ModelEnv,
+  adapters: readonly ModelAdapter[] = [],
+  additional: readonly ModelProfile[] = [],
+) {
   try {
     const config = modelConfig(env);
     const profiles = z.array(modelProfile).parse(config.profiles);
     const secrets = z.record(identifier, credentials).parse(config.secrets);
-    return createModels({ profiles, adapters, secrets });
+    return createModels({ profiles: [...profiles, ...additional], adapters, secrets });
   } catch {
     // Do not include parser diagnostics from private configuration.
     throw Error('invalid_model_configuration');

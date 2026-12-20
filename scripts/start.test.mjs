@@ -225,3 +225,34 @@ await test('root environment uses an allowlist and shell overrides without print
   assert.deepEqual(modelBindings(config), { TUPA_AI: 'openai', OPENAI_API_KEY: 'override' });
   assert.deepEqual(modelBindings(environment(file, { TUPA_AI: 'off' })), {});
 });
+
+await test('a Worker can use an existing S3 bucket without provisioning or inspecting R2', (t) => {
+  const env = {
+    TUPA_OBJECTS: 's3',
+    TUPA_S3_BUCKET: 'private-test-bucket',
+    TUPA_S3_REGION: 'us-west-2',
+    TUPA_S3_ACCESS_KEY_ID: 'fixture',
+    TUPA_S3_SECRET_ACCESS_KEY: 'fixture-storage-secret',
+  };
+  let deployed = false;
+  const f = fixture(t, {
+    env,
+    inspect(bindings) {
+      deployed = true;
+      assert.equal(bindings.TUPA_S3_BUCKET, env.TUPA_S3_BUCKET);
+      assert.equal(bindings.TUPA_S3_SECRET_ACCESS_KEY, env.TUPA_S3_SECRET_ACCESS_KEY);
+    },
+  });
+  f.apply();
+  assert.ok(deployed);
+  assert.equal(
+    f.calls.some((args) => args[0] === 'r2'),
+    false,
+  );
+  const config = JSON.parse(readFileSync(join(f.root, 'server/wrangler.generated.json'), 'utf8'));
+  assert.equal(config.r2_buckets, undefined);
+  assert.doesNotMatch(JSON.stringify([config, f.calls, f.logs]), /fixture-storage-secret/);
+  const missing = fixture(t, { env: { TUPA_OBJECTS: 's3' } });
+  assert.throws(missing.apply, /TUPA_S3_BUCKET/);
+  assert.equal(missing.calls.length, 0);
+});
