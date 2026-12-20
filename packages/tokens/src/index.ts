@@ -1,32 +1,25 @@
-export type { ColorScheme, Colors, Glass, GlassPalette, MaterialLight, Role } from './color';
-export { contrastRatio, luminance } from './contrast';
-export { coverPalette, mixColor, seasonNames } from './cover-art';
-export type { CoverPalette, CoverScheme, Season } from './cover-art';
-export { castShadow, depth, sculptShadow } from './depth';
-export type { Depth, Elevation } from './depth';
-export { glyphShapes, type Shape as GlyphShape } from './glyph-shapes';
-export { glyph, glyphNames } from './glyph';
-export type { GlyphName, GlyphPaint } from './glyph';
-export { mapMetrics, mapPalette, mapSource, type MapPalette } from './map';
-export { borderWidth, controlHeight, hitTarget, opacity, radius, space, toggle } from './layout';
-export type { Radius, Space } from './layout';
-export { motion } from './motion';
-export type { Bezier, Spring } from './motion';
-export type { NeutralScale, Scale } from './palette';
-export { photoScrim } from './photo';
-export { sceneLight, sceneNames, titleBackdrop } from './scene';
-export type { SceneLight, SceneName } from './scene';
-export { skies, skyAt, skyNames } from './sky';
-export type { Sky, SkyName } from './sky';
-export { createTheme } from './theme';
-export type { Theme, ThemeOptions } from './theme';
-export { fontFamilies, typography } from './typography';
-export type { FontRole, TextStyle, TypographyVariant } from './typography';
-export { glass, periodSpring, spring } from './glass';
-export type { GlassMotion, GlassSpring } from './glass';
-export { glassButtons } from './glass-buttons';
-export { glassControls } from './glass-controls';
-export { glassFeedback } from './glass-feedback';
-export { glassFields } from './glass-fields';
-export { glassPopups } from './glass-popups';
-export { glassDates } from './glass-dates';
+// Design tokens for the built-in account and guest pages.
+export const portalColors = {
+  light: {
+    bg: { surface: '#FFFFFF', canvas: '#FBF9FA' },
+    text: { primary: '#17151C', secondary: '#6A6571' },
+    accent: { solid: '#6B3FA0', onSolid: '#FFFFFF', soft: '#EADFF6' },
+    border: { strong: '#D2CDD6' },
+    danger: { solid: '#A82830' },
+  },
+  dark: {
+    bg: { surface: '#1A1E2A', canvas: '#0E1018' },
+    text: { primary: '#EEF0F6', secondary: '#9AA1B5' },
+    accent: { solid: '#9A70CE', onSolid: '#07080D', soft: '#2B1A43' },
+    border: { strong: '#2E3444' },
+    danger: { solid: '#E04F55' },
+  },
+} as const;
+export const hitTarget = 44 as const;
+export const radius = { xl: 22, md: 12 } as const;
+export const space = { xxl: 24, xl: 20, lg: 16, md: 12, xs: 4, sm: 8 } as const;
+export const typography = {
+  title1: { fontSize: 28 },
+  title2: { fontSize: 22 },
+  title3: { fontSize: 19 },
+} as const;

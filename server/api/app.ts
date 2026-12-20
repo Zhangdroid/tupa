@@ -1,0 +1,70 @@
+import { portal } from '../portal/pages';
+import { sharingRoutes, guestPrincipal } from '../sharing/routes';
+import { openapi } from './openapi';
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
+import { Failure, requireThat, type Platform } from '../core/platform';
+import { recordRoutes } from '../records/routes';
+import { syncRoutes } from '../records/sync';
+import { zoneRoutes } from '../sharing/zones';
+import { aiRoutes } from '../ai/routes';
+import { storageUsageRoutes } from '../assets/usage';
+import { authRoutes, authenticate } from '../auth/routes';
+import { assetRoutes } from '../assets/routes';
+import { mcpRoutes } from '../mcp/routes';
+import type { CloudApp } from './types';
+
+export function createApp(platform: Platform) {
+  const app: CloudApp = new Hono();
+  app.onError((e, c) => {
+    if (e instanceof Failure) return c.json({ error: e.message }, e.status as 400);
+    if (e instanceof HTTPException) return c.json({ error: 'http_error' }, e.status);
+    if (e instanceof z.ZodError || e instanceof SyntaxError)
+      return c.json({ error: 'invalid_request' }, 400);
+    console.error(JSON.stringify({ event: 'request_failed', name: e.name, method: c.req.method }));
+    return c.json({ error: 'internal_error' }, 500);
+  });
+  app.use('*', async (c, next) => {
+    c.header('Cache-Control', 'no-store');
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('Referrer-Policy', 'no-referrer');
+    await next();
+  });
+  const limited = bodyLimit({
+    maxSize: 1024 * 1024,
+    onError: (c) => c.json({ error: 'request_too_large' }, 413),
+  });
+  app.use('*', (c, next) =>
+    c.req.method === 'PUT' && c.req.path.startsWith('/v1/assets/') ? next() : limited(c, next),
+  );
+  app.get('/health', (c) => c.json({ service: 'tupa-cloud', version: 1 }));
+  let spec: string | undefined;
+  app.get('/openapi.json', (c) =>
+    c.body((spec ??= JSON.stringify(openapi(app))), 200, { 'Content-Type': 'application/json' }),
+  );
+  portal(app, platform);
+  authRoutes(app, platform);
+  sharingRoutes(app, platform);
+  app.use('*', async (c, next) => {
+    if (c.req.path.startsWith('/download/')) return next();
+    const auth = c.req.header('authorization')?.match(/^Bearer (\S+)$/i);
+    requireThat(auth?.[1], 401, 'unauthorized');
+    const p = auth[1].startsWith('guest_')
+      ? await guestPrincipal(platform, auth[1], c.req.header('x-zone-id'), c.req.method, c.req.path)
+      : await authenticate(platform, auth[1], c.req.header('x-zone-id'));
+    if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && c.req.path !== '/mcp')
+      requireThat(p.scope === 'session' || p.scope === 'write', 403, 'read_only');
+    c.set('principal', p);
+    await next();
+  });
+  storageUsageRoutes(app, platform);
+  zoneRoutes(app, platform);
+  recordRoutes(app, platform);
+  syncRoutes(app, platform);
+  aiRoutes(app, platform);
+  assetRoutes(app, platform);
+  mcpRoutes(app);
+  return app;
+}

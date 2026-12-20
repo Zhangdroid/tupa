@@ -1,0 +1,22 @@
+{
+  "name": "@tupa/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./runtime/worker.ts",
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@simplewebauthn/server": "14.2.1",
+    "@tupa/schemas": "workspace:*",
+    "@tupa/tokens": "workspace:*",
+    "hono": "^5.0.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
+    "@tupa/sdk": "workspace:*",
+    "@types/node": "^26.6.12",
+    "wrangler": "^4.175.0"
+  }
+}

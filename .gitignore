@@ -1,56 +1,29 @@
-# dependencies
+# Dependencies and builds
 node_modules/
 .pnpm-store/
-
-# build output
 dist/
-build/
-.expo/
-.turbo/
-web-build/
-ios/build/
-android/build/
+coverage/
 *.tsbuildinfo
 
-# native (Expo prebuild output; generated)
-**/ios/Pods/
-*.xcuserstate
-xcuserdata/
-DerivedData/
-
-# env & secrets
+# Local accounts, databases and deployment secrets
+.tupa-cloud/
+.wrangler/
+wrangler.generated.json
 .env
 .env.*
 !.env.example
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+*.sqlite
+*.sqlite-*
+*.key
+*.pem
 *.p8
 *.p12
-*.mobileprovision
-*.keystore
+*.log
 
-# OS / editor
+# Editor state
 .DS_Store
 .idea/
-.vscode/*
-!.vscode/extensions.json
-
-# logs
-*.log
-npm-debug.log*
-coverage/
-
-# Downloaded font sources
-tooling/fonts/.cache/
-
-# Agent worktrees
-.claude/worktrees/
-
-# Cloudflare local dev state
-.wrangler/
-.build/
-
-# Generated App Store screenshots
-marketing/raw/
-marketing/out/
+.vscode/

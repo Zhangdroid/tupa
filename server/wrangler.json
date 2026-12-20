@@ -1,0 +1,25 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "tupa-cloud-dev",
+  "main": "runtime/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": false
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tupa-cloud-dev",
+      "database_id": "REPLACE_WITH_DATABASE_ID",
+      "migrations_dir": "storage/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "ASSETS",
+      "bucket_name": "tupa-cloud-assets-dev"
+    }
+  ]
+}

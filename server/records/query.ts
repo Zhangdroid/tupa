@@ -1,0 +1,80 @@
+import { z } from 'zod';
+import { kind, uuid, upgrade, type CloudRecord } from '@tupa/schemas';
+import { requireThat, type Arg } from '../core/platform';
+import { normalize, type Records } from './records';
+const date = z
+  .string()
+  .refine((s) => Number.isFinite(Date.parse(s)))
+  .transform((s) => new Date(s).toISOString());
+export const page = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).default(0);
+export const count = z.coerce.number().int().min(1).max(100).default(30);
+const query = z.object({
+  type: kind.optional(),
+  q: z.string().trim().max(256).optional(),
+  tag: z.string().max(128).optional(),
+  source: z.string().max(1024).optional(),
+  folder: uuid.optional(),
+  from: date.optional(),
+  to: date.optional(),
+  deleted: z.enum(['0', '1']).default('0'),
+  limit: count,
+  offset: page,
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+  km: z.coerce.number().positive().max(20040).optional(),
+});
+export async function list(records: Records, filter: unknown) {
+  const f = query.parse(filter);
+  const where = ['zone=?', 'deleted=?'];
+  const params: Arg[] = [records.zone, Number(f.deleted)];
+  const add = (condition: string, ...values: Arg[]) => {
+    where.push(condition);
+    params.push(...values);
+  };
+  if (f.from) add('occurred>=?', f.from);
+  if (f.to) add('occurred<?', f.to);
+  if (f.type) add('type=?', f.type);
+  if (f.source) add('source=?', f.source);
+  if (f.folder) add("json_extract(doc,'$.payload.folderId')=?", f.folder);
+  if (f.tag)
+    add("EXISTS (SELECT 1 FROM json_each(records.doc,'$.payload.tags') t WHERE t.value=?)", f.tag);
+  if (f.q) {
+    const term = normalize(f.q);
+    if (/^[a-z0-9 ]+$/.test(term) && term.trim())
+      add(
+        'rowid IN (SELECT rowid FROM record_fts WHERE record_fts MATCH ?)',
+        term
+          .trim()
+          .split(/ +/)
+          .map((t) => '"' + t + '"*')
+          .join(' AND '),
+      );
+    else add('instr(search,?)>0', term);
+  }
+  if (f.lat !== undefined || f.lng !== undefined || f.km !== undefined) {
+    requireThat(f.lat !== undefined && f.lng !== undefined && f.km !== undefined);
+    const lat = "json_extract(doc,'$.payload.location.lat')",
+      lng = "json_extract(doc,'$.payload.location.lng')";
+    const radians = Math.PI / 180;
+    add(
+      `sin(${lat}*?)*?+cos(${lat}*?)*?*cos((${lng}-?)*?)>=?`,
+      radians,
+      Math.sin(f.lat * radians),
+      radians,
+      Math.cos(f.lat * radians),
+      f.lng,
+      radians,
+      Math.cos(f.km / 6371),
+    );
+  }
+  const rows = await records.db.all<{ doc: string }>(
+    `SELECT doc FROM records WHERE ${where.join(' AND ')} ORDER BY occurred DESC,id DESC LIMIT ? OFFSET ?`,
+    ...params,
+    f.limit + 1,
+    f.offset,
+  );
+  return {
+    items: rows.slice(0, f.limit).map((row) => upgrade(JSON.parse(row.doc) as CloudRecord)),
+    next: rows.length > f.limit ? f.offset + f.limit : null,
+  };
+}

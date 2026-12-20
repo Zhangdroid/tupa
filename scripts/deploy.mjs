@@ -1,0 +1,45 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { resolve } from 'node:path';
+const wrangler = resolve('node_modules/.bin/wrangler');
+process.chdir('server');
+function run(args, output = 'inherit') {
+  return execFileSync(wrangler, args, { stdio: ['ignore', output, 'inherit'], encoding: 'utf8' });
+}
+const config = JSON.parse(readFileSync('wrangler.json', 'utf8'));
+const name = process.env.TUPA_CLOUD_NAME || 'tupa-cloud-dev';
+if (!/^[a-z][a-z0-9-]{2,47}$/.test(name)) throw Error('invalid name');
+const database = JSON.parse(run(['d1', 'list', '--json'], 'pipe')).find((row) => row.name === name);
+if (!database) throw Error('Create a D1 database named ' + name + ' before deploying');
+config.name = name;
+if (process.env.TUPA_ORIGIN) {
+  const origin = new URL(process.env.TUPA_ORIGIN);
+  if (origin.protocol !== 'https:' || origin.origin !== process.env.TUPA_ORIGIN)
+    throw Error('Use a canonical HTTPS origin');
+  config.vars = { TUPA_ORIGIN: origin.origin };
+}
+config.d1_databases[0].database_name = name;
+config.d1_databases[0].database_id = database.uuid;
+config.r2_buckets[0].bucket_name = process.env.TUPA_BUCKET || 'tupa-cloud-assets-dev';
+const filename = 'wrangler.generated.json';
+writeFileSync(filename, JSON.stringify(config), { mode: 0o600 });
+const base = ['--config', filename];
+run(['d1', 'migrations', 'apply', name, '--remote', ...base]);
+if (!process.argv.includes('--migrate-only')) {
+  const args = ['deploy', '--keep-vars', ...base];
+  if (process.argv.includes('--dev-secrets')) {
+    if (name !== 'tupa-cloud-dev' || config.r2_buckets[0].bucket_name !== 'tupa-cloud-assets-dev')
+      throw Error('Development secrets require the development resources');
+    const secrets = resolve('.wrangler/dev-secrets.json');
+    const values = JSON.parse(readFileSync(secrets, 'utf8'));
+    if (
+      Object.keys(values).length !== 2 ||
+      ![values.TUPA_PEPPER, values.TUPA_BOOTSTRAP].every(
+        (v) => typeof v === 'string' && /^[0-9a-f]{64,}$/.test(v),
+      )
+    )
+      throw Error('Invalid development secrets');
+    args.push('--secrets-file', secrets);
+  }
+  run(args);
+}

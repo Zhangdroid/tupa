@@ -1,0 +1,18 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /app
+RUN npm install --global pnpm@12.30.1
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY server ./server
+COPY packages ./packages
+COPY scripts/build.mjs ./scripts/build.mjs
+RUN pnpm install --frozen-lockfile --ignore-scripts && node scripts/build.mjs
+
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY --from=build /app/dist/server.mjs ./
+COPY server/storage/migrations ./server/storage/migrations
+RUN mkdir /data && chown node:node /data
+USER node
+ENV TUPA_DATA=/data TUPA_HOST=0.0.0.0
+EXPOSE 8787
+CMD ["node","server.mjs"]

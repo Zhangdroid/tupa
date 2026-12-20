@@ -1,0 +1,76 @@
+export type Arg = string | number | null;
+export type Statement = [string, ...Arg[]];
+export interface DB {
+  all<T = Record<string, unknown>>(sql: string, ...args: Arg[]): Promise<T[]>;
+  run(sql: string, ...args: Arg[]): Promise<number>;
+  batch(queries: Statement[]): Promise<void>;
+}
+export interface Storage {
+  get(key: string): Promise<ArrayBuffer | null>;
+  put(key: string, body: ArrayBuffer): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+export interface Platform {
+  shareOrigin?: string | undefined;
+  origin?: string | undefined;
+  passwordIterations?: number;
+  pepper?: string | undefined;
+  db: DB;
+  storage: Storage;
+  registration: 'closed' | 'invite' | 'open';
+  bootstrap?: string | undefined;
+  deliver?: (email: string, kind: string, token: string) => Promise<void>;
+}
+export class Failure extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+export function requireThat(
+  condition: unknown,
+  status = 400,
+  message = 'invalid_request',
+): asserts condition {
+  if (!condition) throw new Failure(status, message);
+}
+export function hex(bytes: ArrayBuffer | Uint8Array) {
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+export const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+export function id() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  let now = Date.now();
+  for (let i = 5; i >= 0; i--) {
+    b[i] = now % 256;
+    now = Math.floor(now / 256);
+  }
+  b[6] = 112 | (b[6]! & 15);
+  b[8] = 128 | (b[8]! & 63);
+  const v = hex(b);
+  return [v.slice(0, 8), v.slice(8, 12), v.slice(12, 16), v.slice(16, 20), v.slice(20)].join('-');
+}
+export const bytes = (s: string) => new TextEncoder().encode(s);
+export const digest = async (data: string | ArrayBuffer) =>
+  hex(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? bytes(data) : data));
+export function equal(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let n = 0;
+  for (let i = 0; i < a.length; i++) n |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return n === 0;
+}
+export const day = 86400000;
+export interface Principal {
+  guest?: boolean;
+  user: string;
+  device: string;
+  token: string;
+  scope: string;
+  zone: string | null;
+  space: string;
+  zoneId: string;
+  admin: number;
+  verified: number;
+}

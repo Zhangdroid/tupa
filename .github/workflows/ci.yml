@@ -25,5 +25,16 @@ jobs:
         run: vp check
       - name: Test
         run: vp test
-      - name: Build the website
+      - name: Verify cloud archive integrity
+        run: node --test scripts/archive.test.mjs
+      - name: Round-trip from Workers emulation into standalone storage
+        run: pnpm cloud:roundtrip
+      - name: Test the self-hosted container
+        run: |
+          docker compose up --build --wait --wait-timeout 120
+          TUPA_DISPOSABLE=1 TUPA_BOOTSTRAP="$(docker compose exec -T cloud cat /data/bootstrap)" pnpm cloud:smoke
+      - name: Stop the test container
+        if: always()
+        run: docker compose down --volumes
+      - name: Build the standalone server
         run: pnpm build

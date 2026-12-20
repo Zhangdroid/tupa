@@ -1,0 +1,14 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!scripts/build.mjs
+!server/package.json
+!server/*/*.ts
+!server/storage/migrations/*.sql
+!packages/*/package.json
+!packages/*/src/*.ts
+**/node_modules/
+**/.wrangler/
+**/.tupa-cloud/
+**/wrangler.generated.json

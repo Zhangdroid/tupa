@@ -1,0 +1,7 @@
+services:
+  cloud:
+    environment:
+      TUPA_GUEST_PORT: '8788'
+      TUPA_SHARE_ORIGIN: ${TUPA_SHARE_ORIGIN:?Set the HTTPS sharing origin}
+    ports:
+      - '127.0.0.1:8788:8788'

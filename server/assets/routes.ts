@@ -1,0 +1,476 @@
+import { day, digest, id, random, requireThat, type Platform } from '../core/platform';
+import { z } from 'zod';
+import type { CloudApp } from '../api/types';
+
+const maxBytes = 32 * 1024 * 1024;
+const partSize = 4 * 1024 * 1024;
+const pageSize = 100;
+const downloadLifetime = 15 * 60 * 1000;
+const writeLease = 60 * 60 * 1000;
+
+const hashInput = z.string().regex(/^[a-f0-9]{64}$/);
+const uploadInput = z.strictObject({
+  hash: hashInput,
+  size: z.number().int().min(0).max(maxBytes),
+});
+
+interface Asset {
+  hash: string;
+  size: number;
+  storage_key: string | null;
+}
+
+interface Upload {
+  id: string;
+  hash: string;
+  size: number;
+  expires: number;
+}
+
+interface Part {
+  part: number;
+  hash: string;
+  storage_key: string;
+}
+
+const owner = `
+  FROM zones JOIN spaces ON spaces.id = zones.space JOIN users ON users.id = spaces.owner
+  WHERE zones.id = ? AND users.deleting = 0
+`;
+
+// Quota belongs to the owner and covers all their zones, including active reservations.
+const withinQuota = `
+  AND ? + COALESCE((
+    SELECT SUM(blobs.size) FROM blobs
+    JOIN zones AS stored ON stored.id = blobs.zone WHERE stored.space = spaces.id
+  ), 0) + COALESCE((
+    SELECT SUM(asset_uploads.size) FROM asset_uploads
+    JOIN zones AS reserved ON reserved.id = asset_uploads.zone
+    WHERE reserved.space = spaces.id AND asset_uploads.expires > ?
+      AND (asset_uploads.zone != zones.id OR asset_uploads.hash != ?)
+      AND NOT EXISTS (
+        SELECT 1 FROM blobs WHERE zone = asset_uploads.zone AND hash = asset_uploads.hash
+      )
+  ), 0) <= users.quota
+`;
+
+const unreferencedObject = `
+  NOT EXISTS (SELECT 1 FROM blobs WHERE blobs.storage_key = asset_objects.key)
+  AND NOT EXISTS (SELECT 1 FROM asset_parts WHERE asset_parts.storage_key = asset_objects.key)
+`;
+
+function parseHash(value: string) {
+  requireThat(hashInput.safeParse(value).success, 400, 'invalid_hash');
+  return value;
+}
+
+function legacyKey(zone: string, hash: string) {
+  return `${zone}/${hash}`;
+}
+
+async function readBytes(request: Request, limit: number) {
+  const declared = request.headers.get('content-length');
+  requireThat(declared === null || Number(declared) <= limit, 413, 'asset_too_large');
+  if (!request.body) return new ArrayBuffer(0);
+  const reader = request.body.getReader();
+  let size = 0;
+  const chunks: Uint8Array[] = [];
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) {
+        await reader.cancel();
+        requireThat(false, 413, 'asset_too_large');
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body.buffer;
+}
+
+function assetResponse(body: ArrayBuffer) {
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'Content-Disposition': 'attachment',
+      'Content-Length': String(body.byteLength),
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
+}
+
+function partCount(size: number) {
+  return Math.ceil(size / partSize);
+}
+
+export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
+  async function findAsset(zone: string, hash: string) {
+    const [asset] = await db.all<Asset>(
+      'SELECT hash, size, storage_key FROM blobs WHERE zone = ? AND hash = ?',
+      zone,
+      hash,
+    );
+    return asset;
+  }
+
+  async function readAsset(zone: string, hash: string) {
+    const asset = await findAsset(zone, hash);
+    requireThat(asset, 404, 'asset_not_found');
+    const body = await storage.get(asset.storage_key ?? legacyKey(zone, hash));
+    if (body === null) {
+      requireThat(await findAsset(zone, hash), 404, 'asset_not_found');
+    }
+    requireThat(
+      body !== null && body.byteLength === asset.size && (await digest(body)) === hash,
+      500,
+      'asset_corrupt',
+    );
+    return assetResponse(body);
+  }
+
+  async function getUpload(zone: string, uploadId: string) {
+    const [upload] = await db.all<Upload>(
+      'SELECT id, hash, size, expires FROM asset_uploads WHERE zone = ? AND id = ? AND expires > ?',
+      zone,
+      uploadId,
+      Date.now(),
+    );
+    requireThat(upload, 404, 'upload_not_found');
+    return upload;
+  }
+
+  async function getParts(uploadId: string) {
+    return db.all<Part>(
+      'SELECT part, hash, storage_key FROM asset_parts WHERE upload = ? ORDER BY part',
+      uploadId,
+    );
+  }
+
+  async function removeObject(key: string) {
+    const [unused] = await db.all<{ key: string }>(
+      `SELECT key FROM asset_objects WHERE key = ? AND expires <= ? AND ${unreferencedObject}`,
+      key,
+      Date.now(),
+    );
+    if (!unused) return;
+    try {
+      await storage.delete(key);
+    } catch {
+      // Keep the key for the next cleanup pass when storage is available again.
+      return;
+    }
+    await db.run(`DELETE FROM asset_objects WHERE key = ? AND ${unreferencedObject}`, key);
+  }
+
+  async function cleanup(zone: string) {
+    const now = Date.now();
+    await db.run('DELETE FROM asset_uploads WHERE zone = ? AND expires <= ?', zone, now);
+    const unused = await db.all<{ key: string }>(
+      `SELECT key FROM asset_objects WHERE zone = ? AND expires <= ? AND ${unreferencedObject}
+       ORDER BY expires LIMIT 16`,
+      zone,
+      now,
+    );
+    for (const { key } of unused) await removeObject(key);
+  }
+
+  async function withObject(
+    zone: string,
+    hash: string,
+    body: ArrayBuffer,
+    commit: (key: string) => Promise<void>,
+  ) {
+    const key = `assets/${zone}/${hash}/${random()}`;
+    const reserved = await db.run(
+      `INSERT INTO asset_objects(key, zone, expires, pending) SELECT ?, zones.id, ?, 1 ${owner}`,
+      key,
+      Date.now() + writeLease,
+      zone,
+    );
+    requireThat(reserved, 409, 'asset_write_unavailable');
+    try {
+      await storage.put(key, body);
+      await commit(key);
+    } finally {
+      await db.run(
+        'UPDATE asset_objects SET pending = 0, expires = ? WHERE key = ?',
+        Date.now(),
+        key,
+      );
+      await removeObject(key);
+    }
+  }
+
+  async function describeUpload(upload: Upload) {
+    return {
+      id: upload.id,
+      hash: upload.hash,
+      size: upload.size,
+      partSize,
+      parts: (await getParts(upload.id)).map(({ part }) => part),
+      expiresAt: new Date(upload.expires).toISOString(),
+    };
+  }
+
+  app.get('/v1/assets', async (c) => {
+    const after = c.req.query('after');
+    const rows = await db.all<Pick<Asset, 'hash' | 'size'>>(
+      'SELECT hash, size FROM blobs WHERE zone = ? AND hash > ? ORDER BY hash LIMIT ?',
+      c.get('principal').zoneId,
+      after === undefined ? '' : parseHash(after),
+      pageSize + 1,
+    );
+    const items = rows.slice(0, pageSize);
+    return c.json({ items, next: rows.length > pageSize ? items.at(-1)?.hash : undefined });
+  });
+
+  app.post('/v1/assets/uploads', async (c) => {
+    const zone = c.get('principal').zoneId;
+    const body = await readBytes(c.req.raw, 1024);
+    let raw: unknown;
+    try {
+      raw = JSON.parse(new TextDecoder().decode(body));
+    } catch {
+      requireThat(false, 400, 'invalid_upload');
+    }
+    const input = uploadInput.safeParse(raw);
+    requireThat(input.success, 400, 'invalid_upload');
+    const { hash, size } = input.data;
+    await cleanup(zone);
+    const now = Date.now();
+    await db.run(
+      `INSERT INTO asset_uploads(id, zone, hash, size, expires)
+       SELECT ?, zones.id, ?, ?, ? ${owner} ${withinQuota}
+         AND NOT EXISTS (SELECT 1 FROM blobs WHERE zone = zones.id AND hash = ?)
+       ON CONFLICT(zone, hash) DO NOTHING`,
+      id(),
+      hash,
+      size,
+      now + day,
+      zone,
+      size,
+      now,
+      hash,
+      hash,
+    );
+    const [upload] = await db.all<Upload>(
+      'SELECT id, hash, size, expires FROM asset_uploads WHERE zone = ? AND hash = ? AND expires > ?',
+      zone,
+      hash,
+      now,
+    );
+    const asset = await findAsset(zone, hash);
+    if (asset) {
+      requireThat(asset.size === size, 409, 'upload_size_conflict');
+      return c.json({ hash: asset.hash, size: asset.size, complete: true });
+    }
+    requireThat(upload, 413, 'quota_exceeded');
+    requireThat(upload.size === size, 409, 'upload_size_conflict');
+    return c.json(await describeUpload(upload), 201);
+  });
+
+  app.get('/v1/assets/uploads/:id', async (c) => {
+    const upload = await getUpload(c.get('principal').zoneId, c.req.param('id'));
+    return c.json(await describeUpload(upload));
+  });
+
+  app.put('/v1/assets/uploads/:id/parts/:part', async (c) => {
+    const zone = c.get('principal').zoneId;
+    const upload = await getUpload(zone, c.req.param('id'));
+    const value = c.req.param('part');
+    const part = Number(value);
+    requireThat(/^[1-9][0-9]*$/.test(value) && part <= partCount(upload.size), 400, 'invalid_part');
+    const size = Math.min(partSize, upload.size - (part - 1) * partSize);
+    const body = await readBytes(c.req.raw, size);
+    requireThat(body.byteLength === size, 400, 'invalid_part_size');
+    const hash = await digest(body);
+    await withObject(zone, hash, body, async (key) => {
+      const now = Date.now();
+      await db.run(
+        `INSERT INTO asset_parts(upload, part, hash, storage_key)
+         SELECT asset_uploads.id, ?, ?, ? FROM asset_uploads
+         JOIN asset_objects ON asset_objects.key = ? AND asset_objects.expires > ?
+         WHERE asset_uploads.id = ? AND asset_uploads.zone = ? AND asset_uploads.expires > ?
+         ON CONFLICT(upload, part) DO NOTHING`,
+        part,
+        hash,
+        key,
+        key,
+        now,
+        upload.id,
+        zone,
+        now,
+      );
+      const [existing] = await db.all<{ hash: string }>(
+        'SELECT hash FROM asset_parts WHERE upload = ? AND part = ?',
+        upload.id,
+        part,
+      );
+      requireThat(existing, 404, 'upload_not_found');
+      requireThat(existing.hash === hash, 409, 'part_conflict');
+    });
+    return c.json({ part, hash });
+  });
+
+  app.post('/v1/assets/uploads/:id/complete', async (c) => {
+    const zone = c.get('principal').zoneId;
+    const upload = await getUpload(zone, c.req.param('id'));
+    const parts = await getParts(upload.id);
+    requireThat(parts.length === partCount(upload.size), 409, 'upload_incomplete');
+    const bytes = new Uint8Array(upload.size);
+    let offset = 0;
+    for (const part of parts) {
+      const body = await storage.get(part.storage_key);
+      const expected = Math.min(partSize, upload.size - offset);
+      requireThat(
+        body && body.byteLength === expected && (await digest(body)) === part.hash,
+        409,
+        'invalid_part',
+      );
+      bytes.set(new Uint8Array(body), offset);
+      offset += body.byteLength;
+    }
+    requireThat((await digest(bytes.buffer)) === upload.hash, 422, 'hash_mismatch');
+    await withObject(zone, upload.hash, bytes.buffer, async (key) => {
+      const now = Date.now();
+      await db.run(
+        `INSERT INTO blobs(zone, hash, size, created, storage_key)
+         SELECT zone, hash, size, ?, ? FROM asset_uploads
+         WHERE id = ? AND zone = ? AND expires > ?
+           AND EXISTS (SELECT 1 FROM asset_objects WHERE key = ? AND expires > ?)
+         ON CONFLICT(zone, hash) DO NOTHING`,
+        now,
+        key,
+        upload.id,
+        zone,
+        now,
+        key,
+        now,
+      );
+      requireThat(await findAsset(zone, upload.hash), 404, 'upload_not_found');
+      await db.run('DELETE FROM asset_uploads WHERE zone = ? AND id = ?', zone, upload.id);
+    });
+    await cleanup(zone);
+    return c.json({ hash: upload.hash, size: upload.size });
+  });
+
+  app.delete('/v1/assets/uploads/:id', async (c) => {
+    const zone = c.get('principal').zoneId;
+    await db.run('DELETE FROM asset_uploads WHERE zone = ? AND id = ?', zone, c.req.param('id'));
+    await cleanup(zone);
+    return c.body(null, 204);
+  });
+
+  app.get('/v1/assets/:hash', (c) =>
+    readAsset(c.get('principal').zoneId, parseHash(c.req.param('hash'))),
+  );
+
+  app.put('/v1/assets/:hash', async (c) => {
+    const zone = c.get('principal').zoneId;
+    const hash = parseHash(c.req.param('hash'));
+    const body = await readBytes(c.req.raw, maxBytes);
+    requireThat((await digest(body)) === hash, 422, 'hash_mismatch');
+    await cleanup(zone);
+    const asset = await findAsset(zone, hash);
+    if (asset) return c.json({ hash, size: asset.size });
+    const [available] = await db.all<{ id: string }>(
+      `SELECT zones.id ${owner} ${withinQuota}`,
+      zone,
+      body.byteLength,
+      Date.now(),
+      hash,
+    );
+    requireThat(available, 413, 'quota_exceeded');
+    await withObject(zone, hash, body, async (key) => {
+      const now = Date.now();
+      await db.run(
+        `INSERT INTO blobs(zone, hash, size, created, storage_key)
+         SELECT zones.id, ?, ?, ?, ? ${owner} ${withinQuota}
+           AND EXISTS (SELECT 1 FROM asset_objects WHERE key = ? AND expires > ?)
+         ON CONFLICT(zone, hash) DO NOTHING`,
+        hash,
+        body.byteLength,
+        now,
+        key,
+        zone,
+        body.byteLength,
+        now,
+        hash,
+        key,
+        now,
+      );
+      requireThat(await findAsset(zone, hash), 413, 'quota_exceeded');
+      await db.run('DELETE FROM asset_uploads WHERE zone = ? AND hash = ?', zone, hash);
+    });
+    await cleanup(zone);
+    return c.json({ hash, size: body.byteLength }, 201);
+  });
+
+  app.delete('/v1/assets/:hash', async (c) => {
+    const zone = c.get('principal').zoneId;
+    const hash = parseHash(c.req.param('hash'));
+    const asset = await findAsset(zone, hash);
+    if (!asset) return c.body(null, 204);
+    const removed = await db.run(
+      `DELETE FROM blobs WHERE zone = ? AND hash = ? AND storage_key IS ?
+         AND NOT EXISTS (
+           SELECT 1 FROM records WHERE zone = blobs.zone AND json_extract(doc, '$.payload.assetId') = blobs.hash
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM changes WHERE zone = blobs.zone AND json_extract(doc, '$.payload.assetId') = blobs.hash
+         )`,
+      zone,
+      hash,
+      asset.storage_key,
+    );
+    requireThat(removed, 409, 'asset_in_use');
+    if (asset.storage_key === null) {
+      await storage.delete(legacyKey(zone, hash));
+    } else {
+      await removeObject(asset.storage_key);
+    }
+    return c.body(null, 204);
+  });
+
+  app.post('/v1/assets/:hash/downloads', async (c) => {
+    const zone = c.get('principal').zoneId;
+    const hash = parseHash(c.req.param('hash'));
+    const token = random();
+    const now = Date.now();
+    const expires = now + downloadLifetime;
+    await db.run('DELETE FROM downloads WHERE zone = ? AND expires <= ?', zone, now);
+    const inserted = await db.run(
+      'INSERT INTO downloads(token, zone, hash, expires) SELECT ?, zone, hash, ? FROM blobs WHERE zone = ? AND hash = ?',
+      await digest(token),
+      expires,
+      zone,
+      hash,
+    );
+    requireThat(inserted, 404, 'asset_not_found');
+    return c.json({ url: `/download/${token}`, expiresAt: new Date(expires).toISOString() }, 201);
+  });
+
+  app.get('/download/:token', async (c) => {
+    const token = c.req.param('token');
+    requireThat(hashInput.safeParse(token).success, 404, 'download_not_found');
+    const [download] = await db.all<{ zone: string; hash: string }>(
+      'SELECT zone, hash FROM downloads WHERE token = ? AND expires > ?',
+      await digest(token),
+      Date.now(),
+    );
+    requireThat(download, 404, 'download_not_found');
+    return readAsset(download.zone, download.hash);
+  });
+}

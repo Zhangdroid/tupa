@@ -1,0 +1,203 @@
+import { shareBodies } from '../sharing/routes';
+import { z } from 'zod';
+import { kind, mutation, payload, uuid } from '@tupa/schemas';
+import { restored } from '../records/records';
+import {
+  displayName,
+  emailAddress,
+  newPassword,
+  passwordInput,
+  tokenInput,
+} from '../auth/validation';
+import type { CloudApp } from './types';
+
+const signIn = z.object({
+  email: emailAddress,
+  password: passwordInput,
+  device: z.string().optional(),
+});
+const seq = z.int().nonnegative();
+const bodies: Record<string, z.ZodType> = {
+  ...shareBodies,
+  'POST /v1/auth/passkeys/register/options': z.object({ password: passwordInput }),
+  'POST /v1/auth/passkeys/register/verify': z.object({
+    transaction: tokenInput,
+    response: z.looseObject({ id: z.string() }),
+    label: displayName.optional(),
+  }),
+  'POST /v1/auth/passkeys/login/verify': z.object({
+    transaction: tokenInput,
+    response: z.looseObject({ id: z.string() }),
+  }),
+  'POST /v1/auth/passkeys/remove': z.object({ password: passwordInput, id: z.string() }),
+  'POST /v1/auth/passkeys/policy': z.object({ password: passwordInput, requireBoth: z.boolean() }),
+  'POST /v1/auth/passkeys/recover': z.object({ transaction: tokenInput, code: z.string() }),
+  'POST /v1/auth/setup': z.object({ bootstrap: z.string() }),
+  'POST /v1/auth/login': signIn,
+  'POST /v1/auth/register': signIn.extend({
+    password: newPassword,
+    name: displayName.optional(),
+    bootstrap: z.string().optional(),
+    invite: tokenInput.optional(),
+  }),
+  'POST /v1/auth/refresh': z.object({ refreshToken: tokenInput }),
+  'POST /v1/auth/reset/request': z.object({ email: emailAddress }),
+  'POST /v1/auth/reset': z.object({ token: tokenInput, password: newPassword }),
+  'POST /v1/auth/verify': z.object({ token: tokenInput }),
+  'POST /v1/auth/invites': z.object({ email: emailAddress }),
+  'PATCH /v1/me': z.object({ name: displayName }),
+  'DELETE /v1/me': z.object({ password: passwordInput }),
+  'POST /v1/me/password': z.object({ currentPassword: passwordInput, password: newPassword }),
+  'POST /v1/me/tokens': z.object({
+    label: z.string().optional(),
+    scope: z.enum(['read', 'write']).default('read'),
+    zoneId: uuid.optional(),
+    expiresInDays: z.int().min(1).max(90).default(30),
+  }),
+  'POST /v1/zones': z.object({ name: z.string().min(1).max(96) }),
+  'POST /v1/records': z.object({
+    type: kind,
+    payload,
+    id: uuid.optional(),
+    op: uuid.optional(),
+    source: z.string().optional(),
+  }),
+  'PATCH /v1/records/{id}': mutation.omit({ id: true }).extend({ op: uuid.optional() }),
+  'POST /v1/records/{id}/restore': z.object({ seq }),
+  'POST /v1/sync': z.object({ operations: z.array(mutation).min(1).max(10) }),
+  'POST /v1/restore': z.object({ record: restored }),
+  'POST /v1/assets/uploads': z.object({
+    hash: z.string().regex(/^[a-f0-9]{64}$/),
+    size: z.int().min(0).max(33554432),
+  }),
+  'POST /v1/import': z.object({
+    format: z.enum(['markdown', 'json', 'ics', 'vcard']),
+    content: z.string().max(256000),
+  }),
+  'POST /v1/ai/preview': z.object({
+    question: z.string().min(1).max(256),
+    q: z.string().optional(),
+  }),
+  'POST /mcp': z.object({ jsonrpc: z.literal('2.0'), method: z.string() }).loose(),
+};
+const publicRoutes = new Set([
+  '/health',
+  '/v1/shares/claim',
+  '/v1/auth/passkeys/login/options',
+  '/v1/auth/passkeys/login/verify',
+  '/v1/auth/passkeys/recover',
+  '/openapi.json',
+  '/v1/auth/setup',
+  '/v1/auth/register',
+  '/v1/auth/login',
+  '/v1/auth/refresh',
+  '/v1/auth/verify',
+  '/v1/auth/reset',
+  '/v1/auth/reset/request',
+  '/download/{token}',
+]);
+const filters = [
+  'type',
+  'q',
+  'tag',
+  'source',
+  'folder',
+  'from',
+  'to',
+  'deleted',
+  'offset',
+  'limit',
+  'lat',
+  'lng',
+  'km',
+];
+const queries: Record<string, string[]> = {
+  '/v1/records': filters,
+  '/v1/search': filters,
+  '/v1/timeline': filters,
+  '/v1/records/{id}/history': ['offset'],
+  '/v1/sync': ['cursor', 'limit'],
+  '/v1/assets': ['after'],
+  '/v1/me/audit': ['before'],
+};
+function schema(value: z.ZodType) {
+  // Recursive JSON fragments use a local definition. Keep references rooted at the component.
+  return z.toJSONSchema(value, { io: 'input', unrepresentable: 'any', cycles: 'ref' });
+}
+export function openapi(app: CloudApp) {
+  const paths: Record<string, Record<string, unknown>> = {};
+  const schemas: Record<string, unknown> = {};
+  const component = (name: string, value: z.ZodType) => {
+    const prefix = '#/components/schemas/' + name;
+    schemas[name] = JSON.parse(
+      JSON.stringify(schema(value), (k, v: unknown) =>
+        k === '$ref' && typeof v === 'string' && v.startsWith('#') ? prefix + v.slice(1) : v,
+      ),
+    );
+    return { $ref: prefix };
+  };
+  const record = component('CloudRecord', restored);
+  for (const { method, path } of app.routes) {
+    if (path === '/' || path === '/share' || method === 'ALL' || path.includes('*')) continue;
+    const key = path.replace(/:(\w+)/g, '{$1}').replace(/\/$/, '');
+    const op = method + ' ' + key;
+    const operations = (paths[key] ??= {});
+    const operationId =
+      method.toLowerCase() + key.replace(/[{}]/g, '').replaceAll('/', '_').replaceAll('-', '_');
+    const parameters: unknown[] = Array.from(path.matchAll(/:(\w+)/g), (m) => ({
+      name: m[1],
+      in: 'path',
+      required: true,
+      schema: { type: 'string' },
+    }));
+    if (method === 'GET')
+      for (const name of queries[key] ?? [])
+        parameters.push({ name, in: 'query', schema: { type: 'string' } });
+    if (!publicRoutes.has(key) && !key.startsWith('/v1/auth/') && !key.startsWith('/v1/me'))
+      parameters.push({
+        in: 'header',
+        name: 'X-Zone-Id',
+        schema: { type: 'string', format: 'uuid' },
+      });
+    const body = bodies[op];
+    const content = body
+      ? { 'application/json': { schema: component(operationId + '_body', body) } }
+      : method === 'PUT'
+        ? { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } }
+        : null;
+    const returnsRecord = [
+      'POST /v1/records',
+      'GET /v1/records/{id}',
+      'PATCH /v1/records/{id}',
+      'DELETE /v1/records/{id}',
+      'POST /v1/records/{id}/restore',
+      'POST /v1/restore',
+    ].includes(op);
+    operations[method.toLowerCase()] = {
+      operationId,
+      parameters,
+      security: publicRoutes.has(key) ? [] : [{ bearer: [] }],
+      ...(content ? { requestBody: { required: true, content } } : {}),
+      responses: {
+        '2XX': {
+          description: 'Success',
+          ...(returnsRecord ? { content: { 'application/json': { schema: record } } } : {}),
+        },
+        '4XX': {
+          description: 'Request rejected',
+          content: {
+            'application/json': {
+              schema: { type: 'object', properties: { error: { type: 'string' } } },
+            },
+          },
+        },
+      },
+    };
+  }
+  return {
+    openapi: '3.1.0',
+    info: { title: 'Tupa Cloud', version: '0.1.0' },
+    paths,
+    components: { schemas, securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } },
+  };
+}

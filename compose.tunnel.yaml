@@ -1,0 +1,18 @@
+# Optional guest-only ingress. Configure the public hostname to http://cloud:8788.
+services:
+  cloud:
+    environment:
+      TUPA_GUEST_PORT: '8788'
+      TUPA_SHARE_ORIGIN: ${TUPA_SHARE_ORIGIN:?Set the public HTTPS sharing origin}
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token-file /run/secrets/tunnel_token
+    depends_on:
+      cloud:
+        condition: service_healthy
+    restart: unless-stopped
+    secrets:
+      - tunnel_token
+secrets:
+  tunnel_token:
+    file: ${TUPA_TUNNEL_TOKEN_FILE:?Set an absolute path to a private tunnel token file}
