@@ -1,4 +1,4 @@
-import { visitRecord } from './selected';
+import { visitRecord, highlightRecord } from './selected';
 import { financialRecords } from './finance';
 import { z } from 'zod';
 import { profiles } from './entities';
@@ -17,6 +17,7 @@ const schemas = {
   video: { ...asset, duration: z.number().nonnegative().optional() },
   audio: { ...asset, duration: z.number().nonnegative().optional() },
   note: { ...title, content: z.string() },
+  book: { ...title },
   bookmark: { ...title, url: z.url({ protocol: /^https?$/ }) },
   event: { ...title, start: time, end: time.optional(), entityV1: profiles.event.optional() },
   task: { ...title, done: z.boolean().optional() },
@@ -50,6 +51,7 @@ export const builtins = Object.fromEntries(
 ) as Record<string, z.ZodType>;
 Object.assign(builtins, financialRecords, {
   'tupa.visit': visitRecord,
+  'tupa.highlight': highlightRecord,
   'tupa.participant': z.strictObject({ name: text }),
   'tupa.projectionNote': z.strictObject({
     key: hash,

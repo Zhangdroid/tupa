@@ -104,7 +104,7 @@ function restoreOrder(records) {
     if (record.type === 'tupa.repaymentReversal') continue;
     if (record.type === 'tupa.participant') participants.push(record);
     else if (record.type === 'tupa.relation') relations.push(record);
-    else if (record.type === 'tupa.visit') linked.push(record);
+    else if (record.type === 'tupa.visit' || record.type === 'tupa.highlight') linked.push(record);
     else if (record.type !== 'tupa.repayment') ordinary.push(record);
     else if (reversed.has(record.id)) {
       pairs.push(record, reversed.get(record.id));

@@ -1,4 +1,4 @@
-import { visitView } from './selected';
+import { visitView, highlightView } from './selected';
 import { z } from 'zod';
 import { activity } from './finance';
 
@@ -15,7 +15,7 @@ export const acceptance = z.strictObject({
   zoneId: z.uuidv7(),
   participantId: z.uuidv7(),
 });
-export const purpose = z.enum(['finance.activity.v1', 'places.visits.v1']);
+export const purpose = z.enum(['finance.activity.v1', 'places.visits.v1', 'books.highlights.v1']);
 export const policyInput = z.strictObject({ zoneId: z.uuidv7(), purpose, enabled: z.boolean() });
 export const projectionInput = z.strictObject({
   bindingId: z.uuidv7(),
@@ -54,7 +54,14 @@ export const visitPage = pageHeader.extend({
   purpose: z.literal('places.visits.v1'),
   items: z.array(visitView.extend(entryHeader.shape)),
 });
-export type ProjectionPage = FinancialPage | z.infer<typeof visitPage>;
+export const highlightPage = pageHeader.extend({
+  purpose: z.literal('books.highlights.v1'),
+  items: z.array(highlightView.extend(entryHeader.shape)),
+});
+export type ProjectionPage =
+  | FinancialPage
+  | z.infer<typeof visitPage>
+  | z.infer<typeof highlightPage>;
 export type ProjectionRequest = z.input<typeof projectionInput>;
 export type ProjectionGrant = {
   id: string;

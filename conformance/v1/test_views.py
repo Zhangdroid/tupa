@@ -62,3 +62,26 @@ class PersonalViews(Case):
         self.assertEqual(app.get("projections")["items"], [])
         app.get("records", 401)
         app.rpc(status=401)
+
+    def test_only_selected_passages_reach_notes_and_never_a_visit_grant(self):
+        purpose = "books.highlights.v1"
+        notes = self.authorize(purpose)
+        places = self.authorize("places.visits.v1")
+        book = self.api.create("tupa.book", {"title": "Voyage", "sourceMemo": "Private purchase"})
+        passage = {"participantId": self.viewer, "bookId": book["id"],
+                   "page": 18, "excerpt": "A small boat."}
+        item = self.api.create("tupa.highlight", {"highlight": passage})
+        self.api.create("tupa.highlight", {"highlight": {**passage, "participantId": self.other_person,
+                                                          "selected": True, "excerpt": "hidden"}})
+        self.api.create("tupa.note", {"title": "Private", "content": "hidden"})
+        self.assertEqual(notes.get("projections")["items"], [])
+        route = "records/" + item["id"]
+        shared = self.api.call("PATCH", route, {"expected": item["updatedAt"],
+                               "patch": {"highlight": {**passage, "selected": True}}})
+        self.only(notes, purpose, {"book": "Voyage", "page": 18, "excerpt": "A small boat."})
+        self.assertEqual(places.get("projections")["items"], [])
+        self.api.create("tupa.highlight", {"highlight": {**passage, "page": 0}}, 400)
+        self.api.create("tupa.highlight", {"highlight": {**passage, "excerpt": "x" * 1201}}, 400)
+        self.api.create("tupa.highlight", {"highlight": {**passage, "bookId": self.viewer}}, 422)
+        self.api.call("PATCH", route, {"expected": shared["updatedAt"], "deleted": True})
+        self.assertEqual(notes.get("projections")["items"], [])

@@ -11,6 +11,22 @@ export const visitView = z.strictObject({
   day: z.iso.date(),
 });
 
+const passage = {
+  page: z.int().positive().optional(),
+  excerpt: z
+    .string()
+    .min(1)
+    .max(1200)
+    .refine((text) => Boolean(text.trim())),
+};
+export const highlightRecord = z.strictObject({
+  highlight: z.strictObject({ ...selection, bookId: z.uuidv7(), ...passage }),
+});
+export const highlightView = z.strictObject({
+  book: z.string().trim().min(1).max(1024),
+  ...passage,
+});
+
 export interface LinkedFact {
   type: string;
   field: string;
@@ -25,6 +41,13 @@ export const visits: LinkedFact = {
   target: 'tupa.place',
   label: 'name',
 };
+export const highlights: LinkedFact = {
+  type: 'tupa.highlight',
+  field: 'highlight',
+  reference: 'bookId',
+  target: 'tupa.book',
+  label: 'title',
+};
 export function linkedFact(type: string) {
-  return type === visits.type ? visits : undefined;
+  return [visits, highlights].find((link) => link.type === type);
 }

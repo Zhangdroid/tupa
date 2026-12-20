@@ -126,6 +126,31 @@ Only the owner session can write the visit. Selection is off when omitted. Show 
 
 Use `revise` with the complete nested visit and current revision for selection changes or deletion. Setting `selected` to false removes the item after refresh. An older offline edit cannot re-enable it after a newer revision.
 
+## Highlights shared with a notes app
+
+The registered purpose `books.highlights.v1` releases the current book title, a selected excerpt of up to 1,200 characters and an optional positive page number. Choose `highlightPage` for validation. The linked book, participant and highlight must belong to the same zone. For private reading, keep them in Personal. Other readers of a shared zone can read its original records even when a projection excludes them.
+
+```ts
+const book = await library.create('tupa.book', { title: 'Voyage' });
+const passage = await library.create('tupa.highlight', {
+  highlight: { participantId, bookId: book.id, page: 18, excerpt: 'A small boat.' },
+});
+// After reviewing both the passage and the current title.
+await library.revise(passage, {
+  patch: {
+    highlight: {
+      participantId,
+      bookId: book.id,
+      page: 18,
+      excerpt: 'A small boat.',
+      selected: true,
+    },
+  },
+});
+```
+
+Selection defaults to off. Replacing the complete nested highlight without `selected` withdraws it. Keep commentary in the personal zone, keyed by the opaque entry key. Do not include private notes in the excerpt. Existing grants cover future selections and later edits to selected fields. Restoring a deleted book can make its selected highlights visible again. No book files, free-form book metadata, other highlights or note access are granted.
+
 ## Adding a different use case
 
 Reuse bindings, policies, opaque keys, paging and cache invalidation. Keep business calculations in a separate pure module like [finance](../packages/schemas/src/finance.ts). Register a reviewed purpose, allowed input types, a subject-specific function and a strict result schema in the [catalog](../server/projections/catalog.ts). Define a matching page validator and portable tests. The caller cannot choose arbitrary fields. A [reading progress test](../server/projections/projections.test.ts) checks that a private note stays hidden and cannot change the public revision. The optional linked record is resolved in the same zone. The catalog chooses the linked type and one label field. The end user cannot supply SQL paths or choose extra fields.
