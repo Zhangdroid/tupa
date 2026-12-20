@@ -79,3 +79,17 @@ Read from SQLite immediately and refresh on reconnect. Keep one replica per scop
 | Sharing           | [Invite and approve](cloud-sharing.md) explicitly. A viewer can read. An editor can modify itinerary records and purchases. Owner sessions manage participants, attachments, repayments and permission policies. Money and Places require [separate consent](personal-views.md).                                                                                          |
 
 To read the whole local snapshot, page `replica.list({after, limit})` using the last ID until the result is empty. Replace nested fields like `tripV1` in full and preserve unknown keys. A trip header tombstone does not delete the other records or the zone. Never present it as erasing the trip. Keep shared data out of logs, crash reports and AI calls without permission.
+
+## Read one trip for display
+
+```ts
+import { readTrip, tripBalances } from '@tupa/sdk/trip';
+
+const snapshot = readTrip(replica);
+const { header, details, stops, unscheduled, participants, tasks, pending, paused } = snapshot;
+const { totals, budget } = tripBalances(snapshot);
+```
+
+`readTrip` walks all active records, including pending changes. Run it on the SQLite worker after opening a local trip or finishing sync. It requires exactly one live trip header. A missing header means an empty, deleted or incomplete trip. Multiple headers need review. Stops are ordered by instant with separate local departure and arrival days. Records without a complete travel schedule, including legacy calendar events, stay in `unscheduled` for review.
+
+`tripBalances` returns a map by currency and an optional budget. The budget compares whole-trip spending in the selected currency with its limit. Negative remaining amounts indicate overspending. Show `excludedCurrencies` separately. Local money totals use BigInt. Use decimal strings when serializing totals to JSON. Treat a nonzero pending count as provisional. If balances fail because of conflicting edits, keep the itinerary visible and show a review state for expenses. Never replace a failed total with zero.

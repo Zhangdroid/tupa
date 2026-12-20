@@ -7,6 +7,8 @@ GET /openapi.json lists routes. Send JSON with Content-Type application/json, Au
 | Operation                        | HTTP                                             |
 | -------------------------------- | ------------------------------------------------ |
 | List and create zones            | GET or POST /v1/zones                            |
+| Retry a new zone by UUIDv7       | PUT /v1/zones/{id} with name                     |
+| Discover owned records by type   | GET /v1/me/records?type=tupa.trip&limit=30       |
 | Storage usage                    | GET /v1/storage                                  |
 | Registered types                 | GET /v1/schemas                                  |
 | Create or list records           | POST or GET /v1/records                          |
@@ -19,6 +21,8 @@ GET /openapi.json lists routes. Send JSON with Content-Type application/json, Au
 | Import a small interchange file  | POST /v1/import with format and content          |
 | Restore one archived snapshot    | POST /v1/restore with record and a login session |
 | Preview retrieval with citations | POST /v1/ai/preview with question and optional q |
+
+[Offline creation](offline.md#start-a-new-zone-offline) accepts the same ID and name from the same session owner on replay. A conflicting owner or label returns 409. The [owner directory](trip.md#home-screen) requires a login session and one type. Pass the opaque next token as after. This account endpoint spans owned zones, unlike zone-specific record reads.
 
 Create a record with a type and payload. Optional id and op make explicit retries possible. Patch with a patch object, an optional unset array and optional deleted flag. Send `{"deleted":false}` to undo a tombstone. Version 1 documents use JSON and an immutable type. An optional stable source string deduplicates imports within a zone and type. Names outside the reserved tupa namespace are available to extensions. Most built-in types permit additional JSON. [Shared purchases, repayments and participant records](personal-views.md) use strict schemas. Financial edits require an expected revision. An extension owns validation of its custom fields. Use the schema package as the contract. Metadata and field clocks are separate from user-provided payload fields.
 
