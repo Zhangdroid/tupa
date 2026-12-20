@@ -1,3 +1,4 @@
+import { zoneInput } from '../sharing/zones';
 import { projectionBodies } from '../projections/access';
 import { appGrantInput } from '@tupa/schemas/evidence';
 import { memoryQuery } from '../memory/search';
@@ -61,7 +62,8 @@ const bodies: Record<string, z.ZodType> = {
     zoneId: uuid.optional(),
     expiresInDays: z.int().min(1).max(90).default(30),
   }),
-  'POST /v1/zones': z.object({ name: z.string().min(1).max(96) }),
+  'POST /v1/zones': zoneInput,
+  'PUT /v1/zones/{id}': zoneInput,
   'POST /v1/records': z.object({
     type: kind,
     payload,

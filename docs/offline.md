@@ -32,6 +32,25 @@ Use a durable, private file path. Open one replica per active scope. Supply the 
 
 Scope keys isolate host, account, zone and optional grant in SQLite. They do not authenticate access to a local file. The app must gate access to the cache and protect it at rest. Revoking a grant on the host cannot erase data already downloaded. The built-in provider supports account sessions and separately scoped guest invitations. A custom provider must bind its authority to exactly one scope, enforce permissions on the server and reject scope mismatches in `assertScope`. Never put tokens into the scope or use an account replica to serve a restricted app or AI.
 
+## Start a new zone offline
+
+With a previously signed-in owner's account and origin, the SDK can allocate a fresh UUIDv7 and commit the first record with its pending zone before contacting the server.
+
+```ts
+const driver = sqliteDriver(db);
+const account = { origin, accountId };
+const { scope, replica, record } = OfflineReplica.newZone(driver, account, client, 'Trip', {
+  type: 'tupa.trip',
+  payload: { title: 'Kyoto' },
+});
+replica.create('tupa.task', { title: 'Pack' });
+await replica.sync();
+```
+
+Pass a short, nonsensitive zone label of up to 83 UTF-16 code units. The SDK appends a random suffix to prevent same-title collisions. Display the original record title. To rediscover local data after restart, call `OfflineReplica.localZones(driver, account)` and reopen each returned zone ID with the same owner profile. This query requires SQLite JSON functions. It lists owner replicas with documents, including unconfirmed ones. A `pendingName` means zone creation still awaits a receipt. Separately check `replica.status().pending` for pending records.
+
+During sync, the bound provider calls `PUT /v1/zones/{id}` with a JSON name before reading the feed. Creation returns 201. A retry with the same ID, owner and name returns 200. A conflicting ID or name returns 409. `client.createZone(name, id)` issues the same idempotent request. If an older server or proxy rejects PUT, upgrade it before retrying. Never fall back to creating a new ID after an ambiguous result. The zone and its documents are separate cloud transactions. A failed sync can leave an empty zone until replay. Only offer sharing once the trip header is confirmed.
+
 ## Open an invited zone
 
 Use the guest client returned by `TupaClient.accept` after independent approval. Never forward a home account token to the inviting host.

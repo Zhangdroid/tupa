@@ -10,7 +10,11 @@ Use `(origin, account, zoneId, id)` as the identity. Equal titles or IDs in sepa
 
 For received invitations, open a [guest replica](offline.md#open-an-invited-zone) for offline use. For discovery, call `remote.shared()` and use `remote.zoneRecords(zoneId, { type: 'tupa.trip' })` on each authorized zone. This calls `GET /v1/records` with an explicit zone and returns a numeric offset in `next`. Use `offset: String(next)` for subsequent pages. The same method works on an owner client. The owner can inspect `client.shares()` and match its rows by zone ID. Distinguish invitation state and grant expiry from actual purchase participants.
 
-## Open a trip
+## Create offline or online
+
+For offline-first creation, use [OfflineReplica.newZone](offline.md#start-a-new-zone-offline) and merge the local zone list with the account directory by zone ID. On a web client with an API proxy, allow authenticated JSON `PUT /v1/zones/{uuidv7}` with the same origin checks as other writes. Allow only the intended paths and types. The account session has access to every owned zone. A proxy forwarding an account credential must itself be trusted and must never issue that credential to untrusted apps.
+
+The following example uses online zone creation. After the zone exists, edits can be made offline.
 
 Use a signed-in `TupaClient` from `@tupa/sdk`. Store credentials in secure storage, including rotated credentials. The TypeScript sources live in `packages/sdk` and `packages/schemas`. Other languages can use JSON at `/v1` with a bearer token and `X-Zone-Id` for zone requests. Inspect `GET /openapi.json` and `GET /v1/schemas/{type}`. See the [independent examples](../conformance/v1/test_trip.py).
 

@@ -75,3 +75,19 @@ class Trip(Case):
         self.assertNotIn(foreign, seen)
         self.assertNotIn(removed["id"], [item["id"] for item in seen])
         self.assertTrue(all(item["type"] == "tupa.trip" and not item["deleted"] for item in seen))
+
+    def test_retry_offline_zone_creation_is_bound_to_the_original_owner_id_and_name(self):
+        pending = {"name": "Alpine weekend", "id": "01900000-0000-7000-8000-000000000031"}
+        path = "zones/" + pending["id"]
+        label = {"name": pending["name"]}
+        self.assertEqual(self.owner.call("PUT", path, label, 201), pending)
+        self.assertEqual(self.owner.call("PUT", path, label), pending)
+        self.owner.call("PUT", path, {"name": "Renamed"}, 409)
+        self.owner.post("zones", {"name": pending["name"]}, 409)
+        self.owner.call("PUT", "zones/bad", label, 400)
+        self.other.call("PUT", path, label, 409)
+        self.other.in_zone(pending["id"]).get("records", 404)
+        zone = self.owner.in_zone(pending["id"])
+        trip = zone.create("tupa.trip", {"title": "Mountains"})
+        self.assertEqual(self.owner.call("PUT", path, label), pending)
+        self.assertEqual(zone.get("records")["items"], [trip])

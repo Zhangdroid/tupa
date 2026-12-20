@@ -262,3 +262,54 @@ it('binds guest offline purchases to one contact, retaining edits through downgr
     db.close();
   }
 });
+
+it('discovers new trips across restarts and retries a lost zone receipt without duplicating a space', async () => {
+  const { platform, client, transport } = await fixture();
+  const account = { origin: platform.origin, accountId: (await client.account()).id };
+  const db = new DatabaseSync(':memory:');
+  let requests = 0,
+    created = 0;
+  const mobile = new TupaClient(platform.origin, { ...client.credentials }, async (url, init) => {
+    requests++;
+    const res = await transport(url, init);
+    if (path(url).startsWith('/v1/zones/') && init?.method === 'PUT' && res.ok && ++created === 1)
+      throw Error('lost_zone');
+    return res;
+  });
+  try {
+    const driver = sqliteDriver(db);
+    expect(() =>
+      OfflineReplica.newZone(driver, account, mobile, 'Trip', { type: 'tupa.trip', payload: {} }),
+    ).toThrow();
+    expect(OfflineReplica.localZones(driver, account)).toEqual([]);
+    const create = () =>
+      OfflineReplica.newZone(driver, account, mobile, 'Trip', {
+        type: 'tupa.trip',
+        payload: { title: 'Kyoto' },
+      });
+    const { scope, replica, record } = create();
+    replica.create('tupa.task', { title: 'Pack' });
+    const sameTitle = create();
+    expect(requests).toBe(0);
+    expect(OfflineReplica.localZones(driver, account)).toHaveLength(2);
+    expect(OfflineReplica.localZones(driver, { ...account, accountId: 'another' })).toEqual([]);
+    await expect(replica.sync()).rejects.toThrow('lost_zone');
+    const pending = OfflineReplica.localZones(driver, account).find(
+      (item) => item.zoneId === scope.zoneId,
+    )!;
+    expect(pending.pendingName).toBeTruthy();
+    const reopened = new OfflineReplica(driver, { ...account, zoneId: pending.zoneId }, mobile);
+    expect(reopened.status().pending).toBe(2);
+    await reopened.sync();
+    await sameTitle.replica.sync();
+    expect(OfflineReplica.localZones(driver, account).every((row) => !row.pendingName)).toBe(true);
+    expect((await client.zones()).items).toHaveLength(3);
+    expect((await client.ownedRecords('tupa.trip')).items).toHaveLength(2);
+    expect((await client.zoneRecords(scope.zoneId)).items.map((item) => item.id)).toContain(
+      record.id,
+    );
+    expect(reopened.status().pending).toBe(0);
+  } finally {
+    db.close();
+  }
+});

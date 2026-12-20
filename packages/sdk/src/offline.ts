@@ -47,6 +47,9 @@ const schema = `
 CREATE TABLE IF NOT EXISTS tupa_replica_v1 (
   scope TEXT PRIMARY KEY, device TEXT NOT NULL, clock TEXT NOT NULL DEFAULT '', cursor INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS tupa_new_zones_v1 (
+  scope TEXT PRIMARY KEY, name TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS tupa_docs_v1 (
   scope TEXT NOT NULL, id TEXT NOT NULL, base TEXT, view TEXT NOT NULL, type TEXT NOT NULL, deleted INTEGER NOT NULL,
   PRIMARY KEY(scope,id)
@@ -171,6 +174,48 @@ export class OfflineReplica {
     db.run('INSERT OR IGNORE INTO tupa_replica_v1(scope,device) VALUES(?,?)', this.scope, uuid7());
   }
 
+  /** Queue the first document and its new zone in a single local transaction. */
+  static newZone(
+    db: OfflineSQLite,
+    account: Pick<ReplicaScope, 'origin' | 'accountId'>,
+    provider: SyncProvider,
+    label: string,
+    initial: { type: string; payload: Payload },
+  ) {
+    const zoneId = uuid7();
+    // The server requires a unique zone name. Display the original document title.
+    const name = label.trim() + ' · ' + zoneId.slice(-10);
+    if (!label.trim() || name.length > 96) throw Error('invalid_zone_label');
+    const scope = { origin: account.origin, accountId: account.accountId, zoneId };
+    const replica = new OfflineReplica(db, scope, provider);
+    if (!replica.provider.ensureZone) throw Error('zone_creation_unsupported');
+    const record = replica.enqueue(
+      uuid7(),
+      { type: initial.type, patch: initial.payload },
+      { zoneName: name },
+    );
+    return { scope, replica, record };
+  }
+
+  /** Discover owner replicas even after a crash between creating the zone and pushing its records. */
+  static localZones(db: OfflineSQLite, account: Pick<ReplicaScope, 'origin' | 'accountId'>) {
+    db.exec(schema);
+    return db
+      .all(
+        `SELECT json_extract(r.scope,'$[2]') AS zoneId, n.name FROM tupa_replica_v1 r
+       LEFT JOIN tupa_new_zones_v1 n ON n.scope=r.scope
+       WHERE json_extract(r.scope,'$[0]')=? AND json_extract(r.scope,'$[1]')=?
+       AND json_extract(r.scope,'$[3]') IS NULL AND EXISTS(SELECT 1 FROM tupa_docs_v1 d WHERE d.scope=r.scope)
+       ORDER BY zoneId`,
+        new URL(account.origin).origin,
+        account.accountId,
+      )
+      .map((row) => ({
+        zoneId: String(row.zoneId),
+        pendingName: typeof row.name === 'string' ? row.name : undefined,
+      }));
+  }
+
   private atomic<T>(work: () => T) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
@@ -291,7 +336,7 @@ export class OfflineReplica {
         patch: { ...patch, assetId },
         ...(source === undefined ? {} : { source }),
       },
-      { hash: assetId, body: new Uint8Array(body) },
+      { file: { hash: assetId, body: new Uint8Array(body) } },
     );
   }
 
@@ -317,7 +362,7 @@ export class OfflineReplica {
   private enqueue(
     id: string,
     fields: Omit<Mutation, 'id' | 'op' | 'clock'>,
-    file?: { hash: string; body: Uint8Array },
+    { file, zoneName }: { file?: { hash: string; body: Uint8Array }; zoneName?: string } = {},
   ) {
     const doc = this.atomic(() => {
       const [state] = this.rows('SELECT clock,device FROM tupa_replica_v1 WHERE scope=?');
@@ -366,6 +411,8 @@ export class OfflineReplica {
         change.op,
         JSON.stringify(change),
       );
+      if (zoneName)
+        this.db.run('INSERT INTO tupa_new_zones_v1(scope,name) VALUES(?,?)', this.scope, zoneName);
       if (file)
         this.db.run(
           'INSERT INTO tupa_pending_files_v1(scope,op,hash,body) VALUES(?,?,?,?)',
@@ -468,6 +515,14 @@ export class OfflineReplica {
     // A finite cut keeps a busy editor from blocking completion indefinitely.
     const [last] = this.rows('SELECT max(seq) AS seq FROM tupa_outbox_v1 WHERE scope=?');
     const end = Number(last!.seq);
+    const [pending] = this.rows('SELECT name FROM tupa_new_zones_v1 WHERE scope=?');
+    if (pending) {
+      if (!this.provider.ensureZone) throw Error('zone_creation_unsupported');
+      const receipt = await this.provider.ensureZone(String(pending.name));
+      if (receipt.id !== this.zoneId || receipt.name !== pending.name)
+        throw Error('invalid_zone_receipt');
+      this.db.run('DELETE FROM tupa_new_zones_v1 WHERE scope=?', this.scope);
+    }
     await this.pull();
     for (;;) {
       const batch = this.rows(

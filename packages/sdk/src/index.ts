@@ -49,6 +49,7 @@ export interface SyncProvider {
   syncProvider?(scope: ReplicaScope): SyncProvider;
   assertScope?(scope: ReplicaScope): void;
   pull(cursor?: number, limit?: number): Promise<Feed>;
+  ensureZone?(name: string): Promise<{ id: string; name: string }>;
   upload?(hash: string, data: ArrayBuffer): Promise<void>;
   push(operations: Mutation[]): Promise<{ items: CloudRecord[] }>;
 }
@@ -190,8 +191,10 @@ export class TupaClient implements SyncProvider {
     );
     return (await response.json()) as { items: CloudRecord[]; next: number | null };
   }
-  createZone(name: string) {
-    return this.json<{ id: string; name: string }>('zones', 'POST', { name });
+  createZone(name: string, id?: string) {
+    return id === undefined
+      ? this.json<{ id: string; name: string }>('zones', 'POST', { name })
+      : this.json<{ id: string; name: string }>('zones/' + encodeURIComponent(id), 'PUT', { name });
   }
   storage() {
     return this.json<{
@@ -550,7 +553,14 @@ export class TupaClient implements SyncProvider {
         if ((await this.account()).id !== accountId) throw Error('account_mismatch');
         verified = true;
       }
-      const res = await this.send(path, method, body, true, session, zoneId);
+      const res = await this.send(
+        path,
+        method,
+        body,
+        true,
+        session,
+        path.startsWith('zones/') ? '' : zoneId,
+      );
       return (await res.json()) as T;
     };
     const provider: SyncProvider = {
@@ -566,7 +576,13 @@ export class TupaClient implements SyncProvider {
       pull: (cursor = 0, limit = 30) => request<Feed>('sync?cursor=' + cursor + '&limit=' + limit),
       push: (operations) => request<{ items: CloudRecord[] }>('sync', { operations }),
     };
-    if (!guest)
+    if (!guest) {
+      provider.ensureZone = (name) =>
+        request<{ id: string; name: string }>(
+          'zones/' + encodeURIComponent(zoneId),
+          { name },
+          'PUT',
+        );
       provider.upload = async (hash, data) => {
         const receipt = await request<{ hash: string; size: number }>(
           'assets/' + encodeURIComponent(hash),
@@ -576,6 +592,7 @@ export class TupaClient implements SyncProvider {
         if (receipt.hash !== hash || receipt.size !== data.byteLength)
           throw Error('invalid_asset_receipt');
       };
+    }
     return provider;
   }
   pull(cursor = 0, limit = 30) {
