@@ -123,7 +123,7 @@ class AppGrants(Case):
         super().setUp()
         self.message = self.api.create("tupa.email", {
             "subject": "Hotel booking", "from": "host@example.test",
-            "body": "Private door code 8912. Arrive December 21, 2026 at 3:00 PM.",
+            "body": "Private door code SAGE-8912-WINTER. Arrive December 21, 2026 at 3:00 PM.",
             "timeZone": "America/Los_Angeles",
         })
         self.api.settle()
@@ -145,7 +145,7 @@ class AppGrants(Case):
         self.assertEqual(self.time["ref"]["recordId"], self.message["id"])
         self.assertEqual(self.time["ref"]["anchor"], "event.start")
         self.assertEqual(self.time["ref"]["method"], "text")
-        self.assertNotRegex(json.dumps(result), "8912|host@example|Hotel|Private")
+        self.assertNotRegex(json.dumps(result), "SAGE-8912-WINTER|host@example|Hotel|Private")
         for path in ("records/" + self.message["id"], "records", "assets", "sync", "search?q=door",
                      "memory/status", "zones", "me/app-grants"):
             app.get(path, 403)
@@ -164,8 +164,10 @@ class AppGrants(Case):
         self.assertTrue(all("token" not in g for g in listed))
         self.assertEqual([tool["name"] for tool in agent.rpc()["result"]["tools"]], ["list_evidence"])
         rpc = agent.rpc("list_evidence")
-        self.assertIn(self.time["value"], json.dumps(rpc))
-        self.assertNotIn("8912", json.dumps(rpc))
+        content = rpc["result"]["content"]
+        self.assertEqual(len(content), 1)
+        self.assertEqual(json.loads(content[0]["text"]), {"version": 1, "items": [self.time]})
+        self.assertNotIn("SAGE-8912-WINTER", json.dumps(rpc))
         self.owner.delete("me/app-grants/" + grant)
         agent.rpc(status=401)
         self.assertEqual(reader.get("memory/evidence")["items"], [self.excerpt])
