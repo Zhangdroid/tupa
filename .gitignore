@@ -27,3 +27,7 @@ wrangler.generated.json
 .DS_Store
 .idea/
 .vscode/
+
+# Private product notes
+docs/ideas.md
+/local-ideas/

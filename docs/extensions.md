@@ -60,3 +60,9 @@ Add a trusted module next to [the NAS example](../scripts/start/nas.mjs). Supply
 ## Compatibility checks
 
 Run `pnpm check`, `pnpm test`, `node --test scripts/start.test.mjs scripts/archive.test.mjs` and `pnpm cloud:roundtrip`. Add tests for missing capabilities, interrupted writes, retries and permission boundaries. Host-specific drivers should also pass the same archive round trip in an isolated installation. Never run the disposable smoke suite against a live account.
+
+## Installation policy
+
+Each installation supplies its own storage and credentials. A zone controls sharing within that installation. See the [isolation tests](../server/core/extensions.test.ts).
+
+The optional host policy sets `initialQuotaBytes` for new users (default 1 GiB). Existing users retain their quotas. The `authorizeTask` hook can reject a model call based on the task, profile alias and whether the call is remote without seeing the prompt, assets or credentials.

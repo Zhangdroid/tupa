@@ -14,7 +14,15 @@ Give your coding agent the repository and this request.
 
 > Set up Tupa. Ask where my data should live and whether I want local AI, a hosted service, or neither. Use AGENTS.md to plan, tell me which permissions and keys I need, then verify the service.
 
-Start with `node scripts/start.mjs --plan --json`. It uses Node.js 24.11+ without installing packages. Select the host. The planner reports required tools, exposure, planned changes and missing secret names. It never signs in or contacts a model. No setup UI is required. See [agent instructions](../AGENTS.md#setting-up-tupa-for-a-user).
+Start with `node scripts/start.mjs --plan --json`. It uses Node.js 24.11+ without installing packages. Select the host. The planner reports required tools, exposure, planned changes and missing secret names. It never signs in or contacts a model. No setup UI is required.
+
+### Agent checklist
+
+1. Use the requested host and storage. If undecided, offer the planner's targets in the user's language and suggest a local trial. Default AI to off. Ask about providers only for hosted AI.
+2. For [existing installations](#existing-installations), confirm the origin and resources and use `--check`. Never rerun first setup, replace a database or rotate secrets to clear an error.
+3. For new installations, run `node scripts/start.mjs TARGET --plan --json`. Resolve missing tools, storage and AI requirements. Request only missing public fields. Keep credentials in private inputs, preserve existing configuration and rerun the plan. Never print secrets or put them in chat or commands.
+4. Confirm the intended Docker host or cloud account. Let the user sign in. Verify local models separately and confirm large downloads. Explain persistence, exposure and costs. Obtain approval for any new charges or public exposure. Leave tunnels and inference off unless requested.
+5. Run the plan's `apply` array as separate arguments. Keep a foreground server running. Verify with the same settings and `--check`. Report the service URL and storage location. Direct the user to the private setup helper for first-owner creation. Never open or share the setup link. Use `cloud:smoke` only on disposable installations.
 
 ## Configure once
 
