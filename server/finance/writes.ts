@@ -1,5 +1,6 @@
 import {
   isFinancial,
+  matchesReversal,
   positions,
   contributions,
   purchase,
@@ -78,16 +79,7 @@ export async function validateFinancialWrite(
       );
       requireThat(payment, 422, 'invalid_repayment');
       const original = repayment.parse(JSON.parse(payment.data));
-      requireThat(
-        r.day >= original.day &&
-          r.currency === original.currency &&
-          r.minor === original.minor &&
-          r.from === original.from &&
-          r.to === original.to &&
-          r.purchaseId === original.purchaseId,
-        422,
-        'invalid_reversal',
-      );
+      requireThat(matchesReversal(original, r), 422, 'invalid_reversal');
       const [existing] = await db.all(
         `SELECT 1 FROM records WHERE zone=? AND type='tupa.repaymentReversal'
         AND json_extract(doc,'$.payload.reversal.repaymentId')=?`,

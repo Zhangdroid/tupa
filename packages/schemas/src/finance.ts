@@ -51,11 +51,23 @@ export const financialRecords = {
   'tupa.purchase': z.strictObject({ purchase }),
   'tupa.repayment': z.strictObject({ repayment }),
 };
-export function isFinancial(type: string) {
+export function isFinancial(type: string): type is keyof typeof financialRecords {
   return Object.hasOwn(financialRecords, type);
 }
 export type Purchase = z.infer<typeof purchase>;
 export type Repayment = z.infer<typeof repayment>;
+export type Reversal = z.infer<typeof reversal>;
+
+export function matchesReversal(original: Repayment, r: Reversal) {
+  return (
+    r.day >= original.day &&
+    r.currency === original.currency &&
+    r.minor === original.minor &&
+    r.from === original.from &&
+    r.to === original.to &&
+    r.purchaseId === original.purchaseId
+  );
+}
 
 export function equalShares(totalMinor: number, participants: readonly string[]) {
   minor.positive().parse(totalMinor);

@@ -50,6 +50,20 @@ Use positive safe integers for amounts in the currency's minor units. Supply the
 
 A positive balance means others owe the viewer. A negative one means the viewer owes others. A repayment is a transfer with zero spending and no income. After three repayments Zhuo's spending is 3,000, net cash is −3,000 and balance is zero. The shared purchase remains 12,000.
 
+### Preview shared balances
+
+Call `settlementPreview(records)` from `@tupa/schemas/settlement` in a client that already has access to the full source zone. Supply all current purchases, repayments and reversals together, including all pages. Never pass this summary to a personal projection consumer. Use `balances` on that viewer's authorized entries instead.
+
+```ts
+const jpy = settlementPreview(records).get('JPY');
+const mine = jpy?.members.get(people[0]!);
+const openDinner = jpy?.purchases.get(dinner.id);
+```
+
+Each currency has a spending total, per-purchase open positions and per-participant receivable, payable and net totals in minor units. Totals are BigInt. A zero net balance can still include outstanding amounts on different purchases. Settle and confirm each payment against its own purchase. Previewing never writes a repayment, converts currency or changes who owes whom.
+
+The preview ignores deleted purchases, counts identical snapshots once and rejects conflicting revisions, mixed zones, invalid references and excessive repayments. It cannot detect a missing standalone purchase or a missing payment. Use a consistent snapshot and label pending local edits before showing results.
+
 ### Writes and conflicts
 
 - Owner sessions manage participants and confirm repayments. An active guest editor can also record and revise purchases. Guest viewers cannot edit. A generic write token cannot perform these financial writes. Keep account credentials on trusted clients.
