@@ -30,7 +30,22 @@ function openZone(client: TupaClient, scope: ReplicaScope, path: string) {
 
 Use a durable, private file path. Open one replica per active scope. Supply the canonical host origin without a path, the stable account ID returned by `client.account()` and a zone UUID. The provider verifies the account on first network access and pins requests to that session and zone. After a sign-out or account change, stop using the previous replica. Reopen it with a new provider only after signing back in as the same account.
 
-Scope keys isolate host, account, zone and optional grant in SQLite. They do not authenticate access to a local file. The app must gate access to the cache and protect it at rest. Revoking a grant on the host cannot erase data already downloaded. The built-in provider supports account sessions only. A custom provider must bind its authority to exactly one scope, enforce permissions on the server and reject scope mismatches in `assertScope`. Never put tokens into the scope or use an account replica to serve a restricted app or AI.
+Scope keys isolate host, account, zone and optional grant in SQLite. They do not authenticate access to a local file. The app must gate access to the cache and protect it at rest. Revoking a grant on the host cannot erase data already downloaded. The built-in provider supports account sessions and separately scoped guest invitations. A custom provider must bind its authority to exactly one scope, enforce permissions on the server and reject scope mismatches in `assertScope`. Never put tokens into the scope or use an account replica to serve a restricted app or AI.
+
+## Open an invited zone
+
+Use the guest client returned by `TupaClient.accept` after independent approval. Never forward a home account token to the inviting host.
+
+```ts
+const shared = await remote.shared();
+const scope = remote.guestScope(shared.id, zoneId);
+const guest = new OfflineReplica(sqliteDriver(db), scope, remote);
+await guest.sync();
+```
+
+Use only a zone returned by `shared.items`. Persist its role, deadline and scope with the correct local profile so reopening works offline. The host's contact ID identifies the invitation and acts as the local writer ID. Reopening a different invitation cannot recover the first invitation's queue. The SDK checks the contact and zone on first sync and checks the current edit role before each push. The server enforces access on each request. Guest replicas cannot upload files.
+
+Disable editing for view-only grants and hide expired content. On confirmed loss of access, stop polling and block local display. Keep unsent edits protected for explicit recovery. The SDK retains the local database. An offline device cannot detect early revocation. A new invitation is a separate identity and must not receive another invitation's unsent edits automatically.
 
 ## Edit and reconnect
 

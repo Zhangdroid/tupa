@@ -514,14 +514,21 @@ export class TupaClient implements SyncProvider {
   account() {
     return this.json<{ id: string; zoneId: string }>('me');
   }
-  /** Pin a replica to an account session. Opening local storage never needs a network call. */
+  /** A guest contact is the host's local identity for this invitation. */
+  guestScope(contactId: string, zoneId: string): ReplicaScope {
+    if (!this.credentials.accessToken.startsWith('guest_')) throw Error('guest_only');
+    if (!contactId || !zoneId) throw Error('invalid_scope');
+    return { origin: this.url.origin, accountId: contactId, grantId: contactId, zoneId };
+  }
+  /** Pin a replica to one session or guest invitation without a network call. */
   syncProvider({ origin, accountId, zoneId, grantId }: ReplicaScope): SyncProvider {
     const session = this.session();
+    const guest = session.accessToken.startsWith('guest_');
     if (
       new URL(origin).origin !== this.url.origin ||
       !zoneId ||
       !accountId ||
-      grantId !== undefined
+      (guest ? grantId !== accountId || !!session.refreshToken : grantId !== undefined)
     )
       throw Error('invalid_scope');
     let verified = false;
@@ -531,25 +538,36 @@ export class TupaClient implements SyncProvider {
       method = body ? 'POST' : 'GET',
     ): Promise<T> => {
       if (this.session() !== session) throw Error('session_changed');
-      if (!verified) {
+      if (guest && (!verified || method === 'POST')) {
+        const contact = await this.shared();
+        if (contact.id !== grantId) throw Error('contact_mismatch');
+        const zone = contact.items.find((item) => item.zoneId === zoneId);
+        if (contact.state !== 'active' || !zone || zone.expires <= Date.now())
+          throw new CloudError(403, 'share_unavailable');
+        if (method === 'POST' && zone.role !== 'edit') throw new CloudError(403, 'share_forbidden');
+        verified = true;
+      } else if (!verified) {
         if ((await this.account()).id !== accountId) throw Error('account_mismatch');
         verified = true;
       }
       const res = await this.send(path, method, body, true, session, zoneId);
       return (await res.json()) as T;
     };
-    return {
+    const provider: SyncProvider = {
       assertScope: (scope) => {
         if (
           new URL(scope.origin).origin !== this.url.origin ||
           scope.accountId !== accountId ||
           scope.zoneId !== zoneId ||
-          scope.grantId !== undefined
+          scope.grantId !== grantId
         )
           throw Error('scope_mismatch');
       },
       pull: (cursor = 0, limit = 30) => request<Feed>('sync?cursor=' + cursor + '&limit=' + limit),
-      async upload(hash, data) {
+      push: (operations) => request<{ items: CloudRecord[] }>('sync', { operations }),
+    };
+    if (!guest)
+      provider.upload = async (hash, data) => {
         const receipt = await request<{ hash: string; size: number }>(
           'assets/' + encodeURIComponent(hash),
           data,
@@ -557,9 +575,8 @@ export class TupaClient implements SyncProvider {
         );
         if (receipt.hash !== hash || receipt.size !== data.byteLength)
           throw Error('invalid_asset_receipt');
-      },
-      push: (operations) => request<{ items: CloudRecord[] }>('sync', { operations }),
-    };
+      };
+    return provider;
   }
   pull(cursor = 0, limit = 30) {
     return this.json<Feed>('sync?cursor=' + cursor + '&limit=' + limit);

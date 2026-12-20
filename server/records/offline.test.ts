@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { expect, it } from 'vite-plus/test';
 import { TupaClient } from '@tupa/sdk';
 import { OfflineReplica, sqliteDriver } from '@tupa/sdk/offline';
+import { guestListener } from '../sharing/guest-listener';
 import { fixture } from '../runtime/test-installation';
 
 function path(url: RequestInfo | URL) {
@@ -196,5 +197,68 @@ it('retries durable attachments after lost PUT and sync responses in the origina
   } finally {
     db.close();
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it('binds guest offline purchases to one contact, retaining edits through downgrade or revocation', async () => {
+  const { app, client } = await fixture();
+  const zone = await client.createZone('Holiday');
+  client.credentials.zoneId = zone.id;
+  const payer = await client.create('tupa.participant', { name: 'Owner' });
+  const traveler = await client.create('tupa.participant', { name: 'Guest' });
+  const invitation = await client.share(zone.id, 'Guest', 'edit');
+  const listener = guestListener(app);
+  let pushes = 0;
+  const { remote, code, contact } = await TupaClient.accept(
+    invitation.link,
+    'Guest',
+    async (url, init) => {
+      if (path(url) === '/v1/sync' && init?.method === 'POST') pushes++;
+      return listener.request(url instanceof URL ? url.href : url, init);
+    },
+  );
+  await client.approve(contact, code!);
+  const scope = remote.guestScope(contact, zone.id);
+  expect(() => client.syncProvider(scope)).toThrow('invalid_scope');
+  const db = new DatabaseSync(':memory:');
+  try {
+    const open = () => new OfflineReplica(sqliteDriver(db), scope, remote);
+    const replica = open();
+    await replica.sync();
+    expect(replica.list()).toHaveLength(2);
+    const purchase = replica.create('tupa.purchase', {
+      purchase: {
+        totalMinor: 500,
+        day: '2027-03-13',
+        currency: 'JPY',
+        payer: traveler.id,
+        shares: [{ participant: payer.id, minor: 500 }],
+      },
+    });
+    await expect(
+      replica.createWithAsset('tupa.file', { title: 'File' }, new ArrayBuffer(1)),
+    ).rejects.toThrow('asset_upload_unsupported');
+    const wrong = remote.guestScope(traveler.id, zone.id);
+    const other = new OfflineReplica(sqliteDriver(db), wrong, remote);
+    expect(other.list()).toEqual([]);
+    await expect(other.sync()).rejects.toThrow('contact_mismatch');
+    await client.grant(contact, zone.id, 'view');
+    const reopened = open();
+    await expect(reopened.sync()).rejects.toMatchObject({ status: 403 });
+    expect(pushes).toBe(0);
+    expect(reopened.pending()).toEqual(replica.pending());
+    await client.grant(contact, zone.id, 'edit');
+    await reopened.sync();
+    expect(pushes).toBe(1);
+    expect((await client.get(purchase.id)).updatedBy).toBe(contact);
+    reopened.create('tupa.note', { title: 'Draft', content: 'Keep' });
+    await client.revoke(contact, zone.id);
+    await expect(reopened.sync()).rejects.toMatchObject({ status: 403 });
+    expect(pushes).toBe(1);
+    expect(open().status().pending).toBe(1);
+    await remote.leave();
+    await expect(reopened.sync()).rejects.toThrow('session_changed');
+  } finally {
+    db.close();
   }
 });

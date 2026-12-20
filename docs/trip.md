@@ -8,7 +8,7 @@ Call `client.ownedRecords('tupa.trip', { limit: 30 })` with an account session. 
 
 Use `(origin, account, zoneId, id)` as the identity. Equal titles or IDs in separate zones can represent different trips. Keep the local list while offline. Do not erase pending trips on a partial list or refresh. Reconcile each open zone through sync. The directory is for discovery and can change between pages.
 
-For received invitations, call `remote.shared()` and use `remote.zoneRecords(zoneId, { type: 'tupa.trip' })` on each authorized zone. This calls `GET /v1/records` with an explicit zone and returns a numeric offset in `next`. Use `offset: String(next)` for subsequent pages. The same method works on an owner client. The owner can inspect `client.shares()` and match its rows by zone ID. Distinguish invitation state and grant expiry from actual purchase participants.
+For received invitations, open a [guest replica](offline.md#open-an-invited-zone) for offline use. For discovery, call `remote.shared()` and use `remote.zoneRecords(zoneId, { type: 'tupa.trip' })` on each authorized zone. This calls `GET /v1/records` with an explicit zone and returns a numeric offset in `next`. Use `offset: String(next)` for subsequent pages. The same method works on an owner client. The owner can inspect `client.shares()` and match its rows by zone ID. Distinguish invitation state and grant expiry from actual purchase participants.
 
 ## Open a trip
 
