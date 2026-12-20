@@ -65,6 +65,10 @@ private struct TripRoot: View {
   @ViewState private var pending: Trip?
   @ViewState private var linkImport: LinkImport?
   @ViewState private var linkFailure: TupaLink.Failure?
+  /// The title of a shared trip being joined, while it downloads.
+  @ViewState private var joiningTitle: String?
+  @ViewState private var joinFailed = false
+  @ViewState private var openTrip: UUID?
   @Environment(\.accessibilityReduceMotion) private var reduce
   @Environment(\.scenePhase) private var phase
   #if DEBUG
@@ -92,7 +96,7 @@ private struct TripRoot: View {
     } else if !profile.onboarded {
       OnboardingView(profile: $profile)
     } else {
-      TripNavigation(profile: $profile, trips: $trips)
+      TripNavigation(profile: $profile, trips: $trips, open: $openTrip)
     }
   }
 
@@ -103,7 +107,7 @@ private struct TripRoot: View {
           if scenario == "real" {
             real
           } else {
-            TripNavigation(profile: $demoProfile, trips: $demoTrips)
+            TripNavigation(profile: $demoProfile, trips: $demoTrips, open: $openTrip)
           }
         }
         .id(version)
@@ -173,6 +177,27 @@ private struct TripRoot: View {
     }
     .sheet(item: Binding(get: { loaded && profile.onboarded ? linkImport : nil }, set: { linkImport = $0 })) { item in
       LinkImportSheet(payload: item.payload, trips: $trips, profile: profile)
+    }
+    .overlay(alignment: .bottom) {
+      if let title = joiningTitle {
+        HStack(spacing: 10) {
+          ProgressView()
+          Group {
+            if title.isEmpty { Text("Joining the trip…") } else { Text("Joining “\(title)”…") }
+          }.font(.custom("Tupa-Strong", size: 15)).lineLimit(1)
+        }
+        .padding(.horizontal, 18).frame(minHeight: 48)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, 24).padding(.bottom, 12)
+        .transition(reduce ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+        .accessibilityElement(children: .combine)
+      }
+    }
+    .animation(reduce ? nil : .smooth(duration: 0.35), value: joiningTitle)
+    .alert("Couldn’t join this trip yet.", isPresented: $joinFailed) {
+      Button("OK", role: .cancel) {}
+    } message: {
+      Text("It will appear here once iCloud finishes syncing. Check your internet connection if it doesn’t.")
     }
     .alert(
       linkFailure == .newerVersion ? "Update Tupa to open this link." : "This link is damaged.",
@@ -268,6 +293,11 @@ private struct TripRoot: View {
 
   private func receive(_ incoming: TripSync.Incoming) {
     if incoming.resend { resendAll() }
+    if let title = incoming.joining { joiningTitle = title }
+    if incoming.joinFailed {
+      joiningTitle = nil
+      joinFailed = true
+    }
     let decoder = JSONDecoder()
     var next = trips
     for zone in incoming.gone {
@@ -297,6 +327,10 @@ private struct TripRoot: View {
       }
     }
     if next != trips { trips = next }
+    if let zone = incoming.joined.first, let id = UUID(uuidString: zone) {
+      joiningTitle = nil
+      openTrip = id
+    }
   }
   private func save() {
     guard loaded else { return }
@@ -326,6 +360,8 @@ struct ShareTripButton: View {
 private struct TripNavigation: View {
   @Binding var profile: Profile
   @Binding var trips: [Trip]
+  /// A trip to open, as one that was just joined.
+  @Binding var open: UUID?
   @Namespace private var namespace
   @Environment(\.accessibilityReduceMotion) private var reduce
   @State private var path: [UUID] = []
@@ -339,6 +375,11 @@ private struct TripNavigation: View {
             }
           }
         #endif
+        .onChange(of: open, initial: true) { _, id in
+          guard let id, trips.contains(where: { $0.id == id }) else { return }
+          path = [id]
+          open = nil
+        }
         .navigationDestination(for: UUID.self) { id in
           if let index = trips.firstIndex(where: { $0.id == id }) {
             let plan = PlanView(trip: $trips[index], profile: $profile)

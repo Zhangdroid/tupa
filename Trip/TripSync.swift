@@ -25,6 +25,10 @@ actor TripSync: CKSyncEngineDelegate {
     var resend = false
     /// Trips the person just joined.
     var joined: [String] = []
+    /// The title of a trip being joined from a link, shown while it downloads.
+    var joining: String?
+    /// Joining from a link did not work.
+    var joinFailed = false
   }
 
   enum Failure: Error { case notStarted, noShare }
@@ -46,6 +50,8 @@ actor TripSync: CKSyncEngineDelegate {
   /// Photos iCloud has, as "zone/sha".
   private var uploaded: Set<String>
   private var joining: Set<String> = []
+  /// What arrived before the app started listening, as when a link opens the app.
+  private var undelivered: [Incoming] = []
 
   private init(containerID: String) {
     container = CKContainer(identifier: containerID)
@@ -64,6 +70,8 @@ actor TripSync: CKSyncEngineDelegate {
 
   func start(_ receive: @escaping @Sendable (Incoming) -> Void) {
     self.receive = receive
+    for incoming in undelivered { receive(incoming) }
+    undelivered.removeAll()
     guard privateEngine == nil else { return }
     makeEngines()
     queue(Array(outbox.keys))
@@ -127,17 +135,46 @@ actor TripSync: CKSyncEngineDelegate {
     return made
   }
 
-  /// Joins a trip someone shared, from the link they sent.
+  /// Joins a trip someone shared, from the link they sent. The trip is fetched directly
+  /// rather than waiting for the next sync, which can take a minute.
   func accept(_ metadata: CKShare.Metadata) async {
     let zone = metadata.share.recordID.zoneID
     guard metadata.participantRole != .owner else { return }
+    let title = metadata.share[CKShare.SystemFieldKey.title] as? String ?? ""
+    deliver(Incoming(joining: title))
     do {
-      _ = try await container.accept(metadata)
+      if metadata.participantStatus != .accepted { _ = try await container.accept(metadata) }
       owners[zone.zoneName] = zone.ownerName
       joining.insert(zone.zoneName)
       save()
-      try await sharedEngine?.fetchChanges()
-    } catch {}
+    } catch {
+      deliver(Incoming(joinFailed: true))
+      return
+    }
+    // The shared database can take a moment to show a zone that was just joined.
+    for delay in [0.0, 0.5, 1, 1.5, 2, 3, 4] {
+      if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
+      guard
+        let changes = try? await container.sharedCloudDatabase.recordZoneChanges(
+          inZoneWith: zone, since: nil)
+      else { continue }
+      let records = changes.modificationResultsByID.values.compactMap {
+        try? $0.get().record
+      }
+      guard records.contains(where: { $0.recordID.recordName == "trip" }) else { continue }
+      let incoming = absorb(records)
+      save()
+      deliver(incoming)
+      Task { try? await sharedEngine?.fetchChanges() }
+      return
+    }
+    // Leave it to the regular sync, and say so.
+    deliver(Incoming(joinFailed: true))
+    Task { try? await sharedEngine?.fetchChanges() }
+  }
+
+  private func deliver(_ incoming: Incoming) {
+    if let receive { receive(incoming) } else { undelivered.append(incoming) }
   }
 
   // MARK: - CKSyncEngineDelegate
@@ -172,35 +209,7 @@ actor TripSync: CKSyncEngineDelegate {
       if !incoming.gone.isEmpty { receive?(incoming) }
 
     case .fetchedRecordZoneChanges(let changes):
-      var incoming = Incoming()
-      var photosFor = Set<String>()
-      for modification in changes.modifications {
-        let record = modification.record
-        let zone = record.recordID.zoneID.zoneName
-        owners[zone] = record.recordID.zoneID.ownerName
-        guard record.recordType == Self.recordType else { continue }
-        keepFields(of: record)
-        let name = record.recordID.recordName
-        if name.hasPrefix("file-") {
-          let sha = String(name.dropFirst(5))
-          if let asset = record[Self.fileField] as? CKAsset, let url = asset.fileURL,
-            let data = try? Data(contentsOf: url)
-          {
-            try? data.write(to: blob(sha), options: .atomic)
-            uploaded.insert("\(zone)/\(sha)")
-            photosFor.insert(zone)
-          }
-        } else if name == "trip" || name == "profile",
-          let text = record.encryptedValues[Self.jsonField] as? String
-        {
-          if let doc = take(Data(text.utf8), zone: zone) { incoming.documents[zone] = doc }
-        }
-      }
-      for zone in photosFor where incoming.documents[zone] == nil {
-        if let doc = outbox[zone] ?? base[zone] { incoming.documents[zone] = restore(doc) }
-      }
-      incoming.joined = incoming.documents.keys.filter { joining.contains($0) }
-      joining.subtract(incoming.joined)
+      let incoming = absorb(changes.modifications.map(\.record))
       save()
       if !incoming.documents.isEmpty { receive?(incoming) }
 
@@ -276,6 +285,43 @@ actor TripSync: CKSyncEngineDelegate {
   // MARK: - Documents
 
   /// Merges a document iCloud has into this device's, and returns the result for the app.
+  /// Takes fetched records in: documents merged with this device's edits, and photos.
+  private func absorb(_ records: [CKRecord]) -> Incoming {
+    var incoming = Incoming()
+    var photosFor = Set<String>()
+    // Photos first, so a document that arrives with them can show them.
+    let photosFirst =
+      records.filter { $0.recordID.recordName.hasPrefix("file-") }
+      + records.filter { !$0.recordID.recordName.hasPrefix("file-") }
+    for record in photosFirst {
+      let zone = record.recordID.zoneID.zoneName
+      owners[zone] = record.recordID.zoneID.ownerName
+      guard record.recordType == Self.recordType else { continue }
+      keepFields(of: record)
+      let name = record.recordID.recordName
+      if name.hasPrefix("file-") {
+        let sha = String(name.dropFirst(5))
+        if let asset = record[Self.fileField] as? CKAsset, let url = asset.fileURL,
+          let data = try? Data(contentsOf: url)
+        {
+          try? data.write(to: blob(sha), options: .atomic)
+          uploaded.insert("\(zone)/\(sha)")
+          photosFor.insert(zone)
+        }
+      } else if name == "trip" || name == "profile",
+        let text = record.encryptedValues[Self.jsonField] as? String
+      {
+        if let doc = take(Data(text.utf8), zone: zone) { incoming.documents[zone] = doc }
+      }
+    }
+    for zone in photosFor where incoming.documents[zone] == nil {
+      if let doc = outbox[zone] ?? base[zone] { incoming.documents[zone] = restore(doc) }
+    }
+    incoming.joined = incoming.documents.keys.filter { joining.contains($0) }
+    joining.subtract(incoming.joined)
+    return incoming
+  }
+
   private func take(_ theirs: Data, zone: String) -> Data? {
     guard let theirObject = try? JSONSerialization.jsonObject(with: theirs) else { return nil }
     let theirs = Self.canonical(theirObject)
