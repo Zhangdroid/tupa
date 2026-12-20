@@ -50,6 +50,14 @@ Use positive safe integers for amounts in the currency's minor units. Supply the
 
 A positive balance means others owe the viewer. A negative one means the viewer owes others. A repayment is a transfer with zero spending and no income. After three repayments Zhuo's spending is 3,000, net cash is −3,000 and balance is zero. The shared purchase remains 12,000.
 
+### Combine a trip and a household in Money
+
+A household can record a shared bill with the same purchase and repayment types. Give the household a separate zone, participants, policy, binding and grant. Names are never identity links. Keep a separate cache per authorized scope. A shared app ID alone never connects the sources.
+
+For example, your share of dinner is JPY 3,000 and your share of a JPY 6,000 household bill paid by a partner is also JPY 3,000. Money can sum both authorized views to show JPY 6,000 of spending, JPY 12,000 of cash outflow and a net balance of JPY 6,000. Keep the separate JPY 9,000 trip receivable and JPY 3,000 household payable visible. Revoking the trip removes its contribution. The household remains available.
+
+Combine only the latest authorized entries from each scope, then call `balances`. Recompute on refresh, expiry and revocation. Entries with the same day and amount can represent different facts. Do not match them by similarity or subscribe to both an old installation and its restored copy as if they were independent sources.
+
 ### Preview shared balances
 
 Call `settlementPreview(records)` from `@tupa/schemas/settlement` in a client that already has access to the full source zone. Supply all current purchases, repayments and reversals together, including all pages. Never pass this summary to a personal projection consumer. Use `balances` on that viewer's authorized entries instead.

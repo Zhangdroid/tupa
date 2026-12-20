@@ -316,3 +316,35 @@ class Finance(Case):
         self.assertEqual(self.totals(mine), (3000, -3000, 0))
         self.assertEqual(self.totals(alex), (3000, -3000, 0))
         self.assertEqual(len(alex.get("projections")["items"]), 2)
+
+    def test_home_and_trip_feed_one_ledger_with_independent_consent(self):
+        self.policy()
+        trip, trip_grant = self.grant(self.owner, self.bind(0))
+        self.buy()
+        before = trip.get("projections")
+        zone = self.owner.post("zones", {"name": "Household bills"}, 201)["id"]
+        home = self.owner.in_zone(zone)
+        me = home.create("tupa.participant", {"name": "Private payer"})["id"]
+        partner = home.create("tupa.participant", {"name": "Alex"})["id"]
+        bill = {"day": "2026-12-20", "title": "Private household bill", "currency": "JPY",
+                "totalMinor": 6000, "payer": partner, "shares": [
+                    {"participant": me, "minor": 3000}, {"participant": partner, "minor": 3000}]}
+        home.create("tupa.purchase", {"purchase": bill})
+        binding = self.owner.post(BINDINGS, {"zoneId": zone, "participantId": me}, 201)
+        self.owner.post(GRANTS, {"purpose": PURPOSE, "bindingId": binding["id"],
+                                 "appId": "example.money"}, 403)
+        self.assertEqual(trip.get("projections"), before)
+        self.owner.post("me/projection-policy", {"zoneId": zone, "purpose": PURPOSE, "enabled": True}, 204)
+        bills, home_grant = self.grant(self.owner, binding)
+        self.assertNotEqual(home_grant["scope"], trip_grant["scope"])
+        household = bills.get("projections")
+        self.assertNotEqual(household["items"][0]["key"], before["items"][0]["key"])
+        for secret in (zone, me, partner, bill["title"]):
+            self.assertNotIn(secret, json.dumps(household))
+        self.assertEqual(self.totals(bills), (3000, 0, -3000))
+        self.assertEqual(self.totals(trip), (3000, -12000, 9000))
+        self.policy(False)
+        trip.get("projections", 401)
+        self.assertEqual(bills.get("projections"), household)
+        self.owner.delete(GRANTS + "/" + home_grant["id"])
+        bills.get("projections", 401)
