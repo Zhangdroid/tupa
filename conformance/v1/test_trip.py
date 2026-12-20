@@ -39,3 +39,39 @@ class Trip(Case):
         self.api.call("PATCH", route, {"patch": {"done": True}})
         self.assertTrue(self.api.get(route)["payload"]["done"])
         self.assertEqual(self.api.get("records/" + flight["id"])["payload"], value)
+
+    def test_owned_trips_page_across_zones_with_account_isolation(self):
+        path = "me/records?type=tupa.trip"
+        zone = self.owner.post("zones", {"name": "Another holiday"}, 201)["id"]
+        second = self.owner.in_zone(zone)
+        record_id = "01900000-0000-7000-8000-000000000011"
+        first = self.api.create("tupa.trip", {"title": "Weekend"}, id=record_id)
+        other = second.create("tupa.trip", {"title": "Weekend"}, id=record_id)
+        removed = self.api.create("tupa.trip", {"title": "Hidden"})
+        self.api.delete("records/" + removed["id"], 200)
+        self.api.create("tupa.note", {"title": "Private", "content": "S"})
+        foreign = self.other.create("tupa.trip", {"title": "Another account"})
+        token = self.owner.post("me/tokens", {"zoneId": self.zone, "scope": "read"}, 201)
+        self.public.as_token(token["token"]).get(path, 403)
+        self.public.get(path, 401)
+        for invalid in ("me/records", path + "&limit=0", path + "&after=bad",
+                        path + "&type=tupa.note", path + "&zoneId=" + zone):
+            self.owner.get(invalid, 400)
+        seen = []
+        cursors = set()
+        cursor = ""
+        while True:
+            page = self.owner.get(path + "&limit=1" + cursor)
+            self.assertLessEqual(len(page["items"]), 1)
+            seen.extend(page["items"])
+            if page["next"] is None:
+                break
+            self.assertTrue(page["items"])
+            self.assertNotIn(page["next"], cursors)
+            cursors.add(page["next"])
+            cursor = "&after=" + page["next"]
+        self.assertEqual([item for item in seen if item["id"] == record_id],
+                         sorted([first, other], key=lambda item: item["zoneId"]))
+        self.assertNotIn(foreign, seen)
+        self.assertNotIn(removed["id"], [item["id"] for item in seen])
+        self.assertTrue(all(item["type"] == "tupa.trip" and not item["deleted"] for item in seen))

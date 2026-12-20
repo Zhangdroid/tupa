@@ -2,6 +2,14 @@
 
 Use one dedicated zone per trip and one live `tupa.trip` record in it. The zone ID is the sync and access boundary. The record ID identifies the itinerary header. The zone name must be unique in the account. Display the trip title, which can repeat. Do not share Personal or reuse a past trip's zone for a new audience. Zone readers can see the full history and attachments, even after a record is deleted.
 
+## Home screen
+
+Call `client.ownedRecords('tupa.trip', { limit: 30 })` with an account session. This maps to `GET /v1/me/records?type=tupa.trip&limit=30`. The type is required. Pass the returned `next` as `after` until it is null. The server lists live records in owned zones, including Personal, ordered by zone ID then record ID. The account directory ignores any selected zone. A restricted app token or guest cannot use it. Filter archived headers locally. Sort dates for display after collecting the pages.
+
+Use `(origin, account, zoneId, id)` as the identity. Equal titles or IDs in separate zones can represent different trips. Keep the local list while offline. Do not erase pending trips on a partial list or refresh. Reconcile each open zone through sync. The directory is for discovery and can change between pages.
+
+For received invitations, call `remote.shared()` and use `remote.zoneRecords(zoneId, { type: 'tupa.trip' })` on each authorized zone. This calls `GET /v1/records` with an explicit zone and returns a numeric offset in `next`. Use `offset: String(next)` for subsequent pages. The same method works on an owner client. The owner can inspect `client.shares()` and match its rows by zone ID. Distinguish invitation state and grant expiry from actual purchase participants.
+
 ## Open a trip
 
 Use a signed-in `TupaClient` from `@tupa/sdk`. Store credentials in secure storage, including rotated credentials. The TypeScript sources live in `packages/sdk` and `packages/schemas`. Other languages can use JSON at `/v1` with a bearer token and `X-Zone-Id` for zone requests. Inspect `GET /openapi.json` and `GET /v1/schemas/{type}`. See the [independent examples](../conformance/v1/test_trip.py).

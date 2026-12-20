@@ -170,6 +170,26 @@ export class TupaClient implements SyncProvider {
   zones() {
     return this.json<{ items: Array<{ id: string; name: string; space: string }> }>('zones');
   }
+  ownedRecords(type: string, page: { after?: string; limit?: number } = {}) {
+    const params = new URLSearchParams({ type });
+    if (page.after !== undefined) params.set('after', page.after);
+    if (page.limit !== undefined) params.set('limit', String(page.limit));
+    return this.json<{ items: CloudRecord[]; next: string | null }>(
+      'me/records?' + params.toString(),
+    );
+  }
+  async zoneRecords(zoneId: string, filter: Record<string, string> = {}) {
+    if (!zoneId) throw Error('zone_required');
+    const response = await this.send(
+      'records?' + new URLSearchParams(filter).toString(),
+      'GET',
+      undefined,
+      true,
+      this.session(),
+      zoneId,
+    );
+    return (await response.json()) as { items: CloudRecord[]; next: number | null };
+  }
   createZone(name: string) {
     return this.json<{ id: string; name: string }>('zones', 'POST', { name });
   }
@@ -255,6 +275,23 @@ export class TupaClient implements SyncProvider {
       'POST',
       { zoneId, label, role, temporary },
     );
+  }
+  shares() {
+    return this.json<{
+      items: Array<{
+        id: string;
+        label: string;
+        guestName: string | null;
+        state: 'invited' | 'pending' | 'active';
+        temporary: 0 | 1;
+        expires: number;
+        redeemBy: number;
+        zoneId: string | null;
+        role: 'view' | 'edit' | null;
+        grantExpires: number | null;
+        name: string | null;
+      }>;
+    }>('shares');
   }
   async approve(contact: string, code: string) {
     await this.send('shares/' + encodeURIComponent(contact) + '/approve', 'POST', { code });

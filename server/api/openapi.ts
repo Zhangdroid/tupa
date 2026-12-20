@@ -129,6 +129,7 @@ const queries: Record<string, string[]> = {
   '/v1/sync': ['cursor', 'limit'],
   '/v1/projections': ['limit', 'after', 'snapshot'],
   '/v1/assets': ['after'],
+  '/v1/me/records': ['type', 'limit', 'after'],
   '/v1/me/audit': ['before'],
 };
 function schema(value: z.ZodType) {
@@ -163,7 +164,12 @@ export function openapi(app: CloudApp) {
     }));
     if (method === 'GET')
       for (const name of queries[key] ?? [])
-        parameters.push({ name, in: 'query', schema: { type: 'string' } });
+        parameters.push({
+          name,
+          in: 'query',
+          ...(key === '/v1/me/records' && name === 'type' ? { required: true } : {}),
+          schema: { type: 'string' },
+        });
     if (op === 'GET /v1/memory/evidence') {
       parameters.push(
         {
@@ -213,6 +219,22 @@ export function openapi(app: CloudApp) {
       responses: {
         '2XX': {
           description: 'Success',
+          ...(op === 'GET /v1/me/records'
+            ? {
+                content: {
+                  'application/json': {
+                    schema: {
+                      type: 'object',
+                      required: ['items', 'next'],
+                      properties: {
+                        items: { type: 'array', items: record },
+                        next: { type: ['string', 'null'] },
+                      },
+                    },
+                  },
+                },
+              }
+            : {}),
           ...(returnsRecord ? { content: { 'application/json': { schema: record } } } : {}),
         },
         '4XX': {

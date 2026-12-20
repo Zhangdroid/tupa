@@ -1,3 +1,4 @@
+import { ownerDirectory } from '../records/directory';
 import { projectionManagement } from '../projections/access';
 import { appGrantRoutes } from './app-grants';
 import { day, digest, id, random, requireThat } from '../core/platform';
@@ -59,6 +60,7 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
     bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: 'invalid_request' }, 413) }),
   );
 
+  ownerDirectory(me, platform.db);
   appGrantRoutes(me, platform);
   projectionManagement(me, platform);
 
