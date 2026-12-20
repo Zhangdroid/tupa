@@ -85,3 +85,27 @@ class PersonalViews(Case):
         self.api.create("tupa.highlight", {"highlight": {**passage, "bookId": self.viewer}}, 422)
         self.api.call("PATCH", route, {"expected": shared["updatedAt"], "deleted": True})
         self.assertEqual(notes.get("projections")["items"], [])
+
+    def test_replayed_selection_cannot_acknowledge_a_different_consent_choice(self):
+        app = self.authorize("places.visits.v1")
+        place = self.api.create("tupa.place", {"name": "Old Town"})
+        visit = {"participantId": self.viewer, "placeId": place["id"],
+                 "day": "2026-12-21", "selected": True}
+        op = {"id": "01900000-0000-7000-8000-000000000001",
+              "op": "01900000-0000-7000-8000-000000000002", "type": "tupa.visit",
+              "patch": {"visit": visit}}
+
+        def send(change, status=200):
+            return self.api.post("sync", {"operations": [change]}, status)
+
+        receipt = send(op)
+        withdrawn = {**op, "patch": {"visit": {**visit, "selected": False}}}
+        send(withdrawn, 409)
+        self.only(app, "places.visits.v1", {"place": "Old Town", "day": visit["day"]})
+        correction = {**withdrawn, "op": "01900000-0000-7000-8000-000000000003",
+                      "expected": receipt["items"][0]["updatedAt"], "unset": ["optional"]}
+        corrected = send(correction)
+        self.assertEqual(send(correction), corrected)
+        send({**correction, "unset": []}, 409)
+        self.assertEqual(send({**op, "patch": {"visit": dict(reversed(list(visit.items())))}}), receipt)
+        self.assertEqual(app.get("projections")["items"], [])

@@ -66,6 +66,8 @@ The preview ignores deleted purchases, counts identical snapshots once and rejec
 
 ### Writes and conflicts
 
+Use a fresh sync operation ID for every changed selection, financial edit or deletion. Retry the original operation unchanged when its response is lost. A retry returns the historical receipt even if the source has since changed. Always reconcile with the latest feed. Reusing a guarded operation ID with a conflicting payload returns HTTP 409, including a switch from selected to unselected. Object field order may vary across clients.
+
 - Owner sessions manage participants and confirm repayments. An active guest editor can also record and revise purchases. Guest viewers cannot edit. A generic write token cannot perform these financial writes. Keep account credentials on trusted clients.
 - Use stable UUIDv7 record and operation IDs in `POST /v1/sync` for offline writes and retries. The server checks a purchase, its members and existing repayments against the current zone generation when committing each operation. A simultaneous change causes revalidation. A batch may have an accepted prefix. Retry with the same IDs.
 - Purchase changes require `expected` equal to the previous record's `updatedAt`. Replace the complete nested purchase in one patch. Before any repayments, use `trip.revise(dinner, { patch: { purchase: corrected } })` or `trip.revise(dinner, { deleted: true })`. A stale or missing revision returns HTTP 409. The generic delete and history restore shortcuts do not supply this precondition.

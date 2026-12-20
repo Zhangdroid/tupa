@@ -8,6 +8,20 @@ import { mutation, upgrade, uuid, type CloudRecord, type Payload } from '@tupa/s
 import { bytes, id, requireThat, Failure, type DB, type Principal } from '../core/platform';
 
 const read = (doc: string) => upgrade(JSON.parse(doc) as CloudRecord);
+// Independent clients can serialize the same object in different key orders.
+// Preserve array order and compare every nested field in a guarded write.
+function orderedJson(data: unknown) {
+  return JSON.stringify(data, (_key, value: unknown) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    return Object.fromEntries(
+      Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+    );
+  });
+}
+function guarded(type: string) {
+  return isFinancial(type) || !!linkedFact(type);
+}
+
 function tick(previous: string | undefined, writer: string) {
   const [ms = '0', counter = '0'] = previous?.split('-') ?? [];
   const now = Math.max(Number(ms), Date.now());
@@ -194,13 +208,25 @@ export class Records {
     for (let attempt = 0; attempt < 4; attempt++) {
       const prior = await this.replay(m.op, m.id);
       if (prior) {
-        if (isFinancial(prior.type) || (m.type && isFinancial(m.type))) {
+        if (guarded(prior.type) || (m.type && guarded(m.type))) {
           requireThat(
             (!m.type || m.type === prior.type) &&
-              (m.deleted === undefined || m.deleted === prior.deleted) &&
-              !m.unset.length &&
+              (!m.clock || m.clock === prior.updatedAt) &&
+              (!m.source || m.source === prior.source) &&
+              (m.deleted === undefined ||
+                (m.deleted === prior.deleted && prior.clocks.deleted === prior.updatedAt)) &&
+              Object.values(prior.clocks).filter((stamp) => stamp === prior.updatedAt).length ===
+                Object.keys(m.patch).length +
+                  new Set(m.unset).size +
+                  Number(m.deleted !== undefined) &&
+              m.unset.every(
+                (k) =>
+                  !Object.hasOwn(prior.payload, k) && prior.clocks['p:' + k] === prior.updatedAt,
+              ) &&
               Object.entries(m.patch).every(
-                ([k, v]) => JSON.stringify(prior.payload[k]) === JSON.stringify(v),
+                ([k, v]) =>
+                  prior.clocks['p:' + k] === prior.updatedAt &&
+                  orderedJson(prior.payload[k]) === orderedJson(v),
               ),
             409,
             'operation_reused',
@@ -215,7 +241,7 @@ export class Records {
       requireThat(type && (!m.type || m.type === type), 422, 'invalid_type');
       requireThat(!old || !m.source || old.source === m.source, 409, 'immutable_source');
       const stamp = m.clock ?? tick(old?.updatedAt, this.who.user);
-      if (isFinancial(type) || linkedFact(type)) {
+      if (guarded(type)) {
         if (old) {
           requireThat(
             m.expected === old.updatedAt && stamp > old.updatedAt,
