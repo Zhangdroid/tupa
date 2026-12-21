@@ -6,6 +6,7 @@ import { uuid } from '@tupa/schemas';
 import { validZone } from './events';
 
 export interface MediaReader {
+  pdfPage?(bytes: ArrayBuffer, page: number): Promise<string>;
   metadata(
     data: ArrayBuffer,
   ): Promise<{ latitude?: number; longitude?: number; captured?: string }>;
@@ -94,8 +95,17 @@ export function memoryConfig(
           >;
         }
         const e = route('embed');
+        const ocr = route('ocr');
+        const render = media?.pdfPage?.bind(media);
+        // Never route page bytes through the configured vision profile or network OCR.
+        const scan =
+          render && ocr?.protocol === 'tesseract' && !ocr.endpoint && !ocr.requiresApproval
+            ? async (bytes: ArrayBuffer, page: number) =>
+                (await run('ocr', { mime: 'image/png', data: await render(bytes, page) })).ocr
+            : undefined;
         return {
           run,
+          scan,
           has: (name: Name) => !!route(name),
           space: e ? JSON.stringify([e.protocol, e.endpoint, e.model, e.id]) : null,
         };

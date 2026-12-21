@@ -19,6 +19,7 @@ const env = {
   ...process.env,
   TUPA_AI: 'off',
   TUPA_OBJECTS: 'default',
+  TUPA_PDF_OCR: '',
   TUPA_MEMORY_MODELS: '',
   TUPA_MEMORY_REMOTE: '',
   TUPA_MEMORY_REGIONS: '',

@@ -16,9 +16,12 @@ function append(parts: Part[], start: number, prefix: string, text: string) {
   return true;
 }
 
-async function pdfParts(bytes: ArrayBuffer, parts: Part[]) {
+type Scanner = (bytes: ArrayBuffer, page: number) => Promise<string>;
+export async function pdfParts(bytes: ArrayBuffer, parts: Part[], scan?: Scanner) {
+  let attempts = 0;
+  const recognized: number[] = [];
   const { getDocumentProxy } = await import('unpdf');
-  const pdf = await getDocumentProxy(new Uint8Array(bytes), {
+  const pdf = await getDocumentProxy(new Uint8Array(scan ? bytes.slice(0) : bytes), {
     disableAutoFetch: true,
     disableRange: true,
     disableStream: true,
@@ -59,22 +62,49 @@ async function pdfParts(bytes: ArrayBuffer, parts: Part[]) {
         await reader.cancel();
         current.cleanup();
       }
-      if (!append(parts, start, 'pdf:' + page, text.trim()) || text.length > budget) {
+      let prefix = 'pdf:' + page;
+      if (!text.trim() && scan) {
+        if (attempts >= 6) skipped = 'ocr_limit';
+        else {
+          attempts++;
+          try {
+            const result = (await scan(bytes, page)).trim();
+            if (result) {
+              text = result;
+              prefix += ':ocr';
+              recognized.push(page);
+            }
+          } catch {
+            skipped = 'ocr_unavailable';
+          }
+        }
+      }
+      if (!append(parts, start, prefix, text.trim()) || text.length > budget) {
         skipped = 'document_limit';
         break;
       }
-      if (!text.trim()) skipped = 'no_text';
+      if (!text.trim()) skipped ??= 'no_text';
       processedPages++;
     }
     if (pages > maxPages) skipped = 'document_limit';
     if (!pages) skipped = 'no_text';
-    return { pages, processedPages, ...(skipped ? { skipped } : {}) };
+    return {
+      pages,
+      processedPages,
+      ...(attempts ? { ocrAttempts: attempts, ocrPages: recognized } : {}),
+      ...(skipped ? { skipped } : {}),
+    };
   } finally {
     await pdf.loadingTask.destroy();
   }
 }
 
-export async function documentParts(platform: Platform, record: CloudRecord, parts: Part[]) {
+export async function documentParts(
+  platform: Platform,
+  record: CloudRecord,
+  parts: Part[],
+  scan?: Scanner,
+) {
   if (!['tupa.document', 'tupa.file'].includes(record.type)) return {};
   const { assetId, mime } = record.payload;
   if (typeof assetId !== 'string' || typeof mime !== 'string') return {};
@@ -91,7 +121,7 @@ export async function documentParts(platform: Platform, record: CloudRecord, par
   if (!bytes || bytes.byteLength !== asset.size || (await digest(bytes)) !== assetId)
     throw Error('invalid_asset');
   try {
-    if (format === 'application/pdf') return await pdfParts(bytes, parts);
+    if (format === 'application/pdf') return await pdfParts(bytes, parts, scan);
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim();
     if (!text) return { skipped: 'no_text' };
     return append(parts, parts.length, 'text', text) ? {} : { skipped: 'document_limit' };

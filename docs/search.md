@@ -37,10 +37,27 @@ Upload a file first and reference its SHA-256 as `assetId` on a `tupa.document` 
 
 For a hit with `anchor: "pdf:2:0"`, open page 2 and locate the first passage (numbered from zero). The hit also has `page: 2`. Plain-text files use `text:0`. Evidence uses method `text`, pinned to the record revision and exact excerpt. A fixed grant for one passage does not grant access to the file or other pages. Review the surrounding text before sharing.
 
-- Extraction covers files up to 8 MiB, at most 64 PDF pages and 128 file passages of up to 1,200 UTF-16 units with 100 units of overlap. Passages stay on one page. The parser reads the embedded text layer only. It does not execute actions, open links or OCR scanned pages. PDF text order and font decoding depend on the file. These bounds limit input and indexed output, not the parser's entire working set. Treat the indexer as a processor of untrusted files.
+- Extraction covers files up to 8 MiB, at most 64 PDF pages and 128 file passages of up to 1,200 UTF-16 units with 100 units of overlap. Passages stay on one page. By default the parser reads only the embedded text layer. PDF text order and font decoding depend on the file. These bounds limit input and indexed output, not the parser's entire working set. Treat the indexer as a processor of untrusted files.
 - Inspect `partial` and `metadata.skipped` on a hit. Reasons include `no_text`, `document_limit`, `large_asset`, `unreadable_document` and `field_limit`. PDF metadata includes `pages` and `processedPages` when available. Search by title to check a file that did not yield text. A malformed or locked PDF does not block the queue. Storage errors use ordinary job retries.
 - Migration `0015` queues affected documents and long records without discarding their current index. Existing leases and retry limits survive. Each record switches to index version 2 atomically. Check `GET /v1/memory/status` for pending or failed jobs. Restart normal processing after interruption. Correct storage or model errors before an explicit reindex. Reprocessing can invoke configured models for eligible record fields.
 - Long record fields keep their numbered anchors. Extra `:tail` passages cover formerly hidden ends of windows without widening previously granted excerpts. Check `partial` when many short fields exhaust the field budget.
+
+### Optional local OCR for scanned pages
+
+On Node, install Poppler's `pdftoppm` on a trusted PATH. Set `TUPA_PDF_OCR=1`
+and select the bundled Tesseract OCR profile via `TUPA_MEMORY_MODELS=auto`
+or a model map containing `"ocr":"ocr"`. The existing zone model rules
+still apply. No page is submitted to a network OCR endpoint. Reindex old
+documents explicitly. Test with `pnpm build` and
+`node scripts/memory-smoke.mjs --pdf` on a disposable local server.
+
+The indexer tries up to six pages with no extractable text per PDF. Pages with
+even a small amount of text use the text layer alone. The local renderer limits
+the longer edge to 1,600 pixels. It runs in a timed child process. Restrict
+its OS permissions and resources as for any untrusted file decoder. Check
+`metadata.ocrAttempts`, `metadata.ocrPages`, `ocr_limit` and `ocr_unavailable`.
+An anchor such as `pdf:2:ocr:0` has method `ocr`. Verify the original before
+acting. Other pages remain searchable when the renderer fails.
 
 ## Replace one task at a time
 

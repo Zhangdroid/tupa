@@ -63,6 +63,17 @@ class Documents(Case):
         self.assertEqual(reader.get("memory/evidence")["items"], [])
         self.assertEqual(self.hits("ceruleanflower"), [])
 
+    def test_unreadable_page_does_not_hide_later_evidence(self):
+        record = self.upload(pdf("", "laterpassage"))
+        self.api.settle()
+        [hit] = self.hits("laterpassage")
+        self.assertEqual((hit["page"], hit["anchor"]), (2, "pdf:2:0"))
+        self.assertTrue(hit["partial"])
+        self.assertIn(hit["metadata"]["skipped"], ["no_text", "ocr_unavailable"])
+        self.assertEqual(hit["evidence"][0]["ref"]["method"], "text")
+        self.api.delete("records/" + record["id"], 200)
+        self.assertFalse(self.hits("laterpassage"))
+
     def test_long_field_and_markdown(self):
         self.note(content="a " * 636 + "betweenwindows " + "b " * 32000 + "finalsyllable")
         self.upload(b"# Fog\n" * 11000 + "星辰之旅".encode(), "text/markdown; charset=utf-8", "tupa.file")

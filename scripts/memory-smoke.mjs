@@ -1,3 +1,4 @@
+import { scannedPdf } from './fixtures/scanned-pdf.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import { randomBytes, createHash } from 'node:crypto';
@@ -14,6 +15,7 @@ let child;
 try {
   cpSync('server/storage/migrations', join(dir, 'server/storage/migrations'), { recursive: true });
   const image = readFileSync('scripts/fixtures/landmark.png');
+  const pdf = process.argv.includes('--pdf');
   const video = process.argv.includes('--video');
   const probe = createServer().listen(0, '127.0.0.1');
   await once(probe, 'listening');
@@ -31,6 +33,7 @@ try {
       TUPA_BOOTSTRAP: bootstrap,
       TUPA_AI: 'off',
       TUPA_MEMORY_MODELS: 'auto',
+      TUPA_PDF_OCR: pdf ? '1' : '',
       ...(process.env.SystemRoot ? { SystemRoot: process.env.SystemRoot } : {}),
       TEMP: dir,
       TMP: dir,
@@ -61,11 +64,18 @@ try {
   ).accessToken;
   for (const [type, data] of [
     ['photo', image],
+    ...(pdf ? [['document', scannedPdf(image)]] : []),
     ...(video ? [['video', readFileSync('scripts/fixtures/landmark.mp4')]] : []),
   ]) {
     const assetId = createHash('sha256').update(data).digest('hex');
     await api('assets/' + assetId, data, 'PUT');
-    await api('records', { type: 'tupa.' + type, payload: { assetId } });
+    await api('records', {
+      type: 'tupa.' + type,
+      payload: {
+        assetId,
+        ...(type === 'document' ? { mime: 'application/pdf', title: 'Paper' } : {}),
+      },
+    });
   }
   await api('records', {
     type: 'tupa.note',
@@ -73,7 +83,7 @@ try {
   });
   for (let i = 0; i < 90; i++) {
     const info = await api('memory/status', null, 'GET');
-    if (info.indexed === (video ? 3 : 2)) {
+    if (info.indexed === 2 + Number(video) + Number(pdf)) {
       assert.equal(info.pending, 0, 'Incomplete portable analysis');
       break;
     }
@@ -85,6 +95,14 @@ try {
       (item) => item.anchor === 'image:ocr' && item.excerpt.includes('San Francisco'),
     ),
   );
+  if (pdf) {
+    const doc = results.items.find((item) => item.anchor === 'pdf:1:ocr:0');
+    assert.ok(doc?.excerpt.includes('San Francisco'), 'Missing local PDF OCR');
+    assert.equal(doc.page, 1);
+    assert.deepEqual(doc.metadata.ocrPages, [1]);
+    assert.equal(doc.evidence[0].ref.method, 'ocr');
+    console.log('Page-specific PDF OCR passed.');
+  }
   if (video)
     assert.ok(
       results.items.some(

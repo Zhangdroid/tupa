@@ -1,6 +1,7 @@
 import { vectorIndex } from './vector-index';
 import { portable } from './portable';
 import { startIndexer } from '../memory/jobs';
+import { pdfPage } from './pdf-page';
 import { localMedia } from './media';
 import { guestListener } from '../sharing/guest-listener';
 import { serve } from '@hono/node-server';
@@ -34,7 +35,7 @@ const store = services(
   {
     metadata: () => sqliteDatabase(root, migrations),
     objects: () => localFiles(root),
-    media: localMedia,
+    media: env.TUPA_PDF_OCR === '1' ? { ...localMedia, pdfPage } : localMedia,
   },
   extensions,
 );

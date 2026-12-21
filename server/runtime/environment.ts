@@ -27,6 +27,7 @@ export function environment(file = '.env', shell: NodeJS.ProcessEnv = process.en
     'TUPA_AI',
     'TUPA_AI_MODEL',
     'TUPA_TIME_ZONE',
+    'TUPA_PDF_OCR',
     'TUPA_MEMORY_MODELS',
     'TUPA_MEMORY_REMOTE',
     'TUPA_MEMORY_TERMS',

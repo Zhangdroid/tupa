@@ -135,7 +135,7 @@ async function project(platform: Platform, job: Job) {
     }
   }
   // File contents are private local full text and never sent for embedding.
-  const document = await documentParts(platform, record, parts);
+  const document = await documentParts(platform, record, parts, engine.scan);
   const metadata = { ...meta, ...document, ...(truncated ? { skipped: 'field_limit' } : {}) };
   const coordinates = coordinatePart(record.payload.location, 'skipped' in meta ? {} : meta);
   if (coordinates) parts.push(coordinates);
