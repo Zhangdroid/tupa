@@ -8,12 +8,16 @@ import { localFiles, sqliteDatabase } from '../storage/local';
 import { createApp } from '../api/app';
 import { services, type Extensions } from '../core/extensions';
 import type { MemoryEnv } from '../memory/engine';
+import type { ModelEnv } from '../ai/config';
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
   for (const fn of cleanups.splice(0)) fn();
 });
-export async function fixture(extension: Extensions = { version: 1 }, env: MemoryEnv = {}) {
+export async function fixture(
+  extension: Extensions = { version: 1 },
+  env: MemoryEnv & ModelEnv = {},
+) {
   const root = mkdtempSync(join(tmpdir(), 'tupa-memory-'));
   const store = services(
     { TUPA_TIME_ZONE: 'America/Los_Angeles', ...env },

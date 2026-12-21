@@ -75,3 +75,4 @@ _The picture shows the product idea. The apps in it are not part of this reposit
 - [Compare releases](testing/compatibility-matrix.md)
 - [Simulate long syncs](testing/sync-simulation.md)
 - [Generate synthetic data and measure performance](testing/synthetic-data.md)
+- [Measure memory quality](testing/memory-quality.md)
