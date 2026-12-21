@@ -24,19 +24,26 @@ In the planned apps, you can edit a trip offline and sync when you reconnect. Yo
 
 **The illustration is a product concept.** We're building the shared foundation first. This repository currently ships the self-hosted service, a TypeScript SDK, an MCP server and small account and sharing pages. The full app suite and its shared UI are in development. The earlier Trip and Fitness prototypes are preserved in the [archive](#application-archive).
 
-| Try today                                              | What it does                                                                                               |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| [Build a Trip client](docs/trip.md)                    | Plan activities and reservations, share a trip and split purchases through the SDK.                        |
-| [Connect two apps](server/memory/memory.test.ts)       | Import a booking and link it to a trip from another client without copying the email.                      |
-| [Search your memory](docs/search.md)                   | Find an appointment, recognized text in a photo or a sampled video frame. Follow the result to its source. |
-| [Invite a friend](docs/cloud-sharing.md)               | Share one space, choose read or edit access and revoke it later.                                           |
-| [Bring your own AI](docs/cloud-ai.md)                  | Grant a compatible agent scoped tools or choose different models for different tasks.                      |
-| [Reuse shared facts privately](docs/personal-views.md) | Record a purchase once. Let each participant authorize only their personal financial activity.             |
-| [Edit records offline](docs/offline.md)                | Keep edits in SQLite across restarts and reconcile with the cloud on reconnect.                            |
-| [Link people and events](docs/entities.md)             | Connect people, organizations, places and events inside a space.                                           |
-| [Limit app access](docs/app-grants.md)                 | Share selected evidence or ongoing structured times, then revoke access independently.                     |
-| [Back up and recover](docs/recovery.md)                | Rehearse encrypted backups, upgrades and recovery from SQLite, D1 and object storage.                      |
-| [Move your data](docs/cloud-archive.md)                | Export a space with its records and original files, then restore it on a different host.                   |
+| Try today                                                                    | What it does                                                                                               |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [Build a Trip client](docs/trip.md)                                          | Plan activities and reservations, share a trip and split purchases through the SDK.                        |
+| [Connect two apps](server/memory/memory.test.ts)                             | Import a booking and link it to a trip from another client without copying the email.                      |
+| [Search your memory](docs/search.md)                                         | Find an appointment, recognized text in a photo or a sampled video frame. Follow the result to its source. |
+| [Invite a friend](docs/cloud-sharing.md)                                     | Share one space, choose read or edit access and revoke it later.                                           |
+| [Bring your own AI](docs/cloud-ai.md)                                        | Grant a compatible agent scoped tools or choose different models for different tasks.                      |
+| [Reuse shared facts privately](docs/personal-views.md)                       | Record a purchase once. Let each participant authorize only their personal financial activity.             |
+| [Edit records offline](docs/offline.md)                                      | Keep edits in SQLite across restarts and reconcile with the cloud on reconnect.                            |
+| [Link people and events](docs/entities.md)                                   | Connect people, organizations, places and events inside a space.                                           |
+| [Limit app access](docs/app-grants.md)                                       | Share selected evidence or one approved field, then revoke access independently.                           |
+| [Import a local collection](docs/connectors.md)                              | Import calendars, mail, contacts and Markdown with persistent checkpoints.                                 |
+| [Follow changes](docs/sync-watch.md)                                         | Wake an online client and resume from its last committed cursor.                                           |
+| [Review AI suggestions](docs/proposals.md)                                   | Scope suggestions to specific fields and approve, reject or undo an edit.                                  |
+| [Review access](docs/access-audit.md)                                        | Inspect account-private activity for app grants, projections and MCP.                                      |
+| [Search a region](docs/regions.md)                                           | Find records by coordinates using private place boundaries or a trusted catalogue.                         |
+| [Transfer large files](docs/cloud-assets.md)                                 | Check the host's capabilities and resume a verified transfer with the SDK.                                 |
+| [Check an installation](docs/setup.md#operator-cli-and-redacted-diagnostics) | Inspect host health, a stopped database or an archive with a redacted report.                              |
+| [Back up and recover](docs/recovery.md)                                      | Rehearse encrypted backups, upgrades and recovery from SQLite, D1 and object storage.                      |
+| [Move your data](docs/cloud-archive.md)                                      | Export a space with its records and original files, then restore it on a different host.                   |
 
 ## Get started
 

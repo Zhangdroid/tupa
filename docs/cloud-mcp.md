@@ -1,6 +1,6 @@
 # Tupa MCP
 
-For a selected time or excerpt, or ongoing access to structured times, use an [app grant](app-grants.md) with explicit MCP access. It exposes only `list_evidence`. Omit arguments for fixed selections. For ongoing grants, optionally pass `limit` (1–20) and use the returned `next` as `after` on the following page. The broader tools below require a separate credential.
+For a selected time or excerpt, or ongoing access to one approved field such as a book title or an event time, use an [app grant](app-grants.md) with explicit MCP access. It exposes only `list_evidence`. Omit arguments for fixed selections. For ongoing grants, optionally pass `limit` (1–20) and use the returned `next` as `after` on the following page. The broader tools below require a separate credential.
 
 Use the read-only `search_memory` tool for ranked excerpts, appointment evidence and media anchors. It accepts a query, optional day, time zone, type and result limit. The default scope is the current zone. A zone-bound token cannot request all zones. See [memory search](search.md).
 
