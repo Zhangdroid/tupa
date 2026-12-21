@@ -1,3 +1,4 @@
+import { declaredType } from '../apps/declarations';
 import { proposalGrant } from '@tupa/schemas/proposals';
 import { commitProposal, type ProposalReview } from './proposal-write';
 import { protectedDuplicate, validateDuplicateWrite, type DuplicateAction } from './duplicates';
@@ -45,8 +46,16 @@ function indexedValues(data: unknown): string[] {
 export function normalize(value: string) {
   return value.normalize('NFKC').toLowerCase();
 }
-function occurred(r: CloudRecord) {
-  for (const field of ['occurredAt', 'takenAt', 'start', 'due', 'sentAt', 'date']) {
+function occurred(r: CloudRecord, start?: string) {
+  for (const field of [
+    ...(start ? [start] : []),
+    'occurredAt',
+    'takenAt',
+    'start',
+    'due',
+    'sentAt',
+    'date',
+  ]) {
     const value = r.payload[field];
     if (
       typeof value === 'string' &&
@@ -67,13 +76,19 @@ export class Records {
   get zone() {
     return this.who.zoneId;
   }
+  // An app credential sees only its record types. Others look absent, so an ID
+  // never reveals that a record of a different type exists.
+  private readable(r: CloudRecord) {
+    return !this.who.app || this.who.app.read.includes(r.type);
+  }
   async get(key: string) {
     const [row] = await this.db.all<{ doc: string }>(
       'SELECT doc FROM records WHERE zone=? AND id=?',
       this.zone,
       uuid.parse(key),
     );
-    return row ? read(row.doc) : undefined;
+    const r = row && read(row.doc);
+    return r && this.readable(r) ? r : undefined;
   }
   async require(key: string) {
     const r = await this.get(key);
@@ -86,8 +101,9 @@ export class Records {
       this.zone,
       op,
     );
-    if (row) requireThat(row.id === key, 409, 'operation_reused');
-    return row ? read(row.doc) : undefined;
+    const r = row && read(row.doc);
+    if (row) requireThat(row.id === key && this.readable(r!), 409, 'operation_reused');
+    return r;
   }
   async write(
     r: CloudRecord,
@@ -97,6 +113,7 @@ export class Records {
     expectedOp?: string,
     proposal?: ProposalReview,
   ) {
+    requireThat(!this.who.app || this.who.app.write.includes(r.type), 403, 'type_forbidden');
     const doc = JSON.stringify(r);
     requireThat(bytes(doc).length <= 128 * 1024, 413, 'record_too_large');
     this.catalog.validate(r.type, r.payload);
@@ -138,7 +155,7 @@ export class Records {
       doc,
       op,
       r.updatedAt,
-      occurred(r),
+      occurred(r, (await declaredType(this.db, this.zone, r.type))?.start),
       Number(r.deleted),
       search,
       r.source ?? null,
@@ -153,6 +170,11 @@ export class Records {
     const auth: (string | number)[] = this.who.guest
       ? [this.who.user, this.zone, this.who.token]
       : [];
+    if (this.who.app) {
+      permitted = `EXISTS(SELECT 1 FROM sessions a WHERE a.token=? AND a.scope='app'
+       AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`;
+      auth.push(this.who.token);
+    }
     if (expectedOp) {
       permitted += ' AND op=?';
       auth.push(expectedOp);
@@ -337,16 +359,25 @@ export class Records {
     throw new Failure(409, 'retry_write');
   }
   async pull(cursor: number, limit: number) {
+    // Read one page per type from the index, then merge them in feed order.
+    const { app } = this.who;
     const rows = await this.db.all<{ seq: number; doc: string }>(
-      'SELECT seq,doc FROM changes WHERE zone=? AND seq>? ORDER BY seq LIMIT ?',
+      app
+        ? `SELECT c.seq,c.doc FROM json_each(?) t JOIN changes c ON c.seq IN (
+             SELECT x.seq FROM changes x WHERE x.zone=? AND json_extract(x.doc,'$.type')=t.value
+             AND x.seq>? ORDER BY x.seq LIMIT ?) ORDER BY c.seq LIMIT ?`
+        : 'SELECT seq,doc FROM changes WHERE zone=? AND seq>? ORDER BY seq LIMIT ?',
+      ...(app ? [JSON.stringify(app.read)] : []),
       this.zone,
       cursor,
+      ...(app ? [limit + 1] : []),
       limit + 1,
     );
     const items = rows.slice(0, limit).map((row) => ({ seq: row.seq, record: read(row.doc) }));
     return { items, cursor: items.at(-1)?.seq ?? cursor, hasMore: rows.length > limit };
   }
   async history(key: string, offset: number) {
+    if (this.who.app) await this.require(key);
     return (
       await this.db.all<{ seq: number; doc: string }>(
         'SELECT seq,doc FROM changes WHERE zone=? AND id=? ORDER BY seq DESC LIMIT 25 OFFSET ?',
@@ -357,6 +388,7 @@ export class Records {
     ).map((row) => ({ seq: row.seq, record: read(row.doc) }));
   }
   async related(key: string) {
+    requireThat(!this.who.app, 403, 'app_forbidden');
     const self = await this.require(key);
     requireThat(!self.deleted, 404, 'record_not_found');
     const rows = await this.db.all<{ edge: string; doc: string }>(

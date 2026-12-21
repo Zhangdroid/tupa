@@ -3,6 +3,7 @@ import { uuid } from './index';
 import { evidencePolicy, revokeAppGrantsInput } from './evidence';
 import { purpose } from './projections';
 import { proposalGrant } from './proposals';
+import { appCredential } from './apps';
 
 export const revokeApplicationInput = revokeAppGrantsInput.pick({ appId: true });
 const credential = z.strictObject({ id: uuid, expiresAt: z.int().positive() });
@@ -23,6 +24,12 @@ const namedGrant = z.discriminatedUnion('kind', [
     recordId: uuid,
     type: proposalGrant.shape.type,
     fields: proposalGrant.shape.fields,
+  }),
+  credential.extend({
+    kind: z.literal('app'),
+    zoneId: uuid,
+    types: appCredential.shape.types,
+    access: appCredential.shape.access,
   }),
 ]);
 export type NamedGrant = z.infer<typeof namedGrant>;

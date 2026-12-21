@@ -1,12 +1,18 @@
 import { z } from 'zod';
-import { uuid } from './index';
+import { kind, uuid } from './index';
+import { fieldName } from './apps';
 import { revokeAppGrantsInput } from './evidence';
 
-const type = z.enum(['tupa.note', 'tupa.task', 'tupa.event', 'tupa.booking']);
+// Built-in targets have fixed editable fields. Other types come from an
+// installed declaration, which names the fields its app accepts suggestions for.
+const type = z.union([
+  z.enum(['tupa.note', 'tupa.task', 'tupa.event', 'tupa.booking']),
+  kind.refine((name) => !name.startsWith('tupa.')),
+]);
 const fields = z
-  .array(z.enum(['title', 'content', 'done', 'start', 'end']))
+  .array(fieldName)
   .min(1)
-  .max(3)
+  .max(8)
   .refine((names) => new Set(names).size === names.length);
 const target = revokeAppGrantsInput.extend({ recordId: uuid, fields });
 export const proposalGrantInput = target.extend({
@@ -25,7 +31,7 @@ const instant = z.iso
   .datetime({ offset: true })
   .max(64)
   .refine((value) => Number.isFinite(Date.parse(value)));
-const patch = z
+export const builtinPatch = z
   .strictObject({
     title: z.string().trim().min(1).max(1024).optional(),
     content: z.string().max(8192).optional(),
@@ -35,6 +41,14 @@ const patch = z
   })
   .refine((value) => Object.keys(value).length > 0)
   .refine(({ start, end }) => !start || !end || Date.parse(start) <= Date.parse(end));
+// Suggest plain values only. The owner must be able to read the whole change.
+const patch = z
+  .record(fieldName, z.union([z.string().max(8192), z.number(), z.boolean()]))
+  .refine((value) => {
+    const { length } = Object.keys(value);
+    return length > 0 && length <= 8;
+  });
+export type ProposalPatch = z.infer<typeof patch>;
 export const proposalInput = z.strictObject({ requestId: uuid, patch });
 export type ProposalInput = z.input<typeof proposalInput>;
 export const proposalReceipt = z.strictObject({ id: uuid, requestId: uuid });
@@ -78,14 +92,6 @@ export type ProposalPage = z.infer<typeof proposalPage>;
 export const proposalDetail = proposalSummary.extend({
   patch: patch.nullable(),
   // Original values can predate the proposal size limits. Missing keys were unset.
-  before: z
-    .strictObject({
-      title: z.string().optional(),
-      content: z.string().optional(),
-      done: z.boolean().optional(),
-      start: z.string().optional(),
-      end: z.string().optional(),
-    })
-    .nullable(),
+  before: z.record(fieldName, z.json()).nullable(),
 });
 export type ProposalDetail = z.infer<typeof proposalDetail>;

@@ -5,6 +5,7 @@ import type { CloudRecord } from '@tupa/schemas';
 import { digest, random, type Platform, type Statement } from '../core/platform';
 import { documentParts } from './documents';
 import { coordinatePart } from './regions';
+import { declaredType } from '../apps/declarations';
 import { eventFacts } from './events';
 import { recordParts, tokens, windowText, type Part } from './terms';
 import type { Engine } from './engine';
@@ -154,7 +155,9 @@ async function project(platform: Platform, job: Job) {
   const { parts, truncated } = recordParts(
     regionalPlace ? { ...record.payload, regionV1: null } : record.payload,
   );
-  const facts = eventFacts(record, memory.zone);
+  const declared = await declaredType(db, job.zone, record.type);
+  const facts = eventFacts(record, memory.zone, declared);
+  const title = declared?.title && record.payload[declared.title];
   let issue: 'media' | 'embedding' | 'media_and_embedding' | undefined;
   const meta = await media(platform, engine, record, parts).catch(() => {
     issue = 'media';
@@ -199,6 +202,7 @@ async function project(platform: Platform, job: Job) {
       facts.status ?? null,
       JSON.stringify({
         event: facts.event,
+        ...(typeof title === 'string' && title ? { title: title.slice(0, 240) } : {}),
         metadata,
         issue,
         partial: !!issue || 'skipped' in metadata,

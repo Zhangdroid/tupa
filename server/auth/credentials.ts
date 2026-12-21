@@ -111,15 +111,28 @@ export async function findPrincipal(
   return lookupPrincipal(platform, await digest(rawToken), requestedZone, deletionOnly);
 }
 
+// App credentials are a separate family. Ordinary sign-in never accepts one.
+export async function appTokenPrincipal(platform: Platform, rawToken: string, zone?: string) {
+  requireThat(/^app_[0-9a-f]{64}$/.test(rawToken), 401, 'invalid_token');
+  return lookupPrincipal(platform, await digest(rawToken), zone, false, true);
+}
+
 // Reuse the authenticated digest without carrying raw bearer credentials into services.
 export async function recheckPrincipal(platform: Platform, previous: Principal) {
-  const current = await lookupPrincipal(platform, previous.token, previous.zoneId, false);
+  const current = await lookupPrincipal(
+    platform,
+    previous.token,
+    previous.zoneId,
+    false,
+    previous.scope === 'app',
+  );
   requireThat(
     current.user === previous.user &&
       current.space === previous.space &&
       current.zone === previous.zone &&
       current.scope === previous.scope &&
-      current.appGrant === previous.appGrant,
+      current.appGrant === previous.appGrant &&
+      current.appAccess === previous.appAccess,
     403,
     'access_changed',
   );
@@ -130,14 +143,15 @@ async function lookupPrincipal(
   token: string,
   requestedZone: string | undefined,
   deletionOnly: boolean,
+  app = false,
 ) {
   const now = Date.now();
   const [principal] = await platform.db.all<Omit<Principal, 'zoneId'> & { zoneId: string | null }>(
-    `SELECT t.user,t.device,t.token,t.scope,t.zone,t.app_grant AS appGrant,s.id AS space,z.id AS zoneId,u.admin,u.verified
+    `SELECT t.user,t.device,t.token,t.scope,t.zone,t.app_grant AS appGrant,${app ? 't.app_access AS appAccess,' : ''}s.id AS space,z.id AS zoneId,u.admin,u.verified
      FROM sessions t JOIN users u ON u.id=t.user JOIN spaces s ON s.owner=t.user
      LEFT JOIN zones p ON p.space=s.id AND p.name='Personal'
      LEFT JOIN zones z ON z.space=s.id AND z.id=coalesce(?,t.zone,p.id)
-     WHERE t.token=? AND t.scope IN ('session','read','write','evidence') AND t.until_ms>? AND (
+     WHERE t.token=? AND t.scope IN (${app ? "'app'" : "'session','read','write','evidence'"}) AND t.until_ms>? AND (
        (u.deleting=0 AND t.expires>?) OR (u.deleting!=0 AND ?=1 AND t.scope='session')
      )`,
     requestedZone ?? null,

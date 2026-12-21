@@ -1,4 +1,23 @@
 import {
+  appIdentity,
+  installedApp,
+  installedApps,
+  sharedPage,
+  type AppCredential,
+  type AppCredentialInput,
+  type AppDeclarationInput,
+} from '@tupa/schemas/apps';
+export type {
+  AppAccess,
+  AppCredential,
+  AppCredentialInput,
+  AppDeclaration,
+  AppDeclarationInput,
+  InstalledApp,
+  RecordTypeDeclaration,
+  SharedPage,
+} from '@tupa/schemas/apps';
+import {
   personGraphInput,
   personGraph,
   isolatePerson,
@@ -832,6 +851,42 @@ export class TupaClient implements SyncProvider {
   entityTimeline(id: string, query?: EntityTimelineQuery) {
     return this.json<EntityGraphPage>(entityGraphPath(id, 'timeline', query));
   }
+  /** Install or update a declaration. This grants no access by itself. */
+  async installApp(manifest: AppDeclarationInput) {
+    return installedApp.parse(
+      await this.json('me/apps/' + encodeURIComponent(manifest.appId), 'PUT', manifest),
+    );
+  }
+  async apps() {
+    return installedApps.parse(await this.json('me/apps'));
+  }
+  async uninstallApp(appId: string) {
+    await this.send('me/apps/' + encodeURIComponent(appId), 'DELETE');
+  }
+  createAppCredential(appId: string, input: AppCredentialInput) {
+    return this.json<AppCredential & { token: string }>(
+      'me/apps/' + encodeURIComponent(appId) + '/credentials',
+      'POST',
+      input,
+    );
+  }
+  async revokeAppCredential(appId: string, id: string) {
+    await this.send(
+      'me/apps/' + encodeURIComponent(appId) + '/credentials/' + encodeURIComponent(id),
+      'DELETE',
+    );
+  }
+  /** What this app credential may do, and the account a replica belongs to. */
+  async appIdentity() {
+    return appIdentity.parse(await this.json('app'));
+  }
+  /** Read the approved fields of another app's record type. */
+  async sharedRecords(type: string, page: { after?: string; limit?: number } = {}) {
+    const query = new URLSearchParams({ type });
+    if (page.after !== undefined) query.set('after', page.after);
+    if (page.limit !== undefined) query.set('limit', String(page.limit));
+    return sharedPage.parse(await this.json('app/shared?' + query));
+  }
   async appManifests() {
     return validateAppCatalog(await this.json<unknown>('me/app-manifests'));
   }
@@ -1086,6 +1141,7 @@ export class TupaClient implements SyncProvider {
   syncProvider({ origin, accountId, zoneId, grantId }: ReplicaScope): SyncProvider {
     const session = this.session();
     const guest = session.accessToken.startsWith('guest_');
+    const app = session.accessToken.startsWith('app_');
     if (
       new URL(origin).origin !== this.url.origin ||
       !zoneId ||
@@ -1107,6 +1163,11 @@ export class TupaClient implements SyncProvider {
         if (contact.state !== 'active' || !zone || zone.expires <= Date.now())
           throw new CloudError(403, 'share_unavailable');
         if (method === 'POST' && zone.role !== 'edit') throw new CloudError(403, 'share_forbidden');
+        verified = true;
+      } else if (app && !verified) {
+        const identity = await this.appIdentity();
+        if (identity.accountId !== accountId || identity.zoneId !== zoneId)
+          throw Error('account_mismatch');
         verified = true;
       } else if (!verified) {
         if ((await this.account()).id !== accountId) throw Error('account_mismatch');
@@ -1135,7 +1196,7 @@ export class TupaClient implements SyncProvider {
       pull: (cursor = 0, limit = 30) => request<Feed>('sync?cursor=' + cursor + '&limit=' + limit),
       push: (operations) => request<{ items: CloudRecord[] }>('sync', { operations }),
     };
-    if (!guest) {
+    if (!guest && !app) {
       provider.connectorTarget = (source, type) =>
         request<{ record: CloudRecord; op: string }>(
           'records/connector-target?' + new URLSearchParams({ source, type }),

@@ -8,6 +8,7 @@ import {
 import { changeHints } from '../records/sync-watch';
 import { uuid, type CloudRecord } from '@tupa/schemas';
 import {
+  builtinPatch,
   proposalGrant,
   proposalGrantInput,
   proposalInput,
@@ -31,6 +32,7 @@ import {
   type Principal,
   type Statement,
 } from '../core/platform';
+import { declaredType } from '../apps/declarations';
 import { Records } from '../records/records';
 import { liveProposalGrant, ownerSession } from '../records/proposal-write';
 import { audit, rateLimit, recheckPrincipal } from './credentials';
@@ -54,7 +56,8 @@ export function proposalSubmission(app: CloudApp, platform: Platform) {
     requireThat(row, 401, 'proposal_unavailable');
     const grant = proposalGrant.parse(JSON.parse(row.config));
     requireThat(c.req.header('x-zone-id') === undefined, 403, 'zone_forbidden');
-    const { requestId, patch } = proposalInput.parse(await json(c));
+    const { requestId, patch: suggested } = proposalInput.parse(await json(c));
+    const patch = grant.type.startsWith('tupa.') ? builtinPatch.parse(suggested) : suggested;
     const fields = Object.keys(patch);
     const allowed = new Set<string>(grant.fields);
     requireThat(
@@ -344,6 +347,12 @@ export function proposalManagement(me: CloudApp, platform: Platform) {
       config.recordId,
     );
     requireThat(target, 404, 'record_not_found');
+    // A built-in target has a closed set of names, even before its type is considered.
+    requireThat(
+      !target.type.startsWith('tupa.') ||
+        (config.fields.length <= 3 &&
+          config.fields.every((name) => Object.hasOwn(builtinPatch.shape, name))),
+    );
     const fields =
       target.type === 'tupa.note'
         ? ['title', 'content']
@@ -352,7 +361,7 @@ export function proposalManagement(me: CloudApp, platform: Platform) {
           : (target.type === 'tupa.event' || target.type === 'tupa.booking') &&
               scheduledItem.safeParse((JSON.parse(target.doc) as CloudRecord).payload).success
             ? ['title', 'start', 'end']
-            : [];
+            : ((await declaredType(db, config.zoneId, target.type))?.suggests ?? []);
     requireThat(
       config.fields.every((field) => fields.includes(field)),
       422,

@@ -1,3 +1,4 @@
+import { appPrincipal, appRoutes } from '../apps/access';
 import { bindingProof } from '../projections/access';
 import { projectionReader } from '../projections/reader';
 import { storedGrant } from '@tupa/schemas/evidence';
@@ -60,7 +61,9 @@ export function createApp(platform: Platform) {
     requireThat(auth?.[1], 401, 'unauthorized');
     const p = auth[1].startsWith('guest_')
       ? await guestPrincipal(platform, auth[1], c.req.header('x-zone-id'), c.req.method, c.req.path)
-      : await authenticate(platform, auth[1], c.req.header('x-zone-id'));
+      : auth[1].startsWith('app_')
+        ? await appPrincipal(platform, auth[1], c.req.header('x-zone-id'), c.req.method, c.req.path)
+        : await authenticate(platform, auth[1], c.req.header('x-zone-id'));
     if (p.scope === 'evidence') {
       requireThat(p.appGrant, 403, 'app_forbidden');
       const grant = storedGrant.parse(JSON.parse(p.appGrant));
@@ -76,6 +79,7 @@ export function createApp(platform: Platform) {
       }
       c.set('evidenceGrant', grant);
     } else if (
+      !p.app &&
       c.req.method !== 'GET' &&
       c.req.method !== 'HEAD' &&
       c.req.path !== '/mcp' &&
@@ -85,6 +89,7 @@ export function createApp(platform: Platform) {
     c.set('principal', p);
     await next();
   });
+  appRoutes(app, platform);
   storageUsageRoutes(app, platform);
   zoneRoutes(app, platform);
   recordRoutes(app, platform);

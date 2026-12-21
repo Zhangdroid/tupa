@@ -167,6 +167,7 @@ function validateMetadata(db, expected) {
     ['0019_entity_keys.sql', ['entity_keys', 'entity_key_jobs']],
     ['0020_personal_memory.sql', ['memory_rules', 'personal_memories']],
     ['0021_identity_isolation.sql', ['identity_isolation']],
+    ['0022_apps.sql', ['apps']],
   ]) {
     if (applied.includes(migration))
       for (const name of tables) check(table.get(name), 'missing_table');

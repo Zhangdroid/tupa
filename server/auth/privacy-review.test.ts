@@ -180,6 +180,7 @@ it('builds a counts-only summary without requesting references and reflects sepa
     ongoingEvidence: 1,
     mcpEvidence: 1,
     projections: 1,
+    appCredentials: 0,
     proposalOnly: 1,
   });
   const other = new TupaClient(platform.origin, undefined, transport);

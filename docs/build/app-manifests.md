@@ -23,6 +23,8 @@ Both the catalog and each entry have `version: 1`. In an entry, `recordTypes` li
 
 These declarations describe data compatibility, including uses that may have no installed client. Shared bills use participants, purchases, repayments and repayment reversals. Adding a local type to a manifest never creates a database schema or authorizes a sync.
 
+To install an app with its own record types, use a [version 2 declaration](app-data.md) instead.
+
 ## Review access
 
 Discovery does not issue tokens or change grants. For an evidence request, show the exact field, record types, source zone, expiration and MCP setting. Preview the results and follow [app grants](../access/app-grants.md). For a projection request, review the purpose, participant binding, source policy and expiration in [personal views](../access/personal-views.md). Obtain separate consent for each grant. Never hand an app the account session. Review current authority in [authorizations](../access/authorizations.md) and revoke it separately.

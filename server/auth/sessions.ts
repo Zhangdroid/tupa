@@ -58,15 +58,17 @@ export function loginSessionRoutes(me: CloudApp, platform: Platform) {
       evidence: number;
       proposal: number;
       projection: number;
+      app: number;
       privateReferences: number;
       pendingProposals: number;
     }>(
       `WITH named AS (
-         SELECT token,scope,device FROM sessions WHERE user=? AND scope IN ('evidence','proposal')
-         AND json_extract(coalesce(app_grant,proposal),'$.appId')=?
+         SELECT token,scope,device FROM sessions WHERE user=? AND scope IN ('evidence','proposal','app')
+         AND json_extract(coalesce(app_grant,proposal,app_access),'$.appId')=?
        )
        SELECT (SELECT count(*) FROM named WHERE scope='evidence') AS evidence,
        (SELECT count(*) FROM named WHERE scope='proposal') AS proposal,
+       (SELECT count(*) FROM named WHERE scope='app') AS app,
        (SELECT count(*) FROM projection_grants WHERE namespace IN (
          SELECT seed FROM projection_namespaces WHERE subject=? AND app=?)) AS projection,
        (SELECT count(*) FROM private_references WHERE owner=? AND grant_token IN (
@@ -81,13 +83,13 @@ export function loginSessionRoutes(me: CloudApp, platform: Platform) {
       p.user,
     );
     requireThat(row, 500, 'impact_unavailable');
-    const { privateReferences, pendingProposals, ...credentials } = row;
+    const { privateReferences, pendingProposals, app, ...credentials } = row;
     await recheckPrincipal(platform, p);
     return c.json(
       authorizationImpact.parse({
         version: 1,
         appId,
-        credentials,
+        credentials: { ...credentials, ...(app ? { app } : {}) },
         privateReferences,
         pendingProposals,
       }),

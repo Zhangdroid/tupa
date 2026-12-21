@@ -8,6 +8,8 @@ Give an agent permission to suggest changes to selected fields on **one existing
 | `tupa.task`                  | `title`, `done`                                       |
 | `tupa.event`, `tupa.booking` | `title`, `start`, `end` on a scheduled itinerary item |
 
+For any other record type, the owner can select the fields listed in `suggests` by its installed [declaration](../build/app-data.md). A suggested value is text, a number or a boolean.
+
 An itinerary item must already have a valid [Trip schedule](../build/trip.md), including `itineraryV1` and a start time. A draft edits a local itinerary record only. It cannot contact a reservation service, change a booking with a vendor or touch payments. The zone, schedule metadata, time zone, location, private notes and all other fields remain outside the editable set.
 
 The credential cannot read the record, create or delete anything in the zone, submit a proposal for another record or use MCP. It never grants access to financial data. Existing write tokens still allow direct edits. Revoke any broader credential previously issued to the agent if the owner expects review-only behavior.

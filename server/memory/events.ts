@@ -1,6 +1,7 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { parse } from 'chrono-node/en';
 import type { CloudRecord } from '@tupa/schemas';
+import type { RecordTypeDeclaration } from '@tupa/schemas/apps';
 import PostalMime from 'postal-mime';
 import { parseImport } from '@tupa/schemas/import';
 
@@ -102,7 +103,11 @@ interface Facts {
   event?: { drivingTest: boolean; source: string; evidence: string; timeZone: string };
 }
 export const eventTypes = ['tupa.email', 'tupa.event', 'tupa.booking', 'tupa.reminder'];
-export function eventFacts(r: CloudRecord, defaultZone: string): Facts {
+export function eventFacts(
+  r: CloudRecord,
+  defaultZone: string,
+  declared?: RecordTypeDeclaration,
+): Facts {
   const p = r.payload;
   const text = [p.subject, p.title, p.service, p.body, p.content, p.description]
     .map(string)
@@ -110,6 +115,23 @@ export function eventFacts(r: CloudRecord, defaultZone: string): Facts {
     .split(/^>|^On .+ wrote:|^---+\s*Original Message/im)[0]!
     .trim();
   const changed = instant(p.sentAt) ?? instant(p.modifiedAt) ?? Number(r.updatedAt.slice(0, 13));
+  if (declared?.start) {
+    // Trust only the field the app named. Never infer a time from its prose.
+    const start = instant(p[declared.start]);
+    if (start === undefined) return { changed };
+    const zone = declared.timeZone ? string(p[declared.timeZone]) : '';
+    return {
+      changed,
+      start,
+      status: 'scheduled',
+      event: {
+        timeZone: zone && validZone(zone) ? zone : defaultZone,
+        drivingTest: false,
+        evidence: string(p[declared.start]),
+        source: 'field',
+      },
+    };
+  }
   if (!eventTypes.includes(r.type)) return { changed };
   const reminder = r.type === 'tupa.reminder' ? p.reminderV1 : undefined;
   if (

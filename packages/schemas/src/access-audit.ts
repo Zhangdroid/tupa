@@ -39,11 +39,12 @@ export const accessAuditEvent = z.strictObject({
   seq: z.int().positive(),
   at: z.int().positive(),
   source: z.enum(['http', 'mcp']),
-  recipient: z.enum(['evidence', 'projection', 'read', 'write', 'session']),
+  recipient: z.enum(['evidence', 'projection', 'read', 'write', 'session', 'app']),
   appId: appId.nullable(),
   grantId: uuid.nullable(),
   purpose: z.enum([
     'fixed',
+    'shared',
     ...evidencePolicies.map((entry) => entry.kind),
     ...purpose.options,
     ...tools.options,

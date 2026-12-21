@@ -1,3 +1,4 @@
+import type { AppCredential } from '@tupa/schemas/apps';
 import type { VectorLookup } from '../memory/search';
 import type { MemoryConfig } from '../memory/engine';
 import type { Models } from '../ai/service';
@@ -61,9 +62,17 @@ export function equal(a: string, b: string) {
   return n === 0;
 }
 export const day = 86400000;
+// Record types an app credential can read or write in its zone.
+export interface AppScope {
+  credential: AppCredential;
+  read: string[];
+  write: string[];
+}
 export interface Principal {
   guest?: boolean;
   appGrant?: string | null;
+  appAccess?: string | null;
+  app?: AppScope;
   user: string;
   device: string;
   token: string;
