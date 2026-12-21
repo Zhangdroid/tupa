@@ -74,3 +74,48 @@ node scripts/recovery.mjs restore-s3 /mnt/private/complete /srv/tupa/recovered
 ```
 
 The command verifies the archive before writing. It reuses matching objects, creates absent objects with `If-None-Match: *`, reads them back and refuses mismatches. An interrupted attempt may leave verified objects in the destination. Retry with the same archive, bucket and an unused local target. Recovery publishes the local directory only after all objects pass. It retains the local file copies. Protect those copies, the repository and any temporary storage. Reconfigure the host for the intended destination and verify sign-in and attachment reads before switching over. No credentials are copied from environment variables.
+
+## Encrypted snapshots and scheduled checks
+
+Use a dedicated, initialized [restic repository](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html) for each installation. The CLI was tested with restic 0.20.0. Set `RESTIC_REPOSITORY` to an absolute directory or remote repository and `RESTIC_PASSWORD_FILE` to an absolute, owner-only regular file. Keep both outside the data directory. Supply repository credentials separately from Tupa storage credentials. Do not set a password or password command in the environment. Escrow the repository password and original installation settings separately.
+
+Stop all writers first. Set `TMPDIR` to a private, encrypted local volume outside the source and repository with space for several plaintext copies. A killed process may leave temporary directories. Inspect and remove abandoned staging directories securely before restarting jobs.
+
+```sh
+node scripts/vault.mjs save /srv/tupa/data
+node scripts/vault.mjs list
+node scripts/vault.mjs verify "$FULL_SNAPSHOT_ID"
+node scripts/vault.mjs restore "$FULL_SNAPSHOT_ID" /srv/tupa/new
+```
+
+For SQLite with S3-compatible storage, use `save-s3` and the source settings above. Use `restore-s3` with destination credentials to recover objects remotely. All sources can restore to local files. A save succeeds only after [backing up](https://restic.readthedocs.io/en/stable/040_backup.html), [restoring the exact snapshot with verification](https://restic.readthedocs.io/en/stable/050_restore.html) and checking the Tupa manifest, database and objects. Keep the successful full snapshot ID in the job log. A failed job may leave an unverified snapshot. Listing a snapshot does not prove it was verified. The tool never initializes, prunes or deletes repository snapshots. Periodically test actual disaster recovery on an isolated host and check repository integrity using restic.
+
+### Daily Linux example
+
+For a single writer managed by `systemctl --user` as `tupa.service`, install these two files in the operator's user unit directory. Adjust paths, including PATH for Node, restic and flock. Supply the private environment file with absolute `TUPA_DATA`, `TMPDIR`, the two restic settings and any object storage settings. Use mode 0600. Keep the user's service manager running while logged out. This example takes the service offline for the entire job. Use a maintenance window and a separate watchdog for a host failure or a killed job.
+
+```ini
+# tupa-backup.service
+[Unit]
+Description=Back up Tupa and verify recovery
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/tupa/backup.env
+WorkingDirectory=/srv/tupa
+ExecStart=/bin/sh /srv/tupa/scripts/backup-job.sh
+```
+
+```ini
+# tupa-backup.timer
+[Unit]
+Description=Daily Tupa recovery rehearsal
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+
+[Install]
+WantedBy=timers.target
+```
+
+Reload with `systemctl --user daemon-reload`. During a maintenance window, run `systemctl --user start tupa-backup.service`, inspect the journal for a successful snapshot and check the original service. Enable with `systemctl --user enable --now tupa-backup.timer`. Monitor failures and missing daily successes independently. The job takes an exclusive lock, stops an active service and attempts to restart it on normal exit, error or termination. It leaves an inactive service stopped. Do not use this wrapper for multiple writers or an external restart supervisor.

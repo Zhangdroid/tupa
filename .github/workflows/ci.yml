@@ -38,6 +38,11 @@ jobs:
         run: node --test scripts/start.test.mjs
       - name: Verify cloud archive integrity
         run: node --test scripts/archive.test.mjs scripts/recovery.test.mjs
+      - name: Rehearse encrypted snapshots and scheduler failure recovery
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y restic
+          node --test scripts/vault.test.mjs
       - name: Verify the independent v1 contract on Node and Workers
         run: pnpm test:contract
       - name: Round-trip from Workers emulation into standalone storage
