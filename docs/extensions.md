@@ -28,6 +28,16 @@ Reserve `tupa.*` for built-ins. Registered types validate their own payloads. Un
 
 ## Storage
 
+Compare an adapter with the [portable cases](../conformance/adapters/README.md) before connecting it to a host. The bridge runs trusted synthetic operations, including SQL, in a disposable directory. It creates local SQLite and disk stores or starts local D1 and R2 emulation with a temporary configuration. It never opens an installation or a remote bucket. A metadata `run` result counts only direct DML effects. For D1 this requires reading SQLite's `changes()` in the same batch, adding one statement per `run`. Trigger writes are checked separately.
+
+```sh
+for host in node workers; do
+  for suite in sqlite objects; do
+    python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/adapter-bridge.mjs" "$host"
+  done
+done
+```
+
 [Node](../server/storage/local.ts) selects SQLite plus disk. [Workers](../server/storage/cloudflare.ts) selects D1 plus R2. The host wires metadata and files independently. A NAS can keep a local database and implement `objects()` with its own object client. Changing where the host runs does not require changing the data format.
 
 ```ts

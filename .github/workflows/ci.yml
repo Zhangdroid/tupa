@@ -37,6 +37,14 @@ jobs:
         run: vp check
       - name: Test
         run: vp test
+      - name: Compare local storage adapters with the portable contracts
+        run: |
+          python3 -I -B conformance/adapters/test_runner.py
+          for host in node workers; do
+            for suite in sqlite objects; do
+              python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/adapter-bridge.mjs" "$host"
+            done
+          done
       - name: Test setup plans and provisioning safeguards
         run: node --test scripts/start.test.mjs scripts/doctor.test.mjs
       - name: Verify cloud archive integrity

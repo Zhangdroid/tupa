@@ -9,7 +9,16 @@ export function d1(database: D1Database): MetadataAdapter {
       return (await stmt(sql, args).all<T>()).results;
     },
     async run(sql, ...args) {
-      return (await stmt(sql, args).run()).meta.changes;
+      // D1 meta.changes includes rows written by triggers. Read the direct
+      // count on the same connection before another write can intervene.
+      const [, count] = await database.batch<{ affected: number }>([
+        stmt(sql, args),
+        database.prepare('SELECT changes() AS affected'),
+      ]);
+      const affected = count?.results[0]?.affected;
+      if (affected === undefined || !Number.isSafeInteger(affected) || affected < 0)
+        throw Error('invalid_change_count');
+      return affected;
     },
     async batch(queries) {
       if (queries.length) await database.batch(queries.map(([sql, ...args]) => stmt(sql, args)));

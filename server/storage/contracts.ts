@@ -3,6 +3,7 @@ export type Arg = string | number | null;
 export type Statement = [string, ...Arg[]];
 export interface DB {
   all<T = Record<string, unknown>>(sql: string, ...args: Arg[]): Promise<T[]>;
+  /** Directly affected rows for DML, excluding triggers and cascades. */
   run(sql: string, ...args: Arg[]): Promise<number>;
   /** All statements commit in order or all roll back. */
   batch(queries: Statement[]): Promise<void>;
