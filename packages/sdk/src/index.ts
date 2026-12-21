@@ -1,3 +1,8 @@
+import {
+  duplicatePreview,
+  type DuplicatePreviewInput,
+  type DuplicatePreview,
+} from '@tupa/schemas/duplicate-preview';
 import { reindexJob, submitReindex, type ReindexJob } from '@tupa/schemas/reindex';
 import { validateAppCatalog } from './app-manifests';
 export {
@@ -505,6 +510,9 @@ export class TupaClient implements SyncProvider {
     for (const [key, value] of Object.entries(page))
       if (value !== undefined) params.set(key, String(value));
     return this.json<ProjectionPage>('projections' + (params.size ? '?' + params : ''));
+  }
+  async previewDuplicates(input: DuplicatePreviewInput): Promise<DuplicatePreview> {
+    return duplicatePreview.parse(await this.json('entities/duplicates/preview', 'POST', input));
   }
   duplicateCandidates(id: string, { limit, after }: { limit?: number; after?: string } = {}) {
     const query = new URLSearchParams();

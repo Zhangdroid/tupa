@@ -1,3 +1,4 @@
+import { previewDuplicates } from './duplicate-preview';
 import { changeHints } from './sync-watch';
 import { entityGraph } from './entity-graph';
 import { candidates, confirmDuplicate, revokeDuplicate } from './duplicates';
@@ -48,6 +49,10 @@ export function recordRoutes(app: CloudApp, platform: Platform) {
       ),
     );
   }
+  app.post('/v1/entities/duplicates/preview', async (c) => {
+    requireThat(!Object.keys(c.req.query()).length);
+    return c.json(await previewDuplicates(platform, c.get('principal'), await json(c)));
+  });
   app.get('/v1/entities/:id/duplicates', async (c) =>
     c.json(await candidates(records(c.get('principal')), c.req.param('id'), c.req.query())),
   );

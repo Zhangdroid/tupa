@@ -114,3 +114,18 @@ const memberships = await client.entityRelations(personId, {
 ```
 
 Relations and timelines accept exact `kind`, `direction` (`in` or `out`) and `origin` (`manual`, `import` or `ai`) filters. Timeline bounds are ISO instants, inclusive at `from` and exclusive at `to`. The linked record supplies the occurrence time, such as an event's start. Undated records fall back to their creation time. Two different links to the same record remain two results.
+
+## Preview duplicate links in batches
+
+A signed-in owner can call `POST /v1/entities/duplicates/preview` in the selected zone. To compare a selection, send `{"ids":[...entity IDs...]}` with 2–32 distinct live entity IDs. All must belong to this zone. Comparisons skip unlike types. The operation is read-only. It returns no names, aliases or other payload fields.
+
+For a complete scan of one type, start with `{"type":"tupa.person"}`. Follow `next` as `after` with the same type, including after pages with no matches. The scan compares every unordered pair once, including pairs in different blocks, up to 256 comparisons per page. Total work grows quadratically. Prefer a selection when available. A record change can invalidate the cursor with HTTP 409. Restart a stale scan before reviewing results.
+
+`scanned` counts comparisons on this page. Each matching pair appears with a `basis` and one review status.
+
+- `candidate` has no previous link. `revoked` has a withdrawn link. Review the two records and past decisions before approving either case. The `confirmation` object deliberately lacks the approval flag. Only after an explicit decision, add `confirm: true` and send it to the existing `POST /v1/entities/{id}/duplicates` using the item's first ID.
+- `current` has a live decision covering both revisions. `stale` has a live decision covering older revisions. Inspect the identity view before withdrawing a previous decision. The preview lists present name or alias matches only. A renamed pair may no longer match and still have a decision in the identity view.
+
+No record is merged, rewritten or deleted. Approval adds one direct, reversible assertion. Approving two pairs never creates a third. Finish a paginated scan before writing any decision.
+
+Use `client.previewDuplicates(input)` from the SDK with an owner session. Discard outstanding previews after signing out or switching zones.

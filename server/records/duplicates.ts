@@ -27,11 +27,11 @@ const assertion = z.strictObject({
   toClock: clock,
   evidence: duplicateCandidate.shape.basis,
 });
-const columns = `r.id,r.type,r.op AS revision,r.stamp,
+export const columns = `r.id,r.type,r.op AS revision,r.stamp,
   CASE r.type WHEN 'tupa.event' THEN json_extract(r.doc,'$.payload.title')
   ELSE json_extract(r.doc,'$.payload.name') END AS label,
   coalesce(json_extract(r.doc,'$.payload.entityV1.aliases'),'[]') AS aliases`;
-type Row = {
+export type Row = {
   id: string;
   type: EntityKind;
   revision: string;
@@ -40,12 +40,12 @@ type Row = {
   aliases: string;
 };
 
-function matcher(row: Row) {
+export function matcher(row: Row) {
   const match = entityMatcher(row.label, JSON.parse(row.aliases));
   return (other: Row) => match(other.label, JSON.parse(other.aliases));
 }
 
-function source(a: string, b: string) {
+export function source(a: string, b: string) {
   return duplicateKind + ':' + (a < b ? a + ':' + b : b + ':' + a);
 }
 

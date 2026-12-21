@@ -1,3 +1,4 @@
+import { duplicatePreview, duplicatePreviewInput } from '@tupa/schemas/duplicate-preview';
 import { reindexJob, submitReindex } from '@tupa/schemas/reindex';
 import { appManifestCatalog } from '@tupa/schemas/app-manifests';
 import { authorizations, revokeApplicationInput } from '@tupa/schemas/authorizations';
@@ -121,6 +122,7 @@ const bodies: Record<string, z.ZodType> = {
     content: z.string().max(256000),
   }),
   'POST /v1/ai/invoke': invocation,
+  'POST /v1/entities/duplicates/preview': duplicatePreviewInput,
   'POST /v1/memory/reindex/jobs': submitReindex,
   'POST /v1/memory/search': memoryQuery,
   'POST /v1/memory/process': processInput,
@@ -170,6 +172,7 @@ const graphQueries: Record<string, z.ZodObject> = {
 const responses: Record<string, z.ZodType> = {
   'GET /v1/me/app-manifests': appManifestCatalog,
   'GET /v1/me/authorizations': authorizations,
+  'POST /v1/entities/duplicates/preview': duplicatePreview,
   'POST /v1/memory/reindex/jobs': reindexJob,
   'GET /v1/memory/reindex/jobs/{id}': reindexJob,
   'DELETE /v1/memory/reindex/jobs/{id}': reindexJob,
