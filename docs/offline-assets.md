@@ -86,6 +86,56 @@ the selected private scope. Keep platform file permissions in secure storage.
   file queued. This API does not add a download cache or an automatic cleanup
   policy for local files.
 
+## Shared cache controls
+
+Both download adapters implement `AssetCache` from `@tupa/sdk/asset-cache`.
+Memory and disk budgets are host choices. No cleanup runs automatically.
+
+```ts
+import { sqliteAssetCache } from '@tupa/sdk/asset-cache';
+
+// Reuse the same private OfflineSQLite driver and authenticated owner scope.
+const cache = sqliteAssetCache(driver, scope);
+await cache.fetch(client, asset, { signal });
+cache.pin(asset, true);
+const usage = cache.usage();
+const page = cache.entries(25);
+const result = cache.trim({ keepBytes: targetBytes, maxEntries: 10 });
+```
+
+- `usage()` counts entries including interrupted downloads. It reports
+  `readyBytes`, `partialBytes`, `pinnedBytes` and `reclaimableBytes` for this
+  scope. Pins are a subset of ready bytes. Only completed unpinned downloads
+  count as reclaimable. Logical sizes exclude journals, metadata, unused
+  database pages and queued uploads. Check filesystem free space separately.
+- `entries(1..100, afterHash?)` lists metadata in ascending digest order.
+  Pass the last hash to continue. Concurrent changes can affect later pages.
+  Keep the inventory private. Digests and access times can identify files.
+- Pinning requires a completed download. Both `remove` and `trim` preserve pins.
+  Explicitly call `pin(asset, false)` before removing even a corrupt pin.
+  A pin protects against SDK cleanup only. Avoid running older cleanup clients
+  unaware of pins against the same database.
+- `trim` can finish with `remaining` above the target and `more: false` when
+  pins prevent further reduction. Only explicit `remove` clears interrupted
+  downloads. Cache operations never modify originals or queued uploads.
+
+### Portable SQLite downloads
+
+Use `sqliteAssetCache` with the same [SQLite drivers](background-sync.md)
+as the offline replica. The caller owns the connection and persistence.
+The runtime must provide Web Crypto SHA-256 and secure randomness, plus a
+streaming Fetch transport for downloads. Run synchronous SQLite work off
+the UI thread. A scope includes the canonical origin, owner account and zone.
+Do not open another user's scope or expose cached bytes after sign-out.
+
+The portable adapter accepts files up to 32 MiB and buffers one entire file
+for verification. Database and digest operations can allocate additional
+copies. Choose smaller files on constrained devices. Interrupted transfers
+leave an empty reservation and restart from zero. A complete verified BLOB
+is published atomically. Every read verifies the whole snapshot again.
+`stream` delivers up to 1 MiB per callback from that memory snapshot.
+Use the Node adapter below for larger files or durable byte-range resumption.
+
 ## Verified Node download cache
 
 `@tupa/sdk/node-asset-cache` stores downloads in a dedicated SQLite database per
@@ -128,7 +178,7 @@ incomplete output and retry. On `cache_corrupt`, call `remove(asset)` explicitly
 and fetch again.
 
 Nothing is automatically evicted. Call `trim({keepBytes, maxEntries})` to evict
-up to 1–100 completed entries, starting with the least recently accessed.
+up to 1–100 completed unpinned entries, starting with the least recently accessed.
 The target and `remaining` count logical bytes of completed downloads, excluding
 database overhead and partial transfers. Repeat while `more` is true. Explicit
 `remove(asset)` also handles interrupted downloads. Neither operation touches

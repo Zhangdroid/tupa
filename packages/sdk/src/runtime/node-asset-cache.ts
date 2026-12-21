@@ -3,18 +3,22 @@ import { createHash, randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { hash, uuid } from '@tupa/schemas';
+import type { AssetCache } from '../asset-cache';
+import {
+  atomicCache,
+  authorizeCache,
+  blockSize,
+  cacheAsset,
+  cacheScope,
+  cacheSpace,
+} from '../cache-storage';
 import type { TupaClient } from '../index';
 import { assetCapabilities, downloadAsset, type AssetInfo } from '../large-assets';
-import type { ReplicaScope } from '../offline';
+import { sqliteDriver, type ReplicaScope } from '../offline';
 
-const blockSize = 1024 * 1024;
+const limit = 4 * 1024 ** 3;
 const digest = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
-function assetInfo({ hash: key, size }: AssetInfo) {
-  if (!Number.isSafeInteger(size) || size < 0 || size > 4 * 1024 ** 3)
-    throw Error('invalid_asset_size');
-  return { hash: hash.parse(key), size };
-}
+const assetInfo = (asset: AssetInfo) => cacheAsset(asset, limit);
 
 function directory(path: string) {
   mkdirSync(path, { recursive: true, mode: 0o700 });
@@ -23,26 +27,7 @@ function directory(path: string) {
 
 /** A dedicated database per owner scope. No caller-provided paths inside the cache. */
 export function nodeAssetCache(root: string, input: ReplicaScope) {
-  const origin = new URL(input.origin);
-  if (
-    origin.username ||
-    origin.password ||
-    origin.pathname !== '/' ||
-    origin.search ||
-    origin.hash ||
-    (origin.protocol !== 'https:' &&
-      !(
-        origin.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(origin.hostname)
-      )) ||
-    !input.accountId ||
-    input.grantId !== undefined
-  )
-    throw Error('invalid_cache_scope');
-  const scope = {
-    origin: origin.origin,
-    accountId: input.accountId,
-    zoneId: uuid.parse(input.zoneId),
-  };
+  const scope = cacheScope(input);
   const base = resolve(root);
   directory(base);
   const cache = join(base, 'tupa-downloads-v1');
@@ -64,17 +49,7 @@ export function nodeAssetCache(root: string, input: ReplicaScope) {
     );
     CREATE INDEX IF NOT EXISTS downloads_age ON downloads(ready,touched,hash);`);
 
-  function atomic<T>(work: () => T) {
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const result = work();
-      db.exec('COMMIT');
-      return result;
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-  }
+  const driver = sqliteDriver(db);
   function entry(asset: AssetInfo) {
     const row = db.prepare('SELECT * FROM downloads WHERE hash=?').get(asset.hash);
     if (!row) return undefined;
@@ -151,28 +126,8 @@ export function nodeAssetCache(root: string, input: ReplicaScope) {
       options: { fetch?: typeof fetch; signal?: AbortSignal } = {},
     ) {
       const asset = assetInfo(input);
-      const { signal, fetch: transport = fetch } = options;
-      const provider = client.syncProvider(scope);
-      const credentials = client.credentials;
-      const token = credentials.accessToken;
-      function guard() {
-        signal?.throwIfAborted();
-        if (client.credentials !== credentials || client.credentials.accessToken !== token)
-          throw Error('session_changed');
-      }
+      const { guard, endpoint } = await authorizeCache(client, scope, options);
       guard();
-      if ((await provider.pull(0, 1)).zoneId !== scope.zoneId) throw Error('zone_mismatch');
-      guard();
-      const endpoint = {
-        origin: scope.origin,
-        zoneId: scope.zoneId,
-        token,
-        ...(signal && { signal }),
-        fetch: (url: RequestInfo | URL, init?: RequestInit) => {
-          guard();
-          return transport(url, init);
-        },
-      };
       db.prepare(
         'INSERT OR IGNORE INTO downloads(hash,generation,size,touched) VALUES(?,?,?,?)',
       ).run(asset.hash, randomUUID(), asset.size, Date.now());
@@ -206,7 +161,7 @@ export function nodeAssetCache(root: string, input: ReplicaScope) {
               if (buffered === blockSize || position + buffered === asset.size) {
                 // The generation fences stale writers after explicit removal. The
                 // offset also prevents two downloaders from advancing the same row.
-                atomic(() => {
+                atomicCache(driver, () => {
                   if (
                     !db
                       .prepare(
@@ -239,41 +194,6 @@ export function nodeAssetCache(root: string, input: ReplicaScope) {
         throw Error('cache_changed');
       return asset;
     },
-    /** Explicit removal includes corrupt and incomplete downloads. */
-    remove(input: AssetInfo) {
-      const asset = assetInfo(input);
-      return !!db
-        .prepare('DELETE FROM downloads WHERE hash=? AND size=?')
-        .run(asset.hash, asset.size).changes;
-    },
-    /** Only completed downloads are eligible. The target counts their logical bytes. */
-    trim({ keepBytes, maxEntries }: { keepBytes: number; maxEntries: number }) {
-      if (
-        !Number.isSafeInteger(keepBytes) ||
-        keepBytes < 0 ||
-        !Number.isSafeInteger(maxEntries) ||
-        maxEntries < 1 ||
-        maxEntries > 100
-      )
-        throw Error('invalid_cache_budget');
-      return atomic(() => {
-        let remaining = Number(
-          db.prepare('SELECT coalesce(sum(size),0) AS total FROM downloads WHERE ready=1').get()!
-            .total,
-        );
-        let removed = 0;
-        for (const row of db
-          .prepare(
-            'SELECT generation,size FROM downloads WHERE ready=1 ORDER BY touched,hash LIMIT ?',
-          )
-          .all(maxEntries)) {
-          if (remaining <= keepBytes) break;
-          db.prepare('DELETE FROM downloads WHERE generation=?').run(String(row.generation));
-          remaining -= Number(row.size);
-          removed++;
-        }
-        return { removed, remaining, more: remaining > keepBytes };
-      });
-    },
-  };
+    ...cacheSpace(driver, limit),
+  } satisfies AssetCache & { close(): void };
 }

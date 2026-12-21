@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { fixture } from '../../../server/runtime/test-installation';
+import { sqliteAssetCache, type AssetCache } from './asset-cache';
 import { nodeAssetCache } from './runtime/node-asset-cache';
 import { OfflineReplica, sqliteDriver } from './offline';
 
@@ -67,6 +68,8 @@ it('resumes at the durable offset and verifies complete bytes again offline acro
   };
   await expect(first.fetch(client, asset, { fetch: interrupted })).rejects.toThrow('disconnected');
   expect(first.status(asset)).toEqual({ ready: false, received: block });
+  expect(first.usage()).toMatchObject({ partialBytes: block, readyBytes: 0, reclaimableBytes: 0 });
+  expect(() => first.pin(asset, true)).toThrow('cache_miss');
   expect(first.trim({ keepBytes: 0, maxEntries: 1 })).toEqual({
     removed: 0,
     remaining: 0,
@@ -261,4 +264,161 @@ it('resumes a large download without ranges and bounds application buffers', asy
     received.update(bytes);
   });
   expect(received.digest('hex')).toBe(asset.hash);
+});
+
+for (const backend of ['node', 'sqlite']) {
+  it(`protects offline pins while bounding eviction and inventory after reopening ${backend}`, async () => {
+    const { open, scope, client, transport, root } = await setup();
+    const db = new DatabaseSync(join(root, 'shared.sqlite'));
+    releases.push(() => db.close());
+    const driver = sqliteDriver(db);
+    const replica = new OfflineReplica(driver, scope, client);
+    const create = (): AssetCache =>
+      backend === 'node' ? open() : sqliteAssetCache(driver, scope);
+    const cache = create();
+    const data = [1, 2, 3].map((i) => new Uint8Array(i).fill(i));
+    const pinned = info(data[2]!);
+    expect(() => cache.pin(pinned, true)).toThrow('cache_miss');
+    for (const bytes of data) {
+      const asset = info(bytes);
+      await client.upload(asset.hash, bytes.buffer);
+      await cache.fetch(client, asset, { fetch: transport });
+      await replica.createWithAsset('tupa.file', { title: 'unsynced' }, bytes.buffer);
+    }
+    cache.pin(pinned, true);
+    const again = create();
+    expect(again.usage()).toEqual({
+      entries: 3,
+      readyBytes: 6,
+      pinnedBytes: 3,
+      reclaimableBytes: 3,
+      partialBytes: 0,
+    });
+    const page = again.entries(2);
+    expect(page).toHaveLength(2);
+    const list = page.concat(again.entries(2, page.at(-1)!.hash));
+    expect(list.map((row) => row.hash)).toEqual(data.map((bytes) => info(bytes).hash).sort());
+    expect(list.filter((row) => row.pinned)).toMatchObject([pinned]);
+    expect(() => again.entries(101)).toThrow('invalid_cache_budget');
+    expect(again.remove(pinned)).toBe(false);
+    expect(again.trim({ keepBytes: 0, maxEntries: 1 })).toMatchObject({ removed: 1, more: true });
+    expect(again.trim({ keepBytes: 0, maxEntries: 1 })).toEqual({
+      removed: 1,
+      remaining: 3,
+      more: false,
+    });
+    expect(await again.read(pinned, 3)).toEqual(data[2]!.buffer);
+    again.pin(pinned, false);
+    expect(again.remove(pinned)).toBe(true);
+    expect(again.usage().entries).toBe(0);
+    expect(replica.status().pending).toBe(3);
+    for (const bytes of data) expect(replica.pendingAsset(info(bytes).hash)).toEqual(bytes.buffer);
+  });
+}
+
+it('separates portable cache profiles and checks session and size before publication', async () => {
+  const { scope, client, transport } = await setup();
+  const db = new DatabaseSync(':memory:');
+  releases.push(() => db.close());
+  const driver = sqliteDriver(db);
+  const cache = sqliteAssetCache(driver, scope);
+  const body = new Uint8Array([11, 12]);
+  const asset = info(body);
+  await client.upload(asset.hash, body.buffer);
+  const request = vi.fn(transport);
+  await expect(
+    cache.fetch(client, { ...asset, size: 32 * block + 1 }, { fetch: request }),
+  ).rejects.toThrow('invalid_asset_size');
+  expect(() => sqliteAssetCache(driver, { ...scope, grantId: 'guest' })).toThrow(
+    'invalid_cache_scope',
+  );
+  await expect(
+    sqliteAssetCache(driver, { ...scope, accountId: 'other' }).fetch(client, asset, {
+      fetch: request,
+    }),
+  ).rejects.toThrow('account_mismatch');
+  expect(request).not.toHaveBeenCalled();
+  await cache.fetch(client, asset, { fetch: transport });
+  for (const other of [
+    { ...scope, origin: 'https://other.example' },
+    { ...scope, accountId: 'other' },
+    { ...scope, zoneId: (await client.createZone('Other')).id },
+  ]) {
+    const isolated = sqliteAssetCache(driver, other);
+    expect(isolated.entries(10)).toEqual([]);
+    expect(isolated.remove(asset)).toBe(false);
+    expect(isolated.trim({ keepBytes: 0, maxEntries: 1 }).removed).toBe(0);
+    await expect(isolated.read(asset, 2)).rejects.toThrow('cache_miss');
+  }
+  expect(await cache.read(asset, 2)).toEqual(body.buffer);
+  expect(cache.remove(asset)).toBe(true);
+  await expect(
+    cache.fetch(client, asset, {
+      fetch: async (url, init) => {
+        const result = await transport(url, init);
+        client.credentials = { ...client.credentials };
+        return result;
+      },
+    }),
+  ).rejects.toThrow('session_changed');
+  expect(cache.status(asset).ready).toBe(false);
+});
+
+it('never publishes a removed or interrupted portable transfer or a corrupt snapshot', async () => {
+  const { scope, client, transport, root } = await setup();
+  const path = join(root, 'cache.sqlite');
+  const db = new DatabaseSync(path);
+  const driver = sqliteDriver(db);
+  const cache = sqliteAssetCache(driver, scope);
+  const bytes = new Uint8Array(block + 2).fill(9);
+  const asset = info(bytes);
+  await client.upload(asset.hash, bytes.buffer);
+  const abort = new AbortController();
+  await expect(
+    cache.fetch(client, asset, {
+      signal: abort.signal,
+      fetch: async (url, init) => {
+        const response = await transport(url, init);
+        abort.abort();
+        return response;
+      },
+    }),
+  ).rejects.toThrow();
+  expect(cache.status(asset)).toEqual({ ready: false, received: 0 });
+  await expect(
+    cache.fetch(client, asset, {
+      fetch: async (url, init) => {
+        expect(sqliteAssetCache(driver, scope).remove(asset)).toBe(true);
+        return transport(url, init);
+      },
+    }),
+  ).rejects.toThrow('cache_changed');
+  expect(cache.usage().entries).toBe(0);
+  await expect(
+    cache.fetch(client, asset, {
+      fetch: async () =>
+        new Response(new Uint8Array(bytes.length), {
+          headers: { 'content-length': String(bytes.length) },
+        }),
+    }),
+  ).rejects.toThrow('cache_corrupt');
+  expect(cache.status(asset).ready).toBe(false);
+  await cache.fetch(client, asset, { fetch: transport });
+  db.close();
+  const next = new DatabaseSync(path);
+  releases.push(() => next.close());
+  const offline = sqliteAssetCache(sqliteDriver(next), scope);
+  await expect(offline.read(asset, block)).rejects.toThrow('cache_read_too_large');
+  const offsets: number[] = [];
+  await offline.stream(asset, async (chunk, offset) => {
+    expect(chunk.byteLength).toBeLessThanOrEqual(block);
+    expect(chunk[0]).toBe(9);
+    chunk.fill(0);
+    offsets.push(offset);
+  });
+  expect(offsets).toEqual([0, block]);
+  next.exec('UPDATE tupa_cache_v1 SET body=zeroblob(size)');
+  const write = vi.fn(async () => {});
+  await expect(offline.stream(asset, write)).rejects.toThrow('cache_corrupt');
+  expect(write).not.toHaveBeenCalled();
 });
