@@ -185,8 +185,9 @@ try {
     return JSON.parse(message);
   }
   const tools = (await rpc('tools/list', {})).result.tools;
-  assert.equal(tools.length, 10);
+  assert.equal(tools.length, 11);
   assert.ok(tools.some((t) => t.name === 'search_memory'));
+  assert.ok(tools.some((t) => t.name === 'get_context'));
   assert.ok(tools.every((t) => t.annotations.readOnlyHint));
   const search = await rpc('tools/call', { name: 'search', arguments: { q: 'sunset' } });
   assert.equal(JSON.parse(search.result.content[0].text).items[0].id, note.id);

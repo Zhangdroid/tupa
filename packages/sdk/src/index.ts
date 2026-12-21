@@ -202,6 +202,29 @@ export interface SyncProvider {
   upload?(hash: string, data: ArrayBuffer): Promise<void>;
   push(operations: Mutation[]): Promise<{ items: CloudRecord[] }>;
 }
+export interface MemoryContext {
+  version: 1;
+  /** `uncertain` sources may be unrelated. `none` means the library has nothing about it. */
+  state: 'found' | 'uncertain' | 'none' | 'indexing';
+  timeZone: string;
+  day?: string;
+  answer?: { state: string; recordId?: string; start?: string | null; localTime?: string | null };
+  coverage: { pending: number; failed: number; vectors: string };
+  sources: Array<{
+    number: number;
+    relevance: 'likely' | 'possible';
+    recordId: string;
+    revision: string;
+    type: string;
+    title: string;
+    /** When the record was sent or last changed. Missing if the app cannot read the whole record. */
+    date?: string;
+    event: { start: string; localTime: string | null; status: string } | null;
+    passages: Array<{ anchor: string; excerpt: string }>;
+  }>;
+  /** The sources and how to use them, ready to place in a prompt. */
+  text: string;
+}
 export class TupaClient implements SyncProvider {
   private url: URL;
   get homeOrigin() {
@@ -1097,6 +1120,16 @@ export class TupaClient implements SyncProvider {
         partial: boolean;
       }>;
     }>('memory/search', 'POST', input);
+  }
+  /** What an assistant should read before answering, or a clear statement that nothing fits. */
+  memoryContext(input: {
+    q: string;
+    type?: string;
+    day?: string;
+    timeZone?: string;
+    limit?: number;
+  }) {
+    return this.json<MemoryContext>('memory/context', 'POST', input);
   }
   memoryStatus() {
     return this.json<{ pending: number; failed: number; indexed: number }>('memory/status');

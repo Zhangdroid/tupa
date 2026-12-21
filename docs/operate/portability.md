@@ -2,11 +2,11 @@
 
 The host supplies a runtime. Metadata, files and inference are separate decisions. Shared code uses web APIs and versioned contracts. Platform SDKs, process launchers and model libraries stay at the edges. [A test](../../server/core/portability.test.ts) checks shared modules for direct platform imports.
 
-| Host                               | Metadata default   | File default | Background work                                     | Local media                                                                   |
-| ---------------------------------- | ------------------ | ------------ | --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Node.js on Windows, Linux or macOS | SQLite             | Disk         | Automatic queue                                     | Bundled Tesseract WASM. Optional FFmpeg on PATH.                              |
-| NAS or Docker                      | SQLite in a volume | Volume       | Automatic queue                                     | Same OCR. Set `TUPA_FFMPEG=1` and rebuild for video.                          |
-| Cloudflare Workers                 | D1                 | R2           | Owner process endpoint or a configured Cron Trigger | No binary execution. Use a reachable task endpoint or a custom media adapter. |
+| Host                      | Metadata default   | File default | Background work                                     | Local media                                                                   |
+| ------------------------- | ------------------ | ------------ | --------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Node.js on Linux or macOS | SQLite             | Disk         | Automatic queue                                     | Bundled Tesseract WASM. Optional FFmpeg on PATH.                              |
+| NAS or Docker             | SQLite in a volume | Volume       | Automatic queue                                     | Same OCR. Set `TUPA_FFMPEG=1` and rebuild for video.                          |
+| Cloudflare Workers        | D1                 | R2           | Owner process endpoint or a configured Cron Trigger | No binary execution. Use a reachable task endpoint or a custom media adapter. |
 
 Use [the installer](setup.md) with the defaults unless you want a different combination. No Apple SDK, Rust toolchain, GPU or cloud account is needed for Node search. [Model tasks](../memory/search.md) are independent. A local app can use a hosted chat service and local OCR at the same time. A chat key does not enable remote background analysis.
 
@@ -33,4 +33,4 @@ Changing stores does not move existing files. Back up and verify the [archive](c
 - `pnpm check` and `pnpm test` check types, adapter contracts, authorization and indexing.
 - `node scripts/build.mjs` then `node scripts/verify/memory-smoke.mjs` starts an isolated Node service and recognizes a generated text card offline. Add `--video` with FFmpeg available to exercise frame decoding.
 - `pnpm cloud:roundtrip` exercises local Workers, D1 and R2 and restores into Node. `node scripts/verify/roundtrip.mjs --s3` uses the same Worker with an isolated HTTP bucket fixture, checking signed requests, read, write and deletion. It does not validate real AWS permissions.
-- [CI](../../.github/workflows/ci.yml) runs Node OCR on Windows and Linux, plus container and Worker checks on Linux.
+- [Backend CI](../../.github/workflows/backend.yml) runs Node OCR, container and Worker checks on Linux.

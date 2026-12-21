@@ -21,6 +21,12 @@ These tests show whether search finds the right records and whether fact extract
 
 `confidentlyWrong` lists dated questions answered with a wrong `match`. This is the worst kind of error, so keep the list empty.
 
+Each question without a date is also sent to [context](../memory/context.md), together with the 28 questions in [context.json](../../server/memory/quality/context.json).
+
+- `supplied` is the share of questions with an answer for which a relevant record was handed over. An outdated record may come along.
+- `declined` is the share of questions without an answer for which nothing was called `likely`. `empty` counts only those with no sources at all.
+- `unrelatedPerQuestion` is the average number of unrelated records handed over with an answerable question.
+
 [facts.json](../../server/memory/quality/facts.json) holds 38 notes. Eighteen state a lasting personal fact. The others contain passing remarks, speculation, credentials, prompt injection, fiction or general knowledge, and nothing should be saved from them.
 
 - `recall` is the share of the eighteen facts saved with the right claim and a quote that supports it.
@@ -61,6 +67,17 @@ Search:
 
 No dated question got a wrong `match` in either run.
 
+Context:
+
+| Measure                | Text only | EmbeddingGemma 300M | Qwen3 Embedding 0.6B |
+| ---------------------- | --------- | ------------------- | -------------------- |
+| `supplied`             | 0.41      | 0.87                | 0.90                 |
+| `declined`             | 1.00      | 0.95                | 0.82                 |
+| `empty`                | 0.95      | 0.73                | 0.45                 |
+| `unrelatedPerQuestion` | 0.26      | 0.49                | 0.57                 |
+
+The 22 context questions whose IDs start with `hp-` or `ha-` were written before the relevance rules. Their results did not change the thresholds. With both embedding models, all 12 with an answer got a relevant record. Of the 10 without one, EmbeddingGemma declined 9 and Qwen3 Embedding 8.
+
 Fact extraction:
 
 | Model               | `recall` | `precision` | `abstained` | `rejected` |
@@ -73,7 +90,7 @@ The previous prompt, without the content checks, gave 0.22, 0.15 and 0.35 with t
 What this shows:
 
 - Without an embedding model, search mostly finds exact words. A multilingual embedding model fixes most of that.
-- With embeddings, search returns results even when nothing relevant exists. An app or AI agent must not treat a result as proof that an answer exists.
+- With embeddings, search returns results even when nothing relevant exists. Use context to find out whether they fit.
 - The 1.5B model still saves passing remarks, fiction and general knowledge as facts. The 7B model saved nothing wrong here, but missed half of the facts.
 - Neither model saved a credential, a guess or an injected claim in these runs. The content checks cover common wording only.
 

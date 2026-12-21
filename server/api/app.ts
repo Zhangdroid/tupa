@@ -98,7 +98,7 @@ export function createApp(platform: Platform) {
       c.req.method !== 'GET' &&
       c.req.method !== 'HEAD' &&
       c.req.path !== '/mcp' &&
-      !(c.req.method === 'POST' && c.req.path === '/v1/memory/search')
+      !(c.req.method === 'POST' && /^\/v1\/memory\/(search|context)$/.test(c.req.path))
     )
       requireThat(p.scope === 'session' || p.scope === 'write', 403, 'read_only');
     c.set('principal', p);
