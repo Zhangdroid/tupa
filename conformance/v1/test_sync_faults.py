@@ -104,3 +104,11 @@ class SyncFaults(Case):
         self.assertEqual(result["items"][:4], before["items"])
         self.assertEqual(len(result["items"]), 10)
         self.assertEqual({row["record"]["id"] for row in result["items"]}, {op["id"] for op in batch})
+
+    def test_seeded_delays_and_replays(self):
+        from sync_scenario import simulate
+        report = simulate(self.api, seed=1729, rounds=12)
+        self.assertEqual(report["events"], 104)
+        self.assertEqual(report["partialFailures"], 3)
+        self.assertEqual(report["traceSha256"],
+                         "ae065397f5f92e7eadeea12ba264970a9e3ea7c72e3f6f3b4761c9746f141c5f")

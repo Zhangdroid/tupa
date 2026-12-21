@@ -2,10 +2,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, expect, it } from 'vite-plus/test';
+import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { TupaClient } from '@tupa/sdk';
 import { OfflineReplica, sqliteDriver } from '@tupa/sdk/offline';
-import type { Mutation } from '@tupa/schemas';
+import type { CloudRecord, Mutation } from '@tupa/schemas';
 import { digest } from '../core/platform';
 import { fixture } from '../runtime/test-installation';
 
@@ -205,3 +205,121 @@ it('survives a local acknowledgement rollback, then isolates one blocked record 
   expect((await client.get(blocked.id)).payload.title).toBe('Final');
   expect((await client.history(blocked.id)).items).toHaveLength(2);
 });
+
+it('repeatedly recovers three offline writers through seeded clock rollback, holds and lost acknowledgements', async () => {
+  const { open, transport, client } = await installation();
+  const writer = open(0);
+  const ids = Array.from(
+    { length: 24 },
+    (_, i) => writer.replica.create('tupa.task', { title: 'Seed ' + i, flag: 0 }).id,
+  );
+  const operations = writer.replica.pending();
+  await writer.replica.sync();
+  writer.db.close();
+  let seed = 1729;
+  function pick(limit: number) {
+    seed = (seed * 16807) % 2147483647;
+    return seed % limit;
+  }
+  const epoch = Date.now();
+  const rounds = 16;
+  const totals = { interrupted: 0, pages: 0, applied: 0 };
+  for (let round = 0; round < rounds; round++) {
+    // All three devices edit the same starting feed independently. Some have
+    // a device date years behind the host and their own previous edit.
+    for (const device of [1, 2, 3]) {
+      const { db, replica } = open(device);
+      while ((await replica.catchUp(1)).more) totals.pages++;
+      const now = vi
+        .spyOn(Date, 'now')
+        .mockReturnValue(
+          round % 4 === 3 ? epoch - 3 * 365 * 86400000 : epoch + 1000 * (round * 3 + device),
+        );
+      try {
+        for (let index = 0; index < 20; index++) {
+          const id = ids[pick(ids.length)]!;
+          const choice = pick(6);
+          if (choice === 0) replica.delete(id);
+          else if (choice === 1) replica.restore(id);
+          else if (choice === 2) replica.update(id, {}, ['flag']);
+          else
+            replica.update(id, {
+              title: 'T' + pick(10000),
+              flag: index,
+              ['device' + device]: round,
+            });
+        }
+      } finally {
+        now.mockRestore();
+      }
+      const edits = replica.pending();
+      expect(edits).toHaveLength(20);
+      expect(edits.slice(1).every((edit, i) => edit.clock! > edits[i]!.clock!)).toBe(true);
+      operations.push(...edits);
+      const id = edits[pick(20)]!.id;
+      replica.pauseRecord(
+        id,
+        edits.filter((edit) => edit.id === id).map((edit) => edit.op),
+      );
+      db.close();
+    }
+    const first = pick(3);
+    for (let i = 0; i < 3; i++) {
+      const device = ((first + i) % 3) + 1;
+      const dropped = open(device, async (url, init) => {
+        const result = await transport(url, init);
+        if (
+          result.ok &&
+          init?.method === 'POST' &&
+          url instanceof URL &&
+          url.pathname === '/v1/sync'
+        ) {
+          await result.body?.cancel();
+          totals.interrupted++;
+          throw Error('lost_receipt');
+        }
+        return result;
+      });
+      const pending = dropped.replica.pending();
+      await expect(dropped.replica.sync()).rejects.toThrow('lost_receipt');
+      dropped.db.close();
+      const retry = open(device);
+      expect(retry.replica.pending()).toEqual(pending);
+      expect(retry.replica.diagnostics()).toMatchObject({ action: 'retry', pausedRecords: 1 });
+      await retry.replica.sync();
+      const [held] = retry.replica.paused();
+      expect(retry.replica.pending()).toEqual(pending.filter((edit) => edit.id === held));
+      retry.replica.resumeRecord(held!);
+      await retry.replica.sync();
+      expect(retry.replica.status().pending).toBe(0);
+      retry.db.close();
+    }
+  }
+  expect(totals.pages).toBeGreaterThan(0);
+  expect(totals.interrupted).toBe(3 * rounds);
+  let cursor = 0;
+  const final = new Map<string, CloudRecord>();
+  for (;;) {
+    const feed = await client.pull(cursor, 1 + pick(30));
+    for (const event of feed.items) {
+      expect(event.seq).toBeGreaterThan(cursor);
+      cursor = event.seq;
+      final.set(event.record.id, event.record);
+      totals.applied++;
+    }
+    if (!feed.hasMore) break;
+  }
+  expect(totals.applied).toBe(24 + 3 * rounds * 20);
+  const model = expected(operations);
+  for (const device of [1, 2, 3]) {
+    const { db, replica } = open(device);
+    await replica.sync();
+    expect(replica.status()).toEqual({ cursor, pending: 0 });
+    for (const [id, row] of model) {
+      expect(replica.get(id)?.payload).toEqual(row.payload);
+      expect(replica.get(id)?.deleted).toBe(row.deleted);
+      expect(replica.get(id)).toEqual(final.get(id));
+    }
+    db.close();
+  }
+}, 60000);
