@@ -5,7 +5,12 @@ import {
   proposalPreview,
   proposalReview,
 } from '@tupa/schemas/proposal-batch';
-import { historyQuery, historyPage } from '@tupa/schemas/timeline';
+import {
+  historyQuery,
+  historyPage,
+  multiZoneHistoryQuery,
+  multiZoneHistoryPage,
+} from '@tupa/schemas/timeline';
 import { duplicatePreview, duplicatePreviewInput } from '@tupa/schemas/duplicate-preview';
 import {
   reindexQuery,
@@ -139,6 +144,7 @@ const bodies: Record<string, z.ZodType> = {
     content: z.string().max(256000),
   }),
   'POST /v1/ai/invoke': invocation,
+  'POST /v1/timeline/history': multiZoneHistoryQuery,
   'POST /v1/entities/duplicates/preview': duplicatePreviewInput,
   'POST /v1/memory/reindex/jobs/{id}/resume': resumeReindex,
   'POST /v1/memory/reindex/jobs': submitReindex,
@@ -193,6 +199,7 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/me/authorizations/impact': authorizationImpact,
   'GET /v1/me/authorizations': authorizations,
   'GET /v1/timeline/history': historyPage,
+  'POST /v1/timeline/history': multiZoneHistoryPage,
   'POST /v1/entities/duplicates/preview': duplicatePreview,
   'POST /v1/memory/reindex/jobs/{id}/resume': reindexJob,
   'GET /v1/memory/reindex/jobs': reindexPage,

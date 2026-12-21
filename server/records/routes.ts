@@ -1,4 +1,4 @@
-import { timelineHistory } from './history-timeline';
+import { timelineHistory, multiZoneHistory } from './history-timeline';
 import { previewDuplicates } from './duplicate-preview';
 import { changeHints } from './sync-watch';
 import { entityGraph } from './entity-graph';
@@ -43,6 +43,10 @@ export function recordRoutes(app: CloudApp, platform: Platform) {
   for (const path of ['/v1/records', '/v1/timeline', '/v1/search']) {
     app.get(path, async (c) => c.json(await list(records(c.get('principal')), c.req.query())));
   }
+  app.post('/v1/timeline/history', async (c) => {
+    requireThat(Object.keys(c.req.queries()).length === 0);
+    return c.json(await multiZoneHistory(platform, c.get('principal'), await json(c)));
+  });
   app.get('/v1/timeline/history', async (c) => {
     requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
     return c.json(await timelineHistory(platform, c.get('principal'), c.req.query()));

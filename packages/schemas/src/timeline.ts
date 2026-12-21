@@ -19,6 +19,24 @@ export const historyQuery = z.strictObject({
 });
 export type HistoryQuery = Partial<z.output<typeof historyQuery>>;
 
+const selectedZones = z
+  .array(uuid)
+  .min(1)
+  .max(16)
+  .refine((ids) => new Set(ids).size === ids.length);
+const multiZoneCursor = z
+  .string()
+  .max(165)
+  .regex(
+    /^\d{4}-\d\d-\d\d(?:T\d\d:\d\d:\d\d\.\d{3}Z)?~[a-fA-F0-9-]{36}~[a-fA-F0-9-]{36}~[0-9a-f]{64}$/,
+  );
+export const multiZoneHistoryQuery = historyQuery.extend({
+  zoneIds: selectedZones,
+  limit: z.int().min(1).max(50).default(20),
+  after: multiZoneCursor.optional(),
+});
+export type MultiZoneHistoryQuery = z.input<typeof multiZoneHistoryQuery>;
+
 export const factSource = z.strictObject({
   zoneId: uuid,
   recordId: uuid,
@@ -69,6 +87,14 @@ export const historyPage = z.strictObject({
   items: z.array(timelineEntry).max(50),
   next: cursor.optional(),
 });
+export const multiZoneHistoryPage = historyPage
+  .omit({ zoneId: true })
+  .extend({
+    zoneIds: selectedZones,
+    next: multiZoneCursor.optional(),
+  })
+  .refine(({ zoneIds, items }) => items.every(({ source }) => zoneIds.includes(source.zoneId)));
+export type MultiZoneHistoryPage = z.output<typeof multiZoneHistoryPage>;
 export type FactSource = z.output<typeof factSource>;
 export type TimeEvidence = z.output<typeof timeEvidence>;
 export type TimelineEntry = z.output<typeof timelineEntry>;

@@ -28,3 +28,23 @@ Each entry supplies a `source` reference containing the zone, record ID, type, r
 The endpoint does not combine people, traverse relations, resolve private references or expand other zones. Guest links, API tokens and scoped app grants cannot read this view. Discard cached results when access ends.
 
 The SDK exposes `client.timelineHistory({ axis: "occurred", limit: 20 })`. Pass `after` with the same filters to resume and restart the query after a snapshot change.
+
+## Compare selected zones
+
+To see a personal diary and a trip together, send `POST /v1/timeline/history` with JSON containing `zoneIds` and the same filters as above. This is an owner-only read. Select 1 to 16 distinct zone IDs on a single account. The request body determines the exact set. The current zone in the SDK is never added implicitly. Missing or foreign zones cause the entire request to fail with HTTP 404. The service rechecks ownership and the active session before returning.
+
+```ts
+const query = { zoneIds: [diaryId, tripId], axis: 'occurred' as const, limit: 20 };
+const page = await client.multiZoneHistory(query);
+for (const item of page.items) {
+  // Display the selected zone's name alongside the time and evidence role.
+  render(item.source.zoneId, item.source.recordId, item);
+}
+if (page.next) {
+  const following = await client.multiZoneHistory({ ...query, after: page.next });
+}
+```
+
+The page returns sorted `zoneIds` in place of `zoneId`. Each entry retains its original `source.zoneId`. Key rows by both zone and record ID even when two imports have identical IDs or source strings. Equal times sort by ascending zone ID and then record ID. One cursor covers the entire result set. Reordering the same zone selection is safe. Changing the set, changing filters, or editing any selected zone invalidates the cursor with HTTP 409. Discard partial results and restart. Activity in unselected zones does not invalidate pagination.
+
+The service can sort records across all selected zones on each page. Narrow large views by type, source or time. This is a transient account-private view. No rows are copied, shared or linked, and guest zones and app grants cannot expand its scope.

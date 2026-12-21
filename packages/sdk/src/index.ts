@@ -33,7 +33,15 @@ export {
   type ProposalPreviewInput,
   type ProposalReviewInput,
 } from './proposal-batch';
-import { historyPage, type HistoryQuery, type HistoryPage } from '@tupa/schemas/timeline';
+import {
+  historyPage,
+  type HistoryQuery,
+  type HistoryPage,
+  multiZoneHistoryQuery,
+  multiZoneHistoryPage,
+  type MultiZoneHistoryQuery,
+  type MultiZoneHistoryPage,
+} from '@tupa/schemas/timeline';
 import {
   duplicatePreview,
   type DuplicatePreviewInput,
@@ -330,6 +338,13 @@ export class TupaClient implements SyncProvider {
     return this.json<{ items: Array<{ relation: CloudRecord; record: CloudRecord }> }>(
       'records/' + encodeURIComponent(id) + '/related',
     );
+  }
+  async multiZoneHistory(query: MultiZoneHistoryQuery): Promise<MultiZoneHistoryPage> {
+    const input = multiZoneHistoryQuery.parse(query);
+    const page = multiZoneHistoryPage.parse(await this.json('timeline/history', 'POST', input));
+    if (input.zoneIds.sort().join(',') !== page.zoneIds.join(','))
+      throw Error('timeline_scope_changed');
+    return page;
   }
   async timelineHistory(query: HistoryQuery = {}): Promise<HistoryPage> {
     const params = new URLSearchParams();
