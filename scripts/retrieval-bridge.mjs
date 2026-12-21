@@ -21,6 +21,8 @@ try {
     outExtension: { '.js': '.mjs' },
     platform: 'node',
     format: 'esm',
+    // Preserve module identity between the local SQLite connection and its index.
+    splitting: true,
     bundle: true,
   });
   const load = (name) => import(pathToFileURL(join(root, name + '.mjs')).href);
@@ -32,6 +34,12 @@ try {
       ['CREATE TABLE records(zone TEXT,id TEXT,type TEXT,deleted INTEGER,PRIMARY KEY(zone,id))'],
       [
         'CREATE TABLE memory_parts(part_id INTEGER PRIMARY KEY AUTOINCREMENT,zone TEXT,id TEXT,model TEXT,vector TEXT)',
+      ],
+      // Mirror the product's cascading removal of derived parts on record edits.
+      [
+        `CREATE TRIGGER drop_index AFTER UPDATE ON records BEGIN
+          DELETE FROM memory_parts WHERE zone=old.zone AND id=old.id;
+        END`,
       ],
     ]);
     const lookup = (await load('vector-index')).vectorIndex('1');
