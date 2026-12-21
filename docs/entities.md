@@ -67,3 +67,14 @@ Confirmation returns HTTP 200 with the relation, ordering `from` and `to` by ID.
 Send `DELETE /v1/entities/{id}/duplicates/{otherId}` to withdraw the decision. Either order works. HTTP 200 returns the tombstoned relation. The decision remains in its history and the pair can appear for review again. A later confirmation reuses its ID. Ordinary record writes, sync pushes and history replays cannot edit a reviewed relation. An owner restoring a trusted archive can preserve an existing assertion after restoring its endpoints, including tombstones. Original operation IDs then describe the source installation. Archive restore does not recreate the source history or verify that a person made the decision.
 
 The SDK exposes `client.duplicateCandidates(id, { limit, after })`, `client.confirmDuplicate(id, { otherId, revision, otherRevision, confirm: true })` and `client.removeDuplicate(id, otherId)` on the zone client.
+
+## Private references across owned zones
+
+A signed-in owner can attach one reviewed piece of evidence from another owned zone to an entity. For example, attach a private book title to a shared trip place. The pointer is account-private. It never enters the place, zone feed, related records, MCP or a portable zone archive. Other trip members and the app holding the evidence token cannot see the connection. A full installation backup includes the private table.
+
+1. [Preview the source field](app-grants.md) and obtain explicit approval for the recipient grant. Use an existing matching grant when available. The pointer does not give the recipient any additional access.
+2. Call `owner.addEntityReference({zoneId, entityId, grantId, ref})` with the target zone and the reviewed source reference. This uses `POST /v1/me/entity-references`. Retrying returns the same pointer ID. A grant ID alone conveys no authority.
+3. Read `owner.entityReferences(zoneId, entityId, {limit, after})` via `GET /v1/me/entity-references?zoneId=...&entityId=...`. Each item contains the ID, grant ID, reference and current approved value. Follow `next` even for an empty page. The page size is 1–20. Retry reads on a concurrent change (409).
+4. Call `owner.removeEntityReference(id)` via `DELETE /v1/me/entity-references/{id}` to forget only the connection.
+
+The server stores no value in the pointer. Reads require the live grant and the original revision, even for an ongoing policy. Editing the source, deleting either endpoint or revoking the grant removes the pointer. Expired grants hide their pointers. Re-authorizing does not resurrect an old link. A client must discard cached results when access ends. A reference cannot retract an already exported copy.

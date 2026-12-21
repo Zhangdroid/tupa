@@ -1,3 +1,4 @@
+import { privateReferences } from './references';
 import { ownerDirectory } from '../records/directory';
 import { projectionManagement } from '../projections/access';
 import { appGrantRoutes } from './app-grants';
@@ -62,6 +63,7 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
 
   ownerDirectory(me, platform.db);
   appGrantRoutes(me, platform);
+  privateReferences(me, platform);
   projectionManagement(me, platform);
 
   me.get('/', async (c) => c.json(await profile(platform, c.get('principal'))));

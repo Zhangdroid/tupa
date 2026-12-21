@@ -1,3 +1,4 @@
+import type { ReferenceInput, ReferencePage, ReferenceQuery } from '@tupa/schemas/references';
 import type { DuplicateCandidate, DuplicateConfirmation } from '@tupa/schemas/entities';
 import { assetHash } from './assets';
 import type {
@@ -485,6 +486,22 @@ export class TupaClient implements SyncProvider {
       'entities/' + encodeURIComponent(id) + '/duplicates/' + encodeURIComponent(otherId),
       'DELETE',
     );
+  }
+  addEntityReference(input: ReferenceInput) {
+    return this.json<{ id: string }>('me/entity-references', 'POST', input);
+  }
+  entityReferences(
+    zoneId: string,
+    entityId: string,
+    { limit, after }: Partial<Pick<ReferenceQuery, 'limit' | 'after'>> = {},
+  ) {
+    const query = new URLSearchParams({ zoneId, entityId });
+    if (limit !== undefined) query.set('limit', String(limit));
+    if (after !== undefined) query.set('after', after);
+    return this.json<ReferencePage>('me/entity-references?' + query);
+  }
+  async removeEntityReference(id: string) {
+    await this.send('me/entity-references/' + encodeURIComponent(id), 'DELETE');
   }
   appGrantPolicies() {
     return this.json<{ version: 1; items: EvidencePolicyDescriptor[] }>('me/app-grants/policies');

@@ -1,3 +1,4 @@
+import { referenceInput, referencePage, referenceQuery } from '@tupa/schemas/references';
 import { duplicateConfirmation, duplicateCandidate } from '@tupa/schemas/entities';
 import { zoneInput } from '../sharing/zones';
 import { projectionBodies } from '../projections/access';
@@ -58,6 +59,7 @@ const bodies: Record<string, z.ZodType> = {
   'POST /v1/me/password': z.object({ currentPassword: passwordInput, password: newPassword }),
   'POST /v1/me/app-grants/preview': appGrantPreviewInput,
   'POST /v1/entities/{id}/duplicates': duplicateConfirmation,
+  'POST /v1/me/entity-references': referenceInput,
   'POST /v1/me/app-grants': appGrantInput,
   'POST /v1/me/tokens': z.strictObject({
     label: z.string().optional(),
@@ -184,6 +186,14 @@ export function openapi(app: CloudApp) {
         },
         { name: 'after', in: 'query', schema: { type: 'string', format: 'uuid' } },
       );
+    if (op === 'GET /v1/me/entity-references')
+      for (const [name, field] of Object.entries(referenceQuery.shape))
+        parameters.push({
+          name,
+          in: 'query',
+          required: name === 'zoneId' || name === 'entityId',
+          schema: schema(field),
+        });
     if (op === 'DELETE /v1/me/app-grants')
       for (const [name, field] of Object.entries(revokeAppGrantsInput.shape))
         parameters.push({ name, in: 'query', required: true, schema: schema(field) });
@@ -263,6 +273,13 @@ export function openapi(app: CloudApp) {
                       z.object({ items: z.array(duplicateCandidate), next: uuid.optional() }),
                     ),
                   },
+                },
+              }
+            : {}),
+          ...(op === 'GET /v1/me/entity-references'
+            ? {
+                content: {
+                  'application/json': { schema: component('ReferencePage', referencePage) },
                 },
               }
             : {}),
