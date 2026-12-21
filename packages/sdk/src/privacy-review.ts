@@ -1,3 +1,4 @@
+import { accessAuditPage, type AccessAuditEvent } from '@tupa/schemas/access-audit';
 import { uuid } from '@tupa/schemas';
 import { authorizations, type NamedGrant } from '@tupa/schemas/authorizations';
 import { storedGrant, type AppGrant } from '@tupa/schemas/evidence';
@@ -147,3 +148,169 @@ export async function reviewAccess(owner: TupaClient) {
 
 export type AccessReview = Awaited<ReturnType<typeof reviewAccess>>;
 export type AccessSummary = Awaited<ReturnType<typeof summarizeAccess>>;
+
+type FlowEvent = Pick<AccessAuditEvent, 'seq' | 'source' | 'result' | 'recipient'>;
+type Recipient = Exclude<AccessAuditEvent['recipient'], 'session'> | 'proposal';
+interface Destination {
+  grantId: string;
+  appId: string | null;
+  recipient: Recipient;
+  events: FlowEvent[];
+}
+
+function counts() {
+  return { ok: 0, denied: 0, error: 0 };
+}
+
+function prepareFlows(access: Awaited<ReturnType<typeof inventory>>) {
+  const destinations = new Map<string, Destination>();
+  const named = new Map<string, NamedGrant>();
+  for (const { appId, grants } of access.apps)
+    for (const grant of grants) {
+      const key = grant.kind + '/' + grant.id;
+      destinations.set(key, { appId, grantId: grant.id, recipient: grant.kind, events: [] });
+      named.set(key, grant);
+    }
+  for (const token of access.personalTokens) {
+    destinations.set(token.scope + '/' + token.id, {
+      appId: null,
+      grantId: token.id,
+      recipient: token.scope,
+      events: [],
+    });
+  }
+  const sessions: FlowEvent[] = [],
+    notInInventory: FlowEvent[] = [];
+  const routes = {
+    evidenceHttp: counts(),
+    evidenceMcp: counts(),
+    projectionHttp: counts(),
+    readMcp: counts(),
+    writeMcp: counts(),
+    sessionMcp: counts(),
+  };
+  function add(event: AccessAuditEvent) {
+    const { recipient, source, result, seq, grantId, appId, purpose } = event;
+    const proof = { seq, source, result, recipient };
+    if (recipient === 'session') {
+      check(grantId === null && appId === null && source === 'mcp');
+      sessions.push(proof);
+      routes.sessionMcp[result]++;
+      return;
+    }
+    check(grantId !== null);
+    if (recipient === 'evidence') {
+      check(appId !== null);
+      (source === 'mcp' ? routes.evidenceMcp : routes.evidenceHttp)[result]++;
+    } else if (recipient === 'projection') {
+      check(source === 'http' && appId !== null);
+      routes.projectionHttp[result]++;
+    } else {
+      check(source === 'mcp' && appId === null);
+      (recipient === 'read' ? routes.readMcp : routes.writeMcp)[result]++;
+    }
+    // Never join by app label or attribute historical sessions to a current device.
+    const key = recipient + '/' + grantId;
+    const linked = destinations.get(key);
+    if (!linked) {
+      notInInventory.push(proof);
+      return;
+    }
+    check(linked.appId === appId);
+    const grant = named.get(key);
+    if (grant?.kind === 'projection') check(grant.purpose === purpose);
+    if (grant?.kind === 'evidence') {
+      check(purpose === ('policy' in grant.access ? grant.access.policy.kind : 'fixed'));
+      check(source !== 'mcp' || grant.allowMcp || result !== 'ok');
+    }
+    linked.events.push(proof);
+  }
+
+  function finish(hasMore: boolean) {
+    const active = { successObserved: 0, failedOnly: 0, notObserved: 0, outsideAudit: 0 };
+    const credentials = Array.from(destinations.values(), (row) => {
+      const state =
+        row.recipient === 'proposal'
+          ? ('outsideAudit' as const)
+          : row.events.some((event) => event.result === 'ok')
+            ? ('successObserved' as const)
+            : row.events.length
+              ? ('failedOnly' as const)
+              : ('notObserved' as const);
+      active[state]++;
+      return { ...row, state };
+    });
+    const total = Object.values(routes).reduce(
+      (sum, row) => sum + row.ok + row.denied + row.error,
+      0,
+    );
+    // All output keys below are fixed. Never include a reference or dynamic app label.
+    const summary = {
+      version: 1 as const,
+      hasMore,
+      events: total,
+      loginSessions: access.sessions.length,
+      apps: access.apps.length,
+      credentials: credentials.length,
+      active,
+      routes,
+      notInInventoryEvents: notInInventory.length,
+    };
+    return { summary, credentials, sessions, notInInventory };
+  }
+  return { add, finish };
+}
+
+/** Bounded owner-only joins. Event sequence references remain private. */
+export async function reviewDataFlows(
+  owner: TupaClient,
+  { maxEvents = 500 }: { maxEvents?: number } = {},
+) {
+  try {
+    check(Number.isSafeInteger(maxEvents) && maxEvents >= 1 && maxEvents <= 5000);
+    const access = await inventory(owner);
+    access.checkSession();
+    const flow = prepareFlows(access);
+    let remaining = maxEvents;
+    let before: number | undefined;
+    do {
+      const limit = Math.min(remaining, 100);
+      const page = accessAuditPage.parse(
+        await owner.accessAudit({ limit, ...(before === undefined ? {} : { before }) }),
+      );
+      access.checkSession();
+      check(page.items.length <= limit);
+      if (before !== undefined) check(page.items.length > 0);
+      // No filters are submitted. Account-local sequences are contiguous.
+      for (const event of page.items) {
+        if (before !== undefined) check(event.seq === before - 1);
+        flow.add(event);
+        before = event.seq;
+        remaining--;
+      }
+      if (page.next === undefined) {
+        check(before === undefined || before === 1);
+        before = undefined;
+        break;
+      }
+      check(page.items.length > 0 && page.next === before && page.next > 1);
+    } while (remaining > 0);
+    const fresh = authorizations.parse(await owner.authorizations());
+    access.checkSession();
+    check(
+      JSON.stringify(fresh.apps) === JSON.stringify(access.apps) &&
+        JSON.stringify(fresh.personalTokens) === JSON.stringify(access.personalTokens),
+    );
+    return flow.finish(before !== undefined);
+  } catch {
+    throw Error('access_review_unavailable');
+  }
+}
+
+/** Aggregate counts and coverage only. No delivery, storage, model call or mutation. */
+export async function summarizeDataFlows(owner: TupaClient, options?: { maxEvents?: number }) {
+  return (await reviewDataFlows(owner, options)).summary;
+}
+
+export type DataFlowReview = Awaited<ReturnType<typeof reviewDataFlows>>;
+export type DataFlowSummary = DataFlowReview['summary'];

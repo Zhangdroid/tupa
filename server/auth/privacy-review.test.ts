@@ -1,6 +1,11 @@
 import { it, expect } from 'vite-plus/test';
 import { TupaClient } from '@tupa/sdk';
-import { reviewAccess, summarizeAccess } from '@tupa/sdk/privacy-review';
+import {
+  reviewAccess,
+  summarizeAccess,
+  reviewDataFlows,
+  summarizeDataFlows,
+} from '@tupa/sdk/privacy-review';
 import { fixture } from '../runtime/test-installation';
 
 async function setup() {
@@ -233,4 +238,172 @@ it('redacts server failures and unexpected fields instead of passing them to an 
     );
     await expect(summarizeAccess(owner)).rejects.toThrow(/^access_review_unavailable$/);
   }
+});
+
+it('links successful requests, refusals and expired authority without exposing private labels in totals', async () => {
+  const {
+    owner,
+    platform,
+    transport,
+    selected,
+    policy,
+    proposal,
+    personal,
+    appId,
+    zoneId,
+    requests,
+  } = await setup();
+  const reader = new TupaClient(platform.origin, { accessToken: selected.token }, transport);
+  await reader.listEvidence();
+  const rpc = async (token: string, method: string, status: number) => {
+    const response = await transport(new URL('/mcp', platform.origin), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        Authorization: 'Bearer ' + token,
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method,
+        params: method === 'tools/list' ? {} : { name: 'list_records', arguments: {} },
+      }),
+    });
+    expect(response.status).toBe(status);
+    await response.text();
+  };
+  await rpc(policy.token, 'tools/list', 403);
+  await rpc(personal.token, 'tools/call', 200);
+  const review = await reviewDataFlows(owner);
+  expect(requests.sort()).toEqual([
+    'GET /v1/me/access-audit?limit=100',
+    'GET /v1/me/authorizations',
+    'GET /v1/me/authorizations',
+    'GET /v1/me/sessions',
+  ]);
+  expect(review.summary).toMatchObject({
+    hasMore: false,
+    events: 3,
+    loginSessions: 2,
+    apps: 1,
+    credentials: 6,
+    active: { successObserved: 2, failedOnly: 1, notObserved: 2, outsideAudit: 1 },
+    routes: { evidenceHttp: { ok: 1 }, evidenceMcp: { denied: 1 }, writeMcp: { ok: 1 } },
+  });
+  expect(review.credentials.find((row) => row.grantId === selected.id)).toMatchObject({
+    appId,
+    state: 'successObserved',
+    events: [{ seq: 1, source: 'http', result: 'ok' }],
+  });
+  expect(review.credentials.find((row) => row.grantId === policy.id)?.state).toBe('failedOnly');
+  expect(review.credentials.find((row) => row.grantId === proposal.id)?.state).toBe('outsideAudit');
+  const summary = await summarizeDataFlows(owner);
+  expect(summary).toEqual(review.summary);
+  for (const secret of [
+    appId,
+    zoneId,
+    selected.id,
+    policy.id,
+    proposal.id,
+    personal.id,
+    'private',
+    selected.token,
+    'book.title',
+    'list_records',
+    'seq',
+    'createdAt',
+  ])
+    expect(JSON.stringify(summary)).not.toContain(secret);
+  const recent = await summarizeDataFlows(owner, { maxEvents: 1 });
+  expect(recent).toMatchObject({
+    hasMore: true,
+    events: 1,
+    active: { successObserved: 1, notObserved: 4 },
+  });
+  await owner.revokeAppGrant(selected.id);
+  const latest = await reviewDataFlows(owner);
+  expect(latest.notInInventory).toEqual([
+    { seq: 1, source: 'http', result: 'ok', recipient: 'evidence' },
+  ]);
+  expect(latest.summary).toMatchObject({
+    notInInventoryEvents: 1,
+    credentials: 5,
+    active: { successObserved: 1 },
+  });
+  expect(latest.credentials.find((row) => row.grantId === policy.id)?.state).toBe('failedOnly');
+  await expect(summarizeDataFlows(reader)).rejects.toThrow(/^access_review_unavailable$/);
+});
+
+it('checks page continuity and keeps aggregate session events separate from current devices', async () => {
+  const { client } = await fixture();
+  const event = (seq: number) => ({
+    seq,
+    at: 1,
+    source: 'mcp' as const,
+    recipient: 'session' as const,
+    appId: null,
+    grantId: null,
+    purpose: 'search' as const,
+    result: 'error' as const,
+  });
+  const requests: number[] = [];
+  client.accessAudit = async (query) => {
+    const before = query?.before;
+    requests.push(query!.limit!);
+    if (before !== undefined) {
+      expect(before).toBe(2);
+      return { version: 1, items: [event(1)] };
+    }
+    return { version: 1, items: Array.from({ length: 100 }, (_, i) => event(101 - i)), next: 2 };
+  };
+  const review = await reviewDataFlows(client, { maxEvents: 101 });
+  expect(requests).toEqual([100, 1]);
+  expect(review.sessions).toHaveLength(101);
+  expect(review.summary.routes.sessionMcp).toEqual({ ok: 0, error: 101, denied: 0 });
+  expect(review.credentials).toHaveLength(0);
+  for (const broken of [
+    { items: [event(2), event(2)] },
+    { items: [event(3), event(1)] },
+    { items: [event(2)], next: 3 },
+    { items: [event(2)] },
+    { items: [{ ...event(1), source: 'http' as const }] },
+    { items: [{ ...event(1), token: 'private token' }] },
+  ]) {
+    client.accessAudit = async () => ({ version: 1, ...broken });
+    await expect(summarizeDataFlows(client)).rejects.toThrow(/^access_review_unavailable$/);
+  }
+  await expect(summarizeDataFlows(client, { maxEvents: 5001 })).rejects.toThrow(
+    /^access_review_unavailable$/,
+  );
+});
+
+it('fails closed across grant drift, mistaken app attribution and credential replacement during paging', async () => {
+  const { client, owner, selected, second } = await setup();
+  owner.accessAudit = async () => ({
+    version: 1,
+    items: [
+      {
+        seq: 1,
+        at: 1,
+        source: 'http',
+        recipient: 'evidence',
+        grantId: selected.id,
+        appId: 'wrong.app',
+        purpose: 'fixed',
+        result: 'ok',
+      },
+    ],
+  });
+  await expect(reviewDataFlows(owner)).rejects.toThrow(/^access_review_unavailable$/);
+  owner.accessAudit = async () => {
+    await client.revokeAppGrant(selected.id);
+    return { version: 1, items: [] };
+  };
+  await expect(reviewDataFlows(owner)).rejects.toThrow(/^access_review_unavailable$/);
+  owner.accessAudit = async () => {
+    owner.credentials = second.credentials;
+    return { version: 1, items: [] };
+  };
+  await expect(reviewDataFlows(owner)).rejects.toThrow(/^access_review_unavailable$/);
 });
