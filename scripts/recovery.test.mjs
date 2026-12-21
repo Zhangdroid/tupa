@@ -414,14 +414,15 @@ await test('refuses a large pending upload before restoring any objects to a bou
   await restore(archive, target);
 });
 
-await test('rejects an installation claiming a projection migration without its index', async (t) => {
-  const { source, archive } = await fixture(t);
-  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
-  db.exec('DROP TABLE projection_index');
-  db.close();
-  await assert.rejects(backup(source, archive), /missing_table/);
-  await assert.rejects(lstat(archive), { code: 'ENOENT' });
-});
+for (const table of ['projection_index', 'entity_keys', 'entity_key_jobs'])
+  await test('rejects an installation missing ' + table, async (t) => {
+    const { source, archive } = await fixture(t);
+    const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+    db.exec('DROP TABLE ' + table);
+    db.close();
+    await assert.rejects(backup(source, archive), /missing_table/);
+    await assert.rejects(lstat(archive), { code: 'ENOENT' });
+  });
 
 await test('storage preview verifies bytes without leaking names, counting history or active writes as orphans', async (t) => {
   const { source, object } = await fixture(t);
@@ -476,4 +477,15 @@ await test('storage preview supports legacy keys and refuses unsafe files', asyn
   assert.equal((await storageReport(source)).ok, true);
   await link(object, join(source, 'unsafe-link'));
   await assert.rejects(storageReport(source), /unsafe_entry/);
+});
+
+await test('backup rejects an active login with a missing public session identifier', async (t) => {
+  const { source, archive } = await fixture(t);
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  db.exec(
+    "INSERT INTO sessions(token,user,device,expires,until_ms,scope,created) VALUES('one','user','same',12,34,'session',1); UPDATE sessions SET session_id=NULL",
+  );
+  db.close();
+  await assert.rejects(backup(source, archive), /database_corrupt/);
+  await assert.rejects(lstat(archive), { code: 'ENOENT' });
 });

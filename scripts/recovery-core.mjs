@@ -155,9 +155,22 @@ function validateMetadata(db, expected) {
     ['0013_proposals.sql', ['proposals']],
     ['0014_projection_index.sql', ['projection_heads', 'projection_index']],
     ['0016_jobs.sql', ['jobs']],
+    ['0019_entity_keys.sql', ['entity_keys', 'entity_key_jobs']],
   ]) {
     if (applied.includes(migration))
       for (const name of tables) check(table.get(name), 'missing_table');
+  }
+  if (applied.includes('0018_login_sessions.sql')) {
+    check(
+      db.prepare("SELECT 1 FROM pragma_table_info('sessions') WHERE name='session_id'").get(),
+      'incompatible_migrations',
+    );
+    check(
+      !db
+        .prepare("SELECT 1 FROM sessions WHERE scope='session' AND session_id IS NULL LIMIT 1")
+        .get(),
+      'database_corrupt',
+    );
   }
   return applied;
 }
