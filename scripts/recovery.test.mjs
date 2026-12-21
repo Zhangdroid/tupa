@@ -489,3 +489,117 @@ await test('backup rejects an active login with a missing public session identif
   await assert.rejects(backup(source, archive), /database_corrupt/);
   await assert.rejects(lstat(archive), { code: 'ENOENT' });
 });
+
+await test('bucket comparison keeps partial evidence and transport failures distinct', async (t) => {
+  const { compareBucket } = await import('./storage-report.mjs');
+  const { root, source, archive } = await fixture(t);
+  await backup(source, archive);
+  const inventory = join(root, 'inventory.json');
+  async function compare(objects, complete = true) {
+    await writeFile(inventory, JSON.stringify({ version: 1, complete, objects }));
+    return compareBucket(archive, { inventory });
+  }
+  const item = { key, bytes: bytes.length, sha256: hash };
+  const pass = await compare([item]);
+  assert.equal(pass.ok, true);
+  assert.equal(pass.summary.verified, 1);
+  assert.equal((await compare([])).summary.missing, 1);
+  assert.equal((await compare([{ ...item, bytes: 0 }])).summary.mismatch, 1);
+  assert.equal((await compare([{ ...item, sha256: '2'.repeat(64) }])).summary.mismatch, 1);
+  const limited = await compare([
+    { key, bytes: bytes.length },
+    { key: 'private/name', bytes: 1 },
+  ]);
+  assert.equal(limited.ok, false);
+  assert.equal(limited.summary.sizeOnly, 1);
+  assert.equal(limited.summary.extra, 1);
+  assert.doesNotMatch(JSON.stringify(limited), /private|assets|01900000/);
+  await assert.rejects(compare([], false), /incomplete_inventory/);
+  await assert.rejects(compare([item, item]), /invalid_inventory/);
+  const cli = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL('./tupa.mjs', import.meta.url)),
+      'storage',
+      '--archive',
+      archive,
+      '--inventory',
+      inventory,
+    ],
+    { encoding: 'utf8' },
+  );
+  assert.equal(cli.status, 2);
+  assert.equal(cli.stderr, '');
+  assert.doesNotMatch(cli.stdout, /private|assets|01900000|inventory/);
+  const live = await compareBucket(archive, {
+    read: async (name) => (name === key ? new Uint8Array(bytes).buffer : null),
+  });
+  assert.equal(live.ok, true);
+  assert.equal(live.summary.extra, null);
+  for (const [kind, read] of [
+    [
+      'unreadable',
+      async () => {
+        throw Error('private');
+      },
+    ],
+    ['mismatch', async () => new ArrayBuffer(4)],
+    ['missing', async () => null],
+  ]) {
+    const report = await compareBucket(archive, { read });
+    assert.equal(report.ok, false);
+    assert.equal(report.summary[kind], 1);
+    assert.doesNotMatch(JSON.stringify(report), /private|assets/);
+  }
+  await writeFile(join(archive, 'manifest.json'), '{}');
+  let calls = 0;
+  await assert.rejects(
+    compareBucket(archive, {
+      read: async () => {
+        calls++;
+      },
+    }),
+    /archive_mismatch/,
+  );
+  assert.equal(calls, 0);
+});
+
+await test('built-in S3 comparison signs only GET requests to the selected bucket', async (t) => {
+  const { build } = await import('esbuild');
+  const { createServer } = await import('node:http');
+  const { pathToFileURL } = await import('node:url');
+  const { compareBucket, readOnlyFetch } = await import('./storage-report.mjs');
+  const { root, archive, source } = await fixture(t);
+  await backup(source, archive);
+  const outfile = join(root, 'driver.mjs');
+  await build({
+    entryPoints: [fileURLToPath(new URL('../server/storage/s3.ts', import.meta.url))],
+    platform: 'node',
+    bundle: true,
+    format: 'esm',
+    outfile,
+  });
+  const { s3 } = await import(pathToFileURL(outfile).href);
+  const calls = [];
+  const fixtureServer = createServer((req, res) => {
+    calls.push([req.method, req.url, !!req.headers.authorization]);
+    if (calls.length === 2) res.writeHead(302, { Location: '/must-not-follow' });
+    res.end(bytes);
+  });
+  await new Promise((resolve) => fixtureServer.listen(0, '127.0.0.1', resolve));
+  t.after(() => fixtureServer.close());
+  const read = s3(
+    {
+      TUPA_OBJECTS: 's3',
+      TUPA_S3_REGION: 'local',
+      TUPA_S3_BUCKET: 'test-bucket',
+      TUPA_S3_ENDPOINT: 'http://127.0.0.1:' + fixtureServer.address().port,
+      TUPA_S3_ACCESS_KEY_ID: 'fixture',
+      TUPA_S3_SECRET_ACCESS_KEY: 'fixture',
+    },
+    readOnlyFetch,
+  ).storage.get;
+  assert.equal((await compareBucket(archive, { read })).summary.verified, 1);
+  assert.equal((await compareBucket(archive, { read })).summary.unreadable, 1);
+  assert.deepEqual(calls, Array(2).fill(['GET', '/test-bucket/' + key, true]));
+});

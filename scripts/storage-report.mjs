@@ -1,4 +1,7 @@
-import { inspectLocalObjects } from './recovery-core.mjs';
+import { createHash } from 'node:crypto';
+import { open } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { inspectLocalObjects, verifiedObjects } from './recovery-core.mjs';
 
 // Only previously enumerated files are read. SQL object keys are never paths.
 function analyze(db, files, applied) {
@@ -87,9 +90,125 @@ export function inspectInstallationStorage(source) {
   return inspectLocalObjects(source, analyze, true);
 }
 
+// An inventory is one complete offline listing of a dedicated bucket.
+// Do not count unlisted objects as deleted or publish keys in diagnostics.
+async function listing(file) {
+  const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = await handle.stat();
+    if (!stat.isFile() || stat.size > 64 * 1024 * 1024) throw Error('invalid_inventory');
+    const data = await handle.readFile();
+    if (data.length !== stat.size) throw Error('changed_inventory');
+    const { version, complete, objects } = JSON.parse(
+      new TextDecoder('utf-8', { fatal: true }).decode(data),
+    );
+    if (version !== 1 || complete !== true || !Array.isArray(objects))
+      throw Error('incomplete_inventory');
+    const entries = new Map();
+    for (const { key, bytes, sha256 } of objects) {
+      if (
+        typeof key !== 'string' ||
+        !key ||
+        entries.has(key) ||
+        !Number.isSafeInteger(bytes) ||
+        bytes < 0 ||
+        (sha256 !== undefined && (typeof sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(sha256)))
+      )
+        throw Error('invalid_inventory');
+      entries.set(key, { bytes, sha256 });
+    }
+    return entries;
+  } finally {
+    await handle.close();
+  }
+}
+export async function compareBucket(archive, { inventory, read }) {
+  if ((inventory !== undefined) === (read !== undefined)) throw Error('select_one');
+  const expected = await verifiedObjects(archive);
+  const entries = inventory !== undefined ? await listing(inventory) : undefined;
+  const counts = {
+    expected: expected.size,
+    verified: 0,
+    sizeOnly: 0,
+    missing: 0,
+    mismatch: 0,
+    unreadable: 0,
+    extra: entries ? 0 : null,
+  };
+  if (!entries) {
+    for (const [key, row] of expected) {
+      if (
+        row.bytes > 32 * 1024 * 1024 ||
+        !/^(assets\/)?[a-f0-9-]{36}\/[a-f0-9]{64}(\/[a-f0-9]{64})?$/.test(key)
+      )
+        throw Error('incompatible_storage');
+    }
+  }
+  for (const [key, target] of expected) {
+    let item;
+    if (entries) {
+      item = entries.get(key);
+      entries.delete(key);
+    } else {
+      try {
+        const body = await read(key);
+        if (body !== null) {
+          if (!(body instanceof ArrayBuffer)) throw Error('invalid_body');
+          item = {
+            bytes: body.byteLength,
+            sha256: createHash('sha256').update(new Uint8Array(body)).digest('hex'),
+          };
+        }
+      } catch {
+        counts.unreadable++;
+        continue;
+      }
+    }
+    if (!item) counts.missing++;
+    else if (
+      item.bytes !== target.bytes ||
+      (item.sha256 !== undefined && item.sha256 !== target.sha256)
+    )
+      counts.mismatch++;
+    else if (item.sha256 === undefined) counts.sizeOnly++;
+    else counts.verified++;
+  }
+  if (entries) counts.extra = entries.size;
+  return {
+    version: 1,
+    mode: entries ? 'inventory' : 'read',
+    ok: counts.verified === expected.size && !counts.extra,
+    summary: counts,
+  };
+}
+// Enforce the buffered driver limit even when an object changed size or
+// the service omitted Content-Length. An interrupted read is inconclusive.
+export async function readOnlyFetch(request, init) {
+  if (request.method !== 'GET') throw Error('unexpected_method');
+  const response = await fetch(request, init);
+  if (!response.ok || !response.body) return response;
+  let total = 0;
+  const body = response.body.pipeThrough(
+    new TransformStream({
+      transform(chunk, controller) {
+        total += chunk.byteLength;
+        if (total > 32 * 1024 * 1024) throw Error('remote_asset_too_large');
+        controller.enqueue(chunk);
+      },
+    }),
+  );
+  return new Response(body, { status: response.status });
+}
+
 export async function storageCommand(args) {
-  if (args.length !== 2 || args[0] !== '--data') throw Error('invalid_arguments');
-  const report = await storageReport(args[1]);
+  let report;
+  if (args.length === 2 && args[0] === '--data') report = await storageReport(args[1]);
+  else if (args.length === 4 && args[0] === '--archive' && args[2] === '--inventory')
+    report = await compareBucket(args[1], { inventory: args[3] });
+  else if (args.length === 3 && args[0] === '--archive' && args[2] === '--verify-s3') {
+    const { s3 } = await import(new URL('../dist/recovery-s3.mjs', import.meta.url).href);
+    report = await compareBucket(args[1], { read: s3(process.env, readOnlyFetch).storage.get });
+  } else throw Error('invalid_arguments');
   console.log(JSON.stringify(report));
   if (!report.ok) process.exitCode = 1;
 }

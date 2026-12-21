@@ -182,11 +182,11 @@ function validateMetadata(db, expected) {
   return applied;
 }
 
-function validateDatabase(db, files, expected) {
-  validateFiles(db, files, validateMetadata(db, expected));
+function validateDatabase(db, files, expected, objects) {
+  validateFiles(db, files, validateMetadata(db, expected), objects);
 }
 
-function validateFiles(db, files, applied) {
+function validateFiles(db, files, applied, objects) {
   const byPath = new Map(files.map((f) => [f.path, f]));
   function asset(key, hash, size) {
     const file = byPath.get('files/' + key);
@@ -194,6 +194,7 @@ function validateFiles(db, files, applied) {
       file && file.sha256 === hash && (size === undefined || file.bytes === size),
       'missing_or_corrupt_object',
     );
+    objects?.set(key, { bytes: file.bytes, sha256: file.sha256 });
   }
   for (const row of db.prepare('SELECT * FROM blobs').iterate()) {
     asset(row.storage_key ?? row.zone + '/' + row.hash, row.hash, row.size);
@@ -206,7 +207,7 @@ function validateFiles(db, files, applied) {
 }
 
 // Even read-only SQLite opens can create WAL sidecars. Inspect only an isolated copy.
-async function validate(root, files, expected) {
+async function validate(root, files, expected, objects) {
   check(
     files.some((f) => f.path === database && f.bytes > 0),
     'missing_database',
@@ -217,7 +218,7 @@ async function validate(root, files, expected) {
     await copyFile(join(root, database), path, constants.COPYFILE_EXCL);
     const db = new DatabaseSync(path, { readOnly: true });
     try {
-      validateDatabase(db, files, expected);
+      validateDatabase(db, files, expected, objects);
     } finally {
       db.close();
     }
@@ -311,7 +312,7 @@ export async function backup(source, destination, storage) {
   });
 }
 
-async function checkedArchive(root, target) {
+async function checkedArchive(root, target, objects) {
   const entries = await tree(root);
   check(
     entries.every(
@@ -328,8 +329,15 @@ async function checkedArchive(root, target) {
     !entries.some(({ path }) => path.startsWith('data/') && sidecar.test(path.slice(5))),
     'unexpected_sidecar',
   );
-  await validate(target ?? data, files);
+  await validate(target ?? data, files, undefined, objects);
   return summary(files);
+}
+
+// Private operator data. Never print the keys or trust an unverified manifest.
+export async function verifiedObjects(archive) {
+  const objects = new Map();
+  await checkedArchive(await directory(archive), undefined, objects);
+  return objects;
 }
 
 export async function verify(archive) {
