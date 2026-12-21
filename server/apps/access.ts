@@ -16,15 +16,16 @@ import {
   type Platform,
   type Principal,
 } from '../core/platform';
+import { memoryContext } from '../memory/context';
 import { searchMemory } from '../memory/search';
-import { appView, grantedFields } from './view';
+import { appView, grantedFields, type AppView } from './view';
 
 const record = '/v1/records/[a-f0-9-]{36}';
 const routes: Record<string, RegExp> = {
   GET: new RegExp(
     `^(/v1/app(/shared|/memories)?|/v1/(records|search|timeline)|/v1/sync(/watch)?|${record}(/history)?)$`,
   ),
-  POST: new RegExp(`^(/v1/records|/v1/sync|/v1/memory/search|${record}/restore)$`),
+  POST: new RegExp(`^(/v1/records|/v1/sync|/v1/memory/(search|context)|${record}/restore)$`),
   PATCH: new RegExp(`^${record}$`),
   DELETE: new RegExp(`^${record}$`),
 };
@@ -60,7 +61,7 @@ export async function appPrincipal(
   const credential = appCredential.parse(JSON.parse(p.appAccess));
   requireThat(credential.zoneId === p.zoneId, 403, 'zone_forbidden');
   const mcp = path === '/mcp';
-  const memory = path === '/v1/memory/search' || path === '/v1/app/memories';
+  const memory = /^\/v1\/memory\/(search|context)$/.test(path) || path === '/v1/app/memories';
   const allowed = mcp
     ? method === 'POST' && credential.allowMcp
     : routes[method]?.test(path) &&
@@ -132,11 +133,20 @@ export async function readShared(
   );
 }
 
-export async function searchAppMemory(
+export const searchAppMemory = (platform: Platform, p: Principal, source: Source, input: unknown) =>
+  queryAppMemory(platform, p, source, input, searchMemory);
+export const appMemoryContext = (
   platform: Platform,
   p: Principal,
   source: Source,
   input: unknown,
+) => queryAppMemory(platform, p, source, input, memoryContext);
+async function queryAppMemory<T>(
+  platform: Platform,
+  p: Principal,
+  source: Source,
+  input: unknown,
+  run: (platform: Platform, p: Principal, input: unknown, view: AppView) => Promise<T>,
 ) {
   requireThat(p.app?.credential.allowMemory, 403, 'memory_not_allowed');
   const { credential } = p.app;
@@ -145,7 +155,7 @@ export async function searchAppMemory(
   return audited(
     platform.db,
     access(p, credential, 'search_memory', source),
-    () => searchMemory(platform, p, input, view),
+    () => run(platform, p, input, view),
     async () => {
       await recheckPrincipal(platform, p);
       // A model call can outlast a change to what another app shares.

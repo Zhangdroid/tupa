@@ -31,7 +31,8 @@ server/         The service: HTTP API, sync, permissions, search, AI, storage
 packages/
   schemas/      Record types and validation shared by the server and every client
   sdk/          TypeScript client, including the offline SQLite replica
-  account/      The sign-in that every web app shares
+  account/        The sign-in that every web app shares
+  account-apple/  The same for iPhone and iPad, as a Swift package
 scripts/        Commands to set up, run, back up and verify an installation
 conformance/    Black-box tests that any implementation of the protocol must pass
 examples/       Small samples: a custom record type and an AI SDK client
@@ -58,6 +59,7 @@ The `compose*.yaml` files and the `Dockerfile` run the service in a container. [
 | [mcp](server/mcp)                 | The MCP endpoint for AI agents                                              |
 | [jobs](server/jobs)               | Durable background queue and indexing                                       |
 | [storage](server/storage)         | SQLite and disk, Cloudflare D1 and R2, S3, and the SQL migrations           |
+| [web](server/web)                 | Serves the built web apps next to the API                                   |
 | [runtime](server/runtime)         | Entry points for Node.js and Cloudflare Workers, and command-line tools     |
 
 ## Run it
@@ -68,7 +70,7 @@ You need Node.js 24.11+ and pnpm 12.30.1. No AI key or database setup is require
 node scripts/start.mjs local --apply
 ```
 
-The service listens on [localhost:8787](http://localhost:8787) and stores its data in `.tupa-cloud`. It serves an API and no web pages. To create the first account, run `node scripts/setup.mjs` in another terminal and enter an email and password. See the [setup guide](docs/operate/setup.md) for a NAS, Docker or Cloudflare.
+The service listens on [localhost:8787](http://localhost:8787) and stores its data in `.tupa-cloud`. It serves an API, and any web apps built into `dist/web`. To create the first account, run `node scripts/setup.mjs` in another terminal and enter an email and password. See the [setup guide](docs/operate/setup.md) for a NAS, Docker or Cloudflare.
 
 You can also ask a coding agent:
 
@@ -92,7 +94,11 @@ python3 -I -B scripts/verify/recovery-smoke.py
 pnpm cloud:roundtrip
 ```
 
-The vault tests need `restic`, and [CI](.github/workflows/ci.yml) runs the full set. Deploying to a remote host is a separate [operator action](docs/operate/setup.md#cloudflare).
+The vault tests need `restic`, and [backend CI](.github/workflows/backend.yml) runs the full set.
+
+Every change gets the format, lint and type check. Backend tests skip changes that touch only `design`, `apps` or guides. [Frontend tests](.github/workflows/frontend.yml) run for `design`, `apps`, `packages` and shared root configuration.
+
+Deploying to a remote host is a separate [operator action](docs/operate/setup.md#cloudflare).
 
 - Add a record type, storage service, AI model or host: [extension guide](docs/build/extensions.md)
 - Build a client: [app starter](docs/build/app-kit.md) and [Trip example](docs/build/trip.md)

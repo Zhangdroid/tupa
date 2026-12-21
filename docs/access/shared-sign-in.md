@@ -11,6 +11,8 @@ A person signs in to one Tupa app, and the other Tupa apps on that device are si
 
 Web apps are served from one address, each under its own path, such as `/trip/`. Apps on separate subdomains cannot share this sign-in.
 
+The server serves everything in `dist/web`: `dist/web/trip/index.html` answers `/trip/` and every path below it that is not a file, and `dist/web/index.html` answers the rest. An app must be built as static files for its own path. Files under `assets/` are cached forever, so their names need a content hash. The API keeps `/v1`, `/mcp`, `/oauth`, `/download`, `/.well-known`, `/health` and `/openapi.json`.
+
 ## Web apps
 
 ```ts
@@ -32,6 +34,10 @@ await account.signOut(); // Ends the sign-in for every app in this browser
 - If another app signs in as someone else, requests in progress fail with `account_changed` instead of being sent as the new person. Keep each person's offline data under their own account ID.
 
 In development, forward `/v1` from the app's development server to the Tupa server so both have the same origin.
+
+## iOS apps
+
+[`packages/account-apple`](../../packages/account-apple/README.md) holds the sign-in state, the sign-in screen and the account rows for settings. The device key is in a Keychain group that only apps from the same developer team can read. It stays on the device and out of backups. Signing out works offline: the key is erased from the device, and the server is told if it can be reached.
 
 ## Protocol
 
