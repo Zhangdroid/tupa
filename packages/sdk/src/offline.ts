@@ -323,7 +323,11 @@ export class OfflineReplica {
   }
 
   /** Coarse operational counters only. No identifiers, payloads or error text. */
-  diagnostics() {
+  diagnostics(context?: { scope: ReplicaScope; storage: OfflineSQLite }) {
+    if (context) {
+      this.assertScope(context.scope);
+      if (context.storage !== this.db) throw Error('storage_mismatch');
+    }
     const [row] = this.rows(`SELECT
        (SELECT count(*) FROM tupa_paused_v1 WHERE scope=r.scope) AS paused,
        (SELECT count(*) FROM tupa_pending_large_files_v1 WHERE scope=r.scope) AS files,

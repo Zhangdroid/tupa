@@ -1,11 +1,19 @@
 import { activeGeneration, lockSchema, scopeKey } from './access-lock';
 import { uuid } from '@tupa/schemas';
+import type { LoginSessions } from '@tupa/schemas/sessions';
+import type { TupaClient } from './index';
+import { uuid7 } from './uuid';
 import {
   OfflineReplica,
   type LargeAssetProvider,
   type OfflineSQLite,
   type ReplicaScope,
 } from './offline';
+
+export interface LoginReview {
+  readonly deviceId: string;
+  readonly items: readonly Readonly<LoginSessions['items'][number] & { observedHere: boolean }>[];
+}
 
 type Identity = Omit<ReplicaScope, 'zoneId'>;
 type Resolve = (
@@ -37,6 +45,12 @@ export interface BackgroundReport {
 // Registration is explicit. Never scan all local replicas or store credentials.
 const schema = `
 ${lockSchema}
+CREATE TABLE IF NOT EXISTS tupa_device_v1 (
+  profile TEXT PRIMARY KEY, id TEXT UNIQUE NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tupa_observed_sessions_v1 (
+  profile TEXT NOT NULL, session TEXT NOT NULL, PRIMARY KEY(profile,session)
+);
 CREATE TABLE IF NOT EXISTS tupa_background_zones_v1 (
   id INTEGER PRIMARY KEY AUTOINCREMENT, profile TEXT NOT NULL, zone TEXT NOT NULL,
   UNIQUE(profile,zone)
@@ -169,6 +183,130 @@ export class BackgroundSync {
     return this.db
       .all('SELECT zone FROM tupa_background_zones_v1 WHERE profile=? ORDER BY id', this.profile)
       .map((row) => ({ ...this.account, zoneId: uuid.parse(row.zone) }));
+  }
+
+  private readonly reviews = new WeakSet<LoginReview>();
+
+  private deviceId() {
+    this.db.run(
+      'INSERT OR IGNORE INTO tupa_device_v1(profile,id) VALUES(?,?)',
+      this.profile,
+      uuid7(),
+    );
+    return uuid.parse(
+      this.db.all('SELECT id FROM tupa_device_v1 WHERE profile=?', this.profile)[0]?.id,
+    );
+  }
+
+  /** Only inspect explicitly selected handles. Never upload local diagnostics. */
+  deviceStatus(selected: readonly { zoneId: string; replica: OfflineReplica }[]) {
+    const registered = new Set(this.list().map((s) => s.zoneId));
+    const retry = new Map(this.retries().map((row) => [row.zoneId, row]));
+    const seen = new Set<string>();
+    const zones = selected.map(({ zoneId, replica }) => {
+      const scope = { ...this.account, zoneId: uuid.parse(zoneId) };
+      if (seen.has(zoneId)) throw Error('duplicate_zone');
+      seen.add(zoneId);
+      const status = replica.diagnostics({ scope, storage: this.db });
+      return {
+        zoneId,
+        registered: registered.has(zoneId),
+        retry: retry.get(zoneId) ?? null,
+        ...status,
+      };
+    });
+    return { deviceId: this.deviceId(), zones };
+  }
+
+  /** Session IDs are login identities. A repeated label is never a device association. */
+  async reviewLogins(client: TupaClient): Promise<LoginReview> {
+    if (this.account.grantId !== undefined || client.homeOrigin !== this.account.origin)
+      throw Error('scope_mismatch');
+    const credentials = client.credentials;
+    const token = credentials.accessToken;
+    const check = () => {
+      if (client.credentials !== credentials || client.credentials.accessToken !== token)
+        throw Error('session_changed');
+    };
+    if ((await client.account()).id !== this.account.accountId) throw Error('account_mismatch');
+    check();
+    const { items } = await client.loginSessions();
+    check();
+    const current = items.filter((item) => item.current);
+    const active = new Set(items.map((item) => item.id));
+    if (current.length !== 1 || active.size !== items.length) throw Error('invalid_inventory');
+    const deviceId = this.deviceId();
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.db.run(
+        'INSERT OR IGNORE INTO tupa_observed_sessions_v1 VALUES(?,?)',
+        this.profile,
+        current[0]!.id,
+      );
+      const observed = new Set<string>();
+      for (const row of this.db.all(
+        'SELECT session FROM tupa_observed_sessions_v1 WHERE profile=?',
+        this.profile,
+      )) {
+        const id = String(row.session);
+        if (active.has(id)) observed.add(id);
+        else
+          this.db.run(
+            'DELETE FROM tupa_observed_sessions_v1 WHERE profile=? AND session=?',
+            this.profile,
+            id,
+          );
+      }
+      const review = Object.freeze({
+        deviceId,
+        items: Object.freeze(
+          items.map((item) => Object.freeze({ ...item, observedHere: observed.has(item.id) })),
+        ),
+      });
+      this.db.exec('COMMIT');
+      this.reviews.add(review);
+      return review;
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  /** Confirm one other reviewed session, rechecking the identity before sending DELETE. */
+  async revokeOtherLogin(
+    client: TupaClient,
+    review: LoginReview,
+    id: string,
+    decision: { confirm: true },
+  ) {
+    const target = review?.items?.find((item) => item.id === id);
+    if (decision?.confirm !== true || !this.reviews.has(review) || !target || target.current)
+      throw Error('review_required');
+    this.reviews.delete(review);
+    const credentials = client.credentials;
+    const token = credentials.accessToken;
+    const fresh = await this.reviewLogins(client);
+    if (
+      client.credentials !== credentials ||
+      client.credentials.accessToken !== token ||
+      fresh.deviceId !== review.deviceId ||
+      fresh.items.find((item) => item.current)?.id !==
+        review.items.find((item) => item.current)?.id ||
+      !fresh.items.some(
+        (item) =>
+          item.id === target.id &&
+          !item.current &&
+          item.createdAt === target.createdAt &&
+          item.device === target.device,
+      )
+    )
+      throw Error('review_changed');
+    await client.revokeSession(target.id);
+    this.db.run(
+      'DELETE FROM tupa_observed_sessions_v1 WHERE profile=? AND session=?',
+      this.profile,
+      target.id,
+    );
   }
 
   /** Inspect retry metadata locally. No failed request or provider details are stored. */

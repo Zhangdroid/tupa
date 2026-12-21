@@ -106,3 +106,38 @@ With `fairShare`, each selected zone receives at most its share of the remaining
 With `backoff`, failures and per-zone timeouts delay the next eligible attempt by `initialMs`, then double that delay up to `maxMs`. The scheduler skips delayed zones before applying `maxZones`. A finished round may have no eligible work. No background timer wakes the app. A successful sync or reaching the request limit clears prior failures. Cancellation leaves prior delays in place. A clock earlier than the saved failure time permits another attempt. Omitting both options preserves the original rotation and ignores any saved delays.
 
 `jobs.retries()` returns per-registration zone IDs, failure counts, and last failure and next eligible times in Unix milliseconds for this profile. After fixing the cause, call `jobs.retryNow(scope)` to clear a delay without starting a task. Unregistering also clears the delay. Neither operation discards pending edits. No exception text or session details are stored in retry metadata.
+
+## Device status and login review
+
+Use the same private SQLite driver instance for the background job and the
+selected foreground replicas. A local status check needs no session or network.
+
+```ts
+const status = jobs.deviceStatus([{ zoneId, replica }]);
+const review = await jobs.reviewLogins(client);
+// After displaying the inventory and obtaining explicit confirmation:
+await jobs.revokeOtherLogin(client, review, selectedSessionId, { confirm: true });
+```
+
+- `deviceId` is a random UUIDv7 persisted for this installation database,
+  origin, account and optional invitation. It survives reopens. It is separate
+  from per-zone HLC writer IDs. A database copy also copies this identifier.
+  Never use it to authenticate hardware or group remote devices.
+- `deviceStatus` reports only the selected zone IDs, registration, retry time,
+  local queue counters, last sync and failure times and suggested recovery
+  action from [diagnostics](offline.md). Activity refers to the passed handle.
+  Mismatched storage, duplicate selections and locked replicas fail closed.
+  Never send local status or the device ID to the server.
+- `reviewLogins` requires an owner session. Each row represents a distinct
+  server login ID. The device label and same-label count are display hints.
+  `observedHere` means this login was current during an authenticated review
+  using this installation database. A false value says nothing about its
+  physical location. Only opaque IDs are persisted for this association.
+  A fresh review drops associations absent from the current inventory.
+- Revoke only a selected **other** login using the original immutable review
+  on the same job object. The SDK checks identity again before sending the
+  existing session revocation request. A changed login or rotated credentials
+  can require a new review. Refresh after any uncertain result. This call
+  never clears a replica, cancels another login with the same name or erases
+  offline files. Use the app's authenticated sign-out and local access controls
+  separately. Keep identifiers, inventories and local diagnostics private.
