@@ -1,3 +1,4 @@
+import { historyPage, type HistoryQuery, type HistoryPage } from '@tupa/schemas/timeline';
 import {
   duplicatePreview,
   type DuplicatePreviewInput,
@@ -286,6 +287,14 @@ export class TupaClient implements SyncProvider {
   related(id: string) {
     return this.json<{ items: Array<{ relation: CloudRecord; record: CloudRecord }> }>(
       'records/' + encodeURIComponent(id) + '/related',
+    );
+  }
+  async timelineHistory(query: HistoryQuery = {}): Promise<HistoryPage> {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query))
+      if (value !== undefined) params.set(key, String(value));
+    return historyPage.parse(
+      await this.json('timeline/history' + (params.size ? '?' + params : '')),
     );
   }
   timeline(filter: Record<string, string> = {}) {

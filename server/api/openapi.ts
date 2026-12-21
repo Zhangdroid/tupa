@@ -1,3 +1,4 @@
+import { historyQuery, historyPage } from '@tupa/schemas/timeline';
 import { duplicatePreview, duplicatePreviewInput } from '@tupa/schemas/duplicate-preview';
 import { reindexJob, submitReindex } from '@tupa/schemas/reindex';
 import { appManifestCatalog } from '@tupa/schemas/app-manifests';
@@ -172,6 +173,7 @@ const graphQueries: Record<string, z.ZodObject> = {
 const responses: Record<string, z.ZodType> = {
   'GET /v1/me/app-manifests': appManifestCatalog,
   'GET /v1/me/authorizations': authorizations,
+  'GET /v1/timeline/history': historyPage,
   'POST /v1/entities/duplicates/preview': duplicatePreview,
   'POST /v1/memory/reindex/jobs': reindexJob,
   'GET /v1/memory/reindex/jobs/{id}': reindexJob,
@@ -264,6 +266,9 @@ export function openapi(app: CloudApp) {
         { in: 'query', name: 'type', required: true, schema: schema(kind) },
       );
     }
+    if (op === 'GET /v1/timeline/history')
+      for (const [name, field] of Object.entries(historyQuery.shape))
+        parameters.push({ name, in: 'query', schema: schema(field) });
     const response = responses[op];
     if (op === 'GET /v1/sync/watch')
       parameters.push(
