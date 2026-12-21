@@ -9,6 +9,7 @@ import type { MemoryEnv } from '../engine';
 import { processJobs } from '../jobs';
 import { captureOne } from '../personal';
 import baseline from './baseline.json';
+import contextQuestions from './context.json';
 import facts from './facts.json';
 import library from './library.json';
 
@@ -61,6 +62,23 @@ async function searchQuality(env: MemoryEnv & ModelEnv = {}) {
     indexed: records.length,
   });
 
+  // The same library, asked as an assistant would: is there anything worth reading?
+  const context = [];
+  for (const { id, q, relevant = [] } of [
+    ...questions.filter((question) => !question.answer),
+    ...(contextQuestions as Question[]),
+  ]) {
+    const { state, sources } = await client.memoryContext({ q });
+    const found = sources.map((source) => keys.get(source.recordId)!);
+    const right = relevant.length
+      ? found.some((key) => relevant.includes(key))
+      : state === 'none' || state === 'uncertain';
+    context.push({ id, q, relevant, state, found, right });
+  }
+  const answerable = context.filter((c) => c.relevant.length);
+  const absent = context.filter((c) => !c.relevant.length);
+  const share = (all: unknown[], some: unknown[]) => mean([some.length / all.length]);
+
   const results: (Question & {
     score: number;
     confidentlyWrong: boolean;
@@ -99,7 +117,28 @@ async function searchQuality(env: MemoryEnv & ModelEnv = {}) {
     scores: Object.fromEntries(kinds),
     misses: results.filter((r) => r.score < 1).map((r) => r.id),
     confidentlyWrong: results.filter((r) => r.confidentlyWrong).map((r) => r.id),
+    context: {
+      // Questions with an answer: the right record was handed over.
+      supplied: share(
+        answerable,
+        answerable.filter((c) => c.right),
+      ),
+      // Questions without an answer: nothing was presented as relevant.
+      declined: share(
+        absent,
+        absent.filter((c) => c.right),
+      ),
+      empty: share(
+        absent,
+        absent.filter((c) => c.state === 'none'),
+      ),
+      unrelatedPerQuestion: mean(
+        answerable.map((c) => c.found.filter((key) => !c.relevant.includes(key)).length),
+      ),
+      misses: context.filter((c) => !c.right).map((c) => c.id),
+    },
     results,
+    contextResults: context,
   };
 }
 
@@ -172,8 +211,9 @@ it('labels only records that exist', () => {
 // Exact lists. A new miss is a regression. A fixed miss must be removed from baseline.json,
 // so that it cannot come back unnoticed.
 it('keeps search quality at the recorded baseline without a model', async () => {
-  const { results, ...summary } = await searchQuality();
-  if (measure) console.log(JSON.stringify({ search: 'text only', ...summary, results }));
+  const { results, contextResults, ...summary } = await searchQuality();
+  if (measure)
+    console.log(JSON.stringify({ search: 'text only', ...summary, results, contextResults }));
   expect(summary).toEqual(baseline);
 }, 30000);
 

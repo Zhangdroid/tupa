@@ -32,6 +32,7 @@ Both switches are off by default. `allowMcp` opens `POST /mcp`. `allowMemory` ad
 | Tool                                                   | Result                                                                         |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | `describe_access`                                      | The approved types, fields and expiry                                          |
+| `get_context`                                          | [What to read before answering](context.md), or `none`. Needs `allowMemory`.   |
 | `search_memory`                                        | [Search by meaning](search.md) with sources. Needs `allowMemory`.              |
 | `list_memories`                                        | [Facts a model extracted](memory-review.md), with quotes. Needs `allowMemory`. |
 | `search`, `list_records`, `get_timeline`, `get_record` | Whole records of the approved types                                            |
@@ -54,7 +55,7 @@ The ChatGPT and Claude apps sign in through OAuth instead. See [Let ChatGPT or C
 
 ## Personal token tools
 
-Use the read-only `search_memory` tool for ranked excerpts, appointment evidence and media anchors. It accepts a query, optional day, time zone, type and result limit. The default scope is the current zone. A zone-bound token cannot request all zones. See [memory search](search.md).
+Use `get_context` before answering a question about the user. See [context](context.md). Use the read-only `search_memory` tool for ranked excerpts, appointment evidence and media anchors. It accepts a query, optional day, time zone, type and result limit. The default scope is the current zone. A zone-bound token cannot request all zones. See [memory search](search.md).
 
 Tupa serves Streamable HTTP at `POST /mcp`. The public Trip connector is separate and has no access to cloud records. Use a bearer token from `POST /v1/me/tokens`. Prefer a short-lived read token bound to one zone. Clients must be able to send the Authorization header. For clients that sign in through OAuth, see [Let ChatGPT or Claude sign in](connect-ai.md).
 
