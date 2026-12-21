@@ -2,7 +2,7 @@ import { identityCluster } from './entity-cluster';
 import { timelineHistory, multiZoneHistory } from './history-timeline';
 import { previewDuplicates } from './duplicate-preview';
 import { changeHints } from './sync-watch';
-import { entityGraph } from './entity-graph';
+import { entityGraph, graphNeighborhood } from './entity-graph';
 import { candidates, confirmDuplicate, revokeDuplicate } from './duplicates';
 import { parseMail } from '../memory/events';
 import { z } from 'zod';
@@ -56,6 +56,12 @@ export function recordRoutes(app: CloudApp, platform: Platform) {
     requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
     return c.json(
       await identityCluster(platform, c.get('principal'), c.req.param('id'), c.req.query()),
+    );
+  });
+  app.get('/v1/entities/:id/graph', async (c) => {
+    requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
+    return c.json(
+      await graphNeighborhood(platform, c.get('principal'), c.req.param('id'), c.req.query()),
     );
   });
   for (const view of ['identity', 'relations', 'timeline'] as const) {

@@ -1,3 +1,4 @@
+import { knowledgeGraph, knowledgeQuery } from '@tupa/schemas/knowledge-graph';
 import { entityClusterQuery, entityCluster } from '@tupa/schemas/entity-cluster';
 import {
   indexRecordRetry,
@@ -207,6 +208,7 @@ const responses: Record<string, z.ZodType> = {
   'GET /v1/me/sessions': loginSessions,
   'POST /v1/me/authorizations/impact': authorizationImpact,
   'GET /v1/me/authorizations': authorizations,
+  'GET /v1/entities/{id}/graph': knowledgeGraph,
   'GET /v1/entities/{id}/cluster': entityCluster,
   'GET /v1/timeline/history': historyPage,
   'POST /v1/timeline/history': multiZoneHistoryPage,
@@ -315,6 +317,9 @@ export function openapi(app: CloudApp) {
         { in: 'query', name: 'type', required: true, schema: schema(kind) },
       );
     }
+    if (op === 'GET /v1/entities/{id}/graph')
+      for (const [name, field] of Object.entries(knowledgeQuery.shape))
+        parameters.push({ name, in: 'query', schema: schema(field) });
     if (op === 'GET /v1/entities/{id}/cluster')
       for (const [name, field] of Object.entries(entityClusterQuery.shape))
         parameters.push({ name, in: 'query', schema: schema(field) });

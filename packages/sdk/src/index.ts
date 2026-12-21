@@ -1,3 +1,4 @@
+import { knowledgeGraph, type KnowledgeQuery } from '@tupa/schemas/knowledge-graph';
 import { entityCluster, type EntityClusterQuery } from '@tupa/schemas/entity-cluster';
 import {
   indexRecordRetry,
@@ -745,6 +746,26 @@ export class TupaClient implements SyncProvider {
         'entities/' + encodeURIComponent(id) + '/cluster' + (params.size ? '?' + params : ''),
       ),
     );
+  }
+  async knowledgeGraph(id: string, query: KnowledgeQuery = {}) {
+    const params = new URLSearchParams();
+    if (query.depth !== undefined) params.set('depth', String(query.depth));
+    if (query.limit !== undefined) params.set('limit', String(query.limit));
+    if (query.includeInferred !== undefined) params.set('includeInferred', query.includeInferred);
+    const zoneId = this.credentials.zoneId;
+    const graph = knowledgeGraph.parse(
+      await this.json(
+        'entities/' + encodeURIComponent(id) + '/graph' + (params.size ? '?' + params : ''),
+      ),
+    );
+    if (
+      this.credentials.zoneId !== zoneId ||
+      (zoneId && graph.entity.zoneId !== zoneId) ||
+      graph.entity.id !== id ||
+      (query.includeInferred !== 'yes' && graph.items.some((edge) => edge.origin === 'ai'))
+    )
+      throw Error('graph_scope_changed');
+    return graph;
   }
   entityIdentity(id: string, query?: EntityIdentityQuery) {
     return this.json<EntityGraphPage>(entityGraphPath(id, 'identity', query));

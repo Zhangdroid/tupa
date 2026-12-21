@@ -1,3 +1,4 @@
+import { knowledgeQuery, type KnowledgeGraph } from '@tupa/schemas/knowledge-graph';
 import { uuid } from '@tupa/schemas';
 import { duplicateCandidate, duplicateKind } from '@tupa/schemas/entities';
 import {
@@ -41,20 +42,21 @@ type Row = Pick<
   toSeq: number | null;
 };
 
-// Use the existing directional expression indexes. No graph expansion, record payloads
-// or app-private references are returned by these queries.
-function links(direction: 'in' | 'out') {
+// Reuse the directional expression indexes without returning payloads or app-private references.
+function links(direction: 'in' | 'out', many = false) {
   const [field, neighbor, index] =
     direction === 'in' ? ['to', 'from', 'reverse_link'] : ['from', 'to', 'forward_link'];
   return `SELECT zone,id,op,doc,deleted,'${direction}' AS direction,
-    json_extract(doc,'$.payload.${neighbor}') AS neighbor FROM records INDEXED BY ${index}
-    WHERE type='tupa.relation' AND zone=? AND json_extract(doc,'$.payload.${field}')=?`;
+    json_extract(doc,'$.payload.${field}') AS parent, json_extract(doc,'$.payload.${neighbor}') AS neighbor FROM records INDEXED BY ${index}
+    WHERE type='tupa.relation' AND zone=? AND json_extract(doc,'$.payload.${field}')${many ? ' IN (SELECT value FROM json_each(?))' : '=?'}`;
 }
 
 // Archive creation timestamps can carry explicit offsets. Normalize once per
 // comparison to keep the cursor and range boundaries on the same UTC scale.
 const occurred = "strftime('%Y-%m-%dT%H:%M:%fZ',n.occurred)";
-const select = `SELECT e.id AS relationId,e.op AS relationRevision,e.direction,e.deleted AS withdrawn,
+const select = (
+  extra = '',
+) => `SELECT ${extra}e.id AS relationId,e.op AS relationRevision,e.direction,e.deleted AS withdrawn,
   json_extract(e.doc,'$.payload.kind') AS kind,json_extract(e.doc,'$.payload.origin') AS origin,
   json_extract(e.doc,'$.payload.evidence') AS evidence,json_extract(e.doc,'$.payload.confidence') AS confidence,
   n.id,n.type,n.op AS revision,n.stamp,n.deleted,${occurred} AS occurred,
@@ -71,7 +73,7 @@ const select = `SELECT e.id AS relationId,e.op AS relationRevision,e.direction,e
   LEFT JOIN changes f ON f.zone=e.zone AND f.op=json_extract(e.doc,'$.payload.fromRevision') AND f.id=json_extract(e.doc,'$.payload.from')
   LEFT JOIN changes t ON t.zone=e.zone AND t.op=json_extract(e.doc,'$.payload.toRevision') AND t.id=json_extract(e.doc,'$.payload.to')`;
 
-function describe(root: Root, row: Row): EntityGraphItem {
+function describe(root: Pick<Root, 'revision' | 'stamp'>, row: Row): EntityGraphItem {
   const { relationId, relationRevision, direction, origin, kind } = row;
   const assessment =
     kind === duplicateKind
@@ -126,6 +128,26 @@ function instant(value: string) {
   return new Date(ms).toISOString();
 }
 
+async function graphRoot({ db }: Platform, zone: string, id: string) {
+  const [root] = await db.all<Root>(
+    `SELECT id,zone AS zoneId,type,op AS revision,stamp,(${generation}) AS seq,
+       CASE type WHEN 'tupa.event' THEN json_extract(doc,'$.payload.title')
+       ELSE json_extract(doc,'$.payload.name') END AS label
+     FROM records WHERE zone=? AND id=? AND deleted=0`,
+    zone,
+    zone,
+    id,
+  );
+  requireThat(root, 404, 'record_not_found');
+  requireThat(
+    duplicateCandidate.shape.type.safeParse(root.type).success,
+    422,
+    'invalid_entity_type',
+  );
+
+  return root;
+}
+
 export async function entityGraph(
   platform: Platform,
   p: Principal,
@@ -149,22 +171,7 @@ export async function entityGraph(
   const start = from && instant(from);
   const end = to && instant(to);
   requireThat(!start || !end || start < end);
-  const [root] = await db.all<Root>(
-    `SELECT id,zone AS zoneId,type,op AS revision,stamp,(${generation}) AS seq,
-       CASE type WHEN 'tupa.event' THEN json_extract(doc,'$.payload.title')
-       ELSE json_extract(doc,'$.payload.name') END AS label
-     FROM records WHERE zone=? AND id=? AND deleted=0`,
-    zone,
-    zone,
-    id,
-  );
-  requireThat(root, 404, 'record_not_found');
-  requireThat(
-    duplicateCandidate.shape.type.safeParse(root.type).success,
-    422,
-    'invalid_entity_type',
-  );
-
+  const root = await graphRoot(platform, zone, id);
   // A cursor is a consistency check only. Every page independently authenticates
   // the caller, authorizes the zone and applies all filters.
   const cursor = async (edge: string, ms: number) => {
@@ -216,7 +223,7 @@ export async function entityGraph(
     }
   }
   const rows = await db.all<Row>(
-    `WITH adjacent AS (${branches.join(' UNION ALL ')}) ${select}
+    `WITH adjacent AS (${branches.join(' UNION ALL ')}) ${select()}
      WHERE ${where.join(' AND ')} ORDER BY ${timeline ? 'occurred DESC,' : ''} e.id LIMIT ?`,
     ...params,
     limit + 1,
@@ -239,4 +246,76 @@ export async function entityGraph(
   requireThat(now?.seq === root.seq, 409, 'graph_changed');
   await recheckPrincipal(platform, p);
   return page;
+}
+
+// Query a complete frontier per hop. Only live, current duplicate reviews
+// may bridge nodes. Ordinary active links preserve their asserted origin.
+const expand = `WITH adjacent AS (${links('in', true)} UNION ALL ${links('out', true)})
+  ${select('e.parent AS parentId,a.op AS parentRevision,a.stamp AS parentStamp,')}
+  JOIN records a ON a.zone=e.zone AND a.id=e.parent
+  WHERE e.deleted=0 AND n.deleted=0 AND a.deleted=0
+    AND e.id NOT IN (SELECT value FROM json_each(?))
+    AND (e.direction='out' OR e.neighbor NOT IN (SELECT value FROM json_each(?)))
+    AND (?=1 OR json_extract(e.doc,'$.payload.origin')!='ai')
+    AND (json_extract(e.doc,'$.payload.kind')!=? OR (
+      json_extract(e.doc,'$.payload.origin')='manual' AND n.type=a.type
+      AND json_extract(e.doc,'$.payload.fromRevision')=CASE e.direction WHEN 'out' THEN a.op ELSE n.op END
+      AND json_extract(e.doc,'$.payload.toRevision')=CASE e.direction WHEN 'out' THEN n.op ELSE a.op END
+      AND json_extract(e.doc,'$.payload.fromClock')=CASE e.direction WHEN 'out' THEN a.stamp ELSE n.stamp END
+      AND json_extract(e.doc,'$.payload.toClock')=CASE e.direction WHEN 'out' THEN n.stamp ELSE a.stamp END
+    ))
+  ORDER BY e.id LIMIT ?`;
+
+export async function graphNeighborhood(
+  platform: Platform,
+  p: Principal,
+  key: string,
+  input: unknown,
+): Promise<KnowledgeGraph> {
+  session(p);
+  const { depth, limit, includeInferred } = knowledgeQuery.parse(input);
+  const zone = p.zoneId;
+  const { seq, stamp: _, ...entity } = await graphRoot(platform, zone, uuid.parse(key));
+  entity.label = entity.label.trim();
+  const items: KnowledgeGraph['items'] = [];
+  const visited = new Set([entity.id]);
+  let frontier = [entity.id],
+    truncated = false;
+  for (let level = 1; level <= depth && frontier.length; level++) {
+    const batch = JSON.stringify(frontier);
+    const available = limit - items.length;
+    const rows = await platform.db.all<
+      Row & { parentId: string; parentStamp: string; parentRevision: string }
+    >(
+      expand,
+      zone,
+      batch,
+      zone,
+      batch,
+      JSON.stringify(items.map((item) => item.relationId)),
+      batch,
+      includeInferred === 'yes' ? 1 : 0,
+      duplicateKind,
+      available + 1,
+    );
+    frontier = [];
+    for (const row of rows.slice(0, available)) {
+      const edge = describe({ revision: row.parentRevision, stamp: row.parentStamp }, row);
+      const status = edge.status;
+      requireThat(status === 'current' || status === 'unverified', 409, 'graph_changed');
+      items.push({ ...edge, status, parentId: row.parentId, depth: level });
+      if (!visited.has(row.id)) {
+        visited.add(row.id);
+        frontier.push(row.id);
+      }
+    }
+    if (rows.length > available) {
+      truncated = true;
+      break;
+    }
+  }
+  const [now] = await platform.db.all<{ seq: number }>(generation, zone);
+  requireThat(now?.seq === seq, 409, 'graph_changed');
+  await recheckPrincipal(platform, p);
+  return { entity, items, truncated };
 }

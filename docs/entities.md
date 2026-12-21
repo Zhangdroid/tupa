@@ -147,3 +147,36 @@ const path = identityPath(cluster, other.id);
 - Each `via` describes one reviewed edge, including its parent, relation ID, relation revision and the matching basis. `identityPath` walks a shortest path from the selected entity. It returns an empty path for the starting record and undefined for a record missing from this result. The parent's direct identity view provides the precise review history. Revoke an individual link using the existing duplicate removal API. Alternate paths may remain.
 - `depth` ranges from 1 to 6 and `limit` from 1 to 100 other members. When `complete` is true, `representativeId` is the smallest record ID in that component. Use it only to group displays within this zone and snapshot. It can change after a new link, edit, withdrawal or deletion. Partial results have no representative. Increase bounds if appropriate. Large or densely connected groups can require scanning many links.
 - The service compares both endpoint revisions and clocks at every hop. A concurrent zone edit produces HTTP 409. Retry the query. No source records, review decisions, IDs or existing relationships are rewritten.
+
+## Explore a personal knowledge graph
+
+An owner session can ask `GET /v1/entities/{id}/graph` in the selected zone
+for the neighborhood of a live person, place, organization or event. The SDK
+can explain, for example, why another person appeared through a shared note.
+
+```ts
+import { knowledgePath } from '@tupa/schemas/knowledge-graph';
+
+const graph = await client.knowledgeGraph(personId, { depth: 2, limit: 40 });
+const explanation = knowledgePath(graph, otherPersonId);
+```
+
+The server follows active relations in both directions through live records,
+including non-entity records. Each item contains the parent ID, traversal depth
+and one existing relation summary, with direction relative to the parent.
+Relation IDs and revisions, both endpoint revisions (root or earlier step),
+and any supplied evidence support inspection. A connection through a note
+does not establish that two people met. Only current reviewed duplicate
+edges carry confirmed status. Edited or withdrawn reviews cannot bridge
+nodes. AI links require `includeInferred=yes` and retain their assessment
+and confidence. No private app references, record bodies or other zones
+are searched. Treat labels and evidence as sensitive.
+
+Depth defaults to 2 (1–4). The edge limit defaults to 50 (1–100). Edges are
+ordered by breadth, then relation ID, preserving parallel links and cycles
+once per relation. `truncated` means the limit omitted links within the
+requested depth. `knowledgePath` returns one shortest path in the response,
+an empty array for the root or undefined when the target is absent. Absence
+does not rule out a connection beyond those bounds. Discard the result on
+session or zone change and query again before acting. Concurrent changes
+can return 409 and require a fresh read. There are no writes or model calls.
