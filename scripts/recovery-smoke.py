@@ -105,6 +105,27 @@ class Recovery(unittest.TestCase):
                 link.symlink_to(note)
                 run("markdown", notes, 1)
                 link.unlink()
+            env["TUPA_CONNECTOR_MAX_WRITES"] = "1"
+            (notes / "first.md").write_text("# Private first")
+            (notes / "second.md").write_text("# Private second")
+            self.assertTrue(run("markdown", notes)["more"])
+            self.assertEqual(run("markdown", notes)["created"], 1)
+            self.assertEqual(run("markdown", notes)["unchanged"], 3)
+            env.pop("TUPA_CONNECTOR_MAX_WRITES")
+            process = subprocess.Popen(["node", ROOT / "dist/connect.mjs", "markdown", notes, "--watch", "300"],
+                                       cwd=self.root, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            try:
+                from concurrent.futures import ThreadPoolExecutor
+                with ThreadPoolExecutor(1) as pool:
+                    try:
+                        line = pool.submit(process.stdout.readline).result(timeout=15)
+                        self.assertEqual(json.loads(line)["unchanged"], 3)
+                        run("markdown", notes, 1)
+                    finally:
+                        process.terminate()
+            finally:
+                process.communicate(timeout=10)
+            self.assertEqual(run("markdown", notes)["unchanged"], 3)
             email = self.root / "letter.eml"
             raw = "From: me@example.test\nMessage-ID: <sample@example.test>\nSubject: Private\n\n"
             email.write_text(raw + "Body")

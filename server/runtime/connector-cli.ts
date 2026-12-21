@@ -4,10 +4,16 @@ import { isAbsolute, join } from 'node:path';
 import { TupaClient } from '@tupa/sdk';
 import { sqliteDriver } from '@tupa/sdk/offline';
 import { ConnectorRunner } from '@tupa/sdk/connector';
+import { scanInterval, scanSource } from './connector-schedule';
 import { fileConnector } from './connector-files';
 
 async function run() {
   const [format, path, ...extra] = process.argv.slice(2);
+  const interval = scanInterval(extra);
+  const budget = process.env.TUPA_CONNECTOR_MAX_WRITES;
+  if (budget !== undefined && (!/^[1-9]\d*$/.test(budget) || !Number.isSafeInteger(Number(budget))))
+    throw Error('invalid_write_budget');
+  const maxWrites = budget ? Number(budget) : interval ? 100 : Number.MAX_SAFE_INTEGER;
   const {
     TUPA_ORIGIN: origin,
     TUPA_CONNECTOR_ACCOUNT: accountId,
@@ -19,7 +25,6 @@ async function run() {
   if (
     !format ||
     !path ||
-    extra.length ||
     !origin ||
     !accountId ||
     !zoneId ||
@@ -33,28 +38,56 @@ async function run() {
   if (!info.isDirectory() || (process.platform !== 'win32' && info.mode & 0o077))
     throw Error('private_directory_required');
   const dbPath = join(state, 'connectors.sqlite');
-  const file = await lstat(dbPath).catch((e: NodeJS.ErrnoException) => {
-    if (e.code !== 'ENOENT') throw e;
-    return undefined;
-  });
-  if (file && (!file.isFile() || file.nlink !== 1)) throw Error('invalid_checkpoint');
-  const client = new TupaClient(origin, { accessToken });
+  const lockPath = join(state, 'connector-lock.sqlite');
+  for (const path of [dbPath, lockPath]) {
+    const file = await lstat(path).catch((e: NodeJS.ErrnoException) => {
+      if (e.code !== 'ENOENT') throw e;
+      return undefined;
+    });
+    if (file && (!file.isFile() || file.nlink !== 1)) throw Error('invalid_checkpoint');
+  }
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const client = new TupaClient(origin, { accessToken }, (url, init) =>
+    fetch(url, {
+      ...init,
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
+    }),
+  );
+
   const config = process.env.TUPA_CONNECTOR_MAPPING;
   const connector = fileConnector(format, path, config ? JSON.parse(config) : undefined);
-  const db = new DatabaseSync(dbPath);
+  // Serialize one operator state directory without locking the checkpoint DB.
+  // SQLite releases this transaction even if the watcher is killed.
+  const lock = new DatabaseSync(lockPath);
   try {
-    const runner = new ConnectorRunner(
-      sqliteDriver(db),
-      { accountId, zoneId, origin },
-      client,
-      source,
-      connector,
-    );
-    const { conflicts, ...result } = await runner.run();
-    console.log(JSON.stringify({ ...result, conflicts: conflicts.length }));
-    if (conflicts.length) process.exitCode = 2;
+    lock.exec('PRAGMA busy_timeout=0; BEGIN EXCLUSIVE');
+    const db = new DatabaseSync(dbPath);
+    try {
+      const runner = new ConnectorRunner(
+        sqliteDriver(db),
+        { accountId, zoneId, origin },
+        client,
+        source,
+        connector,
+      );
+      if (interval) {
+        process.once('SIGINT', stop);
+        process.once('SIGTERM', stop);
+      }
+      process.exitCode = await scanSource(
+        () => runner.run({ maxWrites }),
+        interval,
+        controller.signal,
+        (summary) => console.log(JSON.stringify(summary)),
+      );
+    } finally {
+      process.off('SIGINT', stop);
+      process.off('SIGTERM', stop);
+      db.close();
+    }
   } finally {
-    db.close();
+    lock.close();
   }
 }
 process.umask(0o077);
