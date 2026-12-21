@@ -5,7 +5,8 @@ import { requireThat, type Platform, type Principal, type Arg, type DB } from '.
 import { datedTypes } from '../apps/declarations';
 import type { AppView } from '../apps/view';
 import { currentSeries, searchEvidence } from './evidence';
-import { expanded } from './terms';
+import { expanded, tokens } from './terms';
+import { normalize } from '../records/records';
 import { dayBounds, dayFor, driving, eventTypes, validZone } from './events';
 
 export const memoryQuery = z.strictObject({
@@ -111,6 +112,69 @@ export async function coverage(db: DB, zone: string) {
     zone,
   );
   return row!;
+}
+const earlier = /\b(?:last|previous|past)\b|上次|上一次|上回/i;
+interface Ranked {
+  zoneId: string;
+  recordId: string;
+  type: string;
+  title: string;
+  score: number;
+  event: { start: string | null; status: string } | null;
+}
+/**
+ * Puts the current record first among versions of the same thing: same type, same title and the
+ * same query words. Everything else keeps its relevance order, so a newer passing mention never
+ * outranks an older record about the subject.
+ */
+function preferCurrent(
+  ranked: Ranked[],
+  rows: Row[],
+  phrases: string[],
+  q: string,
+  view: AppView | undefined,
+) {
+  // Chinese pairs that contain a grammatical particle say nothing about the subject.
+  const words = phrases.filter((phrase) => !/[的了吗呢]/.test(phrase));
+  const sources = new Map<string, { changed: number; text: string }>();
+  for (const row of rows) {
+    const key = row.zone + '/' + row.id;
+    const text = (sources.get(key)?.text ?? '') + ' ' + tokens(row.excerpt).join(' ') + ' ';
+    sources.set(key, { changed: row.changed, text });
+  }
+  const groups = new Map<string, number[]>();
+  ranked.forEach((item, i) => {
+    // The order must not reveal a date that an app with only some fields cannot read.
+    if (view && !view.whole.includes(item.type)) return;
+    const { text } = sources.get(item.zoneId + '/' + item.recordId)!;
+    const found = words.filter((phrase) => text.includes(' ' + phrase + ' '));
+    const title = normalize(item.title).replace(/^(?:(?:re|fwd?)\s*:\s*)+/, '');
+    // Without shared words or a title, only the vector ranking relates the records.
+    if (!found.length && title === normalize(item.type)) return;
+    const key = JSON.stringify([item.zoneId, item.type, title, found]);
+    groups.set(key, [...(groups.get(key) ?? []), i]);
+  });
+  const now = Date.now();
+  const past = earlier.test(q);
+  // Lower is better. Events: the next one, then the most recent one. Others: the latest change.
+  function age(item: Ranked): [number, number] {
+    const start = item.type === 'tupa.email' ? null : item.event?.start;
+    if (!start) return [2, -sources.get(item.zoneId + '/' + item.recordId)!.changed];
+    const distance = Date.parse(start) - now;
+    if (item.event!.status === 'cancelled') return [3, Math.abs(distance)];
+    return [Number(distance < 0 !== past), Math.abs(distance)];
+  }
+  for (const positions of groups.values()) {
+    if (positions.length < 2) continue;
+    const scores = positions.map((i) => ranked[i]!.score);
+    const ordered = positions
+      .map((i) => ({ item: ranked[i]!, age: age(ranked[i]!) }))
+      .sort((a, b) => a.age[0] - b.age[0] || a.age[1] - b.age[1]);
+    ordered.forEach(({ item }, i) => {
+      item.score = scores[i]!;
+      ranked[positions[i]!] = item;
+    });
+  }
 }
 export async function searchMemory(platform: Platform, p: Principal, raw: unknown, view?: AppView) {
   requireThat(!p.app || view, 403, 'app_forbidden');
@@ -353,6 +417,8 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
     seen.add(identity);
     return true;
   });
+  // A dated question already chooses by day.
+  if (!bounds) preferCurrent(distinct, rows, query.phrases, f.q, view);
   const onDay = distinct.filter(
     (r) =>
       r.inDay && r.event?.start && r.event.status !== 'cancelled' && r.methods.includes('text'),

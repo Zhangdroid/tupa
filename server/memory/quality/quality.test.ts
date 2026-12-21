@@ -204,7 +204,7 @@ it('scores correct, wrong, invented and missing facts', async () => {
       ],
     },
   );
-  expect(summary).toEqual({ recall: 0.083, precision: 0.333, abstained: 0.917, rejected: 1 });
+  expect(summary).toEqual({ recall: 0.056, precision: 0.333, abstained: 0.95, rejected: 1 });
   expect(Object.fromEntries(results.map((r) => [r.id, r.outcome]))).toMatchObject({
     allergy: 'correct',
     language: 'wrong',

@@ -91,6 +91,7 @@ export function expanded(q: string, extra: string[][] = []) {
     if (phrase) phrases.add(phrase);
   }
   return {
+    phrases: [...phrases],
     match: [...phrases]
       .slice(0, 35)
       .map((t) => '"' + t + '"')
