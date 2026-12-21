@@ -54,6 +54,44 @@ export async function checkPassword(platform: Platform, principal: Principal, pa
   return user.pass;
 }
 
+/** Removes every stored file of a space whose owner is already marked as deleting. */
+export async function eraseFiles(platform: Platform, space: string) {
+  try {
+    await platform.db.run(
+      'DELETE FROM asset_uploads WHERE zone IN (SELECT id FROM zones WHERE space=?)',
+      space,
+    );
+    for (;;) {
+      const objects = await platform.db.all<{ key: string }>(
+        `SELECT key FROM asset_objects a JOIN zones z ON z.id=a.zone WHERE z.space=?
+         UNION
+         SELECT coalesce(b.storage_key,b.zone||'/'||b.hash) AS key
+         FROM blobs b JOIN zones z ON z.id=b.zone WHERE z.space=? LIMIT 100`,
+        space,
+        space,
+      );
+      if (objects.length === 0) break;
+      for (const { key } of objects) {
+        await platform.storage.delete(key);
+        await platform.db.batch([
+          [
+            'DELETE FROM asset_objects WHERE key=? AND zone IN (SELECT id FROM zones WHERE space=?)',
+            key,
+            space,
+          ],
+          [
+            "DELETE FROM blobs WHERE coalesce(storage_key,zone||'/'||hash)=? AND zone IN (SELECT id FROM zones WHERE space=?)",
+            key,
+            space,
+          ],
+        ]);
+      }
+    }
+  } catch {
+    requireThat(false, 503, 'deletion_incomplete');
+  }
+}
+
 export function accountRoutes(app: CloudApp, platform: Platform) {
   const me = app.basePath('/v1/me');
   me.use('*', async (c, next) => {
@@ -253,40 +291,7 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
       now,
     );
     requireThat(marked, 409, 'deletion_blocked');
-    try {
-      await platform.db.run(
-        'DELETE FROM asset_uploads WHERE zone IN (SELECT id FROM zones WHERE space=?)',
-        principal.space,
-      );
-      for (;;) {
-        const objects = await platform.db.all<{ key: string }>(
-          `SELECT key FROM asset_objects a JOIN zones z ON z.id=a.zone WHERE z.space=?
-           UNION
-           SELECT coalesce(b.storage_key,b.zone||'/'||b.hash) AS key
-           FROM blobs b JOIN zones z ON z.id=b.zone WHERE z.space=? LIMIT 100`,
-          principal.space,
-          principal.space,
-        );
-        if (objects.length === 0) break;
-        for (const { key } of objects) {
-          await platform.storage.delete(key);
-          await platform.db.batch([
-            [
-              'DELETE FROM asset_objects WHERE key=? AND zone IN (SELECT id FROM zones WHERE space=?)',
-              key,
-              principal.space,
-            ],
-            [
-              "DELETE FROM blobs WHERE coalesce(storage_key,zone||'/'||hash)=? AND zone IN (SELECT id FROM zones WHERE space=?)",
-              key,
-              principal.space,
-            ],
-          ]);
-        }
-      }
-    } catch {
-      requireThat(false, 503, 'deletion_incomplete');
-    }
+    await eraseFiles(platform, principal.space);
     await platform.db.run('DELETE FROM users WHERE id=? AND deleting=1', principal.user);
     return c.body(null, 204);
   });

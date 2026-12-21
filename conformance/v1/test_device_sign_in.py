@@ -56,3 +56,17 @@ class DeviceSignIn(Case):
                                  "password": secrets.token_hex(24)}, 204)
         app.get("me", 401)
         self.public.post(OPEN, {"deviceKey": key}, 401)
+
+    def test_a_code_signs_in_one_more_device(self):
+        _, _, key = self.sign_in("device-pair@example.test")
+        app = self.app(key)
+        code = app.post("auth/device/pair", {}, 201)["code"]
+        self.public.post("auth/device/pair", {}, 401)
+        self.public.post("auth/device/claim", {"code": "pair_" + "0" * 64}, 400)
+        claimed = self.public.post("auth/device/claim", {"code": code, "label": "Tablet"}, 201)
+        self.assertNotEqual(claimed["deviceKey"], key)
+        self.public.post("auth/device/claim", {"code": code}, 400)
+        tablet = self.app(claimed["deviceKey"])
+        self.assertEqual(tablet.get("me"), app.get("me"))
+        tablet.post("auth/logout", {}, 204)
+        app.get("me")

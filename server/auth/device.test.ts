@@ -133,3 +133,46 @@ it('keeps the key in a cookie that scripts and other sites cannot use', async ()
   expect(gone.status).toBe(401);
   expect(gone.headers.get('Set-Cookie')).toContain('Max-Age=0');
 });
+
+it('signs in another device with a code that works once', async () => {
+  const { client, platform, transport } = await shared();
+  const phone = new TupaClient(platform.origin, undefined, transport);
+  const { code } = await client.pairDevice();
+  const attempts = await Promise.allSettled([
+    phone.claimDevice(code, 'iPhone 2'),
+    phone.claimDevice(code, 'iPhone 2'),
+  ]);
+  const [claimed, ...rest] = attempts.filter((attempt) => attempt.status === 'fulfilled');
+  expect(rest).toEqual([]);
+  phone.credentials = await phone.deviceSession(claimed!.value.deviceKey);
+  expect((await phone.account()).email).toBe('owner@example.test');
+  const { items } = await client.loginSessions();
+  expect(new Set(items.map((item) => item.label))).toEqual(new Set(['iPhone', 'iPhone 2']));
+  // Two devices, so signing out on one leaves the other signed in.
+  await phone.logout();
+  expect((await client.account()).email).toBe('owner@example.test');
+});
+
+it('refuses a pairing code after it expires or its device signs out', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+  for (const end of ['time', 'logout', 'password'] as const) {
+    const { client, platform, transport } = await shared();
+    const { code, expiresAt } = await client.pairDevice();
+    if (end === 'time') vi.setSystemTime(expiresAt);
+    if (end === 'logout') await client.logout();
+    if (end === 'password') await platform.db.run("UPDATE users SET pass='changed'");
+    const phone = new TupaClient(platform.origin, undefined, transport);
+    await expect(phone.claimDevice(code)).rejects.toMatchObject({ status: 400 });
+  }
+});
+
+it('does not count a scanned code as a recent login', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+  const { client, platform, transport, deviceKey } = await shared();
+  vi.advanceTimersByTime(11 * 60 * 1000);
+  client.credentials = await client.deviceSession(deviceKey);
+  const phone = new TupaClient(platform.origin, undefined, transport);
+  const { deviceKey: key } = await phone.claimDevice((await client.pairDevice()).code);
+  phone.credentials = await phone.deviceSession(key);
+  await expect(phone.enroll(password)).rejects.toMatchObject({ status: 403 });
+});
