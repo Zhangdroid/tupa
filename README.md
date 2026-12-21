@@ -119,6 +119,8 @@ Apps and agents use the same permission checks. Keep records, original files and
 
 The [v1 conformance suite](conformance/v1/README.md) runs independently against any disposable server using Python 3.9+ and the standard library. Copy it out of this checkout to compare implementations. In this repository, `pnpm test:contract` starts temporary Node and Workers instances, runs the same cases on both and compares their reports. Set `PYTHON` to select an interpreter. Run `TUPA_CONTRACT_BUNDLE=../tupa-v1.zip pnpm test:contract` to [freeze a passing baseline](conformance/v1/README.md#freeze-a-verified-release) for a future rewrite.
 
+Replay [older SDKs](docs/sync-simulation.md) and [frozen protocol releases](docs/compatibility-matrix.md) against a candidate. Generate [synthetic multi-app data](docs/synthetic-data.md) for larger experiments.
+
 Use the separate [adapter suite](conformance/adapters/README.md) to replay synthetic storage, AI task and vector queries over a subprocess pipe. CI publishes both the passing HTTP suite and these adapter fixtures. See [how to test the installed storage drivers](docs/extensions.md#storage).
 
 ## Develop and deploy
