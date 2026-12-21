@@ -32,7 +32,16 @@ def running(root, env, command):
         try:
             marker = ('Tupa listening on port ' + env['PORT'] + '\n').encode()
             for _ in range(1200):
-                require(child.poll() is None, 'Installer exited before readiness')
+                if child.poll() is not None:
+                    # Never upload raw setup logs. They may include a one-time key.
+                    tail = os.pread(log.fileno(), 32768, max(0, os.fstat(log.fileno()).st_size - 32768))
+                    markers = (b'ERR_PNPM_NO_OFFLINE_TARBALL', b'ERR_PNPM_LOCKFILE',
+                               b'ERR_PNPM', b'ENOENT', b'ECONNREFUSED', b'MODULE_NOT_FOUND',
+                               b'ERR_MODULE_NOT_FOUND', b'Install Node.js', b'pnpm did not finish',
+                               b'Build failed', b'EADDRINUSE')
+                    reason = next((code.decode() for code in markers if code in tail), 'unknown')
+                    stage = 'server' if (root / 'dist/server.mjs').exists() else 'dependencies or build'
+                    raise SystemExit(f'Installer exited before readiness ({stage}, {reason})')
                 if marker in os.pread(log.fileno(), 4096, max(0, os.fstat(log.fileno()).st_size - 4096)):
                     break
                 time.sleep(0.1)
@@ -65,6 +74,20 @@ def exercise(temp):
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]
+    # Version-manager shims may select a different runtime outside the checkout.
+    # Resolve both installed executables here, before changing cwd or disabling
+    # downloads. Expose only those two executables to the clean source snapshot.
+    toolchain = temp / 'toolchain'
+    toolchain.mkdir()
+    paths = subprocess.check_output(
+        ['pnpm', 'exec', 'node', '-p', 'JSON.stringify([process.execPath,process.env.npm_execpath])'],
+        cwd=ROOT, env=env, timeout=30, stderr=subprocess.DEVNULL)
+    node, pnpm = json.loads(paths)
+    for name, path in [('node', node), ('pnpm', pnpm)]:
+        require(path and Path(path).is_absolute() and os.access(path, os.X_OK),
+                'Missing runtime in the prepared checkout')
+        (toolchain / name).symlink_to(path)
+    env['PATH'] = str(toolchain) + os.pathsep + env['PATH']
     env.update(PORT=str(port), CI='true', pnpm_config_offline='true',
                npm_config_offline='true', npm_config_registry='http://127.0.0.1:1/')
     api = Client(urlsplit(f'http://127.0.0.1:{port}'))
