@@ -53,3 +53,30 @@ const declaration = validateAppManifest({
 `validateBuiltinAppManifest` additionally requires an exact match to a declaration bundled with the SDK. `client.appManifests()` checks every returned item against the same trusted set and rejects unknown IDs, changed requests, duplicate IDs and incompatible versions. A server may advertise a subset. If verification fails, check release compatibility and review the proposed changes before upgrading. A copied declaration still proves nothing about its sender.
 
 There is no remote registration, plugin download, code execution or automatic grant path. To extend the built-in catalog, review the static declarations in [the schema package](../packages/schemas/src/app-manifests.ts), update the [wire expectations](../conformance/v1/test_app_manifests.py) and ship compatible SDK and server versions.
+
+## Plan an app release locally
+
+Application release numbers change independently of manifest and HTTP protocol versions. The [app starter](app-kit.md) writes a companion `release.json` beside `manifest.json`. For an older starter, add the companion file yourself with your actual app ID, release and supported API range. Keep existing v1 manifests unchanged.
+
+```json
+{
+  "version": 1,
+  "appId": "example.calendar",
+  "release": "1.10.0",
+  "api": { "min": 1, "max": 1 }
+}
+```
+
+Use three decimal integers without leading zeros for a stable release. Each component accepts at most nine digits. API bounds are positive integers and inclusive. Both documents must identify the same app. The planner reads local JSON only. It cannot run publisher code, register a client, contact a server, grant access or uninstall anything.
+
+```sh
+node scripts/tupa.mjs app lifecycle install ../candidate
+node scripts/tupa.mjs app lifecycle compare ../installed ../candidate
+node scripts/tupa.mjs app lifecycle remove ../installed
+```
+
+The SDK equivalent is `planAppLifecycle(previous, candidate)` from `@tupa/sdk`. Supply `{ metadata, manifest }` for each release. Pass `null` for the previous release on installation or the candidate on removal. The result describes the intended transition using numeric version ordering, including downgrades. The API compatibility check uses this release's protocol version 1. An incompatible candidate or a changed declaration under an unchanged release number produces `status: "blocked"` and CLI exit 2. Malformed input or mismatched app IDs exit 1. Other results exit 0 and report `review` or `unchanged`.
+
+For an upgrade, compare the record types and access changes. Field requests are compared by field and record type. Each MCP request is listed separately from direct evidence access. New access requires an explicit user choice. For removed requests and uninstall plans, inspect [current grants and revocation impact](authorizations.md). Removing a declaration never revokes an existing token. Preserve local and unsynced data before changing readers or removing an app. A downgrade needs explicit data compatibility review.
+
+Run `app plan` separately to compare payload schemas and examples. The lifecycle planner cannot verify source code, the publisher, a remote host or compatibility with every stored record. Even an unchanged declaration requires a trusted distribution channel.

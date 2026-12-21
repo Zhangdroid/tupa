@@ -1,3 +1,8 @@
+export {
+  planAppLifecycle,
+  type AppRelease,
+  type AppLifecyclePlan,
+} from '@tupa/schemas/app-lifecycle';
 import {
   planDraft,
   approvedDraft,

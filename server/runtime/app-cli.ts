@@ -1,3 +1,4 @@
+import { lifecycle } from './app-lifecycle';
 import { appUpgrade, read } from './app-upgrade';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -52,6 +53,10 @@ async function init(folder: string, appId: string, types: string[]) {
   );
   const files = new Map<string, string>([
     ['manifest.json', JSON.stringify(manifest, null, 2)],
+    [
+      'release.json',
+      JSON.stringify({ version: 1, appId, release: '0.1.0', api: { min: 1, max: 1 } }, null, 2),
+    ],
     ['schemas.json', JSON.stringify(schemas, null, 2)],
     ['examples.json', JSON.stringify(examples, null, 2)],
     [
@@ -95,7 +100,12 @@ Review the synthetic fixtures and add domain assertions in test_app.py. On a fre
 try {
   const [mode, folder, appId, ...types] = process.argv.slice(2);
   if (!folder) throw Error('missing_destination');
-  if (mode === 'init' && appId) console.log(JSON.stringify(await init(folder, appId, types)));
+  if (mode === 'lifecycle') {
+    const report = await lifecycle(process.argv.slice(3));
+    console.log(JSON.stringify(report));
+    if (report.blocked.length) process.exitCode = 2;
+  } else if (mode === 'init' && appId)
+    console.log(JSON.stringify(await init(folder, appId, types)));
   else if (mode === 'check' && appId === undefined)
     console.log(JSON.stringify(await check(folder)));
   else if ((mode === 'plan' || mode === 'stage') && !types.length) {
