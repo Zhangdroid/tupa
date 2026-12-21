@@ -53,6 +53,7 @@ const platform: Platform = {
   origin: env.TUPA_ORIGIN || 'http://localhost:' + (env.PORT || '8787'),
   registration: registration === 'open' || registration === 'invite' ? registration : 'closed',
   bootstrap: env.TUPA_BOOTSTRAP || readFileSync(path, 'utf8').trim(),
+  sandbox: env.TUPA_SANDBOX === 'true',
   async deliver(email, kind, token) {
     const dir = join(root, 'outbox');
     mkdirSync(dir, { mode: 0o700, recursive: true });
