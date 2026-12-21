@@ -15,6 +15,7 @@
     "./reminder-dispatch": "./src/reminder-dispatch.ts",
     "./background-sync": "./src/background-sync.ts",
     "./sqlite-drivers": "./src/sqlite-drivers.ts",
+    "./privacy-review": "./src/privacy-review.ts",
     "./offline": "./src/offline.ts",
     "./projection-annotations": "./src/projection-annotations.ts",
     "./projections": "./src/projections.ts"
