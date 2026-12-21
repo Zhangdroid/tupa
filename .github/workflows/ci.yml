@@ -26,6 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012 # v1.23.1
         with:
           node-version-file: .nvmrc
@@ -44,7 +47,11 @@ jobs:
           sudo apt-get install -y restic
           node --test scripts/vault.test.mjs
       - name: Verify the independent v1 contract on Node and Workers
+        env:
+          TUPA_CONTRACT_BUNDLE: ${{ runner.temp }}/tupa-v1.zip
         run: pnpm test:contract
+      - name: Replay pinned v1 releases on fresh standalone installations
+        run: python3 -I -B scripts/contract-history.py
       - name: Round-trip from Workers emulation into standalone storage
         run: pnpm cloud:roundtrip
       - name: Recover a stopped D1 and R2 installation into standalone storage
@@ -65,3 +72,11 @@ jobs:
         run: python3 -I -B scripts/recovery-smoke.py
       - name: Check offline OCR
         run: node scripts/memory-smoke.mjs
+      - name: Preserve the passing suite and baseline
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tupa-v1-${{ github.sha }}
+          path: ${{ runner.temp }}/tupa-v1.zip
+          if-no-files-found: error
+          compression-level: 0
