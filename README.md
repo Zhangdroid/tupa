@@ -59,6 +59,7 @@ The `compose*.yaml` files and the `Dockerfile` run the service in a container. [
 | [mcp](server/mcp)                 | The MCP endpoint for AI agents                                              |
 | [jobs](server/jobs)               | Durable background queue and indexing                                       |
 | [storage](server/storage)         | SQLite and disk, Cloudflare D1 and R2, S3, and the SQL migrations           |
+| [web](server/web)                 | Serves the built web apps next to the API                                   |
 | [runtime](server/runtime)         | Entry points for Node.js and Cloudflare Workers, and command-line tools     |
 
 ## Run it
@@ -69,7 +70,7 @@ You need Node.js 24.11+ and pnpm 12.30.1. No AI key or database setup is require
 node scripts/start.mjs local --apply
 ```
 
-The service listens on [localhost:8787](http://localhost:8787) and stores its data in `.tupa-cloud`. It serves an API and no web pages. To create the first account, run `node scripts/setup.mjs` in another terminal and enter an email and password. See the [setup guide](docs/operate/setup.md) for a NAS, Docker or Cloudflare.
+The service listens on [localhost:8787](http://localhost:8787) and stores its data in `.tupa-cloud`. It serves an API, and any web apps built into `dist/web`. To create the first account, run `node scripts/setup.mjs` in another terminal and enter an email and password. See the [setup guide](docs/operate/setup.md) for a NAS, Docker or Cloudflare.
 
 You can also ask a coding agent:
 

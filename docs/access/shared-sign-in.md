@@ -11,6 +11,8 @@ A person signs in to one Tupa app, and the other Tupa apps on that device are si
 
 Web apps are served from one address, each under its own path, such as `/trip/`. Apps on separate subdomains cannot share this sign-in.
 
+The server serves everything in `dist/web`: `dist/web/trip/index.html` answers `/trip/` and every path below it that is not a file, and `dist/web/index.html` answers the rest. An app must be built as static files for its own path. Files under `assets/` are cached forever, so their names need a content hash. The API keeps `/v1`, `/mcp`, `/oauth`, `/download`, `/.well-known`, `/health` and `/openapi.json`.
+
 ## Web apps
 
 ```ts
