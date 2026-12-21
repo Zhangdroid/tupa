@@ -12,7 +12,7 @@ Tupa is building an open-source family of personal apps with a shared design sys
 
 ## Repository scope
 
-This repository holds the backend (`server`, `packages/schemas`, `packages/sdk`, and the scripts, tests and guides around them) and the shared [design base](design/README.md) in `design`. The [README](README.md#repository-layout) explains each folder. Application screens do not belong here, including sign-in and sharing pages. The server exposes an API and serves no web pages.
+This repository holds the backend (`server`, `packages/schemas`, `packages/sdk`, and the scripts, tests and guides around them) and the shared [design base](design/README.md) in `design`. The [repository guide](docs/build/repository.md#repository-layout) explains each folder. Application screens do not belong here, including sign-in and sharing pages. The server exposes an API and serves no web pages.
 
 Put a new guide in the matching [docs](docs/README.md) folder and add it to that index. Put operator tools in `scripts/ops` and end-to-end checks in `scripts/verify`.
 
@@ -23,7 +23,7 @@ Put a new guide in the matching [docs](docs/README.md) folder and add it to that
 3. Make the smallest coherent change. Prefer existing contracts. Prevent recurring mistakes with types, tests or CI before adding more instructions.
 4. Review the final diff for unintended changes. Run `pnpm check` and `pnpm test`. Exercise the affected path, including a relevant failure case. Report what passed and what remains unverified.
 
-Use English in the repository and Conventional Commits. Before release run the [release checks](README.md#develop-and-deploy). For portability changes, verify affected hosts and exercise mixed storage with `node scripts/verify/roundtrip.mjs --s3` and local OCR with `node scripts/verify/memory-smoke.mjs` where relevant.
+Use English in the repository and Conventional Commits. Before release run the [release checks](docs/build/repository.md#develop-and-deploy). For portability changes, verify affected hosts and exercise mixed storage with `node scripts/verify/roundtrip.mjs --s3` and local OCR with `node scripts/verify/memory-smoke.mjs` where relevant.
 
 ## Backend compatibility
 
