@@ -52,6 +52,12 @@ In the planned apps, you can edit a trip offline and sync when you reconnect. Yo
 3. For documents, use the [offline file queue](docs/offline-assets.md) and [page-specific search evidence](docs/search.md#long-documents-and-page-references). A [resumable index job](docs/jobs.md) can schedule older records.
 4. Before upgrading, [rehearse recovery](docs/upgrade-rehearsal.md) on a copy. Use the [compatibility matrix](docs/compatibility-matrix.md) to check historical contract reports.
 
+### Review changes and troubleshoot
+
+- [Compare app releases](docs/app-manifests.md), [review a new draft](docs/reviewed-drafts.md) and [link approved evidence](docs/business-links.md).
+- [Inspect a long offline backlog](docs/offline.md#recover-a-long-offline-replica), [verify file downloads](docs/offline-assets.md#verified-node-download-cache) and [test repeated interruptions](docs/sync-simulation.md).
+- [Run private diagnostics](docs/agent-diagnostics.md), [check local storage](docs/storage-report.md) or [export JSON, CSV and Markdown](docs/cloud-archive.md#export-open-formats-offline) from a verified zone archive.
+
 ## Get started
 
 With Node.js 24.11+ and pnpm 12.30.1, start locally from a checkout. No AI key or database setup is required.

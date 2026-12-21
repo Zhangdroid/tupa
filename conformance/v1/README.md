@@ -84,9 +84,20 @@ Successful pushes to main also save a `tupa-v1-<commit>` Actions artifact contai
 | [Reminders](test_reminders.py)                  | Snooze, closure and withdrawal of time evidence                                                                                                                                                                                                             |
 | [Batch review](test_proposal_batch.py)          | Trip fields, atomic approval and undo, stale and mixed selections                                                                                                                                                                                           |
 | [Collections](test_collections.py)              | Membership scope, ordering, validation and restore                                                                                                                                                                                                          |
+| [Sessions](test_session_inventory.py)           | Refresh-stable login identities, same-device revocation isolation and credential impact counts.                                                                                                                                                             |
+| [Job management](test_job_management.py)        | Owner-only filtering, redacted diagnostics and version-checked retry boundaries.                                                                                                                                                                            |
+| [New drafts](test_reviewed_drafts.py)           | Reviewed creation, version-pinned evidence and target changes.                                                                                                                                                                                              |
+| [Selected search](test_selected_search.py)      | Explicit owner selection, omitted zones, disabled broadening and token denial.                                                                                                                                                                              |
+| [Business links](test_business.py)              | Typed relationships and grant-scoped private pointers across business records.                                                                                                                                                                              |
+| [Entity keys](test_entity_keys.py)              | Duplicate candidate parity, alias deduplication, changes, removals and restores.                                                                                                                                                                            |
+| [Private notes](test_projection_notes.py)       | Private annotation schema, personal-only scope and rejection of unrecognized fields.                                                                                                                                                                        |
 | [Snapshot](snapshot.json)                       | A static version 1 record with unknown extension fields, Unicode, field clocks and source identity. The destination must preserve it when remapping the zone.                                                                                               |
 
 Each case gets its own zone. The runner checks service behavior through requests and uses public memory status and processing endpoints to wait for indexing. It accepts JSON and event-stream MCP responses. Generated IDs, storage layout, internal queue mechanics and ranking implementations may differ. The snapshot and expected outcomes are maintained independently of the implementation.
+
+For a longer replay with delayed writes, interrupted batches and retries, see the
+[portable sync simulation](../../docs/sync-simulation.md). It runs separately
+from the full suite against a new test instance.
 
 ## Optional scale comparison
 
