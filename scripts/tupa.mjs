@@ -10,9 +10,14 @@ const commands = new Map([
   ['archive', './archive.mjs'],
 ]);
 const [command, ...args] = process.argv.slice(2);
-if (command === 'doctor' || command === 'rehearse' || command === 'storage') {
+if (['doctor', 'rehearse', 'storage', 'monitor'].includes(command)) {
   try {
-    if (command === 'storage') {
+    if (command === 'monitor') {
+      const { monitor } = await import('./monitor.mjs');
+      const result = await monitor(args);
+      console.log(JSON.stringify(result));
+      if (!result.ok) process.exitCode = 1;
+    } else if (command === 'storage') {
       const { storageCommand } = await import('./storage-report.mjs');
       await storageCommand(args);
     } else if (command === 'doctor') {
@@ -38,6 +43,7 @@ if (command === 'doctor' || command === 'rehearse' || command === 'storage') {
       '       node scripts/tupa.mjs rehearse (--latest-archive DIR | --vault-latest) --max-age-hours N\n' +
       '       node scripts/tupa.mjs storage --archive ARCHIVE (--inventory JSON | --verify-s3)\n' +
       '       node scripts/tupa.mjs storage --data STOPPED_LOCAL_DIRECTORY\n' +
+      '       node scripts/tupa.mjs monitor [--origin URL] [--volume DIR --min-free-mib N] [--latest-archive DIR --max-age-hours N] [--data STOPPED_LOCAL_DIRECTORY [--max-pending N]]\n' +
       '       node scripts/tupa.mjs doctor [--agent] [--config FILE] [--data STOPPED_LOCAL_DIRECTORY] [--archive DIRECTORY] [--origin URL] [--json]',
   );
   if (command && command !== '--help') process.exitCode = 2;

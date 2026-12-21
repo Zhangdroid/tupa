@@ -99,3 +99,26 @@ Retain the original executable, external configuration and keys separately.
 Test the old binary on a disposable copy before cutover. If users have written
 new data since the backup, reconcile those changes separately before any
 rollback. An older snapshot cannot recover later edits.
+
+## Monitor a host
+
+Run a single probe from your own scheduler. Keep its output private. It contains
+only status codes and aggregate measurements. Use the scheduler to alert on
+nonzero exit codes or a missed run. No agent, service or webhook is installed.
+
+```sh
+node scripts/tupa.mjs monitor --origin https://cloud.example.org \
+  --volume /srv/tupa --min-free-mib 2048 \
+  --latest-archive /mnt/private/archives --max-age-hours 36
+node scripts/tupa.mjs monitor --data /srv/tupa/stopped --max-pending 100
+```
+
+Only the explicit origin receives a request, an unauthenticated GET for
+`/health` with no redirects. Choose the directory on the filesystem to measure.
+The backup signal checks manifest modification times using the same selection
+rules as scheduled rehearsal. Keep running actual recovery drills to detect
+unreadable or damaged backups. Use `--data` only with a stopped local installation.
+It includes storage and migration diagnostics, combined pending and failed
+background and memory job counts. A failed job or a backlog above your chosen
+threshold requires attention. Exit 0 means every requested signal is healthy,
+1 signals an issue and 2 means invalid arguments or runtime.

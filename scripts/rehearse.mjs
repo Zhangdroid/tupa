@@ -55,7 +55,7 @@ async function vault(...args) {
   return JSON.parse(stdout);
 }
 
-async function newestArchive(directory) {
+export async function newestArchive(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
   const copies = [];
   for (const entry of entries) {
@@ -69,7 +69,7 @@ async function newestArchive(directory) {
   return copies;
 }
 
-function latest(copies, hours) {
+export function latest(copies, hours) {
   check(copies.length, 'no_snapshot');
   const now = Date.now();
   check(
