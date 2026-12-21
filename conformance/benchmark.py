@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import re
 import sys
+from statistics import median
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'v1'))
@@ -93,7 +94,23 @@ def validate(report):
     require(all(metrics[op+'P50Ms'] <= metrics[op+'P95Ms'] for op in LATENCIES))
 
 
+def series(runs):
+    if not isinstance(runs, list):
+        runs = [runs]
+    require(runs)
+    first = runs[0]
+    for item in runs:
+        validate(item)
+        require(all(first[key] == item[key] for key in ('workload', 'records', 'samples')))
+        require(first['metrics'].keys() == item['metrics'].keys())
+    return len(runs), dict(first, metrics={key: median(run['metrics'][key] for run in runs)
+                                         for key in first['metrics']})
+
+
 def compare(before, after, budget):
+    count, before = series(before)
+    repeats, after = series(after)
+    require(count == repeats)
     validate(before)
     validate(after)
     require(math.isfinite(budget) and budget >= 0)
@@ -108,6 +125,7 @@ def compare(before, after, budget):
         if (-change if name == 'writesPerSecond' else change) > budget:
             regressions.append(name)
     return {'version': 1, 'records': before['records'], 'workload': before['workload'],
+            'runsPerVersion': count, 'before': before['metrics'], 'after': after['metrics'],
             'budgetPercent': budget, 'changePercent': changes, 'regressions': regressions}
 
 

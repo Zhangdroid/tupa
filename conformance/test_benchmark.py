@@ -36,6 +36,17 @@ class Comparison(unittest.TestCase):
             with self.assertRaises(ValueError):
                 benchmark.compare(sample(), other, 0)
 
+    def test_medians_do_not_hide_changes_to_the_workload(self):
+        spike = sample()
+        spike['metrics']['pushP95Ms'] = 900
+        left, right = [sample()] * 3, [sample(), sample(), spike]
+        self.assertEqual(benchmark.compare(left, right, 25)['regressions'], [])
+        self.assertEqual(benchmark.compare(left, [spike, spike, sample()], 25)['regressions'],
+                         ['pushP95Ms'])
+        for data in [[], right[:2], right[:2] + [dict(sample(), records=100)]]:
+            with self.assertRaises(ValueError):
+                benchmark.compare(left, data, 25)
+
     def test_cli_redacts_untrusted_report_fields(self):
         with tempfile.TemporaryDirectory() as temp:
             p = Path(temp) / 'private.json'
