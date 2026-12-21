@@ -1,3 +1,5 @@
+import { memoryLayers, type MemoryLayers } from '@tupa/schemas/memory-layers';
+export type { MemoryLayers };
 import { memoryDocument, type MemoryDocument } from '@tupa/schemas/memory-document';
 export type { MemoryDocument, MemoryProvenance } from '@tupa/schemas/memory-document';
 import { evidenceRef, type Evidence, type EvidenceRef } from '@tupa/schemas/evidence';
@@ -315,6 +317,49 @@ export class MemoryReview {
       topics.set(row.topic, group);
     }
     return rows;
+  }
+
+  /** A private, live, read-only separation of source values and interpretations. */
+  async layers(): Promise<MemoryLayers> {
+    const revision = this.#revision;
+    const rows = await this.inspect();
+    if (this.#revision !== revision || (!this.#current() && rows.some((row) => 'evidence' in row)))
+      throw Error('memory_review_changed');
+    const view: MemoryLayers = { version: 1, facts: [], confirmed: [], pending: [], hidden: [] };
+    const seen = new Set<string>();
+    for (const row of rows) {
+      if (!('evidence' in row)) {
+        view.hidden.push(row);
+        continue;
+      }
+      const { id, origin, replaces, topic, claim, evidence, conflicts, expiresAt } = row;
+      for (const item of evidence) {
+        if (seen.has(item.ref.digest)) continue;
+        seen.add(item.ref.digest);
+        view.facts.push({ ...item, basis: item.ref.method === 'field' ? 'field' : 'extraction' });
+      }
+      const interpretation = {
+        id,
+        origin,
+        topic,
+        claim,
+        conflicts,
+        sources: evidence.map((item) => item.ref.digest),
+        ...(replaces && { replaces }),
+        ...(expiresAt !== undefined && { expiresAt }),
+      };
+      if (row.state === 'confirmed')
+        view.confirmed.push({
+          ...interpretation,
+          disposition: conflicts.length ? 'conflict' : 'eligible',
+        });
+      else
+        view.pending.push({
+          ...interpretation,
+          disposition: conflicts.length ? 'conflict' : 'awaiting_confirmation',
+        });
+    }
+    return memoryLayers.parse(view);
   }
 
   async confirm(input: MemoryDecision) {

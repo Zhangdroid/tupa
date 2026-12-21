@@ -68,3 +68,14 @@ const proposedId = await later.restage(document);
 Use only a previously trusted scope to choose the host and clients. Never connect to an origin supplied by an imported document. The scope binds a canonical HTTPS origin (HTTP on loopback only), account, zone, app and fixed grant. Each source pins the full v1 evidence reference, including the record, revision, projection kind, anchor, extraction method and digest. Timestamps are Unix milliseconds. Lineage identifies the original inference, the claim a correction targeted, or the previous document ID on restaging.
 
 Documents contain sensitive claim text and identifiers. They omit raw evidence values, credentials, conflicts and approval state. Protect any explicit private copies separately. Withdrawing a claim cannot recall a copy. Treat every imported field, including dates, lineage and claim text, as untrusted. Restaging checks current access and all pinned sources, then creates a new pending inference. It never applies a correction or restores an earlier decision automatically. An expired grant or changed record requires a fresh selection and proposal.
+
+## Separate evidence from decisions
+
+`await review.layers()` builds a fresh private v1 view. Use the `MemoryLayers` type from `@tupa/sdk/memory-review` and the `memoryLayers` schema from `@tupa/schemas/memory-layers`. Do not accept an externally supplied view as proof of confirmation.
+
+- `facts` lists the actual source values used by visible claims once per digest. Each carries its full reference. The `basis` distinguishes direct fields from extractions. Text parsing, metadata, OCR, vision and transcription can be incomplete or inaccurate. A source value establishes what was returned at a pinned revision, without guaranteeing real-world truth.
+- `confirmed` holds the user's explicitly reviewed interpretations. Only entries marked `eligible` are conflict-free at the time of inspection.
+- `pending` holds inferences and proposed corrections still awaiting approval. An entry with `disposition: 'conflict'` lists competing IDs. Conflicts block both pending and confirmed claims from use until resolved.
+- `hidden` contains only IDs and withholding reasons. A source is omitted unless at least one visible interpretation cites it.
+
+Join each interpretation's ordered `sources` to `facts` by `ref.digest`. Use `inspect()` for the current approval fingerprint. Recheck live access for every use.

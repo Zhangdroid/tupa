@@ -1,3 +1,4 @@
+import { memoryLayers } from '@tupa/schemas/memory-layers';
 import { expect, it } from 'vite-plus/test';
 import { TupaClient } from '@tupa/sdk';
 import { MemoryReview } from '@tupa/sdk/memory-review';
@@ -257,4 +258,112 @@ it('withholds a document if the owner revokes the grant while reading evidence',
   };
   await expect(review.document(id)).rejects.toThrow('memory_unavailable');
   await expect(review.restage(doc)).rejects.toThrow('memory_unavailable');
+});
+
+it('separates source projections, confirmed decisions and pending interpretations', async () => {
+  const { review, id, items, decision, candidate } = await sample();
+  const facts = items.map((item) => ({ ...item, basis: 'field' }));
+  const sources = facts.map((item) => item.ref.digest);
+  expect(await review.layers()).toEqual({
+    version: 1,
+    facts,
+    confirmed: [],
+    hidden: [],
+    pending: [
+      {
+        ...candidate,
+        id,
+        sources,
+        origin: 'inference',
+        conflicts: [],
+        disposition: 'awaiting_confirmation',
+      },
+    ],
+  });
+  await review.confirm(await decision());
+  const changed = review.correct(id, 'Daffodils');
+  const page = await review.layers();
+  expect(page).toEqual({
+    version: 1,
+    facts,
+    hidden: [],
+    confirmed: [
+      {
+        ...candidate,
+        id,
+        sources,
+        origin: 'inference',
+        conflicts: [changed],
+        disposition: 'conflict',
+      },
+    ],
+    pending: [
+      {
+        ...candidate,
+        id: changed,
+        claim: 'Daffodils',
+        origin: 'correction',
+        replaces: id,
+        sources,
+        conflicts: [id],
+        disposition: 'conflict',
+      },
+    ],
+  });
+  expect(memoryLayers.safeParse({ ...page, facts: facts.slice(1) }).success).toBe(false);
+  expect(memoryLayers.safeParse({ ...page, pending: [] }).success).toBe(false);
+  expect(
+    memoryLayers.safeParse({
+      ...page,
+      facts: facts.map((item) => ({ ...item, basis: 'extraction' })),
+    }).success,
+  ).toBe(false);
+  await review.confirm(await decision(changed));
+  expect(await review.layers()).toMatchObject({
+    facts,
+    confirmed: [{ id: changed, origin: 'correction', disposition: 'eligible' }],
+    pending: [],
+    hidden: [{ id, state: 'superseded' }],
+  });
+  review.withdraw(changed);
+  expect(await review.layers()).toEqual({
+    version: 1,
+    facts: [],
+    pending: [],
+    confirmed: [],
+    hidden: [
+      { id, state: 'superseded' },
+      { id: changed, state: 'withdrawn' },
+    ],
+  });
+});
+
+it('does not surface unused, stale or revoked source values in layers', async () => {
+  const { review, id, client, first, items, candidate, grant } = await sample();
+  const other = items.find((item) => item.ref.recordId !== first.id)!;
+  const next = review.propose({
+    ...candidate,
+    topic: 'other',
+    claim: 'other',
+    sources: [other.ref],
+  });
+  await client.update(first.id, { title: 'Changed' });
+  const page = await review.layers();
+  expect(page).toMatchObject({
+    facts: [{ ...other, basis: 'field' }],
+    pending: [{ id: next, disposition: 'awaiting_confirmation' }],
+    hidden: [{ id, state: 'stale' }],
+  });
+  expect(JSON.stringify(page)).not.toContain('Irises');
+  await client.revokeAppGrant(grant.id);
+  expect(await review.layers()).toEqual({
+    version: 1,
+    facts: [],
+    confirmed: [],
+    pending: [],
+    hidden: [
+      { id, state: 'unavailable' },
+      { id: next, state: 'unavailable' },
+    ],
+  });
 });
