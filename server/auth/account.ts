@@ -1,3 +1,4 @@
+import { authorizationRoutes } from './authorizations';
 import { proposalManagement } from './proposals';
 import { privateReferences } from './references';
 import { ownerDirectory } from '../records/directory';
@@ -65,6 +66,7 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
 
   ownerDirectory(me, platform.db);
   appGrantRoutes(me, platform);
+  authorizationRoutes(me, platform);
   proposalManagement(me, platform);
   accessAuditRoutes(me, platform);
   privateReferences(me, platform);

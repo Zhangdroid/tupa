@@ -1,3 +1,4 @@
+import type { Authorizations } from '@tupa/schemas/authorizations';
 import type { SyncWatchResult } from '@tupa/schemas/sync-watch';
 import type {
   ProposalGrantInput,
@@ -541,6 +542,15 @@ export class TupaClient implements SyncProvider {
   }
   entityTimeline(id: string, query?: EntityTimelineQuery) {
     return this.json<EntityGraphPage>(entityGraphPath(id, 'timeline', query));
+  }
+  authorizations() {
+    return this.json<Authorizations>('me/authorizations');
+  }
+  async revokeApplication(appId: string) {
+    await this.send('me/authorizations/revoke', 'POST', { appId });
+  }
+  async revokePersonalToken(id: string) {
+    await this.send('me/tokens/' + encodeURIComponent(id), 'DELETE');
   }
   accessAudit(query: AccessAuditQuery = {}) {
     const params = new URLSearchParams();

@@ -31,7 +31,7 @@ export interface Access {
   purpose: ProjectionRequest['purpose'];
   generation: number;
 }
-const active = `SELECT (SELECT coalesce(max(seq),0) FROM changes WHERE zone=b.zone) AS generation,v.id, b.subject, b.id AS bindingId, b.zone, b.participant,n.app AS appId,
+export const activeProjectionGrants = `SELECT (SELECT coalesce(max(seq),0) FROM changes WHERE zone=b.zone) AS generation,v.id, b.subject, b.id AS bindingId, b.zone, b.participant,n.app AS appId,
   min(v.expires,coalesce(b.until_ms,v.expires)) AS expiresAt,n.seed,v.purpose
   FROM projection_grants v JOIN active_bindings b ON b.id=v.binding AND b.zone=v.zone
   JOIN projection_policies p ON p.zone=b.zone AND p.purpose=v.purpose
@@ -39,7 +39,7 @@ const active = `SELECT (SELECT coalesce(max(seq),0) FROM changes WHERE zone=b.zo
     AND n.participant=b.participant AND n.purpose=v.purpose
   WHERE v.expires>unixepoch('subsec')*1000`;
 export async function access(db: DB, token: string) {
-  const [row] = await db.all<Access>(active + ' AND v.token=?', token);
+  const [row] = await db.all<Access>(activeProjectionGrants + ' AND v.token=?', token);
   requireThat(row, 401, 'projection_unavailable');
   return row;
 }
@@ -241,13 +241,16 @@ export function projectionManagement(me: CloudApp, platform: Platform) {
         purpose,
       ],
     ]);
-    const [row] = await db.all<Access>(active + ' AND v.token=?', hash);
+    const [row] = await db.all<Access>(activeProjectionGrants + ' AND v.token=?', hash);
     requireThat(row, 403, 'delegation_denied');
     await audit(platform, p.user, 'projection_granted', grant);
     return c.json({ ...(await describe(row)), token }, 201);
   });
   me.get('/projection-grants', async (c) => {
-    const rows = await db.all<Access>(active + ' AND b.subject=?', c.get('principal').user);
+    const rows = await db.all<Access>(
+      activeProjectionGrants + ' AND b.subject=?',
+      c.get('principal').user,
+    );
     return c.json({ items: await Promise.all(rows.map(describe)) });
   });
   me.delete('/projection-grants/:id', async (c) => {

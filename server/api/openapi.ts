@@ -1,3 +1,4 @@
+import { authorizations, revokeApplicationInput } from '@tupa/schemas/authorizations';
 import { streamLimit } from '../assets/limits';
 import { syncWatchResult } from '@tupa/schemas/sync-watch';
 import {
@@ -48,6 +49,7 @@ const signIn = z.object({
 });
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
+  'POST /v1/me/authorizations/revoke': revokeApplicationInput,
   ...shareBodies,
   'POST /v1/projections/delta': projectionDeltaInput,
   'POST /v1/ai/proposals': proposalInput,
@@ -163,6 +165,7 @@ const graphQueries: Record<string, z.ZodObject> = {
 };
 
 const responses: Record<string, z.ZodType> = {
+  'GET /v1/me/authorizations': authorizations,
   'GET /v1/assets/capabilities': z.strictObject({
     directMaxBytes: z.int().positive(),
     multipartMaxBytes: z.int().positive(),
