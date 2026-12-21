@@ -34,6 +34,13 @@ export async function revokeReplica(
   try {
     new BackgroundSync(db, scope).unregister(scope);
     ReminderDispatch.revokeScope(db, scope);
+    // Download copies only. Upload sources and outbox records are distinct.
+    if (
+      !scope.grantId &&
+      db.all("SELECT 1 FROM sqlite_master WHERE type='table' AND name='tupa_cache_v1'").length
+    ) {
+      db.run('DELETE FROM tupa_cache_v1 WHERE scope=?', JSON.stringify(scope));
+    }
     await cleanup(scope);
     db.run(
       "UPDATE tupa_replica_access_v1 SET state='locked' WHERE scope=? AND generation=? AND state='cleanup'",

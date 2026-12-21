@@ -1,3 +1,4 @@
+import { activeGeneration, lockSchema, scopeKey } from './access-lock';
 import { assetHash } from './assets';
 import {
   authorizeCache,
@@ -25,9 +26,27 @@ export interface AssetCache extends ReturnType<typeof cacheSpace> {
 const limit = 32 * blockSize;
 
 /** Uses the caller's private SQLite connection and a bounded WebCrypto digest. */
-export function sqliteAssetCache(db: OfflineSQLite, input: ReplicaScope): AssetCache {
+export function sqliteAssetCache(connection: OfflineSQLite, input: ReplicaScope): AssetCache {
   const scope = cacheScope(input);
   const key = JSON.stringify(scope);
+  const replica = scopeKey(scope);
+  connection.exec(lockSchema);
+  const generation = activeGeneration(connection, replica);
+  function check() {
+    if (activeGeneration(connection, replica) !== generation) throw Error('replica_locked');
+  }
+  // Include the space controls and stale handles held by another screen.
+  const db: OfflineSQLite = {
+    exec: (sql) => connection.exec(sql),
+    all(sql, ...args) {
+      check();
+      return connection.all(sql, ...args);
+    },
+    run(sql, ...args) {
+      check();
+      connection.run(sql, ...args);
+    },
+  };
   db.exec(`CREATE TABLE IF NOT EXISTS tupa_cache_v1 (
     scope TEXT NOT NULL, hash TEXT NOT NULL, generation TEXT UNIQUE NOT NULL, size INTEGER NOT NULL,
     received INTEGER NOT NULL DEFAULT 0, ready INTEGER NOT NULL DEFAULT 0, touched INTEGER NOT NULL,
@@ -90,13 +109,19 @@ export function sqliteAssetCache(db: OfflineSQLite, input: ReplicaScope): AssetC
     async stream(input, write) {
       const bytes = await read(input, limit);
       for (let offset = 0; offset < bytes.byteLength; offset += blockSize) {
+        check();
         // Isolate the rest of the verified snapshot from mutations by the sink.
         await write(new Uint8Array(bytes.slice(offset, offset + blockSize)), offset);
       }
     },
     async fetch(client, input, options = {}) {
       const asset = cacheAsset(input, limit);
-      const { guard, endpoint } = await authorizeCache(client, scope, options);
+      check();
+      const { guard: session, endpoint } = await authorizeCache(client, scope, options);
+      function guard() {
+        check();
+        session();
+      }
       guard();
       db.run(
         'INSERT OR IGNORE INTO tupa_cache_v1(scope,hash,generation,size,touched) VALUES(?,?,?,?,?)',

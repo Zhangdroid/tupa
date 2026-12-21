@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { fixture } from '../../../server/runtime/test-installation';
+import { revokeReplica, restoreReplicaAccess } from './revocation';
 import { sqliteAssetCache, type AssetCache } from './asset-cache';
 import { nodeAssetCache } from './runtime/node-asset-cache';
 import { OfflineReplica, sqliteDriver } from './offline';
@@ -421,4 +422,34 @@ it('never publishes a removed or interrupted portable transfer or a corrupt snap
   const write = vi.fn(async () => {});
   await expect(offline.stream(asset, write)).rejects.toThrow('cache_corrupt');
   expect(write).not.toHaveBeenCalled();
+});
+
+it('invalidates pinned downloads and stops streaming at revocation without touching other zones', async () => {
+  const { scope, client, transport } = await setup();
+  const db = new DatabaseSync(':memory:');
+  releases.push(() => db.close());
+  const driver = sqliteDriver(db);
+  const cache = sqliteAssetCache(driver, scope);
+  const body = new Uint8Array(block + 1);
+  const asset = info(body);
+  await client.upload(asset.hash, body.buffer);
+  await cache.fetch(client, asset, { fetch: transport });
+  cache.pin(asset, true);
+  const calls: number[] = [];
+  await expect(
+    cache.stream(asset, async (_, offset) => {
+      calls.push(offset);
+      await revokeReplica(driver, { ...scope, grantId: 'guest' }, async () => {});
+      expect(cache.usage().pinnedBytes).toBe(asset.size);
+      await revokeReplica(driver, scope, async () => {});
+    }),
+  ).rejects.toThrow('replica_locked');
+  expect(calls).toEqual([0]);
+  expect(() => sqliteAssetCache(driver, scope)).toThrow('replica_locked');
+  await restoreReplicaAccess(driver, scope, client, { confirm: true });
+  expect(() => cache.usage()).toThrow('replica_locked');
+  const next = sqliteAssetCache(driver, scope);
+  expect(next.usage().entries).toBe(0);
+  expect(driver.all('SELECT * FROM tupa_cache_pins_v1')).toEqual([]);
+  await expect(next.read(asset, asset.size)).rejects.toThrow('cache_miss');
 });

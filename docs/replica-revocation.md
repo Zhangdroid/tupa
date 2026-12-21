@@ -20,6 +20,8 @@ The first SQLite write blocks the scope. The SDK then unregisters its background
 
 Serialize cleanup for each scope. On any error keep the app view hidden and retry the entire call. A failed first database write can leave the previous state intact. If the process stops during cleanup, `replicaAccess(db, scope)` returns `cleanup` and the gate stays closed. Successful cleanup changes the state to `locked`. All other scopes retain their registrations and data. Unsent operations, clocks and pending attachments remain protected in place. The gate does not encrypt the file, secure direct database access or erase copies on other devices. A device without connectivity cannot learn about early server revocation.
 
+A [portable download cache](offline-assets.md) in this same SQLite database shares the lock. Revoking the account replica removes its downloaded copies, including pins and partial reservations, without deleting the original files or pending uploads. A guest lock cannot clear the account cache. A stream stops before handing out another block. Already delivered bytes are outside the SDK's control. Older clients unaware of this lock must not reopen the local database. The separate Node cache and platform downloads still require the host cleanup callback.
+
 ## Reopen explicitly
 
 After the same user signs in again, ask for confirmation before reopening the old local view.
