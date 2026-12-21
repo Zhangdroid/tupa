@@ -91,7 +91,11 @@ python3 -I -B scripts/verify/recovery-smoke.py
 pnpm cloud:roundtrip
 ```
 
-The vault tests need `restic`, and [CI](.github/workflows/ci.yml) runs the full set. Deploying to a remote host is a separate [operator action](docs/operate/setup.md#cloudflare).
+The vault tests need `restic`, and [backend CI](.github/workflows/backend.yml) runs the full set.
+
+Every change gets the format, lint and type check. Backend tests skip changes that touch only `design`, `apps` or guides. [Frontend tests](.github/workflows/frontend.yml) run for `design`, `apps`, `packages` and shared root configuration.
+
+Deploying to a remote host is a separate [operator action](docs/operate/setup.md#cloudflare).
 
 - Add a record type, storage service, AI model or host: [extension guide](docs/build/extensions.md)
 - Build a client: [app starter](docs/build/app-kit.md) and [Trip example](docs/build/trip.md)
