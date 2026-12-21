@@ -2,6 +2,7 @@ packages:
   - server
   - packages/*
   - apps/*
+  - design/scenes
 
 minimumReleaseAgeExclude:
   - '@typescript/typescript-aix-ppc64@7.1.2'

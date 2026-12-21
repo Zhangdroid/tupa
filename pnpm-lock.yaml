@@ -207,6 +207,15 @@ importers:
         specifier: workspace:*
         version: link:../../packages/sdk
 
+  design/scenes:
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.4
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
   packages/app-web:
     dependencies:
       '@tupa/schemas':
