@@ -35,7 +35,7 @@ In the planned apps, you can edit a trip offline and sync when you reconnect. Yo
 | [Edit records offline](docs/offline.md)                                      | Keep edits in SQLite across restarts and reconcile with the cloud on reconnect.                            |
 | [Link people and events](docs/entities.md)                                   | Connect people, organizations, places and events inside a space.                                           |
 | [Limit app access](docs/app-grants.md)                                       | Share selected evidence or one approved field, then revoke access independently.                           |
-| [Import a local collection](docs/connectors.md)                              | Import calendars, mail, contacts and Markdown with persistent checkpoints.                                 |
+| [Import a local collection](docs/connectors.md)                              | Import calendars, mail, contacts, Markdown, CSV and JSON with persistent checkpoints.                      |
 | [Follow changes](docs/sync-watch.md)                                         | Wake an online client and resume from its last committed cursor.                                           |
 | [Review AI suggestions](docs/proposals.md)                                   | Scope suggestions to specific fields and approve, reject or undo an edit.                                  |
 | [Review access](docs/access-audit.md)                                        | Inspect account-private activity for app grants, projections and MCP.                                      |
@@ -44,6 +44,13 @@ In the planned apps, you can edit a trip offline and sync when you reconnect. Yo
 | [Check an installation](docs/setup.md#operator-cli-and-redacted-diagnostics) | Inspect host health, a stopped database or an archive with a redacted report.                              |
 | [Back up and recover](docs/recovery.md)                                      | Rehearse encrypted backups, upgrades and recovery from SQLite, D1 and object storage.                      |
 | [Move your data](docs/cloud-archive.md)                                      | Export a space with its records and original files, then restore it on a different host.                   |
+
+### Integrate an app
+
+1. [Generate an app starter](docs/app-kit.md) and run its Python HTTP test on an empty installation. [Discover built-in manifests](docs/app-manifests.md) and [review actual authorizations](docs/authorizations.md) separately.
+2. Reuse [collections](docs/collections.md), [reminders](docs/reminders.md), [time evidence](docs/history.md) and [repayment suggestions](docs/personal-views.md#reconcile-a-shared-purchase). Keep personal annotations in a private zone.
+3. For documents, use the [offline file queue](docs/offline-assets.md) and [page-specific search evidence](docs/search.md#long-documents-and-page-references). A [resumable index job](docs/jobs.md) can schedule older records.
+4. Before upgrading, [rehearse recovery](docs/upgrade-rehearsal.md) on a copy. Use the [compatibility matrix](docs/compatibility-matrix.md) to check historical contract reports.
 
 ## Get started
 

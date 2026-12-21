@@ -95,3 +95,11 @@ const { totals, budget } = tripBalances(snapshot);
 `readTrip` walks all active records, including pending changes. Run it on the SQLite worker after opening a local trip or finishing sync. It requires exactly one live trip header. A missing header means an empty, deleted or incomplete trip. Multiple headers need review. Stops are ordered by instant with separate local departure and arrival days. Records without a complete travel schedule, including legacy calendar events, stay in `unscheduled` for review.
 
 `tripBalances` returns a map by currency and an optional budget. The budget compares whole-trip spending in the selected currency with its limit. Negative remaining amounts indicate overspending. Show `excludedCurrencies` separately. Local money totals use BigInt. Use decimal strings when serializing totals to JSON. Treat a nonzero pending count as provisional. If balances fail because of conflicting edits, keep the itinerary visible and show a review state for expenses. Never replace a failed total with zero. For a stale split, support [reviewing and replacing the pending edit](offline.md#keep-a-reviewed-correction).
+
+## Optional integrations
+
+- Check [capability declarations](app-manifests.md) separately from the user's [current grants](authorizations.md). A Trip login does not automatically grant access to Money, Places or an AI agent.
+- Use [repayment suggestions and refund previews](personal-views.md#reconcile-a-shared-purchase) on the full local snapshot after resolving conflicts. A preview never posts money.
+- Store private [reminders](reminders.md) and documents in a personal zone. [File-backed offline uploads](offline-assets.md) require a durable file reader. A shared trip exposes its contents to its members.
+- Review proposed itinerary edits with [batch decisions](proposals.md). Updating a Trip entry cannot change the original booking at an airline or hotel.
+- Use the [historical timeline](history.md) to distinguish planned dates from reported activity. A booking alone cannot establish that a traveler attended.

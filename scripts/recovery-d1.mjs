@@ -77,7 +77,7 @@ async function copyDatabase(path, read) {
           type === 'table' && name !== 'migrations' && !name.startsWith('sqlite_'),
       )
       .map((row) => row.name)
-      .sort();
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     const remote = await read("SELECT name FROM sqlite_schema WHERE type='table'");
     const known = new Set(schema.map((row) => row.name).filter((name) => name !== 'migrations'));
     check(
