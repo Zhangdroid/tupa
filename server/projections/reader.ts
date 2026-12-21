@@ -1,3 +1,6 @@
+import type { Context } from 'hono';
+import { json } from '../api/request';
+import { deltaReader, visibleSnapshot } from './delta';
 import { audited } from '../auth/access-audit';
 import { definitions, type Projection } from './catalog';
 import { pageInput } from '@tupa/schemas/projections';
@@ -60,7 +63,12 @@ export async function render<T extends object>(
 export function projectionReader(app: CloudApp, db: DB) {
   // Separate credential surface. A projection token never resolves to an
   // account or guest principal and cannot select a source zone.
-  app.get('/v1/projections', async (c) => {
+  const load = async (viewer: Access) => {
+    const definition = definitions[viewer.purpose];
+    return render(definition, await sources(db, viewer, definition), viewer);
+  };
+  const delta = deltaReader(load);
+  async function read(c: Context, incremental: boolean) {
     const raw = c.req.header('authorization')?.match(/^Bearer (view_[a-f0-9]{64})$/i)?.[1];
     requireThat(raw, 401, 'projection_required');
     const hash = await digest(raw);
@@ -77,15 +85,15 @@ export function projectionReader(app: CloudApp, db: DB) {
       },
       async () => {
         requireThat(c.req.header('x-zone-id') === undefined, 403, 'zone_forbidden');
+        if (incremental) {
+          requireThat(!Object.keys(c.req.query()).length);
+          return c.json(await delta(viewer, await json(c)));
+        }
         const page = pageInput.parse(c.req.query());
         requireThat(Object.values(c.req.queries()).every((args) => args?.length === 1));
-        const definition = definitions[viewer.purpose];
-        const rows = await sources(db, viewer, definition);
-        const items = await render(definition, rows, viewer);
+        const items = await load(viewer);
         const { scope } = await describe(viewer);
-        const snapshot = await digest(
-          'snapshot:' + scope + ':' + items.map((i) => i.revision).join(':'),
-        );
+        const snapshot = await visibleSnapshot(scope, items);
         const offset = page.after ? items.findIndex((i) => i.key === page.after) + 1 : 0;
         const end = offset + Number(page.limit ?? 100);
         requireThat(
@@ -114,5 +122,7 @@ export function projectionReader(app: CloudApp, db: DB) {
         requireThat(current.expiresAt === viewer.expiresAt, 403, 'access_changed');
       },
     );
-  });
+  }
+  app.get('/v1/projections', (c) => read(c, false));
+  app.post('/v1/projections/delta', (c) => read(c, true));
 }

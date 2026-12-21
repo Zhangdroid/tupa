@@ -23,8 +23,8 @@ async function setup() {
 }
 
 test('returns the graph wire shape for a timed incoming link and for a reviewed identity', async () => {
-  const { client, graph, event, person, link } = await setup();
-  const page = entityGraphPage.parse(await (await graph('timeline?direction=in')).json());
+  const { client, event, person, link } = await setup();
+  const page = entityGraphPage.parse(await client.entityTimeline(person.id, { direction: 'in' }));
   expect(page.items[0]).toMatchObject({
     relationId: link.id,
     assessment: 'asserted',
@@ -35,7 +35,7 @@ test('returns the graph wire shape for a timed incoming link and for a reviewed 
   const { revision, otherRevision, otherId } = (await client.duplicateCandidates(person.id))
     .items[0]!;
   await client.confirmDuplicate(person.id, { revision, otherRevision, otherId, confirm: true });
-  const identity = entityGraphPage.parse(await (await graph('identity')).json());
+  const identity = entityGraphPage.parse(await client.entityIdentity(person.id));
   expect(identity.items[0]).toMatchObject({
     assessment: 'confirmed',
     status: 'current',

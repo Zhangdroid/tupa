@@ -1,3 +1,4 @@
+import { projectionDeltaInput, projectionDeltaPage } from '@tupa/schemas/projection-delta';
 import { accessAuditPage, accessAuditQuery } from '@tupa/schemas/access-audit';
 import {
   entityGraphPage,
@@ -34,6 +35,7 @@ const signIn = z.object({
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
   ...shareBodies,
+  'POST /v1/projections/delta': projectionDeltaInput,
   ...projectionBodies,
   'POST /v1/auth/passkeys/register/options': z.object({ password: passwordInput }),
   'POST /v1/auth/passkeys/register/verify': z.object({
@@ -233,6 +235,7 @@ export function openapi(app: CloudApp) {
       );
     }
     if (
+      key !== '/v1/projections/delta' &&
       key !== '/v1/projections' &&
       !publicRoutes.has(key) &&
       !key.startsWith('/v1/auth/') &&
@@ -313,6 +316,15 @@ export function openapi(app: CloudApp) {
             ? {
                 content: {
                   'application/json': { schema: component('AccessAuditPage', accessAuditPage) },
+                },
+              }
+            : {}),
+          ...(op === 'POST /v1/projections/delta'
+            ? {
+                content: {
+                  'application/json': {
+                    schema: component('ProjectionDeltaPage', projectionDeltaPage),
+                  },
                 },
               }
             : {}),

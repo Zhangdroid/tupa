@@ -141,6 +141,33 @@ The cache swaps only complete pages as a single SQLite write. Use `cache.start(o
 
 Private classification is independent. A trusted account client can store `tupa.projectionNote` with `key` and optional `note`, `category` or `accountId` in Personal only. A projection token has no private zone access. Keep annotations detached while the source is unavailable. Do not silently turn a live view into permanent personal transactions. Broader Personal credentials still have their ordinary permissions.
 
+### Refresh just the changed entries
+
+The existing four-argument cache keeps using full pages. To opt into deltas on a compatible server, supply a fifth argument. Use the same pattern with `visitPage` or `highlightPage` for the other purposes.
+
+```ts
+const cache = new ProjectionCache(
+  sqliteDriverForThisUser,
+  grantMetadata,
+  (cursor) => reader.projectionPage(cursor),
+  financialPage,
+  (input) => reader.projectionDelta(input),
+);
+await cache.refresh();
+```
+
+The first refresh can start empty or use the last complete snapshot for this grant. An unchanged refresh sends the visible snapshot and at most one opaque key and revision pair. The response contains no item bodies then. On changes the SDK compares bounded slices of metadata, combines replacements and withdrawals in memory and swaps the local snapshot only after the last page. It orders the resulting entries by opaque key. Sort by the released dates in the app for chronological display.
+
+Use `POST /v1/projections/delta` with the dedicated projection bearer, JSON and no zone header or query parameters. Each response uses the same version, scope, purpose, expiry and visible snapshot as the full view, plus `items` for additions or replacements and `removed` for withdrawn keys.
+
+1. Supply the grant's `scope`. For an initial download with no local data, this is the only required field. Otherwise include the last complete `since` snapshot on the first request.
+2. Supply `known` as the next strictly increasing slice of up to 100 local `{key, revision}` pairs in ascending opaque key order. Set `more` to true whenever more local pairs remain. Use only the original complete snapshot for this comparison. Never send private fields, annotations, record identifiers or item contents.
+3. The server compares up to `limit` keys from the ordered union of local and current entries, including unchanged keys. The default and maximum are 100. Comparison stops before an unsupplied local key can be mistaken for an addition. A matching `since` ends the entire refresh immediately.
+4. Follow `next` even if both result arrays are empty. Pass it as `after` with the response's `snapshot`, drop `since`, and supply the next local slice strictly after that key. A cursor may point to an unchanged or removed key. Publish the new snapshot only when `next` is absent.
+5. On HTTP 409 `snapshot_changed`, discard the partial refresh and retry from the previous complete snapshot. The SDK retries once. A network error or second conflict leaves the prior snapshot stale. HTTP 401 or 403 clears cached data. Revocation takes effect on the next online check. Offline clients still enforce expiry.
+
+The server authenticates and audits each page, including unchanged polls. An in-memory index holds only released entries, partitioned by database and grant. It checks for source changes before reuse, expires within 30 seconds or at credential expiry, and holds at most 16 grants and one million serialized UTF-16 code units. A cold host, eviction, source change or oversized view can require rebuilding the projection. Correctness does not depend on a warm cache. Source activity counts and zone cursors never appear in this protocol.
+
 ## Visits shared with a places app
 
 The registered purpose `places.visits.v1` returns the current place name and the calendar day of each selected visit for the bound participant. Use `visitPage` from `@tupa/schemas/projections` with the same cache. A finance credential cannot read visits. Each purpose has its own policy, consent and credential, even for the same app.

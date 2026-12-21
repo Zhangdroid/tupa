@@ -1,7 +1,11 @@
+import { projectionDeltaPage, type ProjectionDeltaInput } from '@tupa/schemas/projection-delta';
 import type { OfflineSQLite } from './offline';
 import { CloudError } from './index';
 
 type Entry = { key: string; revision: string };
+function byKey(a: Entry, b: Entry) {
+  return a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+}
 type Page<T extends Entry> = {
   version: 1;
   scope: string;
@@ -27,6 +31,7 @@ export class ProjectionCache<T extends Entry> {
     grant: Grant,
     private fetchPage: (cursor?: Cursor) => Promise<unknown>,
     private schema: { parse(input: unknown): Page<T> },
+    private fetchDelta?: (input: ProjectionDeltaInput) => Promise<unknown>,
   ) {
     const { id, scope, purpose, expiresAt } = grant;
     this.grant = { id, scope, purpose, expiresAt };
@@ -84,15 +89,43 @@ export class ProjectionCache<T extends Entry> {
   }
   private async collect(retrySnapshot = true): Promise<void> {
     this.stale = true;
-    if (!this.checkExpiry()) throw Error('projection_unavailable');
-    const items: T[] = [];
+    const previous = this.checkExpiry();
+    if (!previous) throw Error('projection_unavailable');
+    const since =
+      this.fetchDelta && typeof previous.snapshot === 'string' ? previous.snapshot : undefined;
+    const baseline: T[] = since ? JSON.parse(String(previous.items)) : [];
+    baseline.sort(byKey);
+    const items = new Map(baseline.map((item) => [item.key, item]));
+    let offset = 0;
     const seen = new Set<string>();
     let cursor: Cursor | undefined;
     const { scope, id, purpose } = this.grant;
     let expires = this.grant.expiresAt;
     try {
       for (;;) {
-        const page = this.schema.parse(await this.fetchPage(cursor));
+        let page: Page<T>;
+        let removed: string[] = [];
+        let known: Entry[] = [];
+        let more = false;
+        if (this.fetchDelta) {
+          // An unchanged poll needs only the visible snapshot and one opaque pair.
+          const size = since && !cursor ? 1 : 100;
+          known = baseline
+            .slice(offset, offset + size)
+            .map(({ key, revision }) => ({ key, revision }));
+          more = offset + known.length < baseline.length;
+          const response = projectionDeltaPage.parse(
+            await this.fetchDelta({
+              scope,
+              known,
+              more,
+              ...(cursor ?? (since ? { since } : {})),
+            }),
+          );
+          const { removed: withdrawn, ...body } = response;
+          removed = withdrawn;
+          page = this.schema.parse(body);
+        } else page = this.schema.parse(await this.fetchPage(cursor));
         if (
           page.scope !== scope ||
           page.purpose !== purpose ||
@@ -105,24 +138,56 @@ export class ProjectionCache<T extends Entry> {
           this.clear();
           throw Error('projection_unavailable');
         }
+        if (this.fetchDelta) {
+          const keys = new Set(known.map((item) => item.key));
+          const after = cursor?.after ?? '';
+          const unchanged = !cursor && since === page.snapshot;
+          if (
+            (unchanged && (page.next || page.items.length || removed.length)) ||
+            (!unchanged && more && (!page.next || page.next > known.at(-1)!.key)) ||
+            (page.next &&
+              (page.next <= after ||
+                (!keys.has(page.next) && !page.items.some((item) => item.key === page.next)))) ||
+            removed.some((key) => !keys.has(key))
+          )
+            throw Error('invalid_cursor');
+          if (unchanged) {
+            if (expires < Number(previous.expires))
+              this.db.run(
+                'UPDATE tupa_projection_v1 SET expires=min(expires,?) WHERE scope=? AND grant_id=?',
+                expires,
+                scope,
+                id,
+              );
+            this.stale = false;
+            return;
+          }
+          for (const key of [...removed, ...page.items.map((item) => item.key)]) {
+            if (key <= after || (page.next && key > page.next) || seen.has(key))
+              throw Error('invalid_delta');
+            seen.add(key);
+          }
+          for (const key of removed) items.delete(key);
+          while (page.next && offset < baseline.length && baseline[offset]!.key <= page.next)
+            offset++;
+        }
         for (const item of page.items) {
-          if (seen.has(item.key)) throw Error('duplicate_projection');
-          seen.add(item.key);
-          items.push(item);
+          if (!this.fetchDelta && items.has(item.key)) throw Error('duplicate_projection');
+          items.set(item.key, item);
         }
         if (!page.next) {
           this.db.run(
             'UPDATE tupa_projection_v1 SET expires=?,snapshot=?,items=? WHERE scope=? AND grant_id=?',
             expires,
             page.snapshot,
-            JSON.stringify(items),
+            JSON.stringify(this.fetchDelta ? [...items.values()].sort(byKey) : [...items.values()]),
             scope,
             id,
           );
           this.stale = false;
           return;
         }
-        if (page.next !== page.items.at(-1)?.key) throw Error('invalid_cursor');
+        if (!this.fetchDelta && page.next !== page.items.at(-1)?.key) throw Error('invalid_cursor');
         cursor = { after: page.next, snapshot: page.snapshot };
       }
     } catch (error) {
