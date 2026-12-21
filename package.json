@@ -15,7 +15,9 @@
     "cloud:smoke": "node scripts/verify/smoke.mjs",
     "cloud:deploy": "node scripts/deploy.mjs",
     "cloud:roundtrip": "node scripts/verify/roundtrip.mjs",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "design:tokens": "node design/tokens/build.mjs",
+    "design:preview": "vp dev design/web"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
