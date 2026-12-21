@@ -106,6 +106,7 @@ export function memoryConfig(
         return {
           run,
           scan,
+          inProcessEmbedding: !!e && !e.endpoint,
           has: (name: Name) => !!route(name),
           space: e ? JSON.stringify([e.protocol, e.endpoint, e.model, e.id]) : null,
         };

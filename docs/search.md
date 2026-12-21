@@ -25,11 +25,27 @@ Call `POST /v1/memory/search`, the SDK's `searchMemory` or the read-only MCP too
 }
 ```
 
-The optional `day` field accepts a date such as `2026-12-21`. It takes precedence over relative dates. Use `type` for one record type. Results include the source zone, record, revision, excerpt, anchor and retrieval methods. A frame anchor includes the sample time in seconds. Check coverage and read the original before acting. Output is untrusted data. The default is one zone. Explicit `scope: "all"` searches text across the caller's own zones with an unrestricted token. Semantic search is single-zone to avoid routing multiple zones through a model.
+The optional `day` field accepts a date such as `2026-12-21`. It takes precedence over relative dates. Use `type` for one record type. Results include the source zone, record, revision, excerpt, anchor and retrieval methods. A frame anchor includes the sample time in seconds. Check coverage and read the original before acting. Output is untrusted data. The default is one zone. Explicit `scope: "all"` searches text across the caller's own zones with an unrestricted token. Account-wide search skips embeddings.
 
 For travel records, `item.event.timeZone` identifies the source time zone. A booking or event uses `itineraryV1.timeZone` first, then the legacy top-level time zone and finally the host default. The end zone never changes the departure date. The response-level `timeZone` controls `localTime`, `inDay` and day filtering. A just-after-midnight departure in Tokyo can fall on the previous day in California. Reindex existing travel records if they were indexed before itinerary support.
 
 For dated questions, inspect `answer.state`. A match includes the zone, record ID, revision, UTC start and local time. Even with a small result limit, the matching revision appears in `items`. When several text fragments match, the service prefers an excerpt containing the extracted time. The event evidence can still be separate from the selected excerpt. Other states indicate indexing, ambiguity, unverified service or no confirmed match. The parser recognizes explicit event fields, an unambiguous English date and time with a year, YYYY年M月D日, and Chinese and English references to today or up to two days before or after today. Last, this and next weekday expressions in both languages use Monday as the start of the week. Two different dates suppress a single-day answer. An explicit day filter takes precedence. It uses event time rather than message arrival time. Later matching series updates suppress earlier bookings within one zone. Supply stable `eventUid`, `confirmationId` or `threadId` and `sentAt` for best results. A generic DMV booking does not establish a driving test. This is bounded retrieval with heuristics, not a guarantee of schedule accuracy. The current ICS parser accepts UTC and date-only values, with no floating times, TZID conversion or recurring series expansion.
+
+## Search a chosen set of owned zones
+
+With a trusted owner session, pass `{q, scope: "selected", zoneIds: [tripId, personalId]}`
+to `client.searchMemory`. Use zone IDs, not record IDs. Choose one to eight distinct
+owned zones. Unknown or foreign zones fail the entire request. Restricted tokens,
+personal API tokens and guests cannot use this mode. Never send an account
+credential to a third-party app to access it.
+
+Results, appointment ambiguity and coverage use the selected zones only.
+This mode uses the host region catalog without resolving private zone aliases.
+Inside-region pagination requires a single-zone query. A compatible in-process
+embedding model can compute one vector to search a common model space across
+these zones. HTTP embedding profiles, including loopback, are skipped. Text
+search stays available. A custom vector lookup is trusted host code. Review
+its data destinations before enabling it. Recheck the zone on every citation.
 
 ## Long documents and page references
 
@@ -130,7 +146,7 @@ For photos and videos, run low-cost metadata extraction immediately. Schedule OC
 
 ## Query and permission boundary
 
-Keep the current single-zone API as the default. Add an explicit multi-zone search for owners later. Intersect requested zones with current grants and token restrictions before retrieval. Restrict each candidate source to that scope, including vector namespaces. Recheck the live source, revision and grant before returning any text, counts, thumbnails, signed URLs or agent context. A shared trip must never reveal other mail, including through snippets or ranking explanations.
+Keep the current single-zone API as the default. Use the explicit multi-zone selection for owner sessions. Intersect requested zones with current grants and token restrictions before retrieval. Restrict each candidate source to that scope, including vector namespaces. Recheck the live source, revision and grant before returning any text, counts, thumbnails, signed URLs or agent context. A shared trip must never reveal other mail, including through snippets or ranking explanations.
 
 Use two result modes. An exhaustive filter uses a stable cursor, time and ID tie-breakers and reports indexing coverage. Discovery combines independent candidate lists by reciprocal rank fusion, deduplicates at record level and returns the best anchors. Return the matching fields, evidence kind, record ID and zone ID with each hit. A client can open the original or jump to a video timestamp. An agent can cite the source without reading the whole account. Search works without a chat model.
 

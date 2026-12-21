@@ -478,3 +478,73 @@ it('includes the cited revision even when a cancellation outranks the active boo
   expect(result.items.map((row) => row.recordId)).toEqual([active.id]);
   expect(result.answer).toMatchObject({ revision: result.items[0]!.revision });
 });
+
+it('reuses one in-process embedding only across explicitly selected owned zones', async () => {
+  let calls = 0;
+  const { client } = await fixture(
+    {
+      version: 1,
+      models: [
+        {
+          version: 1,
+          id: 'nearby',
+          transport: 'in-process',
+          tasks: [
+            capabilityTask('embed', async () => {
+              calls++;
+              return { vector: [1, 0] };
+            }),
+          ],
+        },
+      ],
+      profiles: [
+        { version: 1, id: 'local', model: 'fixture', protocol: 'nearby', tasks: ['embed'] },
+      ],
+    },
+    { TUPA_MEMORY_MODELS: 'auto' },
+  );
+  const ids: string[] = [];
+  for (const name of ['First', 'Second', 'Third']) {
+    const { id } = await client.createZone(name);
+    client.credentials.zoneId = id;
+    await client.create('tupa.note', { title: name, content: 'A different phrase' });
+    await client.processMemory();
+    ids.push(id);
+  }
+  const before = calls;
+  const result = await client.searchMemory({
+    q: 'unrelatedquery',
+    scope: 'selected',
+    zoneIds: ids.slice(0, 2),
+  });
+  expect(result.coverage.vectors).toBe('ready');
+  expect(result.items.map((item) => item.zoneId).sort()).toEqual(ids.slice(0, 2).sort());
+  expect(calls - before).toBe(1);
+});
+
+it('never forwards selected-zone query text to an HTTP embedding profile, including loopback', async () => {
+  const run = vi.fn(async () => ({ vector: [1, 0] }));
+  const { client } = await fixture(
+    {
+      version: 1,
+      models: [
+        { version: 1, id: 'localhttp', transport: 'http', tasks: [capabilityTask('embed', run)] },
+      ],
+      profiles: [
+        {
+          version: 1,
+          id: 'local',
+          model: 'model',
+          endpoint: 'http://127.0.0.1:11337',
+          protocol: 'localhttp',
+          tasks: ['embed'],
+        },
+      ],
+    },
+    { TUPA_MEMORY_MODELS: 'auto' },
+  );
+  const zoneIds = [(await client.account()).zoneId, (await client.createZone('Other')).id];
+  const result = await client.searchMemory({ scope: 'selected', zoneIds, q: 'private query' });
+  expect(result.coverage.vectors).toBe('disabled');
+  expect(run).not.toHaveBeenCalled();
+});

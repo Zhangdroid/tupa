@@ -827,7 +827,8 @@ export class TupaClient implements SyncProvider {
     timeZone?: string;
     type?: string;
     limit?: number;
-    scope?: 'zone' | 'all';
+    scope?: 'zone' | 'all' | 'selected';
+    zoneIds?: string[];
   }) {
     return this.json<{
       coverage: {

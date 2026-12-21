@@ -13,7 +13,8 @@ export const memoryQuery = z.strictObject({
   inside: z.boolean().optional(),
   after: uuid.optional(),
   timeZone: z.string().max(100).refine(validZone).optional(),
-  scope: z.enum(['zone', 'all']).default('zone'),
+  scope: z.enum(['zone', 'all', 'selected']).default('zone'),
+  zoneIds: z.array(uuid).min(1).max(8).optional(),
   limit: z.number().int().min(1).max(30).default(10),
 });
 interface Candidate {
@@ -113,7 +114,13 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
   const { db, memory } = platform;
   requireThat(memory, 503, 'memory_unavailable');
   const f = memoryQuery.parse(raw);
-  const all = f.scope === 'all';
+  const all = f.scope !== 'zone';
+  const selected = f.scope === 'selected' ? f.zoneIds : undefined;
+  requireThat((f.scope === 'selected') === (f.zoneIds !== undefined));
+  if (selected) {
+    requireThat(p.scope === 'session', 403, 'session_required');
+    requireThat(new Set(selected).size === selected.length);
+  }
   requireThat(!p.guest && (!all || p.zone === null), 403, 'zone_forbidden');
   requireThat(!f.after || f.inside);
   requireThat(!f.inside || (!all && !f.day));
@@ -125,8 +132,24 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
   } catch {
     requireThat(false, 400, 'invalid_day');
   }
-  const scope = all ? 'IN (SELECT id FROM zones WHERE space=?)' : '=?';
-  const key = all ? p.space : p.zoneId;
+  // Reuse a single parameter for every collector, including region, history and coverage.
+  const owned = `SELECT z.id FROM zones z JOIN json_each(?) s
+      ON z.id=json_extract(s.value,'$[0]') AND z.space=json_extract(s.value,'$[1]')`;
+  const scope = selected
+    ? 'IN (' + owned + ')'
+    : all
+      ? 'IN (SELECT id FROM zones WHERE space=?)'
+      : '=?';
+  const key = selected
+    ? JSON.stringify(selected.map((id) => [id, p.space]))
+    : all
+      ? p.space
+      : p.zoneId;
+  async function verifySelection() {
+    if (selected)
+      requireThat((await db.all(owned, key)).length === selected.length, 404, 'zone_not_found');
+  }
+  await verifySelection();
   const args: Arg[] = [key, ...(f.type ? [f.type] : [])];
   const typed = f.type ? ' AND r.type=?' : '';
   const resolution = day
@@ -149,20 +172,32 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
     candidates.push({ part, method: 'location', score: 1.3 / (20 + i) }),
   );
   let vectors: 'disabled' | 'ready' | 'unavailable' | 'limited' = 'disabled';
-  const engine = memory.forZone(p.zoneId, p.admin === 1);
-  // A query approved for one remote destination cannot implicitly fan out across zones.
-  if (!f.inside && engine.space && !all) {
+  const zones = selected ?? [p.zoneId];
+  const engines = zones.map((id) => memory.forZone(id, p.admin === 1));
+  const engine = engines[0]!;
+  // Explicit multi-zone queries use one local embedding and only a shared model space.
+  // Never send the query to HTTP (including loopback) as a side effect of adding a zone.
+  const semantic = selected
+    ? engines.every((e) => e.inProcessEmbedding && e.space === engine.space)
+    : !all;
+  if (!f.inside && engine.space && semantic) {
     try {
       const { vector } = await engine.run('embed', { text: embedding });
-      const found = await (platform.vectorLookup ?? sqliteVectors)({
-        db,
-        zone: p.zoneId,
-        model: engine.space,
-        vector,
-        type: f.type,
-      });
-      vectors = found.truncated ? 'limited' : 'ready';
-      for (const [i, hit] of found.hits
+      const hits: { part: number; similarity: number }[] = [];
+      let limited = false;
+      for (const id of zones) {
+        const found = await (platform.vectorLookup ?? sqliteVectors)({
+          db,
+          zone: id,
+          model: engine.space,
+          vector,
+          type: f.type,
+        });
+        limited ||= found.truncated;
+        hits.push(...found.hits.sort((a, b) => b.similarity - a.similarity).slice(0, 60));
+      }
+      vectors = limited ? 'limited' : 'ready';
+      for (const [i, hit] of hits
         .sort((a, b) => b.similarity - a.similarity)
         .slice(0, 60)
         .entries()) {
@@ -231,6 +266,7 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
     JSON.stringify(eventTypes),
     key,
   );
+  await verifySelection();
   const { pending, failed, missingEvents } = status!;
   function result(row: Row) {
     const details = JSON.parse(row.details) as {
