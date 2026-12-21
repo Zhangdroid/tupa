@@ -12,12 +12,13 @@ import sys
 import tempfile
 import time
 import unittest
-import zipfile
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "conformance/v1"))
+sys.path.insert(0, str(ROOT / "scripts"))
+from pinned_host import build_pinned
 from wire import Client
 from test_rehearsal import checkpoint, verify_checkpoint
 
@@ -192,27 +193,7 @@ class Recovery(unittest.TestCase):
 
     @unittest.skipUnless(PREVIOUS, "Pass --previous in a full checkout to build the pinned release")
     def test_previous_release_with_queued_edits(self):
-        # A fixed, reviewed source tree. Never accept a revision from a peer.
-        revision = "31e36f99c53bfb7f203ede02fc674f904e4f7a75"
-        old = self.root / "previous"
-        old.mkdir()
-        archive = self.root / "previous.zip"
-        subprocess.run(["git", "archive", "--format=zip", "-o", archive, revision,
-                        "server", "packages", "scripts", "tsconfig.base.json", "package.json"],
-                       cwd=ROOT, check=True, timeout=30)
-        with zipfile.ZipFile(archive) as src:
-            src.extractall(old)
-        # Resolve the old workspace packages before the installed external dependencies.
-        scoped = old / "node_modules/@tupa"
-        scoped.mkdir(parents=True)
-        for name in ("schemas", "sdk"):
-            (scoped / name).symlink_to(old / "packages" / name, target_is_directory=True)
-        subprocess.run([ROOT / "node_modules/.bin/esbuild", "server/runtime/node.ts",
-                        "--bundle", "--platform=node", "--format=esm", "--target=node24",
-                        "--outfile=dist/server.mjs",
-                        "--banner:js=import { createRequire } from 'node:module'; const require=createRequire(import.meta.url)"],
-                       cwd=old, env=dict(self.env, NODE_PATH=str(ROOT / "node_modules")),
-                       check=True, timeout=60)
+        old = build_pinned(self.root, "recovery")
         data = self.root / "before"
         login = {"email": "upgrade@example.test", "password": secrets.token_hex(24)}
         with self.start(data, previous=old) as public:

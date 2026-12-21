@@ -61,3 +61,21 @@ same machine. Each metric is compared by its median across runs. For example,
 the P95 comparison uses the median of the per-run P95 values. Keep the
 individual reports to investigate outliers. A change in workload, run count,
 sample counts or host metric availability invalidates the comparison.
+
+### Repeat against a pinned host
+
+In a full checkout after `pnpm build`, run the same comparison as CI.
+
+```sh
+python3 -I -B scripts/local-benchmark.py --groups 100 --compare-pinned > comparison.json
+```
+
+The runner builds the reviewed server at `8a0c9e1` with the installed toolchain
+and external dependencies. It uses the current workload generator and client
+for both versions. The six fresh hosts run sequentially in three pairs, with
+the order reversed for the middle pair. CI preserves every observation and
+the median comparison alongside the single candidate report. Inspect changes
+over 25% as warnings, including host contention and variance within the same
+version. Invalid workloads and unsuccessful operations fail the job. For a
+strict performance gate use the separate `--compare` command on the two arrays
+in `runs.before` and `runs.after`.
