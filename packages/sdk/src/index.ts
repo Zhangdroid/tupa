@@ -408,7 +408,7 @@ export class TupaClient implements SyncProvider {
   }
   revise(
     record: Pick<CloudRecord, 'id' | 'updatedAt'>,
-    change: { patch?: Payload; deleted?: boolean },
+    change: { patch?: Payload; deleted?: boolean; expectedOp?: string },
   ) {
     return this.json<CloudRecord>('records/' + encodeURIComponent(record.id), 'PATCH', {
       ...change,

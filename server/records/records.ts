@@ -87,7 +87,13 @@ export class Records {
     if (row) requireThat(row.id === key, 409, 'operation_reused');
     return row ? read(row.doc) : undefined;
   }
-  async write(r: CloudRecord, op: string, prev?: CloudRecord, action?: DuplicateAction) {
+  async write(
+    r: CloudRecord,
+    op: string,
+    prev?: CloudRecord,
+    action?: DuplicateAction,
+    expectedOp?: string,
+  ) {
     const doc = JSON.stringify(r);
     requireThat(bytes(doc).length <= 128 * 1024, 413, 'record_too_large');
     this.catalog.validate(r.type, r.payload);
@@ -144,6 +150,10 @@ export class Records {
     const auth: (string | number)[] = this.who.guest
       ? [this.who.user, this.zone, this.who.token]
       : [];
+    if (expectedOp) {
+      permitted += ' AND op=?';
+      auth.push(expectedOp);
+    }
     const generation =
       protectedDuplicate(r) || protectedDuplicate(prev)
         ? await validateDuplicateWrite(this.db, this.who, r, action)
@@ -203,6 +213,7 @@ export class Records {
     mode: 'create' | 'edit' | 'sync' | 'confirm' | 'revoke' = 'sync',
   ): Promise<CloudRecord> {
     const m = mutation.parse(input);
+    requireThat(!m.expectedOp || m.expected !== undefined);
     const review = mode === 'confirm' || mode === 'revoke' ? mode : undefined;
     requireThat(
       Object.keys(m.patch).length <= 256 &&
@@ -216,7 +227,7 @@ export class Records {
     for (let attempt = 0; attempt < 4; attempt++) {
       const prior = await this.replay(m.op, m.id);
       if (prior) {
-        if (guarded(prior.type) || (m.type && guarded(m.type))) {
+        if (m.expected !== undefined || guarded(prior.type) || (m.type && guarded(m.type))) {
           requireThat(
             (!m.type || m.type === prior.type) &&
               (!m.clock || m.clock === prior.updatedAt) &&
@@ -251,7 +262,7 @@ export class Records {
       // A racing review may have applied the same decision before this retry.
       if (review && old && protectedDuplicate(old) && old.deleted === m.deleted) return old;
       const stamp = m.clock ?? tick(old?.updatedAt, this.who.user);
-      if (guarded(type)) {
+      if (guarded(type) || m.expected !== undefined) {
         if (old) {
           requireThat(
             m.expected === old.updatedAt && stamp > old.updatedAt,
@@ -260,7 +271,7 @@ export class Records {
           );
           requireThat(!isFinancial(type) || type === 'tupa.purchase', 409, 'immutable_repayment');
         } else requireThat(m.expected === undefined && !m.deleted, 409, 'revision_conflict');
-      } else requireThat(m.expected === undefined, 400, 'unexpected_revision');
+      }
       const data: Payload = { ...old?.payload };
       const clocks = { ...old?.clocks };
       const apply = (k: string) => {
@@ -287,7 +298,17 @@ export class Records {
         deleted,
         payload: data,
       };
-      if (await this.write(r, m.op, old, review)) return r;
+      if (await this.write(r, m.op, old, review, m.expectedOp)) return r;
+      if (m.expectedOp) {
+        // A concurrent retry of this operation must still reach the replay check.
+        const [row] = await this.db.all<{ op: string }>(
+          'SELECT op FROM records WHERE zone=? AND id=?',
+          this.zone,
+          m.id,
+        );
+        if (row?.op !== m.expectedOp)
+          requireThat(await this.replay(m.op, m.id), 409, 'revision_conflict');
+      }
     }
     throw new Failure(409, 'retry_write');
   }

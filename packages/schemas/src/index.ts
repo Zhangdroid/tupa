@@ -106,6 +106,7 @@ export const mutation = z.strictObject({
   deleted: z.boolean().optional(),
   clock: clock.optional(),
   expected: clock.optional(),
+  expectedOp: uuid.optional(),
 });
 export type Mutation = z.input<typeof mutation>;
 export const recordEnvelope = z.strictObject({
