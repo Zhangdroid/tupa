@@ -10,9 +10,12 @@ const commands = new Map([
   ['archive', './archive.mjs'],
 ]);
 const [command, ...args] = process.argv.slice(2);
-if (command === 'doctor' || command === 'rehearse') {
+if (command === 'doctor' || command === 'rehearse' || command === 'storage') {
   try {
-    if (command === 'doctor') {
+    if (command === 'storage') {
+      const { storageCommand } = await import('./storage-report.mjs');
+      await storageCommand(args);
+    } else if (command === 'doctor') {
       const { doctor } = await import('./doctor.mjs');
       await doctor(args);
     } else {
@@ -32,6 +35,7 @@ if (command === 'doctor' || command === 'rehearse') {
     'Usage: node scripts/tupa.mjs setup|archive|recovery|vault|connect|app ...\n' +
       '       node scripts/tupa.mjs rehearse (--data DIR | --archive DIR) [--check]\n' +
       '       node scripts/tupa.mjs rehearse (--latest-archive DIR | --vault-latest) --max-age-hours N\n' +
+      '       node scripts/tupa.mjs storage --data STOPPED_LOCAL_DIRECTORY\n' +
       '       node scripts/tupa.mjs doctor [--config FILE] [--data STOPPED_LOCAL_DIRECTORY] [--archive DIRECTORY] [--origin URL] [--json]',
   );
   if (command && command !== '--help') process.exitCode = 2;

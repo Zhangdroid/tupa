@@ -410,3 +410,58 @@ await test('rejects an installation claiming a projection migration without its 
   await assert.rejects(backup(source, archive), /missing_table/);
   await assert.rejects(lstat(archive), { code: 'ENOENT' });
 });
+
+await test('storage preview verifies bytes without leaking names, counting history or active writes as orphans', async (t) => {
+  const { source, object } = await fixture(t);
+  const { storageReport } = await import('./storage-report.mjs');
+  const original = await storageReport(source);
+  assert.equal(original.ok, true);
+  assert.equal(original.summary.unreferencedBytes, bytes.length);
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  try {
+    const doc = JSON.stringify({ payload: { assetId: hash } });
+    db.prepare("INSERT INTO changes(zone,id,doc,op) VALUES(?, 'prior',?, 'old')").run(zone, doc);
+    db.exec(`INSERT INTO zones VALUES('other','space','Other');
+      INSERT INTO blobs(zone,hash,size,created) VALUES('other','${hash}',4,0);
+      INSERT INTO asset_objects VALUES('pending', '${zone}',0,1);`);
+  } finally {
+    db.close();
+  }
+  await mkdir(join(source, 'files/other'));
+  await writeFile(join(source, 'files/other', hash), bytes);
+  await writeFile(join(source, 'files/pending'), bytes);
+  const before = await readFile(join(source, 'cloud.sqlite'));
+  const report = await storageReport(source);
+  assert.equal(report.ok, true);
+  assert.equal(report.summary.historicalOnly, 1);
+  assert.equal(report.summary.reservedOrRetired, 1);
+  assert.equal(report.summary.unreferenced, 1);
+  assert.equal(report.summary.duplicateCopies, 1);
+  assert.equal(report.summary.duplicateBytes, 4);
+  assert.equal(report.summary.bytes, 12);
+  await writeFile(object, Buffer.from([99, 98, 97, 96]));
+  await rm(join(source, 'files/other', hash));
+  await writeFile(join(source, 'files/private-receipt'), bytes);
+  const result = spawnSync(
+    process.execPath,
+    [join(dirname(cli), 'tupa.mjs'), 'storage', '--data', source],
+    { encoding: 'utf8' },
+  );
+  assert.equal(result.status, 1, result.stderr);
+  const { summary } = JSON.parse(result.stdout);
+  assert.equal(summary.missing, 1);
+  assert.equal(summary.corrupt, 1);
+  assert.equal(summary.untracked, 1);
+  assert.equal(summary.duplicateCopies, 0);
+  for (const privateValue of [source, hash, 'private-receipt', zone])
+    assert.ok(!result.stdout.includes(privateValue));
+  assert.deepEqual(await readFile(join(source, 'cloud.sqlite')), before);
+  assert.deepEqual(await readFile(join(source, 'files/private-receipt')), bytes);
+});
+await test('storage preview supports legacy keys and refuses unsafe files', async (t) => {
+  const { source, object } = await fixture(t, true);
+  const { storageReport } = await import('./storage-report.mjs');
+  assert.equal((await storageReport(source)).ok, true);
+  await link(object, join(source, 'unsafe-link'));
+  await assert.rejects(storageReport(source), /unsafe_entry/);
+});

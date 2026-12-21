@@ -139,7 +139,7 @@ function migrationNames(db) {
     .map((row) => row.name);
 }
 
-function validateDatabase(db, files, expected) {
+function validateMetadata(db, expected) {
   check(db.prepare('PRAGMA integrity_check').get()?.integrity_check === 'ok', 'database_corrupt');
   check(!db.prepare('PRAGMA foreign_key_check').get(), 'broken_foreign_key');
   const applied = migrationNames(db);
@@ -150,6 +150,7 @@ function validateDatabase(db, files, expected) {
     check(table.get(name), 'missing_table');
   }
   for (const [migration, tables] of [
+    ['0003_assets.sql', ['asset_parts', 'asset_objects']],
     ['0012_access_audit.sql', ['access_audit']],
     ['0013_proposals.sql', ['proposals']],
     ['0014_projection_index.sql', ['projection_heads', 'projection_index']],
@@ -158,6 +159,14 @@ function validateDatabase(db, files, expected) {
     if (applied.includes(migration))
       for (const name of tables) check(table.get(name), 'missing_table');
   }
+  return applied;
+}
+
+function validateDatabase(db, files, expected) {
+  validateFiles(db, files, validateMetadata(db, expected));
+}
+
+function validateFiles(db, files, applied) {
   const byPath = new Map(files.map((f) => [f.path, f]));
   function asset(key, hash, size) {
     const file = byPath.get('files/' + key);
@@ -170,7 +179,6 @@ function validateDatabase(db, files, expected) {
     asset(row.storage_key ?? row.zone + '/' + row.hash, row.hash, row.size);
   }
   if (applied.includes('0003_assets.sql')) {
-    check(table.get('asset_parts'), 'missing_table');
     for (const row of db.prepare('SELECT storage_key,hash FROM asset_parts').iterate()) {
       asset(row.storage_key, row.hash);
     }
@@ -339,8 +347,8 @@ export async function upgrade(source, destination, migrations = defaultMigration
     const files = await inventory(stage);
     const db = new DatabaseSync(join(stage, database));
     try {
-      validateDatabase(db, files);
-      const applied = migrationNames(db);
+      const applied = validateMetadata(db);
+      validateFiles(db, files, applied);
       check(isDeepStrictEqual(applied, names.slice(0, applied.length)), 'incompatible_migrations');
       db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE');
       for (const name of names.slice(applied.length)) {
@@ -361,7 +369,16 @@ export async function upgrade(source, destination, migrations = defaultMigration
 
 // Diagnostic mode reads a stopped local installation without opening the source
 // database. Return only fixed identifiers and aggregate counts.
-export async function inspectInstallation(source) {
+export function inspectInstallation(source) {
+  return inspectStopped(source);
+}
+
+export function inspectLocalObjects(source, summarize) {
+  check(typeof summarize === 'function', 'invalid_report');
+  return inspectStopped(source, summarize);
+}
+
+async function inspectStopped(source, summarize) {
   const root = await directory(source);
   const scratch = await directory(tmpdir(), await lstat(root));
   const before = await tree(root);
@@ -387,9 +404,10 @@ export async function inspectInstallation(source) {
     check(isDeepStrictEqual(before, await tree(root)), 'source_changed');
     const db = new DatabaseSync(path, { readOnly: true });
     try {
-      validateDatabase(db, files);
-      const applied = migrationNames(db);
+      const applied = validateMetadata(db);
+      if (!summarize) validateFiles(db, files, applied);
       check(isDeepStrictEqual(applied, names.slice(0, applied.length)), 'incompatible_migrations');
+      if (summarize) return summarize(db, files, applied);
       const pendingMigrations = names.length - applied.length;
       const queue = applied.includes('0007_memory.sql')
         ? db
