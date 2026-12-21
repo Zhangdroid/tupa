@@ -82,6 +82,7 @@ import { duplicateConfirmation, duplicateCandidate } from '@tupa/schemas/entitie
 import { zoneInput } from '../sharing/zones';
 import { projectionBodies } from '../projections/access';
 import { appGrantInput, appGrantPreviewInput, revokeAppGrantsInput } from '@tupa/schemas/evidence';
+import { contextQuery } from '../memory/context';
 import { memoryQuery } from '../memory/search';
 import { processInput } from '../memory/routes';
 import { invocation, planInput, inferencePlan } from '@tupa/schemas/inference';
@@ -193,6 +194,7 @@ const bodies: Record<string, z.ZodType> = {
   'POST /v1/memory/index/records/retry': indexRecordRetry,
   'POST /v1/memory/reindex/jobs': submitReindex,
   'POST /v1/memory/search': memoryQuery,
+  'POST /v1/memory/context': contextQuery,
   'POST /v1/memory/process': processInput,
   'POST /v1/ai/preview': z.object({
     question: z.string().min(1).max(256),

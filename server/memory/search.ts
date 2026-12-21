@@ -50,7 +50,7 @@ export interface VectorQuery {
 export type VectorLookup = (
   input: VectorQuery,
 ) => Promise<{ hits: { part: number; similarity: number }[]; truncated: boolean }>;
-function cosine(a: number[], b: number[]) {
+export function cosine(a: number[], b: number[]) {
   if (a.length !== b.length) return -1;
   let aa = 0,
     bb = 0,
@@ -177,6 +177,15 @@ function preferCurrent(
   }
 }
 export async function searchMemory(platform: Platform, p: Principal, raw: unknown, view?: AppView) {
+  return (await retrieveMemory(platform, p, raw, view)).result;
+}
+/** Search plus the signals behind the ranking, which stay inside the server. */
+export async function retrieveMemory(
+  platform: Platform,
+  p: Principal,
+  raw: unknown,
+  view?: AppView,
+) {
   requireThat(!p.app || view, 403, 'app_forbidden');
   const { db, memory } = platform;
   requireThat(memory, 503, 'memory_unavailable');
@@ -261,6 +270,8 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
   const semantic = selected
     ? engines.every((e) => e.inProcessEmbedding && e.space === engine.space)
     : !all;
+  let queryVector: number[] | undefined;
+  const similarities = new Map<number, number>();
   if (!f.inside && engine.space && semantic) {
     try {
       const { vector } = await engine.run('embed', { text: embedding });
@@ -279,11 +290,13 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
           limited ||= found.truncated;
           hits.push(...found.hits.sort((a, b) => b.similarity - a.similarity).slice(0, 60));
         }
+      queryVector = vector;
       vectors = limited ? 'limited' : 'ready';
       for (const [i, hit] of hits
         .sort((a, b) => b.similarity - a.similarity)
         .slice(0, 60)
         .entries()) {
+        similarities.set(hit.part, hit.similarity);
         candidates.push({ part: hit.part, score: 1 / (20 + i), method: 'semantic' });
       }
     } catch {
@@ -360,7 +373,7 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
   );
   await verifySelection();
   const { pending, failed, missingEvents } = status!;
-  function result(row: Row) {
+  function describe(row: Row) {
     const details = JSON.parse(row.details) as {
       event?: { drivingTest: boolean; source: string; evidence: string; timeZone: string };
       title?: string;
@@ -408,7 +421,7 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
     };
   }
   const ranked = rows
-    .map(result)
+    .map(describe)
     .sort((a, b) => b.score - a.score || a.recordId.localeCompare(b.recordId));
   const seen = new Set<string>();
   const distinct = ranked.filter((r) => {
@@ -455,8 +468,8 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
     const index = items.indexOf(single);
     items[index < 0 ? items.length - 1 : index] = citation || single;
   }
-  return {
-    version: 1,
+  const result = {
+    version: 1 as const,
     timeZone: zone,
     day,
     coverage: {
@@ -490,4 +503,12 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
       items.map(async (item) => ({ ...item, evidence: await searchEvidence(item) })),
     ),
   };
+  // The closest passage of each record, not only the one shown in the results.
+  const similarity = new Map<string, number>();
+  for (const row of rows) {
+    const value = similarities.get(row.part);
+    if (value !== undefined && value > (similarity.get(row.id) ?? -1))
+      similarity.set(row.id, value);
+  }
+  return { result, engine, queryVector, similarity, subjects: query.subjects };
 }
