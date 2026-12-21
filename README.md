@@ -57,6 +57,8 @@ In the planned apps, you can edit a trip offline and sync when you reconnect. Yo
 - [Compare app releases](docs/app-manifests.md), [review a new draft](docs/reviewed-drafts.md) and [link approved evidence](docs/business-links.md).
 - [Inspect a long offline backlog](docs/offline.md#recover-a-long-offline-replica), [verify file downloads](docs/offline-assets.md#verified-node-download-cache) and [test repeated interruptions](docs/sync-simulation.md).
 - [Run private diagnostics](docs/agent-diagnostics.md), [check local storage](docs/storage-report.md) or [export JSON, CSV and Markdown](docs/cloud-archive.md#export-open-formats-offline) from a verified zone archive.
+- [Review rejected creations](docs/offline.md#drain-a-backlog-and-correct-rejected-creations), [schedule background work](docs/background-sync.md) and [lock a replica after access loss](docs/replica-revocation.md).
+- [Register a projection](docs/projection-registration.md), [inspect detached annotations](docs/annotation-migration.md) and [check a zone archive](docs/zone-integrity.md).
 
 ### Consent and recovery
 
@@ -116,6 +118,8 @@ Apps and agents use the same permission checks. Keep records, original files and
 ## Verify another implementation
 
 The [v1 conformance suite](conformance/v1/README.md) runs independently against any disposable server using Python 3.9+ and the standard library. Copy it out of this checkout to compare implementations. In this repository, `pnpm test:contract` starts temporary Node and Workers instances, runs the same cases on both and compares their reports. Set `PYTHON` to select an interpreter. Run `TUPA_CONTRACT_BUNDLE=../tupa-v1.zip pnpm test:contract` to [freeze a passing baseline](conformance/v1/README.md#freeze-a-verified-release) for a future rewrite.
+
+Use the separate [adapter suite](conformance/adapters/README.md) to replay synthetic storage, AI task and vector queries over a subprocess pipe. CI publishes both the passing HTTP suite and these adapter fixtures. See [how to test the installed storage drivers](docs/extensions.md#storage).
 
 ## Develop and deploy
 

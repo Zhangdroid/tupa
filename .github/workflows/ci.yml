@@ -95,3 +95,10 @@ jobs:
           path: ${{ runner.temp }}/tupa-v1.zip
           if-no-files-found: error
           compression-level: 0
+      - name: Preserve the portable adapter fixtures and runner
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tupa-adapters-${{ github.sha }}
+          path: conformance/adapters
+          if-no-files-found: error
