@@ -42,6 +42,36 @@ Call `client.get(record_id)` to read the latest record. Use `offset=page["next"]
 
 Persist IDs, input and intent before writing. On a lost response retry the identical request with the same IDs. An acknowledgment can describe a historical revision. Refresh the live record if freshness matters. Updates and deletes use the supplied record's HLC and optionally its last known operation ID for conflict detection. On `TupaError` with `status == 409`, re-read and reconcile before making another edit. Status 0 means transport or response validation failed. The client does not sign in, refresh tokens or retry automatically. It is an online adapter for scripts. The TypeScript starter uses SQLite for offline application edits.
 
+### Read a zone incrementally
+
+Use the [v1 change feed](../conformance/v1/PROTOCOL.md) when a trusted client may read the entire zone. The server sends the full zone feed, including deleted records. The Python client validates the zone and sequence numbers before returning only the selected record types. Type filtering is local. Use a narrower grant and its dedicated endpoint when the recipient must see only selected evidence.
+
+```python
+for page in client.pull_pages(saved_cursor, limit=30, max_pages=8):
+    commit_page_and_cursor(page["items"], page["cursor"])
+```
+
+Start a fresh cursor at zero. The application supplies `commit_page_and_cursor` to apply snapshots, retain local pending work and persist the cursor in one durable transaction. Each item contains `seq` and `record`. A page can have no selected items while `hasMore` is true. Commit the returned cursor even then. Resume from that cursor if the page budget runs out. Use `client.pull(cursor, limit=30)` for a single page. Keep a different cursor per origin, account, zone and selected type set. Reset it to zero when adding types to avoid skipping their earlier history.
+
+### Submit changes and inspect history
+
+Persist all operations before sending a batch. Supply an explicit allowed type on each operation, including updates. The following guarded edit expects the earlier `changed` receipt to be current.
+
+```python
+operation = {
+    "op": new_id(), "id": changed["id"], "type": changed["type"],
+    "expected": changed["updatedAt"], "expectedOp": edit_op,
+    "patch": {"content": "Chapter three"},
+}
+receipts = client.push([operation])["items"]
+```
+
+`push` accepts one to ten operations in input order. A failure can leave an accepted prefix. When available, `TupaError.failed_index` gives the zero-based rejection position. It acknowledges no writes. Preserve operation IDs and exact inputs for retries and verify the current state via the feed. The Python client supplies no durable outbox, automatic hybrid clock generator or conflict policy.
+
+`client.history(record_id, offset=0)` returns up to 25 snapshots newest first. If `next` is an integer, use it as the next offset. An exact multiple of 25 may yield a final empty page. Concurrent edits can shift offsets. Use history for inspection and the change feed for synchronization.
+
+After reviewing the current tombstone and confirming reversal, call `client.restore(tombstone, op=restore_op, expected_op=delete_op)`. Retain a fresh `restore_op` for retries. This changes the deletion flag and preserves the current payload. It uses the reviewed clock and optional deletion operation ID to prevent stale restoration. Restoring older content requires a separately reviewed edit.
+
 ## Run the portable test
 
 Use a new disposable installation with closed registration and no real delivery or inference. Inject the unused bootstrap secret privately as `TUPA_TEST_BOOTSTRAP`. This consumes setup, creates two accounts and writes synthetic data. Destroy the disposable instance afterwards.
@@ -51,7 +81,7 @@ cd ../library
 TUPA_DISPOSABLE=1 TUPA_TEST_URL=http://127.0.0.1:8787 python3 -I -B test_app.py
 ```
 
-The test uses only Python's standard library and the public HTTP protocol. It checks each example through creation, read, denial to the second account and deletion. Run it alongside the [frozen backend contract](../conformance/v1/README.md) on separate fresh targets.
+The test uses only Python's standard library and the public HTTP protocol. It checks each example through creation, read, denial to the second account and deletion. A separate scenario exercises incremental feeds, filtered pages, a partial batch, retry, paged history and guarded restoration. Run it alongside the [frozen backend contract](../conformance/v1/README.md) on separate fresh targets.
 
 ## Review schema evolution
 
