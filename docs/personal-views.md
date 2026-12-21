@@ -231,3 +231,21 @@ Selection defaults to off. Replacing the complete nested highlight without `sele
 Reuse bindings, policies, opaque keys, paging and cache invalidation. Keep business calculations in a separate pure module like [finance](../packages/schemas/src/finance.ts). Register a reviewed purpose, allowed input types, a subject-specific function and a strict result schema in the [catalog](../server/projections/catalog.ts). Define a matching page validator and portable tests. The caller cannot choose arbitrary fields. A [reading progress test](../server/projections/projections.test.ts) checks that a private note stays hidden and cannot change the public revision. The optional linked record is resolved in the same zone. The catalog chooses the linked type and one label field. The end user cannot supply SQL paths or choose extra fields.
 
 Run [independent HTTP cases](../conformance/v1/test_finance.py) on both hosts with `pnpm test:contract`. SDK and service tests also cover local failures, interrupted reads and revocation during processing.
+
+## Reconcile a shared purchase
+
+On an authorized client, use the complete local snapshot of a single zone. `suggestRepayments(records, day)` from `@tupa/schemas/reconciliation` returns deterministic drafts by currency, purchase and participant ID. It honors earlier repayments and reversals. It does not move money, combine unrelated debts or promise the fewest transfers. Show the recipients and amounts for review. Only record an actual transfer once the owner confirms it. Refresh and recompute after a change.
+
+Use `previewRefund(records, draft)` for a cumulative, hypothetical merchant refund against the original purchase. Specify the purchase ID, currency, total minor units, the actual cash recipients among the original payers and the spending reductions for the original consumers.
+
+```ts
+const preview = previewRefund(records, {
+  purchaseId,
+  currency: 'JPY',
+  minor: 4000,
+  returnedTo: [{ participant: payer, minor: 4000 }],
+  reductions: equalShares(4000, guestsIncludingPayer),
+});
+```
+
+Both sides must sum exactly to the refund. Omit zero rows. Each person is bounded by their own original payment or share. The preview preserves prior transfers, so someone already repaid may now owe money. Balances use BigInt and the same positive-receivable sign as the settlement preview. Discard the preview on any snapshot change. This calculation is local and has no posting API. Never convert it to an income record, a reversal of an actual payment, or an edit to the original purchase.
