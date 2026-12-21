@@ -1,3 +1,4 @@
+import { captureOne } from './personal';
 import { scheduleIndexBatch } from '../jobs/reindex';
 import { maxBytes } from '../assets/limits';
 import type { CloudRecord } from '@tupa/schemas';
@@ -271,6 +272,7 @@ export async function processJobs(platform: Platform, limit: number, zone?: stri
       failed++;
     }
   }
+  if (limit > 0) await captureOne(platform, zone);
   return { processed, failed };
 }
 export function startIndexer(platform: Platform) {

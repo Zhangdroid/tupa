@@ -1,3 +1,4 @@
+import { personalMemoryRoutes } from '../memory/personal';
 import { loginSessionRoutes } from './sessions';
 import { builtinAppManifests } from '@tupa/schemas/app-manifests';
 import { authorizationRoutes } from './authorizations';
@@ -74,6 +75,7 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
   proposalManagement(me, platform);
   accessAuditRoutes(me, platform);
   privateReferences(me, platform);
+  personalMemoryRoutes(me, platform);
   projectionManagement(me, platform);
 
   me.get('/', async (c) => c.json(await profile(platform, c.get('principal'))));

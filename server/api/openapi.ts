@@ -1,3 +1,10 @@
+import {
+  memoryRuleInput,
+  memorySelection,
+  memoryRules,
+  memoryRuleReceipt,
+  personalMemoryPage,
+} from '@tupa/schemas/personal-memory';
 import { knowledgeGraph, knowledgeQuery } from '@tupa/schemas/knowledge-graph';
 import { entityClusterQuery, entityCluster } from '@tupa/schemas/entity-cluster';
 import {
@@ -79,6 +86,8 @@ const signIn = z.object({
 });
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
+  'POST /v1/me/memory-rules': memoryRuleInput,
+  'POST /v1/me/personal-memories/query': memorySelection,
   'POST /v1/me/authorizations/impact': revokeApplicationInput,
   'POST /v1/me/authorizations/revoke': revokeApplicationInput,
   ...shareBodies,
@@ -204,6 +213,9 @@ const graphQueries: Record<string, z.ZodObject> = {
 };
 
 const responses: Record<string, z.ZodType> = {
+  'POST /v1/me/memory-rules': memoryRuleReceipt,
+  'GET /v1/me/memory-rules': memoryRules,
+  'POST /v1/me/personal-memories/query': personalMemoryPage,
   'GET /v1/me/app-manifests': appManifestCatalog,
   'GET /v1/me/sessions': loginSessions,
   'POST /v1/me/authorizations/impact': authorizationImpact,

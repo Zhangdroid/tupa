@@ -1,3 +1,9 @@
+import type {
+  MemoryRules,
+  MemorySelection,
+  MemoryRuleInput,
+  PersonalMemoryPage,
+} from '@tupa/schemas/personal-memory';
 import { knowledgeGraph, type KnowledgeQuery } from '@tupa/schemas/knowledge-graph';
 import { entityCluster, type EntityClusterQuery } from '@tupa/schemas/entity-cluster';
 import {
@@ -713,6 +719,24 @@ export class TupaClient implements SyncProvider {
     if (checkedReceipt(plan, await latest.json(), true).updatedAt !== removed.updatedAt)
       throw Error('draft_conflict');
     return removed;
+  }
+  enablePersonalMemory(input: MemoryRuleInput) {
+    return this.json<{ id: string }>('me/memory-rules', 'POST', input);
+  }
+  memoryRules() {
+    return this.json<MemoryRules>('me/memory-rules');
+  }
+  personalMemories(input: MemorySelection) {
+    return this.json<PersonalMemoryPage>('me/personal-memories/query', 'POST', input);
+  }
+  async forgetMemory(id: string) {
+    await this.send('me/personal-memories/' + encodeURIComponent(id), 'DELETE');
+  }
+  async revokeMemoryRule(id: string) {
+    await this.send('me/memory-rules/' + encodeURIComponent(id), 'DELETE');
+  }
+  async retryMemoryRule(id: string) {
+    await this.send('me/memory-rules/' + encodeURIComponent(id) + '/retry', 'POST');
   }
   addEntityReference(input: ReferenceInput) {
     return this.json<{ id: string }>('me/entity-references', 'POST', input);
