@@ -37,12 +37,12 @@ function parseDate(line: string, stamp = false): CalendarDate {
   return { wall, dateOnly, ...(zone ? { zone } : {}) };
 }
 
-function recurrence(line?: string) {
-  if (!line) return { count: 1, step: 0 };
+function recurrence(start: number, line?: string) {
+  if (!line) return { count: 1, offset: (_index: number) => 0, byDate: false };
   const fields = new Map<string, string>();
   if (!/^RRULE:/i.test(line)) throw Error('unsupported_calendar_recurrence');
   for (const part of line.slice(6).toUpperCase().split(';')) {
-    const match = /^(FREQ|COUNT|INTERVAL)=([A-Z0-9]+)$/.exec(part);
+    const match = /^(FREQ|COUNT|INTERVAL|BYDAY)=([A-Z0-9,]+)$/.exec(part);
     if (!match || fields.has(match[1]!)) throw Error('unsupported_calendar_recurrence');
     fields.set(match[1]!, match[2]!);
   }
@@ -57,7 +57,31 @@ function recurrence(line?: string) {
     Number(interval) > 365
   )
     throw Error('unsupported_calendar_recurrence');
-  return { count: Number(count), step: day * Number(interval) * (freq === 'DAILY' ? 1 : 7) };
+  const step = day * Number(interval) * (freq === 'DAILY' ? 1 : 7);
+  const byDay = fields.get('BYDAY');
+  if (!byDay)
+    return { count: Number(count), offset: (index: number) => step * index, byDate: false };
+  if (freq !== 'WEEKLY' || byDay.length > 20) throw Error('unsupported_calendar_recurrence');
+  const names = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+  const days = byDay
+    .split(',')
+    .map((name) => names.indexOf(name))
+    .sort((a, b) => a - b);
+  const initial = (new Date(start).getUTCDay() + 6) % 7;
+  const first = days.indexOf(initial);
+  if (first < 0 || days.includes(-1) || new Set(days).size !== days.length)
+    throw Error('unsupported_calendar_recurrence');
+  return {
+    count: Number(count),
+    byDate: days.length > 1,
+    offset(index: number) {
+      // Monday starts the week. Discard weekdays before DTSTART only in week one.
+      const position = first + index;
+      return (
+        Math.floor(position / days.length) * step + (days[position % days.length]! - initial) * day
+      );
+    },
+  };
 }
 
 function iso(instant: number) {
@@ -67,8 +91,8 @@ function iso(instant: number) {
 }
 
 export function calendarSchedule(event: ReadonlyMap<string, string>) {
-  const { count, step } = recurrence(event.get('RRULE'));
   const start = parseDate(event.get('DTSTART') ?? invalidDate());
+  const { count, offset, byDate } = recurrence(start.wall, event.get('RRULE'));
   const end = event.has('DTEND') ? parseDate(event.get('DTEND')!) : undefined;
   if (event.has('DTSTAMP')) parseDate(event.get('DTSTAMP')!, true);
   if (end && end.dateOnly !== start.dateOnly) invalidDate();
@@ -80,9 +104,11 @@ export function calendarSchedule(event: ReadonlyMap<string, string>) {
     : undefined;
   if (duration !== undefined && duration <= 0) throw Error('invalid_calendar_interval');
   return Array.from({ length: count }, (_, index) => {
-    const instant = index ? resolve(start.wall + index * step, zone) : first;
+    const wall = start.wall + offset(index);
+    const instant = index ? resolve(wall, zone) : first;
     return {
       start: iso(instant),
+      ...(byDate ? { occurrenceDay: iso(wall).slice(0, 10) } : {}),
       ...(duration !== undefined ? { end: iso(instant + duration) } : {}),
       ...(start.zone ? { timeZone: start.zone } : {}),
     };

@@ -48,3 +48,53 @@ if (page.next) {
 The page returns sorted `zoneIds` in place of `zoneId`. Each entry retains its original `source.zoneId`. Key rows by both zone and record ID even when two imports have identical IDs or source strings. Equal times sort by ascending zone ID and then record ID. One cursor covers the entire result set. Reordering the same zone selection is safe. Changing the set, changing filters, or editing any selected zone invalidates the cursor with HTTP 409. Discard partial results and restart. Activity in unselected zones does not invalidate pagination.
 
 The service can sort records across all selected zones on each page. Narrow large views by type, source or time. This is a transient account-private view. No rows are copied, shared or linked, and guest zones and app grants cannot expand its scope.
+
+## Offline event comparison
+
+Use the offline SDK for a read-only comparison of explicitly selected owner
+replicas in one private SQLite database. Authenticate the local user first.
+Pass the exact driver instance used by each selected replica.
+
+```ts
+import { previewEventTimeline } from '@tupa/sdk/offline';
+
+const preview = previewEventTimeline(driver, {
+  origin,
+  accountId,
+  zones: [
+    { zoneId: personalId, replica: personal },
+    { zoneId: tripId, replica: trip },
+  ],
+  timeZone: 'America/New_York',
+  fromDay: '2026-11-01',
+  toDay: '2026-11-08',
+});
+```
+
+This synchronous operation reads a single SQLite snapshot. Run it off the
+UI thread. Select 1–16 distinct owner zones. It refuses invitations, other
+accounts, different databases and locally locked scopes. It reads only live
+`tupa.event` rows including pending edits. The default scan budget covers
+2,048 live events across these replicas before date filtering. Set
+`maxEvents` to a positive integer up to 10,000. Exceeding the budget fails
+the preview without silently returning incomplete groups.
+
+`entries` includes every event whose start in the requested IANA timezone
+falls on or after `fromDay` and before `toDay`. The display time can repeat
+at a daylight saving transition. Keep the exact UTC start for ordering.
+Calendar imports that represented a date as UTC midnight still represent
+that instant. The preview cannot infer an all-day event or prove attendance.
+
+`candidates` groups records in at least two selected zones only when a
+nonempty explicit `eventUid` and exact start instant agree. Equivalent UTC
+offsets match. A title alone or the same wall time at different offsets never
+identifies an occurrence. Keep both zone and record IDs for each member.
+
+- `same_schedule` indicates matching titles, end instants and status.
+- `different_details` indicates a discrepancy, including a changed cancellation state.
+- `multiple_in_zone` indicates ambiguous membership within a single zone.
+
+These are review hints. UIDs are supplied by writers and can collide.
+The comparison leaves all rows visible and never merges, deletes, links
+or cancels an event. Compare the original records before acting. Recompute
+after edits and discard the private result when access changes.

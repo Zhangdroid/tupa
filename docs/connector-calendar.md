@@ -49,6 +49,15 @@ advance in local calendar days. With `DTEND` the original elapsed duration is
 preserved, following [RFC 5545 §3.8.5.3](https://www.rfc-editor.org/rfc/rfc5545.html#section-3.8.5.3).
 The local end hour may change across a daylight saving transition.
 
+For weekly rules, select weekdays explicitly with `BYDAY`. For example,
+`RRULE:FREQ=WEEKLY;COUNT=6;BYDAY=MO,WE,FR` schedules six starts on Mondays,
+Wednesdays and Fridays. Weeks start on Monday. `INTERVAL=2` selects every
+other week. Weekdays before `DTSTART` in the first week are skipped. The
+first start must match a selected weekday. The seven two-letter weekdays
+are supported without ordinals, duplicates or custom week starts.
+Every occurrence is resolved in the start zone. A gap or overlap anywhere
+rejects the entire import.
+
 Use `EXDATE` on a bounded series to omit original start times. Multiple lines
 and comma-separated values are supported. Existing imports of excluded events
 remain available for [missing-item review](connectors.md#preview-source-omissions).
@@ -67,7 +76,13 @@ characters. Split a large export into stable sources. For unsupported rules,
 export individual events with distinct stable UIDs.
 
 The original UID identifies the first event. Later occurrences use the reserved
-`tupa-occurrence:v1:` prefix, their ordinal and that UID. Moving a series and
-increasing its sequence updates the same records. Each occurrence can conflict
-independently. A shorter series or an omitted UID leaves previous records in
-place. Review those records explicitly. An import never infers deletion.
+`tupa-occurrence:v1:` prefix, their ordinal and that UID. For a weekly rule
+with multiple selected weekdays, the original local date replaces the ordinal.
+Adding another weekday therefore keeps keys for existing later dates. Moving
+a single instance with `RECURRENCE-ID` preserves its original key. Changing
+the set of dates or switching between a single and multiple weekdays may
+create new records and leave omitted instances for review. A shorter series or
+an omitted UID leaves previous records in place. An import never infers deletion.
+
+Use the [event timeline preview](history.md#offline-event-comparison) to
+compare selected local calendar copies across zones.

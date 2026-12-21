@@ -2,6 +2,7 @@ import { activeGeneration, lockSchema, scopeKey } from './access-lock';
 import { uuid7 } from './uuid';
 import { validateCorrection, rejection, type CorrectionPreview } from './offline-correction';
 export type { CorrectionPreview } from './offline-correction';
+export { previewEventTimeline, type EventSelection } from './event-timeline';
 import { linkedFact } from '@tupa/schemas/selected';
 import { isFinancial } from '@tupa/schemas/finance';
 import {
@@ -220,7 +221,8 @@ export class OfflineReplica {
   }
 
   /** Verify the local identity without credentials or a network request. */
-  assertScope(scope: ReplicaScope) {
+  assertScope(scope: ReplicaScope, storage?: OfflineSQLite) {
+    if (storage && storage !== this.db) throw Error('storage_mismatch');
     if (
       this.scope !==
       JSON.stringify([
@@ -324,10 +326,7 @@ export class OfflineReplica {
 
   /** Coarse operational counters only. No identifiers, payloads or error text. */
   diagnostics(context?: { scope: ReplicaScope; storage: OfflineSQLite }) {
-    if (context) {
-      this.assertScope(context.scope);
-      if (context.storage !== this.db) throw Error('storage_mismatch');
-    }
+    if (context) this.assertScope(context.scope, context.storage);
     const [row] = this.rows(`SELECT
        (SELECT count(*) FROM tupa_paused_v1 WHERE scope=r.scope) AS paused,
        (SELECT count(*) FROM tupa_pending_large_files_v1 WHERE scope=r.scope) AS files,

@@ -155,8 +155,8 @@ function items(
         (typeof modifiedAt === 'string' ? modifiedAt : '')
       : '';
   if (uid.startsWith(occurrencePrefix)) throw Error('reserved_calendar_uid');
-  return schedule.map((dates, index) => {
-    const key = index ? occurrencePrefix + (index + 1) + ':' + uid : uid;
+  return schedule.map(({ occurrenceDay, ...dates }, index) => {
+    const key = index ? occurrencePrefix + (occurrenceDay ?? index + 1) + ':' + uid : uid;
     return { key, revision, payload: { ...row.payload, ...dates, eventUid: key } };
   });
 }
