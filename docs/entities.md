@@ -35,11 +35,11 @@ await client.create('tupa.relation', entityLink('member', person, team, { origin
 
 `origin` records the writer's attribution. Use `import` for imported assertions. For `ai`, supply a confidence between 0 and 1 and nonblank `evidence` describing the basis, such as a reference to a section in the linked record. Attribution is a claim by the writer. The server does not infer links, validate claims or merge identities automatically. Read both directions through `GET /v1/records/{id}/related`. Deleted neighbors and deleted links are hidden there. Historical payloads remain in zone history.
 
-## Private references across zones
+## Local app associations
 
 A link never grants access. Even the owner cannot make an edge between zones. All fields of a relation, including its evidence, are visible to zone readers. Keep private source identifiers and content out of these fields.
 
-An authorized app can keep its own local association between an entity and an `EvidenceRef`. For each display call `resolveEvidence(ref, (page) => scopedClient.listEvidence(page))` with a fresh app-grant lookup. Forward the pagination arguments for ongoing grants. Use the value for display only. Clear it on missing evidence or authorization error. A changed revision or digest requires a new match. This helper checks identity. Server-side app grant checks enforce access. There is no durable cross-zone graph or automatic copying of evidence.
+An authorized app can keep its own local association between an entity and an `EvidenceRef`. For each display call `resolveEvidence(ref, (page) => scopedClient.listEvidence(page))` with a fresh app-grant lookup. Forward the pagination arguments for ongoing grants. Use the value for display only. Clear it on missing evidence or authorization error. A changed revision or digest requires a new match. This helper checks identity. Server-side app grant checks enforce access. An owner session can also [save private references on the host](#private-references-across-owned-zones). Neither approach copies evidence into the shared record.
 
 ## Review possible duplicates
 
