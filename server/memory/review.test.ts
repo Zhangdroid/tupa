@@ -367,3 +367,181 @@ it('does not surface unused, stale or revoked source values in layers', async ()
     ],
   });
 });
+
+async function reviewedAnswer() {
+  const fixture = await sample();
+  const { review, id, decision, items } = fixture;
+  const other = review.propose({
+    topic: 'second',
+    claim: 'A second statement',
+    sources: [items[1]!.ref],
+  });
+  await review.confirm(await decision(id));
+  await review.confirm(await decision(other));
+  const request = { question: 'What did I choose?', ids: [other, id] };
+  const packet = await review.answer(request);
+  if (packet.state !== 'answered') throw Error('expected_answer');
+  return { ...fixture, request, packet, other };
+}
+
+it('binds multiple selected statements and shared citations to a live review', async () => {
+  const { review, id, items, packet, other, request } = await reviewedAnswer();
+  const [a, b] = items.map((item) => item.ref.digest);
+  expect(packet).toEqual({
+    version: 1,
+    state: 'answered',
+    question: request.question,
+    statements: [
+      {
+        id: other,
+        topic: 'second',
+        claim: 'A second statement',
+        citations: [b],
+        fingerprint: expect.any(String),
+      },
+      {
+        id,
+        topic: 'garden.reference',
+        claim: 'Irises',
+        citations: [a, b],
+        fingerprint: expect.any(String),
+      },
+    ],
+    evidence: [items[1], items[0]],
+  });
+  expect(await review.verifyAnswer(request, JSON.parse(JSON.stringify(packet)))).toBe(true);
+  expect(await review.resolveCitation(request, packet, b!)).toEqual(items[1]);
+  expect(await review.resolveCitation(request, packet, 'f'.repeat(64))).toBeUndefined();
+  const restricted = { ...request, ids: [other] };
+  expect(await review.answer(restricted)).toMatchObject({
+    state: 'answered',
+    evidence: [items[1]],
+  });
+  expect(await review.verifyAnswer(restricted, packet)).toBe(false);
+  expect(await review.verifyAnswer({ ...request, question: 'Another question' }, packet)).toBe(
+    false,
+  );
+});
+
+it('rejects altered text, omitted statements, swapped citations and forged evidence', async () => {
+  const { review, packet, request, items } = await reviewedAnswer();
+  const [first, second] = packet.statements;
+  for (const invalid of [
+    undefined,
+    { ...packet, extra: 'arbitrary answer' },
+    { ...packet, statements: [second] },
+    { ...packet, statements: [{ ...first, claim: 'invented' }, second] },
+    { ...packet, statements: [{ ...first, citations: [items[0]!.ref.digest] }, second] },
+    { ...packet, statements: [second, first] },
+    { ...packet, evidence: [{ ...items[1], value: 'forged' }, items[0]] },
+    {
+      ...packet,
+      evidence: [
+        { ...items[1], ref: { ...items[1]!.ref, revision: items[0]!.ref.revision } },
+        items[0],
+      ],
+    },
+  ])
+    expect(await review.verifyAnswer(request, invalid)).toBe(false);
+  expect(
+    await review.resolveCitation(request, { ...packet, question: 'forged' }, items[1]!.ref.digest),
+  ).toBeUndefined();
+});
+
+it('abstains on incomplete review and invalidates previous answers after decisions change', async () => {
+  const { review, candidate, request, packet, id, client, grant } = await reviewedAnswer();
+  const pending = review.propose({ ...candidate, topic: 'new' });
+  const expired = review.propose({ ...candidate, topic: 'old', expiresAt: Date.now() - 1 });
+  for (const [ids, reason] of [
+    [[], 'invalid_selection'],
+    [[id, id], 'invalid_selection'],
+    [[grant.id], 'invalid_selection'],
+    [[id, pending], 'pending'],
+    [[id, expired], 'expired'],
+  ] as const)
+    expect(await review.answer({ ...request, ids: [...ids] })).toEqual({
+      version: 1,
+      state: 'abstained',
+      reason,
+    });
+  const conflict = review.correct(id, 'different');
+  expect(await review.answer(request)).toEqual({
+    version: 1,
+    state: 'abstained',
+    reason: 'conflict',
+  });
+  expect(await review.verifyAnswer(request, packet)).toBe(false);
+  review.withdraw(conflict);
+  expect((await review.answer(request)).state).toBe('answered');
+  expect(await review.verifyAnswer(request, packet)).toBe(false);
+  review.withdraw(id);
+  expect(await review.answer(request)).toEqual({
+    version: 1,
+    state: 'abstained',
+    reason: 'withdrawn',
+  });
+  await client.revokeAppGrant(grant.id);
+  expect(await review.answer(request)).toEqual({
+    version: 1,
+    state: 'abstained',
+    reason: 'unavailable',
+  });
+});
+
+it('withholds even unaffected citations if another selected source goes stale', async () => {
+  const { review, packet, request, items, client } = await reviewedAnswer();
+  await client.update(items[0]!.ref.recordId, { title: items[0]!.value, author: 'Changed' });
+  expect(await review.answer(request)).toEqual({ version: 1, state: 'abstained', reason: 'stale' });
+  expect(await review.verifyAnswer(request, packet)).toBe(false);
+  expect(await review.resolveCitation(request, packet, items[1]!.ref.digest)).toBeUndefined();
+});
+
+it('discards a whole answer on concurrent review changes or session replacement', async () => {
+  const { review, id, reader, packet, request } = await reviewedAnswer();
+  const original = reader.listEvidence.bind(reader);
+  reader.listEvidence = async () => {
+    const result = await original();
+    review.withdraw(id);
+    return result;
+  };
+  expect(await review.answer(request)).toEqual({
+    version: 1,
+    state: 'abstained',
+    reason: 'review_changed',
+  });
+  reader.credentials = { accessToken: '' };
+  expect(await review.verifyAnswer(request, packet)).toBe(false);
+  expect(await review.answer(request)).toEqual({
+    version: 1,
+    state: 'abstained',
+    reason: 'unavailable',
+  });
+});
+
+it('uses only existing reads and keeps the question and interpretation off the wire', async () => {
+  const { client, reader, identity, candidate, transport } = await sample();
+  const requests: { method: string; path: string; body: boolean }[] = [];
+  const local: typeof fetch = async (url, init) => {
+    const request = new Request(url, init);
+    requests.push({ method: request.method, path: request.url, body: !!request.body });
+    return transport(url, init);
+  };
+  const review = await MemoryReview.open(
+    new TupaClient(identity.origin, client.credentials, local),
+    new TupaClient(identity.origin, reader.credentials, local),
+    identity,
+  );
+  const id = review.propose({ ...candidate, claim: 'owner_only_claim' });
+  const [item] = await review.inspect();
+  if (item?.state !== 'pending') throw Error('expected_pending');
+  await review.confirm({ id, action: 'confirm', confirm: true, fingerprint: item.fingerprint });
+  const input = { question: 'owner_only_question', ids: [id] };
+  const packet = await review.answer(input);
+  expect(await review.verifyAnswer(input, packet)).toBe(true);
+  expect(requests.length).toBeGreaterThan(0);
+  for (const request of requests) {
+    expect(request.method).toBe('GET');
+    expect(request.body).toBe(false);
+    expect(request.path).not.toContain('owner_only');
+  }
+});

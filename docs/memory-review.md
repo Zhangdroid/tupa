@@ -79,3 +79,25 @@ Documents contain sensitive claim text and identifiers. They omit raw evidence v
 - `hidden` contains only IDs and withholding reasons. A source is omitted unless at least one visible interpretation cites it.
 
 Join each interpretation's ordered `sources` to `facts` by `ref.digest`. Use `inspect()` for the current approval fingerprint. Recheck live access for every use.
+
+## Ask about explicitly selected decisions
+
+The trusted owner chooses a question and 1–20 distinct local review IDs. `answer()` returns those confirmed statements verbatim in the requested order. It performs no semantic matching, inference or model call. The question stays local. The owner must judge whether the statements answer it.
+
+```ts
+const request = {
+  question: 'What did I choose for the garden?',
+  ids: [referenceId, plantingId],
+};
+const packet = await review.answer(request);
+if (packet.state === 'answered') {
+  const valid = await review.verifyAnswer(request, packet);
+  const digest = packet.statements[0]!.citations[0]!;
+  const citation = await review.resolveCitation(request, packet, digest);
+  // Render only while valid. Discard the whole answer on failed verification.
+}
+```
+
+Each statement includes its review fingerprint and ordered citation digests. Shared evidence appears once, with full reference and live projected value. A missing selection, pending decision, conflict, unavailable source or changed review withholds the entire answer. An abstention contains only a version, state and reason. The selection must belong to one owner review, zone and fixed grant.
+
+Keep the original request independently in trusted client state. Never derive it from the answer being checked. `verifyAnswer()` strictly parses the candidate and compares it in full with a fresh answer for that request. `resolveCitation()` repeats this check and returns only the matching fresh evidence, or `undefined`. Even a previously valid citation becomes unavailable if another selected source goes stale. A review edit changes fingerprints, including edits to other proposals. Rebuild the answer after any change. Validation checks exact correspondence and current access. It cannot establish the truth of an interpretation or authorize sharing. The v1 schemas are in `@tupa/schemas/memory-answer`.

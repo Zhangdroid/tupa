@@ -1,7 +1,12 @@
+import {
+  citedAnswer,
+  memoryQuestion,
+  type MemoryQuestion,
+  type CitedAnswer,
+  type MemoryAnswer,
+} from '@tupa/schemas/memory-answer';
 import { memoryLayers, type MemoryLayers } from '@tupa/schemas/memory-layers';
-export type { MemoryLayers };
 import { memoryDocument, type MemoryDocument } from '@tupa/schemas/memory-document';
-export type { MemoryDocument, MemoryProvenance } from '@tupa/schemas/memory-document';
 import { evidenceRef, type Evidence, type EvidenceRef } from '@tupa/schemas/evidence';
 import {
   memoryCandidate,
@@ -17,7 +22,20 @@ import type { TupaClient } from './index';
 import { assetHash } from './assets';
 import { uuid7 } from './uuid';
 
-export type { MemoryCandidate, MemoryDecision, MemoryReviewScope };
+export type {
+  MemoryCandidate,
+  MemoryDecision,
+  MemoryReviewScope,
+  MemoryQuestion,
+  CitedAnswer,
+  MemoryAnswer,
+  MemoryLayers,
+};
+export type { MemoryDocument, MemoryProvenance } from '@tupa/schemas/memory-document';
+
+function abstain(reason: Extract<MemoryAnswer, { state: 'abstained' }>['reason']): MemoryAnswer {
+  return { version: 1, state: 'abstained', reason };
+}
 
 type Candidate = MemoryCandidate & {
   id: string;
@@ -66,6 +84,7 @@ export class MemoryReview {
   readonly #reader: TupaClient;
   readonly #current: () => boolean;
   readonly #sources: EvidenceRef[];
+  readonly #grantExpiresAt: number;
   readonly #candidates = new Map<string, Candidate>();
   #revision = 0;
   private constructor(
@@ -74,12 +93,14 @@ export class MemoryReview {
     reader: TupaClient,
     current: () => boolean,
     sources: EvidenceRef[],
+    grantExpiresAt: number,
   ) {
     this.#scope = scope;
     this.#owner = owner;
     this.#reader = reader;
     this.#current = current;
     this.#sources = sources;
+    this.#grantExpiresAt = grantExpiresAt;
   }
   static async open(owner: TupaClient, reader: TupaClient, input: MemoryReviewScope) {
     const scope = memoryReviewScope.parse(input);
@@ -90,7 +111,7 @@ export class MemoryReview {
       throw Error('memory_scope_changed');
     const grant = await selection(owner, scope);
     if (!current()) throw Error('memory_scope_changed');
-    return new MemoryReview(scope, owner, reader, current, grant.sources);
+    return new MemoryReview(scope, owner, reader, current, grant.sources, grant.expiresAt);
   }
 
   propose(input: MemoryCandidate) {
@@ -225,6 +246,7 @@ export class MemoryReview {
     const grant = await selection(this.#owner, this.#scope);
     if (
       !this.#current() ||
+      grant.expiresAt !== this.#grantExpiresAt ||
       grant.sources.length !== this.#sources.length ||
       !grant.sources.every((source) => matches(this.#sources, source))
     )
@@ -360,6 +382,85 @@ export class MemoryReview {
         });
     }
     return memoryLayers.parse(view);
+  }
+
+  /** Assemble only owner-selected, confirmed statements, in the requested order.
+   * A question is a local label. It is never searched for or sent to a model. */
+  async answer(input: MemoryQuestion): Promise<MemoryAnswer> {
+    const request = memoryQuestion.safeParse(input);
+    if (!request.success || request.data.ids.some((id) => !this.#candidates.has(id)))
+      return abstain('invalid_selection');
+    const revision = this.#revision;
+    const rows = await this.inspect().catch(() => undefined);
+    if (!rows || this.#revision !== revision) return abstain('review_changed');
+    if (!this.#current() || this.#grantExpiresAt <= Date.now()) return abstain('unavailable');
+    const statements: CitedAnswer['statements'] = [];
+    const evidence = new Map<string, Evidence>();
+    for (const id of request.data.ids) {
+      const row = rows.find((item) => item.id === id);
+      if (!row) return abstain('invalid_selection');
+      if (!('evidence' in row)) return abstain(row.state);
+      if (row.expiresAt !== undefined && row.expiresAt <= Date.now()) return abstain('expired');
+      if (row.conflicts.length) return abstain('conflict');
+      if (row.state !== 'confirmed') return abstain('pending');
+      for (const item of row.evidence) evidence.set(item.ref.digest, item);
+      statements.push({
+        id,
+        topic: row.topic,
+        claim: row.claim,
+        fingerprint: row.fingerprint,
+        citations: row.evidence.map((item) => item.ref.digest),
+      });
+    }
+    return citedAnswer.parse({
+      version: 1,
+      state: 'answered',
+      question: request.data.question,
+      statements,
+      evidence: [...evidence.values()],
+    });
+  }
+
+  // Compare canonical, strictly parsed data to a fresh rendering of the
+  // original trusted selection. Never resolve a reference supplied by a packet.
+  async #verify(input: MemoryQuestion, packet: unknown) {
+    const parsed = citedAnswer.safeParse(packet);
+    if (!parsed.success) return;
+    const current = await this.answer(input);
+    if (current.state !== 'answered' || JSON.stringify(current) !== JSON.stringify(parsed.data))
+      return;
+    return current;
+  }
+
+  #stillCurrent(verified: CitedAnswer | undefined, revision: number): verified is CitedAnswer {
+    const now = Date.now();
+    return (
+      !!verified &&
+      this.#current() &&
+      this.#revision === revision &&
+      this.#grantExpiresAt > now &&
+      verified.statements.every(({ id }) => {
+        const row = this.#candidates.get(id);
+        return row?.state === 'confirmed' && (row.expiresAt === undefined || row.expiresAt > now);
+      })
+    );
+  }
+
+  async verifyAnswer(input: MemoryQuestion, packet: unknown): Promise<boolean> {
+    const revision = this.#revision;
+    const verified = await this.#verify(input, packet);
+    return this.#stillCurrent(verified, revision);
+  }
+
+  async resolveCitation(
+    input: MemoryQuestion,
+    packet: unknown,
+    digest: string,
+  ): Promise<Evidence | undefined> {
+    const revision = this.#revision;
+    const verified = await this.#verify(input, packet);
+    if (this.#stillCurrent(verified, revision))
+      return verified.evidence.find((item) => item.ref.digest === digest);
   }
 
   async confirm(input: MemoryDecision) {
