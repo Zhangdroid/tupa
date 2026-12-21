@@ -7,7 +7,13 @@ import {
 } from '@tupa/schemas/proposal-batch';
 import { historyQuery, historyPage } from '@tupa/schemas/timeline';
 import { duplicatePreview, duplicatePreviewInput } from '@tupa/schemas/duplicate-preview';
-import { reindexJob, submitReindex } from '@tupa/schemas/reindex';
+import {
+  reindexQuery,
+  reindexJob,
+  reindexPage,
+  resumeReindex,
+  submitReindex,
+} from '@tupa/schemas/reindex';
 import { appManifestCatalog } from '@tupa/schemas/app-manifests';
 import { authorizations, revokeApplicationInput } from '@tupa/schemas/authorizations';
 import { streamLimit } from '../assets/limits';
@@ -134,6 +140,7 @@ const bodies: Record<string, z.ZodType> = {
   }),
   'POST /v1/ai/invoke': invocation,
   'POST /v1/entities/duplicates/preview': duplicatePreviewInput,
+  'POST /v1/memory/reindex/jobs/{id}/resume': resumeReindex,
   'POST /v1/memory/reindex/jobs': submitReindex,
   'POST /v1/memory/search': memoryQuery,
   'POST /v1/memory/process': processInput,
@@ -187,6 +194,8 @@ const responses: Record<string, z.ZodType> = {
   'GET /v1/me/authorizations': authorizations,
   'GET /v1/timeline/history': historyPage,
   'POST /v1/entities/duplicates/preview': duplicatePreview,
+  'POST /v1/memory/reindex/jobs/{id}/resume': reindexJob,
+  'GET /v1/memory/reindex/jobs': reindexPage,
   'POST /v1/memory/reindex/jobs': reindexJob,
   'GET /v1/memory/reindex/jobs/{id}': reindexJob,
   'DELETE /v1/memory/reindex/jobs/{id}': reindexJob,
@@ -263,6 +272,9 @@ export function openapi(app: CloudApp) {
     if (graph)
       for (const [name, field] of Object.entries(graph.shape))
         parameters.push({ name, in: 'query', schema: schema(field as z.ZodType) });
+    if (op === 'GET /v1/memory/reindex/jobs')
+      for (const [name, field] of Object.entries(reindexQuery.shape))
+        parameters.push({ name, in: 'query', schema: schema(field) });
     if (op === 'GET /v1/me/access-audit')
       for (const [name, field] of Object.entries(accessAuditQuery.shape))
         parameters.push({ name, in: 'query', schema: schema(field) });

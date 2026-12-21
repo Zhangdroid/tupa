@@ -18,7 +18,14 @@ import {
   type DuplicatePreviewInput,
   type DuplicatePreview,
 } from '@tupa/schemas/duplicate-preview';
-import { reindexJob, submitReindex, type ReindexJob } from '@tupa/schemas/reindex';
+import {
+  reindexJob,
+  reindexPage,
+  resumeReindex,
+  submitReindex,
+  type ReindexQuery,
+  type ReindexJob,
+} from '@tupa/schemas/reindex';
 import { validateAppCatalog } from './app-manifests';
 export {
   validateAppManifest,
@@ -769,6 +776,23 @@ export class TupaClient implements SyncProvider {
   }
   processMemory(limit = 2) {
     return this.json<{ processed: number; failed: number }>('memory/process', 'POST', { limit });
+  }
+  async reindexJobs(query: ReindexQuery = {}) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query))
+      if (value !== undefined) params.set(key, String(value));
+    return reindexPage.parse(
+      await this.json('memory/reindex/jobs' + (params.size ? '?' + params : '')),
+    );
+  }
+  async resumeReindex(id: string, expectedUpdatedAt: number) {
+    return reindexJob.parse(
+      await this.json(
+        'memory/reindex/jobs/' + reindexJob.shape.id.parse(id) + '/resume',
+        'POST',
+        resumeReindex.parse({ expectedUpdatedAt }),
+      ),
+    );
   }
   async scheduleReindex(key: string): Promise<ReindexJob> {
     return reindexJob.parse(

@@ -1,3 +1,4 @@
+import { reindexManagement } from './management';
 import { uuid } from '@tupa/schemas';
 import { reindexJob, submitReindex } from '@tupa/schemas/reindex';
 import { json, session } from '../api/request';
@@ -7,6 +8,7 @@ import { requireThat, type Platform } from '../core/platform';
 import { reindexQueue } from './reindex';
 
 export function jobRoutes(app: CloudApp, platform: Platform) {
+  reindexManagement(app, platform);
   const jobs = reindexQueue(platform.db);
   app.post('/v1/memory/reindex/jobs', async (c) => {
     const p = c.get('principal');

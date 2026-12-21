@@ -67,7 +67,7 @@ export function queue(db: DB, kind: string) {
   }
   async function cancel(zone: string, jobId: string) {
     await db.run(
-      `UPDATE jobs SET state='cancelled',lease=NULL,updated=${now} WHERE zone=? AND kind=? AND id=? AND ${active}`,
+      `UPDATE jobs SET state='cancelled',lease=NULL,updated=max(updated+1,${now}) WHERE zone=? AND kind=? AND id=? AND ${active}`,
       zone,
       kind,
       jobId,
@@ -81,7 +81,7 @@ export function queue(db: DB, kind: string) {
       `UPDATE jobs SET
         state=CASE WHEN attempts>=${attempts} THEN 'failed' ELSE 'running' END,
         lease=CASE WHEN attempts>=${attempts} THEN NULL ELSE ? END,
-        attempts=min(${attempts},attempts+1),updated=${now},due=${now}+${leaseDuration}
+        attempts=min(${attempts},attempts+1),updated=max(updated+1,${now}),due=${now}+${leaseDuration}
        WHERE id=(SELECT j.id FROM jobs j JOIN zones z ON j.zone=z.id JOIN spaces s ON s.id=z.space
        JOIN users u ON u.id=s.owner AND u.deleting=0 WHERE j.kind=? AND ${active} AND j.due<=${now}
        ${zone ? 'AND j.zone=?' : ''} ORDER BY j.due,j.id LIMIT 1)
@@ -95,7 +95,7 @@ export function queue(db: DB, kind: string) {
     const owned = `id=? AND lease=? AND state='running' AND due>${now}`;
     const renew = async () =>
       (await db.run(
-        `UPDATE jobs SET due=${now}+${leaseDuration},updated=${now} WHERE ${owned}`,
+        `UPDATE jobs SET due=${now}+${leaseDuration},updated=max(updated+1,${now}) WHERE ${owned}`,
         job.id,
         lease,
       )) === 1;
@@ -118,7 +118,7 @@ export function queue(db: DB, kind: string) {
         [`UPDATE jobs SET lease=? WHERE ${owned}`, writer, job.id, lease],
         ...step.writes(fence),
         [
-          `UPDATE jobs SET state=?,lease=NULL,updated=${now},due=${now},scheduled=scheduled+?,cursor=?,
+          `UPDATE jobs SET state=?,lease=NULL,updated=max(updated+1,${now}),due=${now},scheduled=scheduled+?,cursor=?,
          attempts=CASE WHEN ?='queued' THEN 0 ELSE attempts END WHERE id=? AND lease=?`,
           step.next === undefined ? 'succeeded' : 'queued',
           step.scheduled,
@@ -131,7 +131,7 @@ export function queue(db: DB, kind: string) {
     } catch {
       // Never persist exceptions, which can contain private inputs.
       await db.run(
-        `UPDATE jobs SET state=?,lease=NULL,updated=${now},due=${now}+? WHERE ${owned}`,
+        `UPDATE jobs SET state=?,lease=NULL,updated=max(updated+1,${now}),due=${now}+? WHERE ${owned}`,
         job.attempts >= attempts ? 'failed' : 'queued',
         30000 * 2 ** (job.attempts - 1),
         job.id,
