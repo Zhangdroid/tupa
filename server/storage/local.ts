@@ -1,3 +1,4 @@
+import { enableVectorClock } from './local-vector-clock';
 import { connectStorage, type MetadataAdapter, type ObjectAdapter } from './contracts';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -50,6 +51,7 @@ export function sqliteDatabase(root: string, migrations: string): MetadataAdapte
       });
     },
   };
+  enableVectorClock(db, sqlite);
   return { protocol: 'tupa.sqlite.v1', db, close: () => sqlite.close() };
 }
 export function localFiles(root: string): ObjectAdapter {

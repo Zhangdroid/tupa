@@ -95,3 +95,18 @@ same machine and workload. These timings include SQLite version checks and
 ranking, excluding model inference, HTTP and indexing. A bounded sorted
 candidate list avoids sorting every block of matches. Distance computations
 still scale linearly with the size of the selected scope.
+
+### Check retrieval recall and index invalidation
+
+Run `TUPA_VECTOR_RECALL_BENCHMARK=1 pnpm exec vp test server/runtime/vector-recall.test.ts --reporter=verbose`. Seed 851807 creates 100,000 64-dimensional fragments and 20 independent queries sampled from the same topics. The fixture uses a 32 MiB local index and compares the first ten results per query to a separate exhaustive double-precision cosine calculation. It also measures the 2,048-fragment bounded fallback. The smaller default test runs in CI.
+
+One local before-and-after run on the same machine gave these results. The 100k run includes 20 warm queries and the existing dense 30k run includes 25. Times cover lookup and scoring only. Use the commands above for local measurements.
+
+| Workload            | Before p50 / p95 | After p50 / p95 | Recall@10 before / after  |
+| ------------------- | ---------------- | --------------- | ------------------------- |
+| 100k, 64 dimensions | 49.73 / 52.09 ms | 6.83 / 10.25 ms | 100% / 100%               |
+| 30k, 32 dimensions  | 14.05 / 14.72 ms | 1.15 / 1.18 ms  | Exact top 60 in both runs |
+
+The 100k cold build and first query took 558 ms before and 527 ms after. The bounded fallback found 2% of the exhaustive top ten on this particular uniform-age corpus. The default remains bounded. The benchmark measures fragment retrieval, excluding embedding quality, answer quality, authorization, HTTP and writes. It uses multiple fragments of one synthetic record to isolate ranking cost. Results will depend on model dimensions and data distribution.
+
+Only the built-in SQLite adapter uses the optimized cache. On first use it installs connection-local temporary triggers tracking changes for up to 512 recently registered zones. Unchanged queries skip membership scans. Append-only changes validate the prefix, while removal, replacement and counter eviction require rebuilding the affected scope. Rolled-back transactions also roll back the counters. Commits by another SQLite connection invalidate cached membership conservatively through SQLite's data version. A change during scoring discards the result. Other adapters stream matching rows again. No persistent schema changes or permission shortcuts are required.

@@ -1,3 +1,4 @@
+import { vectorClock, type VectorStamp } from '../storage/local-vector-clock';
 import type { DB } from '../core/platform';
 import type { VectorLookup } from '../memory/search';
 import { setImmediate } from 'node:timers/promises';
@@ -11,6 +12,7 @@ interface Block {
   values: Float32Array;
 }
 interface Index extends Version {
+  stamp: VectorStamp;
   blocks: Block[];
   bytes: number;
 }
@@ -85,15 +87,27 @@ export function vectorIndex(mib: string): VectorLookup {
       );
       return row!;
     }
-    const current = await version();
+    const readStamp = vectorClock(db, zone);
+    const stamp = readStamp?.();
     let previous = cache.get(key);
-    if (previous) {
-      const prefix = current.last > previous.last ? await version(previous.last) : current;
+    if (
+      !stamp ||
+      stamp.epoch !== previous?.stamp.epoch ||
+      stamp.external !== previous.stamp.external ||
+      stamp.resets !== previous.stamp.resets
+    )
+      previous = undefined;
+    // Only append-only writes can reuse a prefix. With no writes, skip both
+    // count-and-join scans over the entire zone.
+    const current: Version =
+      previous && previous.stamp.inserts === stamp?.inserts ? previous : await version();
+    if (previous && current.last > previous.last) {
+      const prefix = await version(previous.last);
       if (prefix.last !== previous.last || prefix.count !== previous.count) previous = undefined;
     }
     const blocks = previous ? [...previous.blocks] : [];
     const bytes = current.count * (8 + 4 * vector.length);
-    const keep = bytes <= budget;
+    const keep = !!stamp && bytes <= budget;
     let ticks = 0;
     async function evaluate(block: Block) {
       score(block, query, hits);
@@ -130,11 +144,23 @@ export function vectorIndex(mib: string): VectorLookup {
       if (keep) blocks.push(block);
       await setImmediate();
     }
-    const end = await version();
-    if (count !== current.count || end.last !== current.last || end.count !== count)
-      throw Error('vector_index_changed');
+    if (count !== current.count) throw Error('vector_index_changed');
+    if (stamp && readStamp) {
+      const end = readStamp();
+      if (
+        !end ||
+        end.epoch !== stamp.epoch ||
+        end.external !== stamp.external ||
+        end.inserts !== stamp.inserts ||
+        end.resets !== stamp.resets
+      )
+        throw Error('vector_index_changed');
+    } else {
+      const end = await version();
+      if (end.last !== current.last || end.count !== count) throw Error('vector_index_changed');
+    }
     cache.delete(key);
-    if (keep && count) {
+    if (keep && stamp && count) {
       let used = bytes;
       for (const entry of cache.values()) used += entry.bytes;
       for (const [scope, entry] of cache) {
@@ -142,7 +168,7 @@ export function vectorIndex(mib: string): VectorLookup {
         used -= entry.bytes;
         cache.delete(scope);
       }
-      cache.set(key, { ...current, blocks, bytes });
+      cache.set(key, { count, last, blocks, bytes, stamp });
     }
     return { hits, truncated: false };
   };
