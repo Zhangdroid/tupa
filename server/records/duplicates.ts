@@ -1,6 +1,7 @@
 import { prepareEntityKeys } from './entity-index';
 import { z } from 'zod';
-import { clock, uuid, type CloudRecord } from '@tupa/schemas';
+import { duplicateAssertion as assertion } from '@tupa/schemas/duplicate-assertion';
+import { uuid, type CloudRecord } from '@tupa/schemas';
 import {
   duplicateCandidate,
   duplicateConfirmation,
@@ -16,17 +17,6 @@ import type { Records } from './records';
 const query = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(30),
   after: uuid.optional(),
-});
-const assertion = z.strictObject({
-  kind: z.literal(duplicateKind),
-  origin: z.literal('manual'),
-  from: uuid,
-  to: uuid,
-  fromRevision: uuid,
-  toRevision: uuid,
-  fromClock: clock,
-  toClock: clock,
-  evidence: duplicateCandidate.shape.basis,
 });
 export const columns = `r.id,r.type,r.op AS revision,r.stamp,
   CASE r.type WHEN 'tupa.event' THEN json_extract(r.doc,'$.payload.title')
