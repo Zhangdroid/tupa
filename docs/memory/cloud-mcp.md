@@ -43,20 +43,20 @@ When only some fields are approved, search matches only text in those fields. It
 
 ### Which assistants can connect
 
-The client must send `Authorization: Bearer <token>` with each request. Claude Code can:
+Claude Code can use the token directly:
 
 ```sh
 claude mcp add --transport http tupa https://your-server.example/mcp \
   --header "Authorization: Bearer $TUPA_TOKEN"
 ```
 
-Tupa does not implement OAuth sign-in. The ChatGPT app [offers OAuth or no authentication](https://developers.openai.com/api/docs/guides/developer-mode), so it cannot connect yet. The Claude apps accept a fixed header only as [a beta for some organizations](https://claude.com/docs/connectors/building/authentication).
+The ChatGPT and Claude apps sign in through OAuth instead. See [Let ChatGPT or Claude sign in](connect-ai.md).
 
 ## Personal token tools
 
 Use the read-only `search_memory` tool for ranked excerpts, appointment evidence and media anchors. It accepts a query, optional day, time zone, type and result limit. The default scope is the current zone. A zone-bound token cannot request all zones. See [memory search](search.md).
 
-Tupa serves Streamable HTTP at `POST /mcp`. The public Trip connector is separate and has no access to cloud records. Use a bearer token from `POST /v1/me/tokens`. Prefer a short-lived read token bound to one zone. Clients must be able to send the Authorization header. OAuth discovery and client registration are not implemented.
+Tupa serves Streamable HTTP at `POST /mcp`. The public Trip connector is separate and has no access to cloud records. Use a bearer token from `POST /v1/me/tokens`. Prefer a short-lived read token bound to one zone. Clients must be able to send the Authorization header. For clients that sign in through OAuth, see [Let ChatGPT or Claude sign in](connect-ai.md).
 
 Read tools are `search`, `list_records`, `get_record`, `get_related`, `get_timeline`, `find_people`, `find_places`, `list_files` and `get_file`. File tools return metadata only. Use the authenticated HTTP API for bytes.
 

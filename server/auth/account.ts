@@ -1,4 +1,5 @@
 import { appManagement } from '../apps/management';
+import { connectionApprovals } from '../apps/connections';
 import { personGraphRoutes } from '../records/person-graph';
 import { personalMemoryRoutes } from '../memory/personal';
 import { loginSessionRoutes } from './sessions';
@@ -72,6 +73,7 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
   ownerDirectory(me, platform.db);
   me.get('/app-manifests', (c) => c.json(builtinAppManifests()));
   appManagement(me, platform);
+  connectionApprovals(me, platform);
   appGrantRoutes(me, platform);
   authorizationRoutes(me, platform);
   loginSessionRoutes(me, platform);

@@ -8,6 +8,7 @@ import type { MemoryEnv } from '../memory/engine';
 import type { StorageEnv } from '../storage/config';
 interface Env extends ModelEnv, MemoryEnv, StorageEnv {
   TUPA_ORIGIN?: string;
+  TUPA_CONNECT_PAGE?: string;
   TUPA_PEPPER?: string;
   DB: D1Database;
   ASSETS?: R2Bucket;
@@ -33,6 +34,7 @@ export function createWorker(configure?: (env: Env) => Extensions) {
       registration: 'closed' as const,
       passwordIterations: 100000,
       origin: env.TUPA_ORIGIN,
+      connectPage: env.TUPA_CONNECT_PAGE,
       pepper: env.TUPA_PEPPER,
       bootstrap: env.TUPA_BOOTSTRAP,
     };

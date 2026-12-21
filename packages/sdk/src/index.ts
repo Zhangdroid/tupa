@@ -1,4 +1,10 @@
 import {
+  connectionApproved,
+  connectionPreview,
+  type ConnectionApprovalInput,
+  type ConnectionRequest,
+} from '@tupa/schemas/connections';
+import {
   appIdentity,
   appMemoryPage,
   installedApp,
@@ -870,6 +876,14 @@ export class TupaClient implements SyncProvider {
       'POST',
       input,
     );
+  }
+  /** Check an AI client's sign-in request before showing it to the owner. */
+  async previewConnection(request: ConnectionRequest) {
+    return connectionPreview.parse(await this.json('me/connections/preview', 'POST', { request }));
+  }
+  /** Approve it, then send the browser to redirectUrl within two minutes. */
+  async approveConnection(input: ConnectionApprovalInput) {
+    return connectionApproved.parse(await this.json('me/connections', 'POST', input));
   }
   async revokeAppCredential(appId: string, id: string) {
     await this.send(

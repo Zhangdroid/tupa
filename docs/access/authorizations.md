@@ -9,12 +9,12 @@ const app = inventory.apps.find((entry) => entry.appId === 'example.reader');
 
 Each named group contains `grants` with an ID, expiry and scope. Look at every grant before revoking access.
 
-| Kind       | Scope in the inventory                                                               |
-| ---------- | ------------------------------------------------------------------------------------ |
-| Evidence   | Zone, MCP choice, and either a policy or the number of approved items                |
-| Projection | Private binding ID and purpose. Only the issuing participant sees the grant.         |
-| Proposal   | Zone, record, record type and fields the app can propose changing                    |
-| App        | Zone, own record types, [other access](../build/app-data.md), memory and MCP choices |
+| Kind       | Scope in the inventory                                                                                                                                                                                      |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Evidence   | Zone, MCP choice, and either a policy or the number of approved items                                                                                                                                       |
+| Projection | Private binding ID and purpose. Only the issuing participant sees the grant.                                                                                                                                |
+| Proposal   | Zone, record, record type and fields the app can propose changing                                                                                                                                           |
+| App        | Zone, own record types, [other access](../build/app-data.md), memory and MCP choices. A [connected AI client](../memory/connect-ai.md) also shows its claimed name and the host that received the approval. |
 
 The inventory contains no bearer credentials, record contents, source references, draft text or token labels. An app ID is an owner-assigned name. It does not authenticate a publisher. Review [access history](access-audit.md) to inspect credential use.
 

@@ -53,6 +53,7 @@ export async function appPrincipal(
   zone: string | undefined,
   method: string,
   path: string,
+  internal = false,
 ): Promise<Principal> {
   const p = await appTokenPrincipal(platform, token, zone);
   requireThat(p.appAccess, 401, 'invalid_token');
@@ -62,7 +63,11 @@ export async function appPrincipal(
   const memory = path === '/v1/memory/search' || path === '/v1/app/memories';
   const allowed = mcp
     ? method === 'POST' && credential.allowMcp
-    : routes[method]?.test(path) && (!memory || credential.allowMemory);
+    : routes[method]?.test(path) &&
+      (!memory || credential.allowMemory) &&
+      // An OAuth token is issued for the MCP endpoint alone. Its tools may use
+      // these routes in process, where the call is already recorded.
+      (!credential.connection || internal);
   if (!allowed) {
     await recordAccess(
       platform.db,
