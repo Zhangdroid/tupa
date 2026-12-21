@@ -49,6 +49,41 @@ export class ProjectionCache<T extends Entry> {
     this.checkExpiry();
   }
 
+  /** Read current local views together. Never persist a second combined snapshot. */
+  static combine<T extends Entry>(caches: readonly ProjectionCache<T>[]) {
+    const seen = new Set<string>();
+    const keys = new Set<string>();
+    const sources = caches.map((cache) => {
+      const { scope, purpose } = cache.grant;
+      if (purpose !== caches[0]!.grant.purpose) throw Error('mixed_projection_purposes');
+      if (seen.has(scope)) throw Error('duplicate_projection_scope');
+      seen.add(scope);
+      const snapshot = cache.read();
+      if (!snapshot) return { scope, state: 'unavailable' as const, items: [] as T[] };
+      for (const item of snapshot.items) {
+        if (keys.has(item.key)) throw Error('duplicate_projection_entry');
+        keys.add(item.key);
+      }
+      return {
+        scope,
+        state: snapshot.stale ? ('stale' as const) : ('ready' as const),
+        items: snapshot.items,
+        expiresAt: snapshot.expiresAt,
+      };
+    });
+    // Expiry can occur during parsing of a different large cache.
+    const now = Date.now();
+    for (const source of sources) {
+      if (source.expiresAt !== undefined && source.expiresAt <= now)
+        throw Error('projection_expired');
+    }
+    return {
+      sources,
+      items: sources.flatMap((source) => source.items),
+      complete: sources.length > 0 && sources.every((source) => source.state === 'ready'),
+    };
+  }
+
   private row() {
     return this.db.all(
       'SELECT expires,snapshot,items FROM tupa_projection_v1 WHERE scope=? AND grant_id=?',
