@@ -34,10 +34,27 @@ function score(block: Block, query: Float32Array, hits: Hit[]) {
     let similarity = 0;
     const start = i * query.length;
     for (let j = 0; j < query.length; j++) similarity += query[j]! * block.values[start + j]!;
-    if (similarity > 0.28) hits.push({ part: block.ids[i]!, similarity });
+    if (similarity <= 0.28) continue;
+    const part = block.ids[i]!;
+    // Keep the exact top 60 across blocks. Reject worse candidates without
+    // allocating an object or sorting a complete block of dense matches.
+    const last = hits[59];
+    if (
+      last &&
+      (similarity < last.similarity || (similarity === last.similarity && part <= last.part))
+    )
+      continue;
+    const hit = { part, similarity };
+    let low = 0,
+      high = hits.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (compare(hit, hits[mid]!) < 0) high = mid;
+      else low = mid + 1;
+    }
+    hits.splice(low, 0, hit);
+    if (hits.length > 60) hits.pop();
   }
-  hits.sort(compare);
-  hits.splice(60);
 }
 
 // A flat index for standalone installations. Parts are append-only with AUTOINCREMENT

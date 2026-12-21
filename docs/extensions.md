@@ -74,3 +74,14 @@ After configuring a local embedding profile, an operator running the standalone 
 The first search loads the selected zone, model and optional record type in pages. A warm search checks membership and scores the cached vectors by dot product. It can append new parts and rebuilds after removals. The host still rechecks current records, scope and authorization before returning evidence. The cache is process-local. No additional model request or remote database is involved.
 
 This trades CPU and private process memory for coverage beyond the default 2,048 recent fragments. It scores all matching vectors and keeps the best 60 candidates. Work grows linearly with count and dimension. Large scopes that exceed the budget are streamed again on every query. The budget excludes transient allocations, map overhead and overlapping requests. Use a separate indexed adapter for installations where that cost is unacceptable. A changing source during construction can cause a transient unavailable status. Text search remains usable.
+
+### Measure local vector ranking
+
+Run `TUPA_VECTOR_BENCHMARK=1 pnpm test server/runtime/vector-index.test.ts --reporter=verbose`
+to load 30,000 deterministic 32-dimensional vectors into disposable SQLite.
+The benchmark checks the top 60 against an independent full sort, including
+equal scores across blocks, then measures 25 warm queries. Compare on the
+same machine and workload. These timings include SQLite version checks and
+ranking, excluding model inference, HTTP and indexing. A bounded sorted
+candidate list avoids sorting every block of matches. Distance computations
+still scale linearly with the size of the selected scope.

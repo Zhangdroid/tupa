@@ -78,3 +78,75 @@ it('handles an oversized scope without losing coverage, limits top hits and reje
     'invalid_embedding',
   );
 });
+
+it('matches the full cosine ranking and stable tie break for dense multi-block queries', async () => {
+  const {
+    client,
+    platform: { db },
+  } = await fixture();
+  const { id, zoneId: zone } = await client.create('tupa.note', {
+    title: 'Synthetic dense vectors',
+    content: 'Noise',
+  });
+  await client.processMemory();
+  const measure = process.env.TUPA_VECTOR_BENCHMARK === '1';
+  const size = measure ? 30000 : 1024;
+  const width = 32;
+  const source: number[][] = [];
+  let seed = 46872;
+  const draw = () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed >>> 24;
+  };
+  for (let i = 0; i < size; i++) {
+    source.push(i % 21 === 0 ? Array<number>(width).fill(20) : Array.from({ length: width }, draw));
+  }
+  const query = Array<number>(width).fill(20);
+  function unit(v: number[]) {
+    const length = Math.hypot(...v);
+    return v.map((n) => Math.fround(n / length));
+  }
+  const q = unit(query);
+  const model = 'dense';
+  for (let start = 0; start < size; start += 500)
+    await db.batch(
+      source
+        .slice(start, start + 500)
+        .map((v, i): Statement => [
+          "INSERT INTO memory_parts(zone,id,anchor,excerpt,terms,model,vector) VALUES(?,?,?,'','',?,?)",
+          zone,
+          id,
+          'v' + (start + i),
+          model,
+          JSON.stringify(v),
+        ]),
+    );
+  const ids = await db.all<{ part: number }>(
+    'SELECT part_id AS part FROM memory_parts WHERE zone=? AND model=? ORDER BY part_id',
+    zone,
+    model,
+  );
+  const expected = source
+    .map((v, i) => ({
+      part: ids[i]!.part,
+      similarity: unit(v).reduce((sum, x, k) => sum + x * q[k]!, 0),
+    }))
+    .filter((x) => x.similarity > 0.28)
+    .sort((a, b) => b.similarity - a.similarity || b.part - a.part)
+    .slice(0, 60);
+  const lookup = vectorIndex('12');
+  const latencies: number[] = [];
+  for (let n = 0; n < (measure ? 26 : 2); n++) {
+    const start = performance.now();
+    const result = await lookup({ db, model, zone, vector: query });
+    if (n) latencies.push(performance.now() - start);
+    expect(result.hits).toEqual(expected);
+  }
+  if (measure) {
+    latencies.sort((a, b) => a - b);
+    console.log(
+      'Dense 30k warm queries ms',
+      JSON.stringify({ p50: latencies[12], p95: latencies[23] }),
+    );
+  }
+}, 60000);
