@@ -1,3 +1,4 @@
+import { activeGeneration, canonicalScope, lockSchema, scopeKey } from './access-lock';
 import { time, uuid, type CloudRecord } from '@tupa/schemas';
 import { reminderState } from '@tupa/schemas/reminders';
 import type { OfflineReplica, OfflineSQLite, ReplicaScope } from './offline';
@@ -12,6 +13,7 @@ export interface ReminderCommand {
   action: 'schedule' | 'cancel';
 }
 const schema = `
+${lockSchema}
 CREATE TABLE IF NOT EXISTS tupa_dispatch_profiles_v1 (
  profile TEXT PRIMARY KEY, epoch TEXT NOT NULL, enabled INTEGER NOT NULL
 );
@@ -116,6 +118,7 @@ export class ReminderDispatch {
   /** Replace the complete routing plan for this device, including omissions. */
   refresh(replica: OfflineReplica, targets: readonly ReminderTarget[]) {
     replica.assertScope(this.scope);
+    activeGeneration(this.db, scopeKey(this.scope));
     this.atomic(() => {
       const { epoch, enabled } = this.state();
       if (!enabled || epoch !== this.epoch) throw Error('dispatch_revoked');
@@ -148,6 +151,18 @@ export class ReminderDispatch {
     });
   }
 
+  /** Queue cancellation on every device registered for this exact scope. */
+  static revokeScope(db: OfflineSQLite, input: ReplicaScope) {
+    db.exec(schema);
+    const scope = canonicalScope(input);
+    const profiles = db.all(
+      `SELECT json_extract(profile,'$[1]') AS device FROM tupa_dispatch_profiles_v1
+      WHERE json_extract(profile,'$[0]')=? AND enabled=1`,
+      JSON.stringify(scope),
+    );
+    for (const row of profiles) new ReminderDispatch(db, scope, String(row.device)).revoke();
+  }
+
   /** Call on sign-out or lost membership, even without access to the replica. */
   revoke() {
     const next = token();
@@ -169,6 +184,7 @@ export class ReminderDispatch {
 
   /** Only after independent verification of renewed access. */
   authorize() {
+    activeGeneration(this.db, scopeKey(this.scope));
     const next = token();
     this.epoch = this.atomic(() => {
       const current = this.state();

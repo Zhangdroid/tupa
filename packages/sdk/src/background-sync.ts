@@ -1,3 +1,4 @@
+import { activeGeneration, lockSchema, scopeKey } from './access-lock';
 import { uuid } from '@tupa/schemas';
 import {
   OfflineReplica,
@@ -31,6 +32,7 @@ export interface BackgroundReport {
 
 // Registration is explicit. Never scan all local replicas or store credentials.
 const schema = `
+${lockSchema}
 CREATE TABLE IF NOT EXISTS tupa_background_zones_v1 (
   id INTEGER PRIMARY KEY AUTOINCREMENT, profile TEXT NOT NULL, zone TEXT NOT NULL,
   UNIQUE(profile,zone)
@@ -130,10 +132,12 @@ export class BackgroundSync {
   }
 
   register(scope: ReplicaScope) {
+    const zone = this.zone(scope);
+    activeGeneration(this.db, scopeKey(scope));
     this.db.run(
       'INSERT OR IGNORE INTO tupa_background_zones_v1(profile,zone) VALUES(?,?)',
       this.profile,
-      this.zone(scope),
+      zone,
     );
   }
 

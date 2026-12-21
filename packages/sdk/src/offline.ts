@@ -1,3 +1,4 @@
+import { activeGeneration, lockSchema, scopeKey } from './access-lock';
 import { uuid7 } from './uuid';
 import { validateCorrection, rejection, type CorrectionPreview } from './offline-correction';
 export type { CorrectionPreview } from './offline-correction';
@@ -6,7 +7,6 @@ import { isFinancial } from '@tupa/schemas/finance';
 import {
   mutation,
   recordEnvelope,
-  uuid,
   validate,
   type CloudRecord,
   type Mutation,
@@ -52,6 +52,7 @@ export interface ReplicaScope {
 }
 
 const schema = `
+${lockSchema}
 CREATE TABLE IF NOT EXISTS tupa_replica_v1 (
   scope TEXT PRIMARY KEY, device TEXT NOT NULL, clock TEXT NOT NULL DEFAULT '', cursor INTEGER NOT NULL DEFAULT 0
 );
@@ -191,6 +192,7 @@ function recoveryAction(error: unknown): RecoveryAction {
 
 export class OfflineReplica {
   private readonly scope: string;
+  private readonly generation: string;
   private readonly zoneId: string;
   private readonly accountId: string;
   private running: Promise<void> | undefined;
@@ -203,31 +205,18 @@ export class OfflineReplica {
     scope: ReplicaScope,
     private readonly provider: LargeAssetProvider,
   ) {
-    const origin = new URL(scope.origin);
-    if (
-      !['http:', 'https:'].includes(origin.protocol) ||
-      origin.username ||
-      origin.password ||
-      origin.search ||
-      origin.hash ||
-      origin.pathname !== '/' ||
-      !scope.accountId ||
-      scope.accountId.length > 256 ||
-      scope.grantId === ''
-    )
-      throw Error('invalid_scope');
+    this.scope = scopeKey(scope);
+    this.zoneId = scope.zoneId;
+    this.accountId = scope.accountId;
     this.provider = provider.syncProvider?.(scope) ?? provider;
     this.provider.assertScope?.(scope);
-    this.zoneId = uuid.parse(scope.zoneId);
-    this.accountId = scope.accountId;
-    this.scope = JSON.stringify([
-      origin.origin,
-      this.accountId,
-      this.zoneId,
-      scope.grantId ?? null,
-    ]);
     db.exec(schema);
+    this.generation = activeGeneration(db, this.scope);
     db.run('INSERT OR IGNORE INTO tupa_replica_v1(scope,device) VALUES(?,?)', this.scope, uuid7());
+  }
+
+  private checkAccess() {
+    if (activeGeneration(this.db, this.scope) !== this.generation) throw Error('replica_locked');
   }
 
   /** Verify the local identity without credentials or a network request. */
@@ -276,6 +265,7 @@ export class OfflineReplica {
        LEFT JOIN tupa_new_zones_v1 n ON n.scope=r.scope
        WHERE json_extract(r.scope,'$[0]')=? AND json_extract(r.scope,'$[1]')=?
        AND json_extract(r.scope,'$[3]') IS NULL AND EXISTS(SELECT 1 FROM tupa_docs_v1 d WHERE d.scope=r.scope)
+       AND NOT EXISTS(SELECT 1 FROM tupa_replica_access_v1 a WHERE a.scope=r.scope AND a.state!='active')
        ORDER BY zoneId`,
         new URL(account.origin).origin,
         account.accountId,
@@ -289,6 +279,7 @@ export class OfflineReplica {
   private atomic<T>(work: () => T) {
     this.db.exec('BEGIN IMMEDIATE');
     try {
+      this.checkAccess();
       const result = work();
       this.db.exec('COMMIT');
       return result;
@@ -299,6 +290,7 @@ export class OfflineReplica {
   }
 
   private rows(sql: string, ...args: Bind[]) {
+    this.checkAccess();
     return this.db.all(sql, this.scope, ...args);
   }
 
@@ -464,6 +456,7 @@ export class OfflineReplica {
   }
   resumeRecord(id: string) {
     if (this.running) throw Error('sync_in_progress');
+    this.checkAccess();
     this.db.run('DELETE FROM tupa_paused_v1 WHERE scope=? AND id=?', this.scope, id);
     this.schedule?.();
   }
@@ -919,6 +912,7 @@ export class OfflineReplica {
 
   private noteFailure(error: unknown) {
     try {
+      this.checkAccess();
       const hint = (error as { failedOperation?: { op: string; id: string } } | null)
         ?.failedOperation;
       const op =
@@ -981,6 +975,7 @@ export class OfflineReplica {
       if (!this.provider.upload) throw Error('asset_upload_unsupported');
       const data = new Uint8Array(file.body as Uint8Array).buffer;
       if (file.hash !== hash || (await assetHash(data)) !== hash) throw Error('asset_corrupt');
+      this.checkAccess();
       await this.provider.upload(hash, data);
       uploaded.add(hash);
     }
@@ -994,6 +989,7 @@ export class OfflineReplica {
     if (pending) {
       if (!this.provider.ensureZone) throw Error('zone_creation_unsupported');
       const receipt = await this.provider.ensureZone(String(pending.name));
+      this.checkAccess();
       if (receipt.id !== this.zoneId || receipt.name !== pending.name)
         throw Error('invalid_zone_receipt');
       this.db.run('DELETE FROM tupa_new_zones_v1 WHERE scope=?', this.scope);
@@ -1029,6 +1025,7 @@ export class OfflineReplica {
         ).length
       )
         throw Error('sync_paused');
+      this.checkAccess();
       // A retry may have committed even when the transport loses its receipt.
       // Never permit a correction based on an older rejection in that case.
       this.db.run(
@@ -1041,6 +1038,7 @@ export class OfflineReplica {
       const { items } = await this.provider
         .push(sent.map((m) => ({ ...m })))
         .catch((error: unknown) => {
+          this.checkAccess();
           const hint = rejection(error);
           const failed = hint && sent[hint.index];
           if (
@@ -1060,6 +1058,7 @@ export class OfflineReplica {
           }
           throw error;
         });
+      this.checkAccess();
       if (items.length !== sent.length) throw Error('invalid_receipt');
       for (const [i, item] of items.entries()) {
         const receipt = recordEnvelope.parse(item);
@@ -1119,6 +1118,7 @@ export class OfflineReplica {
     this.running ??= this.reconcile()
       .then(
         () => {
+          this.checkAccess();
           this.db.run(
             `INSERT INTO tupa_sync_health_v1(scope,success) VALUES(?,?)
         ON CONFLICT(scope) DO UPDATE SET success=excluded.success,action=NULL,problem=NULL`,
@@ -1139,6 +1139,7 @@ export class OfflineReplica {
 
   /** Opt into foreground polling. Call stop() before releasing the connection. */
   start(options: { intervalMs?: number; onError: (error: unknown) => void }) {
+    this.checkAccess();
     const interval = options.intervalMs ?? 30000;
     if (!Number.isSafeInteger(interval) || interval < 1) throw Error('invalid_interval');
     void this.stop();
@@ -1154,7 +1155,10 @@ export class OfflineReplica {
         this.timer = undefined;
         active = true;
         void this.sync()
-          .catch(options.onError)
+          .catch((error: unknown) => {
+            if (error instanceof Error && error.message === 'replica_locked') void this.stop();
+            options.onError(error);
+          })
           .finally(() => {
             active = false;
             if (this.schedule === schedule) schedule(rerun ? 0 : interval);

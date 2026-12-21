@@ -18,6 +18,7 @@
     "./sqlite-drivers": "./src/sqlite-drivers.ts",
     "./privacy-review": "./src/privacy-review.ts",
     "./automation": "./src/automation.ts",
+    "./revocation": "./src/revocation.ts",
     "./offline": "./src/offline.ts",
     "./projection-annotations": "./src/projection-annotations.ts",
     "./memory-review": "./src/memory-review.ts",
