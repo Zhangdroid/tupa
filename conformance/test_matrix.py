@@ -93,10 +93,12 @@ class Matrix(unittest.TestCase):
         baseline = {**DATA, "suite": digest.hexdigest()}
         self.save("candidate", baseline)
         args = ["--pair", "zip", "frozen.zip", "candidate"]
-        for changed in (False, True):
+        for changed, documented in ((False, False), (False, True), (True, True)):
             with zipfile.ZipFile(self.root / "frozen.zip", "w") as bundle:
                 for name, body in files.items():
                     bundle.writestr("v1/" + name, body + (b"x" if changed else b""))
+                if documented:
+                    bundle.writestr("v1/PROTOCOL.md", "Example secret_marker")
                 bundle.writestr("v1/baseline.json", json.dumps(baseline))
             self.invoke(*args, status=int(changed))
 

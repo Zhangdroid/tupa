@@ -1,5 +1,7 @@
 # Data and sync
 
+Implementing a client or server in another language? Start with the [independent v1 protocol and executable examples](../conformance/v1/PROTOCOL.md).
+
 ## API and isolation
 
 GET /openapi.json lists routes. Send JSON with Content-Type application/json, Authorization Bearer and an optional X-Zone-Id. IDs use UUIDv7. An account owns a space with a Personal zone. A second zone is a separate sync and access boundary. Sharing uses separately scoped guest credentials for dedicated zones. Requests outside the account or token's allowed zone fail. Use one sync cursor per account and zone. Tokens are bearer credentials. Keep them out of URLs and logs.

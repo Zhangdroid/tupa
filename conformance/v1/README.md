@@ -2,6 +2,8 @@
 
 Copy this directory to test an implementation in any language. The runner uses Python 3.9+ and its standard library. It sends HTTP and MCP requests over the network. It does not import server code, use the Tupa SDK, inspect storage, generate expectations from the candidate's OpenAPI document or require Node.js.
 
+Read the [portable v1 protocol](PROTOCOL.md) for cross-language implementation rules and a replayable sync example.
+
 ## Test a replacement
 
 1. Take one copy of this directory from the baseline revision. Keep it outside the implementation being rewritten. Use that same copy for both runs.
@@ -30,7 +32,7 @@ From the repository root, choose a new output path outside the checkout in an ex
 TUPA_CONTRACT_BUNDLE=../tupa-v1.zip pnpm test:contract
 ```
 
-Both disposable hosts must pass and agree. The ZIP contains the independent Python suite, fixtures, this guide and a matching `baseline.json` with case IDs and the suite fingerprint. It excludes timing metrics and credentials. Existing bundles are never overwritten. Keep a trusted copy alongside each release.
+Both disposable hosts must pass and agree. The ZIP contains the independent Python suite, fixtures, this guide, the portable protocol and a matching `baseline.json` with case IDs and the suite fingerprint. It excludes timing metrics and credentials. Existing bundles are never overwritten. Keep a trusted copy alongside each release.
 
 For a future rewrite, extract the ZIP outside both projects. Start a fresh candidate as described above and inject its unused bootstrap secret and URL. From the extracted `v1` directory, run only the candidate commands.
 
@@ -51,6 +53,7 @@ Successful pushes to main also save a `tupa-v1-<commit>` Actions artifact contai
 
 | File                                            | Observable behavior                                                                                                                                                                                                                                         |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Portable protocol](test_wire_profile.py)       | Exact record and feed examples, Unicode, explicit null, nested replacement, device tie-breaking, equal clocks, stale fields and unsets                                                                                                                      |
 | [Permission matrix](test_permission_matrix.py)  | Nine credential contexts across records, sync, watches, files, owner inventory, evidence, projections, MCP and proposal submission. Identical labels cannot combine permissions. Guest and app revocation have independent effects.                         |
 | [Access](test_access.py)                        | Closed registration, refresh rotation, sign-out, account and zone boundaries, token scopes, credential reset, invitation approval and replay, guest downgrade, temporary links, revocation, MCP tools, model visibility and API discovery                   |
 | [Large assets](test_large_assets.py)            | Storage capabilities, part integrity, authenticated ranges, resuming uploads over 32 MiB or explicit rejection on bounded adapters                                                                                                                          |

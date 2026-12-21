@@ -44,7 +44,7 @@ def main():
             bundle.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
 
         for file in sorted(ROOT.iterdir()):
-            if file.name in ("README.md", "snapshot.json") or file.suffix == ".py":
+            if file.name in ("README.md", "PROTOCOL.md", "snapshot.json") or file.suffix == ".py":
                 if file.is_symlink() or not file.is_file():
                     raise SystemExit("Invalid suite file")
                 add(file.name, file.read_text(encoding="utf8").encode())
