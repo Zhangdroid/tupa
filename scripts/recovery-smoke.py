@@ -69,6 +69,9 @@ class Recovery(unittest.TestCase):
 
     def test_file_connectors(self):
         with self.start(self.root / "server-data") as public:
+            check = subprocess.run(["node", ROOT / "scripts/tupa.mjs", "doctor", "--origin", self.origin],
+                                   cwd=self.root, env=self.env, capture_output=True, check=True, timeout=15)
+            self.assertEqual(json.loads(check.stdout)["checks"][0]["protocol"], 1)
             login = {"email": "reader@example.test", "password": secrets.token_hex(24)}
             pair = public.post("auth/register", {**login, "bootstrap": self.key}, 201)
             api = public.as_token(pair["accessToken"])
@@ -77,7 +80,7 @@ class Recovery(unittest.TestCase):
                        TUPA_CONNECTOR_SOURCE="fixture", TUPA_CONNECTOR_STATE=str(self.root))
 
             def run(kind, source, code=0):
-                result = subprocess.run(["node", ROOT / "dist/connect.mjs", kind, source],
+                result = subprocess.run(["node", ROOT / "scripts/tupa.mjs", "connect", kind, source],
                                         cwd=self.root, env=env, capture_output=True, text=True, timeout=30)
                 self.assertEqual(result.returncode, code, result.stderr)
                 self.assertNotIn("Private", result.stdout + result.stderr)

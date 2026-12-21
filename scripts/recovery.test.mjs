@@ -324,3 +324,53 @@ await test('signed S3 recovery uses conditional writes and re-reads every restor
   assert.deepEqual(methods, ['GET', 'GET', 'PUT', 'GET']);
   assert.deepEqual(value, bytes);
 });
+
+await test('operator doctor checks a stopped copy and archive, redacts output and detects missing originals', async (t) => {
+  const { source, archive, root, object } = await fixture(t);
+  const control = fileURLToPath(new URL('./tupa.mjs', import.meta.url));
+  const config = join(root, 'private.env');
+  await writeFile(config, 'TUPA_OBJECTS=s3\nTUPA_S3_SECRET_ACCESS_KEY=do-not-emit\n');
+  function run(status, ...args) {
+    const result = spawnSync(process.execPath, [control, 'doctor', ...args], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, status, result.stderr);
+    assert.ok(!result.stdout.includes(root) && !result.stderr.includes(root));
+    assert.doesNotMatch(
+      result.stdout + result.stderr,
+      /do-not-emit|example\.test|disposable|bootstrap|needle/i,
+    );
+    return JSON.parse(result.stdout);
+  }
+  await backup(source, archive);
+  const previous = await readdir(source);
+  const good = run(0, '--data', source, '--archive', archive, '--json');
+  assert.equal(good.ok, true);
+  assert.equal(good.checks[0].pendingMigrations, 0);
+  assert.equal(good.checks[0].queue.pending, 1);
+  assert.equal(good.checks[1].status, 'ok');
+  assert.deepEqual(await readdir(source), previous);
+  assert.equal(run(1, '--config', config).checks[0].status, 'error');
+  assert.equal(run(1, '--origin', 'http://do-not-emit@example.test').checks[0].status, 'error');
+  await writeFile(config, 'TUPA_OBJECTS=default\n');
+  assert.equal(run(0, '--config', config).checks[0].objects, 'local');
+  await writeFile(object, 'broken');
+  const failed = run(1, '--data', source, '--archive', archive);
+  assert.deepEqual(failed.checks[0].issues, ['missing_or_corrupt_object']);
+  assert.equal(failed.checks[1].status, 'ok');
+  assert.equal(run(2, '--bad-secret').ok, false);
+});
+
+await test('doctor reports release drift without changing the original installation', async (t) => {
+  const { source } = await fixture(t, true);
+  const control = fileURLToPath(new URL('./tupa.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [control, 'doctor', '--data', source], {
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  const [first] = JSON.parse(result.stdout).checks;
+  assert.deepEqual(first.issues, ['pending_migrations']);
+  assert.ok(first.pendingMigrations > 0);
+  assert.equal(query(source, 'SELECT COUNT(*) n FROM migrations').n, 1);
+});

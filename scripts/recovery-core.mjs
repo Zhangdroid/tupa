@@ -334,3 +334,51 @@ export async function upgrade(source, destination, migrations = defaultMigration
     return summary(upgraded);
   });
 }
+
+// Diagnostic mode reads a stopped local installation without opening the source
+// database. Return only fixed identifiers and aggregate counts.
+export async function inspectInstallation(source) {
+  const root = await directory(source);
+  const scratch = await directory(tmpdir(), await lstat(root));
+  const before = await tree(root);
+  check(
+    !before.some(
+      (e) =>
+        sidecar.test(e.path) &&
+        (e.dir ||
+          (e.path !== database + '-shm' && !(e.path === database + '-wal' && e.size === 0n))),
+    ),
+    'unclean_database',
+  );
+  check(
+    before.some((e) => e.path === database && !e.dir && e.size > 0n),
+    'missing_database',
+  );
+  const temp = await mkdtemp(join(scratch, 'tupa-inspect-'));
+  try {
+    const path = join(temp, database);
+    await copyFile(join(root, database), path, constants.COPYFILE_EXCL);
+    const files = await inventory(root);
+    const names = (await readdir(defaultMigrations)).filter((n) => n.endsWith('.sql')).sort();
+    check(isDeepStrictEqual(before, await tree(root)), 'source_changed');
+    const db = new DatabaseSync(path, { readOnly: true });
+    try {
+      validateDatabase(db, files);
+      const applied = migrationNames(db);
+      check(isDeepStrictEqual(applied, names.slice(0, applied.length)), 'incompatible_migrations');
+      const pendingMigrations = names.length - applied.length;
+      const queue = applied.includes('0007_memory.sql')
+        ? db
+            .prepare(
+              'SELECT count(*) FILTER (WHERE attempts<4) AS pending,count(*) FILTER (WHERE attempts>=4) AS failed FROM memory_jobs',
+            )
+            .get()
+        : null;
+      return { ...summary(files), pendingMigrations, queue };
+    } finally {
+      db.close();
+    }
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+}

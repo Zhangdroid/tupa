@@ -79,3 +79,22 @@ A Worker rollback does not roll back SQL. Never rotate an existing pepper during
 ## Configure integrations
 
 Start with [sharing](cloud-sharing.md), [MCP](cloud-mcp.md), or [model profiles](cloud-ai.md). To extend the backend, see [contracts and adapters](extensions.md).
+
+## Operator CLI and redacted diagnostics
+
+From the release checkout, use `node scripts/tupa.mjs --help`. The subcommands `setup`, `archive`, `recovery`, `vault` and `connect` forward arguments and exit status to the existing tools. Their normal permissions and side effects apply. Build before using the file connector. For example, `node scripts/tupa.mjs setup local --plan --json` prints a deployment plan.
+
+Use `doctor` for a versioned JSON report. It accepts one or more explicit targets and never repairs or deploys anything. Only the health probe makes a network request.
+
+```sh
+node scripts/tupa.mjs doctor --origin https://cloud.example.org
+node scripts/tupa.mjs doctor --config /private/config.env
+node scripts/tupa.mjs doctor --data /srv/tupa/stopped --archive /private/backup --json
+```
+
+- `--origin` checks the public health contract over HTTPS or loopback HTTP without credentials or redirects. A passing response does not validate a login, database, model or stored file.
+- `--config` checks a selected environment file's built-in object driver settings without shell overrides or remote access. Extension-managed configurations need separate checks.
+- `--data` requires a stopped, trusted standalone installation with local files. Follow [recovery precautions](recovery.md). Use a private encrypted temporary volume outside the source. The check reads all files, validates referenced original objects and unfinished parts, checks SQLite integrity and foreign keys on a temporary copy, compares release migrations and reports aggregate memory job counts. Make a complete backup first for remote objects.
+- `--archive` verifies a local installation backup including the manifest. A valid archive does not establish freshness. Keep successful snapshot timestamps separately.
+
+Exit 0 means all requested checks passed. Exit 1 indicates attention or failure. Exit 2 indicates invalid usage or a missing runtime. Report only the fixed issue codes when asking an agent for help. Counts and byte totals can themselves be sensitive. Never share the environment file, credentials or private paths. On migration drift, rehearse an upgrade on a copy. On missing originals or a corrupt database, stop writes and verify an independent backup. Repeated memory failures need an operator review before reindexing.
