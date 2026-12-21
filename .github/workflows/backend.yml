@@ -120,6 +120,8 @@ jobs:
           cache: true
       - name: Verify cloud archive integrity
         run: node --test scripts/ops/archive.test.mjs scripts/ops/check-integrity.test.mjs scripts/verify/synthetic-data.test.mjs scripts/ops/portable-export.test.mjs scripts/ops/recovery.test.mjs scripts/ops/rehearse.test.mjs
+      - name: Build the standalone server
+        run: pnpm build
       - name: Replay pinned v1 releases on fresh standalone installations
         run: python3 -I -B scripts/verify/contract-history.py
       - name: Reopen an older SDK database and reconcile undelivered edits
