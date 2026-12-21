@@ -218,6 +218,20 @@ export class OfflineReplica {
     db.run('INSERT OR IGNORE INTO tupa_replica_v1(scope,device) VALUES(?,?)', this.scope, uuid7());
   }
 
+  /** Verify the local identity without credentials or a network request. */
+  assertScope(scope: ReplicaScope) {
+    if (
+      this.scope !==
+      JSON.stringify([
+        new URL(scope.origin).origin,
+        scope.accountId,
+        scope.zoneId,
+        scope.grantId ?? null,
+      ])
+    )
+      throw Error('scope_mismatch');
+  }
+
   /** Queue the first document and its new zone in a single local transaction. */
   static newZone(
     db: OfflineSQLite,

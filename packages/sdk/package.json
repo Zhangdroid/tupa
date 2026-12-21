@@ -12,6 +12,7 @@
     "./node-asset-files": "./src/runtime/node-asset-files.ts",
     "./node-thumbnail": "./src/runtime/node-thumbnail.ts",
     "./trip": "./src/trip.ts",
+    "./reminder-dispatch": "./src/reminder-dispatch.ts",
     "./background-sync": "./src/background-sync.ts",
     "./sqlite-drivers": "./src/sqlite-drivers.ts",
     "./offline": "./src/offline.ts",
