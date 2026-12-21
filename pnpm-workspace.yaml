@@ -3,6 +3,8 @@ packages:
   - packages/*
   - apps/*
   - design/scenes
+  - design/web
+  - design/preview
 
 minimumReleaseAgeExclude:
   - '@typescript/typescript-aix-ppc64@7.1.2'

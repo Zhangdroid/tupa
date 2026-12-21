@@ -13,6 +13,7 @@
     "@tanstack/react-start": "^1.170.1",
     "@tupa/account": "workspace:*",
     "@tupa/app-web": "workspace:*",
+    "@tupa/controls": "workspace:*",
     "@tupa/scenes": "workspace:*",
     "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*",

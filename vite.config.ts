@@ -5,12 +5,18 @@ export default defineConfig({
     singleQuote: true,
     trailingComma: 'all',
     printWidth: 100,
-    ignorePatterns: ['**/dist/**', '**/generated/**', 'design/fonts/**', 'pnpm-lock.yaml'],
+    ignorePatterns: [
+      '**/dist/**',
+      '**/generated/**',
+      '**/routeTree.gen.ts',
+      'design/fonts/**',
+      'pnpm-lock.yaml',
+    ],
   },
   lint: {
     plugins: ['typescript', 'import'],
     options: { typeAware: true, typeCheck: true },
-    ignorePatterns: ['**/dist/**', '**/generated/**'],
+    ignorePatterns: ['**/dist/**', '**/generated/**', '**/routeTree.gen.ts'],
     rules: {
       'typescript/no-floating-promises': 'error',
       'typescript/consistent-type-imports': 'error',
@@ -23,7 +29,7 @@ export default defineConfig({
       'packages/*/src/**/*.test.ts',
       'apps/*/src/**/*.test.ts',
       'server/**/*.test.ts',
-      'design/**/*.test.ts',
+      'design/**/*.test.{ts,tsx}',
     ],
   },
 });
