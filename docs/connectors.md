@@ -38,7 +38,7 @@ async function importCalendar(
 }
 ```
 
-Call once on demand or from a scheduled job. Use one scheduler per source. Concurrent calls on the same runner share a promise. A second process racing a checkpoint update can receive `connector_busy`. Retry after the other process finishes. Recreate the runner when switching sessions. Use an owner account, never a guest, app or AI token.
+Call once on demand or from a scheduled job. Use one scheduler per source. Concurrent calls on the same runner share a promise and the first call’s write budget. Use `run({maxWrites: 50})` to limit remote writes per invocation. Repeat while the result has `more: true`. The source is read and validated again on each call. Checkpoints follow stable keys across row reordering. A second process racing a checkpoint update can receive `connector_busy`. Retry after the other process finishes. Recreate the runner when switching sessions. Use an owner account, never a guest, app or AI token.
 
 ## What changes
 
@@ -54,7 +54,49 @@ Call once on demand or from a scheduled job. Use one scheduler per source. Concu
 
 Updates include both the last confirmed revision and operation ID. A different current operation blocks the update even when a lower field clock left the revision unchanged. Upgrade the host before using conditional updates. Never retry without the preconditions.
 
-An `edited` conflict means the destination changed. A `duplicate` conflict can result from losing the checkpoint while the host still has the original record. The runner blocks further writes for that source item. Other items continue syncing. Use the reported source string with the records API's source filter, including a separate query for tombstones, to review it. Preserve the user's edits and reconcile manually. Automatic adoption and unblocking are outside this version. An `ambiguous` conflict can be resolved by exporting a newer source revision. Do not log payloads or raw error responses.
+An `edited` conflict means the destination changed. A `duplicate` conflict can result from losing the checkpoint while the original record remains on the host. Both block further automatic writes for that source item. Other items continue syncing. An `ambiguous` conflict means that two payloads claim one nonempty source revision. Export a newer source revision or review the conflicting item.
+
+### Resolve a conflict
+
+Use `report.conflicts` for the current snapshot. `runner.holds()` lists durable blocks and items the user chose to ignore. Never log the review object or use an automatic fallback choice.
+
+```ts
+const review = await runner.review(conflict.source);
+// Display review.current, review.proposed and review.unset to the user.
+// Preserve this exact object while waiting for their explicit selection.
+const choice = await askUser(review);
+await runner.resolve(review, choice);
+```
+
+- `keep-cloud` preserves the remote record and ignores further changes to this item across restarts. Review it again through `holds()` to resume.
+- `use-source` applies the displayed managed fields and removes only those shown in `unset`. Other fields remain intact. If the values already match, the runner adopts the confirmed revision without a write. Deleted records must be restored separately before choosing this option.
+- Resolution rechecks the selected source item, local checkpoint, destination record and operation ID. A stale review or a conflicting remote write requires a new review. A network failure after staging is recoverable with the normal retry path.
+- The owner-only `GET /v1/records/connector-target` endpoint takes `type` and `source` query parameters. The source must be a `connector:v1:` prefix followed by 64 lowercase hexadecimal digits. The response contains `record` and its current `op`, including tombstones. A zone or type mismatch returns 404.
+
+### CSV and JSON tables
+
+Use `tableConnector('csv', readText)` or `tableConnector('json', readText)`. The default mapping creates notes from `uid`, `title`, `content` and an optional `revision`. Keys are stable nonempty strings. Quoted CSV supports commas, doubled quotes and multiline values. JSON accepts an array of objects. UTF-8 BOMs are accepted.
+
+```csv
+uid,revision,title,content
+note-7,10,"Trip, day one","Visit the museum"
+```
+
+Set a mapping as the third SDK argument or in `TUPA_CONNECTOR_MAPPING` for the CLI. For example, import task names and completion flags from a CSV with columns `id,version,name,complete` using the following configuration.
+
+```json
+{
+  "type": "tupa.task",
+  "key": "id",
+  "revision": "version",
+  "fields": {
+    "title": "name",
+    "done": { "column": "complete", "as": "boolean", "omitEmpty": true }
+  }
+}
+```
+
+Only mapped fields are imported. The default conversion requires text. The alternatives are `number`, `boolean` (true or false) and `json` (a JSON-encoded cell, or a structured JSON value). Each mapped column must exist. With `omitEmpty`, an empty string or null removes that optional field on an update. Keep identifiers and large integers as text. Use a consistent revision format per source. Nonnegative integer revisions sort numerically, other strings sort lexically. Files without revisions must arrive in order. Adding or removing mapped columns changes the contract and requires a new source identity. A new source creates independent records.
 
 ## Write another adapter
 
@@ -80,6 +122,8 @@ node dist/connect.mjs ics /private/calendar.ics
 node dist/connect.mjs eml /private/mail
 node dist/connect.mjs vcard /private/contacts.vcf
 node dist/connect.mjs markdown /private/notes
+node dist/connect.mjs csv /private/notes.csv
+node dist/connect.mjs json /private/notes.json
 ```
 
 Select only trusted, stationary UTF-8 files. The calendar and contact adapters read a single file with stable UIDs. The email and Markdown adapters accept one file or a flat directory of visible .eml or .md files. They reject file links, ignore subdirectories, and require each source file to be at most 16 MiB. The server's record size limit still applies. Markdown keeps the full text as one note per filename, including front matter. A rename creates a new source item. Email uses Message-ID. A changed message with the same ID is a conflict. Only the parsed message fields and supported calendar invitation data are synchronized. Attachments and the original message stay at the source. Keep original files and private checkpoints backed up.

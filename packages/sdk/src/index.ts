@@ -79,6 +79,7 @@ export interface SyncProvider {
   syncProvider?(scope: ReplicaScope): SyncProvider;
   assertScope?(scope: ReplicaScope): void;
   pull(cursor?: number, limit?: number): Promise<Feed>;
+  connectorTarget?(source: string, type: string): Promise<{ record: CloudRecord; op: string }>;
   ensureZone?(name: string): Promise<{ id: string; name: string }>;
   upload?(hash: string, data: ArrayBuffer): Promise<void>;
   push(operations: Mutation[]): Promise<{ items: CloudRecord[] }>;
@@ -774,6 +775,10 @@ export class TupaClient implements SyncProvider {
       push: (operations) => request<{ items: CloudRecord[] }>('sync', { operations }),
     };
     if (!guest) {
+      provider.connectorTarget = (source, type) =>
+        request<{ record: CloudRecord; op: string }>(
+          'records/connector-target?' + new URLSearchParams({ source, type }),
+        );
       provider.ensureZone = (name) =>
         request<{ id: string; name: string }>(
           'zones/' + encodeURIComponent(zoneId),

@@ -8,6 +8,7 @@ import { json, session } from '../api/request';
 import { digest, id, Failure, requireThat, type Principal } from '../core/platform';
 import { Records } from './records';
 import { list, page } from './query';
+import { kind, recordEnvelope } from '@tupa/schemas';
 import { parseImport } from '@tupa/schemas/import';
 import type { CloudApp } from '../api/types';
 import type { Platform } from '../core/platform';
@@ -58,6 +59,22 @@ export function recordRoutes(app: CloudApp, platform: Platform) {
       await revokeDuplicate(records(c.get('principal')), c.req.param('id'), c.req.param('otherId')),
     ),
   );
+  app.get('/v1/records/connector-target', async (c) => {
+    const p = c.get('principal');
+    session(p);
+    requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
+    const { source, type } = z
+      .strictObject({ source: z.string().regex(/^connector:v1:[a-f0-9]{64}$/), type: kind })
+      .parse(c.req.query());
+    const [row] = await db.all<{ op: string; doc: string }>(
+      'SELECT op,doc FROM records WHERE zone=? AND type=? AND source=?',
+      p.zoneId,
+      type,
+      source,
+    );
+    requireThat(row, 404, 'connector_target_not_found');
+    return c.json({ record: recordEnvelope.parse(JSON.parse(row.doc)), op: row.op });
+  });
   app.get('/v1/records/:id', async (c) =>
     c.json(await records(c.get('principal')).require(c.req.param('id'))),
   );

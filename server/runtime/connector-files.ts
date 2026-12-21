@@ -2,7 +2,12 @@ import { lstat, open, readdir } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { extname, join, basename } from 'node:path';
 import { parseImport } from '@tupa/schemas/import';
-import { icsConnector, type Connector } from '@tupa/sdk/connector';
+import {
+  icsConnector,
+  tableConnector,
+  type TableMapping,
+  type Connector,
+} from '@tupa/sdk/connector';
 import { parseMail } from '../memory/events';
 
 async function readText(path: string) {
@@ -34,7 +39,10 @@ async function files(path: string, extension: string) {
 }
 
 // Select one format explicitly. Never recurse, follow symlinks or infer deletes.
-export function fileConnector(format: string, path: string): Connector {
+export function fileConnector(format: string, path: string, mapping?: TableMapping): Connector {
+  if (format === 'csv' || format === 'json')
+    return tableConnector(format, () => readText(path), mapping);
+  if (mapping !== undefined) throw Error('unexpected_mapping');
   if (format === 'ics') return icsConnector(() => readText(path));
   if (format === 'vcard')
     return {

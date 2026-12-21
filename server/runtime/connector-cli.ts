@@ -39,7 +39,8 @@ async function run() {
   });
   if (file && (!file.isFile() || file.nlink !== 1)) throw Error('invalid_checkpoint');
   const client = new TupaClient(origin, { accessToken });
-  const connector = fileConnector(format, path);
+  const config = process.env.TUPA_CONNECTOR_MAPPING;
+  const connector = fileConnector(format, path, config ? JSON.parse(config) : undefined);
   const db = new DatabaseSync(dbPath);
   try {
     const runner = new ConnectorRunner(

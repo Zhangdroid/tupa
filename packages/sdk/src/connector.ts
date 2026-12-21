@@ -5,6 +5,7 @@ import {
   recordEnvelope,
   uuid,
   validate,
+  type CloudRecord,
   type Mutation,
   type Payload,
 } from '@tupa/schemas';
@@ -13,6 +14,7 @@ import { CloudError, type SyncProvider, type TupaClient } from './index';
 import type { OfflineSQLite, ReplicaScope } from './offline';
 
 export { icsConnector } from './connector-ics';
+export { tableConnector, type TableMapping } from './connector-table';
 
 export interface ConnectorItem {
   key: string;
@@ -27,10 +29,14 @@ export interface Connector {
   readonly type: string;
   /** All fields owned by this connector, including optional ones. */
   readonly fields: readonly string[];
+  /** Non-secret column selection. Changing it requires a new source identity. */
+  readonly mapping?: unknown;
   read(): Promise<readonly ConnectorItem[]>;
 }
 
 export interface ConnectorReport {
+  more?: boolean;
+  ignored?: number;
   created: number;
   updated: number;
   unchanged: number;
@@ -38,7 +44,21 @@ export interface ConnectorReport {
   conflicts: Array<{ source: string; reason: 'edited' | 'duplicate' | 'ambiguous' }>;
 }
 
+export interface ConnectorReview {
+  source: string;
+  reason: 'ignored' | 'edited' | 'duplicate' | 'ambiguous';
+  current: CloudRecord;
+  op: string;
+  proposed: Payload;
+  unset: string[];
+  revision: string;
+  token: string;
+}
+
 const schema = `
+CREATE TABLE IF NOT EXISTS tupa_connector_mapping_v1 (
+ profile TEXT PRIMARY KEY, mapping TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS tupa_connector_v1 (
  profile TEXT NOT NULL, source TEXT NOT NULL, id TEXT NOT NULL,
  stamp TEXT NOT NULL DEFAULT '', op TEXT NOT NULL DEFAULT '', blocked TEXT NOT NULL DEFAULT '',
@@ -82,7 +102,7 @@ interface Checkpoint {
   id: string;
   stamp: string;
   op: string;
-  blocked: '' | 'edited' | 'duplicate';
+  blocked: '' | 'edited' | 'duplicate' | 'ignored';
   revision: string;
   digest: string;
   pending: string;
@@ -97,6 +117,7 @@ export class ConnectorRunner {
   private readonly fields: string[];
   private readonly type: string;
   private running: Promise<ConnectorReport> | undefined;
+  private resolving = false;
 
   constructor(
     private readonly db: OfflineSQLite,
@@ -135,12 +156,25 @@ export class ConnectorRunner {
       this.type,
     ]);
     db.exec(schema);
+    if (connector.mapping !== undefined) {
+      const mapping = canonical(connector.mapping);
+      db.run(
+        'INSERT OR IGNORE INTO tupa_connector_mapping_v1(profile,mapping) VALUES(?,?)',
+        this.profile,
+        mapping,
+      );
+      const [saved] = db.all(
+        'SELECT mapping FROM tupa_connector_mapping_v1 WHERE profile=?',
+        this.profile,
+      );
+      if (saved?.mapping !== mapping) throw Error('connector_mapping_changed');
+    }
   }
 
   status() {
     const [row] = this.db.all(
       `SELECT count(NULLIF(stamp,'')) AS confirmed,count(NULLIF(pending,'')) AS pending,
-      count(NULLIF(blocked,'')) AS blocked
+      count(*) FILTER(WHERE blocked IN ('edited','duplicate')) AS blocked
       FROM tupa_connector_v1 WHERE profile=?`,
       this.profile,
     );
@@ -151,23 +185,18 @@ export class ConnectorRunner {
     };
   }
 
-  run() {
-    this.running ??= this.reconcile().finally(() => {
+  run({ maxWrites = Number.MAX_SAFE_INTEGER }: { maxWrites?: number } = {}) {
+    if (this.resolving) throw Error('connector_busy');
+    if (!Number.isSafeInteger(maxWrites) || maxWrites < 1) throw Error('invalid_write_budget');
+    this.running ??= this.reconcile(maxWrites).finally(() => {
       this.running = undefined;
     });
     return this.running;
   }
 
-  private async reconcile() {
-    const report: ConnectorReport = {
-      created: 0,
-      updated: 0,
-      unchanged: 0,
-      stale: 0,
-      conflicts: [],
-    };
+  private async snapshot() {
     const seen = new Set<string>();
-    const items = (await this.connector.read()).map(({ key, revision, payload: data }) => {
+    return (await this.connector.read()).map(({ key, revision, payload: data }) => {
       if (typeof key !== 'string' || !key.trim() || seen.has(key) || typeof revision !== 'string')
         throw Error('invalid_connector_item');
       seen.add(key);
@@ -184,12 +213,148 @@ export class ConnectorRunner {
         throw Error('connector_record_too_large');
       return { key, revision, patch };
     });
+  }
+
+  private checkpoint(source: string) {
+    return this.db.all(
+      'SELECT * FROM tupa_connector_v1 WHERE profile=? AND source=?',
+      this.profile,
+      source,
+    )[0] as unknown as Checkpoint | undefined;
+  }
+
+  /** Includes ignored entries so the user can review a prior choice. */
+  holds() {
+    return this.db
+      .all(
+        "SELECT source,blocked FROM tupa_connector_v1 WHERE profile=? AND blocked!='' ORDER BY source",
+        this.profile,
+      )
+      .map((row) => ({ source: String(row.source), reason: String(row.blocked) }));
+  }
+
+  private async inspect(source: string) {
+    if (!this.provider.connectorTarget) throw Error('connector_review_unsupported');
+    const row = this.checkpoint(source);
+    if (!row || row.pending) throw Error('connector_not_reviewable');
+    for (const { key, revision, patch } of await this.snapshot()) {
+      if ('connector:v1:' + (await hash([this.profile, key])) !== source) continue;
+      if (revision < row.revision) throw Error('stale_source');
+      const digest = await hash(patch);
+      if (!row.blocked && (!revision || revision !== row.revision || digest === row.digest))
+        throw Error('connector_not_reviewable');
+      const target = await this.provider.connectorTarget(source, this.type);
+      const current = recordEnvelope.parse(target.record);
+      const op = uuid.parse(target.op);
+      if (
+        current.zoneId !== this.zone ||
+        current.source !== source ||
+        current.type !== this.type ||
+        (row.stamp && current.id !== row.id)
+      )
+        throw Error('invalid_connector_target');
+      const unset = this.fields.filter((k) => !Object.hasOwn(patch, k));
+      const token = await hash([this.profile, row, current, op, patch, unset, revision]);
+      const review: ConnectorReview = {
+        source,
+        reason: row.blocked || 'ambiguous',
+        current,
+        op,
+        proposed: patch,
+        unset,
+        revision,
+        token,
+      };
+      return { row, review, digest };
+    }
+    throw Error('source_item_missing');
+  }
+
+  async review(source: string) {
+    if (this.running || this.resolving) throw Error('connector_busy');
+    return (await this.inspect(source)).review;
+  }
+
+  /** Keep a cloud edit on hold, or apply only the reviewed source fields. */
+  async resolve(reviewed: ConnectorReview, choice: 'keep-cloud' | 'use-source') {
+    if (this.running || this.resolving) throw Error('connector_busy');
+    if (choice !== 'keep-cloud' && choice !== 'use-source') throw Error('invalid_choice');
+    this.resolving = true;
+    try {
+      const { row, review, digest } = await this.inspect(reviewed.source);
+      if (canonical(review) !== canonical(reviewed)) throw Error('review_changed');
+      const { current, source, op, proposed, unset, revision } = review;
+      const keep = choice === 'keep-cloud';
+      if (!keep && current.deleted) throw Error('record_deleted');
+      const same =
+        Object.entries(proposed).every(
+          ([k, v]) => canonical(current.payload[k]) === canonical(v),
+        ) && unset.every((k) => !Object.hasOwn(current.payload, k));
+      const change: Mutation = {
+        id: current.id,
+        op: id(),
+        type: this.type,
+        source,
+        patch: proposed,
+        unset,
+        expected: current.updatedAt,
+        expectedOp: op,
+      };
+      const pending = { change, revision, digest };
+      const staged = !keep && !same ? JSON.stringify(pending) : '';
+      this.db.exec('BEGIN IMMEDIATE');
+      try {
+        if (canonical(this.checkpoint(source)) !== canonical(row)) throw Error('review_changed');
+        if (keep)
+          this.db.run(
+            "UPDATE tupa_connector_v1 SET blocked='ignored' WHERE profile=? AND source=?",
+            this.profile,
+            source,
+          );
+        else
+          this.db.run(
+            `UPDATE tupa_connector_v1 SET id=?,stamp=?,op=?,revision=?,digest=?,pending=?,blocked='' WHERE profile=? AND source=?`,
+            current.id,
+            current.updatedAt,
+            op,
+            revision,
+            same ? digest : row.digest,
+            staged,
+            this.profile,
+            source,
+          );
+        this.db.exec('COMMIT');
+      } catch (error) {
+        this.db.exec('ROLLBACK');
+        throw error;
+      }
+      if (!staged) return;
+      const report = this.report();
+      await this.send(
+        { ...row, id: current.id, stamp: current.updatedAt, op, pending: staged },
+        pending,
+        report,
+      );
+      if (report.conflicts.length) throw Error('review_changed');
+    } finally {
+      this.resolving = false;
+    }
+  }
+
+  private report(): ConnectorReport {
+    return { created: 0, updated: 0, unchanged: 0, stale: 0, conflicts: [] };
+  }
+
+  private async reconcile(remaining: number) {
+    const report = this.report();
+    const items = await this.snapshot();
     // Drain ambiguous writes first, even if the new snapshot omitted the item.
     const retried = new Map<string, Pending>();
     for (const row of this.db.all(
       "SELECT * FROM tupa_connector_v1 WHERE profile=? AND pending!=''",
       this.profile,
     )) {
+      if (remaining-- === 0) return { ...report, more: true };
       const entry = row as unknown as Checkpoint;
       const pending = JSON.parse(entry.pending) as Pending;
       await this.send(entry, pending, report);
@@ -205,12 +370,12 @@ export class ConnectorRunner {
           report.conflicts.some((c) => c.source === source))
       )
         continue;
-      const row = this.db.all(
-        'SELECT * FROM tupa_connector_v1 WHERE profile=? AND source=?',
-        this.profile,
-        source,
-      )[0] as unknown as Checkpoint | undefined;
+      const row = this.checkpoint(source);
       if (row?.pending) throw Error('connector_busy');
+      if (row?.blocked === 'ignored') {
+        report.ignored = (report.ignored ?? 0) + 1;
+        continue;
+      }
       if (row?.blocked) {
         report.conflicts.push({ source, reason: row.blocked });
         continue;
@@ -222,7 +387,7 @@ export class ConnectorRunner {
       if (row && digest === row.digest) {
         if (revision > row.revision)
           this.db.run(
-            `UPDATE tupa_connector_v1 SET revision=? WHERE profile=? AND source=? AND stamp=? AND revision<? AND pending=''`,
+            `UPDATE tupa_connector_v1 SET revision=? WHERE profile=? AND source=? AND stamp=? AND revision<? AND pending='' AND blocked=''`,
             revision,
             this.profile,
             source,
@@ -236,6 +401,7 @@ export class ConnectorRunner {
         report.conflicts.push({ source, reason: 'ambiguous' });
         continue;
       }
+      if (remaining-- === 0) return { ...report, more: true };
       // Stamp absent optional fields as well, protecting against older offline edits.
       const change: Mutation = {
         id: row?.id ?? id(),

@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, expect, it, vi } from 'vite-plus/test';
 import { fixture } from '../../../server/runtime/test-installation';
-import { ConnectorRunner, icsConnector } from './connector';
+import { ConnectorRunner, icsConnector, tableConnector, type TableMapping } from './connector';
+import { fileConnector } from '../../../server/runtime/connector-files';
 import { TupaClient } from './index';
 import { sqliteDriver } from './offline';
 
@@ -244,4 +245,191 @@ it('protects a concurrent field addition even when its lower clock leaves update
   text = calendar(event('shared', 'External change', 1));
   expect((await runner.run()).conflicts[0]?.reason).toBe('edited');
   expect(await client.get(original!.id)).toEqual(items[0]);
+});
+
+it('reviews exact source and cloud revisions, preserves a hold across restart and keeps user-only fields', async () => {
+  const { scope, client } = await install();
+  const db = sqliteDriver(database());
+  let text = calendar(event('work', 'Appointment'));
+  const open = () =>
+    new ConnectorRunner(
+      db,
+      scope,
+      client,
+      'calendar',
+      icsConnector(async () => text),
+    );
+  const runner = open();
+  await runner.run();
+  const [task] = (await client.zoneRecords(scope.zoneId)).items;
+  await client.update(task!.id, { title: 'Owner', memo: 'private' });
+  text = calendar(event('work', 'External', 1));
+  const { source } = (await runner.run()).conflicts[0]!;
+  const shown = await runner.review(source);
+  expect(shown.current.payload.title).toBe('Owner');
+  expect(shown.proposed.title).toBe('External');
+  text = calendar(event('work', 'External two', 2));
+  await expect(runner.resolve(shown, 'use-source')).rejects.toThrow('review_changed');
+  const shownAgain = await runner.review(source);
+  await client.update(task!.id, { memo: 'still private' });
+  await expect(runner.resolve(shownAgain, 'use-source')).rejects.toThrow('review_changed');
+  await runner.resolve(await runner.review(source), 'keep-cloud');
+  const reopened = open();
+  expect(reopened.holds()).toEqual([{ source, reason: 'ignored' }]);
+  text = calendar(event('work', 'External three', 3));
+  expect(await reopened.run()).toMatchObject({ ignored: 1, updated: 0, conflicts: [] });
+  expect((await client.get(task!.id)).payload.title).toBe('Owner');
+  const resumed = await reopened.review(source);
+  await reopened.resolve(resumed, 'use-source');
+  expect((await client.get(task!.id)).payload).toMatchObject({
+    title: 'External three',
+    memo: 'still private',
+  });
+  expect(reopened.holds()).toEqual([]);
+  expect((await reopened.run()).unchanged).toBe(1);
+  await client.delete(task!.id);
+  text = calendar(event('work', 'Another', 4));
+  await reopened.run();
+  await expect(reopened.resolve(await reopened.review(source), 'use-source')).rejects.toThrow(
+    'record_deleted',
+  );
+  expect((await client.get(task!.id)).deleted).toBe(true);
+});
+
+it('adopts a reviewed duplicate without a redundant write and replays a lost resolution receipt', async () => {
+  const { scope, client } = await install();
+  let text = calendar(event('same', 'Meeting', 1));
+  const adapter = icsConnector(async () => text);
+  await new ConnectorRunner(sqliteDriver(database()), scope, client, 'calendar', adapter).run();
+  const db = sqliteDriver(database());
+  const runner = new ConnectorRunner(db, scope, client, 'calendar', adapter);
+  const { source } = (await runner.run()).conflicts[0]!;
+  const duplicate = await runner.review(source);
+  expect(duplicate.reason).toBe('duplicate');
+  await runner.resolve(duplicate, 'use-source');
+  const id = duplicate.current.id;
+  expect((await client.history(id)).items).toHaveLength(1);
+  text = calendar(event('same', 'Ambiguous', 1));
+  expect((await runner.run()).conflicts[0]?.reason).toBe('ambiguous');
+  const broken = new TupaClient(scope.origin, client.credentials, async (url, init) => {
+    const result = await fetch(url, init);
+    if (init?.method === 'POST' && result.ok) {
+      await result.body?.cancel();
+      throw Error('lost_resolution_receipt');
+    }
+    return result;
+  });
+  const retry = new ConnectorRunner(db, scope, broken, 'calendar', adapter);
+  await expect(retry.resolve(await retry.review(source), 'use-source')).rejects.toThrow(
+    'lost_resolution_receipt',
+  );
+  expect(runner.status().pending).toBe(1);
+  await runner.run();
+  expect((await client.history(id)).items).toHaveLength(2);
+  expect((await client.get(id)).payload.title).toBe('Ambiguous');
+});
+
+it('reads UTF-8 CSV with quoted newlines, maps only selected fields and resumes bounded runs after reordering', async () => {
+  const { scope, client } = await install();
+  const root = mkdtempSync(join(tmpdir(), 'connector-csv-'));
+  cleanups.push(() => rmSync(root, { recursive: true, force: true }));
+  const path = join(root, 'tasks.csv');
+  const state = join(root, 'checkpoints.sqlite');
+  const mapping: TableMapping = {
+    type: 'tupa.task',
+    key: 'id',
+    revision: 'version',
+    fields: {
+      title: 'name',
+      done: { column: 'complete', as: 'boolean' },
+      rank: { column: 'rank', as: 'number' },
+      memo: { column: 'memo', omitEmpty: true },
+    },
+  };
+  const header = '\uFEFFid,version,name,complete,rank,memo,private';
+  const rows = [
+    'a,2,"Kyoto, ""day 1""",true,1,"line 1\r\nline 2",secret',
+    'b,3,東京,false,2,,secret',
+    'c,4,Paris,false,3,,secret',
+  ];
+  const save = () => writeFileSync(path, [header, ...rows].join('\r\n'));
+  const open = (db: DatabaseSync) =>
+    new ConnectorRunner(
+      sqliteDriver(db),
+      scope,
+      client,
+      'file',
+      fileConnector('csv', path, mapping),
+    );
+  save();
+  const first = database(state);
+  expect(await open(first).run({ maxWrites: 1 })).toMatchObject({ created: 1, more: true });
+  first.close();
+  rows.reverse();
+  save();
+  const db = database(state);
+  const replica = open(db);
+  expect(await replica.run({ maxWrites: 2 })).toMatchObject({ created: 2, unchanged: 1 });
+  const records = (await client.zoneRecords(scope.zoneId)).items;
+  const kyoto = records.find((r) => r.payload.rank === 1)!;
+  expect(kyoto.payload).toEqual({
+    title: 'Kyoto, "day 1"',
+    done: true,
+    rank: 1,
+    memo: 'line 1\r\nline 2',
+  });
+  rows[2] = 'a,10,Kyoto,false,1,,secret';
+  save();
+  expect((await replica.run()).updated).toBe(1);
+  expect((await client.get(kyoto.id)).payload).toEqual({ title: 'Kyoto', done: false, rank: 1 });
+  rows[2] = 'a,9,Stale,false,1,,secret';
+  save();
+  expect((await replica.run()).stale).toBe(1);
+  expect(
+    () =>
+      new ConnectorRunner(
+        sqliteDriver(db),
+        scope,
+        client,
+        'file',
+        fileConnector('csv', path, { ...mapping, fields: { title: 'private' } }),
+      ),
+  ).toThrow('connector_mapping_changed');
+});
+
+it('uses canonical JSON payloads and rejects malformed tables before writing', async () => {
+  const { scope, client, transport } = await install();
+  let text = '[{"uid":"a","title":"A","content":"item","metadata":{"b":2,"a":1},"extra":"hidden"}]';
+  const adapter = tableConnector('json', async () => text, {
+    type: 'tupa.note',
+    key: 'uid',
+    fields: {
+      title: 'title',
+      content: 'content',
+      meta: { column: 'metadata', as: 'json' },
+    },
+  });
+  const runner = new ConnectorRunner(sqliteDriver(database()), scope, client, 'json', adapter);
+  await runner.run();
+  expect((await client.zoneRecords(scope.zoneId)).items[0]?.payload).toEqual({
+    title: 'A',
+    content: 'item',
+    meta: { a: 1, b: 2 },
+  });
+  transport.mockClear();
+  text = text.replace('"b":2,"a":1', '"a":1,"b":2');
+  expect((await runner.run()).unchanged).toBe(1);
+  for (const invalid of [
+    'uid,title,title\na,b,c',
+    'uid,title,content\na,b,c\nd,e',
+    'uid,title,content\na,"title"x,c',
+    'uid,title,content\na,b,"unclosed',
+    'uid,title,content\na,b,c\na,d,e',
+  ]) {
+    const bad = tableConnector('csv', async () => invalid);
+    await expect(
+      new ConnectorRunner(sqliteDriver(database()), scope, client, 'bad', bad).run(),
+    ).rejects.toThrow();
+  }
+  expect(transport).not.toHaveBeenCalled();
 });

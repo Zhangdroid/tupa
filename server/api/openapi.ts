@@ -166,6 +166,7 @@ const graphQueries: Record<string, z.ZodObject> = {
 
 const responses: Record<string, z.ZodType> = {
   'GET /v1/me/authorizations': authorizations,
+  'GET /v1/records/connector-target': z.strictObject({ record: restored, op: uuid }),
   'GET /v1/assets/capabilities': z.strictObject({
     directMaxBytes: z.int().positive(),
     multipartMaxBytes: z.int().positive(),
@@ -242,6 +243,17 @@ export function openapi(app: CloudApp) {
     if (op === 'GET /v1/me/proposals')
       for (const [name, field] of Object.entries(proposalQuery.shape))
         parameters.push({ name, in: 'query', schema: schema(field) });
+    if (op === 'GET /v1/records/connector-target') {
+      parameters.push(
+        {
+          in: 'query',
+          name: 'source',
+          required: true,
+          schema: { type: 'string', pattern: '^connector:v1:[a-f0-9]{64}$' },
+        },
+        { in: 'query', name: 'type', required: true, schema: schema(kind) },
+      );
+    }
     const response = responses[op];
     if (op === 'GET /v1/sync/watch')
       parameters.push(
