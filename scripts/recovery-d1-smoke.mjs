@@ -42,8 +42,58 @@ export async function exerciseD1({ url, key, config, temp, pepper, port, start, 
   token = grant.token;
   await call('memory/evidence');
   token = owner;
+  const { zoneId } = record;
+  const note = await call('records', 'POST', {
+    type: 'tupa.note',
+    payload: { title: 'Test', content: 'Original' },
+  });
+  const agent = await call('me/proposal-grants', 'POST', {
+    zoneId,
+    appId: 'example.restore',
+    recordId: note.id,
+    fields: ['content'],
+  });
+  token = agent.token;
+  const receipt = await call('ai/proposals', 'POST', {
+    requestId: '01905000-0000-7000-8000-000000000001',
+    patch: { content: 'Proposed' },
+  });
+  token = owner;
+  const review = 'me/proposals/' + receipt.id;
+  const pending = await call(review);
+  assert.equal(pending.state, 'pending');
+  const person = await call('records', 'POST', {
+    type: 'tupa.participant',
+    payload: { name: 'Author' },
+  });
+  const binding = await call('me/bindings', 'POST', { zoneId, participantId: person.id });
+  const purpose = 'books.highlights.v1';
+  await call('me/projection-policy', 'POST', { zoneId, purpose, enabled: true });
+  const reader = await call('me/projection-grants', 'POST', {
+    bindingId: binding.id,
+    purpose,
+    appId: 'example.restore',
+  });
+  const book = await call('records', 'POST', { type: 'tupa.book', payload: { title: 'Original' } });
+  await call('records', 'POST', {
+    type: 'tupa.highlight',
+    payload: {
+      highlight: {
+        participantId: person.id,
+        bookId: book.id,
+        selected: true,
+        excerpt: 'First line',
+      },
+    },
+  });
+  const grants = await call('me/authorizations');
+  token = reader.token;
+  const delta = () => call('projections/delta', 'POST', { scope: reader.scope });
+  const before = await delta();
+  assert.equal(before.items[0].book, 'Original');
+  token = owner;
   const historyOfAccess = await call('me/access-audit');
-  assert.equal(historyOfAccess.items[0].grantId, grant.id);
+  assert.ok(historyOfAccess.items.some((item) => item.grantId === grant.id));
   await stop();
   const archive = join(temp, 'archive');
   const platform = await getPlatformProxy({
@@ -107,6 +157,21 @@ export async function exerciseD1({ url, key, config, temp, pepper, port, start, 
   token = (await call('auth/login', 'POST', login)).accessToken;
   assert.ok(token);
   assert.deepEqual(await call('me/access-audit'), historyOfAccess);
+  assert.deepEqual(await call('me/authorizations'), grants);
+  assert.deepEqual(await call(review), pending);
+  const session = token;
+  token = reader.token;
+  assert.deepEqual(await delta(), before);
+  token = session;
+  await call('records/' + book.id, 'PATCH', { patch: { title: 'Restored title' } });
+  token = reader.token;
+  const after = await delta();
+  assert.equal(after.items[0].book, 'Restored title');
+  assert.equal(after.items[0].key, before.items[0].key);
+  assert.notEqual(after.snapshot, before.snapshot);
+  token = session;
+  await call(review + '/approve', 'POST', { expectedOp: pending.expectedOp });
+  assert.equal((await call('records/' + note.id)).payload.content, 'Proposed');
   assert.equal((await call(path)).payload.title, 'After');
   assert.deepEqual(await call(path + '/history'), history);
   assert.deepEqual(await call('assets/' + hash), bytes);

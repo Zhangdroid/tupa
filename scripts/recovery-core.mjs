@@ -149,6 +149,14 @@ function validateDatabase(db, files, expected) {
   for (const name of ['users', 'spaces', 'zones', 'sessions', 'records', 'changes', 'blobs']) {
     check(table.get(name), 'missing_table');
   }
+  for (const [migration, tables] of [
+    ['0012_access_audit.sql', ['access_audit']],
+    ['0013_proposals.sql', ['proposals']],
+    ['0014_projection_index.sql', ['projection_heads', 'projection_index']],
+  ]) {
+    if (applied.includes(migration))
+      for (const name of tables) check(table.get(name), 'missing_table');
+  }
   const byPath = new Map(files.map((f) => [f.path, f]));
   function asset(key, hash, size) {
     const file = byPath.get('files/' + key);

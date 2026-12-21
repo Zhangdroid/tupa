@@ -392,3 +392,12 @@ await test('refuses a large pending upload before restoring any objects to a bou
   await assert.rejects(lstat(target), { code: 'ENOENT' });
   await restore(archive, target);
 });
+
+await test('rejects an installation claiming a projection migration without its index', async (t) => {
+  const { source, archive } = await fixture(t);
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  db.exec('DROP TABLE projection_index');
+  db.close();
+  await assert.rejects(backup(source, archive), /missing_table/);
+  await assert.rejects(lstat(archive), { code: 'ENOENT' });
+});
