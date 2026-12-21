@@ -139,3 +139,54 @@ The replacement releases a pause and replaces the reviewed edits in one SQLite t
 Implement `OfflineSQLite` with synchronous `exec(sql)`, `run(sql, ...params)` and `all(sql, ...params)` on one connection. Support multi-statement schema initialization, positional bindings, transactions and rows keyed by column name. Propagate failures. The runtime also needs Web Crypto random bytes, URL parsing and UTF-8 encoding. No provider SDK or Node import is required by the replica.
 
 Node SQLite is covered by `pnpm test packages/sdk/src/offline.test.ts`. Use the [SQLite drivers and background task integration](background-sync.md) for Expo or SQL.js. Native scheduler delivery, device persistence and UI performance still require device testing. Run synchronous database work off the UI thread for large workloads.
+
+## Recover a long-offline replica
+
+Stop polling and coordinate with background workers before review. Use
+`catchUp(maxPages)` to fetch a bounded prefix of the remaining cloud feed.
+The default is 8 pages and the allowed range is 1–1,000. Each page holds up to
+30 events and commits its cursor and local overlays atomically. It sends no
+edits or files and never creates zones. A pending new zone requires normal sync
+first. Resume from the durable cursor after interruption.
+
+```ts
+const page = await replica.catchUp(4);
+if (page.more) {
+  // Schedule another catch-up before reviewing conflicts.
+}
+const health = replica.diagnostics();
+const queue = replica.recoveryPage({ limit: 25 });
+```
+
+Diagnostics expose counts of pending operations, records, files and paused
+records, cursor, active state, approximate oldest pending age from the local
+clock, and last full sync and failure timestamps in milliseconds. The action
+hint survives restart. `sign_in`, `check_access`, `check_storage`, `check_file`,
+`check_clock`, `check_provider`, `review_record` and `retry` are fixed categories.
+A successful sync clears the hint, including when some records remain paused.
+A successful catch-up alone leaves it intact. Do not automatically transmit
+diagnostics. They omit credentials, identifiers, payloads and raw exceptions.
+
+The local recovery page is private. It groups pending edits by record ID, with
+hold state and a failure flag only for a matching operation from the last
+failure. Use `after: queue.next` when present. Page sizes range from 1 to 100.
+Display records only after authorizing the current user for this scope.
+
+```ts
+const review = replica.reviewPending(id);
+// Present review.local and review.confirmed and each superseded field.
+// If the user explicitly chooses to keep their local title:
+replica.reassert(review, ['title']);
+```
+
+Review identifies ordinary fields whose cloud clocks already outrank the
+latest pending edits. It also flags superseded deletion changes and potential
+revision conflicts. These are observations at the current local cursor.
+`reassert` appends a fresh ordinary edit only for the chosen superseded fields,
+including explicit removals. It preserves previous operations and any hold.
+The full displayed snapshots, operation IDs and hold must still match, even
+when the confirmed revision timestamp stayed unchanged. Fetch a new review
+on `review_changed`. The next sync still uses normal field-clock merging. A
+concurrent unseen edit may win. Deleted records, asset references, financial
+records and selected facts require their dedicated review flows. Never use
+this method to automatically override a remote change.

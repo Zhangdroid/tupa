@@ -52,6 +52,9 @@ const schema = `
 CREATE TABLE IF NOT EXISTS tupa_replica_v1 (
   scope TEXT PRIMARY KEY, device TEXT NOT NULL, clock TEXT NOT NULL DEFAULT '', cursor INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS tupa_sync_health_v1 (
+  scope TEXT PRIMARY KEY, success INTEGER, failure INTEGER, action TEXT, problem TEXT
+);
 CREATE TABLE IF NOT EXISTS tupa_new_zones_v1 (
   scope TEXT PRIMARY KEY, name TEXT NOT NULL
 );
@@ -147,11 +150,57 @@ function decode(value: unknown) {
   return recordEnvelope.parse(JSON.parse(String(value)));
 }
 
+type RecoveryReview = {
+  local: CloudRecord;
+  confirmed: CloudRecord | undefined;
+  operations: string[];
+  paused: boolean;
+  superseded: string[];
+  deletionSuperseded: boolean;
+  revisionConflict: boolean;
+};
+
+const recoveryActions = [
+  'sign_in',
+  'check_access',
+  'review_record',
+  'check_storage',
+  'check_file',
+  'check_clock',
+  'check_provider',
+  'retry',
+] as const;
+type RecoveryAction = (typeof recoveryActions)[number];
+
+function recoveryAction(error: unknown): RecoveryAction {
+  const failure = error as { status?: number; message?: string } | null;
+  if (failure?.status === 401 || failure?.message === 'session_changed') return 'sign_in';
+  if (failure?.status === 403 || failure?.message === 'account_mismatch') return 'check_access';
+  if (failure?.message === 'future_clock') return 'check_clock';
+  if (failure?.status === 413) return 'check_storage';
+  if (['asset_unavailable', 'asset_changed', 'asset_corrupt'].includes(failure?.message ?? ''))
+    return 'check_file';
+  if (
+    [
+      'invalid_feed',
+      'invalid_receipt',
+      'zone_mismatch',
+      'unconfirmed_write',
+      'asset_upload_unsupported',
+    ].includes(failure?.message ?? '')
+  )
+    return 'check_provider';
+  if ([400, 409, 422].includes(failure?.status ?? 0) && failure?.message !== 'retry_write')
+    return 'review_record';
+  return 'retry';
+}
+
 export class OfflineReplica {
   private readonly scope: string;
   private readonly zoneId: string;
   private readonly accountId: string;
   private running: Promise<void> | undefined;
+  private catchingUp = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private schedule: (() => void) | undefined;
 
@@ -271,6 +320,111 @@ export class OfflineReplica {
 
   pending(): Mutation[] {
     return this.rows('SELECT data FROM tupa_outbox_v1 WHERE scope=? ORDER BY seq').map(queued);
+  }
+
+  /** Coarse operational counters only. No identifiers, payloads or error text. */
+  diagnostics() {
+    const [row] = this.rows(`SELECT
+       (SELECT count(*) FROM tupa_paused_v1 WHERE scope=r.scope) AS paused,
+       (SELECT count(*) FROM tupa_pending_large_files_v1 WHERE scope=r.scope) AS files,
+       (SELECT count(*) FROM tupa_pending_files_v1 WHERE scope=r.scope) AS small,
+       (SELECT count(DISTINCT id) FROM tupa_outbox_v1 WHERE scope=r.scope) AS records,
+       (SELECT CASE WHEN json_valid(data) THEN substr(json_extract(data,'$.clock'),1,13) END
+        FROM tupa_outbox_v1 WHERE scope=r.scope ORDER BY seq LIMIT 1) AS oldest,
+       h.success,h.failure,h.action FROM tupa_replica_v1 r
+       LEFT JOIN tupa_sync_health_v1 h ON r.scope=h.scope WHERE r.scope=?`);
+    const age = row?.oldest ? Date.now() - Number(row.oldest) : 0;
+    return {
+      ...this.status(),
+      active: !!this.running,
+      pendingRecords: Number(row!.records),
+      pendingFiles: Number(row!.files) + Number(row!.small),
+      pausedRecords: Number(row!.paused),
+      oldestPendingMs: Number.isFinite(age) ? Math.max(age, 0) : 0,
+      lastSyncMs: row?.success == null ? null : Number(row.success),
+      lastFailureMs: row?.failure == null ? null : Number(row.failure),
+      action: recoveryActions.find((value) => value === row?.action) ?? null,
+    };
+  }
+
+  /** Enumerate affected records without materializing an entire backlog of mutations. */
+  recoveryPage({ after = '', limit = 30 }: { after?: string; limit?: number } = {}) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw Error('invalid_limit');
+    const rows = this.rows(
+      `SELECT o.id, count(*) AS pending, p.id AS paused,
+      max(CASE WHEN h.problem=o.op THEN 1 ELSE 0 END) AS failed
+      FROM tupa_outbox_v1 o
+      LEFT JOIN tupa_paused_v1 p ON p.scope=o.scope AND p.id=o.id
+      LEFT JOIN tupa_sync_health_v1 h ON h.scope=o.scope
+      WHERE o.scope=? AND o.id>? GROUP BY o.id ORDER BY o.id LIMIT ?`,
+      after,
+      limit + 1,
+    );
+    const items = rows.slice(0, limit).map((r) => ({
+      id: String(r.id),
+      pending: Number(r.pending),
+      paused: !!r.paused,
+      failed: !!r.failed,
+    }));
+    return { items, ...(rows.length > limit ? { next: items.at(-1)!.id } : {}) };
+  }
+
+  private inspect(id: string): RecoveryReview {
+    const edits = this.rows(
+      'SELECT data FROM tupa_outbox_v1 WHERE scope=? AND id=? ORDER BY seq',
+      id,
+    ).map(queued);
+    const local = this.get(id);
+    if (!local || !edits.length) throw Error('review_changed');
+    const confirmed = this.confirmed(id);
+    const keys = new Set(edits.flatMap((e) => [...Object.keys(e.patch), ...e.unset]));
+    const behind = (key: string) => (confirmed?.clocks[key] ?? '') > (local.clocks[key] ?? '');
+    return {
+      local,
+      confirmed,
+      operations: edits.map((e) => e.op),
+      paused: !!this.rows('SELECT 1 FROM tupa_paused_v1 WHERE scope=? AND id=?', id).length,
+      superseded: [...keys].filter((key) => behind('p:' + key)).sort(),
+      deletionSuperseded: edits.some((e) => e.deleted !== undefined) && behind('deleted'),
+      revisionConflict:
+        edits[0]!.expected !== undefined &&
+        edits[0]!.expected !== confirmed?.updatedAt &&
+        edits[0]!.clock !== confirmed?.updatedAt,
+    };
+  }
+
+  /** Sensitive review data. Only present locally to the authorized user. */
+  reviewPending(id: string) {
+    return this.atomic(() => this.inspect(id));
+  }
+
+  /** Reassert only selected superseded payload fields. Keep all original operations. */
+  reassert(review: RecoveryReview, fields: readonly string[]) {
+    if (this.running) throw Error('sync_in_progress');
+    if (
+      !fields.length ||
+      new Set(fields).size !== fields.length ||
+      fields.some((field) => field === 'assetId' || !review.superseded.includes(field))
+    )
+      throw Error('invalid_review_fields');
+    const { local, confirmed } = review;
+    if (
+      !confirmed ||
+      confirmed.deleted ||
+      local.deleted ||
+      linkedFact(local.type) ||
+      isFinancial(local.type)
+    )
+      throw Error('replacement_unsupported');
+    const values = fields.filter((field) => Object.hasOwn(local.payload, field));
+    return this.enqueue(
+      local.id,
+      {
+        patch: Object.fromEntries(values.map((field) => [field, local.payload[field]!])),
+        unset: fields.filter((field) => !Object.hasOwn(local.payload, field)),
+      },
+      { reassert: review },
+    );
   }
 
   private checkReview(id: string, reviewedOps: readonly string[]) {
@@ -437,16 +591,21 @@ export class OfflineReplica {
     {
       file,
       manifest,
+      reassert,
       zoneName,
       review,
     }: {
       file?: { hash: string; body: Uint8Array };
       manifest?: AssetFile;
+      reassert?: RecoveryReview;
       zoneName?: string;
       review?: { revision: string; reviewedOps: readonly string[] };
     } = {},
   ) {
     const doc = this.atomic(() => {
+      // A later low-clock field can change a record without advancing updatedAt.
+      if (reassert && JSON.stringify(this.inspect(id)) !== JSON.stringify(reassert))
+        throw Error('review_changed');
       if (review) {
         const base = this.resetReviewed(id, review.revision, review.reviewedOps);
         if (base.deleted || (base.type !== 'tupa.purchase' && !linkedFact(base.type)))
@@ -549,14 +708,15 @@ export class OfflineReplica {
     );
   }
 
-  private async pull() {
-    for (;;) {
+  private async pull(maxPages = Number.MAX_SAFE_INTEGER) {
+    for (let pageNumber = 0; pageNumber < maxPages; pageNumber++) {
       const cursor = this.status().cursor;
       const page = await this.provider.pull(cursor, 30);
       if (page.zoneId !== this.zoneId) throw Error('zone_mismatch');
       if (
         typeof page.hasMore !== 'boolean' ||
         !Array.isArray(page.items) ||
+        page.items.length > 30 ||
         (!page.items.length && page.hasMore)
       )
         throw Error('invalid_feed');
@@ -583,7 +743,60 @@ export class OfflineReplica {
           this.scope,
         );
       });
-      if (!page.hasMore) return;
+      if (!page.hasMore) return false;
+    }
+    return true;
+  }
+
+  /** Read a bounded number of pages without sending any local operations or files. */
+  async catchUp(maxPages = 8) {
+    if (!Number.isSafeInteger(maxPages) || maxPages < 1 || maxPages > 1000)
+      throw Error('invalid_budget');
+    if (this.running) throw Error('sync_in_progress');
+    if (this.rows('SELECT 1 FROM tupa_new_zones_v1 WHERE scope=?').length)
+      throw Error('zone_pending');
+    this.catchingUp = true;
+    let more = false;
+    this.running = this.pull(maxPages)
+      .then(
+        (value) => {
+          more = value;
+        },
+        (error) => {
+          this.noteFailure(error);
+          throw error;
+        },
+      )
+      .finally(() => {
+        this.running = undefined;
+        this.catchingUp = false;
+      });
+    await this.running;
+    return { more, ...this.status() };
+  }
+
+  private noteFailure(error: unknown) {
+    try {
+      const hint = (error as { failedOperation?: { op: string; id: string } } | null)
+        ?.failedOperation;
+      const op =
+        hint &&
+        typeof hint.op === 'string' &&
+        typeof hint.id === 'string' &&
+        this.rows('SELECT 1 FROM tupa_outbox_v1 WHERE scope=? AND id=? AND op=?', hint.id, hint.op)
+          .length
+          ? hint.op
+          : '';
+      this.db.run(
+        `INSERT INTO tupa_sync_health_v1(scope,failure,action,problem) VALUES(?,?,?,?)
+        ON CONFLICT(scope) DO UPDATE SET failure=excluded.failure,action=excluded.action,problem=excluded.problem`,
+        this.scope,
+        Date.now(),
+        recoveryAction(error),
+        op,
+      );
+    } catch {
+      // A failing driver must never hide the original sync error.
     }
   }
 
@@ -710,9 +923,25 @@ export class OfflineReplica {
   }
 
   sync() {
-    this.running ??= this.reconcile().finally(() => {
-      this.running = undefined;
-    });
+    if (this.catchingUp) return Promise.reject(new Error('sync_in_progress'));
+    this.running ??= this.reconcile()
+      .then(
+        () => {
+          this.db.run(
+            `INSERT INTO tupa_sync_health_v1(scope,success) VALUES(?,?)
+        ON CONFLICT(scope) DO UPDATE SET success=excluded.success,action=NULL,problem=NULL`,
+            this.scope,
+            Date.now(),
+          );
+        },
+        (error) => {
+          this.noteFailure(error);
+          throw error;
+        },
+      )
+      .finally(() => {
+        this.running = undefined;
+      });
     return this.running;
   }
 
