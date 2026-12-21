@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "protocol": "tupa.sqlite.v1",
+  "cases": [
+    {
+      "id": "schema",
+      "method": "batch",
+      "args": [
+        [
+          ["CREATE TABLE probe_v1 (id INTEGER PRIMARY KEY, data TEXT NOT NULL UNIQUE, note TEXT)"],
+          ["CREATE TABLE probe_log_v1 (id INTEGER REFERENCES probe_v1(id), label TEXT)"],
+          [
+            "CREATE TRIGGER probe_insert_v1 AFTER INSERT ON probe_v1 BEGIN INSERT INTO probe_log_v1 VALUES(new.id, json_extract(new.data, '$.label')); END"
+          ],
+          ["CREATE VIRTUAL TABLE probe_search_v1 USING fts5(body)"]
+        ]
+      ],
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "id": "bind_and_count",
+      "method": "run",
+      "args": ["INSERT INTO probe_v1(id,data,note) VALUES(?,?,?)", 1, "{\"label\":\"東京\"}", null],
+      "expected": {
+        "ok": true,
+        "value": 1
+      }
+    },
+    {
+      "id": "bindings",
+      "method": "all",
+      "args": [
+        "SELECT id, note, json_extract(data, ?) AS name FROM probe_v1 WHERE id=?",
+        "$.label",
+        1
+      ],
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "id": 1,
+            "note": null,
+            "name": "東京"
+          }
+        ]
+      }
+    },
+    {
+      "id": "returning",
+      "method": "all",
+      "args": ["UPDATE probe_v1 SET note=? WHERE id=? RETURNING id,note", "Tupa's ? #1", 1],
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "id": 1,
+            "note": "Tupa's ? #1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "no_match",
+      "method": "run",
+      "args": ["DELETE FROM probe_v1 WHERE id=?", 42],
+      "expected": {
+        "ok": true,
+        "value": 0
+      }
+    },
+    {
+      "id": "foreign_keys",
+      "method": "run",
+      "args": ["INSERT INTO probe_log_v1 VALUES(?,?)", 42, "orphan"],
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "rollback",
+      "method": "batch",
+      "args": [
+        [
+          ["INSERT INTO probe_v1(id,data,note) VALUES(?,?,?)", 2, "{\"label\":\"B\"}", null],
+          [
+            "INSERT INTO probe_v1(id,data,note) VALUES(?,?,?)",
+            3,
+            "{\"label\":\"東京\"}",
+            "duplicate"
+          ]
+        ]
+      ],
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "no_partial_writes",
+      "method": "all",
+      "args": ["SELECT id FROM probe_v1 ORDER BY id"],
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "id": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "no_partial_events",
+      "method": "all",
+      "args": ["SELECT id,label FROM probe_log_v1 ORDER BY id"],
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "id": 1,
+            "label": "東京"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ordered_batch",
+      "method": "batch",
+      "args": [
+        [
+          ["INSERT INTO probe_v1(id,data,note) VALUES(?,?,?)", 2, "{\"label\":\"B\"}", null],
+          ["INSERT INTO probe_v1(id,data,note) VALUES(?,?,?)", 3, "{\"label\":\"C\"}", null],
+          ["UPDATE probe_v1 SET note=(SELECT note FROM probe_v1 WHERE id=?) WHERE id=?", 1, 3]
+        ]
+      ],
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "id": "events",
+      "method": "all",
+      "args": ["SELECT id,label FROM probe_log_v1 ORDER BY id"],
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "id": 1,
+            "label": "東京"
+          },
+          {
+            "id": 2,
+            "label": "B"
+          },
+          {
+            "id": 3,
+            "label": "C"
+          }
+        ]
+      }
+    },
+    {
+      "id": "visible_order",
+      "method": "all",
+      "args": ["SELECT id,note FROM probe_v1 WHERE id>? ORDER BY id DESC", 1],
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "id": 3,
+            "note": "Tupa's ? #1"
+          },
+          {
+            "id": 2,
+            "note": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "match_count",
+      "method": "run",
+      "args": ["UPDATE probe_v1 SET note=? WHERE id>?", "updated", 1],
+      "expected": {
+        "ok": true,
+        "value": 2
+      }
+    },
+    {
+      "id": "fts_setup",
+      "method": "batch",
+      "args": [
+        [
+          ["INSERT INTO probe_search_v1(body) VALUES(?)", "museum tickets"],
+          ["INSERT INTO probe_search_v1(body) VALUES(?)", "hotel rooms"]
+        ]
+      ],
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "id": "fts_prefix",
+      "method": "all",
+      "args": ["SELECT body FROM probe_search_v1 WHERE probe_search_v1 MATCH ?", "muse*"],
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "body": "museum tickets"
+          }
+        ]
+      }
+    },
+    {
+      "id": "math",
+      "method": "all",
+      "args": ["SELECT sin(?) AS value, sqrt(?) AS root", 0, 2.25],
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "value": 0,
+            "root": 1.5
+          }
+        ]
+      }
+    }
+  ]
+}
