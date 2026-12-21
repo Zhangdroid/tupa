@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
-import { inspectInstallation, verify } from './recovery-core.mjs';
+import { verify } from './recovery-core.mjs';
+import { inspectInstallationStorage } from './storage-report.mjs';
 import { objectPlan } from '../server/storage/config.ts';
 import { environment } from '../server/runtime/environment.ts';
 
@@ -69,7 +70,12 @@ export async function doctor(args) {
   async function check(name, verifyStatus) {
     try {
       const info = await verifyStatus();
+      if (info.storage?.missing || info.storage?.corrupt) {
+        checks.push({ name, status: 'error', ...info, issues: ['missing_or_corrupt_object'] });
+        return;
+      }
       const issues = [];
+      if (info.storage?.untracked) issues.push('untracked_objects');
       if (info.pendingMigrations) issues.push('pending_migrations');
       if (info.jobs?.failed) issues.push('failed_background_jobs');
       if (info.queue?.failed) issues.push('failed_memory_jobs');
@@ -91,7 +97,7 @@ export async function doctor(args) {
       if (plan.missing.length || env.TUPA_EXTENSION) throw Error('unverified_config');
       return { objects: plan.driver === 's3' ? 's3' : 'local' };
     });
-  if (values.data) await check('installation', () => inspectInstallation(values.data));
+  if (values.data) await check('installation', () => inspectInstallationStorage(values.data));
   if (values.archive) await check('archive', () => verify(values.archive));
   if (values.origin) await check('health', () => live(values.origin));
   const ok = checks.every((check) => check.status === 'ok');

@@ -373,12 +373,12 @@ export function inspectInstallation(source) {
   return inspectStopped(source);
 }
 
-export function inspectLocalObjects(source, summarize) {
+export function inspectLocalObjects(source, summarize, includeInstallation = false) {
   check(typeof summarize === 'function', 'invalid_report');
-  return inspectStopped(source, summarize);
+  return inspectStopped(source, summarize, includeInstallation);
 }
 
-async function inspectStopped(source, summarize) {
+async function inspectStopped(source, summarize, includeInstallation) {
   const root = await directory(source);
   const scratch = await directory(tmpdir(), await lstat(root));
   const before = await tree(root);
@@ -407,7 +407,10 @@ async function inspectStopped(source, summarize) {
       const applied = validateMetadata(db);
       if (!summarize) validateFiles(db, files, applied);
       check(isDeepStrictEqual(applied, names.slice(0, applied.length)), 'incompatible_migrations');
-      if (summarize) return summarize(db, files, applied);
+      // Share the same private database copy, file inventory and streaming
+      // digests between storage diagnostics and the general health report.
+      const report = summarize?.(db, files, applied);
+      if (summarize && !includeInstallation) return report;
       const pendingMigrations = names.length - applied.length;
       const queue = applied.includes('0007_memory.sql')
         ? db
@@ -423,7 +426,13 @@ async function inspectStopped(source, summarize) {
             )
             .get()
         : null;
-      return { ...summary(files), pendingMigrations, queue, jobs };
+      return {
+        ...summary(files),
+        pendingMigrations,
+        queue,
+        jobs,
+        ...(report ? { storage: report.summary } : {}),
+      };
     } finally {
       db.close();
     }

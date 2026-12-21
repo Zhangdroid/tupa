@@ -83,6 +83,10 @@ export function storageReport(source) {
   return inspectLocalObjects(source, analyze);
 }
 
+export function inspectInstallationStorage(source) {
+  return inspectLocalObjects(source, analyze, true);
+}
+
 export async function storageCommand(args) {
   if (args.length !== 2 || args[0] !== '--data') throw Error('invalid_arguments');
   const report = await storageReport(args[1]);

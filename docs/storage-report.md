@@ -27,3 +27,5 @@ from the database as paths. It does not reclaim any space.
 Exit code 0 indicates no missing, corrupt or untracked file. Code 1 requests
 review, and code 2 means the scan could not run safely. On integrity errors,
 preserve the original and verify an independent backup before repairing a copy.
+
+The installation check in `node scripts/tupa.mjs doctor --data /private/stopped` includes these same totals under `storage`. It reuses the stopped database copy and file hashes. Missing or corrupt objects produce an error. Untracked files request attention. Duplicate copies and unreferenced bytes are informational. None of these findings authorize cleanup.

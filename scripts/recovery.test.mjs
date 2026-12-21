@@ -349,6 +349,15 @@ await test('operator doctor checks a stopped copy and archive, redacts output an
   assert.equal(good.ok, true);
   assert.equal(good.checks[0].pendingMigrations, 0);
   assert.equal(good.checks[0].queue.pending, 1);
+  assert.equal(good.checks[0].storage.objects, 1);
+  assert.equal(good.checks[0].storage.unreferencedBytes, bytes.length);
+  const extra = join(source, 'files', 'do-not-emit');
+  await writeFile(extra, bytes);
+  const untracked = run(1, '--data', source).checks[0];
+  assert.deepEqual(untracked.issues, ['untracked_objects']);
+  assert.equal(untracked.storage.untracked, 1);
+  assert.deepEqual(await readFile(extra), bytes);
+  await rm(extra);
   assert.deepEqual(good.checks[0].jobs, { pending: 0, failed: 0 });
   assert.equal(good.checks[1].status, 'ok');
   assert.deepEqual(await readdir(source), previous);
@@ -367,6 +376,9 @@ await test('operator doctor checks a stopped copy and archive, redacts output an
   await writeFile(object, 'broken');
   const failed = run(1, '--data', source, '--archive', archive);
   assert.deepEqual(failed.checks[0].issues, ['missing_or_corrupt_object']);
+  assert.equal(failed.checks[0].storage.corrupt, 1);
+  await rm(object);
+  assert.equal(run(1, '--data', source).checks[0].storage.missing, 1);
   assert.equal(failed.checks[1].status, 'ok');
   assert.equal(run(2, '--bad-secret').ok, false);
 });
