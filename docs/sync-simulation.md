@@ -51,3 +51,10 @@ produce 984 operations including initial records. Every replica must agree
 with both the final cloud feed and a separately replayed operation model.
 These tests simulate faults. They do not measure battery usage or prove native
 background scheduler behavior.
+
+## Repeat on both bundled hosts
+
+Run `node scripts/roundtrip.mjs --sync-soak` from a trusted checkout to create
+disposable Node and local Workers installations and run the 512-round scenario
+against both. This command checks the case counts and pinned digest independently
+on each host. It does not need a personal server or cloud account.

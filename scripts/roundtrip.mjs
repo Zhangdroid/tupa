@@ -159,7 +159,13 @@ try {
         await exited;
       },
     });
-  } else if (process.argv.includes('--conformance')) {
+  } else if (process.argv.includes('--conformance') || process.argv.includes('--sync-soak')) {
+    const soak = process.argv.includes('--sync-soak');
+    if (soak && (storage || process.argv.includes('--conformance')))
+      throw Error('Run the sync soak separately');
+    const client = soak
+      ? ['conformance/v1/sync_scenario.py', '--rounds', '512', '--seed', '1729']
+      : ['conformance/v1/run.py'];
     const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
     for (const [name, origin, bootstrap] of [
       ['Node', local, localKey],
@@ -167,7 +173,7 @@ try {
     ]) {
       console.log('Running v1 conformance on ' + name);
       // Let the local S3 fixture serve signed requests while the Python client runs.
-      const runner = spawn(python, ['-I', '-B', 'conformance/v1/run.py'], {
+      const runner = spawn(python, ['-I', '-B', ...client], {
         stdio: ['ignore', 'pipe', 'inherit'],
         env: {
           ...env,
@@ -180,32 +186,46 @@ try {
       runner.stdout.on('data', (chunk) => output.push(chunk));
       const [status] = await once(runner, 'close');
       if (status !== 0) throw Error(name + ' conformance failed');
+      if (soak) {
+        const report = JSON.parse(Buffer.concat(output).toString());
+        if (
+          report.ok !== true ||
+          report.events !== 4104 ||
+          report.partialFailures !== 128 ||
+          report.traceSha256 !== 'e54737a8ef9cf3881ac2bfe63d9f9ed51ee2039b36a709eb6e3e8117b38f5720'
+        )
+          throw Error(name + ' sync trace mismatch');
+        console.log(name + ' verified 4104 sync operations and 128 partial failures.');
+        continue;
+      }
       await writeFile(join(temp, name + '.json'), Buffer.concat(output));
       console.log(name + ' v1 conformance passed.');
     }
-    execFileSync(
-      python,
-      [
-        '-I',
-        '-B',
-        'conformance/v1/compare.py',
-        join(temp, 'Node.json'),
-        join(temp, 'Workers.json'),
-      ],
-      { stdio: 'inherit' },
-    );
-    const bundle = process.env.TUPA_CONTRACT_BUNDLE;
-    execFileSync(
-      python,
-      [
-        '-I',
-        '-B',
-        'scripts/freeze-contract.py',
-        join(temp, 'Node.json'),
-        bundle ? resolve(bundle) : join(temp, 'v1.zip'),
-      ],
-      { stdio: 'inherit', env },
-    );
+    if (!soak) {
+      execFileSync(
+        python,
+        [
+          '-I',
+          '-B',
+          'conformance/v1/compare.py',
+          join(temp, 'Node.json'),
+          join(temp, 'Workers.json'),
+        ],
+        { stdio: 'inherit' },
+      );
+      const bundle = process.env.TUPA_CONTRACT_BUNDLE;
+      execFileSync(
+        python,
+        [
+          '-I',
+          '-B',
+          'scripts/freeze-contract.py',
+          join(temp, 'Node.json'),
+          bundle ? resolve(bundle) : join(temp, 'v1.zip'),
+        ],
+        { stdio: 'inherit', env },
+      );
+    }
   } else {
     const smoke = spawn(process.execPath, ['scripts/smoke.mjs'], {
       stdio: 'inherit',
