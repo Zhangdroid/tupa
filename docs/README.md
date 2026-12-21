@@ -2,7 +2,7 @@
 
 New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.md).
 
-![Product concept showing one hotel booking across Mail, Calendar, Trips and Photos, connected by a private memory that can answer a question from the original email.](vision.svg)
+![Photos, a hotel email, a boarding pass, a receipt and a calendar page dissolve into fine grains and flow into an arch with a lit door, labeled One private memory, on a server you own. Out of the door come a trip plan and an AI assistant that answers When can I check in? with From 3 PM and names the hotel email as its source.](tupa.webp)
 
 _The picture shows the product idea. The apps in it are not part of this repository._
 
