@@ -1,51 +1,83 @@
-import {
-  highlights,
-  highlightRecord,
-  highlightView,
-  visits,
-  visitRecord,
-  visitView,
-  type LinkedFact,
-} from '@tupa/schemas/selected';
+import { highlightRecord, visitRecord, type LinkedFact } from '@tupa/schemas/selected';
 import type { z } from 'zod';
-import type { ProjectionRequest } from '@tupa/schemas/projections';
-import { activity, personalActivity } from '@tupa/schemas/finance';
-// Only trusted domain code chooses input types and the subject-specific
-// projection. The output contract rejects undeclared fields before release.
+import { purpose, entryHeader, type ProjectionRequest } from '@tupa/schemas/projections';
+import { projectionContracts, type ProjectionFields } from '@tupa/schemas/projection-registry';
+import { personalActivity } from '@tupa/schemas/finance';
+import { builtins } from '@tupa/schemas';
+
 export interface Projection<T extends object> {
   types: readonly string[];
   output: z.ZodType<T>;
   link?: LinkedFact;
-  project(type: string, data: unknown, participant: string, label?: string): T | undefined;
+  project(
+    this: void,
+    type: string,
+    data: unknown,
+    participant: string,
+    label?: string,
+  ): T | undefined;
 }
-export const definitions: Record<ProjectionRequest['purpose'], Projection<object>> = {
-  'books.highlights.v1': {
-    types: [highlights.type],
-    link: highlights,
-    output: highlightView,
-    project(_type, data, participant, label) {
-      const { highlight } = highlightRecord.parse(data);
-      if (highlight.selected && highlight.participantId === participant && label)
-        return {
-          book: label,
-          excerpt: highlight.excerpt,
-          ...(highlight.page === undefined ? {} : { page: highlight.page }),
-        };
-    },
+type Purpose = ProjectionRequest['purpose'];
+type Projectors = { [P in Purpose]: Projection<ProjectionFields<P>>['project'] };
+
+// Build a closed, immutable server catalog before any database reads. The
+// index uses the linked type and path in SQL, so validate identifiers here.
+export function registerProjections(projectors: Projectors) {
+  if (Object.keys(projectors).length !== purpose.options.length)
+    throw Error('projection_catalog_mismatch');
+  const registered = {} as Record<Purpose, Projection<object>>;
+  for (const name of purpose.options) {
+    const contract = projectionContracts[name];
+    const { types, output, page } = contract;
+    const project = projectors[name];
+    const fields = Object.keys(output.shape);
+    if (
+      !Object.hasOwn(projectors, name) ||
+      typeof project !== 'function' ||
+      page.shape.purpose.value !== name ||
+      !types.length ||
+      new Set(types).size !== types.length ||
+      !types.every((type) => Object.hasOwn(builtins, type)) ||
+      !fields.length ||
+      fields.some((field) => Object.hasOwn(entryHeader.shape, field))
+    )
+      throw Error('invalid_projection_contract');
+    const link = 'link' in contract ? contract.link : undefined;
+    if (
+      link &&
+      (types.length !== 1 ||
+        types[0] !== link.type ||
+        !/^tupa\.[a-zA-Z]+$/.test(link.type) ||
+        !Object.hasOwn(builtins, link.target) ||
+        ![link.field, link.reference, link.label].every((field) =>
+          /^[a-zA-Z][a-zA-Z0-9]*$/.test(field),
+        ))
+    )
+      throw Error('invalid_projection_link');
+    registered[name] = Object.freeze({
+      types: Object.freeze([...types]),
+      output,
+      project,
+      ...(link ? { link: Object.freeze({ ...link }) } : {}),
+    });
+  }
+  return Object.freeze(registered);
+}
+
+export const definitions = registerProjections({
+  'books.highlights.v1'(_type, data, participant, label) {
+    const { highlight } = highlightRecord.parse(data);
+    if (highlight.selected && highlight.participantId === participant && label)
+      return {
+        book: label,
+        excerpt: highlight.excerpt,
+        ...(highlight.page === undefined ? {} : { page: highlight.page }),
+      };
   },
-  'places.visits.v1': {
-    types: [visits.type],
-    link: visits,
-    output: visitView,
-    project(_type, data, participant, label) {
-      const { visit } = visitRecord.parse(data);
-      if (visit.selected && visit.participantId === participant && label)
-        return { place: label, day: visit.day };
-    },
+  'places.visits.v1'(_type, data, participant, label) {
+    const { visit } = visitRecord.parse(data);
+    if (visit.selected && visit.participantId === participant && label)
+      return { place: label, day: visit.day };
   },
-  'finance.activity.v1': {
-    types: ['tupa.purchase', 'tupa.repayment', 'tupa.repaymentReversal'],
-    output: activity,
-    project: personalActivity,
-  },
-};
+  'finance.activity.v1': personalActivity,
+});
