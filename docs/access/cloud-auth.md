@@ -4,17 +4,25 @@ Send JSON with `Content-Type: application/json`. Protected account endpoints use
 
 ## Sign-in and registration
 
-| Method and path          | Request                                             | Success                                    |
-| ------------------------ | --------------------------------------------------- | ------------------------------------------ |
-| `POST /v1/auth/register` | `{email,password,name?,device?,invite?,bootstrap?}` | `201`, `{accessToken,refreshToken,zoneId}` |
-| `POST /v1/auth/login`    | `{email,password,device?}`                          | `200`, `{accessToken,refreshToken,zoneId}` |
-| `POST /v1/auth/refresh`  | `{refreshToken}`                                    | `200`, `{accessToken,refreshToken,zoneId}` |
-| `POST /v1/auth/logout`   | Session bearer                                      | `204`, the device’s sessions are revoked   |
-| `POST /v1/auth/invites`  | Administrator session bearer and `{email}`          | `201`, `{token}`                           |
+| Method and path                | Request                                             | Success                                    |
+| ------------------------------ | --------------------------------------------------- | ------------------------------------------ |
+| `POST /v1/auth/register`       | `{email,password,name?,device?,invite?,bootstrap?}` | `201`, `{accessToken,refreshToken,zoneId}` |
+| `POST /v1/auth/login`          | `{email,password,device?}`                          | `200`, `{accessToken,refreshToken,zoneId}` |
+| `POST /v1/auth/refresh`        | `{refreshToken}`                                    | `200`, `{accessToken,refreshToken,zoneId}` |
+| `POST /v1/auth/logout`         | Session bearer                                      | `204`, the device’s sessions are revoked   |
+| `POST /v1/auth/device`         | Session bearer and `{cookie?,label?}`               | `201`, `{deviceKey?,expiresAt}`            |
+| `POST /v1/auth/device/session` | `{deviceKey?}` or the device cookie                 | `200`, `{accessToken,zoneId,expiresAt}`    |
+| `POST /v1/auth/invites`        | Administrator session bearer and `{email}`          | `201`, `{token}`                           |
 
 Registration trims and lowercases the email, requires a password between 12 and 1,024 characters, and creates a Personal zone. The first account is an administrator. Open registration accepts sign-ups. Invite registration requires a single-use, email-bound invitation that expires in seven days. Use the configured bootstrap secret only to initialize an unclaimed installation. The first transaction seals setup permanently. Closed registration allows only that initial setup and explicit administrator invitations. Sharing invitations never authorize account creation.
 
-Run `pnpm cloud:setup` for a local installation. For a tupa-cloud-dev Worker deployed with its canonical workers.dev TUPA_ORIGIN and private development secrets, run `pnpm cloud:setup --dev`. The helper asks for an email and password in the terminal, then creates the owner account. The password is not shown. For automation, pipe the email and password as two lines of standard input. The helper exchanges the operator secret for a ticket that expires after ten minutes and becomes invalid when the first registration succeeds.
+Run `pnpm cloud:setup` for a local installation. For a tupa-cloud-dev Worker deployed with its canonical TUPA_ORIGIN and private development secrets, run `pnpm cloud:setup --dev`. The helper asks for an email and password in the terminal, then creates the owner account. The password is not shown. For automation, pipe the email and password as two lines of standard input. The helper exchanges the operator secret for a ticket that expires after ten minutes and becomes invalid when the first registration succeeds.
+
+## One sign-in for every app on a device
+
+Tupa apps on one device share a sign-in, as described in [Sign in once](shared-sign-in.md). After a login, the first app calls `POST /v1/auth/device`. The returned device key replaces the login's refresh token. Any app that can read the key calls `POST /v1/auth/device/session` for its own access token.
+
+The key does not rotate, so apps can ask at the same time without signing each other out. It ends 90 days after its last use. Signing out in any app, removing the device or its session, changing the password, or changing the sign-in policy ends the key and every access token issued from it. An access token issued from the key keeps the time of the original login, so it does not count as a recent sign-in.
 
 ## Passkeys
 

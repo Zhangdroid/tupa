@@ -8,6 +8,8 @@ export const loginSessions = z.strictObject({
     z.strictObject({
       id: sessionId,
       device: z.string(),
+      // Only a device sign-in can carry a name.
+      label: z.string().optional(),
       current: z.boolean(),
       createdAt: z.int(),
       accessExpiresAt: z.int(),

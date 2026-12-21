@@ -216,8 +216,17 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
 
+  packages/account:
+    dependencies:
+      '@tupa/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+
   packages/app-web:
     dependencies:
+      '@sqlite.org/sqlite-wasm':
+        specifier: ^3.55.0-build1
+        version: 3.55.0-build1
       '@tupa/schemas':
         specifier: workspace:*
         version: link:../schemas
@@ -1207,6 +1216,10 @@ packages:
 
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
+
+  '@sqlite.org/sqlite-wasm@3.55.0-build1':
+    resolution: {integrity: sha512-2ajHNbyUy2uYQRSRJzHOV/AofeV2Cf0EuXg/3oCvlvJa7QXurx2BEn5YiDsCpnUcilXbtc178Tf5um1ZpYZ5BA==}
+    engines: {node: '>=22'}
 
   '@tesseract.js-data/chi_sim@1.0.0':
     resolution: {integrity: sha512-iuErURkPbECDUazgsLn/r3c+tU2y5o5S/w14d0A/YiagfsjYyZKgTo75RUpsGJ311qtu0dIX4hqnXAAjmqf2CA==}
@@ -2979,6 +2992,8 @@ snapshots:
   '@sindresorhus/is@7.2.0': {}
 
   '@speed-highlight/core@1.2.24': {}
+
+  '@sqlite.org/sqlite-wasm@3.55.0-build1': {}
 
   '@tesseract.js-data/chi_sim@1.0.0': {}
 

@@ -31,6 +31,7 @@ server/         The service: HTTP API, sync, permissions, search, AI, storage
 packages/
   schemas/      Record types and validation shared by the server and every client
   sdk/          TypeScript client, including the offline SQLite replica
+  account/      The sign-in that every web app shares
 scripts/        Commands to set up, run, back up and verify an installation
 conformance/    Black-box tests that any implementation of the protocol must pass
 examples/       Small samples: a custom record type and an AI SDK client

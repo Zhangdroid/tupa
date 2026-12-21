@@ -5,11 +5,13 @@
   "type": "module",
   "exports": {
     "./records": "./src/records/index.ts",
+    "./records/browser": "./src/records/browser.ts",
     "./records/replica": "./src/records/replica.ts",
     "./i18n": "./src/i18n/index.tsx",
     "./messages/*": "./messages/*.json"
   },
   "dependencies": {
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*",
     "use-intl": "^4.16.2"
