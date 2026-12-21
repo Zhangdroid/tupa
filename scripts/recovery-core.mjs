@@ -128,6 +128,13 @@ async function inventory(root) {
   return files;
 }
 
+// Compare two private scratch copies before opening either database. A valid
+// backup from the wrong point in time may still pass its own manifest checks.
+export async function sameInstallation(reference, restored) {
+  const original = await inventory(await directory(reference));
+  return isDeepStrictEqual(original, await inventory(await directory(restored)));
+}
+
 function summary(files) {
   return { files: files.length, bytes: files.reduce((n, f) => n + f.bytes, 0) };
 }

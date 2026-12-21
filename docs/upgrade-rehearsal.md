@@ -74,3 +74,28 @@ Install the unit files under the operator's user unit directory. After reviewing
 ## Interpret the result
 
 The CLI writes one versioned JSON object to stdout. Check the process exit code and `ok`. A successful full run reports `mode: "rehearsal"`, `stage: "complete"` and the counts of applied and pending migrations **before** the simulated upgrade. Exit 1 indicates a failed check, exit 2 invalid arguments or runtime. On failure use the fixed `stage` and `issue` codes to locate the problem. `changed_data` means the original columns of existing tables did not match after migration. Retain the previous release until the discrepancy is understood. Monitor both failed jobs and missing successful runs independently. No scheduler is installed automatically.
+
+## Verify the rollback point before cutover
+
+For a stopped standalone installation with local files, create a
+[separate archive](recovery.md) immediately before the planned upgrade.
+Keep all writers stopped and use a private scratch directory outside both
+inputs. Allow space for an additional full restore.
+
+```sh
+node scripts/tupa.mjs rehearse --data /srv/tupa/stopped --rollback-archive /mnt/backups/pre-upgrade
+```
+
+After rehearsing the migration, the tool restores the independent archive
+to another fresh scratch directory. It compares all included paths, byte
+lengths and SHA-256 values against the untouched snapshot of the stopped
+source. It rechecks the migration prefix, database and old schema. Success
+includes `rollbackVerified: true`. A valid archive from another point in time,
+even a logically equivalent SQLite file with different bytes, fails with
+`rollback_mismatch`. A damaged archive fails its own integrity check.
+
+This local drill neither deploys a release nor switches the running server.
+Retain the original executable, external configuration and keys separately.
+Test the old binary on a disposable copy before cutover. If users have written
+new data since the backup, reconcile those changes separately before any
+rollback. An older snapshot cannot recover later edits.

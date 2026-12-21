@@ -34,6 +34,7 @@ if (command === 'doctor' || command === 'rehearse' || command === 'storage') {
   console.log(
     'Usage: node scripts/tupa.mjs setup|archive|recovery|vault|connect|app ...\n' +
       '       node scripts/tupa.mjs rehearse (--data DIR | --archive DIR) [--check]\n' +
+      '       node scripts/tupa.mjs rehearse --data STOPPED_LOCAL_DIRECTORY --rollback-archive DIRECTORY\n' +
       '       node scripts/tupa.mjs rehearse (--latest-archive DIR | --vault-latest) --max-age-hours N\n' +
       '       node scripts/tupa.mjs storage --data STOPPED_LOCAL_DIRECTORY\n' +
       '       node scripts/tupa.mjs doctor [--agent] [--config FILE] [--data STOPPED_LOCAL_DIRECTORY] [--archive DIRECTORY] [--origin URL] [--json]',

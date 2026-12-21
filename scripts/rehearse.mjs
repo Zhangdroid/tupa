@@ -6,7 +6,13 @@ import { isAbsolute, join, relative, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual, parseArgs, promisify } from 'node:util';
-import { backup, inspectInstallation, restore, upgrade } from './recovery-core.mjs';
+import {
+  backup,
+  inspectInstallation,
+  restore,
+  upgrade,
+  sameInstallation,
+} from './recovery-core.mjs';
 
 const release = fileURLToPath(new URL('../server/storage/migrations/', import.meta.url));
 const execute = promisify(execFile);
@@ -23,6 +29,7 @@ const problems = new Set([
   'missing_table',
   'missing_or_corrupt_object',
   'archive_mismatch',
+  'rollback_mismatch',
   'unexpected_sidecar',
   'unexpected_archive_entry',
   'unsafe_staging',
@@ -191,6 +198,7 @@ function settings(args) {
     options: {
       data: { type: 'string' },
       archive: { type: 'string' },
+      'rollback-archive': { type: 'string' },
       'latest-archive': { type: 'string' },
       'vault-latest': { type: 'boolean' },
       'max-age-hours': { type: 'string' },
@@ -210,6 +218,8 @@ function settings(args) {
       : age === undefined,
     'invalid_age',
   );
+  if ('rollback-archive' in values)
+    check(values.data && values['rollback-archive'] && !values.check, 'invalid_rollback');
   return values;
 }
 
@@ -223,9 +233,13 @@ export async function rehearse(args) {
     const base = await realpath(tmpdir());
     const source =
       options.data ?? options.archive ?? options['latest-archive'] ?? process.env.RESTIC_REPOSITORY;
-    if (!options['vault-latest'] || isAbsolute(source ?? '')) {
-      check((await lstat(source)).isDirectory(), 'unsafe_directory');
-      const distance = relative(await realpath(source), base);
+    const rollback = options['rollback-archive'];
+    if (rollback) report.mode = 'rollback';
+    const roots = options['vault-latest'] && !isAbsolute(source ?? '') ? [] : [source];
+    if (rollback) roots.push(rollback);
+    for (const input of roots) {
+      check((await lstat(input)).isDirectory(), 'unsafe_directory');
+      const distance = relative(await realpath(input), base);
       check(
         isAbsolute(distance) || distance === '..' || distance.startsWith('..' + sep),
         'unsafe_staging',
@@ -245,6 +259,23 @@ export async function rehearse(args) {
         await upgrade(restored, candidate);
         report.stage = 'verification';
         await inspectCopy(candidate, before);
+        if (rollback) {
+          report.stage = 'rollback';
+          const recovered = join(scratch, 'rollback');
+          await restore(rollback, recovered);
+          // Use the untouched snapshot data, not the working database which may
+          // have created SQLite sidecars during compatibility checks.
+          check(
+            await sameInstallation(join(scratch, 'snapshot', 'data'), recovered),
+            'rollback_mismatch',
+          );
+          const after = await inspectCopy(recovered);
+          check(
+            after.applied === before.applied && after.fingerprint === before.fingerprint,
+            'rollback_mismatch',
+          );
+          report.rollbackVerified = true;
+        }
       }
       report.stage = 'complete';
     } finally {

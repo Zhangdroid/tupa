@@ -253,3 +253,36 @@ await test('a pre-session-inventory release preserves tokens and isolates same-d
   }
   assert.deepEqual(await readFile(path), before);
 });
+
+await test('a rollback drill proves the old release bytes and rejects intact but stale backups', async (t) => {
+  const { source, run, archives, scratch, path } = await fixture(t);
+  const original = await readFile(path);
+  const file = join(source, 'bootstrap');
+  const archive = join(archives, 'known-good');
+  await writeFile(file, 'first');
+  await backup(source, archive);
+  const args = ['--data', source, '--rollback-archive', archive];
+  const verified = run(0, ...args);
+  assert.equal(verified.rollbackVerified, true);
+  assert.equal(verified.mode, 'rollback');
+  assert.equal(verified.appliedMigrations, 1);
+  assert.ok(verified.pendingMigrations > 0);
+  assert.deepEqual(await readFile(path), original);
+  assert.deepEqual(await readdir(scratch), []);
+  run(2, ...args, '--check');
+  run(2, '--archive', archive, '--rollback-archive', archive);
+  await writeFile(file, 'other');
+  const stale = run(1, ...args);
+  assert.equal(stale.stage, 'rollback');
+  assert.equal(stale.issue, 'rollback_mismatch');
+  assert.equal(await readFile(file, 'utf8'), 'other');
+  assert.equal(await readFile(join(archive, 'data', 'bootstrap'), 'utf8'), 'first');
+  await writeFile(file, 'first');
+  const db = new DatabaseSync(path);
+  db.exec("UPDATE users SET name='second'");
+  db.close();
+  assert.equal(run(1, ...args).issue, 'rollback_mismatch');
+  await writeFile(join(archive, 'data', 'bootstrap'), 'tampered');
+  assert.equal(run(1, ...args).issue, 'archive_mismatch');
+  assert.deepEqual(await readdir(scratch), []);
+});
