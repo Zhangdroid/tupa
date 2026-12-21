@@ -1,3 +1,13 @@
+import type {
+  ProposalGrantInput,
+  ProposalGrant,
+  ProposalInput,
+  ProposalReceipt,
+  ProposalDetail,
+  ProposalPage,
+  ProposalSummary,
+  ProposalQuery,
+} from '@tupa/schemas/proposals';
 import type { ProjectionDeltaInput, ProjectionDeltaPage } from '@tupa/schemas/projection-delta';
 import type { AccessAuditPage, AccessAuditQuery } from '@tupa/schemas/access-audit';
 import type {
@@ -110,6 +120,9 @@ export class TupaClient implements SyncProvider {
     const headers = new Headers();
     if (this.session() !== session) throw Error('session_changed');
     const { accessToken, refreshToken } = session;
+    const proposalToken = accessToken.startsWith('proposal_');
+    if (proposalToken && (path !== 'ai/proposals' || method !== 'POST' || zoneId || refreshToken))
+      throw Error('proposal_token_scope');
     if (accessToken) headers.set('Authorization', 'Bearer ' + accessToken);
     if (zoneId) headers.set('X-Zone-Id', zoneId);
     const request: RequestInit = { headers, redirect: 'error', method };
@@ -528,6 +541,46 @@ export class TupaClient implements SyncProvider {
   }
   projectionDelta(input: ProjectionDeltaInput) {
     return this.json<ProjectionDeltaPage>('projections/delta', 'POST', input);
+  }
+  createProposalGrant(input: ProposalGrantInput) {
+    return this.json<ProposalGrant & { token: string }>('me/proposal-grants', 'POST', input);
+  }
+  proposalGrants() {
+    return this.json<{ items: ProposalGrant[] }>('me/proposal-grants');
+  }
+  async revokeProposalGrant(id: string) {
+    await this.send('me/proposal-grants/' + encodeURIComponent(id), 'DELETE');
+  }
+  submitProposal(input: ProposalInput) {
+    return this.json<ProposalReceipt>('ai/proposals', 'POST', input);
+  }
+  proposals(query: ProposalQuery = {}) {
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(query))
+      if (value !== undefined) params.set(name, String(value));
+    return this.json<ProposalPage>('me/proposals' + (params.size ? '?' + params : ''));
+  }
+  proposal(id: string) {
+    return this.json<ProposalDetail>('me/proposals/' + encodeURIComponent(id));
+  }
+  approveProposal(id: string, expectedOp: string) {
+    return this.json<ProposalSummary>(
+      'me/proposals/' + encodeURIComponent(id) + '/approve',
+      'POST',
+      { expectedOp },
+    );
+  }
+  rejectProposal(id: string) {
+    return this.json<ProposalSummary>(
+      'me/proposals/' + encodeURIComponent(id) + '/reject',
+      'POST',
+      {},
+    );
+  }
+  undoProposal(id: string, expectedOp: string) {
+    return this.json<ProposalSummary>('me/proposals/' + encodeURIComponent(id) + '/undo', 'POST', {
+      expectedOp,
+    });
   }
   appGrantPolicies() {
     return this.json<{ version: 1; items: EvidencePolicyDescriptor[] }>('me/app-grants/policies');

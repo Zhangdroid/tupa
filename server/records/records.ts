@@ -1,3 +1,4 @@
+import { commitProposal, type ProposalReview } from './proposal-write';
 import { protectedDuplicate, validateDuplicateWrite, type DuplicateAction } from './duplicates';
 import { linkedFact } from '@tupa/schemas/selected';
 import { isFinancial } from '@tupa/schemas/finance';
@@ -93,6 +94,7 @@ export class Records {
     prev?: CloudRecord,
     action?: DuplicateAction,
     expectedOp?: string,
+    proposal?: ProposalReview,
   ) {
     const doc = JSON.stringify(r);
     requireThat(bytes(doc).length <= 128 * 1024, 413, 'record_too_large');
@@ -164,20 +166,34 @@ export class Records {
     }
     try {
       // The trigger appends the snapshot and reserves the operation ID in this transaction.
-      return prev
-        ? await this.db.run(
-            'UPDATE records SET type=?,doc=?,op=?,stamp=?,occurred=?,deleted=?,search=?,source=? WHERE zone=? AND id=? AND doc=? AND ' +
-              permitted,
-            ...values,
-            JSON.stringify(prev),
-            ...auth,
-          )
-        : await this.db.run(
-            'INSERT INTO records(type,doc,op,stamp,occurred,deleted,search,source,zone,id) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ' +
-              permitted,
-            ...values,
-            ...auth,
+      if (prev) {
+        const update =
+          'UPDATE records SET type=?,doc=?,op=?,stamp=?,occurred=?,deleted=?,search=?,source=? WHERE zone=? AND id=? AND doc=? AND ' +
+          permitted;
+        const args = [...values, JSON.stringify(prev), ...auth];
+        if (proposal) {
+          requireThat(
+            expectedOp &&
+              !prev.deleted &&
+              !r.deleted &&
+              (r.type === 'tupa.note' || r.type === 'tupa.task'),
+            409,
+            'proposal_conflict',
           );
+          return await commitProposal(this.db, this.who, proposal, r.id, expectedOp, op, [
+            update,
+            ...args,
+          ]);
+        }
+        return await this.db.run(update, ...args);
+      }
+      requireThat(!proposal, 409, 'proposal_conflict');
+      return await this.db.run(
+        'INSERT INTO records(type,doc,op,stamp,occurred,deleted,search,source,zone,id) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ' +
+          permitted,
+        ...values,
+        ...auth,
+      );
     } catch (error) {
       const msg = String(error);
       if (msg.includes('missing_asset')) throw new Failure(422, 'missing_asset');
@@ -211,8 +227,15 @@ export class Records {
   async mutate(
     input: unknown,
     mode: 'create' | 'edit' | 'sync' | 'confirm' | 'revoke' = 'sync',
+    proposal?: ProposalReview,
   ): Promise<CloudRecord> {
     const m = mutation.parse(input);
+    if (proposal)
+      requireThat(
+        mode === 'edit' && m.expectedOp && this.who.scope === 'session',
+        403,
+        'session_required',
+      );
     requireThat(!m.expectedOp || m.expected !== undefined);
     const review = mode === 'confirm' || mode === 'revoke' ? mode : undefined;
     requireThat(
@@ -298,7 +321,7 @@ export class Records {
         deleted,
         payload: data,
       };
-      if (await this.write(r, m.op, old, review, m.expectedOp)) return r;
+      if (await this.write(r, m.op, old, review, m.expectedOp, proposal)) return r;
       if (m.expectedOp) {
         // A concurrent retry of this operation must still reach the replay check.
         const [row] = await this.db.all<{ op: string }>(

@@ -1,3 +1,15 @@
+import {
+  proposalGrantInput,
+  proposalGrant,
+  proposalInput,
+  proposalReceipt,
+  proposalDetail,
+  proposalPage,
+  proposalQuery,
+  proposalSummary,
+  proposalDecision,
+  proposalRejection,
+} from '@tupa/schemas/proposals';
 import { projectionDeltaInput, projectionDeltaPage } from '@tupa/schemas/projection-delta';
 import { accessAuditPage, accessAuditQuery } from '@tupa/schemas/access-audit';
 import {
@@ -36,6 +48,11 @@ const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
   ...shareBodies,
   'POST /v1/projections/delta': projectionDeltaInput,
+  'POST /v1/ai/proposals': proposalInput,
+  'POST /v1/me/proposal-grants': proposalGrantInput,
+  'POST /v1/me/proposals/{id}/approve': proposalDecision,
+  'POST /v1/me/proposals/{id}/reject': proposalRejection,
+  'POST /v1/me/proposals/{id}/undo': proposalDecision,
   ...projectionBodies,
   'POST /v1/auth/passkeys/register/options': z.object({ password: passwordInput }),
   'POST /v1/auth/passkeys/register/verify': z.object({
@@ -142,6 +159,16 @@ const graphQueries: Record<string, z.ZodObject> = {
   '/v1/entities/{id}/relations': entityRelationsQuery,
   '/v1/entities/{id}/timeline': entityTimelineQuery,
 };
+const responses: Record<string, z.ZodType> = {
+  'POST /v1/ai/proposals': proposalReceipt,
+  'GET /v1/me/proposal-grants': z.object({ items: z.array(proposalGrant) }),
+  'POST /v1/me/proposal-grants': proposalGrant.extend({ token: z.string() }),
+  'GET /v1/me/proposals': proposalPage,
+  'GET /v1/me/proposals/{id}': proposalDetail,
+  'POST /v1/me/proposals/{id}/approve': proposalSummary,
+  'POST /v1/me/proposals/{id}/reject': proposalSummary,
+  'POST /v1/me/proposals/{id}/undo': proposalSummary,
+};
 const queries: Record<string, string[]> = {
   '/v1/records': filters,
   '/v1/search': filters,
@@ -198,6 +225,10 @@ export function openapi(app: CloudApp) {
     if (op === 'GET /v1/me/access-audit')
       for (const [name, field] of Object.entries(accessAuditQuery.shape))
         parameters.push({ name, in: 'query', schema: schema(field) });
+    if (op === 'GET /v1/me/proposals')
+      for (const [name, field] of Object.entries(proposalQuery.shape))
+        parameters.push({ name, in: 'query', schema: schema(field) });
+    const response = responses[op];
     if (op === 'GET /v1/entities/{id}/duplicates')
       parameters.push(
         {
@@ -236,6 +267,7 @@ export function openapi(app: CloudApp) {
     }
     if (
       key !== '/v1/projections/delta' &&
+      key !== '/v1/ai/proposals' &&
       key !== '/v1/projections' &&
       !publicRoutes.has(key) &&
       !key.startsWith('/v1/auth/') &&
@@ -325,6 +357,13 @@ export function openapi(app: CloudApp) {
                   'application/json': {
                     schema: component('ProjectionDeltaPage', projectionDeltaPage),
                   },
+                },
+              }
+            : {}),
+          ...(response
+            ? {
+                content: {
+                  'application/json': { schema: component(operationId + '_response', response) },
                 },
               }
             : {}),

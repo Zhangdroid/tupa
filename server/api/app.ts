@@ -16,6 +16,7 @@ import { zoneRoutes } from '../sharing/zones';
 import { aiRoutes } from '../ai/routes';
 import { storageUsageRoutes } from '../assets/usage';
 import { evidenceAccess, recordAccess } from '../auth/access-audit';
+import { proposalSubmission } from '../auth/proposals';
 import { authRoutes, authenticate } from '../auth/routes';
 import { assetRoutes } from '../assets/routes';
 import { mcpRoutes } from '../mcp/routes';
@@ -51,6 +52,7 @@ export function createApp(platform: Platform) {
   );
   portal(app, platform);
   authRoutes(app, platform);
+  proposalSubmission(app, platform);
   sharingRoutes(app, platform);
   projectionReader(app, platform.db);
   bindingProof(app, platform);
