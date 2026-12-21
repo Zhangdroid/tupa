@@ -102,3 +102,44 @@ replica holds both the remote record and a local duplicate, previews report
 its pending edit for explicit [conflict review](offline.md). Never silently
 rewrite or discard it. Existing foreground or background sync settings still
 govern when queued work reaches the server.
+
+## Save rules and test their effect
+
+Use `LocalRuleBook` for owner-chosen rule definitions that should survive a
+restart. Pass the exact SQLite driver instance opened by the replica. Rule
+storage is private to this origin, account, zone and device. The host supplies
+the same independent synchronous authorization check described above.
+
+```ts
+import { LocalRuleBook } from '@tupa/sdk/automation';
+
+const book = new LocalRuleBook(driver, replica, scope, currentAccess);
+const saved = book.save(rule, { expectedRevision: null, paused: false });
+const simulation = await book.simulate(rule.id, saved.revision, selectedIds);
+const actions = book.open(rule.id, saved.revision);
+const result = await actions.preview(rule.id, recordId);
+// Use the separate explicit approval flow described above.
+```
+
+`expectedRevision: null` only creates a new ID. For edits, use the revision
+from the displayed `get(id)` or `list(limit, afterId?)` result. The latter
+returns up to 100 definitions ordered by ID. Pass the last ID to continue.
+Use `setPaused(id, revision, true)` to pause and the returned revision with
+`false` to resume. Each save creates a fresh revision. A stale save or review
+fails even if a second connection paused and resumed an unchanged definition.
+Refresh the rule before reviewing again. Pausing leaves prior outputs and the
+sync queue intact.
+
+Simulation accepts 1–64 distinct explicitly selected input IDs. Each step is
+`unavailable` without current authorization, `ineligible` with a reason,
+`existing`, or `would_create` with the proposed type, title and optional due
+instant. No simulation result grants approval. Rendering, source selection
+and any later review remain with the host. An edit to the rule requires
+independent matching permission. Saving never issues or persists grants.
+No timer is installed. No simulation or rule change creates cloud records.
+
+Persist the database securely. Rule titles can contain personal data. Keep
+simulation results in memory only. On sign-out, discard results, clear open
+reviews and call `book.close()` to invalidate handles opened through this
+book. A standalone `LocalAutomation` has no persistent pause state. Use the
+book's `open` method consistently for saved rules.
