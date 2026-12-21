@@ -14,6 +14,17 @@ await build({
   },
 });
 await build({
+  entryPoints: ['server/runtime/connector-cli.ts'],
+  platform: 'node',
+  format: 'esm',
+  target: 'node24',
+  bundle: true,
+  outfile: 'dist/connect.mjs',
+  banner: {
+    js: "import { createRequire as tupaRequire } from 'node:module'; const require=tupaRequire(import.meta.url)",
+  },
+});
+await build({
   entryPoints: ['server/storage/s3.ts'],
   platform: 'node',
   format: 'esm',

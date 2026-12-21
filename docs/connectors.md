@@ -61,3 +61,27 @@ An `edited` conflict means the destination changed. A `duplicate` conflict can r
 Implement `Connector` with a stable versioned `kind`, target record `type`, the full set of managed top-level `fields` and an async `read()` returning items with `key`, `revision` and `payload`. Use stable external IDs and lexically sortable revisions, or the empty string for unversioned snapshots. Keep the adapter's fields fixed and include every optional field it can manage. The adapter owns reading and parsing. The runner owns the cloud session, checkpoints and writes. Give adapters only the source access selected by the user. This interface does not sandbox untrusted code.
 
 The loopback HTTP tests in `packages/sdk/src/connector.test.ts` cover real calendar files, persistent restart, interrupted transport, user edits, duplicate sources, account isolation and malformed input.
+
+## Run an explicit local file import
+
+Build with `pnpm build`. Supply the following environment to the one-shot process. Use a secret store for the session credential. The CLI never loads a project environment file.
+
+| Setting                | Value                                                                              |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| TUPA_ORIGIN            | HTTPS installation origin or loopback HTTP                                         |
+| TUPA_CONNECTOR_TOKEN   | A current account session access token                                             |
+| TUPA_CONNECTOR_ACCOUNT | Account ID from `GET /v1/me`                                                       |
+| TUPA_CONNECTOR_ZONE    | Destination zone UUID. All zone readers may see imported records and history.      |
+| TUPA_CONNECTOR_SOURCE  | Stable identifier unique to the source within this account and zone                |
+| TUPA_CONNECTOR_STATE   | Absolute path to an existing private directory outside the sources (0700 on POSIX) |
+
+```sh
+node dist/connect.mjs ics /private/calendar.ics
+node dist/connect.mjs eml /private/mail
+node dist/connect.mjs vcard /private/contacts.vcf
+node dist/connect.mjs markdown /private/notes
+```
+
+Select only trusted, stationary UTF-8 files. The calendar and contact adapters read a single file with stable UIDs. The email and Markdown adapters accept one file or a flat directory of visible .eml or .md files. They reject file links, ignore subdirectories, and require each source file to be at most 16 MiB. The server's record size limit still applies. Markdown keeps the full text as one note per filename, including front matter. A rename creates a new source item. Email uses Message-ID. A changed message with the same ID is a conflict. Only the parsed message fields and supported calendar invitation data are synchronized. Attachments and the original message stay at the source. Keep original files and private checkpoints backed up.
+
+The CLI prints counts only. Exit codes are 0 for success, 2 for conflicts requiring review and 1 for a failure. Writes are individually acknowledged. An interrupted run may have committed a prefix. Rerun with the same settings and state. No missing item causes a cloud deletion. Different users and source collections need distinct state scopes. Use the SDK to examine individual conflicts.

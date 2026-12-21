@@ -1,6 +1,7 @@
 """Exercise a local release through its CLI and HTTP interface using disposable data."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import secrets
@@ -65,6 +66,55 @@ class Recovery(unittest.TestCase):
     def cli(self, *args):
         subprocess.run(["node", ROOT / "scripts/recovery.mjs", *args],
                        cwd=self.root, env=self.env, check=True, timeout=45)
+
+    def test_file_connectors(self):
+        with self.start(self.root / "server-data") as public:
+            login = {"email": "reader@example.test", "password": secrets.token_hex(24)}
+            pair = public.post("auth/register", {**login, "bootstrap": self.key}, 201)
+            api = public.as_token(pair["accessToken"])
+            env = dict(self.env, TUPA_ORIGIN=self.origin, TUPA_CONNECTOR_ACCOUNT=api.get("me")["id"],
+                       TUPA_CONNECTOR_TOKEN=pair["accessToken"], TUPA_CONNECTOR_ZONE=pair["zoneId"],
+                       TUPA_CONNECTOR_SOURCE="fixture", TUPA_CONNECTOR_STATE=str(self.root))
+
+            def run(kind, source, code=0):
+                result = subprocess.run(["node", ROOT / "dist/connect.mjs", kind, source],
+                                        cwd=self.root, env=env, capture_output=True, text=True, timeout=30)
+                self.assertEqual(result.returncode, code, result.stderr)
+                self.assertNotIn("Private", result.stdout + result.stderr)
+                self.assertNotIn(pair["accessToken"], result.stdout + result.stderr)
+                return json.loads(result.stdout) if code != 1 else None
+
+            notes = self.root / "notes"
+            notes.mkdir()
+            note = notes / "example.md"
+            note.write_text("# Private\n旅程", encoding="utf8")
+            (notes / ".hidden.md").write_text("Hidden")
+            self.assertEqual(run("markdown", notes)["created"], 1)
+            self.assertEqual(run("markdown", notes)["unchanged"], 1)
+            note.write_text("# Private\nNew")
+            self.assertEqual(run("markdown", notes)["updated"], 1)
+            current = api.get("records?type=tupa.note")["items"]
+            self.assertEqual(len(current), 1)
+            self.assertEqual(current[0]["payload"]["content"], "# Private\nNew")
+            if os.name != "nt":
+                link = notes / "other.md"
+                link.symlink_to(note)
+                run("markdown", notes, 1)
+                link.unlink()
+            email = self.root / "letter.eml"
+            raw = "From: me@example.test\nMessage-ID: <sample@example.test>\nSubject: Private\n\n"
+            email.write_text(raw + "Body")
+            self.assertEqual(run("eml", email)["created"], 1)
+            email.write_text(raw + "Altered")
+            self.assertEqual(run("eml", email, 2)["conflicts"], 1)
+            self.assertEqual(api.get("records?type=tupa.email")["items"][0]["payload"]["body"].rstrip("\r\n"), "Body")
+            card = self.root / "one.vcf"
+            card.write_text("BEGIN:VCARD\nUID:1\nFN:Private\nEND:VCARD")
+            self.assertEqual(run("vcard", card)["created"], 1)
+            calendar = self.root / "one.ics"
+            calendar.write_text("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:1\nSUMMARY:Private\n"
+                                "DTSTART:20261221T120000Z\nEND:VEVENT\nEND:VCALENDAR")
+            self.assertEqual(run("ics", calendar)["created"], 1)
 
     def test_recover_before_upgrade(self):
         login = {"email": "owner@example.test", "password": secrets.token_hex(24)}
