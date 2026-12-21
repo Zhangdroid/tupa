@@ -19,6 +19,7 @@
     "./privacy-review": "./src/privacy-review.ts",
     "./offline": "./src/offline.ts",
     "./projection-annotations": "./src/projection-annotations.ts",
+    "./memory-review": "./src/memory-review.ts",
     "./projections": "./src/projections.ts"
   },
   "dependencies": {

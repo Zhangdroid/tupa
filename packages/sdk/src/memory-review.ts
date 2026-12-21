@@ -1,0 +1,286 @@
+import { evidenceRef, type Evidence, type EvidenceRef } from '@tupa/schemas/evidence';
+import {
+  memoryCandidate,
+  memoryClaim,
+  memoryDecision,
+  memoryEvidencePage,
+  memoryReviewScope,
+  type MemoryCandidate,
+  type MemoryDecision,
+  type MemoryReviewScope,
+} from '@tupa/schemas/memory-review';
+import type { TupaClient } from './index';
+import { assetHash } from './assets';
+import { uuid7 } from './uuid';
+
+export type { MemoryCandidate, MemoryDecision, MemoryReviewScope };
+
+type Candidate = MemoryCandidate & {
+  id: string;
+  replaces?: string;
+  supersededBy?: string;
+  state: 'pending' | 'confirmed' | 'withdrawn' | 'superseded';
+};
+export interface VisibleMemory extends Omit<MemoryCandidate, 'sources'> {
+  id: string;
+  state: 'pending' | 'confirmed';
+  origin: 'inference' | 'correction';
+  replaces?: string;
+  evidence: Evidence[];
+  conflicts: string[];
+  fingerprint: string;
+}
+export type MemoryItem =
+  | VisibleMemory
+  | {
+      id: string;
+      state: 'stale' | 'unavailable' | 'expired' | 'withdrawn' | 'superseded';
+    };
+
+function hash(value: unknown) {
+  return assetHash(new TextEncoder().encode(JSON.stringify(value)).buffer);
+}
+const keys = evidenceRef.keyof().options;
+function matches(sources: EvidenceRef[], ref: EvidenceRef) {
+  return sources.some((source) => keys.every((key) => source[key] === ref[key]));
+}
+function pin(client: TupaClient, scope: MemoryReviewScope) {
+  const { origin, accountId, zoneId } = scope;
+  client.syncProvider({ origin, accountId, zoneId });
+  const session = client.credentials;
+  const token = session.accessToken;
+  return () => client.credentials === session && !!token && session.accessToken === token;
+}
+
+// Keep this on the trusted owner's side. The private draft set is never synced,
+// logged, submitted to a model or used as an authorization cache.
+export class MemoryReview {
+  readonly #scope: MemoryReviewScope;
+  readonly #owner: TupaClient;
+  readonly #reader: TupaClient;
+  readonly #current: () => boolean;
+  readonly #sources: EvidenceRef[];
+  readonly #candidates = new Map<string, Candidate>();
+  #revision = 0;
+  private constructor(
+    scope: MemoryReviewScope,
+    owner: TupaClient,
+    reader: TupaClient,
+    current: () => boolean,
+    sources: EvidenceRef[],
+  ) {
+    this.#scope = scope;
+    this.#owner = owner;
+    this.#reader = reader;
+    this.#current = current;
+    this.#sources = sources;
+  }
+  static async open(owner: TupaClient, reader: TupaClient, input: MemoryReviewScope) {
+    const scope = memoryReviewScope.parse(input);
+    const ownerCurrent = pin(owner, scope);
+    const readerCurrent = pin(reader, scope);
+    const current = () => ownerCurrent() && readerCurrent();
+    if (!current() || (await owner.account()).id !== scope.accountId || !current())
+      throw Error('memory_scope_changed');
+    const grant = await selection(owner, scope);
+    if (!current()) throw Error('memory_scope_changed');
+    return new MemoryReview(scope, owner, reader, current, grant.sources);
+  }
+
+  propose(input: MemoryCandidate) {
+    const candidate = memoryCandidate.safeParse(input);
+    if (
+      !this.#current() ||
+      !candidate.success ||
+      !candidate.data.sources.every((ref) => matches(this.#sources, ref))
+    )
+      throw Error('invalid_memory_candidate');
+    const id = uuid7();
+    this.#candidates.set(id, { ...candidate.data, id, state: 'pending' });
+    this.#revision++;
+    return id;
+  }
+
+  // A correction keeps the reviewed topic, exact sources and expiry. Changing
+  // evidence requires a new proposal. The old decision survives a cancelled edit.
+  correct(id: string, claim: string) {
+    const original = this.#candidates.get(id);
+    const value = memoryClaim.safeParse(claim);
+    if (
+      !this.#current() ||
+      !original ||
+      !value.success ||
+      value.data === original.claim ||
+      (original.state === 'pending' && !!original.replaces) ||
+      (original.state !== 'confirmed' && original.state !== 'pending')
+    )
+      throw Error('invalid_memory_correction');
+    const next = uuid7();
+    this.#candidates.set(next, {
+      ...original,
+      id: next,
+      claim: value.data,
+      state: 'pending',
+      replaces: id,
+    });
+    this.#revision++;
+    return next;
+  }
+
+  withdraw(id: string) {
+    const row = this.#candidates.get(id);
+    if (!this.#current() || !row || row.state === 'superseded') throw Error('memory_unavailable');
+    row.state = 'withdrawn';
+    this.#revision++;
+  }
+  reconsider(id: string) {
+    const row = this.#candidates.get(id);
+    if (!this.#current() || row?.state !== 'withdrawn') throw Error('memory_unavailable');
+    row.state = 'pending';
+    this.#revision++;
+  }
+
+  async #resolve() {
+    if (!this.#current()) return;
+    const grant = await selection(this.#owner, this.#scope);
+    if (
+      !this.#current() ||
+      grant.sources.length !== this.#sources.length ||
+      !grant.sources.every((source) => matches(this.#sources, source))
+    )
+      return;
+    const { items } = memoryEvidencePage.parse(await this.#reader.listEvidence());
+    const byDigest = new Map<string, Evidence>();
+    for (const item of items) {
+      const { ref, value } = item;
+      if (
+        !matches(this.#sources, ref) ||
+        byDigest.has(ref.digest) ||
+        ref.digest !==
+          (await hash([
+            1,
+            ref.zoneId,
+            ref.recordId,
+            ref.revision,
+            ref.kind,
+            ref.anchor,
+            ref.method,
+            value,
+          ]))
+      )
+        return;
+      byDigest.set(ref.digest, item);
+    }
+    return { byDigest, expiresAt: grant.expiresAt };
+  }
+
+  async inspect(): Promise<MemoryItem[]> {
+    const revision = this.#revision;
+    const candidates = Array.from(this.#candidates.values());
+    const requestedAt = Date.now();
+    const needsEvidence = candidates.some(
+      (row) =>
+        (row.state === 'pending' || row.state === 'confirmed') &&
+        (row.expiresAt === undefined || row.expiresAt > requestedAt),
+    );
+    const live = needsEvidence ? await this.#resolve().catch(() => undefined) : undefined;
+    const fingerprints = await Promise.all(
+      candidates.map((row) => hash([1, this.#scope, revision, row])),
+    );
+    if (this.#revision !== revision) throw Error('memory_review_changed');
+    const now = Date.now();
+    const rows = candidates.map((row, i): MemoryItem => {
+      const { id, state, sources, replaces, ...fields } = row;
+      if (state === 'withdrawn' || state === 'superseded') return { id, state };
+      if (fields.expiresAt !== undefined && fields.expiresAt <= now)
+        return { id, state: 'expired' };
+      if (!this.#current() || !live || live.expiresAt <= now) return { id, state: 'unavailable' };
+      const evidence: Evidence[] = [];
+      for (const ref of sources) {
+        const item = live.byDigest.get(ref.digest);
+        if (!item) return { id, state: 'stale' };
+        evidence.push(item);
+      }
+      return {
+        ...fields,
+        id,
+        state,
+        ...(replaces
+          ? { replaces, origin: 'correction' as const }
+          : { origin: 'inference' as const }),
+        evidence,
+        conflicts: [],
+        fingerprint: fingerprints[i]!,
+      };
+    });
+    const topics = new Map<string, VisibleMemory[]>();
+    for (const row of rows) {
+      if (!('evidence' in row)) continue;
+      const group = topics.get(row.topic) ?? [];
+      for (const other of group) {
+        if (other.claim === row.claim) continue;
+        row.conflicts.push(other.id);
+        other.conflicts.push(row.id);
+      }
+      group.push(row);
+      topics.set(row.topic, group);
+    }
+    return rows;
+  }
+
+  async confirm(input: MemoryDecision) {
+    const decision = memoryDecision.safeParse(input);
+    if (!decision.success) throw Error('memory_confirmation_required');
+    const { id, action, fingerprint } = decision.data;
+    const revision = this.#revision;
+    const row = (await this.inspect()).find((item) => item.id === id);
+    if (
+      this.#revision !== revision ||
+      !this.#current() ||
+      !row ||
+      row.state !== 'pending' ||
+      row.fingerprint !== fingerprint ||
+      action !== (row.replaces ? 'correct' : 'confirm')
+    )
+      throw Error('memory_review_changed');
+    if (row.conflicts.some((other) => other !== row.replaces)) throw Error('memory_conflict');
+    if (row.replaces) {
+      const original = this.#candidates.get(row.replaces);
+      if (
+        !original ||
+        original.state === 'withdrawn' ||
+        (original.state === 'superseded' && original.supersededBy !== id)
+      )
+        throw Error('memory_review_changed');
+      original.state = 'superseded';
+      original.supersededBy = id;
+    }
+    this.#candidates.get(id)!.state = 'confirmed';
+    this.#revision++;
+  }
+
+  async usable(): Promise<VisibleMemory[]> {
+    const revision = this.#revision;
+    const page = await this.inspect();
+    if (!this.#current() || this.#revision !== revision) return [];
+    return page.filter(
+      (row): row is VisibleMemory => row.state === 'confirmed' && row.conflicts.length === 0,
+    );
+  }
+}
+
+async function selection(owner: TupaClient, scope: MemoryReviewScope) {
+  const grant = (await owner.appGrants()).items.find(
+    (item) =>
+      item.id === scope.grantId && item.zoneId === scope.zoneId && item.appId === scope.appId,
+  );
+  if (
+    !grant ||
+    !('sources' in grant) ||
+    !Number.isSafeInteger(grant.expiresAt) ||
+    grant.expiresAt <= Date.now() ||
+    !grant.sources.every((ref) => ref.zoneId === scope.zoneId)
+  )
+    throw Error('memory_grant_unavailable');
+  return grant;
+}
