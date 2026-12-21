@@ -47,6 +47,7 @@ const platform: Platform = {
   ...store,
   pepper: env.TUPA_PEPPER,
   shareOrigin: env.TUPA_SHARE_ORIGIN,
+  connectPage: env.TUPA_CONNECT_PAGE,
   origin: env.TUPA_ORIGIN || 'http://localhost:' + (env.PORT || '8787'),
   registration: registration === 'open' || registration === 'invite' ? registration : 'closed',
   bootstrap: env.TUPA_BOOTSTRAP || readFileSync(path, 'utf8').trim(),

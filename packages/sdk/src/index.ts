@@ -1,5 +1,12 @@
 import {
+  connectionApproved,
+  connectionPreview,
+  type ConnectionApprovalInput,
+  type ConnectionRequest,
+} from '@tupa/schemas/connections';
+import {
   appIdentity,
+  appMemoryPage,
   installedApp,
   installedApps,
   sharedPage,
@@ -870,6 +877,14 @@ export class TupaClient implements SyncProvider {
       input,
     );
   }
+  /** Check an AI client's sign-in request before showing it to the owner. */
+  async previewConnection(request: ConnectionRequest) {
+    return connectionPreview.parse(await this.json('me/connections/preview', 'POST', { request }));
+  }
+  /** Approve it, then send the browser to redirectUrl within two minutes. */
+  async approveConnection(input: ConnectionApprovalInput) {
+    return connectionApproved.parse(await this.json('me/connections', 'POST', input));
+  }
   async revokeAppCredential(appId: string, id: string) {
     await this.send(
       'me/apps/' + encodeURIComponent(appId) + '/credentials/' + encodeURIComponent(id),
@@ -886,6 +901,13 @@ export class TupaClient implements SyncProvider {
     if (page.after !== undefined) query.set('after', page.after);
     if (page.limit !== undefined) query.set('limit', String(page.limit));
     return sharedPage.parse(await this.json('app/shared?' + query));
+  }
+  /** Facts a local model extracted from record types this credential can read. */
+  async appMemories(page: { after?: string; limit?: number } = {}) {
+    const query = new URLSearchParams();
+    if (page.after !== undefined) query.set('after', page.after);
+    if (page.limit !== undefined) query.set('limit', String(page.limit));
+    return appMemoryPage.parse(await this.json('app/memories' + (query.size ? '?' + query : '')));
   }
   async appManifests() {
     return validateAppCatalog(await this.json<unknown>('me/app-manifests'));

@@ -56,6 +56,7 @@ _The picture shows the product idea. The apps in it are not part of this reposit
 - [Search](memory/search.md) and [search by region](memory/regions.md)
 - [Connect a model](memory/cloud-ai.md)
 - [Connect an AI agent through MCP](memory/cloud-mcp.md)
+- [Let ChatGPT or Claude sign in](memory/connect-ai.md)
 - [Review what the memory claims](memory/memory-review.md)
 - [Approve or reject AI edits](memory/proposals.md) and [new drafts](memory/reviewed-drafts.md)
 - [Local automation rules](memory/local-automation.md)

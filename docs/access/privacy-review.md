@@ -22,6 +22,7 @@ A review flag asks whether the owner still needs a capability. It provides no ev
 | Ongoing evidence  | `ongoing_evidence` covers the listed field and record types within one zone, including future matches. Consider selecting individual items instead if continued access is unnecessary.                                                                         |
 | Evidence over MCP | `evidence_mcp` indicates that the evidence credential additionally permits the MCP evidence tool. It does not imply that anyone used it.                                                                                                                       |
 | Projection        | `ongoing_projection` identifies a participant binding, its zone and the precise purpose. A participant may authorize a view from a zone another account owns.                                                                                                  |
+| App               | Zone, own record types and approved access. `cross_app_access` covers types or fields from elsewhere, `app_memory` permits memory search and extracted facts, and `app_mcp` permits MCP tools.                                                                 |
 | Proposal          | A specific record, type and set of fields. This credential can submit suggestions only. Approval requires a separate owner decision.                                                                                                                           |
 
 An app ID is a label chosen by the issuer. Personal tokens and account sessions have no app attribution. Review guest invitations, passkeys, sharing policies and actual [access history](access-audit.md) separately. Use the existing impact preview before deciding whether to revoke an app's grants. Review never initiates that action.
@@ -96,7 +97,7 @@ with a fresh review. Keep the event references and app labels private.
 
 `summary.active` counts current credentials by state. These counts sum to
 `summary.credentials`, excluding login sessions. The `routes` counts cover
-evidence HTTP, evidence MCP, projection HTTP and MCP use by read tokens,
+evidence HTTP, evidence MCP, projection HTTP, app HTTP, app MCP and MCP use by read tokens,
 write tokens or logins. Summing all `ok`, `denied` and `error` counters gives
 `summary.events`. Events outside the active inventory are already included.
 The summary contains only fixed keys, counts, the version and a coverage

@@ -1,5 +1,11 @@
 """An installed declaration makes any record type a first-class, separately permitted type."""
 
+import base64
+import hashlib
+from http.client import HTTPConnection, HTTPSConnection
+import json
+from urllib.parse import parse_qs, urlencode, urlsplit
+
 from wire import Case
 
 
@@ -130,6 +136,160 @@ class Apps(Case):
         self.issuer.delete(APPS + "example.piano")
         source.get("sync", 401)
         self.assertEqual(self.api.get("records/" + first["id"]), first)
+
+    def test_memory_and_mcp_are_separate_opt_ins(self):
+        notes = {"type": "tupa.note", "mode": "read"}
+        agent = "example.assistant"
+        self.install({"version": 2, "appId": agent, "types": {}, "access": [
+            notes, {"type": PRACTICE, "fields": ["piece", "minutes"]}]})
+        note = self.api.create("tupa.note", {"title": "Tea", "content": "Private teapot"})
+        task = self.api.create("tupa.task", {"title": "Private task"})
+        played = self.api.create(PRACTICE, SESSION)
+        self.api.settle()
+
+        def connect(*access, **switches):
+            grant = self.issuer.post(APPS + agent + "/credentials", {
+                "zoneId": self.zone, "access": list(access), **switches}, 201)
+            return self.public.as_token(grant["token"]), grant
+
+        def call(app, name, args=None):
+            return json.loads(app.rpc(name, args)["result"]["content"][0]["text"])
+
+        def tools(app):
+            return {tool["name"] for tool in app.rpc()["result"]["tools"]}
+
+        query = {"q": "private"}
+        plain, _ = connect(notes)
+        plain.post("memory/search", query, 403)
+        plain.get("app/memories", 403)
+        plain.rpc(status=403)
+        only_mcp, _ = connect(notes, allowMcp=True)
+        self.assertNotIn("search_memory", tools(only_mcp))
+        only_memory, _ = connect(notes, allowMemory=True)
+        only_memory.rpc(status=403)
+        self.assertEqual(only_memory.get("app/memories")["items"], [])
+
+        app, grant = connect(notes, allowMemory=True, allowMcp=True)
+        self.assertTrue(grant["allowMemory"] and grant["allowMcp"])
+        self.assertFalse(tools(app) & {"create_record", "update_record", "create_note",
+                                       "create_relation", "get_file", "list_files"})
+        found = app.post("memory/search", query)
+        self.assertEqual([i["recordId"] for i in found["items"]], [note["id"]])
+        self.assertEqual(call(app, "search_memory", query)["items"], found["items"])
+        event = self.issuer.get("me/access-audit?limit=1")["items"][0]
+        self.assertEqual((event["recipient"], event["appId"], event["source"], event["purpose"],
+                          event["grantId"], event["result"]),
+                         ("app", agent, "mcp", "search_memory", grant["id"], "ok"))
+        self.assertEqual(call(app, "get_record", {"id": note["id"]}), note)
+        self.assertTrue(app.rpc("get_record", {"id": task["id"]})["result"]["isError"])
+
+        # One field is searchable. Its record's other text and time stay hidden.
+        partial, _ = connect({"type": PRACTICE, "fields": ["piece"]},
+                             allowMemory=True, allowMcp=True)
+        self.assertEqual(partial.post("memory/search", query)["items"], [])
+        hit, = partial.post("memory/search", {"q": "Clair de Lune"})["items"]
+        self.assertEqual((hit["recordId"], hit["event"]), (played["id"], None))
+        self.assertNotIn(SESSION["playedAt"][:10], json.dumps(hit))
+        shared = PIANO["types"][PRACTICE]
+        self.install({**PIANO, "types": {PRACTICE: {**shared, "shares": ["minutes"]}}})
+        self.assertEqual(partial.post("memory/search", {"q": "Clair de Lune"})["items"], [])
+
+        self.issuer.post("me/authorizations/revoke", {"appId": agent}, 204)
+        app.rpc(status=401)
+        app.post("memory/search", query, 401)
+
+    def http(self, method, path, headers=None, body=None):
+        """Read the headers and forms that OAuth uses. wire.Client is JSON only."""
+        origin = self.public.origin
+        secure = origin.scheme == "https"
+        conn = (HTTPSConnection if secure else HTTPConnection)(
+            origin.hostname, origin.port, timeout=30)
+        try:
+            conn.request(method, path, body=body, headers=headers or {})
+            res = conn.getresponse()
+            raw = res.read()
+            return res.status, res.headers.get("WWW-Authenticate") or "", raw
+        finally:
+            conn.close()
+
+    def test_ai_clients_connect_through_oauth(self):
+        metadata = "/.well-known/oauth-authorization-server"
+        _, challenge, _ = self.http("POST", "/mcp")
+        if self.http("GET", metadata)[0] != 200:
+            # A host without an approval page must not advertise a sign-in.
+            self.assertNotIn("resource_metadata", challenge)
+            self.issuer.post("me/connections/preview", {"request": {}}, 404)
+            return
+        self.assertIn("resource_metadata=", challenge)
+        server = self.public.get(metadata)
+        resource = self.public.get("/.well-known/oauth-protected-resource/mcp")
+        self.assertEqual(resource["authorization_servers"], [server["issuer"]])
+        self.assertEqual(server["code_challenge_methods_supported"], ["S256"])
+
+        def token(**fields):
+            status, _, raw = self.http(
+                "POST", urlsplit(server["token_endpoint"]).path,
+                {"Content-Type": "application/x-www-form-urlencoded"}, urlencode(fields))
+            return status, json.loads(raw)
+
+        callback = "https://assistant.example/callback"
+        register = urlsplit(server["registration_endpoint"]).path
+        self.public.post(register, {"redirect_uris": ["http://assistant.example/callback"]}, 400)
+        client = self.public.post(
+            register, {"client_name": "Assistant", "redirect_uris": [callback]}, 201)["client_id"]
+        verifier = "conformance-verifier-" + "x" * 32
+        digest = hashlib.sha256(verifier.encode()).digest()
+        request = {
+            "response_type": "code", "client_id": client, "redirect_uri": callback,
+            "code_challenge": base64.urlsafe_b64encode(digest).decode().rstrip("="),
+            "code_challenge_method": "S256", "state": "a b&c", "resource": resource["resource"]}
+        approval = {"request": request, "zoneId": self.zone,
+                    "access": [{"type": "tupa.note", "mode": "read"}]}
+        self.public.post("me/connections", approval, 401)
+        self.issuer.post("me/connections/preview", {
+            "request": {**request, "redirect_uri": "https://other.example/"}}, 400)
+        shown = self.issuer.post("me/connections/preview", {"request": request})
+        self.assertEqual((shown["redirectHost"], shown["local"]), ("assistant.example", False))
+        self.issuer.post("me/connections", {
+            **approval, "access": [{"type": "tupa.note", "mode": "write"}]}, 400)
+
+        def approve():
+            sent = urlsplit(self.issuer.post("me/connections", approval, 201)["redirectUrl"])
+            query = {k: v[0] for k, v in parse_qs(sent.query).items()}
+            self.assertEqual((query["state"], query["iss"]), ("a b&c", server["issuer"]))
+            return {"grant_type": "authorization_code", "client_id": client,
+                    "redirect_uri": callback, "code": query["code"], "code_verifier": verifier}
+
+        note = self.api.create("tupa.note", {"title": "Tea", "content": "Shared"})
+        task = self.api.create("tupa.task", {"title": "Private"})
+        code = approve()
+        self.assertEqual(token(**{**code, "code_verifier": "y" * 43})[0], 400)
+        status, first = token(**code)
+        self.assertEqual(status, 200)
+        app = self.public.as_token(first["access_token"])
+        read = app.rpc("get_record", {"id": note["id"]})["result"]["content"][0]["text"]
+        self.assertEqual(json.loads(read), note)
+        self.assertTrue(app.rpc("get_record", {"id": task["id"]})["result"]["isError"])
+        app.get("records/" + note["id"], 403)
+        app.get("sync", 403)
+
+        status, second = token(grant_type="refresh_token", client_id=client,
+                               refresh_token=first["refresh_token"])
+        self.assertEqual(status, 200)
+        app.rpc(status=401)
+        app = self.public.as_token(second["access_token"])
+        app.rpc()
+        self.public.as_token(second["refresh_token"]).rpc(status=401)
+        self.assertEqual(token(grant_type="refresh_token", client_id=client,
+                               refresh_token=first["refresh_token"])[0], 400)
+
+        # Replaying a code ends the connection that it created.
+        code = approve()
+        _, replayed = token(**code)
+        self.assertEqual(token(**code)[0], 400)
+        self.public.as_token(replayed["access_token"]).rpc(status=401)
+        self.issuer.post("me/authorizations/revoke", {"appId": shown["appId"]}, 204)
+        app.rpc(status=401)
 
     def test_declared_dates_and_suggestions(self):
         record = self.api.create(PRACTICE, SESSION)

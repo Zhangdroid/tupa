@@ -1,7 +1,15 @@
 import {
+  connectionApproval,
+  connectionApproved,
+  connectionPreview,
+  connectionPreviewInput,
+} from '@tupa/schemas/connections';
+import {
   appCredentialInput,
   appDeclaration,
   appIdentity,
+  appMemoryPage,
+  appMemoryQuery,
   installedApp,
   installedApps,
   issuedAppCredential,
@@ -99,6 +107,8 @@ const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
   'PUT /v1/me/apps/{appId}': appDeclaration,
   'POST /v1/me/apps/{appId}/credentials': appCredentialInput,
+  'POST /v1/me/connections/preview': connectionPreviewInput,
+  'POST /v1/me/connections': connectionApproval,
   'POST /v1/me/people/graph': personGraphInput,
   'POST /v1/me/people/isolation': isolatePerson,
   'POST /v1/me/memory-rules': memoryRuleInput,
@@ -231,8 +241,11 @@ const responses: Record<string, z.ZodType> = {
   'GET /v1/me/apps': installedApps,
   'PUT /v1/me/apps/{appId}': installedApp,
   'POST /v1/me/apps/{appId}/credentials': issuedAppCredential,
+  'POST /v1/me/connections/preview': connectionPreview,
+  'POST /v1/me/connections': connectionApproved,
   'GET /v1/app': appIdentity,
   'GET /v1/app/shared': sharedPage,
+  'GET /v1/app/memories': appMemoryPage,
   'POST /v1/me/people/graph': personGraph,
   'POST /v1/me/memory-rules': memoryRuleReceipt,
   'GET /v1/me/memory-rules': memoryRules,
@@ -304,6 +317,8 @@ export function openapi(app: CloudApp) {
   const record = component('CloudRecord', restored);
   for (const { method, path } of app.routes) {
     if (method === 'ALL' || path.includes('*')) continue;
+    // Clients find these through OAuth metadata, not through this document.
+    if (/^\/(oauth|\.well-known)\//.test(path)) continue;
     const key = path.replace(/:(\w+)/g, '{$1}').replace(/\/$/, '');
     const op = method + ' ' + key;
     const operations = (paths[key] ??= {});
@@ -335,6 +350,9 @@ export function openapi(app: CloudApp) {
         parameters.push({ name, in: 'query', schema: schema(field) });
     if (op === 'GET /v1/me/access-audit')
       for (const [name, field] of Object.entries(accessAuditQuery.shape))
+        parameters.push({ name, in: 'query', schema: schema(field) });
+    if (op === 'GET /v1/app/memories')
+      for (const [name, field] of Object.entries(appMemoryQuery.shape))
         parameters.push({ name, in: 'query', schema: schema(field) });
     if (op === 'GET /v1/app/shared')
       for (const [name, field] of Object.entries(sharedQuery.shape))

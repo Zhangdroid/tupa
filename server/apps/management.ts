@@ -132,7 +132,9 @@ export function appManagement(me: CloudApp, platform: Platform) {
   me.post('/apps/:appId/credentials', async (c) => {
     const p = c.get('principal');
     const appId = appIdSchema.parse(c.req.param('appId'));
-    const { zoneId, access, expiresInDays } = appCredentialInput.parse(await json(c));
+    const { zoneId, access, allowMemory, allowMcp, expiresInDays } = appCredentialInput.parse(
+      await json(c),
+    );
     await rateLimit(platform, 'app-credential', p.user, 60);
     const installed = await installedManifest(db, p.user, appId);
     requireThat(installed, 404, 'app_not_installed');
@@ -151,6 +153,8 @@ export function appManagement(me: CloudApp, platform: Platform) {
       zoneId,
       types: Object.keys(manifest.types),
       access,
+      allowMemory,
+      allowMcp,
       createdAt: now,
       expiresAt: now + expiresInDays * day,
     });

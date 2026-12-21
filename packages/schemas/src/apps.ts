@@ -89,6 +89,11 @@ export const installedApps = z.strictObject({
 export const appCredentialInput = z.strictObject({
   zoneId: uuid,
   access: accessList.default([]),
+  // Search by meaning over permitted data, including text a local model read in
+  // its media, plus facts extracted from it. Off unless the owner chooses it.
+  allowMemory: z.boolean().default(false),
+  // Read-only MCP tools for an AI agent. Also off by default.
+  allowMcp: z.boolean().default(false),
   expiresInDays: z.int().min(1).max(90).default(30),
 });
 export type AppCredentialInput = z.input<typeof appCredentialInput>;
@@ -98,6 +103,13 @@ export const appCredential = z.strictObject({
   zoneId: uuid,
   types: z.array(kind).max(32),
   access: accessList,
+  // Credentials issued before these switches existed have neither.
+  allowMemory: z.boolean().default(false),
+  allowMcp: z.boolean().default(false),
+  // Present when an AI client connected through OAuth. Works only over MCP.
+  connection: z
+    .strictObject({ clientId: z.string(), clientName: z.string(), redirectHost: z.string() })
+    .optional(),
   createdAt: z.int(),
   expiresAt: z.int(),
 });
@@ -137,3 +149,27 @@ export const sharedPage = z.strictObject({
   next: uuid.optional(),
 });
 export type SharedPage = z.infer<typeof sharedPage>;
+
+export const appMemoryQuery = sharedQuery.omit({ type: true });
+// Facts a local model extracted earlier. The quote and revision identify the
+// exact source, so an agent can check a claim before relying on it.
+export const appMemoryPage = z.strictObject({
+  version: z.literal(1),
+  zoneId: uuid,
+  items: z
+    .array(
+      z.strictObject({
+        id: uuid,
+        type: kind,
+        recordId: uuid,
+        revision: uuid,
+        claim: z.string(),
+        quote: z.string(),
+        savedAt: z.int(),
+        origin: z.literal('ai'),
+      }),
+    )
+    .max(100),
+  next: uuid.optional(),
+});
+export type AppMemoryPage = z.infer<typeof appMemoryPage>;

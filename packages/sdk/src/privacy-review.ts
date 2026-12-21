@@ -69,7 +69,14 @@ function describeGrant(
 ) {
   if (grant.kind === 'proposal') return { ...grant, review: [] as const };
   if (grant.kind === 'app')
-    return { ...grant, review: grant.access.length ? ['cross_app_access' as const] : [] };
+    return {
+      ...grant,
+      review: [
+        ...(grant.access.length ? ['cross_app_access' as const] : []),
+        ...(grant.allowMemory ? ['app_memory' as const] : []),
+        ...(grant.allowMcp ? ['app_mcp' as const] : []),
+      ],
+    };
   if (grant.kind === 'projection') {
     const binding = bindings.get(grant.bindingId);
     check(binding?.pending === false);
@@ -189,6 +196,7 @@ function prepareFlows(access: Awaited<ReturnType<typeof inventory>>) {
     evidenceMcp: counts(),
     projectionHttp: counts(),
     appHttp: counts(),
+    appMcp: counts(),
     readMcp: counts(),
     writeMcp: counts(),
     sessionMcp: counts(),
@@ -210,8 +218,8 @@ function prepareFlows(access: Awaited<ReturnType<typeof inventory>>) {
       check(source === 'http' && appId !== null);
       routes.projectionHttp[result]++;
     } else if (recipient === 'app') {
-      check(source === 'http' && appId !== null);
-      routes.appHttp[result]++;
+      check(appId !== null);
+      (source === 'mcp' ? routes.appMcp : routes.appHttp)[result]++;
     } else {
       check(source === 'mcp' && appId === null);
       (recipient === 'read' ? routes.readMcp : routes.writeMcp)[result]++;
@@ -225,6 +233,7 @@ function prepareFlows(access: Awaited<ReturnType<typeof inventory>>) {
     }
     check(linked.appId === appId);
     const grant = named.get(key);
+    if (grant?.kind === 'app') check(source !== 'mcp' || grant.allowMcp || result !== 'ok');
     if (grant?.kind === 'projection') check(grant.purpose === purpose);
     if (grant?.kind === 'evidence') {
       check(purpose === ('policy' in grant.access ? grant.access.policy.kind : 'fixed'));
@@ -237,7 +246,7 @@ function prepareFlows(access: Awaited<ReturnType<typeof inventory>>) {
     const active = { successObserved: 0, failedOnly: 0, notObserved: 0, outsideAudit: 0 };
     const credentials = Array.from(destinations.values(), (row) => {
       const state =
-        // The audit covers an app's cross-app reads, not sync of its own records.
+        // The audit covers an app's cross-app reads, not sync of its own records over HTTP.
         row.recipient === 'proposal' || (row.recipient === 'app' && !row.events.length)
           ? ('outsideAudit' as const)
           : row.events.some((event) => event.result === 'ok')

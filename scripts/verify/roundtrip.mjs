@@ -97,7 +97,7 @@ try {
   const vars = join(temp, 'test.env');
   await writeFile(
     vars,
-    'TUPA_ORIGIN=https://worker.example\nTUPA_BOOTSTRAP=' +
+    'TUPA_ORIGIN=https://worker.example\nTUPA_CONNECT_PAGE=https://connect.example/approve\nTUPA_BOOTSTRAP=' +
       key +
       '\nTUPA_PEPPER=' +
       pepper +
@@ -121,6 +121,7 @@ try {
       TUPA_BOOTSTRAP: localKey,
       TUPA_DATA: join(temp, 'native'),
       TUPA_HOST: '127.0.0.1',
+      TUPA_CONNECT_PAGE: 'https://connect.example/approve',
       PORT: String(dest),
     },
     dest,

@@ -48,6 +48,7 @@ export function provision(
   const bindings = { ...modelBindings(env), ...objectBindings(env) };
   const external = bindings.TUPA_OBJECTS === 's3';
   for (const key of [
+    'TUPA_CONNECT_PAGE',
     'TUPA_TIME_ZONE',
     'TUPA_MEMORY_MODELS',
     'TUPA_MEMORY_REMOTE',

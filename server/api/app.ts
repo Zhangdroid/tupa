@@ -1,4 +1,5 @@
 import { appPrincipal, appRoutes } from '../apps/access';
+import { connectionRoutes, signInChallenge } from '../apps/connections';
 import { bindingProof } from '../projections/access';
 import { projectionReader } from '../projections/reader';
 import { storedGrant } from '@tupa/schemas/evidence';
@@ -24,7 +25,13 @@ import type { CloudApp } from './types';
 
 export function createApp(platform: Platform) {
   const app: CloudApp = new Hono();
+  // Requests that an MCP tool makes in process. A network caller cannot create
+  // one, because membership is by object identity.
+  const internal = new WeakSet<Request>();
+  const challenge = signInChallenge(platform);
   app.onError((e, c) => {
+    if (challenge && e instanceof Failure && e.status === 401 && c.req.path === '/mcp')
+      c.header('WWW-Authenticate', challenge);
     if (e instanceof Failure) return c.json({ error: e.message }, e.status as 400);
     if (e instanceof HTTPException) return c.json({ error: 'http_error' }, e.status);
     if (e instanceof z.ZodError || e instanceof SyntaxError)
@@ -51,6 +58,7 @@ export function createApp(platform: Platform) {
     c.body((spec ??= JSON.stringify(openapi(app))), 200, { 'Content-Type': 'application/json' }),
   );
   authRoutes(app, platform);
+  connectionRoutes(app, platform);
   proposalSubmission(app, platform);
   sharingRoutes(app, platform);
   projectionReader(app, platform.db);
@@ -62,7 +70,14 @@ export function createApp(platform: Platform) {
     const p = auth[1].startsWith('guest_')
       ? await guestPrincipal(platform, auth[1], c.req.header('x-zone-id'), c.req.method, c.req.path)
       : auth[1].startsWith('app_')
-        ? await appPrincipal(platform, auth[1], c.req.header('x-zone-id'), c.req.method, c.req.path)
+        ? await appPrincipal(
+            platform,
+            auth[1],
+            c.req.header('x-zone-id'),
+            c.req.method,
+            c.req.path,
+            internal.has(c.req.raw),
+          )
         : await authenticate(platform, auth[1], c.req.header('x-zone-id'));
     if (p.scope === 'evidence') {
       requireThat(p.appGrant, 403, 'app_forbidden');
@@ -97,6 +112,10 @@ export function createApp(platform: Platform) {
   aiRoutes(app, platform);
   memoryRoutes(app, platform);
   assetRoutes(app, platform);
-  mcpRoutes(app, platform);
+  mcpRoutes(app, platform, (path, init) => {
+    const request = new Request(new URL(path, 'http://internal'), init);
+    internal.add(request);
+    return app.fetch(request);
+  });
   return app;
 }
