@@ -486,6 +486,32 @@ export class OfflineReplica {
     return this.enqueue(id, { patch }, { review: { revision, reviewedOps } });
   }
 
+  /** Local idempotency index. Tombstones still reserve their original source. */
+  derivedId(type: string, source: string) {
+    const [row, duplicate] = this.rows(
+      "SELECT id FROM tupa_docs_v1 WHERE scope=? AND type=? AND json_extract(view,'$.source')=? LIMIT 2",
+      type,
+      source,
+    );
+    if (duplicate) throw Error('ambiguous_automation_output');
+    return row ? String(row.id) : undefined;
+  }
+
+  /** Bind a new derived record to the full reviewed local snapshot and current authorization. */
+  createDerivedOnce(
+    reviewed: CloudRecord,
+    output: { type: 'tupa.task' | 'tupa.reminder'; payload: Payload; source: string },
+    check: () => void,
+  ) {
+    const id = uuid7();
+    const result = this.enqueue(
+      id,
+      { type: output.type, patch: output.payload, source: output.source },
+      { derived: { reviewed, check } },
+    );
+    return { id: result.id, created: result.id === id };
+  }
+
   create(type: string, payload: Payload, source?: string) {
     return this.enqueue(uuid7(), {
       type,
@@ -587,18 +613,28 @@ export class OfflineReplica {
     {
       file,
       manifest,
+      derived,
       reassert,
       zoneName,
       review,
     }: {
       file?: { hash: string; body: Uint8Array };
       manifest?: AssetFile;
+      derived?: { reviewed: CloudRecord; check: () => void };
       reassert?: RecoveryReview;
       zoneName?: string;
       review?: { revision: string; reviewedOps: readonly string[] };
     } = {},
   ) {
     const doc = this.atomic(() => {
+      if (derived) {
+        derived.check();
+        const input = this.get(derived.reviewed.id);
+        if (!input || input.deleted || JSON.stringify(input) !== JSON.stringify(derived.reviewed))
+          throw Error('review_changed');
+        const existing = this.derivedId(fields.type!, fields.source!);
+        if (existing) return this.get(existing)!;
+      }
       // A later low-clock field can change a record without advancing updatedAt.
       if (reassert && JSON.stringify(this.inspect(id)) !== JSON.stringify(reassert))
         throw Error('review_changed');

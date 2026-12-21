@@ -17,6 +17,7 @@
     "./background-sync": "./src/background-sync.ts",
     "./sqlite-drivers": "./src/sqlite-drivers.ts",
     "./privacy-review": "./src/privacy-review.ts",
+    "./automation": "./src/automation.ts",
     "./offline": "./src/offline.ts",
     "./projection-annotations": "./src/projection-annotations.ts",
     "./memory-review": "./src/memory-review.ts",
