@@ -101,3 +101,60 @@ if (packet.state === 'answered') {
 Each statement includes its review fingerprint and ordered citation digests. Shared evidence appears once, with full reference and live projected value. A missing selection, pending decision, conflict, unavailable source or changed review withholds the entire answer. An abstention contains only a version, state and reason. The selection must belong to one owner review, zone and fixed grant.
 
 Keep the original request independently in trusted client state. Never derive it from the answer being checked. `verifyAnswer()` strictly parses the candidate and compares it in full with a fresh answer for that request. `resolveCitation()` repeats this check and returns only the matching fresh evidence, or `undefined`. Even a previously valid citation becomes unavailable if another selected source goes stale. A review edit changes fingerprints, including edits to other proposals. Rebuild the answer after any change. Validation checks exact correspondence and current access. It cannot establish the truth of an interpretation or authorize sharing. The v1 schemas are in `@tupa/schemas/memory-answer`.
+
+## Automatic personal memory
+
+Automatic capture is an independent, persistent owner feature. The review
+helper above still requires confirmation and never treats generated claims as
+confirmed facts. An installation administrator can authorize one rule for a
+specific owned zone, source type and installed local chat profile. The default
+is off. Inspect the zone's writers before enabling it. A rule applies to all
+matching writes, including guest contributions and imports. The writer of a
+message might be someone other than the owner. Treat every inference as
+untrusted data. Never use it to grant access or execute an action.
+
+```ts
+// First show the source scope, model, destination and backfill choice to the owner.
+const profile = (await owner.models()).items.find((p) => p.id === selectedProfile);
+if (!profile || profile.requiresApproval || !profile.tasks.includes('chat'))
+  throw Error('local_chat_required');
+const { id, protocol, model, endpoint } = profile;
+const rule = await owner.enablePersonalMemory({
+  zoneId,
+  type: 'tupa.note',
+  confirm: true,
+  includeExisting: false,
+  model: { id, protocol, model, ...(endpoint ? { endpoint } : {}) },
+});
+const status = await owner.memoryRules();
+const page = await owner.personalMemories({ ruleId: rule.id, limit: 20 });
+```
+
+- Run a trusted local chat model with the built-in local shortcut or an
+  in-process adapter. Aliases, protocol, runtime model and endpoint must
+  match exactly. A remote endpoint cannot be used. The operator is responsible
+  for the behavior and logging of the local model.
+- Only the first 12,000 characters of the content field of a note or message
+  are submitted. The model can abstain or return one claim with an exact
+  supporting substring. Quotes do not establish truth. Neither private
+  annotations nor other record types enter this queue.
+- Node processes the durable queue automatically. A scheduled Worker needs a
+  compatible in-process adapter. Each processing pass picks at most one
+  capture in addition to ordinary indexing. After four failed attempts, use
+  `owner.retryMemoryRule(rule.id)` after resolving the cause. No local model
+  means processing waits. Monitor pending, failed and saved counts per rule.
+- A saved inference has no time limit. It survives restarts, logout, model
+  shutdown and whole-installation backup and restore. It includes a source
+  revision, quote, model and save time. A source edit invalidates it and
+  schedules replacement. Deleting the source removes the inference. Set
+  `includeExisting` only after reviewing the scope of historical processing.
+- Use `owner.forgetMemory(item.id)` to remove the text and exclude that source
+  for the lifetime of the rule, including after future edits. Use
+  `owner.revokeMemoryRule(rule.id)` to stop processing and remove the rule,
+  queue and claims. In-flight requests cannot be recalled, but late results
+  cannot repopulate revoked rules. A new rule starts a fresh selection.
+  Existing independent backups remain subject to the operator's retention.
+- Read pages with the returned `next` as `after`. Refresh from the start
+  after changes. Claims and rules are private to account sessions. They are
+  excluded from ordinary records, sync, zone exports, search, app grants
+  and MCP. Do not forward the account session or claims to another app.

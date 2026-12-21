@@ -13,6 +13,8 @@ import tempfile
 import time
 import unittest
 from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,10 +47,12 @@ class Recovery(unittest.TestCase):
         self.env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG") if k in os.environ}
 
     @contextmanager
-    def start(self, folder, *, previous=None):
+    def start(self, folder, *, previous=None, profile=None):
         env = dict(self.env, PORT=str(self.port), TUPA_DATA=str(folder),
                    TUPA_ORIGIN=self.origin, TUPA_BOOTSTRAP=self.key,
                    TUPA_BACKUP_DIR=str(self.backups), TUPA_AI="off")
+        if profile:
+            env.update(TUPA_AI="custom", TUPA_MODELS=json.dumps([profile]))
         child = subprocess.Popen(["node", (previous or ROOT) / "dist/server.mjs"], cwd=previous or self.root, env=env)
         try:
             for _ in range(150):
@@ -74,6 +78,54 @@ class Recovery(unittest.TestCase):
     def cli(self, *args):
         subprocess.run(["node", ROOT / "scripts/recovery.mjs", *args],
                        cwd=self.root, env=self.env, check=True, timeout=45)
+
+    def test_local_capture_survives_restore(self):
+        prompts = []
+        fact = {"claim": "Prefers green tea", "quote": "green tea"}
+
+        class Model(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                prompts.append(body["messages"][-1]["content"])
+                self.send_response(200)
+                self.send_header("Content-Type", "application/x-ndjson")
+                self.end_headers()
+                self.wfile.write(json.dumps({"message": {"content": json.dumps(fact)},
+                                             "done": True, "done_reason": "stop"}).encode() + b"\n")
+
+        model = HTTPServer(("127.0.0.1", 0), Model)
+        self.addCleanup(model.server_close)
+        Thread(target=model.serve_forever, daemon=True).start()
+        self.addCleanup(model.shutdown)
+        binding = dict(id="test", protocol="ollama-chat", model="fixture",
+                       endpoint=f"http://127.0.0.1:{model.server_port}/api/chat")
+        profile = dict(binding, version=1, tasks=["chat"])
+        data = self.root / "data"
+        login = {"email": "capture@example.test", "password": secrets.token_hex(20)}
+        with self.start(data, profile=profile) as public:
+            pair = public.post("auth/register", dict(login, bootstrap=self.key), 201)
+            user = public.as_token(pair["accessToken"])
+            rule = user.post("me/memory-rules", dict(zoneId=pair["zoneId"], type="tupa.note",
+                             model=binding, includeExisting=False, confirm=True))
+            user.create("tupa.note", {"title": "Omitted", "content": "I like green tea."})
+            query = {"ruleId": rule["id"]}
+            for _ in range(100):
+                page = user.post("me/personal-memories/query", query)
+                if page["items"]:
+                    break
+                time.sleep(0.1)
+            self.assertEqual(prompts, ["I like green tea."])
+            self.assertEqual(page["items"][0]["claim"], fact["claim"])
+        self.cli("backup", data, self.root / "archive")
+        self.cli("restore", self.root / "archive", self.root / "reopened")
+        with self.start(self.root / "reopened") as public:
+            owner = public.as_token(public.post("auth/login", login)["accessToken"])
+            self.assertEqual(owner.post("me/personal-memories/query", query), page)
+            owner.delete("me/memory-rules/" + rule["id"])
+            self.assertEqual(owner.post("me/personal-memories/query", query), {"items": []})
 
     def test_portable_app_starter(self):
         kit = self.root / "library"

@@ -163,6 +163,7 @@ function validateMetadata(db, expected) {
     ['0014_projection_index.sql', ['projection_heads', 'projection_index']],
     ['0016_jobs.sql', ['jobs']],
     ['0019_entity_keys.sql', ['entity_keys', 'entity_key_jobs']],
+    ['0020_personal_memory.sql', ['memory_rules', 'personal_memories']],
   ]) {
     if (applied.includes(migration))
       for (const name of tables) check(table.get(name), 'missing_table');
