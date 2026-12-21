@@ -1,9 +1,14 @@
+import type { AccessAuditEvent, AuditedTool } from '@tupa/schemas/access-audit';
+import { recheckPrincipal } from '../auth/credentials';
+import { audited } from '../auth/access-audit';
+import { requireThat, type Platform } from '../core/platform';
+import { readEvidence } from '../memory/routes';
 import { memoryQuery } from '../memory/search';
 import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { uuid, payload, kind } from '@tupa/schemas';
 import type { CloudApp } from '../api/types';
-export function mcpRoutes(app: CloudApp) {
+export function mcpRoutes(app: CloudApp, platform: Platform) {
   app.post('/mcp', async (c) => {
     const p = c.get('principal');
     const headers = {
@@ -14,17 +19,55 @@ export function mcpRoutes(app: CloudApp) {
     const handler = createMcpHandler(
       () => {
         const server = new McpServer({ name: 'tupa-cloud', version: '0.1.0' });
-        async function call(path: string, method = 'GET', body?: unknown) {
-          const init: RequestInit = { method, headers };
-          if (body !== undefined) init.body = JSON.stringify(body);
-          const res = await app.request('/v1/' + path, init);
-          const data = await res.text();
-          return {
-            isError: !res.ok || data.length > 240000,
-            content: [
-              { type: 'text' as const, text: data.length > 240000 ? 'result_too_large' : data },
-            ],
-          };
+        async function call(purpose: AuditedTool, path: string, method = 'GET', body?: unknown) {
+          const recipient = p.scope;
+          requireThat(
+            recipient === 'session' || recipient === 'read' || recipient === 'write',
+            403,
+            'app_forbidden',
+          );
+          const { response } = await audited(
+            platform.db,
+            {
+              user: p.user,
+              source: 'mcp',
+              recipient,
+              appId: null,
+              purpose,
+              // Device labels on login sessions are user text. PAT IDs are server-issued.
+              grantId: recipient === 'session' ? null : p.device,
+            },
+            async () => {
+              const init: RequestInit = { method, headers };
+              if (body !== undefined) init.body = JSON.stringify(body);
+              const res = await app.request('/v1/' + path, init);
+              let data = await res.text();
+              let failed = !res.ok;
+              if (
+                purpose === 'get_file' &&
+                (!res.ok || (JSON.parse(data) as { type?: string }).type !== 'tupa.file')
+              ) {
+                data = 'file_not_found';
+                failed = true;
+              }
+              if (data.length > 240000) {
+                data = 'result_too_large';
+                failed = true;
+              }
+              const outcome: AccessAuditEvent['result'] =
+                res.status >= 500 ? 'error' : failed ? 'denied' : 'ok';
+              return {
+                outcome,
+                response: {
+                  isError: failed,
+                  content: [{ type: 'text' as const, text: data }],
+                },
+              };
+            },
+            () => recheckPrincipal(platform, p),
+            (value) => value.outcome,
+          );
+          return response;
         }
         const filters = z.object({
           q: z.string().max(256).optional(),
@@ -50,11 +93,15 @@ export function mcpRoutes(app: CloudApp) {
               }),
               annotations: readOnly,
             },
-            async ({ limit, after }) => {
-              const query = new URLSearchParams();
-              if (limit !== undefined) query.set('limit', String(limit));
-              if (after !== undefined) query.set('after', after);
-              return call('memory/evidence' + (query.size ? '?' + query : ''));
+            async (page) => {
+              const result = await readEvidence(
+                platform,
+                p,
+                c.get('evidenceGrant'),
+                'mcp',
+                () => page,
+              );
+              return { content: [{ type: 'text' as const, text: JSON.stringify(result) }] };
             },
           );
           return server;
@@ -67,7 +114,7 @@ export function mcpRoutes(app: CloudApp) {
             inputSchema: memoryQuery,
             annotations: readOnly,
           },
-          async (input) => call('memory/search', 'POST', input),
+          async (input) => call('search_memory', 'memory/search', 'POST', input),
         );
         for (const [name, path, type] of [
           ['search', 'search', ''],
@@ -90,11 +137,11 @@ export function mcpRoutes(app: CloudApp) {
               for (const [k, v] of Object.entries(input))
                 if (v !== undefined) query.set(k, String(v));
               if (type) query.set('type', type);
-              return call(path + '?' + query);
+              return call(name, path + '?' + query);
             },
           );
         }
-        for (const name of ['get_record', 'get_related', 'get_file']) {
+        for (const name of ['get_record', 'get_related', 'get_file'] as const) {
           server.registerTool(
             name,
             {
@@ -102,19 +149,8 @@ export function mcpRoutes(app: CloudApp) {
               inputSchema: z.object({ id: uuid }),
               annotations: readOnly,
             },
-            async ({ id }) => {
-              if (name === 'get_file') {
-                const res = await app.request('/v1/records/' + id, { headers });
-                const data = (await res.json()) as { type?: string };
-                if (!res.ok || data.type !== 'tupa.file')
-                  return {
-                    isError: true,
-                    content: [{ type: 'text' as const, text: 'file_not_found' }],
-                  };
-                return { content: [{ type: 'text' as const, text: JSON.stringify(data) }] };
-              }
-              return call('records/' + id + (name === 'get_related' ? '/related' : ''));
-            },
+            async ({ id }) =>
+              call(name, 'records/' + id + (name === 'get_related' ? '/related' : '')),
           );
         }
         if (p.scope === 'write') {
@@ -124,7 +160,7 @@ export function mcpRoutes(app: CloudApp) {
               description: 'Create a record on explicit request.',
               inputSchema: z.object({ type: kind, payload }),
             },
-            async (input) => call('records', 'POST', input),
+            async (input) => call('create_record', 'records', 'POST', input),
           );
           server.registerTool(
             'update_record',
@@ -132,7 +168,8 @@ export function mcpRoutes(app: CloudApp) {
               description: 'Update named fields on explicit request.',
               inputSchema: z.object({ id: uuid, patch: payload }),
             },
-            async (input) => call('records/' + input.id, 'PATCH', { patch: input.patch }),
+            async (input) =>
+              call('update_record', 'records/' + input.id, 'PATCH', { patch: input.patch }),
           );
           server.registerTool(
             'create_relation',
@@ -141,7 +178,7 @@ export function mcpRoutes(app: CloudApp) {
               inputSchema: z.object({ from: uuid, to: uuid, kind: z.string() }),
             },
             async (input) =>
-              call('records', 'POST', {
+              call('create_relation', 'records', 'POST', {
                 type: 'tupa.relation',
                 payload: { ...input, origin: 'manual' },
               }),
@@ -152,7 +189,8 @@ export function mcpRoutes(app: CloudApp) {
               description: 'Create a note on explicit request.',
               inputSchema: z.object({ title: z.string(), content: z.string() }),
             },
-            async (input) => call('records', 'POST', { type: 'tupa.note', payload: input }),
+            async (input) =>
+              call('create_note', 'records', 'POST', { type: 'tupa.note', payload: input }),
           );
         }
         return server;

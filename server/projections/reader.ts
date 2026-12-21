@@ -1,3 +1,4 @@
+import { audited } from '../auth/access-audit';
 import { definitions, type Projection } from './catalog';
 import { pageInput } from '@tupa/schemas/projections';
 import type { CloudApp } from '../api/types';
@@ -62,36 +63,56 @@ export function projectionReader(app: CloudApp, db: DB) {
   app.get('/v1/projections', async (c) => {
     const raw = c.req.header('authorization')?.match(/^Bearer (view_[a-f0-9]{64})$/i)?.[1];
     requireThat(raw, 401, 'projection_required');
-    requireThat(c.req.header('x-zone-id') === undefined, 403, 'zone_forbidden');
-    const page = pageInput.parse(c.req.query());
-    requireThat(Object.values(c.req.queries()).every((args) => args?.length === 1));
     const hash = await digest(raw);
     const viewer = await access(db, hash);
-    const definition = definitions[viewer.purpose];
-    const rows = await sources(db, viewer, definition);
-    const items = await render(definition, rows, viewer);
-    const { scope } = await describe(viewer);
-    const snapshot = await digest(
-      'snapshot:' + scope + ':' + items.map((i) => i.revision).join(':'),
+    return audited(
+      db,
+      {
+        user: viewer.subject,
+        recipient: 'projection',
+        source: 'http',
+        appId: viewer.appId,
+        grantId: viewer.id,
+        purpose: viewer.purpose,
+      },
+      async () => {
+        requireThat(c.req.header('x-zone-id') === undefined, 403, 'zone_forbidden');
+        const page = pageInput.parse(c.req.query());
+        requireThat(Object.values(c.req.queries()).every((args) => args?.length === 1));
+        const definition = definitions[viewer.purpose];
+        const rows = await sources(db, viewer, definition);
+        const items = await render(definition, rows, viewer);
+        const { scope } = await describe(viewer);
+        const snapshot = await digest(
+          'snapshot:' + scope + ':' + items.map((i) => i.revision).join(':'),
+        );
+        const offset = page.after ? items.findIndex((i) => i.key === page.after) + 1 : 0;
+        const end = offset + Number(page.limit ?? 100);
+        requireThat(
+          !page.snapshot || (page.snapshot === snapshot && offset > 0),
+          409,
+          'snapshot_changed',
+        );
+        return c.json({
+          version: 1,
+          purpose: viewer.purpose,
+          scope,
+          snapshot,
+          expiresAt: viewer.expiresAt,
+          items: items.slice(offset, end),
+          ...(end < items.length ? { next: items[end - 1]!.key } : {}),
+        });
+      },
+      async () => {
+        const current = await access(db, hash);
+        requireThat(
+          current.seed === viewer.seed && current.id === viewer.id,
+          403,
+          'access_changed',
+        );
+        requireThat(current.generation === viewer.generation, 409, 'snapshot_changed');
+        requireThat(current.expiresAt === viewer.expiresAt, 403, 'access_changed');
+      },
     );
-    const offset = page.after ? items.findIndex((i) => i.key === page.after) + 1 : 0;
-    const end = offset + Number(page.limit ?? 100);
-    const current = await access(db, hash);
-    requireThat(current.seed === viewer.seed && current.id === viewer.id, 403, 'access_changed');
-    requireThat(current.generation === viewer.generation, 409, 'snapshot_changed');
-    requireThat(
-      !page.snapshot || (page.snapshot === snapshot && offset > 0),
-      409,
-      'snapshot_changed',
-    );
-    return c.json({
-      version: 1,
-      purpose: viewer.purpose,
-      scope,
-      snapshot,
-      expiresAt: current.expiresAt,
-      items: items.slice(offset, end),
-      ...(end < items.length ? { next: items[end - 1]!.key } : {}),
-    });
   });
 }

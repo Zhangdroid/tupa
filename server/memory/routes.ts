@@ -1,10 +1,12 @@
+import type { StoredGrant } from '@tupa/schemas/evidence';
+import { audited, evidenceAccess } from '../auth/access-audit';
 import { uuid } from '@tupa/schemas';
 import { policyEvidence, resolveEvidence } from './evidence';
 import { z } from 'zod';
 import type { CloudApp } from '../api/types';
 import { json, session } from '../api/request';
 import { rateLimit, recheckPrincipal } from '../auth/credentials';
-import { requireThat, type Platform } from '../core/platform';
+import { requireThat, type Platform, type Principal } from '../core/platform';
 import { coverage, searchMemory } from './search';
 import { processJobs } from './jobs';
 export const processInput = z.strictObject({ limit: z.number().int().min(1).max(10).default(2) });
@@ -15,20 +17,50 @@ const evidencePage = z.strictObject({
     .optional(),
   after: uuid.optional(),
 });
+// Both transports use the same permission checks. The source comes from the
+// registered handler and cannot be overridden by headers or tool arguments.
+export function readEvidence(
+  platform: Platform,
+  p: Principal,
+  grant: StoredGrant | undefined,
+  source: 'http' | 'mcp',
+  input: () => { limit?: number | undefined; after?: string | undefined },
+) {
+  requireThat(p.scope === 'evidence' && grant, 403, 'app_grant_required');
+  return audited(
+    platform.db,
+    evidenceAccess(p, grant, source),
+    async () => {
+      requireThat(
+        grant.zoneId === p.zoneId && (source !== 'mcp' || grant.allowMcp),
+        403,
+        'app_forbidden',
+      );
+      const { limit, after } = input();
+      requireThat('policy' in grant || (limit === undefined && after === undefined));
+      const page =
+        'policy' in grant
+          ? await policyEvidence(platform.db, p.zoneId, grant.policy, limit ?? 20, after)
+          : { items: await resolveEvidence(platform.db, p.zoneId, grant.sources) };
+      return { version: 1, ...page };
+    },
+    () => recheckPrincipal(platform, p),
+  );
+}
 export function memoryRoutes(app: CloudApp, platform: Platform) {
   app.get('/v1/memory/evidence', async (c) => {
-    const p = c.get('principal');
-    const grant = c.get('evidenceGrant');
-    requireThat(p.scope === 'evidence' && grant, 403, 'app_grant_required');
-    const { limit, after } = evidencePage.parse(c.req.query());
-    requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
-    requireThat('policy' in grant || (limit === undefined && after === undefined));
-    const page =
-      'policy' in grant
-        ? await policyEvidence(platform.db, p.zoneId, grant.policy, Number(limit ?? 20), after)
-        : { items: await resolveEvidence(platform.db, p.zoneId, grant.sources) };
-    await recheckPrincipal(platform, p);
-    return c.json({ version: 1, ...page });
+    const page = await readEvidence(
+      platform,
+      c.get('principal'),
+      c.get('evidenceGrant'),
+      'http',
+      () => {
+        const { limit, after } = evidencePage.parse(c.req.query());
+        requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
+        return { limit: limit ? Number(limit) : undefined, after };
+      },
+    );
+    return c.json(page);
   });
   app.post('/v1/memory/search', async (c) => {
     const p = c.get('principal');

@@ -20,6 +20,7 @@ export const projectionBodies = {
   'POST /v1/me/projection-grants': projectionInput,
 };
 export interface Access {
+  subject: string;
   id: string;
   bindingId: string;
   zone: string;
@@ -30,7 +31,7 @@ export interface Access {
   purpose: ProjectionRequest['purpose'];
   generation: number;
 }
-const active = `SELECT (SELECT coalesce(max(seq),0) FROM changes WHERE zone=b.zone) AS generation,v.id, b.id AS bindingId, b.zone, b.participant,n.app AS appId,
+const active = `SELECT (SELECT coalesce(max(seq),0) FROM changes WHERE zone=b.zone) AS generation,v.id, b.subject, b.id AS bindingId, b.zone, b.participant,n.app AS appId,
   min(v.expires,coalesce(b.until_ms,v.expires)) AS expiresAt,n.seed,v.purpose
   FROM projection_grants v JOIN active_bindings b ON b.id=v.binding AND b.zone=v.zone
   JOIN projection_policies p ON p.zone=b.zone AND p.purpose=v.purpose

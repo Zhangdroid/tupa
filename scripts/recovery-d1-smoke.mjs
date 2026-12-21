@@ -33,6 +33,17 @@ export async function exerciseD1({ url, key, config, temp, pepper, port, start, 
   const path = 'records/' + record.id;
   await call(path, 'PATCH', { patch: { title: 'After' } });
   const history = await call(path + '/history');
+  const owner = token;
+  const grant = await call('me/app-grants', 'POST', {
+    appId: 'example.restore',
+    zoneId: record.zoneId,
+    policy: { kind: 'book.title', recordTypes: ['tupa.book'] },
+  });
+  token = grant.token;
+  await call('memory/evidence');
+  token = owner;
+  const historyOfAccess = await call('me/access-audit');
+  assert.equal(historyOfAccess.items[0].grantId, grant.id);
   await stop();
   const archive = join(temp, 'archive');
   const platform = await getPlatformProxy({
@@ -95,6 +106,7 @@ export async function exerciseD1({ url, key, config, temp, pepper, port, start, 
   token = undefined;
   token = (await call('auth/login', 'POST', login)).accessToken;
   assert.ok(token);
+  assert.deepEqual(await call('me/access-audit'), historyOfAccess);
   assert.equal((await call(path)).payload.title, 'After');
   assert.deepEqual(await call(path + '/history'), history);
   assert.deepEqual(await call('assets/' + hash), bytes);

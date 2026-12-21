@@ -15,6 +15,7 @@ import { syncRoutes } from '../records/sync';
 import { zoneRoutes } from '../sharing/zones';
 import { aiRoutes } from '../ai/routes';
 import { storageUsageRoutes } from '../assets/usage';
+import { evidenceAccess, recordAccess } from '../auth/access-audit';
 import { authRoutes, authenticate } from '../auth/routes';
 import { assetRoutes } from '../assets/routes';
 import { mcpRoutes } from '../mcp/routes';
@@ -63,14 +64,16 @@ export function createApp(platform: Platform) {
     if (p.scope === 'evidence') {
       requireThat(p.appGrant, 403, 'app_forbidden');
       const grant = storedGrant.parse(JSON.parse(p.appGrant));
-      requireThat(
+      const mcp = c.req.path === '/mcp';
+      const authorized =
         grant.zoneId === p.zoneId &&
-          p.zone === p.zoneId &&
-          ((c.req.method === 'GET' && c.req.path === '/v1/memory/evidence') ||
-            (grant.allowMcp && c.req.method === 'POST' && c.req.path === '/mcp')),
-        403,
-        'app_forbidden',
-      );
+        p.zone === p.zoneId &&
+        ((c.req.method === 'GET' && c.req.path === '/v1/memory/evidence') ||
+          (grant.allowMcp && c.req.method === 'POST' && mcp));
+      if (!authorized) {
+        await recordAccess(platform.db, evidenceAccess(p, grant, mcp ? 'mcp' : 'http'), 'denied');
+        throw new Failure(403, 'app_forbidden');
+      }
       c.set('evidenceGrant', grant);
     } else if (
       c.req.method !== 'GET' &&
@@ -89,6 +92,6 @@ export function createApp(platform: Platform) {
   aiRoutes(app, platform);
   memoryRoutes(app, platform);
   assetRoutes(app, platform);
-  mcpRoutes(app);
+  mcpRoutes(app, platform);
   return app;
 }

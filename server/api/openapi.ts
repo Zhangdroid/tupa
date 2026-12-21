@@ -1,3 +1,4 @@
+import { accessAuditPage, accessAuditQuery } from '@tupa/schemas/access-audit';
 import {
   entityGraphPage,
   entityIdentityQuery,
@@ -192,6 +193,9 @@ export function openapi(app: CloudApp) {
     if (graph)
       for (const [name, field] of Object.entries(graph.shape))
         parameters.push({ name, in: 'query', schema: schema(field as z.ZodType) });
+    if (op === 'GET /v1/me/access-audit')
+      for (const [name, field] of Object.entries(accessAuditQuery.shape))
+        parameters.push({ name, in: 'query', schema: schema(field) });
     if (op === 'GET /v1/entities/{id}/duplicates')
       parameters.push(
         {
@@ -302,6 +306,13 @@ export function openapi(app: CloudApp) {
             ? {
                 content: {
                   'application/json': { schema: component('EntityGraphPage', entityGraphPage) },
+                },
+              }
+            : {}),
+          ...(op === 'GET /v1/me/access-audit'
+            ? {
+                content: {
+                  'application/json': { schema: component('AccessAuditPage', accessAuditPage) },
                 },
               }
             : {}),

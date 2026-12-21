@@ -1,3 +1,4 @@
+import type { AccessAuditPage, AccessAuditQuery } from '@tupa/schemas/access-audit';
 import type {
   EntityGraphPage,
   EntityIdentityQuery,
@@ -518,6 +519,11 @@ export class TupaClient implements SyncProvider {
   }
   entityTimeline(id: string, query?: EntityTimelineQuery) {
     return this.json<EntityGraphPage>(entityGraphPath(id, 'timeline', query));
+  }
+  accessAudit(query: AccessAuditQuery = {}) {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(query)) if (v !== undefined) params.set(k, String(v));
+    return this.json<AccessAuditPage>('me/access-audit' + (params.size ? '?' + params : ''));
   }
   appGrantPolicies() {
     return this.json<{ version: 1; items: EvidencePolicyDescriptor[] }>('me/app-grants/policies');
