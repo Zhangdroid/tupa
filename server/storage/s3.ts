@@ -3,7 +3,11 @@ import { objectBindings, type StorageEnv } from './config';
 import type { ObjectAdapter } from './contracts';
 
 // An existing private bucket, independent of the compute host and metadata store.
-export function s3(env: StorageEnv, send: typeof fetch = globalThis.fetch): ObjectAdapter {
+export function s3(
+  env: StorageEnv,
+  send: typeof fetch = globalThis.fetch,
+  createOnly = false,
+): ObjectAdapter {
   const cfg = objectBindings(env);
   if (!cfg.TUPA_OBJECTS) throw Error('s3_not_configured');
   const region = cfg.TUPA_S3_REGION!,
@@ -22,6 +26,7 @@ export function s3(env: StorageEnv, send: typeof fetch = globalThis.fetch): Obje
     const signed = await client.sign(origin + '/' + bucket + '/' + key, {
       method,
       ...(body ? { body } : {}),
+      ...(method === 'PUT' && createOnly ? { headers: { 'If-None-Match': '*' } } : {}),
       redirect: 'manual',
     });
     const res = await send(signed, {

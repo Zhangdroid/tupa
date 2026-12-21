@@ -2,7 +2,7 @@
 
 These commands cover the Node server with its built-in SQLite and local file adapters. Use a dedicated `TUPA_DATA` directory. The copy contains every ordinary file there, including accounts, sessions, record history, object bytes, incomplete uploads, search indexes, the local bootstrap file and any undelivered outbox messages. Keep external configuration, credentials and the matching server release separately so you can start the restored installation with the same origin and settings.
 
-A full backup is sensitive, unencrypted and installation-specific. Restrict directory access, encrypt offline copies, and keep an independent copy away from the host. The SHA-256 manifest detects accidental corruption. It cannot authenticate a backup from an untrusted party. Use [the portable archive](cloud-archive.md) for moving zone data across adapters. These commands cannot back up D1, S3, R2, external databases or extension-managed data.
+A full backup is sensitive, unencrypted and installation-specific. Restrict directory access, encrypt offline copies, and keep an independent copy away from the host. The SHA-256 manifest detects accidental corruption. It cannot authenticate a backup from an untrusted party. Use [the portable archive](cloud-archive.md) for moving zone data across adapters. The plain local commands do not access remote storage. See below for explicit S3-compatible recovery. Extension-managed data needs a separate backup.
 
 ## Before starting
 
@@ -57,3 +57,20 @@ Configure the job's cleanup step to restart the same release if the job stopped 
 ## Rehearse with disposable data
 
 After `pnpm build`, run `python3 -I -B scripts/recovery-smoke.py` on macOS or Linux. It starts disposable loopback servers, simulates a release with a pending migration and restores its pre-migration snapshot. It verifies sign-in, original file bytes, history, search and continued sync through HTTP. The script uses the local Node release and CLI for process management. The [portable HTTP and MCP suite](../conformance/v1/README.md) runs separately against any implementation.
+
+## SQLite with S3-compatible objects
+
+Build the adapter with `pnpm build`. Stop the installation and its writers, including external maintenance jobs. Configure the existing S3 adapter in a private environment with `TUPA_OBJECTS=s3` and the source bucket credentials. For R2, use its S3-compatible endpoint and bucket credentials. The live Worker binding is not a local credential.
+
+```sh
+node scripts/recovery.mjs backup-s3 /srv/tupa/data /mnt/private/complete
+node scripts/recovery.mjs verify /mnt/private/complete
+```
+
+The command reads each committed object and unfinished upload part referenced by the copied database. It checks the size where recorded and the SHA-256 hash, and materializes a full portable local installation backup. It does not list the bucket or copy unrelated objects. Ordinary `restore` can now recover to local disk with the built-in object adapter, even if the bucket is gone. To recover to another bucket, switch to the **destination** credentials and an empty private bucket supporting conditional PUT. Keep the target exclusive during recovery.
+
+```sh
+node scripts/recovery.mjs restore-s3 /mnt/private/complete /srv/tupa/recovered
+```
+
+The command verifies the archive before writing. It reuses matching objects, creates absent objects with `If-None-Match: *`, reads them back and refuses mismatches. An interrupted attempt may leave verified objects in the destination. Retry with the same archive, bucket and an unused local target. Recovery publishes the local directory only after all objects pass. It retains the local file copies. Protect those copies, the repository and any temporary storage. Reconfigure the host for the intended destination and verify sign-in and attachment reads before switching over. No credentials are copied from environment variables.

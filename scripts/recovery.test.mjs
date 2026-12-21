@@ -229,3 +229,98 @@ await test('preserves pending upload parts and excludes empty WAL sidecars', asy
   ]);
   assert.equal(query(target, 'SELECT hash FROM asset_parts').hash, hash);
 });
+
+await test('collects remote objects and refuses to overwrite or publish unverifiable restores', async (t) => {
+  const { source, object, archive, target, root } = await fixture(t);
+  const { restoreRemote } = await import('./recovery-core.mjs');
+  await rm(object);
+  const part = Buffer.from('unfinished');
+  const partHash = createHash('sha256').update(part).digest('hex');
+  const partKey = 'assets/' + zone + '/' + partHash + '/' + '2'.repeat(64);
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  db.prepare('INSERT INTO asset_objects VALUES(?,?,0,0)').run(partKey, zone);
+  db.prepare('INSERT INTO asset_uploads VALUES(?,?,?,?,?)').run(
+    'upload',
+    zone,
+    partHash,
+    part.length,
+    99999,
+  );
+  db.prepare('INSERT INTO asset_parts VALUES(?,?,?,?)').run('upload', 1, partHash, partKey);
+  db.close();
+  const objects = new Map([
+    [key, bytes],
+    [partKey, part],
+  ]);
+  const store = {
+    get: async (key) => objects.get(key) ?? null,
+    put: async (key, data) => {
+      assert.ok(!objects.has(key));
+      objects.set(key, Buffer.from(data));
+    },
+  };
+  objects.delete(partKey);
+  await assert.rejects(backup(source, archive, store), /missing_or_corrupt_object/);
+  objects.set(partKey, part);
+  await backup(source, archive, store);
+  await verify(archive);
+  await restore(archive, join(root, 'local-copy'));
+  assert.deepEqual(await readFile(join(root, 'local-copy', 'files', partKey)), part);
+  objects.clear();
+  objects.set(partKey, bytes);
+  await assert.rejects(restoreRemote(archive, target, store), /missing_or_corrupt_object/);
+  assert.equal(objects.get(partKey), bytes);
+  await assert.rejects(lstat(target), { code: 'ENOENT' });
+  objects.delete(partKey);
+  await restoreRemote(archive, target, store);
+  assert.deepEqual(objects.get(key), bytes);
+  assert.deepEqual(objects.get(partKey), part);
+  await restoreRemote(archive, join(root, 'repeat'), store);
+  assert.equal(query(target, 'SELECT count(*) AS n FROM changes').n, 1);
+});
+
+await test('signed S3 recovery uses conditional writes and re-reads every restored object', async (t) => {
+  const { source, root, archive, target, object } = await fixture(t);
+  await rm(object);
+  const { build } = await import('esbuild');
+  const outfile = join(root, 'adapter.mjs');
+  await build({
+    entryPoints: [fileURLToPath(new URL('../server/storage/s3.ts', import.meta.url))],
+    platform: 'node',
+    format: 'esm',
+    bundle: true,
+    outfile,
+  });
+  const { pathToFileURL } = await import('node:url');
+  const { s3 } = await import(pathToFileURL(outfile).href);
+  let value = bytes;
+  const methods = [];
+  const adapter = s3(
+    {
+      TUPA_OBJECTS: 's3',
+      TUPA_S3_BUCKET: 'fixture',
+      TUPA_S3_ACCESS_KEY_ID: 'fixture',
+      TUPA_S3_SECRET_ACCESS_KEY: 'fixture',
+      TUPA_S3_REGION: 'us-west-2',
+    },
+    async (req) => {
+      assert.equal(new URL(req.url).pathname, '/fixture/' + key);
+      assert.match(req.headers.get('authorization'), /^AWS4-HMAC-SHA256 /);
+      methods.push(req.method);
+      if (req.method === 'PUT') {
+        assert.equal(req.headers.get('if-none-match'), '*');
+        assert.equal(value, null);
+        value = Buffer.from(await req.arrayBuffer());
+        return new Response();
+      }
+      return value ? new Response(value) : new Response(null, { status: 404 });
+    },
+    true,
+  );
+  const { restoreRemote } = await import('./recovery-core.mjs');
+  await backup(source, archive, adapter.storage);
+  value = null;
+  await restoreRemote(archive, target, adapter.storage);
+  assert.deepEqual(methods, ['GET', 'GET', 'PUT', 'GET']);
+  assert.deepEqual(value, bytes);
+});

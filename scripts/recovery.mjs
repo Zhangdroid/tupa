@@ -1,7 +1,17 @@
+import { backupRemote, restoreObjects } from './recovery-store.mjs';
 import { backup, restore, upgrade, verify } from './recovery-core.mjs';
 
 const [operation, source, destination, ...extra] = process.argv.slice(2);
-const run = new Map(Object.entries({ backup, restore, upgrade, verify })).get(operation);
+const run = new Map(
+  Object.entries({
+    backup,
+    restore,
+    upgrade,
+    verify,
+    'backup-s3': backupRemote,
+    'restore-s3': restoreObjects,
+  }),
+).get(operation);
 if (
   !run ||
   !source ||
@@ -9,7 +19,7 @@ if (
   extra.length
 ) {
   console.error(
-    'Usage: node scripts/recovery.mjs backup|restore|upgrade SOURCE NEW_DIRECTORY or verify ARCHIVE',
+    'Usage: node scripts/recovery.mjs backup|restore|backup-s3|restore-s3|upgrade SOURCE NEW_DIRECTORY or verify ARCHIVE',
   );
   process.exitCode = 2;
 } else {

@@ -189,11 +189,66 @@ async function validate(root, files, expected) {
   }
 }
 
-export async function backup(source, destination) {
+// Read only object keys referenced by this database. Stale objects pending
+// garbage collection are not part of the restore set.
+async function objectRows(root) {
+  const db = new DatabaseSync(join(root, database), { readOnly: true });
+  try {
+    const rows = db
+      .prepare('SELECT * FROM blobs')
+      .all()
+      .map((row) => ({
+        key: row.storage_key ?? row.zone + '/' + row.hash,
+        hash: row.hash,
+        size: row.size,
+      }));
+    if (migrationNames(db).includes('0003_assets.sql'))
+      rows.push(
+        ...db.prepare('SELECT storage_key AS key,hash,NULL AS size FROM asset_parts').all(),
+      );
+    for (const { key, hash } of rows)
+      check(
+        /^(assets\/)?[a-f0-9-]{36}\/[a-f0-9]{64}(\/[a-f0-9]{64})?$/.test(key) &&
+          /^[a-f0-9]{64}$/.test(hash),
+        'invalid_object_key',
+      );
+    return rows;
+  } finally {
+    db.close();
+    // Read-only SQLite can create transient sidecars inside this private staging copy.
+    for (const suffix of ['-wal', '-shm']) await rm(join(root, database + suffix), { force: true });
+  }
+}
+
+function checkObject(bytes, row) {
+  check(
+    bytes &&
+      (row.size === null || bytes.byteLength === row.size) &&
+      createHash('sha256').update(new Uint8Array(bytes)).digest('hex') === row.hash,
+    'missing_or_corrupt_object',
+  );
+}
+
+async function hydrate(data, storage) {
+  for (const row of await objectRows(data)) {
+    const bytes = await storage.get(row.key);
+    checkObject(bytes, row);
+    const file = join(data, 'files', row.key);
+    await mkdir(dirname(file), { recursive: true, mode: 0o700 });
+    const prior = await readFile(file).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    if (prior) checkObject(prior, row);
+    else await writeFile(file, new Uint8Array(bytes), { flag: 'wx', mode: 0o600 });
+  }
+}
+
+export async function backup(source, destination, storage) {
   return fresh(source, destination, async (root, stage) => {
     const data = join(stage, 'data');
     await mkdir(data, { mode: 0o700 });
     await snapshot(root, data);
+    if (storage) await hydrate(data, storage);
     const files = await inventory(data);
     await validate(data, files);
     await writeFile(join(stage, 'manifest.json'), JSON.stringify({ format, files }) + '\n', {
@@ -231,6 +286,24 @@ export async function verify(archive) {
 
 export async function restore(archive, destination) {
   return fresh(archive, destination, checkedArchive);
+}
+
+// Never replace existing remote content. The adapter must use conditional creates.
+// Retry after interruption against the same new bucket and a fresh local target.
+export async function restoreRemote(archive, destination, storage) {
+  return fresh(archive, destination, async (root, stage) => {
+    const result = await checkedArchive(root, stage);
+    for (const row of await objectRows(stage)) {
+      const prior = await storage.get(row.key);
+      if (prior === null) {
+        const bytes = await readFile(join(stage, 'files', row.key));
+        checkObject(bytes, row);
+        await storage.put(row.key, new Uint8Array(bytes).buffer);
+        checkObject(await storage.get(row.key), row);
+      } else checkObject(prior, row);
+    }
+    return result;
+  });
 }
 
 export async function upgrade(source, destination, migrations = defaultMigrations) {
