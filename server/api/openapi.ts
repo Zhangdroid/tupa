@@ -50,7 +50,7 @@ import { projectionBodies } from '../projections/access';
 import { appGrantInput, appGrantPreviewInput, revokeAppGrantsInput } from '@tupa/schemas/evidence';
 import { memoryQuery } from '../memory/search';
 import { processInput } from '../memory/routes';
-import { invocation } from '@tupa/schemas/inference';
+import { invocation, planInput, inferencePlan } from '@tupa/schemas/inference';
 import { shareBodies } from '../sharing/routes';
 import { z } from 'zod';
 import { kind, mutation, payload, uuid } from '@tupa/schemas';
@@ -144,6 +144,7 @@ const bodies: Record<string, z.ZodType> = {
     content: z.string().max(256000),
   }),
   'POST /v1/ai/invoke': invocation,
+  'POST /v1/ai/plan': planInput,
   'POST /v1/timeline/history': multiZoneHistoryQuery,
   'POST /v1/entities/duplicates/preview': duplicatePreviewInput,
   'POST /v1/memory/reindex/jobs/{id}/resume': resumeReindex,
@@ -218,6 +219,7 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/me/proposals/preview': proposalPreview,
   'POST /v1/me/proposals/review': proposalReview,
   'POST /v1/ai/proposals': proposalReceipt,
+  'POST /v1/ai/plan': inferencePlan,
   'GET /v1/me/proposal-grants': z.object({ items: z.array(proposalGrant) }),
   'POST /v1/me/proposal-grants': proposalGrant.extend({ token: z.string() }),
   'GET /v1/me/proposals': proposalPage,

@@ -111,3 +111,25 @@ sending them to an external provider.
 
 The tests inject fake fetch responses and use in-process fixtures. They run
 without provider credentials.
+
+## Review a model request before execution
+
+From an administrator session call `client.planInference(request)` or
+`POST /v1/ai/plan`. Submit the invocation's version, model alias, task and
+input. This sends the input to your own Tupa host for contract validation.
+The built-in planner never calls the model, billing service or execution hook.
+It returns the runtime model, protocol, destination class, configured endpoint
+if present, remote approval requirement and UTF-8 byte count of the JSON
+input. The byte count is not a token or cost estimate.
+
+Keep the exact request and fingerprint private. Show the full input and
+destination to the person reviewing it. After approval, submit the original
+request to `client.invoke` with `expectedPlan` set to the fingerprint. Remote
+calls still require the exact `approvedEndpoint`. JSON key order within input
+matters. Any input, profile or task contract change requires new review. A
+mismatch returns 409 before model execution. Approval and policy checks
+still apply. The fingerprint is a consistency check and grants no authority.
+
+This does not bind a provider's changing implementation, network routing,
+credentials or prices. Older servers may reject the extra field. Never
+silently drop it or automatically fall back to a different model.

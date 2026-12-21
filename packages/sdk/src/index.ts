@@ -100,7 +100,12 @@ import type {
   EvidencePolicyDescriptor,
   AppGrantPreviewInput,
 } from '@tupa/schemas/evidence';
-import type { Invocation, ModelProfile } from '@tupa/schemas/inference';
+import {
+  inferencePlan,
+  type PlanInput,
+  type Invocation,
+  type ModelProfile,
+} from '@tupa/schemas/inference';
 import type { CloudRecord, Mutation, Payload } from '@tupa/schemas';
 export class CloudError extends Error {
   constructor(
@@ -268,6 +273,9 @@ export class TupaClient implements SyncProvider {
         }
       >;
     }>('ai/models');
+  }
+  async planInference(request: PlanInput) {
+    return inferencePlan.parse(await this.json('ai/plan', 'POST', request));
   }
   invoke(request: Invocation) {
     return this.json<{ version: 1; model: string; task: string; output: unknown }>(

@@ -169,3 +169,41 @@ it('keeps AI off by default, binds only the chosen service and accepts a model o
   });
   expect(JSON.stringify(models.list())).not.toContain('private-test');
 });
+
+it('preflights exact input and routing without invocation, credential disclosure or approval', async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response('data: [DONE]\n\n'));
+  const authorizeTask = vi.fn(async () => true);
+  const create = (model: string) =>
+    createModels({
+      profiles: [{ ...profile, model }],
+      fetch,
+      authorizeTask,
+      secrets: { desk: { apiKey: 'sensitive-key' } },
+    });
+  const gateway = create('first');
+  const request = {
+    ...call,
+    version: 1 as const,
+    input: { ...input, messages: [{ role: 'user', content: 'sensitive-message 中文' }] },
+  };
+  const plan = await gateway.preview(request);
+  expect(plan).toMatchObject({
+    destination: 'remote',
+    requiresApproval: true,
+    endpoint,
+    runtimeModel: 'first',
+    inputBytes: new TextEncoder().encode(JSON.stringify(request.input)).length,
+  });
+  expect(JSON.stringify(plan)).not.toContain('sensitive');
+  await expect(gateway.preview({ ...request, input: {} })).rejects.toThrow();
+  const checked = { ...request, expectedPlan: plan.fingerprint };
+  await expect(gateway.invoke(checked)).rejects.toThrow('remote_approval_required');
+  const approved = { ...checked, approvedEndpoint: endpoint };
+  await expect(gateway.invoke({ ...approved, input })).rejects.toThrow('inference_plan_changed');
+  await expect(create('second').invoke(approved)).rejects.toThrow('inference_plan_changed');
+  expect(fetch).not.toHaveBeenCalled();
+  expect(authorizeTask).not.toHaveBeenCalled();
+  await gateway.invoke(approved);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(authorizeTask).toHaveBeenCalledTimes(1);
+});

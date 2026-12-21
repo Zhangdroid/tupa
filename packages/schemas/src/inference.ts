@@ -11,11 +11,29 @@ export const modelProfile = z.strictObject({
   tasks: z.array(identifier).min(1).max(32),
 });
 export type ModelProfile = z.infer<typeof modelProfile>;
-export const invocation = z.strictObject({
+export const planInput = z.strictObject({
   version: z.literal(1),
   model: identifier,
   task: identifier,
   input: z.json(),
+});
+export type PlanInput = z.infer<typeof planInput>;
+const planId = z.string().regex(/^[a-f0-9]{64}$/);
+export const inferencePlan = z.strictObject({
+  version: z.literal(1),
+  model: identifier,
+  task: identifier,
+  runtimeModel: modelProfile.shape.model,
+  protocol: identifier,
+  destination: z.enum(['in-process', 'loopback', 'remote']),
+  endpoint: modelProfile.shape.endpoint,
+  requiresApproval: z.boolean(),
+  inputBytes: z.int().nonnegative(),
+  fingerprint: planId,
+});
+export type InferencePlan = z.infer<typeof inferencePlan>;
+export const invocation = planInput.extend({
+  expectedPlan: planId.optional(),
   approvedEndpoint: z.string().max(2048).optional(),
 });
 export type Invocation = z.infer<typeof invocation>;

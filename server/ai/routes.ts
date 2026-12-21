@@ -1,5 +1,6 @@
 import { requireThat } from '../core/platform';
-import { rateLimit } from '../auth/credentials';
+import { planInput } from '@tupa/schemas/inference';
+import { rateLimit, recheckPrincipal } from '../auth/credentials';
 import { z } from 'zod';
 import { json } from '../api/request';
 import type { Principal } from '../core/platform';
@@ -18,6 +19,17 @@ export function aiRoutes(app: CloudApp, platform: Platform) {
   app.get('/v1/ai/models', (c) => {
     operator(c.get('principal'));
     return c.json({ version: 1, items: platform.models?.list() ?? [] });
+  });
+  app.post('/v1/ai/plan', async (c) => {
+    const principal = c.get('principal');
+    operator(principal);
+    c.header('Cache-Control', 'no-store');
+    await rateLimit(platform, 'ai-plan', principal.user, 120);
+    const request = planInput.parse(await json(c));
+    requireThat(platform.models, 404, 'model_not_found');
+    const plan = await platform.models.preview(request);
+    await recheckPrincipal(platform, principal);
+    return c.json(plan);
   });
   app.post('/v1/ai/invoke', async (c) => {
     const principal = c.get('principal');

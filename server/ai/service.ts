@@ -5,10 +5,13 @@ import {
   modelProfile,
   identifier,
   invocation,
+  planInput,
+  inferencePlan,
+  type PlanInput,
   type ModelProfile,
   type ChatOutput,
 } from '@tupa/schemas/inference';
-import { Failure, requireThat } from '../core/platform';
+import { Failure, requireThat, digest } from '../core/platform';
 import { checkedEndpoint, isLoopback } from './endpoint';
 import { formats } from './presets';
 import { streamAI, type AICredentials } from './providers';
@@ -114,7 +117,33 @@ export function createModels(options: ModelOptions = {}) {
         : {};
     models.set(profile.id, { profile, tasks, remote: !!url && !isLoopback(url), secret });
   }
+  async function preview(value: PlanInput) {
+    const request = planInput.parse(value);
+    const entry = models.get(request.model);
+    requireThat(entry, 404, 'model_not_found');
+    const { profile, remote, tasks } = entry;
+    const task = tasks.get(request.task);
+    requireThat(task, 422, 'task_not_supported');
+    // Only validate the submitted JSON. Do not contact providers or call execution hooks.
+    task.parse(request.input);
+    const fingerprint = await digest(
+      JSON.stringify(['tupa.ai.plan.v1', request, profile, task.schema]),
+    );
+    return inferencePlan.parse({
+      version: 1,
+      model: request.model,
+      task: request.task,
+      runtimeModel: profile.model,
+      protocol: profile.protocol,
+      destination: remote ? 'remote' : profile.endpoint ? 'loopback' : 'in-process',
+      ...(profile.endpoint ? { endpoint: profile.endpoint } : {}),
+      requiresApproval: remote,
+      inputBytes: new TextEncoder().encode(JSON.stringify(request.input)).byteLength,
+      fingerprint,
+    });
+  }
   return {
+    preview,
     list() {
       return Array.from(models.values(), ({ profile, tasks, remote }) => ({
         ...profile,
@@ -135,6 +164,15 @@ export function createModels(options: ModelOptions = {}) {
         403,
         'remote_approval_required',
       );
+      if (request.expectedPlan) {
+        const plan = await preview({
+          version: 1,
+          model: request.model,
+          task: request.task,
+          input: request.input,
+        });
+        requireThat(plan.fingerprint === request.expectedPlan, 409, 'inference_plan_changed');
+      }
       const input = task.parse(request.input);
       signal.throwIfAborted();
       if (options.authorizeTask) {

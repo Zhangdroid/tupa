@@ -103,7 +103,11 @@ it('runs a custom record, model and independent object store through real accoun
       task: 'chat',
       input: { messages: [{ role: 'user', content: 'hello' }], maxTokens: 10 },
     };
-    expect((await client.invoke(invocation)).output).toEqual({ text: 'hello', reason: 'stop' });
+    const reviewed = await client.planInference(invocation);
+    expect(reviewed.destination).toBe('in-process');
+    expect(
+      (await client.invoke({ ...invocation, expectedPlan: reviewed.fingerprint })).output,
+    ).toEqual({ text: 'hello', reason: 'stop' });
     await client.logout();
     await client.register('other@example.test', 'other-passphrase-example');
     await expect(client.invoke(invocation)).rejects.toThrow('owner_required');
