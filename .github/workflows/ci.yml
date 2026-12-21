@@ -60,6 +60,8 @@ jobs:
         run: node scripts/roundtrip.mjs --recovery
       - name: Combine Workers and D1 with the S3 fixture
         run: node scripts/roundtrip.mjs --s3
+      - name: Verify v1 on Workers with D1 and the local S3 adapter fixture
+        run: node scripts/roundtrip.mjs --conformance --s3
       - name: Test the self-hosted container
         run: |
           node scripts/start.mjs nas --apply

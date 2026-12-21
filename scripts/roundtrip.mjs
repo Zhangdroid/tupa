@@ -166,7 +166,8 @@ try {
       ['Workers', url, key],
     ]) {
       console.log('Running v1 conformance on ' + name);
-      const report = execFileSync(python, ['-I', '-B', 'conformance/v1/run.py'], {
+      // Let the local S3 fixture serve signed requests while the Python client runs.
+      const runner = spawn(python, ['-I', '-B', 'conformance/v1/run.py'], {
         stdio: ['ignore', 'pipe', 'inherit'],
         env: {
           ...env,
@@ -175,7 +176,11 @@ try {
           TUPA_TEST_BOOTSTRAP: bootstrap,
         },
       });
-      await writeFile(join(temp, name + '.json'), report);
+      const output = [];
+      runner.stdout.on('data', (chunk) => output.push(chunk));
+      const [status] = await once(runner, 'close');
+      if (status !== 0) throw Error(name + ' conformance failed');
+      await writeFile(join(temp, name + '.json'), Buffer.concat(output));
       console.log(name + ' v1 conformance passed.');
     }
     execFileSync(

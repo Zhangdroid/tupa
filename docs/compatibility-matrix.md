@@ -70,3 +70,13 @@ installation. These checks cover older callers that cannot adopt new routes,
 including the original trip, grant and projection contracts. They do not use
 live credentials. For a replacement backend, extract the frozen release ZIP
 and follow the [portable test instructions](../conformance/v1/README.md) instead.
+
+## Exercise the mixed S3 adapter
+
+Run `node scripts/roundtrip.mjs --conformance --s3` to compare a fresh standalone
+Node service with a local Worker using emulated D1 and a disposable in-memory
+S3 endpoint. The runner also requires actual PUT, GET and DELETE requests at the
+fixture. No cloud credentials or existing account are required. The fixture
+checks the authorization header prefix, not full signature verification,
+bucket policies or production behavior. Keep the separate archive round trip
+with `node scripts/roundtrip.mjs --s3` for restore coverage.
