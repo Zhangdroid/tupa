@@ -122,3 +122,26 @@ It includes storage and migration diagnostics, combined pending and failed
 background and memory job counts. A failed job or a backlog above your chosen
 threshold requires attention. Exit 0 means every requested signal is healthy,
 1 signals an issue and 2 means invalid arguments or runtime.
+
+## Check a release before scheduling an upgrade
+
+Use a clean, trusted candidate checkout with local Git history. Record the
+full installed commit during deployment. A scheduler can compare that commit
+with the candidate and optionally restore and migrate a completed archive in
+private temporary storage.
+
+```sh
+node scripts/tupa.mjs update-check --installed "$INSTALLED_COMMIT" --archive /mnt/private/backup
+```
+
+The command compares the local commits without fetching, switching versions,
+installing dependencies or touching the running service. Pin the candidate
+checkout for the duration of the check. It rejects divergent history, earlier
+candidates, changes to existing SQL migrations and gaps in the sequence.
+Review the dependency and v1 test changes separately. A clean result without
+`--archive` only verifies the revision and migration plan. Neither mode
+authenticates releases or asserts wire compatibility. Run the frozen suite
+and review the proposed changes before approving a rollout.
+
+Read `updateAvailable` in successful JSON reports. Exit 1 indicates a blocked
+comparison or rehearsal. Exit 2 indicates bad arguments or runtime.

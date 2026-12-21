@@ -49,7 +49,7 @@ jobs:
             python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/retrieval-bridge.mjs"
           done
       - name: Test setup plans and provisioning safeguards
-        run: node --test scripts/start.test.mjs scripts/doctor.test.mjs scripts/monitor.test.mjs
+        run: node --test scripts/start.test.mjs scripts/doctor.test.mjs scripts/monitor.test.mjs scripts/update-check.test.mjs
       - name: Verify first setup on an empty local host and restart
         run: python3 -I -B scripts/install-smoke.py
       - name: Verify cloud archive integrity

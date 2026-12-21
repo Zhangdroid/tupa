@@ -223,7 +223,7 @@ function settings(args) {
   return values;
 }
 
-export async function rehearse(args) {
+export async function rehearsalReport(args) {
   const report = { version: 1, ok: false, stage: 'arguments' };
   let scratch;
   try {
@@ -287,7 +287,12 @@ export async function rehearse(args) {
     report.ok = true;
   } catch (error) {
     report.issue = problems.has(error.message) ? error.message : report.stage + '_failed';
-    process.exitCode = report.stage === 'arguments' ? 2 : 1;
   }
+  return report;
+}
+
+export async function rehearse(args) {
+  const report = await rehearsalReport(args);
+  if (!report.ok) process.exitCode = report.stage === 'arguments' ? 2 : 1;
   console.log(JSON.stringify(report));
 }
