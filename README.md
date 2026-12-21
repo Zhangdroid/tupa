@@ -88,7 +88,7 @@ Apps and agents use the same permission checks. Keep records, original files and
 
 ## Verify another implementation
 
-The [v1 conformance suite](conformance/v1/README.md) runs independently against any disposable server using Python 3.9+ and the standard library. Copy it out of this checkout to compare implementations. In this repository, `pnpm test:contract` starts temporary Node and Workers instances, runs the same cases on both and compares their reports. Set `PYTHON` to select an interpreter.
+The [v1 conformance suite](conformance/v1/README.md) runs independently against any disposable server using Python 3.9+ and the standard library. Copy it out of this checkout to compare implementations. In this repository, `pnpm test:contract` starts temporary Node and Workers instances, runs the same cases on both and compares their reports. Set `PYTHON` to select an interpreter. Run `TUPA_CONTRACT_BUNDLE=../tupa-v1.zip pnpm test:contract` to [freeze a passing baseline](conformance/v1/README.md#freeze-a-verified-release) for a future rewrite.
 
 ## Develop and deploy
 

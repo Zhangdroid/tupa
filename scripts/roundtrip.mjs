@@ -21,6 +21,9 @@ const env = {
   TUPA_OBJECTS: 'default',
   TUPA_MEMORY_MODELS: '',
   TUPA_MEMORY_REMOTE: '',
+  TUPA_MEMORY_REGIONS: '',
+  TUPA_MEMORY_TERMS: '',
+  TUPA_VECTOR_INDEX_MIB: '',
   TUPA_EMBED_MODEL: '',
   TUPA_VISION_MODEL: '',
   TUPA_EXTENSION: '',
@@ -185,6 +188,18 @@ try {
         join(temp, 'Workers.json'),
       ],
       { stdio: 'inherit' },
+    );
+    const bundle = process.env.TUPA_CONTRACT_BUNDLE;
+    execFileSync(
+      python,
+      [
+        '-I',
+        '-B',
+        'scripts/freeze-contract.py',
+        join(temp, 'Node.json'),
+        bundle ? resolve(bundle) : join(temp, 'v1.zip'),
+      ],
+      { stdio: 'inherit', env },
     );
   } else {
     const smoke = spawn(process.execPath, ['scripts/smoke.mjs'], {

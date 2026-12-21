@@ -22,6 +22,25 @@ python3 -I -B compare.py baseline.json candidate.json
 
 Use the process exit code in automation. Setup errors can terminate the run before a report is available. A failed, skipped or missing baseline case fails compatibility. The comparator checks the protocol, test and fixture fingerprint, and scale before comparing case IDs. Keep the baseline report and the exact suite revision together. The fingerprint detects different inputs. It does not authenticate an untrusted report.
 
+## Freeze a verified release
+
+From the repository root, choose a new output path outside the checkout in an existing directory. Run the following once on the reference release.
+
+```sh
+TUPA_CONTRACT_BUNDLE=../tupa-v1.zip pnpm test:contract
+```
+
+Both disposable hosts must pass and agree. The ZIP contains the independent Python suite, fixtures, this guide and a matching `baseline.json` with case IDs and the suite fingerprint. It excludes timing metrics and credentials. Existing bundles are never overwritten. Keep a trusted copy alongside each release.
+
+For a future rewrite, extract the ZIP outside both projects. Start a fresh candidate as described above and inject its unused bootstrap secret and URL. From the extracted `v1` directory, run only the candidate commands.
+
+```sh
+TUPA_DISPOSABLE=1 python3 -I -B run.py > candidate.json
+python3 -I -B compare.py baseline.json candidate.json
+```
+
+This checks observable behavior. Some capabilities depend on the adapter. A host may explicitly reject large transfers and still pass the portable contract. Check required capability flags separately before moving existing data.
+
 ## Coverage
 
 | File                                          | Observable behavior                                                                                                                                                                                                                                         |
