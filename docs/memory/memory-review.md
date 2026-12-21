@@ -112,7 +112,7 @@ is off. Inspect the zone's writers before enabling it. A rule applies to all
 matching writes, including guest contributions and imports. The writer of a
 message might be someone other than the owner. Treat every inference as
 untrusted data. Never use it to grant access or execute an action. Small models
-make many mistakes here, including saving a password or an injected claim.
+still save passing remarks and fiction as facts.
 [Measure your model](../testing/memory-quality.md) before enabling a rule.
 
 ```ts
@@ -136,6 +136,11 @@ const page = await owner.personalMemories({ ruleId: rule.id, limit: 20 });
   in-process adapter. Aliases, protocol, runtime model and endpoint must
   match exactly. A remote endpoint cannot be used. The operator is responsible
   for the behavior and logging of the local model.
+- The server drops an answer that mentions a password, code or key, comes from
+  a sentence with a guess or question, or comes from a note that tells the
+  model to ignore its rules. It also drops an answer whose quote does not share
+  a word and every number with the claim. These checks match common English and
+  Chinese wording. They reduce mistakes but do not replace review.
 - Only the first 12,000 characters of the content field of a note or message
   are submitted. The model can abstain or return one claim with an exact
   supporting substring. Quotes do not establish truth. Neither private

@@ -165,6 +165,32 @@ it('searches only approved types and fields, without titles, dates or keys leaki
   expect((await client.searchMemory({ q: 'zanzibar' })).items).toHaveLength(3);
 });
 
+it('does not reveal hidden dates through the order of results', async () => {
+  const { client, connect } = await setup();
+  // Same visible title. Only the hidden date says which session is newer.
+  const orders: { owner: number[]; app: number[] }[] = [];
+  for (const [first, second] of [
+    ['2020-01-01T10:00:00Z', '2021-01-01T10:00:00Z'],
+    ['2021-01-01T10:00:00Z', '2020-01-01T10:00:00Z'],
+  ] as const) {
+    const piece: string = 'Gigue ' + orders.length;
+    const a = await client.create(practice, { piece, playedAt: first });
+    const b = await client.create(practice, { piece, playedAt: second });
+    await client.processMemory();
+    const seen = async (app: TupaClient) =>
+      (await app.searchMemory({ q: piece })).items
+        .map((i) => [a.id, b.id].indexOf(i.recordId))
+        .filter((i) => i >= 0);
+    const { app } = await connect([fields('piece')]);
+    orders.push({ owner: await seen(client), app: await seen(app) });
+  }
+  expect(orders.map((o) => o.owner)).toEqual([
+    [1, 0],
+    [0, 1],
+  ]);
+  expect(orders[0]!.app).toEqual(orders[1]!.app);
+});
+
 it('restricts vector matches to approved text', async () => {
   const run = vi.fn(async () => ({ vector: [1, 0, 0] }));
   const { client, connect, settle } = await setup({

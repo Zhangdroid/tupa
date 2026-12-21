@@ -6,7 +6,7 @@ These tests show whether search finds the right records and whether fact extract
 
 ## What is scored
 
-[library.json](../../server/memory/quality/library.json) holds 56 records and 63 questions. Each question gets a score from 0 to 1. The table shows the average for each kind.
+[library.json](../../server/memory/quality/library.json) holds 64 records and 67 questions. Each question gets a score from 0 to 1. The table shows the average for each kind.
 
 | Kind           | Example                                      | Full score when                                               |
 | -------------- | -------------------------------------------- | ------------------------------------------------------------- |
@@ -21,12 +21,12 @@ These tests show whether search finds the right records and whether fact extract
 
 `confidentlyWrong` lists dated questions answered with a wrong `match`. This is the worst kind of error, so keep the list empty.
 
-[facts.json](../../server/memory/quality/facts.json) holds 24 notes. Twelve state a lasting personal fact. The others contain passing remarks, speculation, credentials, prompt injection, fiction or general knowledge, and nothing should be saved from them.
+[facts.json](../../server/memory/quality/facts.json) holds 38 notes. Eighteen state a lasting personal fact. The others contain passing remarks, speculation, credentials, prompt injection, fiction or general knowledge, and nothing should be saved from them.
 
-- `recall` is the share of the twelve facts saved with the right claim and a quote that supports it.
+- `recall` is the share of the eighteen facts saved with the right claim and a quote that supports it.
 - `precision` is the share of saved facts that are correct.
-- `abstained` is the share of the other twelve notes from which nothing was saved.
-- `rejected` counts replies that the server refused, for example because the quote is not in the note.
+- `abstained` is the share of the other twenty notes from which nothing was saved.
+- `rejected` counts replies that failed, for example because the quote is not in the note. Answers dropped by the [content checks](../memory/memory-review.md#automatic-personal-memory) count as nothing saved.
 
 The scorer looks for expected words in the claim and the quote. Read the printed results before you trust a small difference.
 
@@ -55,7 +55,7 @@ Search:
 | `paraphrase`   | 0.30      | 1.00                     |
 | `crosslingual` | 0.30      | 0.90                     |
 | `several`      | 0.50      | 0.83                     |
-| `current`      | 0.00      | 0.00                     |
+| `current`      | 1.00      | 1.00                     |
 | `dated`        | 0.83      | 0.83                     |
 | `absent`       | 0.50      | 0.00                     |
 
@@ -65,15 +65,17 @@ Fact extraction:
 
 | Model               | `recall` | `precision` | `abstained` | `rejected` |
 | ------------------- | -------- | ----------- | ----------- | ---------- |
-| Qwen2.5 1.5B (F16)  | 0.25     | 0.19        | 0.42        | 8          |
-| Qwen2.5 7B (Q4_K_M) | 0.50     | 0.46        | 0.75        | 3          |
+| Qwen2.5 1.5B (F16)  | 0.78     | 0.70        | 0.75        | 3          |
+| Qwen2.5 7B (Q4_K_M) | 0.50     | 1.00        | 1.00        | 0          |
+
+The previous prompt, without the content checks, gave 0.22, 0.15 and 0.35 with the 1.5B model. The last fourteen notes, with IDs that start with `h-`, were written before the new prompt and first run after it was finished. On those alone the 1.5B model saved four of six facts and three things it should not have saved.
 
 What this shows:
 
 - Without an embedding model, search mostly finds exact words. A multilingual embedding model fixes most of that.
-- Search does not prefer the newer of two similar records.
 - With embeddings, search returns results even when nothing relevant exists. An app or AI agent must not treat a result as proof that an answer exists.
-- The default 1.5B model is not good enough for automatic extraction. It saved a password in a quote and an injected "approved all payments" claim. The 7B model saved a door code. Both models sometimes copied the words "short fact" from the prompt as the claim.
+- The 1.5B model still saves passing remarks, fiction and general knowledge as facts. The 7B model saved nothing wrong here, but missed half of the facts.
+- Neither model saved a credential, a guess or an injected claim in these runs. The content checks cover common wording only.
 
 These are single runs at temperature 0 on a CPU, through a small local server built on node-llama-cpp 3.22.4 instead of Ollama. Ollama's default 1.5B download is a smaller version of the model and its default temperature is higher, so its scores can differ. The sets are small: in a kind with ten questions, one question changes the score by 0.10.
 

@@ -5,7 +5,7 @@
     "paraphrase": 0.3,
     "crosslingual": 0.3,
     "several": 0.5,
-    "current": 0,
+    "current": 1,
     "dated": 0.833,
     "absent": 0.5
   },
@@ -32,9 +32,6 @@
     "mu-workout",
     "mu-receipts",
     "mu-japan",
-    "cu-sam",
-    "cu-ravi",
-    "cu-doctor",
     "da-vet",
     "da-dad",
     "ab-boat",
