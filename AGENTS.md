@@ -12,7 +12,7 @@ Tupa is building an open-source family of personal apps with a shared design sys
 
 ## Repository scope
 
-This repository holds the backend: `server`, `packages/schemas`, `packages/sdk`, and the scripts, tests and guides around them. The [README](README.md#repository-layout) explains each folder. Application interfaces do not belong here, including sign-in and sharing pages. The server exposes an API and serves no web pages.
+This repository holds the backend (`server`, `packages/schemas`, `packages/sdk`, and the scripts, tests and guides around them) and the shared [design base](design/README.md) in `design`. The [README](README.md#repository-layout) explains each folder. Application screens do not belong here, including sign-in and sharing pages. The server exposes an API and serves no web pages.
 
 Put a new guide in the matching [docs](docs/README.md) folder and add it to that index. Put operator tools in `scripts/ops` and end-to-end checks in `scripts/verify`.
 

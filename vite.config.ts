@@ -5,12 +5,12 @@ export default defineConfig({
     singleQuote: true,
     trailingComma: 'all',
     printWidth: 100,
-    ignorePatterns: ['**/dist/**', 'pnpm-lock.yaml'],
+    ignorePatterns: ['**/dist/**', '**/generated/**', 'pnpm-lock.yaml'],
   },
   lint: {
     plugins: ['typescript', 'import'],
     options: { typeAware: true, typeCheck: true },
-    ignorePatterns: ['**/dist/**'],
+    ignorePatterns: ['**/dist/**', '**/generated/**'],
     rules: {
       'typescript/no-floating-promises': 'error',
       'typescript/consistent-type-imports': 'error',
@@ -19,6 +19,6 @@ export default defineConfig({
   },
   test: {
     maxWorkers: 2,
-    include: ['packages/*/src/**/*.test.ts', 'server/**/*.test.ts'],
+    include: ['packages/*/src/**/*.test.ts', 'server/**/*.test.ts', 'design/**/*.test.ts'],
   },
 });

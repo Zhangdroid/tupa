@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tupa 控件</title>
+    <meta
+      name="claude:search"
+      content="Tupa 基础 UI 控件：以“流”为底，低调的磨砂和玻璃材质。按钮、输入框、开关、滑块、菜单、工具栏和提示都能操作，玻璃会实时折射背后的画面和文字，液滴会融合与分离。支持深浅色、多种背景和自选照片。Liquid glass UI kit, component gallery."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&family=Noto+Sans+SC:wght@400..800&display=swap"
+    />
+    <link rel="stylesheet" href="../src/controls.css" />
+    <link rel="stylesheet" href="preview.css" />
+  </head>
+  <body>
+    <main id="main" class="t-main">
+      <section class="hero" id="trip">
+        <div class="topbar">
+          <strong>Tupa</strong>
+          <div class="bgs" data-glass="bar" role="group" aria-label="背景">
+            <button data-bg="mist" aria-label="背景：雾" aria-pressed="true"></button
+            ><button data-bg="sand" aria-label="背景：沙"></button
+            ><button data-bg="lake" aria-label="背景：湖"></button>
+            <label class="ph" title="用自己的照片，只在本机显示"
+              ><svg class="t-icon" data-i="photo"></svg
+              ><input type="file" id="file" accept="image/*" aria-label="用自己的照片做背景"
+            /></label>
+            <button id="mode" aria-label="切换浅色或深色"></button>
+          </div>
+        </div>
+        <div class="title">
+          <h1>京都，七天</h1>
+          <p>4月5日至11日，三人同行</p>
+        </div>
+        <button id="drop" aria-label="玻璃液滴，可拖动，也可用方向键移动"></button>
+        <div class="days">
+          <div class="now"><b id="dPlace"></b><span id="dNote"></span></div>
+          <div
+            class="t-segmented t-large"
+            id="days"
+            data-glass="bar"
+            role="radiogroup"
+            aria-label="选择日期"
+          ></div>
+        </div>
+      </section>
+
+      <section class="grid" id="kit" aria-label="控件">
+        <div class="t-card w4 full" data-glass="panel">
+          <h2>按钮</h2>
+          <div class="row">
+            <button class="t-button t-primary" data-glass="primary" data-say="已创建旅程">
+              新建旅程</button
+            ><button class="t-button" data-glass="button" data-say="已复制链接">复制链接</button
+            ><button class="t-button t-ghost" data-glass="ghost" data-say="已跳过">跳过</button
+            ><button
+              class="t-button t-icon-only"
+              data-glass="button"
+              aria-label="分享"
+              data-say="已打开分享"
+              data-ib="share"
+            ></button
+            ><button class="t-button" data-glass="button" disabled>不可用</button>
+          </div>
+          <div class="row push">
+            <button class="t-button t-primary" data-glass="primary" id="save"></button
+            ><button class="t-button t-hold" data-glass="button" id="hold"></button
+            ><span class="hint">点一下看加载，按住才会删除</span>
+          </div>
+        </div>
+        <div class="t-card" data-glass="panel">
+          <h2>开关</h2>
+          <div>
+            <div class="t-row">
+              <span id="s1">离线可用</span
+              ><button
+                class="t-switch"
+                role="switch"
+                aria-checked="true"
+                aria-labelledby="s1"
+              ></button>
+            </div>
+            <div class="t-row">
+              <span id="s2">与同伴共享</span
+              ><button
+                class="t-switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="s2"
+              ></button>
+            </div>
+            <div class="t-row">
+              <span id="s3">航班变动提醒</span
+              ><button
+                class="t-switch"
+                role="switch"
+                aria-checked="true"
+                aria-labelledby="s3"
+              ></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="t-card w3" data-glass="panel">
+          <h2>滑块和步进器</h2>
+          <div>
+            <div class="t-row">
+              <span>每日预算</span><span class="t-value t-num" id="bud"></span>
+            </div>
+            <div class="t-slider" id="budget">
+              <div class="t-tube"></div>
+              <i class="t-thumb"></i
+              ><input type="range" min="0" max="2000" step="50" value="800" aria-label="每日预算" />
+            </div>
+          </div>
+          <div class="t-row push">
+            <span>同行人数</span>
+            <div class="t-stepper" id="people">
+              <button class="t-button t-icon-only" aria-label="减少"></button
+              ><span class="t-count t-value t-num" aria-live="polite"
+                ><span class="t-roll"></span></span
+              ><button class="t-button t-icon-only" aria-label="增加"></button>
+            </div>
+          </div>
+        </div>
+        <div class="t-card w3" data-glass="panel">
+          <h2>分段和标签</h2>
+          <div
+            class="t-segmented"
+            id="seg2"
+            data-glass="track"
+            role="radiogroup"
+            aria-label="视图"
+          ></div>
+          <div class="row" id="chips"></div>
+          <span class="hint push">按住选中的一格左右拖，看文字在镜片下的变化</span>
+        </div>
+
+        <div class="t-card w3" data-glass="panel">
+          <h2>输入框</h2>
+          <label class="t-field"
+            ><span class="t-field-box" data-glass="field"
+              ><input id="fName" type="text" placeholder=" " autocomplete="off" /><span
+                class="t-field-label"
+                >旅程名称</span
+              ><span class="t-field-example" aria-hidden="true">比如 京都秋天</span
+              ><span class="t-field-focus"></span></span
+          ></label>
+          <label class="t-field" id="mail"
+            ><span class="t-field-box" data-glass="field"
+              ><input
+                id="fMail"
+                type="email"
+                placeholder=" "
+                value="lin@example"
+                autocomplete="off" /><span class="t-field-label">同伴邮箱</span
+              ><span class="t-field-focus"></span></span
+            ><span class="t-field-message" role="alert"
+              ><span>邮箱还差一点，比如 lin@example.com</span></span
+            ></label
+          >
+          <div class="row push">
+            <button class="t-button" data-glass="button" id="invite">发送邀请</button
+            ><span class="hint">直接点，看出错时的反馈</span>
+          </div>
+        </div>
+        <div class="t-card w3" data-glass="panel">
+          <h2>菜单和搜索</h2>
+          <div class="t-field t-search" id="search">
+            <span class="t-field-box" data-glass="field"
+              ><svg class="t-icon" data-i="search"></svg
+              ><input
+                type="text"
+                placeholder="搜索地点"
+                aria-label="搜索地点"
+                value="鸭川边的咖啡馆"
+                autocomplete="off" /><button class="t-field-clear" aria-label="清空"></button
+              ><span class="t-field-focus"></span
+            ></span>
+          </div>
+          <div class="t-menu" id="sort">
+            <button class="t-button" data-glass="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="t-label"
+                ><span data-value>按时间排序</span><svg class="t-icon t-chevron" data-i="down"></svg
+              ></span>
+            </button>
+            <div class="t-menu-list" role="menu" aria-label="排序" data-notext></div>
+          </div>
+          <span class="hint push">菜单从按钮里流出来，再断开</span>
+        </div>
+
+        <div class="t-card" data-glass="panel">
+          <h2>复选</h2>
+          <div id="todo"></div>
+        </div>
+        <div class="t-card" data-glass="panel">
+          <h2>单选</h2>
+          <div id="rad" role="radiogroup" aria-label="出行方式"></div>
+        </div>
+        <div class="t-card" data-glass="panel">
+          <h2>加载</h2>
+          <div class="fl" id="fl">
+            <b class="t-num">NH 962　10:05 起飞</b
+            ><span class="hint">北京首都 到 东京羽田，示例数据</span>
+          </div>
+          <div class="t-progress" role="progressbar" aria-label="加载进度" id="bar"></div>
+          <div class="row push">
+            <button class="t-button" data-glass="button" id="reload">重新加载</button>
+          </div>
+        </div>
+        <div class="t-card full all" data-glass="panel">
+          <h2>浮层</h2>
+          <div class="row">
+            <button class="t-button" data-glass="button" id="oSheet">打开底部面板</button
+            ><button class="t-button" data-glass="button" id="oToast">弹出提示</button
+            ><span class="hint">提示从底部工具栏里分离出来，向下划会融回去</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="t-card notes" id="how" data-glass="panel">
+        <div>
+          <h2>三端能做到什么程度</h2>
+          <div class="two">
+            <div>
+              <h3>iOS</h3>
+              <p>
+                iOS 26 起系统自带。<a
+                  href="https://developer.apple.com/documentation/swiftui/glasseffectcontainer"
+                  >GlassEffectContainer</a
+                >
+                就能让几块玻璃靠近时融合、变形。旧系统退回普通毛玻璃。
+              </p>
+            </div>
+            <div>
+              <h3>安卓</h3>
+              <p>
+                安卓 13 起可以用
+                <a href="https://developer.android.com/guide/topics/graphics/agsl">AGSL</a>
+                写同样的折射算法，也有现成的
+                <a href="https://github.com/Kyant0/AndroidLiquidGlass">Backdrop</a>
+                库可以评估。更早的版本退回半透明底色。
+              </p>
+            </div>
+            <div>
+              <h3>网页</h3>
+              <p>
+                就是这个页面的做法：一个 WebGL
+                画布负责所有玻璃，文字和按钮仍是普通网页元素。不支持时退回 CSS 毛玻璃。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h2>玻璃用在哪里</h2>
+          <div class="two">
+            <div>
+              <h3>会动的才透明</h3>
+              <p>选中块静止时接近实色，文字最清楚。按住或移动时才变成透明镜片。</p>
+            </div>
+            <div>
+              <h3>内容放在安静的底上</h3>
+              <p>
+                卡片和按钮都是平的，没有高光，卡片只靠一层柔和的阴影分开。只有工具栏、菜单、面板这些浮在内容上面的东西才是玻璃。
+              </p>
+            </div>
+            <div>
+              <h3>底色自己调整</h3>
+              <p>
+                玻璃会读取背后的明暗。浅色模式碰到深色画面会变白一些，深色模式碰到亮画面会变暗一些，保证文字可读。
+              </p>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h2>动效参数</h2>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>用途</th>
+                  <th>时长，回弹</th>
+                  <th>iOS（SwiftUI）</th>
+                  <th>安卓（Compose）</th>
+                </tr>
+              </thead>
+              <tbody id="mot"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div id="dock" class="t-dock"></div>
+    <dialog id="sheet" class="t-dialog" aria-labelledby="shT">
+      <div class="t-scrim"></div>
+      <div class="t-sheet">
+        <div class="t-grabber"></div>
+        <h2 id="shT">共享设置</h2>
+        <div class="t-row">
+          <span id="p1">同伴可以编辑行程</span
+          ><button class="t-switch" role="switch" aria-checked="true" aria-labelledby="p1"></button>
+        </div>
+        <div class="t-row">
+          <span id="p2">显示每人花费</span
+          ><button
+            class="t-switch"
+            role="switch"
+            aria-checked="false"
+            aria-labelledby="p2"
+          ></button>
+        </div>
+        <button class="t-button t-primary" data-glass="primary" data-close>完成</button>
+      </div>
+    </dialog>
+    <script type="module" src="preview.js"></script>
+  </body>
+</html>

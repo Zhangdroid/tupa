@@ -1,0 +1,238 @@
+#main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 36px) 130px;
+}
+.hero {
+  min-height: min(860px, 94vh);
+  min-height: min(860px, 94svh);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding-bottom: 104px;
+}
+[data-photo] :is(.title, .now, .topbar strong) {
+  color: #fff;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+  position: relative;
+}
+.topbar strong {
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+:root[data-photo] :is(.title p, .now, .topbar strong) {
+  text-shadow:
+    0 1px 3px rgb(0 15 25/0.35),
+    0 1px 16px rgb(0 15 25/0.6);
+}
+.bgs {
+  display: flex;
+  align-items: center;
+  border-radius: 99px;
+  padding: 3px;
+  color: var(--t-ink);
+}
+.bgs button,
+.bgs .ph {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  cursor: pointer;
+  position: relative;
+}
+.bgs [data-bg]::before {
+  content: '';
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--s);
+  box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0/0.12), rgb(255 255 255/0.2));
+}
+.bgs [aria-pressed='true']::before {
+  box-shadow:
+    0 0 0 2.5px light-dark(#fff, #24282a),
+    0 0 0 4.5px var(--t-ink);
+}
+[data-bg='mist'] {
+  --s: light-dark(#bdc6c8, #3a4348);
+}
+[data-bg='sand'] {
+  --s: light-dark(#dccbb2, #4d4234);
+}
+[data-bg='lake'] {
+  --s: light-dark(#a3c6cb, #28505a);
+}
+.ph input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 0;
+}
+.ph:focus-within {
+  outline: 2px solid var(--t-ink);
+}
+.title {
+  margin: auto 0;
+}
+h1 {
+  font-size: clamp(56px, 11.4vw, 138px);
+  line-height: 1;
+  font-weight: 660;
+  letter-spacing: -0.05em;
+  margin-left: -0.04em;
+  white-space: nowrap;
+  width: max-content;
+}
+.title p {
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 550;
+  margin-top: 20px;
+}
+.days {
+  display: grid;
+  gap: 14px;
+}
+.now {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.now b {
+  font-size: 24px;
+  font-weight: 680;
+}
+.now span {
+  font-weight: 500;
+}
+.grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  scroll-margin-top: 14px;
+}
+.w3 {
+  grid-column: span 3;
+}
+.w4 {
+  grid-column: span 4;
+}
+.all {
+  grid-column: 1/-1;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.push {
+  margin-top: auto;
+}
+.hint {
+  font-size: 14px;
+  color: var(--t-muted);
+  line-height: 1.5;
+}
+@media (max-width: 940px) {
+  .t-card,
+  .w3,
+  .w4 {
+    grid-column: span 3;
+  }
+  .full {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .grid .t-card {
+    grid-column: 1/-1;
+  }
+  .t-card {
+    padding: 20px;
+    border-radius: 28px;
+  }
+}
+.fl {
+  display: grid;
+  gap: 2px;
+  transition:
+    opacity 0.4s,
+    filter 0.4s;
+}
+.fl b {
+  font-size: 19px;
+  font-weight: 700;
+}
+.fl[data-off] {
+  opacity: 0.12;
+  filter: blur(5px);
+}
+.notes {
+  margin-top: 14px;
+  gap: 40px;
+  scroll-margin-top: 14px;
+  padding: clamp(22px, 3.4vw, 38px);
+}
+.notes h2 {
+  font-size: 26px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  margin-bottom: 14px;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 20px 34px;
+}
+.two h3 {
+  font-size: 17px;
+  font-weight: 680;
+  margin-bottom: 4px;
+}
+.two a {
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.scroll {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 600px;
+  font-size: 15px;
+}
+th,
+td {
+  text-align: left;
+  padding: 11px 16px 11px 0;
+  border-bottom: 1px solid var(--t-line);
+  font-weight: 480;
+}
+thead th {
+  color: var(--t-muted);
+}
+tbody th {
+  font-weight: 660;
+}
+code {
+  font:
+    13.5px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
