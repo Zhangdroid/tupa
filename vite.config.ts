@@ -19,6 +19,11 @@ export default defineConfig({
   },
   test: {
     maxWorkers: 2,
-    include: ['packages/*/src/**/*.test.ts', 'server/**/*.test.ts', 'design/**/*.test.ts'],
+    include: [
+      'packages/*/src/**/*.test.ts',
+      'apps/*/src/**/*.test.ts',
+      'server/**/*.test.ts',
+      'design/**/*.test.ts',
+    ],
   },
 });

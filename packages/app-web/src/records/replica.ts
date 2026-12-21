@@ -1,0 +1,174 @@
+import type { CloudRecord } from '@tupa/schemas';
+import { CloudError, type TupaClient } from '@tupa/sdk';
+import { OfflineReplica, type OfflineSQLite } from '@tupa/sdk/offline';
+import { emptySnapshot, type RecordStore, type Snapshot, type SyncState } from './types';
+
+export interface ReplicaOptions {
+  db: OfflineSQLite;
+  client: TupaClient;
+  account: { origin: string; accountId: string };
+  /** The record type that marks a zone as belonging to this app, such as `tupa.trip`. */
+  directory: string;
+  /** Milliseconds between background syncs. 0 turns them off. */
+  interval?: number;
+}
+
+/** Reads and writes the device's own copy, and syncs with the server whenever it can. */
+export function replicaStore({
+  db,
+  client,
+  account,
+  directory,
+  interval = 30_000,
+}: ReplicaOptions): RecordStore {
+  const zones = new Map<string, OfflineReplica>();
+  const listeners = new Set<() => void>();
+  let snapshot: Snapshot = emptySnapshot;
+  let running: Promise<void> | undefined;
+  let again = false;
+  let closed = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const open = (zoneId: string) => {
+    let replica = zones.get(zoneId);
+    if (!replica) {
+      replica = new OfflineReplica(db, { ...account, zoneId }, client);
+      zones.set(zoneId, replica);
+    }
+    return replica;
+  };
+  const readAll = () => {
+    const records: CloudRecord[] = [];
+    for (const replica of zones.values()) {
+      let after = '';
+      for (;;) {
+        const page = replica.list({ after, limit: 200 });
+        records.push(...page);
+        if (page.length < 200) break;
+        after = page.at(-1)!.id;
+      }
+    }
+    return records;
+  };
+  let mark = '';
+  const publish = (sync: SyncState) => {
+    if (closed) return;
+    const states = [...zones].map(([zoneId, replica]) => ({ zoneId, ...replica.status() }));
+    const next = JSON.stringify(states);
+    // An idle poll changes nothing, so keep the same array and skip a render of every screen.
+    const records = snapshot.ready && next === mark ? snapshot.records : readAll();
+    mark = next;
+    const pending = states.reduce((sum, state) => sum + state.pending, 0);
+    if (
+      snapshot.ready &&
+      records === snapshot.records &&
+      sync === snapshot.sync &&
+      pending === snapshot.pending
+    )
+      return;
+    snapshot = { records, pending, sync, ready: true };
+    for (const listener of listeners) listener();
+  };
+
+  const discover = async () => {
+    let after: string | undefined;
+    do {
+      const page = await client.ownedRecords(directory, {
+        limit: 30,
+        ...(after === undefined ? {} : { after }),
+      });
+      for (const { zoneId } of page.items) open(zoneId);
+      after = page.next ?? undefined;
+    } while (after !== undefined);
+  };
+  const failure = (error: unknown): SyncState => {
+    if (!(error instanceof CloudError)) return 'offline';
+    if (error.status === 401) return 'signed-out';
+    return error.status >= 500 || error.status === 429 ? 'offline' : 'blocked';
+  };
+  const pass = async () => {
+    let state: SyncState = 'synced';
+    try {
+      await discover();
+      for (const replica of [...zones.values()]) {
+        if (closed) return;
+        try {
+          await replica.sync();
+        } catch (error) {
+          state = failure(error);
+          // One refused trip must not stop the others. No connection or no session stops them all.
+          if (state !== 'blocked') break;
+        }
+      }
+    } catch (error) {
+      state = failure(error);
+    }
+    publish(state);
+  };
+  const sync = (): Promise<void> => {
+    if (closed) return Promise.resolve();
+    if (running) {
+      again = true;
+      return running;
+    }
+    clearTimeout(timer);
+    running = (async () => {
+      do {
+        again = false;
+        await pass();
+      } while (again && !closed);
+    })().finally(() => {
+      running = undefined;
+      if (interval && !closed) timer = setTimeout(() => void sync(), interval);
+    });
+    return running;
+  };
+
+  for (const { zoneId } of OfflineReplica.localZones(db, account)) open(zoneId);
+  publish('syncing');
+  if (interval) void sync();
+
+  /** Show a saved edit at once and upload it in the background. */
+  const saved = () => {
+    publish(snapshot.sync === 'synced' ? 'syncing' : snapshot.sync);
+    if (interval) void sync();
+  };
+
+  return {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    getSnapshot: () => snapshot,
+    async createZone(label, header, more = []) {
+      const { scope, replica, record } = OfflineReplica.newZone(db, account, client, label, header);
+      zones.set(scope.zoneId, replica);
+      for (const { type, payload } of more) replica.create(type, payload);
+      saved();
+      return { zoneId: scope.zoneId, id: record.id };
+    },
+    async write(zoneId, writes) {
+      const replica = zones.get(zoneId);
+      if (!replica) throw Error('zone_not_found');
+      const created: string[] = [];
+      try {
+        for (const write of writes) {
+          if (write.kind === 'create') created.push(replica.create(write.type, write.payload).id);
+          else if (write.kind === 'update') replica.update(write.id, write.patch, write.unset);
+          else if (write.kind === 'remove') replica.delete(write.id);
+          else replica.restore(write.id);
+        }
+      } finally {
+        saved();
+      }
+      return created;
+    },
+    sync,
+    async close() {
+      closed = true;
+      clearTimeout(timer);
+      listeners.clear();
+      await running;
+    },
+  };
+}

@@ -1,0 +1,26 @@
+{
+  "name": "@tupa/app-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./records": "./src/records/index.ts",
+    "./records/replica": "./src/records/replica.ts",
+    "./i18n": "./src/i18n/index.tsx",
+    "./messages/*": "./messages/*.json"
+  },
+  "dependencies": {
+    "@tupa/schemas": "workspace:*",
+    "@tupa/sdk": "workspace:*",
+    "use-intl": "^4.16.2"
+  },
+  "devDependencies": {
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "react": "^19.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

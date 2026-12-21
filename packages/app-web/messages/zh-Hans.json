@@ -1,0 +1,43 @@
+{
+  "common": {
+    "save": "保存",
+    "done": "完成",
+    "cancel": "取消",
+    "close": "关闭",
+    "back": "返回",
+    "edit": "编辑",
+    "delete": "删除",
+    "deleteHold": "按住删除",
+    "undo": "撤销",
+    "add": "添加",
+    "more": "更多",
+    "optional": "选填",
+    "deleted": "已删除",
+    "saved": "已保存",
+    "saveFailed": "没有保存成功，内容还在，请再试一次。",
+    "today": "今天",
+    "tomorrow": "明天",
+    "yesterday": "昨天"
+  },
+  "sync": {
+    "synced": "已同步",
+    "syncing": "正在同步",
+    "offline": "离线，修改已存在本机",
+    "blocked": "有修改没能同步，已保留在本机",
+    "signed-out": "登录已过期，修改已保留在本机",
+    "demo": "示例数据，只在这次打开时有效",
+    "pending": "{count} 条修改等待同步",
+    "now": "立即同步"
+  },
+  "settings": {
+    "title": "设置",
+    "account": "账号",
+    "general": "通用",
+    "language": "语言",
+    "appearance": "外观",
+    "system": "跟随系统",
+    "light": "浅色",
+    "dark": "深色",
+    "sync": "同步"
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "intro": {
+    "one": { "title": "Where to\nnext?", "body": "Save the places first. The dates can wait." },
+    "two": {
+      "title": "Every day,\nat a glance",
+      "body": "From the first train to the last dinner, even without a signal."
+    },
+    "three": {
+      "title": "Better with\ncompany",
+      "body": "Collect ideas together and see who owes whom without doing the math."
+    },
+    "next": "Continue",
+    "start": "Start",
+    "samples": "Look at samples first",
+    "skip": "Skip"
+  },
+  "home": {
+    "title": "Trips",
+    "new": "New trip",
+    "all": "All trips",
+    "empty": "Where to next?",
+    "emptyBody": "Start with a place. The dates can wait.",
+    "past": "Places you’ve been",
+    "next": "Next",
+    "nothingNext": "Nothing else planned today",
+    "open": "Open trip"
+  },
+  "phase": {
+    "undated": "No dates yet",
+    "upcoming": "{days, plural, =1 {Tomorrow} other {In # days}}",
+    "now": "Day {day} of {of}",
+    "past": "Finished"
+  },
+  "trip": {
+    "plan": "Plan",
+    "ideas": "Ideas",
+    "money": "Money",
+    "list": "List",
+    "people": "{count, plural, =1 {Solo} other {# people}}",
+    "notFound": "This trip isn’t here",
+    "notFoundBody": "It may have been deleted, or it hasn’t synced to this device yet.",
+    "day": "Day {day}",
+    "outside": "Outside the trip dates",
+    "emptyDay": "Nothing planned",
+    "emptyDayBody": "Leave it open, or pick one of your ideas.",
+    "anytime": "Anytime",
+    "until": "to {time}",
+    "nextDay": "{time} the next day",
+    "gap": "{duration} free",
+    "hours": "{hours} h",
+    "minutes": "{minutes} min",
+    "hoursMinutes": "{hours} h {minutes} min",
+    "stops": "{count, plural, =0 {Nothing planned} one {# plan} other {# plans}}",
+    "undated": "No dates yet",
+    "undatedBody": "Pick a start date to place your ideas on each day.",
+    "setDates": "Set dates"
+  },
+  "ideas": {
+    "empty": "Keep the maybes here",
+    "emptyBody": "A shop, a street, or something you’d like to do.",
+    "schedule": "Add to plan",
+    "add": "Add an idea"
+  },
+  "list": {
+    "empty": "Before you go",
+    "emptyBody": "Book tickets, pack an adapter, get some cash.",
+    "add": "Add an item",
+    "left": "{count, plural, =0 {All done} other {# left}}"
+  },
+  "money": {
+    "spent": "Spent so far",
+    "budget": "Budget {amount}",
+    "left": "{amount} left",
+    "over": "{amount} over",
+    "empty": "Nothing spent yet",
+    "emptyBody": "Add the first expense and Tupa works out who owes whom.",
+    "add": "Add expense",
+    "paidBy": "{name} paid",
+    "split": "{count, plural, =1 {One person} other {Split between #}}",
+    "owes": "{from} owes {to}",
+    "settled": "All settled",
+    "settle": "Mark as paid",
+    "settledNow": "Payment recorded",
+    "otherCurrency": "Plus {amounts}"
+  },
+  "form": {
+    "newTrip": "New trip",
+    "editTrip": "Edit trip",
+    "tripTitle": "Trip name",
+    "tripTitleExample": "Seven days in Kyoto",
+    "destination": "Destination",
+    "start": "Leave",
+    "end": "Return",
+    "dates": "Dates",
+    "noDates": "Decide later",
+    "timeZone": "Local time zone",
+    "currency": "Local currency",
+    "budget": "Budget",
+    "people": "People",
+    "me": "Me",
+    "addPerson": "Add someone",
+    "personName": "Name",
+    "scene": "Scene",
+    "create": "Create trip",
+    "deleteTrip": "Delete trip",
+    "newStop": "Add a plan",
+    "editStop": "Edit plan",
+    "what": "What",
+    "whatExample": "Fushimi Inari at dawn",
+    "kind": "Type",
+    "when": "Day",
+    "someday": "Decide later",
+    "time": "Time",
+    "endTime": "Ends",
+    "place": "Place",
+    "notes": "Notes",
+    "newExpense": "Add expense",
+    "editExpense": "Edit expense",
+    "amount": "Amount",
+    "expenseTitle": "What for",
+    "expenseExample": "Dinner at Nishiki",
+    "payer": "Paid by",
+    "sharedBy": "Split between",
+    "each": "{amount} each"
+  },
+  "error": {
+    "tripTitle": "Give this trip a name",
+    "what": "Say what the plan is",
+    "amount": "Enter an amount, such as {example}",
+    "dates": "The return has to be after the start",
+    "sharedBy": "Choose at least one person"
+  },
+  "kind": {
+    "activity": "Activity",
+    "meal": "Food",
+    "stay": "Stay",
+    "flight": "Flight",
+    "train": "Train",
+    "transport": "Transit"
+  },
+  "scene": {
+    "arch": "Arch",
+    "tower": "Tower",
+    "bridge": "Bridge",
+    "mountain": "Mountain",
+    "coast": "Coast",
+    "city": "City"
+  }
+}

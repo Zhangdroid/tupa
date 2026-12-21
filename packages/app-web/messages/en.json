@@ -1,0 +1,43 @@
+{
+  "common": {
+    "save": "Save",
+    "done": "Done",
+    "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteHold": "Hold to delete",
+    "undo": "Undo",
+    "add": "Add",
+    "more": "More",
+    "optional": "Optional",
+    "deleted": "Deleted",
+    "saved": "Saved",
+    "saveFailed": "That didn’t save. Your entries are still here, so please try again.",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday"
+  },
+  "sync": {
+    "synced": "Synced",
+    "syncing": "Syncing",
+    "offline": "Offline. Changes are saved on this device",
+    "blocked": "Some changes couldn’t sync. They are kept on this device",
+    "signed-out": "Sign in again to sync. Changes are kept on this device",
+    "demo": "Sample data. It lasts until you close this page",
+    "pending": "{count, plural, one {# change} other {# changes}} waiting to sync",
+    "now": "Sync now"
+  },
+  "settings": {
+    "title": "Settings",
+    "account": "Account",
+    "general": "General",
+    "language": "Language",
+    "appearance": "Appearance",
+    "system": "Match system",
+    "light": "Light",
+    "dark": "Dark",
+    "sync": "Sync"
+  }
+}

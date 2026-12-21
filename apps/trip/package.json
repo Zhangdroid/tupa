@@ -1,0 +1,11 @@
+{
+  "name": "@tupa/trip",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tupa/app-web": "workspace:*",
+    "@tupa/schemas": "workspace:*",
+    "@tupa/sdk": "workspace:*"
+  }
+}
