@@ -180,3 +180,52 @@ an empty array for the root or undefined when the target is absent. Absence
 does not rule out a connection beyond those bounds. Discard the result on
 session or zone change and query again before acting. Concurrent changes
 can return 409 and require a fresh read. There are no writes or model calls.
+
+## Automatically group people across owned zones
+
+Call `POST /v1/me/people/graph` from a trusted account session after the
+owner chooses the zones. This builds a private identity view at query time.
+The same request sees new records and relationship changes on refresh.
+An app token, a guest invitation or a model cannot request this view.
+
+```ts
+const view = await owner.personGraph({
+  zoneId: personalId,
+  personId: person.id,
+  zoneIds: [personalId, tripId],
+  depth: 2,
+  limit: 20,
+});
+for (const member of view.members) {
+  // Keep zoneId with each record ID. Inspect graph.items and graph.truncated.
+  const { entity, items } = member.graph;
+}
+```
+
+Choose 1–6 distinct owned zones including the starting zone. Depth is 1–3
+and limit is 1–30 per member. Each member carries a live neighborhood using
+the [single-zone graph](#explore-a-personal-knowledge-graph) with AI links
+excluded. The first member is the selected person. Additional members are
+automatic matches with evidence IDs and revisions. No email field or raw
+contact payload is added to the proof. Existing labels and relation evidence
+can contain personal data. Keep the entire response private.
+
+For a match, each person needs a single live manual `tupa.entity.v1.identity`
+relation from a contact. The stored email must match exactly and the person
+names must match after Unicode, whitespace and case normalization. Ambiguous
+matches within a zone, conflicting names and multiple manual contact links
+block grouping. A name alone, an import or a guessed relationship cannot
+bridge zones. Even a manual label or shared address can be wrong. Never use
+this heuristic to authenticate someone, combine financial balances, resolve
+a grant or transfer private annotations.
+
+Use `POST /v1/me/people/isolation` to keep one person separate across devices.
+
+```ts
+await owner.isolatePerson({ zoneId: tripId, personId: other.id, isolated: true });
+```
+
+Refresh after a change or HTTP 409. Set `isolated: false` to allow matching
+again. The exclusion survives edits and soft deletion. Neither operation
+changes source IDs, zone relations, memberships or the sync feed. A full
+installation backup preserves exclusions. Zone exports do not include them.

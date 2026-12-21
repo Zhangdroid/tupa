@@ -1,3 +1,4 @@
+import { personGraphInput, personGraph, isolatePerson } from '@tupa/schemas/person-graph';
 import {
   memoryRuleInput,
   memorySelection,
@@ -86,6 +87,8 @@ const signIn = z.object({
 });
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
+  'POST /v1/me/people/graph': personGraphInput,
+  'POST /v1/me/people/isolation': isolatePerson,
   'POST /v1/me/memory-rules': memoryRuleInput,
   'POST /v1/me/personal-memories/query': memorySelection,
   'POST /v1/me/authorizations/impact': revokeApplicationInput,
@@ -213,6 +216,7 @@ const graphQueries: Record<string, z.ZodObject> = {
 };
 
 const responses: Record<string, z.ZodType> = {
+  'POST /v1/me/people/graph': personGraph,
   'POST /v1/me/memory-rules': memoryRuleReceipt,
   'GET /v1/me/memory-rules': memoryRules,
   'POST /v1/me/personal-memories/query': personalMemoryPage,
