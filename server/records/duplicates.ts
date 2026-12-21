@@ -1,3 +1,4 @@
+import { prepareEntityKeys } from './entity-index';
 import { z } from 'zod';
 import { clock, uuid, type CloudRecord } from '@tupa/schemas';
 import {
@@ -64,10 +65,15 @@ export async function candidates(records: Records, key: string, filter: unknown)
     'invalid_entity_type',
   );
   const match = matcher(entity);
-  // Bound scanned rows, including nonmatches. Unicode normalization is portable in JS.
+  // Keep the existing record-ID cursor while the derived index is warming.
+  const building = await prepareEntityKeys(records.db, records.zone, entity.type);
+  const selected = building
+    ? ''
+    : `AND r.id IN (SELECT b.id FROM entity_keys a JOIN entity_keys b
+    ON a.zone=b.zone AND a.type=b.type AND a.value=b.value WHERE a.zone=? AND a.type=? AND a.id=?)`;
   const rows = await records.db.all<Row>(
     `SELECT ${columns} FROM records r
-     WHERE r.zone=? AND r.type=? AND r.deleted=0 AND r.id!=? AND r.id>?
+     WHERE r.zone=? AND r.type=? AND r.deleted=0 AND r.id!=? AND r.id>? ${selected}
        AND NOT EXISTS (SELECT 1 FROM records e WHERE e.zone=r.zone AND e.type='tupa.relation'
          AND e.deleted=0 AND e.source=? || CASE WHEN r.id<? THEN r.id||':'||? ELSE ?||':'||r.id END)
      ORDER BY r.id LIMIT ?`,
@@ -75,6 +81,7 @@ export async function candidates(records: Records, key: string, filter: unknown)
     entity.type,
     key,
     after ?? '',
+    ...(building ? [] : [records.zone, entity.type, key]),
     duplicateKind + ':',
     key,
     key,

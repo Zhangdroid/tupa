@@ -37,19 +37,19 @@ export const duplicateConfirmation = duplicateCandidate
 export type DuplicateCandidate = z.infer<typeof duplicateCandidate>;
 export type DuplicateConfirmation = z.infer<typeof duplicateConfirmation>;
 
-function normalized(value: string) {
+export function normalizedEntityName(value: string) {
   return value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLowerCase();
 }
 
 // Names and aliases are review hints only. Keep punctuation, word order and accents.
 export function entityMatcher(primary: string, aliases: string[]) {
-  const key = normalized(primary);
-  const names = new Set([key, ...aliases.map(normalized)]);
+  const key = normalizedEntityName(primary);
+  const names = new Set([key, ...aliases.map(normalizedEntityName)]);
   names.delete('');
   return (other: string, alternatives: string[]): DuplicateCandidate['basis'] | undefined => {
-    const next = normalized(other);
+    const next = normalizedEntityName(other);
     if (next && next === key) return 'name';
-    if (names.has(next) || alternatives.some((alias) => names.has(normalized(alias))))
+    if (names.has(next) || alternatives.some((alias) => names.has(normalizedEntityName(alias))))
       return 'alias';
     return undefined;
   };

@@ -1,11 +1,11 @@
+import { indexedPairs } from './entity-index';
 import { duplicateCandidate } from '@tupa/schemas/entities';
 import { duplicatePreviewInput, type DuplicatePreview } from '@tupa/schemas/duplicate-preview';
 import { session } from '../api/request';
 import { recheckPrincipal } from '../auth/credentials';
-import { digest, requireThat, type Platform, type Principal } from '../core/platform';
+import { requireThat, type Platform, type Principal } from '../core/platform';
 import { columns, matcher, source, type Row } from './duplicates';
 
-const size = 16;
 const generation = 'SELECT coalesce(max(seq),0) AS seq FROM changes WHERE zone=?';
 interface Edge {
   id: string;
@@ -25,9 +25,10 @@ export async function previewDuplicates(platform: Platform, p: Principal, raw: u
   const head = async () => (await db.all<{ seq: number }>(generation, zone))[0]!.seq;
   const seq = await head();
   const result: DuplicatePreview = { version: 1, zoneId: zone, scanned: 0, items: [] };
-  let left: Row[], right: Row[];
+  type Endpoint = Omit<Row, 'label' | 'aliases'>;
+  const matches = new Map<string, { row: Endpoint; other: Endpoint; basis: 'name' | 'alias' }>();
   if ('ids' in input) {
-    left = right = await db.all<Row>(
+    const left = await db.all<Row>(
       `SELECT ${columns} FROM records r WHERE r.zone=? AND r.deleted=0 AND r.id IN (SELECT value FROM json_each(?)) ORDER BY r.id`,
       zone,
       JSON.stringify(input.ids),
@@ -38,43 +39,34 @@ export async function previewDuplicates(platform: Platform, p: Principal, raw: u
       422,
       'invalid_entity_type',
     );
+    for (const row of left) {
+      const match = matcher(row);
+      for (const other of left) {
+        if (row.id >= other.id || row.type !== other.type) continue;
+        result.scanned++;
+        const basis = match(other);
+        if (basis) matches.set(source(row.id, other.id), { row, other, basis });
+      }
+    }
   } else {
-    const { type, after } = input;
-    // Visit the upper triangle, including all cross-block pairs, with at
-    // most two blocks of entity names resident per request.
-    const cursor = async (a: string, b: string) =>
-      (a || '-') +
-      '.' +
-      b +
-      '.' +
-      (await digest(JSON.stringify(['duplicates', zone, type, seq, a, b])));
-    const block = (last: string) =>
-      db.all<Row>(
-        `SELECT ${columns} FROM records r WHERE r.zone=? AND r.type=? AND r.deleted=0 AND r.id>? ORDER BY r.id LIMIT ?`,
+    const { pairs, next } = await indexedPairs(db, zone, input.type, seq, input.after);
+    if (next) result.next = next;
+    if (pairs.length) {
+      const ids = [...new Set(pairs.flatMap((pair) => [pair.first, pair.second]))];
+      const rows = await db.all<Endpoint>(
+        'SELECT id,type,op AS revision,stamp FROM records WHERE zone=? AND type=? AND deleted=0 AND id IN (SELECT value FROM json_each(?))',
         zone,
-        type,
-        last,
-        size + 1,
+        input.type,
+        JSON.stringify(ids),
       );
-    const parts = after?.split('.');
-    const a = parts && parts[0] !== '-' ? parts[0]! : '';
-    const b = parts?.[1] ?? '';
-    if (after) requireThat(a <= b && after === (await cursor(a, b)), 409, 'preview_changed');
-    const first = await block(a);
-    const second = a === b ? first : await block(b);
-    left = first.slice(0, size);
-    right = second.slice(0, size);
-    if (second.length > size) result.next = await cursor(a, right.at(-1)!.id);
-    else if (first.length > size) result.next = await cursor(left.at(-1)!.id, left.at(-1)!.id);
-  }
-  const matches = new Map<string, { row: Row; other: Row; basis: 'name' | 'alias' }>();
-  for (const row of left) {
-    const match = matcher(row);
-    for (const other of right) {
-      if (row.id >= other.id || row.type !== other.type) continue;
-      result.scanned++;
-      const basis = match(other);
-      if (basis) matches.set(source(row.id, other.id), { row, other, basis });
+      const entities = new Map(rows.map((row) => [row.id, row]));
+      for (const pair of pairs) {
+        const row = entities.get(pair.first),
+          other = entities.get(pair.second);
+        requireThat(row && other, 409, 'preview_changed');
+        matches.set(source(row.id, other.id), { row, other, basis: pair.basis });
+      }
+      result.scanned = pairs.length;
     }
   }
   const edges = new Map<string, Edge>();
