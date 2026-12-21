@@ -9,7 +9,8 @@ import { fileConnector } from './connector-files';
 
 async function run() {
   const [format, path, ...extra] = process.argv.slice(2);
-  const interval = scanInterval(extra);
+  const preview = extra.length === 1 && extra[0] === '--preview-missing';
+  const interval = preview ? undefined : scanInterval(extra);
   const budget = process.env.TUPA_CONNECTOR_MAX_WRITES;
   if (budget !== undefined && (!/^[1-9]\d*$/.test(budget) || !Number.isSafeInteger(Number(budget))))
     throw Error('invalid_write_budget');
@@ -71,6 +72,19 @@ async function run() {
         source,
         connector,
       );
+      if (preview) {
+        let after = '',
+          examined = 0,
+          missing = 0;
+        do {
+          const result = await runner.previewMissing({ after, limit: 500 });
+          after = result.next ?? '';
+          examined += result.examined;
+          missing += result.missing.length;
+        } while (after);
+        console.log(JSON.stringify({ examined, missing }));
+        return;
+      }
       if (interval) {
         process.once('SIGINT', stop);
         process.once('SIGTERM', stop);

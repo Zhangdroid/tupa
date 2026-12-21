@@ -127,7 +127,7 @@ it('rejects unbounded or unsupported recurrences without truncating the series',
     await expect(read('DTSTART:20260101', 'RRULE:' + rule)).rejects.toThrow(
       'unsupported_calendar_recurrence',
     );
-  for (const property of ['RDATE', 'EXRULE', 'EXDATE', 'RECURRENCE-ID'])
+  for (const property of ['RDATE', 'EXRULE', 'RECURRENCE-ID'])
     await expect(
       read('DTSTART:20260101', 'RRULE:FREQ=DAILY;COUNT=3', property + ':20260102'),
     ).rejects.toThrow('unsupported_calendar_event');
@@ -172,4 +172,38 @@ it('updates the same occurrence records, preserves omissions and rejects a bad s
   } finally {
     db.close();
   }
+});
+
+it('keeps original occurrence keys when excluding and moving bounded calendar instances', async () => {
+  const master = ['DTSTART;TZID=Europe/Paris:20260328T100000', 'RRULE:FREQ=DAILY;COUNT=4'];
+  const all = await read(...master);
+  const source = calendar(
+    'RECURRENCE-ID;TZID=Europe/Paris:20260329T100000',
+    'DTSTART:20260329T120000Z',
+    'SEQUENCE:3',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'UID:lesson',
+    'SUMMARY:Regular',
+    ...master,
+    'EXDATE;TZID=Europe/Paris:20260328T100000,20260330T100000',
+  );
+  const edited = await icsConnector(async () => source).read();
+  expect(edited.map((row) => row.key)).toEqual([all[1]!.key, all[3]!.key]);
+  expect(edited[0]!.payload).toMatchObject({
+    eventUid: all[1]!.key,
+    start: '2026-03-29T12:00:00.000Z',
+    title: 'Lesson',
+  });
+  expect(edited[1]).toMatchObject({ payload: { title: 'Regular' } });
+  await expect(read(...master, 'EXDATE:20260101T000000Z')).rejects.toThrow(
+    'invalid_calendar_exception',
+  );
+  await expect(read(...master, 'EXDATE:20260328')).rejects.toThrow('invalid_calendar_date');
+  await expect(read('DTSTART:20260101', 'RECURRENCE-ID:20260102')).rejects.toThrow(
+    'invalid_calendar_exception',
+  );
+  await expect(
+    icsConnector(async () => source.replace('20260330T100000', '20260329T100000')).read(),
+  ).rejects.toThrow('invalid_calendar_exception');
 });

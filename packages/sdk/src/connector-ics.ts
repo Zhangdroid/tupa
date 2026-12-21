@@ -1,6 +1,6 @@
 import { parseImport } from '@tupa/schemas/import';
 import type { Connector, ConnectorItem } from './connector';
-import { calendarSchedule } from './connector-calendar';
+import { calendarException, calendarSchedule } from './connector-calendar';
 
 const properties = new Set([
   'UID',
@@ -12,6 +12,7 @@ const properties = new Set([
   'DESCRIPTION',
   'STATUS',
   'RRULE',
+  'RECURRENCE-ID',
 ]);
 
 // Feed only direct VEVENT properties into the shared calendar importer. A nested
@@ -35,6 +36,10 @@ function calendar(text: string): ConnectorItem[] {
   let embeddedZone = false;
   let usesZone = false;
   const event = new Map<string, string>();
+  const excluded: string[] = [];
+  const overrides: { item: ConnectorItem; occurrence: string; start: string }[] = [];
+  const series = new Map<string, { start: string; positions: Map<string, number> }>();
+  const omitted = new Set<number>();
   for (const line of lines) {
     if (!line) continue;
     const colon = line.indexOf(':');
@@ -59,12 +64,46 @@ function calendar(text: string): ConnectorItem[] {
           (schedule.length - 1) * [...event.values()].reduce((n, line) => n + line.length, 0);
         if (extraOccurrences > 4096 || expandedCharacters > 16 * 1024 * 1024)
           throw Error('calendar_expansion_too_large');
-        result.push(...items(event, schedule));
+        const recurring = event.has('RRULE');
+        const occurrence = event.get('RECURRENCE-ID');
+        const start = event.get('DTSTART')!;
+        const expanded = items(event, schedule);
+        const uid = expanded[0]!.key;
+        if ((excluded.length && !recurring) || (occurrence && recurring))
+          throw Error('unsupported_calendar_event');
+        if (occurrence) {
+          if (overrides.length >= 4096) throw Error('calendar_expansion_too_large');
+          overrides.push({ item: expanded[0]!, occurrence, start });
+        } else {
+          if (recurring) {
+            if (series.has(uid)) throw Error('duplicate_calendar_series');
+            const positions = new Map(
+              schedule.map((dates, index) => [dates.start, result.length + index]),
+            );
+            series.set(uid, { start, positions });
+            for (const exclusion of excluded)
+              for (const date of calendarException(exclusion, start)) {
+                const position = positions.get(date);
+                if (position === undefined || omitted.has(position))
+                  throw Error('invalid_calendar_exception');
+                omitted.add(position);
+              }
+          }
+          result.push(...expanded);
+        }
+        excluded.length = 0;
         event.clear();
       }
     } else if (stack.length === 1 && stack[0] === 'VEVENT') {
-      if (['RDATE', 'EXDATE', 'EXRULE', 'RECURRENCE-ID', 'DURATION'].includes(name))
-        throw Error('unsupported_calendar_event');
+      if (name === 'EXDATE' || name === 'RECURRENCE-ID') {
+        if (/;TZID=/i.test(line.slice(0, colon))) usesZone = true;
+        if (name === 'EXDATE') {
+          if (excluded.length >= 128) throw Error('calendar_expansion_too_large');
+          excluded.push(line);
+          continue;
+        }
+      }
+      if (['RDATE', 'EXRULE', 'DURATION'].includes(name)) throw Error('unsupported_calendar_event');
       if (!properties.has(name)) continue;
       if (event.has(name)) throw Error('duplicate_calendar_property');
       event.set(name, line);
@@ -72,7 +111,19 @@ function calendar(text: string): ConnectorItem[] {
   }
   if (stack.length) throw Error('invalid_calendar');
   if (embeddedZone && usesZone) throw Error('unsupported_calendar_vtimezone');
-  return result;
+  const replaced = new Set<number>();
+  for (const { item, occurrence, start } of overrides) {
+    const master = series.get(item.key);
+    if (!master || calendarException(occurrence, start).length !== 1)
+      throw Error('invalid_calendar_exception');
+    const position = master.positions.get(calendarException(occurrence, master.start)[0]!);
+    if (position === undefined || omitted.has(position) || replaced.has(position))
+      throw Error('invalid_calendar_exception');
+    const key = result[position]!.key;
+    result[position] = { ...item, key, payload: { ...item.payload, eventUid: key } };
+    replaced.add(position);
+  }
+  return result.filter((_, index) => !omitted.has(index));
 }
 
 const occurrencePrefix = 'tupa-occurrence:v1:';

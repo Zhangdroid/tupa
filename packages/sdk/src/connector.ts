@@ -32,6 +32,8 @@ export interface Connector {
   /** Non-secret column selection. Changing it requires a new source identity. */
   readonly mapping?: unknown;
   read(): Promise<readonly ConnectorItem[]>;
+  /** Optional ordered traversal. Omit next at the end of one pass. */
+  page?(after: string): Promise<{ items: readonly ConnectorItem[]; next?: string }>;
 }
 
 export interface ConnectorReport {
@@ -56,6 +58,9 @@ export interface ConnectorReview {
 }
 
 const schema = `
+CREATE TABLE IF NOT EXISTS tupa_connector_scan_v1 (
+ profile TEXT PRIMARY KEY, position TEXT NOT NULL, generation INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS tupa_connector_mapping_v1 (
  profile TEXT PRIMARY KEY, mapping TEXT NOT NULL
 );
@@ -156,6 +161,11 @@ export class ConnectorRunner {
       this.type,
     ]);
     db.exec(schema);
+    if (connector.page)
+      db.run(
+        "INSERT OR IGNORE INTO tupa_connector_scan_v1(profile,position) VALUES(?,'')",
+        this.profile,
+      );
     if (connector.mapping !== undefined) {
       const mapping = canonical(connector.mapping);
       db.run(
@@ -194,9 +204,64 @@ export class ConnectorRunner {
     return this.running;
   }
 
-  private async snapshot() {
+  private async page(after: string) {
+    const page = this.connector.page
+      ? await this.connector.page(after)
+      : { items: await this.connector.read() };
+    if (
+      page.next !== undefined &&
+      (!page.items.length ||
+        typeof page.next !== 'string' ||
+        page.next <= after ||
+        page.next.length > 2048)
+    )
+      throw Error('invalid_connector_cursor');
+    return { items: this.validateItems(page.items), next: page.next };
+  }
+
+  private async *traverse() {
+    let after = '';
+    for (;;) {
+      const { items, next } = await this.page(after);
+      for (const item of items) yield item;
+      if (!next) return;
+      after = next;
+    }
+  }
+
+  /** Confirmed rows absent from a complete read. Never infer a deletion. */
+  async previewMissing({ after = '', limit = 50 }: { after?: string; limit?: number } = {}) {
+    if (this.running || this.resolving) throw Error('connector_busy');
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500)
+      throw Error('invalid_preview_limit');
+    this.resolving = true;
+    try {
+      const rows = this.db.all(
+        `SELECT id,source FROM tupa_connector_v1 WHERE profile=? AND source>? AND stamp!=''
+        AND blocked='' AND pending='' ORDER BY source LIMIT ?`,
+        this.profile,
+        after,
+        limit + 1,
+      );
+      const candidates = new Map(
+        rows.slice(0, limit).map((row) => [String(row.source), String(row.id)]),
+      );
+      if (candidates.size)
+        for await (const { key } of this.traverse())
+          candidates.delete('connector:v1:' + (await hash([this.profile, key])));
+      return {
+        examined: Math.min(rows.length, limit),
+        missing: [...candidates].map(([source, id]) => ({ source, id })),
+        ...(rows.length > limit ? { next: String(rows[limit - 1]!.source) } : {}),
+      };
+    } finally {
+      this.resolving = false;
+    }
+  }
+
+  private validateItems(items: readonly ConnectorItem[]) {
     const seen = new Set<string>();
-    return (await this.connector.read()).map(({ key, revision, payload: data }) => {
+    return items.map(({ key, revision, payload: data }) => {
       if (typeof key !== 'string' || !key.trim() || seen.has(key) || typeof revision !== 'string')
         throw Error('invalid_connector_item');
       seen.add(key);
@@ -237,8 +302,14 @@ export class ConnectorRunner {
     if (!this.provider.connectorTarget) throw Error('connector_review_unsupported');
     const row = this.checkpoint(source);
     if (!row || row.pending) throw Error('connector_not_reviewable');
-    for (const { key, revision, patch } of await this.snapshot()) {
+    let match: { revision: string; patch: Payload } | undefined;
+    for await (const { key, revision, patch } of this.traverse()) {
       if ('connector:v1:' + (await hash([this.profile, key])) !== source) continue;
+      if (match) throw Error('invalid_connector_item');
+      match = { revision, patch };
+    }
+    if (match) {
+      const { revision, patch } = match;
       if (revision < row.revision) throw Error('stale_source');
       const digest = await hash(patch);
       if (!row.blocked && (!revision || revision !== row.revision || digest === row.digest))
@@ -347,7 +418,13 @@ export class ConnectorRunner {
 
   private async reconcile(remaining: number) {
     const report = this.report();
-    const items = await this.snapshot();
+    const cursor = this.connector.page
+      ? this.db.all(
+          'SELECT position,generation FROM tupa_connector_scan_v1 WHERE profile=?',
+          this.profile,
+        )[0]
+      : undefined;
+    const { items, next } = await this.page(cursor ? String(cursor.position) : '');
     // Drain ambiguous writes first, even if the new snapshot omitted the item.
     const retried = new Map<string, Pending>();
     for (const row of this.db.all(
@@ -439,6 +516,15 @@ export class ConnectorRunner {
       );
       if (saved?.pending !== encoded) throw Error('connector_busy');
       await this.send(saved as unknown as Checkpoint, pending, report);
+    }
+    if (cursor) {
+      this.db.run(
+        'UPDATE tupa_connector_scan_v1 SET position=?,generation=generation+1 WHERE profile=? AND generation=?',
+        next ?? '',
+        this.profile,
+        Number(cursor.generation),
+      );
+      if (next) report.more = true;
     }
     return report;
   }

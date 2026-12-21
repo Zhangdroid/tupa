@@ -49,8 +49,19 @@ advance in local calendar days. With `DTEND` the original elapsed duration is
 preserved, following [RFC 5545 §3.8.5.3](https://www.rfc-editor.org/rfc/rfc5545.html#section-3.8.5.3).
 The local end hour may change across a daylight saving transition.
 
-Other rule keys, open-ended series, `EXRULE`, `EXDATE`, `RDATE` and
-`RECURRENCE-ID` exceptions reject the snapshot. The connector also rejects
+Use `EXDATE` on a bounded series to omit original start times. Multiple lines
+and comma-separated values are supported. Existing imports of excluded events
+remain available for [missing-item review](connectors.md#preview-source-omissions).
+A separate complete VEVENT with the same UID and an explicit `RECURRENCE-ID`
+can move or cancel one occurrence. The identifier points to the original start.
+The replacement supplies its own summary, start, end and revision. Increase its
+sequence to update a prior import. Overrides can precede their master. Excluding
+or moving an occurrence preserves every other occurrence's original key.
+
+Use the same DATE or DATE-TIME value type for an exception and its series.
+Duplicates, unknown dates, conflicting exceptions, `RANGE` parameters and
+exceptions without a bounded master reject the whole snapshot. Other rule
+keys, open-ended series, `EXRULE` and `RDATE` also reject the snapshot. The connector also rejects
 expansions adding over 4,096 instances or over 16,777,216 repeated property
 characters. Split a large export into stable sources. For unsupported rules,
 export individual events with distinct stable UIDs.

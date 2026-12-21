@@ -137,3 +137,49 @@ Run `node dist/connect.mjs markdown /private/notes --watch 300` in the foregroun
 A watcher allows 100 writes per pass by default. Set `TUPA_CONNECTOR_MAX_WRITES` to any positive safe integer to control the budget in either mode. A single run without this setting has no configured budget. A `more` result means another pass is needed. Blocked items require review. Failures on temporary network errors, rate limits and service outages are retried up to five times with backoff. An expired credential, rejected input or exhausted retry budget stops the command. Each HTTP request times out after one minute.
 
 Use a separate private state directory for each concurrent CLI process. A local SQLite lock prevents simultaneous CLI scans in the same directory. Stop with Ctrl+C or SIGTERM and resume with the same configuration and checkpoint directory. A pending operation can be replayed safely after a restart. Protect the state directory and inject a current session privately on restart.
+
+## Incremental Maildir
+
+Use the same private checkpoint settings as the other file connectors.
+
+```sh
+node dist/connect.mjs maildir /private/Maildir
+node dist/connect.mjs maildir /private/Maildir --watch 120
+```
+
+The importer enumerates visible files in `cur` and `new`, reads at most 16
+messages per page, and ignores `tmp`. Each pass inspects directory entries
+again but only opens the selected page. Select a stationary UTF-8 Maildir
+without links. Preserve its original bytes separately. The same Message-ID
+identifies a message after folder or flag changes. A changed body with that ID
+requires review. Use one source ID per mailbox.
+
+A run processes one page. Repeat while `more` is true. Each page validates
+before writing. The private cursor advances only after that page finishes.
+A failed read, interrupted request or exhausted write budget leaves the page
+available for retry. Previously acknowledged items are idempotent. After the
+last page the cursor wraps to the start, so moved or newly inserted files
+before the previous cursor are reconsidered. A watcher processes one page per
+interval. Allow enough intervals to traverse the whole mailbox.
+
+Custom adapters can supply `page(after)` returning `{items,next?}`. Use an
+empty string for the initial cursor and strictly increasing strings for
+subsequent pages. Omit `next` at the end of a pass. Keep source keys unique
+and stable. Conflict review can traverse all pages.
+
+## Preview source omissions
+
+```sh
+node dist/connect.mjs maildir /private/Maildir --preview-missing
+```
+
+This explicit scan works for all file formats. It reports counts only and
+sends no record requests. In the SDK, `await runner.previewMissing({limit:50})`
+returns `examined`, private `missing` entries with local checkpoint record IDs
+and source digests, and an optional `next` cursor. Supply that cursor as
+`after` until exhausted. Limits range from 1 to 500 confirmed checkpoints.
+Pending, blocked and ignored entries are excluded. This compares against a
+complete source traversal per preview page without advancing the import cursor.
+A moving mailbox or incomplete export can make the preview stale. Check the
+source and destination separately. No deletion, tombstone or cloud edit is
+inferred from absence.

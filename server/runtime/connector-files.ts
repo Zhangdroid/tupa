@@ -1,4 +1,4 @@
-import { lstat, open, readdir } from 'node:fs/promises';
+import { lstat, open, opendir, readdir } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { extname, join, basename } from 'node:path';
 import { parseImport } from '@tupa/schemas/import';
@@ -72,9 +72,9 @@ export function fileConnector(format: string, path: string, mapping?: TableMappi
         return result;
       },
     };
-  if (format === 'eml')
+  if (format === 'eml' || format === 'maildir')
     return {
-      kind: 'eml.v1',
+      kind: format + '.v1',
       type: 'tupa.email',
       fields: [
         'subject',
@@ -90,16 +90,48 @@ export function fileConnector(format: string, path: string, mapping?: TableMappi
         'description',
         'status',
       ],
+      ...(format === 'maildir' ? { page: (after: string) => maildir(path, after) } : {}),
       async read() {
-        const result = [];
-        for (const file of await files(path, '.eml')) {
-          const [item] = await parseMail(await readText(file));
-          if (!item?.source) throw Error('missing_message_id');
-          // An existing message ID with a different body is ambiguous, never replace it.
-          result.push({ key: item.source, revision: 'immutable', payload: item.payload });
+        if (format === 'maildir') {
+          const page = await maildir(path, '');
+          if (page.next) throw Error('connector_paging_required');
+          return page.items;
         }
-        return result;
+        return messages(await files(path, '.eml'));
       },
     };
   throw Error('unknown_format');
+}
+
+async function messages(paths: string[]) {
+  const result = [];
+  for (const file of paths) {
+    const [item] = await parseMail(await readText(file));
+    if (!item?.source) throw Error('missing_message_id');
+    result.push({ key: item.source, revision: 'immutable', payload: item.payload });
+  }
+  return result;
+}
+
+// Bound parsed messages and name storage even in a mailbox with many entries.
+// Never read tmp. Move/flag changes are reconciled by Message-ID on later passes.
+async function maildir(root: string, after: string) {
+  if (!(await lstat(root)).isDirectory()) throw Error('invalid_source_directory');
+  const limit = 16;
+  const names: string[] = [];
+  for (const folder of ['cur', 'new']) {
+    const dir = join(root, folder);
+    if (!(await lstat(dir)).isDirectory()) throw Error('invalid_source_directory');
+    for await (const entry of await opendir(dir)) {
+      if (entry.name.startsWith('.')) continue;
+      if (!entry.isFile()) throw Error('invalid_source_file');
+      const name = folder + '/' + entry.name;
+      if (name <= after || (names.length > limit && name >= names[limit]!)) continue;
+      names.push(name);
+      names.sort();
+      if (names.length > limit + 1) names.pop();
+    }
+  }
+  const items = await messages(names.slice(0, limit).map((name) => join(root, name)));
+  return { items, ...(names.length > limit ? { next: names[limit - 1]! } : {}) };
 }

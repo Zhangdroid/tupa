@@ -88,3 +88,16 @@ export function calendarSchedule(event: ReadonlyMap<string, string>) {
     };
   });
 }
+
+/** Normalize an explicit recurrence exception with the same value type as DTSTART. */
+export function calendarException(line: string, startLine: string) {
+  const colon = line.indexOf(':');
+  const values = line.slice(colon + 1).split(',');
+  if (values.length > 128) throw Error('calendar_expansion_too_large');
+  const start = parseDate(startLine);
+  return values.map((value) => {
+    const date = parseDate(line.slice(0, colon + 1) + value);
+    if (date.dateOnly !== start.dateOnly) invalidDate();
+    return iso(resolve(date.wall, date.zone ? formatter(date.zone) : undefined));
+  });
+}
