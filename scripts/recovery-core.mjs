@@ -153,6 +153,7 @@ function validateDatabase(db, files, expected) {
     ['0012_access_audit.sql', ['access_audit']],
     ['0013_proposals.sql', ['proposals']],
     ['0014_projection_index.sql', ['projection_heads', 'projection_index']],
+    ['0016_jobs.sql', ['jobs']],
   ]) {
     if (applied.includes(migration))
       for (const name of tables) check(table.get(name), 'missing_table');
@@ -397,7 +398,14 @@ export async function inspectInstallation(source) {
             )
             .get()
         : null;
-      return { ...summary(files), pendingMigrations, queue };
+      const jobs = applied.includes('0016_jobs.sql')
+        ? db
+            .prepare(
+              "SELECT count(*) FILTER (WHERE state IN ('queued','running')) AS pending,count(*) FILTER (WHERE state='failed') AS failed FROM jobs",
+            )
+            .get()
+        : null;
+      return { ...summary(files), pendingMigrations, queue, jobs };
     } finally {
       db.close();
     }

@@ -1,3 +1,4 @@
+import { reindexJob, submitReindex, type ReindexJob } from '@tupa/schemas/reindex';
 import { validateAppCatalog } from './app-manifests';
 export {
   validateAppManifest,
@@ -692,6 +693,13 @@ export class TupaClient implements SyncProvider {
         type: string;
         anchor: string;
         excerpt: string;
+        page?: number;
+        metadata?: {
+          pages?: number;
+          processedPages?: number;
+          skipped?: string;
+          [key: string]: unknown;
+        };
         methods: string[];
         evidence?: Evidence[];
         title: string;
@@ -713,6 +721,21 @@ export class TupaClient implements SyncProvider {
   }
   processMemory(limit = 2) {
     return this.json<{ processed: number; failed: number }>('memory/process', 'POST', { limit });
+  }
+  async scheduleReindex(key: string): Promise<ReindexJob> {
+    return reindexJob.parse(
+      await this.json('memory/reindex/jobs', 'POST', submitReindex.parse({ key })),
+    );
+  }
+  async reindexStatus(id: string): Promise<ReindexJob> {
+    return reindexJob.parse(
+      await this.json('memory/reindex/jobs/' + reindexJob.shape.id.parse(id)),
+    );
+  }
+  async cancelReindex(id: string): Promise<ReindexJob> {
+    return reindexJob.parse(
+      await this.json('memory/reindex/jobs/' + reindexJob.shape.id.parse(id), 'DELETE'),
+    );
   }
   reindexMemory() {
     return this.json<{ pending: number }>('memory/reindex', 'POST', {});

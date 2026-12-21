@@ -349,8 +349,17 @@ await test('operator doctor checks a stopped copy and archive, redacts output an
   assert.equal(good.ok, true);
   assert.equal(good.checks[0].pendingMigrations, 0);
   assert.equal(good.checks[0].queue.pending, 1);
+  assert.deepEqual(good.checks[0].jobs, { pending: 0, failed: 0 });
   assert.equal(good.checks[1].status, 'ok');
   assert.deepEqual(await readdir(source), previous);
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  db.prepare(
+    "INSERT INTO jobs(id, zone, kind, key, state, created, updated) VALUES(?, ?, 'memory.reindex', ?, 'failed', 0, 0)",
+  ).run('one', zone, 'do-not-emit');
+  db.close();
+  const check = run(1, '--data', source).checks[0];
+  assert.deepEqual(check.jobs, { pending: 0, failed: 1 });
+  assert.deepEqual(check.issues, ['failed_background_jobs']);
   assert.equal(run(1, '--config', config).checks[0].status, 'error');
   assert.equal(run(1, '--origin', 'http://do-not-emit@example.test').checks[0].status, 'error');
   await writeFile(config, 'TUPA_OBJECTS=default\n');

@@ -71,6 +71,7 @@ export async function doctor(args) {
       const info = await verifyStatus();
       const issues = [];
       if (info.pendingMigrations) issues.push('pending_migrations');
+      if (info.jobs?.failed) issues.push('failed_background_jobs');
       if (info.queue?.failed) issues.push('failed_memory_jobs');
       checks.push({ name, status: issues.length ? 'attention' : 'ok', ...info, issues });
     } catch (e) {

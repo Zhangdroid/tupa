@@ -98,9 +98,11 @@ export const sqliteVectors: VectorLookup = async ({ db, zone, model, vector, typ
 export async function coverage(db: DB, zone: string) {
   const [row] = await db.all<{ pending: number; failed: number; indexed: number }>(
     `SELECT
- (SELECT count(*) FROM memory_jobs WHERE zone=? AND attempts<4) AS pending,
+ (SELECT count(*) FROM memory_jobs WHERE zone=? AND attempts<4) +
+ (SELECT count(*) FROM jobs WHERE zone=? AND kind='memory.reindex' AND state IN ('queued','running')) AS pending,
  (SELECT count(*) FROM memory_jobs WHERE zone=? AND attempts>=4) AS failed,
  (SELECT count(*) FROM memory_docs WHERE zone=?) AS indexed`,
+    zone,
     zone,
     zone,
     zone,
@@ -217,13 +219,15 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
   // An exhausted media job must not block unrelated appointments. A missing
   // event projection could contain a cancellation, even outside the requested day.
   const [status] = await db.all<{ pending: number; failed: number; missingEvents: number }>(
-    `SELECT count(*) FILTER (WHERE j.attempts<4) AS pending,
+    `SELECT count(*) FILTER (WHERE j.attempts<4) +
+      (SELECT count(*) FROM jobs WHERE kind='memory.reindex' AND state IN ('queued','running') AND zone ${scope}) AS pending,
       count(*) FILTER (WHERE j.attempts>=4) AS failed,
       count(*) FILTER (WHERE j.attempts>=4 AND EXISTS (
         SELECT 1 FROM records r WHERE r.zone=j.zone AND r.id=j.id AND r.deleted=0
         AND r.type IN (SELECT value FROM json_each(?))
         AND NOT EXISTS (SELECT 1 FROM memory_docs d WHERE d.zone=r.zone AND d.id=r.id AND d.op=r.op)
       )) AS missingEvents FROM memory_jobs j WHERE j.zone ` + scope,
+    key,
     JSON.stringify(eventTypes),
     key,
   );

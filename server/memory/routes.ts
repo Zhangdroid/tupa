@@ -1,3 +1,4 @@
+import { jobRoutes } from '../jobs/routes';
 import type { StoredGrant } from '@tupa/schemas/evidence';
 import { audited, evidenceAccess } from '../auth/access-audit';
 import { uuid } from '@tupa/schemas';
@@ -48,6 +49,7 @@ export function readEvidence(
   );
 }
 export function memoryRoutes(app: CloudApp, platform: Platform) {
+  jobRoutes(app, platform);
   app.get('/v1/memory/evidence', async (c) => {
     const page = await readEvidence(
       platform,

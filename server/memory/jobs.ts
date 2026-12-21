@@ -1,3 +1,4 @@
+import { scheduleIndexBatch } from '../jobs/reindex';
 import { maxBytes } from '../assets/limits';
 import type { CloudRecord } from '@tupa/schemas';
 import { digest, random, type Platform, type Statement } from '../core/platform';
@@ -195,6 +196,7 @@ function retry(job: Job): Statement {
   ];
 }
 export async function processJobs(platform: Platform, limit: number, zone?: string) {
+  if (limit > 0) await scheduleIndexBatch(platform.db, zone);
   let processed = 0,
     failed = 0;
   for (let i = 0; i < limit; i++) {
