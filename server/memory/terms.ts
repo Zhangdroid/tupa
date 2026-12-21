@@ -1,3 +1,4 @@
+import { withoutCalendarTerms } from './events';
 import { normalize } from '../records/records';
 
 // A small offline vocabulary. Operators can add concepts without changing the search engine.
@@ -55,7 +56,7 @@ const stopWords = new Set([
   '我的',
 ]);
 export function expanded(q: string, extra: string[][] = []) {
-  const words = tokens(q);
+  const words = tokens(withoutCalendarTerms(q));
   const phrases = new Set<string>();
   const related = new Set<string>();
   // Use the same tokens as the index. Match the longest alias first so a place

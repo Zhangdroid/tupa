@@ -19,11 +19,42 @@ export function dayBounds(day: string, zone: string) {
     date.add({ days: 1 }).toZonedDateTime(zone).epochMilliseconds,
   ] as const;
 }
+const relative = [
+  ['day before yesterday', '前天'],
+  ['yesterday', '昨天', '昨日'],
+  ['today', '今天', '今日'],
+  ['tomorrow', '明天', '明日'],
+  ['day after tomorrow', '后天', '後天', '明後日'],
+];
+const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+
+const calendarTerms =
+  /(?<!\d)(\d{4})[-年](\d{1,2})[-月](\d{1,2})日?(?!\d)|\b(this|next|last) (monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|(本|这|這|上|下)(?:个|個)?(?:周|週|星期|礼拜|禮拜)([一二三四五六日天])|\b(?:day (?:after tomorrow|before yesterday)|today|yesterday|tomorrow)\b|明後日|前天|昨天|昨日|今天|今日|明天|明日|后天|後天/giu;
+export function withoutCalendarTerms(q: string) {
+  return q.normalize('NFKC').replace(calendarTerms, ' ').trim() || q;
+}
+// Use calendar arithmetic in the caller's timezone. A comparison or date
+// range is a search, never a confident single-day answer.
 export function dayFor(q: string, zone: string, now = Date.now()) {
   const date = Temporal.Instant.fromEpochMilliseconds(now).toZonedDateTimeISO(zone).toPlainDate();
-  if (/明天|明日|\btomorrow\b/i.test(q)) return date.add({ days: 1 }).toString();
-  if (/今天|今日|\btoday\b/i.test(q)) return date.toString();
-  return q.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0];
+  const days = new Set<string>();
+  for (const match of q.normalize('NFKC').toLowerCase().matchAll(calendarTerms)) {
+    const [text, year, month, day, week, weekday, zhWeek, zhDay] = match;
+    if (year) {
+      days.add(year + '-' + month!.padStart(2, '0') + '-' + day!.padStart(2, '0'));
+    } else if (week || zhWeek) {
+      const offset =
+        week === 'next' || zhWeek === '下' ? 7 : week === 'last' || zhWeek === '上' ? -7 : 0;
+      const index = weekday
+        ? weekdays.indexOf(weekday)
+        : '一二三四五六日'.indexOf(zhDay === '天' ? '日' : zhDay!);
+      days.add(date.add({ days: offset + index + 1 - date.dayOfWeek }).toString());
+    } else {
+      const index = relative.findIndex((words) => words.includes(text!));
+      if (index >= 0) days.add(date.add({ days: index - 2 }).toString());
+    }
+  }
+  return days.size === 1 ? [...days][0] : undefined;
 }
 const string = (v: unknown) => (typeof v === 'string' ? v : '');
 function instant(value: unknown) {
