@@ -64,6 +64,20 @@ For example, your share of dinner is JPY 3,000 and your share of a JPY 6,000 hou
 
 Combine only the latest authorized entries from each scope, then call `balances`. Recompute on refresh, expiry and revocation. Entries with the same day and amount can represent different facts. Do not match them by similarity or subscribe to both an old installation and its restored copy as if they were independent sources.
 
+Use `ProjectionCache.combine` with the caches selected by a single signed-in profile and app. It reads local SQLite without network access. Refresh each source independently and recompute after every change. Do not persist combined results or keep using a previous result after sign-out, revocation or expiry.
+
+```ts
+const view = ProjectionCache.combine([tripCache, homeCache]);
+const totals = view.complete ? balances(view.items) : undefined;
+const details = view.sources.map(({ scope, state, items }) => ({
+  scope,
+  state,
+  amounts: state === 'unavailable' ? undefined : balances(items),
+}));
+```
+
+A stale source can still display its last complete snapshot with an offline warning. An unavailable source has no rows. An empty selection, a missing source or a stale source makes the overall result incomplete. The SDK rejects mixed purposes, duplicate scopes and duplicate entry keys. A ready result reflects successful refreshes per source, without any cross-zone atomicity guarantee.
+
 ### Preview shared balances
 
 Call `settlementPreview(records)` from `@tupa/schemas/settlement` in a client that already has access to the full source zone. Supply all current purchases, repayments and reversals together, including all pages. Never pass this summary to a personal projection consumer. Use `balances` on that viewer's authorized entries instead.
@@ -166,7 +180,11 @@ Use `POST /v1/projections/delta` with the dedicated projection bearer, JSON and 
 4. Follow `next` even if both result arrays are empty. Pass it as `after` with the response's `snapshot`, drop `since`, and supply the next local slice strictly after that key. A cursor may point to an unchanged or removed key. Publish the new snapshot only when `next` is absent.
 5. On HTTP 409 `snapshot_changed`, discard the partial refresh and retry from the previous complete snapshot. The SDK retries once. A network error or second conflict leaves the prior snapshot stale. HTTP 401 or 403 clears cached data. Revocation takes effect on the next online check. Offline clients still enforce expiry.
 
-The server authenticates and audits each page, including unchanged polls. An in-memory index holds only released entries, partitioned by database and grant. It checks for source changes before reuse, expires within 30 seconds or at credential expiry, and holds at most 16 grants and one million serialized UTF-16 code units. A cold host, eviction, source change or oversized view can require rebuilding the projection. Correctness does not depend on a warm cache. Source activity counts and zone cursors never appear in this protocol.
+The server authenticates and audits each page, including unchanged polls. The [private projection index](../server/storage/migrations/0014_projection_index.sql) keeps a grant-specific checkpoint and a mapping from local source IDs to opaque keys and revisions. It stores no projected contents or bearer secrets. Revoke the grant to remove its index. The index lives inside installation backups and never enters a zone archive.
+
+On a cold read the server checks the durable checkpoint. It reprojects only facts changed since that checkpoint, including facts whose linked place or book changed. The checkpoint and updated mappings commit together. The selected response page is rendered from current sources and checked against the index before release. An unchanged poll needs no source payloads. The existing full-page GET remains an independent complete read.
+
+A host may reuse the ordered index metadata for up to 30 seconds or until credential expiry. The cache is partitioned by database and grant and holds at most 16 grants and one million serialized UTF-16 code units. Cold or oversized views reread index metadata and calculate the visible snapshot. Source activity counts and zone cursors never appear in this protocol. To discard a damaged derived index on a stopped host, clear both index tables together, then restart. The next delta request rebuilds it from the live sources.
 
 ## Visits shared with a places app
 

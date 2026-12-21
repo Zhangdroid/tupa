@@ -50,9 +50,12 @@ function diff(current: Snapshot, query: ReturnType<typeof projectionDeltaInput.p
   return { items, removed, ...(pending ? { next: last } : {}) };
 }
 
-// Construct once per database adapter. Only rendered, allowlisted fields are
-// cached. The caller authenticates before lookup and again before release.
-export function deltaReader(load: (viewer: Access) => Promise<Entry[]>) {
+// Construct once per database adapter. The server passes opaque headers and private source IDs
+// here and loads the authorized page values separately. The caller authenticates before lookup and again before release.
+export function deltaReader(
+  load: (viewer: Access) => Promise<Entry[]>,
+  hydrate?: (viewer: Access, headers: Entry[]) => Promise<Entry[]>,
+) {
   const cache = new Map<string, Saved>();
   const budget = 1_000_000; // serialized UTF-16 code units
   let used = 0;
@@ -93,13 +96,15 @@ export function deltaReader(load: (viewer: Access) => Promise<Entry[]>) {
     requireThat(query.scope === scope, 403, 'projection_scope_mismatch');
     const current = await materialize(viewer, scope);
     requireThat(!query.snapshot || query.snapshot === current.snapshot, 409, 'snapshot_changed');
+    const changes = diff(current, query);
+    if (hydrate) changes.items = await hydrate(viewer, changes.items);
     return projectionDeltaPage.parse({
       version: 1,
       purpose,
       scope,
       expiresAt,
       snapshot: current.snapshot,
-      ...diff(current, query),
+      ...changes,
     });
   };
 }

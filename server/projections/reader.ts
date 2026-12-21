@@ -1,3 +1,4 @@
+import { projectionIndex } from './projection-index';
 import type { Context } from 'hono';
 import { json } from '../api/request';
 import { deltaReader, visibleSnapshot } from './delta';
@@ -15,21 +16,25 @@ interface SourceRow {
   label?: string;
 }
 
-async function sources(db: DB, viewer: Access, definition: Projection<object>) {
+async function sources(db: DB, viewer: Access, definition: Projection<object>, ids?: string[]) {
+  const selected = ids ? [JSON.stringify(ids)] : [];
   const { link } = definition;
   if (!link)
     return db.all<SourceRow>(
       `SELECT id,type,json_extract(doc,'$.payload') AS data FROM records
-      WHERE zone=? AND deleted=0 AND type IN (SELECT value FROM json_each(?)) ORDER BY id`,
+      WHERE zone=? AND deleted=0 AND type IN (SELECT value FROM json_each(?))
+      ${ids ? 'AND id IN (SELECT value FROM json_each(?))' : ''} ORDER BY id`,
       viewer.zone,
       JSON.stringify(definition.types),
+      ...selected,
     );
   const field = '$.payload.' + link.field + '.';
   return db.all<SourceRow>(
     `SELECT r.id,r.type,json_extract(r.doc,'$.payload') AS data,json_extract(target.doc,?) AS label
     FROM records r JOIN records target ON target.zone=r.zone AND target.id=json_extract(r.doc,?)
     WHERE r.zone=? AND r.type=? AND r.deleted=0 AND target.deleted=0 AND target.type=?
-      AND json_extract(r.doc,?)=? AND json_extract(r.doc,?)=1 ORDER BY r.id`,
+      AND json_extract(r.doc,?)=? AND json_extract(r.doc,?)=1
+      ${ids ? 'AND r.id IN (SELECT value FROM json_each(?))' : ''} ORDER BY r.id`,
     '$.payload.' + link.label,
     field + link.reference,
     viewer.zone,
@@ -38,6 +43,7 @@ async function sources(db: DB, viewer: Access, definition: Projection<object>) {
     field + 'participantId',
     viewer.participant,
     field + 'selected',
+    ...selected,
   );
 }
 export async function render<T extends object>(
@@ -67,7 +73,16 @@ export function projectionReader(app: CloudApp, db: DB) {
     const definition = definitions[viewer.purpose];
     return render(definition, await sources(db, viewer, definition), viewer);
   };
-  const delta = deltaReader(load);
+  const index = projectionIndex(db, async (viewer, ids) => {
+    const definition = definitions[viewer.purpose];
+    const values = [];
+    for (const row of await sources(db, viewer, definition, ids)) {
+      const [item] = await render(definition, [row], viewer);
+      if (item) values.push({ source: row.id, item });
+    }
+    return values;
+  });
+  const delta = deltaReader(index.headers, index.hydrate);
   async function read(c: Context, incremental: boolean) {
     const raw = c.req.header('authorization')?.match(/^Bearer (view_[a-f0-9]{64})$/i)?.[1];
     requireThat(raw, 401, 'projection_required');
