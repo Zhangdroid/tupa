@@ -59,9 +59,12 @@ In the planned apps, you can edit a trip offline and sync when you reconnect. Yo
 - [Run private diagnostics](docs/agent-diagnostics.md), [check local storage](docs/storage-report.md) or [export JSON, CSV and Markdown](docs/cloud-archive.md#export-open-formats-offline) from a verified zone archive.
 - [Review rejected creations](docs/offline.md#drain-a-backlog-and-correct-rejected-creations), [schedule background work](docs/background-sync.md) and [lock a replica after access loss](docs/replica-revocation.md).
 - [Register a projection](docs/projection-registration.md), [inspect detached annotations](docs/annotation-migration.md) and [check a zone archive](docs/zone-integrity.md).
+- [Check device sync status](docs/background-sync.md#device-status-and-login-review) and [compare grants with recorded use](docs/privacy-review.md#compare-permissions-with-recorded-use).
+- [Monitor a host](docs/upgrade-rehearsal.md#monitor-a-host) and [check a candidate release](docs/upgrade-rehearsal.md#check-a-release-before-scheduling-an-upgrade) against an installed revision.
 
 ### Consent and recovery
 
+- [Explore reviewed relationships](docs/entities.md#explore-a-personal-knowledge-graph) and [check the evidence behind a selected answer](docs/memory-review.md#ask-about-explicitly-selected-decisions).
 - [Compare selected timelines](docs/history.md#compare-selected-zones) and [review private memory claims](docs/memory-review.md) against the evidence the owner selected.
 - [Inspect a model request](docs/cloud-ai.md#review-a-model-request-before-execution) before sending it or [preview a local follow-up](docs/local-automation.md) before adding it to sync.
 - [Review access](docs/privacy-review.md) and [visit another personal cloud](docs/cloud-sharing.md#visit-multiple-homes-without-linking-accounts) with a separate guest session.
@@ -120,6 +123,8 @@ Apps and agents use the same permission checks. Keep records, original files and
 The [v1 conformance suite](conformance/v1/README.md) runs independently against any disposable server using Python 3.9+ and the standard library. Copy it out of this checkout to compare implementations. In this repository, `pnpm test:contract` starts temporary Node and Workers instances, runs the same cases on both and compares their reports. Set `PYTHON` to select an interpreter. Run `TUPA_CONTRACT_BUNDLE=../tupa-v1.zip pnpm test:contract` to [freeze a passing baseline](conformance/v1/README.md#freeze-a-verified-release) for a future rewrite.
 
 Replay [older SDKs](docs/sync-simulation.md) and [frozen protocol releases](docs/compatibility-matrix.md) against a candidate. Generate [synthetic multi-app data](docs/synthetic-data.md) for larger experiments.
+
+Try the [independent Python sync experiment](experiments/python-sync/README.md) to reuse a subset of these tests with a different backend. [Compare HTTP performance](docs/synthetic-data.md#compare-performance-over-http) on the same synthetic workload across revisions.
 
 Use the separate [adapter suite](conformance/adapters/README.md) to replay synthetic storage, AI task and vector queries over a subprocess pipe. CI publishes both the passing HTTP suite and these adapter fixtures. See [how to test the installed storage drivers](docs/extensions.md#storage).
 
