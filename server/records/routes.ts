@@ -1,3 +1,4 @@
+import { identityCluster } from './entity-cluster';
 import { timelineHistory, multiZoneHistory } from './history-timeline';
 import { previewDuplicates } from './duplicate-preview';
 import { changeHints } from './sync-watch';
@@ -50,6 +51,12 @@ export function recordRoutes(app: CloudApp, platform: Platform) {
   app.get('/v1/timeline/history', async (c) => {
     requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
     return c.json(await timelineHistory(platform, c.get('principal'), c.req.query()));
+  });
+  app.get('/v1/entities/:id/cluster', async (c) => {
+    requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
+    return c.json(
+      await identityCluster(platform, c.get('principal'), c.req.param('id'), c.req.query()),
+    );
   });
   for (const view of ['identity', 'relations', 'timeline'] as const) {
     app.get(`/v1/entities/:id/${view}` as const, async (c) =>

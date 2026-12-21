@@ -131,3 +131,19 @@ Migration 0019 queues existing live entities. An edit, deletion or restore trans
 No record is merged, rewritten or deleted. Approval adds one direct, reversible assertion. Approving two pairs never creates a third. Finish a paginated scan before writing any decision.
 
 Use `client.previewDuplicates(input)` from the SDK with an owner session. Discard outstanding previews after signing out or switching zones.
+
+## Inspect a connected identity without merging records
+
+An owner session can request `GET /v1/entities/{id}/cluster?depth=4&limit=50`. This is an explicit, read-only, single-zone expansion of **current manual duplicate confirmations**. The ordinary identity view still lists only direct evidence and records stale and withdrawn decisions. Guessed names, aliases, contact links, imported suggestions and private references cannot create paths.
+
+```ts
+import { identityPath } from '@tupa/schemas/entity-cluster';
+
+const cluster = await client.entityCluster(person.id, { depth: 4, limit: 50 });
+const path = identityPath(cluster, other.id);
+```
+
+- Each member is returned once. `direct` means that exact pair was confirmed. A `transitive` member is reachable through other decisions. It has no separate confirmation against the starting entity. Do not use it as proof of a person's identity, for permissions or as consent to copy attributes.
+- Each `via` describes one reviewed edge, including its parent, relation ID, relation revision and the matching basis. `identityPath` walks a shortest path from the selected entity. It returns an empty path for the starting record and undefined for a record missing from this result. The parent's direct identity view provides the precise review history. Revoke an individual link using the existing duplicate removal API. Alternate paths may remain.
+- `depth` ranges from 1 to 6 and `limit` from 1 to 100 other members. When `complete` is true, `representativeId` is the smallest record ID in that component. Use it only to group displays within this zone and snapshot. It can change after a new link, edit, withdrawal or deletion. Partial results have no representative. Increase bounds if appropriate. Large or densely connected groups can require scanning many links.
+- The service compares both endpoint revisions and clocks at every hop. A concurrent zone edit produces HTTP 409. Retry the query. No source records, review decisions, IDs or existing relationships are rewritten.

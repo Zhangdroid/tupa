@@ -1,3 +1,4 @@
+import { entityCluster, type EntityClusterQuery } from '@tupa/schemas/entity-cluster';
 export {
   planAppLifecycle,
   type AppRelease,
@@ -727,6 +728,16 @@ export class TupaClient implements SyncProvider {
   }
   async removeEntityReference(id: string) {
     await this.send('me/entity-references/' + encodeURIComponent(id), 'DELETE');
+  }
+  async entityCluster(id: string, query: EntityClusterQuery = {}) {
+    const params = new URLSearchParams();
+    if (query.depth !== undefined) params.set('depth', String(query.depth));
+    if (query.limit !== undefined) params.set('limit', String(query.limit));
+    return entityCluster.parse(
+      await this.json(
+        'entities/' + encodeURIComponent(id) + '/cluster' + (params.size ? '?' + params : ''),
+      ),
+    );
   }
   entityIdentity(id: string, query?: EntityIdentityQuery) {
     return this.json<EntityGraphPage>(entityGraphPath(id, 'identity', query));
