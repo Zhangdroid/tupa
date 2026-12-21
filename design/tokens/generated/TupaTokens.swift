@@ -9,19 +9,20 @@ public enum TupaTokens {
   }
 
   public enum ColorValue {
-    public static let ink = Pair(light: 0xFF12161A, dark: 0xFFF4F6F7)
-    public static let onInk = Pair(light: 0xFFFFFFFF, dark: 0xFF14181A)
-    public static let muted = Pair(light: 0xFF3F4A52, dark: 0xFFC0C8CE)
-    public static let page = Pair(light: 0xFFD9DEDD, dark: 0xFF121516)
-    public static let accent = Pair(light: 0xFF136F63, dark: 0xFF1F8A7A)
-    public static let accentText = Pair(light: 0xFF0C5A50, dark: 0xFF7FD8C6)
+    public static let ink = Pair(light: 0xFF16211E, dark: 0xFFF3F1E9)
+    public static let onInk = Pair(light: 0xFFFBF9F3, dark: 0xFF17201D)
+    public static let muted = Pair(light: 0xFF434E4A, dark: 0xFFC3C8C1)
+    public static let page = Pair(light: 0xFFDCDFDA, dark: 0xFF111615)
+    public static let accent = Pair(light: 0xFF16211E, dark: 0xFFF3F1E9)
+    public static let onAccent = Pair(light: 0xFFFBF9F3, dark: 0xFF17201D)
+    public static let accentText = Pair(light: 0xFF16211E, dark: 0xFFF3F1E9)
     public static let danger = Pair(light: 0xFFB3200F, dark: 0xFFFF9A8C)
     public static let dangerFill = Pair(light: 0xFFB82B1C, dark: 0xFFB82B1C)
-    public static let line = Pair(light: 0x290A141E, dark: 0x33FFFFFF)
-    public static let surface = Pair(light: 0xD1F6F7F5, dark: 0xB8181B20)
-    public static let surfaceSoft = Pair(light: 0x130D141A, dark: 0x24FFFFFF)
-    public static let recess = Pair(light: 0x130D141A, dark: 0x57000000)
-    public static let outline = Pair(light: 0x6B121A20, dark: 0x66FFFFFF)
+    public static let line = Pair(light: 0x290F1C18, dark: 0x33FFFFFF)
+    public static let surface = Pair(light: 0xD1F7F6F1, dark: 0xB8171D1B)
+    public static let surfaceSoft = Pair(light: 0x130F1C18, dark: 0x24FFFFFF)
+    public static let recess = Pair(light: 0x130F1C18, dark: 0x57000000)
+    public static let outline = Pair(light: 0x6B16211E, dark: 0x66FFFFFF)
   }
 
   public enum Radius {

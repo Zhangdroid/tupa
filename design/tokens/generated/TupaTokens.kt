@@ -9,19 +9,20 @@ object TupaTokens {
   data class Pair(val light: Color, val dark: Color)
 
   object ColorValue {
-    val Ink = Pair(light = Color(0xFF12161A), dark = Color(0xFFF4F6F7))
-    val OnInk = Pair(light = Color(0xFFFFFFFF), dark = Color(0xFF14181A))
-    val Muted = Pair(light = Color(0xFF3F4A52), dark = Color(0xFFC0C8CE))
-    val Page = Pair(light = Color(0xFFD9DEDD), dark = Color(0xFF121516))
-    val Accent = Pair(light = Color(0xFF136F63), dark = Color(0xFF1F8A7A))
-    val AccentText = Pair(light = Color(0xFF0C5A50), dark = Color(0xFF7FD8C6))
+    val Ink = Pair(light = Color(0xFF16211E), dark = Color(0xFFF3F1E9))
+    val OnInk = Pair(light = Color(0xFFFBF9F3), dark = Color(0xFF17201D))
+    val Muted = Pair(light = Color(0xFF434E4A), dark = Color(0xFFC3C8C1))
+    val Page = Pair(light = Color(0xFFDCDFDA), dark = Color(0xFF111615))
+    val Accent = Pair(light = Color(0xFF16211E), dark = Color(0xFFF3F1E9))
+    val OnAccent = Pair(light = Color(0xFFFBF9F3), dark = Color(0xFF17201D))
+    val AccentText = Pair(light = Color(0xFF16211E), dark = Color(0xFFF3F1E9))
     val Danger = Pair(light = Color(0xFFB3200F), dark = Color(0xFFFF9A8C))
     val DangerFill = Pair(light = Color(0xFFB82B1C), dark = Color(0xFFB82B1C))
-    val Line = Pair(light = Color(0x290A141E), dark = Color(0x33FFFFFF))
-    val Surface = Pair(light = Color(0xD1F6F7F5), dark = Color(0xB8181B20))
-    val SurfaceSoft = Pair(light = Color(0x130D141A), dark = Color(0x24FFFFFF))
-    val Recess = Pair(light = Color(0x130D141A), dark = Color(0x57000000))
-    val Outline = Pair(light = Color(0x6B121A20), dark = Color(0x66FFFFFF))
+    val Line = Pair(light = Color(0x290F1C18), dark = Color(0x33FFFFFF))
+    val Surface = Pair(light = Color(0xD1F7F6F1), dark = Color(0xB8171D1B))
+    val SurfaceSoft = Pair(light = Color(0x130F1C18), dark = Color(0x24FFFFFF))
+    val Recess = Pair(light = Color(0x130F1C18), dark = Color(0x57000000))
+    val Outline = Pair(light = Color(0x6B16211E), dark = Color(0x66FFFFFF))
   }
 
   object Radius {

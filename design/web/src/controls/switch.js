@@ -1,5 +1,5 @@
 import { colors, lens, materials } from '../materials.js';
-import { calm, clamp, Spring } from '../motion.js';
+import { calm, clamp, mix, Spring } from '../motion.js';
 import { draw, drawLens, isVisible, layerOf, now, shapeOf } from '../stage.js';
 
 const THUMB = 34;
@@ -74,10 +74,19 @@ export const mountSwitch = (element, { onChange } = {}) => {
     const travel = width - THUMB - 8;
     const from = x + 4 + left.x * travel;
     const to = x + 4 + THUMB + right.x * travel;
+    const on = clamp(fill.x);
+    const off = colors.warmWhite();
     return lens(
       [Math.min(from, to - 20), y + 4, Math.max(20, to - from), height - 8, (height - 8) / 2],
       lifted.x,
-      { out: 6, color: [1, 1, 1], opacity: 0.97, bz: 15, h: 20, mag: 0.05 },
+      {
+        out: 6,
+        color: colors.onAccent().map((value, i) => mix(off[i], value, on)),
+        opacity: 0.97,
+        bz: 15,
+        h: 20,
+        mag: 0.05,
+      },
     );
   });
 };
