@@ -13,7 +13,20 @@ import type { ProjectionCache } from './projections';
 const type = 'tupa.projectionNote';
 type Entry = { key: string; revision: string };
 type Identity = { origin: string; accountId: string; appId: string; grantId: string };
+function digest(value: unknown) {
+  return assetHash(new TextEncoder().encode(JSON.stringify(value)).buffer);
+}
 type Selected = { id: string; updatedAt: string };
+export type AnnotationStatus = Selected & {
+  state: 'attached' | 'changed' | 'detached' | 'previous-scope';
+  pending: boolean;
+  scope: string;
+};
+export type AnnotationCopy = {
+  source: Selected & { scope: string };
+  target: Entry;
+  fingerprint: string;
+};
 type Review = Selected & { priorRevision: string; confirm: true };
 
 function fields(input: AnnotationFields) {
@@ -33,12 +46,14 @@ export class ProjectionAnnotations<T extends Entry> {
   readonly #cache: ProjectionCache<T>;
   readonly #replica: OfflineReplica;
   readonly #namespace: string;
+  readonly #identity: readonly string[];
   readonly #grant: ProjectionGrant;
   private constructor(
     owner: TupaClient,
     cache: ProjectionCache<T>,
     replica: OfflineReplica,
     namespace: string,
+    identity: readonly string[],
     grant: ProjectionGrant,
   ) {
     this.#owner = owner;
@@ -47,6 +62,7 @@ export class ProjectionAnnotations<T extends Entry> {
     this.#cache = cache;
     this.#replica = replica;
     this.#namespace = namespace;
+    this.#identity = identity;
     this.#grant = grant;
   }
   static async open<T extends Entry>(
@@ -67,22 +83,18 @@ export class ProjectionAnnotations<T extends Entry> {
     const scope = { origin, accountId, zoneId: personal.zoneId };
     // TupaClient pins host, account and session here. /me always resolves Personal.
     const replica = new OfflineReplica(db, scope, owner);
-    const namespace = await assetHash(
-      new TextEncoder().encode(
-        JSON.stringify([
-          'annotation:v1',
-          new URL(origin).origin,
-          accountId,
-          personal.zoneId,
-          appId,
-          grant.purpose,
-          grant.scope,
-        ]),
-      ).buffer,
-    );
+    const base = [
+      'annotation:v1',
+      new URL(origin).origin,
+      accountId,
+      personal.zoneId,
+      appId,
+      grant.purpose,
+    ];
+    const namespace = await digest([...base, grant.scope]);
     if (owner.credentials !== session || owner.credentials.accessToken !== token)
       throw Error('session_changed');
-    return new ProjectionAnnotations(owner, cache, replica, namespace, grant);
+    return new ProjectionAnnotations(owner, cache, replica, namespace, base, grant);
   }
   private check() {
     if (
@@ -103,10 +115,10 @@ export class ProjectionAnnotations<T extends Entry> {
       throw Error('annotation_entry_changed');
     return { key, revision };
   }
-  private extract(record: CloudRecord) {
+  private extract(record: CloudRecord, namespace = this.#namespace) {
     if (record.deleted || record.type !== type) return;
     const parsed = projectionNote.safeParse(record.payload).data;
-    if (!parsed || parsed.annotationV1?.namespace !== this.#namespace) return;
+    if (!parsed || parsed.annotationV1?.namespace !== namespace) return;
     const { key, annotationV1 } = parsed;
     return {
       key,
@@ -143,10 +155,103 @@ export class ProjectionAnnotations<T extends Entry> {
       throw Error('annotation_grant_unavailable');
     return this.current();
   }
+  private async namespaceFor(scope: string) {
+    return digest([...this.#identity, entryHeader.shape.key.parse(scope)]);
+  }
+
+  private *local(namespace: string) {
+    const pending = new Set(this.#replica.pending().map((edit) => edit.id));
+    let after = '';
+    for (;;) {
+      const batch = this.#replica.list({ type, after, limit: 100 });
+      for (const row of batch) {
+        const note = this.extract(row, namespace);
+        if (note) yield { ...note, pending: pending.has(note.id) };
+      }
+      if (batch.length < 100) break;
+      after = batch.at(-1)!.id;
+    }
+  }
+
+  // Compare Personal notes to one complete, freshly verified destination.
+  // Only the original account, host, app and purpose can name an old namespace.
+  async health(scope = this.#grant.scope): Promise<AnnotationStatus[]> {
+    const namespace = await this.namespaceFor(scope);
+    const page = await this.verify();
+    const current = new Map(page.items.map((item) => [item.key, item.revision]));
+    const result: AnnotationStatus[] = [];
+    for (const { id, updatedAt, pending, key, priorRevision } of this.local(namespace)) {
+      const revision = current.get(key);
+      let state: AnnotationStatus['state'] = 'attached';
+      if (namespace !== this.#namespace) state = 'previous-scope';
+      else if (revision === undefined) state = 'detached';
+      else if (revision !== priorRevision) state = 'changed';
+      result.push({ scope, id, updatedAt, pending, state });
+    }
+    this.current();
+    return result;
+  }
+
+  private async prepare(source: AnnotationCopy['source'], target: Entry) {
+    const { scope, id, updatedAt } = source;
+    const destination = entryHeader.parse({ key: target.key, revision: target.revision });
+    const namespace = await this.namespaceFor(scope);
+    await this.verify();
+    const record = this.#replica.get(id);
+    const note = record && this.extract(record, namespace);
+    if (!record || !note || note.updatedAt !== updatedAt) throw Error('annotation_changed');
+    const check = () => {
+      this.entry(destination);
+      if (
+        namespace === this.#namespace &&
+        this.current().items.some((item) => item.key === note.key)
+      )
+        throw Error('annotation_still_attached');
+    };
+    const fingerprint = await digest([
+      'annotation-copy:v1',
+      this.#namespace,
+      this.#grant.id,
+      record,
+      destination,
+    ]);
+    check();
+    if (JSON.stringify(this.#replica.get(id)) !== JSON.stringify(record))
+      throw Error('annotation_changed');
+    return {
+      record,
+      values: note.values,
+      check,
+      preview: { source: { scope, id, updatedAt }, target: destination, fingerprint },
+    };
+  }
+  async previewCopy(source: AnnotationCopy['source'], target: Entry): Promise<AnnotationCopy> {
+    return (await this.prepare(source, target)).preview;
+  }
+  async copy(preview: AnnotationCopy, decision: { confirm: true; fingerprint: string }) {
+    const { confirm, fingerprint } = decision;
+    if (confirm !== true || fingerprint !== preview.fingerprint)
+      throw Error('annotation_confirmation_required');
+    const plan = await this.prepare(preview.source, preview.target);
+    if (plan.preview.fingerprint !== fingerprint) throw Error('annotation_changed');
+    const { key, revision } = plan.preview.target;
+    return this.#replica.createDerivedOnce(
+      plan.record,
+      {
+        type,
+        source: 'annotation-copy:v1:' + fingerprint,
+        payload: {
+          key,
+          annotationV1: { namespace: this.#namespace, revision, values: fields(plan.values) },
+        },
+      },
+      plan.check,
+    );
+  }
+
   /** Joined display requires fresh online checks. Never cache these results. */
   async view() {
     const page = await this.verify();
-    const pending = new Set(this.#replica.pending().map((edit) => edit.id));
     const items = page.items.map(({ key, revision }) => ({
       key,
       revision,
@@ -154,21 +259,13 @@ export class ProjectionAnnotations<T extends Entry> {
       review: [] as (Selected & { pending: boolean; priorRevision: string })[],
     }));
     const byKey = new Map(items.map((item) => [item.key, item]));
-    let after = '';
-    for (;;) {
-      const batch = this.#replica.list({ type, after, limit: 100 });
-      for (const row of batch) {
-        const note = this.extract(row);
-        if (!note) continue;
-        const item = byKey.get(note.key);
-        if (!item) continue;
-        const { id, updatedAt, priorRevision, values } = note;
-        const state = { id, updatedAt, pending: pending.has(id) };
-        if (item.revision === priorRevision) item.notes.push({ ...state, values });
-        else item.review.push({ ...state, priorRevision });
-      }
-      if (batch.length < 100) break;
-      after = batch.at(-1)!.id;
+    for (const note of this.local(this.#namespace)) {
+      const item = byKey.get(note.key);
+      if (!item) continue;
+      const { id, updatedAt, pending, priorRevision, values } = note;
+      const state = { id, updatedAt, pending };
+      if (item.revision === priorRevision) item.notes.push({ ...state, values });
+      else item.review.push({ ...state, priorRevision });
     }
     this.current();
     return items;

@@ -589,7 +589,11 @@ export class OfflineReplica {
   /** Bind a new derived record to the full reviewed local snapshot and current authorization. */
   createDerivedOnce(
     reviewed: CloudRecord,
-    output: { type: 'tupa.task' | 'tupa.reminder'; payload: Payload; source: string },
+    output: {
+      type: 'tupa.task' | 'tupa.reminder' | 'tupa.projectionNote';
+      payload: Payload;
+      source: string;
+    },
     check: () => void,
   ) {
     const id = uuid7();
