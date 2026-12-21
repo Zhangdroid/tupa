@@ -348,3 +348,33 @@ class Finance(Case):
         self.assertEqual(bills.get("projections"), household)
         self.owner.delete(GRANTS + "/" + home_grant["id"])
         bills.get("projections", 401)
+
+    def test_guest_private_annotation_and_money_revocation_are_issuer_scoped(self):
+        app = {"appId": "example.dinner.ledger"}
+        payer = self.bind(0)
+        member, _, _ = self.participant()
+        self.policy()
+        self.buy()
+        mine, _ = self.grant(self.owner, payer, app["appId"])
+        theirs, prior = self.grant(self.other, member, app["appId"])
+        [fact] = theirs.get("projections")["items"]
+        private = {"key": fact["key"], "annotationV1": {
+            "namespace": "a" * 64, "revision": fact["revision"],
+            "values": {"category": "Private guest category", "note": "Private guest card"}}}
+        note = self.other.create("tupa.projectionNote", private)
+        self.owner.get("records/" + note["id"], 404)
+        self.assertNotIn("Private guest", json.dumps(self.api.get("sync")))
+        self.assertNotIn("Private guest", json.dumps(theirs.get("projections")))
+        for issuer in [self.owner, self.other]:
+            counts = issuer.post("me/authorizations/impact", app)["credentials"]
+            self.assertEqual(counts, {"projection": 1, "proposal": 0, "evidence": 0})
+        self.other.post("me/authorizations/revoke", app, 204)
+        theirs.post("projections/delta", {"scope": prior["scope"]}, 401)
+        self.assertEqual(self.other.post("me/authorizations/impact", app)["credentials"]["projection"], 0)
+        self.assertEqual(self.totals(mine), (3000, -12000, 9000))
+        self.assertEqual(self.other.get("records/" + note["id"]), note)
+        renewed, grant = self.grant(self.other, member, app["appId"])
+        self.assertEqual(grant["scope"], prior["scope"])
+        self.assertEqual(renewed.get("projections")["items"], [fact])
+        self.assertEqual(self.totals(renewed), (3000, 0, -3000))
+        theirs.get("projections", 401)
