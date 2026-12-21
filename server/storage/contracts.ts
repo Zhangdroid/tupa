@@ -7,7 +7,24 @@ export interface DB {
   /** All statements commit in order or all roll back. */
   batch(queries: Statement[]): Promise<void>;
 }
+export interface StreamStorage {
+  /** Publish only after checking the final size and digest with bounded memory. */
+  assemble(
+    key: string,
+    parts: AsyncIterable<Uint8Array>,
+    expected: { size: number; hash: string },
+  ): Promise<boolean>;
+  /** Verify the immutable object before releasing any bytes. End is exclusive. */
+  openVerified(
+    key: string,
+    expected: { size: number; hash: string },
+    start: number,
+    end: number,
+    signal: AbortSignal,
+  ): Promise<ReadableStream<Uint8Array> | null>;
+}
 export interface Storage {
+  streams?: StreamStorage;
   /** Missing objects return null. Transport and integrity failures must throw. */
   get(key: string): Promise<ArrayBuffer | null>;
   /** Resolve only after all bytes are readable under this opaque key. */
@@ -33,6 +50,10 @@ export function connectStorage(metadata: MetadataAdapter, objects: ObjectAdapter
     throw Error('invalid_metadata_adapter');
   if (
     objects.protocol !== 'tupa.objects.v1' ||
+    (objects.storage?.streams !== undefined &&
+      (!objects.storage.streams ||
+        typeof objects.storage.streams.assemble !== 'function' ||
+        typeof objects.storage.streams.openVerified !== 'function')) ||
     !['get', 'put', 'delete'].every(
       (key) => typeof objects.storage?.[key as keyof Storage] === 'function',
     )

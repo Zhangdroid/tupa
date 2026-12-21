@@ -374,3 +374,21 @@ await test('doctor reports release drift without changing the original installat
   assert.ok(first.pendingMigrations > 0);
   assert.equal(query(source, 'SELECT COUNT(*) n FROM migrations').n, 1);
 });
+
+await test('refuses a large pending upload before restoring any objects to a bounded adapter', async (t) => {
+  const { source, archive, target } = await fixture(t);
+  const { restoreRemote } = await import('./recovery-core.mjs');
+  const db = new DatabaseSync(join(source, 'cloud.sqlite'));
+  db.prepare('INSERT INTO asset_uploads VALUES(?,?,?,?,?)').run(
+    'upload',
+    zone,
+    'a'.repeat(64),
+    32 * 1024 * 1024 + 1,
+    99999,
+  );
+  db.close();
+  await backup(source, archive);
+  await assert.rejects(restoreRemote(archive, target, {}), /remote_asset_too_large/);
+  await assert.rejects(lstat(target), { code: 'ENOENT' });
+  await restore(archive, target);
+});

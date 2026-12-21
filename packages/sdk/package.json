@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./connector": "./src/connector.ts",
+    "./large-assets": "./src/large-assets.ts",
     "./trip": "./src/trip.ts",
     "./background-sync": "./src/background-sync.ts",
     "./sqlite-drivers": "./src/sqlite-drivers.ts",

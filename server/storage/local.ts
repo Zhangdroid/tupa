@@ -1,7 +1,8 @@
 import { connectStorage, type MetadataAdapter, type ObjectAdapter } from './contracts';
+import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { readFile, writeFile, unlink, mkdir, rename } from 'node:fs/promises';
+import { constants, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { open, readFile, writeFile, unlink, mkdir, rename } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { random, type DB, type Storage, type Arg } from '../core/platform';
 
@@ -57,7 +58,118 @@ export function localFiles(root: string): ObjectAdapter {
       throw Error('invalid_key');
     return join(root, 'files', key);
   }
+  // The upload lease reserves a unique destination key. A deterministic
+  // staging name lets lease cleanup remove a crashed large assembly too.
+  async function remove(file: string) {
+    try {
+      await unlink(file);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+  }
   const storage: Storage = {
+    streams: {
+      async assemble(key, parts, expected) {
+        const target = path(key);
+        const temp = target + '.assembling';
+        await mkdir(dirname(target), { recursive: true, mode: 0o700 });
+        const file = await open(temp, 'wx', 0o600);
+        let published = false;
+        try {
+          const digest = createHash('sha256');
+          let size = 0;
+          for await (const part of parts) {
+            size += part.byteLength;
+            if (size > expected.size) return false;
+            digest.update(part);
+            await file.writeFile(part);
+          }
+          if (size !== expected.size || digest.digest('hex') !== expected.hash) return false;
+          await file.sync();
+          await file.close();
+          await rename(temp, target);
+          published = true;
+          return true;
+        } finally {
+          await file.close();
+          if (!published) await remove(temp);
+        }
+      },
+      async openVerified(key, expected, start, end, signal) {
+        const file = await open(
+          path(key),
+          constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+        ).catch((error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOENT') return null;
+          throw error;
+        });
+        if (!file) return null;
+        const blockSize = 256 * 1024;
+        const blocks: Buffer[] = [];
+        const read = async (position: number) => {
+          const bytes = Buffer.allocUnsafe(Math.min(blockSize, expected.size - position));
+          let offset = 0;
+          while (offset < bytes.length) {
+            const { bytesRead } = await file.read(
+              bytes,
+              offset,
+              bytes.length - offset,
+              position + offset,
+            );
+            if (!bytesRead) throw Error('asset_truncated');
+            offset += bytesRead;
+          }
+          return bytes;
+        };
+        let streaming = false;
+        try {
+          const stat = await file.stat();
+          if (!stat.isFile() || stat.size !== expected.size) return null;
+          // Verify once on the same descriptor. Recheck each block at delivery
+          // in case another process modifies a published file in place.
+          const digest = createHash('sha256');
+          for (let i = 0; i < expected.size; i += blockSize) {
+            signal.throwIfAborted();
+            const block = await read(i);
+            digest.update(block);
+            blocks.push(createHash('sha256').update(block).digest());
+          }
+          if (digest.digest('hex') !== expected.hash) return null;
+          let position = start;
+          const stream = new ReadableStream<Uint8Array>({
+            async pull(controller) {
+              try {
+                signal.throwIfAborted();
+                if (position < end) {
+                  const index = Math.floor(position / blockSize);
+                  const offset = index * blockSize;
+                  const block = await read(offset);
+                  if (!blocks[index]!.equals(createHash('sha256').update(block).digest()))
+                    throw Error('asset_corrupt');
+                  const next = Math.min(offset + block.length, end);
+                  controller.enqueue(block.subarray(position - offset, next - offset));
+                  position = next;
+                }
+                if (position >= end) {
+                  await file.close();
+                  controller.close();
+                }
+              } catch (error) {
+                await file.close();
+                controller.error(error);
+              }
+            },
+            async cancel() {
+              await file.close();
+            },
+          });
+          streaming = true;
+          return stream;
+        } finally {
+          if (!streaming) await file.close();
+        }
+      },
+    },
     async get(key) {
       try {
         return new Uint8Array(await readFile(path(key))).buffer;
@@ -74,11 +186,9 @@ export function localFiles(root: string): ObjectAdapter {
       await rename(tmp, file);
     },
     async delete(key) {
-      try {
-        await unlink(path(key));
-      } catch (e) {
-        if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
-      }
+      const file = path(key);
+      await remove(file);
+      await remove(file + '.assembling');
     },
   };
   return { protocol: 'tupa.objects.v1', storage };

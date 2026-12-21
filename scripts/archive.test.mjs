@@ -280,3 +280,70 @@ await test('restores participants before purchases, then payments even when feed
     payment.id,
   ]);
 });
+
+await test('streams a large archive and checks host capacity before any restore writes', async (t) => {
+  const directory = await fixture(t);
+  const partSize = 4 * 1024 * 1024;
+  const full = Buffer.alloc(partSize, 17);
+  const tail = Buffer.from([1, 2]);
+  const checksum = createHash('sha256');
+  for (let i = 0; i < 8; i++) checksum.update(full);
+  const large = { hash: checksum.update(tail).digest('hex'), size: 8 * partSize + tail.length };
+  const small = { hash: sha(binary), size: binary.length };
+  const source = async (url) => {
+    if (url.pathname === '/v1/sync') return Response.json({ items: [], cursor: 0, hasMore: false });
+    if (url.pathname === '/v1/assets')
+      return Response.json({ items: [small, large].sort((a, b) => a.hash.localeCompare(b.hash)) });
+    if (url.pathname === '/v1/assets/' + small.hash) return new Response(binary);
+    assert.equal(url.pathname, '/v1/assets/' + large.hash);
+    let i = 0;
+    const response = new Response(
+      new ReadableStream({
+        pull(controller) {
+          if (i < 8) controller.enqueue(full);
+          else if (i === 8) controller.enqueue(tail);
+          else controller.close();
+          i++;
+        },
+      }),
+    );
+    response.arrayBuffer = () => assert.fail('Large archive export must stream');
+    return response;
+  };
+  await exportArchive(directory, { ...options, fetch: source });
+  assert.deepEqual(await verifyArchive(directory), { assets: 2, records: 0 });
+  const calls = [];
+  const capabilities = { streaming: true, multipartMaxBytes: large.size, partSize };
+  await assert.rejects(
+    importArchive(directory, {
+      ...options,
+      fetch: async (url, init) => {
+        calls.push(init.method + ' ' + url.pathname);
+        return Response.json({ ...capabilities, streaming: false });
+      },
+    }),
+    /Destination cannot restore/,
+  );
+  assert.deepEqual(calls, ['GET /v1/assets/capabilities']);
+  const uploaded = [];
+  const id = uuid(8);
+  const target = async (url, init) => {
+    const path = url.pathname;
+    if (path === '/v1/assets/capabilities') return Response.json(capabilities);
+    if (path === '/v1/assets/uploads')
+      return Response.json({ ...large, id, parts: [1, 9], partSize });
+    if (path === '/v1/assets/uploads/' + id + '/complete') return Response.json(large);
+    if (path === '/v1/assets/' + small.hash) return new Response(null, { status: 204 });
+    const part = Number(path.split('/').at(-1));
+    assert.equal(path, '/v1/assets/uploads/' + id + '/parts/' + part);
+    assert.equal(init.body.length, partSize);
+    assert.equal(init.headers['x-part-sha256'], sha(full));
+    uploaded.push(part);
+    return Response.json({ part, hash: sha(init.body) });
+  };
+  assert.deepEqual(await importArchive(directory, { ...options, fetch: target }), {
+    assets: 2,
+    records: 0,
+  });
+  assert.deepEqual(uploaded, [2, 3, 4, 5, 6, 7, 8]);
+});

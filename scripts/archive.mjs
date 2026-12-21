@@ -13,6 +13,7 @@ const sha256 = /^[a-f0-9]{64}$/;
 const uuidv7 = /^[a-f0-9]{8}-[a-f0-9]{4}-7[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const hlc = /^\d{13}-\d{6}-[a-f0-9-]{36}$/;
 const recordType = /^[a-z][\w-]*(\.[a-z][\w-]*)+$/;
+const directLimit = 32 * 1024 * 1024;
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
 class ArchiveError extends Error {}
@@ -293,9 +294,80 @@ function checkAsset(bytes, asset) {
 
 async function downloadAsset(path, request, asset) {
   const response = await request('GET', `/v1/assets/${asset.hash}`);
-  const bytes = Buffer.from(await response.arrayBuffer());
-  checkAsset(bytes, asset);
-  await writeFile(path, bytes, { flag: 'wx', mode: 0o600 });
+  const file = await open(path, 'wx', 0o600);
+  const digest = createHash('sha256');
+  let size = 0;
+  try {
+    for await (const chunk of response.body ?? []) {
+      size += chunk.length;
+      requireThat(size <= asset.size, 'Asset failed integrity check.');
+      digest.update(chunk);
+      await file.writeFile(chunk);
+    }
+    requireThat(
+      size === asset.size && digest.digest('hex') === asset.hash,
+      'Asset failed integrity check.',
+    );
+  } finally {
+    await file.close();
+  }
+}
+
+// Verify the complete source even on resume. The server also checks its
+// stored parts and the assembled digest before publishing the asset.
+async function verifyFile(file, asset, partSize = 4 * 1024 * 1024, onPart) {
+  const message = 'Asset failed integrity check.';
+  requireThat((await file.stat()).size === asset.size, message);
+  const hash = createHash('sha256');
+  for (let offset = 0, part = 1; offset < asset.size; offset += partSize, part++) {
+    const bytes = Buffer.allocUnsafe(Math.min(asset.size - offset, partSize));
+    let pos = 0;
+    while (pos < bytes.length) {
+      const { bytesRead } = await file.read(bytes, pos, bytes.length - pos, offset + pos);
+      requireThat(bytesRead > 0, message);
+      pos += bytesRead;
+    }
+    hash.update(bytes);
+    if (onPart) await onPart(bytes, part);
+  }
+  requireThat(
+    hash.digest('hex') === asset.hash && (await file.stat()).size === asset.size,
+    message,
+  );
+}
+
+async function uploadParts(file, request, asset, partSize) {
+  const spec = { hash: asset.hash, size: asset.size };
+  const res = await request('POST', '/v1/assets/uploads', {
+    body: JSON.stringify(spec),
+    headers: { 'content-type': 'application/json' },
+  });
+  const upload = parseJson(await res.text(), 'Invalid upload.');
+  const receipt = (object) =>
+    isObject(object) && object.hash === spec.hash && object.size === spec.size;
+  requireThat(receipt(upload), 'Invalid upload.');
+  if (upload.complete === true) return;
+  requireThat(
+    matches(uuidv7, upload.id) && upload.partSize === partSize && Array.isArray(upload.parts),
+    'Invalid upload.',
+  );
+  const received = new Set(upload.parts);
+  const path = '/v1/assets/uploads/' + upload.id;
+  await verifyFile(file, asset, partSize, async (bytes, part) => {
+    if (received.has(part)) return;
+    const hash = checksum(bytes);
+    const put = await request('PUT', path + '/parts/' + part, {
+      body: bytes,
+      headers: { 'content-type': 'application/octet-stream', 'x-part-sha256': hash },
+    });
+    const saved = parseJson(await put.text(), 'Invalid part receipt.');
+    requireThat(saved?.part === part && saved.hash === hash, 'Invalid part receipt.');
+  });
+  const done = await request('POST', path + '/complete');
+  requireThat(
+    receipt(parseJson(await done.text(), 'Invalid upload receipt.')),
+    'Invalid upload receipt.',
+  );
 }
 
 export async function exportArchive(directory, options) {
@@ -365,8 +437,7 @@ async function readArchive(directory) {
   const records = lines.map((line) => parseJson(line, 'Invalid JSON in records file.'));
   validateContents(records, manifest.assets, manifest.zoneId);
   for (const asset of manifest.assets) {
-    const bytes = await readRegularFile(join(assetPath, asset.hash), (file) => file.readFile());
-    checkAsset(bytes, asset);
+    await readRegularFile(join(assetPath, asset.hash), (file) => verifyFile(file, asset));
   }
   return { records, assets: manifest.assets, assetPath };
 }
@@ -379,8 +450,30 @@ export async function verifyArchive(directory) {
 export async function importArchive(directory, options) {
   const request = client(options);
   const { records, assets, assetPath } = await readArchive(directory);
+  // Discover incompatibility before uploading any asset or restoring records.
+  let partSize;
+  if (assets.some((a) => a.size > directLimit)) {
+    const res = await request('GET', '/v1/assets/capabilities');
+    const caps = parseJson(await res.text(), 'Invalid asset capabilities.');
+    requireThat(
+      caps?.streaming === true &&
+        isCount(caps.multipartMaxBytes) &&
+        assets.every((a) => a.size <= caps.multipartMaxBytes) &&
+        isCount(caps.partSize) &&
+        caps.partSize > 0 &&
+        caps.partSize <= directLimit,
+      'Destination cannot restore these large assets. Use a host with sufficient multipart capacity.',
+    );
+    partSize = caps.partSize;
+  }
   for (const asset of assets) {
     await requireDirectory(assetPath);
+    if (asset.size > directLimit) {
+      await readRegularFile(join(assetPath, asset.hash), (file) =>
+        uploadParts(file, request, asset, partSize),
+      );
+      continue;
+    }
     const body = await readRegularFile(join(assetPath, asset.hash), (file) => file.readFile());
     checkAsset(body, asset);
     const response = await request('PUT', `/v1/assets/${asset.hash}`, {

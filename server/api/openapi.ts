@@ -1,3 +1,4 @@
+import { streamLimit } from '../assets/limits';
 import { syncWatchResult } from '@tupa/schemas/sync-watch';
 import {
   proposalGrantInput,
@@ -109,7 +110,7 @@ const bodies: Record<string, z.ZodType> = {
   'POST /v1/restore': z.object({ record: restored }),
   'POST /v1/assets/uploads': z.object({
     hash: z.string().regex(/^[a-f0-9]{64}$/),
-    size: z.int().min(0).max(33554432),
+    size: z.int().min(0).max(streamLimit),
   }),
   'POST /v1/import': z.object({
     format: z.enum(['markdown', 'json', 'ics', 'vcard', 'eml']),
@@ -162,6 +163,13 @@ const graphQueries: Record<string, z.ZodObject> = {
 };
 
 const responses: Record<string, z.ZodType> = {
+  'GET /v1/assets/capabilities': z.strictObject({
+    directMaxBytes: z.int().positive(),
+    multipartMaxBytes: z.int().positive(),
+    partSize: z.int().positive(),
+    range: z.boolean(),
+    streaming: z.boolean(),
+  }),
   'GET /v1/sync/watch': syncWatchResult,
   'POST /v1/ai/proposals': proposalReceipt,
   'GET /v1/me/proposal-grants': z.object({ items: z.array(proposalGrant) }),
@@ -290,6 +298,16 @@ export function openapi(app: CloudApp) {
         name: 'X-Zone-Id',
         schema: { type: 'string', format: 'uuid' },
       });
+    const download = op === 'GET /v1/assets/{hash}' || op === 'GET /download/{token}';
+    if (download)
+      for (const name of ['Range', 'If-Range'])
+        parameters.push({ in: 'header', name, schema: { type: 'string' } });
+    if (op === 'PUT /v1/assets/uploads/{id}/parts/{part}')
+      parameters.push({
+        in: 'header',
+        name: 'X-Part-SHA256',
+        schema: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+      });
     const body = bodies[op];
     const content = body
       ? { 'application/json': { schema: component(operationId + '_body', body) } }
@@ -312,7 +330,27 @@ export function openapi(app: CloudApp) {
       security: publicRoutes.has(key) ? [] : [{ bearer: [] }],
       ...(content ? { requestBody: { required: true, content } } : {}),
       responses: {
+        ...(download
+          ? {
+              '206': {
+                description: 'Single byte range',
+                headers: { 'Content-Range': { schema: { type: 'string' } } },
+                content: {
+                  'application/octet-stream': { schema: { type: 'string', format: 'binary' } },
+                },
+              },
+              '416': { description: 'Invalid or unsatisfiable range' },
+              '501': { description: 'Storage does not support this transfer' },
+            }
+          : {}),
         '2XX': {
+          ...(download
+            ? {
+                content: {
+                  'application/octet-stream': { schema: { type: 'string', format: 'binary' } },
+                },
+              }
+            : {}),
           description: 'Success',
           ...(op === 'GET /v1/me/records'
             ? {

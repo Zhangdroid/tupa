@@ -1,3 +1,4 @@
+import { maxBytes } from '../assets/limits';
 import type { CloudRecord } from '@tupa/schemas';
 import { digest, random, type Platform, type Statement } from '../core/platform';
 import { coordinatePart } from './regions';
@@ -37,6 +38,7 @@ async function media(platform: Platform, engine: Engine, record: CloudRecord, pa
     hash,
   );
   if (!asset) throw Error('missing_asset');
+  if (asset.size > maxBytes) return { skipped: 'large_asset' };
   const bytes = await platform.storage.get(asset.storage_key ?? zoneId + '/' + hash);
   if (!bytes || bytes.byteLength !== asset.size || (await digest(bytes)) !== hash)
     throw Error('invalid_asset');
@@ -128,7 +130,7 @@ async function project(platform: Platform, job: Job) {
       }
     }
   }
-  const coordinates = coordinatePart(record.payload.location, meta);
+  const coordinates = coordinatePart(record.payload.location, 'skipped' in meta ? {} : meta);
   if (coordinates) parts.push(coordinates);
   const match = [job.zone, job.id, job.op, job.lease] as const;
   const batch: Statement[] = [
@@ -143,7 +145,7 @@ async function project(platform: Platform, job: Job) {
       facts.changed,
       facts.start ?? null,
       facts.status ?? null,
-      JSON.stringify({ event: facts.event, metadata: meta, partial }),
+      JSON.stringify({ event: facts.event, metadata: meta, partial: partial || 'skipped' in meta }),
       ...match,
     ],
   ];

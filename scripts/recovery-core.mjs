@@ -191,7 +191,9 @@ async function validate(root, files, expected) {
 
 // Read only object keys referenced by this database. Stale objects pending
 // garbage collection are not part of the restore set.
-async function objectRows(root) {
+// Buffered adapters must be able to serve every blob and resume every reservation.
+async function remoteRows(root) {
+  const limit = 32 * 1024 * 1024;
   const db = new DatabaseSync(join(root, database), { readOnly: true });
   try {
     const rows = db
@@ -202,16 +204,29 @@ async function objectRows(root) {
         hash: row.hash,
         size: row.size,
       }));
-    if (migrationNames(db).includes('0003_assets.sql'))
+    if (migrationNames(db).includes('0003_assets.sql')) {
+      check(
+        !db.prepare('SELECT 1 FROM asset_uploads WHERE size > ? LIMIT 1').get(limit),
+        'remote_asset_too_large',
+      );
       rows.push(
         ...db.prepare('SELECT storage_key AS key,hash,NULL AS size FROM asset_parts').all(),
       );
-    for (const { key, hash } of rows)
+    }
+    for (const { key, hash, size } of rows) {
+      check(size === null || size <= limit, 'remote_asset_too_large');
       check(
         /^(assets\/)?[a-f0-9-]{36}\/[a-f0-9]{64}(\/[a-f0-9]{64})?$/.test(key) &&
           /^[a-f0-9]{64}$/.test(hash),
         'invalid_object_key',
       );
+      if (size === null) {
+        const part = await lstat(join(root, 'files', key)).catch((error) => {
+          if (error.code !== 'ENOENT') throw error;
+        });
+        check(!part || part.size <= limit, 'remote_asset_too_large');
+      }
+    }
     return rows;
   } finally {
     db.close();
@@ -230,7 +245,7 @@ function checkObject(bytes, row) {
 }
 
 async function hydrate(data, storage) {
-  for (const row of await objectRows(data)) {
+  for (const row of await remoteRows(data)) {
     const bytes = await storage.get(row.key);
     checkObject(bytes, row);
     const file = join(data, 'files', row.key);
@@ -293,7 +308,7 @@ export async function restore(archive, destination) {
 export async function restoreRemote(archive, destination, storage) {
   return fresh(archive, destination, async (root, stage) => {
     const result = await checkedArchive(root, stage);
-    for (const row of await objectRows(stage)) {
+    for (const row of await remoteRows(stage)) {
       const prior = await storage.get(row.key);
       if (prior === null) {
         const bytes = await readFile(join(stage, 'files', row.key));
