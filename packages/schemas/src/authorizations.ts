@@ -30,6 +30,8 @@ const namedGrant = z.discriminatedUnion('kind', [
     zoneId: uuid,
     types: appCredential.shape.types,
     access: appCredential.shape.access,
+    allowMemory: z.boolean(),
+    allowMcp: z.boolean(),
   }),
 ]);
 export type NamedGrant = z.infer<typeof namedGrant>;

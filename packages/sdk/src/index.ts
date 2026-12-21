@@ -1,5 +1,6 @@
 import {
   appIdentity,
+  appMemoryPage,
   installedApp,
   installedApps,
   sharedPage,
@@ -886,6 +887,13 @@ export class TupaClient implements SyncProvider {
     if (page.after !== undefined) query.set('after', page.after);
     if (page.limit !== undefined) query.set('limit', String(page.limit));
     return sharedPage.parse(await this.json('app/shared?' + query));
+  }
+  /** Facts a local model extracted from record types this credential can read. */
+  async appMemories(page: { after?: string; limit?: number } = {}) {
+    const query = new URLSearchParams();
+    if (page.after !== undefined) query.set('after', page.after);
+    if (page.limit !== undefined) query.set('limit', String(page.limit));
+    return appMemoryPage.parse(await this.json('app/memories' + (query.size ? '?' + query : '')));
   }
   async appManifests() {
     return validateAppCatalog(await this.json<unknown>('me/app-manifests'));

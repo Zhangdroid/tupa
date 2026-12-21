@@ -1,6 +1,58 @@
 # Tupa MCP
 
-For a selected time or excerpt, or ongoing access to one approved field such as a book title or an event time, use an [app grant](../access/app-grants.md) with explicit MCP access. It exposes only `list_evidence`. Omit arguments for fixed selections. For ongoing grants, optionally pass `limit` (1–20) and use the returned `next` as `after` on the following page. The broader tools below require a separate credential.
+To let an AI assistant read selected parts of your memory, [give it an app credential](#give-an-ai-assistant-limited-access). It sees only the record types and fields you approve.
+
+For a selected time or excerpt, or ongoing access to one approved field such as a book title or an event time, use an [app grant](../access/app-grants.md) with explicit MCP access. It exposes only `list_evidence`. Omit arguments for fixed selections. For ongoing grants, optionally pass `limit` (1–20) and use the returned `next` as `after` on the following page. The broader [personal token tools](#personal-token-tools) require a separate credential.
+
+## Give an AI assistant limited access
+
+Install a declaration that lists what the assistant may ask for. It needs no record types of its own. Then issue a credential with the entries you approve.
+
+```ts
+await owner.installApp({
+  version: 2,
+  appId: 'example.assistant',
+  types: {},
+  access: [
+    { type: 'tupa.note', mode: 'read' },
+    { type: 'example.piano.practice', fields: ['piece', 'minutes'] },
+  ],
+});
+const grant = await owner.createAppCredential('example.assistant', {
+  zoneId,
+  access: [{ type: 'tupa.note', mode: 'read' }],
+  allowMemory: true,
+  allowMcp: true,
+  expiresInDays: 30,
+});
+```
+
+Both switches are off by default. `allowMcp` opens `POST /mcp`. `allowMemory` adds memory search and extracted facts, over MCP and HTTP. Give the assistant the MCP address and `grant.token`, which is shown once.
+
+| Tool                                                   | Result                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `describe_access`                                      | The approved types, fields and expiry                                          |
+| `search_memory`                                        | [Search by meaning](search.md) with sources. Needs `allowMemory`.              |
+| `list_memories`                                        | [Facts a model extracted](memory-review.md), with quotes. Needs `allowMemory`. |
+| `search`, `list_records`, `get_timeline`, `get_record` | Whole records of the approved types                                            |
+| `read_shared_fields`                                   | Approved fields of another app's type                                          |
+
+All of these tools are read-only, even if the credential can write records over HTTP. Every call except `describe_access` appears in the [access history](../access/access-audit.md) under the assistant's app ID. Call `client.revokeApplication(appId)` to stop access at once. An assistant keeps what it has already read, and its provider may store it.
+
+When only some fields are approved, search matches only text in those fields. It leaves out the record's title and date unless those fields are approved too. Dated answers for built-in types need `mode: 'read'`. Lists and nested values inside an approved field are readable through `read_shared_fields` but are not searched. Facts appear only for types approved with `mode: 'read'`.
+
+### Which assistants can connect
+
+The client must send `Authorization: Bearer <token>` with each request. Claude Code can:
+
+```sh
+claude mcp add --transport http tupa https://your-server.example/mcp \
+  --header "Authorization: Bearer $TUPA_TOKEN"
+```
+
+Tupa does not implement OAuth sign-in. The ChatGPT app [offers OAuth or no authentication](https://developers.openai.com/api/docs/guides/developer-mode), so it cannot connect yet. The Claude apps accept a fixed header only as [a beta for some organizations](https://claude.com/docs/connectors/building/authentication).
+
+## Personal token tools
 
 Use the read-only `search_memory` tool for ranked excerpts, appointment evidence and media anchors. It accepts a query, optional day, time zone, type and result limit. The default scope is the current zone. A zone-bound token cannot request all zones. See [memory search](search.md).
 

@@ -15,7 +15,7 @@ Text and dates are indexed even without model settings. The `auto` option select
 
 Import a UTF-8 message with `POST /v1/import` using `{"format":"eml","content":"..."}`. Calendar imports use `ics`. Apps can also create typed records such as `tupa.email` and `tupa.event` directly. Upload media bytes through the [asset API](../data/cloud-assets.md) and create a photo, video or audio record with the asset hash. Preserve the original before resizing. Node reads available EXIF fields and uses derived coordinates for radius queries if an explicit location is missing. Use the [read-only calendar connector](../data/connectors.md) to import changes from a local ICS snapshot on demand or on a schedule.
 
-Call `POST /v1/memory/search`, the SDK's `searchMemory` or the read-only MCP tool `search_memory`. Use an authorized session or access token. Guest links do not include memory access. Each hit also has an `evidence` array. An owner can [authorize another app](../access/app-grants.md) to read a specific time or excerpt.
+Call `POST /v1/memory/search`, the SDK's `searchMemory` or the read-only MCP tool `search_memory`. Use an authorized session or access token. Guest links do not include memory access. An [app credential](../build/app-data.md#allow-memory-search-or-an-ai-agent) searches only the types and fields its owner approved. Each hit also has an `evidence` array. An owner can [authorize another app](../access/app-grants.md) to read a specific time or excerpt.
 
 ```json
 {
