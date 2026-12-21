@@ -1,3 +1,4 @@
+import { proposalGrant } from '@tupa/schemas/proposals';
 import { commitProposal, type ProposalReview } from './proposal-write';
 import { protectedDuplicate, validateDuplicateWrite, type DuplicateAction } from './duplicates';
 import { linkedFact } from '@tupa/schemas/selected';
@@ -176,7 +177,7 @@ export class Records {
             expectedOp &&
               !prev.deleted &&
               !r.deleted &&
-              (r.type === 'tupa.note' || r.type === 'tupa.task'),
+              proposalGrant.shape.type.safeParse(r.type).success,
             409,
             'proposal_conflict',
           );

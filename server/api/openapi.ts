@@ -1,3 +1,9 @@
+import {
+  proposalPreviewInput,
+  proposalReviewInput,
+  proposalPreview,
+  proposalReview,
+} from '@tupa/schemas/proposal-batch';
 import { historyQuery, historyPage } from '@tupa/schemas/timeline';
 import { duplicatePreview, duplicatePreviewInput } from '@tupa/schemas/duplicate-preview';
 import { reindexJob, submitReindex } from '@tupa/schemas/reindex';
@@ -56,6 +62,8 @@ const bodies: Record<string, z.ZodType> = {
   'POST /v1/me/authorizations/revoke': revokeApplicationInput,
   ...shareBodies,
   'POST /v1/projections/delta': projectionDeltaInput,
+  'POST /v1/me/proposals/preview': proposalPreviewInput,
+  'POST /v1/me/proposals/review': proposalReviewInput,
   'POST /v1/ai/proposals': proposalInput,
   'POST /v1/me/proposal-grants': proposalGrantInput,
   'POST /v1/me/proposals/{id}/approve': proposalDecision,
@@ -187,6 +195,8 @@ const responses: Record<string, z.ZodType> = {
     streaming: z.boolean(),
   }),
   'GET /v1/sync/watch': syncWatchResult,
+  'POST /v1/me/proposals/preview': proposalPreview,
+  'POST /v1/me/proposals/review': proposalReview,
   'POST /v1/ai/proposals': proposalReceipt,
   'GET /v1/me/proposal-grants': z.object({ items: z.array(proposalGrant) }),
   'POST /v1/me/proposal-grants': proposalGrant.extend({ token: z.string() }),

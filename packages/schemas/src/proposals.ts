@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { uuid } from './index';
 import { revokeAppGrantsInput } from './evidence';
 
-const type = z.enum(['tupa.note', 'tupa.task']);
+const type = z.enum(['tupa.note', 'tupa.task', 'tupa.event', 'tupa.booking']);
 const fields = z
-  .array(z.enum(['title', 'content', 'done']))
+  .array(z.enum(['title', 'content', 'done', 'start', 'end']))
   .min(1)
-  .max(2)
+  .max(3)
   .refine((names) => new Set(names).size === names.length);
 const target = revokeAppGrantsInput.extend({ recordId: uuid, fields });
 export const proposalGrantInput = target.extend({
@@ -21,13 +21,20 @@ export const proposalGrant = target.extend({
 });
 export type ProposalGrant = z.infer<typeof proposalGrant>;
 
+const instant = z.iso
+  .datetime({ offset: true })
+  .max(64)
+  .refine((value) => Number.isFinite(Date.parse(value)));
 const patch = z
   .strictObject({
     title: z.string().trim().min(1).max(1024).optional(),
     content: z.string().max(8192).optional(),
     done: z.boolean().optional(),
+    start: instant.optional(),
+    end: instant.optional(),
   })
-  .refine((value) => Object.keys(value).length > 0);
+  .refine((value) => Object.keys(value).length > 0)
+  .refine(({ start, end }) => !start || !end || Date.parse(start) <= Date.parse(end));
 export const proposalInput = z.strictObject({ requestId: uuid, patch });
 export type ProposalInput = z.input<typeof proposalInput>;
 export const proposalReceipt = z.strictObject({ id: uuid, requestId: uuid });
@@ -76,6 +83,8 @@ export const proposalDetail = proposalSummary.extend({
       title: z.string().optional(),
       content: z.string().optional(),
       done: z.boolean().optional(),
+      start: z.string().optional(),
+      end: z.string().optional(),
     })
     .nullable(),
 });

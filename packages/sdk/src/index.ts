@@ -1,3 +1,16 @@
+import {
+  proposalPreview,
+  proposalReview,
+  type ProposalPreviewInput,
+  type ProposalReviewInput,
+} from '@tupa/schemas/proposal-batch';
+export {
+  prepareProposalReview,
+  type ProposalPreview,
+  type ProposalReview,
+  type ProposalPreviewInput,
+  type ProposalReviewInput,
+} from './proposal-batch';
 import { historyPage, type HistoryQuery, type HistoryPage } from '@tupa/schemas/timeline';
 import {
   duplicatePreview,
@@ -600,6 +613,12 @@ export class TupaClient implements SyncProvider {
   }
   submitProposal(input: ProposalInput) {
     return this.json<ProposalReceipt>('ai/proposals', 'POST', input);
+  }
+  async previewProposals(input: ProposalPreviewInput) {
+    return proposalPreview.parse(await this.json('me/proposals/preview', 'POST', input));
+  }
+  async reviewProposals(input: ProposalReviewInput) {
+    return proposalReview.parse(await this.json('me/proposals/review', 'POST', input));
   }
   proposals(query: ProposalQuery = {}) {
     const params = new URLSearchParams();

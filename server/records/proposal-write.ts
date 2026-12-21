@@ -3,6 +3,8 @@ import { requireThat, type DB, type Principal, type Statement } from '../core/pl
 export interface ProposalReview {
   id: string;
   action: 'approve' | 'undo';
+  // A batch review stages validated statements for one atomic commit.
+  batch?: Statement[];
 }
 
 export const ownerSession = `EXISTS(SELECT 1 FROM sessions actor JOIN users u ON u.id=actor.user
@@ -33,7 +35,7 @@ export async function commitProposal(
   const decision = approve
     ? "state='approved',applied_op=?,decided=?"
     : "state='undone',undo_op=?,undone=?";
-  await db.batch([
+  const writes: Statement[] = [
     [
       update +
         ` AND EXISTS(SELECT 1 FROM proposals p
@@ -64,7 +66,12 @@ export async function commitProposal(
       record,
       op,
     ],
-  ]);
+  ];
+  if (review.batch) {
+    review.batch.push(...writes);
+    return 1;
+  }
+  await db.batch(writes);
   const [row] = await db.all(
     'SELECT 1 FROM proposals WHERE id=? AND owner=? AND (applied_op=? OR undo_op=?)',
     review.id,
