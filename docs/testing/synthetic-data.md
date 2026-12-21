@@ -18,7 +18,7 @@ Use a **disposable installation and a fresh zone per workload**. Keep fixtures s
 - To test writes and operation replay, send sync lines in order or stream the same batches from a local Node harness. Successful retries reuse the same operation IDs. The server sets its own creation time and author during sync. Existing IDs are intentional, so do not mix archive and sync runs in a single zone.
 
 ```js
-import { syntheticBatches } from './scripts/synthetic-data.mjs';
+import { syntheticBatches } from './scripts/verify/synthetic-data.mjs';
 
 // client is an owner SDK client already pointed at the disposable zone.
 for (const batch of syntheticBatches({ groups: 100, seed: 42 })) {

@@ -105,7 +105,7 @@ Description=Back up Tupa and verify recovery
 Type=oneshot
 EnvironmentFile=%h/.config/tupa/backup.env
 WorkingDirectory=/srv/tupa
-ExecStart=/bin/sh /srv/tupa/scripts/backup-job.sh
+ExecStart=/bin/sh /srv/tupa/scripts/ops/backup-job.sh
 ```
 
 ```ini

@@ -38,7 +38,7 @@ Exit 0 means all selected checks passed. Exit 1 requests attention or reports an
 ## Reuse from operator scripts
 
 ```js
-import { diagnose } from './scripts/doctor.mjs';
+import { diagnose } from './scripts/ops/doctor.mjs';
 
 const result = await diagnose(['--agent', '--config', selectedFile]);
 if (result.error) {

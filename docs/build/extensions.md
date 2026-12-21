@@ -33,7 +33,7 @@ Compare an adapter with the [portable cases](../../conformance/adapters/README.m
 ```sh
 for host in node workers; do
   for suite in sqlite objects; do
-    python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/adapter-bridge.mjs" "$host"
+    python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/verify/adapter-bridge.mjs" "$host"
   done
 done
 ```

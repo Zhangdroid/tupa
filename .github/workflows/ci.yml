@@ -42,11 +42,11 @@ jobs:
           python3 -I -B conformance/adapters/test_runner.py
           for host in node workers; do
             for suite in sqlite objects; do
-              python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/adapter-bridge.mjs" "$host"
+              python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/verify/adapter-bridge.mjs" "$host"
             done
           done
           for suite in tasks vectors; do
-            python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/retrieval-bridge.mjs"
+            python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/verify/retrieval-bridge.mjs"
           done
       - name: Test setup plans and provisioning safeguards
         run: node --test scripts/start/start.test.mjs scripts/ops/doctor.test.mjs scripts/ops/monitor.test.mjs scripts/ops/update-check.test.mjs

@@ -53,7 +53,7 @@ Description=Verify restoration and upgrade of the latest Tupa backup
 Type=oneshot
 WorkingDirectory=/srv/tupa
 EnvironmentFile=%h/.config/tupa/rehearsal.env
-ExecStart=/bin/sh /srv/tupa/scripts/rehearsal-job.sh
+ExecStart=/bin/sh /srv/tupa/scripts/ops/rehearsal-job.sh
 ```
 
 ```ini
