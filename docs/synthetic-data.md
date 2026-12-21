@@ -1,0 +1,40 @@
+# Reproducible multi-app workloads
+
+Generate a new synthetic zone without credentials or network access. Use a fresh directory with an existing, trusted parent. The generator refuses to overwrite a directory.
+
+```sh
+node scripts/synthetic-data.mjs ./bench-archive --groups 4500 --seed 42
+node scripts/check-integrity.mjs ./bench-archive
+node scripts/synthetic-data.mjs ./bench-sync --groups 4500 --seed 42 --format sync
+```
+
+Archive mode writes a [standard zone archive](cloud-archive.md) containing complete envelopes, a manifest and an empty assets directory. Sync mode writes `sync.ndjson`. Each line is an entire JSON body for `POST /v1/sync`, with at most ten creation operations in dependency order. The CLI prints the workload version, options, record count and SHA-256 of the generated NDJSON. The same version, seed, group count and format produce identical bytes. The archive and sync formats have different encodings.
+
+## Replay
+
+Use a **disposable installation and a fresh zone per workload**. Keep fixtures separate from personal zones. The data includes synthetic participant and finance records that require an owner session. The generator does not provision accounts, create bindings, enable policies or issue grants.
+
+- Import the archive using the ordinary archive importer to preserve synthetic creation times and field clocks. The destination supplies its own zone ID.
+- To test writes and operation replay, send sync lines in order or stream the same batches from a local Node harness. Successful retries reuse the same operation IDs. The server sets its own creation time and author during sync. Existing IDs are intentional, so do not mix archive and sync runs in a single zone.
+
+```js
+import { syntheticBatches } from './scripts/synthetic-data.mjs';
+
+// client is an owner SDK client already pointed at the disposable zone.
+for (const batch of syntheticBatches({ groups: 100, seed: 42 })) {
+  await client.push(batch.operations);
+}
+```
+
+A failed sync batch may have a committed prefix. Replay the same batches and confirm the final feed has exactly the expected number of entries. For independent timing runs start with a new zone. Replaying an existing operation exercises idempotency.
+
+## Workload shape
+
+`--groups` defaults to 100 and accepts 1 to 1,000,000. `--seed` defaults to 42 and accepts unsigned 32-bit integers, including zero. Increasing groups preserves the original record prefix. Seeds change the UUID namespace, dates, amounts and labels. Each zone has six shared records and 23 rows per group plus one reversal every seven groups starting with the first. The total is `6 + 23 * groups + ceil(groups / 7)`. For 4,500 groups it is 104,149.
+
+- Three participants rotate through selected and unselected visits, book highlights, purchases, repayments and reversals. The ledger includes EUR and JPY. The first three operation IDs identify writes. Use the corresponding **record IDs** to choose participants for explicit projection tests.
+- Each group links a person, place, book, note, trip, booking, event and follow-up task. Notes and visits share a central place. Books share a collection and events share an organizer. This exercises both ordinary links and high fan-out lookups.
+- Pairs of people in positions zero and one of each eight groups share a normalized alias. No identity is automatically confirmed. Repeating calendar days and event instants exercise timeline ties.
+- There are no real names, secrets, assets, external model requests, grants or private notes. The workload focuses on structured data. It does not measure file extraction, attachment storage or simultaneous writers.
+
+Generation streams rows in bounded chunks. Archive inspection and import still require memory proportional to the record set. Start small and budget disk space before scaling. Record the format, seed, groups, checksum, host, indexing state and whether the run used an empty zone when reporting timings.
