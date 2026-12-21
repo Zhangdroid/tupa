@@ -1,3 +1,10 @@
+import { validateAppCatalog } from './app-manifests';
+export {
+  validateAppManifest,
+  validateBuiltinAppManifest,
+  type AppManifest,
+  type AppManifestCatalog,
+} from './app-manifests';
 import type { Authorizations } from '@tupa/schemas/authorizations';
 import type { SyncWatchResult } from '@tupa/schemas/sync-watch';
 import type {
@@ -543,6 +550,9 @@ export class TupaClient implements SyncProvider {
   }
   entityTimeline(id: string, query?: EntityTimelineQuery) {
     return this.json<EntityGraphPage>(entityGraphPath(id, 'timeline', query));
+  }
+  async appManifests() {
+    return validateAppCatalog(await this.json<unknown>('me/app-manifests'));
   }
   authorizations() {
     return this.json<Authorizations>('me/authorizations');

@@ -1,3 +1,4 @@
+import { appManifestCatalog } from '@tupa/schemas/app-manifests';
 import { authorizations, revokeApplicationInput } from '@tupa/schemas/authorizations';
 import { streamLimit } from '../assets/limits';
 import { syncWatchResult } from '@tupa/schemas/sync-watch';
@@ -165,6 +166,7 @@ const graphQueries: Record<string, z.ZodObject> = {
 };
 
 const responses: Record<string, z.ZodType> = {
+  'GET /v1/me/app-manifests': appManifestCatalog,
   'GET /v1/me/authorizations': authorizations,
   'GET /v1/records/connector-target': z.strictObject({ record: restored, op: uuid }),
   'GET /v1/assets/capabilities': z.strictObject({

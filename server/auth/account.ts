@@ -1,3 +1,4 @@
+import { builtinAppManifests } from '@tupa/schemas/app-manifests';
 import { authorizationRoutes } from './authorizations';
 import { proposalManagement } from './proposals';
 import { privateReferences } from './references';
@@ -65,6 +66,7 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
   );
 
   ownerDirectory(me, platform.db);
+  me.get('/app-manifests', (c) => c.json(builtinAppManifests()));
   appGrantRoutes(me, platform);
   authorizationRoutes(me, platform);
   proposalManagement(me, platform);
