@@ -68,6 +68,33 @@ class Recovery(unittest.TestCase):
         subprocess.run(["node", ROOT / "scripts/recovery.mjs", *args],
                        cwd=self.root, env=self.env, check=True, timeout=45)
 
+    def test_portable_app_starter(self):
+        kit = self.root / "library"
+        cli = ["node", ROOT / "scripts/tupa.mjs", "app"]
+
+        def command(status, *args):
+            result = subprocess.run([*cli, *args], cwd=self.root, env=self.env,
+                                    capture_output=True, text=True, timeout=15)
+            self.assertEqual(result.returncode, status, result.stderr)
+            self.assertNotIn(str(self.root), result.stdout + result.stderr)
+            if not status:
+                self.assertTrue(json.loads(result.stdout)["ok"])
+
+        command(1, "init", kit, "tupa.notes", "tupa.note")
+        command(1, "init", kit, "example.library", "another.domain")
+        command(1, "init", kit, "example.library", "tupa.purchase")
+        self.assertFalse(kit.exists())
+        command(0, "init", kit, "example.library", "tupa.note", "tupa.book", "example.library.review")
+        command(1, "init", kit, "example.library", "tupa.note")
+        command(0, "check", kit)
+        self.assertEqual(json.loads((kit / "manifest.json").read_text())["requests"], [])
+        with self.start(self.root / "app-data"):
+            subprocess.run([sys.executable, "-I", "-B", "test_app.py"], cwd=kit, check=True,
+                           env=dict(self.env, TUPA_TEST_BOOTSTRAP=self.key,
+                                    TUPA_TEST_URL=self.origin, TUPA_DISPOSABLE="1"), timeout=30)
+        (kit / "examples.json").write_text("{}")
+        command(1, "check", kit)
+
     def test_file_connectors(self):
         with self.start(self.root / "server-data") as public:
             check = subprocess.run(["node", ROOT / "scripts/tupa.mjs", "doctor", "--origin", self.origin],

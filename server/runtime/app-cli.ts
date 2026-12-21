@@ -1,0 +1,112 @@
+import { mkdir, readFile, writeFile, lstat } from 'node:fs/promises';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { appManifest, type AppManifest } from '@tupa/schemas/app-manifests';
+import { defaultCatalog } from '@tupa/schemas/catalog';
+import { payload, type Payload } from '@tupa/schemas';
+
+const samples = new Map<string, Payload>([
+  ['tupa.note', { title: 'Reading list', content: 'Example note' }],
+  ['tupa.task', { title: 'Reserve a room', done: false }],
+  ['tupa.book', { title: 'Example book' }],
+  ['tupa.bookmark', { title: 'Example', url: 'https://example.test/' }],
+  ['tupa.place', { name: 'Museum' }],
+  ['tupa.contact', { name: 'Test contact' }],
+  ['tupa.person', { name: 'Test person' }],
+  ['tupa.organization', { name: 'Test group' }],
+  ['tupa.event', { title: 'Meeting', start: '2027-01-01T12:00:00Z' }],
+  ['tupa.reminder', { title: 'Pick up tickets', due: '2027-01-01T11:30:00Z' }],
+  ['tupa.booking', { title: 'Reservation' }],
+  ['tupa.trip', { title: 'Weekend' }],
+]);
+
+function describe(manifest: AppManifest) {
+  if (manifest.appId.startsWith('tupa.') || !manifest.recordTypes.length) throw Error('invalid_id');
+  return manifest.recordTypes.map((type) => {
+    const schema = defaultCatalog.describe(type);
+    if (schema && !samples.has(type)) throw Error('requires_domain_fixture');
+    if (!schema && !type.startsWith(manifest.appId + '.')) throw Error('invalid_namespace');
+    return (
+      schema ?? { type, schemaVersion: 1, payload: { type: 'object', additionalProperties: true } }
+    );
+  });
+}
+
+async function read(folder: string, name: string) {
+  const file = join(folder, name);
+  const stat = await lstat(file);
+  if (!stat.isFile() || stat.size > 2 * 1024 * 1024) throw Error('invalid_input');
+  return JSON.parse(await readFile(file, 'utf8')) as unknown;
+}
+
+async function check(folder: string) {
+  const manifest = appManifest.parse(await read(folder, 'manifest.json'));
+  const schemas = describe(manifest);
+  if (!isDeepStrictEqual(schemas, await read(folder, 'schemas.json'))) throw Error('schema_drift');
+  const fixtures = payload.parse(await read(folder, 'examples.json'));
+  if (Object.keys(fixtures).length !== schemas.length) throw Error('unexpected_fixture');
+  for (const { type } of schemas) defaultCatalog.validate(type, payload.parse(fixtures[type]));
+  return { ok: true, version: 1, types: schemas.length, requests: manifest.requests.length };
+}
+
+async function init(folder: string, appId: string, types: string[]) {
+  const manifest = appManifest.parse({ appId, version: 1, recordTypes: types, requests: [] });
+  const schemas = describe(manifest);
+  const examples = Object.fromEntries(
+    types.map((t) => [t, samples.get(t) ?? { title: 'Example' }]),
+  );
+  const files = new Map<string, string>([
+    ['manifest.json', JSON.stringify(manifest, null, 2)],
+    ['schemas.json', JSON.stringify(schemas, null, 2)],
+    ['examples.json', JSON.stringify(examples, null, 2)],
+    [
+      'domain.ts',
+      `import type { OfflineReplica } from '@tupa/sdk/offline';
+import { validate, type Payload } from '@tupa/schemas';
+
+export const recordTypes = ${JSON.stringify(types)} as const;
+export type RecordType = (typeof recordTypes)[number];
+
+export function createRecord(replica: OfflineReplica, type: RecordType, fields: Payload) {
+  if (!recordTypes.includes(type)) throw Error('undeclared_record_type');
+  validate(type, fields);
+  return replica.create(type, fields);
+}`,
+    ],
+    [
+      'wire.py',
+      (await readFile(new URL('../conformance/v1/wire.py', import.meta.url), 'utf8')).trimEnd(),
+    ],
+    [
+      'test_app.py',
+      (await readFile(new URL('../scripts/app-contract.py', import.meta.url), 'utf8')).trimEnd(),
+    ],
+    [
+      'AGENTS.md',
+      `# ${appId}
+
+Use the app owner's SQLite replica for this zone. Preserve pending edits on restart. A manifest describes requested access and never authorizes it. Keep credentials outside the app sources and test fixtures.
+
+Review the synthetic fixtures and add domain assertions in test_app.py. On a fresh disposable server only, privately provide TUPA_TEST_URL and TUPA_TEST_BOOTSTRAP. Run TUPA_DISPOSABLE=1 python3 -I -B test_app.py. This consumes first setup and writes test data. Never run it on a personal installation.`,
+    ],
+  ]);
+  // A fresh directory prevents overwriting hand-written application code.
+  await mkdir(folder, { mode: 0o700 });
+  for (const [file, content] of files)
+    await writeFile(join(folder, file), content + '\n', { mode: 0o600, flag: 'wx' });
+  return check(folder);
+}
+
+try {
+  const [mode, folder, appId, ...types] = process.argv.slice(2);
+  if (!folder) throw Error('missing_destination');
+  if (mode === 'init' && appId) console.log(JSON.stringify(await init(folder, appId, types)));
+  else if (mode === 'check' && appId === undefined)
+    console.log(JSON.stringify(await check(folder)));
+  else throw Error('invalid_options');
+} catch {
+  console.error(
+    'App setup failed. Check the app ID, supported types, fixtures and destination. See docs/app-kit.md.',
+  );
+  process.exitCode = 1;
+}

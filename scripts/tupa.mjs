@@ -5,6 +5,7 @@ const commands = new Map([
   ['setup', './start.mjs'],
   ['recovery', './recovery.mjs'],
   ['vault', './vault.mjs'],
+  ['app', '../dist/app-kit.mjs'],
   ['connect', '../dist/connect.mjs'],
   ['archive', './archive.mjs'],
 ]);
@@ -28,7 +29,7 @@ if (command === 'doctor' || command === 'rehearse') {
   process.exitCode = result.status ?? 1;
 } else {
   console.log(
-    'Usage: node scripts/tupa.mjs setup|archive|recovery|vault|connect ...\n' +
+    'Usage: node scripts/tupa.mjs setup|archive|recovery|vault|connect|app ...\n' +
       '       node scripts/tupa.mjs rehearse (--data DIR | --archive DIR) [--check]\n' +
       '       node scripts/tupa.mjs rehearse (--latest-archive DIR | --vault-latest) --max-age-hours N\n' +
       '       node scripts/tupa.mjs doctor [--config FILE] [--data STOPPED_LOCAL_DIRECTORY] [--archive DIRECTORY] [--origin URL] [--json]',
