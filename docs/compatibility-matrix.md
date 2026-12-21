@@ -61,3 +61,12 @@ input leaves other rows available. Exit status is 0 when all pass, 1 for any
 unsuccessful pair, or 2 for invalid command arguments. Only publish reports using
 public labels and case IDs. The tool omits input paths and unknown metadata.
 Run `python3 -I -B conformance/test_matrix.py` to exercise the standalone CLI.
+
+## Replay the three release baselines
+
+Run `pnpm build` then `python3 -I -B scripts/contract-history.py` in a full
+checkout. The 71, 99 and 126 case suites each run against a separate disposable
+installation. These checks cover older callers that cannot adopt new routes,
+including the original trip, grant and projection contracts. They do not use
+live credentials. For a replacement backend, extract the frozen release ZIP
+and follow the [portable test instructions](../conformance/v1/README.md) instead.
