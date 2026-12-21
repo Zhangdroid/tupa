@@ -1,3 +1,4 @@
+import { agentReport, checkSettings, runtimeCheck, originUrl } from './doctor-agent.mjs';
 import { parseArgs } from 'node:util';
 import { verify } from './recovery-core.mjs';
 import { inspectInstallationStorage } from './storage-report.mjs';
@@ -21,40 +22,48 @@ const reasons = new Set([
   'unexpected_sidecar',
   'unexpected_archive_entry',
 ]);
+const agentReasons = new Set([
+  'invalid_origin',
+  'unexpected_health',
+  'invalid_objects',
+  'extension_unverified',
+]);
 async function live(origin) {
-  const url = new URL(origin);
-  if (
-    url.origin !== origin ||
-    (url.protocol !== 'https:' &&
-      !(url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)))
-  )
-    throw Error('origin');
+  const url = originUrl(origin);
   const response = await fetch(new URL('/health', url), {
     redirect: 'error',
+    credentials: 'omit',
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw Error('health');
   const reader = response.body?.getReader();
-  if (!reader) throw Error('empty');
+  if (!reader) throw Error('unexpected_health');
   let text = '';
+  let size = 0;
   try {
     const decoder = new TextDecoder();
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      size += value.byteLength;
+      if (size > 4096) throw Error('unexpected_health');
       text += decoder.decode(value, { stream: true });
-      if (text.length > 4096) throw Error('oversize');
     }
   } finally {
     await reader.cancel();
   }
-  const data = JSON.parse(text);
-  if (data.service !== 'tupa-cloud' || data.version !== 1) throw Error('unknown');
+  try {
+    const data = JSON.parse(text);
+    if (data?.service !== 'tupa-cloud' || data?.version !== 1) throw Error();
+  } catch {
+    throw Error('unexpected_health');
+  }
   return { protocol: 1 };
 }
 
-export async function doctor(args) {
-  const { values } = parseArgs({
+async function inspect(args) {
+  const { values, tokens } = parseArgs({
+    tokens: true,
     args,
     options: {
       data: { type: 'string' },
@@ -62,19 +71,25 @@ export async function doctor(args) {
       origin: { type: 'string' },
       config: { type: 'string' },
       json: { type: 'boolean' },
+      agent: { type: 'boolean' },
     },
   });
-  if (![values.data, values.archive, values.origin, values.config].some(Boolean))
+  if (
+    new Set(tokens.map((t) => t.name)).size !== tokens.length ||
+    Object.values(values).includes('')
+  )
+    throw Error('invalid_arguments');
+  if (!values.agent && ![values.data, values.archive, values.origin, values.config].some(Boolean))
     throw Error('missing_target');
   const checks = [];
   async function check(name, verifyStatus) {
     try {
-      const info = await verifyStatus();
+      const { findings = [], ...info } = await verifyStatus();
       if (info.storage?.missing || info.storage?.corrupt) {
         checks.push({ name, status: 'error', ...info, issues: ['missing_or_corrupt_object'] });
         return;
       }
-      const issues = [];
+      const issues = [...findings];
       if (info.storage?.untracked) issues.push('untracked_objects');
       if (info.pendingMigrations) issues.push('pending_migrations');
       if (info.jobs?.failed) issues.push('failed_background_jobs');
@@ -84,23 +99,51 @@ export async function doctor(args) {
       checks.push({
         name,
         status: 'error',
-        issues: [reasons.has(e.message) ? e.message : name + '_unavailable'],
+        issues: [
+          reasons.has(e.message) || (values.agent && agentReasons.has(e.message))
+            ? e.message
+            : name + '_unavailable',
+        ],
       });
     }
   }
+  if (values.agent) await check('runtime', runtimeCheck);
   if (values.config)
     await check('configuration', async () => {
       const { lstat } = await import('node:fs/promises');
       if (!(await lstat(values.config)).isFile()) throw Error('invalid_config');
       const env = environment(values.config, {});
-      const plan = objectPlan(env);
-      if (plan.missing.length || env.TUPA_EXTENSION) throw Error('unverified_config');
-      return { objects: plan.driver === 's3' ? 's3' : 'local' };
+      if (env.TUPA_EXTENSION) throw Error('extension_unverified');
+      try {
+        const plan = objectPlan(env);
+        if (plan.missing.length) throw Error();
+        return {
+          objects: plan.driver === 's3' ? 's3' : 'local',
+          findings: values.agent ? checkSettings(env) : [],
+        };
+      } catch {
+        throw Error('invalid_objects');
+      }
     });
   if (values.data) await check('installation', () => inspectInstallationStorage(values.data));
   if (values.archive) await check('archive', () => verify(values.archive));
   if (values.origin) await check('health', () => live(values.origin));
   const ok = checks.every((check) => check.status === 'ok');
-  console.log(JSON.stringify({ version: 1, ok, checks }));
-  if (!ok) process.exitCode = 1;
+  return values.agent ? agentReport(checks) : { version: 1, ok, checks };
+}
+
+// A reusable operator interface. Invalid options can contain private values,
+// so never let the parser's exception or an unexpected stack trace escape.
+export async function diagnose(args) {
+  try {
+    return await inspect(args);
+  } catch {
+    return { version: 1, ok: false, error: 'invalid_arguments_or_runtime' };
+  }
+}
+
+export async function doctor(args) {
+  const result = await diagnose(args);
+  console.log(JSON.stringify(result));
+  if (!result.ok) process.exitCode = result.error ? 2 : 1;
 }

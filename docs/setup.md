@@ -84,7 +84,7 @@ Start with [sharing](cloud-sharing.md), [MCP](cloud-mcp.md), or [model profiles]
 
 From the release checkout, use `node scripts/tupa.mjs --help`. The subcommands `setup`, `archive`, `recovery`, `vault` and `connect` forward arguments and exit status to the existing tools. Their normal permissions and side effects apply. Build before using the file connector or the [app starter](app-kit.md). The [rehearse command](upgrade-rehearsal.md) verifies an upgrade or the latest backup in scratch storage. For example, `node scripts/tupa.mjs setup local --plan --json` prints a deployment plan.
 
-Use `doctor` for a versioned JSON report. It accepts one or more explicit targets and never repairs or deploys anything. Only the health probe makes a network request.
+For offline runtime checks and fixed troubleshooting guidance without metrics, use [`doctor --agent`](agent-diagnostics.md). Use `doctor` for a versioned JSON report. It accepts one or more explicit targets and never repairs or deploys anything. Only the health probe makes a network request.
 
 ```sh
 node scripts/tupa.mjs doctor --origin https://cloud.example.org
