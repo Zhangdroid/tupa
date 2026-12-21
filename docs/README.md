@@ -42,6 +42,7 @@ _The picture shows the product idea. The apps in it are not part of this reposit
 ## Accounts, sharing and permissions: [access](access)
 
 - [Accounts and sign-in](access/cloud-auth.md)
+- [Sign in once for every app](access/shared-sign-in.md)
 - [Share a space](access/cloud-sharing.md)
 - [Give an app access to selected data](access/app-grants.md)
 - [Review and revoke app access](access/authorizations.md)

@@ -11,6 +11,8 @@ server/         The service: HTTP API, sync, permissions, search, AI, storage
 packages/
   schemas/      Record types and validation shared by the server and every client
   sdk/          TypeScript client, including the offline SQLite replica
+  account/      The sign-in that every web app shares
+  account-apple/  The same for iPhone and iPad, as a Swift package
 scripts/        Commands to set up, run, back up and verify an installation
 conformance/    Black-box tests that any implementation of the protocol must pass
 examples/       Small samples: a custom record type and an AI SDK client
@@ -37,6 +39,7 @@ The `compose*.yaml` files and the `Dockerfile` run the service in a container. [
 | [mcp](../../server/mcp)                 | The MCP endpoint for AI agents                                              |
 | [jobs](../../server/jobs)               | Durable background queue and indexing                                       |
 | [storage](../../server/storage)         | SQLite and disk, Cloudflare D1 and R2, S3, and the SQL migrations           |
+| [web](../../server/web)                 | Serves the built web apps next to the API                                   |
 | [runtime](../../server/runtime)         | Entry points for Node.js and Cloudflare Workers, and command-line tools     |
 
 ## Develop and deploy
