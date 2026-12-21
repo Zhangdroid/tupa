@@ -14,6 +14,7 @@
     "./background-sync": "./src/background-sync.ts",
     "./sqlite-drivers": "./src/sqlite-drivers.ts",
     "./offline": "./src/offline.ts",
+    "./projection-annotations": "./src/projection-annotations.ts",
     "./projections": "./src/projections.ts"
   },
   "dependencies": {

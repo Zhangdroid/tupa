@@ -249,3 +249,31 @@ const preview = previewRefund(records, {
 ```
 
 Both sides must sum exactly to the refund. Omit zero rows. Each person is bounded by their own original payment or share. The preview preserves prior transfers, so someone already repaid may now owe money. Balances use BigInt and the same positive-receivable sign as the settlement preview. Discard the preview on any snapshot change. This calculation is local and has no posting API. Never convert it to an income record, a reversal of an actual payment, or an edit to the original purchase.
+
+## Keep annotations private across grant renewals
+
+Use `@tupa/sdk/projection-annotations` in a trusted account client. Keep its owner session and Personal database away from the recipient app. Ordinary credentials with access to Personal can still read these notes. The namespace prevents accidental joins across contexts. It does not encrypt private content.
+
+```ts
+import { ProjectionAnnotations } from '@tupa/sdk/projection-annotations';
+
+const annotations = await ProjectionAnnotations.open(sqlite, owner, cache, {
+  origin,
+  accountId: account.id,
+  appId: 'example.money',
+  grantId: grant.id,
+});
+await annotations.sync();
+const entries = await annotations.view();
+if (entries[0]) {
+  const noteId = annotations.create(entries[0], { category: 'Meals' });
+  await annotations.sync();
+}
+```
+
+Use the same SQLite connection as your existing Personal replica and coordinate its sync loop. `sync()` reconciles **all** Personal changes with the owner account. Local writes queue immediately. Reopening after a restart or replacing a grant keeps pending work in the same outbox. On session rotation reopen the helper. Never send annotation values, note IDs or review state through projection requests.
+
+- `view()` refreshes the projection and checks the account's live grants before returning entry keys, revisions, attached notes and pending flags. It does not copy source fields into Personal. Discard previous views on refresh, session changes, expiry, withdrawal or any error. Offline display of joined notes is deliberately unavailable. A previously returned object cannot be retracted.
+- Each new `tupa.projectionNote` stores the opaque `key` and a single `annotationV1` field containing `namespace`, `revision` and `values`. The namespace binds the host, account, Personal zone, app, purpose and grant scope. Renewal with the same scope preserves attachment. Older unscoped notes remain readable through ordinary Personal records and are never attached automatically.
+- A changed revision appears under `entry.review` without note contents. Show the previous private values separately via `await annotations.inspect(entry, review)`. After explicit user review, call `await annotations.reaffirm(entry, { ...review, confirm: true })`. A missing entry stays detached. Reauthorization never fabricates a match by label or amount.
+- `replace(entry, note, values)` replaces the selected note's full classification. `remove(entry, note)` tombstones only the selected Personal note. Use a fresh returned note with its current `updatedAt`. An annotation can contain `note`, `category` and the user's own ledger `accountId`. The complete revision and classification sync together under the ordinary field-level conflict rule.

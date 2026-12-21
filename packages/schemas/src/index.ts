@@ -1,3 +1,4 @@
+import { projectionNote } from './projection-annotations';
 import { collectionAttributes, collectionMemberKind, collectionRelation } from './collections';
 import { reminderState } from './reminders';
 import { tripDetails, itineraryDetails, scheduledItem } from './trip';
@@ -62,12 +63,7 @@ Object.assign(builtins, financialRecords, {
   'tupa.visit': visitRecord,
   'tupa.highlight': highlightRecord,
   'tupa.participant': z.strictObject({ name: text }),
-  'tupa.projectionNote': z.strictObject({
-    key: hash,
-    category: text.optional(),
-    note: z.string().optional(),
-    accountId: uuid.optional(),
-  }),
+  'tupa.projectionNote': projectionNote,
 });
 export const kinds = Object.keys(builtins);
 export const kind = z

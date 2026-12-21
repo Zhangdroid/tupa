@@ -108,6 +108,18 @@ export class ProjectionCache<T extends Entry> {
       expiresAt: Number(row.expires),
     };
   }
+  /** Only combine private data with the exact current, freshly authorized grant. */
+  verified(grant: Grant) {
+    if (
+      grant.id !== this.grant.id ||
+      grant.scope !== this.grant.scope ||
+      grant.purpose !== this.grant.purpose ||
+      grant.expiresAt <= Date.now()
+    )
+      return;
+    const snapshot = this.read();
+    if (snapshot && !snapshot.stale) return snapshot;
+  }
   clear() {
     void this.stop();
     this.db.run(
