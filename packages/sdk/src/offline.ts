@@ -1,3 +1,4 @@
+import { uuid7 } from './uuid';
 import { linkedFact } from '@tupa/schemas/selected';
 import { isFinancial } from '@tupa/schemas/finance';
 import {
@@ -89,25 +90,6 @@ END;
 CREATE INDEX IF NOT EXISTS tupa_queue ON tupa_outbox_v1(scope,seq);
 CREATE INDEX IF NOT EXISTS tupa_queue_by_doc ON tupa_outbox_v1(scope,id,seq);
 `;
-
-function uuid7() {
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  let now = Date.now();
-  for (let i = 5; i >= 0; i--) {
-    b[i] = now % 256;
-    now = Math.floor(now / 256);
-  }
-  b[6] = 0x70 | (b[6]! & 15);
-  b[8] = 0x80 | (b[8]! & 63);
-  const hex = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20),
-  ].join('-');
-}
 
 function tick(previous: string, device: string) {
   const last = Number(previous.slice(0, 13));

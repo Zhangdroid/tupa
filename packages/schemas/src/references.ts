@@ -3,7 +3,11 @@ import { uuid } from './index';
 import { evidenceRef } from './evidence';
 
 const target = z.strictObject({ zoneId: uuid, entityId: uuid });
-export const referenceInput = target.extend({ grantId: uuid, ref: evidenceRef });
+export const referenceInput = target.extend({
+  grantId: uuid,
+  ref: evidenceRef,
+  expectedTargetOp: uuid.optional(),
+});
 export const referenceQuery = target.extend({
   after: uuid.optional(),
   limit: z.coerce.number().int().min(1).max(20).default(20),

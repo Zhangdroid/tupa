@@ -1,3 +1,19 @@
+import {
+  planDraft,
+  approvedDraft,
+  approvedLink,
+  checkedReceipt,
+  type DraftPreview,
+  type DraftConfirmation,
+  type DraftLinkPreview,
+} from './reviewed-drafts';
+export {
+  previewDraftSource,
+  type DraftPreview,
+  type DraftSource,
+  type DraftConfirmation,
+  type DraftLinkPreview,
+} from './reviewed-drafts';
 import { sessionId, loginSessions, authorizationImpact } from '@tupa/schemas/sessions';
 import {
   proposalPreview,
@@ -564,6 +580,99 @@ export class TupaClient implements SyncProvider {
       'entities/' + encodeURIComponent(id) + '/duplicates/' + encodeURIComponent(otherId),
       'DELETE',
     );
+  }
+  private async draftScope() {
+    const session = this.session();
+    const zone = this.credentials.zoneId;
+    const account = await this.account();
+    if (this.session() !== session || this.credentials.zoneId !== zone)
+      throw Error('session_changed');
+    return {
+      session,
+      scope: { origin: this.url.origin, accountId: account.id, zoneId: zone ?? account.zoneId },
+    };
+  }
+  async previewDraft(input: unknown) {
+    const { scope } = await this.draftScope();
+    return planDraft(scope, input);
+  }
+  private async draftSession(plan: DraftPreview) {
+    const { session, scope } = await this.draftScope();
+    if (
+      plan.origin !== scope.origin ||
+      plan.accountId !== scope.accountId ||
+      plan.zoneId !== scope.zoneId
+    )
+      throw Error('draft_scope_changed');
+    return session;
+  }
+  async approveDraft(input: DraftPreview, confirmation: DraftConfirmation<'create'>) {
+    const plan = await approvedDraft(input, 'create', confirmation);
+    const session = await this.draftSession(plan);
+    const created = await this.send(
+      'records',
+      'POST',
+      { id: plan.id, op: plan.op, ...plan.draft },
+      true,
+      session,
+      plan.zoneId,
+    );
+    const receipt = checkedReceipt(plan, await created.json(), false);
+    const live = await this.send(
+      'records/' + plan.id,
+      'GET',
+      undefined,
+      true,
+      session,
+      plan.zoneId,
+    );
+    if (checkedReceipt(plan, await live.json(), false).updatedAt !== receipt.updatedAt)
+      throw Error('draft_conflict');
+    return receipt;
+  }
+  async approveDraftSource(input: DraftLinkPreview, confirmation: DraftConfirmation<'link'>) {
+    const { target, source } = await approvedLink(input, confirmation);
+    const session = await this.draftSession(target);
+    const result = await this.send(
+      'me/entity-references',
+      'POST',
+      {
+        ...source,
+        entityId: target.id,
+        zoneId: target.zoneId,
+        expectedTargetOp: target.op,
+      },
+      true,
+      session,
+      target.zoneId,
+    );
+    return (await result.json()) as { id: string };
+  }
+  async undoDraft(input: DraftPreview, confirmation: DraftConfirmation<'undo'>) {
+    const plan = await approvedDraft(input, 'undo', confirmation);
+    const session = await this.draftSession(plan);
+    const path = 'records/' + plan.id;
+    const current = await this.send(path, 'GET', undefined, true, session, plan.zoneId);
+    const live = (await current.json()) as CloudRecord;
+    const before = checkedReceipt(plan, live, live.deleted);
+    const result = await this.send(
+      path,
+      'PATCH',
+      {
+        op: plan.undoOp,
+        expected: before.updatedAt,
+        expectedOp: plan.op,
+        deleted: true,
+      },
+      true,
+      session,
+      plan.zoneId,
+    );
+    const removed = checkedReceipt(plan, await result.json(), true);
+    const latest = await this.send(path, 'GET', undefined, true, session, plan.zoneId);
+    if (checkedReceipt(plan, await latest.json(), true).updatedAt !== removed.updatedAt)
+      throw Error('draft_conflict');
+    return removed;
   }
   addEntityReference(input: ReferenceInput) {
     return this.json<{ id: string }>('me/entity-references', 'POST', input);

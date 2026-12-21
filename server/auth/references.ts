@@ -19,7 +19,9 @@ export function privateReferences(me: CloudApp, platform: Platform) {
   const path = '/entity-references';
   me.post(path, async (c) => {
     const p = c.get('principal');
-    const { zoneId, entityId, grantId, ref } = referenceInput.parse(await json(c));
+    const { zoneId, entityId, grantId, ref, expectedTargetOp } = referenceInput.parse(
+      await json(c),
+    );
     requireThat(zoneId !== ref.zoneId);
     const [grant] = await db.all<{ config: string; token: string }>(
       `SELECT s.app_grant AS config,s.token FROM sessions s JOIN zones sz ON sz.id=s.zone
@@ -43,7 +45,7 @@ export function privateReferences(me: CloudApp, platform: Platform) {
       JOIN records r ON r.zone=s.zone AND r.id=? AND r.op=? AND r.deleted=0
       ` +
         target +
-        ` WHERE s.token=? AND ` +
+        ` WHERE s.token=? AND (? IS NULL OR t.op=?) AND ` +
         live +
         `
       ON CONFLICT(owner,zone,entity,grant_token,digest) DO UPDATE SET digest=excluded.digest RETURNING id`,
@@ -55,6 +57,8 @@ export function privateReferences(me: CloudApp, platform: Platform) {
       zoneId,
       entityId,
       grant.token,
+      expectedTargetOp ?? null,
+      expectedTargetOp ?? null,
       Date.now(),
       p.user,
       p.space,
