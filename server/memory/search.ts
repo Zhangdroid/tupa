@@ -264,6 +264,7 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
       type: row.type,
       title: String(row.title),
       anchor: row.anchor,
+      ...(row.anchor.startsWith('pdf:') ? { page: Number(row.anchor.split(':')[1]) } : {}),
       excerpt: row.excerpt.slice(0, 1200),
       methods: [...new Set(matches.map((c) => c.method))],
       score,

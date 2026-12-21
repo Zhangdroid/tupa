@@ -103,17 +103,31 @@ export interface Part {
   excerpt: string;
   vector?: number[];
 }
+// Offsets stay in UTF-16 to retain existing anchors. Adjacent windows overlap,
+// so moving a boundary past a split surrogate never loses a code point.
+export function windowText(text: string, start: number, width: number) {
+  const tail = start + width;
+  const low = (i: number) => text.charCodeAt(i) >= 0xdc00 && text.charCodeAt(i) <= 0xdfff;
+  return text.slice(start + Number(low(start)), tail - Number(low(tail)));
+}
 export function recordParts(payload: Record<string, unknown>) {
   const parts: Part[] = [];
+  let index = 0;
+  let truncated = false;
   function visit(v: unknown, key: string) {
-    if (parts.length >= 28) return;
     if (typeof v === 'string' || typeof v === 'number') {
       const text = String(v).trim();
-      for (let i = 0; i < text.length && parts.length < 28; i += 1400) {
-        parts.push({
-          anchor: key.slice(0, 160) + ':' + parts.length,
-          excerpt: text.slice(i, i + 1500),
-        });
+      for (let i = 0; i < text.length; i += 1400) {
+        if (index >= 96) {
+          truncated = true;
+          return;
+        }
+        const anchor = key.slice(0, 160) + ':' + index++;
+        parts.push({ anchor, excerpt: windowText(text, i, 1200) });
+        // Legacy excerpts displayed 1,200 of 1,500 characters. Cover the gap
+        // without changing the numbering or broadening existing evidence grants.
+        if (text.length > i + 1200)
+          parts.push({ anchor: anchor + ':tail', excerpt: windowText(text, i + 1100, 400) });
       }
     } else if (v && typeof v === 'object') {
       for (const [field, value] of Object.entries(v))
@@ -121,5 +135,5 @@ export function recordParts(payload: Record<string, unknown>) {
     }
   }
   visit(payload, 'payload');
-  return parts;
+  return { parts, truncated };
 }

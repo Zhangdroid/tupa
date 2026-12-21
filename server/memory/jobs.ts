@@ -1,6 +1,7 @@
 import { maxBytes } from '../assets/limits';
 import type { CloudRecord } from '@tupa/schemas';
 import { digest, random, type Platform, type Statement } from '../core/platform';
+import { documentParts } from './documents';
 import { coordinatePart } from './regions';
 import { eventFacts } from './events';
 import { recordParts, tokens, type Part } from './terms';
@@ -105,7 +106,9 @@ async function project(platform: Platform, job: Job) {
   // Retain prior scalar anchors for existing evidence. Geometry must not
   // consume the passage budget or enter the embedding request.
   const regionalPlace = record.type === 'tupa.place' && record.payload.regionV1 !== undefined;
-  const parts = recordParts(regionalPlace ? { ...record.payload, regionV1: null } : record.payload);
+  const { parts, truncated } = recordParts(
+    regionalPlace ? { ...record.payload, regionV1: null } : record.payload,
+  );
   const facts = eventFacts(record, memory.zone);
   let partial = false;
   const meta = await media(platform, engine, record, parts).catch(() => {
@@ -130,14 +133,17 @@ async function project(platform: Platform, job: Job) {
       }
     }
   }
+  // File contents are private local full text and never sent for embedding.
+  const document = await documentParts(platform, record, parts);
+  const metadata = { ...meta, ...document, ...(truncated ? { skipped: 'field_limit' } : {}) };
   const coordinates = coordinatePart(record.payload.location, 'skipped' in meta ? {} : meta);
   if (coordinates) parts.push(coordinates);
   const match = [job.zone, job.id, job.op, job.lease] as const;
   const batch: Statement[] = [
     ['DELETE FROM memory_docs WHERE zone=? AND id=? AND ' + guard, job.zone, job.id, ...match],
     [
-      `INSERT INTO memory_docs(zone,id,op,series,changed,start,status,details)
- SELECT ?,?,?,?,?,?,?,? WHERE ` + guard,
+      `INSERT INTO memory_docs(zone,id,op,series,changed,start,status,details,index_version)
+ SELECT ?,?,?,?,?,?,?,?,2 WHERE ` + guard,
       job.zone,
       job.id,
       job.op,
@@ -145,21 +151,28 @@ async function project(platform: Platform, job: Job) {
       facts.changed,
       facts.start ?? null,
       facts.status ?? null,
-      JSON.stringify({ event: facts.event, metadata: meta, partial: partial || 'skipped' in meta }),
+      JSON.stringify({ event: facts.event, metadata, partial: partial || 'skipped' in metadata }),
       ...match,
     ],
   ];
-  for (const part of parts) {
+  // Bounded JSON batches keep long documents within D1 parameter limits.
+  for (let i = 0; i < parts.length; i += 8) {
+    const group = parts
+      .slice(i, i + 8)
+      .map((part) => [
+        part.anchor,
+        part.excerpt,
+        part === coordinates ? '' : tokens(part.excerpt).join(' '),
+        part.vector ? engine.space : null,
+        part.vector ? JSON.stringify(part.vector) : null,
+      ]);
     batch.push([
       `INSERT INTO memory_parts(zone,id,anchor,excerpt,terms,model,vector)
- SELECT ?,?,?,?,?,?,? WHERE ` + guard,
+ SELECT ?,?,json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),
+ json_extract(value,'$[3]'),json_extract(value,'$[4]') FROM json_each(?) WHERE ` + guard,
       job.zone,
       job.id,
-      part.anchor,
-      part.excerpt,
-      part === coordinates ? '' : tokens(part.excerpt).join(' '),
-      part.vector ? engine.space : null,
-      part.vector ? JSON.stringify(part.vector) : null,
+      JSON.stringify(group),
       ...match,
     ]);
   }

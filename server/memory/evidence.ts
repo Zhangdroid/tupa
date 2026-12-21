@@ -13,6 +13,7 @@ type Source = Pick<EvidenceRef, 'zoneId' | 'recordId' | 'revision'>;
 type Method = EvidenceRef['method'];
 
 function excerptMethod(anchor: string): Method {
+  if (anchor.startsWith('pdf:') || anchor.startsWith('text:')) return 'text';
   if (anchor.startsWith('payload.')) return 'field';
   if (anchor === 'exif' || anchor === 'exif.location') return 'metadata';
   if (anchor === 'transcript' || anchor.startsWith('audio:')) return 'transcribe';
