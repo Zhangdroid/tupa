@@ -1,5 +1,6 @@
 import type { CloudRecord } from '@tupa/schemas';
 import { digest, random, type Platform, type Statement } from '../core/platform';
+import { coordinatePart } from './regions';
 import { eventFacts } from './events';
 import { recordParts, tokens, type Part } from './terms';
 import type { Engine } from './engine';
@@ -99,20 +100,25 @@ async function project(platform: Platform, job: Job) {
   if (!row) return;
   const record = JSON.parse(row.doc) as CloudRecord;
   const engine = memory.forZone(job.zone, row.admin === 1);
-  const parts = recordParts(record.payload);
+  // Retain prior scalar anchors for existing evidence. Geometry must not
+  // consume the passage budget or enter the embedding request.
+  const regionalPlace = record.type === 'tupa.place' && record.payload.regionV1 !== undefined;
+  const parts = recordParts(regionalPlace ? { ...record.payload, regionV1: null } : record.payload);
   const facts = eventFacts(record, memory.zone);
   let partial = false;
   const meta = await media(platform, engine, record, parts).catch(() => {
     partial = true;
     return {};
   });
-  if (engine.has('embed') && parts.length) {
+  if (!regionalPlace && engine.has('embed') && parts.length) {
     // Bound inference work. Prefer visual evidence over file identifiers and short scalar fields.
-    const ordered = [...parts].sort(
-      (a, b) =>
-        Number(a.anchor.startsWith('payload')) - Number(b.anchor.startsWith('payload')) ||
-        b.excerpt.length - a.excerpt.length,
-    );
+    const ordered = parts
+      .filter((p) => !p.anchor.startsWith('payload.location.'))
+      .sort(
+        (a, b) =>
+          Number(a.anchor.startsWith('payload')) - Number(b.anchor.startsWith('payload')) ||
+          b.excerpt.length - a.excerpt.length,
+      );
     for (const part of ordered.slice(0, 6)) {
       try {
         part.vector = (await engine.run('embed', { text: part.excerpt })).vector;
@@ -122,6 +128,8 @@ async function project(platform: Platform, job: Job) {
       }
     }
   }
+  const coordinates = coordinatePart(record.payload.location, meta);
+  if (coordinates) parts.push(coordinates);
   const match = [job.zone, job.id, job.op, job.lease] as const;
   const batch: Statement[] = [
     ['DELETE FROM memory_docs WHERE zone=? AND id=? AND ' + guard, job.zone, job.id, ...match],
@@ -147,7 +155,7 @@ async function project(platform: Platform, job: Job) {
       job.id,
       part.anchor,
       part.excerpt,
-      tokens(part.excerpt).join(' '),
+      part === coordinates ? '' : tokens(part.excerpt).join(' '),
       part.vector ? engine.space : null,
       part.vector ? JSON.stringify(part.vector) : null,
       ...match,

@@ -1,3 +1,4 @@
+import type { RegionCatalog } from '../memory/regions';
 import type { VectorLookup } from '../memory/search';
 import type { StorageEnv } from '../storage/config';
 import { s3 } from '../storage/s3';
@@ -20,6 +21,7 @@ export interface Extensions {
   profiles?: readonly ModelProfile[];
   media?: MediaReader;
   vectorLookup?: VectorLookup;
+  regionCatalog?: RegionCatalog;
   metadata?: () => MetadataAdapter;
   objects?: () => ObjectAdapter;
 }
@@ -44,7 +46,12 @@ export function services(
     extensions.profiles,
     policy?.authorizeTask,
   );
-  const memory = memoryConfig(env, models, extensions.media ?? defaults.media);
+  const memory = memoryConfig(
+    env,
+    models,
+    extensions.media ?? defaults.media,
+    extensions.regionCatalog,
+  );
   const metadata = (extensions.metadata ?? defaults.metadata)();
   try {
     if (env.TUPA_OBJECTS && !['default', 's3'].includes(env.TUPA_OBJECTS))

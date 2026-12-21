@@ -560,6 +560,8 @@ export class TupaClient implements SyncProvider {
     );
   }
   searchMemory(input: {
+    inside?: boolean;
+    after?: string;
     q: string;
     day?: string;
     timeZone?: string;
@@ -568,7 +570,16 @@ export class TupaClient implements SyncProvider {
     scope?: 'zone' | 'all';
   }) {
     return this.json<{
-      coverage: { pending: number; failed?: number; vectors: string };
+      coverage: {
+        pending: number;
+        failed?: number;
+        vectors: string;
+        locations?: 'limited' | 'ready';
+      };
+      next?: string | null;
+      region?:
+        | { state: 'resolved'; id: string; version: string }
+        | { state: 'ambiguous' | 'unresolved' | 'limited' };
       day?: string;
       timeZone: string;
       answer?: {

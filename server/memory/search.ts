@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { kind } from '@tupa/schemas';
+import { locate, resolveRegion } from './regions';
+import { kind, uuid } from '@tupa/schemas';
 import { requireThat, type Platform, type Principal, type Arg, type DB } from '../core/platform';
 import { currentSeries, searchEvidence } from './evidence';
 import { expanded } from './terms';
@@ -9,6 +10,8 @@ export const memoryQuery = z.strictObject({
   q: z.string().trim().min(1).max(512),
   type: kind.optional(),
   day: z.iso.date().optional(),
+  inside: z.boolean().optional(),
+  after: uuid.optional(),
   timeZone: z.string().max(100).refine(validZone).optional(),
   scope: z.enum(['zone', 'all']).default('zone'),
   limit: z.number().int().min(1).max(30).default(10),
@@ -16,7 +19,7 @@ export const memoryQuery = z.strictObject({
 interface Candidate {
   part: number;
   score: number;
-  method: 'text' | 'semantic';
+  method: 'text' | 'semantic' | 'location';
 }
 interface Row {
   part: number;
@@ -110,8 +113,10 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
   const f = memoryQuery.parse(raw);
   const all = f.scope === 'all';
   requireThat(!p.guest && (!all || p.zone === null), 403, 'zone_forbidden');
+  requireThat(!f.after || f.inside);
+  requireThat(!f.inside || (!all && !f.day));
   const zone = f.timeZone ?? memory.zone;
-  const day = f.day ?? dayFor(f.q, zone);
+  const day = f.inside ? undefined : (f.day ?? dayFor(f.q, zone));
   let bounds: ReturnType<typeof dayBounds> | undefined;
   try {
     bounds = day ? dayBounds(day, zone) : undefined;
@@ -122,12 +127,29 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
   const key = all ? p.space : p.zoneId;
   const args: Arg[] = [key, ...(f.type ? [f.type] : [])];
   const typed = f.type ? ' AND r.type=?' : '';
-  const { match, embedding } = expanded(f.q, memory.aliases);
+  const resolution = day
+    ? undefined
+    : await resolveRegion(db, memory.regions, f.q, all ? undefined : p.zoneId);
+  const region = resolution?.state === 'resolved' ? resolution.region : undefined;
+  // The original embedding query never contains private aliases from a place.
+  const query = expanded(f.q, memory.aliases);
+  const match = f.inside
+    ? ''
+    : region
+      ? expanded(f.q, [...memory.aliases, region.aliases]).match
+      : query.match;
+  const embedding = query.embedding;
   const candidates: Candidate[] = [];
+  const positions = region
+    ? await locate(db, region, scope, typed, args, f.after ?? '', f.inside ? f.limit : 60)
+    : undefined;
+  positions?.hits.forEach((part, i) =>
+    candidates.push({ part, method: 'location', score: 1.3 / (20 + i) }),
+  );
   let vectors: 'disabled' | 'ready' | 'unavailable' | 'limited' = 'disabled';
   const engine = memory.forZone(p.zoneId, p.admin === 1);
   // A query approved for one remote destination cannot implicitly fan out across zones.
-  if (engine.space && !all) {
+  if (!f.inside && engine.space && !all) {
     try {
       const { vector } = await engine.run('embed', { text: embedding });
       const found = await (platform.vectorLookup ?? sqliteVectors)({
@@ -234,7 +256,7 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
     const score =
       matches.reduce((s, c) => s + c.score, 0) +
       (bounds && inDay ? 0.12 : 0) +
-      (event?.drivingTest && driving.test(f.q) ? 0.06 : 0);
+      (!f.inside && event?.drivingTest && driving.test(f.q) ? 0.06 : 0);
     return {
       zoneId: row.zone,
       recordId: row.id,
@@ -301,7 +323,20 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
     version: 1,
     timeZone: zone,
     day,
-    coverage: { pending, failed, vectors },
+    coverage: {
+      pending,
+      failed,
+      vectors,
+      ...(positions ? { locations: positions.next ? 'limited' : 'ready' } : {}),
+    },
+    ...(resolution
+      ? {
+          region: region
+            ? { state: 'resolved', id: region.id, version: region.version }
+            : { state: resolution.state },
+        }
+      : {}),
+    ...(f.inside ? { next: positions?.next ?? null } : {}),
     answer:
       decision === 'match' && single
         ? {

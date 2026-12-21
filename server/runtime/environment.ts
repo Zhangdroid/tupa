@@ -30,6 +30,7 @@ export function environment(file = '.env', shell: NodeJS.ProcessEnv = process.en
     'TUPA_MEMORY_MODELS',
     'TUPA_MEMORY_REMOTE',
     'TUPA_MEMORY_TERMS',
+    'TUPA_MEMORY_REGIONS',
     'TUPA_MODELS',
     'TUPA_MODEL_CREDENTIALS',
     ...shortcuts.flatMap((s) => ('key' in s ? [s.key] : [])),

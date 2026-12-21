@@ -14,7 +14,7 @@ type Method = EvidenceRef['method'];
 
 function excerptMethod(anchor: string): Method {
   if (anchor.startsWith('payload.')) return 'field';
-  if (anchor === 'exif') return 'metadata';
+  if (anchor === 'exif' || anchor === 'exif.location') return 'metadata';
   if (anchor === 'transcript' || anchor.startsWith('audio:')) return 'transcribe';
   return anchor.endsWith(':ocr') ? 'ocr' : 'vision';
 }

@@ -1,3 +1,4 @@
+import { loadRegions, type RegionCatalog } from './regions';
 import { z } from 'zod';
 import type { Models } from '../ai/service';
 import { capabilities } from '../ai/capabilities';
@@ -16,6 +17,7 @@ export interface MemoryEnv {
   TUPA_MEMORY_REMOTE?: string | undefined;
   TUPA_TIME_ZONE?: string | undefined;
   TUPA_MEMORY_TERMS?: string | undefined;
+  TUPA_MEMORY_REGIONS?: string | undefined;
 }
 const routes = z.strictObject({
   ocr: z.string().optional(),
@@ -24,7 +26,12 @@ const routes = z.strictObject({
   transcribe: z.string().optional(),
 });
 type Name = keyof z.infer<typeof routes>;
-export function memoryConfig(env: MemoryEnv, models: Models, media?: MediaReader) {
+export function memoryConfig(
+  env: MemoryEnv,
+  models: Models,
+  media?: MediaReader,
+  regions?: RegionCatalog,
+) {
   try {
     const zone = env.TUPA_TIME_ZONE || 'UTC';
     if (!validZone(zone)) throw Error('invalid_time_zone');
@@ -55,6 +62,7 @@ export function memoryConfig(env: MemoryEnv, models: Models, media?: MediaReader
     return {
       zone,
       aliases,
+      regions: loadRegions(env.TUPA_MEMORY_REGIONS, regions),
       media,
       forZone(zoneId: string, admin: boolean) {
         function route(name: Name) {

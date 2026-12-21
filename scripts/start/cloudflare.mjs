@@ -52,6 +52,7 @@ export function provision(
     'TUPA_MEMORY_MODELS',
     'TUPA_MEMORY_REMOTE',
     'TUPA_MEMORY_TERMS',
+    'TUPA_MEMORY_REGIONS',
   ])
     if (env[key]) bindings[key] = env[key];
   if (bindings.TUPA_AI === 'local') throw Error('Choose a reachable service for Cloudflare.');

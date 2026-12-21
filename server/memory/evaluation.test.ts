@@ -196,3 +196,58 @@ it(
   },
   measure ? 600000 : 30000,
 );
+
+it('finds all four labeled city records with an explicit synthetic local boundary', async () => {
+  // A synthetic test polygon for these points only. It is not a city survey
+  // and must never be used as runtime geographic data.
+  const { client, platform } = await fixture(
+    { version: 1 },
+    {
+      TUPA_MEMORY_REGIONS: JSON.stringify([
+        {
+          id: 'synthetic-city',
+          version: 'fixture-1',
+          aliases: ['San Francisco', '旧金山', '三藩市'],
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [-122.48, 37.76],
+                [-122.38, 37.74],
+                [-122.4, 37.82],
+                [-122.48, 37.76],
+              ],
+            ],
+          },
+        },
+      ]),
+    },
+  );
+  const bytes = new Uint8Array([1, 2, 3]).buffer;
+  const assetId = await digest(bytes);
+  await client.upload(assetId, bytes);
+  const gps = await client.create('tupa.photo', {
+    assetId,
+    location: { lat: 37.7749, lng: -122.4194 },
+  });
+  const hotel = await client.create('tupa.email', {
+    from,
+    subject: 'Reservation',
+    body: 'Check in at our San Francisco hotel.',
+  });
+  const mail = await client.create('tupa.email', { from, subject: '三藩市游记' });
+  const caption = await client.create('tupa.photo', { assetId, caption: '金门大桥' });
+  await client.create('tupa.photo', { assetId, location: { lat: 37.62, lng: -122.38 } });
+  await client.create('tupa.email', { from, subject: 'SF short fiction' });
+  await processJobs(platform, 10);
+  for (const q of [city, 'San Francisco']) {
+    const { items } = await client.searchMemory({ q });
+    expect(items.map((i) => i.recordId).sort()).toEqual(
+      [gps.id, hotel.id, mail.id, caption.id].sort(),
+    );
+    expect(items.find((i) => i.recordId === gps.id)).toMatchObject({
+      methods: ['location'],
+      anchor: 'payload.location',
+    });
+  }
+});
