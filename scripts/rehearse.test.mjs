@@ -203,3 +203,53 @@ await test('document backfills add work without changing any old job or lease', 
     assert.equal(JSON.parse(result.stdout).issue, 'changed_data');
   }
 });
+
+await test('a pre-session-inventory release preserves tokens and isolates same-device logins on upgrade', async (t) => {
+  const { path, source, run, root } = await fixture(t);
+  const names = (await readdir(migrations)).filter((n) => n.endsWith('.sql')).sort();
+  const end = names.indexOf('0018_login_sessions.sql');
+  assert.ok(end > 1);
+  const db = new DatabaseSync(path);
+  try {
+    for (const name of names.slice(1, end)) {
+      db.exec(await readFile(join(migrations, name), 'utf8'));
+      db.prepare('INSERT INTO migrations VALUES(?)').run(name);
+    }
+    const add = db.prepare(
+      "INSERT INTO sessions(token,user,device,refresh,expires,until_ms,scope,created) VALUES(?,'one','same',?,123,456,?,1)",
+    );
+    add.run('first', 'refresh-one', 'session');
+    add.run('second', 'refresh-two', 'session');
+    add.run('agent', null, 'read');
+  } finally {
+    db.close();
+  }
+  const before = await readFile(path);
+  assert.equal(run(0, '--data', source).appliedMigrations, end);
+  const destination = join(root, 'candidate');
+  const { upgrade } = await import('./recovery-core.mjs');
+  await upgrade(source, destination);
+  const next = new DatabaseSync(join(destination, 'cloud.sqlite'));
+  try {
+    const rows = next.prepare('SELECT token,refresh,session_id FROM sessions ORDER BY token').all();
+    assert.deepEqual(
+      rows.map((r) => [r.token, r.refresh]),
+      [
+        ['agent', null],
+        ['first', 'refresh-one'],
+        ['second', 'refresh-two'],
+      ],
+    );
+    assert.equal(rows[0].session_id, null);
+    for (const row of rows.slice(1)) assert.match(row.session_id, /^[a-f0-9]{32}$/);
+    assert.notEqual(rows[1].session_id, rows[2].session_id);
+    next.exec("UPDATE sessions SET token='rotated' WHERE token='first'");
+    assert.equal(
+      next.prepare("SELECT session_id FROM sessions WHERE token='rotated'").get().session_id,
+      rows[1].session_id,
+    );
+  } finally {
+    next.close();
+  }
+  assert.deepEqual(await readFile(path), before);
+});
