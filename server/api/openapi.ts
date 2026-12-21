@@ -1,3 +1,9 @@
+import {
+  entityGraphPage,
+  entityIdentityQuery,
+  entityRelationsQuery,
+  entityTimelineQuery,
+} from '@tupa/schemas/entity-graph';
 import { referenceInput, referencePage, referenceQuery } from '@tupa/schemas/references';
 import { duplicateConfirmation, duplicateCandidate } from '@tupa/schemas/entities';
 import { zoneInput } from '../sharing/zones';
@@ -128,6 +134,11 @@ const filters = [
   'lng',
   'km',
 ];
+const graphQueries: Record<string, z.ZodObject> = {
+  '/v1/entities/{id}/identity': entityIdentityQuery,
+  '/v1/entities/{id}/relations': entityRelationsQuery,
+  '/v1/entities/{id}/timeline': entityTimelineQuery,
+};
 const queries: Record<string, string[]> = {
   '/v1/records': filters,
   '/v1/search': filters,
@@ -177,6 +188,10 @@ export function openapi(app: CloudApp) {
           ...(key === '/v1/me/records' && name === 'type' ? { required: true } : {}),
           schema: { type: 'string' },
         });
+    const graph = method === 'GET' ? graphQueries[key] : undefined;
+    if (graph)
+      for (const [name, field] of Object.entries(graph.shape))
+        parameters.push({ name, in: 'query', schema: schema(field as z.ZodType) });
     if (op === 'GET /v1/entities/{id}/duplicates')
       parameters.push(
         {
@@ -280,6 +295,13 @@ export function openapi(app: CloudApp) {
             ? {
                 content: {
                   'application/json': { schema: component('ReferencePage', referencePage) },
+                },
+              }
+            : {}),
+          ...(graph
+            ? {
+                content: {
+                  'application/json': { schema: component('EntityGraphPage', entityGraphPage) },
                 },
               }
             : {}),

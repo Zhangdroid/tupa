@@ -1,3 +1,10 @@
+import type {
+  EntityGraphPage,
+  EntityIdentityQuery,
+  EntityRelationsQuery,
+  EntityTimelineQuery,
+} from '@tupa/schemas/entity-graph';
+import { entityGraphPath } from './entity-graph';
 import type { ReferenceInput, ReferencePage, ReferenceQuery } from '@tupa/schemas/references';
 import type { DuplicateCandidate, DuplicateConfirmation } from '@tupa/schemas/entities';
 import { assetHash } from './assets';
@@ -502,6 +509,15 @@ export class TupaClient implements SyncProvider {
   }
   async removeEntityReference(id: string) {
     await this.send('me/entity-references/' + encodeURIComponent(id), 'DELETE');
+  }
+  entityIdentity(id: string, query?: EntityIdentityQuery) {
+    return this.json<EntityGraphPage>(entityGraphPath(id, 'identity', query));
+  }
+  entityRelations(id: string, query?: EntityRelationsQuery) {
+    return this.json<EntityGraphPage>(entityGraphPath(id, 'relations', query));
+  }
+  entityTimeline(id: string, query?: EntityTimelineQuery) {
+    return this.json<EntityGraphPage>(entityGraphPath(id, 'timeline', query));
   }
   appGrantPolicies() {
     return this.json<{ version: 1; items: EvidencePolicyDescriptor[] }>('me/app-grants/policies');

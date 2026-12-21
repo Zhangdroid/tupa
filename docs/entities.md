@@ -78,3 +78,39 @@ A signed-in owner can attach one reviewed piece of evidence from another owned z
 4. Call `owner.removeEntityReference(id)` via `DELETE /v1/me/entity-references/{id}` to forget only the connection.
 
 The server stores no value in the pointer. Reads require the live grant and the original revision, even for an ongoing policy. Editing the source, deleting either endpoint or revoking the grant removes the pointer. Expired grants hide their pointers. Re-authorizing does not resurrect an old link. A client must discard cached results when access ends. A reference cannot retract an already exported copy.
+
+## Inspect a direct identity and its evidence
+
+Use an account session in the selected zone. A person, place, organization or event can be the starting entity. Guests, scoped tokens and app grants cannot use these views. They never resolve private references from other zones. The ordinary record permissions for the underlying zone remain unchanged.
+
+| GET endpoint                  | Contents                                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/v1/entities/{id}/identity`  | Direct duplicate decisions and contact identity links, including inactive links with redacted details |
+| `/v1/entities/{id}/relations` | Direct live relationships in either direction, ordered by relation ID                                 |
+| `/v1/entities/{id}/timeline`  | The same live links, newest linked occurrence first, with ties ordered by relation ID                 |
+
+Each page contains `entity`, `items` and an optional `next` cursor. Set `limit` from 1 to 50, default 20. Pass the returned cursor as `after` without changing the entity, zone, view or filters. A zone record change can invalidate a page or its cursor. On HTTP 409 discard the partial result and start over. The server checks authorization on every page. Discard results when access ends.
+
+Read `assessment` and `status` together. A `confirmed` duplicate records a past review. Only `current` means both endpoint versions still match that review. A `stale` review needs another look. A `deleted` endpoint or `revoked` link retains identifiers in the identity view while omitting the neighbor label, occurrence time, evidence and confidence. Ordinary manual, import and AI links are `asserted`, `imported` and `inferred` respectively, with `unverified` status while active. Even a high confidence is a claim by the source. No match grants access or follows links through another identity.
+
+For a live review, `review.entityRevision` and `review.otherRevision` identify the exact reviewed operations. Their corresponding clocks and optional `entitySeq` and `otherSeq` locate the original entries in each record's history. Sequence numbers are omitted when that history is unavailable, for example after importing a portable snapshot. Inspect the decision itself with `GET /v1/records/{relationId}/history`. Other links expose only the writer's supplied evidence and confidence when present. The views return selected labels and identifiers instead of full record payloads.
+
+### Find meetings attended by a person
+
+First review `client.entityIdentity(personId)` to distinguish the chosen person from namesakes. Then use the same zone client to query their direct event links.
+
+```ts
+const meetings = await client.entityTimeline(personId, {
+  direction: 'in',
+  kind: 'tupa.entity.v1.attendee',
+  from: '2026-01-01T00:00:00Z',
+  to: '2026-02-01T00:00:00Z',
+});
+const memberships = await client.entityRelations(personId, {
+  direction: 'out',
+  kind: 'tupa.entity.v1.member',
+  origin: 'manual',
+});
+```
+
+Relations and timelines accept exact `kind`, `direction` (`in` or `out`) and `origin` (`manual`, `import` or `ai`) filters. Timeline bounds are ISO instants, inclusive at `from` and exclusive at `to`. The linked record supplies the occurrence time, such as an event's start. Undated records fall back to their creation time. Two different links to the same record remain two results.
