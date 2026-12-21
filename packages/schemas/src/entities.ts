@@ -15,7 +15,44 @@ type EntityName = keyof typeof profiles;
 export type EntityKind = `tupa.${EntityName}`;
 export type EntityProfile<K extends EntityName> = z.input<(typeof profiles)[K]>;
 
-const entities = ['tupa.person', 'tupa.organization', 'tupa.place', 'tupa.event'];
+const entities = [
+  'tupa.person',
+  'tupa.organization',
+  'tupa.place',
+  'tupa.event',
+] satisfies EntityKind[];
+export const duplicateKind = 'tupa.entity.v1.duplicate';
+export const duplicateCandidate = z.strictObject({
+  id: z.uuidv7(),
+  type: z.enum(entities),
+  revision: z.uuidv7(),
+  otherId: z.uuidv7(),
+  otherRevision: z.uuidv7(),
+  basis: z.enum(['name', 'alias']),
+});
+export const duplicateConfirmation = duplicateCandidate
+  .pick({ revision: true, otherId: true, otherRevision: true })
+  .extend({ confirm: z.literal(true) });
+export type DuplicateCandidate = z.infer<typeof duplicateCandidate>;
+export type DuplicateConfirmation = z.infer<typeof duplicateConfirmation>;
+
+function normalized(value: string) {
+  return value.normalize('NFKC').trim().replace(/\s+/gu, ' ').toLowerCase();
+}
+
+// Names and aliases are review hints only. Keep punctuation, word order and accents.
+export function entityMatcher(primary: string, aliases: string[]) {
+  const key = normalized(primary);
+  const names = new Set([key, ...aliases.map(normalized)]);
+  names.delete('');
+  return (other: string, alternatives: string[]): DuplicateCandidate['basis'] | undefined => {
+    const next = normalized(other);
+    if (next && next === key) return 'name';
+    if (names.has(next) || alternatives.some((alias) => names.has(normalized(alias))))
+      return 'alias';
+    return undefined;
+  };
+}
 // An empty source list accepts any non-relation record, including an app extension.
 const endpoints: Record<string, [string[], string[]]> = {
   'tupa.entity.v1.mentions': [[], entities],
@@ -27,6 +64,7 @@ const endpoints: Record<string, [string[], string[]]> = {
 };
 export function validEndpoints(kind: string, from: string, to: string) {
   if (!kind.trim().startsWith('tupa.entity.v1.')) return true;
+  if (kind === duplicateKind) return from === to && entities.some((type) => type === from);
   const rule = endpoints[kind];
   return (
     !!rule &&

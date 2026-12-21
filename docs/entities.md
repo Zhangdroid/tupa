@@ -40,3 +40,30 @@ await client.create('tupa.relation', entityLink('member', person, team, { origin
 A link never grants access. Even the owner cannot make an edge between zones. All fields of a relation, including its evidence, are visible to zone readers. Keep private source identifiers and content out of these fields.
 
 An authorized app can keep its own local association between an entity and an `EvidenceRef`. For each display call `resolveEvidence(ref, (page) => scopedClient.listEvidence(page))` with a fresh app-grant lookup. Forward the pagination arguments for ongoing grants. Use the value for display only. Clear it on missing evidence or authorization error. A changed revision or digest requires a new match. This helper checks identity. Server-side app grant checks enforce access. There is no durable cross-zone graph or automatic copying of evidence.
+
+## Review possible duplicates
+
+An owner can review two live records of the same entity type in the current zone. This workflow requires an account session. Scoped tokens and guest credentials cannot review or confirm. A confirmation creates a symmetric `tupa.entity.v1.duplicate` relation. Both original records, their IDs, fields and other links stay unchanged. Confirming A and B and then B and C creates two independent assertions. It never infers A and C.
+
+1. Request `GET /v1/entities/{id}/duplicates?limit=30`. The server scans live records of the same type in ascending ID order, skipping the record itself and already confirmed pairs. The limit counts scanned records, ranges from 1 to 100 and defaults to 30. Continue with `after={next}` while `next` is present, even on a page where `items` is empty.
+2. Review both source records via `GET /v1/records/{id}`. Each candidate supplies `id`, `type`, `revision`, `otherId`, `otherRevision` and `basis`. The two revisions identify the latest operations on the records. Candidate responses omit the actual names and aliases. Show both records to the user. A recurring event or two people with the same name may be distinct.
+3. After explicit approval, send `POST /v1/entities/{id}/duplicates` with the following fields copied from that candidate and `confirm` set to `true`.
+
+```json
+{
+  "otherId": "01900000-0000-7000-8000-000000000002",
+  "revision": "01900000-0000-7000-8000-000000000003",
+  "otherRevision": "01900000-0000-7000-8000-000000000004",
+  "confirm": true
+}
+```
+
+The name comparison uses the event title or the other entity's name plus `entityV1.aliases`. It applies Unicode NFKC, trims and collapses whitespace, and lowercases each full string. Two matching primary names yield `name`. A match involving an alias yields `alias` when the primary names differ. There is no fuzzy or partial matching.
+
+The server rechecks both revisions and the match before committing. A changed source returns HTTP 409. Refresh and review again. A missing, deleted or inaccessible endpoint in the selected zone returns 404. Self-links, different types or nonmatching records return 422. The server never uses another zone to complete a pair.
+
+Confirmation returns HTTP 200 with the relation, ordering `from` and `to` by ID. Confirming from either end reuses the same relation. Its `origin` is `manual` and `evidence` is the match basis. `fromRevision` and `toRevision` pin the reviewed operations. Use `fromClock` and `toClock` to find corresponding timestamps in each record's history. Zone readers can see the relation, including these references. A later name change does not silently rescind a human decision.
+
+Send `DELETE /v1/entities/{id}/duplicates/{otherId}` to withdraw the decision. Either order works. HTTP 200 returns the tombstoned relation. The decision remains in its history and the pair can appear for review again. A later confirmation reuses its ID. Ordinary record writes, sync pushes and history replays cannot edit a reviewed relation. An owner restoring a trusted archive can preserve an existing assertion after restoring its endpoints, including tombstones. Original operation IDs then describe the source installation. Archive restore does not recreate the source history or verify that a person made the decision.
+
+The SDK exposes `client.duplicateCandidates(id, { limit, after })`, `client.confirmDuplicate(id, { otherId, revision, otherRevision, confirm: true })` and `client.removeDuplicate(id, otherId)` on the zone client.

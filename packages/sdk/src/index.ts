@@ -1,3 +1,4 @@
+import type { DuplicateCandidate, DuplicateConfirmation } from '@tupa/schemas/entities';
 import { assetHash } from './assets';
 import type {
   Binding,
@@ -463,6 +464,27 @@ export class TupaClient implements SyncProvider {
     for (const [key, value] of Object.entries(page))
       if (value !== undefined) params.set(key, String(value));
     return this.json<ProjectionPage>('projections' + (params.size ? '?' + params : ''));
+  }
+  duplicateCandidates(id: string, { limit, after }: { limit?: number; after?: string } = {}) {
+    const query = new URLSearchParams();
+    if (limit !== undefined) query.set('limit', String(limit));
+    if (after !== undefined) query.set('after', after);
+    return this.json<{ items: DuplicateCandidate[]; next?: string }>(
+      'entities/' + encodeURIComponent(id) + '/duplicates' + (query.size ? '?' + query : ''),
+    );
+  }
+  confirmDuplicate(id: string, input: DuplicateConfirmation) {
+    return this.json<CloudRecord>(
+      'entities/' + encodeURIComponent(id) + '/duplicates',
+      'POST',
+      input,
+    );
+  }
+  removeDuplicate(id: string, otherId: string) {
+    return this.json<CloudRecord>(
+      'entities/' + encodeURIComponent(id) + '/duplicates/' + encodeURIComponent(otherId),
+      'DELETE',
+    );
   }
   appGrantPolicies() {
     return this.json<{ version: 1; items: EvidencePolicyDescriptor[] }>('me/app-grants/policies');

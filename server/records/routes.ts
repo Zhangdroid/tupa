@@ -1,3 +1,4 @@
+import { candidates, confirmDuplicate, revokeDuplicate } from './duplicates';
 import { parseMail } from '../memory/events';
 import { z } from 'zod';
 import { defaultCatalog } from '@tupa/schemas/catalog';
@@ -23,6 +24,17 @@ export function recordRoutes(app: CloudApp, platform: Platform) {
   for (const path of ['/v1/records', '/v1/timeline', '/v1/search']) {
     app.get(path, async (c) => c.json(await list(records(c.get('principal')), c.req.query())));
   }
+  app.get('/v1/entities/:id/duplicates', async (c) =>
+    c.json(await candidates(records(c.get('principal')), c.req.param('id'), c.req.query())),
+  );
+  app.post('/v1/entities/:id/duplicates', async (c) =>
+    c.json(await confirmDuplicate(records(c.get('principal')), c.req.param('id'), await json(c))),
+  );
+  app.delete('/v1/entities/:id/duplicates/:otherId', async (c) =>
+    c.json(
+      await revokeDuplicate(records(c.get('principal')), c.req.param('id'), c.req.param('otherId')),
+    ),
+  );
   app.get('/v1/records/:id', async (c) =>
     c.json(await records(c.get('principal')).require(c.req.param('id'))),
   );

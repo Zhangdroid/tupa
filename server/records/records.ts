@@ -1,3 +1,4 @@
+import { protectedDuplicate, validateDuplicateWrite, type DuplicateAction } from './duplicates';
 import { linkedFact } from '@tupa/schemas/selected';
 import { isFinancial } from '@tupa/schemas/finance';
 import { validateDependencies } from './dependencies';
@@ -86,7 +87,7 @@ export class Records {
     if (row) requireThat(row.id === key, 409, 'operation_reused');
     return row ? read(row.doc) : undefined;
   }
-  async write(r: CloudRecord, op: string, prev?: CloudRecord) {
+  async write(r: CloudRecord, op: string, prev?: CloudRecord, action?: DuplicateAction) {
     const doc = JSON.stringify(r);
     requireThat(bytes(doc).length <= 128 * 1024, 413, 'record_too_large');
     this.catalog.validate(r.type, r.payload);
@@ -143,7 +144,10 @@ export class Records {
     const auth: (string | number)[] = this.who.guest
       ? [this.who.user, this.zone, this.who.token]
       : [];
-    const generation = await validateDependencies(this.db, this.who, r, prev);
+    const generation =
+      protectedDuplicate(r) || protectedDuplicate(prev)
+        ? await validateDuplicateWrite(this.db, this.who, r, action)
+        : await validateDependencies(this.db, this.who, r, prev);
     if (generation !== undefined) {
       permitted += ' AND (SELECT coalesce(max(seq),0) FROM changes WHERE zone=?)=?';
       auth.push(this.zone, generation);
@@ -191,11 +195,15 @@ export class Records {
       );
       return old;
     }
-    requireThat(await this.write(r, id()), 409, 'restore_conflict');
+    requireThat(await this.write(r, id(), undefined, 'restore'), 409, 'restore_conflict');
     return r;
   }
-  async mutate(input: unknown, mode: 'create' | 'edit' | 'sync' = 'sync'): Promise<CloudRecord> {
+  async mutate(
+    input: unknown,
+    mode: 'create' | 'edit' | 'sync' | 'confirm' | 'revoke' = 'sync',
+  ): Promise<CloudRecord> {
     const m = mutation.parse(input);
+    const review = mode === 'confirm' || mode === 'revoke' ? mode : undefined;
     requireThat(
       Object.keys(m.patch).length <= 256 &&
         !m.unset.some(
@@ -236,10 +244,12 @@ export class Records {
       }
       const old = await this.get(m.id);
       if (mode === 'create') requireThat(!old, 409, 'record_exists');
-      if (mode === 'edit') requireThat(old, 404, 'record_not_found');
+      if (mode === 'edit' || mode === 'revoke') requireThat(old, 404, 'record_not_found');
       const type = old?.type ?? m.type;
       requireThat(type && (!m.type || m.type === type), 422, 'invalid_type');
       requireThat(!old || !m.source || old.source === m.source, 409, 'immutable_source');
+      // A racing review may have applied the same decision before this retry.
+      if (review && old && protectedDuplicate(old) && old.deleted === m.deleted) return old;
       const stamp = m.clock ?? tick(old?.updatedAt, this.who.user);
       if (guarded(type)) {
         if (old) {
@@ -277,7 +287,7 @@ export class Records {
         deleted,
         payload: data,
       };
-      if (await this.write(r, m.op, old)) return r;
+      if (await this.write(r, m.op, old, review)) return r;
     }
     throw new Failure(409, 'retry_write');
   }

@@ -1,3 +1,4 @@
+import { duplicateConfirmation, duplicateCandidate } from '@tupa/schemas/entities';
 import { zoneInput } from '../sharing/zones';
 import { projectionBodies } from '../projections/access';
 import { appGrantInput, appGrantPreviewInput, revokeAppGrantsInput } from '@tupa/schemas/evidence';
@@ -56,6 +57,7 @@ const bodies: Record<string, z.ZodType> = {
   'DELETE /v1/me': z.object({ password: passwordInput }),
   'POST /v1/me/password': z.object({ currentPassword: passwordInput, password: newPassword }),
   'POST /v1/me/app-grants/preview': appGrantPreviewInput,
+  'POST /v1/entities/{id}/duplicates': duplicateConfirmation,
   'POST /v1/me/app-grants': appGrantInput,
   'POST /v1/me/tokens': z.strictObject({
     label: z.string().optional(),
@@ -173,6 +175,15 @@ export function openapi(app: CloudApp) {
           ...(key === '/v1/me/records' && name === 'type' ? { required: true } : {}),
           schema: { type: 'string' },
         });
+    if (op === 'GET /v1/entities/{id}/duplicates')
+      parameters.push(
+        {
+          name: 'limit',
+          in: 'query',
+          schema: { type: 'integer', minimum: 1, maximum: 100, default: 30 },
+        },
+        { name: 'after', in: 'query', schema: { type: 'string', format: 'uuid' } },
+      );
     if (op === 'DELETE /v1/me/app-grants')
       for (const [name, field] of Object.entries(revokeAppGrantsInput.shape))
         parameters.push({ name, in: 'query', required: true, schema: schema(field) });
@@ -216,6 +227,8 @@ export function openapi(app: CloudApp) {
       'DELETE /v1/records/{id}',
       'POST /v1/records/{id}/restore',
       'POST /v1/restore',
+      'POST /v1/entities/{id}/duplicates',
+      'DELETE /v1/entities/{id}/duplicates/{otherId}',
     ].includes(op);
     operations[method.toLowerCase()] = {
       operationId,
@@ -237,6 +250,18 @@ export function openapi(app: CloudApp) {
                         next: { type: ['string', 'null'] },
                       },
                     },
+                  },
+                },
+              }
+            : {}),
+          ...(op === 'GET /v1/entities/{id}/duplicates'
+            ? {
+                content: {
+                  'application/json': {
+                    schema: component(
+                      'DuplicatePage',
+                      z.object({ items: z.array(duplicateCandidate), next: uuid.optional() }),
+                    ),
                   },
                 },
               }
