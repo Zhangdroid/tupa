@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "conformance/v1"))
 from wire import Client
+from test_rehearsal import checkpoint, verify_checkpoint
 
 
 class Recovery(unittest.TestCase):
@@ -129,6 +130,8 @@ class Recovery(unittest.TestCase):
             api = public.as_token(pair["accessToken"])
             api.call("PUT", "assets/" + digest, data, 201)
             doc = api.create("tupa.file", {"title": "Rehearsal771", "assetId": digest})
+            zone = api.post("zones", {"name": "Restore checks"}, 201)["id"]
+            saved = checkpoint(api.in_zone(zone))
             account = api.get("me")["id"]
             feed = api.get("sync")
         self.assertEqual(list(self.backups.iterdir()), [])
@@ -144,12 +147,16 @@ class Recovery(unittest.TestCase):
         probe.unlink()
         archive, = self.backups.iterdir()
         self.cli("verify", archive)
+        result = subprocess.run(["node", ROOT / "scripts/tupa.mjs", "rehearse", "--archive", archive],
+                                env=self.env, capture_output=True, text=True, timeout=45, check=True)
+        self.assertTrue(json.loads(result.stdout)["ok"])
         self.cli("restore", archive, self.root / "restored")
         self.cli("upgrade", self.root / "restored", self.root / "candidate")
 
         with self.start(self.root / "candidate") as public:
             api = public.as_token(public.post("auth/login", login)["accessToken"])
             self.assertEqual(api.get("me")["id"], account)
+            verify_checkpoint(self, api.in_zone(zone), saved)
             self.assertEqual(api.get(record), doc)
             self.assertEqual(api.get("assets/" + digest), data)
             self.assertEqual(api.get("search?q=Rehearsal771")["items"], [doc])

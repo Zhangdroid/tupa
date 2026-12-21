@@ -40,7 +40,7 @@ jobs:
       - name: Test setup plans and provisioning safeguards
         run: node --test scripts/start.test.mjs
       - name: Verify cloud archive integrity
-        run: node --test scripts/archive.test.mjs scripts/recovery.test.mjs
+        run: node --test scripts/archive.test.mjs scripts/recovery.test.mjs scripts/rehearse.test.mjs
       - name: Rehearse encrypted snapshots and scheduler failure recovery
         run: |
           sudo apt-get update -qq

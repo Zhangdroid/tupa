@@ -9,10 +9,15 @@ const commands = new Map([
   ['archive', './archive.mjs'],
 ]);
 const [command, ...args] = process.argv.slice(2);
-if (command === 'doctor') {
+if (command === 'doctor' || command === 'rehearse') {
   try {
-    const { doctor } = await import('./doctor.mjs');
-    await doctor(args);
+    if (command === 'doctor') {
+      const { doctor } = await import('./doctor.mjs');
+      await doctor(args);
+    } else {
+      const { rehearse } = await import('./rehearse.mjs');
+      await rehearse(args);
+    }
   } catch {
     console.log(JSON.stringify({ version: 1, ok: false, error: 'invalid_arguments_or_runtime' }));
     process.exitCode = 2;
@@ -24,6 +29,8 @@ if (command === 'doctor') {
 } else {
   console.log(
     'Usage: node scripts/tupa.mjs setup|archive|recovery|vault|connect ...\n' +
+      '       node scripts/tupa.mjs rehearse (--data DIR | --archive DIR) [--check]\n' +
+      '       node scripts/tupa.mjs rehearse (--latest-archive DIR | --vault-latest) --max-age-hours N\n' +
       '       node scripts/tupa.mjs doctor [--config FILE] [--data STOPPED_LOCAL_DIRECTORY] [--archive DIRECTORY] [--origin URL] [--json]',
   );
   if (command && command !== '--help') process.exitCode = 2;
