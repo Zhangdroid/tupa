@@ -44,7 +44,7 @@ jobs:
       - name: Rehearse encrypted snapshots and scheduler failure recovery
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y restic
+          sudo apt-get install -y restic poppler-utils
           node --test scripts/vault.test.mjs
       - name: Verify the independent v1 contract on Node and Workers
         env:
@@ -74,8 +74,8 @@ jobs:
         run: pnpm build
       - name: Rehearse stopped installation recovery
         run: python3 -I -B scripts/recovery-smoke.py
-      - name: Check offline OCR
-        run: node scripts/memory-smoke.mjs
+      - name: Check offline image and scanned PDF OCR
+        run: node scripts/memory-smoke.mjs --pdf
       - name: Preserve the passing suite and baseline
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
