@@ -14,7 +14,7 @@ Give your coding agent the repository and this request.
 
 > Set up Tupa. Ask where my data should live and whether I want local AI, a hosted service, or neither. Use AGENTS.md to plan, tell me which permissions and keys I need, then verify the service.
 
-Start with `node scripts/start.mjs --plan --json`. It uses Node.js 24.11+ without installing packages. Select the host. The planner reports required tools, exposure, planned changes and missing secret names. It never signs in or contacts a model. No setup UI is required.
+Start with `node scripts/start.mjs --plan --json`. It uses Node.js 24.11+ without installing packages. Select the host. The planner reports required tools, exposure, planned changes and missing secret names. It never signs in or contacts a model.
 
 ### Agent checklist
 
@@ -22,7 +22,7 @@ Start with `node scripts/start.mjs --plan --json`. It uses Node.js 24.11+ withou
 2. For [existing installations](#existing-installations), confirm the origin and resources and use `--check`. Never rerun first setup, replace a database or rotate secrets to clear an error.
 3. For new installations, run `node scripts/start.mjs TARGET --plan --json`. Resolve missing tools, storage and AI requirements. Request only missing public fields. Keep credentials in private inputs, preserve existing configuration and rerun the plan. Never print secrets or put them in chat or commands.
 4. Confirm the intended Docker host or cloud account. Let the user sign in. Verify local models separately and confirm large downloads. Explain persistence, exposure and costs. Obtain approval for any new charges or public exposure. Leave tunnels and inference off unless requested.
-5. Run the plan's `apply` array as separate arguments. Keep a foreground server running. Verify with the same settings and `--check`. Report the service URL and storage location. Direct the user to the private setup helper for first-owner creation. Never open or share the setup link. Use `cloud:smoke` only on disposable installations.
+5. Run the plan's `apply` array as separate arguments. Keep a foreground server running. Verify with the same settings and `--check`. Report the service URL and storage location. Direct the user to the private setup helper for first-owner creation. Never ask for the password or run the helper on the user's behalf. Use `cloud:smoke` only on disposable installations.
 
 ## Configure once
 
@@ -44,7 +44,7 @@ Run `node scripts/start.mjs local --apply` with Node.js 24.11+ and [pnpm](../../
 
 Run `python3 -I -B scripts/verify/install-smoke.py` on macOS or Linux from a trusted full checkout after installing the locked dependencies once. The command exercises committed HEAD in a temporary directory without the existing installation, local edits, personal configuration or an inherited model setup. It expects Node and pnpm on PATH and an already populated pnpm store. No new infrastructure is provisioned.
 
-The rehearsal checks a rejected configuration before installation, applies the local setup plan on loopback, verifies closed registration, claims the initial owner through a disposable setup ticket, checks a stopped database and signs back in after restart. It does not use the system clipboard. A successful run covers local provisioning on this machine. Test NAS, Workers and remote providers separately.
+The rehearsal checks a rejected configuration before installation, applies the local setup plan on loopback, verifies closed registration, creates the initial owner with the setup helper, checks a stopped database and signs back in after restart. A successful run covers local provisioning on this machine. Test NAS, Workers and remote providers separately.
 
 ### NAS or Docker
 
@@ -54,7 +54,7 @@ Run `node scripts/start.mjs nas --apply` on the Docker host. For local AI, see [
 docker compose up -d --build --wait
 ```
 
-On a desktop Docker host, run `node scripts/setup.mjs --nas`. For a headless NAS, tunnel the loopback port from your computer with `ssh -L 8787:127.0.0.1:8787 user@nas`. In your own private terminal on the NAS, run `docker compose exec -T cloud cat /data/bootstrap` from the checkout. Enter the key at [localhost:8787](http://localhost:8787). Never send it to an agent. Pick a stable HTTPS origin before enrolling a passkey for remote access.
+On a desktop Docker host, run `node scripts/setup.mjs --nas`. For a headless NAS, tunnel the loopback port from your computer with `ssh -L 8787:127.0.0.1:8787 user@nas`. In your own private terminal on the NAS, run `docker compose exec -T cloud cat /data/bootstrap` from the checkout. Then, in a checkout on your computer, run `read -rs TUPA_BOOTSTRAP && export TUPA_BOOTSTRAP`, paste the key and run `node scripts/setup.mjs`. Close that terminal afterwards. Never send the key to an agent. Pick a stable HTTPS origin before enrolling a passkey for remote access.
 
 The `cloud-data` volume mounts at `/data`. Stop with `docker compose down`. Keep the volume. See [private access and guest tunnels](cloud-nas.md) to connect Tailscale or Cloudflare Tunnel.
 
@@ -65,7 +65,7 @@ The installer targets **new installations** on workers.dev. Use a fresh checkout
 1. Run `pnpm install --frozen-lockfile` and `pnpm exec wrangler login`. If Wrangler lists multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` for the intended account.
 2. Run `node scripts/start.mjs cloudflare --worker tupa.your-subdomain.workers.dev --plan --json` with a new hostname. The first label becomes the Worker and D1 name. The bucket uses the same name with `-files` appended.
 3. Review the plan. Run its `apply` command after authorizing any costs and the transfer of the selected model settings as Worker secrets. The installer checks for collisions, provisions D1 and the default R2 bucket (skipped for an existing S3 store), applies migrations and publishes the Worker. It checks the published URL against the requested hostname before enabling the owner helper.
-4. Keep an encrypted backup of `server/.wrangler/install-secrets.json`. Losing or changing the pepper prevents verification of existing passwords. Run `node scripts/setup.mjs --worker` privately to open or copy the first-owner link if needed.
+4. Keep an encrypted backup of `server/.wrangler/install-secrets.json`. Losing or changing the pepper prevents verification of existing passwords. Run `node scripts/setup.mjs --worker` privately to create the first owner if needed.
 
 The installer refuses to reuse a checkout with saved deployment state. If provisioning stops partway through, inspect the dashboard for already created resources. The installer never deletes remote resources automatically. Keep both the deployment configuration and secrets. Verify the account, hostname and resource identities before continuing manually.
 

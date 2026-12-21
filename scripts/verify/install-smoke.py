@@ -92,8 +92,8 @@ def exercise(temp):
                npm_config_offline='true', npm_config_registry='http://127.0.0.1:1/')
     api = Client(urlsplit(f'http://127.0.0.1:{port}'))
 
-    def run(*args, ok=True, settings=env):
-        result = subprocess.run(['node', *args], cwd=root, env=settings, stdin=subprocess.DEVNULL,
+    def run(*args, ok=True, settings=env, stdin=''):
+        result = subprocess.run(['node', *args], cwd=root, env=settings, input=stdin.encode(),
                                 timeout=30, capture_output=True)
         require((result.returncode == 0) == ok, 'Unexpected installer or diagnostic result')
         return result.stdout
@@ -114,7 +114,11 @@ def exercise(temp):
         require(bool(key) and not (data / 'bootstrap').stat().st_mode & 0o077, 'Unsafe bootstrap file')
         ticket = api.post('auth/setup', {'bootstrap': key}, 201)['ticket']
         setup = dict(login, bootstrap='setup_' + ticket)
-        session = api.post('auth/register', setup, 201)
+        run('scripts/setup.mjs', stdin='operator@example.test\nshort\n', ok=False)
+        created = run('scripts/setup.mjs', stdin=login['email'] + '\n' + login['password'] + '\n')
+        require(login['password'].encode() not in created and key.encode() not in created, 'Setup printed a secret')
+        run('scripts/setup.mjs')
+        session = api.post('auth/login', login)
         api.post('auth/setup', {'bootstrap': key}, 409)
         api.post('auth/register', dict(setup, email='duplicate@example.test'), 403)
         owner = api.as_token(session['accessToken'])

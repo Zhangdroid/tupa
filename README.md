@@ -4,7 +4,7 @@
 
 Your plans, bookings, photos, notes and expenses usually live in separate apps. Tupa keeps them in one personal cloud that you run yourself. Apps read and write the same records, work offline and sync when they reconnect. You decide which people, apps and AI models can see what.
 
-This repository contains the backend only: the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it. The only web pages here are the small built-in ones for sign-in, spaces and sharing. Earlier app prototypes are on the [archive branch](https://github.com/Zhangdroid/tupa/tree/archive).
+This repository contains the backend only: the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it. It has no user interface. Earlier app prototypes are on the [archive branch](https://github.com/Zhangdroid/tupa/tree/archive).
 
 ![Apps and AI agents connect over HTTP and MCP. Every request passes through access control before it reaches records, files, search and the configured storage and AI services.](docs/architecture.svg)
 
@@ -56,7 +56,6 @@ The `compose*.yaml` files and the `Dockerfile` run the service in a container. [
 | [mcp](server/mcp)                 | The MCP endpoint for AI agents                                              |
 | [jobs](server/jobs)               | Durable background queue and indexing                                       |
 | [storage](server/storage)         | SQLite and disk, Cloudflare D1 and R2, S3, and the SQL migrations           |
-| [portal](server/portal)           | The built-in sign-in, spaces and sharing pages                              |
 | [runtime](server/runtime)         | Entry points for Node.js and Cloudflare Workers, and command-line tools     |
 
 ## Run it
@@ -67,7 +66,7 @@ You need Node.js 24.11+ and pnpm 12.30.1. No AI key or database setup is require
 node scripts/start.mjs local --apply
 ```
 
-The service listens on [localhost:8787](http://localhost:8787) and stores its data in `.tupa-cloud`. To create the first account, run `node scripts/setup.mjs` in another terminal. See the [setup guide](docs/operate/setup.md) for a NAS, Docker or Cloudflare.
+The service listens on [localhost:8787](http://localhost:8787) and stores its data in `.tupa-cloud`. It serves an API and no web pages. To create the first account, run `node scripts/setup.mjs` in another terminal and enter an email and password. See the [setup guide](docs/operate/setup.md) for a NAS, Docker or Cloudflare.
 
 You can also ask a coding agent:
 

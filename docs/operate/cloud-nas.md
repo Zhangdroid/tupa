@@ -1,12 +1,12 @@
 # Remote access for a home NAS
 
-Keep the management surface on loopback. Publish only the guest listener when friends need browser access. Tupa never needs your NAS administrator password or a router port forward. Use a separate host for each listener. The examples assume Docker Compose and an operator who controls the NAS.
+Keep the management surface on loopback. Publish only the guest listener when friends need access. Tupa never needs your NAS administrator password or a router port forward. Use a separate host for each listener. The examples assume Docker Compose and an operator who controls the NAS.
 
 | Goal                                   | Connection                                                                               | Recipient                                                |
 | -------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | Reach your own installation            | Tailscale Serve on the NAS to loopback port 8787                                         | Your private devices                                     |
 | Share privately with a specific person | Tailscale on a dedicated guest node or a restricted tailnet policy to the guest listener | Tailscale users                                          |
-| Share with friends in a browser        | A named Cloudflare Tunnel to the guest listener                                          | Anyone with a valid invitation and the required approval |
+| Share with friends over public HTTPS   | A named Cloudflare Tunnel to the guest listener                                          | Anyone with a valid invitation and the required approval |
 | Short demonstration                    | Tailscale Funnel to the guest listener                                                   | Public HTTPS, bandwidth limits apply                     |
 
 ## Owner access
@@ -20,7 +20,7 @@ tailscale serve --bg http://127.0.0.1:8787
 tailscale serve status
 ```
 
-Open that address on a connected device. Read the setup key privately from /data/bootstrap inside the cloud container. Create the first owner, add a passkey and save recovery codes if enabling two-step sign-in. Remote browser access needs HTTPS. An IP address on a LAN is unsuitable for enrollment.
+Create the first owner with `node scripts/setup.mjs --nas` on the Docker host, or follow the [headless steps](setup.md#nas-or-docker). Use this address in your apps. Passkeys and remote browser clients need HTTPS. An IP address on a LAN is unsuitable for enrollment.
 
 ## Guest access with a public hostname
 
@@ -34,7 +34,7 @@ export TUPA_TUNNEL_TOKEN_FILE=/private/path/tupa-tunnel-token
 docker compose -f compose.yaml -f compose.tunnel.yaml up -d --build
 ```
 
-Check that /share opens, that /, /v1/me, /v1/auth/login and /mcp return 404 through the guest hostname, and that a revoked grant stops working. The management interface stays on loopback. To disconnect the tunnel, stop the tunnel service and remove its hostname route. Do not remove the data volume.
+Check that an invitation can be claimed through the guest hostname, that /, /v1/me, /v1/auth/login and /mcp return 404 there, and that a revoked grant stops working. The management interface stays on loopback. To disconnect the tunnel, stop the tunnel service and remove its hostname route. Do not remove the data volume.
 
 ## Other networks
 
@@ -42,4 +42,4 @@ To use an existing private reverse proxy or Tailscale on the NAS, set TUPA_SHARE
 
 ## Limits
 
-Live access requires the NAS, tunnel and internet connection to be online. Download an independent copy before traveling. Confirm which data goes into a shared space. The entire space, including historical changes, is visible to recipients. The browser creates a resized JPEG without original metadata. A file deliberately uploaded using the SDK can contain metadata. A grant does not reach other spaces, even with an asset hash.
+Live access requires the NAS, tunnel and internet connection to be online. Download an independent copy before traveling. Confirm which data goes into a shared space. The entire space, including historical changes, is visible to recipients. Uploaded files keep their metadata, such as a photo's location, unless the client removes it first. A grant does not reach other spaces, even with an asset hash.
