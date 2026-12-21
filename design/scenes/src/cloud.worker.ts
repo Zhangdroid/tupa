@@ -1,4 +1,5 @@
-import { createCloud, type SceneName } from './cloud';
+import { createCloud } from './cloud';
+import type { SceneName } from './names';
 
 const scope = self as unknown as Worker;
 scope.onmessage = ({ data }: MessageEvent<{ name: SceneName; count: number }>) => {

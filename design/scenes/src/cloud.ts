@@ -5,10 +5,7 @@ import { cityFaces } from './shapes/city';
 import { coastFaces } from './shapes/coast';
 import { mountainFaces } from './shapes/mountain';
 import { towerFaces } from './shapes/tower';
-
-/** The order fixes each scene's seed, so append new scenes at the end. */
-export const sceneNames = ['arch', 'tower', 'bridge', 'mountain', 'coast', 'city'] as const;
-export type SceneName = (typeof sceneNames)[number];
+import { sceneNames, type SceneName } from './names';
 
 const faces: Record<SceneName, () => Face[]> = {
   arch: archFaces,

@@ -1,5 +1,6 @@
 import { expect, it } from 'vite-plus/test';
-import { createCloud, sceneNames } from './cloud';
+import { createCloud } from './cloud';
+import { sceneNames } from './names';
 
 it.each(sceneNames)('%s stays inside the frame and is the same every time', (name) => {
   const count = 1024 * 8;

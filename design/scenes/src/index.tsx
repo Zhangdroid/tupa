@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { SceneName } from './cloud';
+import type { SceneName } from './names';
 import type { PalettePair } from './palettes';
 import { SceneStage } from './stage';
 
-export { sceneNames, type SceneName } from './cloud';
+export { sceneNames, type SceneName } from './names';
 export { palettes, type Palette, type PalettePair } from './palettes';
 export { SceneStage } from './stage';
 

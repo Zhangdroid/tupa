@@ -1,4 +1,5 @@
-import type { Cloud, SceneName } from './cloud';
+import type { Cloud } from './cloud';
+import type { SceneName } from './names';
 import { clamp, lerp, step } from './geometry';
 import type { Palette } from './palettes';
 
