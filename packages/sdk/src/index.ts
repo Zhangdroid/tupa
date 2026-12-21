@@ -280,8 +280,13 @@ export class TupaClient implements SyncProvider {
     return res;
   }
   private async json<T>(path: string, method = 'GET', body?: unknown) {
-    const response = await this.send(path, method, body);
-    return (await response.json()) as T;
+    const session = this.session();
+    const response = await this.send(path, method, body, true, session);
+    const data = (await response.json()) as T;
+    // A login may change while the body streams in after headers arrive.
+    // Refresh rotates credentials inside the original session.
+    if (this.session() !== session) throw Error('session_changed');
+    return data;
   }
   schema(type: string) {
     return this.json<{ type: string; schemaVersion: number; payload: unknown }>(
@@ -780,12 +785,12 @@ export class TupaClient implements SyncProvider {
   }
   async personGraph(input: PersonGraphInput) {
     const scope = personGraphInput.parse(input);
-    const session = this.credentials;
+    const session = this.session();
     const page = personGraph.parse(await this.json('me/people/graph', 'POST', scope));
     const root = page.members[0]!.graph.entity;
     const zones = page.members.map((m) => m.graph.entity.zoneId);
     if (
-      this.credentials !== session ||
+      this.session() !== session ||
       root.id !== scope.personId ||
       root.zoneId !== scope.zoneId ||
       new Set(zones).size !== zones.length ||
