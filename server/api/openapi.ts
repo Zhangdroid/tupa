@@ -1,6 +1,6 @@
 import { zoneInput } from '../sharing/zones';
 import { projectionBodies } from '../projections/access';
-import { appGrantInput } from '@tupa/schemas/evidence';
+import { appGrantInput, appGrantPreviewInput, revokeAppGrantsInput } from '@tupa/schemas/evidence';
 import { memoryQuery } from '../memory/search';
 import { processInput } from '../memory/routes';
 import { invocation } from '@tupa/schemas/inference';
@@ -55,6 +55,7 @@ const bodies: Record<string, z.ZodType> = {
   'PATCH /v1/me': z.object({ name: displayName }),
   'DELETE /v1/me': z.object({ password: passwordInput }),
   'POST /v1/me/password': z.object({ currentPassword: passwordInput, password: newPassword }),
+  'POST /v1/me/app-grants/preview': appGrantPreviewInput,
   'POST /v1/me/app-grants': appGrantInput,
   'POST /v1/me/tokens': z.strictObject({
     label: z.string().optional(),
@@ -172,6 +173,9 @@ export function openapi(app: CloudApp) {
           ...(key === '/v1/me/records' && name === 'type' ? { required: true } : {}),
           schema: { type: 'string' },
         });
+    if (op === 'DELETE /v1/me/app-grants')
+      for (const [name, field] of Object.entries(revokeAppGrantsInput.shape))
+        parameters.push({ name, in: 'query', required: true, schema: schema(field) });
     if (op === 'GET /v1/memory/evidence') {
       parameters.push(
         {

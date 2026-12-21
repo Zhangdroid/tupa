@@ -1,15 +1,35 @@
-import { appGrantInput, storedGrant, type AppGrant } from '@tupa/schemas/evidence';
+import {
+  appGrantInput,
+  appGrantPreviewInput,
+  evidencePolicies,
+  revokeAppGrantsInput,
+  storedGrant,
+  type AppGrant,
+} from '@tupa/schemas/evidence';
 import { uuid } from '@tupa/schemas';
 import type { CloudApp } from '../api/types';
 import { json } from '../api/request';
 import { day, digest, id, random, requireThat, type Platform } from '../core/platform';
-import { resolveEvidence } from '../memory/evidence';
-import { audit, rateLimit } from './credentials';
+import { policyEvidence, resolveEvidence } from '../memory/evidence';
+import { audit, rateLimit, recheckPrincipal } from './credentials';
 
 // Mounted under the session-only account router. App IDs describe the intended
 // recipient. Possession of a distinct revocable credential proves the grant.
 export function appGrantRoutes(me: CloudApp, platform: Platform) {
   const { db } = platform;
+  async function requireOwnedZone(zoneId: string, space: string) {
+    const [zone] = await db.all('SELECT id FROM zones WHERE id=? AND space=?', zoneId, space);
+    requireThat(zone, 404, 'zone_not_found');
+  }
+  me.get('/app-grants/policies', (c) => c.json({ version: 1, items: evidencePolicies }));
+  me.post('/app-grants/preview', async (c) => {
+    const p = c.get('principal');
+    const { zoneId, policy, limit, after } = appGrantPreviewInput.parse(await json(c));
+    await requireOwnedZone(zoneId, p.space);
+    const page = await policyEvidence(db, zoneId, policy, limit, after);
+    await recheckPrincipal(platform, p);
+    return c.json({ version: 1, ...page });
+  });
   me.post('/app-grants', async (c) => {
     const p = c.get('principal');
     const { expiresInDays, ...grant } = appGrantInput.parse(await json(c));
@@ -24,8 +44,7 @@ export function appGrantRoutes(me: CloudApp, platform: Platform) {
       );
     }
     await rateLimit(platform, 'app-grant', p.user, 20);
-    const [zone] = await db.all('SELECT id FROM zones WHERE id=? AND space=?', zoneId, p.space);
-    requireThat(zone, 404, 'zone_not_found');
+    await requireOwnedZone(zoneId, p.space);
     if ('sources' in grant) {
       const resolved = await resolveEvidence(db, zoneId, grant.sources);
       requireThat(resolved.length === grant.sources.length, 409, 'evidence_changed');
@@ -69,6 +88,25 @@ export function appGrantRoutes(me: CloudApp, platform: Platform) {
         ...storedGrant.parse(JSON.parse(config)),
       })),
     });
+  });
+  me.delete('/app-grants', async (c) => {
+    const p = c.get('principal');
+    const { appId, zoneId } = revokeAppGrantsInput.parse(c.req.query());
+    requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
+    await requireOwnedZone(zoneId, p.space);
+    const matching = `FROM sessions WHERE user=? AND scope='evidence'
+      AND zone=? AND json_extract(app_grant,'$.appId')=?`;
+    const args = [p.user, zoneId, appId];
+    await db.batch([
+      [
+        `INSERT INTO audit(user,action,at,device)
+        SELECT user,'app_grant_revoked',?,device ` + matching,
+        Date.now(),
+        ...args,
+      ],
+      ['DELETE ' + matching, ...args],
+    ]);
+    return c.body(null, 204);
   });
   me.delete('/app-grants/:id', async (c) => {
     const grantId = uuid.parse(c.req.param('id'));

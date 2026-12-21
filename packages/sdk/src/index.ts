@@ -6,7 +6,13 @@ import type {
   ProjectionRequest,
 } from '@tupa/schemas/projections';
 import type { ReplicaScope } from './offline';
-import type { AppGrant, AppGrantInput, Evidence } from '@tupa/schemas/evidence';
+import type {
+  AppGrant,
+  AppGrantInput,
+  Evidence,
+  EvidencePolicyDescriptor,
+  AppGrantPreviewInput,
+} from '@tupa/schemas/evidence';
 import type { Invocation, ModelProfile } from '@tupa/schemas/inference';
 import type { CloudRecord, Mutation, Payload } from '@tupa/schemas';
 export class CloudError extends Error {
@@ -457,6 +463,19 @@ export class TupaClient implements SyncProvider {
     for (const [key, value] of Object.entries(page))
       if (value !== undefined) params.set(key, String(value));
     return this.json<ProjectionPage>('projections' + (params.size ? '?' + params : ''));
+  }
+  appGrantPolicies() {
+    return this.json<{ version: 1; items: EvidencePolicyDescriptor[] }>('me/app-grants/policies');
+  }
+  previewAppGrant(input: AppGrantPreviewInput) {
+    return this.json<{ version: 1; items: Evidence[]; next?: string }>(
+      'me/app-grants/preview',
+      'POST',
+      input,
+    );
+  }
+  async revokeAppGrants(appId: string, zoneId: string) {
+    await this.send('me/app-grants?' + new URLSearchParams({ appId, zoneId }), 'DELETE');
   }
   createAppGrant(input: AppGrantInput) {
     return this.json<AppGrant & { token: string }>('me/app-grants', 'POST', input);
