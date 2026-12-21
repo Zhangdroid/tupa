@@ -8,7 +8,7 @@ node scripts/tupa.mjs app init ../library example.library tupa.book tupa.note ex
 node scripts/tupa.mjs app check ../library
 ```
 
-Choose a fresh output directory with an existing parent and an app ID in your own namespace. The generator refuses an existing destination. The first version supports books, bookmarks, notes, tasks, places, people, organizations, contacts, events, reminders, reservations and trips. Extension types must start with the app ID followed by a dot. Attachments, financial records and relations need their own prerequisite fixtures.
+Choose a fresh output directory with an existing parent and an app ID in your own namespace. The generator refuses an existing destination. The first version supports [collections](collections.md), books, bookmarks, notes, tasks, places, people, organizations, contacts, events, reminders, reservations and trips. Extension types must start with the app ID followed by a dot. Attachments, financial records and relations need their own prerequisite fixtures.
 
 - Review `manifest.json` with the [manifest guide](app-manifests.md). The initial request list is empty. The manifest cannot restrict the power of an existing credential.
 - `schemas.json` describes the wire payloads at generation time. Extension payloads are open JSON objects until you supply domain validation. The check compares the snapshot with the installed catalog and validates the local examples. It does not execute generated code.

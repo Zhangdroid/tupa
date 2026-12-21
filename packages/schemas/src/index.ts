@@ -1,3 +1,4 @@
+import { collectionAttributes, collectionMemberKind, collectionRelation } from './collections';
 import { reminderState } from './reminders';
 import { tripDetails, itineraryDetails, scheduledItem } from './trip';
 import { visitRecord, highlightRecord } from './selected';
@@ -44,7 +45,7 @@ const schemas = {
   workout: { duration: z.number().nonnegative(), exercises: z.array(z.json()) },
   exercise: { name: text },
   tag: { name: text },
-  collection: { ...title },
+  collection: { ...title, collectionV1: collectionAttributes.optional() },
   relation: {
     from: uuid,
     to: uuid,
@@ -92,6 +93,8 @@ export function validate(type: string, data: Payload) {
   if (data.location !== undefined) location.parse(data.location);
   if (data.occurredAt !== undefined) time.parse(data.occurredAt);
   if (data.tags !== undefined) z.array(text).parse(data.tags);
+  if (type === 'tupa.relation' && data.kind === collectionMemberKind)
+    collectionRelation.parse(data);
   if (type === 'tupa.relation' && data.origin === 'ai')
     z.object({ confidence: z.number(), evidence: text }).parse(data);
 }

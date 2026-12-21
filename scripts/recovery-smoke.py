@@ -84,7 +84,7 @@ class Recovery(unittest.TestCase):
         command(1, "init", kit, "example.library", "another.domain")
         command(1, "init", kit, "example.library", "tupa.purchase")
         self.assertFalse(kit.exists())
-        command(0, "init", kit, "example.library", "tupa.note", "tupa.book", "example.library.review")
+        command(0, "init", kit, "example.library", "tupa.note", "tupa.book", "tupa.collection", "example.library.review")
         command(1, "init", kit, "example.library", "tupa.note")
         command(0, "check", kit)
         self.assertEqual(json.loads((kit / "manifest.json").read_text())["requests"], [])

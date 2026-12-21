@@ -8,6 +8,7 @@ import { payload, type Payload } from '@tupa/schemas';
 const samples = new Map<string, Payload>([
   ['tupa.note', { title: 'Reading list', content: 'Example note' }],
   ['tupa.task', { title: 'Reserve a room', done: false }],
+  ['tupa.collection', { title: 'Reading list' }],
   ['tupa.book', { title: 'Example book' }],
   ['tupa.bookmark', { title: 'Example', url: 'https://example.test/' }],
   ['tupa.place', { name: 'Museum' }],

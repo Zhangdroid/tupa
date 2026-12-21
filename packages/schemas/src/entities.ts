@@ -1,3 +1,4 @@
+import { collectionMemberKind, collectionTargets } from './collections';
 import { z } from 'zod';
 import type { CloudRecord, Payload } from './index';
 import type { Evidence, EvidenceRef } from './evidence';
@@ -55,6 +56,7 @@ export function entityMatcher(primary: string, aliases: string[]) {
 }
 // An empty source list accepts any non-relation record, including an app extension.
 const endpoints: Record<string, [string[], string[]]> = {
+  [collectionMemberKind]: [['tupa.collection'], [...collectionTargets]],
   'tupa.entity.v1.mentions': [[], entities],
   'tupa.entity.v1.attendee': [['tupa.event'], ['tupa.person']],
   'tupa.entity.v1.venue': [['tupa.event'], ['tupa.place']],
