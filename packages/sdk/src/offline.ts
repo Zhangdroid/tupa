@@ -10,6 +10,7 @@ import {
   type Payload,
 } from '@tupa/schemas';
 import { assetHash } from './assets';
+import { assetManifest, type AssetFile } from './asset-manifest';
 import type { SyncProvider } from './index';
 
 type Bind = string | number | Uint8Array;
@@ -34,6 +35,10 @@ export function sqliteDriver(db: {
     },
     all: (sql, ...params) => db.prepare(sql).all(...params),
   };
+}
+
+export interface LargeAssetProvider extends SyncProvider {
+  uploadLarge?(file: AssetFile, check: () => void): Promise<void>;
 }
 
 export interface ReplicaScope {
@@ -65,6 +70,14 @@ CREATE TABLE IF NOT EXISTS tupa_pending_files_v1 (
   scope TEXT NOT NULL, op TEXT NOT NULL, hash TEXT NOT NULL, body BLOB NOT NULL,
   PRIMARY KEY(scope,op)
 );
+CREATE TABLE IF NOT EXISTS tupa_pending_large_files_v1 (
+  scope TEXT NOT NULL, op TEXT NOT NULL, manifest TEXT NOT NULL, generation INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(scope,op)
+);
+CREATE TRIGGER IF NOT EXISTS tupa_release_large_file_v1 AFTER DELETE ON tupa_outbox_v1
+BEGIN
+  DELETE FROM tupa_pending_large_files_v1 WHERE scope=OLD.scope AND op=OLD.op;
+END;
 CREATE INDEX IF NOT EXISTS tupa_files_by_hash ON tupa_pending_files_v1(scope,hash);
 CREATE TRIGGER IF NOT EXISTS tupa_release_file_v1 AFTER DELETE ON tupa_outbox_v1
 BEGIN
@@ -145,7 +158,7 @@ export class OfflineReplica {
   constructor(
     private readonly db: OfflineSQLite,
     scope: ReplicaScope,
-    private readonly provider: SyncProvider,
+    private readonly provider: LargeAssetProvider,
   ) {
     const origin = new URL(scope.origin);
     if (
@@ -349,6 +362,56 @@ export class OfflineReplica {
     );
   }
 
+  /** The file must already be durable. Only its verified manifest enters SQLite. */
+  createWithLargeAsset(type: string, payload: Payload, file: AssetFile, source?: string) {
+    if (!this.provider.uploadLarge) throw Error('asset_upload_unsupported');
+    const manifest = assetManifest(file);
+    if (payload.assetId !== undefined && payload.assetId !== manifest.hash)
+      throw Error('hash_mismatch');
+    return this.enqueue(
+      uuid7(),
+      {
+        type,
+        patch: { ...payload, assetId: manifest.hash },
+        ...(source === undefined ? {} : { source }),
+      },
+      { manifest },
+    );
+  }
+
+  pendingLargeAssets() {
+    return this.rows(
+      `SELECT o.id,o.op,f.manifest,p.id AS paused FROM tupa_pending_large_files_v1 f
+      JOIN tupa_outbox_v1 o ON o.scope=f.scope AND o.op=f.op
+      LEFT JOIN tupa_paused_v1 p ON p.scope=o.scope AND p.id=o.id
+      WHERE f.scope=? ORDER BY o.seq`,
+    ).map((row) => {
+      const { ref, size, hash } = assetManifest(JSON.parse(String(row.manifest)));
+      return { id: String(row.id), op: String(row.op), paused: !!row.paused, ref, size, hash };
+    });
+  }
+
+  /** Update the local reference only. The original hashes and operation stay pinned. */
+  relinkLargeAsset(op: string, previousRef: string, nextRef: string) {
+    if (this.running) throw Error('sync_in_progress');
+    this.atomic(() => {
+      const [row] = this.rows(
+        'SELECT manifest FROM tupa_pending_large_files_v1 WHERE scope=? AND op=?',
+        op,
+      );
+      if (!row) throw Error('review_changed');
+      const file = assetManifest(JSON.parse(String(row.manifest)));
+      if (file.ref !== previousRef) throw Error('review_changed');
+      this.db.run(
+        'UPDATE tupa_pending_large_files_v1 SET manifest=?,generation=generation+1 WHERE scope=? AND op=?',
+        JSON.stringify(assetManifest({ ...file, ref: nextRef })),
+        this.scope,
+        op,
+      );
+    });
+    this.schedule?.();
+  }
+
   pendingAsset(hash: string) {
     const [row] = this.rows(
       'SELECT body FROM tupa_pending_files_v1 WHERE scope=? AND hash=? LIMIT 1',
@@ -373,10 +436,12 @@ export class OfflineReplica {
     fields: Omit<Mutation, 'id' | 'op' | 'clock'>,
     {
       file,
+      manifest,
       zoneName,
       review,
     }: {
       file?: { hash: string; body: Uint8Array };
+      manifest?: AssetFile;
       zoneName?: string;
       review?: { revision: string; reviewedOps: readonly string[] };
     } = {},
@@ -435,6 +500,13 @@ export class OfflineReplica {
       );
       if (zoneName)
         this.db.run('INSERT INTO tupa_new_zones_v1(scope,name) VALUES(?,?)', this.scope, zoneName);
+      if (manifest)
+        this.db.run(
+          'INSERT INTO tupa_pending_large_files_v1(scope,op,manifest) VALUES(?,?,?)',
+          this.scope,
+          change.op,
+          JSON.stringify(manifest),
+        );
       if (file)
         this.db.run(
           'INSERT INTO tupa_pending_files_v1(scope,op,hash,body) VALUES(?,?,?,?)',
@@ -524,7 +596,33 @@ export class OfflineReplica {
         'SELECT hash,body FROM tupa_pending_files_v1 WHERE scope=? AND op=?',
         change.op,
       );
-      if (!file) continue;
+      if (!file) {
+        const [row] = this.rows(
+          'SELECT manifest,generation FROM tupa_pending_large_files_v1 WHERE scope=? AND op=?',
+          change.op,
+        );
+        if (!row) continue;
+        if (!this.provider.uploadLarge) throw Error('asset_upload_unsupported');
+        const manifest = assetManifest(JSON.parse(String(row.manifest)));
+        if (manifest.hash !== hash) throw Error('asset_corrupt');
+        const check = () => {
+          if (
+            !this.rows(
+              `SELECT 1 FROM tupa_pending_large_files_v1 f WHERE f.scope=? AND f.op=? AND f.generation=?
+             AND NOT EXISTS(SELECT 1 FROM tupa_paused_v1 p WHERE p.scope=f.scope AND p.id=?)`,
+              change.op,
+              Number(row.generation),
+              change.id,
+            ).length
+          )
+            throw Error('asset_queue_changed');
+        };
+        check();
+        await this.provider.uploadLarge(manifest, check);
+        check();
+        uploaded.add(hash);
+        continue;
+      }
       if (!this.provider.upload) throw Error('asset_upload_unsupported');
       const data = new Uint8Array(file.body as Uint8Array).buffer;
       if (file.hash !== hash || (await assetHash(data)) !== hash) throw Error('asset_corrupt');
@@ -564,6 +662,18 @@ export class OfflineReplica {
       }
       if (!sent.length) throw Error('operation_too_large');
       await this.uploadPending(sent);
+      // A second foreground or background worker may have paused this record
+      // while a later attachment in the same batch was still uploading.
+      if (
+        sent.some((change) => typeof change.patch.assetId === 'string') &&
+        this.rows(
+          'SELECT 1 FROM tupa_paused_v1 WHERE scope=? AND id IN (' +
+            sent.map(() => '?').join(',') +
+            ') LIMIT 1',
+          ...sent.map((change) => change.id),
+        ).length
+      )
+        throw Error('sync_paused');
       const { items } = await this.provider.push(sent.map((m) => ({ ...m })));
       if (items.length !== sent.length) throw Error('invalid_receipt');
       for (const [i, item] of items.entries()) {

@@ -1,9 +1,16 @@
 import { uuid } from '@tupa/schemas';
-import type { SyncProvider } from './index';
-import { OfflineReplica, type OfflineSQLite, type ReplicaScope } from './offline';
+import {
+  OfflineReplica,
+  type LargeAssetProvider,
+  type OfflineSQLite,
+  type ReplicaScope,
+} from './offline';
 
 type Identity = Omit<ReplicaScope, 'zoneId'>;
-type Resolve = (scope: ReplicaScope, signal: AbortSignal) => SyncProvider | Promise<SyncProvider>;
+type Resolve = (
+  scope: ReplicaScope,
+  signal: AbortSignal,
+) => LargeAssetProvider | Promise<LargeAssetProvider>;
 
 export interface BackgroundOptions {
   signal?: AbortSignal;
@@ -67,12 +74,12 @@ class Stop extends Error {
 // Ignore late network results, including results from transports that cannot abort.
 // A timed-out push may have committed remotely. OfflineReplica will replay the same IDs.
 function bounded(
-  provider: SyncProvider,
+  provider: LargeAssetProvider,
   scope: ReplicaScope,
   check: () => void,
   remaining: number,
-): SyncProvider {
-  const bound = provider.syncProvider?.(scope) ?? provider;
+): LargeAssetProvider {
+  const bound: LargeAssetProvider = provider.syncProvider?.(scope) ?? provider;
   if (!bound.assertScope) throw Error('unbound_provider');
   bound.assertScope(scope);
   const request = async <T>(send: () => Promise<T>) => {
@@ -87,6 +94,15 @@ function bounded(
     push: (operations) => request(() => bound.push(operations)),
     ...(bound.ensureZone && {
       ensureZone: (name: string) => request(() => bound.ensureZone!(name)),
+    }),
+    ...(bound.uploadLarge && {
+      uploadLarge: (file, active) =>
+        request(() =>
+          bound.uploadLarge!(file, () => {
+            check();
+            active();
+          }),
+        ),
     }),
     ...(bound.upload && {
       upload: (hash: string, data: ArrayBuffer) => request(() => bound.upload!(hash, data)),
