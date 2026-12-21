@@ -2,7 +2,7 @@
 
 **Your plans, photos, mail and receipts in one private memory, on a server you own.**
 
-![Photos, a hotel email, a boarding pass, a receipt and a calendar page dissolve into fine grains and flow into an arch with a lit door, labeled One private memory, on a server you own. Out of the door come a trip plan and an AI assistant that answers When can I check in? with From 3 PM and names the hotel email as its source.](docs/tupa.webp)
+![A hotel email, a flight and photos lead into an arch with a lit door, labeled One private memory, on a server you own. Out of it come a trip plan and an AI assistant that answers When can I check in? with From 3 PM and names the hotel email as its source.](docs/tupa.svg)
 
 Tupa is a family of personal apps that share what they know. You decide which people, apps and AI models can see what.
 

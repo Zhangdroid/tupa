@@ -2,7 +2,7 @@
 
 The repository holds the backend (the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it) and the shared [design base](../../design/README.md). It has no app screens. Earlier app prototypes are on the [archive branch](https://github.com/Zhangdroid/tupa/tree/archive).
 
-![Your apps connect over the HTTP API or SDK, AI agents over MCP and invited people through guest access. All of them pass through an arch, where Tupa checks every request. The arch stands on records, files, search and sync. Behind it are the parts you choose: a SQLite or D1 database, files on disk, R2 or S3, and optional local or hosted AI models. Tupa runs on your computer, a NAS or Cloudflare.](../architecture.webp)
+![Your apps connect over the HTTP API or SDK, AI agents over MCP and invited people through guest access. All of them pass through an arch, where Tupa checks every request. Under the arch are records, files, search and sync. On the other side are the parts you choose: a SQLite or D1 database, files on disk, R2 or S3, and optional local or hosted AI models. Tupa runs on your computer, a NAS or Cloudflare.](../architecture.svg)
 
 ## Repository layout
 
