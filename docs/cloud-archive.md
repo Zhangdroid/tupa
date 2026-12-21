@@ -34,3 +34,27 @@ Import verifies the complete archive locally before uploading. It checks asset a
 | `assets/<sha256>` | Original binary bytes. The file name is the lowercase SHA-256 of the content. The manifest also lists its size in bytes.                |
 
 Accounts, credentials, zone memberships, participant bindings, projection policies and access grants stay on the issuing server. A selected highlight or visit keeps its selection in the source record. Before enabling projections on the new host, review selections and re-establish the intended identities and permissions.
+
+## Export open formats offline
+
+Use Node.js 24 with `scripts/portable-export.mjs` and its sibling `scripts/archive.mjs`. This operation only reads local files. It requires no installed packages, server, bearer or data import. Keep the archive and destination in private storage and stop other writes to both folders while exporting or verifying.
+
+```sh
+node scripts/portable-export.mjs export my-tupa-archive reading-copy
+node scripts/portable-export.mjs verify reading-copy
+node scripts/portable-export.mjs verify reading-copy --archive my-tupa-archive
+```
+
+Choose a new directory outside the archive, with an existing parent. The exporter verifies the entire input archive first, including omitted attachments and tombstones. By default it writes the latest live records in ID order. Add `--include-deleted` to also expose deleted payloads. Add `--with-assets` to copy the original binary files referenced by the selected records. Both flags can be combined. Assets without a selected reference stay in the source archive. Asset verification and copying stream bytes. Allow memory for the zone's record set.
+
+| File            | Contents                                                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `records.json`  | Array of complete record envelopes for programmatic use, including extensions, clocks, source strings and references.                                          |
+| `records.csv`   | Quoted spreadsheet rows with IDs, timestamps, source, label and JSON payload. Cells starting with potential spreadsheet formulas receive a leading apostrophe. |
+| `records.md`    | Record headings, readable text and JSON payloads. Untrusted input stays in indented code blocks.                                                               |
+| `manifest.json` | Selection flags, zone, counts, linked asset hashes and SHA-256 digests with byte lengths for all three formats.                                                |
+| `assets/`       | Optional verified copies named by SHA-256. No title or other payload field is used as a filename.                                                              |
+
+Import the CSV as UTF-8 text with comma separators and spreadsheet formulas disabled. Treat Markdown as untrusted input and avoid viewers that execute scripts or fetch remote resources. Use JSON when exact values matter. All formats may contain personal data. A live record can still mention a deleted record or another person's name.
+
+Standalone verification checks the expected file set, regular files, sizes, digests, selected assets and consistency of the derived formats with JSON. Supplying `--archive` also verifies the original and reconstructs the expected export from it. Integrity checks alone cannot authenticate an archive or export against someone who can replace both the data and its manifest. Keep the trusted original for restore. These files are reading copies and may omit dependencies. On failure, keep any incomplete output private and use a fresh destination.

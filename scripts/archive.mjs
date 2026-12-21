@@ -46,7 +46,7 @@ function parseJson(bytes, message) {
   }
 }
 
-function validateRecord(record) {
+export function validateRecord(record) {
   requireThat(
     isObject(record) &&
       matches(uuidv7, record.id) &&
@@ -401,7 +401,7 @@ export async function exportArchive(directory, options) {
   return { records: records.length, assets: assets.length };
 }
 
-async function readArchive(directory) {
+export async function readArchive(directory) {
   const path = resolve(directory);
   const assetPath = join(path, assetsDirectory);
   await requireDirectory(path);
@@ -439,7 +439,7 @@ async function readArchive(directory) {
   for (const asset of manifest.assets) {
     await readRegularFile(join(assetPath, asset.hash), (file) => verifyFile(file, asset));
   }
-  return { records, assets: manifest.assets, assetPath };
+  return { records, assets: manifest.assets, assetPath, zoneId: manifest.zoneId };
 }
 
 export async function verifyArchive(directory) {
