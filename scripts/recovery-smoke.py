@@ -92,8 +92,24 @@ class Recovery(unittest.TestCase):
             subprocess.run([sys.executable, "-I", "-B", "test_app.py"], cwd=kit, check=True,
                            env=dict(self.env, TUPA_TEST_BOOTSTRAP=self.key,
                                     TUPA_TEST_URL=self.origin, TUPA_DISPOSABLE="1"), timeout=30)
+        # A sandbox consumes only validated fixture data and uses this release's
+        # templates. An untrusted project must not run code in the operator host.
+        marker = self.root / "unexpected-script"
+        poison = f"from pathlib import Path; Path({str(marker)!r}).touch(); raise RuntimeError"
+        for name in ("test_app.py", "tupa_client.py", "wire.py"):
+            (kit / name).write_text(poison)
+        (kit / ".env").write_text("TUPA_EXTENSION=./untrusted.js")
+        self.env.update(TUPA_TEST_URL="https://example.invalid", TUPA_EXTENSION="untrusted.js",
+                        TUPA_DATA=str(self.root / "unexpected-data"))
+        command(0, "sandbox", kit)
+        command(0, "sandbox", kit)
+        command(1, "sandbox", kit, "https://example.invalid")
+        self.assertFalse(marker.exists())
+        self.assertFalse((self.root / "unexpected-data").exists())
+        self.assertEqual((kit / "test_app.py").read_text(), poison)
         (kit / "examples.json").write_text("{}")
         command(1, "check", kit)
+        command(1, "sandbox", kit)
 
     def test_file_connectors(self):
         with self.start(self.root / "server-data") as public:

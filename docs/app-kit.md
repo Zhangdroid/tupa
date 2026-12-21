@@ -1,6 +1,6 @@
 # Start a backend integration
 
-Use the repository checkout with Node and pnpm. This tool generates local source files only. It never contacts a host, registers a client or grants access.
+Use the repository checkout with Node and pnpm. The generator writes local source files only. It never contacts a host, registers a client or grants access.
 
 ```sh
 pnpm build
@@ -13,7 +13,34 @@ Choose a fresh output directory with an existing parent and an app ID in your ow
 - Review `manifest.json` with the [manifest guide](app-manifests.md). The initial request list is empty. The manifest cannot restrict the power of an existing credential.
 - `schemas.json` describes the wire payloads at generation time. Extension payloads are open JSON objects until you supply domain validation. The check compares the snapshot with the installed catalog and validates the local examples. It does not execute generated code.
 - `domain.ts` is a typed adapter for an existing SQLite [OfflineReplica](offline.md). Consume it in a TypeScript workspace with `@tupa/sdk` and `@tupa/schemas`. Initialize the replica with the user's selected zone, storage and sync provider. Keep app-specific logic in your code.
-- Add synthetic domain examples in `examples.json` and independent assertions in `test_app.py`. Keep the generated Python test and `wire.py` together. Regenerate into a separate directory to review changes when upgrading.
+- Add synthetic domain examples in `examples.json` and independent assertions in `test_app.py`. Keep the generated Python test, `tupa_client.py` and `wire.py` together. Regenerate into a separate directory to review changes when upgrading.
+
+## Run a local sandbox
+
+After building, run `node scripts/tupa.mjs app sandbox ../library` with Python 3.9+ available as `python3`. Use synthetic examples. This command validates the selected starter's manifest, schemas and examples. It starts a private test instance on an OS-assigned IPv4 loopback port with fresh temporary storage, closed registration and AI disabled. It creates test accounts and exercises both raw HTTP and the Python client. Exit 0 reports success. Each invocation starts from scratch and removes the temporary instance on completion. A forced termination can leave test data in temporary storage.
+
+The sandbox accepts no host, credentials or deployment options. It runs only the trusted checkout's client and test templates. It never executes Python, TypeScript or environment settings supplied by the starter. To test modified client code or additional assertions, review them first and run the portable test separately on a fresh disposable target. A temporary server is a testing convenience. It provides no isolation for executing untrusted programs.
+
+## Use the standalone Python client
+
+Copy `tupa_client.py` into a Python 3.9+ project. It depends only on the standard library. Supply an HTTPS origin or a loopback HTTP origin, an existing account or zone-scoped record credential, an explicit zone ID and the types your application handles. Keep credentials outside source files and logs. Client-side type filtering cannot narrow the authority of a credential. Do not distribute account credentials to untrusted apps or AI agents.
+
+```python
+from tupa_client import TupaClient, new_id
+
+client = TupaClient(origin, token, zone_id, ["tupa.note"])
+record_id, create_op = new_id(), new_id()
+original = client.create("tupa.note", {"title": "Reading", "content": "Chapter one"},
+                         record_id=record_id, op=create_op)
+page = client.page("tupa.note", limit=20)
+edit_op = new_id()
+changed = client.update(original, {"content": "Chapter two"},
+                        op=edit_op, expected_op=create_op)
+```
+
+Call `client.get(record_id)` to read the latest record. Use `offset=page["next"]` for subsequent pages until the offset is null. If the user confirms deletion, `client.delete(changed, op=new_id(), expected_op=edit_op)` writes a tombstone.
+
+Persist IDs, input and intent before writing. On a lost response retry the identical request with the same IDs. An acknowledgment can describe a historical revision. Refresh the live record if freshness matters. Updates and deletes use the supplied record's HLC and optionally its last known operation ID for conflict detection. On `TupaError` with `status == 409`, re-read and reconcile before making another edit. Status 0 means transport or response validation failed. The client does not sign in, refresh tokens or retry automatically. It is an online adapter for scripts. The TypeScript starter uses SQLite for offline application edits.
 
 ## Run the portable test
 

@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { lifecycle } from './app-lifecycle';
 import { appUpgrade, read } from './app-upgrade';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -35,14 +37,36 @@ function describe(manifest: AppManifest) {
   });
 }
 
-async function check(folder: string) {
+async function starter(folder: string) {
   const manifest = appManifest.parse(await read(folder, 'manifest.json'));
   const schemas = describe(manifest);
   if (!isDeepStrictEqual(schemas, await read(folder, 'schemas.json'))) throw Error('schema_drift');
   const fixtures = payload.parse(await read(folder, 'examples.json'));
   if (Object.keys(fixtures).length !== schemas.length) throw Error('unexpected_fixture');
   for (const { type } of schemas) defaultCatalog.validate(type, payload.parse(fixtures[type]));
-  return { ok: true, version: 1, types: schemas.length, requests: manifest.requests.length };
+  return { manifest, examples: fixtures };
+}
+
+async function check(folder: string, sandbox = false) {
+  const input = await starter(folder);
+  if (sandbox) {
+    // Only validated JSON crosses into the private test directory. Never
+    // import code, run commands or inherit configuration from a starter.
+    const helper = fileURLToPath(new URL('../scripts/app-sandbox.py', import.meta.url));
+    const result = spawnSync('python3', ['-I', '-B', helper, process.execPath], {
+      input: JSON.stringify(input),
+      env: { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT, LANG: process.env.LANG },
+      stdio: ['pipe', 'ignore', 'ignore'],
+    });
+    if (result.status !== 0) throw Error('sandbox_failed');
+  }
+  return {
+    ok: true,
+    version: 1,
+    types: input.manifest.recordTypes.length,
+    requests: input.manifest.requests.length,
+    ...(sandbox ? { sandbox: 'loopback', python: true } : {}),
+  };
 }
 
 async function init(folder: string, appId: string, types: string[]) {
@@ -78,6 +102,10 @@ export function createRecord(replica: OfflineReplica, type: RecordType, fields: 
       (await readFile(new URL('../conformance/v1/wire.py', import.meta.url), 'utf8')).trimEnd(),
     ],
     [
+      'tupa_client.py',
+      (await readFile(new URL('../scripts/tupa_client.py', import.meta.url), 'utf8')).trimEnd(),
+    ],
+    [
       'test_app.py',
       (await readFile(new URL('../scripts/app-contract.py', import.meta.url), 'utf8')).trimEnd(),
     ],
@@ -106,8 +134,8 @@ try {
     if (report.blocked.length) process.exitCode = 2;
   } else if (mode === 'init' && appId)
     console.log(JSON.stringify(await init(folder, appId, types)));
-  else if (mode === 'check' && appId === undefined)
-    console.log(JSON.stringify(await check(folder)));
+  else if ((mode === 'check' || mode === 'sandbox') && appId === undefined)
+    console.log(JSON.stringify(await check(folder, mode === 'sandbox')));
   else if ((mode === 'plan' || mode === 'stage') && !types.length) {
     if (mode === 'stage' && !appId) throw Error('missing_destination');
     if (mode === 'plan' && appId) await check(appId);
