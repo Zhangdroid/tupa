@@ -1,0 +1,16 @@
+# Scripts
+
+Run these from the repository root. Most have a shorter `pnpm` alias in [package.json](../package.json).
+
+| Path               | Use it to                                                                       |
+| ------------------ | ------------------------------------------------------------------------------- |
+| `start.mjs`        | Plan, install and check a deployment. [start](start) holds one file per target. |
+| `setup.mjs`        | Create the first account privately                                              |
+| `build.mjs`        | Bundle the server into `dist/`                                                  |
+| `deploy.mjs`       | Update the development Worker                                                   |
+| `tupa.mjs`         | Reach the operator tools from one command. Run it with `--help`.                |
+| [ops](ops)         | Look after an installation: backup, recovery, export, diagnostics and upgrades  |
+| [verify](verify)   | Test a build end to end on disposable data, and measure performance             |
+| [app-kit](app-kit) | Python templates that the [app starter](../docs/build/app-kit.md) copies out    |
+
+Tests named `*.test.mjs` sit beside the code they cover. Never point anything in `verify` at a real installation.

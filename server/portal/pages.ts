@@ -1,5 +1,5 @@
 import { random, type Platform } from '../core/platform';
-import { portalColors, hitTarget, radius, space, typography } from '@tupa/tokens';
+import { portalColors, hitTarget, radius, space, typography } from './theme';
 import { labels } from './translations';
 import { client } from './client';
 import type { CloudApp } from '../api/types';

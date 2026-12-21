@@ -13,7 +13,7 @@ it('replays generated sync requests twice with real validation, history and rela
   const dir = mkdtempSync(join(tmpdir(), 'tupa-synthetic-'));
   try {
     const out = join(dir, 'sync');
-    const cli = fileURLToPath(new URL('../../scripts/synthetic-data.mjs', import.meta.url));
+    const cli = fileURLToPath(new URL('../../scripts/verify/synthetic-data.mjs', import.meta.url));
     execFileSync(process.execPath, [cli, out, '--groups', '3', '--format', 'sync']);
     const requests = readFileSync(join(out, 'sync.ndjson'), 'utf8')
       .trimEnd()

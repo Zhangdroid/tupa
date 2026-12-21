@@ -45,7 +45,7 @@ This checks observable behavior. Some capabilities depend on the adapter. A host
 
 ## Check older clients
 
-CI tests the current suite on both hosts, then replays pinned historical suites against separate, empty standalone instances of the candidate. The [history runner](../../scripts/contract-history.py) verifies each suite fingerprint before execution and checks every original case passed. A full Git history is required for this repository check. From the repository root, run `pnpm build` followed by `python3 -I -B scripts/contract-history.py`. Add a baseline only after verifying a release, and keep earlier pins.
+CI tests the current suite on both hosts, then replays pinned historical suites against separate, empty standalone instances of the candidate. The [history runner](../../scripts/verify/contract-history.py) verifies each suite fingerprint before execution and checks every original case passed. A full Git history is required for this repository check. From the repository root, run `pnpm build` followed by `python3 -I -B scripts/verify/contract-history.py`. Add a baseline only after verifying a release, and keep earlier pins.
 
 Successful pushes to main also save a `tupa-v1-<commit>` Actions artifact containing the portable ZIP. Keep a separate copy with a release before the artifact expires. A replacement implementation needs only the extracted suite, a Python interpreter and a disposable instance.
 
@@ -108,7 +108,7 @@ Successful pushes to main also save a `tupa-v1-<commit>` Actions artifact contai
 Each case gets its own zone. The runner checks service behavior through requests and uses public memory status and processing endpoints to wait for indexing. It accepts JSON and event-stream MCP responses. Generated IDs, storage layout, internal queue mechanics and ranking implementations may differ. The snapshot and expected outcomes are maintained independently of the implementation.
 
 For a longer replay with delayed writes, interrupted batches and retries, see the
-[portable sync simulation](../../docs/sync-simulation.md). It runs separately
+[portable sync simulation](../../docs/testing/sync-simulation.md). It runs separately
 from the full suite against a new test instance.
 
 ## Optional scale comparison

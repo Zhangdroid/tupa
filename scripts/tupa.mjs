@@ -15,19 +15,19 @@ if (['doctor', 'rehearse', 'storage', 'monitor', 'update-check'].includes(comman
     if (command === 'monitor' || command === 'update-check') {
       const probe =
         command === 'monitor'
-          ? (await import('./monitor.mjs')).monitor
-          : (await import('./update-check.mjs')).updateCheck;
+          ? (await import('./ops/monitor.mjs')).monitor
+          : (await import('./ops/update-check.mjs')).updateCheck;
       const result = await probe(args);
       console.log(JSON.stringify(result));
       if (!result.ok) process.exitCode = 1;
     } else if (command === 'storage') {
-      const { storageCommand } = await import('./storage-report.mjs');
+      const { storageCommand } = await import('./ops/storage-report.mjs');
       await storageCommand(args);
     } else if (command === 'doctor') {
-      const { doctor } = await import('./doctor.mjs');
+      const { doctor } = await import('./ops/doctor.mjs');
       await doctor(args);
     } else {
-      const { rehearse } = await import('./rehearse.mjs');
+      const { rehearse } = await import('./ops/rehearse.mjs');
       await rehearse(args);
     }
   } catch {

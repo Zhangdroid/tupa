@@ -207,8 +207,6 @@ importers:
         specifier: workspace:*
         version: link:../schemas
 
-  packages/tokens: {}
-
   server:
     dependencies:
       '@hono/node-server':
@@ -232,9 +230,6 @@ importers:
       '@tupa/schemas':
         specifier: workspace:*
         version: link:../packages/schemas
-      '@tupa/tokens':
-        specifier: workspace:*
-        version: link:../packages/tokens
       aws4fetch:
         specifier: ^1.0.20
         version: 1.0.20

@@ -20,7 +20,7 @@ function execute(name, args, env = process.env) {
     shell: process.platform === 'win32' && name === 'pnpm',
   });
   if (result.error?.code === 'ENOENT')
-    throw Error('Install ' + name + ' before continuing. See docs/setup.md.');
+    throw Error('Install ' + name + ' before continuing. See docs/operate/setup.md.');
   if (result.status !== 0) throw Error(name + ' did not finish successfully.');
 }
 function install() {

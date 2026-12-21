@@ -12,7 +12,6 @@
     "@tesseract.js-data/chi_sim": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tupa/schemas": "workspace:*",
-    "@tupa/tokens": "workspace:*",
     "aws4fetch": "^1.0.20",
     "chrono-node": "^2.10.3",
     "exifr": "^7.1.3",
