@@ -111,6 +111,14 @@ export function eventFacts(r: CloudRecord, defaultZone: string): Facts {
     .trim();
   const changed = instant(p.sentAt) ?? instant(p.modifiedAt) ?? Number(r.updatedAt.slice(0, 13));
   if (!eventTypes.includes(r.type)) return { changed };
+  const reminder = r.type === 'tupa.reminder' ? p.reminderV1 : undefined;
+  if (
+    reminder &&
+    typeof reminder === 'object' &&
+    !Array.isArray(reminder) &&
+    (reminder.state === 'completed' || reminder.state === 'cancelled')
+  )
+    return { changed };
   const itinerary =
     r.type === 'tupa.booking' || r.type === 'tupa.event' ? p.itineraryV1 : undefined;
   const departure =

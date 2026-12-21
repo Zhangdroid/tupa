@@ -1,3 +1,4 @@
+import { reminderState } from './reminders';
 import { tripDetails, itineraryDetails, scheduledItem } from './trip';
 import { visitRecord, highlightRecord } from './selected';
 import { financialRecords } from './finance';
@@ -28,7 +29,7 @@ const schemas = {
     entityV1: profiles.event.optional(),
   },
   task: { ...title, done: z.boolean().optional() },
-  reminder: { ...title, due: time },
+  reminder: { ...title, due: time, reminderV1: reminderState.optional() },
   person: { name: text, entityV1: profiles.person.optional() },
   organization: { name: text, entityV1: profiles.organization.optional() },
   contact: { name: text, email: z.email().optional() },
