@@ -15,10 +15,9 @@ const config =
   dev || worker ? JSON.parse(await readFile('server/wrangler.generated.json', 'utf8')) : null;
 if (
   dev &&
-  (config.name !== 'tupa-cloud-dev' ||
-    !/^https:\/\/tupa-cloud-dev\.[a-z0-9-]+\.workers\.dev$/.test(config.vars?.TUPA_ORIGIN))
+  (config.name !== 'tupa-cloud-dev' || !/^https:\/\/[a-z0-9.-]+$/.test(config.vars?.TUPA_ORIGIN))
 )
-  throw Error('Deploy with TUPA_ORIGIN set to your development Worker origin first.');
+  throw Error('Deploy with TUPA_ORIGIN set to the address of your development Worker first.');
 if (
   worker &&
   (await readFile('server/.wrangler/verified-origin', 'utf8')) !== config.vars?.TUPA_ORIGIN

@@ -11,18 +11,28 @@ export function loginSessionRoutes(me: CloudApp, platform: Platform) {
     const p = c.get('principal');
     requireThat(!Object.keys(c.req.query()).length);
     // Include logins with expired access but a usable refresh credential.
-    const rows = await db.all<{ current: number }>(
-      `SELECT session_id AS id,device,token=? AS current,created AS createdAt,
-       expires AS accessExpiresAt,until_ms AS expiresAt,
-       count(*) OVER (PARTITION BY device) AS deviceSessions FROM sessions
-       WHERE user=? AND scope='session' AND until_ms>unixepoch('subsec')*1000
+    const rows = await db.all<{ current: number; label: string | null }>(
+      `SELECT session_id AS id,device,label,created AS createdAt,
+       token=coalesce((SELECT parent FROM sessions WHERE token=?),?) AS current,
+       max(expires,coalesce((SELECT max(expires) FROM sessions c WHERE c.parent=s.token),0))
+         AS accessExpiresAt,until_ms AS expiresAt,
+       count(*) OVER (PARTITION BY device) AS deviceSessions FROM sessions s
+       WHERE user=? AND scope='session' AND parent IS NULL AND until_ms>unixepoch('subsec')*1000
        ORDER BY created DESC,session_id`,
+      p.token,
       p.token,
       p.user,
     );
     await recheckPrincipal(platform, p);
     return c.json(
-      loginSessions.parse({ version: 1, items: rows.map((r) => ({ ...r, current: !!r.current })) }),
+      loginSessions.parse({
+        version: 1,
+        items: rows.map(({ label, ...r }) => ({
+          ...r,
+          ...(label === null ? {} : { label }),
+          current: !!r.current,
+        })),
+      }),
     );
   });
 
