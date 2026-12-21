@@ -18,6 +18,10 @@ export interface BackgroundOptions {
   timeoutMs?: number;
   zoneTimeoutMs?: number;
   maxZones?: number;
+  /** Divide remaining time among the eligible zones in this round. */
+  fairShare?: boolean;
+  /** Opt into persistent per-zone delays after a failed or timed-out attempt. */
+  backoff?: { initialMs: number; maxMs: number };
   /** Per zone, counts provider calls including individual uploads and feed pages. */
   maxRequests?: number;
 }
@@ -38,6 +42,13 @@ CREATE TABLE IF NOT EXISTS tupa_background_zones_v1 (
   UNIQUE(profile,zone)
 );
 CREATE INDEX IF NOT EXISTS tupa_background_order_v1 ON tupa_background_zones_v1(profile,id);
+CREATE TABLE IF NOT EXISTS tupa_background_retry_v1 (
+ registration INTEGER PRIMARY KEY, attempts INTEGER NOT NULL, failed INTEGER NOT NULL, retry INTEGER NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS tupa_background_release_v1 AFTER DELETE ON tupa_background_zones_v1
+BEGIN
+  DELETE FROM tupa_background_retry_v1 WHERE registration=OLD.id;
+END;
 CREATE TABLE IF NOT EXISTS tupa_background_runs_v1 (
   profile TEXT PRIMARY KEY, owner TEXT NOT NULL, expires INTEGER NOT NULL, last INTEGER NOT NULL DEFAULT 0
 );
@@ -160,8 +171,39 @@ export class BackgroundSync {
       .map((row) => ({ ...this.account, zoneId: uuid.parse(row.zone) }));
   }
 
+  /** Inspect retry metadata locally. No failed request or provider details are stored. */
+  retries() {
+    return this.db
+      .all(
+        `SELECT z.zone,r.attempts,r.failed,r.retry FROM tupa_background_retry_v1 r
+      JOIN tupa_background_zones_v1 z ON z.id=r.registration WHERE z.profile=? ORDER BY r.retry,z.id`,
+        this.profile,
+      )
+      .map((row) => ({
+        zoneId: String(row.zone),
+        failures: Number(row.attempts),
+        failedAt: Number(row.failed),
+        retryAt: Number(row.retry),
+      }));
+  }
+
+  /** Permit another attempt after the user fixes a problem. Does not start a task. */
+  retryNow(scope: ReplicaScope) {
+    this.db.run(
+      `DELETE FROM tupa_background_retry_v1 WHERE registration IN
+      (SELECT id FROM tupa_background_zones_v1 WHERE profile=? AND zone=?)`,
+      this.profile,
+      this.zone(scope),
+    );
+  }
+
   /** Run once. A process crash releases the account lease at the deadline. */
   async run(resolve: Resolve, options: BackgroundOptions = {}): Promise<BackgroundReport> {
+    const backoff = options.backoff && {
+      initialMs: positive(options.backoff.initialMs),
+      maxMs: positive(options.backoff.maxMs),
+    };
+    if (backoff && backoff.initialMs > backoff.maxMs) throw Error('invalid_budget');
     const deadline = Date.now() + positive(options.timeoutMs ?? 20000);
     const zoneTimeout = positive(options.zoneTimeoutMs ?? 8000);
     const maxZones = positive(options.maxZones ?? 8);
@@ -187,14 +229,21 @@ export class BackgroundSync {
     if (!lease) return { state: 'busy', results };
     try {
       // Advance before the attempt so a hung first zone cannot starve the rest.
+      const now = Date.now();
       const zones = this.db.all(
-        `SELECT id,zone FROM tupa_background_zones_v1
-        WHERE profile=? ORDER BY id<=?,id LIMIT ?`,
+        `SELECT z.id,z.zone,r.attempts FROM tupa_background_zones_v1 z
+        LEFT JOIN tupa_background_retry_v1 r ON r.registration=z.id
+        WHERE z.profile=? AND (?=0 OR r.retry IS NULL OR r.retry<=? OR r.failed>?)
+        ORDER BY z.id<=?,z.id LIMIT ?`,
         this.profile,
+        Number(!!backoff),
+        now,
+        now,
         Number(lease.last),
         maxZones + 1,
       );
-      for (const { id, zone } of zones.slice(0, maxZones)) {
+      const schedule = zones.slice(0, maxZones);
+      for (const [index, { id, zone, attempts }] of schedule.entries()) {
         if (signal?.aborted || Date.now() >= deadline) break;
         this.db.run(
           'UPDATE tupa_background_runs_v1 SET last=? WHERE profile=? AND owner=?',
@@ -203,7 +252,11 @@ export class BackgroundSync {
           owner,
         );
         const scope = { ...this.account, zoneId: String(zone) };
-        const end = Math.min(deadline, Date.now() + zoneTimeout);
+        const start = Date.now();
+        const share = options.fairShare
+          ? Math.max(1, Math.floor((deadline - start) / (schedule.length - index)))
+          : zoneTimeout;
+        const end = Math.min(deadline, start + Math.min(zoneTimeout, share));
         const controller = new AbortController();
         const abort = () => controller.abort();
         const timer = setTimeout(abort, Math.max(0, end - Date.now()));
@@ -257,6 +310,35 @@ export class BackgroundSync {
           clearTimeout(timer);
           signal?.removeEventListener('abort', abort);
           abort();
+        }
+        // A stale lease or removed/re-added registration cannot change new retry state.
+        const state = results.at(-1)!.state;
+        if (state === 'synced' || state === 'limited') {
+          this.db.run(
+            `DELETE FROM tupa_background_retry_v1 WHERE registration=? AND EXISTS(
+            SELECT 1 FROM tupa_background_runs_v1 WHERE profile=? AND owner=?)`,
+            Number(id),
+            this.profile,
+            owner,
+          );
+        } else if (backoff && (state === 'failed' || state === 'timed_out') && !signal?.aborted) {
+          const failed = Date.now();
+          const failures = Number(attempts ?? 0) + 1;
+          const delay = Math.min(
+            backoff.maxMs,
+            backoff.initialMs * 2 ** Math.min(failures - 1, 31),
+          );
+          this.db.run(
+            `INSERT OR REPLACE INTO tupa_background_retry_v1(registration,attempts,failed,retry)
+            SELECT z.id,?,?,? FROM tupa_background_zones_v1 z JOIN tupa_background_runs_v1 r ON z.profile=r.profile
+            WHERE z.profile=? AND z.id=? AND r.owner=?`,
+            failures,
+            failed,
+            failed + delay,
+            this.profile,
+            Number(id),
+            owner,
+          );
         }
       }
       if (signal?.aborted) return { state: 'cancelled', results };

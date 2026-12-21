@@ -86,3 +86,23 @@ export const enableSync = defineSyncTask('tupa.sync', tasks, scheduler, async ()
 ```
 
 Call `await enableSync(true)` after opt-in and `await enableSync(false)` on opt-out. The app supplies the native capabilities and its own `openOptedInProfile`. Reject if credentials are unavailable. A failed run reports failure to the OS. A bounded round can leave more work for the next wake or foreground launch.
+
+## Optional fairness and failure delays
+
+Pass the same settings on each invocation to share a short task window and avoid repeatedly polling failing zones.
+
+```ts
+const result = await jobs.run(resolve, {
+  timeoutMs: 15000,
+  maxZones: 5,
+  fairShare: true,
+  backoff: { initialMs: 30000, maxMs: 3600000 },
+});
+const delays = jobs.retries();
+```
+
+With `fairShare`, each selected zone receives at most its share of the remaining time, capped by `zoneTimeoutMs`. Unused time rolls forward. SQLite work and host code still need to yield promptly. Increase the time budget or lower `maxZones` when a single operation regularly needs more time.
+
+With `backoff`, failures and per-zone timeouts delay the next eligible attempt by `initialMs`, then double that delay up to `maxMs`. The scheduler skips delayed zones before applying `maxZones`. A finished round may have no eligible work. No background timer wakes the app. A successful sync or reaching the request limit clears prior failures. Cancellation leaves prior delays in place. A clock earlier than the saved failure time permits another attempt. Omitting both options preserves the original rotation and ignores any saved delays.
+
+`jobs.retries()` returns per-registration zone IDs, failure counts, and last failure and next eligible times in Unix milliseconds for this profile. After fixing the cause, call `jobs.retryNow(scope)` to clear a delay without starting a task. Unregistering also clears the delay. Neither operation discards pending edits. No exception text or session details are stored in retry metadata.

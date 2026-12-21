@@ -337,3 +337,90 @@ it('defines a cold-start handler, serializes opt-in and reports scheduler failur
   expect(await handler({})).toBe(2);
   expect(await handler({})).toBe(1);
 });
+
+it('persists bounded per-zone backoff, skips delayed work before rotating and clears on recovery', async () => {
+  vi.useFakeTimers();
+  const path = onDisk();
+  const { jobs, db } = open(path);
+  jobs.register(first);
+  jobs.register(second);
+  const options = { maxZones: 1, backoff: { initialMs: 100, maxMs: 150 } };
+  const fail = vi.fn((scope: ReplicaScope) => {
+    if (scope.zoneId === first.zoneId) throw Error('sensitive');
+    return provider(scope);
+  });
+  const now = Date.now();
+  await jobs.run(fail, options);
+  expect(jobs.retries()).toEqual([
+    { zoneId: first.zoneId, failures: 1, failedAt: now, retryAt: now + 100 },
+  ]);
+  db.close();
+  const next = open(path).jobs;
+  for (let i = 0; i < 3; i++)
+    expect((await next.run(fail, options)).results).toEqual([
+      { zoneId: second.zoneId, state: 'synced', pending: 0 },
+    ]);
+  await vi.advanceTimersByTimeAsync(100);
+  await next.run(fail, options);
+  expect(next.retries()).toEqual([
+    { zoneId: first.zoneId, failures: 2, failedAt: now + 100, retryAt: now + 250 },
+  ]);
+  await vi.advanceTimersByTimeAsync(150);
+  await next.run((scope) => provider(scope), { ...options, maxZones: 2 });
+  expect(next.retries()).toEqual([]);
+  expect(fail).toHaveBeenCalledTimes(5);
+});
+
+it('reserves part of a short deadline for healthy zones and rolls unused time forward', async () => {
+  vi.useFakeTimers();
+  const { jobs } = open();
+  const third = { ...first, zoneId: '018f0553-d644-7777-bb00-ae3a56c4e3ab' };
+  for (const zone of [first, second, third]) jobs.register(zone);
+  const options = {
+    fairShare: true,
+    timeoutMs: 300,
+    zoneTimeoutMs: 1000,
+    backoff: { initialMs: 500, maxMs: 1000 },
+  };
+  const run = jobs.run(
+    (scope) =>
+      scope.zoneId === second.zoneId ? new Promise<SyncProvider>(() => {}) : provider(scope),
+    options,
+  );
+  await vi.advanceTimersByTimeAsync(150);
+  expect((await run).results.map((row) => row.state)).toEqual(['synced', 'timed_out', 'synced']);
+  expect(jobs.retries()[0]?.zoneId).toBe(second.zoneId);
+  expect(() => jobs.retryNow({ ...second, accountId: 'other' })).toThrow('scope_mismatch');
+  jobs.retryNow(second);
+  expect(jobs.retries()).toEqual([]);
+});
+
+it('isolates backoff across profiles and clears stale schedules on removal or clock rollback', async () => {
+  vi.useFakeTimers();
+  const { jobs, driver } = open();
+  const other = new BackgroundSync(driver, { ...owner, grantId: 'other' });
+  jobs.register(first);
+  const options = { backoff: { initialMs: 500, maxMs: 2000 } };
+  const failed = () => {
+    throw Error('offline');
+  };
+  await jobs.run(failed, options);
+  expect(other.retries()).toEqual([]);
+  expect((await jobs.run(failed, options)).results).toEqual([]);
+  vi.setSystemTime(Date.now() - 10000);
+  expect((await jobs.run(failed, options)).results).toHaveLength(1);
+  jobs.unregister(first);
+  jobs.register(first);
+  expect(jobs.retries()).toEqual([]);
+  await expect(jobs.run(failed, { backoff: { initialMs: 100, maxMs: 10 } })).rejects.toThrow(
+    'invalid_budget',
+  );
+  const stop = new AbortController();
+  const run = jobs.run(() => new Promise<SyncProvider>(() => {}), {
+    ...options,
+    signal: stop.signal,
+  });
+  stop.abort();
+  expect((await run).state).toBe('cancelled');
+  expect(jobs.retries()).toEqual([]);
+});
