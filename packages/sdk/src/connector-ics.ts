@@ -1,5 +1,6 @@
 import { parseImport } from '@tupa/schemas/import';
 import type { Connector, ConnectorItem } from './connector';
+import { calendarSchedule } from './connector-calendar';
 
 const properties = new Set([
   'UID',
@@ -10,6 +11,7 @@ const properties = new Set([
   'SUMMARY',
   'DESCRIPTION',
   'STATUS',
+  'RRULE',
 ]);
 
 // Feed only direct VEVENT properties into the shared calendar importer. A nested
@@ -28,6 +30,10 @@ function calendar(text: string): ConnectorItem[] {
   )
     throw Error('invalid_calendar');
   const stack: string[] = [];
+  let extraOccurrences = 0;
+  let expandedCharacters = 0;
+  let embeddedZone = false;
+  let usesZone = false;
   const event = new Map<string, string>();
   for (const line of lines) {
     if (!line) continue;
@@ -39,37 +45,46 @@ function calendar(text: string): ConnectorItem[] {
       const component = value.toUpperCase();
       if (component === 'VCALENDAR' || (component === 'VEVENT' && stack.length))
         throw Error('invalid_calendar');
+      if (component === 'VTIMEZONE') embeddedZone = true;
       stack.push(component);
     } else if (name === 'END') {
       const component = value.toUpperCase();
       if (stack.pop() !== component) throw Error('invalid_calendar');
       if (component === 'VEVENT') {
-        result.push(item(event));
+        const schedule = calendarSchedule(event);
+        if (schedule[0]!.timeZone || /;TZID=/i.test(event.get('DTEND')?.split(':')[0] ?? ''))
+          usesZone = true;
+        extraOccurrences += schedule.length - 1;
+        expandedCharacters +=
+          (schedule.length - 1) * [...event.values()].reduce((n, line) => n + line.length, 0);
+        if (extraOccurrences > 4096 || expandedCharacters > 16 * 1024 * 1024)
+          throw Error('calendar_expansion_too_large');
+        result.push(...items(event, schedule));
         event.clear();
       }
     } else if (stack.length === 1 && stack[0] === 'VEVENT') {
-      if (['RRULE', 'RDATE', 'EXDATE', 'EXRULE', 'RECURRENCE-ID', 'DURATION'].includes(name))
+      if (['RDATE', 'EXDATE', 'EXRULE', 'RECURRENCE-ID', 'DURATION'].includes(name))
         throw Error('unsupported_calendar_event');
       if (!properties.has(name)) continue;
       if (event.has(name)) throw Error('duplicate_calendar_property');
-      if (/^(DTSTART|DTEND|DTSTAMP)$/.test(name)) {
-        const date = value.slice(0, 8);
-        const iso = date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6);
-        if (
-          !/^\d{8}(T(?:[01]\d|2[0-3])[0-5]\d[0-5]\dZ)?$/.test(value) ||
-          (name === 'DTSTAMP' && value.length === 8) ||
-          new Date(iso).toISOString().slice(0, 10) !== iso
-        )
-          throw Error('invalid_calendar_date');
-      }
       event.set(name, line);
     }
   }
   if (stack.length) throw Error('invalid_calendar');
+  if (embeddedZone && usesZone) throw Error('unsupported_calendar_vtimezone');
   return result;
 }
 
-function item(event: Map<string, string>): ConnectorItem {
+const occurrencePrefix = 'tupa-occurrence:v1:';
+
+function items(
+  event: Map<string, string>,
+  schedule: ReturnType<typeof calendarSchedule>,
+): ConnectorItem[] {
+  const first = schedule[0]!;
+  event.delete('RRULE');
+  event.set('DTSTART', 'DTSTART:' + first.start.replace(/[-:]|\.000/g, ''));
+  if (first.end) event.set('DTEND', 'DTEND:' + first.end.replace(/[-:]|\.000/g, ''));
   const sequence = event.get('SEQUENCE')?.split(':')[1];
   if (sequence !== undefined && (!/^\d{1,10}$/.test(sequence) || Number(sequence) > 2147483647))
     throw Error('invalid_sequence');
@@ -80,9 +95,7 @@ function item(event: Map<string, string>): ConnectorItem {
     ),
   );
   if (!row?.source) throw Error('missing_calendar_uid');
-  const { eventUid, start, end, modifiedAt } = row.payload;
-  if (typeof end === 'string' && typeof start === 'string' && end <= start)
-    throw Error('invalid_calendar_interval');
+  const { eventUid, modifiedAt } = row.payload;
   const uid = typeof eventUid === 'string' ? eventUid : row.source;
   const revision =
     sequence !== undefined || modifiedAt
@@ -90,7 +103,11 @@ function item(event: Map<string, string>): ConnectorItem {
         '/' +
         (typeof modifiedAt === 'string' ? modifiedAt : '')
       : '';
-  return { key: uid, revision, payload: { ...row.payload, eventUid: uid } };
+  if (uid.startsWith(occurrencePrefix)) throw Error('reserved_calendar_uid');
+  return schedule.map((dates, index) => {
+    const key = index ? occurrencePrefix + (index + 1) + ':' + uid : uid;
+    return { key, revision, payload: { ...row.payload, ...dates, eventUid: key } };
+  });
 }
 
 /** Read one complete, user-selected UTF-8 calendar snapshot per run. */
@@ -98,7 +115,16 @@ export function icsConnector(readText: () => Promise<string>): Connector {
   return {
     kind: 'ics.v1',
     type: 'tupa.event',
-    fields: ['title', 'start', 'end', 'description', 'eventUid', 'modifiedAt', 'status'],
+    fields: [
+      'title',
+      'start',
+      'end',
+      'description',
+      'eventUid',
+      'modifiedAt',
+      'status',
+      'timeZone',
+    ],
     read: async () => calendar(await readText()),
   };
 }

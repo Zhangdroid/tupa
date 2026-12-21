@@ -42,7 +42,7 @@ Call once on demand or from a scheduled job. Use one scheduler per source. Concu
 
 ## What changes
 
-- Each run validates the snapshot before sending operations. The ICS adapter accepts UTF-8 VCALENDAR with one stable UID per event, summary and UTC or date-only start. It reads optional end, description, status, sequence and UTC timestamp. It unfolds continuation lines and ignores nested alarms. Date-only values map to midnight UTC. It rejects duplicate UIDs, floating dates, TZID conversion, duration-based ends and recurrence rules or exceptions. Export individual occurrences with unique UIDs when needed.
+- Each run validates the snapshot before sending operations. See [calendar snapshots](connector-calendar.md) for named IANA time zones and bounded daily or weekly series. Floating times, missing or ambiguous local times and unsupported recurrence exceptions require review before import.
 - A changed event keeps its record ID. A higher SEQUENCE wins first, then DTSTAMP. An older revision is stale. Two payloads claiming the same nonempty revision are ambiguous. If neither marker exists, snapshots are applied in the order supplied. Choose a trustworthy export order in this case.
 - An omitted event stays in Tupa. A cancellation with a complete event sets the supplied status. The runner never deletes or restores records. Omitting an optional field on a newer event clears that connector-managed field.
 - Checkpoints are isolated by host, owner, zone, source ID, adapter kind and record type. The immutable record source includes a digest of this identity and the external key. The imported payload still contains the event UID and personal content. Protect both the source file and the checkpoint database, including its journals.
