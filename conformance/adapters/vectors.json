@@ -1,0 +1,285 @@
+{
+  "version": 1,
+  "protocol": "tupa.vector-test.v1",
+  "cases": [
+    {
+      "id": "first",
+      "method": "add",
+      "args": [
+        {
+          "zone": "home",
+          "id": "one",
+          "type": "tupa.note",
+          "model": "first",
+          "vector": [3, 4]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "id": "private_zone",
+      "method": "add",
+      "args": [
+        {
+          "zone": "away",
+          "id": "one",
+          "type": "tupa.note",
+          "model": "first",
+          "vector": [1, 0]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "id": "other_model",
+      "method": "add",
+      "args": [
+        {
+          "zone": "home",
+          "id": "two",
+          "type": "tupa.note",
+          "model": "next",
+          "vector": [2, 0]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "id": "zero",
+      "method": "add",
+      "args": [
+        {
+          "zone": "home",
+          "id": "three",
+          "type": "tupa.note",
+          "model": "first",
+          "vector": [0, 0]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "id": "near_orthogonal",
+      "method": "add",
+      "args": [
+        {
+          "zone": "home",
+          "id": "four",
+          "type": "tupa.note",
+          "model": "first",
+          "vector": [1, 10]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "id": "different_type",
+      "method": "add",
+      "args": [
+        {
+          "zone": "home",
+          "id": "five",
+          "type": "tupa.event",
+          "model": "first",
+          "vector": [5, 0]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "id": "ranked",
+      "method": "lookup",
+      "args": [
+        {
+          "zone": "home",
+          "model": "first",
+          "vector": [1, 0]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "parts": [6, 1],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "id": "type_filter",
+      "method": "lookup",
+      "args": [
+        {
+          "zone": "home",
+          "model": "first",
+          "vector": [1, 0],
+          "type": "tupa.note"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "parts": [1],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "id": "zone_filter",
+      "method": "lookup",
+      "args": [
+        {
+          "zone": "away",
+          "model": "first",
+          "vector": [1, 0]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "parts": [2],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "id": "model_filter",
+      "method": "lookup",
+      "args": [
+        {
+          "zone": "home",
+          "model": "next",
+          "vector": [1, 0]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "parts": [3],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "id": "append",
+      "method": "add",
+      "args": [
+        {
+          "zone": "home",
+          "id": "six",
+          "type": "tupa.note",
+          "model": "first",
+          "vector": [100, 0]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "id": "tie",
+      "method": "lookup",
+      "args": [
+        {
+          "zone": "home",
+          "model": "first",
+          "vector": [1, 0]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "parts": [7, 6, 1],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "id": "remove",
+      "method": "remove",
+      "args": [
+        {
+          "zone": "home",
+          "id": "five"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "id": "invalidate",
+      "method": "lookup",
+      "args": [
+        {
+          "zone": "home",
+          "model": "first",
+          "vector": [1, 0]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "parts": [7, 1],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "id": "rotate",
+      "method": "lookup",
+      "args": [
+        {
+          "zone": "home",
+          "model": "first",
+          "vector": [0, 1],
+          "type": "tupa.note"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "parts": [5, 1],
+          "truncated": false
+        }
+      }
+    },
+    {
+      "id": "zero_query",
+      "method": "lookup",
+      "args": [
+        {
+          "zone": "home",
+          "model": "first",
+          "vector": [0, 0]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "parts": [],
+          "truncated": false
+        }
+      }
+    }
+  ]
+}

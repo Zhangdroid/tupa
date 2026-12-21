@@ -1,0 +1,287 @@
+{
+  "version": 1,
+  "protocol": "tupa.task-test.v1",
+  "cases": [
+    {
+      "id": "embed",
+      "method": "embed",
+      "args": [
+        {
+          "text": "行程 — Café"
+        },
+        200,
+        {
+          "vector": [1, 0, 0.25]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "requests": [
+            {
+              "version": 1,
+              "task": "embed",
+              "input": {
+                "text": "行程 — Café"
+              },
+              "model": "fixture"
+            }
+          ],
+          "value": {
+            "vector": [1, 0, 0.25]
+          }
+        }
+      }
+    },
+    {
+      "id": "bad_input",
+      "method": "embed",
+      "args": [
+        {
+          "text": ""
+        },
+        200,
+        {
+          "vector": [1, 0, 0.25]
+        }
+      ],
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "short_vector",
+      "method": "embed",
+      "args": [
+        {
+          "text": "行程 — Café"
+        },
+        200,
+        {
+          "vector": [1]
+        }
+      ],
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "service_unavailable",
+      "method": "embed",
+      "args": [
+        {
+          "text": "行程 — Café"
+        },
+        503,
+        {
+          "vector": [1, 0, 0.25]
+        }
+      ],
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "ocr",
+      "method": "ocr",
+      "args": [
+        {
+          "mime": "image/png",
+          "data": "AAEC"
+        },
+        200,
+        {
+          "ocr": "予約"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "requests": [
+            {
+              "version": 1,
+              "task": "ocr",
+              "input": {
+                "mime": "image/png",
+                "data": "AAEC"
+              },
+              "model": "fixture"
+            }
+          ],
+          "value": {
+            "ocr": "予約"
+          }
+        }
+      }
+    },
+    {
+      "id": "extra_fields",
+      "method": "ocr",
+      "args": [
+        {
+          "mime": "image/png",
+          "data": "AAEC"
+        },
+        200,
+        {
+          "ocr": "x",
+          "private": true
+        }
+      ],
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "tags",
+      "method": "vision",
+      "args": [
+        {
+          "mime": "image/png",
+          "data": "AAEC"
+        },
+        200,
+        {
+          "tags": ["hotel", "旅館"]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "requests": [
+            {
+              "version": 1,
+              "task": "vision",
+              "input": {
+                "mime": "image/png",
+                "data": "AAEC"
+              },
+              "model": "fixture"
+            }
+          ],
+          "value": {
+            "tags": ["hotel", "旅館"]
+          }
+        }
+      }
+    },
+    {
+      "id": "timestamp",
+      "method": "transcribe",
+      "args": [
+        {
+          "mime": "audio/wav",
+          "data": "AQID"
+        },
+        200,
+        {
+          "text": "Arrival",
+          "segments": [
+            {
+              "seconds": 0,
+              "text": "Arrival"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "requests": [
+            {
+              "version": 1,
+              "task": "transcribe",
+              "input": {
+                "mime": "audio/wav",
+                "data": "AQID"
+              },
+              "model": "fixture"
+            }
+          ],
+          "value": {
+            "text": "Arrival",
+            "segments": [
+              {
+                "seconds": 0,
+                "text": "Arrival"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "negative_time",
+      "method": "transcribe",
+      "args": [
+        {
+          "mime": "audio/wav",
+          "data": "AQID"
+        },
+        200,
+        {
+          "text": "x",
+          "segments": [
+            {
+              "seconds": -1,
+              "text": "x"
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "speech",
+      "method": "speak",
+      "args": [
+        {
+          "text": "行程 — Café"
+        },
+        200,
+        {
+          "mime": "audio/wav",
+          "data": "AQID"
+        }
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "requests": [
+            {
+              "version": 1,
+              "task": "speak",
+              "input": {
+                "text": "行程 — Café"
+              },
+              "model": "fixture"
+            }
+          ],
+          "value": {
+            "mime": "audio/wav",
+            "data": "AQID"
+          }
+        }
+      }
+    },
+    {
+      "id": "invalid_mime",
+      "method": "speak",
+      "args": [
+        {
+          "text": "行程 — Café"
+        },
+        200,
+        {
+          "mime": "image/png",
+          "data": "AQID"
+        }
+      ],
+      "expected": {
+        "ok": false
+      }
+    }
+  ]
+}

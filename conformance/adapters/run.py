@@ -71,7 +71,7 @@ def replay(command, payload, timeout=30):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--suite", required=True, choices=["sqlite", "objects"])
+    parser.add_argument("--suite", required=True, choices=["sqlite", "objects", "tasks", "vectors"])
     parser.add_argument("bridge", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.bridge

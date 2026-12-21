@@ -42,3 +42,16 @@ Read one UTF-8 JSON object from standard input through EOF. Execute the operatio
 Exit zero means every case passed. Stdout reports version, protocol, SHA-256 of the exact suite file, success, passed IDs and failed IDs. An unusable process or reply fails all cases with `bridge_failed`. Provider output stays out of reports. Use the same runner revision and exact fixture bytes on both adapters. Check matching protocol, suite digest and full case list. Retain known-good reports before a rewrite.
 
 The object cases exercise complete bytes, empty values, missing paths, independent zone and upload keys, replacement, retries and repeated deletion. They do not test optional streaming, fault injection, crash durability, simultaneous writers or provider access policies. The metadata cases exercise parameter binding, Unicode, nulls, counts, foreign keys, trigger effects, ordered commit, rollback, recovery, JSON, search prefixes and math. They do not install product migrations, exercise concurrent connections or certify every SQL query. Run host-specific migration and recovery checks as well as the separate public HTTP/MCP contract. A successful test of the reference bridge verifies the test harness only.
+
+## Model tasks and exact vector search
+
+Run a trusted, network-free bridge with the same envelope. These two protocol names describe test fixtures only. For the built-in profiles, run the commands from the repository root.
+
+```sh
+for suite in tasks vectors; do
+  python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/retrieval-bridge.mjs"
+done
+```
+
+- `tupa.task-test.v1` simulates the version 1 `task-http` transport. Args are input, simulated HTTP status, and simulated JSON response. Use the synthetic model alias `fixture` and record the outbound JSON bodies in `requests`. Return these with the validated `value`. Invalid input, rejected requests and invalid results fail that operation. Do not contact a provider. These checks exercise serialization and validation only.
+- `tupa.vector-test.v1` checks a small exact cosine search. Start empty. Assign parts 1, 2, ... to additions in order. Deletions apply to a zone and record ID. Return part numbers in descending similarity order above 0.28 with ties by descending part number. Exclude zero vectors and filter by zone, model and optional type before ranking. A complete result has `truncated: false`. Additions and removals return null. The same process handles all queries so an index can be warm. This fixture checks invalidation, scope and ranking, without establishing recall for approximate indexes.

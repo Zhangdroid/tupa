@@ -37,7 +37,7 @@ jobs:
         run: vp check
       - name: Test
         run: vp test
-      - name: Compare local storage adapters with the portable contracts
+      - name: Compare storage, model and vector adapters with the portable contracts
         run: |
           python3 -I -B conformance/adapters/test_runner.py
           for host in node workers; do
@@ -45,10 +45,13 @@ jobs:
               python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/adapter-bridge.mjs" "$host"
             done
           done
+          for suite in tasks vectors; do
+            python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/retrieval-bridge.mjs"
+          done
       - name: Test setup plans and provisioning safeguards
         run: node --test scripts/start.test.mjs scripts/doctor.test.mjs
       - name: Verify cloud archive integrity
-        run: node --test scripts/archive.test.mjs scripts/portable-export.test.mjs scripts/recovery.test.mjs scripts/rehearse.test.mjs
+        run: node --test scripts/archive.test.mjs scripts/check-integrity.test.mjs scripts/portable-export.test.mjs scripts/recovery.test.mjs scripts/rehearse.test.mjs
       - name: Rehearse encrypted snapshots and scheduler failure recovery
         run: |
           sudo apt-get update -qq
