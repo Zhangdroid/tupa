@@ -40,6 +40,12 @@ The first command previews a hosted option. The next two use your saved settings
 
 Run `node scripts/start.mjs local --apply` with Node.js 24.11+ and [pnpm](../package.json). Leave the terminal open. Tupa listens at [localhost:8787](http://localhost:8787). Stop it with Ctrl+C. Restart with the same command. Records and files live under `.tupa-cloud` unless you set `TUPA_DATA`. Set `PORT` for a different port. Use the same settings for the private first-account helper `node scripts/setup.mjs` if needed. See [account setup](cloud-auth.md).
 
+### Rehearse a fresh local install
+
+Run `python3 -I -B scripts/install-smoke.py` on macOS or Linux from a trusted full checkout after installing the locked dependencies once. The command exercises committed HEAD in a temporary directory without the existing installation, local edits, personal configuration or an inherited model setup. It expects Node and pnpm on PATH and an already populated pnpm store. No new infrastructure is provisioned.
+
+The rehearsal checks a rejected configuration before installation, applies the local setup plan on loopback, verifies closed registration, claims the initial owner through a disposable setup ticket, checks a stopped database and signs back in after restart. It does not use the system clipboard. A successful run covers local provisioning on this machine. Test NAS, Workers and remote providers separately.
+
 ### NAS or Docker
 
 Run `node scripts/start.mjs nas --apply` on the Docker host. For local AI, see [the model setup](cloud-ai.md) before starting. If it has no Node.js installation, use Docker Compose v2 directly from the checkout.
