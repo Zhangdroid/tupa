@@ -183,3 +183,43 @@ complete source traversal per preview page without advancing the import cursor.
 A moving mailbox or incomplete export can make the preview stale. Check the
 source and destination separately. No deletion, tombstone or cloud edit is
 inferred from absence.
+
+## One scheduled wake at a time
+
+Use `--due` from a host scheduler that may start a fresh process on every
+wake. The command checks its private SQLite schedule, imports at most one
+pass if eligible, prints counts and exits. It installs no timers. For example,
+call this command from a task that wakes once per minute.
+
+```sh
+node dist/connect.mjs markdown /private/notes --due 900
+```
+
+An eligible completed pass defers the next scan by 900 seconds. The interval
+accepts 10 to 86,400 seconds. The next wake can immediately continue a
+partial page or a pass with more pages. The default write budget is 100 and
+`TUPA_CONNECTOR_MAX_WRITES` still applies. Scheduled Markdown directory
+scans enumerate filenames but open at most 16 files per page in normalized
+filename order. After the last page, the next cycle starts from the beginning.
+New or renamed files that sort before the cursor wait until the next cycle.
+
+The process lock covers both schedule and checkpoint updates. A kill before
+completion leaves the pass eligible with the last acknowledged checkpoint.
+Restarts honor the delay saved for the host, owner, zone, source, adapter
+kind and record type. A clock earlier than the last recorded completion permits
+another attempt. Never use a path, password or access token as a source ID.
+
+A temporary network failure, unavailable file or changed source records a
+retry delay and exits with code 1. Up to five retries use the same backoff
+as the foreground watcher. Invalid input, lost permission or exhausted retries
+pause scheduled scans. A paused invocation returns code 1 without importing.
+A not-yet-due invocation returns 0 and reports `skipped` and `nextInMs`.
+A completed pass with conflicts returns 2. Interrupted runs leave checkpoint
+data intact. Missing items never imply deletion, including an empty directory.
+
+After reviewing the source and fixing the failure, run once with
+`--resume 900` to bypass a saved delay or pause and restart the retry count.
+Use `--due 900` on subsequent wakes. Resuming retains the checkpoint,
+review holds and all staged operations. A manual run or foreground watcher
+ignores scheduled delays and does not clear them. Choose a single mode for
+normal operation.

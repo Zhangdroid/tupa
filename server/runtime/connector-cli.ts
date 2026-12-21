@@ -4,13 +4,14 @@ import { isAbsolute, join } from 'node:path';
 import { TupaClient } from '@tupa/sdk';
 import { sqliteDriver } from '@tupa/sdk/offline';
 import { ConnectorRunner } from '@tupa/sdk/connector';
-import { scanInterval, scanSource } from './connector-schedule';
+import { scanInterval, scanSource, scanWhenDue } from './connector-schedule';
 import { fileConnector } from './connector-files';
 
 async function run() {
   const [format, path, ...extra] = process.argv.slice(2);
   const preview = extra.length === 1 && extra[0] === '--preview-missing';
   const interval = preview ? undefined : scanInterval(extra);
+  const scheduled = extra[0] === '--due' || extra[0] === '--resume';
   const budget = process.env.TUPA_CONNECTOR_MAX_WRITES;
   if (budget !== undefined && (!/^[1-9]\d*$/.test(budget) || !Number.isSafeInteger(Number(budget))))
     throw Error('invalid_write_budget');
@@ -57,7 +58,7 @@ async function run() {
   );
 
   const config = process.env.TUPA_CONNECTOR_MAPPING;
-  const connector = fileConnector(format, path, config ? JSON.parse(config) : undefined);
+  const connector = fileConnector(format, path, config ? JSON.parse(config) : undefined, scheduled);
   // Serialize one operator state directory without locking the checkpoint DB.
   // SQLite releases this transaction even if the watcher is killed.
   const lock = new DatabaseSync(lockPath);
@@ -88,6 +89,26 @@ async function run() {
       if (interval) {
         process.once('SIGINT', stop);
         process.once('SIGTERM', stop);
+      }
+      if (scheduled && interval) {
+        const { exit, summary } = await scanWhenDue(
+          db,
+          {
+            origin,
+            accountId,
+            zoneId,
+            source,
+            kind: connector.kind,
+            type: connector.type,
+            interval,
+            resume: extra[0] === '--resume',
+          },
+          controller.signal,
+          () => runner.run({ maxWrites }),
+        );
+        console.log(JSON.stringify(summary));
+        process.exitCode = exit;
+        return;
       }
       process.exitCode = await scanSource(
         () => runner.run({ maxWrites }),

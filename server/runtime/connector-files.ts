@@ -39,7 +39,12 @@ async function files(path: string, extension: string) {
 }
 
 // Select one format explicitly. Never recurse, follow symlinks or infer deletes.
-export function fileConnector(format: string, path: string, mapping?: TableMapping): Connector {
+export function fileConnector(
+  format: string,
+  path: string,
+  mapping?: TableMapping,
+  scheduled = false,
+): Connector {
   if (format === 'csv' || format === 'json')
     return tableConnector(format, () => readText(path), mapping);
   if (mapping !== undefined) throw Error('unexpected_mapping');
@@ -61,16 +66,23 @@ export function fileConnector(format: string, path: string, mapping?: TableMappi
       kind: 'markdown.v1',
       type: 'tupa.note',
       fields: ['title', 'content'],
-      async read() {
-        const result = [];
-        for (const file of await files(path, '.md')) {
-          const content = await readText(file);
-          const key = basename(file).normalize('NFC');
-          const title = content.match(/^#\s+([^\r\n]+)/m)?.[1]?.trim() || key.slice(0, -3);
-          result.push({ key, revision: '', payload: { title, content } });
-        }
-        return result;
-      },
+      read: async () => markdown(await files(path, '.md')),
+      ...(scheduled && {
+        async page(after: string) {
+          const names = new Map<string, string>();
+          for (const file of await files(path, '.md')) {
+            const key = basename(file).normalize('NFC');
+            if (names.has(key)) throw Error('duplicate_source_key');
+            names.set(key, file);
+          }
+          const keys = Array.from(names.keys())
+            .filter((key) => key > after)
+            .sort();
+          const page = keys.slice(0, 16);
+          const items = await markdown(page.map((key) => names.get(key)!));
+          return { items, ...(keys.length > page.length && { next: page.at(-1)! }) };
+        },
+      }),
     };
   if (format === 'eml' || format === 'maildir')
     return {
@@ -134,4 +146,15 @@ async function maildir(root: string, after: string) {
   }
   const items = await messages(names.slice(0, limit).map((name) => join(root, name)));
   return { items, ...(names.length > limit ? { next: names[limit - 1]! } : {}) };
+}
+
+async function markdown(paths: string[]) {
+  const result = [];
+  for (const file of paths) {
+    const content = await readText(file);
+    const key = basename(file).normalize('NFC');
+    const title = content.match(/^#\s+([^\r\n]+)/m)?.[1]?.trim() || key.slice(0, -3);
+    result.push({ key, revision: '', payload: { title, content } });
+  }
+  return result;
 }
