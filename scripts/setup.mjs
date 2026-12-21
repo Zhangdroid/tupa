@@ -1,4 +1,7 @@
 import { readFile } from 'node:fs/promises';
+import { createInterface } from 'node:readline/promises';
+import { Writable } from 'node:stream';
+import { text } from 'node:stream/consumers';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -50,39 +53,60 @@ const bootstrap = nas
       : (env.TUPA_BOOTSTRAP ??
         (await readFile(join(env.TUPA_DATA || '.tupa-cloud', 'bootstrap'), 'utf8')).trim());
 if (!bootstrap) throw Error('Missing setup key');
-const res = await fetch(origin + '/v1/auth/setup', {
-  method: 'POST',
-  redirect: 'error',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ bootstrap }),
-  signal: AbortSignal.timeout(15000),
-});
+async function post(path, body, token) {
+  return fetch(origin + '/v1/auth/' + path, {
+    method: 'POST',
+    redirect: 'error',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15000),
+  });
+}
+async function ask(label, hidden = false) {
+  const output = hidden
+    ? new Writable({ write: (chunk, encoding, done) => done() })
+    : process.stdout;
+  // Creating the prompt turns terminal echo off. Show the label only after that.
+  const prompt = createInterface({ input: process.stdin, output, terminal: true });
+  prompt.on('SIGINT', () => process.exit(130));
+  if (hidden) process.stdout.write(label);
+  const answer = await prompt.question(label);
+  prompt.close();
+  if (hidden) process.stdout.write('\n');
+  return answer;
+}
+async function credentials() {
+  // Without a terminal, read the email and password from two lines of standard input.
+  if (!process.stdin.isTTY) {
+    const [email = '', password = ''] = (await text(process.stdin)).split(/\r?\n/);
+    return { email: email.trim(), password };
+  }
+  const email = (await ask('Email: ')).trim();
+  const password = await ask('Password (at least 12 characters): ', true);
+  if (password !== (await ask('Repeat password: ', true))) throw Error('The passwords differ.');
+  return { email, password };
+}
+
+// The short-lived ticket proves that setup is still open before asking for a password.
+const res = await post('setup', { bootstrap });
 if (res.status === 409) {
-  console.log('Already initialized. Sign in at ' + origin);
+  console.log('Already initialized at ' + origin);
   process.exit(0);
 }
 if (!res.ok) throw Error('Setup unavailable for ' + origin + ' (HTTP ' + res.status + ').');
 const { ticket } = await res.json();
 if (!/^[a-f0-9]{64}$/.test(ticket)) throw Error('Invalid setup ticket');
-const link = origin + '/#setup_' + ticket;
-if (process.platform === 'darwin' && !process.argv.includes('--copy')) {
-  const result = spawnSync('/usr/bin/open', [link], { stdio: 'ignore' });
-  if (result.status !== 0) throw Error('Could not open setup. Retry with --copy.');
-  console.log('Opened the ten-minute setup link for ' + origin);
-} else {
-  const clipboard =
-    process.platform === 'darwin'
-      ? 'pbcopy'
-      : process.platform === 'win32'
-        ? 'clip'
-        : process.env.WAYLAND_DISPLAY
-          ? 'wl-copy'
-          : 'xclip';
-  const copied = spawnSync(clipboard, clipboard === 'xclip' ? ['-selection', 'clipboard'] : [], {
-    input: link,
-    stdio: ['pipe', 'ignore', 'ignore'],
-  });
-  if (copied.status !== 0)
-    throw Error('No clipboard available. Use the setup key in the owner page.');
-  console.log('Copied the ten-minute setup link. Paste it into a private browser window.');
+const account = await credentials();
+if (!account.email.includes('@') || account.password.length < 12 || account.password.length > 1024)
+  throw Error('Use a valid email and a password of 12 to 1,024 characters.');
+const created = await post('register', { ...account, bootstrap: 'setup_' + ticket });
+if (!created.ok) {
+  const { error } = await created.json().catch(() => ({}));
+  throw Error('Account not created (' + (error ?? 'HTTP ' + created.status) + ').');
 }
+// Registration signs in. End that session, since no client will use it.
+await post('logout', {}, (await created.json()).accessToken);
+console.log('Created the owner account at ' + origin + '. Sign in from a Tupa app or the API.');

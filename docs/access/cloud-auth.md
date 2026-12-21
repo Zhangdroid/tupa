@@ -1,0 +1,64 @@
+# Cloud account API
+
+Send JSON with `Content-Type: application/json`. Protected account endpoints use `Authorization: Bearer <accessToken>`. Errors return `{"error":"code"}`.
+
+## Sign-in and registration
+
+| Method and path          | Request                                             | Success                                    |
+| ------------------------ | --------------------------------------------------- | ------------------------------------------ |
+| `POST /v1/auth/register` | `{email,password,name?,device?,invite?,bootstrap?}` | `201`, `{accessToken,refreshToken,zoneId}` |
+| `POST /v1/auth/login`    | `{email,password,device?}`                          | `200`, `{accessToken,refreshToken,zoneId}` |
+| `POST /v1/auth/refresh`  | `{refreshToken}`                                    | `200`, `{accessToken,refreshToken,zoneId}` |
+| `POST /v1/auth/logout`   | Session bearer                                      | `204`, the device’s sessions are revoked   |
+| `POST /v1/auth/invites`  | Administrator session bearer and `{email}`          | `201`, `{token}`                           |
+
+Registration trims and lowercases the email, requires a password between 12 and 1,024 characters, and creates a Personal zone. The first account is an administrator. Open registration accepts sign-ups. Invite registration requires a single-use, email-bound invitation that expires in seven days. Use the configured bootstrap secret only to initialize an unclaimed installation. The first transaction seals setup permanently. Closed registration allows only that initial setup and explicit administrator invitations. Sharing invitations never authorize account creation.
+
+Run `pnpm cloud:setup` for a local installation. For a tupa-cloud-dev Worker deployed with its canonical workers.dev TUPA_ORIGIN and private development secrets, run `pnpm cloud:setup --dev`. The helper asks for an email and password in the terminal, then creates the owner account. The password is not shown. For automation, pipe the email and password as two lines of standard input. The helper exchanges the operator secret for a ticket that expires after ten minutes and becomes invalid when the first registration succeeds.
+
+## Passkeys
+
+The server provides the passkey API and leaves the page to a client. A browser client must run on the installation's own origin. Configure TUPA_ORIGIN as the exact HTTPS origin without a trailing slash, or http://localhost:8787 for development. Use the same RP domain across storage moves. Use a verifier from [SimpleWebAuthn](https://simplewebauthn.dev/docs/packages/server). Use discoverable credentials and require user verification.
+
+- Under /v1/auth/passkeys, GET the collection with a session to list keys. POST register/options with password after a recent sign-in. Pass options through PublicKeyCredential.parseCreationOptionsFromJSON and navigator.credentials.create. POST register/verify with transaction, response and optional label.
+- POST login/options to begin direct sign-in. For two-step accounts POST /v1/auth/login returns HTTP 202 with next, transaction and options after password verification. In either case pass options through PublicKeyCredential.parseRequestOptionsFromJSON and navigator.credentials.get. POST login/verify with transaction and response. Transactions expire after three minutes and are single use.
+- POST policy with password and requireBoth after a recent sign-in. Enabling both requires at least one key. Save the six returned recovery codes offline. Policy changes invalidate sessions and personal tokens. POST remove with id and password to remove a key. The last required key cannot be removed.
+- To recover a two-step account, start password login and POST recover with that transaction and one recovery code. This removes passkeys, invalidates remaining codes and sessions, and returns to password login. Enroll replacement keys immediately. Email password reset cannot disable a required second step. An installation without mail or an accessible recovery channel cannot recover a lost password automatically.
+
+Clients can supply a stable device identifier of up to 128 characters to manage sessions by device. A generated identifier is used when omitted. Access tokens expire after 15 minutes. A refresh succeeds once, rotates both credentials, and preserves the device and the original 30-day session expiration. Clients should serialize refresh requests for the same session.
+
+## Email verification and password recovery
+
+| Method and path                | Request            | Success |
+| ------------------------------ | ------------------ | ------- |
+| `POST /v1/auth/verify/request` | Session bearer     | `202`   |
+| `POST /v1/auth/verify`         | `{token}`          | `204`   |
+| `POST /v1/auth/reset/request`  | `{email}`          | `202`   |
+| `POST /v1/auth/reset`          | `{token,password}` | `204`   |
+
+The delivery callback receives the destination email, code kind, and opaque token. Verification and reset requests require a configured delivery callback. Verification codes expire in 24 hours and reset codes expire in 30 minutes. A completed reset verifies control of the email and revokes every session and personal access token. Reset requests for unknown email addresses also return `202`.
+
+## Account management
+
+All account management endpoints require a session bearer.
+
+| Method and path             | Request                                  | Success                                                                                               |
+| --------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GET /v1/me`                |                                          | `200`, `{id,email,name,verified,admin,quota,zoneId}`                                                  |
+| `PATCH /v1/me`              | `{name}`                                 | `200`, updated profile                                                                                |
+| `POST /v1/me/password`      | `{currentPassword,password}`             | `204`, all sessions and personal access tokens revoked                                                |
+| `GET /v1/me/devices`        |                                          | `200`, `{devices}` with each device's `id`, `createdAt`, `expiresAt`, and `current`                   |
+| `DELETE /v1/me/devices/:id` |                                          | `204`, sessions for that device revoked                                                               |
+| `GET /v1/me/tokens`         |                                          | `200`, `{tokens}` with `id`, `label`, `scope`, `zoneId`, `createdAt`, and `expiresAt`                 |
+| `POST /v1/me/tokens`        | `{label?,scope?,zoneId?,expiresInDays?}` | `201`, `{id,token,label,scope,zoneId,expiresAt}`                                                      |
+| `DELETE /v1/me/tokens/:id`  |                                          | `204`, personal access token revoked                                                                  |
+| `GET /v1/me/audit`          | Optional `?before=<seq>`                 | `200`, `{events}` with up to 100 entries containing `seq`, `action`, `at`, and `device`, newest first |
+| `DELETE /v1/me`             | `{password}`                             | `204`, owned cloud data and account removed                                                           |
+
+For access to a single booking time or reviewed excerpt, create an [app grant](app-grants.md). App grants use separate credentials and have their own list and revocation endpoints.
+
+Personal access tokens default to `read` scope and 30 days. Callers can request `write` scope or an expiration between one and 90 days. A supplied zone ID binds the token to that owned zone. Other requests default to the Personal zone when the token and request leave the zone unspecified. The raw token is returned once.
+
+Account deletion returns `409` while an active upload holds a reservation. If a storage error interrupts a purge, the account stays locked and deletion returns `503`. Retry deletion on the same device with the same token and password while the original session is within its 30-day lifetime.
+
+The database stores SHA-256 digests of opaque credentials. Passwords use PBKDF2-HMAC-SHA-256 with independent random salts. The standalone service defaults to 600,000 iterations. The Workers service uses 100,000 iterations with an HMAC-SHA-256 verifier keyed by the required `TUPA_PEPPER` deployment secret. Set that secret before enabling password authentication, and retain it for the lifetime of the stored verifiers. Login and code requests have 15-minute rate limits.

@@ -35,5 +35,5 @@ export const nas = {
     execute(command[0], command.slice(1), env);
   },
   ownerArgs: ['--nas'],
-  hint: 'For a headless NAS, see docs/setup.md for the private SSH setup.',
+  hint: 'For a headless NAS, see docs/operate/setup.md for the private SSH setup.',
 };

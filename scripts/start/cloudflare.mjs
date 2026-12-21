@@ -61,7 +61,7 @@ export function provision(
     secrets = resolve(root, secretPath);
   if (existsSync(config) || existsSync(secrets))
     throw Error(
-      'This checkout already has deployment state. Follow docs/setup.md for existing installations.',
+      'This checkout already has deployment state. Follow docs/operate/setup.md for existing installations.',
     );
   function command(args, action) {
     const response = run(args, account);

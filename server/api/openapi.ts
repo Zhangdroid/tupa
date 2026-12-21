@@ -286,7 +286,7 @@ export function openapi(app: CloudApp) {
   };
   const record = component('CloudRecord', restored);
   for (const { method, path } of app.routes) {
-    if (path === '/' || path === '/share' || method === 'ALL' || path.includes('*')) continue;
+    if (method === 'ALL' || path.includes('*')) continue;
     const key = path.replace(/:(\w+)/g, '{$1}').replace(/\/$/, '');
     const op = method + ' ' + key;
     const operations = (paths[key] ??= {});

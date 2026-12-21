@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 605" width="1140" height="605" role="img" aria-labelledby="title desc">
   <title id="title">How Tupa connects your apps and agents to storage you control</title>
-  <desc id="desc">Apps use the HTTP API or SDK, agents use MCP, and people use a browser. Tupa checks permissions and manages records, files and sync. Run Tupa locally or on a NAS with SQLite and files, or on Cloudflare Workers with D1 and R2. Versioned contracts let you select a metadata driver, object store and optional model protocols independently.</desc>
+  <desc id="desc">Apps use the HTTP API or SDK, agents use MCP, and invited people use an app with guest access. Tupa checks permissions and manages records, files and sync. Run Tupa locally or on a NAS with SQLite and files, or on Cloudflare Workers with D1 and R2. Versioned contracts let you select a metadata driver, object store and optional model protocols independently.</desc>
   <defs>
     <radialGradient id="night" cx=".49" cy=".44" r=".73">
       <stop stop-color="#203244"/><stop offset="1" stop-color="#0b111e"/>
@@ -64,7 +64,7 @@
     <text x="135" y="129">Your apps</text><text x="135" y="240">AI agents</text><text x="135" y="351">People</text>
   </g>
   <g class="small">
-    <text x="135" y="156">HTTP API · SDK</text><text x="135" y="267">MCP tools</text><text x="135" y="378">Browser · Invites</text>
+    <text x="135" y="156">HTTP API · SDK</text><text x="135" y="267">MCP tools</text><text x="135" y="378">Guest access</text>
   </g>
   <!-- The mark is a folded T. -->
   <rect x="404" y="87" width="306" height="316" rx="27" fill="url(#core)" stroke="url(#glow)" stroke-width="2"/>

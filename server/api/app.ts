@@ -2,7 +2,6 @@ import { bindingProof } from '../projections/access';
 import { projectionReader } from '../projections/reader';
 import { storedGrant } from '@tupa/schemas/evidence';
 import { memoryRoutes } from '../memory/routes';
-import { portal } from '../portal/pages';
 import { sharingRoutes, guestPrincipal } from '../sharing/routes';
 import { openapi } from './openapi';
 import { Hono } from 'hono';
@@ -50,7 +49,6 @@ export function createApp(platform: Platform) {
   app.get('/openapi.json', (c) =>
     c.body((spec ??= JSON.stringify(openapi(app))), 200, { 'Content-Type': 'application/json' }),
   );
-  portal(app, platform);
   authRoutes(app, platform);
   proposalSubmission(app, platform);
   sharingRoutes(app, platform);

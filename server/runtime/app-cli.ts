@@ -52,7 +52,7 @@ async function check(folder: string, sandbox = false) {
   if (sandbox) {
     // Only validated JSON crosses into the private test directory. Never
     // import code, run commands or inherit configuration from a starter.
-    const helper = fileURLToPath(new URL('../scripts/app-sandbox.py', import.meta.url));
+    const helper = fileURLToPath(new URL('../scripts/app-kit/app-sandbox.py', import.meta.url));
     const result = spawnSync('python3', ['-I', '-B', helper, process.execPath], {
       input: JSON.stringify(input),
       env: { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT, LANG: process.env.LANG },
@@ -103,11 +103,15 @@ export function createRecord(replica: OfflineReplica, type: RecordType, fields: 
     ],
     [
       'tupa_client.py',
-      (await readFile(new URL('../scripts/tupa_client.py', import.meta.url), 'utf8')).trimEnd(),
+      (
+        await readFile(new URL('../scripts/app-kit/tupa_client.py', import.meta.url), 'utf8')
+      ).trimEnd(),
     ],
     [
       'test_app.py',
-      (await readFile(new URL('../scripts/app-contract.py', import.meta.url), 'utf8')).trimEnd(),
+      (
+        await readFile(new URL('../scripts/app-kit/app-contract.py', import.meta.url), 'utf8')
+      ).trimEnd(),
     ],
     [
       'AGENTS.md',
@@ -149,7 +153,7 @@ try {
   } else throw Error('invalid_options');
 } catch {
   console.error(
-    'App setup failed. Check the app ID, supported types, fixtures and destination. See docs/app-kit.md.',
+    'App setup failed. Check the app ID, supported types, fixtures and destination. See docs/build/app-kit.md.',
   );
   process.exitCode = 1;
 }

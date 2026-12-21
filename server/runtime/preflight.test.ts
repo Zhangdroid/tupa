@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { restore } from '../../scripts/recovery-core.mjs';
+import { restore } from '../../scripts/ops/recovery-core.mjs';
 import { sqliteDatabase } from '../storage/local';
 import { environment } from './environment';
 import { backupBeforeMigration } from './preflight';

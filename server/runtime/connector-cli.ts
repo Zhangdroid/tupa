@@ -130,7 +130,7 @@ try {
   await run();
 } catch {
   console.error(
-    'Connector failed. Check source format, account, permissions and private state. See docs/connectors.md.',
+    'Connector failed. Check source format, account, permissions and private state. See docs/data/connectors.md.',
   );
   process.exitCode = 1;
 }

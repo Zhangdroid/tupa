@@ -8,7 +8,7 @@ function run(args, output = 'inherit') {
 }
 if (existsSync('.wrangler/install-secrets.json'))
   throw Error(
-    'Use the existing deployment instructions in docs/setup.md for a guided installation.',
+    'Use the existing deployment instructions in docs/operate/setup.md for a guided installation.',
   );
 const config = JSON.parse(readFileSync('wrangler.json', 'utf8'));
 const name = process.env.TUPA_CLOUD_NAME || 'tupa-cloud-dev';

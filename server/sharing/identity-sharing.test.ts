@@ -459,6 +459,7 @@ it('keeps owner endpoints off the guest listener and link previews do not accept
   const gate = guestListener(app);
   for (const path of [
     '/',
+    '/share',
     '/v1/auth/login',
     '/v1/me',
     '/v1/shares',
@@ -471,11 +472,6 @@ it('keeps owner endpoints off the guest listener and link previews do not accept
       (await gate.request(path, { headers: { Authorization: 'Bearer ' + access } })).status,
     ).toBe(404);
   }
-  const page = await gate.request('/share', { headers: { 'Accept-Language': 'zh-CN' } });
-  expect(page.status).toBe(200);
-  expect(page.headers.get('Cache-Control')).toBe('no-store');
-  expect(page.headers.get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
-  expect(await page.text()).toContain('接受邀请');
 });
 
 it('seals setup once and rejects expired and replayed setup tickets', async () => {

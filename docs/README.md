@@ -1,0 +1,75 @@
+# Tupa guides
+
+New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.md).
+
+![Product concept showing one hotel booking across Mail, Calendar, Trips and Photos, connected by a private memory that can answer a question from the original email.](vision.svg)
+
+_The picture shows the product idea. The apps in it are not part of this repository._
+
+## Run and maintain: [operate](operate)
+
+- [Run Tupa](operate/setup.md) on a computer, NAS or Cloudflare
+- [Choose hosts, storage and models independently](operate/portability.md)
+- [Reach a home NAS remotely](operate/cloud-nas.md)
+- [Back up, restore and upgrade](operate/recovery.md)
+- [Rehearse an upgrade and monitor a host](operate/upgrade-rehearsal.md)
+- [Diagnose a problem](operate/agent-diagnostics.md)
+- [Inspect local storage](operate/storage-report.md)
+- [Export a space or move it to another host](operate/cloud-archive.md)
+- [Check an archive before restoring it](operate/zone-integrity.md)
+
+## Records, files and imports: [data](data)
+
+- [Data and sync protocol](data/protocol.md)
+- [People, places and links between records](data/entities.md)
+- [Collections](data/collections.md)
+- [History and timelines](data/history.md)
+- [Reminders](data/reminders.md)
+- [Links between purchases, bookings and evidence](data/business-links.md)
+- [Private files](data/cloud-assets.md) and [thumbnails](data/thumbnails.md)
+- [Import mail, contacts, notes and tables](data/connectors.md)
+- [Import calendars](data/connector-calendar.md)
+- [Background jobs](data/jobs.md)
+
+## Offline clients: [sync](sync)
+
+- [Edit records offline](sync/offline.md)
+- [Upload files offline](sync/offline-assets.md)
+- [Sync in the background](sync/background-sync.md)
+- [Watch for changes](sync/sync-watch.md)
+- [Lock a device after access is lost](sync/replica-revocation.md)
+
+## Accounts, sharing and permissions: [access](access)
+
+- [Accounts and sign-in](access/cloud-auth.md)
+- [Share a space](access/cloud-sharing.md)
+- [Give an app access to selected data](access/app-grants.md)
+- [Review and revoke app access](access/authorizations.md)
+- [Access history](access/access-audit.md)
+- [Privacy review](access/privacy-review.md)
+- [Personal views of shared facts](access/personal-views.md)
+- [Register a personal view](access/projection-registration.md)
+- [Move private notes attached to a view](access/annotation-migration.md)
+
+## Search and AI: [memory](memory)
+
+- [Search](memory/search.md) and [search by region](memory/regions.md)
+- [Connect a model](memory/cloud-ai.md)
+- [Connect an AI agent through MCP](memory/cloud-mcp.md)
+- [Review what the memory claims](memory/memory-review.md)
+- [Approve or reject AI edits](memory/proposals.md) and [new drafts](memory/reviewed-drafts.md)
+- [Local automation rules](memory/local-automation.md)
+
+## Build on Tupa: [build](build)
+
+- [Start an app](build/app-kit.md)
+- [Declare what an app needs](build/app-manifests.md)
+- [Example: a Trip client](build/trip.md)
+- [Write an extension or adapter](build/extensions.md)
+
+## Test compatibility: [testing](testing)
+
+- [Conformance suites](../conformance/README.md)
+- [Compare releases](testing/compatibility-matrix.md)
+- [Simulate long syncs](testing/sync-simulation.md)
+- [Generate synthetic data and measure performance](testing/synthetic-data.md)

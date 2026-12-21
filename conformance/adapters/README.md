@@ -49,7 +49,7 @@ Run a trusted, network-free bridge with the same envelope. These two protocol na
 
 ```sh
 for suite in tasks vectors; do
-  python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/retrieval-bridge.mjs"
+  python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/verify/retrieval-bridge.mjs"
 done
 ```
 

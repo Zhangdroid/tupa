@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { backup, verify } from '../../scripts/recovery-core.mjs';
+import { backup, verify } from '../../scripts/ops/recovery-core.mjs';
 
 // Run before opening any writable storage or loading extensions. Operators
 // must stop all previous writers before starting the new Node process.

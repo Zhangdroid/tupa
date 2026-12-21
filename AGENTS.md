@@ -7,8 +7,14 @@ Tupa is building an open-source family of personal apps with a shared design sys
 - Self-hosting comes first. Every feature must work without a Tupa-operated service, license check, telemetry or paid unlock. Keep billing out of the protocol. Resource policies protect capacity, never limit records to sell upgrades.
 - The user's personal cloud is the single source of truth. Clients must read and edit offline, retain pending changes across restarts and reconcile through sync without losing unsent edits.
 - Enforce explicit grants for cross-app and AI access. Isolate zones, scope temporary links and keep remote inference opt-in. Never log personal content or credentials.
-- Keep hosts, storage and AI replaceable. CloudKit was a Trip prototype. Confine vendor SDKs to [adapters](docs/extensions.md), use portable defaults and preserve records and original files across export and restore.
+- Keep hosts, storage and AI replaceable. CloudKit was a Trip prototype. Confine vendor SDKs to [adapters](docs/build/extensions.md), use portable defaults and preserve records and original files across export and restore.
 - Keep old records readable. Use additive schema changes, append-only migrations and atomic writes for data and change events.
+
+## Repository scope
+
+This repository holds the backend: `server`, `packages/schemas`, `packages/sdk`, and the scripts, tests and guides around them. The [README](README.md#repository-layout) explains each folder. Application interfaces do not belong here, including sign-in and sharing pages. The server exposes an API and serves no web pages.
+
+Put a new guide in the matching [docs](docs/README.md) folder and add it to that index. Put operator tools in `scripts/ops` and end-to-end checks in `scripts/verify`.
 
 ## How to work
 
@@ -17,7 +23,7 @@ Tupa is building an open-source family of personal apps with a shared design sys
 3. Make the smallest coherent change. Prefer existing contracts. Prevent recurring mistakes with types, tests or CI before adding more instructions.
 4. Review the final diff for unintended changes. Run `pnpm check` and `pnpm test`. Exercise the affected path, including a relevant failure case. Report what passed and what remains unverified.
 
-Use English in the repository and Conventional Commits. Before release run the [release checks](README.md#develop-and-deploy). For portability changes, verify affected hosts and exercise mixed storage with `node scripts/roundtrip.mjs --s3` and local OCR with `node scripts/memory-smoke.mjs` where relevant.
+Use English in the repository and Conventional Commits. Before release run the [release checks](README.md#develop-and-deploy). For portability changes, verify affected hosts and exercise mixed storage with `node scripts/verify/roundtrip.mjs --s3` and local OCR with `node scripts/verify/memory-smoke.mjs` where relevant.
 
 ## Backend compatibility
 
@@ -27,4 +33,4 @@ For rewrites, run the same frozen suite from the baseline revision against both 
 
 ## Setting up Tupa for a user
 
-Follow the [agent checklist](docs/setup.md#agent-checklist). Start with a plan. Keep secrets out of chat. Confirm unapproved costs or public exposure before provisioning. Verify existing installations with `--check` and reserve smoke tests for disposable instances.
+Follow the [agent checklist](docs/operate/setup.md#agent-checklist). Start with a plan. Keep secrets out of chat. Confirm unapproved costs or public exposure before provisioning. Verify existing installations with `--check` and reserve smoke tests for disposable instances.
