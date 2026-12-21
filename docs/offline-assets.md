@@ -85,3 +85,58 @@ the selected private scope. Keep platform file permissions in secure storage.
   capacity and remaining storage still apply. An unsupported size leaves the
   file queued. This API does not add a download cache or an automatic cleanup
   policy for local files.
+
+## Verified Node download cache
+
+`@tupa/sdk/node-asset-cache` stores downloads in a dedicated SQLite database per
+owner scope. Pass a private app directory and the same owner scope used for
+record sync. The directory and its parents must be trusted. Use a worker thread
+for large items. SQLite and digest verification perform synchronous work.
+
+```ts
+import { nodeAssetCache } from '@tupa/sdk/node-asset-cache';
+
+const cache = nodeAssetCache(privateDirectory, scope);
+try {
+  const asset = { hash: expectedDigest, size: expectedLength };
+  await cache.fetch(client, asset, { signal });
+  // These operations also work after reopening without a connection.
+  if (asset.size <= 8 * 1024 * 1024) {
+    const bytes = await cache.read(asset, 8 * 1024 * 1024);
+  } else {
+    await cache.stream(asset, async (chunk, offset) => sink.writeAt(offset, chunk));
+  }
+} finally {
+  cache.close();
+}
+```
+
+Provide a trusted digest and byte length from authorized cloud metadata.
+`fetch` verifies the account and zone and uses the current session. Pass
+`{ fetch: transport }` for a custom asset transport. A changed session or
+cancellation stops publication. Repeat with a fresh session and the same scope
+to resume. Every complete 1 MiB block commits atomically. The final block can be
+shorter. If ranges are unavailable the SDK restarts the HTTP request from zero
+and skips any durable prefix. Readers see only completed, verified downloads.
+
+`status(asset)` reports stored progress in `received` and the last publication
+state in `ready`. Use `read` for buffered access within a specified byte budget
+and the 32 MiB hard ceiling. Use `stream` for larger files up to 4 GiB. Both
+verify the full SHA-256 before exposing bytes and verify each block again
+during delivery. Concurrent eviction can interrupt streaming. Discard any
+incomplete output and retry. On `cache_corrupt`, call `remove(asset)` explicitly
+and fetch again.
+
+Nothing is automatically evicted. Call `trim({keepBytes, maxEntries})` to evict
+up to 1–100 completed entries, starting with the least recently accessed.
+The target and `remaining` count logical bytes of completed downloads, excluding
+database overhead and partial transfers. Repeat while `more` is true. Explicit
+`remove(asset)` also handles interrupted downloads. Neither operation touches
+an upload queue, a source file, or the server.
+
+Owner scopes separate local files by a digest of origin, account and zone.
+Scope separation is not encryption. Restrict filesystem permissions, use
+device encryption, and authorize the current user before opening the directory
+or exposing any bytes. Revocation on the host cannot erase offline copies.
+Guests and restricted grants cannot populate this cache. Never persist tokens
+or temporary download links in the directory.
