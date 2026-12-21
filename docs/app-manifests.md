@@ -80,3 +80,35 @@ The SDK equivalent is `planAppLifecycle(previous, candidate)` from `@tupa/sdk`. 
 For an upgrade, compare the record types and access changes. Field requests are compared by field and record type. Each MCP request is listed separately from direct evidence access. New access requires an explicit user choice. For removed requests and uninstall plans, inspect [current grants and revocation impact](authorizations.md). Removing a declaration never revokes an existing token. Preserve local and unsynced data before changing readers or removing an app. A downgrade needs explicit data compatibility review.
 
 Run `app plan` separately to compare payload schemas and examples. The lifecycle planner cannot verify source code, the publisher, a remote host or compatibility with every stored record. Even an unchanged declaration requires a trusted distribution channel.
+
+## Keep a reviewed local installation history
+
+A trusted owner application can register the selected release on this device. This records a manifest and release metadata only. It never installs executable code, fetches resources declared by an app, changes cloud permissions or deletes app data. Use a private [SQLite driver](offline.md) and the owner's existing session.
+
+```ts
+import { AppRegistry } from '@tupa/sdk/app-registry';
+
+const registry = await AppRegistry.open(driver, owner);
+const review = await registry.preview('example.calendar', { manifest, metadata });
+```
+
+Opening checks the signed-in account online. Local state is separate per origin and account. Reopen after a login or credential rotation. Call `registry.installed()` for current entries and `registry.history(appId)` for up to 30 decisions, newest first. Pass the last revision as the second argument for the next history page. The registry contains release documents, timestamps, revision numbers and decision fingerprints. Keep it private. It stores neither credentials nor the grant inventory.
+
+Preview checks the proposed release, compares it with the installed release and retrieves current grants under the exact app ID from the owner account. Inspect `review.previous`, `review.next`, the lifecycle `plan` and every entry in `review.grants`. The report is private. An unrelated personal token with a matching label cannot be attributed to the app.
+
+- `declared` means a projection purpose or ongoing evidence policy is covered by the declaration, including the record types and any MCP access. A match does not prove who holds a token or establish consent for its zone.
+- `outside_declaration` flags access beyond the candidate's requests. `not_described` covers individual selections and proposal credentials. Inspect these separately.
+- For uninstallation, pass `null` as the candidate. All remaining app grants are marked `retained_after_removal`. Decide separately whether to [revoke](authorizations.md) any of them.
+
+Only proceed on a `review` plan after the owner accepts that exact preview. Keep the displayed fingerprint separately.
+
+```ts
+const receipt = await registry.confirm(review, {
+  confirm: true,
+  fingerprint: displayedFingerprint,
+});
+```
+
+Confirmation rechecks live named grants and the local revision. A changed preview, changed grants or a concurrent local update requires a new review. A repeated confirmation of the latest saved decision returns the same receipt. A declaration cannot reuse an earlier release number with changed permissions, types or API range, even after uninstallation. A blocked or unchanged plan creates no entry. For reserved `tupa.*` IDs the candidate must match a built-in declaration in this SDK.
+
+Approval changes only the local registry. A cloud grant can change immediately after a preview or confirmation. The registry provides no authorization decisions to API routes. Review the [privacy report](privacy-review.md) before explicitly issuing or retiring credentials. Preserve pending edits and check data compatibility separately before changing or removing an application.

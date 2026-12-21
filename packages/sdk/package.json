@@ -17,6 +17,7 @@
     "./reminder-dispatch": "./src/reminder-dispatch.ts",
     "./background-sync": "./src/background-sync.ts",
     "./sqlite-drivers": "./src/sqlite-drivers.ts",
+    "./app-registry": "./src/app-registry.ts",
     "./privacy-review": "./src/privacy-review.ts",
     "./automation": "./src/automation.ts",
     "./revocation": "./src/revocation.ts",
