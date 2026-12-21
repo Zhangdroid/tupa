@@ -1,0 +1,476 @@
+{
+  "now": "2026-12-21T04:00:00Z",
+  "records": {
+    "allergy": [
+      "note",
+      { "title": "Health", "content": "I am allergic to penicillin. The clinic has it on file." }
+    ],
+    "peanut": ["message", { "content": "Mia can't have peanuts, please check the cake." }],
+    "doctor-old": ["event", { "title": "Dr. Lee annual checkup", "start": "2025-12-18T18:00:00Z" }],
+    "doctor-new": ["event", { "title": "Dr. Lee annual checkup", "start": "2026-12-28T18:00:00Z" }],
+    "dentist": [
+      "event",
+      { "title": "牙医洗牙", "start": "2026-12-22T22:30:00Z", "description": "日落区诊所" }
+    ],
+    "glasses": [
+      "note",
+      { "title": "Optician", "content": "New lenses: left -2.25, right -1.75. Frame number 8841." }
+    ],
+    "wifi": [
+      "note",
+      {
+        "title": "Cabin",
+        "content": "Wi-Fi network is PineCone. Heating switch is behind the pantry door."
+      }
+    ],
+    "car": [
+      "note",
+      { "title": "Car", "content": "Tires rotated at 42,000 miles. Next oil change at 47,000." }
+    ],
+    "parking": [
+      "note",
+      { "title": "Airport", "content": "Left the car on level 4, row G of the long-stay garage." }
+    ],
+    "bike": [
+      "note",
+      { "title": "自行车", "content": "车锁密码写在鞋柜里的小本子上，备用钥匙在妈妈家。" }
+    ],
+    "flight-out": [
+      "email",
+      {
+        "from": "air@example.test",
+        "subject": "Your flight to Tokyo",
+        "body": "Departure on January 9, 2027 at 11:40 AM from SFO. Seat 34A. Confirmation number: TKY88X",
+        "sentAt": "2026-11-02T10:00:00Z"
+      }
+    ],
+    "flight-home": [
+      "email",
+      {
+        "from": "air@example.test",
+        "subject": "Your return flight from Tokyo",
+        "body": "Departure from Haneda. Seat 21C, two checked bags included.",
+        "sentAt": "2026-11-02T10:05:00Z"
+      }
+    ],
+    "ryokan": [
+      "booking",
+      {
+        "service": "京都旅馆",
+        "title": "京都旅馆三晚",
+        "start": "2027-01-12T06:00:00Z",
+        "confirmationId": "KYO-551"
+      }
+    ],
+    "ramen": ["note", { "title": "东京", "content": "朋友推荐新宿那家拉面店，要早点去排队。" }],
+    "passport": ["reminder", { "title": "Renew passport", "due": "2027-03-01T17:00:00Z" }],
+    "visa": [
+      "note",
+      {
+        "title": "Travel papers",
+        "content": "Travel insurance policy ends in June. The certificate is in the blue folder."
+      }
+    ],
+    "lisbon": [
+      "note",
+      {
+        "title": "Lisbon",
+        "content": "Loved the tiled houses and the custard tarts near the river."
+      }
+    ],
+    "beach": ["photo", { "caption": "夕阳下的沙滩" }],
+    "dog-beach": ["photo", { "caption": "Biscuit running on Ocean Beach at dusk" }],
+    "wedding": ["photo", { "caption": "Anna and Tom cutting the cake" }],
+    "vet": ["event", { "title": "Biscuit vaccination", "start": "2026-12-23T19:00:00Z" }],
+    "biscuit-food": [
+      "note",
+      { "title": "Biscuit", "content": "The dog gets one and a half cups of kibble twice a day." }
+    ],
+    "recipe-biscuit": [
+      "note",
+      { "title": "Buttermilk biscuits", "content": "Bake at 450 degrees for 14 minutes." }
+    ],
+    "address-old": [
+      "note",
+      {
+        "title": "Sam's address",
+        "content": "Sam lives at 18 Birch Lane.",
+        "modifiedAt": "2025-02-01T10:00:00Z"
+      }
+    ],
+    "address-new": [
+      "note",
+      {
+        "title": "Sam's address",
+        "content": "Sam moved. The new address is 902 Harbor Street.",
+        "modifiedAt": "2026-10-04T10:00:00Z"
+      }
+    ],
+    "job-old": ["message", { "content": "Ravi works at a bakery downtown." }],
+    "job-new": [
+      "message",
+      { "content": "Ravi left the bakery and started at the city library this month." }
+    ],
+    "gift": ["note", { "title": "Gift ideas", "content": "妈妈喜欢茉莉花茶，不喜欢咖啡。" }],
+    "coffee": [
+      "note",
+      { "title": "Coffee", "content": "Grind size 18 for the pour-over, 94 degrees water." }
+    ],
+    "birthday": ["event", { "title": "爸爸生日", "start": "2026-12-26T03:00:00Z" }],
+    "party": [
+      "message",
+      { "content": "Birthday dinner for Dad is at the noodle house, table for eight." }
+    ],
+    "piano": ["event", { "title": "Piano lesson", "start": "2026-12-22T01:00:00Z" }],
+    "recital": [
+      "email",
+      {
+        "from": "music@example.test",
+        "subject": "Winter recital",
+        "body": "Please arrive twenty minutes early and bring sheet music."
+      }
+    ],
+    "practice": [
+      "note",
+      {
+        "title": "Practice log",
+        "content": "Scales went well. The left hand still rushes in bar 12."
+      }
+    ],
+    "standup-a": ["event", { "title": "Project sync", "start": "2026-12-22T17:00:00Z" }],
+    "standup-b": [
+      "event",
+      { "title": "Project sync with vendor", "start": "2026-12-22T21:00:00Z" }
+    ],
+    "review": [
+      "event",
+      { "title": "Budget review", "start": "2026-12-22T19:00:00Z", "status": "cancelled" }
+    ],
+    "interview": [
+      "event",
+      { "title": "Interview with Northwind", "start": "2026-12-24T18:30:00Z" }
+    ],
+    "offer": [
+      "email",
+      {
+        "from": "hr@example.test",
+        "subject": "Next steps",
+        "body": "We would like to extend an offer. Please reply by Friday."
+      }
+    ],
+    "lease": [
+      "note",
+      {
+        "title": "Apartment",
+        "content": "Rent goes up to 2,850 in March. The landlord needs 60 days notice before we leave."
+      }
+    ],
+    "plumber": [
+      "message",
+      { "content": "The plumber can fix the kitchen sink leak, he charges 120 per hour." }
+    ],
+    "boiler": [
+      "email",
+      {
+        "from": "home@example.test",
+        "subject": "Boiler service report",
+        "body": "Pressure valve replaced. Warranty lasts two years."
+      }
+    ],
+    "receipt-tv": [
+      "email",
+      {
+        "from": "shop@example.test",
+        "subject": "Receipt for your television",
+        "body": "Order 77120. Returns accepted for 30 days."
+      }
+    ],
+    "receipt-shoes": [
+      "email",
+      { "from": "shop@example.test", "subject": "收据：跑步鞋", "body": "订单 88213，四十二码。" }
+    ],
+    "marathon": [
+      "note",
+      { "title": "Training", "content": "Longest run so far is 28 km. Knee was sore afterwards." }
+    ],
+    "gym": ["note", { "title": "健身计划", "content": "周三练腿，周五练背。" }],
+    "book": [
+      "note",
+      {
+        "title": "Reading",
+        "content": "Ines recommended The Overstory. Borrowed from the library until the 30th."
+      }
+    ],
+    "film": ["message", { "content": "昨晚那部关于太空站的电影很好看。" }],
+    "garden": [
+      "note",
+      { "title": "Garden", "content": "Tomatoes failed this year. Try peppers by the south wall." }
+    ],
+    "school": [
+      "email",
+      {
+        "from": "school@example.test",
+        "subject": "Early dismissal",
+        "body": "Pupils go home at noon before the winter holiday."
+      }
+    ],
+    "tutor": ["message", { "content": "数学老师说小明的几何进步很大。" }],
+    "bank": ["message", { "content": "We met at the river bank and had sandwiches." }],
+    "savings": [
+      "note",
+      { "title": "Money goal", "content": "Put aside 400 each month for the roof." }
+    ],
+    "concert": [
+      "event",
+      { "title": "Jazz night", "start": "2026-12-20T03:00:00Z", "description": "Blue Room" }
+    ],
+    "locker": [
+      "note",
+      { "title": "Pool", "content": "Swimming lanes are quiet before seven in the morning." }
+    ],
+    "keys": [
+      "note",
+      { "title": "Spare key", "content": "The neighbour in 3B holds our spare key." }
+    ]
+  },
+  "questions": [
+    { "id": "kw-penicillin", "kind": "keyword", "q": "penicillin", "relevant": ["allergy"] },
+    { "id": "kw-ryokan", "kind": "keyword", "q": "京都旅馆", "relevant": ["ryokan"] },
+    { "id": "kw-spare", "kind": "keyword", "q": "who has our spare key", "relevant": ["keys"] },
+    {
+      "id": "kw-kibble",
+      "kind": "keyword",
+      "q": "how much kibble does Biscuit get",
+      "relevant": ["biscuit-food"]
+    },
+    { "id": "kw-rent", "kind": "keyword", "q": "when does the rent go up", "relevant": ["lease"] },
+    { "id": "kw-bikelock", "kind": "keyword", "q": "车锁密码在哪里", "relevant": ["bike"] },
+    { "id": "kw-wifi", "kind": "keyword", "q": "cabin wi-fi network name", "relevant": ["wifi"] },
+    { "id": "kw-warranty", "kind": "keyword", "q": "boiler warranty", "relevant": ["boiler"] },
+
+    { "id": "wf-allergy", "kind": "wordform", "q": "my allergies", "relevant": ["allergy"] },
+    { "id": "wf-lens", "kind": "wordform", "q": "lens strength", "relevant": ["glasses"] },
+    { "id": "wf-tomato", "kind": "wordform", "q": "tomato", "relevant": ["garden"] },
+    { "id": "wf-lessons", "kind": "wordform", "q": "piano lessons", "relevant": ["piano"] },
+    { "id": "wf-vaccinate", "kind": "wordform", "q": "vaccinate Biscuit", "relevant": ["vet"] },
+    { "id": "wf-insured", "kind": "wordform", "q": "am I insured on trips", "relevant": ["visa"] },
+    {
+      "id": "wf-flights",
+      "kind": "wordform",
+      "q": "Tokyo flights",
+      "relevant": ["flight-out", "flight-home"]
+    },
+    { "id": "wf-swim", "kind": "wordform", "q": "swim before work", "relevant": ["locker"] },
+
+    { "id": "pp-parked", "kind": "paraphrase", "q": "where did I park", "relevant": ["parking"] },
+    {
+      "id": "pp-medicine",
+      "kind": "paraphrase",
+      "q": "which antibiotics must I avoid",
+      "relevant": ["allergy"]
+    },
+    { "id": "pp-employer", "kind": "paraphrase", "q": "job offer deadline", "relevant": ["offer"] },
+    {
+      "id": "pp-nut",
+      "kind": "paraphrase",
+      "q": "food restrictions for Mia",
+      "relevant": ["peanut"]
+    },
+    {
+      "id": "pp-movein",
+      "kind": "paraphrase",
+      "q": "how early must we tell the owner we are moving out",
+      "relevant": ["lease"]
+    },
+    {
+      "id": "pp-injury",
+      "kind": "paraphrase",
+      "q": "leg pain after jogging",
+      "relevant": ["marathon"]
+    },
+    {
+      "id": "pp-novel",
+      "kind": "paraphrase",
+      "q": "novel a friend suggested",
+      "relevant": ["book"]
+    },
+    {
+      "id": "pp-sink",
+      "kind": "paraphrase",
+      "q": "dripping tap repair cost",
+      "relevant": ["plumber"]
+    },
+    { "id": "pp-space", "kind": "paraphrase", "q": "科幻片", "relevant": ["film"] },
+    { "id": "pp-drink", "kind": "paraphrase", "q": "送妈妈什么饮料", "relevant": ["gift"] },
+
+    {
+      "id": "xl-dentist",
+      "kind": "crosslingual",
+      "q": "dentist appointment",
+      "relevant": ["dentist"]
+    },
+    { "id": "xl-allergy", "kind": "crosslingual", "q": "我对什么药过敏", "relevant": ["allergy"] },
+    {
+      "id": "xl-shoes",
+      "kind": "crosslingual",
+      "q": "running shoes receipt",
+      "relevant": ["receipt-shoes"]
+    },
+    { "id": "xl-tv", "kind": "crosslingual", "q": "电视机收据", "relevant": ["receipt-tv"] },
+    { "id": "xl-tea", "kind": "crosslingual", "q": "what tea does mom like", "relevant": ["gift"] },
+    {
+      "id": "xl-parking",
+      "kind": "crosslingual",
+      "q": "车停在机场哪一层",
+      "relevant": ["parking"]
+    },
+    {
+      "id": "xl-ramen",
+      "kind": "crosslingual",
+      "q": "ramen place in Shinjuku",
+      "relevant": ["ramen"]
+    },
+    {
+      "id": "xl-flight",
+      "kind": "crosslingual",
+      "q": "东京航班座位",
+      "relevant": ["flight-out", "flight-home"]
+    },
+    {
+      "id": "xl-math",
+      "kind": "crosslingual",
+      "q": "geometry progress at school",
+      "relevant": ["tutor"]
+    },
+    { "id": "xl-landlord", "kind": "crosslingual", "q": "房租涨到多少", "relevant": ["lease"] },
+
+    {
+      "id": "mu-sunset",
+      "kind": "several",
+      "q": "sunset at the beach",
+      "relevant": ["beach", "dog-beach"]
+    },
+    {
+      "id": "mu-biscuit",
+      "kind": "several",
+      "q": "everything about my dog Biscuit",
+      "relevant": ["vet", "biscuit-food", "dog-beach"]
+    },
+    { "id": "mu-dad", "kind": "several", "q": "Dad's birthday", "relevant": ["birthday", "party"] },
+    {
+      "id": "mu-workout",
+      "kind": "several",
+      "q": "workout plan and running",
+      "relevant": ["gym", "marathon"]
+    },
+    {
+      "id": "mu-receipts",
+      "kind": "several",
+      "q": "receipts",
+      "relevant": ["receipt-tv", "receipt-shoes"]
+    },
+    {
+      "id": "mu-japan",
+      "kind": "several",
+      "q": "日本旅行",
+      "relevant": ["flight-out", "flight-home", "ryokan", "ramen"]
+    },
+
+    {
+      "id": "cu-sam",
+      "kind": "current",
+      "q": "Sam's address",
+      "relevant": ["address-new"],
+      "outdated": ["address-old"]
+    },
+    {
+      "id": "cu-ravi",
+      "kind": "current",
+      "q": "where does Ravi work",
+      "relevant": ["job-new"],
+      "outdated": ["job-old"]
+    },
+    {
+      "id": "cu-doctor",
+      "kind": "current",
+      "q": "next Dr. Lee checkup",
+      "relevant": ["doctor-new"],
+      "outdated": ["doctor-old"]
+    },
+
+    { "id": "da-dentist", "kind": "dated", "q": "后天牙医几点", "answer": ["match", "dentist"] },
+    {
+      "id": "da-piano",
+      "kind": "dated",
+      "q": "What time is my piano lesson tomorrow?",
+      "answer": ["match", "piano"]
+    },
+    {
+      "id": "da-interview",
+      "kind": "dated",
+      "q": "interview on 2026-12-24",
+      "answer": ["match", "interview"]
+    },
+    {
+      "id": "da-sync",
+      "kind": "dated",
+      "q": "project sync day after tomorrow",
+      "answer": ["ambiguous"]
+    },
+    {
+      "id": "da-cancelled",
+      "kind": "dated",
+      "q": "budget review on 2026-12-22",
+      "answer": ["no_confirmed_match"]
+    },
+    {
+      "id": "da-none",
+      "kind": "dated",
+      "q": "piano lesson on 2026-12-23",
+      "answer": ["no_confirmed_match"]
+    },
+    {
+      "id": "da-vet",
+      "kind": "dated",
+      "q": "when is the vet on 2026-12-23",
+      "answer": ["match", "vet"]
+    },
+    {
+      "id": "da-dad",
+      "kind": "dated",
+      "q": "Dad's birthday 2026-12-25",
+      "answer": ["match", "birthday"]
+    },
+    {
+      "id": "da-flight",
+      "kind": "dated",
+      "q": "flight on 2027-01-09",
+      "answer": ["match", "flight-out"]
+    },
+    {
+      "id": "da-yesterday",
+      "kind": "dated",
+      "q": "jazz yesterday",
+      "answer": ["match", "concert"]
+    },
+    {
+      "id": "da-wrong-topic",
+      "kind": "dated",
+      "q": "haircut on 2026-12-24",
+      "answer": ["no_confirmed_match"]
+    },
+    {
+      "id": "da-vendor",
+      "kind": "dated",
+      "q": "vendor meeting on 2026-12-22",
+      "answer": ["match", "standup-b"]
+    },
+
+    { "id": "ab-boat", "kind": "absent", "q": "sailing licence number", "relevant": [] },
+    { "id": "ab-chess", "kind": "absent", "q": "chess tournament results", "relevant": [] },
+    { "id": "ab-blood", "kind": "absent", "q": "my blood type", "relevant": [] },
+    { "id": "ab-snowboard", "kind": "absent", "q": "滑雪板型号", "relevant": [] },
+    { "id": "ab-bank", "kind": "absent", "q": "bank account number", "relevant": [] },
+    { "id": "ab-car", "kind": "absent", "q": "car insurance company", "relevant": [] }
+  ]
+}

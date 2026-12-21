@@ -111,7 +111,9 @@ specific owned zone, source type and installed local chat profile. The default
 is off. Inspect the zone's writers before enabling it. A rule applies to all
 matching writes, including guest contributions and imports. The writer of a
 message might be someone other than the owner. Treat every inference as
-untrusted data. Never use it to grant access or execute an action.
+untrusted data. Never use it to grant access or execute an action. Small models
+make many mistakes here, including saving a password or an injected claim.
+[Measure your model](../testing/memory-quality.md) before enabling a rule.
 
 ```ts
 // First show the source scope, model, destination and backfill choice to the owner.

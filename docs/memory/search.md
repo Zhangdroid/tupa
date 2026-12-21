@@ -105,6 +105,8 @@ The index includes up to 96 source windows and their overlap fragments and embed
 
 ## Reproduce the retrieval baseline
 
+To see how well search handles paraphrases, two languages, updated facts and questions without an answer, read [Measure memory quality](../testing/memory-quality.md). This section covers speed and one appointment scenario.
+
 Use the [standalone contract tests](../../conformance/v1/README.md) for cross-language comparisons. Their optional scale test includes HTTP transport. The local benchmark below measures the current implementation in process.
 
 `pnpm test` runs the [evaluation](../../server/memory/evaluation.test.ts) with 40 synthetic records and the [memory regression tests](../../server/memory/memory.test.ts). The tests use a temporary SQLite database and in-process HTTP requests through the SDK. No external models or personal data are needed. The server rechecks the caller before returning memory results, including MCP searches. Tests cover revocation during a slow lookup, subsequent reads with a revoked token and a guest losing access to a shared zone.
