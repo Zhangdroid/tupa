@@ -277,3 +277,66 @@ Use the same SQLite connection as your existing Personal replica and coordinate 
 - Each new `tupa.projectionNote` stores the opaque `key` and a single `annotationV1` field containing `namespace`, `revision` and `values`. The namespace binds the host, account, Personal zone, app, purpose and grant scope. Renewal with the same scope preserves attachment. Older unscoped notes remain readable through ordinary Personal records and are never attached automatically.
 - A changed revision appears under `entry.review` without note contents. Show the previous private values separately via `await annotations.inspect(entry, review)`. After explicit user review, call `await annotations.reaffirm(entry, { ...review, confirm: true })`. A missing entry stays detached. Reauthorization never fabricates a match by label or amount.
 - `replace(entry, note, values)` replaces the selected note's full classification. `remove(entry, note)` tombstones only the selected Personal note. Use a fresh returned note with its current `updatedAt`. An annotation can contain `note`, `category` and the user's own ledger `accountId`. The complete revision and classification sync together under the ordinary field-level conflict rule.
+
+## Reconcile a purchase and plan corrections
+
+Use `@tupa/schemas/reconciliation` locally on a complete, current, authorized
+zone snapshot. `reconcilePurchases(records)` validates the snapshot through
+the settlement rules. Its purchase map preserves each participant's original
+payment and share, active transfers sent and received, signed cash change,
+spending and outstanding balance. The review also lists active repayment
+IDs and maps voided repayment IDs to their reversal IDs. Repeated identical
+records count once. Conflicting revisions or mixed zones invalidate the
+calculation.
+
+For multiple proposed merchant returns pass one `RefundLine` per incremental
+amount, including any previously reviewed amounts once. Use a distinct stable
+key per return across this snapshot. The example assumes one payer and one
+consumer for a JPY purchase with room for both reductions.
+
+```ts
+import { reconcilePurchases } from '@tupa/schemas/reconciliation';
+
+const lines = [500, 200].map((minor, index) => ({
+  key: returnKeys[index],
+  zoneId: purchase.zoneId,
+  originalRevision: purchase.updatedAt,
+  refund: {
+    purchaseId: purchase.id,
+    currency: 'JPY',
+    minor,
+    returnedTo: [{ participant: payerId, minor }],
+    reductions: [{ participant: consumerId, minor }],
+  },
+}));
+const review = reconcilePurchases(records, lines);
+const purchaseReview = review.purchases.get(purchase.id);
+const totals = review.currencies.get('JPY');
+```
+
+A repeated key with the same allocations counts once, including reordered
+participants. Reusing a key for a different return fails. Each return must
+balance independently. Cumulative amounts cannot exceed any participant's
+payment or original share, even when the purchase still has a positive
+remainder. Previous repayments remain effective until explicitly reversed in
+the source snapshot. Each currency has its own spending and refund totals.
+
+Amounts in the reconciliation report use BigInt minor units. Positive
+`cashDeltaMinor` means cash received. Positive `balanceMinor` means money
+still due to the participant. `spendingMinor` is the original consumption
+share less approved draft reductions for this preview. No rates or implicit
+cross-purchase transfers are applied.
+
+To review an incorrect recorded repayment, call
+`previewRepaymentCorrection(records, { zoneId, repaymentId, originalRevision,
+reversalDay, replacement })`. Use the repayment's revision and a calendar day
+on or after the original transfer. Omit `replacement` to preview only a reversal.
+A replacement must identify the same purchase and currency and fit the
+outstanding balances after removing the original transfer. The helper returns
+the matching reversal draft, optional replacement and participant balances
+before, immediately after reversal and after correction. These single-purchase
+balances use safe integer minor units like `settlementPreview`.
+
+All previews are hypothetical. They never change stored facts, post entries
+or move money. Rebuild the preview on any relevant sync change. A merchant
+return does not imply that an earlier transfer was recorded incorrectly.
