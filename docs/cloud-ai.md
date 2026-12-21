@@ -133,3 +133,53 @@ still apply. The fingerprint is a consistency check and grants no authority.
 This does not bind a provider's changing implementation, network routing,
 credentials or prices. Older servers may reject the extra field. Never
 silently drop it or automatically fall back to a different model.
+
+## Match capabilities and count calls locally
+
+`@tupa/sdk/models` supplies optional client helpers. For example, to display
+the configured chat models running on the Tupa host's loopback network,
+use the approved administrator session to read the catalog.
+
+```ts
+import { compatibleModels, checkModelSelection, LocalModelUsage } from '@tupa/sdk/models';
+
+const catalog = await client.models();
+const choices = compatibleModels(catalog, 'chat', { destination: 'loopback' });
+```
+
+Omit the filter to list every matching destination or specify an exact
+`protocol`. The catalog must advertise the task and its input and output
+schemas. Results follow catalog order. An empty selection stays empty.
+A matching contract does not guarantee availability or policy approval.
+Choose an alias explicitly. After `client.planInference(request)`, call
+`checkModelSelection(choice, plan)` to reject an unexpected profile, task,
+runtime model, protocol, destination, endpoint or approval requirement.
+The review and fingerprint checks above still apply. Neither helper
+performs inference or automatically falls back.
+
+To track **only calls the app explicitly measures**, create one counter
+for the current host origin, account UUID, zone UUID and application ID.
+
+```ts
+const scope = { origin: client.homeOrigin, accountId, zoneId, appId: 'example.reader' };
+const usage = new LocalModelUsage(scope);
+// At the start of an already approved call
+const finish = usage.begin(scope, plan);
+// After a successful response, pass only the optional numeric token report
+finish('success', chatResult.usage);
+const summaries = usage.summary(scope);
+```
+
+Complete failed or cancelled attempts with `finish('failed')` or
+`finish('cancelled')`. Each timer counts once. The in-memory summary groups
+outcomes, elapsed milliseconds and token totals by model alias, task,
+protocol and destination class. Changing the runtime behind the same alias
+can combine different versions. `reports` counts usable token reports.
+Missing, malformed or overflowing reports do not contribute to token totals.
+Do not use these figures for billing.
+
+Each instance checks its scope on every operation. Pass the current scope
+from trusted session state. Call `usage.clear(scope)` before signing out or
+switching contexts to discard totals and invalidate pending timers. There
+is no automatic persistence or telemetry. Counters retain no prompts,
+outputs, endpoint paths, fingerprints, credentials or provider errors.

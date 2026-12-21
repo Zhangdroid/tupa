@@ -21,6 +21,7 @@
     "./privacy-review": "./src/privacy-review.ts",
     "./automation": "./src/automation.ts",
     "./revocation": "./src/revocation.ts",
+    "./models": "./src/models.ts",
     "./offline": "./src/offline.ts",
     "./projection-annotations": "./src/projection-annotations.ts",
     "./memory-review": "./src/memory-review.ts",
