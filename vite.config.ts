@@ -5,7 +5,7 @@ export default defineConfig({
     singleQuote: true,
     trailingComma: 'all',
     printWidth: 100,
-    ignorePatterns: ['**/dist/**', '**/generated/**', 'pnpm-lock.yaml'],
+    ignorePatterns: ['**/dist/**', '**/generated/**', 'design/fonts/**', 'pnpm-lock.yaml'],
   },
   lint: {
     plugins: ['typescript', 'import'],

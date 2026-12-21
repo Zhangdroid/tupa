@@ -333,10 +333,8 @@ export const startStage = (mainElement) => {
     wake(300);
   }).observe(root);
   refresh();
-  document.fonts.ready.then(
-    () => wake(400),
-    () => {},
-  );
+  // Font files load as their characters appear, so redraw after each one.
+  document.fonts.addEventListener('loadingdone', () => wake(400));
   wake(900);
   return {
     /** Forces light or dark mode. */

@@ -114,6 +114,15 @@ export const tokens = {
       ]
     }
   },
+  "font": {
+    "family": "WenYuan Rounded SC",
+    "file": "WenYuan Rounded SC VF",
+    "fallback": [
+      "PingFang SC",
+      "Noto Sans SC",
+      "sans-serif"
+    ]
+  },
   "radius": {
     "card": 32,
     "sheet": 38,

@@ -22,19 +22,22 @@ const composeSpring = ({ duration, bounce }) => ({
   stiffness: Math.round(((2 * Math.PI) / duration) ** 2),
 });
 
-const css = ({ color, radius, size, space }) => {
+const css = ({ color, font, radius, size, space }) => {
   const colors = Object.entries(color).map(
     ([name, { light, dark }]) => `  --t-${kebab(name)}: light-dark(${light}, ${dark});`,
   );
   const lengths = Object.entries({ radius, size, space }).flatMap(([group, values]) =>
     Object.entries(values).map(([name, value]) => `  --t-${group}-${kebab(name)}: ${value}px;`),
   );
-  return `/* ${banner} */\n:root {\n  color-scheme: light dark;\n${[...colors, ...lengths].join('\n')}\n}\n`;
+  const family = [font.family, ...font.fallback]
+    .map((name) => (name.includes(' ') ? `'${name}'` : name))
+    .join(', ');
+  return `/* ${banner} */\n:root {\n  color-scheme: light dark;\n${[...colors, `  --t-font: ${family};`, ...lengths].join('\n')}\n}\n`;
 };
 
 const js = (tokens) => `// ${banner}\nexport const tokens = ${JSON.stringify(tokens, null, 2)};\n`;
 
-const swift = ({ color, radius, size, space, spring }) => {
+const swift = ({ color, font, radius, size, space, spring }) => {
   const group = (name, values) =>
     `  public enum ${name} {\n${Object.entries(values)
       .map(([key, value]) => `    public static let ${key}: CGFloat = ${value}`)
@@ -43,6 +46,9 @@ const swift = ({ color, radius, size, space, spring }) => {
 import SwiftUI
 
 public enum TupaTokens {
+  /// Family name inside the original font file, which an app has to bundle.
+  public static let fontFamily = "${font.file}"
+
   /// Colors as AARRGGBB, one value for light mode and one for dark mode.
   public struct Pair: Sendable {
     public let light: UInt32
@@ -72,7 +78,7 @@ ${Object.entries(spring)
 `;
 };
 
-const kotlin = ({ color, radius, size, space, spring }) => {
+const kotlin = ({ color, font, radius, size, space, spring }) => {
   const group = (name, values) =>
     `  object ${name} {\n${Object.entries(values)
       .map(([key, value]) => `    val ${pascal(key)} = ${value}.dp`)
@@ -85,6 +91,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 object TupaTokens {
+  /** Family name inside the original font file, which an app has to bundle. */
+  const val FontFamily = "${font.file}"
+
   data class Pair(val light: Color, val dark: Color)
 
   object ColorValue {

@@ -6,6 +6,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 object TupaTokens {
+  /** Family name inside the original font file, which an app has to bundle. */
+  const val FontFamily = "WenYuan Rounded SC VF"
+
   data class Pair(val light: Color, val dark: Color)
 
   object ColorValue {

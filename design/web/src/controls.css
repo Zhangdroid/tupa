@@ -1,4 +1,5 @@
 @import '../../tokens/generated/tokens.css';
+@import '../../fonts/fonts.css';
 :root {
   --t-ease-pop: linear(
     0,
@@ -28,11 +29,15 @@
     1
   );
   --t-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --t-font: 'Hanken Grotesk', 'PingFang SC', 'Noto Sans SC', sans-serif;
 }
 * {
   box-sizing: border-box;
   min-width: 0;
+}
+/* The font has real italics for Latin on its own axis. */
+.t-italic {
+  font-style: normal;
+  font-variation-settings: 'ital' 1;
 }
 [hidden] {
   display: none !important;

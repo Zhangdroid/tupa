@@ -762,7 +762,7 @@ void main(){
       dirtyBack = true;
     },
     lower() {
-      if (quality > 0.55) {
+      if (ok && quality > 0.55) {
         quality *= 0.8;
         size();
         return true;
