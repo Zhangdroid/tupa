@@ -8,13 +8,17 @@
     "./records/browser": "./src/records/browser.ts",
     "./records/replica": "./src/records/replica.ts",
     "./i18n": "./src/i18n/index.tsx",
-    "./messages/*": "./messages/*.json"
+    "./messages/*": "./messages/*.json",
+    "./form": "./src/form/index.tsx",
+    "./settings": "./src/settings/index.tsx",
+    "./styles.css": "./src/styles.css"
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*",
-    "use-intl": "^4.16.2"
+    "use-intl": "^4.16.2",
+    "@tupa/controls": "workspace:*"
   },
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "^3.5.23",

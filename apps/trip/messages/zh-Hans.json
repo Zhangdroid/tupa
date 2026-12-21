@@ -1,6 +1,9 @@
 {
   "intro": {
-    "one": { "title": "下一站，\n去哪？", "body": "想去的地方先收进来，日期以后再定。" },
+    "one": {
+      "title": "下一站，\n去哪？",
+      "body": "想去的地方先收进来，日期以后再定。"
+    },
     "two": {
       "title": "每天怎么走，\n一眼看清",
       "body": "从第一趟车到最后一顿晚饭，没有网络也能看。"
@@ -23,7 +26,8 @@
     "past": "去过的地方",
     "next": "接下来",
     "nothingNext": "今天没有别的安排了",
-    "open": "打开旅程"
+    "open": "打开旅程",
+    "page": "第 {at} 段，共 {of} 段"
   },
   "phase": {
     "undated": "日期待定",
@@ -53,7 +57,12 @@
     "stops": "{count, plural, =0 {没有安排} other {# 项安排}}",
     "undated": "还没有定日期",
     "undatedBody": "定下出发日期后，就能把灵感排进每一天。",
-    "setDates": "定日期"
+    "setDates": "定日期",
+    "back": "全部旅程",
+    "edit": "编辑旅程",
+    "staying": "今晚住 {title}",
+    "leaving": "今天离开 {title}",
+    "days": "哪一天"
   },
   "ideas": {
     "empty": "想去的，先放这里",
@@ -65,7 +74,9 @@
     "empty": "出发前要做的事",
     "emptyBody": "订票、带转换插头、换点零钱。",
     "add": "添加一项",
-    "left": "{count, plural, =0 {都做完了} other {还剩 # 项}}"
+    "left": "{count, plural, =0 {都做完了} other {还剩 # 项}}",
+    "placeholder": "要做什么",
+    "remove": "删除“{title}”"
   },
   "money": {
     "spent": "一共花了",
@@ -121,14 +132,31 @@
     "expenseExample": "比如 锦市场晚饭",
     "payer": "谁付的",
     "sharedBy": "谁来分摊",
-    "each": "每人 {amount}"
+    "each": "每人 {amount}",
+    "more": "更多设置",
+    "less": "收起",
+    "local": "按 {zone} 时间安排，用 {currency} 记账",
+    "leave": "哪天离开",
+    "newIdea": "添加灵感",
+    "editIdea": "编辑灵感",
+    "destinationExample": "比如 京都、冰岛",
+    "titleExample": "不填就用目的地",
+    "titleOptional": "旅程名称（选填）",
+    "withPeople": "和谁一起",
+    "addPersonExample": "名字，按回车添加",
+    "moved": "原有安排会跟着出发日期一起挪动",
+    "remove": "移除 {name}"
   },
   "error": {
     "tripTitle": "给这段旅程起个名字",
     "what": "写一句要做什么",
     "amount": "填一个金额，比如 {example}",
     "dates": "返回日期要在出发之后",
-    "sharedBy": "至少选一个人"
+    "sharedBy": "至少选一个人",
+    "destination": "写一个想去的地方",
+    "timeZone": "没有这个时区，比如 Asia/Tokyo",
+    "currency": "没有这种货币，比如 JPY",
+    "budget": "填一个数字，比如 5000"
   },
   "kind": {
     "activity": "游玩",
@@ -145,5 +173,36 @@
     "mountain": "山",
     "coast": "海岸",
     "city": "城市"
+  },
+  "nav": {
+    "label": "主导航",
+    "add": "添加",
+    "addTo": "添加到“{title}”",
+    "stop": "安排",
+    "idea": "灵感",
+    "expense": "花费",
+    "task": "清单事项",
+    "trip": "新的旅程"
+  },
+  "signIn": {
+    "title": "登录",
+    "email": "邮箱",
+    "password": "密码",
+    "submit": "登录",
+    "busy": "正在登录",
+    "done": "已登录",
+    "passkey": "用通行密钥登录",
+    "refused": "邮箱或密码不对。",
+    "unreachable": "连不上服务器，请检查网络后再试。",
+    "failed": "没有登录成功，请再试一次。",
+    "emailError": "填写邮箱",
+    "passwordError": "填写密码",
+    "signOut": "退出登录",
+    "demo": "正在看示例",
+    "demoBody": "登录后，旅程会保存在你自己的服务器上。",
+    "leaveDemo": "登录",
+    "storage": "这个浏览器没法在本机保存数据",
+    "storageBody": "可能是无痕窗口，或者浏览器版本太旧。换一个窗口再打开。",
+    "reload": "重新打开"
   }
 }

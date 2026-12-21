@@ -15,6 +15,8 @@ export interface Snapshot {
   sync: SyncState;
   /** False until the first read from the device has finished. */
   ready: boolean;
+  /** The device refused storage, so nothing can be read or saved. */
+  failed?: boolean;
 }
 
 export type Write =

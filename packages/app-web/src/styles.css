@@ -1,0 +1,100 @@
+/* Layout shared by every app: settings and forms. The controls bring their own styles. */
+.a-settings {
+  max-width: 640px;
+  margin: 0 auto;
+  display: grid;
+  gap: 28px;
+}
+.a-settings h1 {
+  font-size: 34px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+.a-settings section > h2 {
+  margin: 0 0 10px 24px;
+  font-size: 15px;
+  font-weight: 620;
+  color: var(--t-muted);
+}
+.a-settings .t-card {
+  gap: 6px;
+  padding: 14px 24px;
+}
+.a-setting > span:first-child {
+  display: grid;
+  font-weight: 560;
+}
+.a-setting small {
+  font-size: 14px;
+  font-weight: 450;
+  color: var(--t-muted);
+}
+.a-setting .t-segmented {
+  width: 250px;
+  flex: none;
+}
+.a-setting .t-menu {
+  width: 178px;
+  flex: none;
+}
+@media (max-width: 480px) {
+  .a-setting:has(.t-segmented) {
+    display: grid;
+    gap: 10px;
+    padding: 10px 0;
+  }
+  .a-setting .t-segmented {
+    width: 100%;
+  }
+}
+
+.a-form {
+  display: grid;
+  gap: 14px;
+  padding: 12px 0 4px;
+}
+.a-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.a-choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.a-choices legend {
+  padding: 0 0 8px 2px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.a-choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.a-form-actions > p {
+  height: 0;
+  overflow: clip;
+  font-size: 14px;
+  color: var(--t-danger);
+  opacity: 0;
+  transition:
+    height 0.3s var(--t-ease-out),
+    opacity 0.2s;
+}
+.a-form-actions > p[data-shown] {
+  height: 30px;
+  opacity: 1;
+}
+.a-form-actions > div {
+  display: flex;
+  gap: 10px;
+}
+.a-form-actions .t-button {
+  width: auto;
+  flex: 1;
+}
+.a-form-actions .t-primary {
+  flex: 2;
+}

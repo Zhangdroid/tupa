@@ -2,6 +2,7 @@ import {
   createContext,
   use,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -17,6 +18,7 @@ interface Claim {
 interface Layer {
   claim: (claim: Claim) => () => void;
   stage: React.RefObject<SceneStage | null>;
+  preview: (scene: SceneName | undefined) => void;
 }
 const Context = createContext<Layer | null>(null);
 
@@ -46,14 +48,16 @@ export function SceneLayer({ children }: { children: ReactNode }) {
   const layer = useRef<HTMLDivElement>(null);
   const box = useRef<Box>(undefined);
   const current = claims.at(-1);
+  const [previewed, preview] = useState<SceneName>();
   const [last, setLast] = useState<SceneName>();
-  if (current && current.scene !== last) setLast(current.scene);
+  const shown = previewed ?? current?.scene;
+  if (shown && shown !== last) setLast(shown);
 
   const claim = useCallback((next: Claim) => {
     setClaims((all) => [...all, next]);
     return () => setClaims((all) => all.filter((item) => item !== next));
   }, []);
-  const value = useMemo(() => ({ claim, stage }), [claim]);
+  const value = useMemo(() => ({ claim, stage, preview }), [claim]);
 
   useLayoutEffect(() => {
     const element = layer.current;
@@ -96,8 +100,62 @@ export function SceneLayer({ children }: { children: ReactNode }) {
   );
 }
 
-export function useSceneStage() {
-  return use(Context)!.stage;
+/** Shows another scene in place of the one on this screen until it is given `undefined`. */
+export const useScenePreview = () => use(Context)!.preview;
+
+/**
+ * Swiping the picture morphs it towards the neighbour, exactly as far as the finger has moved.
+ * Spread the result on a `SceneSlot`.
+ */
+export function useSceneSwipe(
+  scenes: readonly SceneName[],
+  index: number,
+  onChange: (index: number) => void,
+) {
+  const { stage } = use(Context)!;
+  const drag = useRef<{ x: number; at: number; last: number; time: number; speed: number }>(null);
+  const [previous, next] = [scenes[index - 1], scenes[index + 1]];
+  useEffect(() => {
+    if (previous) stage.current?.prepare(previous);
+    if (next) stage.current?.prepare(next);
+  }, [stage, previous, next]);
+
+  const end = (event: React.PointerEvent) => {
+    const state = drag.current;
+    drag.current = null;
+    if (!state || Math.abs(state.at) < 0.001) return;
+    const step = state.at > 0 ? 1 : -1;
+    const flung = state.speed * step > 0.45;
+    const going = event.type === 'pointerup' && (Math.abs(state.at) > 0.35 || flung);
+    stage.current?.release(going ? 1 : 0, Math.min(6, Math.abs(state.speed) * 4));
+    if (going) onChange(index + step);
+  };
+  return {
+    onPointerDown(event: React.PointerEvent) {
+      if (event.button || (event.target as Element).closest('button, a')) return;
+      drag.current = {
+        x: event.clientX,
+        at: 0,
+        last: event.clientX,
+        time: event.timeStamp,
+        speed: 0,
+      };
+      event.currentTarget.setPointerCapture(event.pointerId);
+    },
+    onPointerMove(event: React.PointerEvent) {
+      const state = drag.current;
+      if (!state) return;
+      const elapsed = Math.max(1, event.timeStamp - state.time);
+      state.speed = 0.6 * state.speed + (0.4 * (state.last - event.clientX)) / elapsed;
+      [state.last, state.time] = [event.clientX, event.timeStamp];
+      const at = (state.x - event.clientX) / Math.min(420, event.currentTarget.clientWidth);
+      const target = scenes[index + (at > 0 ? 1 : -1)];
+      state.at = target ? at : 0;
+      if (target) stage.current?.scrub(scenes[index]!, target, Math.min(1, Math.abs(at)));
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+  };
 }
 
 /** Reserves the place of the illustration on this screen. */

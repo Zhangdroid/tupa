@@ -54,6 +54,12 @@ export function browserStore(options: {
   addEventListener('online', poke);
   document.addEventListener('visibilitychange', poke);
 
+  worker.onerror = () => {
+    snapshot = { ...snapshot, failed: true };
+    for (const { reject } of waiting.values()) reject(Error('storage_unavailable'));
+    waiting.clear();
+    for (const listener of listeners) listener();
+  };
   worker.postMessage({ name, ...options });
   send({ kind: 'hello' });
 

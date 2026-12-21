@@ -17,7 +17,8 @@
     "saveFailed": "That didn’t save. Your entries are still here, so please try again.",
     "today": "Today",
     "tomorrow": "Tomorrow",
-    "yesterday": "Yesterday"
+    "yesterday": "Yesterday",
+    "saving": "Saving"
   },
   "sync": {
     "synced": "Synced",

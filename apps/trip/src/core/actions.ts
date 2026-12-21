@@ -2,7 +2,7 @@ import type { Payload } from '@tupa/schemas';
 import { equalShares } from '@tupa/schemas/finance';
 import type { ItineraryDetails, TripDetails } from '@tupa/schemas/trip';
 import type { RecordStore } from '@tupa/app-web/records';
-import type { IdeaRecord, StopKind, StopRecord, TripView } from './model';
+import type { IdeaRecord, PurchaseRecord, StopKind, StopRecord, TripView } from './model';
 import type { Transfer } from './money';
 import { addDays, daysBetween, localClock, toInstant } from './time';
 
@@ -73,6 +73,17 @@ function shiftStop({ payload }: StopRecord, days: number) {
     start: move(payload.start, timeZone),
     end: payload.end && move(payload.end, endTimeZone ?? timeZone),
   });
+}
+
+/** Removes everything in the trip. Returns how to bring it all back. */
+export async function removeTrip(store: RecordStore, zoneId: string) {
+  const ids = store
+    .getSnapshot()
+    .records.filter((record) => record.zoneId === zoneId)
+    .map((record) => record.id);
+  const all = (kind: 'remove' | 'restore') => ids.map((id) => ({ kind, id }));
+  await store.write(zoneId, all('remove'));
+  return () => store.write(zoneId, all('restore'));
 }
 
 export interface StopInput {
@@ -176,20 +187,29 @@ export async function savePurchase(
   store: RecordStore,
   zoneId: string,
   input: PurchaseInput,
-  id?: string,
+  before?: PurchaseRecord,
 ) {
+  const known = before?.payload.purchase;
+  // The form offers equal shares only. Another app may have split it differently, so keep its split
+  // unless something that affects it changed.
+  const sameSplit =
+    known?.totalMinor === input.minor &&
+    (known.payers || known.payer === input.payer) &&
+    known.shares.length === input.sharedBy.length &&
+    known.shares.every((share) => input.sharedBy.includes(share.participant));
   const purchase = compact({
     title: input.title.trim(),
     day: input.day,
     currency: input.currency,
     totalMinor: input.minor,
-    payer: input.payer,
-    shares: equalShares(input.minor, input.sharedBy),
+    ...(sameSplit
+      ? { payer: known.payer, payers: known.payers, shares: known.shares }
+      : { payer: input.payer, shares: equalShares(input.minor, input.sharedBy) }),
   });
   await store.write(
     zoneId,
-    id
-      ? [{ kind: 'update', id, patch: { purchase } }]
+    before
+      ? [{ kind: 'update', id: before.id, patch: { purchase } }]
       : [{ kind: 'create', type: 'tupa.purchase', payload: { purchase } }],
   );
 }

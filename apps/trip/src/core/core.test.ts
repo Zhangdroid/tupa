@@ -4,6 +4,7 @@ import { memoryStore } from '@tupa/app-web/records';
 import { uuid7 } from '@tupa/sdk/uuid';
 import { createTrip, saveStop, settle, updateTrip } from './actions';
 import { openingDay, readTrip, readTrips } from './model';
+import { guessPlace, isZone } from './places';
 import { amountText, parseAmount, transfers } from './money';
 import { addSamples } from './samples';
 import { localClock, toInstant } from './time';
@@ -143,4 +144,20 @@ it.each(['zh-Hans', 'en'])('fills a store with valid %s samples', async (locale)
       [],
     ),
   ).not.toHaveLength(0);
+});
+
+it.each([
+  ['京都', 'Asia/Tokyo', 'JPY', 'tower'],
+  ['去冰岛看极光', 'Atlantic/Reykjavik', 'ISK', 'mountain'],
+  ['New York', 'America/New_York', 'USD', 'city'],
+  ['Lisbon, Portugal', 'Europe/Lisbon', 'EUR', 'bridge'],
+  ['A week in Kyoto', 'Asia/Tokyo', 'JPY', 'tower'],
+  ['South Africa', 'Africa/Johannesburg', 'ZAR', 'coast'],
+])('guesses local time and money for %s', (text, timeZone, currency, scene) => {
+  expect(guessPlace(text)).toEqual({ timeZone, currency, scene });
+  expect(isZone(timeZone)).toBe(true);
+});
+it('does not guess an unknown place', () => {
+  expect(guessPlace('Nowhere')).toBeUndefined();
+  expect(guessPlace('')).toBeUndefined();
 });
