@@ -11,6 +11,7 @@
     "./node-asset-cache": "./src/runtime/node-asset-cache.ts",
     "./node-asset-files": "./src/runtime/node-asset-files.ts",
     "./node-thumbnail": "./src/runtime/node-thumbnail.ts",
+    "./guest-homes": "./src/guest-homes.ts",
     "./trip": "./src/trip.ts",
     "./reminder-dispatch": "./src/reminder-dispatch.ts",
     "./background-sync": "./src/background-sync.ts",

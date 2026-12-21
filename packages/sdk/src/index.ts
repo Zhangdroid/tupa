@@ -155,6 +155,9 @@ export interface SyncProvider {
 }
 export class TupaClient implements SyncProvider {
   private url: URL;
+  get homeOrigin() {
+    return this.url.origin;
+  }
   private active?: Session;
   private session() {
     const { accessToken, refreshToken } = this.credentials;

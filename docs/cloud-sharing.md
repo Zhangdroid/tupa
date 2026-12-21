@@ -73,3 +73,27 @@ An offline or LAN-only NAS cannot serve new originals to a remote friend. Show l
 4. Enable collaborative edits after testing offline conflicts, role downgrade, removal during sync and replay after revocation.
 
 References include [WebAuthn](https://www.w3.org/TR/webauthn-3/), [OpenID Connect subject identifiers](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability) and [OAuth security best practices](https://www.rfc-editor.org/rfc/rfc9700.html).
+
+## Visit multiple homes without linking accounts
+
+Import `reviewInvitation` and `guestHomes` from `@tupa/sdk/guest-homes` in a
+trusted interactive client. Preview a canonical invitation locally. Display
+`preview.origin` in full, verify it through a trusted channel and obtain
+explicit confirmation before calling
+`preview.accept(name, {confirm: true, origin: reviewedOrigin})`. This sends the
+name and single-use invitation to that exact origin. Never let an automated
+server visit arbitrary invitation URLs. Use a transport without injected
+credentials. A lost claim response may require a new invitation.
+
+Store the returned guest credential separately and securely for that host
+and contact. Call `guestHomes([firstVisit, secondVisit])` on explicitly
+chosen sessions. Results are in input order and include no bearer tokens.
+Use origin, contact and zone together as identity. Do not trust a display
+name as proof of identity. Confirmed contact loss is `access_lost`, while
+an incomplete read is `unavailable`. Suspend access and keep unsent work
+isolated until reviewed. An active contact may have no remaining zones.
+Always recheck a grant before displaying locally stored content.
+
+This supports the existing guest protocol. There is no exchange of home
+login credentials, identity federation, automatic copying or new trust
+relationship between servers.

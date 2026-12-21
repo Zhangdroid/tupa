@@ -1,3 +1,4 @@
+import { guestHomes, reviewInvitation } from '@tupa/sdk/guest-homes';
 import { TupaClient } from '@tupa/sdk';
 import { guestListener } from './guest-listener';
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
@@ -314,6 +315,55 @@ it('limits temporary links to a single read-only space and expires them', async 
   await request('sync', undefined, guest.accessToken, zoneId, 'GET', 403);
 });
 
+it('rejects ambiguous invitation hosts before sending any claim', () => {
+  const send = vi.fn<typeof fetch>();
+  const suffix = '/share#' + 'a'.repeat(64);
+  for (const host of [
+    'http://example.org',
+    'https://user@example.org',
+    origin + '/..',
+    origin + '?',
+  ]) {
+    expect(() => reviewInvitation(host + suffix, send)).toThrow();
+  }
+  expect(send).not.toHaveBeenCalled();
+});
+
+it('drops a completed guest read if that session changes while another home responds', async () => {
+  const contact = id(),
+    second = id();
+  const make = (key: string) => ({ accessToken: 'guest_' + key.repeat(64) });
+  let release!: () => void;
+  const firstDone = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const first = new TupaClient(origin, make('a'), async () =>
+    Response.json({
+      id: contact,
+      state: 'active',
+      items: [{ zoneId: id(), name: 'Gone', role: 'edit', expires: Date.now() + 10000 }],
+    }),
+  );
+  const read = first.shared.bind(first);
+  vi.spyOn(first, 'shared').mockImplementation(async () => {
+    const page = await read();
+    release();
+    return page;
+  });
+  const other = new TupaClient('https://other.example', make('b'), async () => {
+    await firstDone;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    first.credentials = make('c');
+    return Response.json({ id: second, state: 'pending', items: [] });
+  });
+  const result = await guestHomes([
+    { remote: first, contact },
+    { remote: other, contact: second },
+  ]);
+  expect(result[0]).toEqual({ origin, contact, state: 'unavailable', items: [] });
+  expect(result[1]?.state).toBe('pending');
+});
+
 it('exchanges independent grants between two homes without forwarding either login', async () => {
   const second = local(
     join(root, 'friend'),
@@ -357,10 +407,36 @@ it('exchanges independent grants between two homes without forwarding either log
         expect(bearer === null || bearer.startsWith('Bearer guest_')).toBe(true);
         return send(instance, host)(url, init);
       };
-    const a = await TupaClient.accept(one.link, 'Friend', receive(app, origin));
+    const transport = vi.fn(receive(app, origin));
+    const preview = reviewInvitation(one.link, transport);
+    expect(JSON.parse(JSON.stringify(preview))).toEqual({ origin });
+    await expect(preview.accept('Friend', { origin: remoteOrigin, confirm: true })).rejects.toThrow(
+      'host_confirmation_required',
+    );
+    expect(transport).not.toHaveBeenCalled();
+    const a = await preview.accept('Friend', { origin, confirm: true });
+    await expect(preview.accept('Friend', { origin, confirm: true })).rejects.toThrow(
+      'claim_started',
+    );
+    expect((await guestHomes([a]))[0]?.state).toBe('pending');
     const b = await TupaClient.accept(two.link, 'Home', receive(other, remoteOrigin));
     await home.approve(a.contact, a.code!);
     await friend.approve(b.contact, b.code!);
+    const directory = await guestHomes([a, b]);
+    expect(directory.map((row) => [row.origin, row.state, row.items[0]?.zoneId])).toEqual([
+      [origin, 'active', trip.id],
+      [remoteOrigin, 'active', album.id],
+    ]);
+    expect(JSON.stringify(directory)).not.toContain('guest_');
+    await expect(guestHomes([a, a])).rejects.toThrow('invalid_guest_scope');
+    await expect(guestHomes([{ ...a, remote: home }])).rejects.toThrow('invalid_guest_scope');
+    const missing = new TupaClient(remoteOrigin, b.remote.credentials, async () => {
+      throw Error('offline');
+    });
+    expect((await guestHomes([a, { ...b, remote: missing }])).map((row) => row.state)).toEqual([
+      'active',
+      'unavailable',
+    ]);
     const sharedTrip = a.remote.inZone(trip.id),
       sharedAlbum = b.remote.inZone(album.id);
     await sharedTrip.update(item.id, { title: 'New date' });
@@ -368,6 +444,7 @@ it('exchanges independent grants between two homes without forwarding either log
     expect((await b.remote.shared()).items[0]?.zoneId).toBe(album.id);
     const copy = await home.saveCopy(await sharedAlbum.get(photo.id), sharedAlbum);
     await friend.revoke(b.contact);
+    expect((await guestHomes([a, b])).map((row) => row.state)).toEqual(['active', 'access_lost']);
     await expect(sharedAlbum.download(hash)).rejects.toThrow('share_unavailable');
     expect(copy.id).not.toBe(photo.id);
     expect(new Uint8Array(await home.download(hash))).toEqual(new Uint8Array(raw));
