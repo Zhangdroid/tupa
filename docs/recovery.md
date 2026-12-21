@@ -56,7 +56,9 @@ Configure the job's cleanup step to restart the same release if the job stopped 
 
 ## Rehearse with disposable data
 
-After `pnpm build`, run `python3 -I -B scripts/recovery-smoke.py` on macOS or Linux. It starts disposable loopback servers, simulates a release with a pending migration and restores its pre-migration snapshot. It verifies sign-in, original file bytes, history, search and continued sync through HTTP. The script uses the local Node release and CLI for process management. The [portable HTTP and MCP suite](../conformance/v1/README.md) runs separately against any implementation.
+After `pnpm build`, run `python3 -I -B scripts/recovery-smoke.py` on macOS or Linux. It starts disposable loopback servers, simulates a release with a pending migration and restores its pre-migration snapshot. It verifies sign-in, original file bytes, history, search and continued sync through HTTP. The script uses the local Node release and CLI for process management. For the additional upgrade and rollback test in CI, run `python3 -I -B scripts/recovery-smoke.py --previous` in a full checkout. This builds the pinned `31e36f9` server and workspace sources with the current external dependencies. The test creates disposable data under the old server, starts the candidate with the same files, checks existing sessions and the duplicate index, replays a lost acknowledgement and submits a queued update. It verifies that a stale change is rejected and a restart produces no duplicate. Finally it boots the older server against a restored copy of the pre-upgrade backup. Writes accepted after cutover are absent from that backup. Preserve and reconcile them before a real rollback.
+
+The [portable HTTP and MCP suite](../conformance/v1/README.md) runs separately against any implementation.
 
 ## SQLite with S3-compatible objects
 

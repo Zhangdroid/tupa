@@ -72,8 +72,8 @@ jobs:
         run: docker compose down --volumes
       - name: Build the standalone server
         run: pnpm build
-      - name: Rehearse stopped installation recovery
-        run: python3 -I -B scripts/recovery-smoke.py
+      - name: Rehearse stopped recovery and upgrade a pinned server with pending edits
+        run: python3 -I -B scripts/recovery-smoke.py --previous
       - name: Check offline image and scanned PDF OCR
         run: node scripts/memory-smoke.mjs --pdf
       - name: Preserve the passing suite and baseline

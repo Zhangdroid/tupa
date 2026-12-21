@@ -12,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+import zipfile
 from contextlib import contextmanager
 from urllib.parse import urlsplit
 
@@ -19,6 +20,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "conformance/v1"))
 from wire import Client
 from test_rehearsal import checkpoint, verify_checkpoint
+
+
+PREVIOUS = "--previous" in sys.argv
+if PREVIOUS:
+    sys.argv.remove("--previous")
 
 
 class Recovery(unittest.TestCase):
@@ -38,11 +44,11 @@ class Recovery(unittest.TestCase):
         self.env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "LANG") if k in os.environ}
 
     @contextmanager
-    def start(self, folder):
+    def start(self, folder, *, previous=None):
         env = dict(self.env, PORT=str(self.port), TUPA_DATA=str(folder),
                    TUPA_ORIGIN=self.origin, TUPA_BOOTSTRAP=self.key,
                    TUPA_BACKUP_DIR=str(self.backups), TUPA_AI="off")
-        child = subprocess.Popen(["node", ROOT / "dist/server.mjs"], cwd=self.root, env=env)
+        child = subprocess.Popen(["node", (previous or ROOT) / "dist/server.mjs"], cwd=previous or self.root, env=env)
         try:
             for _ in range(150):
                 if child.poll() is not None:
@@ -183,6 +189,65 @@ class Recovery(unittest.TestCase):
             calendar.write_text("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:1\nSUMMARY:Private\n"
                                 "DTSTART:20261221T120000Z\nEND:VEVENT\nEND:VCALENDAR")
             self.assertEqual(run("ics", calendar)["created"], 1)
+
+    @unittest.skipUnless(PREVIOUS, "Pass --previous in a full checkout to build the pinned release")
+    def test_previous_release_with_queued_edits(self):
+        # A fixed, reviewed source tree. Never accept a revision from a peer.
+        revision = "31e36f99c53bfb7f203ede02fc674f904e4f7a75"
+        old = self.root / "previous"
+        old.mkdir()
+        archive = self.root / "previous.zip"
+        subprocess.run(["git", "archive", "--format=zip", "-o", archive, revision,
+                        "server", "packages", "scripts", "tsconfig.base.json", "package.json"],
+                       cwd=ROOT, check=True, timeout=30)
+        with zipfile.ZipFile(archive) as src:
+            src.extractall(old)
+        # Resolve the old workspace packages before the installed external dependencies.
+        scoped = old / "node_modules/@tupa"
+        scoped.mkdir(parents=True)
+        for name in ("schemas", "sdk"):
+            (scoped / name).symlink_to(old / "packages" / name, target_is_directory=True)
+        subprocess.run([ROOT / "node_modules/.bin/esbuild", "server/runtime/node.ts",
+                        "--bundle", "--platform=node", "--format=esm", "--target=node24",
+                        "--outfile=dist/server.mjs",
+                        "--banner:js=import { createRequire } from 'node:module'; const require=createRequire(import.meta.url)"],
+                       cwd=old, env=dict(self.env, NODE_PATH=str(ROOT / "node_modules")),
+                       check=True, timeout=60)
+        data = self.root / "before"
+        login = {"email": "upgrade@example.test", "password": secrets.token_hex(24)}
+        with self.start(data, previous=old) as public:
+            pair = public.post("auth/register", {**login, "bootstrap": self.key}, 201)
+            api = public.as_token(pair["accessToken"])
+            places = [api.create("tupa.place", {"name": name}) for name in ("Kyoto", "KYOTO")]
+            task = api.create("tupa.task", {"title": "Pack", "done": False, "custom": [1, "茶"]})
+            route = "records/" + task["id"]
+            applied = {"operations": [{"op": "01900000-0000-7000-8000-000000000001",
+                                       "id": task["id"], "patch": {"title": "Pack warm clothes"}}]}
+            queued = {"operations": [{"op": "01900000-0000-7000-8000-000000000002",
+                                      "id": task["id"], "patch": {"done": True}}]}
+            ack = api.post("sync", applied)
+            cursor = api.get("sync")["cursor"]
+            stale = {"patch": {"title": "Stale"}, "expected": task["updatedAt"]}
+        self.assertEqual(list(self.backups.iterdir()), [])
+        with self.start(data):
+            session, = api.get("me/sessions")["items"]
+            self.assertTrue(session["current"])
+            match, = api.post("entities/duplicates/preview", {"type": "tupa.place"})["items"]
+            self.assertEqual({match["id"], match["otherId"]}, {p["id"] for p in places})
+            self.assertEqual(api.post("sync", applied), ack)
+            api.call("PATCH", route, stale, 409)
+            result = api.post("sync", queued)
+        with self.start(data):
+            self.assertEqual(api.post("sync", queued), result)
+            change, = api.get("sync?cursor=" + str(cursor))["items"]
+            self.assertEqual(change["record"]["payload"],
+                             {"title": "Pack warm clothes", "done": True, "custom": [1, "茶"]})
+        archive, = self.backups.iterdir()
+        self.cli("restore", archive, self.root / "rollback")
+        with self.start(self.root / "rollback", previous=old):
+            self.assertFalse(api.get(route)["payload"]["done"])
+            self.assertEqual(api.post("sync", applied), ack)
+            self.assertEqual(api.get("sync")["cursor"], cursor)
 
     def test_recover_before_upgrade(self):
         login = {"email": "owner@example.test", "password": secrets.token_hex(24)}
