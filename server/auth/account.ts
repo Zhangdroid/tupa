@@ -1,3 +1,4 @@
+import { loginSessionRoutes } from './sessions';
 import { builtinAppManifests } from '@tupa/schemas/app-manifests';
 import { authorizationRoutes } from './authorizations';
 import { proposalManagement } from './proposals';
@@ -69,6 +70,7 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
   me.get('/app-manifests', (c) => c.json(builtinAppManifests()));
   appGrantRoutes(me, platform);
   authorizationRoutes(me, platform);
+  loginSessionRoutes(me, platform);
   proposalManagement(me, platform);
   accessAuditRoutes(me, platform);
   privateReferences(me, platform);

@@ -1,3 +1,4 @@
+import { sessionId, loginSessions, authorizationImpact } from '@tupa/schemas/sessions';
 import {
   proposalPreview,
   proposalReview,
@@ -584,6 +585,17 @@ export class TupaClient implements SyncProvider {
   }
   async appManifests() {
     return validateAppCatalog(await this.json<unknown>('me/app-manifests'));
+  }
+  async loginSessions() {
+    return loginSessions.parse(await this.json('me/sessions'));
+  }
+  async revokeSession(id: string) {
+    await this.send('me/sessions/' + sessionId.parse(id), 'DELETE');
+  }
+  async authorizationImpact(appId: string) {
+    return authorizationImpact.parse(
+      await this.json('me/authorizations/impact', 'POST', { appId }),
+    );
   }
   authorizations() {
     return this.json<Authorizations>('me/authorizations');

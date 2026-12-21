@@ -1,3 +1,4 @@
+import { loginSessions, authorizationImpact } from '@tupa/schemas/sessions';
 import {
   proposalPreviewInput,
   proposalReviewInput,
@@ -59,6 +60,7 @@ const signIn = z.object({
 });
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
+  'POST /v1/me/authorizations/impact': revokeApplicationInput,
   'POST /v1/me/authorizations/revoke': revokeApplicationInput,
   ...shareBodies,
   'POST /v1/projections/delta': projectionDeltaInput,
@@ -180,6 +182,8 @@ const graphQueries: Record<string, z.ZodObject> = {
 
 const responses: Record<string, z.ZodType> = {
   'GET /v1/me/app-manifests': appManifestCatalog,
+  'GET /v1/me/sessions': loginSessions,
+  'POST /v1/me/authorizations/impact': authorizationImpact,
   'GET /v1/me/authorizations': authorizations,
   'GET /v1/timeline/history': historyPage,
   'POST /v1/entities/duplicates/preview': duplicatePreview,
