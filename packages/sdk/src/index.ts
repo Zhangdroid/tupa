@@ -1,3 +1,10 @@
+import {
+  personGraphInput,
+  personGraph,
+  isolatePerson,
+  type PersonGraphInput,
+  type IsolatePerson,
+} from '@tupa/schemas/person-graph';
 import type {
   MemoryRules,
   MemorySelection,
@@ -770,6 +777,26 @@ export class TupaClient implements SyncProvider {
         'entities/' + encodeURIComponent(id) + '/cluster' + (params.size ? '?' + params : ''),
       ),
     );
+  }
+  async personGraph(input: PersonGraphInput) {
+    const scope = personGraphInput.parse(input);
+    const session = this.credentials;
+    const page = personGraph.parse(await this.json('me/people/graph', 'POST', scope));
+    const root = page.members[0]!.graph.entity;
+    const zones = page.members.map((m) => m.graph.entity.zoneId);
+    if (
+      this.credentials !== session ||
+      root.id !== scope.personId ||
+      root.zoneId !== scope.zoneId ||
+      new Set(zones).size !== zones.length ||
+      zones.some((z) => !scope.zoneIds.includes(z)) ||
+      page.members.some((m) => m.graph.items.some((e) => e.origin === 'ai'))
+    )
+      throw Error('graph_scope_changed');
+    return page;
+  }
+  async isolatePerson(input: IsolatePerson) {
+    await this.send('me/people/isolation', 'POST', isolatePerson.parse(input));
   }
   async knowledgeGraph(id: string, query: KnowledgeQuery = {}) {
     const params = new URLSearchParams();
