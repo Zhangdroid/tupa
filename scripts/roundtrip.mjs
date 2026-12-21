@@ -12,6 +12,7 @@ const config = resolve('server/wrangler.json');
 const wrangler = resolve('node_modules/.bin/wrangler');
 const services = [];
 const secret = () => randomBytes(32).toString('hex');
+const pepper = secret();
 const key = secret(),
   localKey = secret();
 const env = {
@@ -95,7 +96,7 @@ try {
     'TUPA_ORIGIN=https://worker.example\nTUPA_BOOTSTRAP=' +
       key +
       '\nTUPA_PEPPER=' +
-      secret() +
+      pepper +
       '\n' +
       storage,
     {
@@ -138,7 +139,24 @@ try {
     {},
     src,
   );
-  if (process.argv.includes('--conformance')) {
+  if (process.argv.includes('--recovery')) {
+    const { exerciseD1 } = await import('./recovery-d1-smoke.mjs');
+    const worker = services.at(-1);
+    await exerciseD1({
+      url,
+      key,
+      config,
+      temp,
+      pepper,
+      port,
+      start,
+      stop: async () => {
+        const exited = once(worker, 'exit');
+        worker.kill('SIGTERM');
+        await exited;
+      },
+    });
+  } else if (process.argv.includes('--conformance')) {
     const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
     for (const [name, origin, bootstrap] of [
       ['Node', local, localKey],

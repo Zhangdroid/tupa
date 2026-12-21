@@ -35,7 +35,7 @@ In the planned apps, you can edit a trip offline and sync when you reconnect. Yo
 | [Edit records offline](docs/offline.md)                | Keep edits in SQLite across restarts and reconcile with the cloud on reconnect.                            |
 | [Link people and events](docs/entities.md)             | Connect people, organizations, places and events inside a space.                                           |
 | [Limit app access](docs/app-grants.md)                 | Share selected evidence or ongoing structured times, then revoke access independently.                     |
-| [Recover a local installation](docs/recovery.md)       | Verify a stopped installation backup and rehearse upgrades in a separate directory.                        |
+| [Back up and recover](docs/recovery.md)                | Rehearse encrypted backups, upgrades and recovery from SQLite, D1 and object storage.                      |
 | [Move your data](docs/cloud-archive.md)                | Export a space with its records and original files, then restore it on a different host.                   |
 
 ## Get started

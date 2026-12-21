@@ -119,3 +119,24 @@ WantedBy=timers.target
 ```
 
 Reload with `systemctl --user daemon-reload`. During a maintenance window, run `systemctl --user start tupa-backup.service`, inspect the journal for a successful snapshot and check the original service. Enable with `systemctl --user enable --now tupa-backup.timer`. Monitor failures and missing daily successes independently. The job takes an exclusive lock, stops an active service and attempts to restart it on normal exit, error or termination. It leaves an inactive service stopped. Do not use this wrapper for multiple writers or an external restart supervisor.
+
+## Worker disaster recovery to an independent host
+
+This procedure moves a stopped Workers installation using D1 and R2 (or S3) to standalone SQLite and local or S3-compatible objects. It preserves account credentials, changes, sessions and private grants. It does not provision resources, write to the source database, copy deployment secrets or import into another D1 database. Custom extension tables and other external services require a separate plan.
+
+1. Preserve the original `TUPA_PEPPER`, origin, deployment configuration and release separately. Without the exact pepper, the original passwords cannot be verified. Do not put deployment secrets in the backup directory.
+2. Quiesce every writer including scheduled Workers, indexers, object cleanup and external clients. Keep them stopped until the command finishes. Use a private, encrypted scratch volume and an existing trusted backup destination. Budget for D1 queries, object reads and network transfer.
+3. Run `pnpm build` in a matching release checkout. Supply `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` with D1 query access and the read-only S3-compatible source settings above. Pass the D1 database UUID as the source. Set `TUPA_D1_STOPPED=1` only once writers are stopped. Use one of the two options below.
+
+```sh
+node scripts/recovery.mjs backup-d1 "$DATABASE_ID" /mnt/private/from-worker
+node scripts/vault.mjs save-d1 "$DATABASE_ID"
+```
+
+4. Restore using the corresponding local or S3 restore command. Configure the recovered Node service with the original `TUPA_PEPPER` and `TUPA_ORIGIN`. Review old access grants and sessions offline. Test sign-in, history, search, file bytes and a new edit before switching clients. Ensure only one host accepts writes.
+
+The reader uses the [D1 query API](https://developers.cloudflare.com/api/d1/methods/query/). [D1 SQL export has restrictions with virtual tables](https://developers.cloudflare.com/d1/best-practices/import-export-data/). The reader compares the full migration list, copies ordinary application rows in pages, preserves sequence counters and checks a second scan for differences. Two reads cannot guarantee a consistent point in time with live writers. It recreates triggers from the trusted release and rebuilds both full-text indexes locally. It refuses mismatched migrations, unsupported tables and malformed or incomplete data. Do not drop source indexes. The supplied rehearsal uses a local Worker, D1 and R2 and a simulated REST transport.
+
+```sh
+node scripts/roundtrip.mjs --recovery
+```

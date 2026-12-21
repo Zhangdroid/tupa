@@ -47,6 +47,8 @@ jobs:
         run: pnpm test:contract
       - name: Round-trip from Workers emulation into standalone storage
         run: pnpm cloud:roundtrip
+      - name: Recover a stopped D1 and R2 installation into standalone storage
+        run: node scripts/roundtrip.mjs --recovery
       - name: Combine Workers and D1 with the S3 fixture
         run: node scripts/roundtrip.mjs --s3
       - name: Test the self-hosted container

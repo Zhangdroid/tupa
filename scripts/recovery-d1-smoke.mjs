@@ -1,0 +1,106 @@
+import { createHash, randomBytes } from 'node:crypto';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+import { getPlatformProxy } from 'wrangler';
+import { d1Reader, snapshotD1 } from './recovery-d1.mjs';
+import { restore } from './recovery-core.mjs';
+
+export async function exerciseD1({ url, key, config, temp, pepper, port, start, stop }) {
+  let token;
+  let origin = url;
+  async function call(path, method = 'GET', body) {
+    const headers = {};
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (body && !Buffer.isBuffer(body)) {
+      headers['Content-Type'] = 'application/json';
+      body = JSON.stringify(body);
+    }
+    const response = await fetch(origin + '/v1/' + path, { method, headers, body });
+    if (!response.ok) throw Error(method + ' ' + path + ' ' + response.status);
+    return response.headers.get('content-type')?.includes('json')
+      ? response.json()
+      : Buffer.from(await response.arrayBuffer());
+  }
+  const login = { email: 'recovery@example.test', password: randomBytes(20).toString('hex') };
+  token = (await call('auth/register', 'POST', { ...login, bootstrap: key })).accessToken;
+  const bytes = randomBytes(1024);
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  await call('assets/' + hash, 'PUT', bytes);
+  const record = await call('records', 'POST', {
+    type: 'tupa.file',
+    payload: { title: 'Before', assetId: hash },
+  });
+  const path = 'records/' + record.id;
+  await call(path, 'PATCH', { patch: { title: 'After' } });
+  const history = await call(path + '/history');
+  await stop();
+  const archive = join(temp, 'archive');
+  const platform = await getPlatformProxy({
+    configPath: config,
+    envFiles: [],
+    remoteBindings: false,
+    persist: { path: join(temp, 'cf', 'v3') },
+  });
+  try {
+    const read = d1Reader(
+      '00000000-0000-0000-0000-000000000001',
+      {
+        TUPA_D1_STOPPED: '1',
+        CLOUDFLARE_ACCOUNT_ID: 'a'.repeat(32),
+        CLOUDFLARE_API_TOKEN: 'fixture',
+      },
+      async (endpoint, options) => {
+        assert.equal(new URL(endpoint).origin, 'https://api.cloudflare.com');
+        assert.equal(options.redirect, 'error');
+        const { sql } = JSON.parse(options.body);
+        assert.match(sql, /^SELECT /);
+        const result = await platform.env.DB.prepare(sql).all();
+        return Response.json({ success: true, result: [result] });
+      },
+    );
+    const objects = {
+      get: async (key) => (await platform.env.ASSETS.get(key))?.arrayBuffer() ?? null,
+    };
+    await snapshotD1(read, objects, archive);
+    await assert.rejects(
+      snapshotD1(async () => [], objects, join(temp, 'invalid')),
+      /incompatible_migrations/,
+    );
+    let scans = 0;
+    await assert.rejects(
+      snapshotD1(
+        async (sql) => {
+          const rows = await read(sql);
+          if (sql.includes('rowid AS _position,* FROM "users"') && ++scans === 2)
+            rows[0].name = 'concurrent change';
+          return rows;
+        },
+        objects,
+        join(temp, 'changed'),
+      ),
+      /source_changed/,
+    );
+  } finally {
+    await platform.dispose();
+  }
+  const target = join(temp, 'recovered');
+  await restore(archive, target);
+  const number = await port();
+  origin = await start(
+    process.execPath,
+    ['dist/server.mjs'],
+    { TUPA_DATA: target, TUPA_PEPPER: pepper, TUPA_HOST: '127.0.0.1', PORT: String(number) },
+    number,
+  );
+  token = undefined;
+  token = (await call('auth/login', 'POST', login)).accessToken;
+  assert.ok(token);
+  assert.equal((await call(path)).payload.title, 'After');
+  assert.deepEqual(await call(path + '/history'), history);
+  assert.deepEqual(await call('assets/' + hash), bytes);
+  await call(path, 'PATCH', { patch: { title: 'Recovered' } });
+  assert.equal((await call(path + '/history')).items.length, history.items.length + 1);
+  console.log(
+    'D1 and R2 recovery verified with a fresh login, original history, file bytes and a new edit.',
+  );
+}

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { backup, restore, verify } from './recovery-core.mjs';
+import { backupD1 } from './recovery-d1.mjs';
 import { backupRemote, restoreObjects } from './recovery-store.mjs';
 
 const execute = promisify(execFile);
@@ -56,7 +57,9 @@ async function configuration(source) {
 
 async function restic(cwd, ...args) {
   const env = Object.fromEntries(
-    Object.entries(process.env).filter(([k]) => !k.startsWith('TUPA_')),
+    Object.entries(process.env).filter(
+      ([k]) => !k.startsWith('TUPA_') && k !== 'CLOUDFLARE_API_TOKEN',
+    ),
   );
   try {
     const { stdout } = await execute('restic', ['--no-cache', '--quiet', ...args], {
@@ -84,7 +87,11 @@ async function snapshots(root) {
 async function run(root, operation, source, destination) {
   const archive = join(root, 'archive');
   const copy = join(root, 'copy');
-  const saving = operation === 'save' || operation === 'save-s3';
+  const saving = new Map([
+    ['save', backup],
+    ['save-s3', backupRemote],
+    ['save-d1', backupD1],
+  ]).get(operation);
   const restoring = operation === 'restore' || operation === 'restore-s3';
   requireValue(
     (saving || restoring || operation === 'verify' || operation === 'list') &&
@@ -92,11 +99,11 @@ async function run(root, operation, source, destination) {
       (restoring ? !!destination : destination === undefined),
     'invalid_arguments',
   );
-  await configuration(saving ? source : undefined);
+  await configuration(saving && saving !== backupD1 ? source : undefined);
   if (operation === 'list') return { items: await snapshots(root) };
   let snapshot = source;
   if (saving) {
-    await (operation === 'save' ? backup : backupRemote)(source, archive);
+    await saving(source, archive);
     const output = await restic(archive, 'backup', '--json', '--tag', tag, '.');
     const summary = JSON.parse(output.trim().split('\n').at(-1));
     requireValue(

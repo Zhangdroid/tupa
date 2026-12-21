@@ -14,6 +14,7 @@ export function environment(file = '.env', shell: NodeJS.ProcessEnv = process.en
     'PORT',
     'CLOUDFLARE_ACCOUNT_ID',
     'TUPA_DATA',
+    'TUPA_PEPPER',
     'TUPA_BACKUP_DIR',
     'TUPA_ORIGIN',
     'TUPA_BOOTSTRAP',
