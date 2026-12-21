@@ -1,5 +1,7 @@
 """An installed declaration makes any record type a first-class, separately permitted type."""
 
+import json
+
 from wire import Case
 
 
@@ -130,6 +132,67 @@ class Apps(Case):
         self.issuer.delete(APPS + "example.piano")
         source.get("sync", 401)
         self.assertEqual(self.api.get("records/" + first["id"]), first)
+
+    def test_memory_and_mcp_are_separate_opt_ins(self):
+        notes = {"type": "tupa.note", "mode": "read"}
+        agent = "example.assistant"
+        self.install({"version": 2, "appId": agent, "types": {}, "access": [
+            notes, {"type": PRACTICE, "fields": ["piece", "minutes"]}]})
+        note = self.api.create("tupa.note", {"title": "Tea", "content": "Private teapot"})
+        task = self.api.create("tupa.task", {"title": "Private task"})
+        played = self.api.create(PRACTICE, SESSION)
+        self.api.settle()
+
+        def connect(*access, **switches):
+            grant = self.issuer.post(APPS + agent + "/credentials", {
+                "zoneId": self.zone, "access": list(access), **switches}, 201)
+            return self.public.as_token(grant["token"]), grant
+
+        def call(app, name, args=None):
+            return json.loads(app.rpc(name, args)["result"]["content"][0]["text"])
+
+        def tools(app):
+            return {tool["name"] for tool in app.rpc()["result"]["tools"]}
+
+        query = {"q": "private"}
+        plain, _ = connect(notes)
+        plain.post("memory/search", query, 403)
+        plain.get("app/memories", 403)
+        plain.rpc(status=403)
+        only_mcp, _ = connect(notes, allowMcp=True)
+        self.assertNotIn("search_memory", tools(only_mcp))
+        only_memory, _ = connect(notes, allowMemory=True)
+        only_memory.rpc(status=403)
+        self.assertEqual(only_memory.get("app/memories")["items"], [])
+
+        app, grant = connect(notes, allowMemory=True, allowMcp=True)
+        self.assertTrue(grant["allowMemory"] and grant["allowMcp"])
+        self.assertFalse(tools(app) & {"create_record", "update_record", "create_note",
+                                       "create_relation", "get_file", "list_files"})
+        found = app.post("memory/search", query)
+        self.assertEqual([i["recordId"] for i in found["items"]], [note["id"]])
+        self.assertEqual(call(app, "search_memory", query)["items"], found["items"])
+        event = self.issuer.get("me/access-audit?limit=1")["items"][0]
+        self.assertEqual((event["recipient"], event["appId"], event["source"], event["purpose"],
+                          event["grantId"], event["result"]),
+                         ("app", agent, "mcp", "search_memory", grant["id"], "ok"))
+        self.assertEqual(call(app, "get_record", {"id": note["id"]}), note)
+        self.assertTrue(app.rpc("get_record", {"id": task["id"]})["result"]["isError"])
+
+        # One field is searchable. Its record's other text and time stay hidden.
+        partial, _ = connect({"type": PRACTICE, "fields": ["piece"]},
+                             allowMemory=True, allowMcp=True)
+        self.assertEqual(partial.post("memory/search", query)["items"], [])
+        hit, = partial.post("memory/search", {"q": "Clair de Lune"})["items"]
+        self.assertEqual((hit["recordId"], hit["event"]), (played["id"], None))
+        self.assertNotIn(SESSION["playedAt"][:10], json.dumps(hit))
+        shared = PIANO["types"][PRACTICE]
+        self.install({**PIANO, "types": {PRACTICE: {**shared, "shares": ["minutes"]}}})
+        self.assertEqual(partial.post("memory/search", {"q": "Clair de Lune"})["items"], [])
+
+        self.issuer.post("me/authorizations/revoke", {"appId": agent}, 204)
+        app.rpc(status=401)
+        app.post("memory/search", query, 401)
 
     def test_declared_dates_and_suggestions(self):
         record = self.api.create(PRACTICE, SESSION)

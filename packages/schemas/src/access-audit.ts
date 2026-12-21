@@ -20,6 +20,8 @@ export type AccessAuditQuery = z.output<typeof accessAuditQuery>;
 // from the wire as the audit purpose.
 const tools = z.enum([
   'search_memory',
+  'list_memories',
+  'read_shared_fields',
   'search',
   'list_records',
   'get_timeline',

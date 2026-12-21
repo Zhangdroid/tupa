@@ -71,9 +71,11 @@ function summarize(rows: Row[]) {
         fields: grant.fields,
       });
     } else if (kind === 'app') {
-      const { appId, types, access } = appCredential.parse(JSON.parse(config));
+      const { appId, types, access, allowMemory, allowMcp } = appCredential.parse(
+        JSON.parse(config),
+      );
       requireThat(zoneId, 500, 'invalid_grant');
-      add(appId, { kind, id, expiresAt, zoneId, types, access });
+      add(appId, { kind, id, expiresAt, zoneId, types, access, allowMemory, allowMcp });
     } else {
       const { appId, bindingId, purpose } = JSON.parse(config) as { appId: string } & Extract<
         NamedGrant,

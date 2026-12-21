@@ -3,6 +3,7 @@ import { locate, resolveRegion } from './regions';
 import { kind, uuid } from '@tupa/schemas';
 import { requireThat, type Platform, type Principal, type Arg, type DB } from '../core/platform';
 import { datedTypes } from '../apps/declarations';
+import type { AppView } from '../apps/view';
 import { currentSeries, searchEvidence } from './evidence';
 import { expanded } from './terms';
 import { dayBounds, dayFor, driving, eventTypes, validZone } from './events';
@@ -111,7 +112,8 @@ export async function coverage(db: DB, zone: string) {
   );
   return row!;
 }
-export async function searchMemory(platform: Platform, p: Principal, raw: unknown) {
+export async function searchMemory(platform: Platform, p: Principal, raw: unknown, view?: AppView) {
+  requireThat(!p.app || view, 403, 'app_forbidden');
   const { db, memory } = platform;
   requireThat(memory, 503, 'memory_unavailable');
   const f = memoryQuery.parse(raw);
@@ -151,11 +153,25 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
       requireThat((await db.all(owned, key)).length === selected.length, 404, 'zone_not_found');
   }
   await verifySelection();
-  const args: Arg[] = [key, ...(f.type ? [f.type] : [])];
-  const typed = f.type ? ' AND r.type=?' : '';
+  // An app matches whole records of some types and only approved fields of
+  // others. Apply the limit inside every collector, so hidden text cannot take
+  // the place of a permitted result.
+  const args: Arg[] = [
+    key,
+    ...(f.type ? [f.type] : []),
+    ...(view ? [JSON.stringify(view.whole), JSON.stringify(view.anchors)] : []),
+  ];
+  const typed =
+    (f.type ? ' AND r.type=?' : '') +
+    (view
+      ? ` AND (r.type IN (SELECT value FROM json_each(?)) OR EXISTS(SELECT 1 FROM json_each(?) v
+          WHERE json_extract(v.value,'$[0]')=r.type
+          AND substr(m.anchor,1,length(json_extract(v.value,'$[1]')))=json_extract(v.value,'$[1]')))`
+      : '');
+  const privatePlaces = !all && (!view || view.whole.includes('tupa.place'));
   const resolution = day
     ? undefined
-    : await resolveRegion(db, memory.regions, f.q, all ? undefined : p.zoneId);
+    : await resolveRegion(db, memory.regions, f.q, privatePlaces ? p.zoneId : undefined);
   const region = resolution?.state === 'resolved' ? resolution.region : undefined;
   // The original embedding query never contains private aliases from a place.
   const query = expanded(f.q, memory.aliases);
@@ -186,17 +202,19 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
       const { vector } = await engine.run('embed', { text: embedding });
       const hits: { part: number; similarity: number }[] = [];
       let limited = false;
-      for (const id of zones) {
-        const found = await (platform.vectorLookup ?? sqliteVectors)({
-          db,
-          zone: id,
-          model: engine.space,
-          vector,
-          type: f.type,
-        });
-        limited ||= found.truncated;
-        hits.push(...found.hits.sort((a, b) => b.similarity - a.similarity).slice(0, 60));
-      }
+      const types = view ? view.types.filter((type) => !f.type || type === f.type) : [f.type];
+      for (const id of zones)
+        for (const type of types) {
+          const found = await (platform.vectorLookup ?? sqliteVectors)({
+            db,
+            zone: id,
+            model: engine.space,
+            vector,
+            type,
+          });
+          limited ||= found.truncated;
+          hits.push(...found.hits.sort((a, b) => b.similarity - a.similarity).slice(0, 60));
+        }
       vectors = limited ? 'limited' : 'ready';
       for (const [i, hit] of hits
         .sort((a, b) => b.similarity - a.similarity)
@@ -215,8 +233,10 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
    WHERE d.zone ` +
         scope +
         typed +
+        (view ? ' AND r.type IN (SELECT value FROM json_each(?))' : '') +
         ' AND d.start>=? AND d.start<? AND memory_fts MATCH ? ORDER BY rank LIMIT 100',
       ...args,
+      ...(view ? [JSON.stringify(view.dated)] : []),
       ...bounds,
       match,
     );
@@ -238,7 +258,7 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
     text.forEach(({ part }, i) => candidates.push({ part, score: 1.2 / (20 + i), method: 'text' }));
   }
   const ids = JSON.stringify([...new Set(candidates.map((c) => c.part))]);
-  const rows = await db.all<Row>(
+  const found = await db.all<Row>(
     `SELECT m.rowid AS part,m.zone,m.id,d.op,r.type,d.series,d.changed,d.start,d.status,d.details,m.anchor,m.excerpt,
  substr(coalesce(json_extract(r.doc,'$.payload.title'),json_extract(r.doc,'$.payload.subject'),r.type),1,240) AS title
  FROM memory_parts m JOIN memory_docs d ON d.zone=m.zone AND d.id=m.id
@@ -252,6 +272,7 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
     ids,
     ...args,
   );
+  const rows = view ? found.flatMap((row) => view.release(row) ?? []) : found;
   // An exhausted media job must not block unrelated appointments. A missing
   // event projection could contain a cancellation, even outside the requested day.
   const [status] = await db.all<{ pending: number; failed: number; missingEvents: number }>(
@@ -262,10 +283,16 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
         SELECT 1 FROM records r WHERE r.zone=j.zone AND r.id=j.id AND r.deleted=0
         AND r.type IN (SELECT value FROM json_each(?))
         AND NOT EXISTS (SELECT 1 FROM memory_docs d WHERE d.zone=r.zone AND d.id=r.id AND d.op=r.op)
-      )) AS missingEvents FROM memory_jobs j WHERE j.zone ` + scope,
+      )) AS missingEvents FROM memory_jobs j WHERE j.zone ` +
+      scope +
+      (view
+        ? ` AND EXISTS(SELECT 1 FROM records t WHERE t.zone=j.zone AND t.id=j.id
+            AND t.type IN (SELECT value FROM json_each(?)))`
+        : ''),
     key,
-    JSON.stringify([...eventTypes, ...(bounds ? await datedTypes(db, p.user) : [])]),
+    JSON.stringify(view?.dated ?? [...eventTypes, ...(bounds ? await datedTypes(db, p.user) : [])]),
     key,
+    ...(view ? [JSON.stringify(view.types)] : []),
   );
   await verifySelection();
   const { pending, failed, missingEvents } = status!;

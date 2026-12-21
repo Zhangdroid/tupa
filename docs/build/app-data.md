@@ -57,9 +57,18 @@ There are two kinds of access to other types:
 - `mode: 'read'` or `mode: 'write'` covers whole records of a built-in type such as `tupa.task`.
 - `fields: [...]` covers only those fields. This is the only choice for another app's type.
 
-The app can use these routes, always limited to the types above: `records`, `records/{id}` with its history and restore, `search`, `timeline`, `sync`, `sync/watch`, and the two routes below. Every other route returns HTTP 403. A record of another type returns HTTP 404, the same as a missing one. The credential works with `OfflineReplica`; use `client.appIdentity()` (`GET /v1/app`) to obtain its account and zone.
+The app can use these routes, always limited to the types above: `records`, `records/{id}` with its history and restore, `search`, `timeline`, `sync`, `sync/watch`, `app`, `app/shared`, and the memory routes when allowed. Every other route returns HTTP 403. A record of another type returns HTTP 404, the same as a missing one. The credential works with `OfflineReplica`; use `client.appIdentity()` (`GET /v1/app`) to obtain its account and zone.
 
-Types with their own approval rules stay out of reach: relations, participants, purchases, repayments, selected visits and highlights, and private view notes. Files, MCP and memory search are also unavailable to app credentials.
+Types with their own approval rules stay out of reach: relations, participants, purchases, repayments, selected visits and highlights, and private view notes. Files are also unavailable to app credentials.
+
+## Allow memory search or an AI agent
+
+Two switches on the credential are off by default. Ask the owner about each one separately.
+
+- `allowMemory: true` permits `searchMemory` and `appMemories` (`GET /v1/app/memories`). Search covers the approved types and fields, including text a local model read in their photos and recordings. `appMemories` lists facts extracted from types approved with `mode`.
+- `allowMcp: true` permits read-only [MCP tools](../memory/cloud-mcp.md#give-an-ai-assistant-limited-access) for an AI agent.
+
+A denied switch returns HTTP 403. If a publishing app withdraws a field during a search, the server withholds that result.
 
 ## Read another app's shared fields
 
