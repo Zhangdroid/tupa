@@ -23,6 +23,7 @@ import {
 } from './validation';
 import { passkeyRoutes, beginLogin } from './passkeys';
 import { accountRoutes } from './account';
+import { deviceSignIn, forgetDeviceCookie } from './device';
 import type { CloudApp } from '../api/types';
 
 const device = z.string().trim().min(1).max(128);
@@ -294,6 +295,7 @@ export function authRoutes(app: CloudApp, platform: Platform) {
         principal.device,
       ],
     ]);
+    forgetDeviceCookie(c, platform);
     return c.body(null, 204);
   });
 
@@ -398,6 +400,7 @@ export function authRoutes(app: CloudApp, platform: Platform) {
     return c.json({ token }, 201);
   });
 
+  deviceSignIn(app, platform);
   passkeyRoutes(app, platform);
   accountRoutes(app, platform);
 }

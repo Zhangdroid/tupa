@@ -67,6 +67,7 @@ export {
   type DraftConfirmation,
   type DraftLinkPreview,
 } from './reviewed-drafts';
+import { deviceSession, deviceSignIn } from '@tupa/schemas/device-sign-in';
 import { sessionId, loginSessions, authorizationImpact } from '@tupa/schemas/sessions';
 import {
   proposalPreview,
@@ -244,6 +245,8 @@ export class TupaClient implements SyncProvider {
     origin: string,
     public credentials: Credentials = { accessToken: '' },
     private transport: typeof fetch = fetch,
+    /** Gets the next access token when the server has rejected this one. */
+    private renew?: (rejected: string) => Promise<Credentials>,
   ) {
     this.url = new URL(origin);
     if (
@@ -286,9 +289,13 @@ export class TupaClient implements SyncProvider {
     }
     const res = await this.transport(new URL('/v1/' + path, this.url), request);
     if (this.session() !== session) throw Error('session_changed');
-    if (res.status === 401 && refreshToken && retry && !path.startsWith('auth/')) {
+    if (res.status === 401 && (refreshToken || this.renew) && retry && !path.startsWith('auth/')) {
       if (this.credentials.accessToken === accessToken) {
-        session.refreshing ??= this.json<Credentials>('auth/refresh', 'POST', { refreshToken })
+        const next = () =>
+          refreshToken
+            ? this.json<Credentials>('auth/refresh', 'POST', { refreshToken })
+            : this.renew!(accessToken);
+        session.refreshing ??= next()
           .then((next) => {
             if (this.session() !== session) throw Error('session_changed');
             const selected = this.credentials.zoneId;
@@ -1183,8 +1190,20 @@ export class TupaClient implements SyncProvider {
       'search?' + new URLSearchParams(filter),
     );
   }
+  /** Turns a fresh login into one that every app on this device can share. */
+  async rememberDevice(options: { cookie?: boolean; label?: string } = {}) {
+    const result = deviceSignIn.parse(await this.json('auth/device', 'POST', options));
+    // The device key replaces the login's refresh token.
+    const { refreshToken: _, ...credentials } = this.credentials;
+    this.credentials = credentials;
+    return result;
+  }
+  /** Issues an access token from the device key, or from its cookie in a browser. */
+  async deviceSession(deviceKey?: string) {
+    return deviceSession.parse(await this.json('auth/device/session', 'POST', { deviceKey }));
+  }
   account() {
-    return this.json<{ id: string; zoneId: string }>('me');
+    return this.json<{ id: string; email: string; name: string; zoneId: string }>('me');
   }
   /** A guest contact is the host's local identity for this invitation. */
   guestScope(contactId: string, zoneId: string): ReplicaScope {

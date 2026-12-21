@@ -1,0 +1,24 @@
+import { z } from 'zod';
+
+/** The credential that the Tupa apps on one device share. It does not rotate. */
+export const deviceKey = z.string().regex(/^device_[0-9a-f]{64}$/);
+
+export const deviceSignInInput = z.strictObject({
+  /** Keep the key in an HttpOnly cookie instead of returning it. For browsers. */
+  cookie: z.boolean().default(false),
+  /** What the owner sees in the list of signed-in devices, such as "iPhone". */
+  label: z.string().trim().min(1).max(128).optional(),
+});
+export const deviceSignIn = z.strictObject({
+  deviceKey: deviceKey.optional(),
+  expiresAt: z.int(),
+});
+export type DeviceSignIn = z.infer<typeof deviceSignIn>;
+
+export const deviceSessionInput = z.strictObject({ deviceKey: deviceKey.optional() });
+export const deviceSession = z.strictObject({
+  accessToken: z.string().regex(/^[0-9a-f]{64}$/),
+  zoneId: z.string(),
+  expiresAt: z.int(),
+});
+export type DeviceSession = z.infer<typeof deviceSession>;

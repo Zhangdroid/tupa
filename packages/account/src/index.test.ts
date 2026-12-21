@@ -1,0 +1,119 @@
+import { expect, it } from 'vite-plus/test';
+import { fixture } from '../../../server/runtime/test-installation';
+import { Account, type AccountOptions } from './index';
+
+const email = 'owner@example.test';
+const password = 'only a disposable fixture';
+
+/** One browser: a cookie jar, storage and a channel shared by its open apps. */
+async function browser() {
+  const { app, platform } = await fixture();
+  let cookie = '';
+  let connected = true;
+  const transport: typeof fetch = async (url, init) => {
+    if (!connected) throw new TypeError('fetch failed');
+    const target = new URL(url instanceof Request ? url.url : url);
+    const headers = new Headers(init?.headers);
+    if (cookie && target.pathname.startsWith('/v1/auth')) headers.set('Cookie', cookie);
+    const response = await app.request(target.href, { ...init, headers });
+    const set = response.headers.get('Set-Cookie');
+    if (set) cookie = set.includes('Max-Age=0') ? '' : set.split(';')[0]!;
+    return response;
+  };
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
+  };
+  const tabs = new Set<EventTarget>();
+  const open = () => {
+    const target = new EventTarget();
+    tabs.add(target);
+    const channel = {
+      postMessage: () => {
+        for (const tab of tabs) if (tab !== target) tab.dispatchEvent(new Event('message'));
+      },
+      addEventListener: target.addEventListener.bind(target),
+      close: () => void tabs.delete(target),
+    } as unknown as NonNullable<AccountOptions['channel']>;
+    return new Account({ origin: platform.origin, transport, storage, channel, label: 'Browser' });
+  };
+  return { open, values, platform, connect: (value: boolean) => (connected = value) };
+}
+const status = (account: Account) => account.state.status;
+
+it('signs in every open app and every app opened later', async () => {
+  const { open, values } = await browser();
+  const [trip, photos] = [open(), open()];
+  await Promise.all([trip.restore(), photos.restore()]);
+  expect([status(trip), status(photos)]).toEqual(['signed-out', 'signed-out']);
+  await trip.signIn({ email, password });
+  await expect.poll(() => status(photos)).toBe('signed-in');
+  const later = open();
+  await later.restore();
+  expect(later.state).toMatchObject({ status: 'signed-in', offline: false, user: { email } });
+  const note = await later.client.create('tupa.note', { title: 'Shared', content: '' });
+  expect((await photos.client.get(note.id)).id).toBe(note.id);
+  expect([...values.values()].join()).not.toMatch(/[0-9a-f]{64}/);
+});
+
+it('signs out every open app', async () => {
+  const { open } = await browser();
+  const [trip, photos] = [open(), open()];
+  await trip.signIn({ email, password });
+  await expect.poll(() => status(photos)).toBe('signed-in');
+  await photos.signOut();
+  await expect.poll(() => status(trip)).toBe('signed-out');
+  await expect(trip.client.account()).rejects.toMatchObject({ status: 401 });
+});
+
+it('starts offline as the last person and recovers with the next request', async () => {
+  const { open, connect } = await browser();
+  await open().signIn({ email, password });
+  connect(false);
+  const trip = open();
+  await trip.restore();
+  expect(trip.state).toMatchObject({ status: 'signed-in', offline: true, user: { email } });
+  await expect(trip.signOut()).rejects.toThrow('fetch failed');
+  expect(status(trip)).toBe('signed-in');
+  connect(true);
+  await trip.client.account();
+  expect(trip.state).toMatchObject({ status: 'signed-in', offline: false });
+});
+
+it('renews expired access without interrupting a running sync', async () => {
+  const { open, platform } = await browser();
+  const trip = open();
+  await trip.signIn({ email, password });
+  if (trip.state.status !== 'signed-in') throw Error('not signed in');
+  const { id: accountId, zoneId } = trip.state.user;
+  const sync = trip.client.syncProvider({ origin: platform.origin, accountId, zoneId });
+  await sync.pull();
+  await platform.db.run("UPDATE sessions SET expires=0 WHERE scope='session'");
+  await trip.restore();
+  await expect(sync.pull()).resolves.toMatchObject({ zoneId });
+});
+
+it("never sends one person's requests as another person", async () => {
+  const { open, platform } = await browser();
+  const trip = open();
+  await trip.signIn({ email, password });
+  trip.close();
+  const photos = open();
+  await photos.client.register('second@example.test', password);
+  await photos.client.rememberDevice({ cookie: true });
+  await platform.db.run("UPDATE sessions SET expires=0 WHERE scope='session'");
+  await expect(trip.client.create('tupa.note', { title: 'Private', content: '' })).rejects.toThrow(
+    'account_changed',
+  );
+  await expect.poll(() => trip.state).toMatchObject({ user: { email: 'second@example.test' } });
+});
+
+it('reports a wrong password and stays signed out', async () => {
+  const { open } = await browser();
+  const trip = open();
+  await trip.restore();
+  await expect(trip.signIn({ email, password: 'wrong' })).rejects.toThrow('invalid_credentials');
+  expect(status(trip)).toBe('signed-out');
+});
