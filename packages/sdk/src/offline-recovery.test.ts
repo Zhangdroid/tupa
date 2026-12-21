@@ -159,3 +159,91 @@ it('rejects a changed server snapshot even when a lower field clock leaves the r
   expect(() => replica.reassert(review, ['title'])).toThrow('review_changed');
   expect(replica.pending()).toEqual([change]);
 });
+
+it('bounds long outbox drains independently of held records across reopens', async () => {
+  const { open, provider } = await setup();
+  const local = open();
+  const held = local.create('tupa.task', { title: 'hold' });
+  local.pauseRecord(held.id, [local.pending()[0]!.op]);
+  for (let i = 0; i < 23; i++) local.create('tupa.task', { title: 'Task ' + i });
+  await expect(local.syncBatches(0)).rejects.toThrow('invalid_budget');
+  expect(await local.syncBatches(2)).toMatchObject({ pending: 4, more: true });
+  expect(provider.push).toHaveBeenCalledTimes(2);
+  expect(await open().syncBatches()).toMatchObject({ pending: 1, more: false });
+  expect(open().paused()).toEqual([held.id]);
+});
+
+it('corrects a rejected repayment only against the reviewed ledger and preserves the original intent', async () => {
+  const { open, client, driver } = await setup();
+  const to = (await client.create('tupa.participant', { name: 'A' })).id;
+  const from = (await client.create('tupa.participant', { name: 'B' })).id;
+  const money = { currency: 'JPY', day: '2027-03-01' };
+  const purchaseId = (
+    await client.create('tupa.purchase', {
+      purchase: {
+        ...money,
+        payer: to,
+        totalMinor: 100,
+        shares: [{ participant: from, minor: 100 }],
+      },
+    })
+  ).id;
+  const payment = (minor: number) => ({ repayment: { ...money, from, to, purchaseId, minor } });
+  const replica = open();
+  const { id } = replica.create('tupa.repayment', payment(120));
+  const prior = replica.pending()[0]!;
+  expect(() => replica.previewCorrection(id, payment(60))).toThrow('correction_unavailable');
+  await expect(replica.sync()).rejects.toThrow('overpayment');
+  const next = open();
+  expect(() => next.previewCorrection(id, payment(101))).toThrow('inconsistent_repayments');
+  const stale = next.previewCorrection(id, payment(60));
+  await client.create('tupa.repayment', payment(20));
+  await next.catchUp();
+  expect(() => next.correctRejected(stale, { confirm: true, op: prior.op })).toThrow(
+    'review_changed',
+  );
+  next.pauseRecord(id, [prior.op]);
+  const plan = next.previewCorrection(id, payment(60));
+  expect(plan.dependencies).toHaveLength(2);
+  expect(() => next.correctRejected(plan, { confirm: true, op: 'wrong' })).toThrow(
+    'confirmation_required',
+  );
+  driver.exec(
+    "CREATE TEMP TRIGGER fail BEFORE INSERT ON tupa_outbox_v1 BEGIN SELECT RAISE(ABORT,'disk_full'); END",
+  );
+  expect(() => next.correctRejected(plan, { confirm: true, op: prior.op })).toThrow('disk_full');
+  expect(next.pending()).toEqual([prior]);
+  expect(next.correctedEdits(id)).toEqual([]);
+  driver.exec('DROP TRIGGER fail');
+  next.correctRejected(plan, { confirm: true, op: prior.op });
+  expect(next.pending()[0]!.op).not.toBe(prior.op);
+  expect(next.paused()).toEqual([id]);
+  next.resumeRecord(id);
+  await next.sync();
+  expect((await client.get(id)).payload).toEqual(payment(60));
+  expect(open().correctedEdits(id)).toEqual([{ reason: 'overpayment', original: prior }]);
+});
+
+it('requires deliberate release for a repaired selection and refuses obsolete rejection evidence', async () => {
+  const { open, client, provider } = await setup();
+  const participantId = (await client.create('tupa.participant', { name: 'A' })).id;
+  const placeId = (await client.create('tupa.place', { name: 'A' })).id;
+  const replica = open();
+  const visit = { participantId, placeId, selected: true, day: '2027-01-01' };
+  const { id } = replica.create('tupa.visit', { visit: { ...visit, placeId: participantId } });
+  await expect(replica.sync()).rejects.toThrow('invalid_fact_reference');
+  const review = replica.previewCorrection(id, { visit });
+  expect(() => replica.correctRejected(review, { confirm: true, op: review.op })).toThrow(
+    'confirmation_required',
+  );
+  provider.push.mockRejectedValueOnce(Error('disconnected'));
+  await expect(replica.sync()).rejects.toThrow('disconnected');
+  expect(() =>
+    replica.correctRejected(review, { confirm: true, op: review.op, releaseSelection: true }),
+  ).toThrow('correction_unavailable');
+  await expect(replica.sync()).rejects.toThrow('invalid_fact_reference');
+  const repaired = replica.previewCorrection(id, { visit });
+  replica.correctRejected(repaired, { confirm: true, op: review.op, releaseSelection: true });
+  await replica.sync();
+  expect((await client.get(id)).payload).toEqual({ visit });
+});

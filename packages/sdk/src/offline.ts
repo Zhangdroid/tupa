@@ -1,4 +1,6 @@
 import { uuid7 } from './uuid';
+import { validateCorrection, rejection, type CorrectionPreview } from './offline-correction';
+export type { CorrectionPreview } from './offline-correction';
 import { linkedFact } from '@tupa/schemas/selected';
 import { isFinancial } from '@tupa/schemas/finance';
 import {
@@ -64,6 +66,12 @@ CREATE TABLE IF NOT EXISTS tupa_docs_v1 (
   PRIMARY KEY(scope,id)
 );
 CREATE INDEX IF NOT EXISTS tupa_docs_by_type ON tupa_docs_v1(scope,type,deleted,id);
+CREATE TABLE IF NOT EXISTS tupa_rejected_v1 (
+ scope TEXT NOT NULL, op TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY(scope,op)
+);
+CREATE TABLE IF NOT EXISTS tupa_corrections_v1 (
+ scope TEXT NOT NULL, id TEXT NOT NULL, op TEXT NOT NULL, reason TEXT NOT NULL, original TEXT NOT NULL, PRIMARY KEY(scope,op)
+);
 CREATE TABLE IF NOT EXISTS tupa_paused_v1 (
   scope TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY(scope,id)
 );
@@ -83,6 +91,10 @@ BEGIN
   DELETE FROM tupa_pending_large_files_v1 WHERE scope=OLD.scope AND op=OLD.op;
 END;
 CREATE INDEX IF NOT EXISTS tupa_files_by_hash ON tupa_pending_files_v1(scope,hash);
+CREATE TRIGGER IF NOT EXISTS tupa_release_rejection_v1 AFTER DELETE ON tupa_outbox_v1
+BEGIN
+  DELETE FROM tupa_rejected_v1 WHERE scope=OLD.scope AND op=OLD.op;
+END;
 CREATE TRIGGER IF NOT EXISTS tupa_release_file_v1 AFTER DELETE ON tupa_outbox_v1
 BEGIN
   DELETE FROM tupa_pending_files_v1 WHERE scope=OLD.scope AND op=OLD.op;
@@ -486,6 +498,90 @@ export class OfflineReplica {
     return this.enqueue(id, { patch }, { review: { revision, reviewedOps } });
   }
 
+  private readonly corrections = new WeakMap<CorrectionPreview, string>();
+
+  private correction(id: string, proposed: Payload): CorrectionPreview {
+    const review = this.inspect(id);
+    const { local, operations, paused } = review;
+    const op = operations[0]!;
+    const [row] = this.rows('SELECT reason FROM tupa_rejected_v1 WHERE scope=? AND op=?', op);
+    if (
+      !row ||
+      operations.length !== 1 ||
+      local.deleted ||
+      review.confirmed ||
+      (!isFinancial(local.type) && !linkedFact(local.type))
+    )
+      throw Error('correction_unavailable');
+    const requireRecord = (id: string, type: string) => {
+      const record = this.get(id);
+      if (
+        !record ||
+        record.deleted ||
+        record.type !== type ||
+        this.rows('SELECT 1 FROM tupa_outbox_v1 WHERE scope=? AND id=?', id).length
+      )
+        throw Error('unconfirmed_dependency');
+      return record;
+    };
+    const ledger = (purchaseId: string) => {
+      const bill = requireRecord(purchaseId, 'tupa.purchase');
+      const rows = this.rows(
+        `SELECT id,type FROM tupa_docs_v1 WHERE scope=? AND id!=? AND (
+        (type='tupa.repayment' AND json_extract(view,'$.payload.repayment.purchaseId')=?) OR
+        (type='tupa.repaymentReversal' AND json_extract(view,'$.payload.reversal.purchaseId')=?)) ORDER BY id`,
+        id,
+        purchaseId,
+        purchaseId,
+      );
+      return [bill, ...rows.map((r) => requireRecord(String(r.id), String(r.type)))];
+    };
+    return {
+      local,
+      op,
+      reason: String(row.reason),
+      proposed,
+      paused,
+      ...validateCorrection(local, proposed, requireRecord, ledger),
+    };
+  }
+
+  /** Only definitively rejected, unconfirmed, single-operation creations qualify. */
+  previewCorrection(id: string, replacement: Payload) {
+    if (this.running) throw Error('sync_in_progress');
+    const plan = this.atomic(() => this.correction(id, JSON.parse(JSON.stringify(replacement))));
+    this.corrections.set(plan, JSON.stringify(plan));
+    return plan;
+  }
+
+  correctRejected(
+    plan: CorrectionPreview,
+    approval: { confirm: true; op: string; releaseSelection?: true },
+  ) {
+    if (this.running) throw Error('sync_in_progress');
+    const saved = this.corrections.get(plan);
+    if (!saved || JSON.stringify(plan) !== saved) throw Error('review_changed');
+    if (
+      approval?.confirm !== true ||
+      approval.op !== plan.op ||
+      (plan.selected && approval.releaseSelection !== true)
+    )
+      throw Error('confirmation_required');
+    const { local, proposed } = JSON.parse(saved) as CorrectionPreview;
+    return this.enqueue(
+      local.id,
+      { type: local.type, patch: proposed, ...(local.source ? { source: local.source } : {}) },
+      { correction: saved },
+    );
+  }
+
+  correctedEdits(id: string) {
+    return this.rows(
+      'SELECT reason,original AS data FROM tupa_corrections_v1 WHERE scope=? AND id=? ORDER BY rowid',
+      id,
+    ).map((row) => ({ reason: String(row.reason), original: queued(row) }));
+  }
+
   /** Local idempotency index. Tombstones still reserve their original source. */
   derivedId(type: string, source: string) {
     const [row, duplicate] = this.rows(
@@ -614,12 +710,14 @@ export class OfflineReplica {
       file,
       manifest,
       derived,
+      correction,
       reassert,
       zoneName,
       review,
     }: {
       file?: { hash: string; body: Uint8Array };
       manifest?: AssetFile;
+      correction?: string;
       derived?: { reviewed: CloudRecord; check: () => void };
       reassert?: RecoveryReview;
       zoneName?: string;
@@ -627,6 +725,18 @@ export class OfflineReplica {
     } = {},
   ) {
     const doc = this.atomic(() => {
+      if (correction) {
+        const next = this.correction(id, fields.patch!);
+        if (correction !== JSON.stringify(next)) throw Error('review_changed');
+        this.db.run(
+          `INSERT INTO tupa_corrections_v1(scope,id,op,reason,original)
+          SELECT scope,id,op,?,data FROM tupa_outbox_v1 WHERE scope=? AND op=?`,
+          next.reason,
+          this.scope,
+          next.op,
+        );
+        this.db.run('DELETE FROM tupa_outbox_v1 WHERE scope=? AND op=?', this.scope, next.op);
+      }
       if (derived) {
         derived.check();
         const input = this.get(derived.reviewed.id);
@@ -656,7 +766,7 @@ export class OfflineReplica {
         )
       )
         throw Error('invalid_patch');
-      const current = this.get(id);
+      const current = correction ? undefined : this.get(id);
       if (current && (isFinancial(current.type) || linkedFact(current.type))) {
         if (isFinancial(current.type) && current.type !== 'tupa.purchase')
           throw Error('immutable_repayment');
@@ -876,7 +986,7 @@ export class OfflineReplica {
     }
   }
 
-  private async reconcile() {
+  private async reconcile(maxBatches = Number.MAX_SAFE_INTEGER) {
     // A finite cut keeps a busy editor from blocking completion indefinitely.
     const [last] = this.rows('SELECT max(seq) AS seq FROM tupa_outbox_v1 WHERE scope=?');
     const end = Number(last!.seq);
@@ -889,7 +999,7 @@ export class OfflineReplica {
       this.db.run('DELETE FROM tupa_new_zones_v1 WHERE scope=?', this.scope);
     }
     await this.pull();
-    for (;;) {
+    for (let batchIndex = 0; batchIndex < maxBatches; batchIndex++) {
       const batch = this.rows(
         `SELECT data FROM tupa_outbox_v1 o WHERE o.scope=? AND o.seq<=?
          AND NOT EXISTS(SELECT 1 FROM tupa_paused_v1 p WHERE p.scope=o.scope AND p.id=o.id)
@@ -919,7 +1029,37 @@ export class OfflineReplica {
         ).length
       )
         throw Error('sync_paused');
-      const { items } = await this.provider.push(sent.map((m) => ({ ...m })));
+      // A retry may have committed even when the transport loses its receipt.
+      // Never permit a correction based on an older rejection in that case.
+      this.db.run(
+        'DELETE FROM tupa_rejected_v1 WHERE scope=? AND op IN (' +
+          sent.map(() => '?').join(',') +
+          ')',
+        this.scope,
+        ...sent.map((item) => item.op),
+      );
+      const { items } = await this.provider
+        .push(sent.map((m) => ({ ...m })))
+        .catch((error: unknown) => {
+          const hint = rejection(error);
+          const failed = hint && sent[hint.index];
+          if (
+            hint &&
+            failed?.type &&
+            failed.id === hint.id &&
+            failed.op === hint.op &&
+            (isFinancial(failed.type) || linkedFact(failed.type))
+          ) {
+            this.db.run(
+              `INSERT OR REPLACE INTO tupa_rejected_v1(scope,op,reason)
+          SELECT scope,op,? FROM tupa_outbox_v1 WHERE scope=? AND op=?`,
+              hint.reason,
+              this.scope,
+              hint.op,
+            );
+          }
+          throw error;
+        });
       if (items.length !== sent.length) throw Error('invalid_receipt');
       for (const [i, item] of items.entries()) {
         const receipt = recordEnvelope.parse(item);
@@ -952,6 +1092,26 @@ export class OfflineReplica {
         }
       });
     }
+  }
+
+  /** Bound record pushes, preserving active and paused work across repeated runs. */
+  async syncBatches(limit = 1) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw Error('invalid_budget');
+    if (this.running) throw Error('sync_in_progress');
+    this.catchingUp = true;
+    this.running = this.reconcile(limit)
+      .catch((error) => {
+        this.noteFailure(error);
+        throw error;
+      })
+      .finally(() => {
+        this.catchingUp = false;
+        this.running = undefined;
+      });
+    await this.running;
+    const more = !!this.rows(`SELECT 1 FROM tupa_outbox_v1 o WHERE o.scope=? AND NOT EXISTS(
+      SELECT 1 FROM tupa_paused_v1 p WHERE p.scope=o.scope AND p.id=o.id) LIMIT 1`).length;
+    return { ...this.status(), more };
   }
 
   sync() {

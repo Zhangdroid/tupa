@@ -190,3 +190,44 @@ on `review_changed`. The next sync still uses normal field-clock merging. A
 concurrent unseen edit may win. Deleted records, asset references, financial
 records and selected facts require their dedicated review flows. Never use
 this method to automatically override a remote change.
+
+## Drain a backlog and correct rejected creations
+
+Use `await replica.syncBatches(2)` to submit up to two batches. The allowed
+range is 1–100, default 1. Each contains up to ten edits subject to request
+size. Repeat while `more` is true. This flag excludes paused records, while
+`pending` includes them. The budget limits record pushes. Catch-up reads and
+attachment requests can add work. Use a bounded background task for a time
+limit. A partial run leaves the full-sync success timestamp unchanged.
+
+For a rejected creation with no confirmed record, review the exact failed
+operation. Use the same private SQLite file after restarting. The additional
+workflow below supports purchases, repayments, repayment reversals, visits and
+highlights with one queued operation. It requires an explicit server rejection
+such as overpayment, an invalid reversal or an unknown reference. It is
+unavailable for confirmed transfers, authorization failures, ambiguous network
+errors and unrecognized or missing operation hints. A new push invalidates the
+previous rejection before transmission.
+
+```ts
+const plan = replica.previewCorrection(id, replacementPayload);
+// Show the original, proposed payload, reason and all dependencies.
+// After an explicit choice to correct this particular creation:
+replica.correctRejected(plan, { confirm: true, op: plan.op });
+```
+
+Supply the entire replacement payload. Use a freshly caught-up owner snapshot
+and stop polling during review. Review requires confirmed participants or
+linked targets, or the relevant purchase and its transfers. Pending changes
+to those dependencies must settle first. A proposal releasing a selected
+visit or highlight additionally requires `releaseSelection: true` after
+separate confirmation. The plan is valid only on the replica that issued it.
+A changed queue, dependency, hold or proposal requires fresh review.
+
+The transaction preserves the original record ID, source and pause, archives
+the rejected operation locally and enqueues a fresh operation. Use
+`correctedEdits(id)` for that private history. These entries contain sensitive
+payloads. Protect the database and never include the entries in diagnostics.
+A transaction failure leaves the previous edit intact. Unpause separately
+when ready. The server still validates the corrected write. This workflow
+does not change or reverse any confirmed transfer.
