@@ -66,3 +66,11 @@ Run `pnpm check`, `pnpm test`, `node --test scripts/start.test.mjs scripts/archi
 Each installation supplies its own storage and credentials. A zone controls sharing within that installation. See the [isolation tests](../server/core/extensions.test.ts).
 
 The optional host policy sets `initialQuotaBytes` for new users (default 1 GiB). Existing users retain their quotas. The `authorizeTask` hook can reject a model call based on the task, profile alias and whether the call is remote without seeing the prompt, assets or credentials.
+
+## Local vector index
+
+After configuring a local embedding profile, an operator running the standalone Node host can set `TUPA_VECTOR_INDEX_MIB=128` for a flat, normalized float32 index. The setting is a positive integer budget for cached vector and row ID arrays. Leave it unset for the existing bounded lookup. Do not combine it with a custom `vectorLookup`.
+
+The first search loads the selected zone, model and optional record type in pages. A warm search checks membership and scores the cached vectors by dot product. It can append new parts and rebuilds after removals. The host still rechecks current records, scope and authorization before returning evidence. The cache is process-local. No additional model request or remote database is involved.
+
+This trades CPU and private process memory for coverage beyond the default 2,048 recent fragments. It scores all matching vectors and keeps the best 60 candidates. Work grows linearly with count and dimension. Large scopes that exceed the budget are streamed again on every query. The budget excludes transient allocations, map overhead and overlapping requests. Use a separate indexed adapter for installations where that cost is unacceptable. A changing source during construction can cause a transient unavailable status. Text search remains usable.

@@ -1,3 +1,4 @@
+import { vectorIndex } from './vector-index';
 import { portable } from './portable';
 import { startIndexer } from '../memory/jobs';
 import { localMedia } from './media';
@@ -23,6 +24,11 @@ const factory: ExtensionFactory | undefined = plugin
   ? (await import(pathToFileURL(resolve(plugin)).href)).default
   : undefined;
 if (plugin && typeof factory !== 'function') throw Error('invalid_extension_factory');
+const extensions = portable(factory?.(extensionAPI), env.TUPA_EMBED_MODEL, env.TUPA_VISION_MODEL);
+if (env.TUPA_VECTOR_INDEX_MIB) {
+  if (extensions.vectorLookup) throw Error('conflicting_vector_drivers');
+  extensions.vectorLookup = vectorIndex(env.TUPA_VECTOR_INDEX_MIB);
+}
 const store = services(
   env,
   {
@@ -30,7 +36,7 @@ const store = services(
     objects: () => localFiles(root),
     media: localMedia,
   },
-  portable(factory?.(extensionAPI), env.TUPA_EMBED_MODEL, env.TUPA_VISION_MODEL),
+  extensions,
 );
 const path = join(root, 'bootstrap');
 if (!env.TUPA_BOOTSTRAP && !existsSync(path))

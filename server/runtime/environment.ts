@@ -11,6 +11,7 @@ export function environment(file = '.env', shell: NodeJS.ProcessEnv = process.en
     ...s3Keys,
     'TUPA_VISION_MODEL',
     'TUPA_EMBED_MODEL',
+    'TUPA_VECTOR_INDEX_MIB',
     'PORT',
     'CLOUDFLARE_ACCOUNT_ID',
     'TUPA_DATA',
