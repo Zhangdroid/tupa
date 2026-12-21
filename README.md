@@ -58,6 +58,13 @@ In the planned apps, you can edit a trip offline and sync when you reconnect. Yo
 - [Inspect a long offline backlog](docs/offline.md#recover-a-long-offline-replica), [verify file downloads](docs/offline-assets.md#verified-node-download-cache) and [test repeated interruptions](docs/sync-simulation.md).
 - [Run private diagnostics](docs/agent-diagnostics.md), [check local storage](docs/storage-report.md) or [export JSON, CSV and Markdown](docs/cloud-archive.md#export-open-formats-offline) from a verified zone archive.
 
+### Consent and recovery
+
+- [Compare selected timelines](docs/history.md#compare-selected-zones) and [review private memory claims](docs/memory-review.md) against the evidence the owner selected.
+- [Inspect a model request](docs/cloud-ai.md#review-a-model-request-before-execution) before sending it or [preview a local follow-up](docs/local-automation.md) before adding it to sync.
+- [Review access](docs/privacy-review.md) and [visit another personal cloud](docs/cloud-sharing.md#visit-multiple-homes-without-linking-accounts) with a separate guest session.
+- [Verify the rollback archive](docs/upgrade-rehearsal.md#verify-the-rollback-point-before-cutover) against a stopped installation before switching versions.
+
 ## Get started
 
 With Node.js 24.11+ and pnpm 12.30.1, start locally from a checkout. No AI key or database setup is required.
