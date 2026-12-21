@@ -38,3 +38,19 @@ A failed sync batch may have a committed prefix. Replay the same batches and con
 - There are no real names, secrets, assets, external model requests, grants or private notes. The workload focuses on structured data. It does not measure file extraction, attachment storage or simultaneous writers.
 
 Generation streams rows in bounded chunks. Archive inspection and import still require memory proportional to the record set. Start small and budget disk space before scaling. Record the format, seed, groups, checksum, host, indexing state and whether the run used an empty zone when reporting timings.
+
+## Compare performance over HTTP
+
+On Linux or macOS from the repository root, use Node 24 and Python 3.9+ to exercise a fresh loopback host with AI disabled. The local wrapper builds the input and records the Node process peak resident memory and stopped data directory size. Build the desired revision before each measurement. Change the output filename for the next revision.
+
+```sh
+pnpm build
+python3 -I -B scripts/local-benchmark.py --groups 100 --seed 42 > before.json
+python3 -I -B conformance/benchmark.py --compare before.json after.json --budget 25
+```
+
+For a different host, generate the same `sync.ndjson` and copy `conformance/benchmark.py` and `conformance/v1/wire.py` together, preserving their relative paths. Use a fresh [disposable server](../conformance/v1/README.md) and the same registration and test environment as v1. Only use trusted generated data. Run `python3 -I -B benchmark.py --workload /private/bench-sync/sync.ndjson`. This mode records only HTTP metrics. It creates accounts and persists all writes on the target.
+
+The runner verifies acknowledgments, reads every feed page in sequence, resends up to 100 batches and checks that they cause no additional change. It samples individual records for equality. Throughput is accepted records divided by total time in initial POST calls. Latencies in milliseconds include JSON processing and a fresh connection per request. The runner uses nearest-rank percentiles. It excludes account provisioning and does not wait for indexing to finish. Keep hardware, network, adapter, software settings and host load comparable. The workload file must fit in client memory.
+
+CI retains one small report for each successful main build. Offline comparison rejects changed workloads, sample counts or missing metrics. An increase above the percentage budget, or a throughput decrease beyond it, gives exit 1 with a list of regressions. Repeat a noisy measurement before attributing a change to code. Invalid input or a failed workload produces no report and a nonzero exit.
