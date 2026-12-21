@@ -6,6 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./trip": "./src/trip.ts",
+    "./background-sync": "./src/background-sync.ts",
+    "./sqlite-drivers": "./src/sqlite-drivers.ts",
     "./offline": "./src/offline.ts",
     "./projections": "./src/projections.ts"
   },
