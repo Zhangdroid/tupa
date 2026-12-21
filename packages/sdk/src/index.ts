@@ -1,3 +1,4 @@
+import type { SyncWatchResult } from '@tupa/schemas/sync-watch';
 import type {
   ProposalGrantInput,
   ProposalGrant,
@@ -116,7 +117,9 @@ export class TupaClient implements SyncProvider {
     retry = true,
     session = this.session(),
     zoneId = this.credentials.zoneId,
+    signal?: AbortSignal,
   ): Promise<Response> {
+    signal?.throwIfAborted();
     const headers = new Headers();
     if (this.session() !== session) throw Error('session_changed');
     const { accessToken, refreshToken } = session;
@@ -125,7 +128,12 @@ export class TupaClient implements SyncProvider {
       throw Error('proposal_token_scope');
     if (accessToken) headers.set('Authorization', 'Bearer ' + accessToken);
     if (zoneId) headers.set('X-Zone-Id', zoneId);
-    const request: RequestInit = { headers, redirect: 'error', method };
+    const request: RequestInit = {
+      headers,
+      redirect: 'error',
+      method,
+      ...(signal ? { signal } : {}),
+    };
     if (body instanceof ArrayBuffer) request.body = body;
     else if (body !== undefined) {
       headers.set('Content-Type', 'application/json');
@@ -149,7 +157,7 @@ export class TupaClient implements SyncProvider {
           });
         await session.refreshing;
       }
-      return this.send(path, method, body, false, session, zoneId);
+      return this.send(path, method, body, false, session, zoneId, signal);
     }
     if (!res.ok) {
       const result = (await res.json().catch(() => null)) as {
@@ -581,6 +589,19 @@ export class TupaClient implements SyncProvider {
     return this.json<ProposalSummary>('me/proposals/' + encodeURIComponent(id) + '/undo', 'POST', {
       expectedOp,
     });
+  }
+  async watchSync(cursor = 0, waitMs = 15000, signal?: AbortSignal): Promise<SyncWatchResult> {
+    const query = new URLSearchParams({ cursor: String(cursor), waitMs: String(waitMs) });
+    const response = await this.send(
+      'sync/watch?' + query,
+      'GET',
+      undefined,
+      true,
+      this.session(),
+      this.credentials.zoneId,
+      signal,
+    );
+    return (await response.json()) as SyncWatchResult;
   }
   appGrantPolicies() {
     return this.json<{ version: 1; items: EvidencePolicyDescriptor[] }>('me/app-grants/policies');

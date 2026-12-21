@@ -1,7 +1,11 @@
+import { syncWatchQuery } from '@tupa/schemas/sync-watch';
+import { recheckPrincipal } from '../auth/credentials';
+import { guestPrincipal } from '../sharing/routes';
+import { changeHints } from './sync-watch';
 import { z } from 'zod';
 import { mutation } from '@tupa/schemas';
 import { json } from '../api/request';
-import { Failure, type Principal } from '../core/platform';
+import { Failure, requireThat, type Principal } from '../core/platform';
 import { Records } from './records';
 import { count, page } from './query';
 import type { CloudApp } from '../api/types';
@@ -10,6 +14,21 @@ import type { Platform } from '../core/platform';
 export function syncRoutes(app: CloudApp, platform: Platform) {
   const db = platform.db;
   const records = (p: Principal) => new Records(db, p, platform.catalog);
+  app.get('/v1/sync/watch', async (c) => {
+    const p = c.get('principal');
+    requireThat(['session', 'read', 'write'].includes(p.scope), 403, 'watch_forbidden');
+    const { cursor, waitMs } = syncWatchQuery.parse(c.req.query());
+    requireThat(Object.values(c.req.queries()).every((args) => args?.length === 1));
+    const changed = await changeHints(db).wait(p.zoneId, cursor, waitMs, c.req.raw.signal);
+    // Check authorization at release, even for a timeout with no changes.
+    if (p.guest) {
+      const raw = c.req.header('authorization')?.match(/^Bearer (guest_[a-f0-9]{64})$/)?.[1];
+      requireThat(raw, 401, 'invalid_guest');
+      const current = await guestPrincipal(platform, raw, p.zoneId, 'GET', c.req.path);
+      requireThat(current.user === p.user && current.token === p.token, 403, 'access_changed');
+    } else await recheckPrincipal(platform, p);
+    return c.json({ changed });
+  });
   app.get('/v1/sync', async (c) => {
     const p = c.get('principal');
     const result = await records(p).pull(

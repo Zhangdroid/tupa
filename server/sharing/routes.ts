@@ -61,7 +61,7 @@ export async function guestPrincipal(
   requireThat(row, 403, 'share_unavailable');
   const read =
     method === 'GET' &&
-    /^\/v1\/(records(\/[a-f0-9-]+(\/related)?)?|search|timeline|sync|assets\/[a-f0-9]{64})$/.test(
+    /^\/v1\/(records(\/[a-f0-9-]+(\/related)?)?|search|timeline|sync(\/watch)?|assets\/[a-f0-9]{64})$/.test(
       path,
     );
   const write =

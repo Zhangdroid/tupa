@@ -1,3 +1,4 @@
+import { changeHints } from './sync-watch';
 import { entityGraph } from './entity-graph';
 import { candidates, confirmDuplicate, revokeDuplicate } from './duplicates';
 import { parseMail } from '../memory/events';
@@ -13,6 +14,20 @@ import type { Platform } from '../core/platform';
 
 export function recordRoutes(app: CloudApp, platform: Platform) {
   const db = platform.db;
+  // A failed import or batch can have committed a prefix. A wake only prompts
+  // the zone to recheck its durable change feed, never an optimistic response.
+  app.use('*', async (c, next) => {
+    try {
+      await next();
+    } finally {
+      if (
+        ['POST', 'PATCH', 'DELETE'].includes(c.req.method) &&
+        /^(?:\/mcp|\/v1\/(?:records|entities|restore|import|sync)(?:\/.*)?)$/.test(c.req.path)
+      ) {
+        changeHints(db).wake(c.get('principal').zoneId);
+      }
+    }
+  });
   const object = z.record(z.string(), z.unknown());
   const records = (p: Principal) => new Records(db, p, platform.catalog);
   const catalog = platform.catalog ?? defaultCatalog;

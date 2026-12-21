@@ -1,3 +1,4 @@
+import { changeHints } from '../records/sync-watch';
 import { uuid, type CloudRecord } from '@tupa/schemas';
 import {
   proposalGrant,
@@ -179,6 +180,7 @@ async function decide(
           'edit',
           { id: key, action },
         );
+        changeHints(db).wake(info.zoneId);
       } catch (error) {
         // A concurrent identical decision may have won the compare-and-swap.
         if (!(error instanceof Failure && error.status === 409)) throw error;

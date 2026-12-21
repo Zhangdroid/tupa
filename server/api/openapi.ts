@@ -1,3 +1,4 @@
+import { syncWatchResult } from '@tupa/schemas/sync-watch';
 import {
   proposalGrantInput,
   proposalGrant,
@@ -159,7 +160,9 @@ const graphQueries: Record<string, z.ZodObject> = {
   '/v1/entities/{id}/relations': entityRelationsQuery,
   '/v1/entities/{id}/timeline': entityTimelineQuery,
 };
+
 const responses: Record<string, z.ZodType> = {
+  'GET /v1/sync/watch': syncWatchResult,
   'POST /v1/ai/proposals': proposalReceipt,
   'GET /v1/me/proposal-grants': z.object({ items: z.array(proposalGrant) }),
   'POST /v1/me/proposal-grants': proposalGrant.extend({ token: z.string() }),
@@ -229,6 +232,15 @@ export function openapi(app: CloudApp) {
       for (const [name, field] of Object.entries(proposalQuery.shape))
         parameters.push({ name, in: 'query', schema: schema(field) });
     const response = responses[op];
+    if (op === 'GET /v1/sync/watch')
+      parameters.push(
+        { name: 'cursor', in: 'query', schema: { type: 'integer', minimum: 0, default: 0 } },
+        {
+          name: 'waitMs',
+          in: 'query',
+          schema: { type: 'integer', minimum: 0, maximum: 25000, default: 15000 },
+        },
+      );
     if (op === 'GET /v1/entities/{id}/duplicates')
       parameters.push(
         {
