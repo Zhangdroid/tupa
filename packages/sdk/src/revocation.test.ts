@@ -140,3 +140,34 @@ it('discards a late sync response and prevents a stale online check from undoing
   await next.sync();
   expect(next.list()).toHaveLength(1);
 });
+
+it('keeps a committed but unacknowledged batch until a fresh handle reconciles it once', async () => {
+  const { scope, client, open, db } = await setup();
+  const committed = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const old = new OfflineReplica(db, scope, {
+    pull: (cursor, limit) => client.pull(cursor, limit),
+    push: async (ops) => {
+      const receipt = await client.push(ops);
+      committed.resolve();
+      await release.promise;
+      return receipt;
+    },
+  });
+  const task = old.create('tupa.task', { title: 'Pack' });
+  const before = old.pending();
+  const run = old.syncBatches();
+  await committed.promise;
+  const other = open();
+  await revokeReplica(other, scope, async () => {});
+  await restoreReplicaAccess(other, scope, client, { confirm: true });
+  release.resolve();
+  await expect(run).rejects.toThrow('replica_locked');
+  expect(() => old.pending()).toThrow('replica_locked');
+  const fresh = new OfflineReplica(other, scope, client);
+  expect(fresh.pending()).toEqual(before);
+  expect((await fresh.syncBatches()).more).toBe(false);
+  expect(fresh.get(task.id)).toEqual(await client.get(task.id));
+  expect(fresh.pending()).toEqual([]);
+  expect((await client.pull()).items).toHaveLength(1);
+});
