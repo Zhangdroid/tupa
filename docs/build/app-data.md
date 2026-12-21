@@ -1,0 +1,77 @@
+# Give an app its own record types
+
+Any app can store new kinds of records without a server change. Install a declaration to tell the server what those records mean, what other apps may ask for, and which fields AI may suggest editing. A declaration is data. It contains no code and grants no access by itself.
+
+## Declare the app
+
+```ts
+await owner.installApp({
+  version: 2,
+  appId: 'example.piano',
+  types: {
+    'example.piano.practice': {
+      title: 'piece',
+      start: 'playedAt',
+      timeZone: 'zone',
+      shares: ['piece', 'minutes'],
+      suggests: ['minutes'],
+    },
+  },
+  access: [{ type: 'tupa.task', mode: 'read' }],
+});
+```
+
+This sends `PUT /v1/me/apps/{appId}` with the owner's login session. Repeat it to update the declaration. `client.apps()` lists installed declarations and `client.uninstallApp(appId)` removes one.
+
+| Field      | Meaning                                                                                       |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| `types`    | The app's own record types. Each name starts with the app ID and a dot.                       |
+| `title`    | The field shown as the record's title in memory search.                                       |
+| `start`    | The field that says when it happened, an ISO time with an offset. Dated questions use it.     |
+| `timeZone` | A field holding an IANA time zone. The host's time zone applies without one.                  |
+| `shares`   | Fields another app may ask the owner to read. Everything else stays private.                  |
+| `suggests` | Fields an AI may propose changing through [owner-reviewed edits](../memory/proposals.md).     |
+| `access`   | Types from elsewhere this app would like to use. The owner decides when issuing a credential. |
+
+Field names are top-level payload keys. All roles are optional. An app ID cannot start with `tupa.` or sit inside another installed app's namespace.
+
+Changing `title`, `start` or `timeZone` rebuilds the search index for existing records of that type. The simple timeline sorts by `start` for records written after the declaration was installed.
+
+This format is separate from the [version 1 manifest](app-manifests.md), which describes built-in capabilities and is only checked locally.
+
+## Issue a credential
+
+```ts
+const grant = await owner.createAppCredential('example.piano', {
+  zoneId,
+  access: [{ type: 'tupa.task', mode: 'read' }],
+  expiresInDays: 30,
+});
+const app = new TupaClient(origin, { accessToken: grant.token });
+```
+
+Show the owner the zone, the app's types and each entry in `access` first. The credential covers one zone. It can read and write the app's own types. An omitted `access` entry is not granted, and an entry the app never declared is rejected with HTTP 422.
+
+There are two kinds of access to other types:
+
+- `mode: 'read'` or `mode: 'write'` covers whole records of a built-in type such as `tupa.task`.
+- `fields: [...]` covers only those fields. This is the only choice for another app's type.
+
+The app can use these routes, always limited to the types above: `records`, `records/{id}` with its history and restore, `search`, `timeline`, `sync`, `sync/watch`, and the two routes below. Every other route returns HTTP 403. A record of another type returns HTTP 404, the same as a missing one. The credential works with `OfflineReplica`; use `client.appIdentity()` (`GET /v1/app`) to obtain its account and zone.
+
+Types with their own approval rules stay out of reach: relations, participants, purchases, repayments, selected visits and highlights, and private view notes. Files, MCP and memory search are also unavailable to app credentials.
+
+## Read another app's shared fields
+
+```ts
+const page = await fitness.sharedRecords('example.piano.practice');
+// { fields: ['minutes'], items: [{ id, createdAt, values: { minutes: 40 } }], ... }
+```
+
+`GET /v1/app/shared?type=...` returns live records, including ones created after approval. It releases a field only if the owner approved it and the publishing app still lists it in `shares`. Removing it from `shares`, or uninstalling that app, stops the access immediately. Pass `next` as `after` for the following page. Each read appears in the [access history](../access/access-audit.md).
+
+A credential keeps the approval it was issued with. Updating a declaration never widens it.
+
+## Revoke or uninstall
+
+App credentials appear in the [authorization inventory](../access/authorizations.md) with kind `app`. Revoke one with `client.revokeAppCredential(appId, id)`, or every credential for the app with `client.revokeApplication(appId)`. Uninstalling removes the declaration and its app credentials. Records stay with the owner. Evidence, projection and proposal grants under the same app ID are separate, so use `revokeApplication` to remove those too.

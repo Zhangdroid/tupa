@@ -1,3 +1,13 @@
+import {
+  appCredentialInput,
+  appDeclaration,
+  appIdentity,
+  installedApp,
+  installedApps,
+  issuedAppCredential,
+  sharedPage,
+  sharedQuery,
+} from '@tupa/schemas/apps';
 import { personGraphInput, personGraph, isolatePerson } from '@tupa/schemas/person-graph';
 import {
   memoryRuleInput,
@@ -87,6 +97,8 @@ const signIn = z.object({
 });
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
+  'PUT /v1/me/apps/{appId}': appDeclaration,
+  'POST /v1/me/apps/{appId}/credentials': appCredentialInput,
   'POST /v1/me/people/graph': personGraphInput,
   'POST /v1/me/people/isolation': isolatePerson,
   'POST /v1/me/memory-rules': memoryRuleInput,
@@ -216,6 +228,11 @@ const graphQueries: Record<string, z.ZodObject> = {
 };
 
 const responses: Record<string, z.ZodType> = {
+  'GET /v1/me/apps': installedApps,
+  'PUT /v1/me/apps/{appId}': installedApp,
+  'POST /v1/me/apps/{appId}/credentials': issuedAppCredential,
+  'GET /v1/app': appIdentity,
+  'GET /v1/app/shared': sharedPage,
   'POST /v1/me/people/graph': personGraph,
   'POST /v1/me/memory-rules': memoryRuleReceipt,
   'GET /v1/me/memory-rules': memoryRules,
@@ -319,6 +336,9 @@ export function openapi(app: CloudApp) {
     if (op === 'GET /v1/me/access-audit')
       for (const [name, field] of Object.entries(accessAuditQuery.shape))
         parameters.push({ name, in: 'query', schema: schema(field) });
+    if (op === 'GET /v1/app/shared')
+      for (const [name, field] of Object.entries(sharedQuery.shape))
+        parameters.push({ name, in: 'query', required: name === 'type', schema: schema(field) });
     if (op === 'GET /v1/me/proposals')
       for (const [name, field] of Object.entries(proposalQuery.shape))
         parameters.push({ name, in: 'query', schema: schema(field) });

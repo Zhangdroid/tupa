@@ -63,6 +63,7 @@ _The picture shows the product idea. The apps in it are not part of this reposit
 ## Build on Tupa: [build](build)
 
 - [Start an app](build/app-kit.md)
+- [Give an app its own record types](build/app-data.md)
 - [Declare what an app needs](build/app-manifests.md)
 - [Example: a Trip client](build/trip.md)
 - [Write an extension or adapter](build/extensions.md)

@@ -34,6 +34,8 @@ export async function list(records: Records, filter: unknown) {
   if (f.from) add('occurred>=?', f.from);
   if (f.to) add('occurred<?', f.to);
   if (f.type) add('type=?', f.type);
+  if (records.who.app)
+    add('type IN (SELECT value FROM json_each(?))', JSON.stringify(records.who.app.read));
   if (f.source) add('source=?', f.source);
   if (f.folder) add("json_extract(doc,'$.payload.folderId')=?", f.folder);
   if (f.tag)

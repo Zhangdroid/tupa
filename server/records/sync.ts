@@ -16,10 +16,27 @@ export function syncRoutes(app: CloudApp, platform: Platform) {
   const records = (p: Principal) => new Records(db, p, platform.catalog);
   app.get('/v1/sync/watch', async (c) => {
     const p = c.get('principal');
-    requireThat(['session', 'read', 'write'].includes(p.scope), 403, 'watch_forbidden');
+    requireThat(['session', 'read', 'write', 'app'].includes(p.scope), 403, 'watch_forbidden');
     const { cursor, waitMs } = syncWatchQuery.parse(c.req.query());
     requireThat(Object.values(c.req.queries()).every((args) => args?.length === 1));
-    const changed = await changeHints(db).wait(p.zoneId, cursor, waitMs, c.req.raw.signal);
+    const { signal } = c.req.raw;
+    const deadline = Date.now() + waitMs;
+    let seen = cursor;
+    let changed: boolean;
+    for (;;) {
+      const left = Math.max(0, deadline - Date.now());
+      changed = await changeHints(db).wait(p.zoneId, seen, left, signal);
+      if (!changed || !p.app) break;
+      // Keep waiting through changes to types this app cannot see. Read the
+      // head first, so a change that lands in between is checked next time.
+      const [head] = await db.all<{ seq: number }>(
+        'SELECT max(seq) AS seq FROM changes WHERE zone=?',
+        p.zoneId,
+      );
+      changed = (await records(p).pull(cursor, 1)).items.length > 0;
+      if (changed) break;
+      seen = head!.seq;
+    }
     // Check authorization at release, even for a timeout with no changes.
     if (p.guest) {
       const raw = c.req.header('authorization')?.match(/^Bearer (guest_[a-f0-9]{64})$/)?.[1];

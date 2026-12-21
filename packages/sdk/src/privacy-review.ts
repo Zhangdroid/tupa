@@ -54,6 +54,7 @@ export async function summarizeAccess(owner: TupaClient) {
       mcpEvidence: evidence.filter((row) => row.allowMcp).length,
       projections: grants.filter((row) => row.kind === 'projection').length,
       proposalOnly: grants.filter((row) => row.kind === 'proposal').length,
+      appCredentials: grants.filter((row) => row.kind === 'app').length,
     };
   } catch {
     throw Error('access_review_unavailable');
@@ -67,6 +68,8 @@ function describeGrant(
   bindings: Map<string, Binding>,
 ) {
   if (grant.kind === 'proposal') return { ...grant, review: [] as const };
+  if (grant.kind === 'app')
+    return { ...grant, review: grant.access.length ? ['cross_app_access' as const] : [] };
   if (grant.kind === 'projection') {
     const binding = bindings.get(grant.bindingId);
     check(binding?.pending === false);
@@ -185,6 +188,7 @@ function prepareFlows(access: Awaited<ReturnType<typeof inventory>>) {
     evidenceHttp: counts(),
     evidenceMcp: counts(),
     projectionHttp: counts(),
+    appHttp: counts(),
     readMcp: counts(),
     writeMcp: counts(),
     sessionMcp: counts(),
@@ -205,6 +209,9 @@ function prepareFlows(access: Awaited<ReturnType<typeof inventory>>) {
     } else if (recipient === 'projection') {
       check(source === 'http' && appId !== null);
       routes.projectionHttp[result]++;
+    } else if (recipient === 'app') {
+      check(source === 'http' && appId !== null);
+      routes.appHttp[result]++;
     } else {
       check(source === 'mcp' && appId === null);
       (recipient === 'read' ? routes.readMcp : routes.writeMcp)[result]++;
@@ -230,7 +237,8 @@ function prepareFlows(access: Awaited<ReturnType<typeof inventory>>) {
     const active = { successObserved: 0, failedOnly: 0, notObserved: 0, outsideAudit: 0 };
     const credentials = Array.from(destinations.values(), (row) => {
       const state =
-        row.recipient === 'proposal'
+        // The audit covers an app's cross-app reads, not sync of its own records.
+        row.recipient === 'proposal' || (row.recipient === 'app' && !row.events.length)
           ? ('outsideAudit' as const)
           : row.events.some((event) => event.result === 'ok')
             ? ('successObserved' as const)

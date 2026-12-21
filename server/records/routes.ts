@@ -143,6 +143,7 @@ export function recordRoutes(app: CloudApp, platform: Platform) {
     const r = records(c.get('principal')),
       key = c.req.param('id');
     const { seq } = z.object({ seq: page }).parse(await json(c));
+    if (r.who.app) await r.require(key);
     const [past] = await db.all<{ doc: string }>(
       'SELECT doc FROM changes WHERE zone=? AND id=? AND seq=?',
       r.zone,

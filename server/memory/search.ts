@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { locate, resolveRegion } from './regions';
 import { kind, uuid } from '@tupa/schemas';
 import { requireThat, type Platform, type Principal, type Arg, type DB } from '../core/platform';
+import { datedTypes } from '../apps/declarations';
 import { currentSeries, searchEvidence } from './evidence';
 import { expanded } from './terms';
 import { dayBounds, dayFor, driving, eventTypes, validZone } from './events';
@@ -263,7 +264,7 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
         AND NOT EXISTS (SELECT 1 FROM memory_docs d WHERE d.zone=r.zone AND d.id=r.id AND d.op=r.op)
       )) AS missingEvents FROM memory_jobs j WHERE j.zone ` + scope,
     key,
-    JSON.stringify(eventTypes),
+    JSON.stringify([...eventTypes, ...(bounds ? await datedTypes(db, p.user) : [])]),
     key,
   );
   await verifySelection();
@@ -271,6 +272,7 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
   function result(row: Row) {
     const details = JSON.parse(row.details) as {
       event?: { drivingTest: boolean; source: string; evidence: string; timeZone: string };
+      title?: string;
       metadata: unknown;
       partial: boolean;
     };
@@ -302,7 +304,7 @@ export async function searchMemory(platform: Platform, p: Principal, raw: unknow
       recordId: row.id,
       revision: row.op,
       type: row.type,
-      title: String(row.title),
+      title: details.title ?? String(row.title),
       anchor: row.anchor,
       ...(row.anchor.startsWith('pdf:') ? { page: Number(row.anchor.split(':')[1]) } : {}),
       excerpt: row.excerpt.slice(0, 1200),

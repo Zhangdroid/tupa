@@ -1,0 +1,139 @@
+import { z } from 'zod';
+import { kind, time, uuid } from './index';
+import { revokeAppGrantsInput } from './evidence';
+import { isFinancial } from './finance';
+import { linkedFact } from './selected';
+
+// A top-level payload key. Never a path, so a name cannot reach nested data.
+export const fieldName = z
+  .string()
+  .max(128)
+  .regex(/^[A-Za-z][\w-]*$/)
+  .refine((name) => !Object.hasOwn(Object.prototype, name) && name !== 'prototype');
+const names = (max: number) =>
+  z
+    .array(fieldName)
+    .max(max)
+    .refine((values) => new Set(values).size === values.length);
+
+export const recordTypeDeclaration = z.strictObject({
+  // Roles tell the server how to read an otherwise opaque payload.
+  title: fieldName.optional(),
+  start: fieldName.optional(),
+  timeZone: fieldName.optional(),
+  // Fields other apps may ask the owner for, and fields AI may suggest editing.
+  shares: names(32).default([]),
+  suggests: names(8).default([]),
+});
+export type RecordTypeDeclaration = z.output<typeof recordTypeDeclaration>;
+
+// These types carry rules that a type-level permission cannot express.
+export function restrictedType(type: string) {
+  return (
+    type === 'tupa.relation' ||
+    type === 'tupa.projectionNote' ||
+    type === 'tupa.participant' ||
+    isFinancial(type) ||
+    !!linkedFact(type)
+  );
+}
+const target = kind.refine((type) => !restrictedType(type));
+export const appAccess = z.union([
+  // Whole records are available for built-in types only. Another app's private
+  // fields stay private unless that app declares them in shares.
+  z.strictObject({
+    type: target.refine((type) => type.startsWith('tupa.')),
+    mode: z.enum(['read', 'write']),
+  }),
+  z.strictObject({ type: target, fields: names(32).min(1) }),
+]);
+export type AppAccess = z.infer<typeof appAccess>;
+const accessList = z
+  .array(appAccess)
+  .max(32)
+  .refine((list) => new Set(list.map(({ type }) => type)).size === list.length);
+
+export const appId = revokeAppGrantsInput.shape.appId;
+export const appDeclaration = z
+  .strictObject({
+    version: z.literal(2),
+    appId: appId.refine((id) => !id.startsWith('tupa.')),
+    types: z
+      .record(kind, recordTypeDeclaration)
+      .refine((types) => Object.keys(types).length <= 32)
+      .default({}),
+    access: accessList.default([]),
+  })
+  .refine(({ types, access }) => Object.keys(types).length + access.length > 0)
+  .refine(({ appId, types }) => Object.keys(types).every((type) => type.startsWith(appId + '.')), {
+    path: ['types'],
+  })
+  .refine(({ types, access }) => access.every(({ type }) => !Object.hasOwn(types, type)), {
+    path: ['access'],
+  });
+export type AppDeclarationInput = z.input<typeof appDeclaration>;
+export type AppDeclaration = z.output<typeof appDeclaration>;
+
+export const installedApp = z.strictObject({
+  manifest: appDeclaration,
+  installedAt: z.int(),
+  updatedAt: z.int(),
+});
+export type InstalledApp = z.infer<typeof installedApp>;
+export const installedApps = z.strictObject({
+  version: z.literal(1),
+  items: z.array(installedApp),
+});
+
+// Omitted access is never implied by installing an app. The owner lists it.
+export const appCredentialInput = z.strictObject({
+  zoneId: uuid,
+  access: accessList.default([]),
+  expiresInDays: z.int().min(1).max(90).default(30),
+});
+export type AppCredentialInput = z.input<typeof appCredentialInput>;
+export const appCredential = z.strictObject({
+  id: uuid,
+  appId,
+  zoneId: uuid,
+  types: z.array(kind).max(32),
+  access: accessList,
+  createdAt: z.int(),
+  expiresAt: z.int(),
+});
+export type AppCredential = z.infer<typeof appCredential>;
+export const issuedAppCredential = appCredential.extend({ token: z.string() });
+export const appIdentity = appCredential.extend({ version: z.literal(1), accountId: uuid });
+export type AppIdentity = z.infer<typeof appIdentity>;
+
+// A credential keeps the approval it was issued with. Updating a declaration
+// can narrow what other apps share, but never widens an issued credential.
+export function includesAccess(requested: AppAccess[], approved: AppAccess) {
+  return requested.some((entry) => {
+    if (entry.type !== approved.type) return false;
+    if ('mode' in entry)
+      return 'mode' in approved && (approved.mode === 'read' || entry.mode === 'write');
+    return 'fields' in approved && approved.fields.every((name) => entry.fields.includes(name));
+  });
+}
+
+export const sharedQuery = z.strictObject({
+  type: kind,
+  after: uuid.optional(),
+  limit: z
+    .string()
+    .regex(/^[1-9]\d?$|^100$/)
+    .pipe(z.coerce.number<string>())
+    .optional(),
+});
+export const sharedPage = z.strictObject({
+  version: z.literal(1),
+  zoneId: uuid,
+  type: kind,
+  fields: z.array(fieldName),
+  items: z
+    .array(z.strictObject({ id: uuid, createdAt: time, values: z.record(fieldName, z.json()) }))
+    .max(100),
+  next: uuid.optional(),
+});
+export type SharedPage = z.infer<typeof sharedPage>;

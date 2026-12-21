@@ -9,17 +9,18 @@ const app = inventory.apps.find((entry) => entry.appId === 'example.reader');
 
 Each named group contains `grants` with an ID, expiry and scope. Look at every grant before revoking access.
 
-| Kind       | Scope in the inventory                                                       |
-| ---------- | ---------------------------------------------------------------------------- |
-| Evidence   | Zone, MCP choice, and either a policy or the number of approved items        |
-| Projection | Private binding ID and purpose. Only the issuing participant sees the grant. |
-| Proposal   | Zone, record, record type and fields the app can propose changing            |
+| Kind       | Scope in the inventory                                                        |
+| ---------- | ----------------------------------------------------------------------------- |
+| Evidence   | Zone, MCP choice, and either a policy or the number of approved items         |
+| Projection | Private binding ID and purpose. Only the issuing participant sees the grant.  |
+| Proposal   | Zone, record, record type and fields the app can propose changing             |
+| App        | Zone, the app's own record types and any [other access](../build/app-data.md) |
 
 The inventory contains no bearer credentials, record contents, source references, draft text or token labels. An app ID is an owner-assigned name. It does not authenticate a publisher. Review [access history](access-audit.md) to inspect credential use.
 
 ## Revoke a named group
 
-After confirmation, call `client.revokeApplication(appId)` or send `POST /v1/me/authorizations/revoke` with exactly `{"appId":"example.reader"}`. The server returns HTTP 204. This action revokes all matching evidence, projection and proposal credentials across zones for the signed-in issuer. It does not remove participant bindings, zone policies, records or grants belonging to someone else. A zone owner cannot inspect or revoke another participant's private credentials through this endpoint.
+After confirmation, call `client.revokeApplication(appId)` or send `POST /v1/me/authorizations/revoke` with exactly `{"appId":"example.reader"}`. The server returns HTTP 204. This action revokes all matching evidence, projection, proposal and app credentials across zones for the signed-in issuer. It does not remove participant bindings, zone policies, records or grants belonging to someone else. A zone owner cannot inspect or revoke another participant's private credentials through this endpoint.
 
 The server commits all deletions and account audit events together. Concurrent repeated requests produce one revocation event per removed credential. A new authorization issued after the transaction stays active. A subsequent group revocation includes it. Revocation blocks approval of pending [proposals](../memory/proposals.md) under those credentials. It cannot erase a copy an app has already downloaded.
 
@@ -35,7 +36,7 @@ Match the token ID with `GET /v1/me/tokens` in a trusted client if the label hel
 
 Call `client.authorizationImpact(appId)` or send `POST /v1/me/authorizations/impact` with exactly `{"appId":"example.reader"}`. This read-only snapshot uses the same account and exact app match as group revocation. The response includes the app ID and version 1.
 
-- `credentials` counts stored evidence, proposal and projection credentials by kind, including expired rows that would be removed.
+- `credentials` counts stored evidence, proposal and projection credentials by kind, including expired rows that would be removed. An `app` count appears when the group holds app credentials.
 - `privateReferences` counts private pointers that would be deleted with those grants. Their underlying records survive.
 - `pendingProposals` counts pending drafts attached to those credentials. Revocation disables approval and retains review history. A stale draft may already be ineligible.
 

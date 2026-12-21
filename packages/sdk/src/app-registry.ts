@@ -22,7 +22,8 @@ function release(value: unknown): AppRelease {
 function describe(grant: NamedGrant, next: AppRelease | null) {
   if (!next) return 'retained_after_removal';
   const requests = next.manifest.requests;
-  if (grant.kind === 'proposal') return 'not_described';
+  // Installed declarations live on the server. See TupaClient.apps().
+  if (grant.kind === 'proposal' || grant.kind === 'app') return 'not_described';
   if (grant.kind === 'projection')
     return requests.some((r) => r.kind === 'projection' && r.purpose === grant.purpose)
       ? 'declared'

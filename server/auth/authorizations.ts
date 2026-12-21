@@ -5,6 +5,7 @@ import {
   type Authorizations,
 } from '@tupa/schemas/authorizations';
 import { proposalGrant } from '@tupa/schemas/proposals';
+import { appCredential } from '@tupa/schemas/apps';
 import { storedGrant } from '@tupa/schemas/evidence';
 import type { CloudApp } from '../api/types';
 import { json } from '../api/request';
@@ -13,7 +14,7 @@ import { activeProjectionGrants } from '../projections/access';
 import { recheckPrincipal } from './credentials';
 
 type Row = {
-  kind: 'read' | 'write' | 'proposal' | 'evidence' | 'projection';
+  kind: 'read' | 'write' | 'proposal' | 'evidence' | 'projection' | 'app';
   id: string;
   expiresAt: number;
   zoneId: string | null;
@@ -24,8 +25,8 @@ type Row = {
 // label: labels and login device names are arbitrary user-provided text.
 const inventory =
   `SELECT scope AS kind,device AS id,min(expires,until_ms) AS expiresAt,zone AS zoneId,
-  coalesce(app_grant,proposal) AS config FROM sessions
-  WHERE user=? AND scope IN ('read','write','proposal','evidence')
+  coalesce(app_grant,proposal,app_access) AS config FROM sessions
+  WHERE user=? AND scope IN ('read','write','proposal','evidence','app')
     AND min(expires,until_ms)>unixepoch('subsec')*1000
   UNION ALL
   SELECT 'projection',id,expiresAt,NULL,json_object('appId',appId,'bindingId',bindingId,'purpose',purpose)
@@ -69,6 +70,10 @@ function summarize(rows: Row[]) {
         type: grant.type,
         fields: grant.fields,
       });
+    } else if (kind === 'app') {
+      const { appId, types, access } = appCredential.parse(JSON.parse(config));
+      requireThat(zoneId, 500, 'invalid_grant');
+      add(appId, { kind, id, expiresAt, zoneId, types, access });
     } else {
       const { appId, bindingId, purpose } = JSON.parse(config) as { appId: string } & Extract<
         NamedGrant,
@@ -103,8 +108,8 @@ export function authorizationRoutes(me: CloudApp, platform: Platform) {
     const actor = ` AND EXISTS(SELECT 1 FROM sessions a JOIN users u ON u.id=a.user
       WHERE a.token=? AND a.user=? AND a.scope='session' AND min(a.expires,a.until_ms)>? AND u.deleting=0)`;
     const sessions =
-      ` FROM sessions WHERE user=? AND scope IN ('evidence','proposal')
-      AND json_extract(coalesce(app_grant,proposal),'$.appId')=?` + actor;
+      ` FROM sessions WHERE user=? AND scope IN ('evidence','proposal','app')
+      AND json_extract(coalesce(app_grant,proposal,app_access),'$.appId')=?` + actor;
     // Match the issuer, even when the binding grants access to another owner's zone.
     const views =
       ` FROM projection_grants WHERE namespace IN (
@@ -113,7 +118,7 @@ export function authorizationRoutes(me: CloudApp, platform: Platform) {
     await db.batch([
       [
         `INSERT INTO audit(user,action,at,device)
-        SELECT user,CASE scope WHEN 'evidence' THEN 'app_grant_revoked' ELSE 'proposal_grant_revoked' END,?,device` +
+        SELECT user,CASE scope WHEN 'evidence' THEN 'app_grant_revoked' WHEN 'app' THEN 'app_access_revoked' ELSE 'proposal_grant_revoked' END,?,device` +
           sessions,
         now,
         ...args,
