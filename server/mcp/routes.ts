@@ -9,7 +9,12 @@ import { McpServer, createMcpHandler } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { uuid, payload, kind } from '@tupa/schemas';
 import type { CloudApp } from '../api/types';
-export function mcpRoutes(app: CloudApp, platform: Platform) {
+export function mcpRoutes(
+  app: CloudApp,
+  platform: Platform,
+  request: (path: string, init: RequestInit) => Response | Promise<Response> = (path, init) =>
+    app.request(path, init),
+) {
   app.post('/mcp', async (c) => {
     const p = c.get('principal');
     const headers = {
@@ -44,7 +49,7 @@ export function mcpRoutes(app: CloudApp, platform: Platform) {
             async () => {
               const init: RequestInit = { method, headers };
               if (body !== undefined) init.body = JSON.stringify(body);
-              const res = await app.request('/v1/' + path, init);
+              const res = await request('/v1/' + path, init);
               let data = await res.text();
               let failed = !res.ok;
               if (

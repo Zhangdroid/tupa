@@ -21,13 +21,15 @@ type Row = {
   config: string | null;
 };
 
+// A connected AI client renews its short access token until until_ms.
+const lasts = `CASE scope WHEN 'app' THEN until_ms ELSE min(expires,until_ms) END`;
 // One SQLite snapshot across all credential families. Never group a token by
 // label: labels and login device names are arbitrary user-provided text.
 const inventory =
-  `SELECT scope AS kind,device AS id,min(expires,until_ms) AS expiresAt,zone AS zoneId,
+  `SELECT scope AS kind,device AS id,${lasts} AS expiresAt,zone AS zoneId,
   coalesce(app_grant,proposal,app_access) AS config FROM sessions
   WHERE user=? AND scope IN ('read','write','proposal','evidence','app')
-    AND min(expires,until_ms)>unixepoch('subsec')*1000
+    AND ${lasts}>unixepoch('subsec')*1000
   UNION ALL
   SELECT 'projection',id,expiresAt,NULL,json_object('appId',appId,'bindingId',bindingId,'purpose',purpose)
   FROM (` +
@@ -71,11 +73,28 @@ function summarize(rows: Row[]) {
         fields: grant.fields,
       });
     } else if (kind === 'app') {
-      const { appId, types, access, allowMemory, allowMcp } = appCredential.parse(
+      const { appId, types, access, allowMemory, allowMcp, connection } = appCredential.parse(
         JSON.parse(config),
       );
       requireThat(zoneId, 500, 'invalid_grant');
-      add(appId, { kind, id, expiresAt, zoneId, types, access, allowMemory, allowMcp });
+      add(appId, {
+        kind,
+        id,
+        expiresAt,
+        zoneId,
+        types,
+        access,
+        allowMemory,
+        allowMcp,
+        ...(connection
+          ? {
+              connection: {
+                clientName: connection.clientName,
+                redirectHost: connection.redirectHost,
+              },
+            }
+          : {}),
+      });
     } else {
       const { appId, bindingId, purpose } = JSON.parse(config) as { appId: string } & Extract<
         NamedGrant,
@@ -133,6 +152,12 @@ export function authorizationRoutes(me: CloudApp, platform: Platform) {
       ],
       ['DELETE' + sessions, ...args],
       ['DELETE' + views, ...args],
+      // Also end an approval that its AI client has not collected yet.
+      [
+        `DELETE FROM connection_tokens WHERE user=? AND kind='code'
+         AND json_extract(grant_json,'$.credential.appId')=?` + actor,
+        ...args,
+      ],
     ]);
     await recheckPrincipal(platform, p);
     return c.body(null, 204);

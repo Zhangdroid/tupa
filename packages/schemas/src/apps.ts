@@ -106,6 +106,10 @@ export const appCredential = z.strictObject({
   // Credentials issued before these switches existed have neither.
   allowMemory: z.boolean().default(false),
   allowMcp: z.boolean().default(false),
+  // Present when an AI client connected through OAuth. Works only over MCP.
+  connection: z
+    .strictObject({ clientId: z.string(), clientName: z.string(), redirectHost: z.string() })
+    .optional(),
   createdAt: z.int(),
   expiresAt: z.int(),
 });

@@ -70,7 +70,9 @@ class SyncWatch(Case):
         self.assertEqual(guest.get(watch()), {"changed": True})
         cursor = guest.get("sync")["cursor"]
         with ThreadPoolExecutor(max_workers=1) as pool:
-            pending = pool.submit(guest.get, watch(cursor, 500), 403)
+            # Leave time for the revocation to arrive on a slow host. A host may
+            # correctly answer 200 if the wait ends before it is told.
+            pending = pool.submit(guest.get, watch(cursor, 2000), 403)
             time.sleep(0.1)
             self.owner.delete("shares/" + invitation["id"])
             pending.result()

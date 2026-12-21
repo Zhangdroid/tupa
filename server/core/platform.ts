@@ -13,6 +13,8 @@ export interface Platform {
   catalog?: RecordCatalog;
   shareOrigin?: string | undefined;
   origin?: string | undefined;
+  // The frontend page where an owner approves an AI client. Enables OAuth.
+  connectPage?: string | undefined;
   passwordIterations?: number;
   pepper?: string | undefined;
   db: DB;
