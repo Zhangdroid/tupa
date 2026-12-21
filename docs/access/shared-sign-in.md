@@ -33,6 +33,10 @@ await account.signOut(); // Ends the sign-in for every app in this browser
 
 In development, forward `/v1` from the app's development server to the Tupa server so both have the same origin.
 
+## iOS apps
+
+[`packages/account-apple`](../../packages/account-apple/README.md) holds the sign-in state, the sign-in screen and the account rows for settings. The device key is in a Keychain group that only apps from the same developer team can read. It stays on the device and out of backups. Signing out works offline: the key is erased from the device, and the server is told if it can be reached.
+
 ## Protocol
 
 [Account API](cloud-auth.md#one-sign-in-for-every-app-on-a-device) describes the two requests behind this. A client in another language can use them directly.
