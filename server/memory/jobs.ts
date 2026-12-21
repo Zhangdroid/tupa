@@ -5,7 +5,7 @@ import { digest, random, type Platform, type Statement } from '../core/platform'
 import { documentParts } from './documents';
 import { coordinatePart } from './regions';
 import { eventFacts } from './events';
-import { recordParts, tokens, type Part } from './terms';
+import { recordParts, tokens, windowText, type Part } from './terms';
 import type { Engine } from './engine';
 
 interface Job {
@@ -44,22 +44,50 @@ async function media(platform: Platform, engine: Engine, record: CloudRecord, pa
   const bytes = await platform.storage.get(asset.storage_key ?? zoneId + '/' + hash);
   if (!bytes || bytes.byteLength !== asset.size || (await digest(bytes)) !== hash)
     throw Error('invalid_asset');
-  const meta = photo && reader ? await reader.metadata(bytes) : {};
-  if (meta.captured) parts.push({ anchor: 'exif', excerpt: meta.captured });
+  let partial = false,
+    limited = false;
+  async function attempt<T>(run: () => Promise<T>) {
+    try {
+      return await run();
+    } catch {
+      partial = true;
+      return;
+    }
+  }
+  // Keep the first anchor stable for issued evidence. Every later match
+  // needs its own visible, source-pinned excerpt instead of an invisible tail.
+  function windows(limit: number) {
+    let remaining = limit;
+    return (anchor: string, text?: string) => {
+      if (!text) return;
+      for (let i = 0; i < text.length; i += 1100) {
+        if (!remaining) {
+          limited = true;
+          return;
+        }
+        parts.push({
+          anchor: i ? anchor + ':window:' + i / 1100 : anchor,
+          excerpt: windowText(text, i, 1200),
+        });
+        remaining--;
+        if (i + 1200 >= text.length) return;
+      }
+    };
+  }
+  const visual = windows(60),
+    spoken = windows(26);
+  const meta = photo && reader ? await attempt(() => reader.metadata(bytes)) : undefined;
+  if (meta?.captured) visual('exif', meta.captured);
   async function describe(mime: string, data: string, anchor: string) {
     if (engine.has('ocr')) {
-      const { ocr } = await engine.run('ocr', { mime, data });
-      if (ocr) parts.push({ anchor: anchor + ':ocr', excerpt: ocr.slice(0, 3000) });
+      const result = await attempt(() => engine.run('ocr', { mime, data }));
+      visual(anchor + ':ocr', result?.ocr);
     }
     if (!engine.has('vision')) return;
-    const result = await engine.run('vision', { mime, data });
-    for (const [key, text] of Object.entries({
-      visualText: result.ocr,
-      tags: result.tags?.join(', '),
-      caption: result.caption,
-    })) {
-      if (text) parts.push({ anchor: anchor + ':' + key, excerpt: text.slice(0, 3000) });
-    }
+    const result = await attempt(() => engine.run('vision', { mime, data }));
+    visual(anchor + ':visualText', result?.ocr);
+    visual(anchor + ':tags', result?.tags?.join(', '));
+    visual(anchor + ':caption', result?.caption);
   }
   if (vision && photo) {
     const head = new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength));
@@ -70,25 +98,40 @@ async function media(platform: Platform, engine: Engine, record: CloudRecord, pa
     );
   }
   if (vision && video) {
-    if (!reader) throw Error('decoder_required');
-    for (const frame of await reader.frames(bytes))
+    const frames = reader ? await attempt(() => reader.frames(bytes)) : undefined;
+    if (!frames?.length) partial = true;
+    else if (frames.length > 6) limited = true;
+    const seen = new Set<number>();
+    for (const frame of frames?.slice(0, 6) ?? []) {
+      if (!Number.isFinite(frame.seconds) || frame.seconds < 0 || seen.has(frame.seconds)) {
+        limited = true;
+        continue;
+      }
+      seen.add(frame.seconds);
       await describe('image/jpeg', frame.data, 'frame:' + frame.seconds);
-  }
-  if (speech) {
-    if (video && !reader) throw Error('decoder_required');
-    const data = video ? await reader!.audio(bytes) : base64(bytes);
-    if (data) {
-      const { text, segments } = await engine.run('transcribe', {
-        mime: video ? 'audio/wav' : (p.mime ?? 'audio/wav'),
-        data,
-      });
-      if (segments?.length)
-        for (const [i, s] of segments.slice(0, 16).entries())
-          parts.push({ anchor: 'audio:' + s.seconds + ':' + i, excerpt: s.text.slice(0, 2000) });
-      else if (text) parts.push({ anchor: 'transcript', excerpt: text.slice(0, 8000) });
     }
   }
-  return meta;
+  if (speech) {
+    const data = video
+      ? reader
+        ? await attempt(() => reader.audio(bytes))
+        : undefined
+      : base64(bytes);
+    if (data) {
+      const result = await attempt(() =>
+        engine.run('transcribe', { mime: video ? 'audio/wav' : (p.mime ?? 'audio/wav'), data }),
+      );
+      if (result?.segments?.length) {
+        for (const [i, s] of result.segments.entries())
+          spoken('audio:' + s.seconds + ':' + i, s.text);
+      } else spoken('transcript', result?.text);
+    } else partial = true;
+  }
+  return {
+    ...meta,
+    ...(partial ? { mediaPartial: true } : {}),
+    ...(limited ? { skipped: 'media_limit' } : {}),
+  };
 }
 
 async function project(platform: Platform, job: Job) {
@@ -116,6 +159,7 @@ async function project(platform: Platform, job: Job) {
     issue = 'media';
     return {};
   });
+  if ('mediaPartial' in meta) issue = 'media';
   if (!regionalPlace && engine.has('embed') && parts.length) {
     // Bound inference work. Prefer visual evidence over file identifiers and short scalar fields.
     const ordered = parts
@@ -137,7 +181,7 @@ async function project(platform: Platform, job: Job) {
   // File contents are private local full text and never sent for embedding.
   const document = await documentParts(platform, record, parts, engine.scan);
   const metadata = { ...meta, ...document, ...(truncated ? { skipped: 'field_limit' } : {}) };
-  const coordinates = coordinatePart(record.payload.location, 'skipped' in meta ? {} : meta);
+  const coordinates = coordinatePart(record.payload.location, 'latitude' in meta ? meta : {});
   if (coordinates) parts.push(coordinates);
   const match = [job.zone, job.id, job.op, job.lease] as const;
   const batch: Statement[] = [

@@ -16,6 +16,66 @@ function append(parts: Part[], start: number, prefix: string, text: string) {
   return true;
 }
 
+// Read timed text as inert UTF-8. Never execute markup, load tracks or follow
+// links. Bound malformed input separately from the normal passage budget.
+const cueTime = /^(?:(\d{2,6}):)?([0-5]\d):([0-5]\d)([.,])(\d{3})$/;
+function milliseconds(value: string, vtt: boolean) {
+  const match = cueTime.exec(value);
+  if (!match || (vtt ? match[4] !== '.' : match[4] !== ',' || !match[1])) return;
+  return (
+    ((Number(match[1] ?? 0) * 60 + Number(match[2])) * 60 + Number(match[3])) * 1000 +
+    Number(match[5])
+  );
+}
+function subtitles(text: string, vtt: boolean, parts: Part[]) {
+  const start = parts.length;
+  const maxChars = 512 * 1024;
+  const maxBlocks = 512;
+  const groups = text
+    .slice(0, maxChars)
+    .replace(/\r\n?/gu, '\n')
+    .split(/\n[ \t]*\n/u, maxBlocks + 1);
+  const clipped = text.length > maxChars || groups.length > maxBlocks;
+  if (clipped) groups.pop();
+  if (vtt && !/^WEBVTT(?:[ \t\n]|$)/u.test(groups.shift() ?? ''))
+    return { skipped: 'unreadable_document' };
+  let cues = 0;
+  let skipped = clipped ? 'document_limit' : undefined;
+  for (const group of groups) {
+    const block = group.trim();
+    if (!block || (vtt && /^(NOTE|STYLE|REGION)(?:[ \t\n]|$)/u.test(block))) continue;
+    let timing = block;
+    const first = block.indexOf('\n');
+    if (first >= 0 && !block.slice(0, first).includes('-->')) timing = block.slice(first + 1);
+    const separator = timing.indexOf('\n');
+    const [a, arrow, b] = timing
+      .slice(0, separator)
+      .trim()
+      .split(/[ \t]+/u, 3);
+    const from = milliseconds(a ?? '', vtt),
+      to = milliseconds(b ?? '', vtt);
+    const body = timing.slice(separator + 1).trim();
+    if (
+      separator < 0 ||
+      arrow !== '-->' ||
+      from === undefined ||
+      to === undefined ||
+      from >= to ||
+      !body
+    ) {
+      skipped ??= 'invalid_cue';
+      continue;
+    }
+    if (!append(parts, start, 'text:cue:' + from + ':' + to + ':' + cues, body)) {
+      skipped = 'document_limit';
+      break;
+    }
+    cues++;
+  }
+  if (!cues) skipped ??= 'no_text';
+  return { subtitleCues: cues, ...(skipped ? { skipped } : {}) };
+}
+
 type Scanner = (bytes: ArrayBuffer, page: number) => Promise<string>;
 export async function pdfParts(bytes: ArrayBuffer, parts: Part[], scan?: Scanner) {
   let attempts = 0;
@@ -109,7 +169,8 @@ export async function documentParts(
   const { assetId, mime } = record.payload;
   if (typeof assetId !== 'string' || typeof mime !== 'string') return {};
   const format = mime.split(';')[0]!.trim().toLowerCase();
-  if (!['application/pdf', 'text/plain', 'text/markdown'].includes(format)) return {};
+  const timed = format === 'text/vtt' || format === 'application/x-subrip';
+  if (!timed && !['application/pdf', 'text/plain', 'text/markdown'].includes(format)) return {};
   const [asset] = await platform.db.all<{ storage_key: string | null; size: number }>(
     'SELECT storage_key,size FROM blobs WHERE zone=? AND hash=?',
     record.zoneId,
@@ -124,6 +185,7 @@ export async function documentParts(
     if (format === 'application/pdf') return await pdfParts(bytes, parts, scan);
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim();
     if (!text) return { skipped: 'no_text' };
+    if (timed) return subtitles(text, format === 'text/vtt', parts);
     return append(parts, parts.length, 'text', text) ? {} : { skipped: 'document_limit' };
   } catch {
     // Malformed, encrypted or unsupported content should not starve other jobs.

@@ -16,9 +16,15 @@ function excerptMethod(anchor: string): Method {
   if (/^pdf:\d+:ocr:/.test(anchor)) return 'ocr';
   if (anchor.startsWith('pdf:') || anchor.startsWith('text:')) return 'text';
   if (anchor.startsWith('payload.')) return 'field';
-  if (anchor === 'exif' || anchor === 'exif.location') return 'metadata';
-  if (anchor === 'transcript' || anchor.startsWith('audio:')) return 'transcribe';
-  return anchor.endsWith(':ocr') ? 'ocr' : 'vision';
+  if (anchor === 'exif' || anchor.startsWith('exif:window:') || anchor === 'exif.location')
+    return 'metadata';
+  if (
+    anchor === 'transcript' ||
+    anchor.startsWith('transcript:window:') ||
+    anchor.startsWith('audio:')
+  )
+    return 'transcribe';
+  return /:ocr(?::window:\d+)?$/.test(anchor) ? 'ocr' : 'vision';
 }
 
 async function evidence(

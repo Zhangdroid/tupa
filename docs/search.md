@@ -49,7 +49,7 @@ its data destinations before enabling it. Recheck the zone on every citation.
 
 ## Long documents and page references
 
-Upload a file first and reference its SHA-256 as `assetId` on a `tupa.document` or `tupa.file` with a title and explicit `mime` of `application/pdf`, `text/plain` or `text/markdown`. Plain text and Markdown must be UTF-8. Other formats retain searchable record metadata only. The indexer verifies the zone, stored byte count and digest. It extracts local text without passing the file or extracted passages to an embedding or chat service. Existing model settings continue to apply to record fields such as titles.
+Upload a file first and reference its SHA-256 as `assetId` on a `tupa.document` or `tupa.file` with a title and explicit `mime` of `application/pdf`, `text/plain`, `text/markdown`, `text/vtt` or `application/x-subrip`. Text, Markdown and subtitle files must be UTF-8. Other formats retain searchable record metadata only. The indexer verifies the zone, stored byte count and digest. It extracts local text without passing the file or extracted passages to an embedding or chat service. Existing model settings continue to apply to record fields such as titles.
 
 For a hit with `anchor: "pdf:2:0"`, open page 2 and locate the first passage (numbered from zero). The hit also has `page: 2`. Plain-text files use `text:0`. Evidence uses method `text`, pinned to the record revision and exact excerpt. A fixed grant for one passage does not grant access to the file or other pages. Review the surrounding text before sharing.
 
@@ -57,6 +57,18 @@ For a hit with `anchor: "pdf:2:0"`, open page 2 and locate the first passage (nu
 - Inspect `partial` and `metadata.skipped` on a hit. Reasons include `no_text`, `document_limit`, `large_asset`, `unreadable_document` and `field_limit`. PDF metadata includes `pages` and `processedPages` when available. Search by title to check a file that did not yield text. A malformed or locked PDF does not block the queue. Storage errors use ordinary job retries.
 - Migration `0015` queues affected documents and long records without discarding their current index. Existing leases and retry limits survive. Each record switches to index version 2 atomically. Check `GET /v1/memory/status` for pending or failed jobs. Restart normal processing after interruption. Correct storage or model errors before an explicit reindex. Reprocessing can invoke configured models for eligible record fields.
 - Long record fields keep their numbered anchors. Extra `:tail` passages cover formerly hidden ends of windows without widening previously granted excerpts. Check `partial` when many short fields exhaust the field budget.
+
+### Search subtitles and longer media passages
+
+Upload a WebVTT track as `text/vtt` or SubRip as `application/x-subrip`. A caption is a separate document. Uploading a video does not locate or authorize another file. An anchor such as `text:cue:62500:65000:4:0` identifies the cue at 62.5–65 seconds, the fifth valid cue and its first text window. Start and end are playback offsets in milliseconds. These are neither capture times nor proof a claim in the caption is true.
+
+The local reader handles ordinary timestamped text cues, optional identifiers and multiline text. It skips WebVTT header, NOTE, STYLE and REGION blocks. Treat returned text and inline markup as untrusted plain text. No markup is executed, no external resources are fetched and caption contents stay out of embedding requests. A fixed evidence grant for one window exposes only that excerpt. Review even small excerpts before sharing.
+
+Subtitle indexing scans up to 524,288 UTF-16 units and 512 blocks within the existing byte and 128-passage budgets. `metadata.subtitleCues` counts fully indexed cues. Invalid time ranges yield `invalid_cue` while later valid cues can still be indexed. A cutoff yields `document_limit`. Unsupported timing syntax and damaged tracks can require conversion first.
+
+When enabled, photo metadata, OCR, visual description and transcription can succeed independently. A temporary failure keeps successful passages searchable, marks `partial` and `metadata.mediaPartial`, and uses the existing retry budget. Media windows carry up to 1,200 UTF-16 units with 100 units of overlap. The first keeps its original anchor. Later windows append `:window:1`, `:window:2` and so on. The job caps visual passages at 60, spoken passages at 26, sampled frames at six and embedding requests at six. Hitting a deterministic media limit marks `metadata.skipped` as `media_limit` without retrying that limit. Each enabled model still requires its normal configuration and authorization.
+
+Existing records keep their current index until edited or explicitly reindexed. Use the existing reindex flow for selected zones. Reprocessing may invoke enabled models for eligible fields and media.
 
 ### Optional local OCR for scanned pages
 
