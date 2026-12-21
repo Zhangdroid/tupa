@@ -1,4 +1,5 @@
-import { mkdir, readFile, writeFile, lstat } from 'node:fs/promises';
+import { appUpgrade, read } from './app-upgrade';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { appManifest, type AppManifest } from '@tupa/schemas/app-manifests';
@@ -31,13 +32,6 @@ function describe(manifest: AppManifest) {
       schema ?? { type, schemaVersion: 1, payload: { type: 'object', additionalProperties: true } }
     );
   });
-}
-
-async function read(folder: string, name: string) {
-  const file = join(folder, name);
-  const stat = await lstat(file);
-  if (!stat.isFile() || stat.size > 2 * 1024 * 1024) throw Error('invalid_input');
-  return JSON.parse(await readFile(file, 'utf8')) as unknown;
 }
 
 async function check(folder: string) {
@@ -104,7 +98,17 @@ try {
   if (mode === 'init' && appId) console.log(JSON.stringify(await init(folder, appId, types)));
   else if (mode === 'check' && appId === undefined)
     console.log(JSON.stringify(await check(folder)));
-  else throw Error('invalid_options');
+  else if ((mode === 'plan' || mode === 'stage') && !types.length) {
+    if (mode === 'stage' && !appId) throw Error('missing_destination');
+    if (mode === 'plan' && appId) await check(appId);
+    const report = await appUpgrade(
+      folder,
+      describe,
+      appId ? (mode === 'plan' ? { candidate: appId } : { stage: appId }) : {},
+    );
+    console.log(JSON.stringify(report));
+    if (report.status === 'migration_required') process.exitCode = 2;
+  } else throw Error('invalid_options');
 } catch {
   console.error(
     'App setup failed. Check the app ID, supported types, fixtures and destination. See docs/app-kit.md.',

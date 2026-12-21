@@ -25,3 +25,24 @@ TUPA_DISPOSABLE=1 TUPA_TEST_URL=http://127.0.0.1:8787 python3 -I -B test_app.py
 ```
 
 The test uses only Python's standard library and the public HTTP protocol. It checks each example through creation, read, denial to the second account and deletion. Run it alongside the [frozen backend contract](../conformance/v1/README.md) on separate fresh targets.
+
+## Review schema evolution
+
+Build the updated checkout first. Keep the original starter's `schemas.json` alongside its manifest and synthetic examples. You can compare against the installed catalog or another generated starter with the same app ID.
+
+```sh
+node scripts/tupa.mjs app plan ../library
+node scripts/tupa.mjs app plan ../library ../next-library
+node scripts/tupa.mjs app stage ../library ../candidate-metadata
+node scripts/tupa.mjs app check ../candidate-metadata
+```
+
+`plan` reads JSON only. The optional second starter must pass the current `app check`. The JSON report shows structural changes by type and payload path, old examples rejected by the current catalog, and additions or removals in requested access. An array item uses `/*` and property names use JSON Pointer escaping. An access change requires a fresh user decision. The commands never issue or change grants.
+
+- `unchanged` means the stored schema snapshot matches and the old synthetic examples validate. Compare your own generated code and tests separately.
+- `review` covers optional fields, relaxed requirements, additional types, reordered snapshots and permission changes. Check for collisions with existing extension fields. Older strict readers may reject additional properties.
+- `migration_required` exits with code 2. Removed fields or types, new required fields, changed version numbers or validation constraints, and invalid old examples stop staging. Even a compatible constraint change can require manual review. Invalid inputs and file errors exit with code 1.
+
+`stage` always uses the installed catalog and original manifest. It writes only `manifest.json`, `schemas.json`, `examples.json` and `upgrade-report.json` in a fresh directory outside the source tree. Check the candidate and review its diff before adopting it. Preserve your domain code, test assertions and unsynced edits. Regenerate a separate starter with `init` to compare code templates.
+
+The pure TypeScript `compareSchemas(previous, candidate)` helper in `@tupa/schemas/evolution` accepts two snapshot arrays. It performs conservative structural comparison without executing scripts or resolving external references. JSON Schema omits some runtime validations, server permission checks and extension behavior. Keep the old wire examples, exercise the application contract on a disposable new server, and test migrations against copies of real data before changing a live application. These tools do not migrate records, local SQLite state or pending operations.
