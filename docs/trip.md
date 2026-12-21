@@ -103,3 +103,31 @@ const { totals, budget } = tripBalances(snapshot);
 - Store private [reminders](reminders.md) and documents in a personal zone. [File-backed offline uploads](offline-assets.md) require a durable file reader. A shared trip exposes its contents to its members.
 - Review proposed itinerary edits with [batch decisions](proposals.md). Updating a Trip entry cannot change the original booking at an airline or hotel.
 - Use the [historical timeline](history.md) to distinguish planned dates from reported activity. A booking alone cannot establish that a traveler attended.
+
+## End-to-end checks for a Trip integration
+
+Use two disposable accounts and a fresh trip zone. Sign in as each participant
+separately. Keep all personal credentials outside the shared replica.
+
+1. Record a JPY 12,000 dinner with one payer and four equal shares. Let a
+   verified invited member authorize their Money view. The payer sees 3,000
+   spent, −12,000 cash and 9,000 receivable. The invited nonpayer sees
+   3,000 spent, zero cash and 3,000 payable. A JPY 3,000 repayment clears
+   that member's payable without increasing anyone's income. Check the
+   [shared reconciliation](personal-views.md#reconcile-a-purchase-and-plan-corrections)
+   only with a complete, authorized snapshot.
+2. Add a [private annotation](personal-views.md#keep-annotations-private-across-grant-renewals).
+   Neither the shared feed nor the recipient's view may include it. Review
+   [revocation impact](authorizations.md#review-the-effects-of-revocation)
+   and revoke Money for the invited member. Confirm the payer still has
+   access and the old member credential fails even after a new grant.
+3. Keep a confirmation email in Personal. Use a [private reference](business-links.md)
+   for the exact approved evidence. Share only reviewed itinerary fields.
+   A [new draft](reviewed-drafts.md) requires separate confirmation for
+   creation and source linking. Never place the original in the shared zone
+   to work around a missing permission.
+4. [Catch up](offline.md#recover-a-long-offline-replica) after an interruption.
+   Preserve unsent operations while inspecting conflicts. Recompute
+   [device reminders](reminders.md#coordinate-device-scheduling) after changes
+   and cancel pending alerts after lost access. Keep downloads and
+   [thumbnails](thumbnails.md) private to their source scope.

@@ -140,3 +140,7 @@ device encryption, and authorize the current user before opening the directory
 or exposing any bytes. Revocation on the host cannot erase offline copies.
 Guests and restricted grants cannot populate this cache. Never persist tokens
 or temporary download links in the directory.
+
+For a [local preview](thumbnails.md) after authorization, use
+`await nodeThumbnail(await cache.read(asset, 32 * 1024 * 1024), 320)`.
+A missing or corrupt download must never be replaced with unverified bytes.
