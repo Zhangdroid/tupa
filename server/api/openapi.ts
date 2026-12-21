@@ -1,4 +1,10 @@
 import { entityClusterQuery, entityCluster } from '@tupa/schemas/entity-cluster';
+import {
+  indexRecordRetry,
+  indexRecordPage,
+  indexRetryReceipt,
+  indexRecordQuery,
+} from '@tupa/schemas/index-diagnostics';
 import { loginSessions, authorizationImpact } from '@tupa/schemas/sessions';
 import {
   proposalPreviewInput,
@@ -149,6 +155,7 @@ const bodies: Record<string, z.ZodType> = {
   'POST /v1/timeline/history': multiZoneHistoryQuery,
   'POST /v1/entities/duplicates/preview': duplicatePreviewInput,
   'POST /v1/memory/reindex/jobs/{id}/resume': resumeReindex,
+  'POST /v1/memory/index/records/retry': indexRecordRetry,
   'POST /v1/memory/reindex/jobs': submitReindex,
   'POST /v1/memory/search': memoryQuery,
   'POST /v1/memory/process': processInput,
@@ -205,6 +212,8 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/timeline/history': multiZoneHistoryPage,
   'POST /v1/entities/duplicates/preview': duplicatePreview,
   'POST /v1/memory/reindex/jobs/{id}/resume': reindexJob,
+  'GET /v1/memory/index/records': indexRecordPage,
+  'POST /v1/memory/index/records/retry': indexRetryReceipt,
   'GET /v1/memory/reindex/jobs': reindexPage,
   'POST /v1/memory/reindex/jobs': reindexJob,
   'GET /v1/memory/reindex/jobs/{id}': reindexJob,
@@ -283,6 +292,9 @@ export function openapi(app: CloudApp) {
     if (graph)
       for (const [name, field] of Object.entries(graph.shape))
         parameters.push({ name, in: 'query', schema: schema(field as z.ZodType) });
+    if (op === 'GET /v1/memory/index/records')
+      for (const [name, field] of Object.entries(indexRecordQuery.shape))
+        parameters.push({ name, in: 'query', schema: schema(field) });
     if (op === 'GET /v1/memory/reindex/jobs')
       for (const [name, field] of Object.entries(reindexQuery.shape))
         parameters.push({ name, in: 'query', schema: schema(field) });

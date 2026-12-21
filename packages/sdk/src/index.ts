@@ -1,4 +1,11 @@
 import { entityCluster, type EntityClusterQuery } from '@tupa/schemas/entity-cluster';
+import {
+  indexRecordRetry,
+  indexRecordPage,
+  indexRetryReceipt,
+  type IndexRecordQuery,
+  type IndexRecordRetry,
+} from '@tupa/schemas/index-diagnostics';
 export {
   planAppLifecycle,
   type AppRelease,
@@ -935,6 +942,19 @@ export class TupaClient implements SyncProvider {
   }
   processMemory(limit = 2) {
     return this.json<{ processed: number; failed: number }>('memory/process', 'POST', { limit });
+  }
+  async indexRecords(query: IndexRecordQuery = {}) {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query))
+      if (value !== undefined) params.set(key, String(value));
+    return indexRecordPage.parse(
+      await this.json('memory/index/records' + (params.size ? '?' + params : '')),
+    );
+  }
+  async retryIndexRecords(input: IndexRecordRetry) {
+    return indexRetryReceipt.parse(
+      await this.json('memory/index/records/retry', 'POST', indexRecordRetry.parse(input)),
+    );
   }
   async reindexJobs(query: ReindexQuery = {}) {
     const params = new URLSearchParams();

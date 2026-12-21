@@ -111,9 +111,9 @@ async function project(platform: Platform, job: Job) {
     regionalPlace ? { ...record.payload, regionV1: null } : record.payload,
   );
   const facts = eventFacts(record, memory.zone);
-  let partial = false;
+  let issue: 'media' | 'embedding' | 'media_and_embedding' | undefined;
   const meta = await media(platform, engine, record, parts).catch(() => {
-    partial = true;
+    issue = 'media';
     return {};
   });
   if (!regionalPlace && engine.has('embed') && parts.length) {
@@ -129,7 +129,7 @@ async function project(platform: Platform, job: Job) {
       try {
         part.vector = (await engine.run('embed', { text: part.excerpt })).vector;
       } catch {
-        partial = true;
+        issue = issue ? 'media_and_embedding' : 'embedding';
         break;
       }
     }
@@ -152,7 +152,12 @@ async function project(platform: Platform, job: Job) {
       facts.changed,
       facts.start ?? null,
       facts.status ?? null,
-      JSON.stringify({ event: facts.event, metadata, partial: partial || 'skipped' in metadata }),
+      JSON.stringify({
+        event: facts.event,
+        metadata,
+        issue,
+        partial: !!issue || 'skipped' in metadata,
+      }),
       ...match,
     ],
   ];
@@ -178,12 +183,12 @@ async function project(platform: Platform, job: Job) {
     ]);
   }
   batch.push(
-    partial
+    issue
       ? retry(job)
       : ['DELETE FROM memory_jobs WHERE zone=? AND id=? AND op=? AND lease=?', ...match],
   );
   await db.batch(batch);
-  return partial ? 'partial' : 'complete';
+  return issue ? 'partial' : 'complete';
 }
 function retry(job: Job): Statement {
   return [
