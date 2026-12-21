@@ -1,3 +1,4 @@
+import { businessEndpoints, businessRelation } from './business';
 import { projectionNote } from './projection-annotations';
 import { collectionAttributes, collectionMemberKind, collectionRelation } from './collections';
 import { reminderState } from './reminders';
@@ -89,6 +90,12 @@ export function validate(type: string, data: Payload) {
   if (data.location !== undefined) location.parse(data.location);
   if (data.occurredAt !== undefined) time.parse(data.occurredAt);
   if (data.tags !== undefined) z.array(text).parse(data.tags);
+  if (
+    type === 'tupa.relation' &&
+    typeof data.kind === 'string' &&
+    Object.hasOwn(businessEndpoints, data.kind)
+  )
+    businessRelation.parse(data);
   if (type === 'tupa.relation' && data.kind === collectionMemberKind)
     collectionRelation.parse(data);
   if (type === 'tupa.relation' && data.origin === 'ai')

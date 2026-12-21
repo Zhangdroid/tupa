@@ -685,9 +685,16 @@ export class TupaClient implements SyncProvider {
   entityReferences(
     zoneId: string,
     entityId: string,
-    { limit, after }: Partial<Pick<ReferenceQuery, 'limit' | 'after'>> = {},
+    {
+      limit,
+      after,
+      appId,
+      targetType,
+    }: Partial<Pick<ReferenceQuery, 'limit' | 'after' | 'appId' | 'targetType'>> = {},
   ) {
     const query = new URLSearchParams({ zoneId, entityId });
+    if (appId !== undefined) query.set('appId', appId);
+    if (targetType !== undefined) query.set('targetType', targetType);
     if (limit !== undefined) query.set('limit', String(limit));
     if (after !== undefined) query.set('after', after);
     return this.json<ReferencePage>('me/entity-references?' + query);

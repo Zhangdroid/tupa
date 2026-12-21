@@ -1,3 +1,4 @@
+import { businessEndpoints } from './business';
 import { collectionMemberKind, collectionTargets } from './collections';
 import { z } from 'zod';
 import type { CloudRecord, Payload } from './index';
@@ -56,6 +57,7 @@ export function entityMatcher(primary: string, aliases: string[]) {
 }
 // An empty source list accepts any non-relation record, including an app extension.
 const endpoints: Record<string, [string[], string[]]> = {
+  ...businessEndpoints,
   [collectionMemberKind]: [['tupa.collection'], [...collectionTargets]],
   'tupa.entity.v1.mentions': [[], entities],
   'tupa.entity.v1.attendee': [['tupa.event'], ['tupa.person']],
