@@ -176,3 +176,85 @@ it('discards concurrent reviews after withdrawal and stops accessing unused evid
   expect(await review.inspect()).toEqual([{ id, state: 'withdrawn' }]);
   expect(reads).toBe(1);
 });
+
+it('restages exact provenance as a new private inference without copying authority or values', async () => {
+  const { review, id, candidate, identity, grant, decision, client, reader } = await sample();
+  await review.confirm(await decision());
+  const changed = review.correct(id, 'A private preference');
+  await review.confirm(await decision(changed));
+  const doc = await review.document(changed);
+  expect(doc).toEqual({
+    version: 1,
+    id: changed,
+    createdAt: expect.any(Number),
+    topic: candidate.topic,
+    claim: 'A private preference',
+    lineage: { kind: 'correction', previous: id },
+    provenance: { version: 1, scope: identity, sources: candidate.sources },
+  });
+  for (const value of [grant.token, 'Irises', 'Daffodils'])
+    expect(JSON.stringify(doc)).not.toContain(value);
+  await expect(review.document(id)).rejects.toThrow('memory_unavailable');
+  const next = await MemoryReview.open(client, reader, identity);
+  const fresh = await next.restage(JSON.parse(JSON.stringify(doc)));
+  expect(fresh).not.toBe(changed);
+  expect(await next.usable()).toEqual([]);
+  expect(await next.inspect()).toMatchObject([
+    { id: fresh, state: 'pending', origin: 'inference' },
+  ]);
+  expect((await next.document(fresh)).lineage).toEqual({ kind: 'restaged', previous: changed });
+  doc.provenance.sources.reverse();
+  expect((await review.document(changed)).provenance.sources).toEqual(candidate.sources);
+  expect((await client.pull()).items).toHaveLength(2);
+});
+
+it('refuses foreign, modified, expired or no longer live document sources', async () => {
+  const { review, id, client, first, identity } = await sample();
+  const doc = await review.document(id);
+  const { provenance } = doc;
+  const source = provenance.sources[0]!;
+  for (const input of [
+    { ...doc, version: 2 },
+    { ...doc, state: 'confirmed' },
+    { ...doc, lineage: { kind: 'correction', previous: id } },
+    { ...doc, createdAt: 1, expiresAt: 2 },
+    ...[
+      { accountId: id },
+      { grantId: id },
+      { origin: 'invalid' },
+      { origin: 'https://a:b@host.test' },
+      { appId: 'example.forged' },
+    ].map((override) => ({
+      ...doc,
+      provenance: { ...provenance, scope: { ...identity, ...override } },
+    })),
+    ...[
+      { value: 'hidden' },
+      { zoneId: id },
+      { anchor: 'payload.author' },
+      { method: 'ocr' },
+      { revision: id },
+    ].map((override) => ({
+      ...doc,
+      provenance: { ...provenance, sources: [{ ...source, ...override }] },
+    })),
+  ])
+    await expect(review.restage(input)).rejects.toThrow(/memory/);
+  await client.update(first.id, { title: 'Irises', author: 'Changed' });
+  await expect(review.restage(doc)).rejects.toThrow('memory_unavailable');
+  await expect(review.document(id)).rejects.toThrow('memory_unavailable');
+  expect(await review.inspect()).toEqual([{ id, state: 'stale' }]);
+});
+
+it('withholds a document if the owner revokes the grant while reading evidence', async () => {
+  const { review, id, reader, grant, client } = await sample();
+  const doc = await review.document(id);
+  const original = reader.listEvidence.bind(reader);
+  reader.listEvidence = async () => {
+    const page = await original();
+    await client.revokeAppGrant(grant.id);
+    return page;
+  };
+  await expect(review.document(id)).rejects.toThrow('memory_unavailable');
+  await expect(review.restage(doc)).rejects.toThrow('memory_unavailable');
+});

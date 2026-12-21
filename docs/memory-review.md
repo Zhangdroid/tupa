@@ -54,3 +54,17 @@ if (item?.state === 'pending') {
 When any cited source disappears from an active selection, the item becomes `stale`. Even an edit that preserves the projected text changes the revision. Select the new sources and review a fresh proposal. Expiration, withdrawal, supersession, network failure, revoked grants and session changes also withhold the claim, topic and evidence. Hidden entries contain only the review ID and state. If the review changes during verification, discard the page and retry.
 
 Results are point-in-time views. Clear displayed evidence before refreshing, after access loss and at expiration. Never rely on a previous response for offline use. Discard the review on sign-out. This session has no persistence, retention schedule, background inference, automatic saving, model calls or sharing. Closing it loses pending drafts and decisions. Verification uses existing authenticated reads, including the server's normal evidence access audit. A confirmed decision gives no additional authorization to share, store or submit anything to AI.
+
+## Versioned private claim documents
+
+An owner can explicitly obtain a private document for a visible claim. Use the strict `memoryDocument` and `memoryProvenance` schemas from `@tupa/schemas/memory-document` to validate the v1 JSON shape. The SDK never writes or uploads the document.
+
+```ts
+const document = await review.document(id);
+const later = await MemoryReview.open(owner, evidenceReader, document.provenance.scope);
+const proposedId = await later.restage(document);
+```
+
+Use only a previously trusted scope to choose the host and clients. Never connect to an origin supplied by an imported document. The scope binds a canonical HTTPS origin (HTTP on loopback only), account, zone, app and fixed grant. Each source pins the full v1 evidence reference, including the record, revision, projection kind, anchor, extraction method and digest. Timestamps are Unix milliseconds. Lineage identifies the original inference, the claim a correction targeted, or the previous document ID on restaging.
+
+Documents contain sensitive claim text and identifiers. They omit raw evidence values, credentials, conflicts and approval state. Protect any explicit private copies separately. Withdrawing a claim cannot recall a copy. Treat every imported field, including dates, lineage and claim text, as untrusted. Restaging checks current access and all pinned sources, then creates a new pending inference. It never applies a correction or restores an earlier decision automatically. An expired grant or changed record requires a fresh selection and proposal.

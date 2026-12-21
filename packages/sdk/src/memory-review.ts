@@ -1,3 +1,5 @@
+import { memoryDocument, type MemoryDocument } from '@tupa/schemas/memory-document';
+export type { MemoryDocument, MemoryProvenance } from '@tupa/schemas/memory-document';
 import { evidenceRef, type Evidence, type EvidenceRef } from '@tupa/schemas/evidence';
 import {
   memoryCandidate,
@@ -17,6 +19,8 @@ export type { MemoryCandidate, MemoryDecision, MemoryReviewScope };
 
 type Candidate = MemoryCandidate & {
   id: string;
+  createdAt: number;
+  restagedFrom?: string;
   replaces?: string;
   supersededBy?: string;
   state: 'pending' | 'confirmed' | 'withdrawn' | 'superseded';
@@ -96,9 +100,82 @@ export class MemoryReview {
     )
       throw Error('invalid_memory_candidate');
     const id = uuid7();
-    this.#candidates.set(id, { ...candidate.data, id, state: 'pending' });
+    this.#candidates.set(id, { ...candidate.data, id, createdAt: Date.now(), state: 'pending' });
     this.#revision++;
     return id;
+  }
+
+  /** Return portable claim metadata after checking the exact live sources.
+   * The caller controls persistence. A document carries no approval. */
+  async document(id: string): Promise<MemoryDocument> {
+    const revision = this.#revision;
+    const candidate = this.#candidates.get(id);
+    if (!candidate || candidate.state === 'withdrawn' || candidate.state === 'superseded')
+      throw Error('memory_unavailable');
+    const { createdAt, topic, claim, sources, replaces, restagedFrom, expiresAt } = candidate;
+    const visible = (await this.inspect()).find((item) => item.id === id);
+    if (
+      !this.#current() ||
+      this.#revision !== revision ||
+      !visible ||
+      !('evidence' in visible) ||
+      (expiresAt !== undefined && expiresAt <= Date.now())
+    )
+      throw Error('memory_unavailable');
+    return memoryDocument.parse({
+      version: 1,
+      id,
+      createdAt,
+      topic,
+      claim,
+      ...(expiresAt !== undefined && { expiresAt }),
+      lineage: replaces
+        ? { kind: 'correction', previous: replaces }
+        : restagedFrom
+          ? { kind: 'restaged', previous: restagedFrom }
+          : { kind: 'inference' },
+      provenance: { version: 1, scope: this.#scope, sources },
+    });
+  }
+
+  /** A document is untrusted input. Reusing an ID or importing a decision
+   * would let an old or forged copy overwrite the current review. */
+  async restage(input: unknown) {
+    const parsed = memoryDocument.safeParse(input);
+    if (!parsed.success) throw Error('invalid_memory_document');
+    const {
+      id,
+      claim,
+      topic,
+      provenance: { scope, sources },
+      expiresAt,
+    } = parsed.data;
+    const revision = this.#revision;
+    if (
+      !this.#current() ||
+      JSON.stringify(scope) !== JSON.stringify(this.#scope) ||
+      !sources.every((ref) => matches(this.#sources, ref)) ||
+      (expiresAt !== undefined && expiresAt <= Date.now())
+    )
+      throw Error('memory_unavailable');
+    const live = await this.#resolve().catch(() => undefined);
+    if (
+      !live ||
+      !this.#current() ||
+      this.#revision !== revision ||
+      live.expiresAt <= Date.now() ||
+      (expiresAt !== undefined && expiresAt <= Date.now()) ||
+      !sources.every((ref) => live.byDigest.has(ref.digest))
+    )
+      throw Error('memory_unavailable');
+    const next = this.propose({
+      claim,
+      topic,
+      sources,
+      ...(expiresAt !== undefined && { expiresAt }),
+    });
+    this.#candidates.get(next)!.restagedFrom = id;
+    return next;
   }
 
   // A correction keeps the reviewed topic, exact sources and expiry. Changing
@@ -119,6 +196,7 @@ export class MemoryReview {
     this.#candidates.set(next, {
       ...original,
       id: next,
+      createdAt: Date.now(),
       claim: value.data,
       state: 'pending',
       replaces: id,
@@ -171,6 +249,16 @@ export class MemoryReview {
         return;
       byDigest.set(ref.digest, item);
     }
+    // A reader request or digest verification may outlive the original grant.
+    if (!this.#current()) return;
+    const latest = await selection(this.#owner, this.#scope);
+    if (
+      !this.#current() ||
+      latest.expiresAt !== grant.expiresAt ||
+      latest.sources.length !== this.#sources.length ||
+      !latest.sources.every((source) => matches(this.#sources, source))
+    )
+      return;
     return { byDigest, expiresAt: grant.expiresAt };
   }
 
@@ -190,7 +278,8 @@ export class MemoryReview {
     if (this.#revision !== revision) throw Error('memory_review_changed');
     const now = Date.now();
     const rows = candidates.map((row, i): MemoryItem => {
-      const { id, state, sources, replaces, ...fields } = row;
+      const { id, state, sources, replaces, claim, topic, expiresAt } = row;
+      const fields = { claim, topic, ...(expiresAt !== undefined && { expiresAt }) };
       if (state === 'withdrawn' || state === 'superseded') return { id, state };
       if (fields.expiresAt !== undefined && fields.expiresAt <= now)
         return { id, state: 'expired' };
