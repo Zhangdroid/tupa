@@ -2,7 +2,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { Readable } from 'node:stream';
-import type { WebFiles } from './apps';
+import type { WebFiles } from '../web/apps';
 
 const types: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',

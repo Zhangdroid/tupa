@@ -13,7 +13,7 @@ import { services, extensionAPI, type ExtensionFactory } from '../core/extension
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from '../api/app';
 import { webApps } from '../web/apps';
-import { localWebFiles } from '../web/local';
+import { localWebFiles } from './web-files';
 import { environment } from './environment';
 import { backupBeforeMigration } from './preflight';
 const env = environment();

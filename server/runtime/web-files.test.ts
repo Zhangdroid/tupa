@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, it } from 'vite-plus/test';
-import { webApps } from './apps';
-import { localWebFiles } from './local';
+import { webApps } from '../web/apps';
+import { localWebFiles } from './web-files';
 
 const root = mkdtempSync(join(tmpdir(), 'tupa-web-'));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
