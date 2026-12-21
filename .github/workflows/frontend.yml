@@ -1,0 +1,41 @@
+# Includes packages and root configuration because the frontend builds on them.
+name: Frontend
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'design/**'
+      - 'apps/**'
+      - 'packages/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'tsconfig.base.json'
+      - 'vite.config.ts'
+      - '.nvmrc'
+      - '.github/workflows/frontend.yml'
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012 # v1.23.1
+        with:
+          node-version-file: .nvmrc
+          cache: true
+      - run: vp test design/

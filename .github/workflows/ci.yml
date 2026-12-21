@@ -1,3 +1,4 @@
+# Runs on every change. Backend and frontend tests live in their own workflows.
 name: CI
 
 on:
@@ -13,119 +14,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012
-        with:
-          node-version-file: .nvmrc
-      - run: node scripts/build.mjs
-      - run: node scripts/verify/memory-smoke.mjs
   check:
+    name: Format, lint and types
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012 # v1.23.1
         with:
           node-version-file: .nvmrc
           cache: true
-      - name: Format, lint and type check
-        run: vp check
-      - name: Test
-        run: vp test
-      - name: Compare storage, model and vector adapters with the portable contracts
-        run: |
-          python3 -I -B conformance/adapters/test_runner.py
-          for host in node workers; do
-            for suite in sqlite objects; do
-              python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/verify/adapter-bridge.mjs" "$host"
-            done
-          done
-          for suite in tasks vectors; do
-            python3 -I -B conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/verify/retrieval-bridge.mjs"
-          done
-      - name: Test setup plans and provisioning safeguards
-        run: node --test scripts/start/start.test.mjs scripts/ops/doctor.test.mjs scripts/ops/monitor.test.mjs scripts/ops/update-check.test.mjs
-      - name: Verify first setup on an empty local host and restart
-        run: python3 -I -B scripts/verify/install-smoke.py
-      - name: Verify cloud archive integrity
-        run: node --test scripts/ops/archive.test.mjs scripts/ops/check-integrity.test.mjs scripts/verify/synthetic-data.test.mjs scripts/ops/portable-export.test.mjs scripts/ops/recovery.test.mjs scripts/ops/rehearse.test.mjs
-      - name: Rehearse encrypted snapshots and scheduler failure recovery
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y restic poppler-utils
-          node --test scripts/ops/vault.test.mjs
-      - name: Verify the independent v1 contract on Node and Workers
-        env:
-          TUPA_CONTRACT_BUNDLE: ${{ runner.temp }}/tupa-v1.zip
-        run: pnpm test:contract
-      - name: Replay pinned v1 releases on fresh standalone installations
-        run: python3 -I -B scripts/verify/contract-history.py
-      - name: Reopen an older SDK database and reconcile undelivered edits
-        run: node scripts/verify/mixed-sdk.mjs
-      - name: Run a record and sync subset on the independent Python experiment
-        run: python3 -I -B conformance/minimal-server/check.py
-      - name: Verify portable multi-release comparisons
-        run: python3 -I -B conformance/test_matrix.py
-      - name: Round-trip from Workers emulation into standalone storage
-        run: pnpm cloud:roundtrip
-      - name: Recover a stopped D1 and R2 installation into standalone storage
-        run: node scripts/verify/roundtrip.mjs --recovery
-      - name: Combine Workers and D1 with the S3 fixture
-        run: node scripts/verify/roundtrip.mjs --s3
-      - name: Verify v1 on Workers with D1 and the local S3 adapter fixture
-        run: node scripts/verify/roundtrip.mjs --conformance --s3
-      - name: Test the self-hosted container
-        run: |
-          node scripts/start.mjs nas --apply
-          node scripts/start.mjs nas --check
-          TUPA_DISPOSABLE=1 TUPA_BOOTSTRAP="$(docker compose exec -T cloud cat /data/bootstrap)" pnpm cloud:smoke
-      - name: Stop the test container
-        if: always()
-        run: docker compose down --volumes
-      - name: Build the standalone server
-        run: pnpm build
-      - name: Measure a disposable multi-app workload
-        run: |
-          python3 -I -B conformance/test_benchmark.py
-          python3 -I -B scripts/verify/local-benchmark.py --groups 100 > "$RUNNER_TEMP/tupa-performance.json"
-          python3 -I -B scripts/verify/local-benchmark.py --groups 100 --compare-pinned > "$RUNNER_TEMP/tupa-comparison.json"
-          python3 -I -B - "$RUNNER_TEMP/tupa-comparison.json" <<'PY'
-          import json, sys
-          report = json.load(open(sys.argv[1]))["comparison"]
-          print(json.dumps(report))
-          if report["regressions"]:
-              print("::warning::Review HTTP metrics outside the 25% budget: " + ", ".join(report["regressions"]))
-          PY
-      - name: Rehearse stopped recovery and upgrade a pinned server with pending edits
-        run: python3 -I -B scripts/verify/recovery-smoke.py --previous
-      - name: Check offline image and scanned PDF OCR
-        run: node scripts/verify/memory-smoke.mjs --pdf
-      - name: Preserve the passing suite and baseline
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: tupa-v1-${{ github.sha }}
-          path: ${{ runner.temp }}/tupa-v1.zip
-          if-no-files-found: error
-          compression-level: 0
-      - name: Preserve the portable adapter fixtures and runner
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: tupa-adapters-${{ github.sha }}
-          path: conformance/adapters
-          if-no-files-found: error
-      - name: Preserve the synthetic HTTP measurements
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@v4
-        with:
-          name: tupa-performance-${{ github.sha }}
-          path: |
-            ${{ runner.temp }}/tupa-performance.json
-            ${{ runner.temp }}/tupa-comparison.json
-          if-no-files-found: error
+      - run: vp check
