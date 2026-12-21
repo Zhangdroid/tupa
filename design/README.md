@@ -9,7 +9,7 @@ tokens/
 fonts/          WenYuan Rounded SC as web files, its license and the script that makes them
 brand/          App icons: Tupa (light and dark) and Trip
 web/            The package @tupa/controls: React controls and the WebGL glass renderer
-preview/        A TanStack Start app that shows every control with sample content in Chinese
+preview/        A TanStack Start app that shows every control in English, with a Chinese translation
 ```
 
 | Platform | Tokens    | Controls    |
@@ -38,6 +38,7 @@ Made by the project owner on 2026-12-21.
 | Platforms     | iOS, Android and web, each written natively. Tokens are shared. Controls match closely, not to the pixel.                                                                           |
 | Color         | Black and white, each with a little color. No theme color in the controls, and no red as an accent.                                                                                 |
 | Web           | React and TypeScript, with TanStack Start, which deploys to Cloudflare Workers.                                                                                                     |
+| Language      | English is the default everywhere. Chinese and other languages are translations.                                                                                                    |
 | Font          | WenYuan Rounded SC for Chinese and English.                                                                                                                                         |
 | Icons         | The Tupa icon is a lit door in an arch. Trip keeps its arch. Design the icon of any other app when that app is built.                                                               |
 | Illustrations | Fine glowing grain with small and large particles, and scenes that morph into each other between pages. Every app shares this style. The final grain size is still being tried out. |

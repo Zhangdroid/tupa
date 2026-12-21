@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, Link } from '@tanstack/react-router';
 import {
   AsyncButton,
   type BackdropName,
@@ -31,41 +31,25 @@ import {
   usePrefersDark,
 } from '@tupa/controls';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useLanguage, useMessages } from '../messages';
 import { Notes } from '../notes';
 
 export const Route = createFileRoute('/')({ component: Preview });
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const days = [
-  { date: '5', place: '抵达京都', note: '下午入住四条，晚上走走鸭川' },
-  { date: '6', place: '伏见稻荷', note: '清晨上山，人最少' },
-  { date: '7', place: '岚山', note: '竹林，再坐小火车' },
-  { date: '8', place: '奈良', note: '一日往返' },
-  { date: '9', place: '清水寺', note: '沿二年坂慢慢逛' },
-  { date: '10', place: '宇治', note: '喝茶，看平等院' },
-  { date: '11', place: '返程', note: '上午去锦市场' },
-];
-const pages = [
-  { value: 'trip', label: '旅程' },
-  { value: 'kit', label: '控件' },
-  { value: 'how', label: '说明' },
-] as const;
-type Page = (typeof pages)[number]['value'];
+const pages = ['trip', 'kit', 'how'] as const;
+type Page = (typeof pages)[number];
 const additions = [
-  { id: 'flight', label: '航班', icon: 'plane' },
-  { id: 'hotel', label: '酒店', icon: 'bed' },
-  { id: 'place', label: '地点', icon: 'pin' },
-  { id: 'cost', label: '花费', icon: 'receipt' },
+  { id: 'flight', icon: 'plane' },
+  { id: 'hotel', icon: 'bed' },
+  { id: 'place', icon: 'pin' },
+  { id: 'cost', icon: 'receipt' },
 ] as const;
-const backdrops: { name: BackdropName; label: string }[] = [
-  { name: 'mist', label: '雾' },
-  { name: 'sand', label: '沙' },
-  { name: 'lake', label: '湖' },
-];
-const undone = () => toast('已撤销');
+const backdrops: BackdropName[] = ['mist', 'sand', 'lake'];
 
 function Preview() {
+  const t = useMessages();
   const [backdrop, setBackdrop] = useState<BackdropName>('mist');
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const [page, setPage] = useCurrentPage();
@@ -76,18 +60,20 @@ function Preview() {
       photo={photo}
       dock={
         <Dock
-          pages={pages}
+          pages={pages.map((value) => ({ value, label: t.pages[value] }))}
           value={page}
           onValueChange={setPage}
           add={{
-            title: '添加到行程',
-            items: additions,
+            title: t.add.title,
+            items: additions.map((item) => ({ ...item, label: t.add[item.id] })),
             onSelect: (id) => {
               const item = additions.find((addition) => addition.id === id);
-              toast(`${item?.label}已加入周三`, { onUndo: undone });
+              if (item) {
+                toast(t.add.added(t.add[item.id]), { onUndo: () => toast(t.undone) });
+              }
             },
           }}
-          labels={{ navigation: '页面导航', add: '添加', close: '关闭', undo: '撤销' }}
+          labels={{ navigation: t.navigation, add: t.add.button, close: t.close, undo: t.undo }}
         />
       }
     >
@@ -115,11 +101,11 @@ const useCurrentPage = () => {
     const onScroll = () => {
       if (performance.now() < ignoreScrollUntil.current) return;
       const middle = innerHeight * 0.45;
-      const passed = pages.filter(({ value }) => {
+      const passed = pages.filter((value) => {
         const section = document.getElementById(value);
         return section && section.getBoundingClientRect().top < middle;
       });
-      setPage(passed.at(-1)?.value ?? 'trip');
+      setPage(passed.at(-1) ?? 'trip');
     };
     addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);
@@ -133,9 +119,10 @@ const useCurrentPage = () => {
 };
 
 const Trip = ({ children }: { children: ReactNode }) => {
+  const t = useMessages();
   const title = useRef<HTMLHeadingElement>(null);
   const [date, setDate] = useState('7');
-  const day = days.find((item) => item.date === date);
+  const day = t.trip.days.find((item) => item.date === date);
   return (
     <section className="hero" id="trip">
       <div className="topbar">
@@ -143,10 +130,10 @@ const Trip = ({ children }: { children: ReactNode }) => {
         {children}
       </div>
       <div className="title">
-        <h1 ref={title}>京都，七天</h1>
-        <p>4月5日至11日，三人同行</p>
+        <h1 ref={title}>{t.trip.title}</h1>
+        <p>{t.trip.dates}</p>
       </div>
-      <Droplet target={title} aria-label="玻璃液滴，可拖动，也可用方向键移动" />
+      <Droplet target={title} aria-label={t.trip.droplet} />
       <div className="days">
         <div className="now" key={date}>
           <b>{day?.place}</b>
@@ -156,14 +143,14 @@ const Trip = ({ children }: { children: ReactNode }) => {
           id="days"
           size="large"
           surface="bar"
-          aria-label="选择日期"
+          aria-label={t.trip.chooseDay}
           value={date}
           onValueChange={setDate}
-          items={days.map((item, index) => ({
+          items={t.trip.days.map((item) => ({
             value: item.date,
             label: (
               <>
-                <small>周{'一二三四五六日'[index]}</small>
+                <small>{item.weekday}</small>
                 <span className="t-num">{item.date}</span>
               </>
             ),
@@ -194,173 +181,201 @@ const BackdropPicker = ({
   onChoose: (name: BackdropName) => void;
   onPhoto: (photo: HTMLCanvasElement) => void;
 }) => {
+  const t = useMessages();
+  const chinese = useLanguage() === 'zh-Hans';
   const dark = usePrefersDark();
   return (
-    <Bar className="bgs" role="group" aria-label="背景">
-      {backdrops.map(({ name, label }) => (
+    <Bar className="bgs" role="group" aria-label={t.backdrop.label}>
+      {backdrops.map((name) => (
         <button
           key={name}
           type="button"
           data-bg={name}
-          aria-label={`背景：${label}`}
+          aria-label={t.backdrop.choose(t.backdrop[name])}
           aria-pressed={name === chosen}
           onClick={() => onChoose(name)}
         />
       ))}
-      <label className="ph" title="用自己的照片，只在本机显示">
+      <label className="ph" title={t.backdrop.photoHint}>
         <Icon name="photo" />
         <input
           type="file"
           accept="image/*"
-          aria-label="用自己的照片做背景"
+          aria-label={t.backdrop.photo}
           onChange={({ target }) => {
             const file = target.files?.[0];
-            if (file) readPhoto(file).then(onPhoto, () => toast('这张图片打不开，换一张试试'));
+            if (file) readPhoto(file).then(onPhoto, () => toast(t.backdrop.photoFailed));
             target.value = '';
           }}
         />
       </label>
       <button
         type="button"
-        aria-label="切换浅色或深色"
+        aria-label={t.backdrop.scheme}
         onClick={() => setScheme(dark ? 'light' : 'dark')}
       >
         <Icon name={dark ? 'sun' : 'moon'} />
       </button>
+      <Link
+        id="lang"
+        to="/"
+        search={chinese ? {} : { lang: 'zh-Hans' }}
+        replace
+        resetScroll={false}
+        aria-label={t.otherLanguage}
+      >
+        {chinese ? 'EN' : '中文'}
+      </Link>
     </Bar>
   );
 };
 
-const Controls = () => (
-  <section className="grid" id="kit" aria-label="控件">
-    <Card className="w4 full">
-      <h2>按钮</h2>
-      <div className="row">
-        <Button variant="primary" onClick={() => toast('已创建旅程')}>
-          新建旅程
-        </Button>
-        <Button onClick={() => toast('已复制链接')}>复制链接</Button>
-        <Button variant="ghost" onClick={() => toast('已跳过')}>
-          跳过
-        </Button>
-        <IconButton icon="share" label="分享" onClick={() => toast('已打开分享')} />
-        <Button disabled>不可用</Button>
-      </div>
-      <div className="row push">
-        <AsyncButton
-          id="save"
-          variant="primary"
-          action={() => wait(1300)}
-          busy="保存中"
-          done="已保存"
-        >
-          保存行程
-        </AsyncButton>
-        <HoldButton id="hold" onConfirm={() => toast('已删除旅程', { onUndo: undone })}>
-          按住删除
-        </HoldButton>
-        <span className="hint">点一下看加载，按住才会删除</span>
-      </div>
-    </Card>
-    <Card>
-      <h2>开关</h2>
-      <div>
-        <SwitchRow defaultChecked>离线可用</SwitchRow>
-        <SwitchRow>与同伴共享</SwitchRow>
-        <SwitchRow defaultChecked>航班变动提醒</SwitchRow>
-      </div>
-    </Card>
-    <Amounts />
-    <Card className="w3">
-      <h2>分段和标签</h2>
-      <Segmented
-        id="seg2"
-        aria-label="视图"
-        items={[
-          { value: 'plan', label: '计划' },
-          { value: 'ideas', label: '想法' },
-          { value: 'costs', label: '花费' },
-        ]}
-      />
-      <div className="row" id="chips">
-        <Chip defaultPressed>美食</Chip>
-        <Chip defaultPressed>寺庙</Chip>
-        <Chip>徒步</Chip>
-        <Chip>购物</Chip>
-      </div>
-      <span className="hint push">按住选中的一格左右拖，看文字在镜片下的变化</span>
-    </Card>
-    <Fields />
-    <Card className="w3">
-      <h2>菜单和搜索</h2>
-      <SearchField id="search" label="搜索地点" clearLabel="清空" defaultValue="鸭川边的咖啡馆" />
-      <Menu
-        id="sort"
-        aria-label="排序"
-        items={[
-          { value: 'time', label: '按时间排序', icon: 'clock' },
-          { value: 'distance', label: '按距离排序', icon: 'pin' },
-          { value: 'saved', label: '按收藏排序', icon: 'star' },
-        ]}
-      />
-      <span className="hint push">菜单从按钮里流出来，再断开</span>
-    </Card>
-    <Card>
-      <h2>复选</h2>
-      <div id="todo">
-        <Checkbox strike defaultChecked>
-          护照
-        </Checkbox>
-        <Checkbox strike>转换插头</Checkbox>
-        <Checkbox strike>雨伞</Checkbox>
-      </div>
-    </Card>
-    <Card>
-      <h2>单选</h2>
-      <RadioGroup
-        id="rad"
-        aria-label="出行方式"
-        defaultValue="public"
-        items={[
-          { value: 'public', label: '公共交通' },
-          { value: 'car', label: '租车' },
-          { value: 'walk', label: '步行为主' },
-        ]}
-      />
-    </Card>
-    <Loading />
-    <Overlays />
-  </section>
-);
+const Controls = () => {
+  const t = useMessages();
+  return (
+    <section className="grid" id="kit" aria-label={t.pages.kit}>
+      <Card className="w4 full">
+        <h2>{t.buttons.heading}</h2>
+        <div className="row">
+          <Button variant="primary" onClick={() => toast(t.buttons.created)}>
+            {t.buttons.create}
+          </Button>
+          <Button onClick={() => toast(t.buttons.copied)}>{t.buttons.copy}</Button>
+          <Button variant="ghost" onClick={() => toast(t.buttons.skipped)}>
+            {t.buttons.skip}
+          </Button>
+          <IconButton
+            icon="share"
+            label={t.buttons.share}
+            onClick={() => toast(t.buttons.shared)}
+          />
+          <Button disabled>{t.buttons.disabled}</Button>
+        </div>
+        <div className="row push">
+          <AsyncButton
+            id="save"
+            variant="primary"
+            action={() => wait(1300)}
+            busy={t.buttons.saving}
+            done={t.buttons.saved}
+          >
+            {t.buttons.save}
+          </AsyncButton>
+          <HoldButton
+            id="hold"
+            onConfirm={() => toast(t.buttons.removed, { onUndo: () => toast(t.undone) })}
+          >
+            {t.buttons.remove}
+          </HoldButton>
+          <span className="hint">{t.buttons.hint}</span>
+        </div>
+      </Card>
+      <Card>
+        <h2>{t.switches.heading}</h2>
+        <div>
+          <SwitchRow defaultChecked>{t.switches.offline}</SwitchRow>
+          <SwitchRow>{t.switches.share}</SwitchRow>
+          <SwitchRow defaultChecked>{t.switches.alerts}</SwitchRow>
+        </div>
+      </Card>
+      <Amounts />
+      <Card className="w3">
+        <h2>{t.choices.heading}</h2>
+        <Segmented
+          id="seg2"
+          aria-label={t.choices.view}
+          items={[
+            { value: 'plan', label: t.choices.plan },
+            { value: 'ideas', label: t.choices.ideas },
+            { value: 'costs', label: t.choices.costs },
+          ]}
+        />
+        <div className="row" id="chips">
+          <Chip defaultPressed>{t.choices.food}</Chip>
+          <Chip defaultPressed>{t.choices.temples}</Chip>
+          <Chip>{t.choices.hiking}</Chip>
+          <Chip>{t.choices.shopping}</Chip>
+        </div>
+        <span className="hint push">{t.choices.hint}</span>
+      </Card>
+      <Fields />
+      <Card className="w3">
+        <h2>{t.search.heading}</h2>
+        <SearchField
+          id="search"
+          label={t.search.label}
+          clearLabel={t.search.clear}
+          defaultValue={t.search.value}
+        />
+        <Menu
+          id="sort"
+          aria-label={t.search.sort}
+          items={[
+            { value: 'time', label: t.search.time, icon: 'clock' },
+            { value: 'distance', label: t.search.distance, icon: 'pin' },
+            { value: 'saved', label: t.search.saved, icon: 'star' },
+          ]}
+        />
+        <span className="hint push">{t.search.hint}</span>
+      </Card>
+      <Card>
+        <h2>{t.checks.heading}</h2>
+        <div id="todo">
+          <Checkbox strike defaultChecked>
+            {t.checks.passport}
+          </Checkbox>
+          <Checkbox strike>{t.checks.adapter}</Checkbox>
+          <Checkbox strike>{t.checks.umbrella}</Checkbox>
+        </div>
+      </Card>
+      <Card>
+        <h2>{t.transport.heading}</h2>
+        <RadioGroup
+          id="rad"
+          aria-label={t.transport.label}
+          defaultValue="public"
+          items={[
+            { value: 'public', label: t.transport.public },
+            { value: 'car', label: t.transport.car },
+            { value: 'walk', label: t.transport.walk },
+          ]}
+        />
+      </Card>
+      <Loading />
+      <Overlays />
+    </section>
+  );
+};
 
 const Amounts = () => {
+  const t = useMessages();
   const [budget, setBudget] = useState(800);
   return (
     <Card className="w3">
-      <h2>滑块和步进器</h2>
+      <h2>{t.amounts.heading}</h2>
       <div id="budget">
         <div className="t-row">
-          <span>每日预算</span>
+          <span>{t.amounts.budget}</span>
           <span className="t-value t-num" id="bud">
-            ¥{budget.toLocaleString('zh-CN')}
+            {t.amounts.money(budget)}
           </span>
         </div>
         <Slider
-          aria-label="每日预算"
+          aria-label={t.amounts.budget}
           max={2000}
           step={50}
           value={budget}
           onValueChange={setBudget}
-          format={(value) => `${value} 元`}
+          format={t.amounts.spoken}
         />
       </div>
       <div className="t-row push" id="people">
-        <span>同行人数</span>
+        <span>{t.amounts.travelers}</span>
         <Stepper
           defaultValue={2}
           min={1}
           max={12}
-          labels={{ value: '同行人数', less: '减少', more: '增加' }}
+          labels={{ value: t.amounts.travelers, less: t.less, more: t.more }}
         />
       </div>
     </Card>
@@ -368,30 +383,32 @@ const Amounts = () => {
 };
 
 const Fields = () => {
+  const t = useMessages();
   const mail = useField('lin@example', (value) =>
-    /^\S+@\S+\.\S+$/.test(value) ? null : '邮箱还差一点，比如 lin@example.com',
+    /^\S+@\S+\.\S+$/.test(value) ? null : t.fields.mailError,
   );
   return (
     <Card className="w3">
-      <h2>输入框</h2>
-      <TextField label="旅程名称" example="比如 京都秋天" autoComplete="off" />
-      <TextField id="fMail" type="email" label="同伴邮箱" autoComplete="off" {...mail.props} />
+      <h2>{t.fields.heading}</h2>
+      <TextField label={t.fields.name} example={t.fields.nameExample} autoComplete="off" />
+      <TextField id="fMail" type="email" label={t.fields.mail} autoComplete="off" {...mail.props} />
       <div className="row push">
         <Button
           id="invite"
           onClick={() => {
-            if (mail.check()) toast('邀请已发送');
+            if (mail.check()) toast(t.fields.invited);
           }}
         >
-          发送邀请
+          {t.fields.invite}
         </Button>
-        <span className="hint">直接点，看出错时的反馈</span>
+        <span className="hint">{t.fields.hint}</span>
       </div>
     </Card>
   );
 };
 
 const Loading = () => {
+  const t = useMessages();
   const [progress, setProgress] = useState(1);
   const [loading, setLoading] = useState(false);
   const latest = useRef(0);
@@ -409,59 +426,61 @@ const Loading = () => {
   };
   return (
     <Card>
-      <h2>加载</h2>
+      <h2>{t.loading.heading}</h2>
       <div className="fl" id="fl" data-off={loading ? '' : undefined}>
-        <b className="t-num">NH 962　10:05 起飞</b>
-        <span className="hint">北京首都 到 东京羽田，示例数据</span>
+        <b className="t-num">{t.loading.flight}</b>
+        <span className="hint">{t.loading.route}</span>
       </div>
-      <Progress aria-label="加载进度" value={progress} />
+      <Progress aria-label={t.loading.progress} value={progress} />
       <div className="row push">
         <Button id="reload" onClick={() => void reload()}>
-          重新加载
+          {t.loading.reload}
         </Button>
       </div>
     </Card>
   );
 };
 
-const messages = ['已加入周三', '已保存到收藏', '同伴更新了行程'];
 const Overlays = () => {
+  const t = useMessages();
   const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
   const message = useRef(0);
   return (
     <Card className="full all">
-      <h2>浮层</h2>
+      <h2>{t.overlays.heading}</h2>
       <div className="row">
         <Button id="oSheet" onClick={() => setSharing(true)}>
-          打开底部面板
+          {t.overlays.openSheet}
         </Button>
         <Button id="oForm" onClick={() => setEditing(true)}>
-          打开长表单
+          {t.overlays.openForm}
         </Button>
         <Button
           id="oToast"
           onClick={() => {
-            toast(messages[message.current++ % messages.length] ?? '', { onUndo: undone });
+            toast(t.overlays.messages[message.current++ % t.overlays.messages.length] ?? '', {
+              onUndo: () => toast(t.undone),
+            });
           }}
         >
-          弹出提示
+          {t.overlays.showMessage}
         </Button>
-        <span className="hint">提示从底部工具栏里分离出来，向下划会融回去</span>
+        <span className="hint">{t.overlays.hint}</span>
       </div>
       <Sheet
         id="sheet"
         open={sharing}
         onOpenChange={setSharing}
-        title="共享设置"
+        title={t.overlays.sharing}
         footer={
           <Button variant="primary" onClick={() => setSharing(false)}>
-            完成
+            {t.overlays.done}
           </Button>
         }
       >
-        <SwitchRow defaultChecked>同伴可以编辑行程</SwitchRow>
-        <SwitchRow>显示每人花费</SwitchRow>
+        <SwitchRow defaultChecked>{t.overlays.canEdit}</SwitchRow>
+        <SwitchRow>{t.overlays.showCosts}</SwitchRow>
       </Sheet>
       <FlightSheet open={editing} onOpenChange={setEditing} />
     </Card>
@@ -475,13 +494,14 @@ const FlightSheet = ({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) => {
-  const flight = useField('', (value) => (value.trim() ? null : '填一下航班号'));
+  const t = useMessages();
+  const flight = useField('', (value) => (value.trim() ? null : t.flight.numberError));
   return (
     <Sheet
       id="form"
       open={open}
       onOpenChange={onOpenChange}
-      title="添加航班"
+      title={t.flight.title}
       footer={
         <Button
           variant="primary"
@@ -489,33 +509,33 @@ const FlightSheet = ({
             if (flight.check()) onOpenChange(false);
           }}
         >
-          加入行程
+          {t.flight.submit}
         </Button>
       }
     >
       <div className="form">
-        <TextField label="航班号" example="比如 NH 962" {...flight.props} />
-        <TextField label="出发日期" type="date" defaultValue="2027-04-05" />
-        <TextField label="起飞时间" type="time" defaultValue="10:05" />
+        <TextField label={t.flight.number} example={t.flight.numberExample} {...flight.props} />
+        <TextField label={t.flight.date} type="date" defaultValue="2027-04-05" />
+        <TextField label={t.flight.time} type="time" defaultValue="10:05" />
         <Segmented
-          aria-label="舱位"
+          aria-label={t.flight.cabin}
           items={[
-            { value: 'economy', label: '经济舱' },
-            { value: 'business', label: '商务舱' },
+            { value: 'economy', label: t.flight.economy },
+            { value: 'business', label: t.flight.business },
           ]}
         />
         <div className="t-row">
-          <span>乘客人数</span>
+          <span>{t.flight.passengers}</span>
           <Stepper
             defaultValue={3}
             min={1}
             max={9}
-            labels={{ value: '乘客人数', less: '减少', more: '增加' }}
+            labels={{ value: t.flight.passengers, less: t.less, more: t.more }}
           />
         </div>
-        <SwitchRow defaultChecked>航班变动时提醒</SwitchRow>
-        <SwitchRow>同步给同伴</SwitchRow>
-        <TextArea label="备注" example="座位、行李或接机" />
+        <SwitchRow defaultChecked>{t.flight.alerts}</SwitchRow>
+        <SwitchRow>{t.flight.sync}</SwitchRow>
+        <TextArea label={t.flight.notes} example={t.flight.notesExample} />
       </div>
     </Sheet>
   );
