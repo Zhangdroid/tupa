@@ -198,6 +198,33 @@ class Apps(Case):
         app.rpc(status=401)
         app.post("memory/search", query, 401)
 
+    def test_memory_context_for_an_assistant(self):
+        agent = "example.assistant"
+        notes = {"type": "tupa.note", "mode": "read"}
+        self.install({"version": 2, "appId": agent, "types": {}, "access": [notes]})
+        note = self.api.create("tupa.note", {"title": "Teapot", "content": "The blue teapot leaks."})
+        self.api.create("tupa.task", {"title": "Sell the blue teapot"})
+        self.api.settle()
+        grant = self.issuer.post(APPS + agent + "/credentials", {
+            "zoneId": self.zone, "access": [notes], "allowMemory": True, "allowMcp": True}, 201)
+        app = self.public.as_token(grant["token"])
+        query = {"q": "blue teapot"}
+        context = app.post("memory/context", query)
+        self.assertEqual(context["state"], "found")
+        source, = context["sources"]
+        self.assertEqual((source["number"], source["recordId"]), (1, note["id"]))
+        self.assertIn("The blue teapot leaks.", [p["excerpt"] for p in source["passages"]])
+        self.assertIn("The blue teapot leaks.", context["text"])
+        called = app.rpc("get_context", query)["result"]["content"][0]["text"]
+        self.assertEqual(json.loads(called), context)
+        nothing = app.post("memory/context", {"q": "snowboard"})
+        self.assertEqual((nothing["state"], nothing["sources"]), ("none", []))
+        self.assertEqual(len(self.api.post("memory/context", query)["sources"]), 2)
+        app.post("memory/context", {**query, "scope": "all"}, 400)
+        plain = self.issuer.post(APPS + agent + "/credentials", {
+            "zoneId": self.zone, "access": [notes]}, 201)
+        self.public.as_token(plain["token"]).post("memory/context", query, 403)
+
     def http(self, method, path, headers=None, body=None):
         """Read the headers and forms that OAuth uses. wire.Client is JSON only."""
         origin = self.public.origin

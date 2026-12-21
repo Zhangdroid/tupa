@@ -1,0 +1,170 @@
+[
+  {
+    "id": "ab-ski",
+    "kind": "absent",
+    "q": "ski pass price",
+    "relevant": []
+  },
+  {
+    "id": "ab-violin",
+    "kind": "absent",
+    "q": "violin repair shop",
+    "relevant": []
+  },
+  {
+    "id": "ab-podcast",
+    "kind": "absent",
+    "q": "podcast episode about volcanoes",
+    "relevant": []
+  },
+  {
+    "id": "ab-visa-zh",
+    "kind": "absent",
+    "q": "驾照到期日",
+    "relevant": []
+  },
+  {
+    "id": "ab-lego",
+    "kind": "absent",
+    "q": "乐高零件编号",
+    "relevant": []
+  },
+  {
+    "id": "ab-beekeeping",
+    "kind": "absent",
+    "q": "how often should I check the beehives",
+    "relevant": []
+  },
+  {
+    "id": "hp-loan",
+    "kind": "present",
+    "q": "which friend lent me a book or told me to read one",
+    "relevant": ["book"]
+  },
+  {
+    "id": "hp-heating",
+    "kind": "present",
+    "q": "how do I turn on the heat at the cabin",
+    "relevant": ["wifi"]
+  },
+  {
+    "id": "hp-mileage",
+    "kind": "present",
+    "q": "mileage for the next car service",
+    "relevant": ["car"]
+  },
+  {
+    "id": "hp-plants",
+    "kind": "present",
+    "q": "what should I plant next summer",
+    "relevant": ["garden"]
+  },
+  {
+    "id": "hp-roof",
+    "kind": "present",
+    "q": "how much am I saving for the roof",
+    "relevant": ["savings"]
+  },
+  {
+    "id": "hp-brew-zh",
+    "kind": "present",
+    "q": "手冲咖啡水温多少",
+    "relevant": ["coffee"]
+  },
+  {
+    "id": "hp-pool-zh",
+    "kind": "present",
+    "q": "游泳池什么时候人少",
+    "relevant": ["locker"]
+  },
+  {
+    "id": "hp-legday",
+    "kind": "present",
+    "q": "which day do I train legs",
+    "relevant": ["gym"]
+  },
+  {
+    "id": "hp-return",
+    "kind": "present",
+    "q": "can I still return the TV",
+    "relevant": ["receipt-tv"]
+  },
+  {
+    "id": "hp-son-zh",
+    "kind": "present",
+    "q": "小明哪一科有进步",
+    "relevant": ["tutor"]
+  },
+  {
+    "id": "hp-arrive",
+    "kind": "present",
+    "q": "how early to arrive for the winter recital",
+    "relevant": ["recital"]
+  },
+  {
+    "id": "hp-passport",
+    "kind": "present",
+    "q": "passport renewal",
+    "relevant": ["passport"]
+  },
+  {
+    "id": "ha-tattoo",
+    "kind": "absent",
+    "q": "tattoo artist address",
+    "relevant": []
+  },
+  {
+    "id": "ha-tax",
+    "kind": "absent",
+    "q": "last year's tax refund amount",
+    "relevant": []
+  },
+  {
+    "id": "ha-guitar",
+    "kind": "absent",
+    "q": "guitar string gauge",
+    "relevant": []
+  },
+  {
+    "id": "ha-mortgage-zh",
+    "kind": "absent",
+    "q": "房贷利率是多少",
+    "relevant": []
+  },
+  {
+    "id": "ha-cat-zh",
+    "kind": "absent",
+    "q": "猫的名字叫什么",
+    "relevant": []
+  },
+  {
+    "id": "ha-camera",
+    "kind": "absent",
+    "q": "camera lens serial number",
+    "relevant": []
+  },
+  {
+    "id": "ha-gate",
+    "kind": "absent",
+    "q": "conference badge pickup",
+    "relevant": []
+  },
+  {
+    "id": "ha-wine",
+    "kind": "absent",
+    "q": "favourite red wine",
+    "relevant": []
+  },
+  {
+    "id": "ha-visa-zh",
+    "kind": "absent",
+    "q": "公积金账号",
+    "relevant": []
+  },
+  {
+    "id": "ha-dentures",
+    "kind": "absent",
+    "q": "grandfather's military service",
+    "relevant": []
+  }
+]

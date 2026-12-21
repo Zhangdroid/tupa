@@ -9,7 +9,8 @@ import { json, session } from '../api/request';
 import { rateLimit, recheckPrincipal } from '../auth/credentials';
 import { requireThat, type Platform, type Principal } from '../core/platform';
 import { coverage, searchMemory } from './search';
-import { searchAppMemory } from '../apps/access';
+import { appMemoryContext, searchAppMemory } from '../apps/access';
+import { memoryContext } from './context';
 import { processJobs } from './jobs';
 export const processInput = z.strictObject({ limit: z.number().int().min(1).max(10).default(2) });
 const evidencePage = z.strictObject({
@@ -71,6 +72,14 @@ export function memoryRoutes(app: CloudApp, platform: Platform) {
     await rateLimit(platform, 'memory-search', p.user, 240);
     const result = await searchMemory(platform, p, await json(c));
     // A model call or vector lookup can outlive the grant that started this request.
+    await recheckPrincipal(platform, p);
+    return c.json(result);
+  });
+  app.post('/v1/memory/context', async (c) => {
+    const p = c.get('principal');
+    if (p.app) return c.json(await appMemoryContext(platform, p, 'http', await json(c)));
+    await rateLimit(platform, 'memory-search', p.user, 240);
+    const result = await memoryContext(platform, p, await json(c));
     await recheckPrincipal(platform, p);
     return c.json(result);
   });

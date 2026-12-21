@@ -59,6 +59,8 @@ export function expanded(q: string, extra: string[][] = []) {
   const words = tokens(withoutCalendarTerms(q));
   const phrases = new Set<string>();
   const related = new Set<string>();
+  // What the query asks about, in order. Each entry lists its interchangeable phrases.
+  const subjects: string[][] = [];
   // Use the same tokens as the index. Match the longest alias first so a place
   // name doesn't also expand a shorter generic word inside it.
   const matches = new Map<number, { length: number; groups: string[][] }>();
@@ -78,12 +80,16 @@ export function expanded(q: string, extra: string[][] = []) {
   for (let i = 0; i < words.length;) {
     const match = matches.get(i);
     if (match) {
-      phrases.add(words.slice(i, i + match.length).join(' '));
+      const phrase = words.slice(i, i + match.length).join(' ');
+      phrases.add(phrase);
+      subjects.push([phrase, ...match.groups.flat().map((alias) => tokens(alias).join(' '))]);
       for (const group of match.groups) for (const alias of group) related.add(alias);
       i += match.length;
     } else {
       const word = words[i++]!;
-      if (!stopWords.has(word)) phrases.add(word);
+      if (stopWords.has(word)) continue;
+      phrases.add(word);
+      subjects.push([word]);
     }
   }
   for (const alias of related) {
@@ -92,6 +98,7 @@ export function expanded(q: string, extra: string[][] = []) {
   }
   return {
     phrases: [...phrases],
+    subjects,
     match: [...phrases]
       .slice(0, 35)
       .map((t) => '"' + t + '"')

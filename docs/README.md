@@ -54,6 +54,7 @@ _The picture shows the product idea. The apps in it are not part of this reposit
 ## Search and AI: [memory](memory)
 
 - [Search](memory/search.md) and [search by region](memory/regions.md)
+- [Give an assistant the right context](memory/context.md)
 - [Connect a model](memory/cloud-ai.md)
 - [Connect an AI agent through MCP](memory/cloud-mcp.md)
 - [Let ChatGPT or Claude sign in](memory/connect-ai.md)
