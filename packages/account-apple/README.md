@@ -7,6 +7,7 @@ The sign-in that every Tupa app on an iPhone or iPad shares. [Sign in once](../.
 1. Add this folder as a local Swift package.
 2. Turn on Keychain Sharing with the group `one.tupa.shared`. All apps must use the same developer team.
 3. Add `TupaKeychainGroup` to Info.plist with the value `$(AppIdentifierPrefix)one.tupa.shared`.
+4. Add Simplified Chinese to the app's own localizations. iOS shows the package in Chinese only if the app supports it.
 
 ```swift
 @main struct TripApp: App {

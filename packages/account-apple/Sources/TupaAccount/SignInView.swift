@@ -130,12 +130,13 @@
       .modifier(PlainEntry())
     }
 
-    /// Always takes up its line, so an error never moves the button.
+    /// Always takes up two lines, so an error never moves the form at any text size.
     private var message: some View {
       Text(problem ?? " ")
         .font(tupaFont(14, relativeTo: .footnote))
         .foregroundStyle(Color(TupaTokens.ColorValue.danger))
-        .frame(maxWidth: .infinity, minHeight: 36, alignment: .topLeading)
+        .lineLimit(2, reservesSpace: true)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(.horizontal, 20)
         .accessibilityHidden(problem == nil)
     }
