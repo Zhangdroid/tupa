@@ -245,13 +245,9 @@
   gap: 10px;
 }
 .ta-ways span {
-  opacity: 0.72;
-  transition:
-    color 0.3s,
-    opacity 0.3s;
+  transition: color 0.3s;
 }
 .ta-ways [data-on] {
-  opacity: 1;
   color: var(--t-ink);
   font-weight: 700;
 }
