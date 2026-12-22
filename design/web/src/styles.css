@@ -806,6 +806,16 @@ html:not(.t-gl) .t-droplet {
   pointer-events: none;
   height: 64px;
 }
+/* The page fades out behind the dock, so no half lines show around the glass. The engine
+   draws the same fade under the glass, see `fade` in `engine/glass.ts`. */
+.t-dock::before {
+  content: '';
+  position: fixed;
+  inset: auto 0 0;
+  height: 128px;
+  z-index: -1;
+  background: linear-gradient(transparent, var(--t-page) 62%);
+}
 .t-dock > * {
   pointer-events: auto;
 }

@@ -350,7 +350,7 @@ h1 {
 }
 /* What is over steps back, and can still be read. */
 .timeline [data-past] {
-  opacity: 0.68;
+  opacity: 0.82;
 }
 .timeline [data-during] .stop-mark {
   background: var(--t-ink);
@@ -403,6 +403,11 @@ h1 {
   -webkit-line-clamp: 2;
   overflow: hidden;
   white-space: pre-line;
+}
+
+/* A button without a surface lines its text up with the edge of the page. */
+:is(.ideas li, .owed-row) > .t-button {
+  margin-right: -22px;
 }
 
 /* Money */
