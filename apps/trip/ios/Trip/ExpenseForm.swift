@@ -47,7 +47,7 @@ struct ExpenseForm: View {
     ) {
       Section {
         HStack {
-          TextField(t("form.amount"), text: $amount, prompt: Text(verbatim: "0"))
+          TextField(t("form.amount"), text: $amount, prompt: Text(verbatim: "0").foregroundStyle(Color.muted))
             .font(tupaFont(40, .bold, relativeTo: .largeTitle)).monospacedDigit()
             .keyboardType(.decimalPad).focused($typing)
           Picker(t("form.money"), selection: $currency) {
@@ -55,7 +55,7 @@ struct ExpenseForm: View {
           }
           .labelsHidden()
         }
-        TextField(t("form.expenseTitle"), text: $title, prompt: Text(t("form.expenseExample")))
+        TextField(t("form.expenseTitle"), text: $title, prompt: hint("form.expenseExample"))
           .submitLabel(.done)
         DatePicker(t("form.when"), selection: $day, displayedComponents: .date)
           .environment(\.timeZone, .gmt)

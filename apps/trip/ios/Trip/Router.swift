@@ -22,11 +22,19 @@ enum FormRequest: Identifiable {
 
 /// Where the person is.
 @MainActor @Observable final class Router {
-  var page = HomePage.trips
+  var page = HomePage.trips {
+    didSet { step = .beside }
+  }
   /// The trip shown on the first screen.
   var shown: String?
   /// The trip that is open.
-  var open: String?
+  var open: String? {
+    didSet {
+      if (open == nil) != (oldValue == nil) { step = open == nil ? .back : .deeper }
+    }
+  }
+  /// Which way the last change of page went.
+  private(set) var step = PageStep.beside
   var tripPage = TripPage.plan
   var day: Day?
   var form: FormRequest?

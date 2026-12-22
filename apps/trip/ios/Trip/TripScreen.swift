@@ -58,8 +58,8 @@ struct TripScreen: View {
     }
     .overlay(alignment: .top) {
       HStack {
-        Button(t("trip.back"), systemImage: "chevron.backward") { router.open = nil }
-          .labelStyle(.iconOnly).buttonBorderShape(.circle)
+        Button { router.open = nil } label: { IconLabel.back(t("trip.back")) }
+          .buttonBorderShape(.circle)
         Spacer()
         Button(t("common.edit")) { router.form = .trip(plan) }
           .font(tupaFont(16, .semibold, relativeTo: .callout)).buttonBorderShape(.capsule)
@@ -110,7 +110,7 @@ private struct PlanView: View {
     let stops = plan.days.first { $0.day == day }?.stops ?? []
     VStack(alignment: .leading, spacing: 18) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(formats.longDay(day)).font(tupaFont(21, .semibold, relativeTo: .title3))
+        Text(formats.longDay(day)).font(tupaFont(20, .semibold, relativeTo: .title3))
           .accessibilityAddTraits(.isHeader)
         ForEach([caption(day)] + stays(day), id: \.self) { line in
           Text(line).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
@@ -319,11 +319,12 @@ private struct IdeasView: View {
             }
             .buttonStyle(RowButton())
             if !plan.days.isEmpty {
-              Button(t("ideas.schedule"), systemImage: "calendar.badge.plus") {
+              Button {
                 router.form = .stop(plan, day: router.day ?? plan.openingDay(), idea: idea)
+              } label: {
+                IconLabel(t("ideas.schedule"), .calendar, size: 24)
+                  .frame(width: 44, height: 44, alignment: .trailing).contentShape(.rect)
               }
-              .labelStyle(.iconOnly).frame(width: 44, height: 44, alignment: .trailing)
-              .contentShape(.rect)
             }
           }
           .padding(.vertical, 12)

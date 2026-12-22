@@ -54,6 +54,8 @@ let formats: Formats = {
   try! Formats(language: Bundle.main.preferredLocalizations.first ?? "en")
 }()
 var t: Messages { formats.t }
+/// An example in an empty field. The color of the system is too faint to read.
+func hint(_ key: String) -> Text { Text(t(key)).foregroundStyle(Color.muted) }
 
 struct RootView: View {
   @Environment(Session.self) private var session

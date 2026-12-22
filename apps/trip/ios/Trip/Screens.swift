@@ -9,6 +9,7 @@ struct Screens: View {
   @Environment(RecordStore.self) private var store
   @Environment(Router.self) private var router
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.colorScheme) private var scheme
   /// Typing on the page itself, not in a sheet, needs the room that the dock takes.
   @State private var typing = false
 
@@ -19,11 +20,11 @@ struct Screens: View {
     ZStack {
       if let plan {
         TripScreen(plan: plan)
-          .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 26)))
+          .transition(.page(.deeper, reduceMotion: reduceMotion))
       } else if router.page == .settings {
-        SettingsScreen().transition(.opacity)
+        SettingsScreen().transition(.page(router.step, reduceMotion: reduceMotion))
       } else {
-        HomeScreen(trips: trips).transition(.opacity)
+        HomeScreen(trips: trips).transition(.page(router.step, reduceMotion: reduceMotion))
       }
     }
     .safeAreaInset(edge: .bottom) {
@@ -46,7 +47,7 @@ struct Screens: View {
           {
             Section(t("nav.addTo", ["title": now.title])) { additions(to: plan, inside: false) }
           }
-          Button(t("nav.trip"), systemImage: "airplane") { router.form = .trip(nil) }
+          Button { router.form = .trip(nil) } label: { MenuLabel(t("nav.trip"), .suitcase, scheme) }
         }
       }
     }
@@ -69,16 +70,22 @@ struct Screens: View {
   }
 
   @ViewBuilder private func additions(to plan: TripPlan, inside: Bool) -> some View {
-    Button(t("nav.stop"), systemImage: "calendar") {
+    Button {
       let day = plan.days.contains { $0.day == router.day } && inside ? router.day : nil
       router.form = .stop(plan, day: day ?? plan.openingDay())
+    } label: {
+      MenuLabel(t("nav.stop"), .calendar, scheme)
     }
-    Button(t("nav.expense"), systemImage: "receipt") { router.form = .expense(plan) }
+    Button { router.form = .expense(plan) } label: {
+      MenuLabel(t("nav.expense"), .receipt, scheme)
+    }
     if inside {
-      Button(t("nav.idea"), systemImage: "star") { router.form = .stop(plan) }
-      Button(t("nav.task"), systemImage: "checkmark.circle") {
+      Button { router.form = .stop(plan) } label: { MenuLabel(t("nav.idea"), .star, scheme) }
+      Button {
         router.tripPage = .list
         router.addingTask = true
+      } label: {
+        MenuLabel(t("nav.task"), .check, scheme)
       }
     }
   }

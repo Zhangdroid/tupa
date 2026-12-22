@@ -58,7 +58,7 @@ struct SettingsScreen: View {
           }
         }
       }
-      .listRowBackground(Color.recess)
+      .listRowBackground(Color.field)
     }
     .foregroundStyle(.ink)
     .scrollContentBackground(.hidden)

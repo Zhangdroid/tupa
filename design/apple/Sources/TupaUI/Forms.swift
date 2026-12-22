@@ -28,6 +28,8 @@
     let content: Content
     @Environment(\.dismiss) private var dismiss
     @State private var problem: String?
+    /// Counts the problems shown, so each one stays for its own time.
+    @State private var told = 0
 
     public init(
       _ title: String, labels: FormLabels, locked: String? = nil, save: @escaping () throws -> String?,
@@ -47,7 +49,7 @@
           if let locked {
             Section { Text(locked).foregroundStyle(.muted) }.listRowBackground(Color.clear)
           }
-          Group { content }.disabled(locked != nil).listRowBackground(Color.recess)
+          Group { content }.disabled(locked != nil).listRowBackground(Color.field)
           if let delete, locked == nil {
             Section {
               Button(labels.delete, role: .destructive) {
@@ -56,7 +58,7 @@
               }
               .foregroundStyle(.danger)
             }
-            .listRowBackground(Color.recess)
+            .listRowBackground(Color.field)
           }
         }
         .font(tupaFont(17))
@@ -72,6 +74,10 @@
               .glassEffect(.regular, in: .capsule)
               .padding(.bottom, 10)
               .transition(.move(edge: .bottom).combined(with: .opacity))
+              .task(id: told) {
+                try? await Task.sleep(for: .seconds(6))
+                if !Task.isCancelled { self.problem = nil }
+              }
           }
         }
         .animation(TupaTokens.Motion.morph, value: problem)
@@ -81,11 +87,11 @@
             Text(title).font(tupaFont(17, .semibold)).accessibilityAddTraits(.isHeader)
           }
           ToolbarItem(placement: .cancellationAction) {
-            Button(labels.cancel, systemImage: "xmark", action: { dismiss() })
+            Button(action: { dismiss() }) { IconLabel(labels.cancel, .close) }
           }
           if locked == nil {
             ToolbarItem(placement: .confirmationAction) {
-              Button(labels.save, systemImage: "checkmark", action: submit)
+              Button(action: submit) { IconLabel(labels.save, .check) }
             }
           }
         }
@@ -103,6 +109,7 @@
         problem = labels.failed
       }
       AccessibilityNotification.Announcement(problem!).post()
+      told += 1
     }
   }
 
@@ -140,8 +147,8 @@
           )
           .labelsHidden()
           .environment(\.timeZone, .gmt)
-          Button(clear, systemImage: "xmark") { date = nil }
-            .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.muted)
+          Button { date = nil } label: { IconLabel(clear, .close, size: 16) }
+            .buttonStyle(.borderless).foregroundStyle(.muted)
         } else {
           Button(empty) { date = max(suggestion, range.lowerBound) }
             .buttonStyle(.borderless).foregroundStyle(.muted)

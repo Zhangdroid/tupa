@@ -68,7 +68,7 @@ struct TripForm: View {
     ) {
       Section {
         TextField(
-          t("form.destination"), text: $destination, prompt: Text(t("form.destinationExample")))
+          t("form.destination"), text: $destination, prompt: hint("form.destinationExample"))
           .focused($typingPlace).submitLabel(.done)
       } header: {
         Text(t("form.destination"))
@@ -92,13 +92,15 @@ struct TripForm: View {
           HStack {
             Text(name)
             Spacer()
-            Button(t("form.remove", ["name": name]), systemImage: "xmark") {
+            Button {
               names.remove(at: index)
+            } label: {
+              IconLabel(t("form.remove", ["name": name]), .close, size: 16)
             }
-            .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.muted)
+            .buttonStyle(.borderless).foregroundStyle(.muted)
           }
         }
-        TextField(t("form.addPerson"), text: $name).submitLabel(.done).onSubmit {
+        TextField(t("form.addPerson"), text: $name, prompt: hint("form.addPerson")).submitLabel(.done).onSubmit {
           let next = name.trimmingCharacters(in: .whitespaces)
           if !next.isEmpty { names.append(next) }
           name = ""
@@ -137,7 +139,7 @@ struct TripForm: View {
   @ViewBuilder private var details: some View {
     Section {
       TextField(
-        t("form.titleOptional"), text: $title, prompt: Text(t("form.titleExample")))
+        t("form.titleOptional"), text: $title, prompt: hint("form.titleExample"))
     } header: {
       Text(t("form.titleOptional"))
     }
@@ -163,7 +165,7 @@ struct TripForm: View {
       }
       .pickerStyle(.navigationLink)
       LabeledContent(t("form.budget")) {
-        TextField(t("form.budget"), text: $budget, prompt: Text(t("common.optional")))
+        TextField(t("form.budget"), text: $budget, prompt: hint("common.optional"))
           .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
       }
     }

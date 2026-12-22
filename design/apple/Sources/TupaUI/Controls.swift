@@ -129,8 +129,7 @@
           Menu {
             addItems
           } label: {
-            Image(systemName: "plus")
-              .font(.system(size: 21, weight: .semibold))
+            TupaIconView(.plus).frame(width: 26)
               .frame(width: 60, height: 60)
               .contentShape(.circle)
           }

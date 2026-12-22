@@ -12,6 +12,10 @@ struct HomeScreen: View {
 
   private var index: Int { trips.firstIndex { $0.id == router.shown } ?? 0 }
 
+  private var namingTrip: Bool {
+    if case .trip(nil) = router.form { true } else { false }
+  }
+
   var body: some View {
     GeometryReader { area in
       ScrollView {
@@ -28,6 +32,9 @@ struct HomeScreen: View {
           .padding(.horizontal, 24)
           .padding(.bottom, 24)
           .quietForScene()
+          // Only the picture stays behind the small sheet of a new trip.
+          .opacity(namingTrip ? 0 : 1)
+          .animation(.easeOut(duration: 0.2), value: namingTrip)
         }
       }
       .scrollIndicators(.hidden)

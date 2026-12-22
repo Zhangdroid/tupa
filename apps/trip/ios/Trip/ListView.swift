@@ -17,21 +17,23 @@ struct ListView: View {
     let left = plan.tasks.filter { !$0.done }.count
     VStack(alignment: .leading, spacing: 14) {
       Text(plan.tasks.isEmpty ? t("list.empty") : t("list.left", ["count": left]))
-        .font(tupaFont(21, .semibold, relativeTo: .title3)).accessibilityAddTraits(.isHeader)
+        .font(tupaFont(20, .semibold, relativeTo: .title3)).accessibilityAddTraits(.isHeader)
       if plan.tasks.isEmpty {
         Text(t("list.emptyBody")).font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
       }
       VStack(spacing: 0) { ForEach(plan.tasks) { row($0) } }
       HStack {
-        TextField(t("list.placeholder"), text: $text)
+        TextField(t("list.placeholder"), text: $text, prompt: hint("list.placeholder"))
           .focused($typing).submitLabel(.done).onSubmit(add)
-        Button(t("common.add"), systemImage: "arrow.up.circle.fill", action: add)
-          .labelStyle(.iconOnly).font(.system(size: 28))
+        Button(action: add) {
+          IconLabel(t("common.add"), .arrowUp, size: 18).foregroundStyle(.onInk)
+            .frame(width: 32, height: 32).background(.ink, in: .circle)
+        }
           .disabled(blank).opacity(blank ? 0.25 : 1)
       }
       .padding(.horizontal, 20)
       .frame(minHeight: TupaTokens.Size.field)
-      .background(.recess, in: .rect(cornerRadius: TupaTokens.Radius.field, style: .continuous))
+      .background(.field, in: .rect(cornerRadius: TupaTokens.Radius.field, style: .continuous))
     }
     .animation(TupaTokens.Motion.morph, value: plan.tasks)
     .onChange(of: router.addingTask, initial: true) {
@@ -47,9 +49,13 @@ struct ListView: View {
         attempt { try store.setTask(task, done: !task.done, in: plan.trip) }
       } label: {
         HStack(spacing: 14) {
-          Image(systemName: task.done ? "checkmark.circle.fill" : "circle")
-            .font(.system(size: 24, weight: .light))
-            .contentTransition(.symbolEffect(.replace))
+          ZStack {
+            Circle().strokeBorder(.ink.opacity(0.5), lineWidth: 1.5)
+            Circle().fill(.ink).opacity(task.done ? 1 : 0)
+            TupaIconView(.check).frame(width: 15).foregroundStyle(.onInk)
+              .opacity(task.done ? 1 : 0).scaleEffect(task.done ? 1 : 0.6)
+          }
+          .frame(width: 24, height: 24)
           Text(task.title).strikethrough(task.done).multilineTextAlignment(.leading)
         }
         .foregroundStyle(task.done ? .muted : .ink)
@@ -58,14 +64,16 @@ struct ListView: View {
       .buttonStyle(RowButton())
       .accessibilityAddTraits(task.done ? .isSelected : [])
       .sensoryFeedback(.success, trigger: task.done) { !$0 && $1 }
-      Button(t("list.remove", ["title": task.title]), systemImage: "xmark") {
+      Button {
         attempt {
           let undo = try store.remove(task.id, from: plan.trip)
           toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
         }
+      } label: {
+        IconLabel(t("list.remove", ["title": task.title]), .close, size: 16)
+          .frame(width: 44, height: 44).contentShape(.rect)
       }
-      .labelStyle(.iconOnly).font(.system(size: 14)).foregroundStyle(.muted)
-      .frame(width: 44, height: 44)
+      .foregroundStyle(.muted)
     }
   }
 

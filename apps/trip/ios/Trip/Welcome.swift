@@ -9,6 +9,9 @@ struct Welcome: View {
   @Environment(Session.self) private var session
   @State private var index = 0
   @State private var signingIn = false
+  /// The first showing has nothing to come back from.
+  @State private var returning = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   private let pages = ["one", "two", "three"]
   private let scenes: [SceneName] = [.arch, .bridge, .mountain]
 
@@ -23,13 +26,13 @@ struct Welcome: View {
           }
         }
           .overlay(alignment: .topLeading) {
-            Button(t("common.back"), systemImage: "chevron.backward") { signingIn = false }
-              .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
+            Button { (returning, signingIn) = (true, false) } label: { IconLabel.back(t("common.back")) }
+              .buttonStyle(.glass).buttonBorderShape(.circle)
               .controlSize(.large).padding(.leading, 16)
           }
-          .transition(.opacity)
+          .transition(.page(.deeper, reduceMotion: reduceMotion))
       } else {
-        intro.transition(.opacity)
+        intro.transition(.page(returning ? .back : .beside, reduceMotion: reduceMotion))
       }
     }
     .animation(TupaTokens.Motion.morph, value: signingIn)
@@ -38,11 +41,12 @@ struct Welcome: View {
   private var intro: some View {
     let last = index == pages.count - 1
     return VStack(alignment: .leading, spacing: 0) {
-      SceneSlot(scenes, index: $index).padding(.vertical, 24)
+      SceneSlot(scenes, index: $index).padding(.top, 24)
+      Ground().padding(.bottom, 24)
       VStack(alignment: .leading, spacing: 24) {
         VStack(alignment: .leading, spacing: 12) {
           Text(t("intro.\(pages[index]).title"))
-            .font(tupaFont(44, .bold, relativeTo: .largeTitle)).tracking(-0.8)
+            .font(tupaFont(42, .bold, relativeTo: .largeTitle)).tracking(-0.8)
             .lineHeight(.multiple(factor: 1.1))
             .accessibilityAddTraits(.isHeader)
           Text(t("intro.\(pages[index]).body"))

@@ -59,7 +59,7 @@ struct StopForm: View {
       delete: (stop?.id ?? idea?.id).map { id in { remove(id) } }
     ) {
       Section {
-        TextField(t("form.what"), text: $title, prompt: Text(t("form.whatExample")))
+        TextField(t("form.what"), text: $title, prompt: hint("form.whatExample"))
           .focused($typing).submitLabel(.done)
       } header: {
         Text(t("form.what"))
@@ -90,8 +90,8 @@ struct StopForm: View {
         }
       }
       Section {
-        TextField(t("form.place"), text: $place)
-        TextField(t("form.notes"), text: $notes, axis: .vertical).lineLimit(2...8)
+        TextField(t("form.place"), text: $place, prompt: hint("form.place"))
+        TextField(t("form.notes"), text: $notes, prompt: hint("form.notes"), axis: .vertical).lineLimit(2...8)
       }
     }
     .onAppear { if stop == nil, idea == nil { typing = true } }
@@ -115,7 +115,7 @@ struct StopForm: View {
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.touch)
             .foregroundStyle(on ? .onInk : .ink)
-            .background(on ? .ink : .recess, in: .capsule)
+            .background(on ? .ink : .field, in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
