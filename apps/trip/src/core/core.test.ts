@@ -3,7 +3,7 @@ import { equalShares, type Purchase } from '@tupa/schemas/finance';
 import { memoryStore } from '@tupa/app-web/records';
 import { uuid7 } from '@tupa/sdk/uuid';
 import type { WorldPhoto } from '@tupa/schemas/world';
-import { createTrip, saveStop, settle, updateTrip } from './actions';
+import { createTrip, saveStop, settle, stopInput, updateTrip } from './actions';
 import { openingDay, readTrip, readTrips } from './model';
 import { guessPlace, isZone } from './places';
 import { amountText, parseAmount, totalIn, transfers, transfersIn } from './money';
@@ -47,6 +47,17 @@ describe('plans', () => {
     expect(openingDay(read(), now)).toBe('2027-04-06');
     expect(read().phase).toEqual({ kind: 'now', day: 2, of: 3 });
     expect(read().next?.record.payload.title).toBe('Lunch');
+  });
+
+  it('keeps every night of a stay that a sentence named', async () => {
+    const { store, read } = await kyoto();
+    const draft = { title: 'Inn', kind: 'stay', nights: 2 } as const;
+    const id = await saveStop(store, read(), stopInput(draft, '2027-04-05'));
+    const [stay] = read().days[0]!.stops;
+    expect(stay!.record.id).toBe(id);
+    expect(stay!.endDay).toBe('2027-04-07');
+    expect(localClock(stay!.record.payload.start, 'Asia/Tokyo')).toBe('15:00');
+    expect(stopInput(draft, undefined)).toMatchObject({ time: undefined, endDay: undefined });
   });
 
   it('turns an idea into a plan and back without keeping a copy', async () => {

@@ -198,16 +198,9 @@ struct SaySheet: View {
           in: plan.trip)
       case .stop(let stop), .idea(let stop):
         guard !stop.title.isEmpty else { return change(draft) }
-        var details = StopDetails()
-        (details.number, details.price) = (stop.number, stop.price)
-        (details.people, details.status) = (stop.people, stop.status)
-        let day = day(of: draft)
-        try store.saveStop(
-          StopInput(
-            title: stop.title, kind: stop.kind, day: day, time: stop.time, endTime: stop.endTime,
-            endDay: stop.kind == .stay ? day?.adding(stop.nights ?? 1) : nil, place: stop.place,
-            details: details),
-          in: plan.trip)
+        let day = self.day(of: draft)
+        let added = try store.saveStop(StopInput(stop, day: day), in: plan.trip)
+        router.show(added, of: plan)
       }
       toasts.show(t("common.saved"))
       dismiss()

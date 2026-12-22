@@ -49,6 +49,8 @@ enum FormRequest: Identifiable {
   var day: Day?
   /// The day someone came for.
   var asked: Day?
+  /// The plan that was just added.
+  var added: String?
   var form: FormRequest?
   /// An invitation that someone opened. It stays while they sign in.
   var joining: JoinLink?
@@ -63,6 +65,10 @@ enum FormRequest: Identifiable {
 
   func enter(_ trip: String, page: TripPage = .plan, day: Day? = nil) {
     (open, tripPage, self.day, asked) = (trip, page, day, day)
+  }
+  /// Brings a new plan into view, if someone is reading that trip.
+  func show(_ stop: String?, of plan: TripPlan) {
+    if open == plan.id, tripPage == .plan { added = stop }
   }
   func reset() {
     (showsSettings, open, tripPage, day, asked, form) = (false, nil, .plan, nil, nil, nil)

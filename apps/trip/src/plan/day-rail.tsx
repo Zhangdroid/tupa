@@ -17,6 +17,22 @@ export function showDay(day: string, behavior: ScrollBehavior = 'smooth') {
   section?.scrollIntoView({ behavior: calm() ? 'instant' : behavior, block: 'start' });
 }
 
+/** Brings a new plan to the middle of the screen, unless it is in full view already. */
+export function showPlan(id: string, frames = 30) {
+  const plan = document.getElementById(`plan-${id}`);
+  if (!plan) {
+    // It is drawn a moment after it is saved. On another page it never is.
+    if (frames) requestAnimationFrame(() => showPlan(id, frames - 1));
+    return;
+  }
+  for (let fold = plan.closest('details'); fold; fold = fold.parentElement!.closest('details'))
+    fold.open = true;
+  const { top, bottom } = plan.getBoundingClientRect();
+  // The rail of days covers the bottom.
+  if (top < 90 || bottom > innerHeight - 170)
+    plan.scrollIntoView({ behavior: calm() ? 'instant' : 'smooth', block: 'center' });
+}
+
 /** The day that is being read. A new plan goes there. */
 let reading: string | undefined;
 export const dayInView = (trip: TripView) =>

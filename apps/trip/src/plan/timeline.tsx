@@ -58,7 +58,12 @@ export function Timeline({
         const during = isToday && startOf(stop) <= now && now < endOf(stop);
         const past = isToday && endOf(stop) < now && !during;
         return (
-          <li key={record.id} data-past={past || undefined} data-during={during || undefined}>
+          <li
+            key={record.id}
+            id={`plan-${record.id}`}
+            data-past={past || undefined}
+            data-during={during || undefined}
+          >
             {(previous || nowBefore === index) && (
               <div
                 className="timeline-gap"
@@ -107,7 +112,7 @@ export function Timeline({
         );
       })}
       {open.map((stop) => (
-        <li key={stop.record.id} data-open>
+        <li key={stop.record.id} id={`plan-${stop.record.id}`} data-open>
           <Row stop={stop} onOpen={() => onOpen(stop)} />
         </li>
       ))}

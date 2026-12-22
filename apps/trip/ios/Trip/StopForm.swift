@@ -15,6 +15,7 @@ struct StopForm: View {
   private let isRead: Bool
   @Environment(RecordStore.self) private var store
   @Environment(Toasts.self) private var toasts
+  @Environment(Router.self) private var router
   @State private var title: String
   @State private var kind: StopKind
   @State private var day: Day?
@@ -292,7 +293,7 @@ struct StopForm: View {
     // clock shows its end, which `saveStop` works out.
     let long = stop.flatMap { stop in stop.endDay.map { stop.day.days(until: $0) > 1 } } ?? false
     let stay = kind == .stay
-    try store.saveStop(
+    let added = try store.saveStop(
       StopInput(
         title: title, kind: kind, day: day,
         time: time?.clock(in: .gmt) ?? (stay && day != nil ? "15:00" : nil),
@@ -300,6 +301,7 @@ struct StopForm: View {
         endDay: stay || long ? day?.adding(nights) : nil, place: place, notes: notes,
         details: details),
       in: plan.trip, stop: stop, idea: idea)
+    router.show(added, of: plan)
     return nil
   }
 

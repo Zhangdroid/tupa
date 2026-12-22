@@ -5,6 +5,7 @@ import type { RecordStore } from '@tupa/app-web/records';
 import type { IdeaRecord, PurchaseRecord, StopKind, StopRecord, TripView } from './model';
 import type { WorldPhoto } from '@tupa/schemas/world';
 import type { Transfer } from './money';
+import type { StopDraft } from './sentence';
 import { addDays, daysBetween, localClock, toInstant } from './time';
 
 const booked = new Set<StopKind>(['stay', 'flight', 'train']);
@@ -226,6 +227,23 @@ export const newStop = (input: StopInput & { day: string }, timeZone: string) =>
 });
 
 /** Save a plan or an idea. Giving an idea a day turns it into a plan, and the other way round. */
+/** What a sentence said, on this day. A stay has the usual hours and one night unless it said more. */
+export function stopInput(draft: StopDraft, day: string | undefined): StopInput {
+  const { title, kind, time, endTime, nights, place, number, price, people, status } = draft;
+  const stays = kind === 'stay' && day !== undefined;
+  return {
+    title,
+    kind,
+    day,
+    time: time ?? (stays ? '15:00' : undefined),
+    endTime: endTime ?? (stays ? '11:00' : undefined),
+    endDay: stays ? addDays(day, nights ?? 1) : undefined,
+    place,
+    details: { number, price, people, status },
+  };
+}
+
+/** Returns the id of a new plan. */
 export async function saveStop(
   store: RecordStore,
   trip: Pick<TripView, 'zoneId' | 'timeZone'>,
@@ -265,10 +283,11 @@ export async function saveStop(
     await store.write(trip.zoneId, [{ kind: 'update', id: stop.id, patch: payload, unset }]);
     return;
   }
-  await store.write(trip.zoneId, [
+  const [added] = await store.write(trip.zoneId, [
     { ...creation(input.kind), payload },
     ...(idea ? [{ kind: 'remove' as const, id: idea.id }] : []),
   ]);
+  return added;
 }
 
 export interface PurchaseInput {

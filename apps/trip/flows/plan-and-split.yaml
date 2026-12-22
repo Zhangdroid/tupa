@@ -49,21 +49,9 @@ name: Plan a tea stop and split the bill
     text: Amount
     label: Three people pay 1,200 yen
 - inputText: '1200'
-- runFlow:
-    when:
-      platform: Web
-    commands:
-      - tapOn:
-          text: What for
-          label: Say what it was for
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      # The field has no name of its own on iPhone yet, only its example.
-      - tapOn:
-          text: Dinner at Nishiki
-          label: Say what it was for
+- tapOn:
+    text: What for
+    label: Say what it was for
 - inputText: Matcha for three
 - assertVisible:
     text: .*400 each.*

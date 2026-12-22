@@ -38,6 +38,15 @@ struct SentenceTests {
     #expect(draft.day == "2027-05-04")
   }
 
+  @Test func aStayKeepsItsNights() {
+    let stay = StopInput(StopDraft(title: "Inn", kind: .stay, nights: 3), day: "2027-04-06")
+    #expect(stay.time == "15:00" && stay.endTime == "11:00" && stay.endDay == "2027-04-09")
+    let idea = StopInput(StopDraft(title: "Inn", kind: .stay, nights: 3), day: nil)
+    #expect(idea.time == nil && idea.endDay == nil)
+    let dinner = StopInput(StopDraft(title: "Dinner", kind: .meal), day: "2027-04-06")
+    #expect(dinner.time == nil && dinner.endDay == nil)
+  }
+
   /// The draft with the names of the web app.
   private func fields(_ draft: Draft) -> [String: JSON] {
     func text(_ value: String?) -> JSON? { value.map { .string($0) } }
