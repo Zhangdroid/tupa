@@ -5,6 +5,8 @@ dist/
 .tanstack/
 coverage/
 *.tsbuildinfo
+.build/
+xcuserdata/
 
 # Local accounts, databases and deployment secrets
 .tupa-cloud/
