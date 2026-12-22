@@ -1,9 +1,9 @@
-import { SceneSlot } from '@tupa/app-web/scene';
 import { useSheets } from '@tupa/app-web/form';
+import { HomePage } from '@tupa/app-web/home';
 import { useDays, useTranslations } from '@tupa/app-web/i18n';
-import { SyncNote } from '@tupa/app-web/parts';
 import { useSnapshot } from '@tupa/app-web/records';
-import { Avatar, SettingsSheet } from '@tupa/app-web/settings';
+import { SettingsSheet } from '@tupa/app-web/settings';
+import { SceneSlot } from '@tupa/app-web/scene';
 import { today } from '@tupa/app-web/time';
 import { Button, Card } from '@tupa/controls';
 import { useMemo } from 'react';
@@ -19,16 +19,13 @@ export function Home() {
   const now = today();
 
   return (
-    <div className="home">
-      <header data-page>
-        <div>
-          <p>{days.long(now)}</p>
-          <h1 className="t-title">{t('home.title')}</h1>
-        </div>
-        <Avatar onClick={() => show((sheet) => <SettingsSheet {...sheet} />)} />
-      </header>
+    <HomePage
+      title={items.length ? t('home.title') : undefined}
+      door={!items.length}
+      onSettings={() => show((sheet) => <SettingsSheet {...sheet} />)}
+    >
       {items.length ? (
-        <div className="days" data-page>
+        <div className="days">
           {/* Every app greets with something true. Replace this line with yours. */}
           <p className="t-lead">
             {t.rich('home.count', {
@@ -56,8 +53,8 @@ export function Home() {
       ) : (
         <div className="none">
           <SceneSlot scene="arch" />
-          <div data-quiet data-page>
-            <h2 className="t-title">{t('home.empty')}</h2>
+          <div data-quiet>
+            <h1 className="t-title">{t('home.empty')}</h1>
             <p>{t('home.emptyBody')}</p>
             <Button variant="primary" onClick={() => show((sheet) => <ItemForm {...sheet} />)}>
               {t('nav.item')}
@@ -65,7 +62,6 @@ export function Home() {
           </div>
         </div>
       )}
-      <SyncNote />
-    </div>
+    </HomePage>
   );
 }
