@@ -20,30 +20,33 @@
     @State private var problem: LocalizedStringResource?
     @State private var busy = false
     @FocusState private var typing: Bool
-    @State private var scroll = ScrollPosition()
     @Environment(\.dynamicTypeSize) private var typeSize
     private let width: CGFloat = 240
 
     var body: some View {
-      ScrollView {
-        ZStack(alignment: .top) {
-          if let picture {
-            cut(picture).transition(.page(.deeper, reduceMotion: reduceMotion))
-          } else {
-            person.transition(.page(.back, reduceMotion: reduceMotion))
+      ScrollViewReader { pages in
+        ScrollView {
+          ZStack(alignment: .top) {
+            if let picture {
+              cut(picture).transition(.page(.deeper, reduceMotion: reduceMotion))
+            } else {
+              person.transition(.page(.back, reduceMotion: reduceMotion))
+            }
+          }
+          .padding(.horizontal, 20).padding(.vertical, 20)
+          .frame(maxWidth: 440).frame(maxWidth: .infinity)
+          .disabled(busy)
+          .id("person")
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        // When the keyboard comes, the name and the button stay in view and the faces give way.
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
+          guard typing, !typeSize.isAccessibilitySize else { return }
+          withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) {
+            pages.scrollTo("person", anchor: .bottom)
           }
         }
-        .padding(.horizontal, 20).padding(.vertical, 20)
-        .frame(maxWidth: 440).frame(maxWidth: .infinity)
-        .disabled(busy)
-      }
-      .scrollBounceBehavior(.basedOnSize)
-      .scrollDismissesKeyboard(.interactively)
-      .scrollPosition($scroll)
-      // When the keyboard comes, the name and the button stay in view and the faces give way.
-      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
-        guard typing, !typeSize.isAccessibilitySize else { return }
-        withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { scroll.scrollTo(edge: .bottom) }
       }
       .scrolls(
         below: SheetTitle(
