@@ -76,6 +76,8 @@
       .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
       .glassSheet()
       .sensoryFeedback(.error, trigger: problem == nil) { _, isFine in !isFine }
+      // It is about what was typed before.
+      .onChange(of: password) { problem = nil }
       .interactiveDismissDisabled(deleting)
       .animation(TupaTokens.Motion.morph, value: isOwner)
       .task { isOwner = (try? await account.isOwner()) ?? false }

@@ -36,6 +36,7 @@
     @State private var isHere = false
     /// The first showing has nothing to come back from.
     @State private var returning = false
+    @State private var scroll = ScrollPosition()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -105,6 +106,11 @@
         ScrollView { page.frame(minHeight: area.size.height) }
           .scrollBounceBehavior(.basedOnSize)
           .scrollIndicators(.hidden)
+          .scrollPosition($scroll)
+          // The button is at the end of a long page, and the next one starts with its title.
+          .onChange(of: index) {
+            withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { scroll.scrollTo(edge: .top) }
+          }
       }
       .task {
         // The first drawing of the picture can hold up the screen. The words wait until it stands,
@@ -125,7 +131,9 @@
             .opacity(last ? 0 : 1).accessibilityHidden(last)
         }
         // Down on the ground, where its lowest grains end.
-        SceneSlot(pages.map(\.scene), index: $index, turning: held).frame(minHeight: 60).padding(.top, 8)
+        SceneSlot(pages.map(\.scene), index: $index, turning: held)
+          // Large text scrolls anyway, and a smaller picture would be only a sliver.
+          .frame(minHeight: typeSize.isAccessibilitySize ? 180 : 60).padding(.top, 8)
           .offset(y: 36)
           .overlay { examples }
         Ground().padding(.bottom, 24)
@@ -174,7 +182,12 @@
             // As tall as the back button, also before it is there, so nothing above it moves.
             .frame(minHeight: 58)
             if let samples {
-              Button(t("front.samples"), action: samples).buttonStyle(QuietButton())
+              Button(t("front.samples")) {
+                // Whoever leaves the samples has seen these pages and wants to sign in.
+                (signingIn, isKnown) = (false, true)
+                samples()
+              }
+              .buttonStyle(QuietButton())
             }
           }
           .multilineTextAlignment(.center)
@@ -204,8 +217,9 @@
       ZStack {
         ForEach(pages.indices, id: \.self) { page in
           if let example = pages[page].example {
-            // Glass over the grains, which stay whole around it.
-            example
+            // Glass over the grains, which stay whole around it. It is part of the picture, so its text
+            // grows only as far as it fits there.
+            example.dynamicTypeSize(...DynamicTypeSize.xxLarge)
               .modifier(
                 Entrance(
                   position: position, page: CGFloat(page), order: 1, lift: 30, calm: reduceMotion)

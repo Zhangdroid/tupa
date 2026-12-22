@@ -58,6 +58,8 @@
       .interactiveDismissDisabled(picture != nil)
       .animation(reduceMotion ? .easeOut(duration: 0.12) : TupaTokens.Motion.morph, value: picture)
       .sensoryFeedback(.error, trigger: problem == nil) { _, isFine in !isFine }
+      // It is about what was typed before.
+      .onChange(of: name) { problem = nil }
       .onAppear { name = account.user?.name ?? "" }
       .task(id: item) {
         guard let item else { return }
