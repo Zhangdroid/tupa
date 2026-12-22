@@ -25,7 +25,10 @@ if (process.env.TUPA_ORIGIN) {
   const origin = new URL(process.env.TUPA_ORIGIN);
   if (origin.protocol !== 'https:' || origin.origin !== process.env.TUPA_ORIGIN)
     throw Error('Use a canonical HTTPS origin');
-  config.vars = { TUPA_ORIGIN: origin.origin, ...(sandbox ? { TUPA_SANDBOX: 'true' } : {}) };
+  config.vars = {
+    TUPA_ORIGIN: origin.origin,
+    ...(sandbox ? { TUPA_SANDBOX: 'true', TUPA_CONNECT_PAGE: origin.origin + '/connect' } : {}),
+  };
   // Wrangler creates the DNS record and certificate for an own domain. The
   // zone must already be in the same Cloudflare account.
   if (!origin.hostname.endsWith('.workers.dev'))
