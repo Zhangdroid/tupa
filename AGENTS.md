@@ -37,4 +37,4 @@ For rewrites, run the same frozen suite from the baseline revision against both 
 
 ## Setting up Tupa for a user
 
-Follow the [agent checklist](docs/operate/setup.md#agent-checklist). Start with a plan. Keep secrets out of chat. Confirm unapproved costs or public exposure before provisioning. Verify existing installations with `--check` and reserve smoke tests for disposable instances.
+Follow the [agent instructions](docs/operate/agent-setup.md), which tupa.one also serves at `/setup.md`. Start with a plan. Keep secrets out of chat. Confirm unapproved costs or public exposure before provisioning. Verify existing installations with `--check` and reserve smoke tests for disposable instances.

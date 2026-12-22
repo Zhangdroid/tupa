@@ -18,7 +18,7 @@ node scripts/start.mjs local --apply
 
 Or ask a coding agent:
 
-> Set up Tupa for me. Read AGENTS.md, show me the plan first, and leave the first account for me to create.
+> Set up Tupa for me. Follow https://tupa.one/setup.md
 
 The [setup guide](docs/operate/setup.md) covers the first account, a NAS, Docker and Cloudflare. This repository holds the backend and the shared design base. The apps are still being built.
 

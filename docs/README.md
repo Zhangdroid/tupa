@@ -9,6 +9,7 @@ _The picture shows the product idea._
 ## Run and maintain: [operate](operate)
 
 - [Run Tupa](operate/setup.md) on a computer, NAS or Cloudflare
+- [Let an AI agent set it up](operate/agent-setup.md)
 - [Choose hosts, storage and models independently](operate/portability.md)
 - [Show a public demo](operate/demo.md)
 - [Reach a home NAS remotely](operate/cloud-nas.md)
