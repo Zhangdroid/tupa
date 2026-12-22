@@ -352,3 +352,97 @@ it('ends with the approved lifetime, a password change or a client sign-out', as
   const stored = JSON.stringify(await platform.db.all('SELECT * FROM connection_tokens'));
   expect(stored).not.toContain(live.refresh_token.slice(4));
 });
+
+/** The body is JSON, or one server-sent event. */
+const toolText = async (response: Response) => {
+  const text = await response.text();
+  return /^data: (.*)$/m.exec(text)?.[1] ?? text;
+};
+
+it('lets an approved assistant write a trip, only as proposed, and undo it', async () => {
+  const { server, client, approve, exchange, rpc, zoneId } = await setup();
+  const connect = async (mode: 'read' | 'write') => {
+    const { code } = await approve({
+      access: [],
+      apps: [{ app: 'trip', mode }],
+      allowMemory: false,
+    });
+    return ((await exchange(code)).body as { access_token: string }).access_token;
+  };
+  const list = async (token: string) => {
+    const { result } = JSON.parse(await toolText(await rpc(token))) as {
+      result: { tools: { name: string }[] };
+    };
+    return result.tools.map(({ name }) => name).sort();
+  };
+  const call = async (token: string, name: string, args: object) => {
+    const { result } = JSON.parse(await toolText(await rpc(token, name, args))) as {
+      result: { isError?: boolean; content: { text: string }[] };
+    };
+    return result.isError ? result.content[0]!.text : JSON.parse(result.content[0]!.text);
+  };
+  await expect(approve({ access: [], apps: [{ app: 'unknown', mode: 'read' }] })).rejects.toThrow(
+    'unknown_app',
+  );
+  await expect(approve({ access: [], apps: [] })).rejects.toThrow('invalid_request');
+
+  const [reader, writer, stranger] = [
+    await connect('read'),
+    await connect('write'),
+    await connect('write'),
+  ];
+  const reads = ['get_trip', 'list_trips'];
+  expect(await list(reader)).toEqual(reads);
+  expect(await list(writer)).toEqual(
+    [
+      ...reads,
+      'apply_changes',
+      'propose_expenses',
+      'propose_trip',
+      'propose_trip_changes',
+      'recent_changes',
+      'undo_changes',
+    ].sort(),
+  );
+  const { changeSet } = await call(writer, 'propose_trip', {
+    title: 'San Diego',
+    destinations: [{ name: 'San Diego' }],
+    timeZone: 'America/Los_Angeles',
+  });
+  expect(changeSet).toMatchObject({ status: 'proposed', clientName: 'ChatGPT' });
+  expect(await call(reader, 'list_trips', {})).toEqual({ trips: [] });
+  // Another connection cannot save it, and the token does not work outside MCP.
+  expect(await call(stranger, 'apply_changes', { id: changeSet.id })).toBe('change_set_not_found');
+  for (const path of ['', `/${changeSet.id}`])
+    expect(
+      (
+        await server.request('/v1/change-sets' + path, {
+          headers: { Authorization: 'Bearer ' + writer },
+        })
+      ).status,
+    ).toBe(403);
+
+  expect(await call(writer, 'apply_changes', { id: changeSet.id })).toMatchObject({
+    changeSet: { status: 'applied' },
+  });
+  expect((await call(reader, 'list_trips', {})).trips).toMatchObject([{ title: 'San Diego' }]);
+  expect((await client.changeSets()).items).toMatchObject([
+    { id: changeSet.id, status: 'applied' },
+  ]);
+  expect(await call(writer, 'undo_changes', { id: changeSet.id })).toMatchObject({
+    changeSet: { status: 'undone' },
+  });
+  expect(await call(reader, 'list_trips', {})).toEqual({ trips: [] });
+
+  // The owner sees the grant, and what was done with it.
+  const { apps } = await client.authorizations();
+  expect(apps[0]!.grants).toContainEqual(
+    expect.objectContaining({ zoneId, apps: [{ app: 'trip', mode: 'write' }] }),
+  );
+  const { items } = await client.accessAudit();
+  expect(items.map(({ purpose }) => purpose)).toEqual(
+    expect.arrayContaining(['read_app', 'propose_changes', 'apply_changes', 'undo_changes']),
+  );
+  await client.revokeApplication(apps[0]!.appId);
+  expect((await rpc(writer)).status).toBe(401);
+});

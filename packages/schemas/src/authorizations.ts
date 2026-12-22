@@ -32,6 +32,7 @@ const namedGrant = z.discriminatedUnion('kind', [
     access: appCredential.shape.access,
     allowMemory: z.boolean(),
     allowMcp: z.boolean(),
+    apps: appCredential.shape.apps,
     // Self-reported client name and the host that received the approval.
     connection: z.strictObject({ clientName: z.string(), redirectHost: z.string() }).optional(),
   }),

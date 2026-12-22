@@ -1,4 +1,5 @@
 import { worldCapabilities, worldPhotos, worldPlaces, worldWeather } from '@tupa/schemas/world';
+import { changeSetPage, changeSetResult } from '@tupa/schemas/change-sets';
 import {
   connectionApproved,
   connectionPreview,
@@ -994,6 +995,32 @@ export class TupaClient implements SyncProvider {
   /** Approve it, then send the browser to redirectUrl within two minutes. */
   async approveConnection(input: ConnectionApprovalInput) {
     return connectionApproved.parse(await this.json('me/connections', 'POST', input));
+  }
+  /** What assistants suggested and changed, latest first. */
+  async changeSets(page: { before?: string; limit?: number } = {}) {
+    const query = new URLSearchParams();
+    if (page.before) query.set('before', page.before);
+    if (page.limit) query.set('limit', String(page.limit));
+    return changeSetPage.parse(await this.json('change-sets?' + query));
+  }
+  async changeSet(id: string) {
+    const result = await this.json('change-sets/' + encodeURIComponent(id));
+    return changeSetResult.parse(result).changeSet;
+  }
+  /** Call this only when the person accepted the listed changes. All of them are saved, or none. */
+  applyChangeSet(id: string) {
+    return this.decideChangeSet(id, 'apply');
+  }
+  dismissChangeSet(id: string) {
+    return this.decideChangeSet(id, 'dismiss');
+  }
+  /** Refused with `changed_since` when something in the set was edited later. */
+  undoChangeSet(id: string) {
+    return this.decideChangeSet(id, 'undo');
+  }
+  private async decideChangeSet(id: string, action: 'apply' | 'dismiss' | 'undo') {
+    const path = 'change-sets/' + encodeURIComponent(id) + '/' + action;
+    return changeSetResult.parse(await this.json(path, 'POST', {})).changeSet;
   }
   async revokeAppCredential(appId: string, id: string) {
     await this.send(

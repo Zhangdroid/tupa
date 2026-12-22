@@ -59,6 +59,7 @@ _The picture shows the product idea._
 - [Connect a model](memory/cloud-ai.md)
 - [Connect an AI agent through MCP](memory/cloud-mcp.md)
 - [Let ChatGPT or Claude sign in](memory/connect-ai.md)
+- [Let an assistant write in an app](memory/assistant-tools.md), such as a trip
 - [Review what the memory claims](memory/memory-review.md)
 - [Approve or reject AI edits](memory/proposals.md) and [new drafts](memory/reviewed-drafts.md)
 - [Local automation rules](memory/local-automation.md)

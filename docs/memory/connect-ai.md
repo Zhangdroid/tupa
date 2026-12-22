@@ -1,6 +1,6 @@
 # Let ChatGPT or Claude sign in
 
-The ChatGPT and Claude apps connect to an [MCP server](cloud-mcp.md) through OAuth. The owner enters the server's address in the app, approves what it may read on a page, and never copies a token. The page is `/connect` of the web apps that `node scripts/build-web.mjs` builds.
+The ChatGPT and Claude apps connect to an [MCP server](cloud-mcp.md) through OAuth. The owner enters the server's address in the app, approves what it may do on a page, and never copies a token. The page is `/connect` of the web apps that `node scripts/build-web.mjs` builds.
 
 ## Turn it on
 
@@ -27,6 +27,7 @@ const { redirectUrl } = await owner.approveConnection({
   request,
   zoneId,
   access: [{ type: 'tupa.note', mode: 'read' }],
+  apps: [{ app: 'trip', mode: 'write' }],
   allowMemory: true,
   expiresInDays: 30,
 });
@@ -40,19 +41,19 @@ The page must:
 - Sign the owner in first and keep the query through that step.
 - Show `redirectHost` prominently. It is the address that receives access. `clientName` is what the client calls itself, and nobody has checked it.
 - Warn the owner when `local` is true. Any program on that device could be asking. Continue only if the owner just started the connection.
-- List each record type, field, zone and expiry, and start with nothing selected. `allowMemory` needs its own choice.
+- List each app, record type, field, zone and expiry, and start with nothing selected. Say plainly when an assistant may write. `allowMemory` needs its own choice.
 - Refuse to load inside a frame, so another site cannot disguise the approve button. Send `Content-Security-Policy: frame-ancestors 'none'`.
 
-`access` takes the same entries as an [app credential](../build/app-data.md#issue-a-credential), except that `mode` must be `read`. No declaration is needed. The owner's choice is the whole grant, and the requested `scope` does not change it.
+`access` takes the same entries as an [app credential](../build/app-data.md#issue-a-credential), except that `mode` must be `read`. `apps` gives the assistant the [tools of an app](assistant-tools.md), to read or to propose and save changes. They cover every space of that app, not only `zoneId`. One of the two lists must have an entry. No declaration is needed. The owner's choice is the whole grant, and the requested `scope` does not change it.
 
 ## What the client receives
 
-| Item                 | Lifetime                                                  |
-| -------------------- | --------------------------------------------------------- |
-| Approval code        | Two minutes, one use                                      |
-| Access token         | One hour. Works only at `POST /mcp`, with read-only tools |
-| Refresh token        | Replaced on every use                                     |
-| The whole connection | `expiresInDays`, from 1 to 90, default 30                 |
+| Item                 | Lifetime                                  |
+| -------------------- | ----------------------------------------- |
+| Approval code        | Two minutes, one use                      |
+| Access token         | One hour. Works only at `POST /mcp`       |
+| Refresh token        | Replaced on every use                     |
+| The whole connection | `expiresInDays`, from 1 to 90, default 30 |
 
 After that the owner approves again. The connection appears in the [authorization inventory](../access/authorizations.md) as an app credential with an ID such as `ai-client.com.chatgpt`, derived from `redirectHost`. Revoke it with `client.revokeApplication(appId)`. A password change, a removed passkey or a sign-out in the client also ends it. Tool calls appear in the [access history](../access/access-audit.md).
 

@@ -1,8 +1,12 @@
-import { contributions, positions, type Purchase, type Repayment } from '@tupa/schemas/finance';
+import {
+  contributions,
+  fractionDigits,
+  positions,
+  type Purchase,
+  type Repayment,
+} from '@tupa/schemas/finance';
 
-export const fractionDigits = (currency: string) =>
-  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-    .maximumFractionDigits ?? 2;
+export { amountText, fractionDigits } from '@tupa/schemas/finance';
 
 /** Reads what someone typed, such as `1,280.5` or `12,50`. Returns undefined if it is not an amount. */
 export function parseAmount(text: string, currency: string): number | undefined {
@@ -17,12 +21,6 @@ export function parseAmount(text: string, currency: string): number | undefined 
   if (!/^\d{1,3}([.,]\d{3})+$|^\d+$/.test(whole) || fraction.length > digits) return undefined;
   const minor = Number(whole.replace(/[.,]/g, '') + fraction.padEnd(digits, '0'));
   return Number.isSafeInteger(minor) && minor > 0 ? minor : undefined;
-}
-
-export function amountText(minor: number, currency: string) {
-  const digits = fractionDigits(currency);
-  const text = String(minor).padStart(digits + 1, '0');
-  return digits ? `${text.slice(0, -digits)}.${text.slice(-digits)}` : text;
 }
 
 export function formatMoney(
