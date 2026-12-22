@@ -111,7 +111,8 @@ private struct RateRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       row(t("settle.rate", ["from": from, "to": to])) {
-        TextField("", text: $text).accessibilityLabel(t("settle.rate", ["from": from, "to": to]))
+        TextField("", text: $text, prompt: Text(verbatim: "0").foregroundStyle(Color.muted))
+          .accessibilityLabel(t("settle.rate", ["from": from, "to": to]))
           .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
           .fontWeight(.semibold).focused($typing)
       }

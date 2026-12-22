@@ -36,8 +36,12 @@ struct HomeScreen: View {
               if !offersEarlier {
                 // The words stand at the bottom, where the thumb is. The picture has the middle, with
                 // the same room above and below it.
-                SceneSlot(.arch).frame(minHeight: 220, maxHeight: 420).frame(maxHeight: .infinity)
-                  .padding(.vertical, 28)
+                GeometryReader { room in
+                  // The arch stands a little above the middle of its place.
+                  SceneSlot(.arch).offset(y: room.size.height * 0.138)
+                }
+                .frame(minHeight: 220, maxHeight: 420).frame(maxHeight: .infinity)
+                .padding(.vertical, 28)
                 empty
               } else {
                 SceneSlot(.arch).frame(height: picture)

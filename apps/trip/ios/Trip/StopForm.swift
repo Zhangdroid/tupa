@@ -151,13 +151,16 @@ struct StopForm: View {
   private func field(
     _ label: String, _ key: WritableKeyPath<StopDetails, String?>, example: String? = nil
   ) -> some View {
-    LabeledContent(t(label)) {
+    LabeledContent {
       TextField(
         t(label),
         text: Binding(get: { details[keyPath: key] ?? "" }, set: { details[keyPath: key] = $0 }),
         prompt: hint(example ?? "common.optional")
       )
       .multilineTextAlignment(.trailing).autocorrectionDisabled()
+    } label: {
+      // A long label keeps its words. The field takes what is left.
+      Text(t(label)).layoutPriority(1)
     }
   }
 
