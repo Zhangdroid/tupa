@@ -1,19 +1,16 @@
-import { AsyncButton, Avatar, Button, HoldButton, Slider } from '@tupa/controls';
+import { AsyncButton, Button, Slider } from '@tupa/controls';
 import { type PointerEvent, useEffect, useRef, useState } from 'react';
 import { explain, useAccountContext } from './context';
 import { type Crop, firstCrop, inside, maxZoom, move, sideOf } from './crop';
-import type { AccountUser } from './index';
 import { accountMessages } from './messages';
 
 /** Sharp at the largest size on any screen, and about 40 KB. */
 const pixels = 384;
 
-/** Chooses, crops and removes the photo of the person. */
-export const PhotoTask = ({ user, onDone }: { user: AccountUser; onDone: () => void }) => {
-  const { account, language } = useAccountContext();
-  const text = accountMessages(language);
+/** Opens a picture from this device. `pick` shows the choice of files. */
+export const usePicture = () => {
+  const text = accountMessages(useAccountContext().language);
   const [picture, setPicture] = useState<HTMLImageElement | null>(null);
-  const [crop, setCrop] = useState<Crop>({ x: 0.5, y: 0.5, zoom: 1 });
   const [problem, setProblem] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
   useEffect(
@@ -29,16 +26,18 @@ export const PhotoTask = ({ user, onDone }: { user: AccountUser; onDone: () => v
     next.src = URL.createObjectURL(chosen);
     try {
       await next.decode();
-      setCrop(firstCrop(sizeOf(next)));
       setPicture(next);
     } catch {
       URL.revokeObjectURL(next.src);
       setProblem(text.unreadablePhoto);
     }
   };
-  const choose = () => file.current?.click();
-  return (
-    <div className="ta-task ta-photo">
+  return {
+    picture,
+    problem,
+    pick: () => file.current?.click(),
+    close: () => setPicture(null),
+    input: (
       <input
         ref={file}
         type="file"
@@ -51,53 +50,52 @@ export const PhotoTask = ({ user, onDone }: { user: AccountUser; onDone: () => v
           event.target.value = '';
         }}
       />
-      {picture ? (
-        <>
-          <Frame picture={picture} crop={crop} onCrop={setCrop} label={text.movePhoto} />
-          <Slider
-            aria-label={text.zoom}
-            min={0}
-            max={100}
-            value={(Math.log(crop.zoom) / Math.log(maxZoom)) * 100}
-            onValueChange={(value) =>
-              setCrop(inside({ ...crop, zoom: maxZoom ** (value / 100) }, sizeOf(picture)))
-            }
-          />
-          <AsyncButton
-            variant="primary"
-            action={async () => {
-              setProblem(null);
-              await account!.setPhoto(await cut(picture, crop));
-              setTimeout(onDone, 900);
-            }}
-            onError={(error) => setProblem(explain(error, text))}
-            busy={text.saving}
-            done={text.savedName}
-          >
-            {text.save}
-          </AsyncButton>
-          <Button variant="ghost" onClick={choose}>
-            {text.anotherPhoto}
-          </Button>
-        </>
-      ) : (
-        <>
-          <Avatar name={user.name} photo={user.photo?.url} />
-          <Button variant="primary" onClick={choose}>
-            {text.choosePhoto}
-          </Button>
-          {user.photo && (
-            <HoldButton
-              onConfirm={() => {
-                setProblem(null);
-                account!.removePhoto().then(onDone, (error) => setProblem(explain(error, text)));
-              }}
-            >
-              {text.removePhoto}
-            </HoldButton>
-          )}
-        </>
-      )}
+    ),
+  };
+};
+
+/** Moves a new photo into the circle, then saves it. */
+export const CropPhoto = ({
+  picture,
+  onAnother,
+  onDone,
+}: {
+  picture: HTMLImageElement;
+  onAnother: () => void;
+  onDone: () => void;
+}) => {
+  const { account, language } = useAccountContext();
+  const text = accountMessages(language);
+  const [crop, setCrop] = useState<Crop>(() => firstCrop(sizeOf(picture)));
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <div className="ta-task">
+      <Frame picture={picture} crop={crop} onCrop={setCrop} label={text.movePhoto} />
+      <Slider
+        aria-label={text.zoom}
+        min={0}
+        max={100}
+        value={(Math.log(crop.zoom) / Math.log(maxZoom)) * 100}
+        onValueChange={(value) =>
+          setCrop(inside({ ...crop, zoom: maxZoom ** (value / 100) }, sizeOf(picture)))
+        }
+      />
+      <AsyncButton
+        variant="primary"
+        action={async () => {
+          setProblem(null);
+          await account!.setPhoto(await cut(picture, crop));
+          setTimeout(onDone, 900);
+        }}
+        onError={(error) => setProblem(explain(error, text))}
+        busy={text.saving}
+        done={text.savedName}
+      >
+        {text.save}
+      </AsyncButton>
+      <Button variant="ghost" onClick={onAnother}>
+        {text.anotherPhoto}
+      </Button>
       <p className="ta-problem" role="alert">
         {problem}
       </p>

@@ -83,7 +83,8 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 **Owner.** Every app has a few small human details that surprise a little. Plan them with the app, not at the end. In Trip these are a greeting that knows the hour of the place, the days that are left, the local time, and the temperature in a color from cold to warm.
 
 - A detail says something true about this person, place or moment. If it could stand on any page, leave it out.
-- One or two on a screen, where the person arrives. None in forms, settings, errors and lists.
+- One or two on a screen, where the person arrives. None in forms, errors and lists.
+- **Owner.** Settings are no exception to care: every card moves by our rules. A card may show what its choices do, as the sample week, time, temperature and price above the preferences, which change with each choice. It shows the effect and nothing else.
 - Write it as one sentence that a friend would say: “Kyoto is 12 days away. It’s 7:40 PM there, 9°C and clear 🌙.”
 - System emoji are welcome in these sentences, at most one for each fact. They are not interface icons, so none on buttons, in menus, on tabs or in titles.
 - An emoji moves as the thing does: a hand waves, the sun turns, snow falls, a plane hops. It plays once for about a second, and again when it is touched, when the pointer reaches it, or when the phone is tilted. It never loops.
@@ -105,6 +106,7 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - One main thing on a screen, with generous space around it. Prefer things on the page over boxes. A card is for something you act on or that moves as one.
 - Three equal cards with an icon, a title and a line are not a design. Show the thing itself.
 - **Owner.** Every app has the same frame. The person's avatar stands at the top right and opens the settings, so settings are never a tab. One plus button in the bottom right corner adds things. Use `AvatarButton` and `Dock`.
+- **Owner.** The avatar is a quiet part of the page: 44 px, the face or photo of the person, and nothing around it. Behind a face lies a soft, pale color that fits it. Never a dark circle, a ring or a letter in place of someone we know. The face looks in from below once for each visit, and tilts its head when the pointer reaches it.
 - **Owner.** A bar of pages is only for parts of an app that people switch between all the time. Without them, `Dock` shows only the plus.
 - **Owner.** Nothing jumps. Loading, choosing or an error never moves the neighbors, and a card that changes height does it smoothly.
 - Deleting for good and signing out need a long press. Everything else that removes something offers undo.

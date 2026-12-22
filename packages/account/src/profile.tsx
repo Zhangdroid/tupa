@@ -5,14 +5,31 @@ import {
   Button,
   Card,
   HoldButton,
+  Icon,
+  IconChoice,
   Sheet,
   TextField,
   useField,
 } from '@tupa/controls';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { explain, Unfinished, useAccount, useAccountContext, useLastSignedIn } from './context';
+import { faces, firstFace, type PersonFace, tintOf } from './faces';
+import type { AccountUser } from './index';
 import { accountMessages } from './messages';
-import { PhotoTask } from './photo';
+import { CropPhoto, usePicture } from './photo';
+import { preferences } from './preferences';
+import { usePreferences } from './use-preferences';
+
+/** What stands for the person: the face they chose, else their photo, else a face of their own. */
+const useLook = (user: AccountUser | undefined) => {
+  const chosen = usePreferences().face;
+  const photo = chosen ? undefined : user?.photo?.url;
+  const face = chosen ?? firstFace(user?.id);
+  return { photo, face, tint: tintOf(face) };
+};
+
+/** The face looks in once for each visit, not on every page. */
+let hasArrived = false;
 
 /** The signed-in person, at the top right of every app. It opens the settings. */
 export const AccountAvatar = ({
@@ -29,18 +46,85 @@ export const AccountAvatar = ({
 }) => {
   const { state } = useAccount();
   const user = useLastSignedIn(state)?.user;
+  const look = useLook(user);
+  const [arriving] = useState(!hasArrived);
+  useEffect(() => {
+    hasArrived = true;
+  }, []);
+  // The person is not known in the first moment, and another face would flash.
+  if (state.status === 'loading') return <span className="ta-avatar-room" />;
   return (
-    <AvatarButton label={label} name={user?.name || name} photo={user?.photo?.url} {...props} />
+    <AvatarButton
+      label={label}
+      name={user?.name || name}
+      arriving={arriving}
+      {...look}
+      {...props}
+    />
   );
 };
 
-const Rename = ({ name, onDone }: { name: string; onDone: () => void }) => {
+/** The face or photo, and the name. A face counts at once, the name when it is saved. */
+const EditPerson = ({ user, onDone }: { user: AccountUser; onDone: () => void }) => {
   const { account, language } = useAccountContext();
   const text = accountMessages(language);
+  const look = useLook(user);
   const [problem, setProblem] = useState<string | null>(null);
-  const field = useField(name, (value) => (value.trim() ? null : text.needName));
+  const file = usePicture();
+  const field = useField(user.name, (value) => (value.trim() ? null : text.needName));
+  if (file.picture)
+    return (
+      <>
+        {file.input}
+        <CropPhoto
+          key={file.picture.src}
+          picture={file.picture}
+          onAnother={file.pick}
+          onDone={() => {
+            preferences.set('face', undefined);
+            file.close();
+          }}
+        />
+      </>
+    );
+  // A server from before photos leaves the field out.
+  const hasPhotos = user.photo !== undefined;
   return (
-    <form className="ta-task" noValidate onSubmit={(event) => event.preventDefault()}>
+    <form
+      className="ta-task ta-person-form"
+      noValidate
+      onSubmit={(event) => event.preventDefault()}
+    >
+      {file.input}
+      <Avatar name={user.name} {...look} />
+      <IconChoice
+        aria-label={text.face}
+        items={faces.map((value) => ({ value, emoji: value, label: value }))}
+        // With a photo none is chosen.
+        value={look.photo ? ('' as PersonFace) : look.face}
+        onValueChange={(value: PersonFace) => preferences.set('face', value)}
+      />
+      {hasPhotos && (
+        <div>
+          {user.photo && !look.photo && (
+            <Button onClick={() => preferences.set('face', undefined)}>{text.usePhoto}</Button>
+          )}
+          <Button onClick={file.pick}>
+            <Icon name="photo" />
+            {user.photo ? text.anotherPhoto : text.choosePhoto}
+          </Button>
+          {look.photo && (
+            <HoldButton
+              onConfirm={() => {
+                setProblem(null);
+                account!.removePhoto().catch((error) => setProblem(explain(error, text)));
+              }}
+            >
+              {text.removePhoto}
+            </HoldButton>
+          )}
+        </div>
+      )}
       <TextField
         label={text.name}
         name="name"
@@ -54,8 +138,9 @@ const Rename = ({ name, onDone }: { name: string; onDone: () => void }) => {
         action={async () => {
           setProblem(null);
           if (!field.check()) throw new Unfinished();
-          await account!.rename(field.value.trim());
-          setTimeout(onDone, 900);
+          const name = field.value.trim();
+          if (name !== user.name) await account!.rename(name);
+          setTimeout(onDone, 700);
         }}
         onError={(error) => {
           if (!(error instanceof Unfinished)) setProblem(explain(error, text));
@@ -66,82 +151,35 @@ const Rename = ({ name, onDone }: { name: string; onDone: () => void }) => {
         {text.save}
       </AsyncButton>
       <p className="ta-problem" role="alert">
-        {problem}
+        {problem ?? file.problem}
       </p>
     </form>
   );
 };
 
-/** The person: photo, name, server and signing out. Put it first on a settings page. */
+/** The person: face, name and server. Put it first on a settings page. */
 export const AccountSection = () => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
   const text = accountMessages(useAccountContext().language);
-  const [failed, setFailed] = useState(false);
-  const [task, setTask] = useState<'name' | 'photo'>('name');
+  const look = useLook(shown?.user);
   const [open, setOpen] = useState(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   if (!account || !shown) return null;
   const { user, offline } = shown;
-  const start = (next: typeof task) => {
-    setTask(next);
-    setOpen(true);
-  };
-  const close = () => setOpen(false);
-  // A server from before photos leaves the field out.
-  const hasPhotos = user.photo !== undefined;
   return (
     <Card as="section" className="ta-account" aria-label={text.account}>
-      <header>
-        <Avatar name={user.name} photo={user.photo?.url} />
-        <div>
-          <h2 className="t-heading">{user.name}</h2>
-          <p>{user.email}</p>
-          <p>{new URL(account.origin).host}</p>
-        </div>
-      </header>
-      <div>
-        {hasPhotos && (
-          <Button disabled={offline} onClick={() => start('photo')}>
-            {user.photo ? text.changePhoto : text.addPhoto}
-          </Button>
-        )}
-        <Button disabled={offline} onClick={() => start('name')}>
-          {text.changeName}
-        </Button>
-      </div>
-      <Sheet
-        open={open}
-        onOpenChange={setOpen}
-        title={task === 'name' ? text.changeName : text.photo}
-      >
-        {open &&
-          (task === 'name' ? (
-            <Rename name={user.name} onDone={close} />
-          ) : (
-            <PhotoTask user={user} onDone={close} />
-          ))}
+      <button type="button" aria-label={text.editPerson} onClick={() => setOpen(true)}>
+        <Avatar name={user.name} {...look} />
+        <span>
+          <strong>{user.name}</strong>
+          <small>{user.email}</small>
+          <small>{offline ? text.offline : new URL(account.origin).host}</small>
+        </span>
+        <Icon name="edit" />
+      </button>
+      <Sheet open={open} onOpenChange={setOpen} title={text.editPerson}>
+        {open && <EditPerson user={user} onDone={() => setOpen(false)} />}
       </Sheet>
-      <div className="ta-sign-out">
-        <HoldButton
-          icon="close"
-          onConfirm={() => {
-            setFailed(false);
-            account.signOut().catch(() => mounted.current && setFailed(true));
-          }}
-        >
-          {text.signOut}
-        </HoldButton>
-        <p role="status">
-          {failed ? text.signOutFailed : offline ? text.offline : text.signOutHint}
-        </p>
-      </div>
     </Card>
   );
 };

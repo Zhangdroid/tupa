@@ -41,16 +41,16 @@ function Settings() {
           <main className="th-settings" data-page>
             <h1 className="t-title">{text.settings}</h1>
             {!isDemo && <AccountSection />}
-            {!isDemo && <AssistantSection />}
             <PreferencesSection />
+            {!isDemo && <AssistantSection />}
             {isDemo ? (
               <Demo />
             ) : (
               <>
-                <ConnectionsSection />
+                <DataSection />
                 <DevicesSection />
                 <AccessSection />
-                <DataSection />
+                <ConnectionsSection />
               </>
             )}
             {server?.sandbox && <Sandbox />}

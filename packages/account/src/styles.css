@@ -95,8 +95,7 @@
   font-size: 30px;
 }
 .ta-form header p,
-.ta-server,
-.ta-sign-out p {
+.ta-server {
   color: var(--t-muted);
   font-size: 16px;
   line-height: 1.5;
@@ -125,40 +124,161 @@
   font-size: 13px;
   text-align: center;
 }
-.ta-account > header {
+.ta-avatar-room {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+/* The whole card opens the person. */
+.ta-account > button {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
+  width: calc(100% + 28px);
+  margin: -14px;
+  padding: 14px;
+  border: 0;
+  border-radius: 26px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: scale 0.3s var(--t-ease-out);
 }
-.ta-account > header > div {
+.ta-account > button:active {
+  scale: 0.98;
+}
+.ta-account > button:focus-visible {
+  outline: 2px solid currentColor;
+}
+.ta-account > button > span:not(.t-avatar) {
+  flex: 1;
   min-width: 0;
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.ta-account strong {
+  font-size: 23px;
+  font-weight: 720;
+  line-height: 1.3;
+}
+.ta-account small {
+  color: var(--t-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ta-account > button > .t-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--t-muted);
 }
 .ta-account .t-avatar {
   flex: none;
-  width: 84px;
-  height: 84px;
-  font-size: 34px;
+  width: 68px;
+  height: 68px;
+  font-size: 28px;
 }
-.ta-account h2 {
-  font-size: 24px;
+@media (hover: hover) {
+  .ta-account > button:hover .t-avatar > span {
+    animation:
+      t-avatar-in 0.42s var(--t-ease-out),
+      t-face-nod 0.7s ease-in-out;
+  }
 }
-.ta-account > header p {
-  color: var(--t-muted);
-  font-size: 15px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
+.ta-account .ta-person-form > .t-avatar {
+  justify-self: center;
+  width: 128px;
+  height: 128px;
+  margin: 4px 0;
+  font-size: 54px;
 }
-.ta-account > div:not(.ta-sign-out) {
+.ta-person-form > div:not([class]) {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
 }
-.ta-photo > .t-avatar {
-  justify-self: center;
-  width: 168px;
-  height: 168px;
-  margin: 8px 0;
-  font-size: 68px;
+.ta-task.ta-person-form > div .t-button {
+  justify-self: auto;
+}
+
+/* What the choices do, in the numbers of an ordinary day. */
+.ta-sample {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 8px;
+  padding: 14px 10px 14px;
+  border-radius: 22px;
+  background: var(--t-recess);
+  text-align: center;
+}
+.ta-sample ol {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ta-sample li {
+  position: absolute;
+  width: calc(100% / 7);
+  color: var(--t-muted);
+  font-size: 14px;
+  font-weight: 620;
+  line-height: 32px;
+  transition: left 0.6s var(--t-ease-out);
+}
+.ta-sample li[data-today] {
+  color: var(--t-on-ink);
+}
+.ta-sample li[data-today]::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(50% - 16px);
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--t-ink);
+}
+.ta-sample ol {
+  isolation: isolate;
+}
+.ta-sample p {
+  display: grid;
+  min-width: 0;
+}
+.ta-sample small {
+  color: var(--t-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ta-roll {
+  overflow-y: clip;
+  font-size: clamp(16px, 4.7vw, 19px);
+  font-weight: 720;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ta-roll > span {
+  display: inline-block;
+  animation: ta-roll 0.42s var(--t-ease-out);
+}
+@keyframes ta-roll {
+  from {
+    opacity: 0;
+    translate: 0 70%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ta-roll > span {
+    animation: none;
+  }
+  .ta-sample li {
+    transition: none;
+  }
 }
 .ta-crop {
   position: relative;
@@ -205,10 +325,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   min-height: 50px;
 }
-.ta-row > span:first-child {
+.ta-row > svg.t-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.ta-row .t-lit {
+  transition: fill 0.5s ease-out;
+}
+.ta-row:not([data-lit]) .t-lit {
+  fill: color-mix(in srgb, currentColor 72%, var(--t-page));
+}
+.ta-row > span {
+  /* A button that would squeeze the words goes below them. */
+  flex: 1 1 72px;
   display: grid;
   min-width: 0;
   font-weight: 560;
@@ -230,7 +364,9 @@
   flex: none;
   width: 178px;
 }
-.ta-devices li .t-button {
+.ta-devices .ta-row > .t-button,
+.ta-access .ta-row > .t-button,
+.ta-data .ta-row > .t-button {
   padding: 0 16px;
 }
 .ta-devices ul {
@@ -250,12 +386,6 @@
     width: 100%;
   }
 }
-.ta-sign-out {
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-}
-
 .ta-link {
   justify-self: center;
   margin-top: 6px;
@@ -295,9 +425,7 @@
   text-align: center;
   user-select: all;
 }
-.ta-codes > div,
-.ta-access > div,
-.ta-data > div {
+.ta-codes > div {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -305,8 +433,6 @@
 .ta-codes > div .t-button {
   flex: 1;
 }
-.ta-access > p,
-.ta-data > p,
 .ta-task > p {
   color: var(--t-muted);
   font-size: 15px;
