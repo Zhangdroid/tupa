@@ -1,14 +1,13 @@
 import { useMatch } from '@tanstack/react-router';
 import { Dock } from '@tupa/controls';
-import { dataMessages } from '../data/messages';
-import { useLanguage } from '../preferences';
+import { useDataMessages } from '../data/messages';
 import { useUploads } from '.';
 import { pickFiles } from './pick';
 
 /** The plus on the page with everything. It is around all pages, so uploads go on on each. */
 export const DataDock = () => {
   const { queue } = useUploads();
-  const text = dataMessages(useLanguage());
+  const text = useDataMessages();
   const isHere = useMatch({ from: '/data', shouldThrow: false });
   if (!queue || !isHere) return null;
   return (

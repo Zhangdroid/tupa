@@ -5,7 +5,7 @@ import { AssistantButton } from '@tupa/assistant';
 import { AsyncButton, Button, Card, Ground, Icon, Niche, PageSwitch, Sheet } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
 import { useEffect, useState } from 'react';
-import { dataMessages } from '../data/messages';
+import { useDataMessages } from '../data/messages';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
 import { PairingCode } from '../pairing';
@@ -80,7 +80,7 @@ let lastApps: InstalledApp[] | null = null;
 const Apps = ({ name }: { name: string }) => {
   const text = useMessages();
   const language = useLanguage();
-  const data = dataMessages(language);
+  const data = useDataMessages();
   const navigate = useNavigate();
   const [apps, setApps] = useState(lastApps);
   const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
