@@ -3,6 +3,7 @@
 //
 //   pnpm check:screens            all apps
 //   pnpm check:screens trip       one of them
+//   pnpm check:screens home       the page that opens them, with more apps than there are yet
 //   pnpm check:screens trip --pictures /tmp/trip
 //   pnpm check:screens trip --language de --language ja
 //   pnpm check:screens sample     the template of a new app, once it is built
@@ -43,7 +44,8 @@ const installed = JSON.parse(readFileSync(join(root, 'apps.json'), 'utf8')).map(
 const folders = new Map(installed.map((path) => [path, join(root, path)]));
 // The template is no app, so it is never among those of the demo.
 folders.set('sample', resolve('scripts/new-app/template/dist/client'));
-const apps = positionals.length ? positionals : installed;
+folders.set('home', root);
+const apps = positionals.length ? positionals : ['home', ...installed];
 for (const app of apps)
   if (!existsSync(folders.get(app) ?? '')) throw Error(`${app} is not built.`);
 
@@ -73,6 +75,17 @@ const pale = Buffer.from(
   '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"><rect width="1600" height="1200" fill="#f4f6f8"/></svg>',
 );
 const seen = new Set();
+/** What the home page may hold one day: names and sentences of every length, and one without any. */
+const manyApps = [
+  ['Trip', 'Plan each day, keep ideas and split what you spend.'],
+  ['Books', 'What you read.'],
+  [
+    'Papers of the whole family',
+    'Contracts, letters, warranties and receipts in one place, with a word before one of them runs out.',
+  ],
+  ['Running'],
+  ['Money', 'Where it goes, month by month.'],
+].map(([name, about]) => ({ path: 'trip', name, about: about && { en: about } }));
 
 async function look({ app, locale, photos, colors }) {
   const context = await browser.newContext({ locale, viewport: sizes[1], reducedMotion: 'reduce' });
@@ -88,6 +101,8 @@ async function look({ app, locale, photos, colors }) {
           })
         : route.abort(),
   );
+  if (app === 'home')
+    await context.route('**/apps.json', (route) => route.fulfill({ json: manyApps }));
   const page = await context.newPage();
   page.on('pageerror', (error) =>
     report(`${app} ${locale}`, 'any size', [{ rule: 'The page failed', text: error.message }]),
@@ -165,7 +180,7 @@ async function look({ app, locale, photos, colors }) {
     await page.setViewportSize(sizes[1]);
   };
 
-  const start = `/${app}/`;
+  const start = app === 'home' ? '/' : `/${app}/`;
   const kindOf = ({ pathname, searchParams }) =>
     pathname.slice(start.length).split('/').filter(Boolean).length +
     (searchParams.get('view') ?? '');
@@ -191,7 +206,8 @@ async function look({ app, locale, photos, colors }) {
     const links = await page.$$eval('a[href]', (links) => links.map(({ href }) => href));
     for (const href of links) {
       const next = new URL(href);
-      if (next.origin !== origin || !next.pathname.startsWith(start)) continue;
+      // The links of the home page lead into the other apps.
+      if (app === 'home' || next.origin !== origin || !next.pathname.startsWith(start)) continue;
       const way = `${kind} to ${kindOf(next)}`;
       if (!colors && !moved.has(way) && kind !== kindOf(next)) {
         moved.add(way);
@@ -213,7 +229,7 @@ async function look({ app, locale, photos, colors }) {
       known.add(key);
       waiting.push(next.pathname + next.search);
     }
-    if (address !== start) continue;
+    if (address !== start || app === 'home') continue;
 
     // The same screen before someone has added anything.
     const kept = await page.evaluate(() => {

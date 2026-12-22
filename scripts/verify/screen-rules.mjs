@@ -117,6 +117,39 @@ export function findProblems({ end = false } = {}) {
       );
   }
 
+  // Cards that lead somewhere are equals: one height for all of a list, and their titles on one line.
+  const lists = new Map();
+  for (const card of scope.querySelectorAll('a[href] > .t-card')) {
+    const list = card.parentElement.parentElement;
+    if (card.checkVisibility()) lists.set(list, [...(lists.get(list) ?? []), card]);
+  }
+  for (const cards of lists.values()) {
+    const heights = cards.map((card) => card.getBoundingClientRect().height);
+    const [low, high] = [Math.min(...heights), Math.max(...heights)];
+    if (high - low > 1)
+      add(
+        'Cards of different heights',
+        cards[heights.indexOf(low)],
+        `${Math.round(low)} pixels beside ${Math.round(high)}`,
+      );
+    const rows = new Map();
+    for (const card of cards) {
+      const title = card.querySelector('h2, h3');
+      // A title alone stands in the middle.
+      if (!title?.nextElementSibling?.textContent.trim()) continue;
+      const row = Math.round(card.getBoundingClientRect().top);
+      const top = title.getBoundingClientRect().top;
+      const first = rows.get(row) ?? top;
+      rows.set(row, first);
+      if (Math.abs(top - first) > 1)
+        add(
+          'Titles of a row at different heights',
+          card,
+          `${Math.round(top - first)} pixels apart`,
+        );
+    }
+  }
+
   // A picture in grains needs air. Its grains fly a little beyond its place.
   for (const picture of scope.querySelectorAll('[data-scene]')) {
     const box = picture.getBoundingClientRect();
