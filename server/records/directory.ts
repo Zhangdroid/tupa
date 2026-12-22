@@ -21,8 +21,8 @@ export function ownerDirectory(me: CloudApp, db: DB) {
     requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
     const { type, limit, after } = query.parse(c.req.query());
     const rows = await db.all<{ doc: string }>(
-      `SELECT r.doc FROM zones z JOIN records r ON r.zone=z.id
-       WHERE z.space=? AND r.type=? AND r.deleted=0 AND (r.zone,r.id)>(?,?)
+      `SELECT r.doc FROM records r WHERE r.zone IN (SELECT id FROM zones WHERE space=?)
+       AND r.type=? AND r.deleted=0 AND (r.zone,r.id)>(?,?)
        ORDER BY r.zone,r.id LIMIT ?`,
       c.get('principal').space,
       type,

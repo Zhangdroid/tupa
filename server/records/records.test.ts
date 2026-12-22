@@ -96,6 +96,31 @@ describe('portable cloud', () => {
     store = local(root, migrations);
     expect((await list(new Records(store.db, p), { q: 'Jolla' })).items).toHaveLength(1);
   });
+  it('keeps filters, ordering and offsets identical on both sides of the FTS sample boundary', async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 257; i++) {
+      const m = note();
+      ids.push(m.id);
+      await r.mutate({
+        ...m,
+        patch: { ...m.patch, content: i === 256 ? 'universal' : 'universal narrow' },
+      });
+    }
+
+    for (const q of ['universal', 'narrow']) {
+      const expected = ids
+        .slice(0, q === 'universal' ? 257 : 256)
+        .sort()
+        .reverse()
+        .slice(80, 87);
+      const result = await list(r, { q, offset: 80, limit: 7, tag: 'trip', type: 'tupa.note' });
+      expect(result.items.map((item) => item.id)).toEqual(expected);
+      expect(result.next).toBe(87);
+    }
+    expect((await list(r, { q: 'universal', offset: 250, limit: 7 })).next).toBeNull();
+    expect((await list(r, { q: 'universal', type: 'tupa.task' })).items).toEqual([]);
+  }, 15000);
+
   it('rejects cross-zone lookups, duplicate sources, schema errors and dangling relations', async () => {
     const m = note(),
       n = note();
@@ -168,4 +193,25 @@ it('publishes a self-contained OpenAPI contract with protected verification requ
     store.close();
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+describe('record page plans', () => {
+  it('keeps tied timestamps in index order for typed and untyped pages', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'record-pages-'));
+    const store = local(root, migrations);
+    try {
+      for (const type of ['', "AND type='app.test.item'"]) {
+        const plan = await store.db.all<{ detail: string }>(
+          `EXPLAIN QUERY PLAN SELECT doc FROM records WHERE zone='z' AND deleted=0
+            ${type} ORDER BY occurred DESC,id DESC LIMIT 31`,
+        );
+        const details = plan.map((row) => row.detail).join(' ');
+        expect(details).toContain(type ? 'typed_timeline' : 'timeline');
+        expect(details).not.toContain('TEMP B-TREE');
+      }
+    } finally {
+      store.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });

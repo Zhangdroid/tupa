@@ -40,17 +40,15 @@ export async function list(records: Records, filter: unknown) {
   if (f.folder) add("json_extract(doc,'$.payload.folderId')=?", f.folder);
   if (f.tag)
     add("EXISTS (SELECT 1 FROM json_each(records.doc,'$.payload.tags') t WHERE t.value=?)", f.tag);
+  let match: string | undefined;
   if (f.q) {
     const term = normalize(f.q);
     if (/^[a-z0-9 ]+$/.test(term) && term.trim())
-      add(
-        'rowid IN (SELECT rowid FROM record_fts WHERE record_fts MATCH ?)',
-        term
-          .trim()
-          .split(/ +/)
-          .map((t) => '"' + t + '"*')
-          .join(' AND '),
-      );
+      match = term
+        .trim()
+        .split(/ +/)
+        .map((t) => '"' + t + '"*')
+        .join(' AND ');
     else add('instr(search,?)>0', term);
   }
   if (f.lat !== undefined || f.lng !== undefined || f.km !== undefined) {
@@ -71,12 +69,36 @@ export async function list(records: Records, filter: unknown) {
       Math.cos(f.km / 6371),
     );
   }
-  const rows = await records.db.all<{ doc: string }>(
-    `SELECT doc FROM records WHERE ${where.join(' AND ')} ORDER BY occurred DESC,id DESC LIMIT ? OFFSET ?`,
-    ...params,
-    f.limit + 1,
-    f.offset,
-  );
+  const filters = where.join(' AND ');
+  const order = 'ORDER BY occurred DESC,id DESC';
+  const pageArgs = [...params, f.limit + 1, f.offset];
+  // Rare matches should seek directly to the matching rows. Common terms
+  // benefit from the ordered timeline and early LIMIT. Use one snapshot,
+  // with LIMIT 0 skipping the unused branch before it touches records.
+  const rows = match
+    ? await records.db.all<{ doc: string }>(
+        `WITH hits AS MATERIALIZED (
+           SELECT rowid AS hit FROM record_fts WHERE record_fts MATCH ? LIMIT 257
+         )
+         SELECT * FROM (
+           SELECT doc FROM hits CROSS JOIN records ON records.rowid=hits.hit
+           WHERE ${filters} ${order}
+           LIMIT CASE WHEN (SELECT count(*) FROM hits)<=256 THEN ? ELSE 0 END OFFSET ?
+         ) UNION ALL SELECT * FROM (
+           SELECT doc FROM records WHERE rowid IN (
+             SELECT rowid FROM record_fts WHERE record_fts MATCH ?
+           ) AND ${filters} ${order}
+           LIMIT CASE WHEN (SELECT count(*) FROM hits)>256 THEN ? ELSE 0 END OFFSET ?
+         )`,
+        match,
+        ...pageArgs,
+        match,
+        ...pageArgs,
+      )
+    : await records.db.all<{ doc: string }>(
+        `SELECT doc FROM records WHERE ${filters} ${order} LIMIT ? OFFSET ?`,
+        ...pageArgs,
+      );
   return {
     items: rows.slice(0, f.limit).map((row) => upgrade(JSON.parse(row.doc) as CloudRecord)),
     next: rows.length > f.limit ? f.offset + f.limit : null,
