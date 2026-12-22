@@ -15,6 +15,8 @@ struct TripScreen: View {
   @Environment(\.colorScheme) private var scheme
   /// The large title has left the screen.
   @State private var scrolled = false
+  /// The first words have reached the buttons, and fade out before them.
+  @State private var under = false
   @State private var reading = Reading()
 
   var body: some View {
@@ -34,6 +36,8 @@ struct TripScreen: View {
               }
             }
             words(onPhoto: onPhoto, main: main, bar: bar)
+              .onPhoto(onPhoto, page: "page", top: bar - 4)
+              .quietForScene()
             Group {
               if main {
                 Tiles(plan: plan)
@@ -47,7 +51,9 @@ struct TripScreen: View {
           }
           .padding(.horizontal, 16)
           .padding(.top, 8).padding(.bottom, 88)
+          .coordinateSpace(.named("page"))
         } moved: { top, rest in
+          photos.scrolled = max(0, top)
           guard main else { return }
           reading.left = top
           reading.read(plan.days.map(\.day), height: area.size.height, rest: rest)
@@ -61,7 +67,7 @@ struct TripScreen: View {
           VStack(spacing: 0) {
             LinearGradient(
               stops: [
-                .init(color: .black.opacity(scrolled ? 0 : 1), location: 1 - 10 / (bar - 2)),
+                .init(color: .black.opacity(under ? 0 : 1), location: 1 - 10 / (bar - 2)),
                 .init(color: .black, location: 1),
               ], startPoint: .top, endPoint: .bottom
             )
@@ -69,7 +75,7 @@ struct TripScreen: View {
             Color.black
           }
           .ignoresSafeArea()
-          .animation(.easeOut(duration: 0.2), value: scrolled)
+          .animation(.easeOut(duration: 0.2), value: under)
         }
         // Only the room for the buttons, which lie over the page.
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -104,6 +110,9 @@ struct TripScreen: View {
     }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.tripPage)
     .onChange(of: reading.day) { router.day = reading.day }
+    .onChange(of: router.tripPage, initial: true) {
+      photos.scrolled = router.tripPage == .plan ? reading.left : 0
+    }
   }
 
   private func back() {
@@ -120,6 +129,9 @@ struct TripScreen: View {
           : plan.title
       )
       .font(tupaFont(15, .semibold, relativeTo: .subheadline)).padding(.bottom, -6)
+      .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY < bar } action: {
+        under = $0
+      }
       Text(main ? plan.title : t("trip.\(router.tripPage.rawValue)"))
         .font(tupaFont(36, .bold, relativeTo: .largeTitle)).tracking(-0.7)
         .lineHeight(.multiple(factor: 1.08))
@@ -138,8 +150,6 @@ struct TripScreen: View {
     }
     .padding(.horizontal, 6)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .onPhoto(onPhoto)
-    .quietForScene()
   }
 
   @ViewBuilder private var inner: some View {
