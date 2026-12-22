@@ -1,6 +1,6 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useOpenRecord } from '@tupa/assistant';
-import { Card, enterPart, Icon, leavePart } from '@tupa/controls';
+import { Card, enterPart, Icon, leavePart, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty, Faces, SyncNote } from '@tupa/app-web/parts';
 import { PhotoCredit, usePhotoPage } from '@tupa/app-web/photo';
@@ -54,6 +54,16 @@ export function Trip() {
   const trip = useTrip(tripId);
 
   useOpenRecord(trip && { type: 'tupa.trip', id: trip.record.id, title: trip.title });
+
+  // Whoever is looking at the trip of someone else when it goes away learns why the page is gone.
+  const theirs = useRef<string>(undefined);
+  useEffect(() => {
+    if (trip) theirs.current = trip.owner && trip.title;
+    else if (theirs.current) {
+      toast(t('trip.gone', { title: theirs.current }));
+      void navigate({ to: '/', replace: true });
+    }
+  }, [trip, t, navigate]);
 
   // Someone who has just joined is asked once who they are.
   const asks = !!trip && !trip.me && !trip.readOnly && !asked.has(tripId);

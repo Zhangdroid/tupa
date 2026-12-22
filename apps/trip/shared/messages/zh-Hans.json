@@ -114,7 +114,8 @@
     "by": "来自{name}",
     "lookOnly": "你只能看这个旅程，不能修改。",
     "opening": "正在打开旅程",
-    "openingBody": "正在从服务器取来，马上就好。"
+    "openingBody": "正在从服务器取来，马上就好。",
+    "gone": "“{title}”已不再与你共享"
   },
   "ideas": {
     "empty": "想去的，先放这里",

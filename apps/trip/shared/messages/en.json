@@ -114,7 +114,8 @@
     "by": "from {name}",
     "lookOnly": "You can look at this trip, not change it.",
     "opening": "Opening the trip",
-    "openingBody": "It comes from the server and is here in a moment."
+    "openingBody": "It comes from the server and is here in a moment.",
+    "gone": "“{title}” is no longer shared with you"
   },
   "ideas": {
     "empty": "Keep the maybes here",

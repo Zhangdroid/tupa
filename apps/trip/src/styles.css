@@ -2199,6 +2199,7 @@ summary.day-head::-webkit-details-marker {
 }
 .who {
   display: grid;
+  margin-top: 16px;
   gap: 8px;
   padding-bottom: 20px;
 }

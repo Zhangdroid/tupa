@@ -23,8 +23,6 @@ export interface Snapshot {
   sync: SyncState;
   /** False until the first read from the device has finished. */
   ready: boolean;
-  /** Zones of other people that this person joined. Their own have no entry. */
-  zones?: JoinedZones;
   /** The device refused storage, so nothing can be read or saved. */
   failed?: boolean;
 }
