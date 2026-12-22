@@ -163,6 +163,8 @@
                     .modifier(Nudge(position: position, distance: reduceMotion ? 0 : 7))
                     .animation(travel, value: index)
                 }
+                // Moves as one when the button makes room, or the same word would show twice.
+                .geometryGroup()
               }
               .buttonStyle(PrimaryButton())
               // Two lines on the last page would push the picture up. With large text the page

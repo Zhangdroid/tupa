@@ -7,12 +7,14 @@
     let size: CGFloat
     /// Changes to make the face tilt its head.
     let nods: Int
+    /// Whether the person has come into the circle, from below.
+    let isHere: Bool
     @Environment(AccountStore.self) private var account
     @Environment(Preferences.self) private var preferences: Preferences?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(size: CGFloat = TupaTokens.Size.touch, nods: Int = 0) {
-      (self.size, self.nods) = (size, nods)
+    public init(size: CGFloat = TupaTokens.Size.touch, nods: Int = 0, isHere: Bool = true) {
+      (self.size, self.nods, self.isHere) = (size, nods, isHere)
     }
 
     public var body: some View {
@@ -21,22 +23,26 @@
       let face = chosen ?? PersonFace.first(for: account.user?.id ?? "")
       ZStack {
         Color.behind(face)
-        if let picture {
-          Image(uiImage: picture).resizable().scaledToFill().transition(change)
-        } else {
-          Text(verbatim: face).font(.system(size: size * 0.52)).fixedSize()
-            .keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? 0 : nods) { face, angle in
-              face.rotationEffect(.degrees(angle), anchor: UnitPoint(x: 0.5, y: 0.9))
-            } keyframes: { _ in
-              KeyframeTrack(\.self) {
-                CubicKeyframe(-11, duration: 0.17)
-                CubicKeyframe(9, duration: 0.25)
-                CubicKeyframe(0, duration: 0.28)
+        Group {
+          if let picture {
+            Image(uiImage: picture).resizable().scaledToFill().transition(change)
+          } else {
+            Text(verbatim: face).font(.system(size: size * 0.52)).fixedSize()
+              .keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? 0 : nods) {
+                face, angle in
+                face.rotationEffect(.degrees(angle), anchor: UnitPoint(x: 0.5, y: 0.9))
+              } keyframes: { _ in
+                KeyframeTrack(\.self) {
+                  CubicKeyframe(-11, duration: 0.17)
+                  CubicKeyframe(9, duration: 0.25)
+                  CubicKeyframe(0, duration: 0.28)
+                }
               }
-            }
-            .id(face)
-            .transition(change)
+              .id(face)
+              .transition(change)
+          }
         }
+        .offset(y: isHere ? 0 : size)
       }
       .frame(width: size, height: size)
       .clipShape(.circle)
@@ -81,9 +87,7 @@
         nods += 1
         action()
       } label: {
-        AccountAvatar(nods: nods)
-          .offset(y: isHere || reduceMotion ? 0 : TupaTokens.Size.touch)
-          .clipShape(.circle)
+        AccountAvatar(nods: nods, isHere: isHere || reduceMotion)
           // The corners answer too, so that a tap beside the round picture is not lost.
           .contentShape(.rect)
       }

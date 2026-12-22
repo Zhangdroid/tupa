@@ -20,6 +20,8 @@
     @State private var problem: LocalizedStringResource?
     @State private var busy = false
     @FocusState private var typing: Bool
+    @State private var scroll = ScrollPosition()
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let width: CGFloat = 240
 
     var body: some View {
@@ -37,6 +39,12 @@
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollDismissesKeyboard(.interactively)
+      .scrollPosition($scroll)
+      // When the keyboard comes, the name and the button stay in view and the faces give way.
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in
+        guard typing, !typeSize.isAccessibilitySize else { return }
+        withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { scroll.scrollTo(edge: .bottom) }
+      }
       .scrolls(
         below: SheetTitle(
           String(localized: accountText("About you")), close: String(localized: accountText("Cancel")))

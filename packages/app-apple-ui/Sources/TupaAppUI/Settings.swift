@@ -27,7 +27,13 @@
         CardStack {
           if let leaveSamples {
             SettingsCard(t("session.demo"), detail: t("session.demoBody")) {
-              Button(t("session.leaveDemo"), action: leaveSamples).buttonStyle(PrimaryButton())
+              Button(t("session.leaveDemo")) {
+                Task {
+                  await closeSheets()
+                  leaveSamples()
+                }
+              }
+              .buttonStyle(PrimaryButton())
             }
           } else {
             AccountSection()
@@ -109,7 +115,8 @@
         } onCancellation: {
           discard()
         }
-        DeleteAccountRow()
+        .besideIcon()
+        DeleteAccountRow().besideIcon()
       }
     }
 

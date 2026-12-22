@@ -86,7 +86,7 @@
       guard problem == nil, !deleting else { return }
       (typing, deleting) = (false, true)
       Task {
-        do { try await account.deleteAccount(password: password) } catch {
+        do { try await account.deleteAccount(password: password, leaving: closeSheets) } catch {
           problem = explain(error)
           AccessibilityNotification.Announcement(String(localized: problem!)).post()
         }

@@ -97,6 +97,15 @@
     func updateUIView(_ probe: Probe, context: Context) { probe.setNeedsLayout() }
   }
 
+  /// Closes every open sheet and waits until they are gone. Call it before their page goes away, or
+  /// iOS takes them off the screen in one frame.
+  @MainActor public func closeSheets() async {
+    let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+    for root in windows.compactMap(\.rootViewController) where root.presentedViewController != nil {
+      await withCheckedContinuation { done in root.dismiss(animated: true) { done.resume() } }
+    }
+  }
+
   /// The name of a sheet, and the way out of it. Give it to `scrolls(below:)`.
   public struct SheetTitle: View {
     let title: String
@@ -194,6 +203,19 @@
     }
   }
 
+  extension View {
+    /// Starts where the words of a `SettingRow` with an icon start.
+    public func besideIcon() -> some View { modifier(BesideIcon()) }
+  }
+
+  private struct BesideIcon: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    func body(content: Content) -> some View {
+      // Large text puts the words of a row below its icon.
+      content.padding(.leading, typeSize.isAccessibilitySize ? 0 : 42)
+    }
+  }
+
   /// Something that people rarely need. One line says how it stands, and a tap opens the rest.
   public struct Fold<Content: View>: View {
     let icon: TupaIcon
@@ -236,6 +258,8 @@
                 removal: .opacity.animation(.easeOut(duration: 0.1))))
         }
       }
+      // What comes in never lies under the rows that still make room for it.
+      .clipped()
       .sensoryFeedback(.selection, trigger: isOpen)
     }
   }
