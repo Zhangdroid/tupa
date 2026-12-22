@@ -4,7 +4,7 @@ import { bind, createProgram, type Program } from './gl';
 import * as S from './shaders';
 
 type Plate = { t: WebGLTexture; f: WebGLFramebuffer; w: number; h: number };
-const LEVELS = 6;
+const LEVELS = 5;
 
 export class Lens {
   private readonly down: Program;
@@ -85,7 +85,7 @@ export class Lens {
     this.film = { f, color, depth };
     this.picture = this.plate(w, h);
     for (let i = 1; i <= LEVELS; i++)
-      this.plates.push(this.plate(Math.max(2, w >> i), Math.max(2, h >> i)));
+      this.plates.push(this.plate(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1))));
     this.shaft = this.plate(Math.max(2, w >> 2), Math.max(2, h >> 2));
   }
   /** Everything drawn after this lands on the film. */
@@ -151,14 +151,16 @@ export class Lens {
     plates.forEach((plate, i) => {
       onto(plate);
       bind(gl, this.down, { from: from.t });
-      gl.uniform2f(this.down.at('texel'), 1 / from.w, 1 / from.h);
+      /* The first step goes straight to a quarter of the size, so its samples lie further apart. */
+      const apart = i === 0 ? 2 : 1;
+      gl.uniform2f(this.down.at('texel'), apart / from.w, apart / from.h);
       gl.uniform1f(this.down.at('first'), i === 0 ? 1 : 0);
       paint();
       from = plate;
     });
     this.rays.use();
     onto(shaft);
-    bind(gl, this.rays, { from: plates[2]!.t });
+    bind(gl, this.rays, { from: plates[1]!.t });
     gl.uniform2f(this.rays.at('door'), door[0] / 2 + 0.5, door[1] / 2 + 0.5);
     paint();
     this.up.use();

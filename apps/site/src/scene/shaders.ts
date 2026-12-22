@@ -31,7 +31,7 @@ float soft(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return texture
 /** From linear light to the screen: bright parts roll off softly, then fine grain. */
 export const OUTPUT = `
 vec4 finish(vec3 c, vec2 at, float beat){
-  vec3 over=max(c-.62,0.); c=min(c,.62)+.38*(1.-exp(-over/.38)); c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));
+  vec3 over=max(c-.62,0.); c=min(c,.62)+.38*(1.-exp(-over/.38)); vec3 a=sqrt(c), b=sqrt(a); c=mix(c*12.92,.585122*a+.783140*b-.368263*sqrt(b),step(.0031308,c));
   vec2 g=floor(at); float n=hash(g+beat*17.)+hash(g+beat*17.+53.7)-1., l=dot(c,vec3(.3,.6,.1)); return vec4(c+n*(.012+.080*l*(1.-l)),1.);
 }
 `;
@@ -265,7 +265,7 @@ float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); retu
 void main(){ vec2 way=(door-at)/22.*.92, p=at+way*hash(gl_FragCoord.xy); vec3 c=vec3(0.); float w=1.; for(int i=0;i<22;i++){ c+=texture(from,p).rgb*w; w*=.945; p+=way; } o=vec4(c/13.,1.); }`;
 export const FINAL_F = `${NOISE}${OUTPUT} in vec2 at; out vec4 o; uniform sampler2D picture, bloom, rays; uniform float beat, glow, day, shafts, flood, low;
 void main(){
-  vec3 c=texture(picture,at).rgb+texture(bloom,at).rgb*.085*glow+texture(rays,at).rgb*shafts;
+  vec3 c=texture(picture,at).rgb+(glow>0.?texture(bloom,at).rgb*.096+texture(rays,at).rgb*shafts:vec3(0.));
   /* On a phone the words stand on the floor, so the floor is darker there. */
   c=mix(c,vec3(.0040,.0105,.0095),low*.90*smoothstep(.60,.44,at.y));
   vec2 e=at-.5; c*=1.-.42*dot(e,e)*(1.-flood); c=mix(c,vec3(1.05,.90,.70)+c*.3,flood); o=finish(c,gl_FragCoord.xy,beat)*(1.-day);
