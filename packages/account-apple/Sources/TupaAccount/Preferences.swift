@@ -8,6 +8,9 @@ import Observation
   /// Matches the names on the server.
   public enum Key: String, CaseIterable, Sendable {
     case language, colors, temperature, clock, weekStart, currency
+    /// Photos and texts about sights, which the server looks up elsewhere. Shown while nothing is
+    /// chosen.
+    case sights
     /// Stands for the person, also in place of their photo.
     case face
 
@@ -20,6 +23,7 @@ import Observation
       case .clock: ["12", "24"]
       case .weekStart: ["monday", "saturday", "sunday"]
       case .currency: Preferences.currencies
+      case .sights: ["hidden"]
       case .face: PersonFace.all
       }
     }

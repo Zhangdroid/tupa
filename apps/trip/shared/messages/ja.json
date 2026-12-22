@@ -43,6 +43,10 @@
     "unreadable": "{count, plural, other {#件の旅を読み込めませんでした。このiPhoneには残っています。}}",
     "failed": "以前のTripの旅を読み込めませんでした。このiPhoneには残っています。"
   },
+  "sights": {
+    "label": "名所の写真",
+    "detail": "予定に行き先の写真を表示します。サーバーが名前と場所をもとにウィキペディアで調べます。"
+  },
   "phase": {
     "undated": "日程未定",
     "upcoming": "{days, plural, =1 {明日} other {あと#日}}",

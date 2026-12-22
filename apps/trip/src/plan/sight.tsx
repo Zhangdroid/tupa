@@ -1,3 +1,7 @@
+import { preferences } from '@tupa/account/preferences';
+import { usePreferences } from '@tupa/account/react';
+import { SettingsSection } from '@tupa/app-web/settings';
+import { SwitchRow } from '@tupa/controls';
 import { useLocale, useTranslations } from '@tupa/app-web/i18n';
 import { useSession } from '@tupa/app-web/session';
 import { useLandmark, usePlaces } from '@tupa/app-web/world';
@@ -6,6 +10,25 @@ import type { WorldLandmark } from '@tupa/schemas/world';
 import { useEffect, useRef, useState } from 'react';
 import { KindIcon } from '../app/kinds';
 import { kindOf, type IdeaRecord, type Stop } from '../core/model';
+
+/** A lookup tells the source where someone goes, so they can turn it off. */
+const useShowsSights = () => usePreferences().sights !== 'hidden';
+
+/** Turns the photos of sights on and off, for all devices of the person. */
+export function SightsSetting() {
+  const t = useTranslations('sights');
+  return (
+    <SettingsSection>
+      <SwitchRow
+        checked={useShowsSights()}
+        onCheckedChange={(shown) => preferences.set('sights', shown ? undefined : 'hidden')}
+      >
+        {t('label')}
+        <small>{t('detail')}</small>
+      </SwitchRow>
+    </SettingsSection>
+  );
+}
 
 /** Samples look nothing up. What is known of their sights comes along with the app. */
 function useSampleSight(title: string | undefined) {
@@ -32,7 +55,7 @@ function useSampleSight(title: string | undefined) {
 function useSight(stop: Stop, look = true) {
   const { title, itineraryV1 } = stop.record.payload;
   const { kind, latitude, longitude } = itineraryV1;
-  const wanted = look && kindOf(kind) === 'activity';
+  const wanted = useShowsSights() && look && kindOf(kind) === 'activity';
   const sample = useSampleSight(wanted ? title : undefined);
   const found = useLandmark(wanted ? { name: title, latitude, longitude } : undefined);
   return sample ?? found;
@@ -41,7 +64,7 @@ function useSight(stop: Stop, look = true) {
 /** An idea has no position, so the map service looks for it first. */
 export function useIdeaSight(idea: IdeaRecord, near: TripDestination | undefined, look: boolean) {
   const { name, kind } = idea.payload;
-  const wanted = look && kindOf(kind) === 'activity';
+  const wanted = useShowsSights() && look && kindOf(kind) === 'activity';
   const sample = useSampleSight(wanted ? name : undefined);
   const [place] = usePlaces(wanted ? name : '', near).items;
   const found = useLandmark(

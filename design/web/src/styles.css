@@ -528,6 +528,12 @@ html:not(.t-gl) .t-droplet {
   gap: 14px;
   min-height: 50px;
 }
+.t-row small {
+  display: block;
+  color: var(--t-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
 .t-switch {
   position: relative;
   width: 66px;

@@ -43,6 +43,10 @@
     "unreadable": "{count, plural, other {여행 #개를 읽지 못했어요. 이 iPhone에는 그대로 있어요.}}",
     "failed": "이전 Trip의 여행을 읽지 못했어요. 이 iPhone에는 그대로 있어요."
   },
+  "sights": {
+    "label": "명소 사진",
+    "detail": "일정에 가는 명소의 사진을 보여줘요. 서버가 이름과 위치로 위키백과에서 찾아요."
+  },
   "phase": {
     "undated": "날짜 미정",
     "upcoming": "{days, plural, =1 {내일} other {#일 후}}",

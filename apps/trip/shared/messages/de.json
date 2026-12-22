@@ -43,6 +43,10 @@
     "unreadable": "{count, plural, one {# Reise ließ sich nicht lesen. Sie ist noch auf diesem iPhone.} other {# Reisen ließen sich nicht lesen. Sie sind noch auf diesem iPhone.}}",
     "failed": "Die Reisen aus dem früheren Trip ließen sich nicht lesen. Sie sind noch auf diesem iPhone."
   },
+  "sights": {
+    "label": "Fotos der Orte",
+    "detail": "Pläne zeigen, wohin es geht. Dein Server sucht den Ort mit Name und Lage auf Wikipedia."
+  },
   "phase": {
     "undated": "Noch ohne Datum",
     "upcoming": "{days, plural, =1 {Morgen} other {In # Tagen}}",
