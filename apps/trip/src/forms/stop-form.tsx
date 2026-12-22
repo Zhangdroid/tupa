@@ -22,6 +22,7 @@ import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
 import { saveStop } from '../core/actions';
 import { amountText, parseAmount } from '../core/money';
+import { showPlan } from '../plan/day-rail';
 import type { StopDraft } from '../core/sentence';
 import { kindOf, stopKinds, type IdeaRecord, type StopRecord, type TripView } from '../core/model';
 import { addDays, daysBetween, localClock } from '../core/time';
@@ -150,7 +151,7 @@ export function StopForm({
     // A plan that lasts longer than a day keeps its length. A shorter one ends on the next time the
     // clock shows its end, which `saveStop` works out.
     const long = placed?.endDay && daysBetween(placed.day, placed.endDay) > 1;
-    await saveStop(
+    const added = await saveStop(
       store,
       trip,
       {
@@ -180,6 +181,7 @@ export function StopForm({
       },
       { ...(stop ? { stop } : {}), ...(idea ? { idea } : {}) },
     );
+    if (added) showPlan(added);
     return true;
   };
   const existing = stop ?? idea;

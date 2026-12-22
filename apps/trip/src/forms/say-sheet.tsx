@@ -7,7 +7,8 @@ import { useDictation } from '@tupa/app-web/voice';
 import { useEffect, useRef, useState } from 'react';
 import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
-import { savePurchase, saveStop } from '../core/actions';
+import { savePurchase, saveStop, stopInput } from '../core/actions';
+import { showPlan } from '../plan/day-rail';
 import { isLink } from '../core/link';
 import type { TripView } from '../core/model';
 import { type Draft, readSentence, type SentenceContext } from '../core/sentence';
@@ -86,17 +87,8 @@ export function SaySheet({
         sharedBy: draft.sharedBy ?? everyone,
       });
     } else {
-      const { title, kind, time, endTime, nights, place, number, price, people, status } = draft;
-      await saveStop(store, trip, {
-        title,
-        kind,
-        day,
-        time,
-        endTime,
-        ...(kind === 'stay' ? { nights: nights ?? 1 } : {}),
-        place,
-        details: { number, price, people, status },
-      });
+      const added = await saveStop(store, trip, stopInput(draft, day));
+      if (added) showPlan(added);
     }
     toast(t('common.saved'));
     return true;

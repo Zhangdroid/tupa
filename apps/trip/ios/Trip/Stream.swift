@@ -338,10 +338,12 @@ private struct DayTimeline: View {
           }
         }
         .opacity(over ? 0.82 : 1)
+        .id(stop.id)
       }
       ForEach(stops.filter(\.anytime)) { stop in
         StopRow(stop: stop, lined: false, over: false, plan: plan) { open(stop) }
           .padding(.top, 10)
+          .id(stop.id)
       }
     }
   }

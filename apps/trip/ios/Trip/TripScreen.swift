@@ -186,6 +186,20 @@ struct TripScreen: View {
         entrance.finish()
         Task { reader.scrollTo(day, anchor: .top) }
       }
+      .onChange(of: router.added) {
+        guard let id = router.added else { return }
+        router.added = nil
+        // Finished days may be folded up.
+        let day = plan.days.first { $0.stops.contains { $0.id == id } }?.day
+        if let day { reading.choose(day) }
+        Task {
+          // It is drawn one step after it is saved.
+          try? await Task.sleep(for: .milliseconds(120))
+          withAnimation(reduceMotion ? nil : .smooth(duration: 0.5)) {
+            reader.scrollTo(id, anchor: .center)
+          }
+        }
+      }
     }
   }
 
