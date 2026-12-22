@@ -80,7 +80,10 @@ struct HomeScreen: View {
     let gap = Messages.Piece.text(words.gap)
     let (count, readers) = openThings(overview.zones, doors: overview.doors)
     guard count > 0 else { return total + [gap] + t.pieces("home.onlyYou") }
-    let names = readers.map(words.reader).reduce(into: [String]()) { names, name in
+    // A name stays on one line, unless it is as long as a line.
+    let names = readers.map(words.reader).map { name in
+      name.count > 20 ? name : name.replacing(" ", with: "\u{a0}")
+    }.reduce(into: [String]()) { names, name in
       if !names.contains(name) { names.append(name) }
     }
     let who =
