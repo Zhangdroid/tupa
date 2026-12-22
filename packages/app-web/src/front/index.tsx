@@ -36,6 +36,7 @@ export function Welcome({
   if (signingIn)
     return (
       <Frame
+        scene={signInScene}
         action={
           <Button variant="ghost" onClick={() => setSigningIn(false)}>
             {tSession('back')}
@@ -49,7 +50,7 @@ export function Welcome({
       </Frame>
     );
   return (
-    <Frame>
+    <Frame scene={page.scene}>
       <div className="a-welcome">
         <SceneSlot scene={page.scene} className="a-welcome-scene" {...swipe} />
         <div className="a-welcome-text" data-quiet data-page>
@@ -87,10 +88,18 @@ export function Welcome({
 const base = import.meta.env.BASE_URL;
 
 /** The name of the app above, and which server this is below. */
-function Frame({ action, children }: { action?: ReactNode; children: ReactNode }) {
+function Frame({
+  scene,
+  action,
+  children,
+}: {
+  scene: SceneName;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   const { app } = useSession();
   return (
-    <div className="a-front">
+    <div className="a-front" data-door={scene === 'arch' ? '' : undefined}>
       <header className="ta-brand">
         <a href={base}>
           <img src={`${base}icon.svg`} alt="" width="40" height="40" />

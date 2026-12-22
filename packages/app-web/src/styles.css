@@ -290,8 +290,6 @@
 }
 
 .a-front {
-  /* The light of the picture falls over the ground below it. */
-  --ta-door: 50%;
   min-height: 100svh;
   display: grid;
   grid-template: auto 1fr auto / minmax(0, 1fr);
@@ -348,5 +346,17 @@
   .a-sign-in-scene {
     height: min(58svh, 560px);
     margin: 0;
+    /* It stands on the ground line, at the end of the padding. */
+    align-self: end;
+    margin-bottom: calc(-48px - max(0px, 100svh - 640px) * 0.11);
+  }
+  /* Only a doorway lets light fall on the floor. */
+  .a-front .ta-ground i {
+    display: block;
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+  .a-front[data-door] .ta-ground i {
+    opacity: 1;
   }
 }
