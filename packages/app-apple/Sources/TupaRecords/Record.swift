@@ -19,7 +19,8 @@ public struct Record: Codable, Hashable, Sendable, Identifiable {
 
 /// Something a screen asks to be saved.
 public enum Write: Sendable {
-  case create(type: String, Payload)
+  /// Give an `id` from `uuid7()` when other records in the same write refer to this one.
+  case create(type: String, Payload, id: String? = nil)
   case update(id: String, Payload, unset: [String] = [])
   case remove(id: String)
   case restore(id: String)
@@ -28,9 +29,11 @@ public enum Write: Sendable {
 public struct NewRecord: Sendable {
   public let type: String
   public let payload: Payload
-  public init(type: String, payload: Payload) {
+  public let id: String?
+  public init(type: String, payload: Payload, id: String? = nil) {
     self.type = type
     self.payload = payload
+    self.id = id
   }
 }
 
