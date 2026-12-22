@@ -1,0 +1,72 @@
+import { z } from 'zod';
+import { kind, recordEnvelope, uuid } from './index';
+
+/** Someone else who can open a zone, or who has an invitation that still works. */
+const reader = z.strictObject({
+  name: z.string(),
+  role: z.enum(['view', 'edit']),
+  /** A `link` lets in anyone who holds it. Its name is what they read before they join. */
+  state: z.enum(['invited', 'pending', 'active', 'link']),
+  /** `null` for a member, who stays until the owner ends it. */
+  expiresAt: z.int().nullable(),
+});
+
+/** One zone of the owner, in numbers. */
+export const inventoryZone = z.strictObject({
+  id: uuid,
+  name: z.string(),
+  /** Holds single things. Every other zone is one thing, such as a trip, with entries inside. */
+  personal: z.boolean(),
+  /** The first record of a zone that is one thing. It names the whole. */
+  header: recordEnvelope.nullable(),
+  types: z.array(z.strictObject({ type: kind, count: z.int().positive() })),
+  files: z.int().nonnegative(),
+  bytes: z.int().nonnegative(),
+  /** When anything in it last changed, in milliseconds. */
+  changedAt: z.int().nullable(),
+  people: z.array(reader),
+});
+export type InventoryZone = z.infer<typeof inventoryZone>;
+
+export const inventory = z.strictObject({
+  version: z.literal(1),
+  zones: z.array(inventoryZone),
+  quota: z.int().nonnegative(),
+});
+export type Inventory = z.infer<typeof inventory>;
+
+const scope = z.strictObject({
+  /** What is left out does not narrow. */
+  zoneId: uuid.optional(),
+  types: z.array(kind).max(256).optional(),
+  ids: z.array(uuid).max(100).optional(),
+});
+const cursor = z.strictObject({ occurred: z.iso.datetime(), id: uuid, zoneId: uuid });
+/** Newest first, over all zones of the owner. Every filter narrows the others. */
+export const inventoryQuery = z.strictObject({
+  /** `things` counts a trip as one and leaves out what is inside. `entries` lists every record. */
+  view: z.enum(['things', 'entries']).default('things'),
+  types: z.array(kind).max(256).optional(),
+  /** Only records in one of these. */
+  within: z.array(scope).max(1000).optional(),
+  /** Only records in zones that someone else can open. */
+  shared: z.literal(true).optional(),
+  q: z.string().trim().min(1).max(256).optional(),
+  after: cursor.optional(),
+  limit: z.int().min(1).max(100).default(50),
+});
+export type InventoryQuery = z.input<typeof inventoryQuery>;
+
+export const inventoryItem = z.strictObject({
+  record: recordEnvelope,
+  /** The size of its file. */
+  bytes: z.int().nonnegative().nullable(),
+  /** The time that it is sorted by: when it happened, or else when it was added. */
+  occurred: z.iso.datetime(),
+});
+export type InventoryItem = z.infer<typeof inventoryItem>;
+export const inventoryPage = z.strictObject({
+  items: z.array(inventoryItem),
+  next: cursor.nullable(),
+});
+export type InventoryPage = z.infer<typeof inventoryPage>;

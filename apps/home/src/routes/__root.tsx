@@ -7,6 +7,7 @@ import assistant from '@tupa/assistant/styles.css?url';
 import { Stage } from '@tupa/controls';
 import controls from '@tupa/controls/styles.css?url';
 import { type ReactNode, useEffect } from 'react';
+import data from '../data/data.css?url';
 import home from '../home.css?url';
 import { useLanguage } from '../preferences';
 
@@ -59,6 +60,7 @@ export const Route = createRootRoute({
       { rel: 'stylesheet', href: account },
       { rel: 'stylesheet', href: assistant },
       { rel: 'stylesheet', href: home },
+      { rel: 'stylesheet', href: data },
     ],
     scripts: [{ children: pageScript }],
   }),

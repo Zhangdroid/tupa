@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConnectRouteImport } from './routes/connect'
+import { Route as DataRouteImport } from './routes/data'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as PairRouteImport } from './routes/pair'
 import { Route as SettingsRouteImport } from './routes/settings'
@@ -24,6 +25,11 @@ const IndexRoute = IndexRouteImport.update({
 const ConnectRoute = ConnectRouteImport.update({
   id: '/connect',
   path: '/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DataRoute = DataRouteImport.update({
+  id: '/data',
+  path: '/data',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinRoute = JoinRouteImport.update({
@@ -50,6 +56,7 @@ const SetupRoute = SetupRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
+  '/data': typeof DataRoute
   '/join': typeof JoinRoute
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
+  '/data': typeof DataRoute
   '/join': typeof JoinRoute
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
@@ -67,6 +75,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
+  '/data': typeof DataRoute
   '/join': typeof JoinRoute
   '/pair': typeof PairRoute
   '/settings': typeof SettingsRoute
@@ -74,15 +83,25 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/connect' | '/join' | '/pair' | '/settings' | '/setup'
+  fullPaths:
+    '/' | '/connect' | '/data' | '/join' | '/pair' | '/settings' | '/setup'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/connect' | '/join' | '/pair' | '/settings' | '/setup'
-  id: '__root__' | '/' | '/connect' | '/join' | '/pair' | '/settings' | '/setup'
+  to: '/' | '/connect' | '/data' | '/join' | '/pair' | '/settings' | '/setup'
+  id:
+    | '__root__'
+    | '/'
+    | '/connect'
+    | '/data'
+    | '/join'
+    | '/pair'
+    | '/settings'
+    | '/setup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConnectRoute: typeof ConnectRoute
+  DataRoute: typeof DataRoute
   JoinRoute: typeof JoinRoute
   PairRoute: typeof PairRoute
   SettingsRoute: typeof SettingsRoute
@@ -103,6 +122,13 @@ declare module '@tanstack/react-router' {
       path: '/connect'
       fullPath: '/connect'
       preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/data': {
+      id: '/data'
+      path: '/data'
+      fullPath: '/data'
+      preLoaderRoute: typeof DataRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join': {
@@ -139,6 +165,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConnectRoute: ConnectRoute,
+  DataRoute: DataRoute,
   JoinRoute: JoinRoute,
   PairRoute: PairRoute,
   SettingsRoute: SettingsRoute,
