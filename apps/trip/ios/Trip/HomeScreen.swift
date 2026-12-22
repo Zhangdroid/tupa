@@ -12,6 +12,9 @@ import TupaWorld
 struct HomeScreen: View {
   let trips: [Trip]
   @Environment(Router.self) private var router
+  @Environment(Session.self) private var session
+  @Environment(RecordStore.self) private var store
+  @AppStorage("earlier.hidden") private var hidesEarlier = false
   @State private var showsPast = false
 
   private var namingTrip: Bool {
@@ -21,17 +24,25 @@ struct HomeScreen: View {
   var body: some View {
     let past = trips.filter { $0.phase == .past }
     let ahead = trips.filter { $0.phase != .past }
+    let offersEarlier = !hidesEarlier && session.earlier.speaks(in: store)
     GeometryReader { area in
+      let picture = min(area.size.height * 0.46, 420)
       ZStack(alignment: .top) {
         // The picture behind the small sheet of a new trip changes with what is typed.
-        if namingTrip || trips.isEmpty && router.open == nil {
-          SceneSlot(.arch).frame(height: min(area.size.height * 0.46, 420)).padding(.top, 64)
+        if namingTrip || trips.isEmpty && router.open == nil && !offersEarlier {
+          SceneSlot(.arch).frame(height: picture).padding(.top, 64)
         }
         ScrollView {
           VStack(alignment: .leading, spacing: 16) {
             mast
+            EarlierCard()
             if trips.isEmpty {
-              empty.padding(.top, min(area.size.height * 0.46, 420))
+              // The card already says what to do first, so the picture alone follows it.
+              if !offersEarlier {
+                empty.padding(.top, picture)
+              } else if !namingTrip, router.open == nil {
+                SceneSlot(.arch).frame(height: picture)
+              }
             }
             if let first = ahead.first {
               Poster(trip: first, height: min(600, max(420, area.size.height - 190)))
@@ -48,6 +59,8 @@ struct HomeScreen: View {
           .padding(.horizontal, 16)
           .padding(.top, 8).padding(.bottom, 88)
           .animation(TupaTokens.Motion.morph, value: showsPast)
+          .animation(TupaTokens.Motion.morph, value: trips.count)
+          .animation(TupaTokens.Motion.morph, value: offersEarlier)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)

@@ -1,13 +1,13 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useOpenRecord } from '@tupa/assistant';
-import { Card, Icon } from '@tupa/controls';
+import { Card, enterPart, Icon, leavePart } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty, Faces, SyncNote } from '@tupa/app-web/parts';
 import { usePhotoPage } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
 import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import { Avatar } from '@tupa/app-web/settings';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useFormats } from '../app/format';
 import { openingDay, readTrip } from '../core/model';
 import { useForms } from '../forms/sheets';
@@ -18,6 +18,7 @@ import { Stream } from '../plan/stream';
 import { Greeting } from './greeting';
 import { Head } from './head';
 import { Tiles } from './tiles';
+import type { TripViewName } from '../app/dock';
 
 const route = getRouteApi('/$tripId');
 
@@ -50,11 +51,36 @@ export function Trip() {
 
   // In two columns only the right one changes. The trip itself stays on the left.
   const beside = useColumns();
-  // The words glide between the pages of a trip. When it opens from its card, only the photo moves.
-  const [entered] = useState(view);
-  const [turned, setTurned] = useState(false);
-  if (view !== entered && !turned) setTurned(true);
-  const glides = !onPhoto || turned || undefined;
+  const box = useRef<HTMLDivElement>(null);
+  const before = useRef(view);
+  /** What is not the same on two pages of the trip. */
+  const changing = (from: TripViewName, to: TripViewName) =>
+    box.current!.querySelectorAll<HTMLElement>(
+      !beside
+        ? '.trip-title, .tiles, .trip-body'
+        : from === 'plan' || to === 'plan'
+          ? '.trip-body'
+          : '.trip-part',
+    );
+  useLayoutEffect(() => {
+    const from = before.current;
+    if (from === view || !box.current) return;
+    before.current = view;
+    const direction = view === 'plan' ? 'back' : from === 'plan' ? 'forward' : 'none';
+    enterPart(changing(from, view), direction);
+    // Only another page is a reason, not another width.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
+  const wanted = useRef(view);
+  const turn = async (to: TripViewName) => {
+    wanted.current = to;
+    if (to === view) return;
+    await leavePart(changing(view, to));
+    if (wanted.current === to)
+      await navigate({ to: '/$tripId', params: { tripId }, search: { view: to } });
+    // Someone was faster and has chosen the page they were on, so it comes back.
+    else if (wanted.current === view) enterPart(changing(view, to));
+  };
 
   useEffect(() => {
     if (trip) document.title = trip.title;
@@ -76,15 +102,17 @@ export function Trip() {
     );
 
   const plan = view === 'plan';
-  const back = () =>
-    void navigate(
-      plan ? { to: '/' } : { to: '/$tripId', params: { tripId }, search: { view: 'plan' } },
-    );
+  const back = () => void (plan ? navigate({ to: '/' }) : turn('plan'));
   const names = trip.people.map((person) => person.payload.name);
   const main = plan || beside;
   const title = main ? trip.title : t(`trip.${view}`);
   return (
-    <div className="trip" data-photo={onPhoto || undefined} data-inner={!plan || undefined}>
+    <div
+      className="trip"
+      ref={box}
+      data-photo={onPhoto || undefined}
+      data-inner={!plan || undefined}
+    >
       <Bar title={title} back={t(plan ? 'trip.back' : 'trip.backToPlan')} onBack={back}>
         <button
           type="button"
@@ -104,7 +132,7 @@ export function Trip() {
           className="trip-title"
           key={beside ? 'trip' : view}
           data-quiet
-          data-page={(beside ? !onPhoto && !turned : glides) || undefined}
+          data-page={onPhoto ? undefined : true}
         >
           <Head
             photo={onPhoto ? photo : undefined}
@@ -130,29 +158,35 @@ export function Trip() {
             )}
           </Head>
         </div>
-        {main && <Tiles trip={trip} view={view} />}
+        {main && <Tiles trip={trip} view={view} onOpen={(to) => void turn(to)} />}
       </header>
-      <div className="trip-body" key={view} data-page={glides}>
+      <div
+        className="trip-body"
+        key={plan || !beside ? view : 'page'}
+        data-page={onPhoto ? undefined : true}
+      >
         {plan && <Stream trip={trip} asked={day} />}
         {!plan && (
           <Card data-quiet>
-            {beside && <h2 className="trip-page">{t(`trip.${view}`)}</h2>}
-            {view === 'ideas' && (
-              <Ideas
-                trip={trip}
-                onOpen={(idea) => open({ kind: 'stop', trip, idea })}
-                onSchedule={(idea) => open({ kind: 'stop', trip, idea, day: openingDay(trip) })}
-                onAdd={() => open({ kind: 'stop', trip })}
-              />
-            )}
-            {view === 'money' && (
-              <Money
-                trip={trip}
-                onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
-                onAdd={() => open({ kind: 'expense', trip })}
-              />
-            )}
-            {view === 'list' && <List trip={trip} focus={add ?? false} />}
+            <div className="trip-part" key={view}>
+              {beside && <h2 className="trip-page">{t(`trip.${view}`)}</h2>}
+              {view === 'ideas' && (
+                <Ideas
+                  trip={trip}
+                  onOpen={(idea) => open({ kind: 'stop', trip, idea })}
+                  onSchedule={(idea) => open({ kind: 'stop', trip, idea, day: openingDay(trip) })}
+                  onAdd={() => open({ kind: 'stop', trip })}
+                />
+              )}
+              {view === 'money' && (
+                <Money
+                  trip={trip}
+                  onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
+                  onAdd={() => open({ kind: 'expense', trip })}
+                />
+              )}
+              {view === 'list' && <List trip={trip} focus={add ?? false} />}
+            </div>
           </Card>
         )}
         <SyncNote />

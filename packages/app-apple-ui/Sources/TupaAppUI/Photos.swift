@@ -17,8 +17,10 @@
     /// Photos that could not be shown, for example without a connection.
     private var missing: Set<String> = []
     private(set) var shown: Shown?
-    /// Where the first words on the photo begin.
+    /// Where the first words on the photo begin before the page scrolls.
     fileprivate(set) var words: CGFloat = 400
+    /// How far the page over the photo is scrolled.
+    public var scrolled: CGFloat = 0
     @ObservationIgnored private var loaded: [Shown] = []
     /// The card a page grows out of, and shrinks back into.
     struct Origin: Equatable {
@@ -161,7 +163,20 @@
           colors: [.page.opacity(0.7), .page.opacity(0)], startPoint: .top, endPoint: .bottom
         )
         .frame(height: 130)
+        Dusk(height: height, strength: strength)
       }
+    }
+  }
+
+  /// The shade holds still like the photo. In its place the whole photo gets darker while the page
+  /// scrolls, soon enough for the words that leave the shade. Only this view follows the scroll.
+  private struct Dusk: View {
+    let height: CGFloat
+    let strength: Double
+    @Environment(PhotoHost.self) private var host
+    var body: some View {
+      Color.page.opacity(strength * min(1, max(0, host.scrolled / max(1, height * 0.16))))
+        .animation(.easeOut(duration: 0.12), value: host.scrolled)
     }
   }
 
@@ -226,8 +241,12 @@
   extension View {
     /// Puts a photo behind this screen for as long as it is there.
     public func photoPage(_ photo: WorldPhoto?) -> some View { modifier(PhotoPage(photo: photo)) }
-    /// The words that lie on the photo. They are light in both schemes, and the shade follows them.
-    public func onPhoto(_ on: Bool) -> some View { modifier(OnPhoto(on: on)) }
+    /// The words that lie on the photo. They are light in both schemes, and the shade begins where
+    /// they do. `page` names the coordinate space of what scrolls, whose top is `top` points below
+    /// the edge of the screen at first.
+    public func onPhoto(_ on: Bool, page: String, top: CGFloat) -> some View {
+      modifier(OnPhoto(on: on, page: page, top: top))
+    }
     /// A card on the page. Behind it lies the plain page or a photo.
     public func pageCard(radius: CGFloat = TupaTokens.Radius.card) -> some View {
       modifier(PageCard(radius: radius))
@@ -245,12 +264,16 @@
   }
   private struct OnPhoto: ViewModifier {
     let on: Bool
+    let page: String
+    let top: CGFloat
     @Environment(PhotoHost.self) private var host
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
       content
         .environment(\.colorScheme, on ? .dark : scheme)
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY.rounded() } action: {
+        .onGeometryChange(for: CGFloat.self) { [page, top] in
+          ($0.frame(in: .named(page)).minY + top).rounded()
+        } action: {
           if on { host.words = $0 }
         }
     }

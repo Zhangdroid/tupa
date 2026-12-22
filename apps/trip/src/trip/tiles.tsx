@@ -1,15 +1,24 @@
 import { Link } from '@tanstack/react-router';
 import { Card, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
+import type { MouseEvent } from 'react';
 import { useFormats } from '../app/format';
 import type { TripViewName } from '../app/dock';
 import type { TripView } from '../core/model';
 
 /**
  * The rest of the trip beside its days. Each shows what is in it, not only its name. `view` is the
- * page that is open.
+ * page that is open. `onOpen` opens another one with its transition.
  */
-export function Tiles({ trip, view: open }: { trip: TripView; view: TripViewName }) {
+export function Tiles({
+  trip,
+  view: open,
+  onOpen,
+}: {
+  trip: TripView;
+  view: TripViewName;
+  onOpen: (view: TripViewName) => void;
+}) {
   const t = useTranslations('trip');
   const formats = useFormats();
   const { budgetMinor, currency } = trip.details;
@@ -25,6 +34,12 @@ export function Tiles({ trip, view: open }: { trip: TripView; view: TripViewName
     to: '/$tripId' as const,
     params: { tripId: trip.record.id },
     search: { view },
+    onClick: (event: MouseEvent) => {
+      // A new tab or window opens as usual.
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      onOpen(view);
+    },
     'aria-current': open === view ? ('page' as const) : undefined,
   });
   return (
