@@ -1,5 +1,5 @@
 import { PageFooter, SignInScreen } from '@tupa/account/react';
-import { Button, changePage } from '@tupa/controls';
+import { Button, changePage, Headline } from '@tupa/controls';
 import { useLocale, useTranslations, type Language } from '../i18n';
 import type { SceneName } from '@tupa/scenes';
 import { useState, type ReactNode } from 'react';
@@ -59,7 +59,7 @@ export function Welcome({
             className={before === undefined ? undefined : 'glide'}
             data-back={before !== undefined && before > index ? '' : undefined}
           >
-            <h1 className="t-display">{page.title}</h1>
+            <Headline as="h1" size="display" of={page.title.split('\n')} />
             <p>{page.body}</p>
           </div>
           <div className="a-dots" aria-hidden="true">

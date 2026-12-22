@@ -10,19 +10,25 @@ import Observation
   public private(set) var signIn: DeviceSignIn?
   public var user: AccountUser? { signIn?.user }
   public var server: ServerAddress? { signIn?.server }
+  /// The picture of the person, also without a network.
+  public private(set) var photo: Data?
 
   @ObservationIgnored private let vault: any DeviceVault
   @ObservationIgnored private let transport: AccountTransport
+  @ObservationIgnored private let photos: PhotoFile
   @ObservationIgnored private var access: String?
   @ObservationIgnored private var renewal: Task<String, any Error>?
 
   /// Reads the shared sign-in at once, so an app can open on its content without a network.
   public init(
-    vault: any DeviceVault = KeychainVault(), transport: AccountTransport? = nil
+    vault: any DeviceVault = KeychainVault(), transport: AccountTransport? = nil,
+    folder: URL = .applicationSupportDirectory
   ) {
     self.vault = vault
+    photos = PhotoFile(folder: folder)
     self.transport = transport ?? ServerClient.network
     signIn = try? vault.read()
+    photo = photos.read(signIn?.user.photo)
   }
 
   /// Picks up a sign-in or sign-out made in another app. Call it when the app becomes active.
@@ -118,7 +124,7 @@ import Observation
       do {
         let data = try await client.send(
           "/v1/" + path, method: method, token: token, zone: zone, body: body)
-        guard signIn == value else { throw AccountError.accountChanged }
+        guard value.isSame(as: signIn) else { throw AccountError.accountChanged }
         return data
       } catch AccountError.rejected(401, _) where attempt == 0 {
         token = try await self.token(for: value, rejected: token)
@@ -139,7 +145,7 @@ import Observation
   }
 
   private func token(for value: DeviceSignIn, rejected: String?) async throws -> String {
-    guard signIn == value else { throw AccountError.accountChanged }
+    guard value.isSame(as: signIn) else { throw AccountError.accountChanged }
     if let access, access != rejected { return access }
     if renewal == nil {
       let client = client(value.server)
@@ -148,7 +154,7 @@ import Observation
     let running = renewal
     do {
       let token = try await running!.value
-      guard signIn == value else { throw AccountError.accountChanged }
+      guard value.isSame(as: signIn) else { throw AccountError.accountChanged }
       access = token
       if renewal == running { renewal = nil }
       return token
@@ -156,12 +162,12 @@ import Observation
       if renewal == running { renewal = nil }
       if case AccountError.rejected(401, _) = error {
         // Another app may have signed in again. Erase only the key that failed.
-        if let stored = try? vault.read(), stored != value {
+        if let stored = try? vault.read(), !value.isSame(as: stored) {
           adopt(stored)
           throw AccountError.accountChanged
         }
         try? vault.write(nil)
-        if signIn == value { adopt(nil) }
+        if value.isSame(as: signIn) { adopt(nil) }
         throw AccountError.signedOut
       }
       throw error
@@ -170,10 +176,89 @@ import Observation
 
   private func adopt(_ value: DeviceSignIn?) {
     guard value != signIn else { return }
-    renewal?.cancel()
-    renewal = nil
-    access = nil
+    if value?.isSame(as: signIn) != true {
+      renewal?.cancel()
+      renewal = nil
+      access = nil
+    }
+    let next = photos.read(value?.user.photo)
+    // The earlier photo stays until the new one is here.
+    if next != nil || value?.user.photo == nil || value?.user.id != signIn?.user.id { photo = next }
     signIn = value
+  }
+
+  // MARK: Profile
+
+  /// Fetches the name and photo, which may have changed on another device.
+  public func refreshProfile() async throws {
+    guard let value = signIn else { return }
+    let user: AccountUser = try decode(await data("me"))
+    guard value.isSame(as: signIn) else { return }
+    try show(user)
+    if let id = user.photo, photos.read(id) == nil {
+      let bytes = try await data("me/photo")
+      guard signIn?.user.photo == id else { return }
+      keepPhoto(bytes, id)
+    }
+  }
+
+  public func rename(_ name: String) async throws {
+    _ = try await data("me", method: "PATCH", body: JSONEncoder().encode(["name": name]))
+    guard let user else { return }
+    try show(AccountUser(id: user.id, email: user.email, name: name, zoneId: user.zoneId, photo: user.photo))
+  }
+
+  /// Takes a JPEG, PNG or WebP of at most 256 KB.
+  public func setPhoto(_ bytes: Data) async throws {
+    struct Answer: Decodable { let photo: String }
+    let answer: Answer = try decode(await data("me/photo", method: "PUT", body: bytes))
+    try showPhoto(answer.photo)
+    keepPhoto(bytes, answer.photo)
+  }
+
+  public func removePhoto() async throws {
+    _ = try await data("me/photo", method: "DELETE")
+    try showPhoto(nil)
+  }
+
+  private func showPhoto(_ id: String?) throws {
+    guard let user else { return }
+    try show(AccountUser(id: user.id, email: user.email, name: user.name, zoneId: user.zoneId, photo: id))
+  }
+
+  /// The other apps on this device read it from the vault.
+  private func show(_ user: AccountUser) throws {
+    guard let value = signIn, user.id == value.user.id, user != value.user else { return }
+    let next = DeviceSignIn(server: value.server, user: user, deviceKey: value.deviceKey)
+    // Another app may have signed out meanwhile.
+    guard value.isSame(as: try vault.read()) else { return refresh() }
+    try vault.write(next)
+    adopt(next)
+  }
+
+  private func keepPhoto(_ bytes: Data, _ id: String) {
+    photos.write(bytes, id)
+    photo = bytes
+  }
+
+  private func decode<Answer: Decodable>(_ data: Data) throws -> Answer {
+    do { return try JSONDecoder().decode(Answer.self, from: data) } catch {
+      throw AccountError.notTupa
+    }
+  }
+
+  // MARK: Devices
+
+  /// Where the person is signed in. This device comes first.
+  public func devices() async throws -> [AccountDevice] {
+    struct Answer: Decodable { let items: [AccountDevice] }
+    let answer: Answer = try decode(await data("me/sessions"))
+    return answer.items.filter(\.current) + answer.items.filter { !$0.current }
+  }
+
+  /// Ends every Tupa app on a device.
+  public func signOut(_ device: AccountDevice) async throws {
+    _ = try await data("me/sessions/" + device.id, method: "DELETE")
   }
 
   private static var deviceName: String {

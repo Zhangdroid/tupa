@@ -9,6 +9,8 @@ let package = Package(
   dependencies: [
     .package(name: "TupaTokens", path: "../../design/tokens"),
     .package(name: "TupaUI", path: "../../design/apple"),
+    .package(name: "TupaAccount", path: "../account-apple"),
+    .package(name: "TupaScenes", path: "../../design/scenes/native"),
     .package(name: "TupaApp", path: "../app-apple"),
     .package(name: "TupaMessages", path: "../messages"),
   ],
@@ -16,6 +18,8 @@ let package = Package(
     .target(
       name: "TupaAppUI",
       dependencies: [
-        "TupaTokens", "TupaUI", "TupaMessages", .product(name: "TupaWorld", package: "TupaApp"),
+        "TupaTokens", "TupaUI", "TupaMessages", "TupaAccount", "TupaScenes",
+        .product(name: "TupaRecords", package: "TupaApp"),
+        .product(name: "TupaWorld", package: "TupaApp"),
       ])
   ])

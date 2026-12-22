@@ -183,8 +183,8 @@
       problem = nil
       work = Task {
         do { try await action() } catch is CancellationError {} catch {
-          problem = Self.explain(error)
-          AccessibilityNotification.Announcement(String(localized: Self.explain(error))).post()
+          problem = explain(error)
+          AccessibilityNotification.Announcement(String(localized: explain(error))).post()
         }
         work = nil
       }
@@ -193,73 +193,10 @@
     private func slide(from edge: Edge) -> AnyTransition {
       reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity)
     }
-
-    private static func explain(_ error: any Error) -> LocalizedStringResource {
-      switch error as? AccountError {
-      case .address: accountText("Enter an address such as my.example.com.")
-      case .insecure: accountText("This address is not secure. Use one that starts with https.")
-      case .notTupa: accountText("There is no Tupa server at this address.")
-      case .unreachable: accountText("Could not reach the server. Check the address and your connection.")
-      case .wrongPassword: accountText("The email or password is not correct.")
-      case .passkeyRequired:
-        accountText("This account needs a passkey, which this app cannot use yet.")
-      case .notPairingCode: accountText("This is not a Tupa sign-in code.")
-      case .pairingCodeExpired:
-        accountText("This code no longer works. Show a new one and scan it.")
-      case .tooManyAttempts: accountText("Too many attempts. Try again in 15 minutes.")
-      default: accountText("Something went wrong. Try again.")
-      }
-    }
   }
 
   extension SignInView where Artwork == EmptyView {
     public init(app: String) { self.init(app: app) { EmptyView() } }
-  }
-
-  /// The account rows for an app's settings `Form` or `List`.
-  public struct AccountSection: View {
-    @Environment(AccountStore.self) private var account
-    @State private var confirming = false
-    @State private var failed = false
-    public init() {}
-
-    public var body: some View {
-      if let user = account.user, let server = account.server {
-        Section {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: user.name).font(tupaFont(17, .medium, relativeTo: .body))
-            Text(verbatim: user.email).font(tupaFont(14, relativeTo: .footnote))
-              .foregroundStyle(Color(TupaTokens.ColorValue.muted))
-          }
-          .accessibilityElement(children: .combine)
-          LabeledContent {
-            Text(verbatim: server.display)
-          } label: {
-            Text(accountText("Server"))
-          }
-          Button(role: .destructive) {
-            confirming = true
-          } label: {
-            Text(accountText("Sign out"))
-          }
-          .confirmationDialog(
-            Text(accountText("Sign out of every Tupa app on this device?")), isPresented: $confirming,
-            titleVisibility: .visible
-          ) {
-            Button(role: .destructive) {
-              Task {
-                do { try await account.signOut() } catch { failed = true }
-              }
-            } label: {
-              Text(accountText("Sign out"))
-            }
-          }
-          .alert(Text(accountText("Something went wrong. Try again.")), isPresented: $failed) {}
-        } header: {
-          Text(accountText("Account"))
-        }
-      }
-    }
   }
 
   private struct PlainEntry: ViewModifier {
@@ -280,6 +217,24 @@
   /// An example in an empty field. The color of the system is too faint to read.
   private func hint(_ text: Text) -> Text {
     text.foregroundStyle(Color(TupaTokens.ColorValue.muted))
+  }
+
+  /// What went wrong, for people.
+  func explain(_ error: any Error) -> LocalizedStringResource {
+    switch error as? AccountError {
+    case .address: accountText("Enter an address such as my.example.com.")
+    case .insecure: accountText("This address is not secure. Use one that starts with https.")
+    case .notTupa: accountText("There is no Tupa server at this address.")
+    case .unreachable: accountText("Could not reach the server. Check the address and your connection.")
+    case .wrongPassword: accountText("The email or password is not correct.")
+    case .passkeyRequired:
+      accountText("This account needs a passkey, which this app cannot use yet.")
+    case .notPairingCode: accountText("This is not a Tupa sign-in code.")
+    case .pairingCodeExpired:
+      accountText("This code no longer works. Show a new one and scan it.")
+    case .tooManyAttempts: accountText("Too many attempts. Try again in 15 minutes.")
+    default: accountText("Something went wrong. Try again.")
+    }
   }
 
   func accountText(_ key: String.LocalizationValue) -> LocalizedStringResource {

@@ -6,6 +6,8 @@ public struct AccountUser: Codable, Equatable, Sendable {
   public let email: String
   public let name: String
   public let zoneId: String
+  /// Another one for every new photo. Nil without one, or on a server from before photos.
+  public let photo: String?
 }
 
 /// What the Tupa apps on one device share.
@@ -13,6 +15,11 @@ public struct DeviceSignIn: Codable, Equatable, Sendable {
   public let server: ServerAddress
   public let user: AccountUser
   let deviceKey: String
+
+  /// The same person may have a new name or photo.
+  func isSame(as other: DeviceSignIn?) -> Bool {
+    server == other?.server && user.id == other?.user.id && deviceKey == other?.deviceKey
+  }
 }
 
 public protocol DeviceVault: Sendable {
