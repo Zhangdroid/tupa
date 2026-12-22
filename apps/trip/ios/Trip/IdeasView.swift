@@ -121,15 +121,16 @@ private struct IdeaCard: View {
           }
       }
       .padding(16)
-      .frame(minHeight: photo == nil ? nil : 176, alignment: .bottom)
+      .frame(minHeight: photo == nil ? nil : 192, alignment: .bottom)
       .background {
         if let photo {
           WebPicture(photo.url).background(.field)
             .overlay {
               LinearGradient(
                 stops: [
-                  .init(color: .shade.opacity(0), location: 0.2),
-                  .init(color: .shade.opacity(0.82), location: 1),
+                  .init(color: .shade.opacity(0), location: 0.12),
+                  .init(color: .shade.opacity(0.62), location: 0.55),
+                  .init(color: .shade.opacity(0.86), location: 1),
                 ], startPoint: .top, endPoint: .bottom)
             }
             .transition(.opacity)

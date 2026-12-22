@@ -1398,7 +1398,7 @@ summary.day-head::-webkit-details-marker {
   isolation: isolate;
   overflow: hidden;
   align-items: end;
-  min-height: 172px;
+  min-height: 192px;
   margin: -14px -14px 0 -20px;
   padding: 14px 14px 14px 20px;
   border-radius: 24px;
@@ -1410,12 +1410,20 @@ summary.day-head::-webkit-details-marker {
 .idea[data-pictured] .idea-words > img {
   opacity: 1;
 }
-.idea[data-pictured] .idea-words::before {
+/* The shade grows with the words, so that a white photo never reaches them. */
+.idea[data-pictured] .idea-words > span:not(.idea-more) {
+  position: relative;
+}
+.idea[data-pictured] .idea-words > span:not(.idea-more)::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: -64px -80px -14px -20px;
   z-index: -1;
-  background: linear-gradient(transparent 20%, color-mix(in srgb, var(--t-shade) 82%, transparent));
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--t-shade) 66%, transparent) 60px,
+    color-mix(in srgb, var(--t-shade) 86%, transparent)
+  );
 }
 .idea[data-pictured] .idea-words > .t-icon {
   display: none;
