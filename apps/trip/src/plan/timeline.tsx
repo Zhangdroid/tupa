@@ -3,11 +3,11 @@ import type { ItineraryDetails } from '@tupa/schemas/trip';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { MINUTE, useNow } from '../app/clock';
 import { useFormats } from '../app/format';
-import { KindIcon } from '../app/kinds';
 import { mapLinks } from '../core/maps';
 import { kindOf, type Stop } from '../core/model';
 import { today } from '../core/time';
 import { Journey } from './journey';
+import { StopMark } from './sight';
 
 /**
  * A free hour takes up visible room, so the rhythm of a day can be read without reading the times.
@@ -48,7 +48,6 @@ export function Timeline({
     <ol className="timeline">
       {timed.map((stop, index) => {
         const { record } = stop;
-        const { payload } = record;
         const previous = timed[index - 1];
         const free = previous ? Math.round((startOf(stop) - endOf(previous)) / MINUTE) : 0;
         const during = isToday && startOf(stop) <= now && now < endOf(stop);
@@ -93,15 +92,13 @@ function Row({ stop, near, onOpen }: { stop: Stop; near: string | undefined; onO
   const t = useTranslations();
   const formats = useFormats();
   const { payload } = stop.record;
-  const { kind, place, notes, status, latitude } = payload.itineraryV1;
+  const { place, notes, status, latitude } = payload.itineraryV1;
   const start = payload.anytime ? t('trip.anytime') : formats.start(stop.record);
   const end = formats.end(stop.record);
   return (
     <div className="stop-row">
       <button type="button" className="stop" onClick={onOpen}>
-        <span className="stop-mark">
-          <KindIcon kind={kindOf(kind)} />
-        </span>
+        <StopMark stop={stop} />
         <span className="stop-text">
           <small className="stop-time t-num">
             {end && stop.endDay === stop.day ? `${start} – ${end}` : start}

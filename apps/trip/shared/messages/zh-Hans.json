@@ -258,7 +258,9 @@
     "openLink": "打开预订页面",
     "addCost": "记一笔花费",
     "everyone": "所有人",
-    "untilDay": "到{day} {time}"
+    "untilDay": "到{day} {time}",
+    "photoCredit": "照片：<person>{author}</person>，<terms>{license}</terms>",
+    "wikipedia": "维基百科"
   },
   "example": {
     "activity": "清晨去伏见稻荷",

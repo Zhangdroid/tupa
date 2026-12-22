@@ -226,14 +226,19 @@ const cutOff = (element: HTMLElement, item: GlassItem | null): GlassItem | null 
   const body = item && element.parentElement?.closest('.t-sheet-body,.t-grow,[data-grows]');
   return body ? { ...item, clip: shapeOf(body) } : item;
 };
-const collect = (from: Set<Drawing>, layer: Drawing['layer']) =>
+/** Whether an element belongs to `sheet` itself, not to one above or below it. */
+const isIn = (element: Element, sheet: Element | undefined) =>
+  !sheet || element.closest('dialog') === sheet;
+const collect = (from: Set<Drawing>, layer: Drawing['layer'], sheet?: Element) =>
   [...from]
-    .filter((entry) => entry.layer === layer)
+    .filter((entry) => entry.layer === layer && isIn(entry.element, sheet))
     .map(({ element, callback }) => cutOff(element, callback()))
     .filter(isItem);
-const collectElements = (layer: Layer, wanted: (kind: GlassKind) => boolean) =>
+const collectElements = (layer: Layer, wanted: (kind: GlassKind) => boolean, sheet?: Element) =>
   [...elements]
-    .filter(([, entry]) => entry.layer === layer && wanted(entry.kind))
+    .filter(
+      ([element, entry]) => entry.layer === layer && wanted(entry.kind) && isIn(element, sheet),
+    )
     .map(([element, { kind }]) => cutOff(element, withFade(element, elementGlass(element, kind))))
     .filter(isItem);
 
@@ -276,12 +281,12 @@ const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): 
     sheetCtl: sheet
       ? [
           // A card registers after what is in it, and has to lie below it.
-          ...collectElements('sheet', (kind) => kind === 'panel'),
-          ...collectElements('sheet', (kind) => kind !== 'panel'),
-          ...collect(drawings, 'sheet'),
+          ...collectElements('sheet', (kind) => kind === 'panel', sheet.element),
+          ...collectElements('sheet', (kind) => kind !== 'panel', sheet.element),
+          ...collect(drawings, 'sheet', sheet.element),
         ].filter(hasSize)
       : [],
-    sheetLens: sheet ? collect(lenses, 'sheet').filter(hasSize) : [],
+    sheetLens: sheet ? collect(lenses, 'sheet', sheet.element).filter(hasSize) : [],
   };
 };
 

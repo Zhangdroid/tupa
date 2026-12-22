@@ -254,12 +254,7 @@ export interface PurchaseInput {
   sharedBy: string[];
 }
 
-export async function savePurchase(
-  store: RecordStore,
-  zoneId: string,
-  input: PurchaseInput,
-  before?: PurchaseRecord,
-) {
+function purchasePayload(input: PurchaseInput, before?: PurchaseRecord): Payload {
   const known = before?.payload.purchase;
   // The form offers equal shares only. Another app may have split it differently, so keep its split
   // unless something that affects it changed.
@@ -277,12 +272,26 @@ export async function savePurchase(
       ? { payer: known.payer, payers: known.payers, shares: known.shares }
       : { payer: input.payer, shares: equalShares(input.minor, input.sharedBy) }),
   });
-  await store.write(
-    zoneId,
+  return { purchase };
+}
+/** The write that adds an expense, for adding many at once. */
+export const newPurchase = (input: PurchaseInput) => ({
+  kind: 'create' as const,
+  type: 'tupa.purchase',
+  payload: purchasePayload(input),
+});
+
+export async function savePurchase(
+  store: RecordStore,
+  zoneId: string,
+  input: PurchaseInput,
+  before?: PurchaseRecord,
+) {
+  await store.write(zoneId, [
     before
-      ? [{ kind: 'update', id: before.id, patch: { purchase } }]
-      : [{ kind: 'create', type: 'tupa.purchase', payload: { purchase } }],
-  );
+      ? { kind: 'update', id: before.id, patch: purchasePayload(input, before) }
+      : newPurchase(input),
+  ]);
 }
 
 /** Record a transfer that has already happened. */

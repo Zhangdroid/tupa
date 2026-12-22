@@ -65,16 +65,17 @@ The [host compatibility guide](../operate/portability.md) describes the S3 adapt
 
 ## Places, photos and weather
 
-`/v1/world` answers what an app wants to know about the world: suggestions while typing a place, photos of it, and its weather. [contracts.ts](../../server/world/contracts.ts) describes a source. `GET /v1/world` says which ones this server has, and apps work without any of them. A signed-in account is required. The keys stay on the server, and searches are never logged.
+`/v1/world` answers what an app wants to know about the world: suggestions while typing a place, photos of it, its weather, and what a sight looks like. [contracts.ts](../../server/world/contracts.ts) describes a source. `GET /v1/world` says which ones this server has, and apps work without any of them. A signed-in account is required. The keys stay on the server, and searches are never logged.
 
-| Source  | Set                                                                   | Notes                                                                                                                   |
-| ------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Cities  | Nothing                                                               | The list from GeoNames is part of the web app and works offline. CC BY 4.0                                              |
-| Places  | `TUPA_APPLE_TEAM_ID`, `TUPA_APPLE_MAPS_KEY_ID`, `TUPA_APPLE_MAPS_KEY` | Apple Maps Server API. Needs a paid developer account. Only the name, address and position of a chosen place are stored |
-| Photos  | `TUPA_UNSPLASH_KEY`                                                   | Pictures load from Unsplash itself, and the photographer is named with links. A new key allows 50 searches an hour      |
-| Weather | Nothing, or `TUPA_WEATHER=off`                                        | Open-Meteo, free for uses that are not commercial. The server rounds positions to 0.1 degrees before it asks. CC BY 4.0 |
+| Source  | Set                                                                   | Notes                                                                                                                                                                                        |
+| ------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cities  | Nothing                                                               | The list from GeoNames is part of the web app and works offline. CC BY 4.0                                                                                                                   |
+| Places  | `TUPA_APPLE_TEAM_ID`, `TUPA_APPLE_MAPS_KEY_ID`, `TUPA_APPLE_MAPS_KEY` | Apple Maps Server API. Needs a paid developer account. Only the name, address and position of a chosen place are stored                                                                      |
+| Photos  | `TUPA_UNSPLASH_KEY`                                                   | Pictures load from Unsplash itself, and the photographer is named with links. A new key allows 50 searches an hour                                                                           |
+| Weather | Nothing, or `TUPA_WEATHER=off`                                        | Open-Meteo, free for uses that are not commercial. The server rounds positions to 0.1 degrees before it asks. CC BY 4.0                                                                      |
+| Sights  | Nothing, or `TUPA_LANDMARKS=off`                                      | Wikipedia and Wikimedia Commons. Only when exactly one article within reach has the name of the plan. The server rounds positions to 0.01 degrees. Each picture keeps its author and license |
 
-To use another source, return `world: { photos, places, weather }` from an [extension](#install-an-extension). Each one replaces the built-in source of that kind.
+To use another source, return `world: { photos, places, weather, landmarks }` from an [extension](#install-an-extension). Each one replaces the built-in source of that kind.
 
 ## Deployment
 

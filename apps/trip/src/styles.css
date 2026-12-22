@@ -586,7 +586,7 @@ summary.day-head::-webkit-details-marker {
 .night {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   min-height: 44px;
   margin-bottom: -8px;
   font-size: 15px;
@@ -596,7 +596,7 @@ summary.day-head::-webkit-details-marker {
 .night svg {
   width: 22px;
   height: 22px;
-  margin: 0 9px;
+  margin: 0 13px;
 }
 
 /* The days in short, floating beside the add button */
@@ -688,7 +688,7 @@ summary.day-head::-webkit-details-marker {
   list-style: none;
   margin: 0;
   padding: 0;
-  --mark: 30px;
+  --mark: 48px;
 }
 .timeline li {
   position: relative;
@@ -713,6 +713,35 @@ summary.day-head::-webkit-details-marker {
   height: 34px;
   display: grid;
   place-items: center;
+}
+.timeline .stop-mark {
+  width: var(--mark);
+}
+.stop-mark img {
+  position: absolute;
+  inset: 0 0 auto;
+  width: var(--mark);
+  height: var(--mark);
+  border-radius: 14px;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 0.4s,
+    transform 0.4s var(--t-ease-out);
+}
+.stop-mark svg.t-icon {
+  transition: opacity 0.4s;
+}
+.stop-mark[data-photo] img {
+  opacity: 1;
+  transform: none;
+}
+.stop-mark[data-photo] svg.t-icon {
+  opacity: 0;
+}
+.stop:has(.stop-mark[data-photo]) {
+  min-height: 60px;
 }
 .stop-mark svg.t-icon {
   width: 26px;
@@ -778,6 +807,9 @@ summary.day-head::-webkit-details-marker {
 }
 .timeline .stop-row::after {
   top: 38px;
+}
+.timeline .stop-row:has([data-photo])::after {
+  top: 54px;
 }
 .timeline-gap::before {
   top: 0;
@@ -1194,6 +1226,35 @@ summary.day-head::-webkit-details-marker {
 }
 
 /* One plan */
+.sight {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.sight img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  background: var(--t-surface-soft);
+  object-fit: cover;
+}
+.sight p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.sight small {
+  font-size: 12.5px;
+  color: var(--t-muted);
+}
+.sight small a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .stop-facts {
   display: grid;
   gap: 16px;

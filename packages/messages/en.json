@@ -73,6 +73,8 @@
     "add": "Add",
     "remove": "Remove",
     "added": "Examples added",
-    "removed": "Examples removed"
+    "removed": "Examples removed",
+    "adding": "Adding…",
+    "removing": "Removing…"
   }
 }

@@ -1,4 +1,10 @@
-import { worldCapabilities, worldPhotos, worldPlaces, worldWeather } from '@tupa/schemas/world';
+import {
+  worldCapabilities,
+  worldLandmarks,
+  worldPhotos,
+  worldPlaces,
+  worldWeather,
+} from '@tupa/schemas/world';
 import { changeSetPage, changeSetResult } from '@tupa/schemas/change-sets';
 import {
   connectionApproved,
@@ -390,6 +396,16 @@ export class TupaClient implements SyncProvider {
       longitude: String(longitude),
     });
     return worldWeather.parse(await this.json('world/weather?' + search));
+  }
+  /** A photo of a sight and a few lines about it, or null when none has exactly this name. */
+  async landmark(query: { name: string; latitude: number; longitude: number; language?: string }) {
+    const search = new URLSearchParams({
+      name: query.name,
+      latitude: String(query.latitude),
+      longitude: String(query.longitude),
+      language: query.language ?? 'en',
+    });
+    return worldLandmarks.parse(await this.json('world/landmark?' + search)).item;
   }
   models() {
     return this.json<{

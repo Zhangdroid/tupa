@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useFormats } from '../app/format';
 import { mapLinks } from '../core/maps';
 import type { Stop, TripView } from '../core/model';
+import { Sight } from '../plan/sight';
 
 /** Everything about one plan, to read on the way: when, where, how to get there and the booking. */
 export function StopSheet({
@@ -49,6 +50,7 @@ export function StopSheet({
         </div>
       }
     >
+      <Sight stop={stop} />
       <dl className="stop-facts">
         <Fact icon={<Icon name="clock" />} label={t('form.time')}>
           <b>

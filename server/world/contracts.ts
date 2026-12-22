@@ -1,4 +1,11 @@
-import type { WorldPhoto, WorldPlace, WorldPlaceQuery, WorldWeather } from '@tupa/schemas/world';
+import type {
+  WorldLandmark,
+  WorldLandmarkQuery,
+  WorldPhoto,
+  WorldPlace,
+  WorldPlaceQuery,
+  WorldWeather,
+} from '@tupa/schemas/world';
 
 /** Each source stands alone. An installation can replace or leave out any of them. */
 export interface PhotoSource {
@@ -12,10 +19,15 @@ export interface PlaceSource {
 export interface WeatherSource {
   at(latitude: number, longitude: number): Promise<WorldWeather>;
 }
+export interface LandmarkSource {
+  /** Resolves to null unless exactly one sight near the point has this name. */
+  find(query: WorldLandmarkQuery): Promise<WorldLandmark | null>;
+}
 export interface World {
   photos?: PhotoSource | undefined;
   places?: PlaceSource | undefined;
   weather?: WeatherSource | undefined;
+  landmarks?: LandmarkSource | undefined;
 }
 
 /** The source refused or did not answer. The status is safe to log, the request is not. */

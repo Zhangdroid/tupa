@@ -1,6 +1,11 @@
 import { useAccount } from '@tupa/account/react';
 import type { TupaClient } from '@tupa/sdk';
-import type { WorldCapabilities, WorldPhoto, WorldWeather } from '@tupa/schemas/world';
+import type {
+  WorldCapabilities,
+  WorldLandmark,
+  WorldPhoto,
+  WorldWeather,
+} from '@tupa/schemas/world';
 import { useEffect, useState } from 'react';
 import { useLocale } from '../i18n';
 import { countryName, loadCities, type Place } from './cities';
@@ -149,6 +154,45 @@ export function usePhotos(place: Place | undefined) {
     /** Tells the source of the photo that someone kept it. */
     use: (photo: WorldPhoto) => void client?.usePhoto(photo.id).catch(() => {}),
   };
+}
+
+/** Answers for this page only, so that nothing about a trip stays behind after signing out. */
+const landmarks = new WeakMap<TupaClient, Map<string, Promise<WorldLandmark | null>>>();
+
+/** What a sight looks like and a few lines about it. Undefined until it is known, or when nothing is. */
+export function useLandmark(
+  sight:
+    | { name: string; latitude?: number | undefined; longitude?: number | undefined }
+    | undefined,
+) {
+  const client = useClient();
+  const locale = useLocale();
+  const { name, latitude, longitude } = sight ?? {};
+  const found = useLookup<WorldLandmark | null>(
+    client && name && latitude !== undefined && longitude !== undefined
+      ? [locale, latitude, longitude, name].join('/')
+      : undefined,
+    async () => {
+      if (!client || !(await capabilities(client)).landmarks) return null;
+      const known = landmarks.get(client) ?? new Map<string, Promise<WorldLandmark | null>>();
+      landmarks.set(client, known);
+      const key = [locale, latitude, longitude, name].join('/');
+      let answer = known.get(key);
+      if (!answer) {
+        answer = client.landmark({
+          name: name!,
+          latitude: latitude!,
+          longitude: longitude!,
+          language: locale,
+        });
+        known.set(key, answer);
+        answer.catch(() => known.delete(key));
+      }
+      return answer;
+    },
+    null,
+  );
+  return found.value ?? undefined;
 }
 
 const HALF_HOUR = 30 * 60_000;

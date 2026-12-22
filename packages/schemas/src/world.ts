@@ -11,6 +11,8 @@ export const worldCapabilities = z.object({
   photos: z.boolean(),
   places: z.boolean(),
   weather: z.boolean(),
+  /** Older servers do not know it. */
+  landmarks: z.boolean().default(false),
 });
 
 /**
@@ -85,9 +87,37 @@ export const worldWeather = z.object({
   sourceUrl: web,
 });
 
+/** A sight by its name and position. */
+export const worldLandmarkQuery = z.object({
+  name,
+  language: worldPlaceQuery.shape.language,
+  latitude: z.coerce.number().pipe(latitude),
+  longitude: z.coerce.number().pipe(longitude),
+});
+export const worldLandmark = z.object({
+  /** Show the author and the license wherever the picture is large. */
+  photo: z
+    .object({
+      url: web,
+      smallUrl: web,
+      width: z.int().positive(),
+      height: z.int().positive(),
+      author: name,
+      license: name,
+      licenseUrl: web,
+      sourceUrl: web,
+    })
+    .optional(),
+  summary: z.object({ text: z.string().max(1200), url: web }).optional(),
+});
+/** Nothing when no sight nearby has exactly this name. */
+export const worldLandmarks = z.object({ item: worldLandmark.nullable() });
+
 export type WorldCapabilities = z.infer<typeof worldCapabilities>;
 export type WorldPhoto = z.infer<typeof worldPhoto>;
 export type WorldPlace = z.infer<typeof worldPlace>;
 export type WorldPlaceQuery = z.infer<typeof worldPlaceQuery>;
+export type WorldLandmark = z.infer<typeof worldLandmark>;
+export type WorldLandmarkQuery = z.infer<typeof worldLandmarkQuery>;
 export type WeatherCondition = z.infer<typeof weatherCondition>;
 export type WorldWeather = z.infer<typeof worldWeather>;

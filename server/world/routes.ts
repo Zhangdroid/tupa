@@ -1,4 +1,6 @@
 import {
+  type WorldLandmark,
+  worldLandmarkQuery,
   type WorldPhoto,
   worldPhotoQuery,
   worldPhotoUse,
@@ -48,16 +50,25 @@ async function answer<T>(source: string, read: Promise<T>) {
 }
 
 /**
- * Photos, places and weather for apps. The server asks for them, so a key never reaches a client
+ * Photos, places, weather and sights for apps. The server asks for them, so a key never reaches a client
  * and the source never learns who asked.
  */
 export function worldRoutes(app: CloudApp, platform: Platform) {
-  const { photos, places, weather } = platform.world ?? {};
+  const { photos, places, weather, landmarks } = platform.world ?? {};
   const photosFor = new Recent<WorldPhoto[]>(24 * 60 * MINUTE);
   const placesFor = new Recent<WorldPlace[]>(10 * MINUTE);
   const weatherAt = new Recent<WorldWeather>(30 * MINUTE);
 
-  app.get('/v1/world', (c) => c.json({ photos: !!photos, places: !!places, weather: !!weather }));
+  const landmarkAt = new Recent<WorldLandmark | null>(24 * 60 * MINUTE, 2000);
+
+  app.get('/v1/world', (c) =>
+    c.json({
+      photos: !!photos,
+      places: !!places,
+      weather: !!weather,
+      landmarks: !!landmarks,
+    }),
+  );
   app.get('/v1/world/photos', async (c) => {
     requireThat(photos, 404, 'world_source_missing');
     const { q } = worldPhotoQuery.parse(c.req.query());
@@ -116,5 +127,22 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
         weatherAt.get(key, () => weather.at(latitude, longitude)),
       ),
     );
+  });
+  app.get('/v1/world/landmark', async (c) => {
+    requireThat(landmarks, 404, 'world_source_missing');
+    const asked = worldLandmarkQuery.parse(c.req.query());
+    await rateLimit(platform, 'world-landmark', c.get('principal').user, 400);
+    // About one kilometre, which the source allows for.
+    const [latitude, longitude] = [asked.latitude, asked.longitude].map(
+      (value) => Math.round(value * 100) / 100,
+    ) as [number, number];
+    const query = { ...asked, latitude, longitude };
+    const key = JSON.stringify([asked.name.toLowerCase(), asked.language, latitude, longitude]);
+    return c.json({
+      item: await answer(
+        'landmarks',
+        landmarkAt.get(key, () => landmarks.find(query)),
+      ),
+    });
   });
 }

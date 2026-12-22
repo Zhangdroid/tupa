@@ -3,6 +3,7 @@ import type { World } from './contracts';
 import type { WorldEnv } from './keys';
 import { openMeteo } from './open-meteo';
 import { unsplash } from './unsplash';
+import { wikimedia } from './wikimedia';
 
 export function worldFromEnvironment(env: WorldEnv, own: World = {}): World {
   const { TUPA_APPLE_TEAM_ID: team, TUPA_APPLE_MAPS_KEY_ID: id, TUPA_APPLE_MAPS_KEY: secret } = env;
@@ -10,9 +11,12 @@ export function worldFromEnvironment(env: WorldEnv, own: World = {}): World {
   if (apple && apple < 3) throw Error('incomplete_apple_maps_key');
   if (env.TUPA_WEATHER && !['open-meteo', 'off'].includes(env.TUPA_WEATHER))
     throw Error('invalid_weather');
+  if (env.TUPA_LANDMARKS && !['wikimedia', 'off'].includes(env.TUPA_LANDMARKS))
+    throw Error('invalid_landmarks');
   return {
     photos: own.photos ?? (env.TUPA_UNSPLASH_KEY ? unsplash(env.TUPA_UNSPLASH_KEY) : undefined),
     places: own.places ?? (team && id && secret ? appleMaps({ team, id, secret }) : undefined),
     weather: own.weather ?? (env.TUPA_WEATHER === 'off' ? undefined : openMeteo()),
+    landmarks: own.landmarks ?? (env.TUPA_LANDMARKS === 'off' ? undefined : wikimedia()),
   };
 }

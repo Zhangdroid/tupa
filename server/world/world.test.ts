@@ -4,6 +4,7 @@ import { appleMaps } from './apple-maps';
 import { worldFromEnvironment } from './config';
 import { openMeteo } from './open-meteo';
 import { unsplash } from './unsplash';
+import { wikimedia } from './wikimedia';
 
 type Reply = { status?: number; body: unknown };
 /** Answers like the real service and remembers what it was asked. */
@@ -127,14 +128,100 @@ it('asks for the weather of an area, not of an address', async () => {
   expect(calls[0]!.url.searchParams.get('latitude')).toBe('35');
 });
 
+/** What Wikipedia knows about two places near each other. */
+const wiki = (license: string) => (url: URL) => {
+  const asked = url.searchParams;
+  if (asked.get('list') === 'geosearch')
+    return { body: { query: { geosearch: [{ title: 'Q1' }, { title: 'Q2' }] } } };
+  if (asked.get('action') === 'wbgetentities')
+    return {
+      body: {
+        entities: {
+          Q1: {
+            labels: { en: { value: 'Tenryū-ji' }, zh: { value: '天龍寺' } },
+            sitelinks: { enwiki: { title: 'Tenryū-ji' }, zhwiki: { title: '天龍寺' } },
+          },
+          Q2: { labels: { en: { value: 'Hidden shrine' } }, sitelinks: {} },
+        },
+      },
+    };
+  if (asked.get('prop') === 'pageimages')
+    return { body: { query: { pages: [{ pageimage: 'Tenryuji.jpg' }] } } };
+  if (asked.get('prop') === 'imageinfo')
+    return {
+      body: {
+        query: {
+          pages: [
+            {
+              imageinfo: [
+                {
+                  thumburl: 'https://upload.wikimedia.org/thumb/Tenryuji.jpg/960px-Tenryuji.jpg',
+                  thumbwidth: 960,
+                  thumbheight: 640,
+                  descriptionurl: 'https://commons.wikimedia.org/wiki/File:Tenryuji.jpg',
+                  extmetadata: {
+                    LicenseShortName: { value: license },
+                    LicenseUrl: { value: 'http://creativecommons.org/licenses/by-sa/4.0' },
+                    Artist: { value: '<a href="//example.org">Aiko &amp; Ren</a>' },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    };
+  return {
+    body: {
+      type: 'standard',
+      extract: 'A temple in the west of the city, known for a garden older than its buildings.',
+      content_urls: { desktop: { page: `https://${url.host}${url.pathname}` } },
+    },
+  };
+};
+
+it('shows a sight only when one nearby has exactly its name', async () => {
+  const { calls, transport } = stand(wiki('CC BY-SA 4.0'));
+  const { client } = await fixture({ version: 1, world: { landmarks: wikimedia(transport) } });
+  const at = { latitude: 35.01583, longitude: 135.67412 };
+  const found = await client.landmark({ name: 'Tenryuji', ...at, language: 'zh-Hans' });
+  expect(found).toMatchObject({
+    photo: { author: 'Aiko & Ren', license: 'CC BY-SA 4.0', width: 960 },
+    summary: { url: expect.stringContaining('https://zh.wikipedia.org/') },
+  });
+  expect(found!.photo!.smallUrl).toContain('/250px-');
+  // Not the street the plan is on.
+  expect(calls[0]!.url.searchParams.get('gscoord')).toBe('35.02|135.67');
+  const before = calls.length;
+  await client.landmark({ name: 'tenryuji', ...at, language: 'zh-Hans' });
+  expect(calls).toHaveLength(before);
+
+  expect(await client.landmark({ name: 'Lunch near Tenryu-ji', ...at })).toBeNull();
+  // Without an article there is nothing to show.
+  expect(await client.landmark({ name: 'Hidden shrine', ...at })).toBeNull();
+});
+
+it('leaves out a photo whose license asks for more than credit', async () => {
+  const { transport } = stand(wiki('Fair use'));
+  const { client } = await fixture({ version: 1, world: { landmarks: wikimedia(transport) } });
+  const found = await client.landmark({ name: '天龍寺', latitude: 35.0158, longitude: 135.6741 });
+  expect(found?.photo).toBeUndefined();
+  expect(found?.summary?.url).toContain('https://en.wikipedia.org/');
+});
+
 it('works without sources and does not log what was asked', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
   const { transport } = stand(() => ({ status: 403, body: { errors: ['Rate Limit Exceeded'] } }));
   const { client, app } = await fixture(
     { version: 1, world: { photos: unsplash('secret-key', transport) } },
-    { TUPA_WEATHER: 'off' },
+    { TUPA_WEATHER: 'off', TUPA_LANDMARKS: 'off' },
   );
-  expect(await client.world()).toEqual({ photos: true, places: false, weather: false });
+  expect(await client.world()).toEqual({
+    photos: true,
+    places: false,
+    weather: false,
+    landmarks: false,
+  });
   await expect(client.places({ q: 'Kyoto' })).rejects.toMatchObject({ status: 404 });
   await expect(client.photos('Kyoto')).rejects.toMatchObject({ status: 503 });
   expect(log.mock.calls.flat().join()).not.toMatch(/Kyoto|secret-key/);

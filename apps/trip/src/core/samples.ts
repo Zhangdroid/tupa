@@ -3,9 +3,9 @@ import chinese from '../../shared/samples.zh-Hans.json';
 import english from '../../shared/samples.en.json';
 import {
   createTrip,
+  newPurchase,
   newStop,
   removeTrip,
-  savePurchase,
   type StopDetails,
   type StopInput,
 } from './actions';
@@ -99,16 +99,17 @@ export async function addSamples(store: RecordStore, locale: string, now = new D
         type: 'tupa.task',
         payload,
       })),
+      ...(sample.purchases ?? []).map(({ day, title, minor, payer, sharedBy }) =>
+        newPurchase({
+          title,
+          minor,
+          currency,
+          day: addDays(first!, day),
+          payer: ids[payer]!,
+          sharedBy: sharedBy.map((i) => ids[i]!),
+        }),
+      ),
     ]);
-    for (const { day, title, minor, payer, sharedBy } of sample.purchases ?? [])
-      await savePurchase(store, zoneId, {
-        title,
-        minor,
-        currency,
-        day: addDays(first!, day),
-        payer: ids[payer]!,
-        sharedBy: sharedBy.map((i) => ids[i]!),
-      });
   }
 }
 

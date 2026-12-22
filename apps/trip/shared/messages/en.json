@@ -258,7 +258,9 @@
     "openLink": "Open booking",
     "addCost": "Add what it cost",
     "everyone": "Everyone",
-    "untilDay": "until {day}, {time}"
+    "untilDay": "until {day}, {time}",
+    "photoCredit": "Photo by <person>{author}</person>, <terms>{license}</terms>",
+    "wikipedia": "Wikipedia"
   },
   "example": {
     "activity": "Fushimi Inari at dawn",

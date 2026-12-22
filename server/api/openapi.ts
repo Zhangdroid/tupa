@@ -82,6 +82,8 @@ import {
 } from '@tupa/schemas/proposals';
 import {
   worldCapabilities,
+  worldLandmarkQuery,
+  worldLandmarks,
   worldPhotoQuery,
   worldPhotos,
   worldPhotoUse,
@@ -284,6 +286,7 @@ const filters = [
   'km',
 ];
 const worldQueries: Record<string, z.ZodObject> = {
+  '/v1/world/landmark': worldLandmarkQuery,
   '/v1/world/photos': worldPhotoQuery,
   '/v1/world/places': worldPlaceQuery,
   '/v1/world/weather': worldWeatherQuery,
@@ -296,6 +299,7 @@ const graphQueries: Record<string, z.ZodObject> = {
 
 const responses: Record<string, z.ZodType> = {
   'GET /v1/world': worldCapabilities,
+  'GET /v1/world/landmark': worldLandmarks,
   'GET /v1/world/photos': worldPhotos,
   'GET /v1/world/places': worldPlaces,
   'GET /v1/world/weather': worldWeather,

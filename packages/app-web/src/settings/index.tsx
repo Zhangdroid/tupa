@@ -1,5 +1,6 @@
 import { AccessSection, AccountSection, useAccount } from '@tupa/account/react';
 import {
+  AsyncButton,
   AvatarButton,
   Button,
   Card,
@@ -87,24 +88,28 @@ function Examples() {
   const { app } = useSession();
   const store = useRecords();
   useSnapshot();
-  const [busy, setBusy] = useState(false);
+  // The records change while the work goes on. The button keeps saying what it does.
+  const [adding, setAdding] = useState<boolean>();
   if (!isSandbox) return null;
-  const has = app.hasSamples(store);
-  const change = async () => {
-    setBusy(true);
-    try {
-      await (has ? app.removeSamples(store) : app.addSamples(store, locale));
-      toast(t(has ? 'removed' : 'added'));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const has = adding === undefined ? app.hasSamples(store) : !adding;
   return (
     <SettingsSection title={t('title')}>
       <SettingsRow label={t('label')} detail={t(has ? 'removeBody' : 'addBody')}>
-        <Button disabled={busy} onClick={() => void change()}>
+        <AsyncButton
+          action={async () => {
+            setAdding(!has);
+            try {
+              await (has ? app.removeSamples(store) : app.addSamples(store, locale));
+              toast(t(has ? 'removed' : 'added'));
+            } finally {
+              setAdding(undefined);
+            }
+          }}
+          busy={t(has ? 'removing' : 'adding')}
+          done={t(has ? 'added' : 'removed')}
+        >
           {t(has ? 'remove' : 'add')}
-        </Button>
+        </AsyncButton>
       </SettingsRow>
     </SettingsSection>
   );

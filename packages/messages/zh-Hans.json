@@ -73,6 +73,8 @@
     "add": "加入",
     "remove": "移除",
     "added": "示例已加入",
-    "removed": "示例已移除"
+    "removed": "示例已移除",
+    "adding": "正在加入…",
+    "removing": "正在移除…"
   }
 }
