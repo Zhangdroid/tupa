@@ -14,7 +14,8 @@ struct NextCard: View {
     switch plan.phase {
     case .undated: EmptyView()
     case .upcoming(let days): card { before(days) }
-    case .now: card { during }
+    // The greeting names what comes next, and it stands out among the days themselves.
+    case .now: if plan.next == nil { card { during } }
     case .past: if plan.people.count > 1, !plan.expenses.isEmpty { card { after } }
     }
   }
@@ -41,17 +42,11 @@ struct NextCard: View {
     }
   }
 
-  @ViewBuilder private var during: some View {
-    if let stop = plan.next {
-      TimelineView(.everyMinute) { clock in
-        row(stop, label: t(stop.start <= clock.date ? "trip.nowOn" : "trip.upNext"))
-      }
-    } else {
-      HStack {
-        Text(t("trip.nothingNext")).font(tupaFont(18, .semibold))
-        Spacer()
-        add(plan.openingDay())
-      }
+  private var during: some View {
+    HStack {
+      Text(t("trip.nothingNext")).font(tupaFont(18, .semibold))
+      Spacer()
+      add(plan.openingDay())
     }
   }
 

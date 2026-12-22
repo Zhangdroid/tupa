@@ -30,11 +30,25 @@ export function Stream({ trip, asked }: { trip: TripView; asked: string | undefi
         />
       </Card>
     );
+  const now = today(trip.timeZone);
+  const days = trip.days.map(({ day, stops }) => (
+    <Day key={day} trip={trip} day={day} stops={stops} />
+  ));
+  // The days that are over share one line, so that today is never far away.
+  const over = trip.phase.kind === 'now' ? trip.days.filter(({ day }) => day < now).length : 0;
+  if (over < 2) return <div className="stream">{days}</div>;
   return (
     <div className="stream">
-      {trip.days.map(({ day, stops }) => (
-        <Day key={day} trip={trip} day={day} stops={stops} />
-      ))}
+      <details className="behind">
+        <summary>
+          <Card className="behind-head">
+            <b>{t('behind', { count: over })}</b>
+            <Icon name="down" />
+          </Card>
+        </summary>
+        <div className="stream">{days.slice(0, over)}</div>
+      </details>
+      {days.slice(over)}
     </div>
   );
 }
@@ -84,6 +98,8 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
           day={day}
           timeZone={trip.timeZone}
           near={trip.destinations[0]?.name}
+          focus={trip.phase.kind === 'now' && day === now ? trip.next : undefined}
+          onFill={(time) => open({ kind: 'stop', trip, day, time })}
           onOpen={(view) => open({ kind: 'view', trip, view })}
         />
       )}

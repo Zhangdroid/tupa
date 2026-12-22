@@ -21,6 +21,9 @@ import TupaWorld
   @ObservationIgnored private var tops: [Day: CGFloat] = [:]
   @ObservationIgnored private var page: (days: [Day], height: CGFloat, rest: CGFloat)?
 
+  /// The days that are over share one line until someone opens it.
+  var behind = false
+
   func choose(_ day: Day) {
     (chosen, self.day) = (day, day)
     unfolded.insert(day)
@@ -34,13 +37,22 @@ import TupaWorld
     tops[day] = top
     follow()
   }
+  fileprivate func forget(_ day: Day) {
+    tops[day] = nil
+    follow()
+  }
   private func follow() {
-    guard let (days, height, rest) = page, let first = days.first.flatMap({ tops[$0] }) else { return }
+    // Folded days have no place.
+    guard let (days, height, rest) = page, let first = days.lazy.compactMap({ self.tops[$0] }).first
+    else { return }
     // Towards the end of the page the line moves down, so that the last days get their turn.
     let line = max(height * 0.36, height - 120 - max(0, rest))
-    let at = chosen ?? days.last { (tops[$0] ?? .infinity) <= line }
-    if at != day { day = at }
     let near = first < height - 130
+    // Before the first day reaches the line, it is still the one that shows.
+    let at =
+      chosen ?? days.last { (tops[$0] ?? .infinity) <= line }
+      ?? (near ? days.first { tops[$0] != nil } : nil)
+    if at != day { day = at }
     if near != shown { shown = near }
   }
 }
@@ -52,6 +64,7 @@ struct Stream: View {
   /// The days come in after the cards above them.
   let shown: Bool
   @Environment(Router.self) private var router
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     if plan.days.isEmpty {
@@ -60,17 +73,48 @@ struct Stream: View {
       }
       .padding(.horizontal, 20).pageCard().revealed(shown, 3)
     } else {
+      let over = self.over
+      // More than one finished day would push today far down.
+      let folds = over.count > 1
+      let open = !folds || reading.behind || over.contains { reading.unfolded.contains($0) }
+      let days = open ? plan.days : plan.days.filter { !over.contains($0.day) }
       VStack(spacing: 16) {
-        ForEach(Array(plan.days.enumerated()), id: \.element.id) { index, item in
+        if folds { behind(over, open: open).revealed(shown, 3) }
+        ForEach(Array(days.enumerated()), id: \.element.id) { index, item in
           DayCard(plan: plan, item: item, reading: reading)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
               reading.place(item.day, at: $0)
             }
+            .onDisappear { reading.forget(item.day) }
             .id(item.day)
             .revealed(shown, min(6, index + 3))
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
         }
       }
     }
+  }
+
+  private var over: [Day] {
+    guard case .now = plan.phase else { return [] }
+    let today = Date.now.day(in: plan.timeZone)
+    return plan.days.map(\.day).filter { $0 < today }
+  }
+
+  private func behind(_ over: [Day], open: Bool) -> some View {
+    Button {
+      withAnimation(reduceMotion ? nil : .smooth(duration: open ? 0.36 : 0.58)) {
+        reading.behind = !open
+        if open { reading.unfolded.subtract(over) }
+      }
+    } label: {
+      HStack {
+        Text(t("trip.behind", ["count": over.count])).font(tupaFont(18, .semibold))
+        Spacer()
+        TupaIconView(.down).frame(width: 20, height: 20).rotationEffect(.degrees(open ? 180 : 0))
+      }
+      .padding(.horizontal, 20).frame(minHeight: 60)
+    }
+    .buttonStyle(RowButton()).pageCard()
   }
 }
 
@@ -190,8 +234,9 @@ private struct DayCard: View {
     }
     ForEach(plan.nights(on: item.day)) { stay in
       Button { router.form = .view(plan, stay) } label: {
-        HStack(spacing: 14) {
-          TupaIconView(.bed).frame(width: 22, height: 22).frame(width: StopMark.side)
+        HStack(spacing: Board.gap) {
+          Color.clear.frame(width: Board.time, height: 1)
+          TupaIconView(.bed).frame(width: 22, height: 22).frame(width: Board.mark)
           Text(t("trip.staying", ["title": stay.place ?? stay.title]))
             .multilineTextAlignment(.leading)
         }
@@ -204,8 +249,16 @@ private struct DayCard: View {
   }
 }
 
+/// The columns of a day: times in one, the marks on a line, and the names. It reads like the board
+/// of a station.
+private enum Board {
+  static let time: CGFloat = 50
+  static let mark: CGFloat = 40
+  static let gap: CGFloat = 10
+}
+
 /// A free hour takes up visible room, so the rhythm of a day can be read without reading the times.
-/// A hairline runs from mark to mark.
+/// The line is full where the day has passed.
 private struct DayTimeline: View {
   let stops: [Stop]
   let day: Day
@@ -213,61 +266,97 @@ private struct DayTimeline: View {
   let now: Date
   let plan: TripPlan
   let open: (Stop) -> Void
+  @Environment(Router.self) private var router
 
   var body: some View {
     let isToday = now.day(in: zone) == day
     let timed = stops.filter { !$0.anytime }
-    // The current time is drawn above the first plan that has not begun.
-    let nowBefore = isToday ? timed.firstIndex { $0.start > now } : nil
+    // The current time is drawn above the first plan that has not begun. A plan that is on shows it.
+    let isOn = timed.contains { $0.start <= now && ($0.end ?? $0.start) > now }
+    let nowBefore = isToday && !isOn ? timed.firstIndex { $0.start > now } : nil
+    // What is on now, or comes next today, gets the room of a card.
+    let focus = isToday ? timed.first { ($0.end ?? $0.start) > now }?.id : nil
     VStack(alignment: .leading, spacing: 0) {
       ForEach(Array(timed.enumerated()), id: \.element.id) { index, stop in
         let previous = index > 0 ? timed[index - 1] : nil
-        let free = previous.map { minutes($0.end ?? $0.start, stop.start) } ?? 0
+        let begun = isToday && stop.start <= now
+        let over = isToday && (stop.end ?? stop.start) < now
         if previous != nil || nowBefore == index {
           gap(
-            free, isNow: nowBefore == index,
+            after: previous, before: stop, isNow: nowBefore == index, begun: begun,
             lined: !stop.isJourney && previous?.isJourney == false)
         }
-        let over = isToday && (stop.end ?? stop.start) < now
         Group {
           if stop.isJourney {
-            JourneyCard(stop: stop) { open(stop) }.modifier(StopActions(plan: plan, stop: stop))
+            JourneyCard(stop: stop, now: now) { open(stop) }
+              .modifier(StopActions(plan: plan, stop: stop))
+          } else if stop.id == focus {
+            FocusCard(stop: stop, now: now, plan: plan) { open(stop) }
           } else {
             let next = index + 1 < timed.count ? timed[index + 1] : nil
-            StopRow(stop: stop, lined: next?.isJourney == false, plan: plan) { open(stop) }
+            StopRow(stop: stop, lined: next?.isJourney == false, over: over, plan: plan) {
+              open(stop)
+            }
           }
         }
         .opacity(over ? 0.82 : 1)
       }
       ForEach(stops.filter(\.anytime)) { stop in
-        StopRow(stop: stop, lined: false, plan: plan) { open(stop) }.padding(.top, 14)
+        StopRow(stop: stop, lined: false, over: false, plan: plan) { open(stop) }
+          .padding(.top, 10)
       }
     }
   }
 
-  private func minutes(_ from: Date, _ to: Date) -> Int { Int(to.timeIntervalSince(from) / 60) }
-
-  private func gap(_ free: Int, isNow: Bool, lined: Bool) -> some View {
+  private func gap(
+    after previous: Stop?, before stop: Stop, isNow: Bool, begun: Bool, lined: Bool
+  ) -> some View {
+    let end = previous.map { $0.end ?? $0.start }
+    let free = end.map { Int(stop.start.timeIntervalSince($0) / 60) } ?? 0
+    // Free time that has passed is of no use to anyone.
+    let offers = free >= 90 && !begun && !isNow
     // The scale flattens out: a free afternoon should feel open without needing a long scroll.
     let room = (8 + 7 * log2(1 + Double(max(0, free)) / 30)).rounded()
-    return HStack(spacing: 14) {
+    return HStack(spacing: Board.gap) {
+      Color.clear.frame(width: Board.time, height: 1)
       ZStack {
-        if lined { Rectangle().fill(.line).frame(width: 1).padding(.bottom, 4) }
-        if isNow {
-          // The present is a small light on the line.
-          Circle().fill(.lit).frame(width: 8, height: 8)
-            .background { Circle().fill(.lit.opacity(0.26)).padding(-4) }
+        if lined {
+          // Its square ends meet the line of the plan above.
+          Rectangle().fill(begun ? AnyShapeStyle(.ink.opacity(0.62)) : AnyShapeStyle(.line))
+            .frame(width: 2).padding(.bottom, 3)
         }
+        if isNow { NowLight() }
       }
-      .frame(width: StopMark.side)
+      .frame(width: Board.mark)
       if isNow {
         Text(formats.clock(now.clock(in: zone))).fontWeight(.semibold).monospacedDigit()
-      } else if free >= 90 {
-        Text(t("trip.gap", ["duration": formats.duration(minutes: free)])).foregroundStyle(.muted)
+      } else if offers, let end {
+        let length = formats.duration(minutes: free)
+        Button {
+          router.form = .stop(plan, day: day, time: end.clock(in: zone))
+        } label: {
+          HStack(spacing: 6) {
+            Text(t("trip.gap", ["duration": length]))
+            TupaIconView(.plus).frame(width: 15, height: 15)
+          }
+          .foregroundStyle(.muted).frame(minHeight: 34).contentShape(.rect)
+        }
+        .buttonStyle(PressButton())
+        .accessibilityLabel(t("trip.fillGap", ["duration": length]))
       }
     }
-    .font(tupaFont(13, relativeTo: .caption))
-    .frame(height: max(room, isNow ? 34 : free >= 90 ? 32 : 0))
+    .font(tupaFont(14, relativeTo: .footnote))
+    .frame(minHeight: max(room, isNow || offers ? 34 : 0))
+    .fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+/// The present is a small light.
+private struct NowLight: View {
+  var body: some View {
+    Circle().fill(.lit).frame(width: 8, height: 8)
+      .background { Circle().fill(.lit.opacity(0.26)).padding(-4) }
+      .accessibilityHidden(true)
   }
 }
 
@@ -275,55 +364,161 @@ extension Stop {
   var isJourney: Bool { kind == .flight || kind == .train }
 }
 
-/// One plan. A tap opens it, and the button beside it leads there.
+/// One plan in one line. What else there is to know is one tap away.
 private struct StopRow: View {
   let stop: Stop
   /// Another plan follows on the same line.
   let lined: Bool
+  /// It has passed, so the name is enough.
+  let over: Bool
   let plan: TripPlan
   let open: () -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    HStack(alignment: .top, spacing: 8) {
-      Button(action: open) {
-        HStack(alignment: .top, spacing: 14) {
-          VStack(spacing: 6) {
-            StopMark(stop: stop)
-            if lined { Rectangle().fill(.line).frame(width: 1).frame(maxHeight: .infinity) }
+    let large = typeSize.isAccessibilitySize
+    Button(action: open) {
+      HStack(alignment: .top, spacing: Board.gap) {
+        if !large { time.padding(.top, 8).frame(width: Board.time, alignment: .leading) }
+        VStack(spacing: 3) {
+          StopMark(stop: stop, side: Board.mark)
+          if lined {
+            Rectangle().fill(over ? AnyShapeStyle(.ink.opacity(0.62)) : AnyShapeStyle(.line))
+              .frame(width: 2).frame(maxHeight: .infinity)
           }
-          VStack(alignment: .leading, spacing: 1) {
-            HStack(spacing: 10) {
-              Text(time).monospacedDigit()
-              StatusMark(status: stop.details.status)
-            }
-            .font(tupaFont(13, .semibold, relativeTo: .caption)).foregroundStyle(.muted)
-            Text(stop.title).font(tupaFont(17, .semibold))
-            if let place = stop.place, place != stop.title {
-              Text(place).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-            }
-            if let notes = stop.notes {
-              Text(notes).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-                .padding(.top, 4)
-            }
-          }
-          .multilineTextAlignment(.leading)
-          .padding(.bottom, 8)
         }
-        .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 1) {
+          if large { time }
+          Text(stop.title).font(tupaFont(17, .semibold))
+          if !over { about }
+        }
+        .multilineTextAlignment(.leading)
+        .padding(.top, 8).padding(.bottom, 9)
       }
-      .buttonStyle(RowButton())
-      if stop.hasPlace {
-        Directions(stop: stop, near: plan.destinations.first?.name)
-          .padding(.top, 2).padding(.trailing, -10)
+      .fixedSize(horizontal: false, vertical: true)
+    }
+    .buttonStyle(RowButton())
+    .modifier(StopActions(plan: plan, stop: stop))
+  }
+
+  /// The half of the day is small print: 6:30, and AM below it.
+  @ViewBuilder private var time: some View {
+    if stop.anytime {
+      Text(t("trip.anytime")).font(tupaFont(12, .semibold, relativeTo: .caption2))
+        .foregroundStyle(.muted).lineLimit(1).minimumScaleFactor(0.8).padding(.top, 3)
+    } else {
+      let parts = formats.clock(stop.start.clock(in: stop.timeZone)).split(whereSeparator: \.isWhitespace)
+      VStack(alignment: .leading, spacing: 0) {
+        Text(parts.first ?? "").font(tupaFont(16, .bold, relativeTo: .callout)).monospacedDigit()
+          .tracking(-0.3)
+        if parts.count > 1 {
+          Text(parts[1]).font(tupaFont(12, .semibold, relativeTo: .caption2)).foregroundStyle(.muted)
+        }
       }
+      .fixedSize()
     }
   }
 
-  private var time: String {
-    if stop.anytime { return t("trip.anytime") }
+  @ViewBuilder private var about: some View {
+    let minutes = stop.end.map { Int($0.timeIntervalSince(stop.start) / 60) } ?? 0
+    let facts = [
+      stop.place == stop.title ? nil : stop.place,
+      minutes > 0 && !stop.anytime && stop.endDay == stop.day
+        ? formats.duration(minutes: minutes) : nil,
+    ].compactMap(\.self)
+    let status = stop.details.status.flatMap { $0 == .planned ? nil : $0 }
+    if !facts.isEmpty || status != nil {
+      // A long place sends the rest to the next line.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 12) { words(facts, status) }
+        VStack(alignment: .leading, spacing: 1) { words(facts, status) }
+      }
+      .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+    }
+  }
+  @ViewBuilder private func words(_ facts: [String], _ status: StopStatus?) -> some View {
+    ForEach(facts, id: \.self) { Text($0) }
+    if let status { StatusMark(status: status).fontWeight(.semibold) }
+  }
+}
+
+/// The plan that matters now, the one thing in the day with its light on: how long it still lasts or
+/// takes to begin, and the way there.
+private struct FocusCard: View {
+  let stop: Stop
+  let now: Date
+  let plan: TripPlan
+  let open: () -> Void
+  @Environment(Session.self) private var session
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var photo: WorldLandmark.Photo?
+  @State private var filled = false
+
+  var body: some View {
+    let on = stop.start <= now
+    let end = stop.end ?? stop.start
+    let minutes = Int(((on ? end : stop.start).timeIntervalSince(now) / 60).rounded(.up))
+    VStack(alignment: .leading, spacing: 14) {
+      Button(action: open) {
+        VStack(alignment: .leading, spacing: 4) {
+          if let photo {
+            WebPicture(photo.url).frame(height: 140).frame(maxWidth: .infinity).background(.field)
+              .clipShape(.rect(cornerRadius: 14, style: .continuous)).padding(.bottom, 10)
+              .transition(.opacity)
+          }
+          HStack(spacing: 10) {
+            NowLight().padding(.leading, 4)
+            Text(t(on ? "trip.nowOn" : "trip.upNext"))
+            Spacer()
+            Text(
+              t(
+                on ? "trip.timeLeft" : "trip.startsIn",
+                ["duration": formats.duration(minutes: minutes)])
+            )
+            .monospacedDigit().contentTransition(.numericText())
+          }
+          .font(tupaFont(14, .semibold, relativeTo: .footnote))
+          Text(stop.title).font(tupaFont(23, .bold, relativeTo: .title2)).tracking(-0.3)
+          Text(facts).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+          if let notes = stop.notes {
+            Text(notes).font(tupaFont(15, relativeTo: .subheadline)).padding(.top, 4)
+          }
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .buttonStyle(RowButton())
+      .modifier(StopActions(plan: plan, stop: stop))
+      if on {
+        let part = now.timeIntervalSince(stop.start) / max(1, end.timeIntervalSince(stop.start))
+        Capsule().fill(.line).frame(height: 4)
+          .overlay {
+            Capsule().fill(.lit)
+              .scaleEffect(x: filled || reduceMotion ? min(1, part) : 0, anchor: .leading)
+          }
+          .clipShape(.capsule)
+          .animation(reduceMotion ? nil : .smooth(duration: 0.9), value: part)
+          .onAppear { withAnimation(.smooth(duration: 0.9).delay(0.35)) { filled = true } }
+          .accessibilityHidden(true)
+      }
+      if stop.hasPlace {
+        Directions(stop: stop, near: plan.destinations.first?.name, wide: true)
+      }
+    }
+    .padding(16)
+    .background(.field, in: .rect(cornerRadius: 24, style: .continuous))
+    .padding(.horizontal, -8).padding(.vertical, 6)
+    .animation(.easeOut(duration: 0.4), value: photo)
+    .task(id: stop.title) { photo = await session.sight(of: stop)?.photo }
+  }
+
+  private var facts: String {
     let start = formats.clock(stop.start.clock(in: stop.timeZone))
-    guard let end = stop.end, stop.endDay == stop.day else { return start }
-    return start + " – " + formats.clock(end.clock(in: stop.endTimeZone))
+    let end = stop.endDay == stop.day ? stop.end?.clock(in: stop.endTimeZone) : nil
+    return [
+      [start, end.map(formats.clock)].compactMap(\.self).joined(separator: " – "),
+      stop.place == stop.title ? nil : stop.place,
+    ].compactMap(\.self).joined(separator: "   ")
   }
 }
 

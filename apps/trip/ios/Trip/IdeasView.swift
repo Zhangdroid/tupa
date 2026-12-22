@@ -6,7 +6,8 @@ import TupaTokens
 import TupaUI
 import TupaWorld
 
-/// Places and plans without a day. Each says enough to decide on it, and gets its day in place.
+/// Places and plans without a day. A card shows the name and the sight. Opened, it says enough to
+/// decide on it, and one tap on a day puts it there.
 struct IdeasView: View {
   let plan: TripPlan
   @Environment(Router.self) private var router
@@ -45,8 +46,6 @@ private struct IdeaCard: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var seen = false
   @State private var sight: WorldLandmark?
-  @State private var day: Day = ""
-  @State private var time: Date?
 
   private var motion: Animation? { reduceMotion ? nil : .smooth(duration: 0.38) }
   private var open: Bool { opened == idea.id }
@@ -57,13 +56,23 @@ private struct IdeaCard: View {
         WebPicture(photo.url).frame(height: 172).background(.field)
           .accessibilityLabel(idea.name).transition(.opacity)
       }
-      VStack(alignment: .leading, spacing: 12) {
+      VStack(alignment: .leading, spacing: 14) {
         head
-        if let summary = sight?.summary { Introduction(text: summary.text).transition(.opacity) }
-        if let notes = idea.notes { Text(notes).font(tupaFont(16, relativeTo: .callout)) }
-        if idea.kind != .flight, idea.kind != .train { map }
-        if let sight { SightCredit(sight: sight).transition(.opacity) }
-        if open { schedule.transition(.opacity) }
+        if open {
+          VStack(alignment: .leading, spacing: 14) {
+            if !plan.days.isEmpty { days }
+            if let summary = sight?.summary { Introduction(text: summary.text) }
+            if let sight { SightCredit(sight: sight) }
+            HStack(spacing: 8) {
+              if idea.kind != .flight, idea.kind != .train { map }
+              Button { router.form = .stop(plan, idea: idea) } label: {
+                action(.edit, t("common.edit"))
+              }
+              .buttonStyle(.glass).buttonBorderShape(.capsule)
+            }
+          }
+          .transition(.opacity)
+        }
       }
       .padding(16)
     }
@@ -84,31 +93,70 @@ private struct IdeaCard: View {
   }
 
   private var head: some View {
-    HStack(spacing: 12) {
-      Button { router.form = .stop(plan, idea: idea) } label: {
-        HStack(spacing: 12) {
-          KindMark(kind: idea.kind)
-          Text(idea.name).font(tupaFont(18, .semibold)).multilineTextAlignment(.leading)
-        }
-      }
-      .buttonStyle(RowButton())
-      if !plan.days.isEmpty {
-        Button {
-          if !open { (day, time) = (router.day ?? plan.openingDay() ?? "", nil) }
-          withAnimation(motion) { opened = open ? nil : idea.id }
-        } label: {
-          HStack(spacing: 6) {
-            TupaIconView(open ? .close : .calendar).frame(width: 20, height: 20)
-              .contentTransition(.opacity)
-            if !open { Text(t("ideas.schedule")).fixedSize() }
+    Button {
+      withAnimation(motion) { opened = open ? nil : idea.id }
+    } label: {
+      HStack(spacing: 12) {
+        KindMark(kind: idea.kind)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(idea.name).font(tupaFont(18, .semibold))
+          if let notes = idea.notes {
+            Text(notes).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
           }
-          .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-          .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(t(open ? "common.close" : "ideas.schedule"))
+        .multilineTextAlignment(.leading)
+        Spacer(minLength: 0)
+        // The plus turns into a cross.
+        TupaIconView(.plus).frame(width: 20, height: 20)
+          .rotationEffect(.degrees(open ? 45 : 0))
+          .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.35), value: open)
+          .frame(width: 40, height: 40).background(.field, in: .circle)
       }
+      .frame(minHeight: 44)
     }
+    .buttonStyle(RowButton())
+    .accessibilityAddTraits(open ? .isSelected : [])
+  }
+
+  /// The days of the trip. A dot for each plan, so an open day can be seen.
+  private var days: some View {
+    ScrollView(.horizontal) {
+      HStack(spacing: 6) {
+        ForEach(plan.days) { item in
+          let count = item.stops.count
+          Button { place(item.day) } label: {
+            VStack(spacing: 1) {
+              Text(formats.weekday(item.day)).font(tupaFont(12, .semibold, relativeTo: .caption2))
+                .foregroundStyle(.muted)
+              Text(item.day.suffix(2).drop { $0 == "0" })
+                .font(tupaFont(18, .bold)).monospacedDigit()
+              HStack(spacing: 3) {
+                ForEach(0..<min(count, 4), id: \.self) { _ in
+                  Circle().fill(.muted).frame(width: 3, height: 3)
+                }
+              }
+              .frame(height: 5)
+            }
+            .frame(minWidth: 50, minHeight: 62)
+            .background(.field, in: .rect(cornerRadius: 16, style: .continuous))
+          }
+          .buttonStyle(PressButton())
+          .accessibilityLabel(
+            formats.longDay(item.day) + ", "
+              + t(count == 0 ? "ideas.openDay" : "ideas.others", ["count": count]))
+        }
+      }
+      .padding(.horizontal, 16)
+    }
+    .scrollIndicators(.hidden).padding(.horizontal, -16)
+  }
+
+  private func action(_ icon: TupaIcon, _ words: String) -> some View {
+    HStack(spacing: 6) {
+      TupaIconView(icon).frame(width: 16, height: 16)
+      Text(words)
+    }
+    .font(tupaFont(14, .semibold, relativeTo: .footnote))
   }
 
   private var map: some View {
@@ -125,52 +173,14 @@ private struct IdeaCard: View {
         openURL(address("https://www.google.com/maps/search/", "query"))
       }
     } label: {
-      HStack(spacing: 6) {
-        TupaIconView(.pin).frame(width: 16, height: 16)
-        Text(t("ideas.map"))
-      }
-      .font(tupaFont(14, .semibold, relativeTo: .footnote))
+      action(.pin, t("ideas.map"))
     }
     .buttonStyle(.glass).buttonBorderShape(.capsule)
   }
 
-  /// A day, a time if there is one, and what else happens then.
-  private var schedule: some View {
-    let others = plan.days.first { $0.day == day }?.stops.count ?? 0
-    return VStack(alignment: .leading, spacing: 12) {
-      Rectangle().fill(.line).frame(height: 1)
-      HStack {
-        Text(t("ideas.day"))
-        Spacer()
-        Picker(t("ideas.day"), selection: $day) {
-          ForEach(plan.days) { Text(formats.longDay($0.day)).tag($0.day) }
-        }
-        .labelsHidden()
-      }
-      OptionalDateRow(
-        t("form.time"), date: $time, components: .hourAndMinute, empty: t("trip.anytime"),
-        clear: t("trip.anytime"), suggestion: Date(day: "2000-01-01", clock: "10:00", in: .gmt)!)
-      HStack {
-        Text(t(others == 0 ? "ideas.openDay" : "ideas.others", ["count": others]))
-          .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-          .contentTransition(.numericText()).animation(motion, value: others)
-        Spacer(minLength: 12)
-        Button(action: place) {
-          HStack(spacing: 6) {
-            TupaIconView(.check).frame(width: 16, height: 16)
-            Text(t("ideas.schedule"))
-          }
-          .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.onInk)
-          .padding(.horizontal, 16).frame(minHeight: 44).background(.ink, in: .capsule)
-        }
-        .buttonStyle(PressButton())
-      }
-    }
-  }
-
-  private func place() {
+  private func place(_ day: Day) {
     let input = StopInput(
-      title: idea.name, kind: idea.kind, day: day, time: time.map { $0.clock(in: .gmt) },
+      title: idea.name, kind: idea.kind, day: day, time: nil,
       notes: idea.notes)
     do {
       try withAnimation(motion) {

@@ -106,6 +106,10 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 
 - **Owner.** Every page is finished, also setup and sign-in: the logo, a footer, and something worth looking at.
 - One main thing on a screen, with generous space around it. Prefer things on the page over boxes. A card is for something you act on or that moves as one.
+- A long list reads like the board of a station: one line for each thing, in the same columns, with the fact people look for first, such as the time, at the start. Notes, addresses and links wait one tap away. What is over keeps only its name.
+- What is on now, or comes next, is the one line that opens into a card. It has the light, says how long is left in words, and holds the one thing to do there. In Trip that is the way to it. Say this fact once on a screen.
+- An empty part offers what fits it. Two free hours in a day are a button that adds a plan at that time.
+- What is finished folds together, so that people arrive at today. In a list to tick off, a line stays where it is while the list is open, and finished lines stand at the end the next time.
 - Three equal cards with an icon, a title and a line are not a design. Show the thing itself.
 - **Owner.** Every app has the same frame. The person's avatar stands at the top right and opens the settings, so settings are never a tab. One plus button in the bottom right corner adds things. Use `AvatarButton` and `Dock`.
 - **Owner.** The avatar is a quiet part of the page: 44 px, the face or photo of the person, and nothing around it. Behind a face lies a soft, pale color that fits it. Never a dark circle, a ring or a letter in place of someone we know. The face looks in from below once for each visit, and tilts its head when the pointer reaches it.

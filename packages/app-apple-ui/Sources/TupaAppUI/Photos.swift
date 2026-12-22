@@ -91,6 +91,8 @@
   /// How far a page is scrolled. Only the views that read it are drawn again.
   @MainActor @Observable public final class PagePlace {
     public var top: CGFloat = 0
+    /// Where the words of the page begin, as a part of the height of the screen.
+    public var words: CGFloat = 0.53
     public init() {}
   }
 
@@ -128,7 +130,7 @@
     }
   }
 
-  /// Keeps words readable: behind the toolbar, and from the middle of the page down.
+  /// Keeps words readable: behind the toolbar, and from where the words of the page begin.
   private struct Shade: View {
     let strength: Double
     let place: PagePlace
@@ -138,8 +140,8 @@
           stops: [
             .init(color: .page.opacity(strength), location: 0),
             .init(color: .page.opacity(strength * 0.7), location: 0.16),
-            .init(color: .page.opacity(strength * 0.24), location: 0.32),
-            .init(color: .page.opacity(min(0.92, strength * 1.16)), location: 0.53),
+            .init(color: .page.opacity(strength * 0.24), location: max(0.2, place.words - 0.2)),
+            .init(color: .page.opacity(min(0.92, strength * 1.16)), location: max(0.24, place.words)),
             .init(color: .page.opacity(strength * 0.8), location: 1),
           ], startPoint: .top, endPoint: .bottom)
         Color.page.opacity(strength * 0.5 * min(1, max(0, place.top / 360)))

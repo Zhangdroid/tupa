@@ -78,8 +78,8 @@ struct Screens: View {
       Group {
         switch form {
         case .trip(let plan): TripForm(plan: plan)
-        case .stop(let plan, let day, let stop, let idea):
-          StopForm(plan: plan, day: day, stop: stop, idea: idea)
+        case .stop(let plan, let day, let stop, let idea, let time):
+          StopForm(plan: plan, day: day, stop: stop, idea: idea, time: time)
         case .expense(let plan, let expense, let about):
           ExpenseForm(plan: plan, expense: expense, about: about)
         case .view(let plan, let stop): StopSheet(plan: plan, stop: stop)

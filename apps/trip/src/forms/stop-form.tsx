@@ -31,6 +31,7 @@ export function StopForm({
   onClose,
   trip,
   day: suggested,
+  time: free = '',
   stop,
   idea,
 }: {
@@ -38,6 +39,8 @@ export function StopForm({
   onClose: () => void;
   trip: TripView;
   day?: string | undefined;
+  /** When a free stretch of that day begins. */
+  time?: string;
   stop?: StopRecord;
   idea?: IdeaRecord;
 }) {
@@ -55,7 +58,7 @@ export function StopForm({
   );
   const [kind, setKind] = useState(kindOf(known?.kind ?? idea?.payload.kind));
   const [day, setDay] = useState(placed?.day ?? suggested ?? '');
-  const [time, setTime] = useState(stop && !before?.anytime ? clockOf(stop, 'start') : '');
+  const [time, setTime] = useState(stop && !before?.anytime ? clockOf(stop, 'start') : free);
   const [endTime, setEndTime] = useState(stop?.payload.end ? clockOf(stop, 'end') : '');
   const [nights, setNights] = useState(
     placed?.endDay ? Math.max(1, daysBetween(placed.day, placed.endDay)) : 1,

@@ -7,8 +7,8 @@ enum TripPage: String, CaseIterable { case plan, ideas, money, list }
 
 enum FormRequest: Identifiable {
   case trip(TripPlan?)
-  /// Without a day it is an idea.
-  case stop(TripPlan, day: Day? = nil, stop: Stop? = nil, idea: Idea? = nil)
+  /// Without a day it is an idea. `time` is when a free stretch of the day begins, such as "14:00".
+  case stop(TripPlan, day: Day? = nil, stop: Stop? = nil, idea: Idea? = nil, time: String? = nil)
   /// `about` is the plan that cost something.
   case expense(TripPlan, Expense? = nil, about: Stop? = nil)
   /// Everything about one plan, to read.
@@ -17,7 +17,7 @@ enum FormRequest: Identifiable {
   var id: String {
     switch self {
     case .trip(let plan): "trip" + (plan?.id ?? "")
-    case .stop(_, let day, let stop, let idea): "stop" + (stop?.id ?? idea?.id ?? day ?? "")
+    case .stop(_, let day, let stop, let idea, _): "stop" + (stop?.id ?? idea?.id ?? day ?? "")
     case .expense(_, let expense, _): "expense" + (expense?.id ?? "")
     case .view(_, let stop): "view" + stop.id
     case .people(let plan): "people" + plan.id
