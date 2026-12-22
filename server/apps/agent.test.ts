@@ -368,3 +368,79 @@ it('lists extracted facts only for whole readable types, and records every read'
   expect(first?.grants[0]).toMatchObject({ review: ['cross_app_access', 'app_memory', 'app_mcp'] });
   expect((await summarizeDataFlows(client)).routes.appMcp.ok).toBe(2);
 });
+
+it('checks field sharing again after writing the access audit', async () => {
+  const { client, connect, platform } = await setup();
+  await client.create(practice, session);
+  const { app } = await connect([fields('piece')]);
+  const all = platform.db.all.bind(platform.db);
+  let withdrew = false;
+  platform.db.all = async (sql: string, ...args) => {
+    const rows = await all(sql, ...args);
+    if (!withdrew && sql.includes('INSERT INTO access_audit')) {
+      withdrew = true;
+      await client.installApp({ ...piano, types: { [practice]: { shares: [] } } });
+    }
+    return rows as never;
+  };
+  await expect(app.sharedRecords(practice)).rejects.toMatchObject({ message: 'access_changed' });
+  expect((await client.accessAudit()).items[0]).toMatchObject({ result: 'denied' });
+});
+
+it('never labels a shared passage with the previous private title or date', async () => {
+  const { client, connect, settle } = await setup();
+  const role = piano.types[practice]!;
+  await client.installApp({
+    ...piano,
+    types: { [practice]: { ...role, title: 'notes', start: 'privateAt' } },
+  });
+  await client.create(practice, { ...session, privateAt: '2025-01-01T00:00:00Z' });
+  await settle();
+  const { app } = await connect([fields('piece', 'playedAt')]);
+  await client.installApp(piano);
+  expect(JSON.stringify(await app.searchMemory({ q: 'lune' }))).not.toMatch(/zanzibar|2025-01-01/);
+  await settle();
+  expect((await app.searchMemory({ q: 'lune' })).items[0]).toMatchObject({
+    title: session.piece,
+    event: { start: '2026-03-04T18:30:00.000Z' },
+  });
+});
+
+it('resolves wide grants in two snapshots among 100 installed publishers', async () => {
+  const { client, transport, platform } = await fixture();
+  const { zoneId } = await client.account();
+  const publishers = Array.from({ length: 100 }, (_, i) => 'example.studio' + i);
+  const type = (app: string) => app + '.journal.item';
+  for (const appId of publishers) {
+    await client.installApp({
+      version: 2,
+      appId,
+      types: { [type(appId)]: { title: 'label', shares: ['label'] } },
+    });
+  }
+  expect((await client.apps()).items).toHaveLength(100);
+  const access = publishers.slice(-32).map((app) => ({ type: type(app), fields: ['label'] }));
+  const appId = publishers[0]!;
+  const types = Object.fromEntries(Array.from({ length: 32 }, (_, i) => [appId + '.item' + i, {}]));
+  await client.installApp({ version: 2, appId, types, access });
+  const { token } = await client.createAppCredential(appId, { zoneId, access, allowMemory: true });
+  const reader = new TupaClient(platform.origin, { accessToken: token }, transport);
+  const visible = await client.create(type(publishers.at(-1)!), {
+    label: 'Cadenza',
+    notes: 'private',
+  });
+  await client.create(type(publishers[1]!), { label: 'Cadenza' });
+  await reader.create(appId + '.item31', { label: 'Scherzo' });
+  await client.processMemory();
+  expect((await reader.pull()).items.map((i) => i.record.type)).toEqual([appId + '.item31']);
+  let snapshots = 0;
+  const all = platform.db.all.bind(platform.db);
+  platform.db.all = async (sql: string, ...args) => {
+    if (sql.includes("json_each(a.manifest,'$.types')")) snapshots++;
+    return (await all(sql, ...args)) as never;
+  };
+  const results = await reader.searchMemory({ q: 'Cadenza' });
+  expect(results.items.map((i) => i.recordId)).toEqual([visible.id]);
+  expect(JSON.stringify(results)).not.toContain('private');
+  expect(snapshots).toBe(2);
+}, 30000);

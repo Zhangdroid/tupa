@@ -106,6 +106,29 @@ class Apps(Case):
     def personal_zone(self):
         return self.issuer.get("me")["zoneId"]
 
+    def test_reassigning_roles_never_releases_old_private_metadata(self):
+        hidden = {**PIANO["types"][PRACTICE], "title": "notes", "start": "privateAt"}
+        self.install({**PIANO, "types": {PRACTICE: hidden}})
+        self.api.create(PRACTICE, {**SESSION, "privateAt": "2024-01-01T00:00:00Z"})
+        self.api.settle()
+        self.install({**PIANO, "types": {PRACTICE: {
+            **PIANO["types"][PRACTICE], "shares": ["piece", "playedAt"]}}})
+        access = [{"type": PRACTICE, "fields": ["piece", "playedAt"]}]
+        self.install({**FITNESS, "access": access})
+        grant = self.issuer.post(APPS + FITNESS["appId"] + "/credentials",
+                                 {"zoneId": self.zone, "access": access, "allowMemory": True}, 201)
+        reader = self.public.as_token(grant["token"])
+        for settled in (False, True):
+            if settled:
+                self.api.settle()
+            page = reader.post("memory/search", {"q": "Clair"})
+            self.assertNotIn("Private remark", json.dumps(page))
+            self.assertNotIn("2024-01-01", json.dumps(page))
+        hit, = page["items"]
+        self.assertEqual(hit["title"], SESSION["piece"])
+        self.assertTrue(hit["event"]["start"].startswith("2026-03-04"))
+        self.issuer.delete(APPS + FITNESS["appId"] + "/credentials/" + grant["id"])
+
     def test_ongoing_field_sharing_and_revocation(self):
         source, _ = self.connect("example.piano")
         app, grant = self.connect("example.fitness", [{"type": PRACTICE, "fields": ["minutes"]}])
