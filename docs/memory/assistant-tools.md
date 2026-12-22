@@ -38,7 +38,8 @@ restore it. If a required value is missing, complete the
    shared destination or a withdrawn field prevents the entire batch from
    being applied. Start a fresh proposal after a conflict.
 4. Undo restores the original fields together, including absent values.
-   If any record received a later edit, undo refuses the whole set.
+   Undo remains available after uninstall. A later edit to any target or an
+   active guest share blocks the whole undo to protect the original values.
 
 ## Connect Claude or ChatGPT
 

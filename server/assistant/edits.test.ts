@@ -159,3 +159,23 @@ it('shows new defaults and refuses irreversible edits to legacy fields until bac
   await client.undoChangeSet(draft.id);
   expect((await client.get(b.id)).payload.pots).toBe(0);
 });
+it('does not restore private values into a newly shared list, even after uninstall', async () => {
+  const { client, plan, platform, zoneId, current, a, b } = await setup();
+  const draft = await plan();
+  await client.applyChangeSet(draft.id);
+  const applied = await current();
+  await client.uninstallApp(appId);
+  const batch = platform.db.batch.bind(platform.db);
+  let shareId = '';
+  platform.db.batch = async (statements) => {
+    if (!shareId && statements.some(([sql]) => sql.includes('UPDATE change_sets SET')))
+      shareId = (await client.share(zoneId, 'Guest')).id;
+    return batch(statements);
+  };
+  await expect(client.undoChangeSet(draft.id)).rejects.toMatchObject({ status: 409 });
+  expect(shareId).toBeTruthy();
+  expect(await current()).toEqual(applied);
+  await client.revoke(shareId);
+  await client.undoChangeSet(draft.id);
+  expect(await current()).toEqual([a.payload, b.payload]);
+});

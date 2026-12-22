@@ -3,6 +3,7 @@ import { installedManifest } from '../apps/declarations';
 import {
   digest,
   requireThat,
+  type Arg,
   type Platform,
   type Principal,
   type Statement,
@@ -44,6 +45,26 @@ export async function home(platform: Platform, p: Principal, directory?: string)
 export const editableFields = (spec: RecordTypeDeclaration) =>
   spec.creates?.fields.filter((key) => spec.suggests.includes(key)) ?? [];
 
+const unshared = `NOT EXISTS(SELECT 1 FROM grants WHERE zone=? AND expires>unixepoch('subsec')*1000)`;
+
+async function checkedGuard(
+  platform: Platform,
+  condition: string,
+  params: Arg[],
+): Promise<Statement> {
+  const [row] = await platform.db.all<{ valid: number }>(
+    'SELECT ' + condition + ' AS valid',
+    ...params,
+  );
+  requireThat(row?.valid, 409, 'changed_since');
+  return ['INSERT INTO change_set_guard(valid) SELECT ' + condition, ...params];
+}
+
+// Restoring previous private values is an owner action, even after uninstall.
+// A new share must not expose those values to guests.
+export const checkPrivateUndo = (platform: Platform, zone: string) =>
+  checkedGuard(platform, unshared, [zone]);
+
 export async function checkDeclaration(
   platform: Platform,
   p: Principal,
@@ -74,7 +95,7 @@ export async function checkDeclaration(
   requireThat(!header || header === directory, 409, 'changed_since');
   const condition = `EXISTS(SELECT 1 FROM apps WHERE owner=? AND app=? AND manifest=?)
     AND (${destination}) IS ?
-    AND NOT EXISTS(SELECT 1 FROM grants WHERE zone=? AND expires>unixepoch('subsec')*1000)`;
+    AND ${unshared}`;
   const params = [
     p.user,
     app,
@@ -85,10 +106,5 @@ export async function checkDeclaration(
     header ? null : zone,
     zone,
   ];
-  const [row] = await platform.db.all<{ valid: number }>(
-    'SELECT ' + condition + ' AS valid',
-    ...params,
-  );
-  requireThat(row?.valid, 409, 'changed_since');
-  return ['INSERT INTO change_set_guard(valid) SELECT ' + condition, ...params];
+  return checkedGuard(platform, condition, params);
 }

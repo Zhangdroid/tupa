@@ -12,7 +12,7 @@ import {
   type Statement,
 } from '../core/platform';
 import { Records, type Staging } from '../records/records';
-import { personalSet, checkDeclaration } from './declared';
+import { personalSet, checkDeclaration, checkPrivateUndo } from './declared';
 import { changeHints } from '../records/sync-watch';
 import type { AppToolSet, Plan, Write } from './contracts';
 
@@ -166,7 +166,7 @@ async function prepare(
       if (updates.length) {
         requireThat(updates.length === edits.length, 422, 'invalid_plan');
         staging.statements.push(await checkDeclaration(platform, p, set.app, type, updates, zone));
-      }
+      } else staging.statements.push(await checkPrivateUndo(platform, zone));
     } else {
       requireThat(
         edits.length === (target.created ? 2 : 1) &&
