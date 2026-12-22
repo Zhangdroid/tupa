@@ -2,10 +2,6 @@
   position: absolute;
   inset: 0;
 }
-/* Larger than its panel, so the wall and the sea run past the edges. */
-.ta-artwork .th-scene {
-  inset: -18% -26% -20%;
-}
 .ta-form h1:focus {
   outline: none;
 }
@@ -79,23 +75,24 @@
 }
 .th-home > * {
   grid-column: 1;
+  position: relative;
 }
-/* The greeting has its own side, because grain behind text is hard to read. */
+.th-home > :not(header) {
+  z-index: 1;
+}
 .th-home header {
   position: relative;
-  overflow: clip;
-  min-height: 210px;
-  padding: 28px;
+  min-height: 240px;
+  padding: 28px 8px;
   display: grid;
   align-content: end;
-  border-radius: 34px;
-  background: #0a1022;
-  color: #f3f1e9;
 }
 .th-home header .th-scene {
-  inset: -14% -6% -14% 42%;
+  inset: -4% -8% -10% 40%;
 }
 .th-home h1 {
+  position: relative;
+  z-index: 1;
   width: 46%;
   font-size: clamp(26px, 7vw, 36px);
   line-height: 1.15;

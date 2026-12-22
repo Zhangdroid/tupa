@@ -9,33 +9,32 @@
   justify-items: center;
   padding: 32px 24px;
 }
-/* A night scene in both color schemes, so the light in the picture glows. */
+/* The picture has no panel. It sits on the page and may drift behind the form. */
+.ta-side {
+  position: relative;
+  z-index: 1;
+}
 .ta-artwork {
   position: relative;
-  overflow: clip;
-  margin: 10px 10px 0;
-  height: clamp(200px, 36svh, 340px);
-  border-radius: 34px;
-  background: #0a1022;
+  height: clamp(230px, 40svh, 380px);
 }
 .ta-page[data-artwork] {
   grid-template-rows: auto 1fr;
 }
 .ta-page[data-artwork] .ta-side {
   align-content: start;
+  padding-top: 12px;
 }
 @media (min-width: 900px) {
   .ta-page[data-artwork] {
-    grid-template: 1fr / minmax(0, 1.2fr) minmax(440px, 1fr);
+    grid-template: 1fr / minmax(0, 1.25fr) minmax(440px, 1fr);
   }
   .ta-page[data-artwork] .ta-side {
     align-content: center;
     padding: 48px;
   }
   .ta-artwork {
-    margin: 16px 0 16px 16px;
     height: auto;
-    border-radius: 40px;
   }
 }
 .ta-form {
@@ -141,4 +140,67 @@
   display: grid;
   gap: 10px;
   justify-items: start;
+}
+
+.ta-link {
+  justify-self: center;
+  margin-top: 6px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--t-muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.ta-link:hover {
+  color: inherit;
+}
+.ta-link:focus-visible {
+  outline: 2px solid currentColor;
+}
+.ta-codes {
+  display: grid;
+  gap: 14px;
+}
+.ta-codes ul {
+  margin: 0;
+  padding: 18px 20px;
+  display: grid;
+  gap: 8px;
+  border-radius: 22px;
+  background: var(--t-recess);
+  list-style: none;
+  font:
+    500 16px/1.5 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  text-align: center;
+  user-select: all;
+}
+.ta-codes > div,
+.ta-access > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ta-codes > div .t-button {
+  flex: 1;
+}
+.ta-access > p,
+.ta-task > p {
+  color: var(--t-muted);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.ta-task {
+  display: grid;
+  gap: 14px;
+}
+.ta-task .t-button {
+  justify-self: stretch;
 }

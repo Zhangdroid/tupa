@@ -22,6 +22,15 @@ const en = {
 
   setupTitle: 'This server is yours',
   setupIntro: 'Create the owner account. Everything you save stays on this server.',
+  setupPasskey:
+    'Create the owner account. A passkey signs you in with your fingerprint, face or screen lock, so there is no password to remember.',
+  createWithPasskey: 'Continue with a passkey',
+  usePassword: 'Use a password instead',
+  usePasskey: 'Use a passkey instead',
+  passkeyNotMade: 'The passkey was not created. Try again, or use a password.',
+  codesTitle: 'Keep a way back in',
+  codesIntro:
+    'If you lose your passkey, each of these codes signs you in once. They are not shown again.',
   email: 'Email',
   password: 'Password (8 characters or more)',
   showPassword: 'Show password',
@@ -84,6 +93,13 @@ const zh: Messages = {
 
   setupTitle: '这台服务器归你了',
   setupIntro: '先创建主人账号。你保存的内容都会留在这台服务器上。',
+  setupPasskey: '先创建主人账号。通行密钥用指纹、面容或锁屏密码登录，不用记密码。',
+  createWithPasskey: '用通行密钥继续',
+  usePassword: '改用密码',
+  usePasskey: '改用通行密钥',
+  passkeyNotMade: '通行密钥没有创建成功。可以再试一次，或者改用密码。',
+  codesTitle: '留一条后路',
+  codesIntro: '丢了通行密钥时，每个恢复码可以登录一次。这里只显示这一次。',
   email: '邮箱',
   password: '密码（至少 8 个字符）',
   showPassword: '显示密码',

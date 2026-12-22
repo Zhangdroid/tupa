@@ -107,6 +107,7 @@ import {
   passwordInput,
   tokenInput,
 } from '../auth/validation';
+import { applicant } from '../auth/registration';
 import type { CloudApp } from './types';
 
 const signIn = z.object({
@@ -114,6 +115,8 @@ const signIn = z.object({
   password: passwordInput,
   device: z.string().optional(),
 });
+/** An account without a password needs a recent login instead. */
+const confirmation = z.object({ password: passwordInput.optional() });
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
   'PUT /v1/me/apps/{appId}': appDeclaration,
@@ -136,7 +139,19 @@ const bodies: Record<string, z.ZodType> = {
   'POST /v1/me/proposals/{id}/reject': proposalRejection,
   'POST /v1/me/proposals/{id}/undo': proposalDecision,
   ...projectionBodies,
-  'POST /v1/auth/passkeys/register/options': z.object({ password: passwordInput }),
+  'POST /v1/auth/passkeys/register/options': confirmation,
+  'POST /v1/auth/passkeys/signup/options': applicant,
+  'POST /v1/auth/passkeys/signup/verify': applicant.extend({
+    transaction: tokenInput,
+    response: z.looseObject({ id: z.string() }),
+    label: displayName.optional(),
+  }),
+  'POST /v1/auth/recovery-codes': confirmation,
+  'POST /v1/auth/recover': z.object({
+    email: emailAddress,
+    code: z.string(),
+    device: z.string().optional(),
+  }),
   'POST /v1/auth/passkeys/register/verify': z.object({
     transaction: tokenInput,
     response: z.looseObject({ id: z.string() }),
@@ -146,8 +161,8 @@ const bodies: Record<string, z.ZodType> = {
     transaction: tokenInput,
     response: z.looseObject({ id: z.string() }),
   }),
-  'POST /v1/auth/passkeys/remove': z.object({ password: passwordInput, id: z.string() }),
-  'POST /v1/auth/passkeys/policy': z.object({ password: passwordInput, requireBoth: z.boolean() }),
+  'POST /v1/auth/passkeys/remove': confirmation.extend({ id: z.string() }),
+  'POST /v1/auth/passkeys/policy': confirmation.extend({ requireBoth: z.boolean() }),
   'POST /v1/auth/passkeys/recover': z.object({ transaction: tokenInput, code: z.string() }),
   'POST /v1/auth/setup': z.object({ bootstrap: z.string() }),
   'POST /v1/auth/login': signIn,
@@ -167,8 +182,11 @@ const bodies: Record<string, z.ZodType> = {
   'POST /v1/auth/verify': z.object({ token: tokenInput }),
   'POST /v1/auth/invites': z.object({ email: emailAddress }),
   'PATCH /v1/me': z.object({ name: displayName }),
-  'DELETE /v1/me': z.object({ password: passwordInput }),
-  'POST /v1/me/password': z.object({ currentPassword: passwordInput, password: newPassword }),
+  'DELETE /v1/me': confirmation,
+  'POST /v1/me/password': z.object({
+    currentPassword: passwordInput.optional(),
+    password: newPassword,
+  }),
   'POST /v1/me/app-grants/preview': appGrantPreviewInput,
   'POST /v1/entities/{id}/duplicates': duplicateConfirmation,
   'POST /v1/me/entity-references': referenceInput,
@@ -222,6 +240,9 @@ const publicRoutes = new Set([
   '/v1/auth/passkeys/login/options',
   '/v1/auth/passkeys/login/verify',
   '/v1/auth/passkeys/recover',
+  '/v1/auth/passkeys/signup/options',
+  '/v1/auth/passkeys/signup/verify',
+  '/v1/auth/recover',
   '/openapi.json',
   '/v1/auth/setup',
   '/v1/auth/register',

@@ -23,6 +23,7 @@ account.subscribe(() => render(account.state));
 
 await account.signIn({ email, password }); // Asks for the passkey if the account requires it
 await account.signInWithPasskey();
+await account.recover({ email, code }); // Signs in once with a recovery code
 await account.client.create('tupa.note', { title: 'Hello', content: '' }); // A TupaClient that renews its access
 await account.signOut(); // Ends the sign-in for every app in this browser
 ```
@@ -33,7 +34,7 @@ await account.signOut(); // Ends the sign-in for every app in this browser
 - `localStorage` keeps the name, email and Personal zone of the person for offline starts. It holds no credential.
 - If another app signs in as someone else, requests in progress fail with `account_changed` instead of being sent as the new person. Keep each person's offline data under their own account ID.
 
-In React, put `AccountProvider` around the app's `Stage`, show `SignInScreen` while `useAccount().state.status` is `signed-out`, and add `AccountSection` to the settings. They come from `@tupa/account/react`, need `@tupa/account/styles.css`, and speak English unless `language` is Chinese.
+In React, put `AccountProvider` around the app's `Stage`, show `SignInScreen` while `useAccount().state.status` is `signed-out`, and add `AccountSection` and `AccessSection` to the settings. `AccessSection` adds passkeys and makes recovery codes. They come from `@tupa/account/react`, need `@tupa/account/styles.css`, and speak English unless `language` is Chinese.
 
 In development, forward `/v1` from the app's development server to the Tupa server so both have the same origin.
 
@@ -41,11 +42,11 @@ In development, forward `/v1` from the app's development server to the Tupa serv
 
 [`apps/home`](../../apps/home) answers at the root of every server:
 
-| Path     | Page                                                                                                     |
-| -------- | -------------------------------------------------------------------------------------------------------- |
-| `/setup` | The first visit. Opened with a one-time link, it creates the owner, offers a passkey and shows a QR code |
-| `/`      | The installed apps, a QR code that signs in a phone, and the account                                     |
-| `/pair`  | Where the QR code leads a phone's own camera app. It says to scan inside a Tupa app                      |
+| Path     | Page                                                                                                                                                                         |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/setup` | The first visit. Opened with a one-time link, it creates the owner with a passkey or a password, shows recovery codes for an account without a password, and shows a QR code |
+| `/`      | The installed apps, a QR code that signs in a phone, and the account                                                                                                         |
+| `/pair`  | Where the QR code leads a phone's own camera app. It says to scan inside a Tupa app                                                                                          |
 
 `pnpm build:web` builds it and every other app under `apps/` into `dist/web`. An app sets its path and name in its `package.json` with `"tupa": { "path": "trip", "name": "Trip" }` and brings an `icon.svg`. Then the home page lists it.
 
