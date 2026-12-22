@@ -16,9 +16,10 @@ function useSampleSight(title: string | undefined) {
   useEffect(() => {
     if (!wanted) return;
     let current = true;
-    const file = locale.startsWith('zh')
-      ? import('../../shared/sights.zh-Hans.json')
-      : import('../../shared/sights.en.json');
+    const file =
+      locale === 'zh-Hans'
+        ? import('../../shared/sights.zh-Hans.json')
+        : import('../../shared/sights.en.json');
     void file.then((found) => current && setSights(found.default));
     return () => {
       current = false;

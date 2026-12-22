@@ -15,7 +15,12 @@ struct MessagesTests {
   @Test func readsTheSharedTexts() throws {
     #expect(try Messages(language: "en")("common.save") == "Save")
     #expect(try Messages(language: "zh-Hans")("common.save") == "保存")
-    #expect(try Messages(language: "fr")("common.save") == "Save")
+    #expect(try Messages(language: "pt")("common.save") == "Save")
+  }
+  @Test(arguments: Messages.languages) func hasEveryLanguage(language: String) throws {
+    let messages = try Messages(language: language)
+    #expect(messages.language == language)
+    #expect(messages("common.save") != "common.save")
   }
 
   @Test func fillsInValuesAndPlurals() throws {
@@ -29,6 +34,10 @@ struct MessagesTests {
     #expect(en("test.missing") == "test.missing")
     let zh = try messages("zh-Hans", ["n": "{n, plural, one {wrong} other {# 项}}"])
     #expect(zh("test.n", ["n": 1]) == "1 项")
+    let fr = try messages("fr", ["n": "{n, plural, one {# heure} other {# heures}}"])
+    #expect(fr("test.n", ["n": 0]) == "0 heure")
+    #expect(fr("test.n", ["n": 1.5]) == "1.5 heure")
+    #expect(fr("test.n", ["n": 2]) == "2 heures")
   }
 
   @Test func readsTagsAndChoices() throws {
@@ -56,5 +65,9 @@ struct MessagesTests {
     let zh = Messages.words([.text("你好，"), .tag("b", "9:00"), .text("到")])
     #expect(zh.map(\.text) == ["你", "好", "，", "9:00", "到"])
     #expect(zh.map(\.breaks) == [true, false, true, true, false])
+    let ja = Messages.words([.text("ホットだ。")])
+    #expect(ja.map(\.text) == ["ホ", "ッ", "ト", "だ", "。"])
+    #expect(ja.map(\.breaks) == [false, true, true, false, true])
+    #expect(Messages.words([.text("교토 여행")]).map(\.text) == ["교토", "여행"])
   }
 }

@@ -1,0 +1,35 @@
+{
+  "intro": {
+    "one": {
+      "title": "*一張清單*\n收好你在意的",
+      "body": "用一兩句話說明這個 App 做什麼。"
+    },
+    "two": {
+      "title": "在每台裝置上\n*都是你的*",
+      "body": "沒有網路也能用，連上網路後自動補上。"
+    }
+  },
+  "nav": {
+    "label": "主選單",
+    "add": "新增",
+    "item": "新的一條"
+  },
+  "home": {
+    "title": "Sample",
+    "empty": "這裡還沒有內容",
+    "emptyBody": "新增第一條，它就會出現在這裡。",
+    "count": "{count, plural, =0 {今天還沒有記錄。} other {今天有 <b># 條</b>。}}"
+  },
+  "form": {
+    "new": "新的一條",
+    "edit": "編輯",
+    "title": "標題",
+    "titleExample": "晨間散步",
+    "day": "日期",
+    "notes": "備註",
+    "notesExample": "感覺怎麼樣"
+  },
+  "error": {
+    "title": "寫個標題吧"
+  }
+}

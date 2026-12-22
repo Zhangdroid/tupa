@@ -2,7 +2,7 @@
 import { deflateRawSync } from 'node:zlib';
 import { memoryStore } from '@tupa/app-web/records';
 import { expect, it } from 'vite-plus/test';
-import { addExpenses, addStops, bringTrip, isLink, readLink, suggestTrip } from './link';
+import { addExpenses, addStops, bringTrip, copyLink, isLink, readLink, suggestTrip } from './link';
 import { readTrip } from './model';
 
 const link = (data: object, version = 3) =>
@@ -156,4 +156,27 @@ it('says what is wrong with a link', async () => {
   });
   const bomb = link({ type: 'trip', trip: { title: 'a'.repeat(1_100_000) } });
   await expect(readLink(bomb)).rejects.toMatchObject({ problem: 'large' });
+});
+
+it('gives someone else a copy without costs, people and codes', async () => {
+  const store = memoryStore();
+  const content = await readLink(link(kyoto));
+  if (content.type !== 'trip') throw Error('not a trip');
+  const { id } = await bringTrip(store, content, { name: 'Me', known: 'Zoe' });
+  const url = await copyLink(readTrip(store.getSnapshot().records, id)!);
+  expect(isLink(url)).toBe(true);
+  const copy = await readLink(url);
+  if (copy.type !== 'trip') throw Error('not a trip');
+  expect(copy).toMatchObject({ title: content.title, start: content.start, end: content.end });
+  expect(copy.people).toEqual([]);
+  const facts = (stops: typeof content.stops) =>
+    stops
+      .map(({ title, kind, day, time, endTime, place, details }) =>
+        [title, kind, day, time, endTime, place, details?.timeZone].join('|'),
+      )
+      .sort();
+  expect(facts(copy.stops)).toEqual(facts(content.stops));
+  const flight = copy.stops.find(({ title }) => title === 'UA 837')!;
+  expect(flight.details).toMatchObject({ number: 'UA 837', confirmation: undefined });
+  expect(flight.details?.price).toBeUndefined();
 });

@@ -1,0 +1,196 @@
+import type { Authorizations } from '@tupa/schemas/authorizations';
+import type { InventoryZone } from '@tupa/schemas/inventory';
+import { describe, expect, it } from 'vite-plus/test';
+import { factsOf, readable, sniff, titleOf } from './facts';
+import { kindsIn, thingsIn } from './kinds';
+import { appScopes, doorsOf, openThings, readersOf } from './readers';
+
+const id = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
+const zone = (n: number, types: Record<string, number>, more: Partial<InventoryZone> = {}) =>
+  ({
+    id: id(n),
+    name: n === 1 ? 'Personal' : 'Trip',
+    personal: n === 1,
+    header:
+      n === 1
+        ? null
+        : {
+            id: id(n * 100),
+            zoneId: id(n),
+            type: 'tupa.trip',
+            schemaVersion: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            updatedAt: `1767225600000-000000-${id(3)}`,
+            updatedBy: 'test',
+            clocks: {},
+            deleted: false,
+            payload: { title: 'Lisbon' },
+          },
+    types: Object.entries(types).map(([type, count]) => ({ type, count })),
+    files: 0,
+    bytes: 0,
+    changedAt: null,
+    people: [],
+    ...more,
+  }) satisfies InventoryZone;
+
+const personal = zone(1, { 'tupa.note': 3, 'tupa.photo': 2, 'app.herbs.item': 4, 'x.odd': 1 });
+const trip = zone(2, { 'tupa.trip': 1, 'tupa.event': 9, 'tupa.relation': 9 });
+const soon = Date.now() + 86_400_000;
+
+type Grant = Authorizations['apps'][number]['grants'][number];
+const app = (grant: Partial<Extract<Grant, { kind: 'app' }>>): Grant => ({
+  kind: 'app',
+  id: id(9),
+  expiresAt: soon,
+  zoneId: id(1),
+  types: [],
+  assetTypes: undefined,
+  access: [],
+  allowMemory: false,
+  allowMcp: true,
+  ...grant,
+});
+const granted = (...grants: Grant[]) =>
+  doorsOf({ personalTokens: [], apps: [{ appId: 'ai-client.com.chatgpt', grants }] });
+const chatgpt = { clientName: 'ChatGPT', redirectHost: 'chatgpt.com' };
+
+describe('kinds', () => {
+  it('puts every record somewhere, also of an app it does not know', () => {
+    const kinds = kindsIn([personal, trip]);
+    expect(kinds.map(({ id, count }) => [id, count])).toEqual([
+      ['trips', 1],
+      ['photos', 2],
+      ['notes', 3],
+      ['plans', 9],
+      ['app:app.herbs', 4],
+      ['app:x.odd', 1],
+      ['other', 9],
+    ]);
+  });
+  it('counts a trip once', () => {
+    expect([personal, trip].map(thingsIn)).toEqual([10, 1]);
+  });
+});
+
+describe('who can open it', () => {
+  it('is nobody without a grant', () => {
+    expect(readersOf(personal, [])).toEqual([]);
+    expect(openThings([personal, trip], []).count).toBe(0);
+  });
+  it('keeps an app to the types it was given', () => {
+    const doors = granted(
+      app({ access: [{ type: 'tupa.note', mode: 'read' }], connection: chatgpt }),
+    );
+    expect(readersOf(personal, doors, { id: id(50), type: 'tupa.note' })).toMatchObject([
+      { kind: 'app', name: 'ChatGPT', can: 'view' },
+    ]);
+    expect(readersOf(personal, doors, { id: id(51), type: 'tupa.photo' })).toEqual([]);
+    expect(readersOf(trip, doors)).toEqual([]);
+    expect(openThings([personal, trip], doors).count).toBe(3);
+    expect(appScopes([personal, trip], doors, 'things')).toEqual([
+      { zoneId: id(1), types: ['tupa.note'] },
+    ]);
+  });
+  it('lets the tools of Trip into every trip, and nothing personal', () => {
+    const doors = granted(app({ apps: [{ app: 'trip', mode: 'write' }], connection: chatgpt }));
+    expect(readersOf(trip, doors, { id: id(60), type: 'tupa.event' })).toMatchObject([
+      { can: 'edit' },
+    ]);
+    expect(readersOf(personal, doors)).toEqual([]);
+    expect(openThings([personal, trip], doors).count).toBe(1);
+  });
+  it('shows the most that one app can do, and hides an end that is a lifetime away', () => {
+    const doors = granted(
+      app({ access: [{ type: 'tupa.note', fields: ['title'] }] }),
+      app({ access: [{ type: 'tupa.note', mode: 'write' }], expiresAt: soon * 3 }),
+    );
+    const [reader, ...others] = readersOf(personal, doors, { id: id(50), type: 'tupa.note' });
+    expect(others).toEqual([]);
+    expect(reader).toEqual({
+      id: 'ai-client.com.chatgpt',
+      kind: 'app',
+      name: 'ai-client.com.chatgpt',
+      can: 'edit',
+    });
+  });
+  it('knows a grant for one record', () => {
+    const doors = granted({
+      kind: 'proposal',
+      id: id(8),
+      expiresAt: soon,
+      zoneId: id(1),
+      recordId: id(50),
+      type: 'tupa.note',
+      fields: ['title'],
+    });
+    expect(readersOf(personal, doors, { id: id(50), type: 'tupa.note' })).toMatchObject([
+      { can: 'suggest', fields: ['title'] },
+    ]);
+    expect(readersOf(personal, doors, { id: id(51), type: 'tupa.note' })).toEqual([]);
+    expect(openThings([personal], doors).count).toBe(1);
+  });
+  it('says that a token for the account opens everything', () => {
+    const doors = doorsOf({
+      apps: [],
+      personalTokens: [{ id: id(7), scope: 'read', zoneId: null, expiresAt: soon }],
+    });
+    expect(openThings([personal, trip], doors).count).toBe(11);
+    expect(appScopes([personal, trip], doors, 'things')).toEqual([{}]);
+  });
+  it('names people, and says when an invitation still waits', () => {
+    const shared = {
+      ...trip,
+      people: [{ name: 'Mia', role: 'edit' as const, state: 'pending' as const, expiresAt: soon }],
+    };
+    expect(readersOf(shared, [])).toMatchObject([{ name: 'Mia', can: 'edit', waiting: true }]);
+  });
+  it('tells a link apart from the people who came through it', () => {
+    const [link, mia] = readersOf(
+      {
+        ...trip,
+        people: [
+          { name: 'Lisbon', role: 'edit', state: 'link', expiresAt: soon },
+          { name: 'Mia', role: 'view', state: 'active', expiresAt: null },
+        ],
+      },
+      [],
+    );
+    expect(link).toMatchObject({ kind: 'link', until: soon });
+    expect(link?.name).toBeUndefined();
+    expect(mia).toEqual({ id: '1', kind: 'person', name: 'Mia', can: 'view' });
+  });
+});
+
+describe('reading any record', () => {
+  it('finds the words and leaves out what only machines need', () => {
+    const facts = factsOf({
+      title: 'Flight',
+      itineraryV1: { place: 'Gate 4', people: [id(1)], tags: ['window', 'late'] },
+      assetId: 'a'.repeat(64),
+      stops: [{ city: 'Lisbon' }, { city: 'Porto' }],
+      done: false,
+      empty: '',
+    });
+    expect(facts).toEqual([
+      { path: ['title'], value: 'Flight' },
+      { path: ['itineraryV1', 'place'], value: 'Gate 4' },
+      { path: ['itineraryV1', 'tags'], value: 'window, late' },
+      { path: ['stops', 'city'], value: 'Lisbon' },
+      { path: ['stops', 'city'], value: 'Porto' },
+      { path: ['done'], value: false },
+    ]);
+  });
+  it('calls a record by its name', () => {
+    expect(titleOf({ payload: { purchase: { title: 'Dinner' } } })).toBe('Dinner');
+    expect(titleOf({ payload: { plant: 'Basil', title: '' } }, 'plant')).toBe('Basil');
+    expect(titleOf({ payload: { content: 'First line\nSecond' } })).toBe('First line');
+    expect(titleOf({ payload: { from: id(1) } })).toBeUndefined();
+    expect(readable('confirmationNumber')).toBe('Confirmation number');
+    expect(readable('itineraryV1')).toBe('Itinerary');
+  });
+  it('looks at the bytes of a file', () => {
+    expect(sniff(new TextEncoder().encode('%PDF-1.7'))).toBe('application/pdf');
+    expect(sniff(new TextEncoder().encode('<html><script>'))).toBeUndefined();
+  });
+});

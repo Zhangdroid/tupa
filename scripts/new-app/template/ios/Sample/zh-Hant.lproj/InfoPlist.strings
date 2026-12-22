@@ -1,0 +1,2 @@
+CFBundleDisplayName = "Sample";
+NSCameraUsageDescription = "掃描電腦上的 QR Code 來登入。";

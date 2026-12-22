@@ -1,0 +1,159 @@
+{
+  "common": {
+    "save": "儲存",
+    "done": "完成",
+    "cancel": "取消",
+    "close": "關閉",
+    "back": "返回",
+    "edit": "編輯",
+    "delete": "刪除",
+    "deleteHold": "按住刪除",
+    "undo": "復原",
+    "add": "新增",
+    "more": "更多",
+    "optional": "選填",
+    "deleted": "已刪除",
+    "saved": "已儲存",
+    "saveFailed": "沒有儲存成功，內容還在，請再試一次。",
+    "today": "今天",
+    "tomorrow": "明天",
+    "yesterday": "昨天",
+    "saving": "正在儲存"
+  },
+  "nav": {
+    "label": "主選單",
+    "add": "新增"
+  },
+  "sync": {
+    "synced": "已同步",
+    "syncing": "正在同步",
+    "offline": "離線，修改已存在本機",
+    "blocked": "有修改沒能同步，已保留在本機",
+    "signed-out": "登入已過期，修改已保留在本機",
+    "demo": "範例資料，改動不會保留",
+    "pending": "{count} 條修改等待同步",
+    "now": "立即同步",
+    "demoSite": "這是展示版，你的改動只留在這個瀏覽器裡"
+  },
+  "settings": {
+    "title": "設定",
+    "account": "帳號",
+    "language": "語言",
+    "appearance": "外觀",
+    "system": "跟隨系統",
+    "light": "淺色",
+    "dark": "深色",
+    "sync": "同步",
+    "me": "我"
+  },
+  "front": {
+    "signIn": "登入",
+    "connect": "連接你的伺服器",
+    "own": {
+      "title": "都放在\n*你自己的伺服器*",
+      "body": "內容由你自己保管。登入一次，這台手機上的 Tupa App 都認得你。"
+    },
+    "next": "繼續",
+    "start": "開始",
+    "samples": "先看看範例"
+  },
+  "session": {
+    "demo": "正在看範例",
+    "demoBody": "登入後，你新增的內容會儲存在你自己的伺服器上。",
+    "leaveDemo": "登入",
+    "storage": "這個瀏覽器無法在本機儲存資料",
+    "storageBody": "可能是無痕視窗，或者瀏覽器版本太舊。換一個視窗再開啟。",
+    "reload": "重新開啟",
+    "back": "返回"
+  },
+  "photo": {
+    "credit": "照片：<person>{author}</person>，來自 <site>{source}</site>",
+    "number": "第 {number} 張照片",
+    "drawing": "插畫",
+    "own": "我的照片",
+    "unreadable": "這張圖片打不開，換一張 JPEG 或 PNG 試試。"
+  },
+  "world": {
+    "credit": "城市資料來自 <places>GeoNames</places>，天氣來自 <weather>Open-Meteo</weather>，都採用 <license>CC BY 4.0</license> 授權。"
+  },
+  "examples": {
+    "title": "測試伺服器",
+    "label": "範例",
+    "addBody": "加幾份完整的範例來看看，你自己的內容不受影響。",
+    "removeBody": "只移除範例，你自己的內容會留下。",
+    "add": "加入",
+    "remove": "移除",
+    "added": "範例已加入",
+    "removed": "範例已移除",
+    "adding": "正在加入…",
+    "removing": "正在移除…"
+  },
+  "demoSite": {
+    "label": "你正在看展示版",
+    "body": "這裡的內容都是範例。你的改動只留在這個瀏覽器裡。",
+    "getOwn": "架設自己的",
+    "again": "重新開始",
+    "againBody": "去掉你的改動，恢復最初的範例。",
+    "hold": "按住恢復"
+  },
+  "data": {
+    "title": "你的資料",
+    "summary": "儲存一份，或者全部清除",
+    "copy": "全部內容的副本",
+    "save": "儲存",
+    "preparing": "正在準備",
+    "hint": "包括原始檔案，沒有加密。",
+    "failed": "沒能儲存副本，請檢查網路後再試一次。"
+  },
+  "invite": {
+    "title": "邀請同伴",
+    "body": "開啟連結的人會加入「{label}」。沒有帳號也能當場在你的伺服器上建一個，而且看不到你的其他內容。",
+    "code": "邀請的 QR Code",
+    "role": "對方可以做什麼",
+    "edit": "可以編輯",
+    "view": "只能看",
+    "copy": "複製連結",
+    "copied": "連結已複製",
+    "send": "傳送連結",
+    "message": "加入「{label}」",
+    "until": "{day}前有效。",
+    "end": "停用連結",
+    "off": "連結已停用，已經加入的人不受影響。",
+    "failed": "沒有成功。請檢查和伺服器的連線，再試一次。",
+    "retry": "再試一次",
+    "another": "產生新連結",
+    "demo": "這裡是展示版，沒有可以邀請別人加入的地方。在你自己的伺服器上，發一個連結就能讓別人加入。",
+    "noServer": "請先登入你的伺服器，然後發一個連結就能讓別人加入。"
+  },
+  "join": {
+    "title": "加入*{label}*",
+    "edit": "{name} 邀請你一起安排。你們看到的內容相同，都可以修改。",
+    "view": "{name} 邀請你來看看。你能看到全部安排，但不能修改。",
+    "someone": "有人",
+    "account": "在 {server} 上建一個帳號，用來儲存你新增的內容，一分鐘就好。",
+    "as": "你現在登入的是 {name}。",
+    "join": "加入",
+    "create": "建立帳號並加入",
+    "signIn": "登入並加入",
+    "haveAccount": "我在這裡有帳號",
+    "newHere": "我是第一次來",
+    "signInOnly": "這個邀請只給在 {server} 上有帳號的人。",
+    "name": "你的名字",
+    "email": "電子郵件",
+    "password": "密碼",
+    "newPassword": "密碼（至少 8 個字元）",
+    "taken": "這個電子郵件在這裡已經有帳號了，登入後就能加入。",
+    "wrong": "電子郵件或密碼不對。",
+    "tooMany": "試的次數太多了，請過幾分鐘再試。",
+    "passkey": "這個帳號用的是通行密鑰，請在瀏覽器裡開啟邀請。",
+    "unreachable": "連不上伺服器。請檢查網路，再試一次。",
+    "failed": "沒有成功，請再試一次。",
+    "ended": "這個邀請已經失效",
+    "endedBody": "它可能過期了，或者被收回了。請對方再發一個連結。",
+    "elsewhere": "你登入的是 {server}",
+    "elsewhereBody": "「{label}」在另一台伺服器上，而 App 一次只顯示一台伺服器的內容。在瀏覽器裡，兩邊都能用。",
+    "browser": "用瀏覽器開啟",
+    "retry": "再試一次",
+    "welcome": "你已加入「{label}」"
+  }
+}

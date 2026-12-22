@@ -84,6 +84,7 @@ struct StopForm: View {
     ) {
       Section {
         TextField(t("form.what"), text: $title, prompt: hint("example.\(kind.rawValue)"))
+          .accessibilityLabel(t("form.what"))
           .focused($typing).submitLabel(.done)
       } header: {
         Text(t("form.what"))
@@ -157,6 +158,7 @@ struct StopForm: View {
         text: Binding(get: { details[keyPath: key] ?? "" }, set: { details[keyPath: key] = $0 }),
         prompt: hint(example ?? "common.optional")
       )
+      .accessibilityLabel(t(label))
       .multilineTextAlignment(.trailing).autocorrectionDisabled()
     } label: {
       // A long label keeps its words. The field takes what is left.
@@ -176,6 +178,7 @@ struct StopForm: View {
       LabeledContent(t("form.price")) {
         HStack(spacing: 4) {
           TextField(t("form.price"), text: $price, prompt: hint("common.optional"))
+            .accessibilityLabel(t("form.price"))
             .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
           CurrencyMenu(selection: $currency, likely: [plan.details.currency])
         }

@@ -66,7 +66,7 @@ export class Cities {
   private place(city: City, locale: string): Place {
     const country = countryName(city.country, locale);
     return {
-      name: (locale.startsWith('zh') && city.chinese[0]) || city.name,
+      name: (locale === 'zh-Hans' && city.chinese[0]) || city.name,
       detail: [city.region, country].filter(Boolean).join(', '),
       country: city.country,
       timeZone: city.timeZone,

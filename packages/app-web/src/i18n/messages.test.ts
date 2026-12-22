@@ -43,7 +43,11 @@ it.each(folders)('%s has the same messages and variables in every language', (fo
 
 it('matches browser languages', () => {
   expect(matchLanguage(['zh-CN', 'en'])).toBe('zh-Hans');
-  expect(matchLanguage(['zh-TW'])).toBe('zh-Hans');
+  expect(matchLanguage(['zh'])).toBe('zh-Hans');
+  expect(matchLanguage(['zh-TW', 'en'])).toBe('zh-Hant');
+  expect(matchLanguage(['zh-Hant-HK'])).toBe('zh-Hant');
+  expect(matchLanguage(['zh-Hans-HK'])).toBe('zh-Hans');
+  expect(matchLanguage(['fr-CA'])).toBe('fr');
   expect(matchLanguage(['sv', 'en-GB'])).toBe('en');
   expect(matchLanguage([])).toBe('en');
 });

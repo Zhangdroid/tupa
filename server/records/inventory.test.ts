@@ -1,0 +1,203 @@
+import { TupaClient } from '@tupa/sdk';
+import { expect, it } from 'vite-plus/test';
+import { fixture } from '../runtime/test-installation';
+
+const file = new TextEncoder().encode('%PDF-1.7 a booking');
+const hash = async (data: Uint8Array<ArrayBuffer>) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', data)), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+
+async function filled() {
+  const world = await fixture();
+  const { client } = world;
+  const personal = client.credentials.zoneId!;
+  const trip = await client.createZone('Lisbon');
+  client.credentials.zoneId = trip.id;
+  const header = await client.create('tupa.trip', { title: 'Lisbon' });
+  const flight = await client.create('tupa.event', {
+    title: 'Flight',
+    start: '2026-05-01T10:00:00Z',
+  });
+  await client.create('tupa.relation', {
+    from: header.id,
+    to: flight.id,
+    kind: 'contains',
+    origin: 'manual',
+  });
+  client.credentials.zoneId = personal;
+  const assetId = await hash(file);
+  await client.upload(assetId, file.buffer);
+  const pdf = await client.create('tupa.file', {
+    title: 'Booking.pdf',
+    assetId,
+    mime: 'application/pdf',
+    occurredAt: '2026-01-02T00:00:00Z',
+  });
+  const note = await client.create('tupa.note', {
+    title: 'Packing list',
+    content: 'Umbrella',
+    occurredAt: '2026-01-01T00:00:00Z',
+  });
+  const gone = await client.create('tupa.note', { title: 'Gone', content: '' });
+  await client.delete(gone.id);
+  return { ...world, personal, trip, header, flight, pdf, note };
+}
+
+it('counts what every zone holds and names the record that stands for the whole', async () => {
+  const { client, personal, trip, header } = await filled();
+  await client.share(trip.id, 'Mia', 'edit');
+  const { zones, quota } = await client.inventory();
+  expect(quota).toBeGreaterThan(0);
+  const home = zones.find(({ id }) => id === personal);
+  expect(home).toMatchObject({ personal: true, header: null, files: 1, bytes: file.length });
+  expect(home?.types).toEqual([
+    { type: 'tupa.file', count: 1 },
+    { type: 'tupa.note', count: 1 },
+  ]);
+  expect(home?.people).toEqual([]);
+  const lisbon = zones.find(({ id }) => id === trip.id);
+  expect(lisbon).toMatchObject({ personal: false, header: { id: header.id }, files: 0, bytes: 0 });
+  expect(lisbon?.types.map(({ count }) => count)).toEqual([1, 1, 1]);
+  expect(lisbon?.people).toMatchObject([{ name: 'Mia', role: 'edit', state: 'invited' }]);
+  expect(Math.abs(Date.now() - lisbon!.changedAt!)).toBeLessThan(60_000);
+});
+
+it('lists a trip as one thing, and everything inside it on request', async () => {
+  const { client, trip, header, flight, pdf, note } = await filled();
+  const ids = async (query: Parameters<typeof client.inventoryRecords>[0]) =>
+    (await client.inventoryRecords(query)).items.map(({ record }) => record.id);
+  // The trip was added today, so it is newer than what happened in January.
+  expect(await ids({})).toEqual([header.id, pdf.id, note.id]);
+  expect(await ids({ view: 'entries' })).toHaveLength(5);
+  expect(await ids({ view: 'entries', types: ['tupa.event'] })).toEqual([flight.id]);
+  expect(await ids({ view: 'entries', within: [{ zoneId: trip.id }] })).toHaveLength(3);
+  expect(await ids({ within: [{ zoneId: trip.id }, { types: ['tupa.note'] }] })).toEqual([
+    header.id,
+    note.id,
+  ]);
+  expect(await ids({ within: [{ zoneId: note.zoneId, ids: [note.id] }] })).toEqual([note.id]);
+  expect(await ids({ q: 'UMBRELLA' })).toEqual([note.id]);
+  expect(await ids({ shared: true })).toEqual([]);
+  await client.share(trip.id, 'Mia');
+  expect(await ids({ shared: true })).toEqual([header.id]);
+  const [, second] = (await client.inventoryRecords()).items;
+  expect(second).toMatchObject({ bytes: file.length, occurred: '2026-01-02T00:00:00.000Z' });
+  expect(new Uint8Array(await client.zoneFile(pdf.zoneId, pdf.payload.assetId as string))).toEqual(
+    file,
+  );
+});
+
+it('pages through ties without losing or repeating a record', async () => {
+  const { client } = await fixture();
+  const at = '2026-01-01T00:00:00Z';
+  for (let i = 0; i < 5; i++)
+    await client.create('tupa.note', { title: `${i}`, content: '', occurredAt: at });
+  const seen: string[] = [];
+  let after: Awaited<ReturnType<typeof client.inventoryRecords>>['next'] | undefined;
+  do {
+    const page = await client.inventoryRecords({ limit: 2, ...(after ? { after } : {}) });
+    seen.push(...page.items.map(({ record }) => record.payload.title as string));
+    after = page.next;
+  } while (after);
+  expect(seen).toEqual(['4', '3', '2', '1', '0']);
+});
+
+it('answers only the owner, and only about their own zones', async () => {
+  const { client, app, trip, post } = await filled();
+  const { token } = await post('me/tokens', { label: 'Script', scope: 'read' });
+  for (const [path, method] of [
+    ['data', 'GET'],
+    ['data/records', 'POST'],
+  ] as const) {
+    const response = await app.request(`/v1/me/${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      ...(method === 'POST' ? { body: '{}' } : {}),
+    });
+    expect(response.status).toBeGreaterThanOrEqual(401);
+  }
+  await client.register('other@example.test', 'only a disposable fixture');
+  expect((await client.inventory()).zones).toHaveLength(1);
+  expect(
+    (await client.inventoryRecords({ view: 'entries', within: [{ zoneId: trip.id }] })).items,
+  ).toEqual([]);
+});
+
+it('names members and open invitation links until they end', async () => {
+  const { client, transport, trip, header } = await filled();
+  const { id, link } = await client.invite(trip.id, {
+    label: 'Lisbon in May',
+    app: 'trip',
+    recordId: header.id,
+  });
+  const people = async () =>
+    (await client.inventory()).zones.find((zone) => zone.id === trip.id)?.people;
+  const shared = async () => {
+    const { items } = await client.inventoryRecords({ view: 'things', shared: true });
+    return items.map(({ record }) => record.id);
+  };
+  expect(await people()).toMatchObject([{ name: 'Lisbon in May', role: 'edit', state: 'link' }]);
+  expect(await shared()).toEqual([header.id]);
+  expect(JSON.stringify(await client.inventory())).not.toContain(link.split('#')[1]);
+
+  const mia = new TupaClient('https://example.test', undefined, transport);
+  await mia.register('mia@example.test', 'only a disposable fixture');
+  await mia.join(link.split('#')[1]!);
+  await client.revokeInvite(trip.id, id);
+  expect(await people()).toMatchObject([{ role: 'edit', state: 'active', expiresAt: null }]);
+  expect(await shared()).toEqual([header.id]);
+  // The page is about one's own things, so a joined zone is not among them.
+  expect((await mia.inventory()).zones.map((zone) => zone.id)).not.toContain(trip.id);
+  await client.removeMember(trip.id, (await client.members(trip.id)).items.at(-1)!.id);
+  expect(await people()).toEqual([]);
+  expect(await shared()).toEqual([]);
+});
+
+it('keeps one small copy beside a photo, and lists those that have none', async () => {
+  const { client, app, post, transport, personal, trip } = await filled();
+  const photo = new Uint8Array(100_000).fill(7);
+  const assetId = await hash(photo);
+  await client.upload(assetId, photo.buffer);
+  const { id } = await client.create('tupa.photo', { title: 'Tram', assetId, mime: 'image/jpeg' });
+  const missing = async () =>
+    (await client.inventoryRecords({ view: 'entries', thumbnail: false })).items.map(
+      ({ record }) => record.id,
+    );
+  expect(await missing()).toEqual([id]);
+  await expect(client.zoneThumbnail(personal, assetId)).rejects.toMatchObject({ status: 404 });
+
+  const small = new Uint8Array([0xff, 0xd8, 0xff, 1]);
+  await client.putThumbnail(personal, assetId, new Blob([small]));
+  await client.putThumbnail(personal, assetId, new Blob([new Uint8Array([0xff, 0xd8, 0xff, 2])]));
+  const kept = await client.zoneThumbnail(personal, assetId);
+  expect(kept.type).toBe('image/jpeg');
+  expect(new Uint8Array(await kept.arrayBuffer())).toEqual(small);
+  expect(new Uint8Array(await client.download(assetId))).toEqual(photo);
+  expect(await missing()).toEqual([]);
+  const { items } = await client.inventoryRecords({ view: 'things', types: ['tupa.photo'] });
+  expect(items[0]).toMatchObject({ bytes: photo.length, thumbnail: true });
+
+  // No picture, one that is larger than a thumbnail, one without an original, another zone.
+  const put = (zone: string, asset: string, data: Uint8Array<ArrayBuffer>) =>
+    client.putThumbnail(zone, asset, new Blob([data]));
+  const jpeg = (size: number) => {
+    const data = new Uint8Array(size);
+    data.set(small);
+    return data;
+  };
+  await expect(put(personal, assetId, new Uint8Array(9))).rejects.toMatchObject({ status: 415 });
+  await expect(put(personal, assetId, jpeg(65_537))).rejects.toMatchObject({ status: 413 });
+  await expect(put(personal, await hash(file), jpeg(60))).rejects.toMatchObject({ status: 422 });
+  await expect(put(trip.id, assetId, small)).rejects.toMatchObject({ status: 404 });
+  const mia = new TupaClient('https://example.test', undefined, transport);
+  await mia.register('mia@example.test', 'only a disposable fixture');
+  await expect(mia.zoneThumbnail(personal, assetId)).rejects.toMatchObject({ status: 404 });
+  const reader = await post('me/tokens', { scope: 'read', label: 'Reader' });
+  const answer = await app.request(`/v1/assets/${assetId}/thumbnail`, {
+    method: 'PUT',
+    headers: { Authorization: 'Bearer ' + reader.token, 'X-Zone-Id': personal },
+    body: small,
+  });
+  expect(answer.status).toBe(403);
+});

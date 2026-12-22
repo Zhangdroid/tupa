@@ -42,7 +42,7 @@ Open the address it prints. `/language` shows the design language. After changin
 [WenYuan Rounded SC](https://github.com/takushun-wu/wenyuanfonts) (文渊圆体) is free for commercial use under the [SIL Open Font License 1.1](fonts/LICENSE.md). It is one variable font with weights from 100 to 900 and real italics for Latin on the `ital` axis. Use the class `t-italic` on the web, because `font-style: italic` slants Chinese too.
 
 - **Web:** `fonts/fonts.css` splits the font into three files (4.8 MB in total), and a browser downloads only the files whose characters are on the page. Together they cover Latin, Greek, Cyrillic, Japanese kana and the 6,763 characters of GB 2312. Other characters use the system font.
-- **iOS and Android:** bundle `fonts/TupaRounded.ttf` (10 MB). The license lets a smaller file keep the original name only on the web, so this one is called Tupa Rounded. [native.py](fonts/native.py) makes it.
+- **iOS and Android:** bundle `fonts/TupaRounded.ttf` (10 MB) and `fonts/TupaRoundedLatin.ttf` (1.5 MB), which Traditional Chinese and Japanese use. The license lets a smaller file keep the original name only on the web, so this one is called Tupa Rounded. [native.py](fonts/native.py) makes it.
 - **Korean, Arabic, Hebrew, Thai and Hindi** are not in the font and use the system font.
 
 The files come from revision `3e2abb7`. Run [`fonts/subset.py`](fonts/subset.py) to make them again. Do not offer them as fonts to install.

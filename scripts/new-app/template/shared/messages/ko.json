@@ -1,0 +1,35 @@
+{
+  "intro": {
+    "one": {
+      "title": "간직할 것을\n*한곳에*",
+      "body": "이 앱으로 무엇을 하는지 한두 문장으로 적으세요."
+    },
+    "two": {
+      "title": "어느 기기에서나\n*내 것*",
+      "body": "연결이 없어도 쓸 수 있고, 나중에 동기화돼요."
+    }
+  },
+  "nav": {
+    "label": "메인",
+    "add": "추가",
+    "item": "새 항목"
+  },
+  "home": {
+    "title": "Sample",
+    "empty": "아직 아무것도 없어요",
+    "emptyBody": "첫 항목을 추가하면 여기에 나타나요.",
+    "count": "{count, plural, =0 {오늘은 아직 없어요.} other {오늘 <b>#개</b>.}}"
+  },
+  "form": {
+    "new": "새 항목",
+    "edit": "항목 편집",
+    "title": "제목",
+    "titleExample": "아침 산책",
+    "day": "날짜",
+    "notes": "메모",
+    "notesExample": "어땠나요"
+  },
+  "error": {
+    "title": "제목을 적어 주세요"
+  }
+}

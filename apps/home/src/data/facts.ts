@@ -1,0 +1,83 @@
+import type { CloudRecord } from '@tupa/schemas';
+
+type Json = null | string | number | boolean | Json[] | { [key: string]: Json };
+
+export interface Fact {
+  /** The names of the fields that lead to it, such as `itineraryV1`, `place`. */
+  path: string[];
+  value: string | number | boolean;
+}
+
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+/** For machines, or shown elsewhere on the sheet. The original has all of it. */
+const quiet = new Set(['assetId', 'color', 'width', 'height', 'version', 'scene']);
+const names = ['title', 'name', 'subject', 'label'];
+
+const isEmpty = (value: Json) => value === null || value === '';
+
+/** Reads any payload, also one of an app that this page has never heard of. */
+export function factsOf(payload: CloudRecord['payload']): Fact[] {
+  const facts: Fact[] = [];
+  const walk = (value: Json, path: string[]) => {
+    if (isEmpty(value) || quiet.has(path.at(-1) ?? '')) return;
+    if (Array.isArray(value)) {
+      const plain = value.filter((entry) => typeof entry !== 'object' && !isEmpty(entry));
+      const words = plain.filter((entry) => !uuid.test(String(entry)));
+      if (words.length) facts.push({ path, value: words.join(', ') });
+      for (const entry of value) if (entry && typeof entry === 'object') walk(entry, path);
+      return;
+    }
+    if (value && typeof value === 'object') {
+      for (const [key, inner] of Object.entries(value)) walk(inner, [...path, key]);
+      return;
+    }
+    if (value === null || (typeof value === 'string' && uuid.test(value))) return;
+    facts.push({ path, value });
+  };
+  walk(payload as Json, []);
+  return facts;
+}
+
+/** The words that a person would call it by. Nothing when the record has none. */
+export function titleOf({ payload }: Pick<CloudRecord, 'payload'>, field?: string) {
+  const inner = Object.values(payload).filter(
+    (value) => typeof value === 'object' && value !== null && !Array.isArray(value),
+  );
+  for (const values of [payload, ...inner] as Record<string, unknown>[])
+    for (const name of field ? [field, ...names] : names) {
+      const value = values[name];
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    }
+  const { content, excerpt } = payload;
+  const text = typeof content === 'string' ? content : excerpt;
+  const line = typeof text === 'string' ? text.trim().split('\n')[0]! : '';
+  return line.length > 80 ? line.slice(0, 80).replace(/\s?\S*$/, '') : line || undefined;
+}
+
+/** `startDay` becomes "Start day", and `itineraryV1` "Itinerary". */
+export function readable(name: string) {
+  const words = name
+    .replace(/V\d+$/, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Files that a browser shows without running anything in them. */
+const safe =
+  /^(application\/pdf|image\/(png|jpeg|webp|gif|avif)|(video|audio)\/[\w.+-]+|text\/plain)$/;
+export const opensInBrowser = (mime: string) => safe.test(mime);
+
+/** What the bytes are, because a record may not say it, or say it wrong. */
+export function sniff(bytes: Uint8Array): string | undefined {
+  const head = String.fromCharCode(...bytes.subarray(0, 12));
+  if (head.startsWith('%PDF-')) return 'application/pdf';
+  if (head.startsWith('\x89PNG')) return 'image/png';
+  if (head.startsWith('\xff\xd8\xff')) return 'image/jpeg';
+  if (head.startsWith('GIF8')) return 'image/gif';
+  if (head.startsWith('RIFF') && head.slice(8) === 'WEBP') return 'image/webp';
+  if (/^....ftypavi[fs]/s.test(head)) return 'image/avif';
+  return undefined;
+}

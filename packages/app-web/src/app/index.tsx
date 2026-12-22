@@ -1,9 +1,15 @@
-import { useSavedScheme } from '@tupa/account/react';
+import { loadAccountMessages, useSavedScheme } from '@tupa/account/react';
 import { PageSwitch, Stage } from '@tupa/controls';
 import type { PalettePair } from '@tupa/scenes';
 import type { ReactNode } from 'react';
 import { SheetsProvider } from '../form';
-import { LanguageProvider, type MessageLoaders, useTranslations } from '../i18n';
+import {
+  LanguageProvider,
+  type Language,
+  languages,
+  type MessageLoaders,
+  useTranslations,
+} from '../i18n';
 import { Empty } from '../parts';
 import { PhotoProvider, usePhotoStage } from '../photo';
 import { useSnapshot } from '../records';
@@ -12,17 +18,33 @@ import { type AppInfo, SessionProvider, useSession } from '../session';
 
 type Module = Promise<{ default: Record<string, unknown> }>;
 /** Texts of the app, one loader for each language. The shared texts come along by themselves. */
-export type AppMessages = Record<keyof MessageLoaders, () => Module>;
+export type AppMessages = Record<Language, () => Module>;
 
-const both = async (shared: Module, own: Module) => ({
-  ...(await shared).default,
-  ...(await own).default,
-});
+/** What every app says, such as "Save", in each language. */
+const shared: AppMessages = {
+  en: () => import('@tupa/messages/en'),
+  'zh-Hans': () => import('@tupa/messages/zh-Hans'),
+  'zh-Hant': () => import('@tupa/messages/zh-Hant'),
+  ja: () => import('@tupa/messages/ja'),
+  ko: () => import('@tupa/messages/ko'),
+  fr: () => import('@tupa/messages/fr'),
+  de: () => import('@tupa/messages/de'),
+  es: () => import('@tupa/messages/es'),
+};
 /** Call it once, outside of components. */
-export const appMessages = (own: AppMessages): MessageLoaders => ({
-  en: () => both(import('@tupa/messages/en'), own.en()),
-  'zh-Hans': () => both(import('@tupa/messages/zh-Hans'), own['zh-Hans']()),
-});
+export const appMessages = (own: AppMessages): MessageLoaders => {
+  const loader = (language: Language) => async () => {
+    const [common, texts] = await Promise.all([
+      shared[language](),
+      own[language](),
+      loadAccountMessages(language),
+    ]);
+    return { ...common.default, ...texts.default };
+  };
+  return Object.fromEntries(
+    languages.map((language) => [language, loader(language)]),
+  ) as MessageLoaders;
+};
 
 export interface AppFrameProps {
   app: AppInfo;

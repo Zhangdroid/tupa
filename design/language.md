@@ -136,7 +136,7 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 
 ## Text
 
-One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy comes from size, space and emphasis, not from a color other than ink or from capitals.
+One font, WenYuan Rounded SC, for all languages it covers (**Owner**). It has the characters of Simplified Chinese. In Traditional Chinese, Japanese and Korean it writes the Latin letters and numbers, and the system font writes the rest, so that no word mixes two fonts. Hierarchy comes from size, space and emphasis, not from a color other than ink or from capitals.
 
 | Size    | Class       | Pixels   | Use                   |
 | ------- | ----------- | -------- | --------------------- |

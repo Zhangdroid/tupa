@@ -24,7 +24,7 @@ import {
 } from '../core/platform';
 
 /** How many people one link can bring in, and how many links a zone can have at once. */
-const peoplePerLink = 30;
+export const peoplePerLink = 30;
 const linksPerZone = 20;
 /** Storage for someone who came through a link. Files in a shared zone count toward its owner. */
 export const invitedQuota = 200 * 1024 ** 2;

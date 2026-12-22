@@ -6,6 +6,12 @@
 	<array>
 		<string>en</string>
 		<string>zh-Hans</string>
+		<string>zh-Hant</string>
+		<string>ja</string>
+		<string>ko</string>
+		<string>fr</string>
+		<string>de</string>
+		<string>es</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Scan the code on your computer to sign in.</string>
@@ -19,6 +25,7 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>TupaRounded.ttf</string>
+		<string>TupaRoundedLatin.ttf</string>
 	</array>
 </dict>
 </plist>

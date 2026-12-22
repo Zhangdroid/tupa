@@ -1,0 +1,61 @@
+appId: one.tupa.trip
+name: Start a trip with nothing but a place
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: New trip
+    label: Choose a new trip
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: Create trip
+          label: Try to save it without a place
+      - assertVisible:
+          text: Name a place you want to go
+          label: The form says what is missing
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: Where to
+          label: Name a place
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The field has no name of its own on iPhone yet, only its example.
+      - tapOn:
+          text: Kyoto, Nara, Osaka
+          label: Name a place
+- inputText: Lisbon
+- tapOn:
+    text: Create trip|Save
+    label: Create the trip
+- assertVisible:
+    text: Lisbon.*
+    label: The trip opens under the name of the place
+- assertVisible:
+    text: When are you going\?
+    label: It asks for the dates, which can wait

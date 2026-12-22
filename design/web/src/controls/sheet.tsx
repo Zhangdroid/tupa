@@ -1,9 +1,10 @@
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { materials, scheme } from '../engine/materials';
 import { clamp } from '../engine/motion';
 import { addSheet, onFrame, shapeOf } from '../engine/stage';
 import { useLatest, useSpring } from '../hooks';
 import { useGrowth } from './growth';
+import { addSheetToast, TOAST_MS, type ToastOptions } from './toast';
 
 /** How far each card starts below the one before it, in pixels. */
 const TRAIL = 40;
@@ -33,6 +34,25 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
   const progress = useSpring(0, 'morph');
   const offset = useSpring(0, 'drag');
   useGrowth(surfaceRef, '.t-sheet-body');
+  const [note, setNote] = useState<
+    { message: string; at: number; undoLabel: string } & ToastOptions
+  >();
+  const [noted, setNoted] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let timer = 0;
+    const stop = addSheetToast((message, options) => {
+      setNote({ message, at: Date.now(), ...options });
+      setNoted(true);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => setNoted(false), TOAST_MS);
+    });
+    return () => {
+      stop();
+      clearTimeout(timer);
+      setNoted(false);
+    };
+  }, [open]);
   const requestClose = useLatest(() => onOpenChange(false));
 
   useEffect(() => {
@@ -158,6 +178,21 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
         </h2>
         <div className="t-sheet-body">{children}</div>
         {footer && <div className="t-sheet-footer">{footer}</div>}
+        <div className="t-note" role="status" data-on={noted || undefined} inert={!noted}>
+          <span key={note?.at}>{note?.message}</span>
+          {note?.onUndo && (
+            <button
+              type="button"
+              className="t-toast-action"
+              onClick={() => {
+                setNoted(false);
+                note.onUndo!();
+              }}
+            >
+              {note.undoLabel}
+            </button>
+          )}
+        </div>
       </div>
     </dialog>
   );

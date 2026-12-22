@@ -5,19 +5,9 @@ import { drawLens, setDock, shapeOf, wake } from '../engine/stage';
 import { useLatest, useSpring } from '../hooks';
 import { Icon, type IconName } from '../icon';
 import { type Choice, useSegments } from './segmented';
+import { setDockToast, type ShowToast, TOAST_MS } from './toast';
 
 const SIZE = 64;
-const TOAST_MS = 3800;
-
-export interface ToastOptions {
-  /** Adds an undo button. */
-  onUndo?: () => void;
-}
-type ShowToast = (message: string, options: ToastOptions) => void;
-let showToast: ShowToast | undefined;
-
-/** Shows a short message that separates from the toolbar. Needs a Dock on the page. */
-export const toast = (message: string, options: ToastOptions = {}) => showToast?.(message, options);
 
 export interface AddItem {
   id: string;
@@ -220,7 +210,7 @@ export const Dock = <T extends string>({
       shown.to(1);
       hideAfter(TOAST_MS);
     };
-    showToast = show;
+    const stopShowing = setDockToast(show, labels.undo);
     action.addEventListener(
       'click',
       () => {
@@ -264,9 +254,9 @@ export const Dock = <T extends string>({
     return () => {
       controller.abort();
       clearTimeout(timer);
-      if (showToast === show) showToast = undefined;
+      stopShowing();
     };
-  }, [pulled, shown]);
+  }, [pulled, shown, labels.undo]);
 
   /* The glass, which also places the elements on it */
   useEffect(() => {

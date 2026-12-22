@@ -18,6 +18,7 @@
     "cloud:roundtrip": "node scripts/verify/roundtrip.mjs",
     "build": "node scripts/build.mjs",
     "build:web": "node scripts/build-web.mjs",
+    "check:flows": "node scripts/verify/flows.mjs",
     "check:screens": "node scripts/verify/screens.mjs",
     "new-app": "node scripts/new-app/create.mjs",
     "design:tokens": "node design/tokens/build.ts",
@@ -27,7 +28,8 @@
     "esbuild": "0.28.2",
     "playwright-core": "1.63.0",
     "typescript": "^7.1.2",
-    "vite-plus": "^1.11.1"
+    "vite-plus": "^1.11.1",
+    "yaml": "^2.9.1"
   },
   "engines": {
     "node": ">=24.11"

@@ -1,5 +1,5 @@
 import type { Lang } from '../content';
-import { CONNECTOR, pageHref } from '../address';
+import { CONNECTOR, pageHref, TRIP } from '../address';
 import { ChatGPT, Claude } from '../sections/Logos';
 import type { Text } from './kit';
 
@@ -25,7 +25,7 @@ const en: Text = {
             preview. Everything in the link stays on your device.
           </p>
           <p>
-            The links need the first Trip app for iPhone, which isn’t on the App Store yet. The
+            The links open in <a href={TRIP}>Trip for iPhone</a> or in Trip on your own server. The
             connector has nothing to do with your own Tupa server and can’t reach it.
           </p>
         </>
@@ -211,8 +211,8 @@ const zh: Text = {
             会显示同样的预览。链接里的内容不会离开你的设备。
           </p>
           <p>
-            链接需要第一版 iPhone Trip，它还没有上架 App Store。连接器和你自己的 Tupa
-            服务器没有关系，也访问不到它。
+            链接可以在 <a href={TRIP}>iPhone 版 Trip</a> 里打开，也可以在你自己服务器上的 Trip
+            里打开。连接器和你的服务器没有关系，也访问不到它。
           </p>
         </>
       ),

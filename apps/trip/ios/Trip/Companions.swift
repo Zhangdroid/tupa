@@ -33,7 +33,23 @@ struct InviteSheet: View {
       // "Me" would be someone else for everyone who joins.
       guard let me = trip.me, me.member == nil, let own = account.own else { return }
       try store.claim(me, as: own, naming: true, in: trip)
+    } more: {
+      copy
     }
+  }
+
+  /// For someone who wants the plan and not the company.
+  @ViewBuilder private var copy: some View {
+    let link = store.plan(trip.id)?.copyLink
+    VStack(alignment: .leading, spacing: 8) {
+      Text(t("copy.title")).font(tupaFont(18, .semibold)).accessibilityAddTraits(.isHeader)
+      Text(t(link == nil ? "copy.large" : "copy.body")).foregroundStyle(.muted)
+      if let link {
+        ShareLink(item: link, subject: Text(trip.title)) { Text(t("copy.send")) }
+          .buttonStyle(QuietButton()).padding(.top, 6)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 

@@ -1,0 +1,40 @@
+export interface ToastOptions {
+  /** Adds an undo button. */
+  onUndo?: () => void;
+}
+export type ShowToast = (message: string, options: ToastOptions) => void;
+/** The toolbar knows the words of the app, so it tells the sheet what undo is called. */
+type ShowInSheet = (message: string, options: ToastOptions & { undoLabel: string }) => void;
+
+/** How long a message stays. */
+export const TOAST_MS = 3800;
+
+let dock: { show: ShowToast; undoLabel: string } | undefined;
+/** Open sheets. The last one lies on top. */
+const sheets: ShowInSheet[] = [];
+
+/** The toolbar shows messages from now on. Returns how to stop. */
+export function setDockToast(show: ShowToast, undoLabel: string) {
+  const own = { show, undoLabel };
+  dock = own;
+  return () => {
+    if (dock === own) dock = undefined;
+  };
+}
+/** An open sheet covers the toolbar, so it shows messages itself. Returns how to stop. */
+export function addSheetToast(show: ShowInSheet) {
+  sheets.push(show);
+  return () => {
+    sheets.splice(sheets.indexOf(show), 1);
+  };
+}
+
+/**
+ * Shows a short message that separates from the toolbar, or at the top of an open sheet. Needs a
+ * Dock on the page. It is safe to close the sheet right after it.
+ */
+export const toast: (message: string, options?: ToastOptions) => void = (message, options = {}) => {
+  dock?.show(message, options);
+  // A sheet that closes with this message leaves it to the toolbar.
+  setTimeout(() => sheets.at(-1)?.(message, { ...options, undoLabel: dock?.undoLabel ?? '' }), 60);
+};
