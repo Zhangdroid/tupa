@@ -245,6 +245,8 @@
       HStack {
         Text(title).font(tupaFont(28, .bold, relativeTo: .title)).tracking(-0.4)
           .fixedSize(horizontal: false, vertical: true)
+          // It stays in place above the page, so it grows less than the words below it.
+          .dynamicTypeSize(...DynamicTypeSize.accessibility1)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: 12)
         Button {
