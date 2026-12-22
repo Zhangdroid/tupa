@@ -711,7 +711,9 @@ export class Hero implements Scene {
   private render(gl: WebGL2RenderingContext, target: SceneTarget) {
     const { view, programs, textures, vao } = this;
     const [, , fullW, fullH] = target.viewport;
-    const size = Math.min(1, Math.sqrt((this.build > 0 ? PIXELS.stone : PIXELS.cards) / (fullW * fullH))) * this.detail;
+    const size =
+      Math.min(1, Math.sqrt((this.build > 0 ? PIXELS.stone : PIXELS.cards) / (fullW * fullH))) *
+      this.detail;
     const w = Math.round(fullW * size);
     const h = Math.round(fullH * size);
     const lens = this.lens!;

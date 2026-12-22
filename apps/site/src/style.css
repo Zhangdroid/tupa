@@ -471,6 +471,9 @@ h1 {
   padding-top: clamp(24px, 3vw, 48px);
   scroll-margin-top: 72px;
 }
+#agents .lead {
+  max-width: 37em;
+}
 .agents {
   display: grid;
   grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
@@ -687,7 +690,8 @@ html:not(.t-gl) .apps {
   width: 1px;
   height: 1px;
   overflow: clip;
-  clip-path: inset(50%);
+  /* The glass copies text that lies behind it, but not text without any opacity. */
+  opacity: 0;
 }
 .note {
   max-width: 62em;

@@ -431,7 +431,18 @@ void main(){
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.f);
     if (b.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
     for (const [x, y, X, Y] of boxes)
-      gl.blitFramebuffer(x, ch - Y, X, ch - y, x, ch - Y, X, ch - y, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.blitFramebuffer(
+        x,
+        ch - Y,
+        X,
+        ch - y,
+        x,
+        ch - Y,
+        X,
+        ch - y,
+        gl.COLOR_BUFFER_BIT,
+        gl.NEAREST,
+      );
     if (b.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   };
   const pyramid = (t: NonNullable<typeof tex>, boxes: Box[]) => {
@@ -981,6 +992,7 @@ void main(){
       if (ok && quality > 0.55) {
         quality *= 0.8;
         size();
+        lagged = LAG;
         return true;
       }
       return false;

@@ -211,7 +211,7 @@ const collectElements = (layer: Layer, wanted: (kind: GlassKind) => boolean) =>
     .map(([element, { kind }]) => cutOff(element, elementGlass(element, kind)))
     .filter(isItem);
 
-const describe = (root: HTMLElement, scenes: Frame['scenes']): Frame => {
+const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): Frame => {
   const angle = -2.16 + (light / innerWidth - 0.5) * 0.9;
   const menu = [...menus].find((item) => item.isLive());
   const menuGlass = [...menus].map((item) => item.glass()).find((items) => items.length) ?? [];
@@ -221,7 +221,7 @@ const describe = (root: HTMLElement, scenes: Frame['scenes']): Frame => {
     scenes,
     dark: isDark(),
     scroll: scrollY,
-    calm: scenes.length > 0 && performance.now() > awakeUntil && !busy,
+    calm: scenes.some((item) => item.isLive()) && performance.now() > awakeUntil && !busy,
     px: pointer.x,
     py: pointer.y,
     lx: Math.cos(angle),
@@ -256,7 +256,8 @@ const watchSpeed = (elapsed: number) => {
   if (elapsed > 30 && elapsed < 400) slow++;
   else fast++;
   if (slow + fast > 50) {
-    if (slow > fast) Glass.lower();
+    // A new size empties the canvases, so another frame has to follow.
+    if (slow > fast && Glass.lower()) awakeUntil = Math.max(awakeUntil, performance.now() + 50);
     slow = fast = 0;
   }
 };
