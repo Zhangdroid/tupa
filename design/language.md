@@ -109,6 +109,7 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 
 - **Owner.** Every page is finished, also setup and sign-in: the logo, a footer, and something worth looking at.
 - One main thing on a screen, with generous space around it. Prefer things on the page over boxes. A card is for something you act on or that moves as one.
+- **Owner.** Cards in a list that lead somewhere, such as the apps on the home page, all have the same height on every screen. The longest words set it. The names stand on one line across a row, and so do the icons. `pnpm check:screens` finds a card that differs.
 - **Owner.** A long list reads like the board of a station: one line for each thing, in the same columns, with the fact people look for first, such as the time, at the start. Notes, addresses and links wait one tap away. What is over keeps only its name.
 - **Owner.** What is on now, or comes next, is the one line that opens into a card. It has the light, says how long is left in words, and holds the one thing to do there. In Trip that is the way to it. Say this fact once on a screen.
 - **Owner.** An empty part offers what fits it. Two free hours in a day are a button that adds a plan at that time.
