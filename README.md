@@ -22,7 +22,7 @@ When it says that Tupa is verified, leave that terminal open. In a second one, r
 
 Or ask a coding agent:
 
-> Set up Tupa for me. Read AGENTS.md, show me the plan first, and leave the first account for me to create.
+> Set up Tupa for me. Follow https://tupa.one/setup.md
 
 The [setup guide](docs/operate/setup.md) covers the first account, a NAS, Docker and Cloudflare. This repository holds the backend, the shared design base and the apps. Tupa is young: Trip is the first app, and more are being built.
 

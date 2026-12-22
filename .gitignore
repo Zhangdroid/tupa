@@ -25,6 +25,7 @@ xcuserdata/
 *.p8
 *.p12
 *.log
+*.pid
 
 # Editor state
 .DS_Store
