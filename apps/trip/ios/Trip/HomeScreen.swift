@@ -130,10 +130,11 @@ private struct NextStop: View {
 struct KindMark: View {
   let kind: StopKind
   var body: some View {
-    Image(systemName: kind.icon)
-      .font(.system(size: 16, weight: .medium))
+    TupaIconView(kind.icon)
+      .frame(width: 22)
       .frame(width: 40, height: 40)
       .background(.ink.opacity(0.08), in: .circle)
+      .accessibilityElement(children: .ignore)
       .accessibilityLabel(t("kind.\(kind.rawValue)"))
   }
 }

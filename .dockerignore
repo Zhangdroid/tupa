@@ -17,6 +17,7 @@
 !design/web/src/
 !design/scenes/src/
 !design/tokens/generated/
+!design/icons/generated/
 !design/fonts/
 !apps/*/
 apps/*/ios/

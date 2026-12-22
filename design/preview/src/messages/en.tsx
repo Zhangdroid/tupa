@@ -134,6 +134,10 @@ export const en = {
     progress: 'Loading progress',
     reload: 'Reload',
   },
+  icons: {
+    heading: 'Icons',
+    hint: 'A thing keeps one light on, like the door in the logo. A plain control has no light',
+  },
   overlays: {
     heading: 'Overlays',
     openSheet: 'Open sheet',

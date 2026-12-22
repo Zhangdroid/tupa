@@ -6,6 +6,7 @@ import {
   Chip,
   Dock,
   HoldButton,
+  Icon,
   IconButton,
   Menu,
   Progress,
@@ -46,6 +47,7 @@ test('every control renders on a server without a document', () => {
       </AsyncButton>
       <HoldButton onConfirm={nothing}>Hold to delete</HoldButton>
       <IconButton icon="share" label="Share" />
+      <Icon name="suitcase" />
       <SwitchRow defaultChecked>Offline</SwitchRow>
       <Slider aria-label="Budget" value={30} />
       <Progress aria-label="Loading" value={0.5} />

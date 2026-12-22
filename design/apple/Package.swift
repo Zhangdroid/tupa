@@ -7,6 +7,7 @@ let package = Package(
   products: [.library(name: "TupaUI", targets: ["TupaUI"])],
   dependencies: [
     .package(name: "TupaTokens", path: "../tokens"),
+    .package(name: "TupaIcons", path: "../icons"),
     .package(name: "TupaScenes", path: "../scenes/native"),
   ],
-  targets: [.target(name: "TupaUI", dependencies: ["TupaTokens", "TupaScenes"])])
+  targets: [.target(name: "TupaUI", dependencies: ["TupaTokens", "TupaIcons", "TupaScenes"])])

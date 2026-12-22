@@ -12,6 +12,8 @@ import {
   HoldButton,
   Icon,
   IconButton,
+  icons,
+  type IconName,
   Menu,
   Progress,
   RadioGroup,
@@ -325,6 +327,18 @@ const Controls = () => {
       </Card>
       <Loading />
       <Overlays />
+      <Card className="all">
+        <h2>{t.icons.heading}</h2>
+        <ul className="icons">
+          {(Object.keys(icons) as IconName[]).map((name) => (
+            <li key={name}>
+              <Icon name={name} />
+              <code>{name}</code>
+            </li>
+          ))}
+        </ul>
+        <span className="hint">{t.icons.hint}</span>
+      </Card>
     </section>
   );
 };

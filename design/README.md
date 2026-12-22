@@ -6,6 +6,9 @@ Shared tokens and basic controls for Tupa apps. Every platform is written native
 tokens/
   tokens.json   The only file to edit: colors, sizes, radii and springs
   build.ts      Writes tokens/generated for CSS, TypeScript, Swift and Kotlin
+icons/
+  draw.py       The drawings of all interface icons, and the script that writes generated/
+  generated/    SVG files, and code for the web, Swift and Kotlin
 fonts/          WenYuan Rounded SC as web files, Tupa Rounded for native apps, the license and the scripts
 brand/          App icons: Tupa (light and dark) and Trip
 scenes/         Grain illustrations: six scenes for the web, and the same in C and Metal in scenes/native
@@ -35,16 +38,17 @@ Open the address it prints. After changing `tokens.json`, run `pnpm design:token
 
 Made by the project owner on 2026-12-21.
 
-| Topic         | Decision                                                                                                                                                                                            |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platforms     | iOS, Android and web, each written natively. Tokens are shared. Controls match closely, not to the pixel.                                                                                           |
-| Color         | Black and white, each with a little color. No theme color in the controls, and no red as an accent.                                                                                                 |
-| Web           | React and TypeScript, with TanStack Start, which deploys to Cloudflare Workers.                                                                                                                     |
-| Language      | English is the default everywhere. Chinese and other languages are translations.                                                                                                                    |
-| Background    | One plain color, `page` in the tokens, on every screen of every app. No waves, gradients or patterns. Particle scenes have a transparent background, so the grains sit directly on it.              |
-| Font          | WenYuan Rounded SC for Chinese and English.                                                                                                                                                         |
-| Icons         | The Tupa icon is a lit door in an arch. Trip keeps its arch. Design the icon of any other app when that app is built.                                                                               |
-| Illustrations | Fine glowing grain with small and large particles, and scenes that morph into each other between pages. Every app shares this style. The finest grain, dense enough to cover (`GRAIN` in `scenes`). |
+| Topic           | Decision                                                                                                                                                                                            |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Platforms       | iOS, Android and web, each written natively. Tokens are shared. Controls match closely, not to the pixel.                                                                                           |
+| Color           | Black and white, each with a little color. No theme color in the controls, and no red as an accent.                                                                                                 |
+| Web             | React and TypeScript, with TanStack Start, which deploys to Cloudflare Workers.                                                                                                                     |
+| Language        | English is the default everywhere. Chinese and other languages are translations.                                                                                                                    |
+| Background      | One plain color, `page` in the tokens, on every screen of every app. No waves, gradients or patterns. Particle scenes have a transparent background, so the grains sit directly on it.              |
+| Font            | WenYuan Rounded SC for Chinese and English.                                                                                                                                                         |
+| Icons           | The Tupa icon is a lit door in an arch. Trip keeps its arch. Design the icon of any other app when that app is built.                                                                               |
+| Interface icons | A solid shape with one lit opening, like the door in the Tupa icon. Plain controls are lines without light.                                                                                         |
+| Illustrations   | Fine glowing grain with small and large particles, and scenes that morph into each other between pages. Every app shares this style. The finest grain, dense enough to cover (`GRAIN` in `scenes`). |
 
 ## Principles
 
@@ -73,6 +77,18 @@ The files come from revision `3e2abb7`. Run [`fonts/subset.py`](fonts/subset.py)
 ```
 
 Give the box a size with CSS. To add a scene, write its surfaces in `scenes/src/shapes` and append its name in `scenes/src/cloud.ts`. Every scene has one source of warm light, stands on `GROUND`, and scatters into larger grains toward its edges.
+
+## Icons
+
+A **thing** (a suitcase, a server, a cat) is a solid dark shape with a rounded top. It stands on flat ground and has exactly one lit opening. A **control** (search, close, add) is a plain line and has no light, so buttons stay quiet.
+
+- **Web:** `<Icon name="suitcase" />` from `@tupa/controls`. The dark part takes the text color, and the light uses `--t-lit`. `icons` exports the raw paths, for example to draw them on a canvas.
+- **iOS:** add the package in `design/icons` and use `TupaIconView(.suitcase)`.
+- **Android:** `TupaIcon.path(TupaIcon.Suitcase.solid!!)` returns a Compose path.
+- **Anything else:** `icons/generated/svg` has one file for each icon.
+- **One color only**, such as an icon carved into a door: leave out `lit`. Its opening is already cut out of `solid`.
+
+To add an icon, describe it in [`icons/draw.py`](icons/draw.py) and run the script. The Swift and Kotlin files have not been compiled in an app yet.
 
 ## Use the controls in a web app
 

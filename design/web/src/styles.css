@@ -87,6 +87,14 @@ svg.t-icon {
   flex: none;
   display: block;
 }
+.t-icon .t-solid {
+  fill: currentColor;
+  stroke: none;
+}
+.t-icon .t-lit {
+  fill: var(--t-lit);
+  stroke: none;
+}
 :focus-visible {
   outline: 2px solid var(--t-ink);
   outline-offset: 3px;

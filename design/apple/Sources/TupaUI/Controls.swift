@@ -1,5 +1,7 @@
 #if os(iOS)
   import SwiftUI
+  // An app that uses these controls draws the same icons.
+  @_exported import TupaIcons
   import TupaTokens
 
   /// The one main action of a screen.

@@ -151,6 +151,27 @@ h1 {
     border-radius: 28px;
   }
 }
+.icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 24px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.icons li {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+.icons .t-icon {
+  width: 36px;
+  height: 36px;
+}
+.icons code {
+  font-size: 12px;
+  color: var(--t-muted);
+}
 .fl {
   display: grid;
   gap: 2px;

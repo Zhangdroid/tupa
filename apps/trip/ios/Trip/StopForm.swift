@@ -107,7 +107,7 @@ struct StopForm: View {
           kind = one
         } label: {
           HStack(spacing: 6) {
-            Image(systemName: one.icon).accessibilityHidden(true)
+            TupaIconView(one.icon).frame(width: 20)
             Text(t("kind.\(one.rawValue)"))
           }
             .font(tupaFont(15, .semibold, relativeTo: .subheadline))

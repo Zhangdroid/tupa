@@ -1,6 +1,7 @@
 import SwiftUI
 import TripCore
 import TupaScenes
+import TupaUI
 
 enum HomePage: Hashable { case trips, settings }
 enum TripPage: String, CaseIterable { case plan, ideas, money, list }
@@ -48,14 +49,14 @@ extension SceneName {
 }
 
 extension StopKind {
-  var icon: String {
+  var icon: TupaIcon {
     switch self {
-    case .activity: "figure.walk"
-    case .meal: "fork.knife"
-    case .stay: "bed.double"
-    case .flight: "airplane"
-    case .train: "tram"
-    case .transport: "bus"
+    case .activity: .pin
+    case .meal: .bowl
+    case .stay: .bed
+    case .flight: .plane
+    case .train: .train
+    case .transport: .car
     }
   }
 }
