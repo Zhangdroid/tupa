@@ -1,6 +1,6 @@
 import { addScene, Bar, Button, Chip, IconButton, setScheme } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
-import { GROUPS, LANGUAGES, SOURCES, useCopy, useLang, type Lang } from '../content';
+import { GROUPS, SOURCES, useCopy, useLang } from '../content';
 import { Lines } from './Lines';
 import { Hero } from '../scene/hero';
 import { clamp, step } from '../scene/math';
@@ -8,14 +8,12 @@ import { clamp, step } from '../scene/math';
 type Shown = { group: number } | { asked: number } | null;
 /** From here on the screen is filled with light, so the page can turn from night to day. */
 const DAY = 0.7;
+/** Where the scroll is, in screens: the arch builds, stands for a while, then the way in begins. */
+const BUILD = [0.06, 0.92] as const;
+const ENTER = 1.25;
+const INSIDE = 1.4;
 
-export const HeroSection = ({
-  onLang,
-  onInstall,
-}: {
-  onLang: (lang: Lang) => void;
-  onInstall: () => void;
-}) => {
+export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
   const lang = useLang();
   const { nav, hero: words } = useCopy();
   const section = useRef<HTMLElement>(null);
@@ -50,14 +48,17 @@ export const HeroSection = ({
     Object.assign(window, { __hero: scene });
     let night: boolean | undefined;
     const onScroll = () => {
-      const box = section.current!.getBoundingClientRect();
-      const gone = clamp(-box.top, 0, box.height - innerHeight);
-      const p = gone / Math.max(1, box.height - innerHeight);
-      scene.setScroll(p);
+      const screens = Math.max(0, -section.current!.getBoundingClientRect().top / innerHeight);
+      const p = clamp((screens - ENTER) / INSIDE);
+      scene.setScroll(clamp((screens - BUILD[0]) / (BUILD[1] - BUILD[0])), p);
       const { style } = pin.current!;
-      style.setProperty('--gone', `${-gone}px`);
+      style.setProperty('--gone', `${-Math.max(0, screens - ENTER) * innerHeight}px`);
       style.setProperty('--text', String(1 - step(0.1, 0.34, p)));
+      style.setProperty('--start', String(1 - step(0.02, 0.2, screens)));
+      // The next section comes out of the light once it fills the screen.
+      document.documentElement.style.setProperty('--rise', String(step(0.57, 0.67, p)));
       pin.current!.toggleAttribute('data-gone', p > 0.6);
+      document.documentElement.toggleAttribute('data-inside', screens > ENTER + 0.12);
       if (p > 0.2) setShown((now) => (now ? (scene.close(), null) : now));
       if (night !== p < DAY) {
         night = p < DAY;
@@ -90,7 +91,6 @@ export const HeroSection = ({
 
   const asked = shown && 'asked' in shown ? shown.asked : -1;
   const question = words.questions[asked];
-  const other = lang === 'en' ? 'zh' : 'en';
   return (
     <header className="hero" ref={section} id="top">
       <div className="pin" ref={pin} data-phase={phase} data-shown={shown ? '' : undefined}>
@@ -107,18 +107,9 @@ export const HeroSection = ({
           }}
         />
         <div className="top">
-          <span className="logo">
-            <img src="./tupa.svg" alt="" width="38" height="38" />
-            Tupa
-          </span>
-          <div>
-            <Button lang={other === 'zh' ? 'zh-Hans' : 'en'} onClick={() => onLang(other)}>
-              {LANGUAGES[other]}
-            </Button>
-            <Button variant="primary" onClick={onInstall}>
-              {nav.install}
-            </Button>
-          </div>
+          <Button variant="primary" onClick={onInstall}>
+            {nav.install}
+          </Button>
         </div>
         <div className="words">
           <p className="before" aria-hidden={phase === 1}>
@@ -168,6 +159,10 @@ export const HeroSection = ({
           )}
         </div>
         <p className="sample">{words.sample}</p>
+        <p className="cue" aria-hidden="true">
+          <i />
+          {words.scroll}
+        </p>
       </div>
     </header>
   );

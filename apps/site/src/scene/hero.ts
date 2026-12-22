@@ -65,6 +65,7 @@ export class Hero implements Scene {
   private go = 1;
   private build = 0;
   private hold = 0;
+  private wanted = 0;
   private phase: 0 | 1 = 0;
   private readonly lamp: Spring = { x: 0, v: 0, to: 0 };
   private readonly dim: Spring = { x: 0, v: 0, to: 0 };
@@ -227,10 +228,11 @@ export class Hero implements Scene {
     if (this.textures.atlas) this.jobs.push(this.paint);
     wake();
   }
-  setScroll(progress: number) {
-    this.scroll = progress;
+  /** `built` runs from the scattered memories to the arch, `inside` from there through the door. */
+  setScroll(built: number, inside: number) {
+    this.wanted = built;
+    this.scroll = inside;
     this.moved = performance.now();
-    if (progress > 0.04 && this.build < 1) this.hold = 9;
     wake();
   }
   movePointer(x: number, y: number, inside = true) {
@@ -368,7 +370,7 @@ export class Hero implements Scene {
   }
   finish() {
     if (this.build >= 1) return;
-    this.build = 1;
+    this.build = this.wanted = 1;
     this.lamp.to = 1;
     this.setPhase(1);
     wake();
@@ -568,7 +570,10 @@ export class Hero implements Scene {
     if (!this.ready || this.closed || this.frozen || (this.still && this.settled())) return false;
     /* With nobody moving, only the dust and the lantern drift. Half the frames are enough for that. */
     this.resting =
-      !this.still && this.build >= 1 && performance.now() - this.moved > 2500 && this.settled();
+      !this.still &&
+      this.build === this.wanted &&
+      performance.now() - this.moved > 2500 &&
+      this.settled();
     clearTimeout(this.nap);
     if (this.resting) this.nap = window.setTimeout(() => wake(1), 24);
     return !this.resting;
@@ -612,11 +617,12 @@ export class Hero implements Scene {
   private advance(dt: number) {
     this.time += this.still ? 0 : dt;
     this.hold += dt;
-    if (this.build < 1 && this.hold > 2.1) {
-      this.build = Math.min(1, this.build + dt / (this.hold > 8.9 ? 1.6 : 5.2));
-      this.lamp.to = 1;
-      if (this.build > 0.42) this.setPhase(1);
-    }
+    /* The arch follows the scroll in both directions. A wheel moves in steps, so it is eased. */
+    const wanted = this.still || this.busy ? 1 : this.wanted;
+    this.build += (wanted - this.build) * Math.min(1, dt * 7);
+    if (Math.abs(wanted - this.build) < 0.0008) this.build = wanted;
+    if (!this.busy) this.lamp.to = this.build > 0.004 ? 1 : 0;
+    this.setPhase(this.build > 0.56 ? 1 : 0);
     const drift = Math.min(1, dt * 3);
     this.look.x += ((this.pointer.inside ? this.pointer.x : 0) - this.look.x) * drift;
     this.look.y += ((this.pointer.inside ? this.pointer.y : 0) - this.look.y) * drift;
@@ -809,8 +815,8 @@ export class Hero implements Scene {
   ) {
     this.frozen = true;
     this.hold = 1.6;
-    this.build = build;
-    this.setPhase(build > 0.42 ? 1 : 0);
+    this.build = this.wanted = build;
+    this.setPhase(build > 0.56 ? 1 : 0);
     if (build > 0) this.lamp.to = 1;
     this.scroll = options.scroll ?? 0;
     if (options.x !== undefined) {

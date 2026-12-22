@@ -9,7 +9,7 @@ import { NOISE, OUTPUT } from './shaders';
 
 const VERTEX = `out vec2 at; void main(){ at=vec2(gl_VertexID&1,gl_VertexID>>1); gl_Position=vec4(at*2.-1.,0.,1.); }`;
 
-/** Shapes 0 to 3 are the laptop, the storage box, the rack and the cloud. 4 is the seed they grow from. */
+/** Shapes 0 to 3 are the laptop, the storage box, the rack and the cloud. 4 is the seed they grow from, 5 a doorway with a letter. */
 const TRACE = `in vec2 at; out vec4 o; uniform int from, to; uniform float f, aspect; uniform vec2 turn, size, shift; uniform vec3 lamp;
 ${NOISE}
 const vec3 GOLD=vec3(1.,.42,.11), CREAM=vec3(1.,.86,.60);
@@ -20,8 +20,10 @@ float join(float a, float b, float k){ float h=max(k-abs(a-b),0.)/k; return min(
 float cut(float a, float b, float k){ return -join(-a,b,k); }
 /* The doorway of each shape: middle at the foot, front, depth, half width, height of the straight part */
 struct Door { vec2 foot; float deep, r, spring; };
-Door door(int s){ if(s==1) return Door(vec2(-.48,.56),.21,.215,.50); if(s==2) return Door(vec2(-.735,.47),.19,.165,.33); return Door(vec2(-.5,.665),.24,.170,.29); }
+Door door(int s){ if(s==1) return Door(vec2(-.48,.56),.21,.215,.50); if(s==5) return Door(vec2(-.80,.275),.34,.34,.80); if(s==2) return Door(vec2(-.735,.47),.19,.165,.33); return Door(vec2(-.5,.665),.24,.170,.29); }
 float carve(vec3 p, int s, float d){ Door k=door(s); vec3 q=p-vec3(0.,k.foot); return cut(d,max(arch(q.xy,k.r,k.spring),-q.z-k.deep),.022); }
+/* The letter, held in the air in front of the door */
+vec3 note(vec3 p){ p-=vec3(.34,-.02,.72); float c=cos(-.16), s=sin(-.16); p=vec3(c*p.x+s*p.y,-s*p.x+c*p.y,p.z); c=cos(.34); s=sin(.34); p=vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z); c=cos(-.24); s=sin(-.24); return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z); }
 vec3 lid(vec3 p){ p-=vec3(0.,-.548,-.43); float c=cos(.24), s=sin(.24); return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z); }
 float shape(vec3 p, int s){
   if(s==0){
@@ -44,6 +46,10 @@ float shape(vec3 p, int s){
     float d=length(p-vec3(-.76,-.20,0.))-.35; d=join(d,length(p-vec3(-.34,.10,-.06))-.47,.13); d=join(d,length(p-vec3(.22,.20,-.09))-.55,.13); d=join(d,length(p-vec3(.76,-.13,0.))-.41,.13);
     d=join(d,length(p-vec3(.02,-.16,.12))-.50,.13); d=join(d,length(p-vec3(-.46,-.22,.20))-.34,.12); d=join(d,length(p-vec3(.50,-.20,.20))-.36,.12);
     d=cut(d,p.y+.5,.10); float porch=max(arch(p.xy-vec2(0.,-.5),.212,.29),abs(p.z-.45)-.205)-.012; return carve(p,3,join(d,porch,.10));
+  }
+  if(s==5){
+    float d=max(arch(p.xy-vec2(0.,-.80),.62,.98),abs(p.z)-.24)-.035; d=cut(d,abs(max(arch(p.xy-vec2(0.,-.80),.50,.98),-p.z+.20))-.006,.012); d=min(carve(p,5,d),box(p-vec3(0.,-.845,.16),vec3(.80,.045,.56),.018));
+    return min(d,box(note(p),vec3(.36,.235,.014),.012));
   }
   return length(p-vec3(0.,-.22,0.))-.40;
 }
@@ -85,13 +91,23 @@ Paint paint(vec3 p, vec3 n, int s){
     if(!rail&&n.z>.5&&p.z>.46){ vec2 v=vec2(p.x+.435,y-k*.29); float i=clamp(floor(v.x/.062+.5),0.,3.), d=length(v-vec2(i*.062,.0)); float on=step(.45,hash(vec2(i,k*7.+1.))); m.shine=mix(vec3(.05,.10,.09),vec3(1.,.60,.24)*1.5,on)*smoothstep(.0145,.0115,d); m.color*=mix(.4,1.,smoothstep(.018,.022,d)); }
     return inside(p,n,2,m);
   }
+  if(s==5){
+    vec3 q=note(p); if(box(q,vec3(.36,.235,.014),.012)<.004){
+      Paint m=Paint(vec3(.64,.60,.51),vec3(0.),.08); if(q.z>0.){
+        vec2 u=vec2(abs(q.x),q.y); float flap=abs(u.y-(.215-(1.-u.x/.36)*.235))/1.2, low=abs(u.y+.215-(1.-u.x/.36)*.17)/1.2; m.color*=1.-.34*smoothstep(.0055,.001,min(flap,u.y<0.?low:1.)); m.color*=.94+.06*smoothstep(-.02,.02,u.y-(.215-(1.-u.x/.36)*.235));
+        float seal=length(q.xy-vec2(0.,-.01))-.062; if(seal<.002){ m.color=mix(m.color,vec3(.46,.17,.045)*mix(1.,.72,smoothstep(-.014,-.010,seal)),smoothstep(.002,-.001,seal)); m.gloss=.35; float w=arch(q.xy-vec2(0.,-.042),.021,.024); m.color=mix(m.color,vec3(.95,.72,.42),smoothstep(.0015,-.0015,w)); }
+      }
+      return m;
+    }
+    return inside(p,n,5,Paint(p.y<-.79?vec3(.36,.345,.31):green*1.15,vec3(0.),.30));
+  }
   if(s==3) return inside(p,n,3,Paint(vec3(.60,.575,.52),vec3(0.),.0));
   return Paint(vec3(.60,.575,.52),vec3(0.),.2);
 }
 vec3 normal(vec3 p){ vec2 e=vec2(1.,-1.)*.0009; return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx)); }
 float shadow(vec3 p, vec3 l, float soft){ float t=.012, s=1.; for(int i=0;i<30;i++){ float h=map(p+l*t); s=min(s,.5+.5*h/(soft*t)); if(s<=0.||t>2.8) break; t+=clamp(h,.012,.22); } s=max(s,0.); return s*s*(3.-2.*s); }
 float open(vec3 p, vec3 n, float reach){ float a=0., w=1.; for(int i=1;i<=5;i++){ float h=reach*float(i)/5.; a+=(h-map(p+n*h))*w; w*=.72; } return clamp(1.-a*1.15/reach*.42,0.,1.); }
-float foot(int s){ return s==0?-.622:s==1?-.651:s==2?-.822:s==3?-.516:-.66; }
+float foot(int s){ return s==0?-.622:s==1?-.651:s==2?-.822:s==3?-.516:s==5?-.890:-.66; }
 void main(){
   vec2 v=(at*size+shift)/size*2.-1.; float k=3.5*min(1.,aspect); vec3 ro=vec3(0.,0.,4.6), rd=normalize(vec3(v.x*aspect/k,v.y/k,-1.));
   float c=cos(turn.y), s=sin(turn.y); ro=vec3(ro.x,c*ro.y+s*ro.z,-s*ro.y+c*ro.z); rd=vec3(rd.x,c*rd.y+s*rd.z,-s*rd.y+c*rd.z); c=cos(turn.x); s=sin(turn.x); ro=vec3(c*ro.x-s*ro.z,ro.y,s*ro.x+c*ro.z); rd=vec3(c*rd.x-s*rd.z,rd.y,s*rd.x+c*rd.z); ro.y+=.06;
@@ -144,7 +160,13 @@ export class HostStage {
   private readonly still = calm();
   private readonly watchers: (IntersectionObserver | ResizeObserver)[];
 
-  constructor(private readonly canvas: HTMLCanvasElement) {
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    first = 0,
+    private readonly facing = -0.36,
+  ) {
+    this.to = first;
+    this.turn.x = this.turn.tx = facing;
     const gl = canvas.getContext('webgl2', { antialias: false, depth: false });
     if (
       !gl?.getExtension('EXT_color_buffer_float') &&
@@ -178,7 +200,7 @@ export class HostStage {
     this.wake();
   }
   lean(x: number) {
-    this.turn.tx = -0.36 + x * 0.42;
+    this.turn.tx = this.facing + x * 0.42;
     this.wake();
   }
   dispose() {

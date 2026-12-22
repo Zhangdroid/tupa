@@ -33,6 +33,7 @@ export type Copy = {
     open: string;
     close: string;
     sample: string;
+    scroll: string;
     groups: string[];
     questions: { ask: string; answer: string; from: string }[];
   };
@@ -41,11 +42,12 @@ export type Copy = {
     lead: string;
     label: string;
     picture: (name: string) => string;
-    places: { name: string; note: string }[];
+    places: { name: string; note: string; address: string }[];
+    address: string;
     facts: { title: string; text: string }[];
   };
   agents: {
-    title: string;
+    title: string[];
     lead: string;
     label: string;
     /** The last one means no AI. */
@@ -53,21 +55,49 @@ export type Copy = {
     rights: (name: string) => string;
     access: Record<Access, string>;
     note: string;
+    open: string;
+    shut: string;
     off: string;
     from: (name: string) => string;
     /** The first rule whose data is allowed gives the answer. */
     talk: { ask: string; rules: { needs: Access; say: string }[]; missing: string }[];
   };
-  apps: { title: string[]; lead: string; first: string; rest: string; names: string[] };
-  start: { title: string[]; lead: string; prompt: string; copy: string; copied: string };
-  footer: string;
+  apps: {
+    title: string[];
+    lead: string;
+    first: string;
+    rest: string;
+    wall: string;
+    back: string;
+    next: string;
+    /** In the order of `APPS` in scene/icons.ts. */
+    names: string[];
+  };
+  start: {
+    title: string[];
+    lead: string;
+    to: string;
+    prompt: string;
+    copy: string;
+    copied: string;
+    steps: { title: string; text: string }[];
+    picture: string;
+  };
+  footer: {
+    line: string[];
+    source: string;
+    explore: string;
+    more: string;
+    privacy: string;
+    top: string;
+  };
 };
 
 const en: Copy = {
   nav: {
     label: 'Main',
-    home: 'Your data',
-    agents: 'Your AI',
+    home: 'Data',
+    agents: 'AI',
     apps: 'Apps',
     install: 'Install',
     language: 'Language',
@@ -80,6 +110,7 @@ const en: Copy = {
     open: 'Open a brick',
     close: 'Close',
     sample: 'Everything in this scene is a made-up example',
+    scroll: 'Scroll to bring them home',
     groups: [
       'Those days in Kyoto. The photo, boarding pass, email and bill came from different apps, but they are one memory.',
       'A weekend by the sea. The photos, the run and the book from the train, all together.',
@@ -108,12 +139,25 @@ const en: Copy = {
     title: ['Your data is yours.', 'So is its address.'],
     lead: 'Tupa keeps nothing for you. Pick a place you trust, and move out whenever you like.',
     label: 'Where Tupa runs',
+    address: 'Example address',
     picture: (name) => `${name}, with a lit door inside`,
     places: [
-      { name: 'Your computer', note: 'Mac, Windows or Linux. One command starts it.' },
-      { name: 'A NAS at home', note: 'Runs in Docker, on a box you own.' },
-      { name: 'A cloud server', note: 'Rent a small one from anyone and reach it from anywhere.' },
-      { name: 'Cloudflare', note: 'No machine to look after. It runs in your own account.' },
+      {
+        name: 'Your computer',
+        note: 'Mac, Windows or Linux. One command starts it.',
+        address: 'localhost:8787',
+      },
+      { name: 'A NAS at home', note: 'Runs in Docker, on a box you own.', address: 'nas.local' },
+      {
+        name: 'A cloud server',
+        note: 'Rent a small one from anyone and reach it from anywhere.',
+        address: 'home.example.com',
+      },
+      {
+        name: 'Cloudflare',
+        note: 'No machine to look after. It runs in your own account.',
+        address: 'tupa.you.workers.dev',
+      },
     ],
     facts: [
       {
@@ -131,13 +175,15 @@ const en: Copy = {
     ],
   },
   agents: {
-    title: 'Choose your AI. Decide what it sees.',
-    lead: 'Bring the assistant you already use, or run a model at home. It starts with access to nothing and reads only what you switch on.',
+    title: ['Choose your AI.', 'Decide what it sees.'],
+    lead: 'Bring the assistant you already use, or run a model at home. It starts with access to nothing and sees only what is behind the doors you open.',
     label: 'Choose an AI',
     names: ['Claude', 'ChatGPT', 'Local model', 'No AI'],
     rights: (name) => `What ${name} can see`,
     access: { trips: 'Trips', mail: 'Mail', photos: 'Photos', bills: 'Bills' },
     note: 'Every read is logged. Take access back at any time.',
+    open: 'Open',
+    shut: 'Closed',
     off: 'AI is off. Search and your apps still work.',
     from: (name) => `From ${name.toLowerCase()}`,
     talk: [
@@ -165,20 +211,14 @@ const en: Copy = {
     title: ['One window lit.', 'A hundred to go.'],
     lead: 'Each window is an app. They work alike and share one memory, so a new app knows you from the day it moves in.',
     first: 'Trip is being built now.',
-    rest: 'The other names are ideas we have not started. You can also ask your AI to build one just for you on the same foundation.',
-    names: (
-      'Trip Calendar Mail Photos Money Fitness Books Notes Recipes Tasks Habits Journal ' +
-      'Music Movies Podcasts Read_later Lists Shopping Wardrobe Plants Pets Sleep Water Weight ' +
-      'Medicine Checkups Calm Running Cycling Hiking Swimming Yoga Piano Guitar Drawing Planner ' +
-      'Words Courses Papers Exams Focus Timer Goals Reviews Résumé Interviews Contracts Invoices ' +
-      'Claims Plans Budget Savings Insurance IDs Passwords Warranty Devices Storage Moving Remodel ' +
-      'Utilities Trash_day Parcels Parking Fuel Car_care Metro Flights Visas Packing Currency Maps ' +
-      'Dining Coffee Wine Tea Baking Fridge Takeout Allergies Kids Growth Homework Vaccines ' +
-      'Family Birthdays Gifts Parties Wedding Split Polls Cards Contacts Letters Postcards Quotes ' +
-      'Dreams Ideas Bookmarks Clipboard Voice Scanner Files Albums Figures Records Matches Birds'
-    )
-      .split(' ')
-      .map((name) => name.replace('_', ' ')),
+    rest: 'The others are ideas, and there are many more. You can also ask your AI to build one just for you on the same foundation.',
+    wall: 'Apps we would like to build',
+    back: 'Earlier apps',
+    next: 'More apps',
+    names:
+      'Trip Calendar Mail Photos Money Fitness Books Notes Recipes Music Movies Wardrobe Plants Pets Sleep Medicine Running Cycling Piano Drawing Focus Passwords Parcels Car Coffee Wine Baking Kids Gifts Dreams Records Birds Fishing Weather Camping Camera'.split(
+        ' ',
+      ),
   },
   start: {
     title: ['Hand this to', 'your AI.'],
@@ -187,8 +227,26 @@ const en: Copy = {
       'Set up Tupa for me. Read AGENTS.md, ask where I want it to run and whether I want local AI, hosted AI or neither. Tell me which permissions and secret names are needed. Show me the setup plan. Verify the service and leave the first account for me to create.',
     copy: 'Copy',
     copied: 'Copied',
+    to: 'To my AI',
+    picture: 'A letter on its way into a lit door',
+    steps: [
+      { title: 'Give it the letter', text: 'Paste it into any AI that can use your computer.' },
+      { title: 'Answer its questions', text: 'Where Tupa should live, and which AI may help.' },
+      {
+        title: 'Watch it build',
+        text: 'It shows a plan first, then sets up and checks the server.',
+      },
+      { title: 'Move in', text: 'You create the first account yourself. Nobody else has the key.' },
+    ],
   },
-  footer: 'The source is being prepared for release. You can install it once it is open.',
+  footer: {
+    line: ['Your life,', 'under your own roof.'],
+    source: 'The source is being prepared for release. You can install Tupa once it is open.',
+    explore: 'Explore',
+    more: 'More',
+    privacy: 'Privacy',
+    top: 'Back to the door',
+  },
 };
 
 const zh: Copy = {
@@ -208,6 +266,7 @@ const zh: Copy = {
     open: '翻开一块砖',
     close: '收起',
     sample: '画面里的内容和问答都是示例',
+    scroll: '往下滚，接它们回家',
     groups: [
       '京都那几天。照片、登机牌、邮件和账单来自不同的应用，却是同一段记忆。',
       '海边的周末。拍的照片、跑的步、路上读的书，都在一起。',
@@ -228,12 +287,25 @@ const zh: Copy = {
     title: ['数据在你手里，', '放哪由你选。'],
     lead: 'Tupa 不替你保管任何东西。选一个你信得过的地方，以后也可以搬家。',
     label: 'Tupa 放在哪里',
+    address: '示例地址',
     picture: (name) => `${name}，里面有一扇亮着灯的门`,
     places: [
-      { name: '自己的电脑', note: 'Mac、Windows 或 Linux，一条命令就能跑起来。' },
-      { name: '家里的 NAS', note: '用 Docker 运行，机器是你自己的。' },
-      { name: '云服务器', note: '租一台任意品牌的小主机，出门在外也能连。' },
-      { name: 'Cloudflare', note: '不用管机器，运行在你自己的账号里。' },
+      {
+        name: '自己的电脑',
+        note: 'Mac、Windows 或 Linux，一条命令就能跑起来。',
+        address: 'localhost:8787',
+      },
+      { name: '家里的 NAS', note: '用 Docker 运行，机器是你自己的。', address: 'nas.local' },
+      {
+        name: '云服务器',
+        note: '租一台任意品牌的小主机，出门在外也能连。',
+        address: 'home.example.com',
+      },
+      {
+        name: 'Cloudflare',
+        note: '不用管机器，运行在你自己的账号里。',
+        address: 'tupa.you.workers.dev',
+      },
     ],
     facts: [
       { title: '整份带走', text: '换地方时，记录和原始文件一起导出，搬到新家接着用。' },
@@ -242,13 +314,15 @@ const zh: Copy = {
     ],
   },
   agents: {
-    title: 'AI 也由你选，能看什么你说了算。',
-    lead: '带上你常用的 AI，或者让模型只在自己家里跑。它默认什么都看不到，你打开哪一项，它才读哪一项。',
+    title: ['AI 也由你选，', '能看什么你说了算。'],
+    lead: '带上你常用的 AI，或者让模型只在自己家里跑。它默认什么都看不到，你打开哪扇门，它才看得到哪一样。',
     label: '选择 AI',
     names: ['Claude', 'ChatGPT', '本地模型', '先不用'],
     rights: (name) => `${name} 能看什么`,
     access: { trips: '行程', mail: '邮件', photos: '照片', bills: '账单' },
     note: '每次读取都有记录，随时能收回。',
+    open: '开着',
+    shut: '关着',
     off: 'AI 已关闭。搜索和应用照常能用。',
     from: (name) => `来自${name}`,
     talk: [
@@ -276,18 +350,14 @@ const zh: Copy = {
     title: ['先亮一扇窗，', '再亮一百扇。'],
     lead: '每扇窗是一个应用。它们用起来像一家人，也共用同一份记忆，所以新应用搬进来的第一天，就认识你了。',
     first: 'Trip 正在做。',
-    rest: '其他名字是我们想做的，还没开始。你也可以让 AI 照着同一套基础，做一个只给自己用的。',
-    names: (
-      'Trip 日历 邮件 照片 记账 健身 书单 笔记 菜谱 待办 习惯 日记 ' +
-      '音乐 电影 播客 稍后读 清单 购物 衣橱 植物 宠物 睡眠 喝水 体重 ' +
-      '用药 体检 冥想 跑步 骑行 登山 游泳 瑜伽 钢琴 吉他 画画 手帐 ' +
-      '单词 课程 论文 考试 专注 番茄钟 目标 复盘 简历 面试 合同 发票 ' +
-      '报销 订阅 预算 存款 保险 证件 密码 保修 家电 收纳 搬家 装修 ' +
-      '水电 垃圾日 快递 停车 油耗 保养 地铁 航班 签证 行李 汇率 地图 ' +
-      '餐厅 咖啡 品酒 茶 烘焙 冰箱 外卖 过敏 孩子 成长 作业 疫苗 ' +
-      '家谱 生日 礼物 聚会 婚礼 分摊 投票 名片 联系人 信件 明信片 语录 ' +
-      '梦境 灵感 书签 剪贴板 录音 扫描 文件 相册 手办 唱片 球赛 观鸟'
-    ).split(' '),
+    rest: '其他是我们想做的，还没开始，后面还有很多。你也可以让 AI 照着同一套基础，做一个只给自己用的。',
+    wall: '我们想做的应用',
+    back: '往回看',
+    next: '看更多',
+    names:
+      'Trip 日历 邮件 照片 记账 健身 书单 笔记 菜谱 音乐 电影 衣橱 植物 宠物 睡眠 用药 跑步 骑行 钢琴 画画 专注 密码 快递 养车 咖啡 品酒 烘焙 孩子 礼物 梦境 唱片 观鸟 钓鱼 天气 露营 相机'.split(
+        ' ',
+      ),
   },
   start: {
     title: ['把这段话交给', '你的 AI。'],
@@ -296,8 +366,23 @@ const zh: Copy = {
       '帮我安装 Tupa。先读 AGENTS.md，问我想装在哪里，要用本地 AI、云端 AI 还是都不用。告诉我需要哪些权限和密钥名称，给我看安装计划，等我同意再动手。装好后验证服务，第一个账号留给我自己创建。',
     copy: '复制',
     copied: '已复制',
+    to: '写给我的 AI',
+    picture: '一封信正要送进亮着灯的门',
+    steps: [
+      { title: '把信交给它', text: '贴给任何能操作你电脑的 AI。' },
+      { title: '回答几个问题', text: 'Tupa 住在哪里，让哪个 AI 帮忙。' },
+      { title: '看它动工', text: '先给你看计划，再装好服务器并检查一遍。' },
+      { title: '搬进去', text: '第一个账号由你自己创建，钥匙只在你手里。' },
+    ],
   },
-  footer: '代码正在为开源做准备，开放后就可以安装。',
+  footer: {
+    line: ['你的生活，', '住进自己的家。'],
+    source: '代码正在为开源做准备，开放后就可以安装 Tupa。',
+    explore: '看看',
+    more: '更多',
+    privacy: '隐私',
+    top: '回到门口',
+  },
 };
 
 export const COPY: Record<Lang, Copy> = { en, zh };

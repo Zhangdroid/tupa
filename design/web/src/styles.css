@@ -817,6 +817,10 @@ html:not(.t-gl) .t-droplet {
 .t-dock-nav button {
   border-radius: 32px;
 }
+.t-dock-brand {
+  margin-right: -12px;
+  height: 64px;
+}
 .t-dock-slot {
   width: 64px;
   pointer-events: none !important;

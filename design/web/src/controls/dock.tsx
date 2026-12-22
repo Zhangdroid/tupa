@@ -31,6 +31,8 @@ export interface DockProps<T extends string> {
   onValueChange: (value: T) => void;
   /** The add button and its panel. Leave it out where nothing can be added. */
   add?: { title: ReactNode; items: readonly AddItem[]; onSelect: (id: string) => void };
+  /** Sits in front of the pages, on the same glass. The app sets its size and may animate it. */
+  brand?: ReactNode;
   labels: { navigation: string; add: string; close: string; undo: string };
 }
 
@@ -43,10 +45,12 @@ export const Dock = <T extends string>({
   value,
   onValueChange,
   add,
+  brand,
   labels,
 }: DockProps<T>) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const brandRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLSpanElement>(null);
   const addRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -231,6 +235,9 @@ export const Dock = <T extends string>({
       const isExpanded = clamp(amount);
       const grown = clamp(amount, 0, 1.08);
       const navShape = shapeOf(nav);
+      const brandWidth = brandRef.current?.offsetWidth ?? 0;
+      navShape[0] -= brandWidth;
+      navShape[2] += brandWidth;
       const shapes: Shape[] = [];
       let toolbarTop = navShape[1];
       nav.style.opacity = String(1 - smooth(0, 0.45, amount));
@@ -267,7 +274,7 @@ export const Dock = <T extends string>({
           addShape,
         );
         toolbarTop = mix(navShape[1], anchor.bottom - panelHeight, isExpanded);
-      } else shapes.push([navShape[0], navShape[1], navShape[2], SIZE, SIZE / 2]);
+      } else shapes.push([navShape[0], navShape[1], navShape[2], navShape[3], navShape[3] / 2]);
 
       let blend = 16 + 44 * Math.sin(Math.PI * isExpanded);
       const message = toastRef.current!;
@@ -309,6 +316,11 @@ export const Dock = <T extends string>({
 
   return (
     <div ref={rootRef} className="t-dock">
+      {brand && (
+        <div ref={brandRef} className="t-dock-brand">
+          {brand}
+        </div>
+      )}
       <nav
         ref={navRef}
         className="t-segmented t-dock-nav"

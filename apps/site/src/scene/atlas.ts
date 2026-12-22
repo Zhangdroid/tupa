@@ -651,6 +651,14 @@ const DRAW = [
   book, run, ticket, recipe, cat, mountain, bill, city,
 ]; // prettier-ignore
 
+/** Draws one memory by itself. */
+export const drawMemory = (canvas: HTMLCanvasElement, index: number, lang: Lang) => {
+  language = lang === 'zh' ? 1 : 0;
+  canvas.width = W;
+  canvas.height = H;
+  DRAW[index]!(canvas.getContext('2d')!);
+};
+
 export const drawAtlas = (lang: Lang) => {
   language = lang === 'zh' ? 1 : 0;
   const canvas = document.createElement('canvas');
