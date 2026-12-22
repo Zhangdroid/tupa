@@ -10,7 +10,7 @@
     public var body: some View {
       SettingRow(
         Text(accountText("Delete account")),
-        detail: Text(accountText("Erases everything here, for good.")), icon: .trash, lit: false
+        detail: Text(accountText("Erases everything here, for good."))
       ) {
         Button { isOpen = true } label: { Text(accountText("Delete")) }
           .buttonStyle(SoftButton())
@@ -62,20 +62,22 @@
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .top)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, TupaTokens.Space.lg)
+        .padding(.horizontal, TupaTokens.Space.lg).padding(.top, 12)
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollDismissesKeyboard(.interactively)
-      .safeAreaBar(edge: .top, spacing: 0) {
-        SheetTitle(
+      .scrolls(
+        below: SheetTitle(
           String(localized: accountText("Delete account")),
           close: String(localized: accountText("Cancel"))
         )
         .disabled(deleting)
-      }
+      )
       .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
       .glassSheet()
       .sensoryFeedback(.error, trigger: problem == nil) { _, isFine in !isFine }
+      // It is about what was typed before.
+      .onChange(of: password) { problem = nil }
       .interactiveDismissDisabled(deleting)
       .animation(TupaTokens.Motion.morph, value: isOwner)
       .task { isOwner = (try? await account.isOwner()) ?? false }
@@ -86,7 +88,7 @@
       guard problem == nil, !deleting else { return }
       (typing, deleting) = (false, true)
       Task {
-        do { try await account.deleteAccount(password: password) } catch {
+        do { try await account.deleteAccount(password: password, leaving: closeSheets) } catch {
           problem = explain(error)
           AccessibilityNotification.Announcement(String(localized: problem!)).post()
         }

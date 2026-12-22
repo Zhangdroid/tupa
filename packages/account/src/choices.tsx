@@ -1,12 +1,21 @@
-import { Card, Menu, Segmented, SelectField } from '@tupa/controls';
+import { Button, Card, Menu, Segmented, SelectField } from '@tupa/controls';
 import { useAccount, useAccountContext } from './context';
 import { isDemo } from './demo';
 import { languageNames, languages } from './languages';
 import { accountMessages } from './messages';
-import { currencies, type PreferenceKey, type PreferenceValues, preferences } from './preferences';
+import {
+  currencies,
+  homeCurrency,
+  type PreferenceKey,
+  type PreferenceValues,
+  preferences,
+} from './preferences';
 import { Row } from './row';
-import { Sample } from './sample';
+import { Tiles } from './tiles';
 import { usePreferences } from './use-preferences';
+
+/** These have no choice "Auto" of their own. */
+const byDevice = ['weekStart', 'clock', 'temperature'] as const;
 
 /** What a person chooses once for all of their apps and devices. Put it on a settings page. */
 export const PreferencesSection = () => {
@@ -14,6 +23,8 @@ export const PreferencesSection = () => {
   const { language } = useAccountContext();
   const text = accountMessages(language);
   const names = new Intl.DisplayNames([language], { type: 'currency' });
+  const chosen = usePreferences();
+  const isChanged = byDevice.some((key) => chosen[key] !== undefined);
   return (
     <Card as="section" className="ta-choices">
       <header>
@@ -22,7 +33,6 @@ export const PreferencesSection = () => {
           {state.status === 'signed-in' && !isDemo ? text.preferencesHint : text.preferencesHere}
         </p>
       </header>
-      <Sample />
       <Row label={text.language}>
         <Menu
           aria-label={text.language}
@@ -44,48 +54,25 @@ export const PreferencesSection = () => {
           ]}
         />
       </Row>
-      <Row label={text.temperature}>
-        <Segmented
-          aria-label={text.temperature}
-          {...useChoice('temperature')}
-          items={[
-            { value: 'auto', label: text.auto },
-            { value: 'celsius', label: '°C' },
-            { value: 'fahrenheit', label: '°F' },
-          ]}
-        />
-      </Row>
-      <Row label={text.clock}>
-        <Segmented
-          aria-label={text.clock}
-          {...useChoice('clock')}
-          items={[
-            { value: 'auto', label: text.auto },
-            { value: '24', label: '14:00' },
-            { value: '12', label: text.twoOClock },
-          ]}
-        />
-      </Row>
-      <Row label={text.weekStart}>
-        <Menu
-          aria-label={text.weekStart}
-          {...useChoice('weekStart')}
-          items={[
-            { value: 'auto', label: text.auto },
-            { value: 'monday', label: text.monday },
-            { value: 'saturday', label: text.saturday },
-            { value: 'sunday', label: text.sunday },
-          ]}
-        />
-      </Row>
+      <Tiles />
       <SelectField
         label={text.currency}
         {...useChoice('currency')}
         items={[
-          { value: 'auto', label: text.auto },
+          { value: 'auto', label: text.autoAs(names.of(homeCurrency({})) ?? '') },
           ...currencies.map((value) => ({ value, label: names.of(value) ?? value })),
         ]}
       />
+      {isChanged && (
+        <Button
+          variant="ghost"
+          onClick={() => {
+            for (const key of byDevice) preferences.set(key, undefined);
+          }}
+        >
+          {text.followDevice}
+        </Button>
+      )}
     </Card>
   );
 };

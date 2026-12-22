@@ -124,8 +124,10 @@ import Observation
   @ObservationIgnored public var onDeletion: (() -> Void)?
 
   /// Erases the account and everything in it from the server. After an answer of 503 the server has
-  /// begun, and the same call finishes it.
-  public func deleteAccount(password: String) async throws {
+  /// begun, and the same call finishes it. `leaving` runs once it is gone, before the screens change.
+  public func deleteAccount(
+    password: String, leaving: @MainActor () async -> Void = {}
+  ) async throws {
     do {
       _ = try await data("me", method: "DELETE", body: JSONEncoder().encode(["password": password]))
     } catch AccountError.rejected(401, _) {
@@ -136,6 +138,7 @@ import Observation
       // Only an account without a password is asked for this.
       throw AccountError.passkeyRequired
     }
+    await leaving()
     photos.erase()
     onDeletion?()
     try? vault.write(nil)

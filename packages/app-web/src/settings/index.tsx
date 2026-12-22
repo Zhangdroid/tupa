@@ -1,11 +1,8 @@
 import { forgetDemo, isDemo } from '@tupa/account/demo';
 import {
-  AccessSection,
   AccountAvatar,
+  AccountDetails,
   AccountSection,
-  ConnectionsSection,
-  DataSection,
-  DevicesSection,
   PreferencesSection,
   SettingLine,
 } from '@tupa/account/react';
@@ -81,10 +78,7 @@ function Settings() {
           <SettingsSection>
             <SyncRow />
           </SettingsSection>
-          <DataSection />
-          <DevicesSection />
-          <AccessSection />
-          <ConnectionsSection />
+          <AccountDetails />
           <Examples />
         </>
       )}
