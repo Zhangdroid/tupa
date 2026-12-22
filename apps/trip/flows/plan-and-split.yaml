@@ -1,0 +1,56 @@
+appId: one.tupa.trip
+name: Plan a tea stop and split the bill
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Look at samples first
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: Plan
+    label: Choose a plan
+- tapOn:
+    text: What
+    label: Give the plan a name
+- inputText: Tea in Uji
+- tapOn:
+    text: Save
+    label: Save the plan
+- scrollUntilVisible:
+    element: .*Tea in Uji.*
+    label: The day now shows the plan
+- tapOn:
+    text: Add
+    label: Press the plus again
+- tapOn:
+    text: Expense
+    label: Choose an expense
+- tapOn:
+    text: Amount
+    label: Three people pay 1,200 yen
+- inputText: '1200'
+- tapOn:
+    text: What for
+    label: Say what it was for
+- inputText: Matcha for three
+- assertVisible:
+    text: .*400 each.*
+    label: Each person owes 400 yen
+- tapOn:
+    text: Save
+    label: Save the expense
+- tapOn:
+    text: Money.*
+    label: Open the money of the trip
+- scrollUntilVisible:
+    element: .*Matcha for three.*
+    label: The expense is in the list

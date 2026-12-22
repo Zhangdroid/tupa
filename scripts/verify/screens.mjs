@@ -9,19 +9,12 @@
 // It follows the links from the first screen of the public demo (`node scripts/build-web.mjs
 // --demo`), so the examples of an app decide what it sees. Give them long names, missing facts and
 // an entry without a photo. docs/build/new-app.md says what still needs eyes.
-import {
-  createReadStream,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
-import { createServer } from 'node:http';
-import { extname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { findBrowser } from './browser.mjs';
+import { serveApps } from './serve.mjs';
 import { findProblems, readableText } from './screen-rules.mjs';
 
 const { values, positionals } = parseArgs({
@@ -44,14 +37,6 @@ const sizes = [
 const colorSizes = new Set(['phone', 'MacBook Air']);
 
 const root = resolve(values.root);
-const types = {
-  css: 'text/css',
-  html: 'text/html',
-  js: 'text/javascript',
-  json: 'application/json',
-  svg: 'image/svg+xml',
-  wasm: 'application/wasm',
-};
 const installed = JSON.parse(readFileSync(join(root, 'apps.json'), 'utf8')).map(({ path }) => path);
 const folders = new Map(installed.map((path) => [path, join(root, path)]));
 // The template is no app, so it is never among those of the demo.
@@ -60,23 +45,7 @@ const apps = positionals.length ? positionals : installed;
 for (const app of apps)
   if (!existsSync(folders.get(app) ?? '')) throw Error(`${app} is not built.`);
 
-const server = createServer((request, response) => {
-  const { pathname } = new URL(request.url, 'http://localhost');
-  // An URL has no .. left in its path.
-  const [, app, ...rest] = decodeURIComponent(pathname).split('/');
-  const folder = folders.get(app) ?? root;
-  let file = folder === root ? join(root, app, ...rest) : join(folder, ...rest);
-  if (!file.startsWith(folder)) return response.writeHead(404).end();
-  if (!existsSync(file) || statSync(file).isDirectory()) {
-    if (extname(file)) return response.writeHead(404).end();
-    file = join(folder, 'index.html');
-  }
-  const type = types[extname(file).slice(1)] ?? 'application/octet-stream';
-  response.writeHead(200, { 'Content-Type': type });
-  createReadStream(file).pipe(response);
-});
-await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const origin = `http://127.0.0.1:${server.address().port}`;
+const { origin, close } = await serveApps(root, folders);
 
 const executablePath = findBrowser();
 if (!executablePath) throw Error('Install Chrome, or set TUPA_BROWSER to its path.');
@@ -349,7 +318,7 @@ await Promise.all(
   }),
 );
 await browser.close();
-server.close();
+close();
 
 const seconds = Math.round((performance.now() - began) / 1000);
 console.log(`Looked at ${seen.size} screens in ${sizes.length} sizes, ${seconds} s.`);

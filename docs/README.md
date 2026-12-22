@@ -84,4 +84,5 @@ _The picture shows the product idea._
 - [Compare releases](testing/compatibility-matrix.md)
 - [Simulate long syncs](testing/sync-simulation.md)
 - [Generate synthetic data and measure performance](testing/synthetic-data.md)
+- [Play a feature and film it](testing/flows.md)
 - [Measure memory quality](testing/memory-quality.md)
