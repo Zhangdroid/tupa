@@ -6,7 +6,8 @@ import { rateLimit, sessionPrincipal } from './credentials';
 import { input } from './validation';
 import type { CloudApp } from '../api/types';
 
-const ticketLifetime = 10 * 60 * 1000;
+const minute = 60 * 1000;
+const ticketLifetime = 10;
 
 export async function cleanupCodes(platform: Platform) {
   await platform.db.run(
@@ -23,10 +24,10 @@ async function checkSetupKey(platform: Platform, key: string) {
   );
 }
 
-async function issueTicket(platform: Platform) {
+async function issueTicket(platform: Platform, minutes = ticketLifetime) {
   const ticket = random();
   // A sandbox holds nothing to protect, so its link may wait for the person to have time.
-  const expires = Date.now() + (platform.sandbox ? day : ticketLifetime);
+  const expires = Date.now() + (platform.sandbox ? day : minutes * minute);
   await cleanupCodes(platform);
   requireThat(
     await platform.db.run(
@@ -49,13 +50,21 @@ export function setupRoutes(app: CloudApp, platform: Platform) {
   });
 
   app.post('/v1/auth/setup', async (c) => {
-    const { bootstrap } = input(
-      z.object({ bootstrap: z.string().min(1).max(1024) }),
+    const { bootstrap, minutes } = input(
+      z.object({
+        bootstrap: z.string().min(1).max(1024),
+        // Longer when the link has to wait for the person who will open it.
+        minutes: z
+          .int()
+          .min(1)
+          .max(day / minute)
+          .optional(),
+      }),
       await c.req.json(),
     );
     await rateLimit(platform, 'setup', c.req.header('CF-Connecting-IP') ?? 'local', 20);
     await checkSetupKey(platform, bootstrap);
-    return c.json(await issueTicket(platform), 201);
+    return c.json(await issueTicket(platform, minutes), 201);
   });
 
   // The route does not exist on a server that holds real data.
