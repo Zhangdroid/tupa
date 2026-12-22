@@ -28,6 +28,7 @@ const PAUSE = 700;
 export function AddSheet({
   open,
   onClose,
+  onReopen,
   trip,
   day,
   time,
@@ -37,6 +38,7 @@ export function AddSheet({
 }: {
   open: boolean;
   onClose: () => void;
+  onReopen?: (() => void) | undefined;
   trip: TripView;
   /** The day that a plan without one goes to. */
   day?: string | undefined;
@@ -239,6 +241,7 @@ export function AddSheet({
     <FormSheet
       open={open}
       onClose={onClose}
+      onReopen={onReopen}
       title={home ? t('nav.addTo', { title: trip.title }) : t('add.title')}
       onSave={save}
       saveLabel={t('common.add')}

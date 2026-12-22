@@ -1,4 +1,4 @@
-import { Card, Icon, toast } from '@tupa/controls';
+import { Card, enterPart, Icon, leavePart, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty } from '@tupa/app-web/parts';
 import { useRecords } from '@tupa/app-web/records';
@@ -67,8 +67,10 @@ function Idea({
   const { name, notes } = idea.payload;
   const kind = kindOf(idea.payload.kind);
   const words = [name, trip.destinations[0]?.name].filter(Boolean).join(', ');
-  const plan = async (day: string) => {
+  const plan = async (day: string, button: HTMLElement) => {
+    const parts = [button.closest<HTMLElement>('.idea')!];
     try {
+      await leavePart(parts);
       const input = { title: name, kind, day, time: undefined, notes };
       const added = await saveStop(store, trip, input, { idea });
       toast(t('ideas.scheduled', { title: name, day: formats.day(day) }), {
@@ -79,6 +81,7 @@ function Idea({
           ]),
       });
     } catch {
+      enterPart(parts);
       toast(t('common.saveFailed'));
     }
   };
@@ -129,7 +132,7 @@ function Idea({
               aria-label={`${formats.longDay(day)}, ${
                 stops.length ? t('ideas.others', { count: stops.length }) : t('ideas.openDay')
               }`}
-              onClick={() => void plan(day)}
+              onClick={(event) => void plan(day, event.currentTarget)}
             >
               <small>{formats.weekday(day)}</small>
               <b className="t-num">{Number(day.slice(8))}</b>

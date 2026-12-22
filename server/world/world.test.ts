@@ -130,6 +130,63 @@ it('asks for the weather of an area, not of an address', async () => {
   expect(calls[0]!.url.searchParams.get('latitude')).toBe('35');
 });
 
+it('says how past days were and what far days usually bring', async () => {
+  vi.useFakeTimers({ now: new Date('2026-12-22T10:00:00Z'), toFake: ['Date'] });
+  try {
+    const { calls, transport } = stand((url) => {
+      const [start, end] = ['start_date', 'end_date'].map((key) =>
+        Date.parse(url.searchParams.get(key)!),
+      ) as [number, number];
+      const time = Array.from({ length: (end - start) / 86_400_000 + 1 }, (_, i) =>
+        new Date(start + i * 86_400_000).toISOString().slice(0, 10),
+      );
+      const year = Number(time[0]!.slice(0, 4));
+      return {
+        body: {
+          daily: {
+            time,
+            // It rained in one of the five years.
+            weather_code: time.map(() => (year === 2024 ? 61 : 2)),
+            temperature_2m_max: time.map(() => year - 2000),
+            temperature_2m_min: time.map(() => 4),
+          },
+        },
+      };
+    });
+    const { client } = await fixture({ version: 1, world: { weather: openMeteo(transport) } });
+    expect(await client.world()).toMatchObject({ weather: true, weatherDays: true });
+    const far = await client.weatherDays(35.01, 135.77, '2027-04-05', '2027-04-07');
+    // The last five springs, 2022 to 2026.
+    expect(calls.map(({ url }) => url.searchParams.get('start_date')!.slice(0, 4))).toEqual([
+      '2026',
+      '2025',
+      '2024',
+      '2023',
+      '2022',
+    ]);
+    const sky = { high: 24, low: 4, condition: 'partly-cloudy', kind: 'usual' };
+    expect(far.days).toEqual(['05', '06', '07'].map((day) => ({ day: `2027-04-${day}`, ...sky })));
+    // Far away is the same for a day, for everyone.
+    await client.weatherDays(35.02, 135.79, '2027-04-05', '2027-04-07');
+    expect(calls).toHaveLength(5);
+
+    const over = await client.weatherDays(35.01, 135.77, '2024-05-01', '2024-05-02');
+    expect(over.days.map(({ kind, condition }) => [kind, condition])).toEqual([
+      ['measured', 'rain'],
+      ['measured', 'rain'],
+    ]);
+    // A long trip that has begun: first how it was, then what is usual.
+    const long = await client.weatherDays(35.01, 135.77, '2026-12-10', '2027-01-20');
+    expect(long.days).toHaveLength(42);
+    expect(long.days.findIndex(({ kind }) => kind === 'usual')).toBe(5);
+    await expect(
+      client.weatherDays(35.01, 135.77, '2027-01-01', '2027-12-31'),
+    ).rejects.toMatchObject({ status: 400 });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 /** What Wikipedia knows about two places near each other. */
 const wiki = (license: string) => (url: URL) => {
   const asked = url.searchParams;
@@ -222,6 +279,7 @@ it('works without sources and does not log what was asked', async () => {
     photos: true,
     places: false,
     weather: false,
+    weatherDays: false,
     landmarks: false,
     rates: false,
     flights: false,

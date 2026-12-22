@@ -318,6 +318,18 @@ extension RecordStore {
     return payload
   }
 
+  /// Puts an idea on a day. Returns how to make it an idea again.
+  public func schedule(_ idea: Idea, on day: Day, in trip: Trip) throws
+    -> @MainActor () throws -> Void
+  {
+    let input = StopInput(title: idea.name, kind: idea.kind, day: day, time: nil, notes: idea.notes)
+    let added = try saveStop(input, in: trip, idea: idea)
+    let zone = trip.zoneId
+    return {
+      try self.write(zone, [.restore(id: idea.id)] + (added.map { [.remove(id: $0)] } ?? []))
+    }
+  }
+
   /// Moves a plan to another day at the same time on the clock. Returns how to move it back.
   public func move(_ stop: Stop, to day: Day, in trip: Trip) throws -> @MainActor () throws -> Void
   {
@@ -403,14 +415,31 @@ extension RecordStore {
       [before.map { .update(id: $0.id, payload) } ?? .create(type: "tupa.purchase", payload)])
   }
 
-  /// Records a transfer that has already happened.
-  public func settle(_ transfer: Transfer, in trip: Trip, on day: Day) throws {
+  /// Records a transfer that has already happened. Returns its payments, to take them back.
+  @discardableResult public func settle(_ transfer: Transfer, in trip: Trip, on day: Day) throws
+    -> [Payment]
+  {
+    let rows = transfer.repayments.map {
+      var repayment = $0
+      repayment.day = day
+      return repayment
+    }
+    let ids = try write(
+      trip.zoneId,
+      rows.map { .create(type: "tupa.repayment", ["repayment": try JSON(encoding: $0)]) })
+    return zip(ids, rows).map { Payment(id: $0, repayment: $1) }
+  }
+  /// Money that did not move after all. A payment is never deleted, so each gets its reversal.
+  public func takeBack(_ payments: [Payment], in trip: Trip, on day: Day) throws {
     try write(
       trip.zoneId,
-      transfer.repayments.map {
-        var repayment = $0
-        repayment.day = day
-        return .create(type: "tupa.repayment", ["repayment": try JSON(encoding: repayment)])
+      payments.map { payment in
+        var row = payment.repayment
+        // It cannot be earlier than what it takes back.
+        row.day = max(day, row.day)
+        var reversal = try JSON(encoding: row).object ?? [:]
+        reversal["repaymentId"] = .string(payment.id)
+        return .create(type: "tupa.repaymentReversal", ["reversal": .object(reversal)])
       })
   }
 
@@ -419,6 +448,11 @@ extension RecordStore {
   }
   public func setTask(_ task: TripTask, done: Bool, in trip: Trip) throws {
     try write(trip.zoneId, [.update(id: task.id, ["done": .bool(done)])])
+  }
+  public func rename(_ task: TripTask, to title: String, in trip: Trip) throws {
+    let title = trimmed(title)
+    if title.isEmpty || title == task.title { return }
+    try write(trip.zoneId, [.update(id: task.id, ["title": .string(title)])])
   }
   /// Removes one record. Returns how to bring it back.
   public func remove(_ id: String, from trip: Trip) throws -> @MainActor () throws -> Void {

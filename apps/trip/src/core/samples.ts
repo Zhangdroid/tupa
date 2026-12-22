@@ -147,6 +147,25 @@ const week = (now: Date) =>
     low,
   }));
 
+/** Made-up weather of any day. Days that no forecast reaches say what is usual. */
+export function sampleDay(country: string | undefined, day: string, now: Date) {
+  const near = sampleWeather(country, now)?.days.find((one) => one.day === day);
+  if (near) return { ...near, kind: 'forecast' as const };
+  const [temperature, usual] = climates[country ?? ''] ?? [];
+  if (temperature === undefined || usual === undefined) return undefined;
+  const past = day < today('UTC', now);
+  // It changes a little from day to day.
+  const turn = Number(day.slice(8)) % 4;
+  const condition = turn === 1 ? 'partly-cloudy' : turn === 3 && past ? 'cloudy' : usual;
+  return {
+    day,
+    condition,
+    high: temperature + (past ? turn : turn / 2),
+    low: temperature - 7 + (past ? turn : turn / 2),
+    kind: past ? ('measured' as const) : ('usual' as const),
+  };
+}
+
 /** Made-up weather, so that the samples show what a signed-in trip would. */
 export function sampleWeather(country: string | undefined, now: Date): WorldWeather | undefined {
   const [temperature, condition] = climates[country ?? ''] ?? [];

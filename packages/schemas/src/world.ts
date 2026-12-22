@@ -11,6 +11,7 @@ export const worldCapabilities = z.object({
   photos: z.boolean(),
   places: z.boolean(),
   weather: z.boolean(),
+  weatherDays: z.boolean().default(false),
   /** Older servers do not know it. */
   landmarks: z.boolean().default(false),
   rates: z.boolean().default(false),
@@ -72,6 +73,29 @@ export const weatherCondition = z.enum(weatherConditions);
 export const worldWeatherQuery = z.object({
   latitude: z.coerce.number().pipe(latitude),
   longitude: z.coerce.number().pipe(longitude),
+});
+/** The days of a trip, near or far. */
+export const worldWeatherDaysQuery = z
+  .object({ ...worldWeatherQuery.shape, start: z.iso.date(), end: z.iso.date() })
+  .refine(({ start, end }) => start <= end)
+  .refine(({ start, end }) => Date.parse(end) - Date.parse(start) <= 61 * 86_400_000);
+/** Days that a forecast does not reach. */
+export const worldWeatherDays = z.object({
+  days: z.array(
+    z.object({
+      day: z.iso.date(),
+      high: z.number(),
+      low: z.number(),
+      condition: weatherCondition,
+      /**
+       * `measured` is how a day was. `usual` is what the last years brought at this time of the year:
+       * the average temperatures and the most common sky. Never show it as a forecast.
+       */
+      kind: z.enum(['measured', 'usual']),
+    }),
+  ),
+  source: name,
+  sourceUrl: web,
 });
 /** Temperatures are in degrees Celsius. */
 export const worldWeather = z.object({
@@ -175,4 +199,5 @@ export type WorldPlaceQuery = z.infer<typeof worldPlaceQuery>;
 export type WorldLandmark = z.infer<typeof worldLandmark>;
 export type WorldLandmarkQuery = z.infer<typeof worldLandmarkQuery>;
 export type WeatherCondition = z.infer<typeof weatherCondition>;
+export type WorldWeatherDays = z.infer<typeof worldWeatherDays>;
 export type WorldWeather = z.infer<typeof worldWeather>;

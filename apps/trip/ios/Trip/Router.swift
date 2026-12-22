@@ -59,8 +59,6 @@ enum FormRequest: Identifiable {
   var leaving: String?
   /// Trips whose new companion was asked who they are. Once is enough.
   var met: Set<String> = []
-  /// Asks the list to take the keyboard.
-  var addingTask = false
 
   func enter(_ trip: String, page: TripPage = .plan, day: Day? = nil) {
     (open, tripPage, self.day, asked) = (trip, page, day, day)

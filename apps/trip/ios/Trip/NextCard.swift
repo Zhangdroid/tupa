@@ -4,8 +4,8 @@ import TupaAppUI
 import TupaTokens
 import TupaUI
 
-/// The one thing that matters now: how long until the trip begins, what comes next while it lasts,
-/// and who owes what once it is over.
+/// The one thing that is still open: days without a plan before the trip, nothing ahead while it
+/// lasts, and who owes what once it is over.
 struct NextCard: View {
   let plan: TripPlan
   @Environment(Router.self) private var router
@@ -13,7 +13,8 @@ struct NextCard: View {
   var body: some View {
     switch plan.phase {
     case .undated: EmptyView()
-    case .upcoming: card { before }
+    // The greeting counts the days, and the first plan stands right below.
+    case .upcoming: if !open.isEmpty { card { before } }
     // The greeting names what comes next, and it stands out among the days themselves.
     case .now: if plan.next == nil { card { during } }
     case .past: if plan.people.count > 1, !plan.expenses.isEmpty { card { after } }
@@ -24,21 +25,16 @@ struct NextCard: View {
     VStack(alignment: .leading, spacing: 14) { content() }.padding(18).pageCard()
   }
 
+  private var open: [TripPlan.Date] {
+    let first = plan.details.startDay ?? ""
+    let last = plan.details.endDay ?? first
+    return plan.days.filter { $0.stops.isEmpty && $0.day >= first && $0.day <= last }
+  }
   private var before: some View {
-    let last = plan.details.endDay ?? plan.details.startDay ?? ""
-    let open = plan.days.filter {
-      $0.stops.isEmpty && $0.day >= plan.details.startDay ?? "" && $0.day <= last
-    }
-    return Group {
-      // The greeting has said how long it is until then.
-      if let stop = plan.next { row(stop, label: t("trip.firstPlan")) }
-      HStack {
-        Text(t("trip.openDays", ["count": open.count]))
-          .font(plan.next == nil ? tupaFont(18, .semibold) : tupaFont(15, relativeTo: .subheadline))
-          .foregroundStyle(plan.next == nil ? .ink : .muted)
-        Spacer()
-        if let day = open.first?.day { add(day) }
-      }
+    HStack {
+      Text(t("trip.openDays", ["count": open.count])).font(tupaFont(18, .semibold))
+      Spacer()
+      add(open.first?.day)
     }
   }
 
@@ -50,33 +46,6 @@ struct NextCard: View {
     }
   }
 
-  private func row(_ stop: Stop, label: String) -> some View {
-    HStack(spacing: 10) {
-      Button {
-        router.form = .view(plan, stop)
-      } label: {
-        HStack(spacing: 14) {
-          StopMark(stop: stop)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(tupaFont(13, .semibold, relativeTo: .caption)).foregroundStyle(.muted)
-            Text(stop.title).font(tupaFont(19, .bold, relativeTo: .headline))
-            Text(when(stop)).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-          }
-          .multilineTextAlignment(.leading)
-        }
-      }
-      .buttonStyle(RowButton())
-      if stop.hasPlace { Directions(stop: stop, near: plan.destinations.first?.name) }
-    }
-  }
-  private func when(_ stop: Stop) -> String {
-    let today = stop.day == Date.now.day(in: plan.timeZone)
-    return [
-      today ? nil : formats.relativeDay(stop.day, in: plan.timeZone) ?? formats.day(stop.day),
-      stop.anytime ? t("trip.anytime") : formats.clock(stop.start.clock(in: stop.timeZone)),
-      stop.place == stop.title ? nil : stop.place,
-    ].compactMap(\.self).joined(separator: " · ")
-  }
   @ViewBuilder private func add(_ day: Day?) -> some View {
     if !plan.readOnly {
       Button(t("trip.addPlan")) { router.form = .stop(plan, day: day) }
@@ -87,16 +56,15 @@ struct NextCard: View {
 
   /// What the reader still owes or gets.
   @ViewBuilder private var after: some View {
-    let me = plan.me?.id
     let owed = plan.owed
-    let mine = owed.filter { $0.from == me || $0.to == me }
+    let mine = plan.me.map { standing(owed, of: $0.id) } ?? []
     if mine.isEmpty {
       Text(t(owed.isEmpty ? "money.settled" : "money.owing")).font(
         tupaFont(20, .bold, relativeTo: .title3))
     } else {
-      ForEach(mine) { transfer in
-        let amount = formats.money(transfer.minor, transfer.currency)
-        Text(t(transfer.to == me ? "trip.owedToYou" : "trip.youOwe", ["amount": amount]))
+      ForEach(mine, id: \.currency) { currency, minor in
+        let amount = formats.money(abs(minor), currency)
+        Text(t(minor > 0 ? "trip.owedToYou" : "trip.youOwe", ["amount": amount]))
           .font(tupaFont(20, .bold, relativeTo: .title3)).monospacedDigit()
       }
     }

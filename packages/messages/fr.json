@@ -14,6 +14,7 @@
     "optional": "Facultatif",
     "deleted": "Supprimé",
     "saved": "Enregistré",
+    "unsaved": "Modifications non enregistrées",
     "saveFailed": "L’enregistrement a échoué. Votre saisie est toujours là, réessayez.",
     "today": "Aujourd’hui",
     "tomorrow": "Demain",

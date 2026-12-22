@@ -62,12 +62,10 @@ struct HomeScreen: View {
               finished(past, open: showsPast)
             }
             // It stands beside the plus, so it keeps clear of it.
-            VStack(alignment: .leading, spacing: 4) {
-              SyncNote(t)
-              ServerNote(online: store.state == .synced || store.state == .syncing)
-            }
-            .padding(.trailing, 84).padding(.top, 12)
-            .frame(minHeight: 64)
+            // The stack keeps the room also while there is nothing to say.
+            VStack { SyncNote(t) }
+              .padding(.trailing, 84).padding(.top, 12)
+              .frame(minHeight: 64)
           }
           // Everything stands on the same two edges.
           .padding(.horizontal, 20)

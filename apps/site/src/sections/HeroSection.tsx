@@ -17,9 +17,9 @@ const INSIDE = 1.4;
 /** How far the page scrolls while the picture stays, as in style.css. */
 const WAY = 2.65;
 
-export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
+export const HeroSection = () => {
   const lang = useLang();
-  const { nav, hero: words } = useCopy();
+  const { hero: words } = useCopy();
   const section = useRef<HTMLElement>(null);
   const pin = useRef<HTMLDivElement>(null);
   const hero = useRef<Hero | null>(null);
@@ -116,11 +116,6 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
             if (hit) openMemory(hit.memory, hit.index);
           }}
         />
-        <div className="top">
-          <Button variant="primary" onClick={onInstall}>
-            {nav.install}
-          </Button>
-        </div>
         {/* Both are always here, each in its own place, so they only fade and nothing moves. */}
         <div className="words">
           <p className="before" inert={phase === 1}>

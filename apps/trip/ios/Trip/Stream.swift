@@ -153,8 +153,7 @@ private struct DayCard: View {
     // During a trip, the days that are over fold up. They open with one tap.
     let over = if case .now = plan.phase { day < Date.now.day(in: plan.timeZone) } else { false }
     let open = !over || reading.unfolded.contains(day)
-    WithWeather(trip: plan.trip, here: plan.whereabouts()) { weather in
-      let forecast = weather?.days.first { $0.day == day }
+    WithDayWeather(plan: plan, day: day) { weather in
       VStack(alignment: .leading, spacing: 0) {
         if over {
           Button {
@@ -164,7 +163,7 @@ private struct DayCard: View {
             }
           } label: {
             HStack(spacing: 14) {
-              head(forecast)
+              head(weather)
               TupaIconView(.down).frame(width: 20, height: 20)
                 .rotationEffect(.degrees(open ? 0 : -90))
             }
@@ -172,28 +171,24 @@ private struct DayCard: View {
           .buttonStyle(RowButton())
           .accessibilityHint(t("trip.fold"))
         } else {
-          HStack(spacing: 14) {
-            head(forecast)
-            // The name of the day is short, so the words of the button keep to one line.
-            if item.stops.isEmpty { add(short: forecast != nil).layoutPriority(1) }
-          }
+          head(weather)
         }
         // The edge of the opening moves over the plans. They never cross the name of the day.
         VStack(alignment: .leading, spacing: 0) {
-          if open {
-            VStack(alignment: .leading, spacing: 16) { plans }.padding(.vertical, 16)
+          if open, holds {
+            VStack(alignment: .leading, spacing: 8) { plans }.padding(.vertical, 16)
               .transition(.opacity)
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20).clipped().padding(.horizontal, -20)
         // The last line of a day may reach below its own frame.
-        .padding(.bottom, open ? -16 : 0)
+        .padding(.bottom, open && holds ? -16 : 0)
       }
       .padding(.vertical, 18).padding(.horizontal, 20)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(alignment: .top) {
-        if let forecast { DaySky(forecast.condition, seed: day) }
+        if let weather { DaySky(weather.condition, seed: day) }
       }
       // What folds away goes up behind the edge of the card.
       .clipShape(.rect(cornerRadius: TupaTokens.Radius.card, style: .continuous))
@@ -202,7 +197,7 @@ private struct DayCard: View {
     .accessibilityElement(children: .contain)
   }
 
-  private func head(_ forecast: WorldWeather.Day?) -> some View {
+  private func head(_ weather: WorldWeatherDays.Day?) -> some View {
     let day = item.day
     let start = plan.details.startDay
     let last = plan.details.endDay ?? start ?? ""
@@ -225,14 +220,20 @@ private struct DayCard: View {
       }
       .multilineTextAlignment(.leading)
       Spacer(minLength: 0)
-      if let forecast {
-        let (emoji, move) = skyOf(forecast.condition, daylight: true)
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-          Living(emoji, move, size: 17)
-          Degrees(forecast.high, size: 17)
-          Text(degreesText(forecast.low, fahrenheit: preferences.usesFahrenheit))
-            .font(tupaFont(14, relativeTo: .footnote))
-            .foregroundStyle(.muted).monospacedDigit()
+      if let weather {
+        let (emoji, move) = skyOf(weather.condition, daylight: true)
+        VStack(alignment: .trailing, spacing: 1) {
+          HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Living(emoji, move, size: 17)
+            Degrees(weather.high, size: 17)
+            Text(degreesText(weather.low, fahrenheit: preferences.usesFahrenheit))
+              .font(tupaFont(14, relativeTo: .footnote))
+              .foregroundStyle(.muted).monospacedDigit()
+          }
+          // What the time of the year brings is no forecast, so it says so.
+          if weather.kind == .usual {
+            Text(t("trip.usual")).font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted)
+          }
         }
         .fixedSize()
       }
@@ -242,47 +243,47 @@ private struct DayCard: View {
     .accessibilityAddTraits(.isHeader)
   }
 
-  @ViewBuilder private func add(short: Bool) -> some View {
-    if !plan.readOnly {
-      Button {
-        router.form = .stop(plan, day: item.day)
-      } label: {
-        HStack(spacing: 6) {
-          TupaIconView(.plus).frame(width: 20, height: 20)
-          if !short { Text(t("trip.addPlan")) }
-        }
-        .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-        .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(.rect)
+  /// A day that is over takes no more plans.
+  private var adds: Bool {
+    if case .past = plan.phase { return false }
+    return !plan.readOnly && item.day >= Date.now.day(in: plan.timeZone)
+  }
+  /// There is something below the name of the day.
+  private var holds: Bool { !item.stops.isEmpty || adds || !plan.nights(on: item.day).isEmpty }
+
+  /// A line under the day that stands in the columns of its plans.
+  private func line(_ icon: TupaIcon, _ words: String, _ action: @escaping () -> Void) -> some View
+  {
+    Button(action: action) {
+      HStack(spacing: Board.gap) {
+        Color.clear.frame(width: Board.time, height: 1)
+        TupaIconView(icon).frame(width: 22, height: 22).frame(width: Board.mark)
+        Text(words).multilineTextAlignment(.leading)
       }
-      .buttonStyle(.plain)
-      .accessibilityLabel(t("trip.addPlan"))
+      .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+      .frame(minHeight: 44)
     }
+    .buttonStyle(RowButton())
+    .padding(.bottom, -8)
   }
 
   @ViewBuilder private var plans: some View {
+    let today = Date.now.day(in: plan.timeZone)
+    if item.stops.isEmpty, adds {
+      line(.plus, t("trip.addPlan")) { router.form = .stop(plan, day: item.day) }
+    }
     if !item.stops.isEmpty {
       TimelineView(.everyMinute) { clock in
         DayTimeline(
           stops: item.stops, day: item.day, zone: plan.timeZone, now: clock.date,
-          plan: plan
+          plan: plan, adds: adds
         ) { router.form = .view(plan, $0) }
       }
     }
     ForEach(plan.nights(on: item.day)) { stay in
-      Button {
+      line(.bed, t(item.day == today ? "trip.staying" : "trip.stayingOn", ["title": stay.title])) {
         router.form = .view(plan, stay)
-      } label: {
-        HStack(spacing: Board.gap) {
-          Color.clear.frame(width: Board.time, height: 1)
-          TupaIconView(.bed).frame(width: 22, height: 22).frame(width: Board.mark)
-          Text(t("trip.staying", ["title": stay.place ?? stay.title]))
-            .multilineTextAlignment(.leading)
-        }
-        .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
-        .frame(minHeight: 44)
       }
-      .buttonStyle(RowButton())
-      .padding(.bottom, -8)
     }
   }
 }
@@ -295,14 +296,16 @@ private enum Board {
   static let gap: CGFloat = 10
 }
 
-/// A free hour takes up visible room, so the rhythm of a day can be read without reading the times.
-/// The line is full where the day has passed.
+/// Lines stand at one distance, like on a board. Only free time and the present take more room. The
+/// line is full where the day has passed.
 private struct DayTimeline: View {
   let stops: [Stop]
   let day: Day
   let zone: TimeZone
   let now: Date
   let plan: TripPlan
+  /// Free time is offered for something new.
+  let adds: Bool
   let open: (Stop) -> Void
   @Environment(Router.self) private var router
 
@@ -354,9 +357,7 @@ private struct DayTimeline: View {
     let end = previous.map { $0.end ?? $0.start }
     let free = end.map { Int(stop.start.timeIntervalSince($0) / 60) } ?? 0
     // Free time that has passed is of no use to anyone.
-    let offers = free >= 90 && !begun && !isNow && !plan.readOnly
-    // The scale flattens out: a free afternoon should feel open without needing a long scroll.
-    let room = (8 + 7 * log2(1 + Double(max(0, free)) / 30)).rounded()
+    let offers = free >= 90 && !begun && !isNow && adds
     return HStack(spacing: Board.gap) {
       Color.clear.frame(width: Board.time, height: 1)
       ZStack {
@@ -379,14 +380,14 @@ private struct DayTimeline: View {
             Text(t("trip.gap", ["duration": length]))
             TupaIconView(.plus).frame(width: 15, height: 15)
           }
-          .foregroundStyle(.muted).frame(minHeight: 34).contentShape(.rect)
+          .foregroundStyle(.muted).frame(minHeight: 44).contentShape(.rect)
         }
         .buttonStyle(PressButton())
         .accessibilityLabel(t("trip.fillGap", ["duration": length]))
       }
     }
     .font(tupaFont(14, relativeTo: .footnote))
-    .frame(minHeight: max(room, isNow || offers ? 34 : 0))
+    .frame(minHeight: isNow || offers ? 44 : 14)
     .fixedSize(horizontal: false, vertical: true)
   }
 }

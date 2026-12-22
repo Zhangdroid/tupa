@@ -139,6 +139,23 @@ public func sampleSight(_ title: String, language: String) -> WorldLandmark? {
 private let englishSights: [String: WorldLandmark] = decodeResource("sights.en")
 private let chineseSights: [String: WorldLandmark] = decodeResource("sights.zh-Hans")
 
+/// Made-up weather of any day. Days that no forecast reaches say what is usual.
+public func sampleDay(_ day: Day, country: String?, now: Date = .now) -> WorldWeatherDays.Day? {
+  guard let weather = sampleWeather(country: country, now: now) else { return nil }
+  if let near = weather.days.first(where: { $0.day == day }) {
+    return .init(
+      day: day, high: near.high, low: near.low, condition: near.condition, kind: .forecast)
+  }
+  let past = day < now.day(in: .gmt)
+  // It changes a little from day to day.
+  let turn = (Int(day.suffix(2)) ?? 0) % 4
+  let warmth = weather.now.temperature + Double(turn) / (past ? 1 : 2)
+  return .init(
+    day: day, high: warmth, low: warmth - 7,
+    condition: turn == 1 ? .partlyCloudy : turn == 3 && past ? .cloudy : weather.now.condition,
+    kind: past ? .measured : .usual)
+}
+
 /// Made-up weather, so that the samples show what a signed-in trip would.
 public func sampleWeather(country: String?, now: Date = .now) -> WorldWeather? {
   let climates: [String: (Double, WeatherCondition, String)] = [

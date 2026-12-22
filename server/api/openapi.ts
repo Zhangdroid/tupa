@@ -113,6 +113,8 @@ import {
   worldPlaceQuery,
   worldPlaces,
   worldWeather,
+  worldWeatherDays,
+  worldWeatherDaysQuery,
   worldRateQuery,
   worldRates,
   worldWeatherQuery,
@@ -342,6 +344,7 @@ const worldQueries: Record<string, z.ZodObject> = {
   '/v1/world/places': worldPlaceQuery,
   '/v1/world/rates': worldRateQuery,
   '/v1/world/weather': worldWeatherQuery,
+  '/v1/world/weather/days': worldWeatherDaysQuery,
 };
 const graphQueries: Record<string, z.ZodObject> = {
   '/v1/entities/{id}/identity': entityIdentityQuery,
@@ -362,6 +365,7 @@ const responses: Record<string, z.ZodType> = {
   'GET /v1/world/places': worldPlaces,
   'GET /v1/world/rates': worldRates,
   'GET /v1/world/weather': worldWeather,
+  'GET /v1/world/weather/days': worldWeatherDays,
   'GET /v1/change-sets': changeSetPage,
   'GET /v1/change-sets/{id}': changeSetResult,
   'POST /v1/change-sets/{id}/apply': changeSetResult,

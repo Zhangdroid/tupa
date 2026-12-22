@@ -1,16 +1,14 @@
-import { isDemo } from '@tupa/account/demo';
 import { Brand, PageFooter } from '@tupa/account/react';
 import type { ReactNode } from 'react';
 import { useDays, useLocale, type Language } from '../i18n';
 import { SyncNote } from '../parts';
-import { useSnapshot } from '../records';
 import { useAppName } from '../session';
 import { Avatar } from '../settings';
 import { today } from '../time';
 
 /**
- * The first screen of an app: the mark of Tupa and the person above, the server it belongs to below.
- * Everything between them stands on the same two edges.
+ * The first screen of an app: the mark of Tupa and the person above, the ground it stands on below.
+ * Everything between them stands on the same two edges. The server is named in the settings only.
  */
 export function HomePage({
   title,
@@ -27,7 +25,6 @@ export function HomePage({
 }) {
   const days = useDays();
   const language = useLocale() as Language;
-  const { sync } = useSnapshot();
   return (
     <div className="a-home" data-door={door || undefined}>
       <Brand app={useAppName()}>
@@ -43,7 +40,7 @@ export function HomePage({
         {children}
         <SyncNote />
       </main>
-      <PageFooter language={language} online={isDemo || sync === 'synced' || sync === 'syncing'} />
+      <PageFooter language={language} />
     </div>
   );
 }
