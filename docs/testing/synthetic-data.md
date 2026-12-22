@@ -53,7 +53,7 @@ For a different host, generate the same `sync.ndjson` and copy `conformance/benc
 
 The runner verifies acknowledgments, reads every feed page in sequence, resends up to 100 batches and checks that they cause no additional change. It samples individual records for equality. Throughput is accepted records divided by total time in initial POST calls. Latencies in milliseconds include JSON processing and a fresh connection per request. The runner uses nearest-rank percentiles. It excludes account provisioning and does not wait for indexing to finish. Keep hardware, network, adapter, software settings and host load comparable. The workload file must fit in client memory.
 
-CI retains one small report for each successful main build. Offline comparison rejects changed workloads, sample counts or missing metrics. An increase above the percentage budget, or a throughput decrease beyond it, gives exit 1 with a list of regressions. Repeat a noisy measurement before attributing a change to code. Invalid input or a failed workload produces no report and a nonzero exit.
+Offline comparison rejects changed workloads, sample counts or missing metrics. An increase above the percentage budget, or a throughput decrease beyond it, gives exit 1 with a list of regressions. Repeat a noisy measurement before attributing a change to code. Invalid input or a failed workload produces no report and a nonzero exit.
 
 For repeated runs, provide a JSON array of reports in each comparison file.
 Use the same number of runs per version, alternating their order on the
@@ -64,7 +64,7 @@ sample counts or host metric availability invalidates the comparison.
 
 ### Repeat against a pinned host
 
-In a full checkout after `pnpm build`, run the same comparison as CI.
+In a full checkout after `pnpm build`, run the comparison.
 
 ```sh
 python3 -I -B scripts/verify/local-benchmark.py --groups 100 --compare-pinned > comparison.json
@@ -73,9 +73,9 @@ python3 -I -B scripts/verify/local-benchmark.py --groups 100 --compare-pinned > 
 The runner builds the reviewed server at `8a0c9e1` with the installed toolchain
 and external dependencies. It uses the current workload generator and client
 for both versions. The six fresh hosts run sequentially in three pairs, with
-the order reversed for the middle pair. CI preserves every observation and
+the order reversed for the middle pair. The output holds every observation and
 the median comparison alongside the single candidate report. Inspect changes
 over 25% as warnings, including host contention and variance within the same
-version. Invalid workloads and unsuccessful operations fail the job. For a
+version. Invalid workloads and unsuccessful operations fail the run. For a
 strict performance gate use the separate `--compare` command on the two arrays
 in `runs.before` and `runs.after`.

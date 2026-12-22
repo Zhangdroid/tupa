@@ -108,7 +108,9 @@ try {
     },
   );
   const options = ['--config', config, '--local', '--persist-to', join(temp, 'cf')];
-  execFileSync(process.execPath, ['scripts/build.mjs'], { stdio: 'inherit', env });
+  // Checks that run side by side share one finished build.
+  if (!process.env.TUPA_BUILT)
+    execFileSync(process.execPath, ['scripts/build.mjs'], { stdio: 'inherit', env });
   execFileSync(wrangler, ['d1', 'migrations', 'apply', 'tupa-cloud-dev', ...options], {
     stdio: ['ignore', 'ignore', 'inherit'],
     env,
