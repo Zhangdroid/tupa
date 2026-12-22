@@ -32,6 +32,14 @@ export function List({ trip, focus }: { trip: TripView; focus: boolean }) {
       onUndo: () => void store.write(trip.zoneId, [{ kind: 'restore', id }]),
     });
   };
+  // What is done goes to the end the next time. A line never moves away under the finger.
+  const [done] = useState(
+    () => new Set(trip.tasks.filter((task) => task.payload.done).map((task) => task.id)),
+  );
+  const tasks = [
+    ...trip.tasks.filter((task) => !done.has(task.id)),
+    ...trip.tasks.filter((task) => done.has(task.id)),
+  ];
   const left = trip.tasks.filter((task) => !task.payload.done).length;
 
   return (
@@ -49,7 +57,7 @@ export function List({ trip, focus }: { trip: TripView; focus: boolean }) {
         {!trip.tasks.length && <p>{t('list.emptyBody')}</p>}
       </header>
       <ul>
-        {trip.tasks.map((task) => (
+        {tasks.map((task) => (
           <li key={task.id}>
             <Checkbox
               strike

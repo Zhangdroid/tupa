@@ -105,6 +105,11 @@
     "seeMoney": "See the money",
     "places": "{count, plural, one {# place} other {# places}}",
     "map": "Map of the trip",
+    "timeLeft": "{duration} left",
+    "startsIn": "In {duration}",
+    "fillGap": "{duration} free. Add a plan",
+    "behind": "{count} days behind you",
+    "route": "Directions",
     "fold": "Show or hide this day"
   },
   "ideas": {
@@ -129,6 +134,7 @@
     "remove": "Delete “{title}”"
   },
   "money": {
+    "perDay": "That is {amount} a day for {count} days",
     "spent": "Spent so far",
     "budget": "Budget {amount}",
     "left": "{amount} left",

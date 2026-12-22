@@ -1,5 +1,6 @@
 import { Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
+import type { CSSProperties } from 'react';
 import { MINUTE } from '../app/clock';
 import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
@@ -14,7 +15,7 @@ const skyAt = (hour: number) =>
  * A flight or a train, from one place to another. The sky runs from the hour of leaving to the hour
  * of arriving, each in the time of its own place.
  */
-export function Journey({ stop, onOpen }: { stop: Stop; onOpen: () => void }) {
+export function Journey({ stop, now, onOpen }: { stop: Stop; now: number; onOpen: () => void }) {
   const t = useTranslations('trip');
   const formats = useFormats();
   const { payload } = stop.record;
@@ -31,6 +32,9 @@ export function Journey({ stop, onOpen }: { stop: Stop; onOpen: () => void }) {
     ? Math.round((Date.parse(payload.end) - Date.parse(payload.start)) / MINUTE)
     : 0;
   const kind = kindOf(details.kind);
+  // Under way, the plane is where it really is. Before that it waits in the middle of its path.
+  const gone = (now - Date.parse(payload.start)) / Math.max(1, minutes * MINUTE);
+  const at = !minutes || gone < 0 ? 0.5 : Math.min(0.96, Math.max(0.04, gone));
   const more = [
     details.number,
     to && details.place !== from && details.place,
@@ -51,7 +55,12 @@ export function Journey({ stop, onOpen }: { stop: Stop; onOpen: () => void }) {
             {payload.anytime ? t('anytime') : start}
           </time>
         </span>
-        <span className="journey-arc" aria-hidden="true">
+        <span
+          className="journey-arc"
+          aria-hidden="true"
+          data-kind={kind}
+          style={{ '--way': `${at * 100}%` } as CSSProperties}
+        >
           <svg viewBox="0 0 96 34">
             <path d="M3 30Q48-12 93 30" />
             <circle cx="3" cy="30" r="2.5" />

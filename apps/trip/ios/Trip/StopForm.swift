@@ -28,7 +28,7 @@ struct StopForm: View {
   @FocusState private var typingPlace: Bool
   @FocusState private var typing: Bool
 
-  init(plan: TripPlan, day: Day?, stop: Stop?, idea: Idea?) {
+  init(plan: TripPlan, day: Day?, stop: Stop?, idea: Idea?, time: String? = nil) {
     self.plan = plan
     self.stop = stop
     self.idea = idea
@@ -37,7 +37,8 @@ struct StopForm: View {
     _kind = State(initialValue: stop?.kind ?? idea?.kind ?? .activity)
     _day = State(initialValue: stop?.day ?? day)
     _time = State(
-      initialValue: stop.flatMap { $0.anytime ? nil : Self.date($0.start.clock(in: $0.timeZone)) })
+      initialValue: stop.map { $0.anytime ? nil : Self.date($0.start.clock(in: $0.timeZone)) }
+        ?? time.flatMap(Self.date))
     _endTime = State(
       initialValue: stop.flatMap { stop in
         stop.end.flatMap { Self.date($0.clock(in: stop.endTimeZone)) }

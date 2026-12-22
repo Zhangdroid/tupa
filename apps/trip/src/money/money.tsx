@@ -55,6 +55,16 @@ export function Money({
     );
 
   const budget = budgetMinor && main.currency === currency ? budgetMinor : undefined;
+  const now = today(trip.timeZone);
+  const daysLeft = trip.days.filter(({ day }) => day >= now).length;
+  /** What a day cost, when all of it was paid in one currency. */
+  const sumOf = (records: PurchaseRecord[]) => {
+    const all = records.map((record) => record.payload.purchase);
+    const { currency: one } = all[0]!;
+    if (all.some((purchase) => purchase.currency !== one)) return null;
+    const total = all.reduce((sum, purchase) => sum + purchase.totalMinor, 0);
+    return <span className="t-num">{formats.money(total, one)}</span>;
+  };
   const left = budget === undefined ? 0 : budget - main.spent;
   const pay = async (transfer: Transfer) => {
     await settle(store, trip.zoneId, transfer, today(trip.timeZone));
@@ -85,6 +95,14 @@ export function Money({
                 })}
               </span>
             </p>
+            {left > 0 && daysLeft > 1 && trip.phase.kind !== 'past' && (
+              <p className="per-day">
+                {t('perDay', {
+                  amount: formats.money(Math.floor(left / daysLeft), main.currency),
+                  count: daysLeft,
+                })}
+              </p>
+            )}
           </>
         )}
         {others.length > 0 && (
@@ -122,7 +140,8 @@ export function Money({
       {[...byDay].map(([day, records]) => (
         <Card as="section" key={day} className="purchases">
           <h2 className="t-heading">
-            {formats.relativeDay(day, trip.timeZone) ?? formats.longDay(day)}
+            <span>{formats.relativeDay(day, trip.timeZone) ?? formats.longDay(day)}</span>
+            {records.length > 1 && sumOf(records)}
           </h2>
           {records.map((record) => {
             const { purchase } = record.payload;

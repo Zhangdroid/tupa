@@ -2,7 +2,6 @@ import { Button, Card, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import type { ReactNode } from 'react';
 import type { TripViewName } from '../app/dock';
-import { useNow } from '../app/clock';
 import { useFormats } from '../app/format';
 import { mapLinks } from '../core/maps';
 import { openingDay, type Stop, type TripView } from '../core/model';
@@ -42,27 +41,24 @@ export function NextCard({ trip, onTurn }: { trip: TripView; onTurn: (to: TripVi
       </>,
     );
   }
+  // The greeting names what comes next, and it stands out among the days themselves.
+  if (phase.kind === 'now' && next) return null;
   if (phase.kind === 'now')
     return card(
-      next ? (
-        <Up trip={trip} stop={next} />
-      ) : (
-        <div className="next-open">
-          <b>{t('nothingNext')}</b>
-          {add(openingDay(trip))}
-        </div>
-      ),
+      <div className="next-open">
+        <b>{t('nothingNext')}</b>
+        {add(openingDay(trip))}
+      </div>,
     );
   if (phase.kind === 'past' && trip.people.length > 1 && trip.purchases.length)
     return card(<Debts trip={trip} onTurn={onTurn} />);
   return null;
 }
 
-function Up({ trip, stop, label }: { trip: TripView; stop: Stop; label?: string }) {
+function Up({ trip, stop, label }: { trip: TripView; stop: Stop; label: string }) {
   const t = useTranslations();
   const formats = useFormats();
   const open = useForms();
-  const now = useNow();
   const { payload } = stop.record;
   const { place, latitude, kind } = payload.itineraryV1;
   const near = trip.destinations[0]?.name;
@@ -72,9 +68,7 @@ function Up({ trip, stop, label }: { trip: TripView; stop: Stop; label?: string 
       <button type="button" onClick={() => open({ kind: 'view', trip, view: stop })}>
         <StopMark stop={stop} />
         <span>
-          <small>
-            {label ?? t(Date.parse(payload.start) <= now ? 'trip.nowOn' : 'trip.upNext')}
-          </small>
+          <small>{label}</small>
           <b>{payload.title}</b>
           <small>
             {[

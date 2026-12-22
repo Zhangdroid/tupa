@@ -31,24 +31,24 @@ extension Session {
 /// The sign of a plan: a photo of the sight when there is one, or the icon of its kind.
 struct StopMark: View {
   let stop: Stop
-  static let side: CGFloat = 48
+  var side: CGFloat = 48
   @Environment(Session.self) private var session
   // A long trip looks up only the days someone reads.
   @State private var seen = false
   @State private var photo: WorldLandmark.Photo?
 
   var body: some View {
-    ZStack(alignment: .top) {
-      TupaIconView(stop.kind.icon).frame(width: 26, height: 26).padding(.top, 4)
+    ZStack {
+      TupaIconView(stop.kind.icon).frame(width: 26, height: 26)
         .opacity(photo == nil ? 1 : 0)
       if let photo {
-        WebPicture(photo.smallUrl).frame(width: Self.side, height: Self.side)
+        WebPicture(photo.smallUrl).frame(width: side, height: side)
           .background(.field)
           .clipShape(.rect(cornerRadius: 14, style: .continuous))
           .transition(.scale(scale: 0.9).combined(with: .opacity))
       }
     }
-    .frame(width: Self.side)
+    .frame(width: side, height: side)
     .animation(.easeOut(duration: 0.4), value: photo)
     .onScrollVisibilityChange(threshold: 0.01) { if $0 { seen = true } }
     .task(id: seen ? stop.title : nil) {
