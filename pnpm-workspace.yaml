@@ -3,6 +3,7 @@ packages:
   - packages/*
   - design/web
   - design/preview
+  - apps/*
 
 minimumReleaseAgeExclude:
   - '@typescript/typescript-aix-ppc64@7.1.2'

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { addWebApps } from './web-assets.mjs';
 const wrangler = resolve('node_modules/.bin/wrangler');
 process.chdir('server');
 function run(args, output = 'inherit') {
@@ -33,15 +34,7 @@ if (process.env.TUPA_ORIGIN) {
 config.d1_databases[0].database_name = name;
 config.d1_databases[0].database_id = database.uuid;
 config.r2_buckets[0].bucket_name = process.env.TUPA_BUCKET || 'tupa-cloud-assets-dev';
-// The built web apps, one folder each. The Worker decides which file answers.
-if (existsSync('../dist/web'))
-  config.assets = {
-    directory: '../dist/web',
-    binding: 'WEB',
-    run_worker_first: true,
-    html_handling: 'none',
-    not_found_handling: 'none',
-  };
+addWebApps(config, '..');
 const filename = 'wrangler.generated.json';
 writeFileSync(filename, JSON.stringify(config), { mode: 0o600 });
 const base = ['--config', filename];
