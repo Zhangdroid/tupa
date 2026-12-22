@@ -1,6 +1,6 @@
 import type { AccountUser } from '@tupa/account';
 import { createFileRoute } from '@tanstack/react-router';
-import { Arches, Brand, SignInScreen, useAccount, WelcomePage } from '@tupa/account/react';
+import { Brand, SignInScreen, useAccount, WelcomePage } from '@tupa/account/react';
 import { AsyncButton, Button, Checkbox, Segmented, SwitchRow } from '@tupa/controls';
 import type { ConnectionPreview, ConnectionRequest } from '@tupa/schemas/connections';
 import { CloudError, type TupaClient } from '@tupa/sdk';
@@ -12,12 +12,7 @@ import { Picture } from '../picture';
 
 export const Route = createFileRoute('/connect')({ component: Connect });
 
-const artwork = (
-  <>
-    <Arches />
-    <Picture scene="bridge" />
-  </>
-);
+const artwork = <Picture scene="bridge" />;
 
 /** Where ChatGPT or Claude sends the owner to approve what it may read. */
 function Connect() {

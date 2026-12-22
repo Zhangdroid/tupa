@@ -36,4 +36,12 @@ const language = (): Language => {
   return /^zh\b/i.test(navigator.language) ? 'zh-Hans' : 'en';
 };
 export const useLanguage = () => useSyncExternalStore(subscribe, language, () => 'en' as const);
-export const chooseLanguage = (value: Language) => save(languageKey, value);
+/** The saved choice, or `system` to follow the browser. */
+export type LanguageChoice = Language | 'system';
+const choice = (): LanguageChoice => {
+  const saved = read(languageKey);
+  return saved === 'en' || saved === 'zh-Hans' ? saved : 'system';
+};
+export const useLanguageChoice = () =>
+  [useSyncExternalStore(subscribe, choice, () => 'system' as const), chooseLanguage] as const;
+const chooseLanguage = (value: LanguageChoice) => save(languageKey, value);

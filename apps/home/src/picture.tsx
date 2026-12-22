@@ -18,7 +18,7 @@ export const Picture = ({ scene }: { scene: SceneName }) => {
       className="th-scene"
       stage={stage}
       spill
-      quiet=".ta-form, .th-home h1"
+      quiet=".ta-form, .th-hero h1"
     />
   );
 };

@@ -1,7 +1,7 @@
 import { PageFooter } from '@tupa/account/react';
 import { Icon } from '@tupa/controls';
 import { useMessages } from './messages';
-import { chooseLanguage, useLanguage } from './preferences';
+import { useLanguage } from './preferences';
 import { useServer } from './setup-state';
 
 export const Footer = () => {
@@ -10,7 +10,6 @@ export const Footer = () => {
   return (
     <PageFooter
       language={useLanguage()}
-      onLanguageChange={chooseLanguage}
       online={Boolean(server)}
       note={server?.sandbox && text.sandbox}
     />
@@ -34,7 +33,7 @@ export const Progress = ({ step, of }: { step: number; of: number }) => {
 export const Promises = () => {
   const text = useMessages();
   return (
-    <ul className="th-promises">
+    <ul className="th-promises ta-ruled">
       {text.promises.map(({ icon, title, detail }) => (
         <li key={title}>
           <Icon name={icon} />

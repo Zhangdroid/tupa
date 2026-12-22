@@ -5,6 +5,7 @@ import {
   Checkbox,
   Chip,
   Dock,
+  Grow,
   HoldButton,
   Icon,
   IconButton,
@@ -59,6 +60,7 @@ test('every control renders on a server without a document', () => {
       <TextField label="Mail" error="Not an address" />
       <TextArea label="Notes" />
       <SearchField label="Search" clearLabel="Clear" />
+      <Grow>content</Grow>
       <Menu aria-label="Sort" items={items} defaultValue="b" />
       <Sheet open={false} onOpenChange={nothing} title="Sharing">
         Content

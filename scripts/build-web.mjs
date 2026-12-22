@@ -1,5 +1,6 @@
 // Builds every web app into dist/web, where the server looks for them. An app
 // names its path in package.json: "tupa": { "path": "trip", "name": "Trip" }.
+// Optional `names` and `about` hold the name and one sentence for each language.
 // The one without a path answers at the root.
 import { spawnSync } from 'node:child_process';
 import {
@@ -41,5 +42,5 @@ for (const { folder, path = '' } of apps) {
 // The home page lists these.
 const installed = apps
   .filter(({ path }) => path)
-  .map(({ path, name, names }) => ({ path, name, names }));
+  .map(({ path, name, names, about }) => ({ path, name, names, about }));
 writeFileSync(join(output, 'apps.json'), JSON.stringify(installed));
