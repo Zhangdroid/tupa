@@ -43,7 +43,8 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 | Set up a new server                                  | none                  |
 | Sign in with a passkey, a password or a code         | none                  |
 | Show and remove the people on the server             | none                  |
-| End the access of a person, a link or an app         | none                  |
+| See who can open a trip, and end a link              | end-access            |
+| End the access of a person or an app                 | none                  |
 | Connect an assistant and choose what it may do       | none                  |
 
 ## What no flow can show

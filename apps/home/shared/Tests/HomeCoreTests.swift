@@ -42,6 +42,12 @@ struct ReadingTests {
         "title", "isDry", "potV1.place", "potV1.size", "tags",
       ])
     #expect(facts(of: one.payload).last?.value == "green, dry")
+    let twice = facts(of: [
+      "timeZone": "Asia/Tokyo", "place": ["name": "Kyoto", "timeZone": "Asia/Tokyo"],
+      "shares": [["minor": 620], ["minor": 620]],
+    ])
+    #expect(twice.count { $0.path.last == "timeZone" } == 1)
+    #expect(twice.count { $0.path.last == "minor" } == 2)
     #expect(title(of: record("tupa.note", ["content": "First line\nSecond"])) == "First line")
     #expect(title(of: record("tupa.visit")) == nil)
     #expect(readable("startDay") == "Start day" && readable("itineraryV1") == "Itinerary")
