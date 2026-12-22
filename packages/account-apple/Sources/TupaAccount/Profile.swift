@@ -8,12 +8,17 @@
   public struct AccountSection: View {
     @Environment(AccountStore.self) private var account
     @State private var isOpen = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     public init() {}
 
     public var body: some View {
+      // Beside the face, large text would break inside a name.
+      let stack =
+        typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 16))
       if let user = account.user, let server = account.server {
         Button { isOpen = true } label: {
-          HStack(spacing: 16) {
+          stack {
             AccountAvatar(size: 68)
             VStack(alignment: .leading, spacing: 1) {
               Text(verbatim: user.name).font(tupaFont(23, .bold, relativeTo: .title2))
