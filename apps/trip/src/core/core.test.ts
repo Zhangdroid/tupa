@@ -167,7 +167,7 @@ it.each(['zh-Hans', 'en'])('fills a store with valid %s samples', async (locale)
   const store = memoryStore();
   await addSamples(store, locale, now);
   const trips = readTrips(store.getSnapshot().records, now);
-  expect(trips.map((t) => t.phase.kind)).toEqual(['now', 'upcoming', 'undated', 'past']);
+  expect(trips.map((t) => t.phase.kind)).toEqual(['now', 'upcoming', 'upcoming', 'undated', 'past']);
   const trip = readTrip(store.getSnapshot().records, trips[0]!.record.id, now)!;
   expect(trip.days).toHaveLength(7);
   expect(trip.next?.record.payload.itineraryV1.kind).not.toBe('stay');

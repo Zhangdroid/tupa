@@ -982,5 +982,177 @@
         "longitude": -19.01
       }
     ]
+  },
+  {
+    "title": "圣托里尼和纳克索斯",
+    "destination": "希腊海岛",
+    "scene": "coast",
+    "timeZone": "Europe/Athens",
+    "currency": "EUR",
+    "budgetMinor": 220000,
+    "starts": 150,
+    "length": 7,
+    "people": ["我", "小满"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "10:15",
+        "endTime": "11:05",
+        "kind": "flight",
+        "title": "雅典 → 圣托里尼",
+        "latitude": 36.3992,
+        "longitude": 25.4793,
+        "number": "TU 362",
+        "seat": "9A",
+        "confirmation": "SN4K8W",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "伊亚的洞穴小屋",
+        "latitude": 36.4618,
+        "longitude": 25.3753,
+        "place": "伊亚，靠近风车",
+        "notes": "台阶很多，少带点行李",
+        "nights": 3,
+        "confirmation": "OIA-2216",
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "time": "08:00",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "从费拉走到伊亚",
+        "latitude": 36.4333,
+        "longitude": 25.4225,
+        "place": "沿着火山口边缘",
+        "notes": "大约三小时，趁太阳不大时出发"
+      },
+      {
+        "day": 2,
+        "time": "10:00",
+        "endTime": "11:30",
+        "kind": "activity",
+        "title": "阿克罗蒂里遗址",
+        "latitude": 36.3517,
+        "longitude": 25.4034,
+        "place": "阿克罗蒂里"
+      },
+      {
+        "day": 3,
+        "time": "12:30",
+        "endTime": "14:00",
+        "kind": "transport",
+        "title": "坐船去纳克索斯",
+        "latitude": 36.3864,
+        "longitude": 25.4292,
+        "place": "阿西尼奥斯港",
+        "status": "booked"
+      },
+      {
+        "day": 3,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "老城边的房间",
+        "latitude": 37.1036,
+        "longitude": 25.3766,
+        "place": "纳克索斯镇",
+        "nights": 3,
+        "status": "maybe"
+      },
+      {
+        "day": 3,
+        "time": "20:00",
+        "endTime": "21:00",
+        "kind": "activity",
+        "title": "在波塔拉门看日落",
+        "latitude": 37.1103,
+        "longitude": 25.3724,
+        "place": "纳克索斯港口"
+      },
+      {
+        "day": 4,
+        "time": "11:00",
+        "endTime": "15:00",
+        "kind": "activity",
+        "title": "去圣普罗科皮奥斯游泳",
+        "latitude": 37.0744,
+        "longitude": 25.3487,
+        "place": "圣普罗科皮奥斯海滩"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "坐船绕火山口一圈"
+      },
+      {
+        "kind": "meal",
+        "name": "海边吃烤章鱼"
+      },
+      {
+        "kind": "activity",
+        "name": "在纳克索斯租自行车",
+        "notes": "西海岸一路都很平"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "订船票",
+        "done": true
+      },
+      {
+        "title": "防晒霜",
+        "done": false
+      },
+      {
+        "title": "找人帮忙浇花",
+        "done": false
+      }
+    ],
+    "purchases": [
+      {
+        "day": -152,
+        "title": "机票",
+        "minor": 38600,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -151,
+        "title": "洞穴小屋三晚",
+        "minor": 54000,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -150,
+        "title": "船票",
+        "minor": 9000,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      }
+    ],
+    "place": {
+      "name": "圣托里尼",
+      "detail": "希腊",
+      "country": "GR",
+      "latitude": 36.39,
+      "longitude": 25.46
+    },
+    "more": [
+      {
+        "name": "纳克索斯",
+        "detail": "希腊",
+        "country": "GR",
+        "latitude": 37.1,
+        "longitude": 25.38
+      }
+    ]
   }
 ]
