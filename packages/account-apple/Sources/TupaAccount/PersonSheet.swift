@@ -117,19 +117,14 @@
     }
 
     private var photos: some View {
-      VStack(spacing: 10) {
+      let choose = PhotoLabel(isFirst: account.user?.photo == nil)
+      return VStack(spacing: 10) {
         if account.user?.photo != nil, preferences[.face] != nil {
           Button { preferences[.face] = nil } label: { Text(accountText("Use my photo")) }
             .buttonStyle(SoftButton())
         }
-        PhotosPicker(selection: $item, matching: .images) {
-          HStack(spacing: 8) {
-            TupaIconView(.photo).frame(width: 20, height: 20)
-            Text(
-              account.user?.photo == nil ? accountText("Choose a photo") : accountText("Choose another"))
-          }
-        }
-        .buttonStyle(SoftButton())
+        PhotosPicker(selection: $item, matching: .images) { choose }
+          .buttonStyle(SoftButton())
         if account.user?.photo != nil, preferences[.face] == nil {
           HoldButton(String(localized: accountText("Hold to remove")), small: true) {
             run { try await account.removePhoto() }
@@ -231,6 +226,17 @@
               x: -part.minX * scale, y: -part.minY * scale, width: picture.size.width * scale,
               height: picture.size.height * scale))
         }
+    }
+  }
+
+  /// The system builds this label outside the main actor, so it is made before.
+  private struct PhotoLabel: View {
+    let isFirst: Bool
+    var body: some View {
+      HStack(spacing: 8) {
+        TupaIconView(.photo).frame(width: 20, height: 20)
+        Text(isFirst ? accountText("Choose a photo") : accountText("Choose another"))
+      }
     }
   }
 
