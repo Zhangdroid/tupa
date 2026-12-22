@@ -65,8 +65,8 @@
         }
         .scrollBounceBehavior(.basedOnSize)
       }
-      // The samples have one sentence to say.
-      .presentationDetents(store.state == .demo ? [.fraction(0.34), .medium] : [.large])
+      // The samples show no code, so half the screen is enough.
+      .presentationDetents(store.state == .demo ? [.medium, .large] : [.large])
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: step)
       .task(id: "\(role) \(attempt)") { await make() }
     }

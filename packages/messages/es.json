@@ -32,7 +32,7 @@
     "signed-out": "Inicia sesión otra vez para sincronizar. Los cambios siguen en este dispositivo",
     "demo": "Datos de ejemplo. Los cambios no se guardan",
     "pending": "{count, plural, one {# cambio} other {# cambios}} por sincronizar",
-    "now": "Sincronizar ahora",
+    "now": "Sincronizar",
     "demoSite": "Una demo. Lo que cambies se queda en este navegador"
   },
   "settings": {

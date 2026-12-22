@@ -81,7 +81,7 @@ struct NextCard: View {
     if !plan.readOnly {
       Button(t("trip.addPlan")) { router.form = .stop(plan, day: day) }
         .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-        .buttonStyle(.glass).buttonBorderShape(.capsule)
+        .buttonStyle(.glass).buttonBorderShape(.capsule).layoutPriority(1)
     }
   }
 

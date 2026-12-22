@@ -174,7 +174,8 @@ private struct DayCard: View {
         } else {
           HStack(spacing: 14) {
             head(forecast)
-            if item.stops.isEmpty { add(short: forecast != nil) }
+            // The name of the day is short, so the words of the button keep to one line.
+            if item.stops.isEmpty { add(short: forecast != nil).layoutPriority(1) }
           }
         }
         // The edge of the opening moves over the plans. They never cross the name of the day.
