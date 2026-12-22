@@ -157,6 +157,7 @@ const Approval = ({
               if (on) next.add(topic);
               else next.delete(topic);
               setChosen(next);
+              setProblem('');
             }}
           >
             {text.topics[topic].title}
