@@ -28,9 +28,11 @@ For iPhone, copy `apps/trip/ios`, and change the name and the bundle id. Swift l
 
 ## Rules for screens
 
-- English is the default language. Others are translations.
+- English is the default language. Others are translations. The language follows the browser or device, and only the settings change it.
 - The page has one plain color. No waves, layers or gradients behind the content.
 - A picture is made of grains on the page itself, without a frame. Mark the text next to it with `data-quiet` so grains stay away. It takes up about half of a wide window and never fills it.
+- Decoration such as fine lines is welcome, as long as it does not repeat the shape of the picture.
+- Text has a contrast of at least 4.5 in light and dark, also when it is faded.
 - Movement near the pointer is small. It must stay smooth while the pointer circles.
 - Every page is finished, also setup and sign-in: a logo, a footer, and something worth looking at.
 - A form asks for as little as possible and guesses the rest. Guesses can be changed.

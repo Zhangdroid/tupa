@@ -204,7 +204,7 @@ private struct DayTimeline: View {
         let previous = index > 0 ? timed[index - 1] : nil
         let free = previous.map { minutes($0.end ?? $0.start, stop.start) } ?? 0
         if previous != nil || nowBefore == index { gap(free, isNow: nowBefore == index) }
-        row(stop).opacity(isToday && (stop.end ?? stop.start) < now ? 0.45 : 1)
+        row(stop).opacity(isToday && (stop.end ?? stop.start) < now ? 0.68 : 1)
       }
       ForEach(stops.filter(\.anytime)) { stop in
         row(stop).padding(.top, 18)

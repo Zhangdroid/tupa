@@ -161,10 +161,10 @@
 }
 .a-form-actions .t-button {
   width: auto;
-  flex: 1;
+  flex: 1 0 auto;
 }
 .a-form-actions .t-primary {
-  flex: 2;
+  flex: 2 1 0;
 }
 
 /* What appears settles into place once. It never moves what is already there. */
