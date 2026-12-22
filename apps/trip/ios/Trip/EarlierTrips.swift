@@ -23,6 +23,10 @@ struct Earlier {
     guard store.state == .synced, let library else { return 0 }
     return store.missing(from: library).count
   }
+  /// There is something to say about them on the first screen.
+  @MainActor func speaks(in store: RecordStore) -> Bool {
+    store.state == .synced && (waiting(in: store) > 0 || problem != nil)
+  }
   var problem: String? {
     if failed { return t("earlier.failed") }
     guard let count = library?.unreadable, count > 0 else { return nil }
@@ -39,7 +43,7 @@ struct EarlierCard: View {
   var body: some View {
     let count = session.earlier.waiting(in: store)
     let problem = session.earlier.problem
-    if !hidden, store.state == .synced, count > 0 || problem != nil {
+    if !hidden, session.earlier.speaks(in: store) {
       VStack(alignment: .leading, spacing: 8) {
         if count > 0 {
           Text(t("earlier.title", ["count": count]))
