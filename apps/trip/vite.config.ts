@@ -7,6 +7,8 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   base: '/trip/',
   server: { proxy: { '/v1': process.env.TUPA_SERVER ?? 'http://localhost:8787' } },
+  // In a container, `localhost` can mean IPv6 to the server and IPv4 to the build.
+  preview: { host: '127.0.0.1' },
   optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
   worker: { format: 'es' },
   plugins: [

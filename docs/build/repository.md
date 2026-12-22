@@ -1,6 +1,6 @@
 # Work in this repository
 
-The repository holds the backend (the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it) and the shared [design base](../../design/README.md). It has no app screens. Earlier app prototypes are on the [archive branch](https://github.com/Zhangdroid/tupa/tree/archive).
+The repository holds the backend (the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it) the shared [design base](../../design/README.md), and the apps in [apps](../../apps). Trip is the first one, on the web. Earlier app prototypes are on the [archive branch](https://github.com/Zhangdroid/tupa/tree/archive).
 
 ![Apps connect through the HTTP API or SDK, AI agents through MCP and guests by invitation. Tupa checks every request before it reaches records, files, search and sync. On the other side are the database (SQLite or D1), file storage (disk, R2 or S3) and optional AI models.](../architecture.svg)
 
@@ -11,12 +11,14 @@ server/         The service: HTTP API, sync, permissions, search, AI, storage
 packages/
   schemas/      Record types and validation shared by the server and every client
   sdk/          TypeScript client, including the offline SQLite replica
+  app-web/      What every web app needs: offline records, languages, settings and forms
   account/      The sign-in that every web app shares
   account-apple/  The same for iPhone and iPad, as a Swift package
 scripts/        Commands to set up, run, back up and verify an installation
 conformance/    Black-box tests that any implementation of the protocol must pass
 examples/       Small samples: a custom record type and an AI SDK client
-design/         Shared design tokens and basic controls, with a web preview
+design/         Shared design tokens and basic controls, with a web preview, and grain illustrations
+apps/           One folder for each app. Trip is the example to copy for a new one
 docs/           Guides, grouped by topic
 ```
 
