@@ -8,6 +8,8 @@
     let words: [Messages.Word]
     let spoken: String
     let detail: (String) -> Detail
+    // It only scales in a view, not in a layout.
+    @ScaledMetric(relativeTo: .body) private var gap = 5
 
     public init(
       _ pieces: [Messages.Piece], spoken: (String) -> String = { _ in "" },
@@ -24,7 +26,7 @@
     }
 
     public var body: some View {
-      Lines {
+      Lines(space: gap, leading: gap) {
         // A last sign, such as an emoji, never stands alone on a line.
         let held = words.last?.text.isEmpty == true ? words.count - 2 : -1
         ForEach(Array(words.enumerated()), id: \.offset) { index, word in
@@ -53,8 +55,8 @@
 
   /// Sets words in lines on one baseline.
   private struct Lines: Layout {
-    @ScaledMetric(relativeTo: .body) private var space = 5
-    @ScaledMetric(relativeTo: .body) private var leading = 5
+    let space: CGFloat
+    let leading: CGFloat
 
     private struct Line {
       var items: [(index: Int, x: CGFloat)] = []

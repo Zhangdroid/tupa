@@ -8,6 +8,7 @@ private let empty = "01900000-0000-7000-8000-000000000002"
 
 private struct OneAccount: RecordServer {
   var file = Data("photo".utf8)
+  var hash = "5-photo"
   func send(_ path: String, method: String, zone id: String?, body: Data?) async throws -> Data {
     func entry(_ name: String, _ title: String) -> String {
       #"{"seq":1,"record":{"id":"\#(name)","payload":{"title":"\#(title)","price":0.1},"new":null}}"#
@@ -19,8 +20,8 @@ private struct OneAccount: RecordServer {
       #"{"items":[\#(entry("a", "Old")),\#(entry("b", "B"))],"cursor":2,"hasMore":true}"#
     case ("sync?cursor=2&limit=50", zone):
       #"{"items":[\#(entry("a", "A/1"))],"cursor":3,"hasMore":false}"#
-    case ("assets", zone): #"{"items":[{"hash":"5-photo","size":5}]}"#
-    case ("assets/5-photo", zone): String(decoding: file, as: UTF8.self)
+    case ("assets", zone): #"{"items":[{"hash":"\#(hash)","size":5}]}"#
+    case ("assets/" + hash, zone): String(decoding: file, as: UTF8.self)
     case ("assets", empty): #"{"items":[]}"#
     case (_, empty): #"{"items":[],"cursor":0,"hasMore":false}"#
     default: throw ServerFailure.refused(status: 404)
@@ -28,6 +29,8 @@ private struct OneAccount: RecordServer {
     return Data(answer.utf8)
   }
 }
+/// The SHA-256 of "photo".
+private let photoHash = "55c64d0fcd6f9d5f7c828093857e3fdfda68478bb4e9bd24d481ef391c7804e8"
 /// Stands in for a checksum.
 private func mark(_ data: Data) -> String {
   "\(data.count)-" + String(decoding: data.prefix(5), as: UTF8.self)
@@ -65,4 +68,24 @@ struct AccountCopyTests {
       try await writeAccount(from: OneAccount(file: Data("other".utf8)), to: folder, sha256: mark)
     }
   }
+
+  #if os(macOS)
+    /// A ZIP file needs real checksums, and `ditto` to open it again.
+    @Test func savesOneZipAndNothingElse() async throws {
+      let zip = try await saveAccountCopy(from: OneAccount(hash: photoHash), named: "tupa-copy")
+      let place = zip.deletingLastPathComponent()
+      defer { try? FileManager.default.removeItem(at: place) }
+      #expect(try FileManager.default.contentsOfDirectory(atPath: place.path) == ["tupa-copy.zip"])
+
+      let ditto = try Process.run(
+        URL(filePath: "/usr/bin/ditto"), arguments: ["-x", "-k", zip.path, folder.path])
+      ditto.waitUntilExit()
+      #expect(ditto.terminationStatus == 0)
+      #expect(try read("tupa-copy/README.txt").hasPrefix("This is everything"))
+      #expect(try read("tupa-copy/zones.json").contains(zone))
+      #expect(try read("tupa-copy/zones/\(zone)/records.ndjson").contains("A/1"))
+      #expect(try read("tupa-copy/zones/\(zone)/manifest.json").contains(photoHash))
+      #expect(try read("tupa-copy/zones/\(zone)/assets/\(photoHash)") == "photo")
+    }
+  #endif
 }

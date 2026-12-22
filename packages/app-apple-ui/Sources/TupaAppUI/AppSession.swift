@@ -46,7 +46,13 @@
     private func erase() {
       guard let folder else { return }
       close()
-      try? FileManager.default.removeItem(at: folder)
+      let files = FileManager.default
+      try? files.removeItem(at: folder)
+      // Its name is the address of the server. Someone else may have records there.
+      let server = folder.deletingLastPathComponent()
+      if (try? files.contentsOfDirectory(atPath: server.path))?.isEmpty == true {
+        try? files.removeItem(at: server)
+      }
     }
 
     /// Everything of this person in every app on their server, as one ZIP file.

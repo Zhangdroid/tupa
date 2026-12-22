@@ -23,10 +23,12 @@ struct HomeScreen: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 28) {
           header
-          if items.isEmpty { empty(height: area.size.height * 0.44) } else { list(items) }
+          if items.isEmpty { empty(picture: area.size.height * 0.44) } else { list(items) }
           SyncNote(t)
         }
-        .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
+        // The last words end above the shade behind the plus.
+        .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 44)
+        .frame(minHeight: area.size.height, alignment: .top)
       }
       .scrollIndicators(.hidden)
       .scrollBounceBehavior(.basedOnSize)
@@ -78,8 +80,9 @@ struct HomeScreen: View {
     .background(.field, in: .rect(cornerRadius: TupaTokens.Radius.card, style: .continuous))
   }
 
-  @ViewBuilder private func empty(height: CGFloat) -> some View {
-    SceneSlot(.arch).frame(height: height)
+  @ViewBuilder private func empty(picture: CGFloat) -> some View {
+    // It gives way on a small phone, so that the button stays in full view.
+    SceneSlot(.arch).frame(minHeight: 140, maxHeight: picture)
     VStack(alignment: .leading, spacing: 12) {
       Text(t("home.empty")).font(tupaFont(34, .bold, relativeTo: .largeTitle)).tracking(-0.6)
         .accessibilityAddTraits(.isHeader)
