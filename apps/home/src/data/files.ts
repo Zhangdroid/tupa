@@ -1,9 +1,11 @@
+import type { InventoryItem, InventoryPage } from '@tupa/schemas/inventory';
+import { thumbnailLimit } from '@tupa/schemas/thumbnails';
 import type { TupaClient } from '@tupa/sdk';
+import { browserThumbnail } from '@tupa/sdk/browser-thumbnail';
 import { sniff } from './facts';
 
-/** Pictures larger than this are not loaded only to be shown small. */
-const largest = 15_000_000;
-const edge = 320;
+/** Originals larger than this are not loaded only to be shown small. */
+const largest = 32 * 1024 * 1024;
 export interface Picture {
   url: string;
   /** Width over height. */
@@ -31,27 +33,33 @@ async function inTurn<T>(work: () => Promise<T>) {
 /** The small copy, if it was made before. It holds the place of the photo while that loads. */
 export const readyPicture = (zoneId: string, hash: string) => ready.get(`${zoneId}/${hash}`);
 
-/** A small copy of a photo, made in this browser. Nothing when it is no picture we can draw. */
-export function thumbnail(client: TupaClient, zoneId: string, hash: string, bytes: number | null) {
-  if (bytes !== null && bytes > largest) return Promise.resolve(undefined);
-  const key = `${zoneId}/${hash}`;
+/** Shows the small copy on the server. Without one it makes it from the original and leaves it there. */
+async function load(client: TupaClient, { record, bytes, thumbnail }: InventoryItem) {
+  const { zoneId } = record;
+  const hash = record.payload.assetId as string;
+  if (thumbnail) return client.zoneThumbnail(zoneId, hash);
+  if (bytes !== null && bytes > largest) return;
+  const data = await client.zoneFile(zoneId, hash);
+  const type = sniff(new Uint8Array(data));
+  const original = new Blob([data], type ? { type } : {});
+  if (data.byteLength <= thumbnailLimit) return type?.startsWith('image/') ? original : undefined;
+  const { file } = await browserThumbnail(original);
+  // Only the next visit gains from it, so a failure here must not cost the picture now.
+  await client.putThumbnail(zoneId, hash, file).catch(() => {});
+  return file;
+}
+
+/** A small picture of a photo. Nothing when this browser cannot show it. */
+export function thumbnail(client: TupaClient, item: InventoryItem) {
+  const key = `${item.record.zoneId}/${item.record.payload.assetId as string}`;
   const known = pictures.get(key);
   if (known) return known;
   const made = inTurn(async () => {
-    const data = await client.zoneFile(zoneId, hash);
-    const type = sniff(new Uint8Array(data));
-    if (!type?.startsWith('image/')) return;
-    const image = await createImageBitmap(new Blob([data], { type }));
-    const scale = Math.min(1, edge / Math.min(image.width, image.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const ratio = image.width / image.height;
+    const file = await load(client, item);
+    if (!file) return;
+    const image = await createImageBitmap(file);
+    const picture = { url: URL.createObjectURL(file), ratio: image.width / image.height };
     image.close();
-    const small = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/webp', 0.82));
-    if (!small) return;
-    const picture = { url: URL.createObjectURL(small), ratio };
     if (pictures.has(key)) ready.set(key, picture);
     return picture;
   }).catch(() => {
@@ -67,6 +75,56 @@ export function thumbnail(client: TupaClient, zoneId: string, hash: string, byte
     void picture.then((old) => old && URL.revokeObjectURL(old.url));
   }
   return made;
+}
+
+/** How much one visit loads to make small copies ahead of time. */
+const budget = 300_000_000;
+/** Photos that this browser cannot read, such as HEIC outside Safari. Another browser may. */
+const unreadable = 'tupa-data-unreadable';
+const skipped = () => {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(unreadable) ?? '[]') as string[]);
+  } catch {
+    return new Set<string>();
+  }
+};
+
+/**
+ * Makes the small copies that are still missing, newest first and one at a time, for as long as
+ * the page is in view. Photos that came in through an import or an older app get theirs here.
+ */
+export async function fillThumbnails(client: TupaClient, signal: AbortSignal) {
+  const { connection } = navigator as { connection?: { saveData?: boolean; type?: string } };
+  if (connection?.saveData || connection?.type === 'cellular') return;
+  const skip = skipped();
+  let left = budget;
+  let after: InventoryPage['next'] = null;
+  do {
+    const page: InventoryPage = await client.inventoryRecords({
+      view: 'entries',
+      thumbnail: false,
+      ...(after ? { after } : {}),
+    });
+    for (const { record, bytes } of page.items) {
+      const hash = record.payload.assetId as string;
+      // One that is on the page already makes its own.
+      if (pictures.has(`${record.zoneId}/${hash}`)) continue;
+      if (bytes === null || bytes > largest || skip.has(hash)) continue;
+      if (signal.aborted || document.hidden || (left -= bytes) < 0) return;
+      const data = await client.zoneFile(record.zoneId, hash);
+      const made = await browserThumbnail(new Blob([data])).catch(() => undefined);
+      if (made) await client.putThumbnail(record.zoneId, hash, made.file);
+      else {
+        skip.add(hash);
+        try {
+          localStorage.setItem(unreadable, JSON.stringify([...skip].slice(-500)));
+        } catch {
+          // Without storage it is only tried again on the next visit.
+        }
+      }
+    }
+    after = page.next;
+  } while (after && !signal.aborted);
 }
 
 /** Hands a file to the person under a name. */

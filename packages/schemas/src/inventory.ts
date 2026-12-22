@@ -51,6 +51,8 @@ export const inventoryQuery = z.strictObject({
   within: z.array(scope).max(1000).optional(),
   /** Only records in zones that someone else can open. */
   shared: z.literal(true).optional(),
+  /** Only photos that still need a small copy. */
+  thumbnail: z.literal(false).optional(),
   q: z.string().trim().min(1).max(256).optional(),
   after: cursor.optional(),
   limit: z.int().min(1).max(100).default(50),
@@ -61,6 +63,8 @@ export const inventoryItem = z.strictObject({
   record: recordEnvelope,
   /** The size of its file. */
   bytes: z.int().nonnegative().nullable(),
+  /** Whether the server has a small copy of its picture. */
+  thumbnail: z.boolean(),
   /** The time that it is sorted by: when it happened, or else when it was added. */
   occurred: z.iso.datetime(),
 });

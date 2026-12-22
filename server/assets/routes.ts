@@ -1,7 +1,9 @@
 import { day, digest, id, random, requireThat, type Platform } from '../core/platform';
 import { z } from 'zod';
 import type { CloudApp } from '../api/types';
+import { thumbnailLimit } from '@tupa/schemas/thumbnails';
 import { appAttachment } from '../apps/attachments';
+import { encode, photoResponse, photoType } from '../auth/profile';
 import { maxBytes, streamLimit, partSize } from './limits';
 
 const pageSize = 100;
@@ -550,6 +552,40 @@ export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
     } else {
       await removeObject(asset.storage_key);
     }
+    return c.body(null, 204);
+  });
+
+  // A host has no image decoder that runs everywhere, so a client that can show the picture makes
+  // the small copy. The first one stays, because the original never changes either.
+  app.get('/v1/assets/:hash/thumbnail', async (c) => {
+    const hash = parseHash(c.req.param('hash'));
+    const [thumbnail] = await db.all<{ type: string; data: string }>(
+      'SELECT type,data FROM thumbnails WHERE zone=? AND hash=?',
+      c.get('principal').zoneId,
+      hash,
+    );
+    requireThat(thumbnail, 404, 'thumbnail_not_found');
+    return photoResponse(c, { id: hash, ...thumbnail });
+  });
+
+  app.put('/v1/assets/:hash/thumbnail', async (c) => {
+    const zone = c.get('principal').zoneId;
+    const hash = parseHash(c.req.param('hash'));
+    const data = new Uint8Array(await readBytes(c.req.raw, thumbnailLimit));
+    const type = photoType(data);
+    requireThat(type, 415, 'unsupported_photo');
+    const asset = await findAsset(zone, hash);
+    requireThat(asset, 404, 'asset_not_found');
+    // It takes no quota, so it must not hold more than the original that does.
+    requireThat(data.length < asset.size, 422, 'thumbnail_too_large');
+    await db.run(
+      `INSERT INTO thumbnails(zone,hash,type,data) SELECT zone,hash,?,? FROM blobs
+       WHERE zone=? AND hash=? ON CONFLICT(zone,hash) DO NOTHING`,
+      type,
+      encode(data),
+      zone,
+      hash,
+    );
     return c.body(null, 204);
   });
 
