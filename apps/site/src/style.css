@@ -67,6 +67,80 @@ html:not([data-night]) :is(.t-dock, .logo) {
   color: var(--t-ink);
 }
 
+/* ---------- what matters in a sentence ---------- */
+/* Large words are thin and pale, and the few that carry the point are heavy and dark. */
+.before,
+.t-display,
+.t-title,
+.foot .line {
+  font-weight: 370;
+  color: color-mix(in oklab, var(--t-ink) 60%, var(--t-page));
+}
+/* Over the moving picture even the quiet words have to stay clear. */
+.before,
+.t-display {
+  color: color-mix(in oklab, var(--t-ink) 66%, var(--t-page));
+}
+.after > p {
+  color: color-mix(in oklab, var(--t-ink) 74%, var(--t-page));
+}
+:is(.before, .t-display, .t-title, .line) strong {
+  font-weight: 800;
+  color: var(--t-ink);
+}
+:is(.t-lead, .after > p) strong {
+  font-weight: 700;
+  color: var(--t-ink);
+}
+/* A faint warm light lies on the main words of a headline. It passes once and follows the mouse. */
+@property --x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --near {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+.glow {
+  width: fit-content;
+  transition: --near 0.5s;
+}
+.glow strong {
+  /* design: the lamp of the pictures, dark enough to read on a light page */
+  --lamp: light-dark(#96540f, #ffcd82);
+  --light: color-mix(in oklab, var(--lamp) calc(var(--near) * 70%), transparent);
+  background:
+    radial-gradient(circle 2.6em at var(--x) var(--y, 50%), var(--light), transparent),
+    linear-gradient(100deg, var(--t-ink) 30%, color-mix(in oklab, var(--lamp) 26%, var(--t-ink)));
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@media (hover: hover) {
+  .glow:hover {
+    --near: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow[data-arrived] strong {
+    animation: pass 1.7s 0.25s ease-in-out;
+  }
+}
+@keyframes pass {
+  from {
+    --x: -2.6em;
+    --near: 1;
+  }
+  80% {
+    --near: 1;
+  }
+  to {
+    --x: 9em;
+    --near: 0;
+  }
+}
+
 /* ---------- navigation ---------- */
 /* 0 while the logo is in the corner, 1 once it has moved into the navigation. */
 @property --join {
@@ -193,7 +267,6 @@ html[data-inside] {
 .before {
   white-space: nowrap;
   font-size: clamp(30px, 3.7vw, 58px);
-  font-weight: 600;
   line-height: 1.36;
   letter-spacing: -0.025em;
 }
@@ -773,14 +846,29 @@ html[data-inside] {
   .before {
     font-size: min(8.4vw, 54px);
   }
+  /* Here the words stand in front of the arch and its light. */
+  .t-display {
+    font-weight: 430;
+    color: color-mix(in oklab, var(--t-ink) 90%, var(--t-page));
+  }
+  .after > p {
+    color: color-mix(in oklab, var(--t-ink) 86%, var(--t-page));
+  }
   .ask {
     margin-top: 20px;
     gap: 8px;
   }
   .ask .t-chip,
   .ask .t-button {
-    padding-inline: 18px;
-    font-size: 14.5px;
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+  /* A long and a short one side by side, so they take two rows and the words stay below the door. */
+  .ask > :nth-child(2) {
+    order: 1;
+  }
+  .ask > :last-child {
+    order: 2;
   }
   .caption {
     left: 14px;
@@ -833,5 +921,29 @@ html[data-inside] {
   }
   .steps h3 {
     margin-top: 3px;
+  }
+}
+
+/* ---------- from one page to another ---------- */
+@view-transition {
+  navigation: auto;
+}
+.logo {
+  view-transition-name: logo;
+}
+.t-dock {
+  view-transition-name: dock;
+}
+::view-transition-old(root) {
+  animation-duration: 0.14s;
+}
+::view-transition-new(root) {
+  animation-duration: 0.3s;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.12s;
   }
 }

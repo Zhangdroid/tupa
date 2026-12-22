@@ -588,7 +588,7 @@ export class Hero implements Scene {
     view.fx = view.fy / aspect;
     view.sx = lerp(clamp((aspect - 0.9) * 0.55, 0.2, 0.36), 0, tall) * (1 - dive);
     view.sy =
-      lerp(-0.03, 0.44 - (0.3 + 0.14 * step(0.5, 0.75, aspect)) * showing, tall) * (1 - dive);
+      lerp(-0.03, 0.52 - (0.38 + 0.14 * step(0.5, 0.75, aspect)) * showing, tall) * (1 - dive);
     view.dist = 4.3 + intro * 0.7 - dive * 5.86;
     view.yaw = this.look.x * 0.05 * (1 - dive) - intro * 0.16;
     view.pitch = (0.02 - this.look.y * 0.02) * (1 - dive);
