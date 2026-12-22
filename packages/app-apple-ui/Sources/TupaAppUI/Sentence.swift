@@ -2,20 +2,34 @@
   import SwiftUI
   import TupaMessages
 
-  /// A sentence with living things in it. `tag` draws what a tag without words stands for, and says
+  /// How a sentence comes in: word after word out of a blur, as if the eye were finding it.
+  public struct Arrival {
+    let shown: Bool
+    let delay: Double
+    /// Without `delay` and with `shown` from the start, the sentence is just there.
+    public init(shown: Bool, delay: Double = 0) { (self.shown, self.delay) = (shown, delay) }
+    /// How long one sentence takes. The next may begin then.
+    public static let length = 0.58
+  }
+
+  /// A sentence with living things in it. The words in `b` are bold, and those in `go` also carry a
+  /// dotted line, because they lead somewhere. `tag` draws what a tag without words stands for, and says
   /// what it reads as, or nil when it adds nothing to hear.
   public struct Sentence<Detail: View>: View {
     let words: [Messages.Word]
     let spoken: String
+    let arrival: Arrival
     let detail: (String) -> Detail
     // It only scales in a view, not in a layout.
-    @ScaledMetric(relativeTo: .body) private var gap = 5
+    @ScaledMetric(relativeTo: .body) private var gap = 6
 
     public init(
-      _ pieces: [Messages.Piece], spoken: (String) -> String = { _ in "" },
+      _ pieces: [Messages.Piece], arrival: Arrival = .init(shown: true),
+      spoken: (String) -> String = { _ in "" },
       @ViewBuilder detail: @escaping (_ tag: String) -> Detail
     ) {
       words = Messages.words(pieces)
+      self.arrival = arrival
       self.spoken = pieces.map {
         switch $0 {
         case .text(let text): text
@@ -33,18 +47,36 @@
           Group {
             if word.text.isEmpty, let tag = word.tag {
               detail(tag)
-            } else if word.tag == "b" {
+            } else if word.tag == "b" || word.tag == "go" {
               Text(word.text).fontWeight(.bold).foregroundStyle(.ink)
+                .underline(word.tag == "go", pattern: .dot, color: .ink.opacity(0.6))
             } else {
               Text(word.text)
             }
           }
           .fixedSize()
+          .modifier(Focus(arrival: arrival, part: Double(index) / Double(max(1, words.count - 1))))
           .layoutValue(key: After.self, value: After.Value(space: word.space, breaks: word.breaks && index != held))
         }
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(spoken)
+    }
+  }
+
+  private struct Focus: ViewModifier {
+    let arrival: Arrival
+    /// Where the word stands in the sentence, from 0 to 1.
+    let part: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+      let here = arrival.shown
+      content
+        .opacity(here ? 1 : 0)
+        .blur(radius: here || reduceMotion ? 0 : 5)
+        .offset(y: here || reduceMotion ? 0 : 3)
+        .animation(
+          .smooth(duration: 0.3).delay(arrival.delay + part * Arrival.length * 0.56), value: here)
     }
   }
 

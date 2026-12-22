@@ -26,7 +26,7 @@ struct ListView: View {
       if plan.tasks.isEmpty {
         Text(t("list.emptyBody")).font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
       }
-      VStack(spacing: 0) { ForEach(plan.tasks) { row($0) } }
+      VStack(spacing: 0) { ForEach(plan.tasks) { row($0).transition(.opacity) } }
       HStack {
         TextField(t("list.placeholder"), text: $text, prompt: hint("list.placeholder"))
           .focused($typing).submitLabel(.done).onSubmit(add)
@@ -34,12 +34,14 @@ struct ListView: View {
           IconLabel(t("common.add"), .arrowUp, size: 18).foregroundStyle(.onInk)
             .frame(width: 32, height: 32).background(.ink, in: .circle)
         }
-          .disabled(blank).opacity(blank ? 0.25 : 1)
+        .disabled(blank).opacity(blank ? 0.25 : 1).scaleEffect(blank ? 0.86 : 1)
+        .animation(TupaTokens.Motion.lift, value: blank)
       }
       .padding(.horizontal, 20)
       .frame(minHeight: TupaTokens.Size.field)
       .background(.field, in: .rect(cornerRadius: TupaTokens.Radius.field, style: .continuous))
     }
+    .padding(20).pageCard()
     .animation(TupaTokens.Motion.morph, value: plan.tasks)
     .onChange(of: router.addingTask, initial: true) {
       guard router.addingTask else { return }
@@ -61,6 +63,7 @@ struct ListView: View {
               .opacity(task.done ? 1 : 0).scaleEffect(task.done ? 1 : 0.6)
           }
           .frame(width: 24, height: 24)
+          .animation(.spring(duration: 0.34, bounce: 0.42), value: task.done)
           Text(task.title).strikethrough(task.done).multilineTextAlignment(.leading)
         }
         .foregroundStyle(task.done ? .muted : .ink)

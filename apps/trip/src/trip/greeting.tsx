@@ -64,7 +64,8 @@ export function Greeting({
             ...values,
             ...(values.time ? { time: formats.time(String(values.time)) } : {}),
             ...(values.day ? { day: formats.day(String(values.day)) } : {}),
-            b: (chunks) =>
+            b: (chunks) => <b>{chunks}</b>,
+            go: (chunks) =>
               stop && onOpen ? (
                 <button type="button" onClick={() => onOpen(stop)}>
                   {chunks}

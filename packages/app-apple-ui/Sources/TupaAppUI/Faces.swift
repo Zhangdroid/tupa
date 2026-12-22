@@ -12,7 +12,10 @@
   public struct Face: View {
     let name: String
     let index: Int
-    public init(_ name: String, index: Int) { (self.name, self.index) = (name, index) }
+    let side: CGFloat
+    public init(_ name: String, index: Int, side: CGFloat = 32) {
+      (self.name, self.index, self.side) = (name, index, side)
+    }
     private static let tints: [UInt32] = [
       0xF2C98C, 0xA9CDE0, 0xE3B3A6, 0xB5CFAE, 0xCBBFE0,
     ]
@@ -20,37 +23,43 @@
       let tint = Self.tints[index % Self.tints.count]
       FaceMark(
         text: String(name.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased(),
-        tint: rgb(tint))
+        tint: rgb(tint), side: side)
     }
   }
 
   private struct FaceMark: View {
     let text: String
     let tint: Color
+    let side: CGFloat
     var body: some View {
-      Text(text).font(tupaFont(14, .bold, relativeTo: .footnote))
+      Text(text).font(tupaFont(side * 0.44, .bold, relativeTo: .footnote))
         .foregroundStyle(.ink)
-        .frame(width: 32, height: 32).background(tint, in: .circle)
+        .frame(width: side, height: side).background(tint, in: .circle)
         .environment(\.colorScheme, .light)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
   }
 
-  /// Who comes along. More than four people become three and a number.
+  /// Who comes along. More than four people become three and a number. Larger ones, as in a toolbar,
+  /// lie closer together.
   public struct Faces: View {
     let names: [String]
     let label: String
-    public init(_ names: [String], label: String) { (self.names, self.label) = (names, label) }
+    let side: CGFloat
+    public init(_ names: [String], label: String, side: CGFloat = 32) {
+      (self.names, self.label, self.side) = (names, label, side)
+    }
     public var body: some View {
-      let shown = names.count > 4 ? Array(names.prefix(3)) : names
-      HStack(spacing: -8) {
+      let most = side > 32 ? 3 : 4
+      let shown = names.count > most ? Array(names.prefix(most - 1)) : names
+      HStack(spacing: side > 32 ? side * -0.3 : -8) {
         ForEach(Array(shown.enumerated()), id: \.offset) { index, name in
-          Face(name, index: index)
+          Face(name, index: index, side: side)
         }
         if names.count > shown.count {
           FaceMark(
             text: "+\(names.count - shown.count)",
-            tint: rgb(0xE7E3D6))
+            tint: rgb(0xE7E3D6), side: side)
         }
       }
       .accessibilityElement(children: .ignore).accessibilityLabel(label)

@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAppUI
 import TupaRecords
 import TupaTokens
 import TupaUI
@@ -48,7 +49,7 @@ struct ExpenseForm: View {
       Section {
         HStack {
           TextField(t("form.amount"), text: $amount, prompt: Text(verbatim: "0").foregroundStyle(Color.muted))
-            .font(tupaFont(40, .bold, relativeTo: .largeTitle)).monospacedDigit()
+            .font(tupaFont(46, .bold, relativeTo: .largeTitle)).monospacedDigit()
             .keyboardType(.decimalPad).focused($typing)
           Picker(t("form.money"), selection: $currency) {
             ForEach(currencies, id: \.self) { Text($0).tag($0) }
@@ -61,31 +62,72 @@ struct ExpenseForm: View {
           .environment(\.timeZone, .gmt)
       }
       if plan.people.count > 1 {
-        Section {
-          Picker(t("form.payer"), selection: $payer) {
-            ForEach(plan.people) { Text($0.name).tag($0.id) }
+        Section(t("form.payer")) {
+          ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+              ForEach(Array(plan.people.enumerated()), id: \.element.id) { index, person in
+                payer(person, index)
+              }
+            }
+            .padding(.vertical, 6)
           }
+          .scrollIndicators(.hidden)
+          .sensoryFeedback(.selection, trigger: payer)
         }
         Section {
-          ForEach(plan.people) { person in
-            Toggle(
-              person.name,
-              isOn: Binding(
-                get: { sharedBy.contains(person.id) },
-                set: { on in
-                  if on { sharedBy.insert(person.id) } else { sharedBy.remove(person.id) }
-                }))
+          ForEach(Array(plan.people.enumerated()), id: \.element.id) { index, person in
+            share(person, index)
           }
         } header: {
           Text(t("form.sharedBy"))
         } footer: {
           if let minor, !sharedBy.isEmpty {
             Text(t("form.each", ["amount": formats.money(minor / sharedBy.count, currency)]))
+              .contentTransition(.numericText())
+              .animation(TupaTokens.Motion.lead, value: sharedBy.count)
           }
         }
       }
     }
     .onAppear { if expense == nil { typing = true } }
+  }
+
+  private func payer(_ person: Person, _ index: Int) -> some View {
+    let on = payer == person.id
+    return Button { payer = person.id } label: {
+      VStack(spacing: 7) {
+        Face(person.name, index: index, side: 48)
+          .overlay { Circle().strokeBorder(.ink, lineWidth: 2.5).padding(-4).opacity(on ? 1 : 0) }
+          .scaleEffect(on ? 1 : 0.92)
+        Text(person.name).font(tupaFont(13, on ? .semibold : .regular, relativeTo: .caption))
+          .foregroundStyle(on ? .ink : .muted).multilineTextAlignment(.center)
+      }
+      .frame(minWidth: 68)
+      .animation(TupaTokens.Motion.lift, value: on)
+    }
+    .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+  }
+
+  private func share(_ person: Person, _ index: Int) -> some View {
+    let on = sharedBy.contains(person.id)
+    return Button {
+      if on { sharedBy.remove(person.id) } else { sharedBy.insert(person.id) }
+    } label: {
+      HStack(spacing: 12) {
+        Face(person.name, index: index, side: 34).opacity(on ? 1 : 0.55)
+        Text(person.name).foregroundStyle(on ? .ink : .muted)
+        Spacer()
+        ZStack {
+          Circle().strokeBorder(.ink.opacity(0.4), lineWidth: 1.5)
+          Circle().fill(.ink).scaleEffect(on ? 1 : 0.3).opacity(on ? 1 : 0)
+          TupaIconView(.check).frame(width: 14).foregroundStyle(.onInk).opacity(on ? 1 : 0)
+        }
+        .frame(width: 24, height: 24)
+      }
+      .animation(TupaTokens.Motion.lift, value: on)
+    }
+    .buttonStyle(RowButton()).accessibilityAddTraits(on ? .isSelected : [])
+    .sensoryFeedback(.selection, trigger: on)
   }
 
   private func save() throws -> String? {

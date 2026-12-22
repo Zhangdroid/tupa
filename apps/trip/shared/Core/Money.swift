@@ -18,6 +18,10 @@ public struct Purchase: Codable, Hashable, Sendable {
   public var contributions: [Share] {
     payers ?? [Share(participant: payer ?? "", minor: totalMinor)]
   }
+  /// This person paid it or shares it.
+  public func involves(_ person: String) -> Bool {
+    (contributions + shares).contains { $0.participant == person }
+  }
 }
 
 public struct Repayment: Codable, Hashable, Sendable {

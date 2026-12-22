@@ -43,75 +43,122 @@ struct WithWeather<Content: View>: View {
   }
 }
 
-/// What a friend would say about the trip now. A plan that it names can be opened.
+/// What a friend would say about the trip now. A plan that it names can be opened. The words stay
+/// behind while the cards slide over them.
 struct Greeting: View {
   let plan: TripPlan
-  var lines = 3
-  var open: ((Stop) -> Void)?
+  /// Says when each sentence comes in.
+  let entrance: Entrance
+  let place: PagePlace
+  let open: (Stop) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// Sentences come in one after another the first time in a day. After that they are just there.
-  @State private var shown = 0
-  private static let size: CGFloat = 18
+  @ScaledMetric(relativeTo: .title3) private var size: CGFloat = 23
 
   var body: some View {
+    let gone = min(1, max(0, place.top) / 220)
+    lines
+      .font(tupaFont(23, .semibold, relativeTo: .title3)).foregroundStyle(.muted)
+      .shadow(color: .shade.opacity(0.3), radius: 4, y: 1)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .scaleEffect(reduceMotion ? 1 : 1 - gone * 0.04, anchor: .top)
+      .opacity(1 - gone)
+      .offset(y: reduceMotion ? 0 : max(0, place.top) * 0.5)
+  }
+
+  private var lines: some View {
     WithWeather(trip: plan.trip, here: plan.whereabouts()) { weather in
       TimelineView(.everyMinute) { clock in
-        let brief = plan.brief(now: clock.date, weather: weather).prefix(lines)
-        VStack(alignment: .leading, spacing: 5) {
+        let brief = plan.brief(now: clock.date, weather: weather)
+        VStack(alignment: .leading, spacing: 6) {
           ForEach(Array(brief.enumerated()), id: \.offset) { index, line in
-            sentence(line)
-              .opacity(index < shown ? 1 : 0)
-              .offset(y: index < shown || reduceMotion ? 0 : 8)
-              .animation(.easeOut(duration: 0.4).delay(Double(index) * 0.28), value: shown)
+            sentence(line, index)
           }
         }
-      }
-    }
-    .font(tupaFont(Self.size, .medium)).foregroundStyle(.muted)
-    .onAppear {
-      if Self.greeted(plan.id) {
-        withTransaction(\.disablesAnimations, true) { shown = lines }
-      } else {
-        shown = lines
+        .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: brief)
       }
     }
   }
 
-  @ViewBuilder private func sentence(_ line: BriefLine) -> some View {
+  @ViewBuilder private func sentence(_ line: BriefLine, _ index: Int) -> some View {
     let words = Sentence(
       formats.pieces(line),
+      arrival: .init(
+        shown: entrance.greets, delay: entrance.slow ? Double(index) * Arrival.length : 0),
       spoken: { tag in
         guard tag == "temp", let celsius = line.celsius else { return "" }
         return degreesText(celsius, fahrenheit: preferences.usesFahrenheit)
       }
     ) { tag in
       switch tag {
-      case "temp": if let celsius = line.celsius { Degrees(celsius, size: Self.size) }
+      case "temp": if let celsius = line.celsius { Degrees(celsius, size: size) }
       case "sky":
         if let sky = line.sky {
           let (emoji, move) = skyOf(sky.condition, daylight: sky.daylight)
-          Living(emoji, move, size: Self.size)
+          Living(emoji, move, size: size)
         }
-      case "wave": Living("👋", .wave, size: Self.size)
-      case "plane": Living("✈️", .hop, size: Self.size)
-      case "bag": Living("🧳", .shake, size: Self.size)
-      case "spark": Living("✨", .glint, size: Self.size)
+      case "wave": Living("👋", .wave, size: size)
+      case "plane": Living("✈️", .hop, size: size)
+      case "bag": Living("🧳", .shake, size: size)
+      case "spark": Living("✨", .glint, size: size)
       default: EmptyView()
       }
     }
-    if let stop = line.stop, let open {
+    if let stop = line.stop {
       words.contentShape(.rect).onTapGesture { open(stop) }.accessibilityAddTraits(.isButton)
     } else {
       words
     }
   }
+}
 
-  private static func greeted(_ trip: String) -> Bool {
-    let key = "greeted"
-    let mark = trip + "/" + Day.today
-    let seen = UserDefaults.standard.stringArray(forKey: key) ?? []
-    if seen.contains(mark) { return true }
-    UserDefaults.standard.set(Array(([mark] + seen).prefix(20)), forKey: key)
-    return false
+/// The order in which an opened trip fills: its name, the greeting, then one card after another.
+/// The greeting takes its time once a day. After that it is there with the cards.
+@MainActor @Observable final class Entrance {
+  /// The name rises to its place.
+  private(set) var named = false
+  private(set) var greets = false
+  private(set) var cards = false
+  private(set) var slow = false
+
+  func begin(sentences: Int, reduceMotion: Bool) async {
+    if named { return }
+    let key = "greeted.day"
+    let today = Date.now.day(in: .current)
+    slow = !reduceMotion && UserDefaults.standard.string(forKey: key) != today
+    UserDefaults.standard.set(today, forKey: key)
+    named = true
+    if slow {
+      try? await Task.sleep(for: .milliseconds(440))
+      greets = true
+      try? await Task.sleep(for: .seconds(Double(sentences) * Arrival.length))
+    } else {
+      greets = true
+      try? await Task.sleep(for: .milliseconds(120))
+    }
+    cards = true
+  }
+  /// Someone who scrolls does not want to wait.
+  func finish() {
+    if !cards { (named, greets, cards) = (true, true, true) }
+  }
+}
+
+extension View {
+  /// Comes in as number `order` of the cards.
+  func revealed(_ shown: Bool, _ order: Int) -> some View {
+    modifier(Revealed(shown: shown, order: order))
+  }
+}
+private struct Revealed: ViewModifier {
+  let shown: Bool
+  let order: Int
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  func body(content: Content) -> some View {
+    content
+      .opacity(shown ? 1 : 0).offset(y: shown || reduceMotion ? 0 : 18)
+      .animation(
+        reduceMotion ? nil : .smooth(duration: 0.36).delay(Double(order) * 0.055), value: shown
+      )
+      .allowsHitTesting(shown).accessibilityHidden(!shown)
   }
 }

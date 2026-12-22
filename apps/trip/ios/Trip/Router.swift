@@ -13,12 +13,14 @@ enum FormRequest: Identifiable {
   case expense(TripPlan, Expense? = nil, about: Stop? = nil)
   /// Everything about one plan, to read.
   case view(TripPlan, Stop)
+  case people(TripPlan)
   var id: String {
     switch self {
     case .trip(let plan): "trip" + (plan?.id ?? "")
     case .stop(_, let day, let stop, let idea): "stop" + (stop?.id ?? idea?.id ?? day ?? "")
     case .expense(_, let expense, _): "expense" + (expense?.id ?? "")
     case .view(_, let stop): "view" + stop.id
+    case .people(let plan): "people" + plan.id
     }
   }
 }
@@ -26,17 +28,11 @@ enum FormRequest: Identifiable {
 /// Where the person is.
 @MainActor @Observable final class Router {
   var showsSettings = false
-  /// The trip that is open.
+  /// The trip that is open. The first screen lies below it.
   var open: String? {
-    didSet {
-      if (open == nil) != (oldValue == nil) { step = open == nil ? .back : .deeper }
-    }
+    didSet { if open == nil { tripPage = .plan } }
   }
-  /// Which way the last change of page went.
-  private(set) var step = PageStep.beside
-  var tripPage = TripPage.plan {
-    didSet { if tripPage != oldValue { step = tripPage == .plan ? .back : .deeper } }
-  }
+  var tripPage = TripPage.plan
   /// The day that is being read. A new plan goes there.
   var day: Day?
   /// The day someone came for.

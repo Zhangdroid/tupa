@@ -1,232 +1,246 @@
 import SwiftUI
 import TripCore
-import TupaAccount
 import TupaAppUI
-import TupaScenes
+import TupaRecords
 import TupaTokens
 import TupaUI
 
-/// One trip: what a friend would say about it, what is in it, and every day in one long stream.
+/// One trip over its photo: what a friend would say about it, what comes next, what is in it and
+/// every day in one long stream. Its other pages open in place, over the same photo.
 struct TripScreen: View {
   let plan: TripPlan
   @Environment(Router.self) private var router
-  @Environment(PhotoHost.self) private var photos
+  @Environment(RecordStore.self) private var store
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.colorScheme) private var scheme
-  /// The large title has left the screen.
-  @State private var scrolled = false
   @State private var reading = Reading()
+  @State private var place = PagePlace()
+  @State private var entrance = Entrance()
 
   var body: some View {
-    let onPhoto = photos.canShow(plan.photo)
     let main = router.tripPage == .plan
-    GeometryReader { area in
-      let picture = min(area.size.height * (onPhoto ? 0.16 : 0.26), 230)
-      let bar = area.safeAreaInsets.top + 56
-      ScrollViewReader { reader in
-        Page(from: main ? reading.left : 0) {
-          VStack(alignment: .leading, spacing: 18) {
-            if main {
-              if onPhoto {
-                Color.clear.frame(height: picture)
-              } else {
-                SceneSlot(SceneName(plan.scene)).frame(height: picture).padding(.horizontal, -16)
-              }
-            }
-            words(onPhoto: onPhoto, main: main, bar: bar)
-              .onPhoto(onPhoto, page: "page", top: bar - 4)
-              .quietForScene()
-            Group {
-              if main {
-                Tiles(plan: plan)
-                Stream(plan: plan, reading: reading)
-              } else {
-                inner.padding(20).pageCard()
-              }
-              SyncNote()
-            }
-            .quietForScene()
-          }
-          .padding(.horizontal, 16)
-          .padding(.top, 8).padding(.bottom, 88)
-          .coordinateSpace(.named("page"))
-        } moved: { top, rest in
-          photos.scrolled = max(0, top)
-          guard main else { return }
-          reading.left = top
-          reading.read(plan.days.map(\.day), height: area.size.height, rest: rest)
-        } touched: {
-          reading.chosen = nil
-        }
-        .id(router.tripPage)
-        .transition(.page(router.step, reduceMotion: reduceMotion))
-        // What reaches the buttons fades out below them, also when it moves fast.
-        .mask {
-          VStack(spacing: 0) {
-            LinearGradient(
-              stops: [
-                .init(color: .clear, location: 1 - 10 / (bar - 2)),
-                .init(color: .black, location: 1),
-              ], startPoint: .top, endPoint: .bottom
-            )
-            .frame(height: bar - 2)
-            Color.black
-          }
-          .ignoresSafeArea()
-        }
-        // Only the room for the buttons, which lie over the page.
-        .safeAreaInset(edge: .top, spacing: 0) {
-          Color.clear.frame(height: 52).allowsHitTesting(false)
-        }
-        .overlay(alignment: .bottomLeading) {
-          if main, plan.days.count > 1 {
-            DayRail(plan: plan, day: reading.day ?? plan.openingDay()) { day in
-              reading.choose(day)
-              withAnimation(reduceMotion ? nil : .smooth(duration: 0.5)) {
-                reader.scrollTo(day, anchor: .top)
-              }
-            }
-            // Beside the plus.
-            .padding(.leading, 16).padding(.trailing, 88).padding(.bottom, 4)
-            .opacity(reading.shown ? 1 : 0).offset(y: reading.shown || reduceMotion ? 0 : 20)
-            .allowsHitTesting(reading.shown).accessibilityHidden(!reading.shown)
-            .animation(TupaTokens.Motion.morph, value: reading.shown)
-          }
-        }
-        .onChange(of: router.asked, initial: true) {
-          guard let day = router.asked else { return }
-          router.asked = nil
-          reading.choose(day)
-          Task { reader.scrollTo(day, anchor: .top) }
-        }
+    ZStack {
+      PhotoGround(plan.photo, place: place) { SceneCover(plan.scene.rawValue, .tall) }
+      GeometryReader { area in itinerary(area) }
+        .offset(y: main || reduceMotion ? 0 : -9)
+        .opacity(main ? 1 : 0)
+        .allowsHitTesting(main).accessibilityHidden(!main)
+        // It leaves before the other page comes, and waits for that page to leave.
+        .animation(
+          reduceMotion
+            ? .linear(duration: 0.15)
+            : main ? .smooth(duration: 0.42).delay(0.14) : .easeInOut(duration: 0.26), value: main)
+      if !main { panel.id(router.tripPage).transition(panelChange).zIndex(1) }
+    }
+    .overlay(alignment: .topLeading) {
+      GeometryReader { area in
+        MovingTitle(
+          plan: plan, place: place, entrance: entrance, compact: !main, width: area.size.width,
+          from: Self.words(area.size.height) - 84)
       }
+      .allowsHitTesting(false)
     }
-    .overlay(alignment: .leading) { BackSwipe(back: back) }
-    .overlay(alignment: .top) {
-      buttons(main: main).environment(\.colorScheme, onPhoto ? .dark : scheme)
-    }
-    .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.tripPage)
+    .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.32), value: router.tripPage)
+    .safeAreaBar(edge: .top, spacing: 0) { bar(main) }
+    .toolbar(.hidden, for: .navigationBar)
+    // Light words and dark glass, because it all lies on a photo.
+    .foregroundStyle(.ink).tint(.ink)
+    .environment(\.colorScheme, .dark).environment(\.standsOnPhoto, true)
+    .task { await entrance.begin(sentences: plan.brief().count, reduceMotion: reduceMotion) }
     .onChange(of: reading.day) { router.day = reading.day }
-    .onChange(of: router.tripPage, initial: true) {
-      photos.scrolled = router.tripPage == .plan ? reading.left : 0
-    }
   }
 
-  private func back() {
-    if router.tripPage == .plan { router.open = nil } else { router.tripPage = .plan }
-  }
+  /// Where the greeting begins. Above it the place itself can be seen.
+  private static func words(_ height: CGFloat) -> CGFloat { max(190, height * 0.45) }
 
-  private func words(onPhoto: Bool, main: Bool, bar: CGFloat) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text(
-        // The faces below already say how many people there are.
-        main
-          ? ([formats.phase(plan.phase)] + formats.facts(plan.trip, people: false))
-            .joined(separator: " · ")
-          : plan.title
-      )
-      .font(tupaFont(15, .semibold, relativeTo: .subheadline)).padding(.bottom, -6)
-      Text(main ? plan.title : t("trip.\(router.tripPage.rawValue)"))
-        .font(tupaFont(36, .bold, relativeTo: .largeTitle)).tracking(-0.7)
-        .lineHeight(.multiple(factor: 1.08))
-        .accessibilityAddTraits(.isHeader)
-        .onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY < bar } action: {
-          scrolled = $0
+  private func itinerary(_ area: GeometryProxy) -> some View {
+    ScrollViewReader { reader in
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          Greeting(plan: plan, entrance: entrance, place: place) { router.form = .view(plan, $0) }
+            .padding(.horizontal, 16).padding(.bottom, 6)
+            .padding(.top, Self.words(area.size.height))
+          NextCard(plan: plan).revealed(entrance.cards, 0)
+          Tiles(plan: plan).revealed(entrance.cards, 1)
+          TripMap(plan: plan).revealed(entrance.cards, 2)
+          Stream(plan: plan, reading: reading, shown: entrance.cards)
+          foot.revealed(entrance.cards, 6)
         }
-      if main {
-        Greeting(plan: plan) { router.form = .view(plan, $0) }
-        if plan.people.count > 1 {
-          Faces(plan.people.map(\.name), label: t("trip.people", ["count": plan.people.count]))
-            .padding(.top, 4)
-        }
-        if onPhoto, let photo = plan.photo { PhotoCredit(photo, t).padding(.top, 2) }
+        .padding(.horizontal, 16).padding(.bottom, plan.days.count > 1 ? 88 : 72)
       }
-    }
-    .padding(.horizontal, 6)
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-
-  @ViewBuilder private var inner: some View {
-    switch router.tripPage {
-    case .plan: EmptyView()
-    case .ideas: IdeasView(plan: plan)
-    case .money: MoneyView(plan: plan)
-    case .list: ListView(plan: plan)
-    }
-  }
-
-  private func buttons(main: Bool) -> some View {
-    HStack(spacing: 8) {
-      round(t(main ? "trip.back" : "trip.backToPlan"), .left, action: back)
-      Text(main ? plan.title : t("trip.\(router.tripPage.rawValue)"))
-        .font(tupaFont(17, .semibold)).lineLimit(1)
-        .frame(maxWidth: .infinity)
-        .opacity(scrolled ? 1 : 0).offset(y: scrolled || reduceMotion ? 0 : 8)
-        .animation(.easeOut(duration: 0.2), value: scrolled)
-        .accessibilityHidden(true)
-      round(t("trip.edit"), .edit) { router.form = .trip(plan) }
-      AccountAvatarButton(t("settings.title")) { router.showsSettings = true }
-    }
-    .foregroundStyle(.ink)
-    .padding(.horizontal, 16).padding(.vertical, 4)
-  }
-  private func round(_ label: String, _ icon: TupaIcon, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      IconLabel(label, icon, size: 24).frame(width: 44, height: 44).contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-    .glassEffect(.regular.interactive(), in: .circle)
-  }
-}
-
-/// Every page of a trip scrolls by itself, so each opens at its top and the plan where it was left.
-private struct Page<Content: View>: View {
-  let content: Content
-  /// How far it is from the top, and how much is left below.
-  let moved: (_ top: CGFloat, _ rest: CGFloat) -> Void
-  let touched: () -> Void
-  @State private var position: ScrollPosition
-
-  init(
-    from top: CGFloat, @ViewBuilder content: () -> Content,
-    moved: @escaping (_ top: CGFloat, _ rest: CGFloat) -> Void, touched: @escaping () -> Void
-  ) {
-    (self.content, self.moved, self.touched) = (content(), moved, touched)
-    _position = State(initialValue: ScrollPosition(y: top))
-  }
-
-  var body: some View {
-    ScrollView { content }
-      .scrollPosition($position)
       .scrollIndicators(.hidden)
-      .scrollBounceBehavior(.basedOnSize)
-      .scrollDismissesKeyboard(.interactively)
+      .scrollEdgeEffectStyle(.soft, for: .top)
       .onScrollGeometryChange(for: [CGFloat].self) {
         [
           $0.contentOffset.y + $0.contentInsets.top,
           $0.contentSize.height - $0.contentOffset.y - $0.containerSize.height,
         ]
       } action: { before, now in
-        Sway.shared.scroll(now[0] - before[0])
-        moved(now[0], now[1])
+        Tilt.shared.scroll(now[0] - before[0])
+        place.top = now[0]
+        reading.read(plan.days.map(\.day), height: area.size.height, rest: now[1])
       }
       .onScrollPhaseChange { _, phase in
-        if phase == .interacting { touched() }
+        guard phase == .interacting else { return }
+        reading.chosen = nil
+        entrance.finish()
       }
+      .overlay(alignment: .bottomLeading) {
+        if plan.days.count > 1 {
+          DayRail(plan: plan, day: reading.day ?? plan.openingDay()) { day in
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.5)) {
+              reading.choose(day)
+              reader.scrollTo(day, anchor: .top)
+            }
+          }
+          // Beside the plus.
+          .padding(.leading, 16).padding(.trailing, 88).padding(.bottom, 4)
+          .opacity(reading.shown ? 1 : 0).offset(y: reading.shown || reduceMotion ? 0 : 20)
+          .allowsHitTesting(reading.shown).accessibilityHidden(!reading.shown)
+          .animation(TupaTokens.Motion.morph, value: reading.shown)
+        }
+      }
+      .onChange(of: router.asked, initial: true) {
+        guard let day = router.asked else { return }
+        router.asked = nil
+        reading.choose(day)
+        entrance.finish()
+        Task { reader.scrollTo(day, anchor: .top) }
+      }
+    }
+  }
+
+  /// Whom to thank, at the very end.
+  private var foot: some View {
+    VStack(spacing: 6) {
+      SyncNote(t).multilineTextAlignment(.center)
+      if let photo = plan.photo { PhotoCredit(photo, t) }
+    }
+    .multilineTextAlignment(.center)
+    .frame(maxWidth: .infinity).padding(.horizontal, 32).padding(.top, 12)
+  }
+
+  private var panel: some View {
+    let page = router.tripPage
+    return ScrollView {
+      VStack(alignment: .leading, spacing: 16) {
+        HStack(spacing: 12) {
+          TupaIconView(page.icon).frame(width: 30, height: 30)
+          Text(t("trip.\(page.rawValue)")).font(tupaFont(30, .bold, relativeTo: .title))
+            .tracking(-0.4).accessibilityAddTraits(.isHeader)
+        }
+        .padding(.horizontal, 6).padding(.top, 6)
+        switch page {
+        case .plan: EmptyView()
+        case .ideas: IdeasView(plan: plan)
+        case .money: MoneyView(plan: plan)
+        case .list: ListView(plan: plan)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, 16).padding(.bottom, 96)
+    }
+    .scrollIndicators(.hidden)
+    .scrollEdgeEffectStyle(.soft, for: .top)
+    .scrollDismissesKeyboard(.interactively)
+  }
+
+  private var panelChange: AnyTransition {
+    reduceMotion
+      ? .opacity
+      : .asymmetric(
+        insertion: .opacity.combined(with: .offset(y: 14))
+          .animation(.smooth(duration: 0.46).delay(0.15)),
+        removal: .opacity.combined(with: .offset(y: 10)).animation(.easeInOut(duration: 0.25)))
+  }
+
+  private func bar(_ main: Bool) -> some View {
+    HStack(spacing: 10) {
+      Button {
+        if main { router.open = nil } else { router.tripPage = .plan }
+      } label: {
+        IconLabel(t(main ? "trip.back" : "trip.backToPlan"), .left, size: 24)
+          .frame(width: 30, height: 30)
+      }
+      .buttonStyle(.glass).buttonBorderShape(.circle)
+      Spacer(minLength: 0)
+      Button { router.form = .trip(plan) } label: {
+        IconLabel(t("trip.edit"), .edit, size: 23).frame(width: 30, height: 30)
+      }
+      .buttonStyle(.glass).buttonBorderShape(.circle)
+      Button { router.form = .people(plan) } label: {
+        if plan.people.count > 1 {
+          Faces(
+            plan.people.map(\.name), label: t("trip.people", ["count": plan.people.count]),
+            side: 42)
+        } else {
+          IconLabel(t("form.people"), .personAdd, size: 24).frame(width: 44, height: 44)
+            .glassEffect(.regular.interactive(), in: .circle)
+        }
+      }
+      .buttonStyle(PressButton())
+    }
+    .padding(.horizontal, 16).frame(height: 56)
+    .foregroundStyle(.ink).environment(\.colorScheme, .dark)
   }
 }
 
-/// The edge swipe that people expect on a screen they opened.
-private struct BackSwipe: View {
-  let back: () -> Void
+extension TripPage {
+  var icon: TupaIcon {
+    switch self {
+    case .plan: .calendar
+    case .ideas: .idea
+    case .money: .coin
+    case .list: .list
+    }
+  }
+}
+
+/// The dates and the name of the trip. The name starts beside the greeting, rises to the top of the
+/// photo, and moves into the toolbar when the page scrolls.
+private struct MovingTitle: View {
+  let plan: TripPlan
+  let place: PagePlace
+  let entrance: Entrance
+  /// Another page of the trip is open, so the name stays in the toolbar.
+  let compact: Bool
+  let width: CGFloat
+  let from: CGFloat
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   var body: some View {
-    Color.clear.frame(width: 18).frame(maxHeight: .infinity).contentShape(.rect)
-      .gesture(
-        DragGesture(minimumDistance: 10).onEnded { value in
-          if value.predictedEndTranslation.width > 120 { back() }
-        }
-      )
-      .accessibilityHidden(true)
+    let along = compact ? 1 : min(1, max(0, place.top / 72))
+    func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * along }
+    let scale = mix(1, 18.0 / 30)
+    let faces: CGFloat = plan.people.count > 2 ? 102 : plan.people.count > 1 ? 72 : 44
+    let room = mix(width - 64, width - 72 - 16 - faces - 10 - 44 - 12)
+    let start = entrance.named || reduceMotion ? 0 : from
+    // Pulled down, the name goes along with the page.
+    let pulled = compact ? 0 : -min(0, place.top)
+    ZStack(alignment: .topLeading) {
+      Text(facts).font(tupaFont(14, .semibold, relativeTo: .footnote))
+        .lineLimit(1).minimumScaleFactor(0.8)
+        .frame(width: width - 64, alignment: .leading)
+        .opacity(1 - min(1, along * 1.6))
+        .offset(x: 32, y: 12 - 30 * along)
+      Text(plan.title).font(tupaFont(30, .bold, relativeTo: .title)).tracking(-0.5)
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .frame(width: max(1, room / scale), height: 40, alignment: .leading)
+        .scaleEffect(scale, anchor: .leading)
+        // The middle of the toolbar lies 28 points above.
+        .offset(x: mix(32, 72), y: mix(30, -48))
+        .accessibilityAddTraits(.isHeader)
+    }
+    .shadow(color: .shade.opacity(0.4), radius: 5)
+    .offset(y: start + pulled)
+    .animation(.smooth(duration: 0.36), value: entrance.named)
+    .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.32), value: compact)
+    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+  }
+
+  private var facts: String {
+    // The faces in the toolbar say how many people there are.
+    ([formats.phase(plan.phase)] + formats.facts(plan.trip, people: false))
+      .joined(separator: " · ")
   }
 }
 
@@ -270,10 +284,10 @@ private struct Tiles: View {
       }
       .padding(.vertical, 13).padding(.horizontal, 15)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .pageCard(radius: 26)
+      .pageCard(radius: 24)
       .contentShape(.rect)
     }
-    .buttonStyle(RowButton())
+    .buttonStyle(PressButton())
     .accessibilityElement(children: .combine)
   }
 }
@@ -287,49 +301,5 @@ struct BudgetBar: View {
       Capsule().fill(part > 1 ? .danger : .ink).frame(width: area.size.width * min(1, part))
     }
     .frame(height: height).accessibilityHidden(true)
-  }
-}
-
-struct IdeasView: View {
-  let plan: TripPlan
-  @Environment(Router.self) private var router
-
-  var body: some View {
-    if plan.ideas.isEmpty {
-      EmptyNote(t("ideas.empty"), detail: t("ideas.emptyBody"), action: t("ideas.add")) {
-        router.form = .stop(plan)
-      }
-    } else {
-      VStack(spacing: 0) {
-        ForEach(plan.ideas) { idea in
-          HStack(spacing: 12) {
-            Button {
-              router.form = .stop(plan, idea: idea)
-            } label: {
-              HStack(spacing: 14) {
-                KindMark(kind: idea.kind)
-                VStack(alignment: .leading, spacing: 2) {
-                  Text(idea.name).font(tupaFont(17, .semibold))
-                  if let notes = idea.notes {
-                    Text(notes).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-                  }
-                }
-                .multilineTextAlignment(.leading)
-              }
-            }
-            .buttonStyle(RowButton())
-            if !plan.days.isEmpty {
-              Button {
-                router.form = .stop(plan, day: router.day ?? plan.openingDay(), idea: idea)
-              } label: {
-                IconLabel(t("ideas.schedule"), .calendar, size: 24)
-                  .frame(width: 44, height: 44, alignment: .trailing).contentShape(.rect)
-              }
-            }
-          }
-          .padding(.vertical, 10)
-        }
-      }
-    }
   }
 }

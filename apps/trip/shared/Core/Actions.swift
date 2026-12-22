@@ -238,6 +238,34 @@ extension RecordStore {
     return payload
   }
 
+  /// Moves a plan to another day at the same time on the clock. Returns how to move it back.
+  public func move(_ stop: Stop, to day: Day, in trip: Trip) throws -> @MainActor () throws -> Void {
+    let shift = stop.day.days(until: day)
+    func moved(_ date: Date, _ zone: TimeZone) throws -> JSON {
+      guard
+        let next = Date(
+          day: date.day(in: zone).adding(shift), clock: date.clock(in: zone), in: zone)
+      else { throw TripError.invalidTime }
+      return .string(next.instant)
+    }
+    var (patch, before): (Payload, Payload) = (
+      ["start": try moved(stop.start, stop.timeZone)], ["start": .string(stop.start.instant)]
+    )
+    if let end = stop.end {
+      patch["end"] = try moved(end, stop.endTimeZone)
+      before["end"] = .string(end.instant)
+    }
+    let (zone, old) = (trip.zoneId, before)
+    try write(zone, [.update(id: stop.id, patch)])
+    return { try self.write(zone, [.update(id: stop.id, old)]) }
+  }
+
+  public func rename(_ person: Person, to name: String, in trip: Trip) throws {
+    let name = trimmed(name)
+    if name.isEmpty || name == person.name { return }
+    try write(trip.zoneId, [.update(id: person.id, ["name": .string(name)])])
+  }
+
   public func saveExpense(_ input: ExpenseInput, in trip: Trip, before: Expense? = nil) throws {
     // The form offers equal shares only. Another app may have split it differently, so keep its
     // split unless something that affects it changed.

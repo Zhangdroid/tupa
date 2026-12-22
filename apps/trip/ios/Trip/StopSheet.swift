@@ -1,5 +1,7 @@
 import SwiftUI
 import TripCore
+import TupaAppUI
+import TupaRecords
 import TupaTokens
 import TupaUI
 
@@ -8,6 +10,7 @@ struct StopSheet: View {
   let plan: TripPlan
   let stop: Stop
   @Environment(Router.self) private var router
+  @Environment(RecordStore.self) private var store
   @Environment(Toasts.self) private var toasts
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
@@ -20,82 +23,95 @@ struct StopSheet: View {
           Text(stop.title).font(tupaFont(28, .bold, relativeTo: .title)).tracking(-0.4)
             .accessibilityAddTraits(.isHeader)
           SightView(stop: stop)
-          fact(.clock, t("form.time")) {
-            Text(
-              formats.longDay(stop.day) + "   "
-                + (stop.anytime
-                  ? t("trip.anytime") : formats.clock(stop.start.clock(in: stop.timeZone))))
-            if let end = stop.end { small(until(end)) }
-          }
-          if let status = details.status {
-            fact(.check, t("form.status")) { Text(t("status.\(status.rawValue)")) }
-          }
-          if details.number != nil || details.seat != nil {
-            fact(.ticket, t("form.number")) {
-              if let number = details.number { Text(number) }
-              if let seat = details.seat { small(t("form.seat") + " " + seat) }
+          VStack(alignment: .leading, spacing: 18) {
+            fact(.clock, t("form.time")) {
+              Text(
+                formats.longDay(stop.day) + "   "
+                  + (stop.anytime
+                    ? t("trip.anytime") : formats.clock(stop.start.clock(in: stop.timeZone))))
+              if let end = stop.end { small(until(end)) }
             }
-          }
-          if let code = details.confirmation {
-            fact(.receipt, t("form.confirmation")) {
-              Button(code) {
-                UIPasteboard.general.string = code
-                toasts.show(t("stop.copied"))
+            if let status = details.status {
+              fact(.check, t("form.status")) { Text(t("status.\(status.rawValue)")) }
+            }
+            if details.number != nil || details.seat != nil {
+              fact(.ticket, t("form.number")) {
+                if let number = details.number { Text(number) }
+                if let seat = details.seat { small(t("form.seat") + " " + seat) }
               }
-              .monospacedDigit()
-              .accessibilityLabel(t("stop.copy", ["text": code]))
+            }
+            if let code = details.confirmation {
+              fact(.receipt, t("form.confirmation")) {
+                Button(code) {
+                  UIPasteboard.general.string = code
+                  toasts.show(t("stop.copied"))
+                }
+                .monospacedDigit()
+                .accessibilityLabel(t("stop.copy", ["text": code]))
+              }
+            }
+            if let place = stop.place {
+              fact(.pin, t("form.place")) {
+                Text(place)
+                if let address = details.address { small(address) }
+              }
+            }
+            if let people = details.people {
+              fact(.talk, t("form.who")) {
+                Text(
+                  plan.people.filter { people.contains($0.id) }.map(\.name).joined(separator: "   ")
+                )
+              }
+            }
+            if let notes = stop.notes {
+              fact(.notebook, t("form.notes")) { Text(notes).fontWeight(.regular) }
             }
           }
-          if let place = stop.place {
-            fact(.pin, t("form.place")) {
-              Text(place)
-              if let address = details.address { small(address) }
-            }
-          }
-          if let people = details.people {
-            fact(.talk, t("form.who")) {
-              Text(plan.people.filter { people.contains($0.id) }.map(\.name).joined(separator: "   "))
-            }
-          }
-          if let notes = stop.notes {
-            fact(.notebook, t("form.notes")) { Text(notes).fontWeight(.regular) }
-          }
+          .padding(16)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(.field, in: .rect(cornerRadius: 24, style: .continuous))
           links
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 24)
       }
       .scrollBounceBehavior(.basedOnSize)
-      .safeAreaInset(edge: .bottom) {
+      .scrollEdgeEffectStyle(.soft, for: .all)
+      .safeAreaBar(edge: .bottom) {
         HStack(spacing: 10) {
           Button(t("stop.addCost")) { router.form = .expense(plan, about: stop) }
             .font(tupaFont(16, .semibold, relativeTo: .callout))
             .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)
-            .background(.field, in: .capsule)
+            .glassEffect(.regular.interactive(), in: .capsule).contentShape(.capsule)
           Button(t("common.edit")) { router.form = .stop(plan, day: stop.day, stop: stop) }
             .buttonStyle(PrimaryButton())
         }
         .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 8)
-        // What scrolls below the buttons fades out before it reaches them.
-        .background {
-          Color.page.ignoresSafeArea()
-            .overlay(alignment: .top) {
-              LinearGradient(colors: [.page.opacity(0), .page], startPoint: .top, endPoint: .bottom)
-                .frame(height: 20).offset(y: -20)
-            }
-        }
       }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button { dismiss() } label: { IconLabel(t("common.cancel"), .close, size: 26) }
+          Button {
+            dismiss()
+          } label: {
+            IconLabel(t("common.close"), .close, size: 26)
+          }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+          Menu {
+            StopMoves(plan: plan, stop: stop) { change in
+              dismiss()
+              change.apply(to: stop, in: plan, store, toasts)
+            }
+          } label: {
+            IconLabel(t("stop.more"), .settings, size: 24)
+          }
         }
       }
     }
     .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
     .overlay(alignment: .bottom) { ToastView().padding(.bottom, 80) }
-    .presentationDetents([.medium, .large])
-    .presentationBackground(.page)
-    .presentationCornerRadius(TupaTokens.Radius.sheet)
+    .presentationDetents([.fraction(0.62), .large])
+    .glassSheet()
   }
 
   private func until(_ end: Date) -> String {
@@ -121,7 +137,8 @@ struct StopSheet: View {
 
   private var links: some View {
     let maps = MapLinks(stop, near: plan.destinations.first?.name)
-    let rides = MapLinks.rides(to: stop.kind)
+    let rides =
+      MapLinks.rides(to: stop.kind)
       ? [("Uber", maps.uber), ("Lyft", maps.lyft)].compactMap { name, address in
         // Only an app that is on this phone can call a car.
         address.flatMap { UIApplication.shared.canOpenURL($0) ? (name: name, address: $0) : nil }
@@ -138,7 +155,9 @@ struct StopSheet: View {
     }
   }
   private func link(_ title: String, _ icon: TupaIcon, _ address: URL) -> some View {
-    Button { openURL(address) } label: {
+    Button {
+      openURL(address)
+    } label: {
       HStack(spacing: 14) {
         TupaIconView(icon).frame(width: 24).frame(width: 40)
         Text(title).fontWeight(.semibold)

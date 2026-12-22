@@ -50,6 +50,19 @@
     }
   }
 
+  /// A card or a picture that can be tapped. It gives way a little under the finger.
+  public struct PressButton: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    public init() {}
+    public func makeBody(configuration: Configuration) -> some View {
+      configuration.label
+        .contentShape(.rect)
+        .scaleEffect(configuration.isPressed && !reduceMotion ? 0.975 : 1)
+        .opacity(configuration.isPressed && reduceMotion ? 0.6 : 1)
+        .animation(TupaTokens.Motion.lift, value: configuration.isPressed)
+    }
+  }
+
   /// Says what belongs in an empty place, and offers to add it.
   public struct EmptyNote: View {
     let title: String
@@ -91,7 +104,7 @@
     @Environment(\.colorScheme) private var scheme
     @Environment(\.standsOnPhoto) private var onPhoto
     /// A photo can be anything from snow to night, so the glass brings its own color.
-    private var glass: Glass { onPhoto ? .regular.tint(.page.opacity(0.8)) : .regular }
+    private var glass: Glass { onPhoto ? .overPhoto : .regular }
 
     public init(
       _ pages: [(page: Page, label: String)], selection: Binding<Page>, addLabel: String,
@@ -177,26 +190,32 @@
       .menuOrder(.fixed)
       .tint(.ink)
       .glassEffect(
-        (onPhoto ? Glass.regular.tint(.page.opacity(0.8)) : .regular).interactive(), in: .circle)
+        (onPhoto ? Glass.overPhoto : .regular).interactive(), in: .circle)
       .accessibilityLabel(label)
     }
   }
 
-  /// A still picture of a scene, for a card in a row of photos.
+  /// A still picture of a scene, where a photo would stand.
   public struct SceneCover: View {
     let scene: String
     let shape: CoverShape
     @State private var image: UIImage?
+    private static let known = NSCache<NSURL, UIImage>()
     public init(_ scene: String, _ shape: CoverShape) { (self.scene, self.shape) = (scene, shape) }
     public var body: some View {
+      let file = coverAddress(scene, shape)
       Color.stone
         .overlay {
-          if let image { Image(uiImage: image).resizable().scaledToFill() }
+          // What a card has loaded is there at once when its page opens.
+          if let image = file.flatMap({ Self.known.object(forKey: $0 as NSURL) }) ?? image {
+            Image(uiImage: image).resizable().scaledToFill()
+          }
         }
         .clipped()
-        .task(id: scene) {
-          let file = coverAddress(scene, shape)
-          image = await file.flatMap { UIImage(contentsOfFile: $0.path) }?.byPreparingForDisplay()
+        .task(id: file) {
+          guard let file, Self.known.object(forKey: file as NSURL) == nil else { return }
+          image = await UIImage(contentsOfFile: file.path)?.byPreparingForDisplay()
+          if let image { Self.known.setObject(image, forKey: file as NSURL) }
         }
         .accessibilityHidden(true)
     }
@@ -205,6 +224,11 @@
   extension EnvironmentValues {
     /// A photo fills the page behind.
     @Entry public var standsOnPhoto = false
+  }
+
+  extension Glass {
+    /// Dark enough for light words on any photo, and clear enough to see the place through it.
+    public static var overPhoto: Glass { .regular.tint(.shade.opacity(0.24)) }
   }
 
   /// A short message above the dock, with a way back.
@@ -248,7 +272,7 @@
           .padding(.horizontal, 20)
           .frame(minHeight: 48)
           .glassEffect(
-            (onPhoto ? Glass.regular.tint(.page.opacity(0.8)) : .regular).interactive(), in: .capsule)
+            (onPhoto ? Glass.overPhoto : .regular).interactive(), in: .capsule)
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: toast.id) {
             try? await Task.sleep(for: .seconds(6))

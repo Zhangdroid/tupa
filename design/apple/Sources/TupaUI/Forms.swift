@@ -16,6 +16,58 @@
     }
   }
 
+  extension View {
+    /// The look of every sheet: a large piece of glass, through which the page behind still glows.
+    /// Its own color keeps text readable over any photo.
+    public func glassSheet() -> some View {
+      presentationDragIndicator(.visible)
+        .presentationCornerRadius(TupaTokens.Radius.sheet)
+        .presentationBackground {
+          Color.clear
+            .glassEffect(
+              .regular.tint(.page.opacity(0.62)),
+              in: .rect(cornerRadius: TupaTokens.Radius.sheet, style: .continuous)
+            )
+            .ignoresSafeArea()
+        }
+    }
+  }
+
+  /// A sheet to read or to change small things in at once. `actions` stand at its top right.
+  public struct GlassSheet<Content: View, Actions: View>: View {
+    let title: String
+    let close: String
+    let content: Content
+    let actions: Actions
+    @Environment(\.dismiss) private var dismiss
+
+    public init(
+      _ title: String, close: String, @ViewBuilder content: () -> Content,
+      @ViewBuilder actions: () -> Actions = { EmptyView() }
+    ) {
+      (self.title, self.close) = (title, close)
+      (self.content, self.actions) = (content(), actions())
+    }
+
+    public var body: some View {
+      NavigationStack {
+        content
+          .toolbarTitleDisplayMode(.inline)
+          .toolbar {
+            ToolbarItem(placement: .principal) {
+              Text(title).font(tupaFont(17, .semibold)).accessibilityAddTraits(.isHeader)
+            }
+            ToolbarItem(placement: .cancellationAction) {
+              Button { dismiss() } label: { IconLabel(close, .close, size: 26) }
+            }
+            ToolbarItemGroup(placement: .topBarTrailing) { actions }
+          }
+      }
+      .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
+      .glassSheet()
+    }
+  }
+
   /// A form in a sheet, with the same buttons in every app. `save` returns nil once everything is
   /// stored, or what is wrong. A form that failed stays open with everything in it.
   public struct FormSheet<Content: View>: View {
@@ -67,18 +119,7 @@
         .scrollDismissesKeyboard(.interactively)
         // Above the keyboard it is always in view, and it moves nothing in the form.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-          if let problem {
-            Text(problem)
-              .font(tupaFont(15, .medium, relativeTo: .subheadline)).foregroundStyle(.danger)
-              .padding(.horizontal, 20).padding(.vertical, 12)
-              .glassEffect(.regular, in: .capsule)
-              .padding(.bottom, 10)
-              .transition(.move(edge: .bottom).combined(with: .opacity))
-              .task(id: told) {
-                try? await Task.sleep(for: .seconds(6))
-                if !Task.isCancelled { self.problem = nil }
-              }
-          }
+          FormProblem(problem: $problem, told: told)
         }
         .animation(TupaTokens.Motion.morph, value: problem)
         .toolbarTitleDisplayMode(.inline)
@@ -100,8 +141,7 @@
         }
       }
       .tint(.ink)
-      .presentationBackground(.page)
-      .presentationCornerRadius(TupaTokens.Radius.sheet)
+      .glassSheet()
     }
 
     private func submit() {
@@ -113,6 +153,28 @@
       }
       AccessibilityNotification.Announcement(problem!).post()
       told += 1
+    }
+  }
+
+  /// Says for a while what is wrong, on a piece of glass above the keyboard.
+  public struct FormProblem: View {
+    @Binding var problem: String?
+    /// Counts the problems shown, so each one stays for its own time.
+    let told: Int
+    public init(problem: Binding<String?>, told: Int) { (_problem, self.told) = (problem, told) }
+    public var body: some View {
+      if let problem {
+        Text(problem)
+          .font(tupaFont(15, .medium, relativeTo: .subheadline)).foregroundStyle(.danger)
+          .padding(.horizontal, 20).padding(.vertical, 12)
+          .glassEffect(.regular, in: .capsule)
+          .padding(.bottom, 10)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+          .task(id: told) {
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { self.problem = nil }
+          }
+      }
     }
   }
 

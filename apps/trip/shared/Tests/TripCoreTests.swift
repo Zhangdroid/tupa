@@ -113,6 +113,32 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan.days[1].stops[0].start.clock(in: tokyo) == "12:30")
   }
 
+  /// A plan keeps its hours on another day, and undo brings it back.
+  @Test func movesOnePlan() throws {
+    try store.saveStop(lunch { $0.endTime = "13:30" }, in: plan.trip)
+    let before = try #require(plan.next)
+    let undo = try store.move(before, to: "2027-04-07", in: plan.trip)
+    let after = try #require(plan.next)
+    #expect(after.day == "2027-04-07")
+    #expect(after.start.clock(in: tokyo) == "12:30")
+    #expect(after.end?.clock(in: tokyo) == "13:30")
+    try undo()
+    #expect(plan.next?.start == before.start && plan.next?.end == before.end)
+  }
+
+  @Test func renamesAPerson() throws {
+    let (lin, mia) = (plan.people[0], plan.people[1])
+    try store.rename(lin, to: " Linh ", in: plan.trip)
+    try store.rename(mia, to: "  ", in: plan.trip)
+    #expect(plan.people.map(\.name) == ["Linh", "Mia"])
+    try store.saveExpense(
+      ExpenseInput(
+        title: "Tea", minor: 800, currency: "JPY", day: "2027-04-06", payer: lin.id,
+        sharedBy: [lin.id]), in: plan.trip)
+    let tea = try #require(plan.expenses.first?.purchase)
+    #expect(tea.involves(lin.id) && !tea.involves(mia.id))
+  }
+
   @Test func amounts() {
     #expect(parseAmount("1,280.5", "EUR") == 128_050)
     #expect(parseAmount("12,50", "EUR") == 1_250)

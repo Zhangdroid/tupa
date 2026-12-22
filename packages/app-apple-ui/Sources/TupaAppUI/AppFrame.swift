@@ -33,9 +33,7 @@
     public var body: some View {
       ZStack {
         Color.page.ignoresSafeArea()
-        PhotoBackdrop()
-        // A photo or the grain picture, never both.
-        SceneBackdrop(leaving: photos.isCovered)
+        SceneBackdrop()
         if let store = session.store {
           screens.environment(store).transition(.opacity)
         } else {
@@ -45,7 +43,6 @@
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: session.store == nil)
       // Above the plus.
       .overlay(alignment: .bottom) { ToastView().padding(.bottom, 88) }
-      .environment(\.standsOnPhoto, photos.isCovered)
       .font(tupaFont(17))
       .foregroundStyle(.ink)
       .tint(.ink)

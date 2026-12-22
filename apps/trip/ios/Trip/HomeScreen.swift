@@ -11,15 +11,14 @@ import TupaWorld
 /// Every trip as its photo. The one under way, or the nearest, is large and says what comes next.
 struct HomeScreen: View {
   let trips: [Trip]
+  /// Shared with the pages, so that a trip opens out of its card and goes back into it.
+  let space: Namespace.ID
   @Environment(Router.self) private var router
   @Environment(Session.self) private var session
   @Environment(RecordStore.self) private var store
   @AppStorage("earlier.hidden") private var hidesEarlier = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var showsPast = false
-
-  private var namingTrip: Bool {
-    if case .trip(nil) = router.form { true } else { false }
-  }
 
   var body: some View {
     let past = trips.filter { $0.phase == .past }
@@ -28,8 +27,7 @@ struct HomeScreen: View {
     GeometryReader { area in
       let picture = min(area.size.height * 0.46, 420)
       ZStack(alignment: .top) {
-        // The picture behind the small sheet of a new trip changes with what is typed.
-        if namingTrip || trips.isEmpty && router.open == nil && !offersEarlier {
+        if trips.isEmpty, !offersEarlier {
           SceneSlot(.arch).frame(height: picture).padding(.top, 64)
         }
         ScrollView {
@@ -40,42 +38,44 @@ struct HomeScreen: View {
               // The card already says what to do first, so the picture alone follows it.
               if !offersEarlier {
                 empty.padding(.top, picture)
-              } else if !namingTrip, router.open == nil {
+              } else {
                 SceneSlot(.arch).frame(height: picture)
               }
             }
             if let first = ahead.first {
-              Poster(trip: first, height: min(600, max(420, area.size.height - 190)))
+              Poster(
+                trip: first, space: space,
+                height: min(520, max(408, (area.size.height + 90) * 0.49)))
             }
             if ahead.count > 1 {
               heading(t("home.upcoming")).padding(.top, 16)
-              ForEach(ahead.dropFirst()) { Poster(trip: $0) }
+              ForEach(ahead.dropFirst()) { Poster(trip: $0, space: space) }
             }
             if !past.isEmpty { finished(past, open: showsPast || ahead.isEmpty) }
-            SyncNote()
-            let photos = trips.compactMap(\.photo)
-            if !photos.isEmpty { PhotoCredits(photos, t).padding(.horizontal, 6) }
+            VStack(spacing: 6) {
+              SyncNote(t)
+              let photos = trips.compactMap(\.photo)
+              if !photos.isEmpty { PhotoCredits(photos, t) }
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity).padding(.horizontal, 32).padding(.top, 12)
           }
           .padding(.horizontal, 16)
           .padding(.top, 8).padding(.bottom, 88)
-          .animation(TupaTokens.Motion.morph, value: showsPast)
           .animation(TupaTokens.Motion.morph, value: trips.count)
           .animation(TupaTokens.Motion.morph, value: offersEarlier)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: {
-          Sway.shared.scroll($1 - $0)
+          Tilt.shared.scroll($1 - $0)
         }
-        // Only the picture stays behind the sheet.
-        .opacity(namingTrip ? 0 : 1)
-        .animation(.easeOut(duration: 0.2), value: namingTrip)
       }
     }
   }
 
   private var mast: some View {
-    HStack(alignment: .top) {
+    HStack(alignment: .center) {
       VStack(alignment: .leading, spacing: 0) {
         TimelineView(.everyMinute) { clock in
           Text(formats.longDay(clock.date.day(in: .current)))
@@ -110,36 +110,71 @@ struct HomeScreen: View {
   /// Finished trips step back to one line each.
   private func finished(_ past: [Trip], open: Bool) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      Button { showsPast.toggle() } label: {
-        HStack {
+      Button {
+        withAnimation(reduceMotion ? nil : .smooth(duration: open ? 0.36 : 0.58)) {
+          showsPast.toggle()
+        }
+      } label: {
+        HStack(spacing: 10) {
           heading(t("home.past"))
           Spacer()
+          Text(String(past.count)).foregroundStyle(.muted).monospacedDigit()
           TupaIconView(.down).frame(width: 20, height: 20)
             .rotationEffect(.degrees(open ? 180 : 0)).padding(.trailing, 6)
         }
         .frame(minHeight: 48)
       }
       .buttonStyle(RowButton())
-      if open { ForEach(past) { PastRow(trip: $0) } }
+      if open {
+        VStack(spacing: 0) { ForEach(past) { PastRow(trip: $0, space: space) } }
+          .transition(
+            reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+      }
     }
+    .clipped()
     .padding(.top, 8)
   }
 }
 
-/// Remembers where a card is without drawing anything again.
-@MainActor private final class Spot { var frame = CGRect.zero }
+/// Holding a card offers what else can be done with its trip.
+private struct TripMenu: ViewModifier {
+  let trip: Trip
+  let radius: CGFloat
+  @Environment(Router.self) private var router
+  @Environment(RecordStore.self) private var store
+  @Environment(Toasts.self) private var toasts
+  @Environment(\.colorScheme) private var scheme
+
+  func body(content: Content) -> some View {
+    content
+      .contentShape(.contextMenuPreview, .rect(cornerRadius: radius, style: .continuous))
+      .contextMenu {
+        if let plan = TripPlan(trip.id, in: store.records) {
+          Button { router.form = .trip(plan) } label: { MenuLabel(t("common.edit"), .edit, scheme) }
+          Button(role: .destructive) { remove(plan) } label: {
+            MenuLabel(t("common.delete"), .trash, scheme)
+          }
+        }
+      }
+  }
+  private func remove(_ plan: TripPlan) {
+    do {
+      let undo = try store.removeTrip(plan)
+      toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
+    } catch {
+      toasts.show(t("common.saveFailed"))
+    }
+  }
+}
 
 private struct PastRow: View {
   let trip: Trip
+  let space: Namespace.ID
   @Environment(Router.self) private var router
   @Environment(PhotoHost.self) private var photos
-  @State private var spot = Spot()
 
   var body: some View {
-    Button {
-      photos.grow(trip.photo, from: spot.frame, radius: 18)
-      router.enter(trip.id)
-    } label: {
+    Button { router.enter(trip.id) } label: {
       HStack(spacing: 14) {
         Group {
           if let photo = trip.photo, photos.canShow(photo) {
@@ -149,7 +184,9 @@ private struct PastRow: View {
               .clipShape(.rect(cornerRadius: 18, style: .continuous))
           }
         }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { spot.frame = $0 }
+        .matchedTransitionSource(id: trip.id, in: space) {
+          $0.clipShape(.rect(cornerRadius: 18, style: .continuous))
+        }
         VStack(alignment: .leading, spacing: 1) {
           Text(trip.title).font(tupaFont(17, .semibold))
           Text(formats.facts(trip).joined(separator: "   "))
@@ -162,25 +199,25 @@ private struct PastRow: View {
       .padding(.vertical, 7).padding(.horizontal, 6)
     }
     .buttonStyle(RowButton())
+    .modifier(TripMenu(trip: trip, radius: 18))
   }
 }
 
 private struct Poster: View {
   let trip: Trip
+  let space: Namespace.ID
   /// Only the first poster has one.
   var height: CGFloat?
   @Environment(Router.self) private var router
-  @Environment(PhotoHost.self) private var photos
   @Environment(RecordStore.self) private var store
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var spot = Spot()
   @State private var pressed = false
 
   var body: some View {
     let feature = height != nil
     let shape = RoundedRectangle(cornerRadius: TupaTokens.Radius.card, style: .continuous)
     ZStack {
-      Button { open() } label: {
+      Button { router.enter(trip.id) } label: {
         PhotoPicture(trip.photo) { SceneCover(trip.scene.rawValue, feature ? .tall : .wide) }
           .overlay { shade }
           .contentShape(.rect)
@@ -214,15 +251,11 @@ private struct Poster: View {
     .foregroundStyle(.ink)
     .environment(\.colorScheme, .dark)
     .clipShape(shape)
-    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { spot.frame = $0 }
+    .modifier(TripMenu(trip: trip, radius: TupaTokens.Radius.card))
+    .matchedTransitionSource(id: trip.id, in: space) { $0.clipShape(shape) }
     .shadow(color: .shade.opacity(0.22), radius: 12, y: 8)
     .scaleEffect(pressed && !reduceMotion ? 0.985 : 1)
     .animation(TupaTokens.Motion.lift, value: pressed)
-  }
-
-  private func open(day: Day? = nil) {
-    photos.grow(trip.photo, from: spot.frame, radius: TupaTokens.Radius.card)
-    router.enter(trip.id, day: day)
   }
 
   private var shade: some View {
@@ -268,43 +301,47 @@ private struct Poster: View {
     }
     .font(tupaFont(14, relativeTo: .footnote))
     .padding(.horizontal, 14).frame(minHeight: 34)
-    .background(.shade.opacity(0.5), in: .capsule)
+    .glassEffect(.clear.tint(.shade.opacity(0.3)), in: .capsule)
   }
 
   /// What comes next answers most questions without opening the trip.
   @ViewBuilder private var next: some View {
     if let stop = TripPlan(trip.id, in: store.records)?.next {
-      Button { open(day: stop.day) } label: {
-        HStack(spacing: 12) {
-          TupaIconView(stop.kind.icon).frame(width: 26, height: 26).padding(.leading, 2)
-          VStack(alignment: .leading, spacing: 0) {
-            TimelineView(.everyMinute) { clock in
-              small(t(stop.start <= clock.date ? "trip.nowOn" : waits))
+      HStack(spacing: 4) {
+        Button { router.enter(trip.id, day: stop.day) } label: {
+          HStack(spacing: 12) {
+            TupaIconView(stop.kind.icon).frame(width: 26, height: 26).padding(.leading, 2)
+            VStack(alignment: .leading, spacing: 0) {
+              TimelineView(.everyMinute) { clock in
+                small(t(stop.start <= clock.date ? "trip.nowOn" : waits) + " · " + when(stop))
+              }
+              Text(stop.title).font(tupaFont(16, .semibold, relativeTo: .callout))
+                .multilineTextAlignment(.leading)
             }
-            Text(stop.title).font(tupaFont(16, .semibold, relativeTo: .callout))
-              .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+            if !stop.hasPlace { TupaIconView(.right).frame(width: 20, height: 20) }
           }
-          Spacer(minLength: 0)
-          VStack(alignment: .trailing, spacing: 0) {
-            small(formats.relativeDay(stop.day, in: trip.timeZone) ?? formats.day(stop.day))
-            Text(formats.clock(stop.start.clock(in: stop.timeZone)))
-              .font(tupaFont(16, .semibold, relativeTo: .callout)).monospacedDigit()
-          }
-          .fixedSize()
-          TupaIconView(.right).frame(width: 20, height: 20)
+          .padding(.vertical, 11).padding(.leading, 12)
         }
-        .padding(.vertical, 11).padding(.horizontal, 12)
-        .background(.shade.opacity(0.46), in: .rect(cornerRadius: 22, style: .continuous))
+        .buttonStyle(RowButton())
+        if stop.hasPlace { Directions(stop: stop, near: trip.destinations.first?.name) }
       }
-      .buttonStyle(RowButton())
+      .padding(.trailing, 12)
+      .glassEffect(
+        .clear.tint(.shade.opacity(0.3)), in: .rect(cornerRadius: 22, style: .continuous))
       .padding(.top, 14)
     }
+  }
+  private func when(_ stop: Stop) -> String {
+    let day = formats.relativeDay(stop.day, in: trip.timeZone) ?? formats.day(stop.day)
+    return stop.anytime ? day : day + " " + formats.clock(stop.start.clock(in: stop.timeZone))
   }
   private var waits: String {
     if case .upcoming = trip.phase { "trip.firstPlan" } else { "trip.upNext" }
   }
   private func small(_ text: String) -> some View {
-    Text(text).font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted)
+    Text(text).font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted).monospacedDigit()
+      .multilineTextAlignment(.leading)
   }
 }
 

@@ -1,5 +1,4 @@
 #if os(iOS)
-  import CoreMotion
   import SwiftUI
   import TupaAccount
   import TupaTokens
@@ -80,30 +79,41 @@
     }
   }
 
-  /// Plays once when it appears and again whenever it is touched. It draws nothing in between.
-  private struct Once<Content: View>: View {
+  /// Plays when it appears, whenever it is touched, and again after a pause for as long as someone can
+  /// see it. It draws nothing in between.
+  private struct Now<Content: View>: View {
     let length: Double
     /// Changes when something else, such as turning the phone, plays it again.
     var again = 0
     @ViewBuilder let content: (_ seconds: Double) -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
     @State private var start: Date?
+    @State private var touched = 0
+    @State private var seen = true
 
+    private struct Turn: Hashable {
+      let again, touched: Int
+      let plays: Bool
+    }
     var body: some View {
       TimelineView(.animation(paused: start == nil)) { clock in
         content(start.map { max(0, clock.date.timeIntervalSince($0)) } ?? 0)
       }
-      .onAppear(perform: play)
-      .onChange(of: again, play)
-      .onTapGesture(perform: play)
-      .task(id: start) {
-        if start == nil { return }
-        try? await Task.sleep(for: .seconds(length))
-        if !Task.isCancelled { start = nil }
+      .onTapGesture { touched += 1 }
+      .onScrollVisibilityChange(threshold: 0.4) { seen = $0 }
+      .task(
+        id: Turn(again: again, touched: touched, plays: seen && phase == .active && !reduceMotion)
+      ) {
+        guard seen, phase == .active, !reduceMotion else { return start = nil }
+        while !Task.isCancelled {
+          start = .now
+          try? await Task.sleep(for: .seconds(length))
+          if Task.isCancelled { return }
+          start = nil
+          try? await Task.sleep(for: .seconds(5))
+        }
       }
-    }
-    private func play() {
-      if !reduceMotion, start == nil { start = .now }
     }
   }
 
@@ -116,10 +126,11 @@
       (self.emoji, self.move, self.size) = (emoji, move, size)
     }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var sway: Sway? { move == .wave && !reduceMotion ? .shared : nil }
+    /// The hand follows the page as it scrolls and the phone as it turns. A quick turn makes it wave.
+    private var tilt: Tilt? { move == .wave && !reduceMotion ? .shared : nil }
 
     public var body: some View {
-      Once(length: move.length, again: sway?.turns ?? 0) { seconds in
+      Now(length: move.length, again: tilt?.turns ?? 0) { seconds in
         let pose = move.pose(at: seconds)
         Text(emoji)
           .brightness(pose.light)
@@ -132,10 +143,9 @@
             }
           }
       }
-      .rotationEffect(.degrees(sway?.angle ?? 0), anchor: move.anchor)
-      .animation(.spring(duration: 0.38, bounce: 0.4), value: sway?.angle)
-      .onAppear { sway?.follow(true) }
-      .onDisappear { sway?.follow(false) }
+      .rotationEffect(.degrees(tilt?.angle ?? 0), anchor: move.anchor)
+      .animation(.spring(duration: 0.38, bounce: 0.4), value: tilt?.angle)
+      .listensToTilt(move == .wave)
       .accessibilityHidden(true)
     }
   }
@@ -172,7 +182,7 @@
       let feel = warmth(celsius)
       let color: Color = feel < 0 ? .cool : .warm
       let extreme = celsius <= 4 || celsius >= 30
-      Once(length: 4) { seconds in
+      Now(length: 4) { seconds in
         Text(degreesText(celsius, fahrenheit: preferences.usesFahrenheit)).fontWeight(.bold).monospacedDigit()
           .foregroundStyle(Color.ink.mix(with: color, by: abs(feel), in: .perceptual))
           .overlay {
@@ -199,49 +209,6 @@
     case .rain: ("🌧️", .rain)
     case .snow: ("❄️", .snow)
     case .thunder: ("⛈️", .rain)
-    }
-  }
-
-  /// The hand follows the page as it scrolls and the phone as it turns. A quick turn makes it wave.
-  @MainActor @Observable public final class Sway {
-    public static let shared = Sway()
-    fileprivate private(set) var angle = 0.0
-    fileprivate private(set) var turns = 0
-    @ObservationIgnored private let motion = CMMotionManager()
-    @ObservationIgnored private var followers = 0
-    @ObservationIgnored private var rest: Task<Void, Never>?
-    @ObservationIgnored private var turned = Date.distantPast
-
-    fileprivate func follow(_ on: Bool) {
-      followers += on ? 1 : -1
-      if followers == 0 { return motion.stopDeviceMotionUpdates() }
-      guard on, followers == 1, motion.isDeviceMotionAvailable else { return }
-      motion.deviceMotionUpdateInterval = 1.0 / 20
-      motion.startDeviceMotionUpdates(to: .main) { data, _ in
-        guard let rate = data?.rotationRate.y else { return }
-        MainActor.assumeIsolated { Sway.shared.turn(rate) }
-      }
-    }
-    /// Radians in a second.
-    private func turn(_ rate: Double) {
-      if abs(rate) > 0.15 { lean(rate * 14) }
-      if abs(rate) > 2, turned.timeIntervalSinceNow < -1.5 {
-        turned = .now
-        turns += 1
-      }
-    }
-    /// Points since the last call.
-    public func scroll(_ points: CGFloat) {
-      if followers > 0, abs(points) > 0.5 { lean(points * 0.9) }
-    }
-    private func lean(_ degrees: Double) {
-      let next = min(24, max(-24, degrees)).rounded()
-      if next != angle { angle = next }
-      rest?.cancel()
-      rest = Task {
-        try? await Task.sleep(for: .milliseconds(160))
-        if !Task.isCancelled { angle = 0 }
-      }
     }
   }
 #endif
