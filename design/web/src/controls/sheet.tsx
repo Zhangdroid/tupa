@@ -1,0 +1,131 @@
+import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { materials, scheme } from '../engine/materials';
+import { clamp } from '../engine/motion';
+import { addSheet, onFrame, shapeOf } from '../engine/stage';
+import { useLatest, useSpring } from '../hooks';
+
+export interface SheetProps {
+  open: boolean;
+  /** Called with false when the person closes the sheet. */
+  onOpenChange: (open: boolean) => void;
+  title: ReactNode;
+  /** Scrolls when it is taller than the screen. */
+  children: ReactNode;
+  /** Stays below the scrolling part. Usually the button that finishes the form. */
+  footer?: ReactNode;
+  id?: string;
+}
+
+/** A bottom sheet on a native modal dialog. Drag the grabber down to close it. */
+export const Sheet = ({ open, onOpenChange, title, children, footer, id }: SheetProps) => {
+  const titleId = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const grabberRef = useRef<HTMLDivElement>(null);
+  const progress = useSpring(0, 'morph');
+  const offset = useSpring(0, 'drag');
+  const requestClose = useLatest(() => onOpenChange(false));
+
+  useEffect(() => {
+    const dialog = dialogRef.current!;
+    if (open) {
+      if (!dialog.open) dialog.showModal();
+      offset.set(0);
+      progress.to(1);
+    } else {
+      progress.to(0);
+      offset.to(0);
+    }
+  }, [offset, open, progress]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current!;
+    const surface = surfaceRef.current!;
+    const grabber = grabberRef.current!;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const place = () => {
+      const hidden = (1 - progress.x) * (surface.offsetHeight + 30);
+      surface.style.transform = `translateY(${hidden + offset.x}px)`;
+    };
+    const stopFrame = onFrame(() => {
+      if (!dialog.open) return;
+      place();
+      if (!progress.target && progress.x < 0.015) dialog.close();
+    });
+    const stopSheet = addSheet({
+      element: dialog,
+      scrim: () => clamp(progress.x) * 0.42,
+      glass: () => ({
+        ...materials.bar(),
+        frost: 2.6,
+        tint: scheme([0.95, 0.955, 0.95, 0.84], [0.13, 0.14, 0.15, 0.82]),
+        s: [shapeOf(surface)],
+        bz: 18,
+        h: 14,
+      }),
+    });
+
+    let drag: { start: number; y: number; time: number; speed: number } | null = null;
+    grabber.addEventListener(
+      'pointerdown',
+      (event) => {
+        drag = { start: event.clientY, y: event.clientY, time: event.timeStamp, speed: 0 };
+        grabber.setPointerCapture(event.pointerId);
+      },
+      { signal },
+    );
+    grabber.addEventListener(
+      'pointermove',
+      (event) => {
+        if (!drag) return;
+        const distance = event.clientY - drag.start;
+        const elapsed = Math.max(1, event.timeStamp - drag.time);
+        drag.speed = 0.6 * drag.speed + (0.4 * (event.clientY - drag.y)) / elapsed;
+        drag.y = event.clientY;
+        drag.time = event.timeStamp;
+        offset.to(distance > 0 ? distance : -((-distance) ** 0.7));
+      },
+      { signal },
+    );
+    const release = (event: PointerEvent) => {
+      if (!drag) return;
+      const { start, speed } = drag;
+      drag = null;
+      if (event.clientY - start > surface.offsetHeight * 0.35 || speed > 0.5) {
+        requestClose.current();
+      } else offset.to(0);
+    };
+    grabber.addEventListener('pointerup', release, { signal });
+    grabber.addEventListener('pointercancel', release, { signal });
+    return () => {
+      controller.abort();
+      stopFrame();
+      stopSheet();
+      if (dialog.open) dialog.close();
+    };
+  }, [offset, progress, requestClose]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      id={id}
+      className="t-dialog"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        // A file picker inside the sheet sends its own cancel event.
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        onOpenChange(false);
+      }}
+    >
+      <div className="t-scrim" onClick={() => onOpenChange(false)} />
+      <div ref={surfaceRef} className="t-sheet">
+        <div ref={grabberRef} className="t-grabber" />
+        <h2 id={titleId}>{title}</h2>
+        <div className="t-sheet-body">{children}</div>
+        {footer && <div className="t-sheet-footer">{footer}</div>}
+      </div>
+    </dialog>
+  );
+};

@@ -1,0 +1,192 @@
+import type { Messages } from './en';
+
+export const zhHans: Messages = {
+  title: 'Tupa 控件',
+  otherLanguage: '切换到英文',
+  pages: { trip: '旅程', kit: '控件', how: '说明' },
+  navigation: '页面导航',
+  close: '关闭',
+  undo: '撤销',
+  undone: '已撤销',
+  less: '减少',
+  more: '增加',
+  add: {
+    button: '添加',
+    title: '添加到行程',
+    flight: '航班',
+    hotel: '酒店',
+    place: '地点',
+    cost: '花费',
+    added: (item) => `${item}已加入周三`,
+  },
+  trip: {
+    title: '京都，七天',
+    dates: '4月5日至11日，三人同行',
+    droplet: '玻璃液滴，可拖动，也可用方向键移动',
+    chooseDay: '选择日期',
+    days: [
+      { date: '5', weekday: '周一', place: '抵达京都', note: '下午入住四条，晚上走走鸭川' },
+      { date: '6', weekday: '周二', place: '伏见稻荷', note: '清晨上山，人最少' },
+      { date: '7', weekday: '周三', place: '岚山', note: '竹林，再坐小火车' },
+      { date: '8', weekday: '周四', place: '奈良', note: '一日往返' },
+      { date: '9', weekday: '周五', place: '清水寺', note: '沿二年坂慢慢逛' },
+      { date: '10', weekday: '周六', place: '宇治', note: '喝茶，看平等院' },
+      { date: '11', weekday: '周日', place: '返程', note: '上午去锦市场' },
+    ],
+  },
+  backdrop: {
+    label: '背景',
+    choose: (name) => `背景：${name}`,
+    mist: '雾',
+    sand: '沙',
+    lake: '湖',
+    photo: '用自己的照片做背景',
+    photoHint: '用自己的照片，只在本机显示',
+    photoFailed: '这张图片打不开，换一张试试',
+    scheme: '切换浅色或深色',
+  },
+  buttons: {
+    heading: '按钮',
+    create: '新建旅程',
+    created: '已创建旅程',
+    copy: '复制链接',
+    copied: '已复制链接',
+    skip: '跳过',
+    skipped: '已跳过',
+    share: '分享',
+    shared: '已打开分享',
+    disabled: '不可用',
+    save: '保存行程',
+    saving: '保存中',
+    saved: '已保存',
+    remove: '按住删除',
+    removed: '已删除旅程',
+    hint: '点一下看加载，按住才会删除',
+  },
+  switches: {
+    heading: '开关',
+    offline: '离线可用',
+    share: '与同伴共享',
+    alerts: '航班变动提醒',
+  },
+  amounts: {
+    heading: '滑块和步进器',
+    budget: '每日预算',
+    money: (value) => `¥${value.toLocaleString('zh-CN')}`,
+    spoken: (value) => `${value} 日元`,
+    travelers: '同行人数',
+  },
+  choices: {
+    heading: '分段和标签',
+    view: '视图',
+    plan: '计划',
+    ideas: '想法',
+    costs: '花费',
+    food: '美食',
+    temples: '寺庙',
+    hiking: '徒步',
+    shopping: '购物',
+    hint: '按住选中的一格左右拖，看文字在镜片下的变化',
+  },
+  fields: {
+    heading: '输入框',
+    name: '旅程名称',
+    nameExample: '比如 京都秋天',
+    mail: '同伴邮箱',
+    mailError: '邮箱还差一点，比如 lin@example.com',
+    invite: '发送邀请',
+    invited: '邀请已发送',
+    hint: '直接点，看出错时的反馈',
+  },
+  search: {
+    heading: '菜单和搜索',
+    label: '搜索地点',
+    clear: '清空',
+    value: '鸭川边的咖啡馆',
+    sort: '排序',
+    time: '按时间排序',
+    distance: '按距离排序',
+    saved: '按收藏排序',
+    hint: '菜单从按钮里流出来，再断开',
+  },
+  checks: { heading: '复选', passport: '护照', adapter: '转换插头', umbrella: '雨伞' },
+  transport: {
+    heading: '单选',
+    label: '出行方式',
+    public: '公共交通',
+    car: '租车',
+    walk: '步行为主',
+  },
+  loading: {
+    heading: '加载',
+    flight: 'NH 962　10:05 起飞',
+    route: '北京首都 到 东京羽田，示例数据',
+    progress: '加载进度',
+    reload: '重新加载',
+  },
+  overlays: {
+    heading: '浮层',
+    openSheet: '打开底部面板',
+    openForm: '打开长表单',
+    showMessage: '弹出提示',
+    messages: ['已加入周三', '已保存到收藏', '同伴更新了行程'],
+    hint: '提示从底部工具栏里分离出来，向下划会融回去',
+    sharing: '共享设置',
+    done: '完成',
+    canEdit: '同伴可以编辑行程',
+    showCosts: '显示每人花费',
+  },
+  flight: {
+    title: '添加航班',
+    submit: '加入行程',
+    number: '航班号',
+    numberExample: '比如 NH 962',
+    numberError: '填一下航班号',
+    date: '出发日期',
+    time: '起飞时间',
+    cabin: '舱位',
+    economy: '经济舱',
+    business: '商务舱',
+    passengers: '乘客人数',
+    alerts: '航班变动时提醒',
+    sync: '同步给同伴',
+    notes: '备注',
+    notesExample: '座位、行李或接机',
+  },
+  notes: {
+    platforms: '三端能做到什么程度',
+    ios: (
+      <>
+        iOS 26 起系统自带。
+        <a href="https://developer.apple.com/documentation/swiftui/glasseffectcontainer">
+          GlassEffectContainer
+        </a>
+        就能让几块玻璃靠近时融合、变形。旧系统退回普通毛玻璃。
+      </>
+    ),
+    android: (
+      <>
+        安卓 13 起可以用
+        <a href="https://developer.android.com/guide/topics/graphics/agsl">AGSL</a>
+        写同样的折射算法，也有现成的
+        <a href="https://github.com/Kyant0/AndroidLiquidGlass">Backdrop</a>
+        库可以评估。更早的版本退回半透明底色。
+      </>
+    ),
+    webName: '网页',
+    web: '就是这个页面的做法：一个 WebGL 画布负责所有玻璃，文字和按钮仍是普通网页元素。不支持时退回 CSS 毛玻璃。',
+    where: '玻璃用在哪里',
+    movingTitle: '会动的才透明',
+    moving: '选中块静止时接近实色，文字最清楚。按住或移动时才变成透明镜片。',
+    quietTitle: '内容放在安静的底上',
+    quiet:
+      '卡片和按钮都是平的，没有高光，卡片只靠一层柔和的阴影分开。只有工具栏、菜单、面板这些浮在内容上面的东西才是玻璃。',
+    adaptTitle: '底色自己调整',
+    adapt:
+      '玻璃会读取背后的明暗。浅色模式碰到深色画面会变白一些，深色模式碰到亮画面会变暗一些，保证文字可读。',
+    motion: '动效参数',
+    use: '用途',
+    spring: '时长，回弹',
+    seconds: (duration, bounce) => `${duration} 秒，${bounce}`,
+  },
+};

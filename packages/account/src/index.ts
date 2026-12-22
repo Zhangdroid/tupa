@@ -106,6 +106,36 @@ export class Account {
     await this.keep(generation);
   }
 
+  /** Creates the first account of a new server and signs in. The setup link carries the ticket. */
+  async setUp(input: { ticket: string; email: string; password: string }) {
+    const generation = ++this.generation;
+    await this.client.register(input.email, input.password, { bootstrap: 'setup_' + input.ticket });
+    await this.keep(generation);
+  }
+
+  /** Needs a login from the last ten minutes. */
+  async addPasskey(password: string) {
+    const { transaction, options } = await this.client.enroll(password);
+    const credential = await navigator.credentials.create({
+      publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
+    });
+    if (!credential) throw Error('passkey_cancelled');
+    await this.client.finishEnrollment(
+      transaction,
+      (credential as PublicKeyCredential).toJSON() as RegistrationResponseJSON,
+      this.label,
+    );
+  }
+
+  /** Erases a test server. The result starts its setup again. */
+  async resetSandbox() {
+    this.generation++;
+    const ticket = await this.client.resetSandbox();
+    this.forget();
+    this.channel?.postMessage('changed');
+    return ticket;
+  }
+
   /** Signs out every Tupa app in this browser. It needs the server, which ends the sign-in. */
   async signOut() {
     this.generation++;

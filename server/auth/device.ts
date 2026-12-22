@@ -1,13 +1,20 @@
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import type { Context } from 'hono';
-import { deviceKey, deviceSessionInput, deviceSignInInput } from '@tupa/schemas/device-sign-in';
-import { day, digest, random, requireThat, type Platform } from '../core/platform';
-import { accessLifetime, sessionPrincipal } from './credentials';
+import {
+  deviceClaimInput,
+  deviceKey,
+  deviceSessionInput,
+  deviceSignInInput,
+} from '@tupa/schemas/device-sign-in';
+import { day, digest, id, random, requireThat, type Platform } from '../core/platform';
+import { accessLifetime, rateLimit, sessionPrincipal } from './credentials';
 import { input } from './validation';
 import type { CloudApp, CloudEnv } from '../api/types';
 
 // Every use extends the sign-in, so an app in regular use never signs out.
 const idleLifetime = 90 * day;
+// Long enough to open the app on a phone, too short for a photo of the code to matter.
+const pairingLifetime = 3 * 60 * 1000;
 const cookieName = 'tupa_device';
 const cookiePath = '/v1/auth';
 
@@ -110,5 +117,72 @@ export function deviceSignIn(app: CloudApp, platform: Platform) {
         maxAge: idleLifetime / 1000,
       });
     return c.json({ accessToken, zoneId: issued.zoneId, expiresAt });
+  });
+
+  // A signed-in device shows the code as a QR code, and the next one claims it.
+  app.post('/v1/auth/device/pair', async (c) => {
+    const p = await sessionPrincipal(platform, c.req.header('Authorization'));
+    await rateLimit(platform, 'pair-user', p.user, 60);
+    const code = 'pair_' + random();
+    const now = Date.now();
+    const expiresAt = now + pairingLifetime;
+    await db.batch([
+      [
+        'DELETE FROM ceremonies WHERE token IN (SELECT token FROM ceremonies WHERE expires<=? LIMIT 64)',
+        now,
+      ],
+      [
+        `INSERT INTO ceremonies(token,kind,challenge,user,epoch,device,session_hash,expires)
+         SELECT ?,'pair','',u.id,u.auth_epoch,s.device,coalesce(s.parent,s.token),?
+         FROM sessions s JOIN users u ON u.id=s.user AND u.deleting=0 WHERE s.token=?`,
+        await digest(code),
+        expiresAt,
+        p.token,
+      ],
+    ]);
+    return c.json({ code, expiresAt }, 201);
+  });
+
+  app.post('/v1/auth/device/claim', async (c) => {
+    const { code, label } = input(deviceClaimInput, await c.req.json().catch(() => null));
+    await rateLimit(platform, 'pair-ip', c.req.header('CF-Connecting-IP') ?? 'local', 60);
+    const key = 'device_' + random();
+    const now = Date.now();
+    const expiresAt = now + idleLifetime;
+    const [hash, refresh, token] = await Promise.all([
+      digest(code),
+      digest(key),
+      // Nobody receives this access token. The first one comes from the device key.
+      digest(random()),
+    ]);
+    await db.batch([
+      // The login time is the other device's. Scanning a code is not a recent login,
+      // so it cannot be used to change passkeys or the sign-in policy.
+      [
+        `INSERT INTO sessions(token,user,device,refresh,expires,until_ms,scope,created,label)
+         SELECT ?,u.id,?,?,?,?,'session',s.created,? FROM ceremonies c
+         JOIN users u ON u.id=c.user AND u.deleting=0 AND u.auth_epoch=c.epoch
+         JOIN sessions s ON s.token=c.session_hash AND s.until_ms>?
+         WHERE c.token=? AND c.kind='pair' AND c.expires>?`,
+        token,
+        id(),
+        refresh,
+        now,
+        expiresAt,
+        label ?? null,
+        now,
+        hash,
+        now,
+      ],
+      ["DELETE FROM ceremonies WHERE token=? AND kind='pair'", hash],
+      [
+        "INSERT INTO audit(user,action,at,device) SELECT user,'device_paired',?,device FROM sessions WHERE token=?",
+        now,
+        token,
+      ],
+    ]);
+    const claimed = await db.all('SELECT 1 FROM sessions WHERE token=?', token);
+    requireThat(claimed.length, 400, 'invalid_code');
+    return c.json({ deviceKey: key, expiresAt }, 201);
   });
 }
