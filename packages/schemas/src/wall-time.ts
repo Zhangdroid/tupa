@@ -1,3 +1,4 @@
+import { dateFormat } from './formats';
 import { localDay } from './trip';
 
 const hour = 3_600_000;
@@ -7,7 +8,7 @@ export function formatter(timeZone: string) {
   if (timeZone.length > 100 || !/^(?:UTC|GMT|[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)+)$/.test(timeZone))
     throw Error('invalid_calendar_timezone');
   try {
-    return new Intl.DateTimeFormat('en-US-u-ca-iso8601-nu-latn', {
+    return dateFormat('en-US-u-ca-iso8601-nu-latn', {
       timeZone,
       hourCycle: 'h23',
       year: 'numeric',
@@ -51,7 +52,7 @@ export const addDays = (date: string, count: number) =>
   new Date(Date.parse(date) + count * day).toISOString().slice(0, 10);
 
 export function localClock(instant: string, timeZone: string) {
-  return new Intl.DateTimeFormat('en-GB', {
+  return dateFormat('en-GB', {
     timeZone,
     hourCycle: 'h23',
     hour: '2-digit',

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { dateFormat } from './formats';
 
 const label = z.string().trim().min(1).max(1024);
 const zone = z
@@ -7,7 +8,7 @@ const zone = z
   .regex(/^[A-Za-z][A-Za-z0-9_+./-]*$/)
   .refine((timeZone) => {
     try {
-      new Intl.DateTimeFormat('en', { timeZone });
+      dateFormat('en', { timeZone });
       return true;
     } catch {
       return false;
@@ -97,7 +98,7 @@ export const scheduledItem = z
   .refine(({ start, end }) => !end || Date.parse(start) <= Date.parse(end));
 
 export function localDay(instant: string, timeZone: string) {
-  const parts = new Intl.DateTimeFormat('en', {
+  const parts = dateFormat('en', {
     timeZone,
     calendar: 'iso8601',
     numberingSystem: 'latn',

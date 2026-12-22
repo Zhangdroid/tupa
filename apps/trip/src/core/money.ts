@@ -1,3 +1,4 @@
+import { numberFormat } from '@tupa/schemas/formats';
 import {
   contributions,
   fractionDigits,
@@ -31,7 +32,7 @@ export function formatMoney(
 ) {
   const digits = fractionDigits(currency);
   const value = Number(minor) / 10 ** digits;
-  return new Intl.NumberFormat(locale, {
+  return numberFormat(locale, {
     style: 'currency',
     currency,
     currencyDisplay: 'narrowSymbol',

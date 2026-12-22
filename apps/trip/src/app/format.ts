@@ -1,3 +1,4 @@
+import { dateFormat } from '@tupa/schemas/formats';
 import { useMemo } from 'react';
 import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import type { Phase, StopRecord, TripSummary } from '../core/model';
@@ -11,7 +12,7 @@ export function useFormats() {
   const t = useTranslations();
   return useMemo(() => {
     const dates = (options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options });
+      dateFormat(locale, { timeZone: 'UTC', ...options });
     // The short month in Chinese is a bare number, which reads like a fraction.
     const month = locale.startsWith('zh') ? 'long' : 'short';
     const short = dates({ month, day: 'numeric' });
@@ -25,7 +26,7 @@ export function useFormats() {
     const clock = (instant: string, timeZone: string) => {
       let format = clocks.get(timeZone);
       if (!format) {
-        format = new Intl.DateTimeFormat(region, {
+        format = dateFormat(region, {
           timeZone,
           hour: 'numeric',
           minute: '2-digit',

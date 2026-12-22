@@ -1,3 +1,4 @@
+import { numberFormat } from './formats';
 import { z } from 'zod';
 
 const participant = z.uuidv7();
@@ -221,8 +222,7 @@ export function balances(entries: readonly (Activity & { key: string; revision: 
 
 /** How many digits an amount of this currency has after the point. */
 export const fractionDigits = (currency: string) =>
-  new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-    .maximumFractionDigits ?? 2;
+  numberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
 
 /** Minor units as a plain number, such as `1280.50`. */
 export function amountText(minor: number, currency: string) {

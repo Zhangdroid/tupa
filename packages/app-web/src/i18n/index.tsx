@@ -1,3 +1,4 @@
+import { dateFormat } from '@tupa/schemas/formats';
 import { matchLanguage, type Language } from '@tupa/account/languages';
 import { preferences, regional } from '@tupa/account/preferences';
 import { usePreferences, useRegion as useRegionOf } from '@tupa/account/react';
@@ -22,7 +23,7 @@ export function useDays() {
   const t = useTranslations('common');
   return useMemo(() => {
     const format = (options: Intl.DateTimeFormatOptions) => {
-      const { format } = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options });
+      const { format } = dateFormat(locale, { timeZone: 'UTC', ...options });
       return (day: string) => format(new Date(day));
     };
     return {

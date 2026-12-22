@@ -8,6 +8,8 @@ import { wake } from './stage';
  */
 
 type Parts = Iterable<HTMLElement>;
+/** A part that is hidden, such as one kept by `Activity`, has nothing to fade. */
+const shown = (parts: Parts) => [...parts].filter((part) => part.checkVisibility());
 const leaving = new Set<Animation>();
 /** What is left of the old content of a card when the new one takes over, so it is never empty. */
 const LEAST = 0.3;
@@ -23,7 +25,7 @@ const fade = (part: HTMLElement, comes: boolean) => {
 };
 /** Fades out what is about to be replaced. Change the content once it is done, then call `enterPart`. */
 export const leavePart = async (parts: Parts) => {
-  const fades = [...parts].map((part) => fade(part, false));
+  const fades = shown(parts).map((part) => fade(part, false));
   for (const item of fades) leaving.add(item);
   wake();
   await Promise.allSettled(fades.map((item) => item.finished));
@@ -32,7 +34,7 @@ export const leavePart = async (parts: Parts) => {
 export const enterPart = (parts: Parts, direction: Direction = 'none') => {
   for (const item of leaving) item.cancel();
   leaving.clear();
-  const words = [...parts];
+  const words = shown(parts);
   for (const part of words) {
     const arrival = fade(part, true);
     arrival.onfinish = arrival.oncancel = () => delete part.dataset.fades;
