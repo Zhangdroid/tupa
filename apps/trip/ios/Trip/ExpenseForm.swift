@@ -51,7 +51,7 @@ struct ExpenseForm: View {
     ) {
       Section {
         HStack {
-          TextField(t("form.amount"), text: $amount)
+          TextField("", text: $amount).accessibilityLabel(t("form.amount"))
             .font(tupaFont(46, .bold, relativeTo: .largeTitle)).monospacedDigit()
             .keyboardType(.decimalPad).focused($typing)
             .background(alignment: .leading) {

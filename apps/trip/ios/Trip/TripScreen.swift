@@ -45,7 +45,8 @@ struct TripScreen: View {
     }
     .overlay(alignment: .bottom) {
       // The plus floats over a page. What passes below it is out of the way of its words.
-      EdgeBand(edge: .bottom).frame(height: 104).opacity(!main && goesOn && present ? 1 : 0)
+      EdgeBand(edge: .bottom).frame(height: 104)
+        .frame(maxHeight: .infinity, alignment: .bottom).opacity(!main && goesOn && present ? 1 : 0)
         .ignoresSafeArea()
         .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: goesOn)
         .allowsHitTesting(false)
@@ -159,7 +160,8 @@ struct TripScreen: View {
           // Beside the plus.
           .padding(.leading, 16).padding(.trailing, 84).padding(.bottom, 4)
           .background(alignment: .bottom) {
-            EdgeBand(edge: .bottom).frame(height: 116).ignoresSafeArea(edges: .bottom)
+            EdgeBand(edge: .bottom).frame(height: 116)
+              .frame(maxHeight: .infinity, alignment: .bottom).ignoresSafeArea(edges: .bottom)
               .allowsHitTesting(false)
           }
           .opacity(reading.shown ? 1 : 0).offset(y: reading.shown || reduceMotion ? 0 : 20)

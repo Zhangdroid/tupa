@@ -152,8 +152,8 @@ struct TripForm: View {
           withAnimation(motion) { reader.scrollTo("places", anchor: .top) }
         }
         .onChange(of: places.first?.name) { _, name in
-          // The new picture comes into view.
-          guard name != nil, focus == nil else { return }
+          // The picture of the first place comes into view. Another order moves nothing.
+          guard name != nil, places.count == 1, focus == nil else { return }
           withAnimation(motion) { reader.scrollTo("top", anchor: .top) }
         }
       }
