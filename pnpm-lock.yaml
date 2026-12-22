@@ -241,6 +241,25 @@ importers:
         specifier: ^8.4.4
         version: 8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)
 
+  apps/site:
+    dependencies:
+      '@tupa/controls':
+        specifier: workspace:*
+        version: link:../../design/web
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: ^19.2.0
+        version: 19.3.0(@types/react@19.3.4)
+
   design/preview:
     dependencies:
       '@tanstack/react-router':

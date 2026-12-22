@@ -1,5 +1,5 @@
 import { tokens } from '../../../tokens/generated/tokens';
-import { type Canvases, type Frame, Glass } from './glass';
+import { type Canvases, type Frame, Glass, type Scene } from './glass';
 import {
   type GlassItem,
   grow,
@@ -55,6 +55,7 @@ const menus = new Set<MenuGlass>();
 const sheets = new Set<SheetGlass>();
 let dock: DockGlass | undefined;
 let main: HTMLElement | undefined;
+const scenes = new Set<{ element: HTMLElement; scene: Scene; isLive: () => boolean }>();
 
 const pointer = { x: 0, y: 100 };
 /** Follows the pointer from side to side. The light on the glass comes from there. */
@@ -62,6 +63,7 @@ let light = 0;
 let near = false;
 let request = 0;
 let inFrame = false;
+let busy = false;
 let awakeUntil = 0;
 let last = 0;
 let time = 8;
@@ -109,6 +111,33 @@ export const setDock = (value: DockGlass): Remove => {
     wake();
   };
 };
+/**
+ * Draws an app's own WebGL scene behind an element, over the backdrop. The loop runs while `isLive`
+ * is true and the element is on the screen. A sticky element that fills the screen keeps the canvas
+ * still with it.
+ */
+export const addScene = (element: HTMLElement, scene: Scene, isLive: () => boolean): Remove => {
+  const remove = register(scenes, { element, scene, isLive });
+  // Its programs take a moment, so get them ready while nobody waits. Safari has no idle callback.
+  const warm = () => Glass.warm(scene);
+  const timer = setTimeout(() => {
+    if ('requestIdleCallback' in window) requestIdleCallback(warm);
+    else warm();
+  }, 1200);
+  return () => {
+    clearTimeout(timer);
+    remove();
+  };
+};
+const visibleScenes = () =>
+  [...scenes].flatMap((item) => {
+    const box = item.element.getBoundingClientRect();
+    if (box.bottom <= 0 || box.top >= innerHeight) return [];
+    const pinned = Math.abs(box.top) < 1 && box.height >= innerHeight - 1;
+    return [
+      { ...item, box, pinned: pinned && getComputedStyle(item.element).position === 'sticky' },
+    ];
+  });
 /** Which layer an element belongs to. */
 const layerOf = (element: Element): Layer | 'dock' => {
   if (element.closest('dialog')) return 'sheet';
@@ -165,6 +194,17 @@ const buttonGlass = (element: HTMLElement, material: Material): GlassItem | null
   };
 };
 
+/** Glass fades together with every element around it that has `data-fades`. */
+const withFade = (element: HTMLElement, item: GlassItem | null): GlassItem | null => {
+  let opacity = 1;
+  let around = item && element.closest('[data-fades]');
+  while (around) {
+    opacity *= Number(getComputedStyle(around).opacity);
+    around = around.parentElement?.closest('[data-fades]') ?? null;
+  }
+  if (!item || opacity === 1) return item;
+  return opacity < 0.01 ? null : { ...item, op: (item.op ?? 1) * opacity };
+};
 const elementGlass = (element: HTMLElement, kind: GlassKind): GlassItem | null => {
   if (kind === 'ghost') {
     const state = presses.get(element);
@@ -191,18 +231,20 @@ const collect = (from: Set<Drawing>, layer: Drawing['layer']) =>
 const collectElements = (layer: Layer, wanted: (kind: GlassKind) => boolean) =>
   [...elements]
     .filter(([, entry]) => entry.layer === layer && wanted(entry.kind))
-    .map(([element, { kind }]) => cutOff(element, elementGlass(element, kind)))
+    .map(([element, { kind }]) => cutOff(element, withFade(element, elementGlass(element, kind))))
     .filter(isItem);
 
-const describe = (root: HTMLElement): Frame => {
+const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): Frame => {
   const angle = -2.16 + (light / innerWidth - 0.5) * 0.9;
   const menu = [...menus].find((item) => item.isLive());
   const menuGlass = [...menus].map((item) => item.glass()).find((items) => items.length) ?? [];
   const sheet = [...sheets].find((item) => item.element.open);
   const hasSize = (item: GlassItem) => item.s[0]![2] > 0;
   return {
+    scenes,
     dark: isDark(),
     scroll: scrollY,
+    calm: scenes.some((item) => item.isLive()) && performance.now() > awakeUntil && !busy,
     px: pointer.x,
     py: pointer.y,
     lx: Math.cos(angle),
@@ -237,7 +279,8 @@ const watchSpeed = (elapsed: number) => {
   if (elapsed > 30 && elapsed < 400) slow++;
   else fast++;
   if (slow + fast > 50) {
-    if (slow > fast) Glass.lower();
+    // A new size empties the canvases, so another frame has to follow.
+    if (slow > fast && Glass.lower()) awakeUntil = Math.max(awakeUntil, performance.now() + 50);
     slow = fast = 0;
   }
 };
@@ -258,16 +301,20 @@ function frame(timestamp: number) {
   setDark(prefersDark());
   for (const callback of frameCallbacks) callback(dt);
   const animating = document.getAnimations().some((animation) => animation.playState === 'running');
+  let live = false;
+  busy = moving || lighting || animating;
   if (Glass.ok) {
-    Glass.render(describe(main));
+    const visible = visibleScenes();
+    Glass.render(describe(main, visible));
+    live = visible.some((item) => item.isLive());
   } else {
     // Without WebGL these two still position their elements.
     dock?.glass();
     for (const menu of menus) menu.glass();
   }
-  if (moving) watchSpeed(elapsed);
+  if (moving || live) watchSpeed(elapsed);
   inFrame = false;
-  if (moving || lighting || animating || performance.now() < awakeUntil) {
+  if (moving || lighting || animating || live || performance.now() < awakeUntil) {
     request = requestAnimationFrame(frame);
   }
 }
@@ -288,15 +335,16 @@ const isNearGlass = (x: number, y: number) =>
 
 /* Color scheme */
 const schemeListeners = new Set<() => void>();
+/** What the app asked for. It holds when something around the page writes its own `data-theme`. */
+let asked: Scheme = 'system';
 export const prefersDark = () => {
-  const chosen = document.documentElement.dataset.theme;
+  const chosen = asked === 'system' ? document.documentElement.dataset.theme : asked;
   return chosen ? chosen === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
 };
 const applyScheme = () => {
   setDark(prefersDark());
   if (Glass.ok) {
     paintBehind();
-    Glass.size();
   }
   for (const listener of schemeListeners) listener();
   wake(300);
@@ -304,6 +352,7 @@ const applyScheme = () => {
 /** Uses light or dark mode for the whole page, or follows the system. */
 export const setScheme = (value: Scheme) => {
   const { dataset } = document.documentElement;
+  asked = value;
   if (value === 'system') delete dataset.theme;
   else dataset.theme = value;
   applyScheme();
@@ -394,7 +443,14 @@ const listen = (root: HTMLElement, signal: AbortSignal) => {
   );
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', applyScheme, { signal });
   // Font files load as their characters appear, so redraw after each one.
-  document.fonts.addEventListener('loadingdone', () => wake(400), { signal });
+  document.fonts.addEventListener(
+    'loadingdone',
+    () => {
+      Glass.fontsChanged();
+      wake(400);
+    },
+    { signal },
+  );
 };
 
 /** Starts the renderer. `root` holds the page content that glass can refract. */
@@ -405,6 +461,7 @@ export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
   light = pointer.x = innerWidth * 0.3;
   listen(root, controller.signal);
   if (Glass.init(canvases)) html.classList.add('t-gl');
+  if (Glass.ok) Glass.size();
   applyScheme();
   const theme = new MutationObserver(applyScheme);
   theme.observe(html, { attributes: true, attributeFilter: ['data-theme'] });

@@ -77,6 +77,8 @@ import { Card, Dock, Stage, SwitchRow, TextField, toast, useField } from '@tupa/
 </Stage>;
 ```
 
+An app can draw its own WebGL picture behind an element with `addScene(element, scene, isLive)`. It shares the canvas with the controls, so their glass bends it. `apps/site` does this for its first screen and its wall of windows.
+
 - A control keeps its own state, or follows yours when you pass `value` or `checked`.
 - `useField(initial, validate)` holds one text field. Spread its `props` on a `TextField` and call `check()` before you save.
 - `Sheet` scrolls when its content is taller than the screen. Put the button that finishes a form in `footer`.

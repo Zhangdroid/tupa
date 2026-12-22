@@ -1,6 +1,8 @@
 export { tokens } from '../../tokens/generated/tokens';
 export { type Accent, setAccent } from './engine/materials';
 export { calm, Spring, type SpringConfig } from './engine/motion';
+export type { Scene, SceneTarget } from './engine/glass';
+export { addScene, type Scheme, setScheme, wake } from './engine/stage';
 export {
   arrivalScript,
   changePage,
@@ -8,7 +10,6 @@ export {
   pageTransition,
   pageTransitionTo,
 } from './engine/pages';
-export { type Scheme, setScheme } from './engine/stage';
 export { Icon, type IconName, icons } from './icon';
 export {
   AsyncButton,

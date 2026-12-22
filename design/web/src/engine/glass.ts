@@ -63,10 +63,28 @@ export interface Canvases {
   over: HTMLCanvasElement;
   top: HTMLCanvasElement;
 }
+/** Where a scene draws in this frame, in device pixels of a framebuffer. */
+export interface SceneTarget {
+  framebuffer: WebGLFramebuffer;
+  /** Left, bottom, width and height, for `gl.viewport`. */
+  viewport: [x: number, y: number, width: number, height: number];
+  /** Device pixels for each CSS pixel. */
+  ratio: number;
+}
+/** The app's own drawing in place of the backdrop. All glass above it refracts it. */
+export interface Scene {
+  /** Runs before the first frame and again after the stage starts over. */
+  start: (gl: WebGL2RenderingContext) => void;
+  /** Draws one frame over the backdrop, with one color output. */
+  draw: (gl: WebGL2RenderingContext, target: SceneTarget) => void;
+}
 /** Everything the renderer needs for one frame. */
 export interface Frame {
+  scenes: { scene: Scene; box: DOMRect; pinned: boolean }[];
   dark: boolean;
   scroll: number;
+  /** Only a scene moves, and nobody touches the page. The toolbar may then lag a few frames. */
+  calm: boolean;
   px: number;
   py: number;
   lx: number;
@@ -196,7 +214,12 @@ void main(){
   let cv: HTMLCanvasElement, top1: HTMLCanvasElement, top2: HTMLCanvasElement;
   let c1: CanvasRenderingContext2D, c2: CanvasRenderingContext2D;
   let tcv: HTMLCanvasElement, tc: CanvasRenderingContext2D;
+  // The painted text of the page, the toolbar and the menu, each with what it shows now
+  let painted: Record<'main' | 'dock' | 'menu', { t: WebGLTexture; key: string }>;
   let texT: WebGLTexture, imgT: WebGLTexture;
+  let started = new WeakSet<Scene>();
+  let pinned = false;
+  let fonts = 0;
   let rg: Range;
   let P: Record<'back' | 'copy' | 'blur' | 'glass', Program>;
   let tex: Record<
@@ -274,6 +297,10 @@ void main(){
     document.documentElement.classList.remove('t-gl');
   };
 
+  const unpack = (own: boolean) => {
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, own);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, own);
+  };
   function init(canvases: Canvases) {
     ({ under: cv, over: top1, top: top2 } = canvases);
     const context = cv.getContext('webgl2', {
@@ -302,10 +329,14 @@ void main(){
     tc = tcv.getContext('2d')!;
     c1 = top1.getContext('2d')!;
     c2 = top2.getContext('2d')!;
-    texT = mk(1, 1);
+    painted = {
+      main: { t: mk(1, 1), key: '' },
+      dock: { t: mk(1, 1), key: '' },
+      menu: { t: mk(1, 1), key: '' },
+    };
+    texT = painted.main.t;
     imgT = mk(1, 1);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    unpack(true);
     cv.addEventListener('webglcontextlost', onLost);
     return (ok = true);
   }
@@ -315,8 +346,9 @@ void main(){
     cv.removeEventListener('webglcontextlost', onLost);
     if (tex) Object.values(tex).forEach(drop);
     tex = null;
-    gl.deleteTexture(texT);
+    for (const { t } of Object.values(painted)) gl.deleteTexture(t);
     gl.deleteTexture(imgT);
+    started = new WeakSet();
     gl.deleteVertexArray(vao);
     for (const { p } of Object.values(P)) gl.deleteProgram(p);
     img = null;
@@ -342,6 +374,7 @@ void main(){
     top2.style.height = H + 'px';
     tcv.width = cw;
     tcv.height = ch;
+    for (const layer of Object.values(painted)) layer.key = '';
     if (tex) Object.values(tex).forEach(drop);
     const part = (s: number) => target(Math.max(1, (cw / s) | 0), Math.max(1, (ch / s) | 0));
     tex = {
@@ -359,6 +392,10 @@ void main(){
     dirtyBack = true;
   }
   let dirtyBack = true;
+  /** How far glass reads around itself, in pixels: the bend plus the widest blur. */
+  const REACH = 110;
+  /** How many frames the toolbar may keep its picture while only a scene moves. */
+  const LAG = 3;
   let mainRoot: HTMLElement;
   const use = (p: Program, t: Target | null) => {
     gl.useProgram(p.p);
@@ -378,15 +415,42 @@ void main(){
     gl.uniform4f(u.uBox, x0, y0, x1, y1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
-  const blit = (a: Target, b: Target) => {
+  /** The parts of the canvas around some glass, in device pixels. Nothing else has to be copied. */
+  const around = (boxes: Box[]) =>
+    merge(boxes)
+      .map((b): Box => [
+        Math.max(0, Math.floor(b[0] * D)),
+        Math.max(0, Math.floor((b[1] + OV) * D)),
+        Math.min(cw, Math.ceil(b[2] * D)),
+        Math.min(ch, Math.ceil((b[3] + OV) * D)),
+      ])
+      .filter((b) => b[2] > b[0] && b[3] > b[1]);
+  const blit = (a: Target, b: Target, boxes: Box[] = [[0, 0, cw, ch]]) => {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a.f);
     gl.readBuffer(gl.COLOR_ATTACHMENT0);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.f);
     if (b.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
-    gl.blitFramebuffer(0, 0, cw, ch, 0, 0, cw, ch, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    for (const [x, y, X, Y] of boxes)
+      gl.blitFramebuffer(
+        x,
+        ch - Y,
+        X,
+        ch - y,
+        x,
+        ch - Y,
+        X,
+        ch - y,
+        gl.COLOR_BUFFER_BIT,
+        gl.NEAREST,
+      );
     if (b.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   };
-  const pyramid = (t: NonNullable<typeof tex>) => {
+  const pyramid = (t: NonNullable<typeof tex>, boxes: Box[]) => {
+    const part = (u: Uniforms, to: Target) => {
+      const [sx, sy] = [to.w / cw, to.h / ch];
+      for (const [x, y, X, Y] of boxes)
+        quad(u, Math.floor(x * sx), Math.floor(y * sy), Math.ceil(X * sx), Math.ceil(Y * sy));
+    };
     gl.disable(gl.BLEND);
     let s = t.src;
     for (const [q, p] of [
@@ -397,11 +461,11 @@ void main(){
       let u = use(P.blur, q);
       bind(0, s.t, u.uA);
       gl.uniform2f(u.uDir, 1 / q.w, 0);
-      quad(u, 0, 0, q.w, q.h);
+      part(u, q);
       u = use(P.blur, p);
       bind(0, q.t, u.uA);
       gl.uniform2f(u.uDir, 0, 1 / p.h);
-      quad(u, 0, 0, p.w, p.h);
+      part(u, p);
       s = p;
     }
   };
@@ -415,8 +479,9 @@ void main(){
   function layer(items: GlassItem[], st: Frame, pre = false) {
     // pre: the backdrop was copied before text was drawn, because the lens refracts text itself
     if (!items.length || !tex) return;
-    if (!pre) blit(tex.acc, tex.src);
-    pyramid(tex);
+    const near = around(boxOf(items, REACH));
+    if (!pre) blit(tex.acc, tex.src, near);
+    pyramid(tex, near);
     const u = use(P.glass, tex.acc);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -552,10 +617,13 @@ void main(){
     }
     return o;
   };
-  function text(root: HTMLElement | undefined, boxes: Box[]) {
+  function text(root: HTMLElement | undefined, boxes: Box[], name: keyof typeof painted) {
     if (!tex || !root) return;
-    tc.setTransform(D, 0, 0, D, 0, OV * D);
-    tc.clearRect(0, -OV, W, H + 2 * OV);
+    const surface = painted[name];
+    texT = surface.t;
+    // What to paint, and a key that changes when it would look different
+    const jobs: (() => void)[] = [];
+    const key: (string | number)[] = [];
     const hit = (r: DOMRect) =>
       r.width > 0 &&
       boxes.some((b) => r.left < b[2] && r.right > b[0] && r.top < b[3] && r.bottom > b[1]);
@@ -577,50 +645,61 @@ void main(){
           const cs = getComputedStyle(n),
             o = opac(n, root);
           if (!o || cs.visibility === 'hidden') continue;
-          tc.save();
-          tc.globalAlpha = o;
-          {
-            const w = parseFloat(cs.width),
-              m = new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform);
-            if (cs.rotate !== 'none') m.rotateSelf(parseFloat(cs.rotate));
+          const { color, rotate, strokeWidth, transform, width } = cs;
+          const paths = [...n.querySelectorAll('path')].map((p) => {
+            const { fill, strokeDasharray, strokeDashoffset } = getComputedStyle(p);
+            return { d: p.getAttribute('d') ?? '', fill, strokeDasharray, strokeDashoffset };
+          });
+          key.push(o, r.left, r.top, r.width, color, rotate, strokeWidth, transform, width);
+          for (const p of paths) key.push(p.d, p.fill, p.strokeDasharray, p.strokeDashoffset);
+          jobs.push(() => {
+            tc.save();
+            tc.globalAlpha = o;
+            const m = new DOMMatrix(transform === 'none' ? undefined : transform);
+            if (rotate !== 'none') m.rotateSelf(parseFloat(rotate));
             tc.translate(r.left + r.width / 2, r.top + r.height / 2);
             tc.transform(m.a, m.b, m.c, m.d, 0, 0);
-            tc.scale(w / 24, w / 24);
+            tc.scale(parseFloat(width) / 24, parseFloat(width) / 24);
             tc.translate(-12, -12);
-          }
-          tc.strokeStyle = cs.color;
-          tc.lineWidth = parseFloat(cs.strokeWidth);
-          tc.lineCap = tc.lineJoin = 'round';
-          n.querySelectorAll('path').forEach((p) => {
-            const da = getComputedStyle(p);
-            const shape = new Path2D(p.getAttribute('d') ?? '');
-            if (da.fill !== 'none') {
-              tc.fillStyle = da.fill;
-              tc.fill(shape);
-              return;
+            tc.strokeStyle = color;
+            tc.lineWidth = parseFloat(strokeWidth);
+            tc.lineCap = tc.lineJoin = 'round';
+            for (const p of paths) {
+              if (p.fill !== 'none') {
+                tc.fillStyle = p.fill;
+                tc.fill(new Path2D(p.d));
+                continue;
+              }
+              tc.setLineDash(
+                p.strokeDasharray === 'none'
+                  ? []
+                  : p.strokeDasharray.split(/[, ]+/).map(parseFloat),
+              );
+              tc.lineDashOffset = parseFloat(p.strokeDashoffset) || 0;
+              tc.stroke(new Path2D(p.d));
             }
-            tc.setLineDash(
-              da.strokeDasharray === 'none'
-                ? []
-                : da.strokeDasharray.split(/[, ]+/).map(parseFloat),
-            );
-            tc.lineDashOffset = parseFloat(da.strokeDashoffset) || 0;
-            tc.stroke(shape);
+            tc.restore();
           });
-          tc.restore();
         } else if (n instanceof HTMLInputElement && /text|email|search|tel|url/.test(n.type)) {
           const r = n.getBoundingClientRect();
           if (!hit(r)) continue;
           const cs = getComputedStyle(n);
-          tc.globalAlpha = 1;
-          tc.fillStyle = cs.color;
-          tc.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-          tc.textBaseline = 'middle';
-          tc.fillText(
-            n.value,
-            r.left + parseFloat(cs.paddingLeft),
-            r.top + (r.height + parseFloat(cs.paddingTop)) / 2,
-          );
+          const { color, paddingLeft, paddingTop } = cs;
+          const { value } = n;
+          const font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          key.push(value, font, color, r.left, r.top, r.height, paddingLeft, paddingTop);
+          jobs.push(() => {
+            tc.globalAlpha = 1;
+            tc.fillStyle = color;
+            tc.font = font;
+            tc.letterSpacing = '0px';
+            tc.textBaseline = 'middle';
+            tc.fillText(
+              value,
+              r.left + parseFloat(paddingLeft),
+              r.top + (r.height + parseFloat(paddingTop)) / 2,
+            );
+          });
         }
         continue;
       }
@@ -633,31 +712,47 @@ void main(){
       if (!o) continue;
       rg.selectNodeContents(node);
       const nr = rg.getBoundingClientRect();
-      tc.globalAlpha = o;
-      tc.fillStyle = cs.color;
-      tc.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      tc.textBaseline = 'alphabetic';
-      tc.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+      const { color } = cs;
+      const font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const spacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+      key.push(o, color, font, spacing);
       for (const l of lines(node, nr)) {
         if (!l.t) continue;
         const i = Math.min(l.i, node.length - 1);
         rg.setStart(node, i);
         rg.setEnd(node, i + 1);
         const q = rg.getClientRects()[0] || nr;
-        const m = tc.measureText(l.t);
-        tc.fillText(
-          l.t,
-          q.left,
-          q.top +
-            (q.height - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 +
-            m.fontBoundingBoxAscent,
-        );
+        key.push(l.t, q.left, q.top, q.height);
+        jobs.push(() => {
+          tc.globalAlpha = o;
+          tc.fillStyle = color;
+          tc.font = font;
+          tc.textBaseline = 'alphabetic';
+          tc.letterSpacing = spacing;
+          const m = tc.measureText(l.t);
+          tc.fillText(
+            l.t,
+            q.left,
+            q.top +
+              (q.height - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 +
+              m.fontBoundingBoxAscent,
+          );
+        });
       }
     }
-    tc.setTransform(1, 0, 0, 1, 0, 0);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, texT);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tcv);
+    // A scene moves all the time, but the text above it seldom does.
+    const now = `${fonts} ${key.join()}`;
+    if (now !== surface.key) {
+      surface.key = now;
+      tc.setTransform(D, 0, 0, D, 0, OV * D);
+      tc.clearRect(0, -OV, W, H + 2 * OV);
+      for (const job of jobs) job();
+      tc.setTransform(1, 0, 0, 1, 0, 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texT);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tcv);
+    }
+    if (!jobs.length) return;
     const u = use(P.copy, tex.acc);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
     gl.enable(gl.BLEND);
@@ -742,11 +837,46 @@ void main(){
     for (const [x, y, w, h] of px) ctx.drawImage(cv, x, y, w, h, x, y - oy * D, w, h);
   }
 
+  /** Runs a scene for the first time, then its own calls, and puts back the state we count on. */
+  function lend(own: Scene, use?: () => void) {
+    unpack(false);
+    if (!started.has(own)) own.start(gl);
+    started.add(own);
+    use?.();
+    unpack(true);
+    gl.bindVertexArray(vao);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.depthMask(true);
+  }
+  /** Lets the app draw into the backdrop. */
+  function scene({ scene: own, box }: Frame['scenes'][number]) {
+    if (!tex) return;
+    const { acc } = tex;
+    const height = Math.round(box.height * D);
+    lend(own, () =>
+      own.draw(gl, {
+        framebuffer: acc.f,
+        viewport: [
+          Math.round(box.left * D),
+          ch - Math.round((box.top + OV) * D) - height,
+          Math.round(box.width * D),
+          height,
+        ],
+        ratio: D,
+      }),
+    );
+  }
+
   function render(f: Frame) {
     if (!ok || !tex) return;
     mainRoot = f.main;
-    if (dirtyBack) {
-      const u = use(P.back, tex.back);
+    if (dirtyBack || f.scenes.length) {
+      // Scenes change all the time, so they are drawn in place. A still backdrop is kept instead.
+      const onto = f.scenes.length ? tex.acc : tex.back;
+      const u = use(P.back, onto);
+      if (onto.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
       gl.disable(gl.BLEND);
       gl.uniform1f(u.uDim, f.dark ? 0.6 : 1);
       gl.uniform3fv(u.uPage, page);
@@ -754,37 +884,49 @@ void main(){
       bind(0, imgT, u.uImg);
       if (img) gl.uniform2f(u.uImgS, img.width, img.height);
       quad(u, 0, 0, cw, ch);
-      dirtyBack = false;
+      dirtyBack = f.scenes.length > 0;
     }
-    blit(tex.back, tex.acc);
+    if (f.scenes.length) {
+      f.scenes.forEach(scene);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, tex.acc.f);
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    } else blit(tex.back, tex.acc);
     layer(f.panels, f);
     layer(f.controls, f);
-    blit(tex.acc, tex.base);
     const vis = (its: GlassItem[]) =>
       its.filter((g) => g.s.some(([, y, , h]) => y + h > -OV && y < H + OV));
-    c1.clearRect(0, 0, cw, ch);
-    c2.clearRect(0, 0, cw, top2.height);
     const L = vis(f.lenses),
       M = f.menus,
       K = f.dock,
       all = [...boxOf(L), ...boxOf(M), ...boxOf(K), ...boxOf(f.sheet)];
-    if (L.length) blit(tex.acc, tex.src);
-    if (all.length) text(f.main, merge(all));
+    const raised = [L, M, K, f.sheet].flatMap((items) => boxOf(items, REACH));
+    lagged =
+      f.calm && !L.length && !M.length && !f.sheet.length && !f.scrim && lagged < LAG
+        ? lagged + 1
+        : 0;
+    if (lagged) return present(f);
+    c1.clearRect(0, 0, cw, ch);
+    c2.clearRect(0, 0, cw, top2.height);
+    // Raised glass goes to the canvases above the text. The one below gets its own picture back.
+    const kept = f.scrim > 0 ? undefined : around(raised);
+    blit(tex.acc, tex.base, kept);
+    if (L.length) blit(tex.acc, tex.src, around(boxOf(L, REACH)));
+    if (all.length) text(f.main, merge(all), 'main');
     if (L.length || M.length) {
       clearMask();
       layer(L, f, true);
       layer(M, f);
       if (M.length) {
         layer(f.menuHl, f);
-        text(f.menuRoot, merge(boxOf(M, 4)));
+        text(f.menuRoot, merge(boxOf(M, 4)), 'menu');
       }
       lift(c1, [...boxOf(L, 34), ...boxOf(M, 60)], false);
     }
     if (K.length) {
       clearMask();
       layer(K, f);
-      blit(tex.acc, tex.src);
-      text(f.dockRoot, merge(boxOf(K, 4)));
+      blit(tex.acc, tex.src, around(boxOf(K, REACH)));
+      text(f.dockRoot, merge(boxOf(K, 4)), 'dock');
       layer(f.dockLens, f, true);
       lift(c2, boxOf(K, 60), true);
     }
@@ -809,14 +951,27 @@ void main(){
       layer(f.sheetLens, f);
       lift(c2, boxOf(f.sheet, 60), true);
     }
+    blit(tex.base, tex.acc, kept);
+    present(f);
+  }
+  let lagged = 0;
+  function present(f: Frame) {
+    if (!tex) return;
     const u = use(P.copy, null);
     gl.disable(gl.BLEND);
-    bind(0, tex.base.t, u.uA);
+    bind(0, tex.acc.t, u.uA);
+    // The mask belongs to the same target, so nothing else may be bound in its place.
+    bind(1, tex.src.t, u.uM);
     gl.uniform1f(u.uMode, 0);
     quad(u, 0, 0, cw, ch);
-    const y = `translate3d(0,${f.scroll - OV}px,0)`;
-    cv.style.transform = y;
-    top1.style.transform = y;
+    // While a scene fills the screen the canvases stay with the screen, or it would shake on scroll.
+    const still = f.scenes.some((item) => item.pinned);
+    const y = `translate3d(0,${(still ? 0 : f.scroll) - OV}px,0)`;
+    for (const canvas of [cv, top1]) {
+      if (pinned !== still) canvas.style.position = still ? 'fixed' : '';
+      canvas.style.transform = y;
+    }
+    pinned = still;
   }
   return {
     init,
@@ -836,10 +991,21 @@ void main(){
       photo = true;
       dirtyBack = true;
     },
+    /** Starts a scene before it is on the screen, so that scrolling to it does not wait. */
+    warm(own: Scene) {
+      if (ok && !started.has(own)) lend(own);
+    },
+    /** A font arrived, so painted text looks different now. */
+    fontsChanged() {
+      fonts++;
+    },
     lower() {
-      if (ok && quality > 0.55) {
+      // The toolbar's words are part of the picture, so they must not get blurred.
+      const least = Math.min(devicePixelRatio || 1, 1.5);
+      if (ok && D * 0.8 >= least) {
         quality *= 0.8;
         size();
+        lagged = LAG;
         return true;
       }
       return false;

@@ -1,6 +1,7 @@
 packages:
   - server
   - packages/*
+  - apps/*
   - design/web
   - design/scenes
   - design/preview

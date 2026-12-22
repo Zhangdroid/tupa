@@ -842,6 +842,10 @@ html:not(.t-gl) .t-droplet {
 .t-dock-nav button {
   border-radius: 32px;
 }
+.t-dock-brand {
+  margin-right: -12px;
+  height: 64px;
+}
 .t-dock-slot {
   width: 64px;
   pointer-events: none !important;
@@ -1216,9 +1220,25 @@ html:not(:has(dialog[open])) .t-glass-top {
   border-radius: 27px 27px 9px 9px;
   background: var(--t-surface-soft);
   color: var(--t-muted);
-  transition:
-    background 0.35s,
-    color 0.35s;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: color 0.35s;
+}
+/* The light is a layer of its own, so it can come on and go out softly. */
+.t-niche::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: radial-gradient(
+    90% 70% at 50% 100%,
+    var(--t-glow),
+    color-mix(in srgb, var(--t-glow) 40%, var(--t-lit)) 58%,
+    var(--t-lit)
+  );
+  transition: opacity 0.35s;
 }
 .t-niche .t-icon {
   width: 32px;
@@ -1226,20 +1246,16 @@ html:not(:has(dialog[open])) .t-glass-top {
 }
 /* The opening is cut out of the shape, so a dark niche shows through it. */
 .t-niche .t-lit {
-  display: none;
+  opacity: 0;
+  fill: var(--t-glow);
+  transition: opacity 0.35s;
 }
 .t-niche[data-lit] {
   color: var(--t-on-lit);
-  background: radial-gradient(
-    90% 70% at 50% 100%,
-    var(--t-glow),
-    color-mix(in srgb, var(--t-glow) 40%, var(--t-lit)) 58%,
-    var(--t-lit)
-  );
 }
+.t-niche[data-lit]::before,
 .t-niche[data-lit] .t-lit {
-  display: block;
-  fill: var(--t-glow);
+  opacity: 1;
 }
 .t-trail {
   display: grid;
