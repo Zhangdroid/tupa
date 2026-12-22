@@ -30,6 +30,10 @@
   },
   "tupa": {
     "path": "trip",
-    "name": "Trip"
+    "name": "Trip",
+    "about": {
+      "en": "Plan each day, keep ideas and split what you spend.",
+      "zh-Hans": "安排每一天，收好灵感，分清花费。"
+    }
   }
 }
