@@ -136,7 +136,7 @@
     var body: some View {
       TimelineView(.everyMinute) { clock in
         VStack(spacing: 10) {
-          week(today: Calendar.current.component(.weekday, from: clock.date) - 1)
+          week
           HStack(spacing: 10) {
             tile(
               accountText("Time"), time(clock.date), [accountText("12 h"), accountText("24 h")],
@@ -156,7 +156,7 @@
       .sensoryFeedback(.selection, trigger: preferences[.temperature])
     }
 
-    private func week(today: Int) -> some View {
+    private var week: some View {
       let index = Self.starts.firstIndex { $0.day == first }
       let next = Self.starts[((index ?? -1) + 1) % Self.starts.count].key
       return Button { preferences[.weekStart] = next } label: {
@@ -175,9 +175,9 @@
               let day = (place % 7 + 7) % 7
               Text(verbatim: letters[day])
                 .font(tupaFont(14, .semibold, relativeTo: .footnote))
-                .foregroundStyle(day == today ? .onInk : .muted)
+                .foregroundStyle(day == first ? .onInk : .muted)
                 .frame(width: 32, height: 32)
-                .background { if day == today { Circle().fill(.ink) } }
+                .background { if day == first { Circle().fill(.ink) } }
                 .frame(maxWidth: .infinity)
                 // The letter and its circle travel as one.
                 .geometryGroup()

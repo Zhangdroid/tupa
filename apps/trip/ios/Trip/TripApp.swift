@@ -57,6 +57,7 @@ struct RootView: View {
   @Environment(Session.self) private var session
   @Environment(Router.self) private var router
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.colorScheme) private var scheme
   /// Has the region and the choices of the person.
   @Environment(\.locale) private var locale
 
@@ -86,7 +87,12 @@ struct RootView: View {
     }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: session.store == nil)
     .fadesWhenLeft(session.store == nil)
-    .overlay(alignment: .bottom) { ToastView().padding(.bottom, 88) }
+    .overlay(alignment: .bottom) {
+      // Inside a trip it lies on the photo, like everything there.
+      ToastView().padding(.bottom, 88)
+        .environment(\.colorScheme, router.open == nil ? scheme : .dark)
+        .environment(\.standsOnPhoto, router.open != nil)
+    }
     .onChange(of: session.store == nil) { router.reset() }
     .onChange(of: locale, initial: true) { wording.formats = formats.following(locale) }
   }

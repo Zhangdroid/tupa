@@ -25,11 +25,17 @@ struct StopSheet: View {
           SightView(stop: stop)
           VStack(alignment: .leading, spacing: 18) {
             fact(.clock, t("form.time")) {
+              let end = stop.end.map { formats.clock($0.clock(in: stop.endTimeZone)) }
+              let later = stop.endDay.map { $0 != stop.day } ?? false
               Text(
-                formats.longDay(stop.day) + "   "
-                  + (stop.anytime
-                    ? t("trip.anytime") : formats.clock(stop.start.clock(in: stop.timeZone))))
-              if let end = stop.end { small(until(end)) }
+                stop.anytime
+                  ? t("trip.anytime")
+                  : [formats.clock(stop.start.clock(in: stop.timeZone)), later ? nil : end]
+                    .compactMap(\.self).joined(separator: " – "))
+              small(formats.longDay(stop.day))
+              if later, let end, let day = stop.endDay {
+                small(t("stop.untilDay", ["day": formats.longDay(day), "time": end]))
+              }
             }
             if let status = details.status {
               fact(.check, t("form.status")) { Text(t("status.\(status.rawValue)")) }
@@ -76,18 +82,14 @@ struct StopSheet: View {
         .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 24)
       }
       .scrollBounceBehavior(.basedOnSize)
-      .scrollEdgeEffectStyle(.soft, for: .all)
-      .safeAreaBar(edge: .bottom) {
-        HStack(spacing: 10) {
-          Button(t("stop.addCost")) { router.form = .expense(plan, about: stop) }
-            .font(tupaFont(16, .semibold, relativeTo: .callout))
-            .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)
-            .glassEffect(.regular.interactive(), in: .capsule).contentShape(.capsule)
-          Button(t("common.edit")) { router.form = .stop(plan, day: stop.day, stop: stop) }
-            .buttonStyle(PrimaryButton())
+      .scrollEdgeEffectStyle(.soft, for: .top)
+      .scrolls(
+        above: HStack(spacing: 10) {
+          quiet(t("stop.addCost")) { router.form = .expense(plan, about: stop) }
+          quiet(t("common.edit")) { router.form = .stop(plan, day: stop.day, stop: stop) }
         }
-        .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 8)
-      }
+        .padding(.horizontal, 24).padding(.top, 4).padding(.bottom, 8)
+      )
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button {
@@ -114,12 +116,12 @@ struct StopSheet: View {
     .glassSheet()
   }
 
-  private func until(_ end: Date) -> String {
-    let time = formats.clock(end.clock(in: stop.endTimeZone))
-    if let day = stop.endDay, day != stop.day {
-      return t("stop.untilDay", ["day": formats.longDay(day), "time": time])
-    }
-    return t("trip.until", ["time": time])
+  /// People open this to read, so neither button stands out.
+  private func quiet(_ title: String, _ action: @escaping () -> Void) -> some View {
+    Button(title, action: action)
+      .font(tupaFont(16, .semibold, relativeTo: .callout))
+      .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)
+      .glassEffect(.regular.interactive(), in: .capsule).contentShape(.capsule)
   }
   private func small(_ text: String) -> some View {
     Text(text).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)

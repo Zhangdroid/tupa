@@ -27,6 +27,7 @@ export function StopSheet({
   const { payload } = stop.record;
   const details = payload.itineraryV1;
   const end = formats.end(stop.record);
+  const later = !!stop.endDay && stop.endDay !== stop.day;
   const maps = mapLinks(stop.record, trip.destinations[0]?.name);
   const people = details.people
     ? trip.people.filter((person) => details.people!.includes(person.id))
@@ -44,9 +45,7 @@ export function StopSheet({
       footer={
         <div className="stop-actions">
           <Button onClick={onAddCost}>{t('stop.addCost')}</Button>
-          <Button variant="primary" onClick={onEdit}>
-            {t('common.edit')}
-          </Button>
+          <Button onClick={onEdit}>{t('common.edit')}</Button>
         </div>
       }
     >
@@ -54,18 +53,19 @@ export function StopSheet({
       <dl className="stop-facts">
         <Fact icon={<Icon name="clock" />} label={t('form.time')}>
           <b>
-            {[
-              formats.longDay(stop.day),
-              payload.anytime ? t('trip.anytime') : formats.start(stop.record),
-            ].join('　')}
+            {payload.anytime
+              ? t('trip.anytime')
+              : [formats.start(stop.record), !later && end].filter(Boolean).join(' – ')}
           </b>
-          {end && (
-            <small>
-              {stop.endDay && stop.endDay !== stop.day
-                ? t('stop.untilDay', { day: formats.longDay(stop.endDay), time: end })
-                : t('trip.until', { time: end })}
-            </small>
-          )}
+          <small>
+            {formats.longDay(stop.day)}
+            {later && end && (
+              <>
+                <br />
+                {t('stop.untilDay', { day: formats.longDay(stop.endDay!), time: end })}
+              </>
+            )}
+          </small>
         </Fact>
         {details.status && (
           <Fact icon={<Icon name="check" />} label={t('form.status')}>

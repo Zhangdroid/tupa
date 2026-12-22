@@ -52,15 +52,11 @@ private struct IdeaCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      if let photo = sight?.photo {
-        WebPicture(photo.url).frame(height: 172).background(.field)
-          .accessibilityLabel(idea.name).transition(.opacity)
-      }
+      head
       VStack(alignment: .leading, spacing: 14) {
-        head
         if open {
           VStack(alignment: .leading, spacing: 14) {
-            if !plan.days.isEmpty { days }
+            if !openDays.isEmpty { days }
             if let summary = sight?.summary { Introduction(text: summary.text) }
             if let sight { SightCredit(sight: sight) }
             HStack(spacing: 8) {
@@ -71,10 +67,10 @@ private struct IdeaCard: View {
               .buttonStyle(.glass).buttonBorderShape(.capsule)
             }
           }
+          .padding(.horizontal, 16).padding(.vertical, 14)
           .transition(.opacity)
         }
       }
-      .padding(16)
     }
     .clipShape(.rect(cornerRadius: 24, style: .continuous))
     .pageCard(radius: 24)
@@ -92,37 +88,78 @@ private struct IdeaCard: View {
     }
   }
 
+  /// With a photo the idea is that photo, as a trip is.
   private var head: some View {
-    Button {
+    let photo = sight?.photo
+    return Button {
       withAnimation(motion) { opened = open ? nil : idea.id }
     } label: {
-      HStack(spacing: 12) {
-        KindMark(kind: idea.kind)
+      HStack(alignment: photo == nil ? .center : .bottom, spacing: 12) {
+        if photo == nil { KindMark(kind: idea.kind) }
         VStack(alignment: .leading, spacing: 1) {
-          Text(idea.name).font(tupaFont(18, .semibold))
+          Text(idea.name).font(tupaFont(photo == nil ? 18 : 21, photo == nil ? .semibold : .bold))
           if let notes = idea.notes {
-            Text(notes).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+            Text(notes).font(tupaFont(15, relativeTo: .subheadline))
+              .foregroundStyle(photo == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(.onPhoto))
           }
         }
         .multilineTextAlignment(.leading)
+        .foregroundStyle(photo == nil ? .ink : .onPhoto)
         Spacer(minLength: 0)
         // The plus turns into a cross.
         TupaIconView(.plus).frame(width: 20, height: 20)
           .rotationEffect(.degrees(open ? 45 : 0))
           .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.35), value: open)
-          .frame(width: 40, height: 40).background(.field, in: .circle)
+          .frame(width: 40, height: 40)
+          .foregroundStyle(photo == nil ? .ink : .onPhoto)
+          .background {
+            if photo == nil {
+              Circle().fill(.field)
+            } else {
+              Circle().fill(.shade.opacity(0.3)).background(.ultraThinMaterial, in: .circle)
+            }
+          }
       }
-      .frame(minHeight: 44)
+      .padding(16)
+      .frame(minHeight: photo == nil ? nil : 192, alignment: .bottom)
+      .background {
+        if let photo {
+          WebPicture(photo.url).background(.field)
+            .overlay {
+              LinearGradient(
+                stops: [
+                  .init(color: .shade.opacity(0), location: 0.12),
+                  .init(color: .shade.opacity(0.62), location: 0.55),
+                  .init(color: .shade.opacity(0.86), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+            }
+            .transition(.opacity)
+        }
+      }
+      .clipShape(.rect(cornerRadius: 24, style: .continuous))
     }
     .buttonStyle(RowButton())
     .accessibilityAddTraits(open ? .isSelected : [])
   }
 
+  /// A day that is over takes no more plans.
+  private var openDays: [TripPlan.Date] {
+    guard case .now = plan.phase else { return plan.days }
+    let today = Date.now.day(in: plan.timeZone)
+    return plan.days.filter { $0.day >= today }
+  }
+
   /// The days of the trip. A dot for each plan, so an open day can be seen.
   private var days: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(t("ideas.schedule")).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+      chips
+    }
+  }
+  private var chips: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 6) {
-        ForEach(plan.days) { item in
+        ForEach(openDays) { item in
           let count = item.stops.count
           Button { place(item.day) } label: {
             VStack(spacing: 1) {

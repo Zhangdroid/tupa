@@ -1,4 +1,5 @@
 import { isDemo } from '@tupa/account/demo';
+import { useOwnLook } from '@tupa/account/react';
 import { Button } from '@tupa/controls';
 import { useState } from 'react';
 import { useTranslations } from '../i18n';
@@ -48,11 +49,26 @@ export function SyncNote() {
   );
 }
 
-/** One person, by the first letter of their name. The tint tells people apart. */
+/** The iPhone has the same ones, in the same order, in `Faces.swift`. */
+const animals = ['🦊', '🐳', '🐨', '🐥', '🐼', '🦉', '🐢', '🐰'];
+/** What an app writes for the person who uses it. The name stays when the language changes. */
+const own = ['Me', '我'];
+
+/**
+ * One person. The one who is signed in looks as in the corner of the app, the others are an animal
+ * each. The tint tells them apart as well.
+ */
 export function Face({ name, index = 0 }: { name: string; index?: number }) {
+  const look = useOwnLook();
+  const isOwn = own.includes(name) || (!!look.name && look.name === name);
+  const others = animals.filter((animal) => animal !== look.face);
   return (
     <span className="a-face" data-tint={index % 5} aria-hidden="true">
-      {Array.from(name.trim())[0]?.toLocaleUpperCase() ?? '?'}
+      {isOwn && look.photo ? (
+        <img src={look.photo} alt="" />
+      ) : (
+        <span>{isOwn ? look.face : others[index % others.length]}</span>
+      )}
     </span>
   );
 }
@@ -66,7 +82,9 @@ export function Faces({ names, label }: { names: readonly string[]; label: strin
         <Face key={index} name={name} index={index} />
       ))}
       {names.length > shown.length && (
-        <span className="a-face">+{names.length - shown.length}</span>
+        <span className="a-face" data-more>
+          +{names.length - shown.length}
+        </span>
       )}
     </span>
   );

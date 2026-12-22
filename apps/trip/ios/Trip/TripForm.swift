@@ -29,6 +29,8 @@ struct TripForm: View {
   @State private var start: Date?
   @State private var end: Date?
   @State private var showsCalendar = false
+  /// The next tap in the calendar is the day of going home.
+  @State private var ending = false
   @State private var names: [String] = []
   @State private var name = ""
   @State private var budget: String
@@ -41,6 +43,7 @@ struct TripForm: View {
   /// The place that the name of the trip spoke of. It follows the name until someone chooses one.
   @State private var guessed: TripDestination?
   @State private var pinned = false
+  @State private var scrolled = false
   @State private var searchesPhotos = false
   @State private var photoQuery = ""
   @State private var foundNone = false
@@ -134,6 +137,11 @@ struct TripForm: View {
         .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
         .ignoresSafeArea(edges: .top)
         .onScrollGeometryChange(for: Bool.self) {
+          $0.contentOffset.y + $0.contentInsets.top > 20
+        } action: { _, now in
+          withAnimation(reduceMotion ? nil : .smooth(duration: 0.24)) { scrolled = now }
+        }
+        .onScrollGeometryChange(for: Bool.self) {
           $0.contentOffset.y + $0.contentInsets.top > 110
         } action: { _, now in
           withAnimation(reduceMotion ? nil : .smooth(duration: 0.24)) { pinned = now }
@@ -144,8 +152,8 @@ struct TripForm: View {
           withAnimation(motion) { reader.scrollTo("places", anchor: .top) }
         }
         .onChange(of: places.first?.name) { _, name in
-          // The new picture comes into view.
-          guard name != nil, focus == nil else { return }
+          // The picture of the first place comes into view. Another order moves nothing.
+          guard name != nil, places.count == 1, focus == nil else { return }
           withAnimation(motion) { reader.scrollTo("top", anchor: .top) }
         }
       }
@@ -155,7 +163,7 @@ struct TripForm: View {
       .toolbar(.hidden, for: .navigationBar)
     }
     .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
-    .glassSheet()
+    .glassSheet(calm: true)
     .presentationDragIndicator(.hidden)
     .presentationDetents([.large])
     .onChange(of: query) { search.look(for: query) }
@@ -181,11 +189,12 @@ struct TripForm: View {
         IconLabel(t("common.save"), .check, size: 24).foregroundStyle(.onInk)
           .frame(width: 30, height: 30)
       }
-      .buttonStyle(.glassProminent).buttonBorderShape(.circle)
+      .buttonStyle(.glassProminent).buttonBorderShape(.circle).waits(first == nil)
     }
     .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 12)
     .background {
-      if pinned {
+      // The photo moves under the title as soon as it scrolls.
+      if scrolled {
         Rectangle().fill(.ultraThinMaterial)
           .mask {
             LinearGradient(
@@ -272,8 +281,12 @@ struct TripForm: View {
             searchesPhotos.toggle()
             focus = searchesPhotos ? .photos : nil
           } label: {
-            IconLabel(t("form.searchPhotos"), searchesPhotos ? .close : .search, size: 20)
-              .frame(width: 44, height: 28)
+            HStack(spacing: 6) {
+              TupaIconView(searchesPhotos ? .close : .search).frame(width: 18, height: 18)
+              Text(t(searchesPhotos ? "common.close" : "form.searchPhotos"))
+                .font(tupaFont(14, .semibold, relativeTo: .footnote))
+            }
+            .frame(minHeight: 44).contentShape(.rect).padding(.vertical, -8)
           }
           .buttonStyle(.plain)
         }
@@ -285,25 +298,22 @@ struct TripForm: View {
             .transition(.opacity)
           if foundNone { Text(t("form.noPhotos")).foregroundStyle(.muted).transition(.opacity) }
         }
-        strip {
-          ForEach(Array(photos.enumerated()), id: \.element.id) { index, one in
-            option(
-              one.alt ?? t("photo.number", ["number": index + 1]), on: photo?.id == one.id,
-              size: CGSize(width: 132, height: 92)
-            ) {
-              WebPicture(one.address(width: 480)).background(.field)
-            } choose: {
-              chosenPhoto = .some(one)
-            }
+      }
+      // The photos and the drawings are one choice.
+      strip {
+        ForEach(Array(photos.enumerated()), id: \.element.id) { index, one in
+          option(
+            one.alt ?? t("photo.number", ["number": index + 1]), on: photo?.id == one.id
+          ) {
+            WebPicture(one.address(width: 480)).background(.field)
+          } choose: {
+            chosenPhoto = .some(one)
           }
         }
-        if let photo { PhotoCredit(photo, t) }
-      }
-      strip {
         ForEach(SceneChoice.allCases, id: \.self) { one in
           option(
             t("form.drawingOf", ["scene": t("scene.\(one.rawValue)")]),
-            on: photo == nil && scene == one, size: CGSize(width: 70, height: 48)
+            on: photo == nil && scene == one
           ) {
             SceneCover(one.rawValue, .wide)
           } choose: {
@@ -312,20 +322,23 @@ struct TripForm: View {
           }
         }
       }
+      if let photo { PhotoCredit(photo, t).transition(.opacity) }
     }
     .sensoryFeedback(.selection, trigger: photo)
     .sensoryFeedback(.selection, trigger: chosenScene)
   }
   private func strip(@ViewBuilder _ content: () -> some View) -> some View {
-    ScrollView(.horizontal) { HStack(spacing: 10) { content() } }
-      .scrollIndicators(.hidden).scrollClipDisabled()
+    ScrollView(.horizontal) { HStack(spacing: 10) { content() }.padding(.vertical, 4) }
+      .contentMargins(.horizontal, 20, for: .scrollContent)
+      .scrollIndicators(.hidden).scrollClipDisabled().softEnds()
+      .padding(.horizontal, -20).padding(.vertical, -4)
   }
   private func option(
-    _ label: String, on: Bool, size: CGSize, @ViewBuilder picture: () -> some View,
+    _ label: String, on: Bool, @ViewBuilder picture: () -> some View,
     choose: @escaping () -> Void
   ) -> some View {
     Button(action: choose) {
-      picture().frame(width: size.width, height: size.height)
+      picture().frame(width: 104, height: 74)
         .clipShape(.rect(cornerRadius: 14, style: .continuous))
         .overlay {
           RoundedRectangle(cornerRadius: 17, style: .continuous)
@@ -350,34 +363,7 @@ struct TripForm: View {
   private var destinations: some View {
     VStack(alignment: .leading, spacing: 10) {
       caption("form.destination")
-      ForEach(places, id: \.self) { place in
-        HStack(spacing: 12) {
-          TupaIconView(.pin).frame(width: 22)
-          VStack(alignment: .leading, spacing: 1) {
-            Text(place.name).font(tupaFont(17, .semibold))
-            if let detail = place.detail {
-              Text(detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-            }
-          }
-          Spacer(minLength: 0)
-          if place != places.first {
-            Button { places = [place] + places.filter { $0 != place } } label: {
-              IconLabel(t("form.firstPlace"), .arrowUp, size: 22).frame(width: 40, height: 44)
-            }
-            .buttonStyle(.plain).foregroundStyle(.muted)
-          }
-          Button {
-            guessed = nil
-            places.removeAll { $0 == place }
-          } label: {
-            IconLabel(t("form.removePlace", ["name": place.name]), .close, size: 22)
-              .frame(width: 40, height: 44)
-          }
-          .buttonStyle(.plain).foregroundStyle(.muted)
-        }
-        .formField(end: 4)
-        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
-      }
+      placeRows
       VStack(spacing: 0) {
         HStack(spacing: 12) {
           TupaIconView(places.isEmpty ? .pin : .plus).frame(width: 22).foregroundStyle(.muted)
@@ -396,9 +382,67 @@ struct TripForm: View {
           .transition(.opacity)
       }
       .padding(.horizontal, 16)
-      .background(.field, in: .rect(cornerRadius: 20, style: .continuous))
+      .background(.formField, in: .rect(cornerRadius: 20, style: .continuous))
       .animation(motion, value: search.items.map(\.id))
     }
+  }
+
+  /// The first place gives the trip its name, its photo and its clock. Dragging changes the order.
+  @ViewBuilder private var placeRows: some View {
+    if #available(iOS 27, *), places.count > 1 {
+      VStack(spacing: 10) {
+        ForEach(places, id: \.self) { placeRow($0, drags: true) }.reorderable()
+      }
+      .reorderContainer(for: TripDestination.self, itemID: \.self) { change in
+        var next = places.filter { !change.sources.contains($0) }
+        let at =
+          switch change.destination.position {
+          case .before(let place): next.firstIndex(of: place) ?? next.endIndex
+          case .end: next.endIndex
+          }
+        next.insert(contentsOf: places.filter(change.sources.contains), at: at)
+        places = next
+      }
+    } else {
+      ForEach(places, id: \.self) { placeRow($0, drags: false) }
+    }
+  }
+
+  private func placeRow(_ place: TripDestination, drags: Bool) -> some View {
+    HStack(spacing: 12) {
+      TupaIconView(.pin).frame(width: 22)
+      VStack(alignment: .leading, spacing: 1) {
+        Text(place.name).font(tupaFont(17, .semibold))
+        if let detail = place.detail {
+          Text(detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+        }
+      }
+      Spacer(minLength: 0)
+      if !drags, place != places.first {
+        Button { lead(place) } label: {
+          IconLabel(t("form.firstPlace"), .arrowUp, size: 22).frame(width: 40, height: 44)
+        }
+        .buttonStyle(.plain).foregroundStyle(.muted)
+      }
+      Button {
+        guessed = nil
+        places.removeAll { $0 == place }
+      } label: {
+        IconLabel(t("form.removePlace", ["name": place.name]), .close, size: 22)
+          .frame(width: 40, height: 44)
+      }
+      .buttonStyle(.plain).foregroundStyle(.muted)
+      if drags { Grip().padding(.trailing, 12) }
+    }
+    .formField(end: 4)
+    .contentShape(.dragPreview, .rect(cornerRadius: 20, style: .continuous))
+    .accessibilityActions {
+      if place != places.first { Button(t("form.firstPlace")) { lead(place) } }
+    }
+    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
+  }
+  private func lead(_ place: TripDestination) {
+    places = [place] + places.filter { $0 != place }
   }
 
   private var people: some View {
@@ -429,7 +473,8 @@ struct TripForm: View {
         }
         .padding(.vertical, 4)
       }
-      .scrollIndicators(.hidden).scrollClipDisabled()
+      .contentMargins(.horizontal, 20, for: .scrollContent)
+      .scrollIndicators(.hidden).scrollClipDisabled().softEnds().padding(.horizontal, -20)
       TextField(t("form.addPerson"), text: $name, prompt: hint("form.addPerson"))
         .focused($focus, equals: .person).submitLabel(.done)
         .onSubmit {
@@ -476,7 +521,8 @@ struct TripForm: View {
     let parts = item.title.split { ",，".contains($0) }
       .map { $0.trimmingCharacters(in: .whitespaces) }
     let rest = parts.dropFirst().joined(separator: ", ")
-    let detail = item.detail.isEmpty ? rest : item.detail
+    // Many places share a name, so the state stays with it: "ME, United States".
+    let detail = [rest, item.detail].filter { !$0.isEmpty }.joined(separator: ", ")
     var place = TripDestination(
       name: parts.first ?? item.title, detail: detail.isEmpty ? nil : detail)
     let before = place
@@ -518,20 +564,22 @@ struct TripForm: View {
         }
       }
       HStack(spacing: 8) {
-        tile("form.arrive", start)
+        tile("form.arrive", start, ends: false)
         TupaIconView(.right).frame(width: 18, height: 18).foregroundStyle(.muted)
-        tile("form.goHome", end ?? start)
+        tile("form.goHome", end ?? start, ends: true)
       }
       if showsCalendar {
         VStack(spacing: 8) {
-          DateRangeCalendar(start: $start, end: $end, locale: locale)
+          DateRangeCalendar(start: $start, end: $end, ending: $ending, locale: locale)
           if start != nil {
-            Button(t("form.noDates")) { (start, end, showsCalendar) = (nil, nil, false) }
+            Button(t("form.noDates")) {
+              (start, end, ending, showsCalendar) = (nil, nil, false, false)
+            }
               .buttonStyle(QuietButton())
           }
         }
         .padding(14)
-        .background(.field, in: .rect(cornerRadius: 24, style: .continuous))
+        .background(.formField, in: .rect(cornerRadius: 24, style: .continuous))
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
       }
       if let from = plan?.details.startDay, let start, Day(utc: start) != from {
@@ -540,11 +588,15 @@ struct TripForm: View {
       }
     }
   }
-  /// Both open the same calendar, because the first tap there is the arrival.
-  private func tile(_ label: String, _ date: Date?) -> some View {
-    Button {
+  /// Both open the same calendar. The one that the next tap there fills has a ring.
+  private func tile(_ label: String, _ date: Date?, ends: Bool) -> some View {
+    let chosen = showsCalendar && ending == ends
+    return Button {
       focus = nil
-      showsCalendar.toggle()
+      // Without an arrival there is no day to go home from.
+      if start == nil, ends { (ending, showsCalendar) = (false, true) } else {
+        (showsCalendar, ending) = (!chosen, ends)
+      }
     } label: {
       VStack(alignment: .leading, spacing: 5) {
         HStack(spacing: 6) {
@@ -562,11 +614,12 @@ struct TripForm: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading).padding(15)
-      .background(.field, in: .rect(cornerRadius: 20, style: .continuous))
+      .background(.formField, in: .rect(cornerRadius: 20, style: .continuous))
       .overlay {
         RoundedRectangle(cornerRadius: 20, style: .continuous)
-          .strokeBorder(.ink.opacity(0.5), lineWidth: 1.5).opacity(showsCalendar ? 1 : 0)
+          .strokeBorder(.ink, lineWidth: 1.5).opacity(chosen ? 1 : 0)
       }
+      .animation(TupaTokens.Motion.lead, value: chosen)
     }
     .buttonStyle(PressButton())
   }
@@ -670,6 +723,14 @@ struct TripForm: View {
   }
 }
 
+/// Says that a row can be dragged.
+private struct Grip: View {
+  var body: some View {
+    VStack(spacing: 4) { ForEach(0..<3, id: \.self) { _ in Capsule().frame(width: 16, height: 1.5) } }
+      .foregroundStyle(.muted).accessibilityHidden(true)
+  }
+}
+
 extension TripDestination {
   fileprivate mutating func fill(_ found: FoundPlace) {
     (latitude, longitude) = (found.latitude, found.longitude)
@@ -682,7 +743,7 @@ extension View {
   fileprivate func formField(end: CGFloat = 16) -> some View {
     padding(.leading, 16).padding(.trailing, end).padding(.vertical, 6)
       .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-      .background(.field, in: .rect(cornerRadius: 20, style: .continuous))
+      .background(.formField, in: .rect(cornerRadius: 20, style: .continuous))
   }
 }
 

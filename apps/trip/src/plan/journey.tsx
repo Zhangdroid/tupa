@@ -15,7 +15,18 @@ const skyAt = (hour: number) =>
  * A flight or a train, from one place to another. The sky runs from the hour of leaving to the hour
  * of arriving, each in the time of its own place.
  */
-export function Journey({ stop, now, onOpen }: { stop: Stop; now: number; onOpen: () => void }) {
+export function Journey({
+  stop,
+  now,
+  focus = false,
+  onOpen,
+}: {
+  stop: Stop;
+  now: number;
+  /** It is on now or comes next, so it has the light and says how long it takes. */
+  focus?: boolean;
+  onOpen: () => void;
+}) {
   const t = useTranslations('trip');
   const formats = useFormats();
   const { payload } = stop.record;
@@ -35,6 +46,8 @@ export function Journey({ stop, now, onOpen }: { stop: Stop; now: number; onOpen
   // Under way, the plane is where it really is. Before that it waits in the middle of its path.
   const gone = (now - Date.parse(payload.start)) / Math.max(1, minutes * MINUTE);
   const at = !minutes || gone < 0 ? 0.5 : Math.min(0.96, Math.max(0.04, gone));
+  const on = gone >= 0;
+  const left = Math.ceil((Date.parse((on && payload.end) || payload.start) - now) / MINUTE);
   const more = [
     details.number,
     to && details.place !== from && details.place,
@@ -48,6 +61,15 @@ export function Journey({ stop, now, onOpen }: { stop: Stop; now: number; onOpen
       data-to={arriving}
       onClick={onOpen}
     >
+      {focus && (
+        <span className="focus-now">
+          <i aria-hidden="true" />
+          {t(on ? 'nowOn' : 'upNext')}
+          <span className="t-num">
+            {t(on ? 'timeLeft' : 'startsIn', { duration: formats.duration(left) })}
+          </span>
+        </span>
+      )}
       <span className="journey-way">
         <span>
           <b>{from}</b>

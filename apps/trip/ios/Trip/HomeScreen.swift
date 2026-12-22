@@ -19,6 +19,7 @@ struct HomeScreen: View {
   @AppStorage("earlier.hidden") private var hidesEarlier = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var showsPast = false
+  @State private var mastHeight: CGFloat = 74
 
   var body: some View {
     let past = trips.filter { $0.phase == .past }
@@ -28,16 +29,17 @@ struct HomeScreen: View {
       let picture = min(area.size.height * 0.46, 420)
       ZStack(alignment: .top) {
         if trips.isEmpty, !offersEarlier {
-          SceneSlot(.arch).frame(height: picture).padding(.top, 64)
+          // Below the title, also when its letters are large.
+          SceneSlot(.arch).frame(height: picture).padding(.top, 30 + mastHeight)
         }
         ScrollView {
           VStack(alignment: .leading, spacing: 16) {
-            mast
+            mast.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { mastHeight = $0 }
             EarlierCard()
             if trips.isEmpty {
               // The card already says what to do first, so the picture alone follows it.
               if !offersEarlier {
-                empty.padding(.top, picture)
+                empty.padding(.top, picture + 12)
               } else {
                 SceneSlot(.arch).frame(height: picture)
               }

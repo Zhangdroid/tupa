@@ -379,10 +379,20 @@
   height: 32px;
   flex: none;
   border-radius: 50%;
+  overflow: hidden;
+  font-size: 18px;
+  line-height: 1;
+}
+.a-face[data-more] {
   font-size: 14px;
   font-weight: 700;
 }
-/* A person to choose. The letter makes room for the tick. */
+.a-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A person to choose. The face makes room for the tick. */
 .t-chip:has(.a-face) {
   padding: 0 18px 0 7px;
 }
@@ -395,11 +405,13 @@
 .t-chip .a-face {
   width: 30px;
   height: 30px;
-  font-size: 13px;
-  transition: color 0.15s;
+  font-size: 17px;
 }
-.t-chip[aria-pressed='true'] .a-face {
-  color: transparent;
+.t-chip .a-face > * {
+  transition: opacity 0.15s;
+}
+.t-chip[aria-pressed='true'] .a-face > * {
+  opacity: 0;
 }
 .t-chip:has(.a-face) .t-tick {
   z-index: 1;

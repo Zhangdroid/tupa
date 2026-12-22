@@ -6,9 +6,14 @@ import { useState } from 'react';
 import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
 import { saveStop } from '../core/actions';
+import { today } from '../core/time';
 import { kindOf, type IdeaRecord, type TripView } from '../core/model';
+import { SightText, useIdeaSight, useNear } from '../plan/sight';
 
-/** Places and plans without a day. Each gets its day in place. */
+/**
+ * Places and plans without a day. A sight shows itself, as a trip does. Opened, a card says more about
+ * it, and one tap on a day puts it there.
+ */
 export function Ideas({
   trip,
   onOpen,
@@ -65,9 +70,31 @@ function Idea({
       toast(t('common.saveFailed'));
     }
   };
+  // A day that is over takes no more plans.
+  const days =
+    trip.phase.kind === 'now'
+      ? trip.days.filter(({ day }) => day >= today(trip.timeZone))
+      : trip.days;
+  const [head, near] = useNear<HTMLButtonElement>();
+  const sight = useIdeaSight(idea, trip.destinations[0], near);
+  const [shown, setShown] = useState(false);
   return (
-    <Card as="article" className="idea">
-      <button type="button" className="idea-words" aria-expanded={open} onClick={onToggle}>
+    <Card as="article" className="idea" data-pictured={(sight?.photo && shown) || undefined}>
+      <button
+        type="button"
+        className="idea-words"
+        ref={head}
+        aria-expanded={open}
+        onClick={onToggle}
+      >
+        {sight?.photo && (
+          <img
+            src={sight.photo.url}
+            alt=""
+            referrerPolicy="no-referrer"
+            onLoad={() => setShown(true)}
+          />
+        )}
         <KindIcon kind={kind} />
         <span>
           <b>{name}</b>
@@ -77,9 +104,10 @@ function Idea({
           <Icon name="plus" />
         </span>
       </button>
-      {open && trip.days.length > 0 && (
+      {open && days.length > 0 && <p className="idea-when">{t('ideas.schedule')}</p>}
+      {open && days.length > 0 && (
         <div className="idea-days" role="group" aria-label={t('ideas.day')}>
-          {trip.days.map(({ day, stops }) => (
+          {days.map(({ day, stops }) => (
             <button
               key={day}
               type="button"
@@ -94,6 +122,11 @@ function Idea({
               <i aria-hidden="true">{'·'.repeat(Math.min(stops.length, 4))}</i>
             </button>
           ))}
+        </div>
+      )}
+      {open && sight && (
+        <div className="sight">
+          <SightText sight={sight} />
         </div>
       )}
       {open && (

@@ -132,6 +132,13 @@ extension RecordStore {
   }
 }
 
+/// What is known of a sight in the samples, which look nothing up.
+public func sampleSight(_ title: String, language: String) -> WorldLandmark? {
+  (language == "zh-Hans" ? chineseSights : englishSights)[title]
+}
+private let englishSights: [String: WorldLandmark] = decodeResource("sights.en")
+private let chineseSights: [String: WorldLandmark] = decodeResource("sights.zh-Hans")
+
 /// Made-up weather, so that the samples show what a signed-in trip would.
 public func sampleWeather(country: String?, now: Date = .now) -> WorldWeather? {
   let climates: [String: (Double, WeatherCondition, String)] = [
