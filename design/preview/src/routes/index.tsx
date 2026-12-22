@@ -7,6 +7,7 @@ import {
   Card,
   Checkbox,
   Chip,
+  DateField,
   Dock,
   Droplet,
   HoldButton,
@@ -27,6 +28,7 @@ import {
   SwitchRow,
   TextArea,
   TextField,
+  TimeField,
   toast,
   useField,
   usePrefersDark,
@@ -34,6 +36,7 @@ import {
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useLanguage, useMessages } from '../messages';
 import { Notes } from '../notes';
+import { PlanFields, PlanSheet } from '../plan';
 
 export const Route = createFileRoute('/')({ component: Preview });
 
@@ -326,6 +329,7 @@ const Controls = () => {
         />
       </Card>
       <Loading />
+      <Plan />
       <Overlays />
       <Card className="all">
         <h2>{t.icons.heading}</h2>
@@ -403,6 +407,18 @@ const Fields = () => {
   );
 };
 
+const Plan = () => {
+  const t = useMessages();
+  return (
+    <Card className="full all">
+      <h2>{t.plan.heading}</h2>
+      <div className="form plan">
+        <PlanFields />
+      </div>
+    </Card>
+  );
+};
+
 const Loading = () => {
   const t = useMessages();
   const [progress, setProgress] = useState(1);
@@ -441,6 +457,7 @@ const Overlays = () => {
   const t = useMessages();
   const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const message = useRef(0);
   return (
     <Card className="full all">
@@ -451,6 +468,9 @@ const Overlays = () => {
         </Button>
         <Button id="oForm" onClick={() => setEditing(true)}>
           {t.overlays.openForm}
+        </Button>
+        <Button id="oPlan" onClick={() => setPlanning(true)}>
+          {t.plan.open}
         </Button>
         <Button
           id="oToast"
@@ -479,6 +499,7 @@ const Overlays = () => {
         <SwitchRow>{t.overlays.showCosts}</SwitchRow>
       </Sheet>
       <FlightSheet open={editing} onOpenChange={setEditing} />
+      <PlanSheet open={planning} onOpenChange={setPlanning} />
     </Card>
   );
 };
@@ -491,6 +512,7 @@ const FlightSheet = ({
   onOpenChange: (open: boolean) => void;
 }) => {
   const t = useMessages();
+  const locale = useLanguage();
   const flight = useField('', (value) => (value.trim() ? null : t.flight.numberError));
   return (
     <Sheet
@@ -510,9 +532,19 @@ const FlightSheet = ({
       }
     >
       <div className="form">
-        <TextField label={t.flight.number} example={t.flight.numberExample} {...flight.props} />
-        <TextField label={t.flight.date} type="date" defaultValue="2027-04-05" />
-        <TextField label={t.flight.time} type="time" defaultValue="10:05" />
+        <TextField
+          label={t.flight.number}
+          example={t.flight.numberExample}
+          icon="plane"
+          action={
+            flight.value
+              ? { icon: 'close', label: t.search.clear, onPress: () => flight.setValue('') }
+              : undefined
+          }
+          {...flight.props}
+        />
+        <DateField label={t.flight.date} locale={locale} defaultValue="2027-04-05" />
+        <TimeField label={t.flight.time} locale={locale} defaultValue="10:05" />
         <Segmented
           aria-label={t.flight.cabin}
           items={[

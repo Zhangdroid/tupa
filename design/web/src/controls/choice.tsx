@@ -2,8 +2,8 @@ import { type ComponentPropsWithRef, type ReactNode, useEffect, useId, useRef } 
 import { materials } from '../engine/materials';
 import { smooth } from '../engine/motion';
 import { draw, isVisible, shapeOf } from '../engine/stage';
-import { useControlled, useGlass, useSpring } from '../hooks';
-import { Icon } from '../icon';
+import { useBrowserLayoutEffect, useControlled, useGlass, useSpring } from '../hooks';
+import { Icon, type IconName } from '../icon';
 import type { Choice } from './segmented';
 
 const DOT = 12;
@@ -117,23 +117,119 @@ export const RadioGroup = <T extends string>({
   );
 };
 
+export interface IconChoiceProps<T extends string> {
+  items: readonly { value: T; label: string; icon: IconName }[];
+  value?: T;
+  defaultValue?: T;
+  onValueChange?: (value: T) => void;
+  'aria-label': string;
+  /** Name of the form field. */
+  name?: string;
+}
+
+/**
+ * One kind out of a few, each with its picture. Only the chosen one has its light on. Up to five
+ * stand in one row, and six or more take two rows on a phone.
+ */
+export const IconChoice = <T extends string>({
+  items,
+  value,
+  defaultValue,
+  onValueChange,
+  name,
+  ...props
+}: IconChoiceProps<T>) => {
+  const [selected, setSelected] = useControlled<T | undefined>(value, defaultValue, (next) => {
+    if (next !== undefined) onValueChange?.(next);
+  });
+  const generated = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const mark = useRef<HTMLElement>(null);
+  const index = items.findIndex((item) => item.value === selected);
+  const count = items.length;
+  useBrowserLayoutEffect(() => {
+    const element = root.current!;
+    const place = () => {
+      const { style, offsetLeft, offsetTop } = mark.current!;
+      const chosen = element.querySelectorAll<HTMLElement>('label')[index];
+      element.toggleAttribute('data-placed', Boolean(chosen));
+      if (!chosen) return;
+      const left = chosen.offsetLeft;
+      const top = chosen.offsetTop;
+      // The edge in front arrives first and the one behind follows.
+      style.setProperty('--x', left < offsetLeft ? '0' : '1');
+      style.setProperty('--y', top < offsetTop ? '0' : '1');
+      style.left = `${left}px`;
+      style.top = `${top}px`;
+      style.right = `${element.clientWidth - left - chosen.offsetWidth}px`;
+      style.bottom = `${element.clientHeight - top - chosen.offsetHeight}px`;
+    };
+    place();
+    const resize = new ResizeObserver(place);
+    resize.observe(element);
+    return () => resize.disconnect();
+  }, [index, count]);
+  return (
+    <div {...props} className="t-icon-choice" role="radiogroup">
+      <div
+        ref={root}
+        style={{ '--n': count, '--narrow': count > 5 ? Math.ceil(count / 2) : count } as object}
+      >
+        <i ref={mark} />
+        {items.map((item) => (
+          <label key={item.value}>
+            <input
+              type="radio"
+              name={name ?? generated}
+              value={item.value}
+              checked={item.value === selected}
+              onChange={() => setSelected(item.value)}
+            />
+            <Icon name={item.icon} />
+            <span>{item.label}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 export interface ChipProps {
   children: ReactNode;
+  /** Stands before the text in place of the tick. */
+  icon?: IconName;
   pressed?: boolean;
   defaultPressed?: boolean;
   onPressedChange?: (pressed: boolean) => void;
 }
 
 /** A toggle tag. Its width stays the same, so a selection never reflows the row. */
-export const Chip = ({ children, pressed, defaultPressed = false, onPressedChange }: ChipProps) => {
+export const Chip = ({
+  children,
+  icon,
+  pressed,
+  defaultPressed = false,
+  onPressedChange,
+}: ChipProps) => {
   const [on, setOn] = useControlled(pressed, defaultPressed, onPressedChange);
   const ref = useRef<HTMLButtonElement>(null);
   useGlass(ref, on ? 'primary' : 'button');
   return (
-    <button ref={ref} type="button" className="t-chip" aria-pressed={on} onClick={() => setOn(!on)}>
-      <span className="t-tick">
-        <Icon name="check" />
-      </span>
+    <button
+      ref={ref}
+      type="button"
+      className="t-chip"
+      data-icon={icon ? '' : undefined}
+      aria-pressed={on}
+      onClick={() => setOn(!on)}
+    >
+      {icon ? (
+        <Icon name={icon} />
+      ) : (
+        <span className="t-tick">
+          <Icon name="check" />
+        </span>
+      )}
       <span className="t-chip-text">{children}</span>
     </button>
   );

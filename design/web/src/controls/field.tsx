@@ -9,9 +9,9 @@ import {
 } from 'react';
 import { calm } from '../engine/motion';
 import { useBrowserLayoutEffect, useControlled, useGlass } from '../hooks';
-import { Icon } from '../icon';
+import { Icon, type IconName } from '../icon';
 
-interface FieldParts {
+export interface FieldParts {
   label: ReactNode;
   /** An example, shown while the empty field has focus. */
   example?: string;
@@ -22,16 +22,21 @@ interface FieldParts {
   error?: string | null | undefined;
 }
 
-const FieldFrame = ({
+export const FieldFrame = ({
   label,
   example,
   error,
   multiline = false,
   messageId,
   boxRef,
+  icon,
+  after,
   children,
 }: FieldParts & {
   multiline?: boolean;
+  icon?: IconName | undefined;
+  /** Stands at the end of the field, such as a hint or a button. */
+  after?: ReactNode;
   messageId: string;
   boxRef: RefObject<HTMLSpanElement | null>;
   children: ReactNode;
@@ -44,7 +49,13 @@ const FieldFrame = ({
       className={`t-field ${multiline ? 't-multiline' : ''}`}
       data-invalid={error ? '' : undefined}
     >
-      <span ref={boxRef} className="t-field-box" data-glass="field">
+      <span
+        ref={boxRef}
+        className="t-field-box"
+        data-glass="field"
+        data-icon={icon ? '' : undefined}
+      >
+        {icon && <Icon name={icon} />}
         {children}
         <span className="t-field-label">{label}</span>
         {example && (
@@ -53,6 +64,7 @@ const FieldFrame = ({
           </span>
         )}
         <span className="t-field-focus" />
+        {after}
       </span>
       {error !== undefined && (
         <span id={messageId} className="t-field-message" role="alert">
@@ -64,15 +76,43 @@ const FieldFrame = ({
 };
 
 export interface TextFieldProps
-  extends Omit<ComponentPropsWithRef<'input'>, 'placeholder'>, FieldParts {}
+  extends Omit<ComponentPropsWithRef<'input'>, 'placeholder'>, FieldParts {
+  icon?: IconName;
+  /** A button at the end of the field, such as one that clears it or shows a map. */
+  action?: { icon: IconName; label: string; onPress: () => void } | undefined;
+}
 
-/** A field with one line of text, a date or a time. */
-export const TextField = ({ label, example, error, type = 'text', ...props }: TextFieldProps) => {
+/** A field with one line of text. For a day or a time use DateField and TimeField. */
+export const TextField = ({
+  label,
+  example,
+  error,
+  type = 'text',
+  icon,
+  action,
+  ...props
+}: TextFieldProps) => {
   const box = useRef<HTMLSpanElement>(null);
   const messageId = useId();
   useGlass(box, 'field');
   return (
-    <FieldFrame {...{ label, error, messageId }} {...(example ? { example } : {})} boxRef={box}>
+    <FieldFrame
+      {...{ label, error, messageId, icon }}
+      {...(example ? { example } : {})}
+      boxRef={box}
+      after={
+        action && (
+          <button
+            type="button"
+            className="t-field-action"
+            aria-label={action.label}
+            onClick={action.onPress}
+          >
+            <Icon name={action.icon} />
+          </button>
+        )
+      }
+    >
       <input
         {...props}
         type={type}
@@ -107,6 +147,86 @@ export const TextArea = ({ label, example, error, rows = 3, ...props }: TextArea
         aria-describedby={error ? messageId : undefined}
       />
     </FieldFrame>
+  );
+};
+
+/** A field that opens a popup instead of taking text, such as a day or a choice. */
+export const ButtonField = ({
+  label,
+  text,
+  isOpen,
+  onPress,
+  onArrow,
+  error,
+  popup,
+  buttonRef,
+  icon,
+  after,
+}: {
+  label: ReactNode;
+  /** What is chosen, or empty. */
+  text: string;
+  isOpen: boolean;
+  onPress: () => void;
+  /** The down arrow opens it as well. */
+  onArrow?: () => void;
+  error?: string | null | undefined;
+  popup: 'dialog' | 'listbox';
+  buttonRef: RefObject<HTMLButtonElement | null>;
+  icon?: IconName | undefined;
+  after?: ReactNode;
+}) => {
+  const box = useRef<HTMLSpanElement>(null);
+  const id = useId();
+  const [message, setMessage] = useState(error);
+  if (error && error !== message) setMessage(error);
+  useGlass(box, 'field');
+  return (
+    <div className="t-field" data-invalid={error ? '' : undefined}>
+      <span ref={box} className="t-field-box" data-glass="field" data-icon={icon ? '' : undefined}>
+        {icon && <Icon name={icon} />}
+        <button
+          ref={buttonRef}
+          type="button"
+          className="t-field-button"
+          data-filled={text ? '' : undefined}
+          aria-haspopup={popup}
+          aria-expanded={isOpen}
+          aria-labelledby={`${id}label ${id}text`}
+          aria-describedby={error ? `${id}error` : undefined}
+          onClick={onPress}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowDown' || isOpen) return;
+            event.preventDefault();
+            (onArrow ?? onPress)();
+          }}
+        >
+          <span id={`${id}text`}>{text}</span>
+        </button>
+        <span className="t-field-label" id={`${id}label`}>
+          {label}
+        </span>
+        <span className="t-field-focus" />
+        {after}
+      </span>
+      {error !== undefined && (
+        <span id={`${id}error`} className="t-field-message" role="alert">
+          <span>{message}</span>
+        </span>
+      )}
+    </div>
+  );
+};
+
+/** Draws the attention to a field with a mistake. */
+export const shake = (element: Element | null | undefined) => {
+  if (calm()) return;
+  element?.closest('.t-field-box')?.animate(
+    [0, -4, 3, -1.5, 0.6, 0].map((x) => ({
+      transform: `translateX(${x}px)`,
+      easing: 'ease-in-out',
+    })),
+    { duration: 340 },
   );
 };
 
@@ -150,15 +270,7 @@ export const useField = (
       const message = validate(value);
       setError(message);
       if (!message) return true;
-      if (!calm()) {
-        ref.current?.closest('.t-field-box')?.animate(
-          [0, -4, 3, -1.5, 0.6, 0].map((x) => ({
-            transform: `translateX(${x}px)`,
-            easing: 'ease-in-out',
-          })),
-          { duration: 340 },
-        );
-      }
+      shake(ref.current);
       ref.current?.focus({ preventScroll: true });
       return false;
     },
