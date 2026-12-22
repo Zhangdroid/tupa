@@ -18,7 +18,7 @@ export const archFaces = (): Face[] => {
   ];
   const faces: Face[] = [
     [
-      8.4,
+      9,
       () => {
         const x = lerp(-1.14, 1.14, rnd()),
           y = lerp(GROUND, 1.46, rnd());
@@ -45,7 +45,7 @@ export const archFaces = (): Face[] => {
       },
     ],
     [
-      5.4,
+      7,
       () => {
         const [x, y] = archAt(rnd(), r, S, GROUND),
           k = rnd(),
@@ -59,18 +59,18 @@ export const archFaces = (): Face[] => {
       },
     ],
     [
-      3.6,
+      4.4,
       () => {
         const x = lerp(-r, r, rnd()),
           y = lerp(GROUND, S + r, rnd());
         if (!inArch(x, y, r, S)) return null;
-        if (inArch(x, y, inner, innerS)) return [x, y, BACK, 1, 1, 0.7, 1];
+        if (inArch(x, y, inner, innerS)) return [x, y, BACK, 1, 1, 0.7, 1.5];
         const rim = inArch(x, y, inner + 0.03, innerS);
-        return [x, y, BACK, 0.05, glow(x, y, BACK) * (rim ? 0.95 : 1.14), 0.7, 1];
+        return [x, y, BACK, 0.05, glow(x, y, BACK) * (rim ? 0.95 : 1.14), 0.7, 1.5];
       },
     ],
     [
-      3.2,
+      2.6,
       () => {
         const z = lerp(0.98, BACK, rnd()),
           w = z > 0.08 ? r + (z - 0.08) * 0.55 : r,

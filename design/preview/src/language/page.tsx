@@ -21,7 +21,7 @@ import {
   Words as Emphasis,
 } from '@tupa/controls';
 import { Degrees, Living, type Move } from '@tupa/app-web/moment';
-import { palettes, Scene } from '@tupa/scenes';
+import { Scene } from '@tupa/scenes';
 import { type ReactNode, useState } from 'react';
 import mark from '../../../brand/tupa.svg';
 import markDark from '../../../brand/tupa-dark.svg';
@@ -97,13 +97,7 @@ const Opening = ({ t }: { t: Words }) => (
         </h1>
         <p className="t-lead">{t.homeLead}</p>
       </div>
-      <Scene
-        scene="arch"
-        palette={palettes.forest}
-        className="l-arch"
-        spill
-        quiet="[data-quiet], .l-section"
-      />
+      <Scene scene="arch" className="l-arch" spill quiet="[data-quiet], .l-section" />
     </div>
     <Ground stones light="var(--door)" />
   </section>
@@ -143,7 +137,7 @@ const SetupPage = ({ t }: { t: Words }) => (
   <div className="l-setup">
     <Mark />
     <div className="l-setup-main">
-      <Scene scene="arch" palette={palettes.forest} className="l-setup-arch" />
+      <Scene scene="arch" className="l-setup-arch" />
       <Card>
         <p className="t-small">{t.form.step}</p>
         <h3>{t.form.title}</h3>
@@ -291,10 +285,9 @@ const Lines = ({ t }: { t: Words }) => (
   />
 );
 
-const sceneNames = ['arch', 'tower', 'mountain'] as const;
+const sceneNames = ['arch', 'tower', 'bridge', 'mountain', 'coast', 'city'] as const;
 const Picture = ({ t }: { t: Words }) => {
   const [scene, setScene] = useState<(typeof sceneNames)[number]>('tower');
-  const [owner, setOwner] = useState<'forest' | 'dusk'>('dusk');
   const rule = t.rules.picture;
   return (
     <Rule
@@ -302,7 +295,7 @@ const Picture = ({ t }: { t: Words }) => {
       rule={rule}
       yes={
         <div className="l-picture">
-          <Scene scene={scene} palette={palettes[owner]} className="l-scene" />
+          <Scene scene={scene} className="l-scene" />
           <div>
             <Segmented
               id="scene"
@@ -312,23 +305,12 @@ const Picture = ({ t }: { t: Words }) => {
               onValueChange={(value) => setScene(value as typeof scene)}
               items={sceneNames.map((value) => ({ value, label: rule.scenes[value] }))}
             />
-            <Segmented
-              id="owner"
-              surface="bar"
-              aria-label={rule.title}
-              value={owner}
-              onValueChange={(value) => setOwner(value as typeof owner)}
-              items={[
-                { value: 'forest', label: rule.tupa },
-                { value: 'dusk', label: rule.trip },
-              ]}
-            />
           </div>
         </div>
       }
       no={
         <div className="l-poster">
-          <Scene scene="tower" palette={palettes.dusk} className="l-scene" />
+          <Scene scene="tower" className="l-scene" />
         </div>
       }
     />
@@ -400,7 +382,7 @@ const Photo = ({ t }: { t: Words }) => {
             <img key={view} className="l-photo" src={photo.src} alt="" />
           ) : (
             <>
-              <Scene scene="tower" palette={palettes.dusk} className="l-trip-scene" />
+              <Scene scene="tower" className="l-trip-scene" />
               <Ground />
             </>
           )}

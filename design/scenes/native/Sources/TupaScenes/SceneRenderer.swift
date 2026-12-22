@@ -3,8 +3,8 @@
   import MetalKit
   import simd
 
-  /// The size for a scene that spills over the page. See `SPILL_GRAIN` in `stage.ts`.
-  private let grainSize: Float = 1.55
+  /// The one grain size. See `GRAIN` in `renderer.ts`.
+  private let grainSize: Float = 1.15
   private let grainCount = 1024 * 512
 
   struct SceneView {
@@ -17,7 +17,6 @@
     var angle: Float
     var time: Float
     var dark: Bool
-    var palette: ScenePalette
     /// Draws every nth grain, larger. For slow devices and small sizes.
     var stride: Int32
     var place: CGRect
@@ -96,6 +95,12 @@
         program.vertexFunction = library.makeFunction(name: "grain_vertex")
         program.fragmentFunction = library.makeFunction(name: "grain_fragment")
         program.colorAttachments[0].pixelFormat = .bgra8Unorm
+        // The colors come multiplied by their alpha.
+        program.colorAttachments[0].isBlendingEnabled = true
+        program.colorAttachments[0].sourceRGBBlendFactor = .one
+        program.colorAttachments[0].sourceAlphaBlendFactor = .one
+        program.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
+        program.colorAttachments[0].destinationAlphaBlendFactor = .oneMinusSourceAlpha
         program.depthAttachmentPixelFormat = .depth32Float
         pipeline = try device.makeRenderPipelineState(descriptor: program)
       } catch {
@@ -134,6 +139,7 @@
         for (stride, base) in [(3 * scene.stride, Float(1)), (scene.stride, 0)] {
           var pass = (stride, base)
           encoder.setVertexBytes(&pass, length: 8, index: 1)
+          encoder.setFragmentBytes(&pass, length: 8, index: 1)
           encoder.drawPrimitives(
             type: .point, vertexStart: 0, vertexCount: grainCount / Int(stride))
         }
@@ -168,7 +174,7 @@
           Float(quiet.minX), Float(quiet.minY), Float(quiet.width), Float(quiet.height),
         ]
       }
-      let colors = scene.dark ? scene.palette.dark : scene.palette.light
+      let colors = scene.dark ? ScenePalette.dark : ScenePalette.light
       u.deep = rgb(colors.deep)
       u.mid = rgb(colors.mid)
       u.pale = rgb(colors.pale)

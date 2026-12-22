@@ -46,9 +46,9 @@ static bool end_wall(Grain *g, int at) {
   double x = between(-r, r);
   double y = between(GROUND, S + r);
   if (!in_arch(x, y, r, S)) return false;
-  if (in_arch(x, y, INNER, INNER_S)) return put(g, x, y, BACK, 1, 1, 0.7, 1);
+  if (in_arch(x, y, INNER, INNER_S)) return put(g, x, y, BACK, 1, 1, 0.7, 1.5);
   bool rim = in_arch(x, y, INNER + 0.03, INNER_S);
-  return put(g, x, y, BACK, 0.05, glow(x, y, BACK) * (rim ? 0.95 : 1.14), 0.7, 1);
+  return put(g, x, y, BACK, 0.05, glow(x, y, BACK) * (rim ? 0.95 : 1.14), 0.7, 1.5);
 }
 
 static bool path(Grain *g, int at) {
@@ -82,10 +82,10 @@ static bool ledge(Grain *g, int i) {
 
 int arch_faces(Face *f) {
   int n = 0;
-  f[n++] = (Face){8.4, facade, 0};
-  f[n++] = (Face){5.4, tunnel, 0};
-  f[n++] = (Face){3.6, end_wall, 0};
-  f[n++] = (Face){3.2, path, 0};
+  f[n++] = (Face){9, facade, 0};
+  f[n++] = (Face){7, tunnel, 0};
+  f[n++] = (Face){4.4, end_wall, 0};
+  f[n++] = (Face){2.6, path, 0};
   for (int i = 0; i < 5; i++) {
     f[n++] = (Face){0.75, reveal, i};
     if (i < 4) f[n++] = (Face){0.75, ledge, i};

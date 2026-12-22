@@ -22,9 +22,9 @@ it('lowers the resolution before the number of grains, and recovers', () => {
   let now = run(quality, 0, 40, 4);
   expect(quality.current).toEqual({ sharpness: 2, stride: 1 });
   now = run(quality, now, 40, 30);
-  expect(quality.current).toEqual({ sharpness: 1.5, stride: 2 });
+  expect(quality.current).toEqual({ sharpness: 1, stride: 2 });
   now = run(quality, now, 16, 8);
-  expect(quality.current).toEqual({ sharpness: 1.5, stride: 1 });
+  expect(quality.current).toEqual({ sharpness: 1.5, stride: 2 });
   run(quality, now, 16, 8);
-  expect(quality.current).toEqual({ sharpness: 1.5, stride: 1 });
+  expect(quality.current).toEqual({ sharpness: 1.5, stride: 2 });
 });

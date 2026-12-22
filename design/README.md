@@ -52,10 +52,12 @@ The files come from revision `3e2abb7`. Run [`fonts/subset.py`](fonts/subset.py)
 `@tupa/scenes` draws scenes made of about 500,000 grains: `arch`, `tower`, `bridge`, `mountain`, `coast` and `city`. Changing the scene morphs one into the other.
 
 ```tsx
-<Scene scene="tower" palette={palettes.dusk} />
+<Scene scene="tower" />
 ```
 
-Give the box a size with CSS. To add a scene, write its surfaces in `scenes/src/shapes` and append its name in `scenes/src/cloud.ts`. Every scene has one source of warm light, stands on `GROUND`, and scatters into larger grains toward its edges.
+Give the box a size with CSS. To add a scene, write its surfaces in `scenes/src/shapes` and append its name in `scenes/src/names.ts`. The weight of a surface is its share of the grains. Every scene has one source of warm light, stands on `GROUND`, and crumbles into finer grain toward its edges.
+
+All colors are in `scenes/src/palettes.ts`, and `scenes/src/light.ts` lights every scene in the same way, so apps pass neither. The C and Metal code in `scenes/native` draws the same picture on iPhone: port each change to it. Then run `node design/scenes/covers.mjs` to take the still pictures again.
 
 ## Icons
 

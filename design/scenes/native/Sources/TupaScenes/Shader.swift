@@ -13,7 +13,8 @@ let shaderSource = """
     int columns, rows;
   };
   struct Pass { int stride; float base; };
-  struct Grain { float4 position [[position]]; float size [[point_size]]; float3 color; };
+  /// The fragment stage cannot read `point_size`, so `width` carries the same number to it.
+  struct Grain { float4 position [[position]]; float size [[point_size]]; float width; float4 color; };
 
   static float3 flow(float3 q, float t) {
     return float3(sin(q.y*2.7+q.z*1.9+t*.35), sin(q.z*2.3+q.x*3.1-t*.28), sin(q.x*2.9+q.y*2.1+t*.31));
@@ -54,12 +55,12 @@ let shaderSource = """
     float g = eased(u.gathered*1.8-.8*rand.z);
     p = mix(normalize(rand-.5+.001)*(1.5+rand.x*2.)+n*.5, p, g);
     float4 look = t>.2+.6*rand.z ? lb : la;
-    float loose = look.z>1.02 ? 1. : 0.;
-    p += n*(.002+.007*loose*(1.-look.w));
+    p += n*(.0015+.006*(1.-look.w));
     // The edge crumbles, and its grains drift out over the page.
-    float reach = length(float3(p.x,p.y*.74,max(0.,p.z)*.8)), rim = smoothstep(.62,1.3,reach);
-    float dust = step(.93,rand.z)*step(.7,reach), away = rand.x*rand.x*mix(.2+.8*rand.y,rand.x,dust);
-    float gone = max(dust, step(rand.y, rim*.92));
+    float reach = length(float3(p.x,p.y*.6,max(0.,p.z)*.8)), rim = smoothstep(.95,1.5,reach);
+    float dust = step(.95,rand.z)*step(.78,reach), away = rand.x*rand.x*mix(.2+.8*rand.y,rand.x,dust);
+    // A beam of light stays straight.
+    float beam = step(.3,look.y)*step(look.w,.01), gone = max(dust, step(rand.y, rim*.92))*(1.-beam);
     float3 out = normalize(float3(p.x*1.1,p.y*.9,-.25)+(rand.yzx-.5)*float3(1.1,1.1,.5));
     p += gone*(out*away*(dust>.5?2.6:1.5)+n*(.02+.1*away));
     float3 e = seen(p, u.view);
@@ -92,19 +93,23 @@ let shaderSource = """
     float3 cool = tone<.5 ? mix(u.deep.rgb,u.mid.rgb,smoothstep(0.,.5,tone))
                           : mix(u.mid.rgb,u.pale.rgb,(tone-.5)*2.);
     float3 c = mix(mix(cool,u.ember.rgb,smoothstep(.04,.42,warm)), u.glow.rgb, smoothstep(.45,.92,warm));
-    float noise = base ? 0. : (rand.y-.5)*mix(.2,.11,smoothstep(.1,.6,warm));
+    float noise = base ? 0. : (rand.y-.5)*mix(.13,.08,smoothstep(.1,.6,warm));
     float size;
-    if (base) size = 2.15*look.w*still*(1.-gone)*(1.-smoothstep(.15,.8,pushed))*(1.-hush);
+    if (base) size = 2.6*look.w*still*(1.-gone)*(1.-rim)*(1.-smoothstep(.15,.8,pushed))*(1.-hush);
     else size = max(.5,look.z)*(.72+.42*rand.x*rand.x)*u.grain*mix(1.,.86+.5*step(.93,rand.z),m)*g
-        *mix(1.,.24+.3*rand.y*rand.y,gone*min(1.,away*4.))*mix(1.,.5,rim)*(1.-.2*pushed)*(1.-hush);
+        *mix(1.,.4+.35*rand.y*rand.y,gone*min(1.,away*4.))*mix(1.,.5,rim)*(1.-.2*pushed)*(1.-hush);
     size *= u.wide*u.scale*4.4/max(.3,-e.z)*sqrt(float(pass.stride)/(base?3.:1.));
     if (-e.z<.08||size<.05) at = float4(2.,2.,2.,1.);
-    return { at, max(1.,size), c*(1.+noise) };
+    return { at, max(1.,size), max(1.,size), float4(c*(1.+noise), min(1.,size*size)) };
   }
 
-  fragment float4 grain_fragment(Grain in [[stage_in]], float2 at [[point_coord]]) {
-    float2 d = at-.5;
-    if (dot(d,d)>.26) discard_fragment();
-    return float4(in.color,1.);
+  fragment float4 grain_fragment(Grain in [[stage_in]], float2 at [[point_coord]],
+      constant Pass &pass [[buffer(1)]]) {
+    // Smooth edges, and a grain smaller than a pixel fades instead of staying a hard dot.
+    float a = in.color.a*clamp((.5-length(at-.5))*in.width+.5,0.,1.);
+    if (a<mix(.04,.5,pass.base)) discard_fragment();
+    // The base has no soft edge, or the page would shine through between two grains.
+    a = max(a,pass.base);
+    return float4(in.color.rgb*a,a);
   }
   """

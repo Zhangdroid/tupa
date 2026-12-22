@@ -1,9 +1,9 @@
 #include "geometry.h"
 
 /* The lighthouse stands at X and Z, on top of the headland. */
-static const double SEA = -0.74, X = 0.3, Z = -0.12, BASE = -0.3, TOWER = 1.12, E = 0.012;
+static const double SEA = -0.74, X = 0.3, Z = -0.12, BASE = -0.3, TOWER = 1.12, E = LAND_CELL;
 
-static double cliff(double x, double z) {
+static double rock(double x, double z) {
   double away = hypot((x - X - 0.16) / 1.06, (z - Z + 0.18) / 0.66);
   double edge = away + 0.34 * (noise(x * 3.1 + 5, z * 3.1, 4) - 0.47);
   double body = step(1, 0.7, edge) * (BASE - SEA + 0.14) - 0.14;
@@ -11,6 +11,9 @@ static double cliff(double x, double z) {
   double flat = step(0.42, 0.2, hypot(x - X, z - Z));
   return SEA + lerp(body + rough, BASE - SEA, flat);
 }
+
+static _Thread_local Land sampled;
+static double cliff(double x, double z) { return land_at(sampled, x, z); }
 
 static bool headland(Grain *g, int at) {
   double x = between(-1.05, 1.5);
@@ -20,8 +23,9 @@ static bool headland(Grain *g, int at) {
   double sx = (cliff(x + E, z) - y) / E;
   double sz = (cliff(x, z + E) - y) / E;
   double n = sqrt(1 + sx * sx + sz * sz);
-  if (rnd() * 5 > n) return false;
-  double keep = step(1.5, 1.02, x);
+  /* The far side of the rock is never seen. */
+  if (rnd() * 12 > n || sz > 0.6) return false;
+  double keep = step(1.5, 1.05, x);
   if (rnd() > keep) return false;
   double light = clamp((sx * 0.45 + 0.5 - sz * 0.4) / n, 0, 1);
   double layers = 0.14 * (noise(x * 3, y * 34, 3) - 0.45);
@@ -82,19 +86,20 @@ static bool dome(Grain *g, int at) {
              0.12 + 0.4 * fmax(0, cos(a - 0.75)), 0, 0.6, 1);
 }
 
-/* Dense at the lamp, scattering as they reach out. */
+/* Dense at the lamp, thinner as they reach out. */
 static bool beams(Grain *g, int at) {
-  double d = pow(rnd(), 0.8);
-  double side = rnd() < 0.68 ? -1 : 1;
-  double spread = 0.025 + d * 0.2;
+  double d = rnd();
+  double side = rnd() < 0.66 ? -1 : 1;
   double across = rnd();
   across += rnd();
   across = (across + rnd()) / 1.5 - 1;
-  if (rnd() > pow(1 - d, 1.2)) return false;
+  if (rnd() > pow(1 - d, 1.4)) return false;
+  double spread = 0.022 + d * 0.15;
   double z = Z + d * 0.35 + (rnd() - 0.5) * spread;
-  double size = lerp(0.6, 1.5, d) * (0.55 + 0.6 * rnd());
-  return put(g, X + side * (0.1 + d * (side < 0 ? 1.6 : 1.0)),
-             BASE + TOWER - 0.05 + across * spread + d * 0.11, z, 0.8, lerp(1, 0.42, d), size, 0);
+  double size = lerp(0.6, 0.85, d) * (0.6 + 0.5 * rnd());
+  return put(g, X + side * (0.09 + d * (side < 0 ? 1.55 : 1.05)),
+             BASE + TOWER - 0.05 + across * spread + d * 0.1, z, 0.8, lerp(1, 0.55, pow(d, 0.7)),
+             size, 0);
 }
 
 static bool cottage(Grain *g, int at) {
@@ -112,35 +117,33 @@ static bool cottage(Grain *g, int at) {
              side > 0 ? 0.24 : 0.12, 0, 0.6, 1);
 }
 
-/* With the lamp on it. */
+/* With the lamp on it and foam around the rocks. */
 static bool sea(Grain *g, int at) {
   double x = between(-1.55, 1.55);
-  double z = between(-1.3, 1.25);
-  double land = cliff(x, z);
-  if (land > SEA) return false;
-  double wave = sin(z * 46 + sin(x * 4 + z * 3) * 2 + sin(x * 11) * 0.6);
-  double shore = step(-0.12, -0.02, land - SEA);
-  double keep = step(1.55, 0.7, fabs(x)) * step(1.25, 0.3, z) *
-                (wave > 0 ? 0.92 : 0.34 + 0.5 * shore);
+  double z = between(-1.3, 1.3);
+  double land = cliff(x, z) - SEA;
+  if (land > 0) return false;
+  double keep = step(1, 0.58, hypot(x / 1.55, z / 1.3));
   if (rnd() > keep) return false;
-  double path = exp(-square((x + 0.42 + z * 0.12) / 0.2)) * step(-0.9, 0.4, z);
-  double tone = 0.24 + 0.3 * step(0, 1, wave) * rnd();
-  tone += 0.7 * shore * rnd();
-  double size = 0.6 * rnd();
-  size = 0.6 + size * rnd() + 0.5 * step(0.3, 1.2, z);
-  return put(g, x, SEA + 0.012 * wave, z, clamp(tone, 0, 1), wave > 0.1 ? 0.75 * path : 0.1 * path,
-             size, rnd() < step(0.35, 0.8, keep) ? 1 : 0);
+  double wave = ripple(x, z);
+  double foam = step(-0.1, -0.01, land + wave * 0.05);
+  double path = exp(-square((x + 0.34 + z * 0.16) / (0.1 + 0.1 * step(-0.6, 1, z)))) *
+                step(-0.8, 0.1, z) * step(1.25, 0.5, z);
+  Pair l = loose(keep);
+  return put(g, x, SEA + 0.014 * wave, z, clamp(0.36 + wave * 0.42 + 0.5 * foam, 0.04, 1),
+             clamp(path * (0.62 + wave * 0.9), 0, 0.95), l.x * 0.78, l.y);
 }
 
 int coast_faces(Face *f) {
+  sample_land(sampled, rock);
   int n = 0;
-  f[n++] = (Face){7.5, headland, 0};
+  f[n++] = (Face){7, headland, 0};
   f[n++] = (Face){4.4, tower, 0};
-  f[n++] = (Face){0.8, gallery, 0};
+  f[n++] = (Face){0.5, gallery, 0};
   f[n++] = (Face){1.3, lantern, 0};
   f[n++] = (Face){0.6, dome, 0};
-  f[n++] = (Face){3.6, beams, 0};
+  f[n++] = (Face){0.7, beams, 0};
   f[n++] = (Face){0.8, cottage, 0};
-  f[n++] = (Face){6, sea, 0};
+  f[n++] = (Face){6.5, sea, 0};
   return n;
 }
