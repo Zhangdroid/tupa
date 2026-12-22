@@ -1,0 +1,68 @@
+appId: one.tupa.trip
+name: Put an idea on a day and tick off a task
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Ideas.*
+    label: Look at the ideas
+- tapOn:
+    text: .*Tea at Ippodo.*
+    label: Open one
+- tapOn:
+    text: .*other plans? that day|.*still open
+    label: Choose a day for it
+- assertVisible:
+    text: “Tea at Ippodo” is on .*
+    label: It says on which day it is now
+- assertNotVisible:
+    text: Tea at Ippodo
+    label: It is no idea any more
+- tapOn:
+    text: Back to the plan
+    label: Go back
+- scrollUntilVisible:
+    element: .*Tea at Ippodo.*
+    centerElement: true
+    label: The day has it
+- tapOn:
+    text: List.*
+    label: Open the list
+- tapOn:
+    text: What needs doing
+    label: Write down a task
+- inputText: Buy stamps
+- pressKey: Enter
+- assertVisible:
+    text: Buy stamps
+    label: It is on the list
+- tapOn:
+    text: Buy stamps
+    label: Tick it off
+- tapOn:
+    text: Delete “Buy stamps”
+    label: Delete it
+- tapOn:
+    text: Undo
+    label: That was a mistake
+- assertVisible:
+    text: Buy stamps
+    label: It is back

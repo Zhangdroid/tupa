@@ -1,0 +1,150 @@
+// What an app can ask of a browser or a phone, and stand-ins for what a test browser lacks. A
+// feature hides itself where its ability is missing, so without these no check would ever see it.
+
+/** The words in the source of an app that mean it uses an ability. */
+export const abilities = {
+  microphone: /useDictation|SpeechRecognition|getUserMedia/,
+  clipboard: /clipboard\.(write|read)/,
+  share: /navigator\.share\(/,
+  files: /type="file"|OwnPhoto|PhotoChoice/,
+  location: /geolocation\./,
+  notifications: /Notification\.requestPermission/,
+};
+
+/**
+ * Runs in the page before the app. `launchApp: arguments` changes `tupaStandIns`:
+ *   hear  what the person says into the microphone
+ *   microphone  `allow`, `deny`, or nothing while the person has not answered the question
+ *   speech  the words of the language: `ready`, `download` (takes 6 s), `stuck` or `missing`
+ */
+export function standIns() {
+  const given = { speech: 'download', hear: '' };
+  const asked = [];
+  Object.assign(window, { tupaStandIns: given, tupaAsked: asked });
+  const note = (ability) => {
+    asked.push(ability);
+    void window.tupaUsed?.(ability);
+  };
+  const watch = (owner, name, ability) => {
+    const original = owner?.[name];
+    if (!original) return;
+    owner[name] = function (...args) {
+      note(ability);
+      return original.apply(this, args);
+    };
+  };
+  watch(window.Clipboard?.prototype, 'writeText', 'clipboard');
+  watch(window.Geolocation?.prototype, 'getCurrentPosition', 'location');
+  watch(window.Notification, 'requestPermission', 'notifications');
+  watch(window.MediaDevices?.prototype, 'getUserMedia', 'microphone');
+  addEventListener(
+    'click',
+    ({ target }) => target instanceof HTMLInputElement && target.type === 'file' && note('files'),
+    true,
+  );
+  // Every phone can share.
+  navigator.share = async () => note('share');
+  navigator.canShare = () => true;
+
+  const { userAgentData } = navigator;
+  if (userAgentData)
+    Object.defineProperty(navigator, 'userAgentData', {
+      value: {
+        brands: [...userAgentData.brands, { brand: 'Google Chrome', version: '1' }],
+        mobile: userAgentData.mobile,
+        platform: userAgentData.platform,
+      },
+    });
+  let fetched = false;
+  const wait = (time) => new Promise((done) => setTimeout(done, time));
+  /** Behaves as the recognizer of Chrome 159 did when it was measured on a Mac. */
+  window.SpeechRecognition = class extends EventTarget {
+    static async available() {
+      if (given.speech === 'missing') return 'unavailable';
+      return fetched || given.speech === 'ready' ? 'available' : 'downloadable';
+    }
+    static async install() {
+      if (given.speech === 'missing') return false;
+      if (given.speech === 'stuck') await new Promise(() => {});
+      if (given.speech === 'download' && !fetched) await wait(6000);
+      fetched = true;
+      return true;
+    }
+    #running = false;
+    #tell(type, more = {}) {
+      this.dispatchEvent(Object.assign(new Event(type), more));
+    }
+    #end(error) {
+      if (!this.#running) return;
+      this.#running = false;
+      if (error) this.#tell('error', { error });
+      this.#tell('end');
+    }
+    start() {
+      if (this.#running) throw new DOMException('It has started already.', 'InvalidStateError');
+      this.#running = true;
+      void this.#listen();
+    }
+    async #listen() {
+      note('microphone');
+      if (this.processLocally && !fetched && given.speech !== 'ready')
+        // Without an "end" after it.
+        return this.#tell('error', { error: 'language-not-supported' });
+      if (given.microphone === 'deny') return this.#end('not-allowed');
+      this.#tell('start');
+      // Nothing more comes while the question of the browser is open.
+      if (given.microphone !== 'allow') return;
+      await wait(600);
+      this.#tell('audiostart');
+      const words = given.hear.split(' ').filter(Boolean);
+      for (let count = 1; count <= words.length; count++) {
+        await wait(220);
+        if (!this.#running) return;
+        const result = [{ transcript: words.slice(0, count).join(' '), confidence: 1 }];
+        this.#tell('result', {
+          resultIndex: 0,
+          results: [Object.assign(result, { isFinal: count === words.length })],
+        });
+      }
+      if (words.length) return;
+      await wait(5000);
+      this.#end('no-speech');
+    }
+    stop() {
+      this.#end();
+    }
+    abort() {
+      this.#end('aborted');
+    }
+  };
+}
+
+/** What a person or a screen reader could notice, and what the page asked of the browser. */
+export const notice = (page) =>
+  Promise.all([
+    page.url(),
+    page.locator('body').ariaSnapshot(),
+    page.evaluate(() => {
+      const { activeElement: at } = document;
+      const typing = at?.matches('input, textarea, [contenteditable]');
+      return [
+        typing && [...document.querySelectorAll('*')].indexOf(at),
+        // The snapshot leaves this one out.
+        ...[...document.querySelectorAll('[aria-current]')].map((one) => one.textContent),
+        ...window.tupaAsked,
+      ].join();
+    }),
+  ]).then(
+    (parts) => parts.join('\n'),
+    // The page is changing right now.
+    () => Symbol('changing'),
+  );
+
+/** Runs in the page before the app. Drawn surfaces take most of the time where there is no graphics card. */
+export function withoutDrawing() {
+  // oxlint-disable-next-line typescript/unbound-method
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+    return kind.startsWith('webgl') ? null : original.call(this, kind, ...args);
+  };
+}
