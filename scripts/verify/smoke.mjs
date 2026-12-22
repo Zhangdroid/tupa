@@ -185,7 +185,7 @@ try {
     return JSON.parse(message);
   }
   const tools = (await rpc('tools/list', {})).result.tools;
-  assert.equal(tools.length, 13);
+  assert.equal(tools.length, 11);
   assert.ok(tools.some((t) => t.name === 'search_memory'));
   assert.ok(tools.some((t) => t.name === 'get_context'));
   assert.ok(tools.every((t) => t.annotations.readOnlyHint));
