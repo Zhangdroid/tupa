@@ -29,6 +29,7 @@ const namedGrant = z.discriminatedUnion('kind', [
     kind: z.literal('app'),
     zoneId: uuid,
     types: appCredential.shape.types,
+    assetTypes: appCredential.shape.assetTypes,
     access: appCredential.shape.access,
     allowMemory: z.boolean(),
     allowMcp: z.boolean(),

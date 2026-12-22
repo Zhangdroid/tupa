@@ -1549,6 +1549,8 @@ export class TupaClient implements SyncProvider {
           { name },
           'PUT',
         );
+    }
+    if (!guest) {
       provider.upload = async (hash, data) => {
         const receipt = await request<{ hash: string; size: number }>(
           'assets/' + encodeURIComponent(hash),

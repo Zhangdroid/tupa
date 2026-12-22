@@ -229,6 +229,30 @@ export class Records {
       permitted = `EXISTS(SELECT 1 FROM sessions a WHERE a.token=? AND a.scope='app'
        AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`;
       auth.push(this.who.token);
+      // A digest seen in shared fields is not proof of possession. Check on
+      // direct writes, sync and restore, including built-in write grants.
+      const hash = r.payload.assetId;
+      if (
+        typeof hash === 'string' &&
+        (prev?.payload.assetId !== hash || (prev.deleted && !r.deleted))
+      ) {
+        const { credential } = this.who.app;
+        requireThat(
+          declared?.attachments && credential.assetTypes?.includes(r.type),
+          403,
+          'asset_forbidden',
+        );
+        const proof =
+          'EXISTS(SELECT 1 FROM app_asset_uploads WHERE owner=? AND app=? AND zone=? AND hash=? AND type=?)';
+        const args = [this.who.user, credential.appId, this.zone, hash, r.type];
+        requireThat(
+          (await this.db.all('SELECT 1 WHERE ' + proof, ...args)).length,
+          403,
+          'asset_forbidden',
+        );
+        permitted += ' AND ' + proof;
+        auth.push(...args);
+      }
     }
     if (snapshot) {
       if (this.staging)

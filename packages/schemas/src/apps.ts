@@ -49,6 +49,8 @@ export const recordTypeDeclaration = z
     timeZone: fieldName.optional(),
     // Eligible source for a separately confirmed local capture rule.
     memory: fieldName.optional(),
+    // Direct attachments are separate from access to any text or AI.
+    attachments: z.literal(true).optional(),
     // Creating a personal record is separate from suggesting edits to existing records.
     creates: z
       .strictObject({
@@ -233,8 +235,16 @@ export const installedApps = z.strictObject({
   items: z.array(installedApp),
 });
 
+const assetTypes = z
+  .array(kind)
+  .min(1)
+  .max(32)
+  .refine((types) => new Set(types).size === types.length)
+  .optional();
+
 // Omitted access is never implied by installing an app. The owner lists it.
 export const appCredentialInput = z.strictObject({
+  assetTypes,
   zoneId: uuid,
   access: accessList.default([]),
   // Search by meaning over permitted data, including text a local model read in
@@ -246,6 +256,7 @@ export const appCredentialInput = z.strictObject({
 });
 export type AppCredentialInput = z.input<typeof appCredentialInput>;
 export const appCredential = z.strictObject({
+  assetTypes,
   id: uuid,
   appId,
   zoneId: uuid,

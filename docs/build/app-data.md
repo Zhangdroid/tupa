@@ -202,9 +202,52 @@ There are two kinds of access to other types:
 - `mode: 'read'` or `mode: 'write'` covers whole records of a built-in type such as `tupa.task`.
 - `fields: [...]` covers only those fields. This is the only choice for another app's type.
 
-The app can use these routes, always limited to the types above: `records`, `records/{id}` with its history and restore, `search`, `timeline`, `sync`, `sync/watch`, `app`, `app/shared`, and the memory routes when allowed. Every other route returns HTTP 403. A record of another type returns HTTP 404, the same as a missing one. The credential works with `OfflineReplica`; use `client.appIdentity()` (`GET /v1/app`) to obtain its account and zone.
+The app can use these routes, always limited to the types above: `records`, `records/{id}` with its history and restore, `search`, `timeline`, `sync`, `sync/watch`, `app`, `app/shared`, and the memory or direct attachment routes when allowed. Every other route returns HTTP 403. A record of another type returns HTTP 404, the same as a missing one. The credential works with `OfflineReplica`; use `client.appIdentity()` (`GET /v1/app`) to obtain its account and zone.
 
-Types with their own approval rules stay out of reach: relations, participants, purchases, repayments, selected visits and highlights, and private view notes. Files are also unavailable to app credentials.
+Types with their own approval rules stay out of reach: relations, participants, purchases, repayments, selected visits and highlights, and private view notes.
+
+## Attach a photo, recording or document
+
+An attachment belongs to a record in one zone. Use one file per record.
+For a collection, give each file a record and store its parent ID in the
+payload. Declare attachment support for the file type, then ask the owner
+to approve those specific types in the credential.
+
+```ts
+const type = 'example.album.file';
+await owner.installApp({
+  version: 2,
+  appId: 'example.album',
+  types: { [type]: { attachments: true, title: 'name' } },
+});
+const grant = await owner.createAppCredential('example.album', {
+  zoneId,
+  assetTypes: [type],
+});
+
+// Use an OfflineReplica scoped to the approved app credential.
+const photo = await replica.createWithAsset(type, { name: 'Lake', mime: 'image/jpeg' }, jpeg);
+await replica.createWithAsset(type, { name: 'Birds', mime: 'audio/mpeg' }, audio);
+await replica.createWithAsset(type, { name: 'Map', mime: 'application/pdf' }, pdf);
+await replica.sync();
+const bytes = await app.download(String(photo.payload.assetId));
+```
+
+The replica persists each file and pending edit together. On sync it uploads
+the bytes before publishing the record. Direct clients can also use
+`PUT /v1/assets/{sha256}` with up to 32 MiB, then write the lowercase digest
+in `payload.assetId`. The server checks the full bytes even for duplicates.
+Treat `mime` and `name` as untrusted metadata. Files on custom records
+are opaque. Uploading grants no AI extraction or memory permission.
+
+`GET /v1/assets/{sha256}` needs three things at once. The current credential
+and declaration must permit the record type, this installation must have
+uploaded the bytes for that type in this zone, and a live record of that
+type must reference them. An owner upload or a shared digest alone gives
+no access. An app cannot list the zone's files, use multipart or public links,
+or delete stored bytes. Removing `attachments` or uninstalling discards
+upload proofs. Existing records and bytes stay with the owner. A fresh
+installation has to supply the bytes again.
 
 ## Allow memory search or an AI agent
 
