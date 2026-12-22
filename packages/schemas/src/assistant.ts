@@ -1,0 +1,136 @@
+import { z } from 'zod';
+import { uuid } from './index';
+
+/** Where answers come from. `own` is an address of the owner, such as Ollama at home. */
+export const assistantProvider = z.enum(['anthropic', 'openai', 'deepseek', 'own']);
+export type AssistantProvider = z.infer<typeof assistantProvider>;
+
+const model = z.string().trim().min(1).max(200);
+const key = z.string().trim().min(1).max(1000);
+
+/** Leave out the key to keep the saved one, and the model to get a sensible first choice. */
+export const assistantSettingsInput = z.strictObject({
+  provider: assistantProvider,
+  model: model.optional(),
+  key: key.optional(),
+  /** Only for `own`. */
+  endpoint: z.string().trim().min(1).max(500).optional(),
+});
+export type AssistantSettingsInput = z.input<typeof assistantSettingsInput>;
+
+export const assistantSettings = z.strictObject({
+  provider: assistantProvider,
+  model,
+  hasKey: z.boolean(),
+  /** The host that receives messages and the records they need. */
+  host: z.string(),
+  endpoint: z.string().optional(),
+});
+export type AssistantSettings = z.infer<typeof assistantSettings>;
+
+export const assistantState = z.strictObject({
+  settings: assistantSettings.nullable(),
+  /** Whether this person may enter an address of their own. */
+  ownAddress: z.boolean(),
+});
+export type AssistantState = z.infer<typeof assistantState>;
+
+export const assistantModels = z.strictObject({ items: z.array(model) });
+
+/** What the person has in front of them, so "this trip" means something. */
+export const assistantContext = z.strictObject({
+  /** The path of the app, such as `trip`. */
+  app: z.string().max(60).optional(),
+  open: z
+    .strictObject({ type: z.string().max(120), id: uuid, title: z.string().max(200) })
+    .optional(),
+  timeZone: z.string().max(60).optional(),
+});
+export type AssistantContext = z.infer<typeof assistantContext>;
+
+export const assistantQuestion = z.strictObject({
+  /** Leave it out to start a conversation. */
+  conversationId: uuid.optional(),
+  text: z.string().trim().min(1).max(20_000),
+  context: assistantContext.default({}),
+});
+export type AssistantQuestion = z.input<typeof assistantQuestion>;
+
+/** A person sees these in order. A change set is only an ID here. Its own address has the state. */
+export const assistantPart = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('text'), text: z.string() }),
+  z.strictObject({ type: z.literal('tool'), name: z.string(), ok: z.boolean().optional() }),
+  z.strictObject({ type: z.literal('change-set'), id: z.string() }),
+]);
+export type AssistantPart = z.infer<typeof assistantPart>;
+
+export const assistantFailure = z.enum([
+  'key_rejected',
+  'no_credit',
+  'busy',
+  'model_missing',
+  'declined',
+  'too_long',
+  'unreachable',
+  'failed',
+]);
+export type AssistantFailure = z.infer<typeof assistantFailure>;
+
+export const assistantMessage = z.strictObject({
+  id: uuid,
+  role: z.enum(['user', 'assistant']),
+  state: z.enum(['running', 'done', 'stopped', 'failed']),
+  parts: z.array(assistantPart),
+  failure: assistantFailure.optional(),
+  createdAt: z.string(),
+});
+export type AssistantMessage = z.infer<typeof assistantMessage>;
+
+const summary = z.strictObject({ id: uuid, title: z.string(), updatedAt: z.string() });
+export const assistantConversations = z.strictObject({ items: z.array(summary) });
+export const assistantConversation = summary.extend({ messages: z.array(assistantMessage) });
+export type AssistantConversation = z.infer<typeof assistantConversation>;
+export type AssistantConversationSummary = z.infer<typeof summary>;
+
+/** The answer to a question, as server-sent events. */
+export const assistantEvent = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('start'),
+    conversationId: uuid,
+    questionId: uuid,
+    answerId: uuid,
+  }),
+  z.strictObject({ type: z.literal('text'), text: z.string() }),
+  z.strictObject({ type: z.literal('tool'), name: z.string() }),
+  z.strictObject({ type: z.literal('tool-done'), ok: z.boolean() }),
+  z.strictObject({ type: z.literal('change-set'), id: z.string() }),
+  z.strictObject({
+    type: z.literal('end'),
+    state: z.enum(['done', 'stopped', 'failed']),
+    failure: assistantFailure.optional(),
+  }),
+]);
+export type AssistantEvent = z.infer<typeof assistantEvent>;
+
+/** Adds an event to what is already shown. The server and every screen use the same rule. */
+export function addAssistantEvent(parts: readonly AssistantPart[], event: AssistantEvent) {
+  const last = parts.at(-1);
+  switch (event.type) {
+    case 'text':
+      return last?.type === 'text'
+        ? [...parts.slice(0, -1), { ...last, text: last.text + event.text }]
+        : [...parts, event];
+    case 'tool':
+      return [...parts, event];
+    case 'tool-done': {
+      const index = parts.findIndex((part) => part.type === 'tool' && part.ok === undefined);
+      return parts.map((part, i) =>
+        i === index && part.type === 'tool' ? { ...part, ok: event.ok } : part,
+      );
+    }
+    case 'change-set':
+      return [...parts, event];
+    default:
+      return [...parts];
+  }
+}

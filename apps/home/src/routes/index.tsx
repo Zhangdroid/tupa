@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Brand, SignInScreen, useAccount } from '@tupa/account/react';
+import { AssistantButton } from '@tupa/assistant';
 import { AsyncButton, Button, Card, Ground, Icon, PageSwitch, Sheet } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
 import { useEffect, useState } from 'react';
@@ -92,9 +93,12 @@ const Apps = ({ name }: { name: string }) => {
   return (
     <div className="ta-page th-home">
       <Brand>
-        <Link to="/settings" className="th-me" aria-label={text.settings}>
-          {String.fromCodePoint(name.codePointAt(0) ?? 0x2022).toUpperCase()}
-        </Link>
+        <div className="th-corner">
+          <AssistantButton />
+          <Link to="/settings" className="th-me" aria-label={text.settings}>
+            {String.fromCodePoint(name.codePointAt(0) ?? 0x2022).toUpperCase()}
+          </Link>
+        </div>
       </Brand>
       <main>
         <header className="th-hero">

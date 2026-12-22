@@ -1,0 +1,229 @@
+.t-button.ts-open {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+}
+.ts-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ts-quiet {
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* As tall from the first word on as it soon will be, so it does not grow line by line. */
+.ts-chat {
+  min-height: min(420px, 48svh);
+  padding: 8px 0 4px;
+}
+.ts-start {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.ts-start p {
+  margin-bottom: 8px;
+  color: var(--t-muted);
+  text-wrap: pretty;
+}
+.ts-messages,
+.ts-answer {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ts-messages {
+  gap: 22px;
+}
+.ts-question {
+  justify-self: end;
+  max-width: 86%;
+  padding: 10px 16px;
+  border-radius: 22px;
+  background: var(--t-recess);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ts-words {
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.ts-words :is(ul, ol) {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 6px;
+}
+.ts-words strong {
+  font-weight: 700;
+}
+.ts-words a,
+.ts-setup a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.ts-failure {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.ts-changes.t-card {
+  padding: 18px 20px 20px;
+  display: grid;
+  gap: 12px;
+}
+.ts-changes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.ts-changes ul[data-off] {
+  color: var(--t-muted);
+}
+.ts-changes li {
+  display: flex;
+  gap: 12px;
+  line-height: 1.4;
+}
+.ts-changes li > small {
+  flex: none;
+  min-width: 48px;
+}
+.ts-changes small {
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 22px;
+}
+.ts-changes li span {
+  overflow-wrap: anywhere;
+}
+.ts-changes li span small {
+  display: block;
+}
+.ts-changes > .t-ghost {
+  justify-self: start;
+  margin: -6px -14px;
+}
+.ts-changes > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ts-changes > div .t-button {
+  flex: 1 1 120px;
+}
+
+.ts-ask {
+  display: grid;
+  gap: 6px;
+}
+.ts-refusal {
+  color: var(--t-danger);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ts-refusal:empty {
+  display: none;
+}
+.ts-write {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+.ts-write .t-field {
+  flex: 1;
+}
+.ts-write textarea {
+  max-height: 30svh;
+}
+.t-sheet-footer .ts-write .t-button {
+  flex: none;
+  width: auto;
+}
+.t-sheet-footer .ts-write .t-icon-only {
+  width: 50px;
+}
+.ts-more {
+  display: flex;
+  margin: 0 -14px -14px;
+}
+.t-sheet-footer .ts-more .t-button {
+  width: auto;
+  flex: 0 1 auto;
+  padding: 0 14px;
+  color: var(--t-muted);
+  font-size: 14px;
+}
+.t-sheet-footer .ts-more .t-button:last-child {
+  margin-left: auto;
+}
+.ts-more .t-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ts-earlier {
+  display: grid;
+  gap: 12px;
+  min-height: min(420px, 48svh);
+  align-content: start;
+}
+.ts-earlier ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ts-earlier li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+}
+.ts-earlier li > button:first-child {
+  flex: 1;
+  padding: 8px 0;
+  text-align: start;
+}
+.ts-earlier li > button:first-child span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ts-earlier small {
+  color: var(--t-muted);
+  font-size: 14px;
+}
+
+.ts-section > p,
+.ts-setup > p:first-child {
+  color: var(--t-muted);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.ts-setup,
+.ts-setup form {
+  display: grid;
+  gap: 14px;
+}
+.ts-setup form > .t-button,
+.ts-setup > .t-button {
+  justify-self: stretch;
+}
+.ts-off {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}

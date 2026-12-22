@@ -1,6 +1,8 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
 import account from '@tupa/account/styles.css?url';
 import { AccountProvider, pageScript, useSavedScheme } from '@tupa/account/react';
+import { AssistantProvider } from '@tupa/assistant';
+import assistant from '@tupa/assistant/styles.css?url';
 import { Stage } from '@tupa/controls';
 import controls from '@tupa/controls/styles.css?url';
 import { type ReactNode, useEffect } from 'react';
@@ -27,9 +29,11 @@ const Root = () => {
   useSavedScheme();
   return (
     <AccountProvider language={language}>
-      <Stage>
-        <Outlet />
-      </Stage>
+      <AssistantProvider>
+        <Stage>
+          <Outlet />
+        </Stage>
+      </AssistantProvider>
     </AccountProvider>
   );
 };
@@ -46,6 +50,7 @@ export const Route = createRootRoute({
       { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' },
       { rel: 'stylesheet', href: controls },
       { rel: 'stylesheet', href: account },
+      { rel: 'stylesheet', href: assistant },
       { rel: 'stylesheet', href: home },
     ],
     scripts: [{ children: pageScript }],

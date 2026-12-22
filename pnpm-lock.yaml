@@ -206,6 +206,9 @@ importers:
       '@tupa/account':
         specifier: workspace:*
         version: link:../../packages/account
+      '@tupa/assistant':
+        specifier: workspace:*
+        version: link:../../packages/assistant
       '@tupa/controls':
         specifier: workspace:*
         version: link:../../design/web
@@ -345,6 +348,28 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+
+  packages/assistant:
+    dependencies:
+      '@tupa/account':
+        specifier: workspace:*
+        version: link:../account
+      '@tupa/controls':
+        specifier: workspace:*
+        version: link:../../design/web
+      '@tupa/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+      '@tupa/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
 
   packages/schemas:
     dependencies:

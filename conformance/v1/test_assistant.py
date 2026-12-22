@@ -1,0 +1,47 @@
+"""The assistant is private to one signed-in person. No case here contacts a model."""
+
+import uuid
+
+from wire import Case
+
+
+class Assistant(Case):
+    def test_off_until_the_person_adds_a_model(self):
+        state = self.other.get("assistant")
+        self.assertIsNone(state["settings"])
+        self.assertFalse(state["ownAddress"])
+        self.assertTrue(self.owner.get("assistant")["ownAddress"])
+        self.other.get("assistant/models", 409)
+        self.other.post("assistant/questions", {"text": "Hello"}, 409)
+        self.assertEqual(self.other.get("assistant/conversations"), {"items": []})
+        self.other.get("assistant/conversations/" + str(uuid.uuid4()), 404)
+        self.other.delete("assistant/conversations/" + str(uuid.uuid4()), 404)
+        self.other.delete("assistant/settings")
+
+    def test_invalid_settings_and_questions_are_rejected(self):
+        for invalid in ({}, {"provider": "unknown", "key": "disposable"},
+                        {"provider": "openai", "key": ""},
+                        {"provider": "openai", "key": "disposable", "extra": True}):
+            self.other.call("PUT", "assistant/settings", invalid, 400)
+        # A hosted provider needs a key.
+        self.other.call("PUT", "assistant/settings", {"provider": "openai"}, 422)
+        # Only the owner of the server may point it at an address of their own.
+        self.other.call("PUT", "assistant/settings",
+                        {"provider": "own", "endpoint": "https://example.invalid"}, 403)
+        # A key must not travel to another machine without encryption.
+        self.owner.call("PUT", "assistant/settings",
+                        {"provider": "own", "endpoint": "http://example.invalid"}, 422)
+        for invalid in ({}, {"text": " "}, {"text": "a" * 20001},
+                        {"text": "Hello", "conversationId": "bad"}):
+            self.other.post("assistant/questions", invalid, 400)
+        self.assertIsNone(self.owner.get("assistant")["settings"])
+
+    def test_tokens_of_programs_have_no_assistant(self):
+        issued = self.owner.post("me/tokens", {"scope": "write"}, 201)
+        program = self.public.as_token(issued["token"])
+        for path in ("assistant", "assistant/models", "assistant/conversations"):
+            program.get(path, 403)
+            self.public.get(path, 401)
+        program.delete("assistant/settings", 403)
+        program.post("assistant/questions", {"text": "Hello"}, 403)
+        program.call("PUT", "assistant/settings", {"provider": "openai", "key": "disposable"}, 403)

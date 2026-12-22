@@ -1,5 +1,15 @@
 import { changeSetPage, changeSetResult } from '@tupa/schemas/change-sets';
 import {
+  assistantConversation,
+  assistantConversations,
+  assistantEvent,
+  assistantModels,
+  type AssistantQuestion,
+  assistantSettings,
+  type AssistantSettingsInput,
+  assistantState,
+} from '@tupa/schemas/assistant';
+import {
   connectionApproved,
   connectionPreview,
   type ConnectionApprovalInput,
@@ -374,6 +384,55 @@ export class TupaClient implements SyncProvider {
         }
       >;
     }>('ai/models');
+  }
+  /** The assistant inside the apps: its settings, conversations and answers. */
+  readonly assistant = {
+    state: async () => assistantState.parse(await this.json('assistant')),
+    /** Checks the key or address with the provider before it saves anything. */
+    save: async (settings: AssistantSettingsInput) =>
+      assistantSettings.parse(await this.json('assistant/settings', 'PUT', settings)),
+    turnOff: async () => {
+      await this.send('assistant/settings', 'DELETE');
+    },
+    models: async () => assistantModels.parse(await this.json('assistant/models')).items,
+    conversations: async () =>
+      assistantConversations.parse(await this.json('assistant/conversations')).items,
+    conversation: async (id: string) =>
+      assistantConversation.parse(await this.json('assistant/conversations/' + id)),
+    remove: async (id: string) => {
+      await this.send('assistant/conversations/' + id, 'DELETE');
+    },
+    /** Yields the answer as it is written. Aborting stops the model and keeps what it wrote. */
+    ask: (question: AssistantQuestion, signal?: AbortSignal) => this.answer(question, signal),
+  };
+  private async *answer(question: AssistantQuestion, signal?: AbortSignal) {
+    const response = await this.send(
+      'assistant/questions',
+      'POST',
+      question,
+      true,
+      this.session(),
+      this.credentials.zoneId,
+      signal,
+    );
+    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        const frames = (buffer + value).split('\n\n');
+        buffer = frames.pop()!;
+        for (const frame of frames)
+          if (frame.startsWith('data: ')) {
+            // A newer server may send kinds of events that this client does not know.
+            const event = assistantEvent.safeParse(JSON.parse(frame.slice(6)));
+            if (event.success) yield event.data;
+          }
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
   }
   async planInference(request: PlanInput) {
     return inferencePlan.parse(await this.json('ai/plan', 'POST', request));

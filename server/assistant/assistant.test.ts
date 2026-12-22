@@ -1,0 +1,448 @@
+import { expect, it, vi } from 'vite-plus/test';
+import type { AssistantEvent, AssistantQuestion } from '@tupa/schemas/assistant';
+import { TupaClient } from '@tupa/sdk';
+import type { Platform } from '../core/platform';
+import { fixture } from '../runtime/test-installation';
+
+const key = 'sk-disposable-test-key';
+const status = (code: number, message?: string) =>
+  expect.objectContaining({ status: code, ...(message ? { message } : {}) });
+const sse = (...events: unknown[]) =>
+  events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join('');
+
+type Json = Record<string, unknown>;
+interface Sent {
+  url: string;
+  headers: Headers;
+  body: Json;
+}
+/** Answers like Anthropic. Each entry is one answer: blocks, and why it stopped. */
+const claude = (blocks: Json[], reason = 'end_turn') =>
+  sse(
+    { type: 'message_start', message: {} },
+    ...blocks.flatMap((block, index) => {
+      const { type } = block;
+      const [empty, delta] =
+        type === 'text'
+          ? [
+              { type, text: '' },
+              { type: 'text_delta', text: block.text },
+            ]
+          : type === 'thinking'
+            ? [
+                { type, thinking: '', signature: '' },
+                { type: 'signature_delta', signature: block.signature },
+              ]
+            : [
+                { ...block, input: {} },
+                { type: 'input_json_delta', partial_json: JSON.stringify(block.input) },
+              ];
+      return [
+        { type: 'content_block_start', index, content_block: empty },
+        { type: 'content_block_delta', index, delta },
+        { type: 'content_block_stop', index },
+      ];
+    }),
+    { type: 'message_delta', delta: { stop_reason: reason } },
+    { type: 'message_stop' },
+  );
+
+async function assistant(answers: (string | Response | ((sent: Sent) => string))[] = []) {
+  const base = await fixture();
+  const sent: Sent[] = [];
+  const platform: Platform = base.platform;
+  platform.assistantFetch = async (url, init) => {
+    const address = url instanceof Request ? url.url : String(url);
+    const headers = new Headers(init?.headers);
+    if (!init?.method) {
+      if (address.startsWith('http://127.0.0.1:11434'))
+        return address.endsWith('/api/tags')
+          ? Response.json({ models: [{ name: 'deepseek-r1:8b' }] })
+          : new Response(null, { status: 404 });
+      if (address.startsWith('http://127.0.0.1:8000'))
+        return address.endsWith('/v1/models')
+          ? Response.json({ data: [{ id: 'local' }] })
+          : new Response(null, { status: 404 });
+      if (!`${headers.get('x-api-key')}${headers.get('authorization')}`.includes(key))
+        return new Response('{}', { status: 401 });
+      return Response.json({
+        data: address.includes('openai')
+          ? [
+              { id: 'gpt-6-luna', created: 1 },
+              { id: 'gpt-6.2-sol', created: 3 },
+              { id: 'text-embedding-9', created: 4 },
+            ]
+          : address.includes('deepseek')
+            ? [{ id: 'deepseek-flash' }]
+            : [{ id: 'claude-sonnet-5-6' }, { id: 'claude-opus-5-6' }],
+      });
+    }
+    const request = { url: address, headers, body: JSON.parse(init.body as string) as Json };
+    sent.push(request);
+    const next = answers.shift();
+    if (next === undefined) throw Error('unexpected_request');
+    return next instanceof Response
+      ? next
+      : new Response(typeof next === 'function' ? next(request) : next);
+  };
+  const { client } = base;
+  const ask = async (question: AssistantQuestion, signal?: AbortSignal) => {
+    const events: AssistantEvent[] = [];
+    for await (const event of client.assistant.ask(question, signal)) events.push(event);
+    return events;
+  };
+  return { ...base, ask, sent };
+}
+const started = (events: AssistantEvent[]) => {
+  const [first] = events;
+  if (first?.type !== 'start') throw Error('no_start');
+  return first.conversationId;
+};
+
+it('keeps a key encrypted and never shows it again', async () => {
+  const { client, platform } = await assistant();
+  expect(await client.assistant.state()).toEqual({ settings: null, ownAddress: true });
+  await expect(client.assistant.save({ provider: 'anthropic', key: 'sk-another' })).rejects.toEqual(
+    status(422, 'key_rejected'),
+  );
+  const settings = await client.assistant.save({ provider: 'anthropic', key });
+  expect(settings).toEqual({
+    provider: 'anthropic',
+    model: 'claude-opus-5-6',
+    host: 'api.anthropic.com',
+    hasKey: true,
+  });
+  const [row] = await platform.db.all('SELECT * FROM assistant_settings');
+  expect(JSON.stringify(row)).not.toContain(key);
+  // Another model keeps the key. Another provider does not get it.
+  await client.assistant.save({ provider: 'anthropic', model: 'claude-sonnet-5-6' });
+  expect(await client.assistant.models()).toContain('claude-opus-5-6');
+  await expect(client.assistant.save({ provider: 'openai' })).rejects.toEqual(status(422));
+  await expect(client.assistant.save({ provider: 'anthropic', model: 'claude-9' })).rejects.toEqual(
+    status(422, 'model_missing'),
+  );
+  // A new server secret makes the saved key useless, not the server.
+  platform.pepper = 'changed';
+  expect((await client.assistant.state()).settings).toMatchObject({ hasKey: false });
+  await client.assistant.turnOff();
+  expect((await client.assistant.state()).settings).toBeNull();
+});
+
+it('reads records to answer, and gives the provider its own thoughts back', async () => {
+  const thought = { type: 'thinking', signature: 'signed' };
+  const { client, ask, sent } = await assistant([
+    claude(
+      [
+        thought,
+        { type: 'text', text: 'Let me look. ' },
+        { type: 'tool_use', id: 'one', name: 'find_records', input: { words: 'passport' } },
+      ],
+      'tool_use',
+    ),
+    claude([{ type: 'text', text: 'It is in the desk.' }]),
+    claude([{ type: 'text', text: 'You are welcome.' }]),
+  ]);
+  await client.create('tupa.note', { title: 'Passport', content: 'In the top drawer of the desk' });
+  await client.assistant.save({ provider: 'anthropic', key });
+  const events = await ask({
+    text: 'Where is my passport?',
+    context: { app: 'trip', timeZone: 'America/Los_Angeles' },
+  });
+  expect(events.map(({ type }) => type)).toEqual([
+    'start',
+    'text',
+    'tool',
+    'tool-done',
+    'text',
+    'end',
+  ]);
+  const [first, second] = sent;
+  expect(first!.headers.get('x-api-key')).toBe(key);
+  expect(JSON.stringify(first!.body.messages)).toContain('America/Los_Angeles');
+  const follow = second!.body.messages as { role: string; content: Json[] }[];
+  expect(follow[1]!.content[0]).toMatchObject(thought);
+  expect(JSON.stringify(follow[2])).toContain('top drawer');
+
+  const conversationId = started(events);
+  await ask({ conversationId, text: 'Thanks' });
+  // The third request repeats the second word for word and adds to it.
+  const third = sent[2]!.body;
+  expect((third.messages as Json[]).slice(0, 3)).toEqual(follow);
+  expect(third.system).toEqual(second!.body.system);
+  const saved = await client.assistant.conversation(conversationId);
+  expect(saved.messages.map(({ state }) => state)).toEqual(['done', 'done', 'done', 'done']);
+  expect(saved.messages[1]!.parts).toEqual([
+    { type: 'text', text: 'Let me look. ' },
+    { type: 'tool', name: 'find_records', ok: true },
+    { type: 'text', text: 'It is in the desk.' },
+  ]);
+  expect(saved.messages[0]!.parts).toEqual([{ type: 'text', text: 'Where is my passport?' }]);
+});
+
+it('continues a conversation with another provider, in words only', async () => {
+  const { client, ask, sent } = await assistant([
+    claude([
+      { type: 'thinking', signature: 'private' },
+      { type: 'text', text: 'Kyoto, then.' },
+    ]),
+    sse(
+      { type: 'response.output_item.done', item: { type: 'reasoning', encrypted_content: 'x' } },
+      {
+        type: 'response.output_item.done',
+        item: {
+          type: 'function_call',
+          call_id: 'c1',
+          name: 'describe_library',
+          arguments: '{}',
+        },
+      },
+      { type: 'response.completed', response: {} },
+    ),
+    sse(
+      { type: 'response.output_text.delta', delta: 'You have ' },
+      { type: 'response.output_text.delta', delta: 'no trips.' },
+      {
+        type: 'response.output_item.done',
+        item: { type: 'message', role: 'assistant', content: [] },
+      },
+      { type: 'response.completed', response: {} },
+    ),
+  ]);
+  await client.assistant.save({ provider: 'anthropic', key });
+  const conversationId = started(await ask({ text: 'Where should I go?' }));
+  expect(await client.assistant.save({ provider: 'openai', key })).toMatchObject({
+    model: 'gpt-6.2-sol',
+  });
+  expect(await client.assistant.models()).toEqual(['gpt-6.2-sol', 'gpt-6-luna']);
+  const events = await ask({ conversationId, text: 'Which trips do I have?' });
+  expect(events.at(-1)).toEqual({ type: 'end', state: 'done' });
+  const [, first, second] = sent;
+  expect(first!.url).toBe('https://api.openai.com/v1/responses');
+  expect(first!.body).toMatchObject({ store: false });
+  expect(JSON.stringify(first!.body)).toContain('Kyoto, then.');
+  expect(JSON.stringify(first!.body)).not.toContain('private"');
+  const input = second!.body.input as Json[];
+  expect(input.slice(-3)).toMatchObject([
+    { type: 'reasoning', encrypted_content: 'x' },
+    { type: 'function_call' },
+    { type: 'function_call_output', call_id: 'c1' },
+  ]);
+});
+
+it('works with a model at home, and hears about calls that are not valid', async () => {
+  const lines = (...values: unknown[]) => values.map((v) => JSON.stringify(v) + '\n').join('');
+  const { client, ask, sent } = await assistant([
+    lines({
+      message: {
+        thinking: 'hm',
+        tool_calls: [
+          { function: { name: 'get_record', arguments: { id: 'nonsense' } } },
+          { function: { name: 'erase_everything', arguments: {} } },
+        ],
+      },
+      done: true,
+      done_reason: 'stop',
+    }),
+    lines({ message: { content: 'Sorry.' } }, { done: true, done_reason: 'stop', message: {} }),
+    sse({ choices: [{ delta: { content: 'Hello' }, finish_reason: 'stop' }] }),
+  ]);
+  const settings = await client.assistant.save({
+    provider: 'own',
+    endpoint: 'http://127.0.0.1:11434',
+  });
+  expect(settings).toMatchObject({ model: 'deepseek-r1:8b', endpoint: 'http://127.0.0.1:11434' });
+  const events = await ask({ text: 'Hi' });
+  expect(events.at(-1)).toEqual({ type: 'end', state: 'done' });
+  expect(sent[1]!.url).toBe('http://127.0.0.1:11434/api/chat');
+  const messages = sent[1]!.body.messages as Json[];
+  expect(messages.at(-3)).toMatchObject({ role: 'assistant', thinking: 'hm' });
+  expect(messages.at(-2)).toMatchObject({ role: 'tool', tool_name: 'get_record' });
+  expect(messages.at(-1)!.content).toBe('There is no such tool.');
+
+  await client.assistant.save({ provider: 'own', endpoint: 'http://127.0.0.1:8000/v1/' });
+  await ask({ text: 'Hi' });
+  expect(sent[2]!.url).toBe('http://127.0.0.1:8000/v1/chat/completions');
+  await expect(
+    client.assistant.save({ provider: 'own', endpoint: 'http://192.168.1.4:11434' }),
+  ).rejects.toEqual(status(422, 'invalid_endpoint'));
+});
+
+it('says why a provider refused, and keeps the question', async () => {
+  const { client, ask } = await assistant([
+    new Response('{"error":{"message":"Your credit balance is too low for: my secret"}}', {
+      status: 400,
+    }),
+    sse({ type: 'message_start' }),
+    claude([], 'refusal'),
+  ]);
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  await client.assistant.save({ provider: 'anthropic', key });
+  const events = await ask({ text: 'my secret' });
+  expect(events.at(-1)).toEqual({ type: 'end', state: 'failed', failure: 'no_credit' });
+  const conversationId = started(events);
+  // The connection to the provider broke before the end.
+  expect((await ask({ conversationId, text: 'again' })).at(-1)).toMatchObject({
+    failure: 'failed',
+  });
+  expect((await ask({ conversationId, text: 'again' })).at(-1)).toMatchObject({
+    failure: 'declined',
+  });
+  const { messages } = await client.assistant.conversation(conversationId);
+  expect(messages.map(({ state }) => state)).toEqual([
+    'done',
+    'failed',
+    'done',
+    'failed',
+    'done',
+    'failed',
+  ]);
+  expect(JSON.stringify(log.mock.calls)).not.toContain('secret');
+  log.mockRestore();
+});
+
+it('stops when the person stops it', async () => {
+  let release = () => {};
+  const { client, platform, ask } = await assistant([
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(
+              sse(
+                { type: 'content_block_start', index: 0, content_block: { type: 'text' } },
+                {
+                  type: 'content_block_delta',
+                  index: 0,
+                  delta: { type: 'text_delta', text: 'Half' },
+                },
+              ),
+            ),
+          );
+          release = () => controller.error(new Error('gone'));
+        },
+      }),
+    ),
+    claude([{ type: 'text', text: 'Whole.' }]),
+  ]);
+  await client.assistant.save({ provider: 'anthropic', key });
+  const stop = new AbortController();
+  let conversationId = '';
+  for await (const event of client.assistant.ask({ text: 'Tell me' }, stop.signal)) {
+    if (event.type === 'start') conversationId = event.conversationId;
+    if (event.type === 'text') break;
+  }
+  stop.abort();
+  release();
+  await vi.waitFor(async () => {
+    const [row] = await platform.db.all<{ state: string; body: string }>(
+      "SELECT state,body FROM assistant_messages WHERE role='assistant'",
+    );
+    expect(row).toMatchObject({ state: 'stopped' });
+    expect(row!.body).toContain('Half');
+  });
+  expect((await ask({ conversationId, text: 'Go on' })).at(-1)).toMatchObject({ state: 'done' });
+});
+
+it('belongs to one person', async () => {
+  const { client, platform, transport, ask, post } = await assistant([
+    claude([{ type: 'text', text: 'Hello.' }]),
+  ]);
+  await client.assistant.save({ provider: 'anthropic', key });
+  const conversationId = started(await ask({ text: 'Hi' }));
+  const other = new TupaClient('https://example.test', undefined, transport);
+  await other.register('other@example.test', 'only a disposable fixture');
+  expect(await other.assistant.conversations()).toEqual([]);
+  await expect(other.assistant.conversation(conversationId)).rejects.toEqual(status(404));
+  await expect(other.assistant.remove(conversationId)).rejects.toEqual(status(404));
+  await expect(
+    other.assistant.save({ provider: 'own', endpoint: 'http://127.0.0.1:11434' }),
+  ).rejects.toEqual(status(403, 'owner_required'));
+  await expect(other.assistant.ask({ text: 'Hi' }).next()).rejects.toEqual(
+    status(409, 'assistant_off'),
+  );
+  // Tokens for programs reach neither the key nor the conversations.
+  const { token } = await post('me/tokens', { scope: 'write' });
+  const program = new TupaClient('https://example.test', { accessToken: token }, transport);
+  await expect(program.assistant.state()).rejects.toEqual(status(403, 'session_required'));
+  await client.assistant.remove(conversationId);
+  expect(await platform.db.all('SELECT 1 FROM assistant_messages')).toEqual([]);
+});
+
+it('finds records in every zone of the person, and in no other', async () => {
+  const { client, platform, transport } = await assistant();
+  const { memoryTools } = await import('../tools/memory');
+  const other = new TupaClient('https://example.test', undefined, transport);
+  await other.register('other@example.test', 'only a disposable fixture');
+  const theirs = await other.create('tupa.note', { title: 'Ramen', content: 'Not yours' });
+  await client.create('tupa.note', { title: 'Ramen in Kyoto', content: 'Closed on Monday' });
+  const [me] = await platform.db.all<{ id: string; space: string }>(
+    "SELECT u.id,s.id AS space FROM users u JOIN spaces s ON s.owner=u.id WHERE u.email='owner@example.test'",
+  );
+  const principal = { user: me!.id, space: me!.space, scope: 'session', zone: null } as never;
+  const tools = new Map(memoryTools(platform, principal).map((tool) => [tool.name, tool]));
+  const call = (name: string, input: unknown) => {
+    const tool = tools.get(name)!;
+    return tool.run(tool.input.parse(input) as never);
+  };
+  expect(await call('find_records', { words: 'ramen' })).toMatchObject({
+    items: [{ payload: { title: 'Ramen in Kyoto' } }],
+    next: null,
+  });
+  await expect(call('get_record', { id: theirs.id })).rejects.toEqual(status(404));
+  expect(await call('describe_library', {})).toMatchObject({
+    types: [{ type: 'tupa.note', count: 1 }],
+  });
+});
+
+it('proposes a trip, and hears later that the person accepted it', async () => {
+  const { client, ask, sent } = await assistant([
+    claude(
+      [
+        {
+          type: 'tool_use',
+          id: 'one',
+          name: 'propose_trip',
+          input: {
+            title: 'San Diego',
+            destinations: [{ name: 'San Diego' }],
+            timeZone: 'America/Los_Angeles',
+            startDay: '2027-02-12',
+            endDay: '2027-02-14',
+            plans: [{ title: 'Zoo', kind: 'activity', day: '2027-02-13' }],
+          },
+        },
+      ],
+      'tool_use',
+    ),
+    claude([{ type: 'text', text: 'Two nights, with the zoo on Saturday.' }]),
+    claude([{ type: 'text', text: 'Good.' }]),
+  ]);
+  await client.assistant.save({ provider: 'anthropic', key });
+  const events = await ask({ text: 'Plan San Diego' });
+  const proposed = events.find((event) => event.type === 'change-set');
+  expect(proposed).toBeDefined();
+  const { id } = proposed as { id: string };
+  expect(await client.changeSet(id)).toMatchObject({ status: 'proposed', app: 'trip' });
+  await client.applyChangeSet(id);
+  await ask({ conversationId: started(events), text: 'Thanks' });
+  expect(JSON.stringify((sent[2]!.body.messages as Json[]).at(-1))).toContain('accepted and saved');
+});
+
+it('lets a new question take over from one that never ended', async () => {
+  const silent = new Response(new ReadableStream());
+  const { client, platform, ask, sent } = await assistant([
+    silent,
+    claude([{ type: 'text', text: 'Here.' }]),
+  ]);
+  await client.assistant.save({ provider: 'anthropic', key });
+  const lost = client.assistant.ask({ text: 'Tell me' });
+  const { value } = await lost.next();
+  const conversationId = started([value!]);
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect((await ask({ conversationId, text: 'Are you there?' })).at(-1)).toMatchObject({
+    state: 'done',
+  });
+  await lost.return(undefined);
+  const states = await platform.db.all('SELECT state FROM assistant_messages ORDER BY seq');
+  expect(states.map(({ state }) => state)).toEqual(['done', 'stopped', 'done', 'done']);
+});

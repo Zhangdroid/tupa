@@ -1,0 +1,151 @@
+import { useAccount } from '@tupa/account/react';
+import { IconButton } from '@tupa/controls';
+import type { AssistantState } from '@tupa/schemas/assistant';
+import type { ChangeSet } from '@tupa/schemas/change-sets';
+import type { TupaClient } from '@tupa/sdk';
+import { type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Chat } from './chat';
+import { type Assistant, Context, type OpenRecord } from './context';
+import { Conversation } from './conversation';
+import { assistantMessages } from './messages';
+
+export interface AssistantProviderProps {
+  /** The path of the app, such as `trip`. */
+  app?: string;
+  /** Runs after a suggestion was saved or undone, so the app can fetch the changes. */
+  onSaved?: (set: ChangeSet) => void;
+  children: ReactNode;
+}
+
+const remembered = 'tupa.assistant';
+
+/** Put it inside `AccountProvider`, around the app. It holds the one assistant sheet. */
+export const AssistantProvider = ({ children, ...props }: AssistantProviderProps) => {
+  const { state, account } = useAccount();
+  const user = state.status === 'signed-in' ? state.user.id : undefined;
+  const [assistant, setAssistant] = useState<Assistant | null>(null);
+  return (
+    <Context value={user ? assistant : null}>
+      {children}
+      {/* Another person starts with nothing of the one before. */}
+      {user && account && (
+        <Session key={user} client={account.client} publish={setAssistant} {...props} />
+      )}
+    </Context>
+  );
+};
+
+/** Stands next to the app instead of around it, so signing in never rebuilds the page. */
+function Session({
+  client,
+  app,
+  onSaved,
+  publish,
+}: Omit<AssistantProviderProps, 'children'> & {
+  client: TupaClient;
+  publish: (assistant: Assistant | null) => void;
+}) {
+  const { language } = useAccount();
+  const text = assistantMessages(language);
+  const [isOpen, setOpen] = useState(false);
+  const [state, setState] = useState<AssistantState>();
+  const openRecord = useRef<OpenRecord | undefined>(undefined);
+  const saved = useRef(onSaved);
+  saved.current = onSaved;
+  const [conversation] = useState(
+    () =>
+      new Conversation(client, (id) => {
+        try {
+          if (id) sessionStorage.setItem(remembered, id);
+          else sessionStorage.removeItem(remembered);
+        } catch {
+          // Without storage the next app starts a new conversation.
+        }
+      }),
+  );
+  const [question, setQuestion] = useState<string>();
+
+  const open = useCallback((next?: string) => {
+    setQuestion(next);
+    setOpen(true);
+  }, []);
+  const started = useRef(false);
+  useEffect(() => {
+    if (!isOpen) return;
+    // Read again each time, because another app or device may have changed it.
+    client.assistant.state().then(setState, () => {});
+    if (started.current) return;
+    started.current = true;
+    let id;
+    try {
+      id = sessionStorage.getItem(remembered);
+    } catch {
+      // The same as nothing remembered.
+    }
+    if (id) void conversation.open(id);
+  }, [client, conversation, isOpen]);
+  useEffect(() => () => conversation.stop(), [conversation]);
+
+  const assistant = useMemo<Assistant>(
+    () => ({
+      client,
+      text,
+      language,
+      app,
+      conversation,
+      state,
+      setState,
+      openRecord,
+      onSaved: (set) => saved.current?.(set),
+      open,
+    }),
+    [app, client, conversation, language, open, state, text],
+  );
+  useEffect(() => publish(assistant), [assistant, publish]);
+  useEffect(() => () => publish(null), [publish]);
+
+  return (
+    <Context value={assistant}>
+      <Chat
+        isOpen={isOpen}
+        onOpenChange={setOpen}
+        question={question}
+        onAsked={() => setQuestion(undefined)}
+      />
+    </Context>
+  );
+}
+
+/** For an app that opens the assistant from a place of its own. `null` while signed out. */
+export const useAssistant = () => {
+  const assistant = use(Context);
+  return assistant && { open: assistant.open };
+};
+
+/** Tells the assistant what is on the screen, so "this trip" means something. */
+export const useOpenRecord = (record: OpenRecord | undefined) => {
+  const target = use(Context)?.openRecord;
+  const [type, id, title] = [record?.type, record?.id, record?.title];
+  useEffect(() => {
+    if (!target || !type || !id) return;
+    const mine = { type, id, title: (title ?? '').slice(0, 200) };
+    target.current = mine;
+    return () => {
+      if (target.current === mine) target.current = undefined;
+    };
+  }, [target, type, id, title]);
+};
+
+/** Stands in front of the avatar at the top right of every app. Shows nothing while signed out. */
+export const AssistantButton = () => {
+  const assistant = use(Context);
+  if (!assistant) return null;
+  return (
+    <IconButton
+      icon="chat"
+      className="ts-open"
+      label={assistant.text.open}
+      onClick={() => assistant.open()}
+    />
+  );
+};

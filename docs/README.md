@@ -56,6 +56,7 @@ _The picture shows the product idea._
 
 - [Search](memory/search.md) and [search by region](memory/regions.md)
 - [Give an assistant the right context](memory/context.md)
+- [The assistant inside the apps](memory/assistant.md)
 - [Connect a model](memory/cloud-ai.md)
 - [Connect an AI agent through MCP](memory/cloud-mcp.md)
 - [Let ChatGPT or Claude sign in](memory/connect-ai.md)
