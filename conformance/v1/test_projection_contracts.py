@@ -116,3 +116,43 @@ class ProjectionContracts(Case):
         replacement = self.owner.post("me/projection-grants", request, 201)
         self.owner.delete(path)
         self.public.as_token(replacement["token"]).get("projections", 401)
+
+    def test_migration_preserves_consent(self):
+        path = "me/apps/example.journal"
+        kind = "example.journal.entry"
+        title = {"type": "text"}
+        spec = {"fields": {"title": title}, "projects": ["title"]}
+        manifest = {"version": 2, "appId": "example.journal", "revision": 1, "types": {kind: spec}}
+        self.owner.call("PUT", path, manifest)
+        self.addCleanup(self.owner.delete, path)
+        purpose = "app.selected.v1:example.journal.entry:title=text"
+        policy = {"zoneId": self.zone, "purpose": purpose, "enabled": True}
+        self.owner.post("me/projection-policy", policy, 204)
+        member = self.api.create("tupa.participant", {"name": "Member"})
+        reference = {"zoneId": self.zone, "participantId": member["id"]}
+        binding = self.owner.post("me/bindings", reference, 201)
+        request = {"bindingId": binding["id"], "appId": "example.tasks", "purpose": purpose}
+        grant = self.owner.post("me/projection-grants", request, 201)
+        reader = self.public.as_token(grant["token"])
+        selection = {"participantId": member["id"], "selected": True, "purpose": purpose}
+        self.api.create(kind, {"title": "Shared", "personalSelectionV1": selection})
+        self.api.create(kind, {"title": "Unselected"})
+        self.api.create(kind, {"personalSelectionV1": selection})
+        before = reader.get("projections")
+        self.assertEqual([i["values"] for i in before["items"]], [{"title": "Shared"}])
+
+        # Filling a missing projected field would silently publish an entry.
+        default = {"type": "text", "required": True, "initial": "Private"}
+        rejected = {**spec, "fields": {"title": default}}
+        self.owner.call("PUT", path, dict(manifest, revision=2, types={kind: rejected}), 400)
+        revised = {**spec, "fields": {"title": title, "status": default}}
+        self.owner.call("PUT", path, dict(manifest, revision=2, types={kind: revised}))
+        backfill = {"zoneId": self.zone, "revision": 2, "confirm": True}
+        self.assertEqual(self.owner.post(path + "/migrate", backfill)["changed"], 3)
+        self.assertEqual(reader.get("projections"), before)
+        # A stale removal cannot revoke the active grant. An approved removal does.
+        removed = {"fields": revised["fields"]}
+        self.owner.call("PUT", path, dict(manifest, types={kind: removed}), 409)
+        self.assertEqual(reader.get("projections"), before)
+        self.owner.call("PUT", path, dict(manifest, revision=3, types={kind: removed}))
+        reader.get("projections", 401)
