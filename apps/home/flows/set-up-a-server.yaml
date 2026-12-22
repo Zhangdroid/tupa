@@ -1,0 +1,52 @@
+appId: one.tupa.home
+name: Take over a new server, and come back with a passkey
+tags:
+  - server
+  - no-owner
+---
+- launchApp:
+    label: Open a server that nobody owns yet
+- openLink:
+    link: ${SETUP_LINK}
+    label: Open the link that the installation printed
+- tapOn:
+    text: Continue with a passkey
+    label: Go on without a name
+- assertVisible:
+    text: Enter your name\.
+    label: It asks for the name
+- tapOn:
+    text: Your name
+    label: Fill in the name
+- inputText: Dana Reyes
+- tapOn:
+    text: Email
+    label: And an address
+- inputText: ${EMAIL}
+- tapOn:
+    text: Continue with a passkey
+    label: Make a passkey instead of a password
+- assertVisible:
+    text: Keep a way back in
+    label: Six codes for the day the passkey is lost
+- tapOn:
+    text: Copy
+    label: Copy them
+- tapOn:
+    text: I saved them
+    label: They are in a safe place
+- assertVisible:
+    text: Good .*, Dana.*
+    label: The server is Dana’s
+- tapOn:
+    text: .*Settings.*
+    label: Open the settings
+- longPressOn:
+    text: Hold to sign out
+    label: Sign out
+- tapOn:
+    text: Use a passkey
+    label: Come back with the passkey
+- assertVisible:
+    text: Good .*, Dana.*
+    label: Signed in, without typing anything
