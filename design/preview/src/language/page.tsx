@@ -2,6 +2,7 @@ import {
   Button,
   Card,
   Ground,
+  Headline,
   Icon,
   type IconName,
   Niche,
@@ -11,6 +12,7 @@ import {
   TextField,
   Trail,
   usePrefersDark,
+  Words as Emphasis,
 } from '@tupa/controls';
 import { palettes, Scene } from '@tupa/scenes';
 import { type ReactNode, useState } from 'react';
@@ -36,6 +38,7 @@ export const LanguagePage = ({ t, controls }: { t: Words; controls?: ReactNode }
     <Moving t={t} />
     <Plainly t={t} />
     <Type t={t} />
+    <Strong t={t} />
     <Materials t={t} />
     <footer className="l-foot">
       <Ground stones light="50%" />
@@ -522,6 +525,43 @@ const Type = ({ t }: { t: Words }) => (
     </dl>
   </section>
 );
+
+const Strong = ({ t }: { t: Words }) => {
+  const s = t.strong;
+  const plain = (text: string) => text.replaceAll('*', '');
+  return (
+    <section className="l-wide l-section">
+      <Headline lit of={s.title} />
+      <p className="t-lead">
+        <Emphasis of={s.lead} />
+      </p>
+      <div className="l-pair">
+        <figure>
+          <Card className="l-show l-strong">
+            <Headline as="h3" of={s.lines} />
+          </Card>
+          <figcaption>
+            <Icon name="check" />
+            <span>
+              <b>{t.yes}</b> {s.yes}
+            </span>
+          </figcaption>
+        </figure>
+        <figure data-no="">
+          <Card className="l-show l-strong">
+            <Headline as="h3" of={s.lines.map(plain)} />
+          </Card>
+          <figcaption>
+            <Icon name="close" />
+            <span>
+              <b>{t.no}</b> {s.no}
+            </span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+  );
+};
 
 const Materials = ({ t }: { t: Words }) => (
   <section className="l-wide l-section">

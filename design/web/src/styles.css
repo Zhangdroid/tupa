@@ -1928,6 +1928,72 @@ html:not(:has(dialog[open])) .t-glass-top {
   font-size: 14px;
   line-height: 1.5;
 }
+/* The main words of a text are heavy and dark. A large line makes the rest thin and pale. The rest
+   is close to the limit of 4.5:1, so never paler. :where() lets an app adjust it over a picture. */
+:is(.t-display, .t-title):where(:has(strong)) {
+  font-weight: 370;
+  color: color-mix(in oklab, var(--t-ink) 60%, var(--t-page));
+}
+:is(.t-display, .t-title) strong {
+  font-weight: 800;
+  color: var(--t-ink);
+}
+.t-lead strong {
+  font-weight: 700;
+  color: var(--t-ink);
+}
+@property --x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --near {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+[data-lit]:is(.t-display, .t-title) {
+  width: fit-content;
+  transition: --near 0.5s;
+}
+[data-lit]:is(.t-display, .t-title) strong {
+  /* The lamp of the pictures, dark enough to read on a light page. */
+  --lamp: light-dark(#96540f, #ffcd82);
+  --light: color-mix(in oklab, var(--lamp) calc(var(--near) * 70%), transparent);
+  background:
+    radial-gradient(circle 2.6em at var(--x) var(--y, 50%), var(--light), transparent),
+    linear-gradient(100deg, var(--t-ink) 30%, color-mix(in oklab, var(--lamp) 26%, var(--t-ink)));
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+@media (hover: hover) {
+  [data-lit]:is(.t-display, .t-title):hover {
+    --near: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-lit='arrived'] strong {
+    animation: t-pass 1.7s 0.25s ease-in-out;
+  }
+}
+@media (forced-colors: active) {
+  [data-lit] strong {
+    -webkit-text-fill-color: currentColor;
+  }
+}
+@keyframes t-pass {
+  from {
+    --x: -2.6em;
+    --near: 1;
+  }
+  80% {
+    --near: 1;
+  }
+  to {
+    --x: 9em;
+    --near: 0;
+  }
+}
 :lang(zh) :is(.t-display, .t-title) {
   line-height: 1.2;
   letter-spacing: -0.01em;

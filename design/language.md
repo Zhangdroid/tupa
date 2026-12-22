@@ -19,7 +19,8 @@ If a screen needs something that is not here, first try to do without it. If it 
 ## Light
 
 - One warm light in a group, on the thing that is chosen, open or active. The rest stay dark. `Niche` does this.
-- Light never colors a button, a word or a background, and is never there for mood alone.
+- Light never colors a button, a background or small text, and is never there for mood alone.
+- **Owner.** The largest headline on a screen may carry a faint trace of light, only on its main words. It passes over them once when the headline arrives and follows the mouse. With reduced motion it does not pass. `<Headline lit>` does this.
 - On and selected use the ink, as controls do. Light is for things and places, not for switches.
 - An icon may carry its own small opening of light. In a group with a choice, only the chosen one shows it.
 
@@ -106,7 +107,7 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 
 ## Text
 
-One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy comes from size and space, not from color or capitals.
+One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy comes from size, space and emphasis, not from a color other than ink or from capitals.
 
 | Size    | Class       | Pixels   | Use                   |
 | ------- | ----------- | -------- | --------------------- |
@@ -117,6 +118,20 @@ One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy
 | Small   | `t-small`   | 14       | Hints and footers     |
 
 `t-lead` is the paragraph under a display or title. A compact app screen may start at Title.
+
+**Owner.** The words that matter stand out, and the rest steps back. Someone who reads only the strong words still gets the message: “**Photos** in one cloud. **Mail** in another. **Bills** in a third.”
+
+| Where             | Main words       | The rest                          | How many                                       |
+| ----------------- | ---------------- | --------------------------------- | ---------------------------------------------- |
+| Display and Title | 800, in full ink | 370, in 60% ink                   | One or two words, or a short phrase, on a line |
+| `t-lead`          | 700, in full ink | Normal weight, in the muted color | At most two short phrases                      |
+
+- Over a moving picture or a photo the rest is darker and heavier, up to 430 in 90% ink, until it reaches 4.5:1 at the worst spot. On the plain page 60% is the limit, so never go paler.
+- Emphasis is weight and ink only. No other color, underline, italics or capitals.
+- A block with its own heading needs no more emphasis, so its text has none. Buttons, labels, forms, tables, errors and hints have none either.
+- A short title that is one name or one thing, such as “Settings” or “Kyoto 2027”, stays 700 as a whole.
+- Choose the main words again in each language. Do not mark the translation of the English ones by habit.
+- Put the main words between asterisks in the text, and use `<Headline of>` or `<Words of>`.
 
 ## Motion
 
@@ -146,6 +161,7 @@ One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy
 4. Is it finished in light, dark, on a phone and in Chinese?
 5. Does moving in and out of it feel natural, and still work with reduced motion?
 6. Which small detail would make someone smile, and is it true?
-7. Put it next to the website and the home page. Do they look like one house?
+7. Read only the strong words. Do they carry the message?
+8. Put it next to the website and the home page. Do they look like one house?
 
 Attach light and dark screenshots to the pull request, and name anything that is not covered here.
