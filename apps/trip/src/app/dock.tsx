@@ -57,10 +57,7 @@ export function AppDock() {
   return (
     <>
       {inside && match.search.view === 'plan' && <DayRail key={inside.record.id} trip={inside} />}
-      <Dock
-        {...(!match || inside ? { add } : {})}
-        labels={labels}
-      />
+      <Dock {...(!match || inside ? { add } : {})} labels={labels} />
     </>
   );
 }

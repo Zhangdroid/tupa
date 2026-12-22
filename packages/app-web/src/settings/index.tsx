@@ -1,5 +1,14 @@
 import { AccessSection, AccountSection, useAccount } from '@tupa/account/react';
-import { AvatarButton, Button, Card, Menu, Segmented, setScheme, Sheet, type Scheme } from '@tupa/controls';
+import {
+  AvatarButton,
+  Button,
+  Card,
+  Menu,
+  Segmented,
+  setScheme,
+  Sheet,
+  type Scheme,
+} from '@tupa/controls';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 import { languageNames, languages, useLanguageChoice, type Language } from '../i18n';
@@ -11,9 +20,7 @@ export function Avatar({ onClick }: { onClick: () => void }) {
   const t = useTranslations('settings');
   const { state } = useAccount();
   const user = state.status === 'signed-in' ? state.user : undefined;
-  return (
-    <AvatarButton name={user?.name || t('me')} label={t('title')} onClick={onClick} />
-  );
+  return <AvatarButton name={user?.name || t('me')} label={t('title')} onClick={onClick} />;
 }
 
 /** Settings open over the screen a person is on, so there is nothing to find the way back from. */
@@ -24,23 +31,24 @@ export function SettingsSheet({
 }: {
   open: boolean;
   onClose: () => void;
+  /** What this app adds below. */
   children?: ReactNode;
 }) {
   const t = useTranslations('settings');
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()} title={t('title')}>
-      <Settings>{children}</Settings>
+      <Settings />
+      {children}
     </Sheet>
   );
 }
 
-/** What every app has settings for: account, language, colors and sync. Children come first. */
-function Settings({ children }: { children?: ReactNode }) {
+/** What every app has settings for: account, language, colors and sync. */
+function Settings() {
   const t = useTranslations();
   const { demo, setDemo } = useSession();
   return (
     <div className="a-settings">
-      {children}
       {demo ? (
         <SettingsSection>
           <SettingsRow label={t('session.demo')} detail={t('session.demoBody')}>

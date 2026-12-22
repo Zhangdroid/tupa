@@ -27,6 +27,7 @@ export const dayInView = (trip: TripView) =>
 export function DayRail({ trip }: { trip: TripView }) {
   const t = useTranslations('trip');
   const formats = useFormats();
+  const chosen = useRef<string>(undefined);
   const row = useRef<HTMLDivElement>(null);
   const [day, setDay] = useState(() => openingDay(trip));
   const [shown, setShown] = useState(false);
@@ -40,24 +41,32 @@ export function DayRail({ trip }: { trip: TripView }) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const list = key.split(',');
-        const line = innerHeight * 0.36;
+        // Towards the end of the page the line moves down, so that the last days get their turn.
+        const rest = document.documentElement.scrollHeight - scrollY - innerHeight;
+        const line = Math.max(innerHeight * 0.36, innerHeight - 120 - rest);
         const tops = list.map((item) => sectionOf(item)?.getBoundingClientRect().top ?? Infinity);
         const at = tops.findLastIndex((top) => top <= line);
-        // At the end of the page the last day may be too short to reach the line.
-        const end = scrollY > 0 && scrollY + innerHeight >= document.body.scrollHeight - 4;
-        reading = list[end ? list.length - 1 : Math.max(0, at)];
-        // Before the days begin, the one that matters today is marked.
-        setDay(at < 0 ? undefined : reading);
-        if (at < 0) reading = undefined;
+        // A chosen day stays marked until the person scrolls. Before the days begin, today is.
+        reading = chosen.current ?? list[at];
+        setDay(reading);
         setShown(tops[0]! < innerHeight - 190);
       });
     };
     read();
+    const release = () => {
+      chosen.current = undefined;
+    };
+    addEventListener('wheel', release, { passive: true });
+    addEventListener('touchmove', release, { passive: true });
+    addEventListener('keydown', release);
     addEventListener('scroll', read, { passive: true });
     addEventListener('resize', read);
     return () => {
       reading = undefined;
       cancelAnimationFrame(frame);
+      removeEventListener('wheel', release);
+      removeEventListener('touchmove', release);
+      removeEventListener('keydown', release);
       removeEventListener('scroll', read);
       removeEventListener('resize', read);
     };
@@ -67,12 +76,12 @@ export function DayRail({ trip }: { trip: TripView }) {
   const marked = day ?? openingDay(trip);
   useEffect(() => {
     const box = row.current!;
-    const chosen = box.querySelector<HTMLElement>('[aria-current]');
-    if (!chosen) return;
+    const current = box.querySelector<HTMLElement>('[aria-current]');
+    if (!current) return;
     const first = !box.style.getPropertyValue('--span');
-    box.style.setProperty('--at', `${chosen.offsetLeft}px`);
-    box.style.setProperty('--span', `${chosen.offsetWidth}px`);
-    const left = chosen.offsetLeft - (box.clientWidth - chosen.offsetWidth) / 2;
+    box.style.setProperty('--at', `${current.offsetLeft}px`);
+    box.style.setProperty('--span', `${current.offsetWidth}px`);
+    const left = current.offsetLeft - (box.clientWidth - current.offsetWidth) / 2;
     box.scrollTo({ left, behavior: first || calm() ? 'instant' : 'smooth' });
   }, [marked, key]);
 
@@ -89,7 +98,10 @@ export function DayRail({ trip }: { trip: TripView }) {
             aria-label={formats.longDay(item)}
             data-today={item === now || undefined}
             data-empty={!trip.days[index]!.stops.length || undefined}
-            onClick={() => showDay(item)}
+            onClick={() => {
+              chosen.current = item;
+              showDay(item);
+            }}
           >
             <small>{formats.weekday(item)}</small>
             <b className="t-num">{Number(item.slice(8))}</b>

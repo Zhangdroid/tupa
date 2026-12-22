@@ -317,8 +317,21 @@ details[open] > summary > svg:last-child {
 :root:has(.trip[data-photo]) .t-glass-under {
   view-transition-name: trip-photo;
 }
+/* The words lie over the photo, so they cannot stay in the picture of the page behind it. */
+.trip[data-photo] {
+  view-transition-name: trip-words;
+}
+::view-transition-old(trip-words) {
+  animation-duration: 0.14s;
+}
+/* The words wait until the photo is almost in place. */
+::view-transition-new(trip-words):only-child {
+  animation-delay: 0.22s;
+}
 ::view-transition-group(trip-photo) {
   z-index: -1;
+  /* Other parts stay where they are, see the controls. This one travels. */
+  animation: revert;
   animation-duration: 0.5s;
   animation-timing-function: var(--t-ease-out);
 }
@@ -331,6 +344,10 @@ details[open] > summary > svg:last-child {
   height: 100%;
   width: 100%;
   object-fit: cover;
+  object-position: top;
+}
+::view-transition-old(trip-photo) {
+  animation-duration: 0.18s;
 }
 .trip {
   max-width: 720px;
@@ -369,6 +386,8 @@ details[open] > summary > svg:last-child {
   pointer-events: auto;
 }
 .trip-bar > b {
+  display: grid;
+  justify-items: center;
   flex: 1;
   min-width: 0;
   font-size: 17px;
@@ -539,6 +558,13 @@ summary.day-head::-webkit-details-marker {
   display: grid;
   flex: 1;
   line-height: 1.3;
+}
+.day-head small {
+  white-space: nowrap;
+}
+.day-head .t-button {
+  margin: 0 -14px 0 0;
+  padding: 0 14px;
 }
 .forecast {
   display: inline-flex;

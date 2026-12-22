@@ -85,12 +85,6 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
           onOpen={(view) => open({ kind: 'view', trip, view })}
         />
       )}
-      {!stops.length && (
-        <Button variant="ghost" onClick={() => open({ kind: 'stop', trip, day })}>
-          <Icon name="plus" />
-          {t('addPlan')}
-        </Button>
-      )}
       {nights.map((stop) => (
         <button
           key={stop.record.id}
@@ -120,7 +114,15 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
         </details>
       ) : (
         <>
-          <header className="day-head">{head}</header>
+          <header className="day-head">
+            {head}
+            {!stops.length && (
+              <Button variant="ghost" onClick={() => open({ kind: 'stop', trip, day })}>
+                <Icon name="plus" />
+                {t('addPlan')}
+              </Button>
+            )}
+          </header>
           {plans}
         </>
       )}

@@ -271,7 +271,12 @@ const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): 
     scrim: sheet ? sheet.scrim() : 0,
     sheet: sheet ? [sheet.glass()] : [],
     sheetCtl: sheet
-      ? [...collectElements('sheet', () => true), ...collect(drawings, 'sheet')].filter(hasSize)
+      ? [
+          // A card registers after what is in it, and has to lie below it.
+          ...collectElements('sheet', (kind) => kind === 'panel'),
+          ...collectElements('sheet', (kind) => kind !== 'panel'),
+          ...collect(drawings, 'sheet'),
+        ].filter(hasSize)
       : [],
     sheetLens: sheet ? collect(lenses, 'sheet').filter(hasSize) : [],
   };

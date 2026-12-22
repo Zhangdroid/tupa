@@ -28,13 +28,19 @@ const StageContext = createContext<{ photo: Picture | null; shade: PhotoShade | 
   shade: undefined,
 });
 
+const isTall = () => innerWidth < innerHeight * 0.75;
+const keyOf = (photo: WorldPhoto) => `${photo.id}/${isTall()}`;
+
 /** Loads a picture as a canvas, which the glass over it can refract. */
 async function load(photo: WorldPhoto) {
   const image = new Image();
   image.crossOrigin = 'anonymous';
   const size = Math.max(innerWidth, innerHeight * 1.2) * Math.min(devicePixelRatio, 2);
   // A few fixed sizes, so that turning a phone does not download the picture again.
-  image.src = photoAddress(photo, [1200, 1800, 2600].find((width) => width >= size) ?? 2600);
+  const width = [1200, 1800, 2600].find((width) => width >= size) ?? 2600;
+  image.src = isTall()
+    ? photoAddress(photo, 1200, 0.5)
+    : photoAddress(photo, width, photo.width < photo.height ? 1.6 : undefined);
   await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = image.naturalWidth;
@@ -78,19 +84,20 @@ const loaded = new Map<string, Shown>();
 const coming = new Map<string, Promise<Shown>>();
 /** Loads the photo of a page that someone is about to open, or takes the one that is ready. */
 function shownPhoto(photo: WorldPhoto) {
-  const known = loaded.get(photo.id);
+  const key = keyOf(photo);
+  const known = loaded.get(key);
   if (known) return Promise.resolve(known);
-  const running = coming.get(photo.id);
+  const running = coming.get(key);
   if (running) return running;
   const next = load(photo).then((picture) => {
     const shown = { photo, picture, strength: shadeStrength(brightness(picture)) };
-    loaded.set(photo.id, shown);
+    loaded.set(key, shown);
     // Each one takes a few megabytes.
     if (loaded.size > 6) loaded.delete(loaded.keys().next().value!);
     return shown;
   });
-  coming.set(photo.id, next);
-  void next.catch(() => {}).finally(() => coming.delete(photo.id));
+  coming.set(key, next);
+  void next.catch(() => {}).finally(() => coming.delete(key));
   return next;
 }
 export const preparePhoto = (photo: WorldPhoto) => void shownPhoto(photo).catch(() => {});
@@ -154,7 +161,7 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Photos>(() => ({ claim, missing }), [claim, missing]);
   // A photo that is ready shows in the first frame. While another one loads, the last one stays.
-  const current = wanted && (loaded.get(wanted.id) ?? shown);
+  const current = wanted && (loaded.get(keyOf(wanted)) ?? shown);
   const stage = useMemo(
     () => ({
       photo: current?.picture ?? null,

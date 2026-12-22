@@ -72,7 +72,7 @@ export function Trip() {
         </button>
         <Avatar onClick={() => open({ kind: 'settings' })} />
       </Bar>
-      <header className="trip-head" key={plan ? 'plan' : 'inner'}>
+      <header className="trip-head" key={plan ? 'head' : 'inner-head'}>
         {plan && !onPhoto && (
           <SceneSlot scene={sceneOf(trip.record.payload.scene)} className="trip-scene" />
         )}

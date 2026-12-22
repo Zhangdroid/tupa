@@ -38,7 +38,7 @@ export function Poster({ trip, feature = false }: { trip: TripSummary; feature?:
       {shown ? (
         <img
           className="poster-photo"
-          src={photoAddress(shown, feature ? 1400 : 1000)}
+          src={feature ? photoAddress(shown, 1000, 0.72) : photoAddress(shown, 1000)}
           alt=""
           style={{ background: shown.color }}
           onError={() => setFailed(true)}

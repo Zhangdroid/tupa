@@ -31,8 +31,8 @@ export function unsplash(key: string, transport: typeof fetch = fetch): PhotoSou
       const url = new URL('https://api.unsplash.com/search/photos');
       url.search = new URLSearchParams({
         query,
-        per_page: '12',
-        orientation: 'landscape',
+        // Wide and tall together: the best photo of a place is often a tall one.
+        per_page: '24',
         content_filter: 'high',
       }).toString();
       const { results } = found.parse(await readJson(transport, url, headers));

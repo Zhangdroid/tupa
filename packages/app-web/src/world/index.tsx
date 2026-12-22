@@ -119,7 +119,17 @@ async function photoQuery({ name, country, latitude, longitude }: Place) {
     latitude !== undefined && longitude !== undefined
       ? (await loadCities()).nearest(latitude, longitude, 'en')
       : undefined;
-  return [city?.name ?? name, country && countryName(country, 'en')].filter(Boolean).join(' ');
+  return { city: city?.name ?? name, country: country && countryName(country, 'en') };
+}
+
+/**
+ * People tag photos with the name of the city alone. The country only helps when too few carry the
+ * name, and costs a second search.
+ */
+async function searchPhotos(client: Pick<TupaClient, 'photos'>, place: Place) {
+  const { city, country } = await photoQuery(place);
+  const photos = await client.photos(city);
+  return photos.length < 4 && country ? client.photos(`${city} ${country}`) : photos;
 }
 
 /** Photos of a place. Save the chosen one with the record, so that it is searched for only once. */
@@ -129,8 +139,7 @@ export function usePhotos(place: Place | undefined) {
     client && place?.name.trim()
       ? [place.name.trim(), place.country, place.latitude, place.longitude].join('/')
       : undefined,
-    async () =>
-      client && (await capabilities(client)).photos ? client.photos(await photoQuery(place!)) : [],
+    async () => (client && (await capabilities(client)).photos ? searchPhotos(client, place!) : []),
     [],
     200,
   );

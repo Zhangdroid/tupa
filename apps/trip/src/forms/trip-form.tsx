@@ -104,7 +104,10 @@ export function TripForm({
     trip && sceneOf(trip.record.payload.scene),
   );
   const offered = usePhotos(places[0]);
-  const photo = chosenPhoto === undefined ? (offered.items[0] ?? null) : chosenPhoto;
+  const photo =
+    chosenPhoto === undefined
+      ? (offered.items.find((one) => one.width >= one.height) ?? offered.items[0] ?? null)
+      : chosenPhoto;
   const scene = chosenScene ?? guess?.scene ?? 'arch';
   const photos = useMemo(() => {
     const kept = trip?.record.payload.photo;
