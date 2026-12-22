@@ -7,14 +7,16 @@ who can edit it offline, and what another app may learn.
 
 ## Choose the smallest integration
 
-| Need                                           | Existing path                                                                                                     | When to add domain code                                                                                    |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| A personal list, log or tracker                | [Generated app](new-app.md), one directory record, typed [declarations](app-data.md), offline replica             | A parent must exist, records must balance, or edits depend on other records                                |
-| A view into another app                        | Request specific top-level fields, use the shared endpoint and check current approval                             | A value is computed per participant, aggregates private fields, or needs an independent sync history       |
-| A shared original with private interpretations | Keep one fact and use an existing projection with private annotations                                             | A new projection needs field-level redaction, lifecycle rules or a grant of its own                        |
-| Search with titles and dates                   | Declare title and timestamp roles, wait for indexing                                                              | Media, nonstandard event interpretation or alternate ranking needs an adapter                              |
-| An automatically saved inference               | Declare one text field and enable a [local rule](../memory/memory-review.md#automatic-personal-memory) separately | Multiple inputs, remote capture or conclusions affecting another person's records need a separate decision |
-| An assistant that adds an item                 | Explicitly list fields for [reviewed creation](app-data.md#let-the-assistant-propose-a-new-record)                | A change spans lists, affects shared finances or requires an external assistant to act across zones        |
+| Need                                           | Existing path                                                                                                                                                | When to add domain code                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| A personal list, log or tracker                | [Generated app](new-app.md), one directory record, typed [declarations](app-data.md), offline replica                                                        | A parent must exist, records must balance, or edits depend on other records                                |
+| A view into another app                        | Request specific top-level fields, use the shared endpoint and check current approval                                                                        | A value is computed per participant, aggregates private fields, or needs an independent sync history       |
+| A shared original with private interpretations | Use a [selected view](../access/personal-views.md#let-another-app-read-selected-custom-records) with explicit participant approval                           | The view must calculate a result or join several records                                                   |
+| Search with titles and dates                   | Declare title and timestamp roles, wait for indexing                                                                                                         | Media, nonstandard event interpretation or alternate ranking needs an adapter                              |
+| An automatically saved inference               | Declare one text field and enable a [local rule](../memory/memory-review.md#automatic-personal-memory) separately                                            | Multiple inputs, remote capture or conclusions affecting another person's records need a separate decision |
+| An assistant that creates or edits items       | List fields for [creation](app-data.md#let-the-assistant-propose-a-new-record) and [batch edits](../memory/assistant-tools.md#batch-edits-in-a-personal-app) | A change spans lists, affects shared finances or requires an external assistant to act across zones        |
+| Photos, voice notes or documents               | [Direct upload](app-data.md#attach-a-photo-recording-or-document) with a type-scoped credential and a live record                                            | The app needs chunked uploads, file links for guests or automatic file analysis                            |
+| A task suggested by another app                | [Review a rule](../memory/local-automation.md#suggest-a-personal-task-from-another-app) on one authorized entry                                              | The action must run unattended, contact someone, move money or change another person's records             |
 
 Do not use a generic scalar rule to enforce cross-record invariants. For
 example, a travel payment and a participant's cost have different meanings.
@@ -45,6 +47,24 @@ the rest of the object is private.
   Server upgrades still require a migration rehearsal. Back up the installation
   before applying migrations, including the app memory rule migration.
   A portable record export cannot replace a full installation backup.
+
+## Combine capabilities without expanding access
+
+For example, a garden app can share a harvest with a cooking app. Keep the
+harvest, private comment and photo in the garden zone. Declare only the crop
+and count in `projects`. Choose a participant on that harvest, enable the
+zone policy and let the participant grant the cooking app its own view.
+Check the response using only the receiving credential. It should contain
+the two values and opaque entry identifiers. A separate personal rule can
+suggest a task for review. The task persists as the recipient's own record
+once confirmed. Revoking the view before confirmation must block the action.
+
+When adding an internal status later, publish a higher declaration revision.
+Review and backfill that field without changing the participant's view.
+Adding a projected field requires fresh consent. Exercise both paths with the
+[projection contract](../../conformance/v1/test_projection_contracts.py).
+Run the [identity evaluations](../../conformance/v1/README.md#identity-and-graph-quality)
+separately. A matched name or contact can never replace a participant binding.
 
 ## Before shipping each app
 
@@ -82,3 +102,7 @@ The in-process test counts declaration queries during a memory search with 32
 own and 32 shared types. The lookup and final recheck each take one query.
 These tests measure behavior and query count. They give no throughput,
 latency or storage guarantee for large datasets or concurrent users.
+
+Measure a single large zone separately with the
+[SQLite workload](../testing/synthetic-data.md#sqlite-storage-search-and-sync-at-scale).
+It exercises 100 interleaved types and records local storage and HTTP timings.
