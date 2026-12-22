@@ -258,6 +258,8 @@ struct KindGrid: View {
           .background(
             on ? AnyShapeStyle(.ink) : AnyShapeStyle(.formField),
             in: .rect(cornerRadius: 22, style: .continuous))
+          // A word that changes before its ground cannot be read, so they change at once.
+          .transaction(value: on) { $0.animation = nil }
           .contentShape(.rect)
         }
         .buttonStyle(.plain)

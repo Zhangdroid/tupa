@@ -22,6 +22,7 @@ struct AddSheet: View {
   @State private var whole = ""
   /// Another sentence begins, and what the one before said will no longer count.
   @State private var anew = false
+  @State private var reading = Reading()
   @State private var chosen: AddKind?
   @State private var known: AddKind?
   @State private var stopLayers: Layers<StopValues>
@@ -34,6 +35,16 @@ struct AddSheet: View {
   @State private var voice: Dictation
   @State private var example = 0
   @FocusState private var typing: Bool
+
+  /// Every field asks what the sentence says, and reading it takes a while. So it is read once.
+  private final class Reading {
+    private var text: String?
+    private var draft: Draft?
+    func of(_ text: String, _ read: () -> Draft?) -> Draft? {
+      if text != self.text { (self.text, draft) = (text, read()) }
+      return draft
+    }
+  }
 
   init(
     plan: TripPlan, day: Day?, time: String? = nil, as kind: AddKind? = nil, isHome: Bool = false
@@ -50,7 +61,9 @@ struct AddSheet: View {
 
   // MARK: What the line says
 
-  private var draft: Draft? { text == settled ? nil : readSentence(text, context) }
+  private var draft: Draft? {
+    text == settled ? nil : reading.of(text) { readSentence(text, context) }
+  }
   private var filled: Filled { Filled(draft, before: known) }
   private var kind: AddKind? { chosen ?? filled.kind ?? known }
   private var stop: Layers<StopValues> {
@@ -180,11 +193,14 @@ struct AddSheet: View {
           .frame(maxWidth: .infinity)
         }
         .listRowBackground(Color.clear)
+        // Half a screen has just enough room for it.
+        .listSectionSpacing(8)
       }
     }
     .animation(TupaTokens.Motion.morph, value: shown)
     .animation(TupaTokens.Motion.morph, value: kind)
     .animation(TupaTokens.Motion.morph, value: status)
+    .contentMargins(.top, 12, for: .scrollContent)
     .presentationDetents([.medium, .large], selection: $height)
     .onDisappear { voice.cancel() }
     .onChange(of: voice.text) {
@@ -245,15 +261,18 @@ struct AddSheet: View {
           .accessibilityLabel(label)
           .accessibilityHint(prompt)
           .font(tupaFont(18))
+          // Without a fixed size it stays as tall as the sentence was, when only its name is left.
+          .fixedSize(horizontal: false, vertical: true)
           .lineLimit(1...4).focused($typing).submitLabel(.done).autocorrectionDisabled()
           .disabled(listening)
           .overlay(alignment: .topLeading) {
-            if text.isEmpty {
-              Text(prompt).font(tupaFont(18)).foregroundStyle(.muted)
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .id(prompt).transition(.opacity)
-                .allowsHitTesting(false).accessibilityHidden(true)
-            }
+            Text(prompt).font(tupaFont(18)).foregroundStyle(.muted)
+              .lineLimit(1).minimumScaleFactor(0.8)
+              .id(prompt).transition(.opacity)
+              // It makes room for the first letter at once, so the two never lie on each other.
+              .opacity(text.isEmpty ? 1 : 0)
+              .transaction(value: text.isEmpty) { $0.animation = nil }
+              .allowsHitTesting(false).accessibilityHidden(true)
           }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
