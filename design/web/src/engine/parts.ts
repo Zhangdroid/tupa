@@ -11,9 +11,11 @@ type Parts = Iterable<HTMLElement>;
 /** A part that is hidden, such as one kept by `Activity`, has nothing to fade. */
 const shown = (parts: Parts) => [...parts].filter((part) => part.checkVisibility());
 const leaving = new Set<Animation>();
-/** What is left of the old content of a card when the new one takes over, so it is never empty. */
-const LEAST = 0.3;
-const least = (part: HTMLElement) => (part.parentElement?.closest('.t-card') ? LEAST : 0);
+/**
+ * What is left of the old content when the new one takes over, so that a card or a page is never
+ * empty. On a page the two stand in different places, so less is left.
+ */
+const least = (part: HTMLElement) => (part.parentElement?.closest('.t-card') ? 0.3 : 0.16);
 const fade = (part: HTMLElement, comes: boolean) => {
   const pale = least(part);
   part.dataset.fades = '';
