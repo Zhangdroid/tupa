@@ -8,5 +8,5 @@ let package = Package(
   targets: [
     .target(name: "CScenes"),
     .target(name: "TupaScenes", dependencies: ["CScenes"]),
-    .testTarget(name: "TupaScenesTests", dependencies: ["CScenes"], path: "Tests"),
+    .testTarget(name: "TupaScenesTests", dependencies: ["CScenes", "TupaScenes"], path: "Tests"),
   ])

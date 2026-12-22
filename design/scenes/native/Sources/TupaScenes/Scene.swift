@@ -51,10 +51,3 @@ public struct ScenePalette: Sendable {
     light: Colors(deep: 0x0C1715, mid: 0x2B6459, pale: 0xA5C8B8, ember: 0xE58A3C, glow: 0xFFF1D6),
     dark: Colors(deep: 0x0B1F1B, mid: 0x357A6D, pale: 0xB4D8C8, ember: 0xEB9647, glow: 0xFFF1D6))
 }
-
-/// Pushes grains away from a point, in points of the canvas.
-struct Push {
-  var center: CGPoint
-  var radius: CGFloat
-  var strength: CGFloat
-}

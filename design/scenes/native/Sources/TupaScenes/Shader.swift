@@ -7,10 +7,10 @@ let shaderSource = """
   struct Uniforms {
     float4 view, frame, place, quiet;
     float4 deep, mid, pale, ember, glow;
-    float4 push[12];
     float2 page;
     float morph, time, gathered, wide, scale, grain;
-    int pushes;
+    float parting;
+    int columns, rows;
   };
   struct Pass { int stride; float base; };
   struct Grain { float4 position [[position]]; float size [[point_size]]; float3 color; };
@@ -28,10 +28,20 @@ let shaderSource = """
   }
   static float eased(float x) { x = clamp(x,0.,1.); return x*x*x*(x*(x*6.-15.)+10.); }
 
+  /// The shift of the grid at a point of the page, from 0 to 1.
+  static float2 moved(float2 at, constant Uniforms &u, const device float2 *field) {
+    int2 last = int2(u.columns, u.rows)-1;
+    float2 cell = clamp(at*float2(last+1)-.5, float2(0.), float2(last));
+    int2 a = int2(cell), b = min(a+1, last);
+    float2 f = cell-float2(a);
+    return mix(mix(field[a.y*u.columns+a.x], field[a.y*u.columns+b.x], f.x),
+               mix(field[b.y*u.columns+a.x], field[b.y*u.columns+b.x], f.x), f.y);
+  }
+
   vertex Grain grain_vertex(uint index [[vertex_id]], constant Uniforms &u [[buffer(0)]],
       constant Pass &pass [[buffer(1)]], const device float4 *posA [[buffer(2)]],
       const device float4 *posB [[buffer(3)]], const device float4 *lookA [[buffer(4)]],
-      const device float4 *lookB [[buffer(5)]]) {
+      const device float4 *lookB [[buffer(5)]], const device float2 *field [[buffer(6)]]) {
     uint id = index*uint(pass.stride);
     bool base = pass.base > .5;
     float4 a = posA[id], b = posB[id], la = lookA[id], lb = lookB[id];
@@ -47,7 +57,7 @@ let shaderSource = """
     float loose = look.z>1.02 ? 1. : 0.;
     p += n*(.002+.007*loose*(1.-look.w));
     // The edge crumbles, and its grains drift out over the page.
-    float reach = length(float3(p.x,p.y*.86,max(0.,p.z)*.8)), rim = smoothstep(.62,1.3,reach);
+    float reach = length(float3(p.x,p.y*.74,max(0.,p.z)*.8)), rim = smoothstep(.62,1.3,reach);
     float dust = step(.93,rand.z)*step(.7,reach), away = rand.x*rand.x*mix(.2+.8*rand.y,rand.x,dust);
     float gone = max(dust, step(rand.y, rim*.92));
     float3 out = normalize(float3(p.x*1.1,p.y*.9,-.25)+(rand.yzx-.5)*float3(1.1,1.1,.5));
@@ -64,20 +74,14 @@ let shaderSource = """
     // Text stays readable: grains thin out towards the quiet part of the page.
     if (u.quiet.z>0.) {
       float2 apart = max(max(u.quiet.xy-px, px-u.quiet.xy-u.quiet.zw), 0.);
-      hush = step(length(apart)/70., rand.x*.9+.1);
+      hush = step(length(apart)/150., rand.y*.9+.1);
     }
-    if (u.pushes>0) {
-      float2 shift = 0.;
-      float turn = rand.z*6.283;
-      float2 wander = float2(cos(turn),sin(turn));
-      for (int i=0;i<u.pushes;i++) {
-        float2 d = px-u.push[i].xy;
-        float l = length(d)/u.push[i].z, f = u.push[i].w*exp(-l*l*1.6);
-        pushed += f;
-        shift += f*u.push[i].z*(d/(length(d)+6.)*(.12+1.35*rand.x*rand.x)+wander*(.1+.6*rand.y*rand.y));
-      }
-      shift /= max(1.,pushed);
-      pushed = min(1.,pushed);
+    // One lookup for each grain, however long the finger has been moving.
+    if (u.parting>0.) {
+      float2 shift = moved(px/u.page, u, field);
+      float distance = length(shift), turn = rand.z*6.283;
+      pushed = min(1., distance/u.parting);
+      shift = shift*(.3+1.2*rand.x*rand.x)+float2(cos(turn),sin(turn))*distance*.45*rand.y;
       at.xy += shift/u.page*float2(2.,-2.)*at.w;
     }
     float spark = step(.975,rand.y)*(1.-look.y);
@@ -87,9 +91,9 @@ let shaderSource = """
     float3 c = mix(mix(cool,u.ember.rgb,smoothstep(.04,.42,warm)), u.glow.rgb, smoothstep(.45,.92,warm));
     float noise = base ? 0. : (rand.y-.5)*mix(.2,.11,smoothstep(.1,.6,warm));
     float size;
-    if (base) size = 2.15*look.w*still*(1.-gone)*(1.-smoothstep(.02,.25,pushed))*(1.-hush);
+    if (base) size = 2.15*look.w*still*(1.-gone)*(1.-smoothstep(.15,.8,pushed))*(1.-hush);
     else size = max(.5,look.z)*(.72+.42*rand.x*rand.x)*u.grain*mix(1.,.86+.5*step(.93,rand.z),m)*g
-        *mix(1.,.24+.3*rand.y*rand.y,gone*min(1.,away*4.))*mix(1.,.5,rim)*(1.-.35*pushed)*(1.-hush);
+        *mix(1.,.24+.3*rand.y*rand.y,gone*min(1.,away*4.))*mix(1.,.5,rim)*(1.-.2*pushed)*(1.-hush);
     size *= u.wide*u.scale*4.4/max(.3,-e.z)*sqrt(float(pass.stride)/(base?3.:1.));
     if (-e.z<.08||size<.05) at = float4(2.,2.,2.,1.);
     return { at, max(1.,size), c*(1.+noise) };

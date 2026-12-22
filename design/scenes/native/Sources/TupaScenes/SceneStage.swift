@@ -25,7 +25,7 @@
     private var restAt = 0.0
     private var last = 0.0
     private var loading: Set<SceneName> = []
-    private var parting = Wake()
+    private var parting = Field()
     private var flight: (from: CGRect, start: Double)?
     private var place = CGRect.zero
     private var shown = CGRect.zero
@@ -112,7 +112,7 @@
     /// Grains near this point of the page move aside.
     public func part(at point: CGPoint, pressed: Bool = false) {
       if UIAccessibility.isReduceMotionEnabled { return }
-      if pressed { parting.press(point) } else { parting.move(to: point) }
+      parting.move(to: point, pressed: pressed)
       wake()
     }
     public func unpart() {
@@ -193,15 +193,15 @@
         angle += (angleTarget - angle) * min(1, dt * 6)
       }
       shown = currentPlace(now)
-      let pushes = parting.step(dt, radius: min(120, max(50, shown.width * 0.15)))
+      parting.step(dt, page: view.bounds.size, radius: Float(min(70, max(36, shown.width * 0.13))))
       renderer.draw(
         SceneView(
           from: from, to: to, morph: Float(morph), gathered: Float(gathered),
           angle: Float(angle + (still ? 0 : sin(time * 0.42) * 0.05)), time: Float(time),
           dark: view.traitCollection.userInterfaceStyle == .dark, palette: palette, stride: stride,
-          place: shown, quiet: quiet, pushes: pushes), in: view)
+          place: shown, quiet: quiet, field: parting), in: view)
       let moving = morph != target || abs(angle - angleTarget) > 0.002 || flight != nil
-      if !moving, !parting.isBusy, gathered == 1 || !ready, still || now > restAt || !ready {
+      if !ready || (!moving && !parting.isBusy && gathered == 1 && (still || now > restAt)) {
         canvas.isPaused = true
       }
     }

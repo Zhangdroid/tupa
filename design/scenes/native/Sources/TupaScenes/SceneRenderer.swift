@@ -3,10 +3,9 @@
   import MetalKit
   import simd
 
-  /// Chosen by the project owner: large enough to cover, so surfaces look smooth and detailed.
-  private let grainSize: Float = 2.2
+  /// The size for a scene that spills over the page. See `SPILL_GRAIN` in `stage.ts`.
+  private let grainSize: Float = 1.55
   private let grainCount = 1024 * 512
-  let maxPushes = 12
 
   struct SceneView {
     var from: SceneName
@@ -24,7 +23,8 @@
     var place: CGRect
     /// Holds text, so grains stay out of it.
     var quiet: CGRect?
-    var pushes: [Push]
+    /// Moves grains aside, for example around a finger.
+    var field: Field
   }
 
   /// The grains of one scene, on the GPU. The buffers never change once they are filled.
@@ -59,9 +59,6 @@
     var pale = Four()
     var ember = Four()
     var glow = Four()
-    var push: (Four, Four, Four, Four, Four, Four, Four, Four, Four, Four, Four, Four) = (
-      Four(), Four(), Four(), Four(), Four(), Four(), Four(), Four(), Four(), Four(), Four(), Four()
-    )
     var page = SIMD2<Float>()
     var morph: Float = 0
     var time: Float = 0
@@ -69,7 +66,9 @@
     var wide: Float = 0
     var scale: Float = 0
     var grain = grainSize
-    var pushes: Int32 = 0
+    var parting: Float = 0
+    var columns = Int32(Field.columns)
+    var rows = Int32(Field.rows)
   }
 
   /// Draws one scene, or a point between two, as grains of light.
@@ -79,12 +78,15 @@
     private let pipeline: any MTLRenderPipelineState
     private let depth: any MTLDepthStencilState
     private var clouds: [SceneName: Cloud] = [:]
+    /// Bound while nothing moves grains aside.
+    private let still: (any MTLBuffer)?
 
     init?() {
       guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue()
       else { return nil }
       self.device = device
       self.queue = queue
+      still = Field().buffer(device)
       do {
         let library = try device.makeLibrary(source: shaderSource, options: nil)
         let program = MTLRenderPipelineDescriptor()
@@ -123,6 +125,9 @@
         for (index, buffer) in [a.position, b.position, a.look, b.look].enumerated() {
           encoder.setVertexBuffer(buffer, offset: 0, index: index + 2)
         }
+        // The GPU may still read the grid of the last frame, so each frame gets its own.
+        encoder.setVertexBuffer(
+          scene.field.isBusy ? scene.field.buffer(device) : still, offset: 0, index: 6)
         for (stride, base) in [(3 * scene.stride, Float(1)), (scene.stride, 0)] {
           var pass = (stride, base)
           encoder.setVertexBytes(&pass, length: 8, index: 1)
@@ -166,16 +171,7 @@
       u.pale = rgb(colors.pale)
       u.ember = rgb(colors.ember)
       u.glow = rgb(colors.glow)
-      let pushes = scene.pushes.suffix(maxPushes)
-      withUnsafeMutableBytes(of: &u.push) { bytes in
-        let slots = bytes.bindMemory(to: SIMD4<Float>.self)
-        for (index, push) in pushes.enumerated() {
-          slots[index] = [
-            Float(push.center.x), Float(push.center.y), Float(push.radius), Float(push.strength),
-          ]
-        }
-      }
-      u.pushes = Int32(pushes.count)
+      u.parting = scene.field.isBusy ? scene.field.reach : 0
       u.page = [Float(page.width), Float(page.height)]
       u.morph = morph
       u.time = scene.time
