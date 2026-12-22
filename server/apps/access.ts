@@ -181,6 +181,7 @@ export async function readAppMemories(
 ) {
   requireThat(p.app?.credential.allowMemory, 403, 'memory_not_allowed');
   const { credential, read } = p.app;
+  let ids: string[] = [];
   return audited(
     platform.db,
     access(p, credential, 'list_memories', source),
@@ -198,6 +199,7 @@ export async function readAppMemories(
         JSON.stringify(read),
         limit + 1,
       );
+      ids = rows.slice(0, limit).map(({ id }) => id);
       return {
         version: 1,
         zoneId: p.zoneId,
@@ -205,7 +207,20 @@ export async function readAppMemories(
         ...(rows.length > limit ? { next: rows[limit - 1]!.id } : {}),
       };
     },
-    () => recheckPrincipal(platform, p),
+    async () => {
+      // A forget, edit or rule revocation may have committed during the audit.
+      // Claim IDs are never reused, including after a new rule or re-extraction.
+      if (ids.length) {
+        const [row] = await platform.db.all<{ n: number }>(
+          `SELECT count(*) AS n FROM personal_memories
+            WHERE zone=? AND state='saved' AND id IN (SELECT value FROM json_each(?))`,
+          p.zoneId,
+          JSON.stringify(ids),
+        );
+        requireThat(row?.n === ids.length, 403, 'access_changed');
+      }
+      await recheckPrincipal(platform, p);
+    },
   );
 }
 

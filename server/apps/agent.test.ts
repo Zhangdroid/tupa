@@ -313,7 +313,7 @@ it('stops access as soon as the publisher or the owner withdraws it', async () =
 it('lists extracted facts only for whole readable types, and records every read', async () => {
   const model = { id: 'desk', model: 'local-v1', protocol: 'fixture' };
   const fact = { claim: 'Prefers green tea', quote: 'green tea' };
-  const { client, connect, zoneId, settle } = await setup({
+  const { client, connect, zoneId, settle, platform } = await setup({
     version: 1,
     profiles: [{ ...model, version: 1, tasks: ['chat'] }],
     models: [
@@ -360,8 +360,19 @@ it('lists extracted facts only for whole readable types, and records every read'
 
   const other = await connect([fields('piece')]);
   expect((await other.app.appMemories()).items).toEqual([]);
-  // A changed or deleted source takes its facts with it.
-  await client.delete(note.id);
+  // A source deleted while this request is waiting on the audit must disappear too.
+  const all = platform.db.all.bind(platform.db);
+  let deleted = false;
+  platform.db.all = async (sql: string, ...args) => {
+    const rows = await all(sql, ...args);
+    if (!deleted && sql.includes('INSERT INTO access_audit')) {
+      deleted = true;
+      await client.delete(note.id);
+    }
+    return rows as never;
+  };
+  await expect(app.appMemories()).rejects.toMatchObject({ message: 'access_changed' });
+  platform.db.all = all;
   expect((await app.appMemories()).items).toEqual([]);
 
   const [first] = (await reviewAccess(client)).apps;

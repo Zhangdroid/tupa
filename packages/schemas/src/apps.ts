@@ -21,6 +21,8 @@ export const recordTypeDeclaration = z.strictObject({
   title: fieldName.optional(),
   start: fieldName.optional(),
   timeZone: fieldName.optional(),
+  // Eligible source for a separately confirmed local capture rule.
+  memory: fieldName.optional(),
   // Fields other apps may ask the owner for, and fields AI may suggest editing.
   shares: names(32).default([]),
   suggests: names(8).default([]),
