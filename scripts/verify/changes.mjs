@@ -247,7 +247,7 @@ pnpm --filter @tupa/site build`,
         {
           name: 'Trip for Android',
           needs: androidTools,
-          run: 'cd apps/trip/android && ./gradlew test lintDebug',
+          run: 'cd apps/trip/android && ./gradlew --console=plain -q test lintDebug',
         },
       ]
     : []),

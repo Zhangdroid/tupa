@@ -12,7 +12,7 @@
     android:allowBackup="false"
     android:dataExtractionRules="@xml/transfer"
     android:enableOnBackInvokedCallback="true"
-    android:icon="@mipmap/icon"
+    android:icon="@drawable/icon"
     android:label="Trip"
     android:localeConfig="@xml/locales"
     android:networkSecurityConfig="@xml/network"
