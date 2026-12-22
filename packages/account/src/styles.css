@@ -195,6 +195,7 @@
   outline-offset: 3px;
 }
 .ta-choices > header p,
+.ta-data p,
 .ta-devices > header p {
   margin-top: 2px;
   color: var(--t-muted);
@@ -446,4 +447,8 @@
 /* Every page shares it, so it stays when the page changes. */
 .ta-page > .ta-brand {
   view-transition-name: ta-brand;
+}
+.ta-data .t-button {
+  justify-self: start;
+  margin-top: 14px;
 }

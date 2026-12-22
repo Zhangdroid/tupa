@@ -4,6 +4,7 @@ import {
   AccountAvatar,
   AccountSection,
   ConnectionsSection,
+  DataSection,
   DevicesSection,
   PreferencesSection,
 } from '@tupa/account/react';
@@ -78,6 +79,7 @@ function Settings() {
           <ConnectionsSection />
           <DevicesSection />
           <AccessSection />
+          <DataSection />
           <Examples />
         </>
       )}

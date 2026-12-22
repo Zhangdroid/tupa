@@ -1530,6 +1530,22 @@ export class TupaClient implements SyncProvider {
   push(operations: Mutation[]) {
     return this.json<{ items: CloudRecord[] }>('sync', 'POST', { operations });
   }
+  /** Reads all of one space of this account, for a copy that the owner keeps. */
+  zoneReader(zoneId: string) {
+    const session = this.session();
+    const get = (path: string) => this.send(path, 'GET', undefined, true, session, zoneId);
+    return {
+      pull: async (cursor: number) =>
+        (await (await get(`sync?cursor=${cursor}&limit=50`)).json()) as Feed,
+      assets: async (after?: string) =>
+        (await (await get(after ? `assets?after=${after}` : 'assets')).json()) as {
+          items: { hash: string; size: number }[];
+          next?: string;
+        },
+      download: async (hash: string) =>
+        (await get('assets/' + encodeURIComponent(hash))).arrayBuffer(),
+    };
+  }
   async upload(hash: string, data: ArrayBuffer) {
     await this.send('assets/' + encodeURIComponent(hash), 'PUT', data);
   }
