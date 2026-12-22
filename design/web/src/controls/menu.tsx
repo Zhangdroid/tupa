@@ -20,6 +20,21 @@ export interface MenuProps<T extends string> {
   id?: string;
 }
 
+const GAP = 10;
+/** A sheet covers the glass of the page, so a menu in one is a popover with its own surface. */
+const placePopover = (list: HTMLElement, button: HTMLElement, amount: number) => {
+  const from = button.getBoundingClientRect();
+  const below = innerHeight - from.bottom - GAP * 2;
+  const above = from.top - GAP * 2;
+  const upward = below < list.scrollHeight && above > below;
+  const height = Math.min(list.scrollHeight, upward ? above : below) * mix(0.3, 1, amount);
+  list.style.height = `${height}px`;
+  list.style.width = `${from.width}px`;
+  list.style.left = `${from.left}px`;
+  list.style.top = `${upward ? from.top - GAP - height : from.bottom + GAP}px`;
+  list.style.overflowY = amount > 0.98 ? 'auto' : 'hidden';
+};
+
 /** A menu for one choice. It flows out of its button and then separates from it. */
 export const Menu = <T extends string>({
   items,
@@ -46,6 +61,8 @@ export const Menu = <T extends string>({
 
   const setOpen = (next: boolean) => {
     if (next === open) return;
+    const list = listRef.current;
+    if (next && list?.popover && !list.matches(':popover-open')) list.showPopover();
     setOwnOpen(next);
     progress.to(+next, next ? 'morph' : 'lead');
   };
@@ -59,6 +76,7 @@ export const Menu = <T extends string>({
       'keydown',
       (event) => {
         if (event.key !== 'Escape') return;
+        event.preventDefault(); // Keeps a sheet around the menu open.
         close.current();
         buttonRef.current?.focus();
       },
@@ -78,14 +96,16 @@ export const Menu = <T extends string>({
     const element = root.current!;
     const button = buttonRef.current!;
     const list = listRef.current!;
+    if (element.closest('dialog')) list.popover = 'manual';
+    const isLive = () => isOpen.current || progress.x >= 0.01;
     const stopFrame = onFrame(() => {
       const amount = progress.x;
+      if (list.popover && !isLive() && list.matches(':popover-open')) list.hidePopover();
       const shown = amount > 0.02 && (isOpen.current || amount > 0.3);
       list.style.visibility = shown ? 'visible' : 'hidden';
       list.style.opacity = String(smooth(0.35, 0.95, amount));
       list.style.pointerEvents = isOpen.current ? 'auto' : 'none';
     });
-    const isLive = () => isOpen.current || progress.x >= 0.01;
     const stopMenu = addMenu({
       root: element,
       isLive,
@@ -99,6 +119,10 @@ export const Menu = <T extends string>({
       glass() {
         element.toggleAttribute('data-notext', isLive());
         if (!isLive()) return [];
+        if (list.popover) {
+          placePopover(list, button, clamp(progress.x, 0, 1.1));
+          return [];
+        }
         const from = shapeOf(button);
         const box = list.getBoundingClientRect();
         const amount = clamp(progress.x, 0, 1.1);
