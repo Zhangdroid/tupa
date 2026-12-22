@@ -35,24 +35,26 @@ export const useSavedScheme = () => {
 export interface PageFooterProps {
   /** Follows the browser or the choice in the settings, such as `zh-Hans`. */
   language: string;
-  /** Whether the server answered. */
+  /** Whether the server answered. Left out, the footer does not name the server. */
   online?: boolean;
   /** A short label after the address, such as "Test server". */
   note?: ReactNode;
 }
 
-/** The ground that the page stands on, and which server this is. */
+/** The ground that the page stands on, and where it matters, which server this is. */
 export const PageFooter = ({ language, online, note }: PageFooterProps) => {
   const text = accountMessages(language);
   const dark = usePrefersDark();
   return (
     <footer className="ta-footer">
       <Ground stones light="var(--ta-door)" className="ta-ground" />
-      <p>
-        <i data-online={online ? '' : undefined} aria-hidden="true" />
-        <span>{typeof location === 'undefined' ? '\u00a0' : location.host}</span>
-        {note && <em>{note}</em>}
-      </p>
+      {online !== undefined && (
+        <p>
+          <i data-online={online ? '' : undefined} aria-hidden="true" />
+          <span>{typeof location === 'undefined' ? '\u00a0' : location.host}</span>
+          {note && <em>{note}</em>}
+        </p>
+      )}
       <nav aria-label={text.pageOptions}>
         <a href="https://tupa.one">{text.about}</a>
         <button

@@ -28,26 +28,4 @@
       return Image(uiImage: image ?? UIImage())
     }
   }
-
-  /// Which server the page belongs to, and whether it answers. Nothing while someone only looks at
-  /// samples.
-  public struct ServerNote: View {
-    let online: Bool
-    @Environment(AccountStore.self) private var account
-    public init(online: Bool) { self.online = online }
-
-    public var body: some View {
-      if let server = account.server {
-        HStack(spacing: 9) {
-          // Green means that the server answers, as on the web.
-          Circle()
-            .fill(online ? Color(red: 0.247, green: 0.616, blue: 0.471) : Color.ink.opacity(0.2))
-            .frame(width: 7, height: 7)
-          Text(verbatim: server.display)
-        }
-        .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-        .accessibilityElement(children: .combine)
-      }
-    }
-  }
 #endif
