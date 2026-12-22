@@ -121,6 +121,10 @@ export const zhHans: Messages = {
     progress: '加载进度',
     reload: '重新加载',
   },
+  icons: {
+    heading: '图标',
+    hint: '每样东西都留一盏灯，像 logo 里的门。普通操作按钮不亮灯',
+  },
   overlays: {
     heading: '浮层',
     openSheet: '打开底部面板',

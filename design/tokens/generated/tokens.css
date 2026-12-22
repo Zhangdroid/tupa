@@ -14,6 +14,7 @@
   --t-surface: light-dark(#f7f6f1d1, #171d1bb8);
   --t-surface-soft: light-dark(#0f1c1813, #ffffff24);
   --t-recess: light-dark(#0f1c1813, #00000057);
+  --t-lit: light-dark(#ee9a45, #f0a04b);
   --t-outline: light-dark(#16211e80, #ffffff66);
   --t-font: 'WenYuan Rounded SC', 'PingFang SC', 'Noto Sans SC', sans-serif;
   --t-radius-card: 32px;

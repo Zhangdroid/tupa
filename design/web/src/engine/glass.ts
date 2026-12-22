@@ -593,13 +593,19 @@ void main(){
           tc.lineCap = tc.lineJoin = 'round';
           n.querySelectorAll('path').forEach((p) => {
             const da = getComputedStyle(p);
+            const shape = new Path2D(p.getAttribute('d') ?? '');
+            if (da.fill !== 'none') {
+              tc.fillStyle = da.fill;
+              tc.fill(shape);
+              return;
+            }
             tc.setLineDash(
               da.strokeDasharray === 'none'
                 ? []
                 : da.strokeDasharray.split(/[, ]+/).map(parseFloat),
             );
             tc.lineDashOffset = parseFloat(da.strokeDashoffset) || 0;
-            tc.stroke(new Path2D(p.getAttribute('d') ?? ''));
+            tc.stroke(shape);
           });
           tc.restore();
         } else if (n instanceof HTMLInputElement && /text|email|search|tel|url/.test(n.type)) {
