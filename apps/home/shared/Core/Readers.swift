@@ -1,0 +1,202 @@
+import Foundation
+import TupaRecords
+
+/// Someone or something besides the owner that can open a thing.
+public struct Reader: Hashable, Sendable, Identifiable {
+  public enum Sort: String, Sendable { case person, link, app, token }
+  /// `fields` is a part of a record, and `suggest` an edit that waits for the owner's yes.
+  public enum Can: Int, Sendable { case fields, suggest, view, edit }
+  public var id: String
+  public var sort: Sort
+  /// How someone got into this one zone. The rest opens more than one, and ends everywhere at once.
+  public var via: Inventory.Person.Way?
+  /// Missing for a token and a link. For an app the ID stands in.
+  public var name: String?
+  public var can: Can
+  public var fields: [String] = []
+  /// An invitation that nobody has accepted yet.
+  public var isWaiting = false
+  /// Missing when it lasts until the owner ends it.
+  public var until: Date?
+}
+
+/// What a reader reaches. Everything is left out that does not narrow it.
+public struct Door: Hashable, Sendable {
+  var reader: Reader
+  var zoneId: String?
+  var types: [String]?
+  var ids: [String]?
+  /// Only zones that are one thing of this app, such as the trips.
+  var header: String?
+}
+
+private func date(_ value: JSON?) -> Date? {
+  value?.double.map { Date(timeIntervalSince1970: $0 / 1000) }
+}
+private func texts(_ value: JSON?) -> [String]? { value?.array?.compactMap(\.string) }
+
+/// Reads `me/authorizations`. `selections` are the exact records of one-time grants, by their ID.
+public func doors(of authorizations: JSON, selections: [String: [String]] = [:]) -> [Door] {
+  let endless = Date.now.addingTimeInterval(50 * 365 * 86_400)
+  func until(_ value: JSON) -> Date? {
+    date(value["expiresAt"]).flatMap { $0 < endless ? $0 : nil }
+  }
+  var doors = (authorizations["personalTokens"]?.array ?? []).compactMap { token -> Door? in
+    guard let id = token["id"]?.string else { return nil }
+    let can: Reader.Can = token["scope"]?.string == "write" ? .edit : .view
+    return Door(
+      reader: Reader(id: id, sort: .token, can: can, until: until(token)),
+      zoneId: token["zoneId"]?.string)
+  }
+  for app in authorizations["apps"]?.array ?? [] {
+    guard let appId = app["appId"]?.string else { continue }
+    for grant in app["grants"]?.array ?? [] {
+      func reader(_ can: Reader.Can, _ fields: [String] = []) -> Reader {
+        Reader(
+          id: appId, sort: .app, name: grant["connection"]?["clientName"]?.string ?? appId,
+          can: can,
+          fields: fields, until: until(grant))
+      }
+      let zoneId = grant["zoneId"]?.string
+      switch grant["kind"]?.string {
+      case "proposal":
+        doors.append(
+          Door(
+            reader: reader(.suggest, texts(grant["fields"]) ?? []), zoneId: zoneId,
+            ids: [grant["recordId"]?.string].compactMap(\.self)))
+      case "evidence":
+        if let types = texts(grant["access"]?["policy"]?["recordTypes"]) {
+          doors.append(Door(reader: reader(.fields), zoneId: zoneId, types: types))
+        } else {
+          let ids = grant["id"]?.string.flatMap { selections[$0] } ?? []
+          doors.append(Door(reader: reader(.fields), zoneId: zoneId, ids: ids))
+        }
+      case "app":
+        if let types = texts(grant["types"]), !types.isEmpty {
+          doors.append(Door(reader: reader(.edit), zoneId: zoneId, types: types))
+        }
+        for entry in grant["access"]?.array ?? [] {
+          guard let type = entry["type"]?.string else { continue }
+          let fields = texts(entry["fields"])
+          let can: Reader.Can =
+            fields != nil ? .fields : entry["mode"]?.string == "write" ? .edit : .view
+          doors.append(Door(reader: reader(can, fields ?? []), zoneId: zoneId, types: [type]))
+        }
+        for entry in grant["apps"]?.array ?? [] {
+          guard let app = entry["app"]?.string else { continue }
+          doors.append(
+            Door(
+              reader: reader(entry["mode"]?.string == "write" ? .edit : .view),
+              // Tools of an app reach its zones, which are told by their first record.
+              header: app == "trip" ? "tupa.trip" : "app.\(app)."))
+        }
+      // A personal view shows something of another owner, so it opens nothing here.
+      default: break
+      }
+    }
+  }
+  return doors
+}
+
+/// The types that the door leads to in a zone.
+private enum Reach {
+  case nothing, everything
+  case types([String])
+}
+
+extension Door {
+  fileprivate func reach(_ zone: Inventory.Zone) -> Reach {
+    if let zoneId, zoneId != zone.id { return .nothing }
+    let here = zone.types.map(\.type)
+    if let header {
+      let opens = here.contains { header.hasSuffix(".") ? $0.hasPrefix(header) : $0 == header }
+      return !zone.personal && opens ? .everything : .nothing
+    }
+    guard let types else { return .everything }
+    let open = here.filter(types.contains)
+    return open.isEmpty ? .nothing : .types(open)
+  }
+}
+
+/// Who else can open one record, or a whole zone when no record is given. One line for each reader,
+/// with the most that they can do.
+public func readers(of zone: Inventory.Zone, doors: [Door], record: Record? = nil) -> [Reader] {
+  let people = zone.people.map { person in
+    Reader(
+      id: person.id, sort: person.via == .link ? .link : .person, via: person.via,
+      name: person.via == .link ? nil : person.name, can: person.role == .edit ? .edit : .view,
+      isWaiting: person.state == .invited || person.state == .pending,
+      until: person.expiresAt.map { Date(timeIntervalSince1970: Double($0) / 1000) })
+  }
+  var found: [Reader] = []
+  for door in doors {
+    switch door.reach(zone) {
+    case .nothing: continue
+    case .types(let types): if let record, !types.contains(record.type) { continue }
+    case .everything: break
+    }
+    if let ids = door.ids, ids.isEmpty || record.map({ !ids.contains($0.id) }) == true { continue }
+    if let at = found.firstIndex(where: { $0.sort == door.reader.sort && $0.id == door.reader.id })
+    {
+      if door.reader.can.rawValue > found[at].can.rawValue { found[at] = door.reader }
+    } else {
+      found.append(door.reader)
+    }
+  }
+  return people + found
+}
+
+/// How many things someone else can open, and who. A trip counts once.
+public func openThings(_ zones: [Inventory.Zone], doors: [Door]) -> (count: Int, readers: [Reader])
+{
+  var count = 0
+  var all: [Reader] = []
+  for zone in zones {
+    let here = readers(of: zone, doors: doors)
+    for reader in here
+    where !all.contains(where: {
+      $0.sort == reader.sort && ($0.name ?? $0.id) == (reader.name ?? reader.id)
+    }) {
+      all.append(reader)
+    }
+    guard zone.personal else {
+      if !here.isEmpty { count += zone.things }
+      continue
+    }
+    var open: Set<String> = []
+    var ids: Set<String> = []
+    for door in doors {
+      let types: [String]
+      switch door.reach(zone) {
+      case .nothing: continue
+      case .everything: types = zone.types.map(\.type)
+      case .types(let some): types = some
+      }
+      if let some = door.ids { ids.formUnion(some) } else { open.formUnion(types) }
+    }
+    open.remove(relation)
+    count += zone.types.reduce(ids.count) { open.contains($1.type) ? $0 + $1.count : $0 }
+  }
+  return (count, all)
+}
+
+/// The same for the server, to list what apps and assistants can open.
+public func appScopes(_ zones: [Inventory.Zone], doors: [Door], view: Query.View) -> [Query.Scope] {
+  zones.flatMap { zone -> [Query.Scope] in
+    var scopes: [Query.Scope] = []
+    for door in doors where door.ids?.isEmpty != true {
+      let types: [String]?
+      switch door.reach(zone) {
+      case .nothing: continue
+      case .everything: types = nil
+      case .types(let some): types = some
+      }
+      let scope =
+        view == .things && !zone.personal
+        ? Query.Scope(zoneId: zone.id) : Query.Scope(zoneId: zone.id, types: types, ids: door.ids)
+      if scope.types == nil, scope.ids == nil { return [scope] }
+      scopes.append(scope)
+    }
+    return scopes
+  }
+}

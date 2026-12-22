@@ -3,12 +3,13 @@ import Foundation
 #if canImport(CryptoKit)
   import CryptoKit
 
-  func sha256(_ data: Data) -> String {
+  /// The name of a file on the server.
+  public func sha256(_ data: Data) -> String {
     SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
   }
 #else
   /// The same for tests on Linux, which has no CryptoKit.
-  func sha256(_ data: Data) -> String {
+  public func sha256(_ data: Data) -> String {
     func fraction(_ root: Double) -> UInt32 { UInt32((root - root.rounded(.down)) * 4_294_967_296) }
     let primes = (2..<312).filter { n in !(2..<n).contains { n.isMultiple(of: $0) } }
     // The constants need more digits of a cube root than a Double has, so they are corrected once.

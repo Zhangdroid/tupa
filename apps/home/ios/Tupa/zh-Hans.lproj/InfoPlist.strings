@@ -1,0 +1,2 @@
+CFBundleDisplayName = "Tupa";
+NSCameraUsageDescription = "扫描电脑上的二维码来登录。";
