@@ -9,6 +9,8 @@ struct Screens: View {
   @Environment(RecordStore.self) private var store
   @Environment(Router.self) private var router
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// Typing on the page itself, not in a sheet, needs the room that the dock takes.
+  @State private var typing = false
 
   var body: some View {
     @Bindable var router = router
@@ -25,7 +27,9 @@ struct Screens: View {
       }
     }
     .safeAreaInset(edge: .bottom) {
-      if let plan {
+      if typing {
+        EmptyView()
+      } else if let plan {
         Dock(
           TripPage.allCases.map { ($0, t("trip.\($0.rawValue)")) }, selection: $router.tripPage,
           addLabel: t("nav.add")
@@ -47,6 +51,12 @@ struct Screens: View {
     }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.open)
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.page)
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) {
+      _ in typing = router.form == nil
+    }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) {
+      _ in typing = false
+    }
     .sheet(item: $router.form) { form in
       switch form {
       case .trip(let plan): TripForm(plan: plan)
@@ -58,7 +68,7 @@ struct Screens: View {
   }
 
   @ViewBuilder private func additions(to plan: TripPlan, inside: Bool) -> some View {
-    Button(t("nav.stop"), systemImage: "mappin.and.ellipse") {
+    Button(t("nav.stop"), systemImage: "calendar") {
       let day = plan.days.contains { $0.day == router.day } && inside ? router.day : nil
       router.form = .stop(plan, day: day ?? plan.openingDay())
     }
@@ -77,8 +87,11 @@ struct Screens: View {
 struct Facts: View {
   let trip: Trip
   var body: some View {
-    Text(formats.facts(trip).joined(separator: "  ·  "))
-      .font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
+    let facts = formats.facts(trip)
+    if !facts.isEmpty {
+      Text(facts.joined(separator: "  ·  "))
+        .font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
+    }
   }
 }
 

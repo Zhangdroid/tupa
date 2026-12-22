@@ -92,14 +92,16 @@ export function Money({
 
       {trip.people.length > 1 && (
         <section className="owed">
-          {owed.length === 0 && <p>{t('settled')}</p>}
+          {owed.length === 0 ? <p>{t('settled')}</p> : <h2>{t('owing')}</h2>}
           {owed.map((transfer) => (
             <div key={`${transfer.from}${transfer.to}${transfer.currency}`} className="owed-row">
               <span>
                 {t('owes', { from: nameOf(transfer.from), to: nameOf(transfer.to) })}
                 <b className="t-num">{formats.money(transfer.minor, transfer.currency)}</b>
               </span>
-              <Button onClick={() => pay(transfer)}>{t('settle')}</Button>
+              <Button variant="ghost" onClick={() => pay(transfer)}>
+                {t('settle')}
+              </Button>
             </div>
           ))}
         </section>

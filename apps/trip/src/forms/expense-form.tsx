@@ -32,7 +32,9 @@ export function ExpenseForm({
   const amount = useField(before ? amountText(before.totalMinor, before.currency) : '', (value) =>
     parseAmount(value, currency) ? null : t('error.amount', { example: '1280' }),
   );
-  const title = useField(before?.title ?? '', (value) => (value.trim() ? null : t('error.what')));
+  const title = useField(before?.title ?? '', (value) =>
+    value.trim() ? null : t('error.expense'),
+  );
   const [day, setDay] = useState(before?.day ?? today(trip.timeZone));
   const [payer, setPayer] = useState(before?.payer ?? people[0]?.id ?? '');
   const [sharedBy, setSharedBy] = useState<string[]>(

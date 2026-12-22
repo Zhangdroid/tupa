@@ -47,9 +47,6 @@
           if let locked {
             Section { Text(locked).foregroundStyle(.muted) }.listRowBackground(Color.clear)
           }
-          if let problem {
-            Section { Text(problem).foregroundStyle(.danger) }.listRowBackground(Color.clear)
-          }
           Group { content }.disabled(locked != nil).listRowBackground(Color.recess)
           if let delete, locked == nil {
             Section {
@@ -66,6 +63,17 @@
         .foregroundStyle(.ink)
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
+        // Above the keyboard it is always in view, and it moves nothing in the form.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          if let problem {
+            Text(problem)
+              .font(tupaFont(15, .medium, relativeTo: .subheadline)).foregroundStyle(.danger)
+              .padding(.horizontal, 20).padding(.vertical, 12)
+              .glassEffect(.regular, in: .capsule)
+              .padding(.bottom, 10)
+              .transition(.move(edge: .bottom).combined(with: .opacity))
+          }
+        }
         .animation(TupaTokens.Motion.morph, value: problem)
         .toolbarTitleDisplayMode(.inline)
         .toolbar {

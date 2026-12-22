@@ -109,6 +109,7 @@ function Next({ trip }: { trip: TripSummary }) {
   if (!next) return null;
   const { payload } = next.record;
   const day = formats.relativeDay(next.day, trip.timeZone) ?? formats.day(next.day);
+  const label = Date.parse(payload.start) <= Date.now() ? t('now') : `${t('next')} · ${day}`;
   return (
     <Link
       to="/$tripId"
@@ -120,9 +121,7 @@ function Next({ trip }: { trip: TripSummary }) {
         <KindIcon kind={kindOf(payload.itineraryV1.kind)} />
       </span>
       <span>
-        <small>
-          {t('next')}　{day}
-        </small>
+        <small>{label}</small>
         <b>{payload.title}</b>
         {payload.itineraryV1.place && <small>{payload.itineraryV1.place}</small>}
       </span>

@@ -76,6 +76,8 @@ struct MoneyView: View {
     VStack(alignment: .leading, spacing: 14) {
       if transfers.isEmpty {
         Text(t("money.settled")).foregroundStyle(.muted)
+      } else {
+        Text(t("money.owing")).font(tupaFont(18, .semibold)).accessibilityAddTraits(.isHeader)
       }
       ForEach(transfers) { transfer in
         HStack {
@@ -91,8 +93,7 @@ struct MoneyView: View {
           }
           Spacer()
           Button(t("money.settle")) { settle(transfer) }
-            .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
-            .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+            .buttonStyle(QuietButton())
         }
       }
     }

@@ -106,7 +106,10 @@ struct StopForm: View {
         Button {
           kind = one
         } label: {
-          Label(t("kind.\(one.rawValue)"), systemImage: one.icon)
+          HStack(spacing: 6) {
+            Image(systemName: one.icon).accessibilityHidden(true)
+            Text(t("kind.\(one.rawValue)"))
+          }
             .font(tupaFont(15, .semibold, relativeTo: .subheadline))
             .lineLimit(1).minimumScaleFactor(0.7)
             .padding(.horizontal, 8)

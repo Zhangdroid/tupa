@@ -50,7 +50,7 @@ extension SceneName {
 extension StopKind {
   var icon: String {
     switch self {
-    case .activity: "mappin.and.ellipse"
+    case .activity: "figure.walk"
     case .meal: "fork.knife"
     case .stay: "bed.double"
     case .flight: "airplane"

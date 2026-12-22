@@ -90,7 +90,7 @@ struct ExpenseForm: View {
 
   private func save() throws -> String? {
     guard let minor else { return t("error.amount", ["example": "1280"]) }
-    if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return t("error.what") }
+    if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return t("error.expense") }
     if sharedBy.isEmpty { return t("error.sharedBy") }
     try store.saveExpense(
       ExpenseInput(

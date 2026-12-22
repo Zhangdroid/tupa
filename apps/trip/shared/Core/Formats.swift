@@ -31,7 +31,11 @@ public struct Formats: Sendable {
     let year = now.day(in: .current).prefix(4)
     let first = from.prefix(4) == year && to.prefix(4) == year ? short : short.year()
     if from == to { return text(from, first) }
-    if isChinese { return text(from, first) + "–" + text(to, short) }
+    if isChinese {
+      // Within one month, naming the month once is enough.
+      let ending: Date.FormatStyle = from.prefix(7) == to.prefix(7) ? .dateTime.day() : short
+      return text(from, first) + "–" + text(to, ending)
+    }
     var style = Date.IntervalFormatStyle.interval.month(.abbreviated).day().locale(locale)
     if first != short { style = style.year() }
     style.timeZone = .gmt

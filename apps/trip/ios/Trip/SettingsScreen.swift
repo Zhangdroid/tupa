@@ -25,7 +25,8 @@ struct SettingsScreen: View {
               Text(t("session.demoBody"))
                 .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
             }
-            Button(t("session.leaveDemo")) { session.close() }.font(tupaFont(17, .semibold))
+            Button(t("session.leaveDemo")) { session.close() }.buttonStyle(PrimaryButton())
+              .listRowSeparator(.hidden, edges: .top)
           }
         } else {
           AccountSection()
@@ -61,5 +62,6 @@ struct SettingsScreen: View {
     }
     .foregroundStyle(.ink)
     .scrollContentBackground(.hidden)
+    .contentMargins(.top, 8, for: .scrollContent)
   }
 }

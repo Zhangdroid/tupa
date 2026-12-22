@@ -30,8 +30,9 @@ export function useFormats() {
         const format = sameYear ? short : dates({ year: 'numeric', month, day: 'numeric' });
         if (from === to) return format.format(at(from));
         // Chinese ranges come out as 12/21 - 12/27, so join two written dates instead.
+        const ending = from.slice(0, 7) === to.slice(0, 7) ? dates({ day: 'numeric' }) : short;
         return locale.startsWith('zh')
-          ? `${format.format(at(from))}–${short.format(at(to))}`
+          ? `${format.format(at(from))}–${ending.format(at(to))}`
           : format.formatRange(at(from), at(to));
       },
       relativeDay(day: string, timeZone: string) {

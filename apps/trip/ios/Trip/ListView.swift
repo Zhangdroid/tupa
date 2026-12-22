@@ -27,7 +27,7 @@ struct ListView: View {
           .focused($typing).submitLabel(.done).onSubmit(add)
         Button(t("common.add"), systemImage: "arrow.up.circle.fill", action: add)
           .labelStyle(.iconOnly).font(.system(size: 28))
-          .disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
+          .disabled(blank).opacity(blank ? 0.25 : 1)
       }
       .padding(.horizontal, 20)
       .frame(minHeight: TupaTokens.Size.field)
@@ -68,6 +68,8 @@ struct ListView: View {
       .frame(width: 44, height: 44)
     }
   }
+
+  private var blank: Bool { text.trimmingCharacters(in: .whitespaces).isEmpty }
 
   private func add() {
     let title = text.trimmingCharacters(in: .whitespaces)

@@ -30,9 +30,15 @@ struct TripForm: View {
   @State private var chosenCurrency: String?
   @State private var more = false
   @FocusState private var typingPlace: Bool
+  @State private var detent: PresentationDetent
+
+  // Above the keyboard only the place shows, so the picture stays in view while it changes.
+  private static let small = PresentationDetent.height(190)
+  private static let medium = PresentationDetent.fraction(0.64)
 
   init(plan: TripPlan?) {
     self.plan = plan
+    _detent = State(initialValue: plan == nil ? Self.small : .large)
     let known = plan?.details
     _destination = State(initialValue: known?.destination ?? "")
     _title = State(initialValue: plan?.title ?? "")
@@ -112,7 +118,12 @@ struct TripForm: View {
         }
       }
     }
-    .presentationDetents(plan == nil ? [.fraction(0.64), .large] : [.large])
+    .presentationDetents(
+      plan == nil ? [Self.small, Self.medium, .large] : [.large], selection: $detent
+    )
+    .onChange(of: typingPlace) {
+      if plan == nil { detent = typingPlace ? Self.small : Self.medium }
+    }
     .onAppear { if plan == nil { typingPlace = true } }
     .onChange(of: scene) { scenes.preview = SceneName(scene) }
     .onChange(of: start) {

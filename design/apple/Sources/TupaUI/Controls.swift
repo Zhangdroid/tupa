@@ -141,6 +141,19 @@
       .dynamicTypeSize(...DynamicTypeSize.accessibility1)
       .sensoryFeedback(.selection, trigger: selection)
       .padding(.horizontal, 20)
+      .frame(maxWidth: .infinity)
+      // The page fades out behind the dock, so no half lines show around the glass.
+      .background {
+        LinearGradient(
+          stops: [
+            .init(color: .page.opacity(0), location: 0), .init(color: .page.opacity(0.92), location: 0.45),
+            .init(color: .page, location: 1),
+          ], startPoint: .top, endPoint: .bottom
+        )
+        .padding(.top, -36)
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
+      }
     }
   }
 

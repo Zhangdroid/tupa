@@ -7,6 +7,7 @@ import TupaUI
 struct TripScreen: View {
   let plan: TripPlan
   @Environment(Router.self) private var router
+  @State private var scrolled = false
 
   var body: some View {
     GeometryReader { area in
@@ -38,6 +39,23 @@ struct TripScreen: View {
       }
       .scrollIndicators(.hidden)
       .scrollDismissesKeyboard(.interactively)
+      .onScrollGeometryChange(for: Bool.self) {
+        $0.contentOffset.y + $0.contentInsets.top > min(area.size.height * 0.32, 280) - 40
+      } action: { _, now in scrolled = now }
+    }
+    // Text that reaches the buttons fades out below them.
+    .overlay(alignment: .top) {
+      LinearGradient(
+        stops: [
+          .init(color: .page, location: 0), .init(color: .page.opacity(0.9), location: 0.6),
+          .init(color: .page.opacity(0), location: 1),
+        ], startPoint: .top, endPoint: .bottom
+      )
+      .frame(height: 76)
+      .ignoresSafeArea(edges: .top)
+      .opacity(scrolled ? 1 : 0)
+      .animation(.easeOut(duration: 0.2), value: scrolled)
+      .allowsHitTesting(false)
     }
     .overlay(alignment: .top) {
       HStack {
@@ -305,7 +323,8 @@ private struct IdeasView: View {
               Button(t("ideas.schedule"), systemImage: "calendar.badge.plus") {
                 router.form = .stop(plan, day: router.day ?? plan.openingDay(), idea: idea)
               }
-              .labelStyle(.iconOnly).frame(width: 44, height: 44)
+              .labelStyle(.iconOnly).frame(width: 44, height: 44, alignment: .trailing)
+              .contentShape(.rect)
             }
           }
           .padding(.vertical, 12)

@@ -106,8 +106,10 @@ private struct NextStop: View {
         KindMark(kind: stop.kind)
         VStack(alignment: .leading, spacing: 1) {
           let day = formats.relativeDay(stop.day, in: trip.timeZone) ?? formats.day(stop.day)
-          Text(t("home.next") + "   " + day)
-            .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+          TimelineView(.everyMinute) { clock in
+            Text(stop.start <= clock.date ? t("home.now") : t("home.next") + " · " + day)
+              .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+          }
           Text(stop.title).font(tupaFont(17, .semibold)).lineLimit(2)
           if let place = stop.place {
             Text(place).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
@@ -115,7 +117,7 @@ private struct NextStop: View {
         }
         Spacer(minLength: 0)
         Text(stop.start.clock(in: stop.timeZone))
-          .font(tupaFont(22, .semibold, relativeTo: .title3)).monospacedDigit()
+          .font(tupaFont(18, .semibold)).monospacedDigit()
       }
       .padding(.vertical, 16)
       .overlay(alignment: .top) { Rectangle().fill(.line).frame(height: 1) }

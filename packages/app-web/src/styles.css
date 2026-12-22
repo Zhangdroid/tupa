@@ -318,3 +318,13 @@
     font-size: clamp(38px, 7svh, 60px);
   }
 }
+
+/* The page fades out behind the dock, so no half lines show around the glass. */
+.t-dock::before {
+  content: '';
+  position: fixed;
+  inset: auto 0 0;
+  height: 128px;
+  z-index: -1;
+  background: linear-gradient(transparent, var(--t-page) 62%);
+}

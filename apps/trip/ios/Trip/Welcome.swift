@@ -16,6 +16,11 @@ struct Welcome: View {
     ZStack {
       if signingIn {
         SignInView(app: "Trip") { SceneSlot(.tower) }
+          // The grains keep out of the form, which takes up the lower part.
+          .background(alignment: .bottom) {
+            Color.clear.containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
+              .quietForScene()
+          }
           .overlay(alignment: .topLeading) {
             Button(t("common.back"), systemImage: "chevron.backward") { signingIn = false }
               .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
@@ -37,10 +42,11 @@ struct Welcome: View {
         VStack(alignment: .leading, spacing: 12) {
           Text(t("intro.\(pages[index]).title"))
             .font(tupaFont(44, .bold, relativeTo: .largeTitle)).tracking(-0.8)
+            .lineHeight(.multiple(factor: 1.1))
             .accessibilityAddTraits(.isHeader)
           Text(t("intro.\(pages[index]).body"))
             .font(tupaFont(18)).foregroundStyle(.muted)
-            .lineLimit(3, reservesSpace: true)
+            .lineLimit(2, reservesSpace: true).minimumScaleFactor(0.8)
         }
         .id(index)
         .transition(.opacity)
