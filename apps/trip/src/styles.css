@@ -655,6 +655,7 @@ summary.day-head::-webkit-details-marker {
   display: flex;
   flex: 1;
   overflow: auto hidden;
+  overscroll-behavior-x: none;
   scrollbar-width: none;
   padding: 5px;
 }
