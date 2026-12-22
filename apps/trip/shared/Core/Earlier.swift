@@ -1,5 +1,6 @@
 import Foundation
 import TupaRecords
+import TupaWorld
 
 #if canImport(SQLite3)
   import SQLite3
@@ -69,12 +70,21 @@ public struct EarlierLibrary: Sendable {
   #endif
 }
 
-/// A trip as the first Trip stored it. Pictures are left out.
+/// A trip as the first Trip stored it.
 public struct EarlierTrip: Decodable, Sendable, Identifiable {
   struct Traveler: Decodable, Sendable {
     let id: UUID
     let name: String
     let emoji: String?
+    let photo: Data?
+  }
+  /// A cover from Unsplash.
+  struct CoverPhoto: Decodable, Sendable {
+    let id: String
+    let url: String
+    let author: String
+    let profile: String
+    let page: String
   }
   /// What one unit of a currency was worth on a day. Keys look like `JPY-USD-2027-03-27`.
   struct Rate: Decodable, Sendable {
@@ -142,6 +152,8 @@ public struct EarlierTrip: Decodable, Sendable, Identifiable {
   let settleCurrency: String?
   let rates: [String: Rate]?
   let destinations: [Destination]?
+  let cover: Data?
+  let unsplash: CoverPhoto?
 }
 
 // MARK: - Conversion
@@ -187,7 +199,45 @@ extension EarlierTrip.Stop {
   }
 }
 
+extension EarlierTrip.CoverPhoto {
+  /// The first Trip did not keep the size and the color, so these are the usual shape of a photo
+  /// and a plain gray. They only matter until it has loaded.
+  fileprivate var photo: WorldPhoto? {
+    func web(_ address: String) -> JSON? {
+      address.hasPrefix("https://") && URL(string: address)?.host() != nil ? .string(address) : nil
+    }
+    guard URL(string: url)?.host() == "images.unsplash.com", let url = web(url),
+      let profile = web(profile), let page = web(page), let id = text(id, max: 200),
+      let author = text(author, max: 200)
+    else { return nil }
+    let photo: JSON = [
+      "id": .string(id), "url": url, "width": 3000, "height": 2000, "color": "#808080",
+      "author": .string(author), "authorUrl": profile, "source": "Unsplash", "sourceUrl": page,
+    ]
+    return photo.decoded()
+  }
+}
+
+/// The pictures of a trip, ready to keep.
+private struct Pictures: Sendable {
+  var cover: EarlierPicture?
+  var faces: [UUID: Data] = [:]
+}
+
 extension EarlierTrip {
+  /// Large photos take a while, so this leaves the screen alone. A picture that cannot be read does
+  /// not keep the trip from coming over.
+  @concurrent fileprivate func pictures(
+    _ redraw: @Sendable (Data, Int) -> EarlierPicture?
+  ) async -> Pictures {
+    // The same sizes as for pictures that are chosen now.
+    var result = Pictures(cover: cover.flatMap { redraw($0, 2400) })
+    for traveler in travelers ?? [] {
+      result.faces[traveler.id] = traveler.photo.flatMap { redraw($0, 384)?.file }
+    }
+    return result
+  }
+
   private var zone: TimeZone { TripCore.zone(timeZone) ?? .current }
 
   private var details: TripDetails {
@@ -219,11 +269,14 @@ extension EarlierTrip {
   }
 
   /// Everything in the trip. The header comes first.
-  fileprivate func records(me name: String, settleIn fallback: String?) -> [NewRecord] {
-    var header = TripInput(
+  fileprivate func records(
+    me name: String, settleIn fallback: String?, pictures: Pictures
+  ) -> [NewRecord] {
+    var input = TripInput(
       title: text(title) ?? text(city) ?? "Trip", details: details,
-      scene: scene.flatMap(SceneChoice.init) ?? .arch
-    ).payload()
+      scene: scene.flatMap(SceneChoice.init) ?? .arch, photo: unsplash?.photo)
+    input.own = pictures.cover.map { ($0.file, $0.cover) }
+    var header = input.payload()
     // An empty currency means that this trip settles in the original ones.
     if let target = code(settleCurrency ?? fallback, length: 3) {
       var details = header["tripV1"]?.object ?? [:]
@@ -233,7 +286,7 @@ extension EarlierTrip {
       header["tripV1"] = .object(details)
     }
     header["earlierId"] = .string(id.uuidString.lowercased())
-    var records = [NewRecord(type: "tupa.trip", payload: header)]
+    var records = [NewRecord(type: "tupa.trip", payload: header, file: pictures.cover?.file)]
 
     // The first traveler counts as the person who made the trip.
     let own = travelers?.first {
@@ -246,8 +299,11 @@ extension EarlierTrip {
       let record = uuid7()
       people[id] = record
       var payload: Payload = ["name": .string(text(name) ?? "?")]
-      payload["emoji"] = emoji.flatMap { $0.count == 1 ? .string($0) : nil }
-      records.append(NewRecord(type: "tupa.participant", payload: payload, id: record))
+      let face = pictures.faces[id]
+      // The first Trip showed the photo, and kept the emoji behind it.
+      payload["emoji"] = emoji.flatMap { face == nil && $0.count == 1 ? .string($0) : nil }
+      records.append(
+        NewRecord(type: "tupa.participant", payload: payload, id: record, file: face))
     }
     if let own { add(own.id, own.name, own.emoji) }
     for traveler in travelers ?? [] { add(traveler.id, traveler.name, traveler.emoji) }
@@ -402,12 +458,23 @@ extension RecordStore {
   /// Brings over what is missing. Each trip is saved completely or not at all. Sync first, so trips
   /// that another iPhone brought are known. Returns how many trips came over.
   @discardableResult
-  public func bring(_ library: EarlierLibrary) throws -> Int {
-    let trips = missing(from: library)
-    for trip in trips {
-      let records = trip.records(me: library.name, settleIn: library.settleCurrency)
+  public func bring(_ library: EarlierLibrary) async throws -> Int {
+    try await bring(library) { redraw($0, longest: $1) }
+  }
+
+  func bring(
+    _ library: EarlierLibrary, redraw: @Sendable (Data, Int) -> EarlierPicture?
+  ) async throws -> Int {
+    var count = 0
+    for trip in missing(from: library) {
+      let pictures = await trip.pictures(redraw)
+      // It may have come over while the pictures were made.
+      guard missing(from: library).contains(where: { $0.id == trip.id }) else { continue }
+      let records = trip.records(
+        me: library.name, settleIn: library.settleCurrency, pictures: pictures)
       try createZone("Trip", header: records[0], more: Array(records.dropFirst()))
+      count += 1
     }
-    return trips.count
+    return count
   }
 }
