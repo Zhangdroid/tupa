@@ -4,9 +4,18 @@ import { memoryStore } from '@tupa/app-web/records';
 import { uuid7 } from '@tupa/sdk/uuid';
 import type { WorldPhoto } from '@tupa/schemas/world';
 import { createTrip, saveStop, settle, stopInput, updateTrip } from './actions';
-import { openingDay, readTrip, readTrips } from './model';
+import { faceOf, openingDay, readTrip, readTrips } from './model';
 import { guessPlace, isZone } from './places';
-import { amountText, parseAmount, totalIn, transfers, transfersIn } from './money';
+import {
+  amountText,
+  parseAmount,
+  repaid,
+  shareIn,
+  standing,
+  totalIn,
+  transfers,
+  transfersIn,
+} from './money';
 import { addSamples, hasSamples, removeSamples } from './samples';
 import { localClock, toInstant } from './time';
 
@@ -171,6 +180,41 @@ describe('money', () => {
     await settle(store, read().zoneId, transfer!, '2027-04-07');
     const paid = read().repayments.map((r) => r.payload.repayment);
     expect(transfers(bills, paid)).toEqual([]);
+    // Two payments cancel out, so the page shows the one that people remember.
+    expect(repaid(read().repayments)).toMatchObject([
+      { from: mia, to: lin, minor: 2000, day: '2027-04-07', records: [{}, {}] },
+    ]);
+  });
+
+  it('adds up what someone gets back and owes', () => {
+    const line = (from: string, to: string, minor: number, currency = 'JPY') => ({
+      from,
+      to,
+      minor,
+      currency,
+      repayments: [],
+    });
+    const owed = [line('a', 'me', 500), line('me', 'b', 200), line('me', 'c', 9, 'EUR')];
+    expect(standing(owed, 'me')).toEqual([
+      ['JPY', 300],
+      ['EUR', -9],
+    ]);
+    expect(standing([line('a', 'me', 5), line('me', 'b', 5)], 'me')).toEqual([]);
+  });
+
+  it('knows a share only when every rate is known', () => {
+    const [a, b] = [uuid7(), uuid7()];
+    const bill = (currency: string, totalMinor: number): Purchase => ({
+      day: '2027-04-06',
+      currency,
+      totalMinor,
+      payer: a,
+      shares: equalShares(totalMinor, [a, b]),
+    });
+    const bills = [bill('EUR', 1000), bill('JPY', 2000)];
+    expect(shareIn(bills, b, 'EUR')).toBeUndefined();
+    expect(shareIn(bills, b, 'EUR', () => 0.006)).toBe(1100);
+    expect(shareIn(bills, uuid7(), 'EUR')).toBe(0);
   });
 });
 
@@ -196,6 +240,18 @@ it.each(['zh-Hans', 'en'])('fills a store with valid %s samples', async (locale)
       [],
     ),
   ).not.toHaveLength(0);
+});
+
+it('tells two people with the same face apart', async () => {
+  const { store, read } = await kyoto();
+  const { zoneId, people } = read();
+  await store.write(
+    zoneId,
+    people.map(({ id }) => ({ kind: 'update', id, patch: { emoji: '☀️' } })),
+  );
+  expect(read().people.map((person) => faceOf(person).emoji)).toEqual(['☀️', '🐰']);
+  // What they chose stays as it is.
+  expect(read().people[1]!.payload.emoji).toBe('☀️');
 });
 
 it('takes out the examples and nothing else', async () => {

@@ -33,7 +33,7 @@
     "demo": "Exemples. Les modifications ne sont pas gardées",
     "pending": "{count, plural, one {# modification} other {# modifications}} en attente",
     "now": "Synchroniser",
-    "demoSite": "Une démo. Vos modifications restent dans ce navigateur"
+    "demoSite": "Démo. Les modifications restent dans ce navigateur"
   },
   "settings": {
     "title": "Réglages",

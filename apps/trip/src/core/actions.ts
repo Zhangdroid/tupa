@@ -1,5 +1,5 @@
 import type { Payload } from '@tupa/schemas';
-import { contributions, equalShares } from '@tupa/schemas/finance';
+import { contributions, equalShares, type Repayment } from '@tupa/schemas/finance';
 import type { ItineraryDetails, TripCover, TripDetails } from '@tupa/schemas/trip';
 import type { RecordStore } from '@tupa/app-web/records';
 import type { IdeaRecord, PurchaseRecord, StopKind, StopRecord, TripView } from './model';
@@ -341,12 +341,34 @@ export async function savePurchase(
 
 /** Record a transfer that has already happened. */
 export async function settle(store: RecordStore, zoneId: string, transfer: Transfer, day: string) {
-  await store.write(
+  const payments = transfer.repayments.map((repayment) => ({ ...repayment, day }));
+  const ids = await store.write(
     zoneId,
-    transfer.repayments.map((repayment) => ({
+    payments.map((repayment) => ({
       kind: 'create',
       type: 'tupa.repayment',
-      payload: { repayment: { ...repayment, day } },
+      payload: { repayment },
+    })),
+  );
+  return ids.map((id, index) => ({ id, repayment: payments[index]! }));
+}
+
+/** Money that did not move after all. A payment is never deleted, so each gets its reversal. */
+export async function takeBack(
+  store: RecordStore,
+  zoneId: string,
+  payments: readonly { id: string; repayment: Repayment }[],
+  day: string,
+) {
+  await store.write(
+    zoneId,
+    payments.map(({ id, repayment }) => ({
+      kind: 'create',
+      type: 'tupa.repaymentReversal',
+      // It cannot be earlier than what it takes back.
+      payload: {
+        reversal: { ...repayment, repaymentId: id, day: day < repayment.day ? repayment.day : day },
+      },
     })),
   );
 }

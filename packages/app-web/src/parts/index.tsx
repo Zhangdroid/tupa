@@ -34,7 +34,11 @@ export function Empty({
     <div className="a-empty">
       <h2 className="t-heading">{title}</h2>
       {body && <p>{body}</p>}
-      {action && onAction && <Button onClick={onAction}>{action}</Button>}
+      {action && onAction && (
+        <Button variant="primary" onClick={onAction}>
+          {action}
+        </Button>
+      )}
     </div>
   );
 }

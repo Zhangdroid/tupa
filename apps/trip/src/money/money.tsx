@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Button, Card, Icon, toast } from '@tupa/controls';
 import { settlementPreview } from '@tupa/schemas/settlement';
 import type { CloudRecord } from '@tupa/schemas';
@@ -6,9 +6,18 @@ import { useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { Empty, Face } from '@tupa/app-web/parts';
 import { useFormats } from '../app/format';
-import { settle } from '../core/actions';
+import { settle, takeBack } from '../core/actions';
 import { faceOf, type PurchaseRecord, type TripView } from '../core/model';
-import { convert, totalIn, transfers, transfersIn, type Transfer } from '../core/money';
+import {
+  convert,
+  repaid,
+  shareIn,
+  standing,
+  totalIn,
+  transfers,
+  transfersIn,
+  type Transfer,
+} from '../core/money';
 import { today } from '../core/time';
 import { useTripRates } from './rates';
 
@@ -28,6 +37,7 @@ export function Money({
   const formats = useFormats();
   const store = useRecords();
   const { currency, budgetMinor, settleCurrency } = trip.details;
+  const paid = useRef(0);
   const { rateOf, needs, busy } = useTripRates(trip, settleCurrency);
   const nameOf = (id: string) =>
     trip.people.find((person) => person.id === id)?.payload.name ?? '?';
@@ -104,11 +114,48 @@ export function Money({
     const total = all.reduce((sum, purchase) => sum + purchase.totalMinor, 0);
     return <span className="t-num">{formats.money(total, one)}</span>;
   };
+  /** What the person who reads owes of one expense, or among how many it is split. */
+  const part = ({ shares, currency }: PurchaseRecord['payload']['purchase']) => {
+    const own = shares.find(({ participant }) => participant === trip.me?.id);
+    return own && shares.length > 1
+      ? t('yourShare', { amount: formats.money(own.minor, currency) })
+      : t('split', { count: shares.length });
+  };
   const left = budget === undefined ? 0 : budget - main.spent;
   const pay = async (transfer: Transfer) => {
-    await settle(store, trip.zoneId, transfer, today(trip.timeZone));
-    toast(t('settledNow'));
+    // The next line moves up to where the finger still is.
+    if (Date.now() - paid.current < 700) return;
+    paid.current = Date.now();
+    try {
+      const payments = await settle(store, trip.zoneId, transfer, now);
+      toast(t('settledNow'), { onUndo: () => void takeBack(store, trip.zoneId, payments, now) });
+    } catch {
+      toast(all('common.saveFailed'));
+    }
   };
+  const me = trip.me?.id;
+  const shared = trip.people.length > 1;
+  const share =
+    me && shared
+      ? shareIn(
+          trip.purchases.map((record) => record.payload.purchase),
+          me,
+          main.currency,
+          settleCurrency ? rateOf : undefined,
+        )
+      : undefined;
+  const mine = me ? standing(owed, me) : [];
+  const paidBack = repaid(trip.repayments.filter(({ reversed }) => !reversed));
+  /** A sentence about two people, which speaks to the person who reads it. */
+  const between = (
+    from: string,
+    to: string,
+    [others, fromMe, toMe]: [
+      'owes' | 'repaidTo',
+      'youOwe' | 'repaidByYou',
+      'owesYou' | 'repaidToYou',
+    ],
+  ) => t(from === me ? fromMe : to === me ? toMe : others, { from: nameOf(from), to: nameOf(to) });
   const byDay = Map.groupBy(trip.purchases, (record) => record.payload.purchase.day);
 
   return (
@@ -116,6 +163,11 @@ export function Money({
       <Card as="section" className="spent">
         <p>{t('spent')}</p>
         <strong className="t-num">{formats.money(main.spent, main.currency)}</strong>
+        {share !== undefined && (
+          <p className="your-share">
+            {t('yourShare', { amount: formats.money(share, main.currency) })}
+          </p>
+        )}
         {budget !== undefined && (
           <>
             <div
@@ -156,14 +208,21 @@ export function Money({
         )}
       </Card>
 
-      {(trip.people.length > 1 || others.length > 0 || settleCurrency) && (
+      {(shared || others.length > 0 || settleCurrency) && (
         <Card as="section" className="owed">
-          {trip.people.length > 1 &&
-            (owed.length === 0 ? (
-              <p>{t('settled')}</p>
-            ) : (
-              <h2 className="t-heading">{t('owing')}</h2>
-            ))}
+          {shared && (
+            <h2 className="t-heading">
+              {mine.length
+                ? mine.map(([code, minor]) => (
+                    <span key={code}>
+                      {all(minor > 0 ? 'trip.owedToYou' : 'trip.youOwe', {
+                        amount: formats.money(Math.abs(minor), code),
+                      })}
+                    </span>
+                  ))
+                : t(owed.length ? 'owing' : 'settled')}
+            </h2>
+          )}
           {owed.map((transfer) => (
             <div key={`${transfer.from}${transfer.to}${transfer.currency}`} className="owed-row">
               <span className="a-faces">
@@ -171,7 +230,7 @@ export function Money({
                 {face(transfer.to)}
               </span>
               <span>
-                {t('owes', { from: nameOf(transfer.from), to: nameOf(transfer.to) })}
+                {between(transfer.from, transfer.to, ['owes', 'youOwe', 'owesYou'])}
                 <b className="t-num">{formats.money(transfer.minor, transfer.currency)}</b>
               </span>
               {!trip.readOnly && (
@@ -191,7 +250,9 @@ export function Money({
           <button type="button" className="settle-in" disabled={trip.readOnly} onClick={onSettleIn}>
             <Icon name="coin" />
             <span>
-              {settleCurrency ? t('settleIn', { currency: settleCurrency }) : t('settleOwn')}
+              {settleCurrency
+                ? t('settleIn', { currency: settleCurrency })
+                : t(others.length ? 'settleOwn' : 'converter')}
             </span>
             <Icon name="right" />
           </button>
@@ -208,14 +269,18 @@ export function Money({
             const { purchase } = record.payload;
             return (
               <button key={record.id} type="button" className="line" onClick={() => onOpen(record)}>
-                {trip.people.length > 1 && purchase.payer && face(purchase.payer)}
+                {shared && purchase.payer && face(purchase.payer)}
                 <span>
                   <b>{purchase.title}</b>
                   <small>
-                    {purchase.payer && <span>{t('paidBy', { name: nameOf(purchase.payer) })}</span>}{' '}
-                    {trip.people.length > 1 && (
-                      <span>{t('split', { count: purchase.shares.length })}</span>
-                    )}
+                    {shared && purchase.payer && (
+                      <span>
+                        {purchase.payer === me
+                          ? t('paidByMe')
+                          : t('paidBy', { name: nameOf(purchase.payer) })}
+                      </span>
+                    )}{' '}
+                    {shared && <span>{part(purchase)}</span>}
                   </small>
                 </span>
                 <span className="t-num">
@@ -226,6 +291,42 @@ export function Money({
           })}
         </Card>
       ))}
+
+      {paidBack.length > 0 && (
+        <Card as="section" className="purchases">
+          <h2 className="t-heading">{t('repaid')}</h2>
+          {paidBack.map(({ key, from, to, currency, minor, day, records }) => (
+            <div key={key} className="line">
+              <span className="a-faces">
+                {face(from)}
+                {face(to)}
+              </span>
+              <span>
+                <b>{between(from, to, ['repaidTo', 'repaidByYou', 'repaidToYou'])}</b>
+                <small>{formats.relativeDay(day, trip.timeZone) ?? formats.day(day)}</small>
+              </span>
+              <span className="t-num">{formats.money(minor, currency)}</span>
+              {!trip.readOnly && (
+                <button
+                  type="button"
+                  className="quiet"
+                  aria-label={t('takeBack', { amount: formats.money(minor, currency) })}
+                  onClick={() =>
+                    void takeBack(
+                      store,
+                      trip.zoneId,
+                      records.map(({ id, payload: { repayment } }) => ({ id, repayment })),
+                      now,
+                    )
+                  }
+                >
+                  <Icon name="close" />
+                </button>
+              )}
+            </div>
+          ))}
+        </Card>
+      )}
     </>
   );
 }

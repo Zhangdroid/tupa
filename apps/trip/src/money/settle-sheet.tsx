@@ -171,7 +171,7 @@ function Converter({ trip }: { trip: TripView }) {
       </div>
       <SelectField label={t('to')} value={to} onValueChange={setTo} items={currencies} />
       <p role="status" className="converted">
-        {from === to || !minor ? (
+        {from === to || !minor || (now === undefined && !text.trim()) ? (
           ' '
         ) : now === undefined ? (
           busy ? (
