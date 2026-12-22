@@ -1,11 +1,10 @@
-import { AsyncButton, Card, Dock, Stage } from '@tupa/controls';
-import { useEffect } from 'react';
-import { CONNECTOR, homeHref, LOGO, type PageName, pageHref } from '../address';
+import { Card, Dock, Stage } from '@tupa/controls';
+import { type ReactNode, useEffect } from 'react';
+import { homeHref, logoHref, type PageName, pageHref } from '../address';
 import { COPY, type Lang, LangContext } from '../content';
 import { spoken, useSpoken } from '../language';
 import { Footer } from '../sections/Footer';
 import { Lines, Words } from '../sections/Lines';
-import { DOCS, LOGOS } from './docs';
 import { Import, IMPORT } from './import';
 import type { Text } from './kit';
 import { Lost, LOST } from './lost';
@@ -13,37 +12,13 @@ import { PRIVACY } from './privacy';
 import { SUPPORT } from './support';
 import { TERMS } from './terms';
 
-const TEXTS = { docs: DOCS, support: SUPPORT, privacy: PRIVACY, terms: TERMS };
+const TEXTS = { support: SUPPORT, privacy: PRIVACY, terms: TERMS };
 const PAGES = ['docs', 'support', 'privacy', 'terms'] as const;
-const isText = (page: PageName): page is (typeof PAGES)[number] => page in TEXTS;
+const isText = (page: PageName): page is keyof typeof TEXTS => page in TEXTS;
 
-const WORDS = {
-  en: { onPage: 'On this page', docs: 'Guide', address: 'Address for your assistant' },
-  zh: { onPage: '本页内容', docs: '指南', address: '填给助手的地址' },
-};
+const WORDS = { en: 'On this page', zh: '本页内容' };
 
-/** The address of the connector, to paste into an assistant. */
-const Address = ({ lang }: { lang: Lang }) => {
-  const { copy, copied } = COPY[lang].start;
-  return (
-    <Card className="address">
-      <div>
-        <p className="t-small">{WORDS[lang].address}</p>
-        <code>{CONNECTOR}</code>
-      </div>
-      <AsyncButton
-        variant="primary"
-        busy={copy}
-        done={copied}
-        action={() => navigator.clipboard.writeText(CONNECTOR)}
-      >
-        {copy}
-      </AsyncButton>
-    </Card>
-  );
-};
-
-const TextPage = ({ of, page, lang }: { of: Text; page: PageName; lang: Lang }) => (
+const TextPage = ({ of, lang }: { of: Text; lang: Lang }) => (
   <article className="wide text">
     <header>
       <h1 className="t-title">
@@ -54,8 +29,8 @@ const TextPage = ({ of, page, lang }: { of: Text; page: PageName; lang: Lang }) 
       </p>
       {of.since && <p className="t-small">{of.since}</p>}
     </header>
-    <nav className="contents" aria-label={WORDS[lang].onPage}>
-      <p className="t-small">{WORDS[lang].onPage}</p>
+    <nav className="contents" aria-label={WORDS[lang]}>
+      <p className="t-small">{WORDS[lang]}</p>
       {of.parts.map(({ id, title }) => (
         <a key={id} href={`#${id}`}>
           {title}
@@ -63,7 +38,6 @@ const TextPage = ({ of, page, lang }: { of: Text; page: PageName; lang: Lang }) 
       ))}
     </nav>
     <div className="parts">
-      {page === 'docs' && <Address lang={lang} />}
       {of.brief && (
         <Card>
           <h2>{of.brief.title}</h2>
@@ -74,28 +48,38 @@ const TextPage = ({ of, page, lang }: { of: Text; page: PageName; lang: Lang }) 
           </ul>
         </Card>
       )}
-      {of.parts.map(({ id, title, body }) => {
-        const Logo = page === 'docs' ? LOGOS[id] : undefined;
-        return (
-          <section key={id} id={id}>
-            <h2 className="t-heading">
-              {Logo && <Logo />}
-              {title}
-            </h2>
-            {body}
-          </section>
-        );
-      })}
+      {of.parts.map(({ id, title, body }) => (
+        <section key={id} id={id}>
+          <h2 className="t-heading">{title}</h2>
+          {body}
+        </section>
+      ))}
     </div>
   </article>
 );
 
+/** The docs are many words, so only their own pages bring them along. */
+export interface Docs {
+  tab: (lang: Lang) => string;
+  body: (lang: Lang) => ReactNode;
+}
+
 /** Every page of tupa.one except the home page. `first` is the language of the first picture. */
-export const Page = ({ page, first = spoken }: { page: PageName; first?: () => Lang }) => {
+export const Page = ({
+  page,
+  docs,
+  first = spoken,
+}: {
+  page: PageName;
+  docs?: Docs | undefined;
+  first?: () => Lang;
+}) => {
   const lang = useSpoken(first);
   const { nav, hero, footer } = COPY[lang];
-  const labels = { ...footer, docs: WORDS[lang].docs };
-  const { tab } = isText(page) ? TEXTS[page][lang] : (page === 'i' ? IMPORT : LOST)[lang];
+  const labels = { ...footer, docs: nav.docs };
+  const tab =
+    docs?.tab(lang) ??
+    (isText(page) ? TEXTS[page][lang] : (page === 'i' ? IMPORT : LOST)[lang]).tab;
   useEffect(() => {
     document.title = tab;
   }, [tab]);
@@ -113,20 +97,22 @@ export const Page = ({ page, first = spoken }: { page: PageName; first?: () => L
           <>
             <Dock
               pages={PAGES.map((value) => ({ value, label: labels[value] }))}
-              value={isText(page) ? page : undefined}
+              value={PAGES.find((name) => name === page)}
               brand={<span className="berth" />}
               onValueChange={(next) => location.assign(pageHref(next))}
               labels={{ navigation: nav.label, add: '', close: hero.close, undo: '' }}
             />
             <a className="logo" href={homeHref()} aria-label="Tupa">
-              <img src={LOGO} alt="" width="40" height="40" />
+              <img src={logoHref()} alt="" width="40" height="40" />
               <span>Tupa</span>
             </a>
           </>
         }
       >
-        {isText(page) ? (
-          <TextPage of={TEXTS[page][lang]} page={page} lang={lang} />
+        {docs ? (
+          docs.body(lang)
+        ) : isText(page) ? (
+          <TextPage of={TEXTS[page][lang]} lang={lang} />
         ) : page === 'i' ? (
           <Import lang={lang} />
         ) : (

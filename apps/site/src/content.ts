@@ -23,6 +23,7 @@ export type Copy = {
     agents: string;
     apps: string;
     install: string;
+    docs: string;
   };
   hero: {
     before: string[];
@@ -86,6 +87,8 @@ export type Copy = {
     copy: string;
     copied: string;
     steps: { title: string; text: string }[];
+    /** Leads to the steps for people who install it without an AI. */
+    self: string;
     picture: string;
   };
   footer: {
@@ -93,7 +96,6 @@ export type Copy = {
     source: string;
     explore: string;
     more: string;
-    guide: string;
     support: string;
     privacy: string;
     terms: string;
@@ -108,6 +110,7 @@ const en: Copy = {
     agents: 'AI',
     apps: 'Apps',
     install: 'Install',
+    docs: 'Docs',
   },
   hero: {
     before: ['*Photos* in one cloud.', '*Mail* in another.', '*Bills* in a third.'],
@@ -241,6 +244,7 @@ const en: Copy = {
     copy: 'Copy',
     copied: 'Copied',
     to: 'To my AI',
+    self: 'Or follow the steps yourself',
     picture: 'A letter on its way into a lit door',
     steps: [
       { title: 'Give it the letter', text: 'Paste it into any AI that can use your computer.' },
@@ -257,7 +261,6 @@ const en: Copy = {
     source: 'The source is being prepared for release. You can install Tupa once it is open.',
     explore: 'Explore',
     more: 'More',
-    guide: 'Trip connector',
     support: 'Support',
     privacy: 'Privacy',
     terms: 'Terms',
@@ -272,6 +275,7 @@ const zh: Copy = {
     agents: '选 AI',
     apps: '应用',
     install: '安装',
+    docs: '文档',
   },
   hero: {
     before: ['*照片*在一个云里，', '*邮件*在另一个，', '*账单*又在第三个。'],
@@ -383,6 +387,7 @@ const zh: Copy = {
     copy: '复制',
     copied: '已复制',
     to: '写给我的 AI',
+    self: '也可以自己动手安装',
     picture: '一封信正要送进亮着灯的门',
     steps: [
       { title: '把信交给它', text: '贴给任何能操作你电脑的 AI。' },
@@ -396,7 +401,6 @@ const zh: Copy = {
     source: '代码正在为开源做准备，开放后就可以安装 Tupa。',
     explore: '看看',
     more: '更多',
-    guide: 'Trip 连接器',
     support: '支持',
     privacy: '隐私',
     terms: '条款',

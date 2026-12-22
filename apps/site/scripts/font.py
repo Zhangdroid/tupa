@@ -13,7 +13,8 @@ from fontTools.ttLib import TTFont
 
 HERE = Path(__file__).resolve().parent.parent
 FONTS = HERE.parent.parent / "design" / "fonts"
-text = {ord(c) for path in HERE.glob("src/**/*.ts*") for c in path.read_text()}
+texts = [*HERE.glob("src/**/*.ts*"), *HERE.glob("src/**/*.md")]
+text = {ord(c) for path in texts for c in path.read_text()}
 text |= set(range(0x20, 0x7F)) | {0xA5}
 
 for name in ("latin", "common"):

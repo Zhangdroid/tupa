@@ -151,7 +151,7 @@ html:not([data-night]) :is(.t-dock, .logo) {
 html {
   /* What the bars of a phone's browser cover until they slide away. */
   --bars: calc(100lvh - 100svh);
-  --nav: 316px;
+  --nav: 372px;
   --berth: 50px;
   transition: --join 0.85s var(--quick);
 }
@@ -663,6 +663,14 @@ html[data-inside] {
 }
 
 /* ---------- install ---------- */
+.self {
+  margin-top: 18px;
+}
+.self a {
+  color: inherit;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
 .start {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.94fr);
@@ -778,7 +786,7 @@ html[data-inside] {
 }
 @media (max-width: 860px) {
   html {
-    --nav: min(330px, 100vw - 84px);
+    --nav: min(352px, 100vw - 84px);
     --berth: 50px;
   }
   .t-dock {

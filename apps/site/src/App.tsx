@@ -1,7 +1,7 @@
 import { calm, Dock, Stage } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
 import { COPY, LangContext } from './content';
-import { LOGO } from './address';
+import { logoHref, pageHref } from './address';
 import { useSpoken } from './language';
 import { Agents } from './sections/Agents';
 import { Apps } from './sections/Apps';
@@ -46,22 +46,27 @@ export const App = () => {
   const lang = useSpoken();
   const [page, open] = usePage();
   const { nav, hero } = COPY[lang];
-  const labels = { home: nav.home, agents: nav.agents, apps: nav.apps, start: nav.install };
+  const sections = PAGES.map((value) => ({
+    value,
+    label: { home: nav.home, agents: nav.agents, apps: nav.apps, start: nav.install }[value],
+  }));
   return (
     <LangContext value={lang}>
       <Stage
         dock={
           <>
             <Dock
-              pages={PAGES.map((value) => ({ value, label: labels[value] }))}
+              pages={[...sections, { value: 'docs' as const, label: nav.docs }]}
               value={page}
               brand={<span className="berth" />}
-              onValueChange={open}
+              onValueChange={(next) =>
+                next === 'docs' ? location.assign(pageHref(next)) : open(next)
+              }
               labels={{ navigation: nav.label, add: '', close: hero.close, undo: '' }}
             />
             {/* It starts in the corner and moves into the navigation when the scroll goes inside. */}
             <button className="logo" type="button" onClick={() => open('top')}>
-              <img src={LOGO} alt="" width="40" height="40" />
+              <img src={logoHref()} alt="" width="40" height="40" />
               <span>Tupa</span>
             </button>
           </>
