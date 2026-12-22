@@ -1,12 +1,14 @@
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
 RUN npm install --global pnpm@12.30.1
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY server ./server
 COPY packages ./packages
-COPY scripts/build.mjs ./scripts/
+COPY design ./design
+COPY apps ./apps
+COPY scripts/build.mjs scripts/build-web.mjs ./scripts/
 COPY scripts/ops/recovery-core.mjs ./scripts/ops/
-RUN pnpm install --frozen-lockfile --ignore-scripts && node scripts/build.mjs
+RUN pnpm install --frozen-lockfile --ignore-scripts && node scripts/build.mjs && node scripts/build-web.mjs
 
 FROM node:24-bookworm-slim
 WORKDIR /app

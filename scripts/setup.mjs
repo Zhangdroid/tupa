@@ -86,7 +86,7 @@ async function credentials() {
     return { email: email.trim(), password };
   }
   const email = (await ask('Email: ')).trim();
-  const password = await ask('Password (at least 12 characters): ', true);
+  const password = await ask('Password (at least 8 characters): ', true);
   if (password !== (await ask('Repeat password: ', true))) throw Error('The passwords differ.');
   return { email, password };
 }
@@ -106,8 +106,8 @@ if (link) {
   process.exit(0);
 }
 const account = await credentials();
-if (!account.email.includes('@') || account.password.length < 12 || account.password.length > 1024)
-  throw Error('Use a valid email and a password of 12 to 1,024 characters.');
+if (!account.email.includes('@') || account.password.length < 8 || account.password.length > 1024)
+  throw Error('Use a valid email and a password of 8 to 1,024 characters.');
 const created = await post('register', { ...account, bootstrap: 'setup_' + ticket });
 if (!created.ok) {
   const { error } = await created.json().catch(() => ({}));

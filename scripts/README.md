@@ -7,6 +7,7 @@ Run these from the repository root. Most have a shorter `pnpm` alias in [package
 | `start.mjs`        | Plan, install and check a deployment. [start](start) holds one file per target. |
 | `setup.mjs`        | Create the first account privately                                              |
 | `build.mjs`        | Bundle the server into `dist/`                                                  |
+| `build-web.mjs`    | Build the web apps for the server to host                                       |
 | `deploy.mjs`       | Update the development Worker                                                   |
 | `sandbox.mjs`      | Deploy or erase a separate test server                                          |
 | `tupa.mjs`         | Reach the operator tools from one command. Run it with `--help`.                |

@@ -1,6 +1,6 @@
 import { sandboxResetInput } from '@tupa/schemas/setup';
 import { z } from 'zod';
-import { digest, equal, random, requireThat, type Platform } from '../core/platform';
+import { day, digest, equal, random, requireThat, type Platform } from '../core/platform';
 import { eraseFiles } from './account';
 import { rateLimit, sessionPrincipal } from './credentials';
 import { input } from './validation';
@@ -25,7 +25,8 @@ async function checkSetupKey(platform: Platform, key: string) {
 
 async function issueTicket(platform: Platform) {
   const ticket = random();
-  const expires = Date.now() + ticketLifetime;
+  // A sandbox holds nothing to protect, so its link may wait for the person to have time.
+  const expires = Date.now() + (platform.sandbox ? day : ticketLifetime);
   await cleanupCodes(platform);
   requireThat(
     await platform.db.run(

@@ -30,6 +30,7 @@ export const local = {
     }
     install();
     execute(process.execPath, ['scripts/build.mjs']);
+    execute(process.execPath, ['scripts/build-web.mjs']);
     await import('../../dist/server.mjs');
   },
   ownerArgs: [],
