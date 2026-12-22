@@ -201,6 +201,11 @@ export class Account {
     return recoveryCodes;
   }
 
+  /** Sets a first password too, for an account that has only passkeys. */
+  changePassword(next: string, password?: string) {
+    return this.confirmed(password, () => this.client.changePassword(next, password));
+  }
+
   /** Erases a test server. The result starts its setup again. */
   async resetSandbox() {
     this.generation++;

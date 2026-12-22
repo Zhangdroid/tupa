@@ -1,5 +1,5 @@
 import { AsyncButton, Button, HoldButton, Sheet, type SheetProps } from '@tupa/controls';
-import { useState, type ReactNode } from 'react';
+import { createContext, Fragment, use, useCallback, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
 /** Return false from `onSave` when a field is not valid. The form stays open. */
@@ -109,3 +109,41 @@ export const Choices = ({ label, children }: { label: string; children: ReactNod
     <div>{children}</div>
   </fieldset>
 );
+
+export interface OpenSheet {
+  open: boolean;
+  onClose: () => void;
+}
+type ShowSheet = (render: (sheet: OpenSheet) => ReactNode) => void;
+const SheetContext = createContext<ShowSheet>(() => {});
+
+/**
+ * Opens a sheet from any screen: `show((sheet) => <BookForm {...sheet} book={book} />)`. Each call
+ * starts a new form.
+ */
+export const useSheets = () => use(SheetContext);
+
+/** Holds the sheet of an app. It stays mounted while it slides away. */
+export function SheetsProvider({ children }: { children: ReactNode }) {
+  const [current, setCurrent] = useState<{
+    render: (sheet: OpenSheet) => ReactNode;
+    key: number;
+    open: boolean;
+  }>();
+  const show = useCallback<ShowSheet>(
+    (render) => setCurrent((before) => ({ render, key: (before?.key ?? 0) + 1, open: true })),
+    [],
+  );
+  const onClose = useCallback(
+    () => setCurrent((before) => before && { ...before, open: false }),
+    [],
+  );
+  return (
+    <SheetContext value={show}>
+      {children}
+      {current && (
+        <Fragment key={current.key}>{current.render({ open: current.open, onClose })}</Fragment>
+      )}
+    </SheetContext>
+  );
+}

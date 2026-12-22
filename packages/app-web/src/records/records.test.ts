@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { TupaClient } from '@tupa/sdk';
 import { sqliteDriver } from '@tupa/sdk/offline';
 import { fixture } from '../../../../server/runtime/test-installation';
+import { homeZone } from './home-zone';
 import { memoryStore } from './memory';
 import { replicaStore } from './replica';
 import type { RecordStore } from './types';
@@ -116,4 +117,16 @@ describe('replica store', () => {
     expect(store.getSnapshot()).toBe(before);
     await store.close();
   });
+});
+
+it('keeps one zone for quick edits, and the oldest one of two devices', async () => {
+  const store = memoryStore();
+  const [first, second] = await Promise.all([
+    homeZone(store, 'app.books.list'),
+    homeZone(store, 'app.books.list'),
+  ]);
+  expect(second).toBe(first);
+  await store.createZone('Books', { type: 'app.books.list', payload: {} });
+  await store.createZone('Films', { type: 'app.films.list', payload: {} });
+  expect(await homeZone(store, 'app.books.list')).toBe(first);
 });

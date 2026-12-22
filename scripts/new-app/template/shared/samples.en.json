@@ -1,0 +1,20 @@
+[
+  {
+    "title": "Morning walk",
+    "day": 0,
+    "notes": "Along the river, twenty minutes"
+  },
+  {
+    "title": "Called Grandma",
+    "day": 0
+  },
+  {
+    "title": "Fixed the bike",
+    "day": -1,
+    "notes": "New chain, old brakes"
+  },
+  {
+    "title": "Read on the balcony",
+    "day": -3
+  }
+]

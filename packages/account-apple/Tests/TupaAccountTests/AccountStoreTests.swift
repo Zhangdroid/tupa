@@ -19,9 +19,12 @@ private actor FakeServer {
   private(set) var opened = 0
   var connected = true
   var twoStep = false
+  private var photos: [String: Data] = [:]
+  private var names: [String: String] = [:]
 
   func pair(_ person: String, _ code: String) { codes[code] = person }
   func disconnect() { connected = false }
+  func rename(_ person: String, _ name: String) { names[person] = name }
   func requirePasskey() { twoStep = true }
   func expireTokens() { tokens = [:] }
   func revokeEverything() {
@@ -66,7 +69,20 @@ private actor FakeServer {
     guard let person else { return try reply(["error": "invalid_token"], 401) }
     switch request.url!.path {
     case "/v1/me":
-      return try reply(["id": person, "email": person, "name": person, "zoneId": "zone-" + person])
+      if let name = body["name"] { names[person] = name }
+      var me = ["id": person, "email": person, "name": names[person] ?? person, "zoneId": "zone-" + person]
+      me["photo"] = photos[person].map { "photo\($0.count)" }
+      return try reply(me)
+    case "/v1/me/photo":
+      switch request.httpMethod {
+      case "PUT":
+        photos[person] = request.httpBody
+        return try reply(["photo": "photo\(request.httpBody!.count)"])
+      case "DELETE":
+        photos[person] = nil
+        return (Data(), 204)
+      default: return (photos[person]!, 200)
+      }
     case "/v1/auth/device":
       keys["device\(count)"] = person
       return try reply(["deviceKey": "device\(count)"], 201)
@@ -84,9 +100,13 @@ private actor FakeServer {
   private let vault = MemoryVault()
   private let address = try! ServerAddress("my.example.com")
 
-  private func app() -> AccountStore {
+  private let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+
+  /// Another folder is another app on the same device.
+  private func app(_ name: String = "trip") -> AccountStore {
     let server = server
-    return AccountStore(vault: vault) { try await server.answer($0) }
+    return AccountStore(
+      vault: vault, transport: { try await server.answer($0) }, folder: folder.appending(path: name))
   }
   private func person(_ app: AccountStore) async throws -> String? {
     try JSONDecoder().decode([String: String].self, from: await app.data("anything"))["person"]
@@ -177,6 +197,42 @@ private actor FakeServer {
     let trip = app()
     await #expect(throws: AccountError.unreachable) { try await trip.data("anything") }
     #expect(trip.user?.email == "one")
+  }
+
+  @Test func aPhotoShowsInEveryAppAndOffline() async throws {
+    let trip = app()
+    try await trip.signIn(server: address, email: "one", password: "correct")
+    let photos = app("photos")
+    let picture = Data("a picture".utf8)
+    try await trip.setPhoto(picture)
+    #expect(trip.photo == picture)
+    photos.refresh()
+    #expect(photos.user?.photo == trip.user?.photo && photos.photo == nil)
+    try await photos.refreshProfile()
+    #expect(photos.photo == picture)
+    await server.disconnect()
+    #expect(app("photos").photo == picture)
+  }
+
+  @Test func aNewNameOrPhotoDoesNotEndTheSession() async throws {
+    let trip = app()
+    try await trip.signIn(server: address, email: "one", password: "correct")
+    try await trip.rename("Ada")
+    #expect(trip.user?.name == "Ada" && vault.read()?.user.name == "Ada")
+    try await trip.setPhoto(Data("a picture".utf8))
+    await server.rename("one", "Ada L")
+    try await trip.refreshProfile()
+    #expect(trip.user?.name == "Ada L")
+    try await trip.removePhoto()
+    #expect(trip.photo == nil && trip.user?.photo == nil)
+    #expect(try await person(trip) == "one")
+    #expect(await server.opened == 0)
+  }
+
+  @Test func aSignInFromBeforePhotosStillOpens() throws {
+    let old = #"{"server":{"origin":"https://my.example.com"},"deviceKey":"k","user":{"id":"one","email":"e","name":"n","zoneId":"z"}}"#
+    let value = try JSONDecoder().decode(DeviceSignIn.self, from: Data(old.utf8))
+    #expect(value.user.name == "n" && value.user.photo == nil)
   }
 
   @Test func explainsWhySignInFailed() async throws {

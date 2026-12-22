@@ -10,18 +10,20 @@ import {
   useLastSignedIn,
 } from './context';
 import type { Account } from './index';
-import { accountMessages } from './messages';
+import { type AccountMessages, accountMessages } from './messages';
 import { RecoveryCodes } from './recovery-codes';
 
 type Access = Awaited<ReturnType<Account['client']['passkeys']>>;
 
-/** Adds passkeys and makes recovery codes. Put it on a settings page. */
+type Task = 'passkey' | 'password' | 'codes';
+
+/** Adds passkeys, changes the password and makes recovery codes. Put it on a settings page. */
 export const AccessSection = () => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
   const text = accountMessages(useAccountContext().language);
   const [access, setAccess] = useState<Access | null>(null);
-  const [task, setTask] = useState<'passkey' | 'codes'>('passkey');
+  const [task, setTask] = useState<Task>('passkey');
   const [open, setOpen] = useState(false);
   const [changes, setChanges] = useState(0);
   const online = state.status === 'signed-in' && !state.offline;
@@ -37,7 +39,7 @@ export const AccessSection = () => {
     };
   }, [account, online, changes]);
   if (!account || !shown) return null;
-  const start = (next: typeof task) => {
+  const start = (next: Task) => {
     setTask(next);
     setOpen(true);
   };
@@ -52,6 +54,9 @@ export const AccessSection = () => {
         <Button disabled={!access} onClick={() => start('passkey')}>
           {text.addPasskey}
         </Button>
+        <Button disabled={!access} onClick={() => start('password')}>
+          {access && !access.hasPassword ? text.addPassword : text.changePassword}
+        </Button>
         <Button disabled={!access} onClick={() => start('codes')}>
           {text.newCodes}
         </Button>
@@ -59,7 +64,7 @@ export const AccessSection = () => {
       <Sheet
         open={open}
         onOpenChange={setOpen}
-        title={task === 'passkey' ? text.addPasskey : text.newCodes}
+        title={titleOf(task, access?.hasPassword ?? true, text)}
       >
         {open && access && (
           <AccessTask
@@ -74,13 +79,19 @@ export const AccessSection = () => {
   );
 };
 
+const titleOf = (task: Task, hasPassword: boolean, text: AccountMessages) => {
+  if (task === 'passkey') return text.addPasskey;
+  if (task === 'codes') return text.newCodes;
+  return hasPassword ? text.changePassword : text.addPassword;
+};
+
 const AccessTask = ({
   task,
   hasPassword,
   onChanged,
   onClose,
 }: {
-  task: 'passkey' | 'codes';
+  task: Task;
   hasPassword: boolean;
   onChanged: () => void;
   onClose: () => void;
@@ -90,13 +101,23 @@ const AccessTask = ({
   const [codes, setCodes] = useState<string[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const password = useField('', (value) => (value ? null : text.needPassword));
-  const adding = task === 'passkey';
+  const next = useField('', (value) => (value.length < 8 ? text.shortPassword : null));
+  const title = titleOf(task, hasPassword, text);
+  const [hint, busy, done] = {
+    passkey: [text.addPasskeyHint, text.addingPasskey, text.addedPasskey],
+    password: [null, text.saving, text.changedPassword],
+    codes: [text.newCodesHint, text.makingCodes, text.madeCodes],
+  }[task];
   const run = async () => {
     setProblem(null);
-    if (hasPassword && !password.check()) throw new Unfinished();
+    const isKnown = !hasPassword || password.check();
+    const isChosen = task !== 'password' || next.check();
+    if (!isKnown || !isChosen) throw new Unfinished();
     const proof = hasPassword ? password.value : undefined;
-    if (adding) {
-      await account!.addPasskey(proof);
+    if (task !== 'codes') {
+      await (task === 'passkey'
+        ? account!.addPasskey(proof)
+        : account!.changePassword(next.value, proof));
       setTimeout(onClose, 1100);
     } else {
       const made = await account!.createRecoveryCodes(proof);
@@ -113,7 +134,7 @@ const AccessTask = ({
     );
   return (
     <form className="ta-task" noValidate onSubmit={(event) => event.preventDefault()}>
-      <p>{adding ? text.addPasskeyHint : text.newCodesHint}</p>
+      {hint && <p>{hint}</p>}
       {hasPassword && (
         <TextField
           label={text.confirmPassword}
@@ -121,6 +142,15 @@ const AccessTask = ({
           name="password"
           autoComplete="current-password"
           {...password.props}
+        />
+      )}
+      {task === 'password' && (
+        <TextField
+          label={text.newPassword}
+          type="password"
+          name="new-password"
+          autoComplete="new-password"
+          {...next.props}
         />
       )}
       <AsyncButton
@@ -136,10 +166,10 @@ const AccessTask = ({
             setProblem(text.hasPasskey);
           else setProblem(explain(error, text));
         }}
-        busy={adding ? text.addingPasskey : text.makingCodes}
-        done={adding ? text.addedPasskey : text.madeCodes}
+        busy={busy}
+        done={done}
       >
-        {adding ? text.addPasskey : text.newCodes}
+        {title}
       </AsyncButton>
       <p className="ta-problem" role="alert">
         {problem}

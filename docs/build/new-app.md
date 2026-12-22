@@ -1,31 +1,43 @@
 # Make a new app
 
-[Trip](../../apps/trip) is the example. An app brings its own records, texts and screens. Everything else is shared, so most of a new app is about its subject.
+A command makes the start, and [Trip](../../apps/trip) is the complete example. An app brings its own records, texts and screens. Everything else is shared, so most of a new app is about its subject.
+
+## Start
+
+```sh
+pnpm new-app reading --name Reading --zh 阅读
+pnpm install
+pnpm --filter @tupa/reading dev
+```
+
+This writes `apps/reading`, a small app that works at once: first pages, sign-in, records that work offline and sync, one list, one form, settings, samples, English and Chinese, and tests against the real server code. It shows up on the home page and in the public demo by itself. The [template](../../scripts/new-app/template) is itself such an app, under the name Sample, and `pnpm verify` checks and builds it.
 
 ## What you get
 
-| Need                                                                              | Web                                                                                     | iPhone                                                                 |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Offline records, sync between devices, samples in memory                          | `@tupa/app-web/records`                                                                 | `TupaRecords` in [app-apple](../../packages/app-apple)                 |
-| Sign-in for all Tupa apps                                                         | `@tupa/app-web/session`                                                                 | `TupaAccount` in [account-apple](../../packages/account-apple)         |
-| First pages, sign-in page, footer                                                 | `Welcome` in `@tupa/app-web/front`                                                      | `SignInView`, and `Welcome.swift` in Trip                              |
-| Settings, with the account, its photo, preferences for all apps and devices       | `Avatar` opens `SettingsSheet`, in `@tupa/app-web/settings`                             | `AccountSection`, and `SettingsScreen.swift` in Trip                   |
-| Forms                                                                             | `FormSheet` in `@tupa/app-web/form`                                                     | `FormSheet` in [TupaUI](../../design/apple)                            |
-| Languages and shared texts                                                        | `@tupa/app-web/i18n`                                                                    | `TupaMessages`. Both read [messages](../../packages/messages)          |
-| Controls, dock, colors, font                                                      | [@tupa/controls](../../design/web)                                                      | [TupaUI](../../design/apple) and [TupaTokens](../../design/tokens)     |
-| Examples on a test server                                                         | `hasSamples` and `removeSamples` of `AppInfo`. The settings show the card by themselves | Not shared yet                                                         |
-| People as small faces                                                             | `Faces` in `@tupa/app-web/parts`                                                        | Not shared yet                                                         |
-| Photos of real places behind a page                                               | `PhotoProvider`, `usePhotoPage`, `PhotoChoice` in `@tupa/app-web/photo`                 | Not shared yet                                                         |
-| Small living details: emoji that move, degrees with a color, the weather of a day | `Living`, `Degrees`, `DaySky` in `@tupa/app-web/moment`                                 | Not shared yet                                                         |
-| Cities while typing, places, photo search, weather, what a sight looks like       | `@tupa/app-web/world`, see [sources](extensions.md#places-photos-and-weather)           | Not shared yet                                                         |
-| Grain illustrations                                                               | `@tupa/app-web/scene`                                                                   | `SceneSlot` in TupaUI. The scenes are in [scenes](../../design/scenes) |
+| Need                                                                              | Web                                                                                     | iPhone                                                                   |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Offline records, sync between devices, samples in memory                          | `@tupa/app-web/records`                                                                 | `TupaRecords` in [app-apple](../../packages/app-apple)                   |
+| Sign-in for all Tupa apps                                                         | `@tupa/app-web/session`                                                                 | `TupaAccount` in [account-apple](../../packages/account-apple)           |
+| First pages, sign-in page, footer                                                 | `Welcome` in `@tupa/app-web/front`                                                      | `Onboarding` in `packages/app-apple-ui`, with `SignInView` inside        |
+| Settings, with the account, its photo, preferences for all apps and devices       | `Avatar` opens `SettingsSheet`, in `@tupa/app-web/settings`                             | `AccountAvatarButton` opens `SettingsScreen`, in `packages/app-apple-ui` |
+| The frame around all screens                                                      | `AppFrame` in `@tupa/app-web/app`                                                       | Not shared yet                                                           |
+| Days, time zones and how a language writes them                                   | `@tupa/app-web/time`, and `useDays` in `@tupa/app-web/i18n`                             | Not shared yet                                                           |
+| Forms                                                                             | `FormSheet` and `useSheets` in `@tupa/app-web/form`                                     | `FormSheet` in [TupaUI](../../design/apple)                              |
+| Languages and shared texts                                                        | `@tupa/app-web/i18n`                                                                    | `TupaMessages`. Both read [messages](../../packages/messages)            |
+| Controls, dock, colors, font                                                      | [@tupa/controls](../../design/web)                                                      | [TupaUI](../../design/apple) and [TupaTokens](../../design/tokens)       |
+| Examples on a test server                                                         | `hasSamples` and `removeSamples` of `AppInfo`. The settings show the card by themselves | Not shared yet                                                           |
+| People as small faces                                                             | `Faces` in `@tupa/app-web/parts`                                                        | Not shared yet                                                           |
+| Photos of real places behind a page                                               | `PhotoProvider`, `usePhotoPage`, `PhotoChoice` in `@tupa/app-web/photo`                 | Not shared yet                                                           |
+| Small living details: emoji that move, degrees with a color, the weather of a day | `Living`, `Degrees`, `DaySky` in `@tupa/app-web/moment`                                 | Not shared yet                                                           |
+| Cities while typing, places, photo search, weather, what a sight looks like       | `@tupa/app-web/world`, see [sources](extensions.md#places-photos-and-weather)           | Not shared yet                                                           |
+| Grain illustrations                                                               | `@tupa/app-web/scene`                                                                   | `SceneSlot` in TupaUI. The scenes are in [scenes](../../design/scenes)   |
 
 ## Steps
 
-1. **Choose the records.** Look for a built-in type in [packages/schemas](../../packages/schemas) first. A new type starts with the app's own name. One zone holds one thing that people may share later, such as a trip. Its first record is the header.
-2. **Write the logic without screens.** Put it in `src/core`: read records into what a screen shows, and one function for each change. Test it with `memoryStore()`, and once against the real server code, as [server.test.ts](../../apps/trip/src/core/server.test.ts) does. The server is stricter than the memory store.
-3. **Write samples** in both languages. They fill the first look, the tests, the screenshots and the [public demo](../operate/demo.md), where the app shows up by itself.
-4. **Copy the shell of Trip**: `vite.config.ts`, `src/routes/__root.tsx`, `src/app/root.tsx`, `src/app/dock.tsx` and the `tupa` part of `package.json`, which sets the path and the name. Put the icon in `public/icon.svg`.
+1. **Choose the records.** Look for a built-in type in [packages/schemas](../../packages/schemas) first. A type of the app's own is named `app.reading.item`, and needs no change on the server. List it in `types` in `src/core/model.ts` with the field that is its title, so that search and the assistant can find it.
+2. **Choose the zones.** One zone holds one thing that people may share later, such as a trip, and its first record is the header. An app with a single list for each person uses `homeZone`, as the template does.
+3. **Write the logic without screens** in `src/core`: read records into what a screen shows, and one function for each change. Test it with `memoryStore()`, and with `serverStore()` from `@tupa/app-web/records/testing`, which runs the real server code. The server is stricter.
+4. **Write samples** in both languages. They fill the first look, the tests, the screenshots and the [public demo](../operate/demo.md). Replace the icon in `public/icon.svg` and the sentence in the `tupa` part of `package.json`.
 5. **Plan the small surprises** before the screens, see [below](#small-surprises).
 6. **Build the screens**, then the iPhone app. Keep texts, samples and tables in `shared/`, which is both a web folder and a Swift package. The Swift logic has the same tests as the web.
 7. **Check it** with the list below.

@@ -1,0 +1,70 @@
+// Makes a new app from the template: pnpm new-app reading --name Reading --zh 阅读
+// It writes apps/reading, a small app that already signs in, syncs, works offline and has settings,
+// samples, two languages and tests. The template beside this file is that app, under the name Sample.
+import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const template = fileURLToPath(new URL('template', import.meta.url));
+const made = new Set(['node_modules', 'dist', '.tanstack']);
+// Paths that the home page and the server use themselves.
+const taken = new Set(['connect', 'settings', 'setup', 'v1', 'mcp', 'assets', 'sample']);
+
+/** Writes the app and returns its folder. */
+export function createApp({ path, name, zh = name, apps }) {
+  if (!/^[a-z][a-z0-9-]*$/.test(path ?? ''))
+    throw Error('Name the app with lowercase letters, digits and hyphens, such as reading.');
+  if (taken.has(path)) throw Error(`Tupa itself uses /${path}. Choose another name.`);
+  if (/[^\p{L}\p{N} -]/u.test(name + zh))
+    throw Error('Use only letters, digits, spaces and hyphens in the names.');
+  const folder = join(apps, path);
+  if (existsSync(folder)) throw Error(`${folder} exists already.`);
+  cpSync(template, folder, {
+    recursive: true,
+    filter: (source) => !made.has(source.slice(template.length + 1)),
+  });
+  for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue;
+    const file = join(entry.parentPath, entry.name);
+    const text = readFileSync(file, 'utf8')
+      .replaceAll(/(?<=['"/.])sample(?=['"/.])/g, path)
+      .replaceAll(/\bSample\b/g, name)
+      .replaceAll('示例', zh)
+      .replace('../../../tsconfig.base.json', '../../tsconfig.base.json');
+    writeFileSync(file, text);
+  }
+  const file = join(folder, 'package.json');
+  const { tupa, ...rest } = JSON.parse(readFileSync(file, 'utf8'));
+  const { about, ...first } = tupa;
+  const names = zh === name ? {} : { names: { 'zh-Hans': zh } };
+  writeFileSync(
+    file,
+    JSON.stringify({ ...rest, tupa: { ...first, ...names, about } }, null, 2) + '\n',
+  );
+  return folder;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: { name: { type: 'string' }, zh: { type: 'string' } },
+  });
+  const [path = ''] = positionals;
+  const name = values.name ?? path.replace(/^./, (letter) => letter.toUpperCase());
+  const apps = fileURLToPath(new URL('../../apps', import.meta.url));
+  try {
+    createApp({ path, name, zh: values.zh ?? name, apps });
+    console.log(`Made apps/${path}. Next:
+
+  pnpm install
+  pnpm --filter @tupa/${path} dev
+
+Then follow docs/build/new-app.md from step 1. Still to replace, because only you know them:
+the icon in public/icon.svg, the texts in shared/messages, the samples in shared/, the sentence
+about the app in package.json, and the records in src/core/model.ts.`);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

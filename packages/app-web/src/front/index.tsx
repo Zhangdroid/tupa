@@ -1,11 +1,11 @@
 import { PageFooter, SignInScreen } from '@tupa/account/react';
-import { Button, changePage } from '@tupa/controls';
+import { Button, changePage, Headline } from '@tupa/controls';
 import { useLocale, useTranslations, type Language } from '../i18n';
 import type { SceneName } from '@tupa/scenes';
 import { useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { SceneSlot, useSceneSwipe } from '../scene';
-import { useSession } from '../session';
+import { useAppName, useSession } from '../session';
 
 export interface WelcomePage {
   scene: SceneName;
@@ -23,7 +23,8 @@ export function Welcome({
 }) {
   const t = useTranslations('front');
   const tSession = useTranslations('session');
-  const { app, setDemo } = useSession();
+  const { setDemo } = useSession();
+  const name = useAppName();
   const scenes = pages.map((one) => one.scene);
   const [{ index, before }, setStep] = useState<{ index: number; before?: number }>({ index: 0 });
   const setIndex = (next: number) => setStep({ index: next, before: index });
@@ -45,7 +46,7 @@ export function Welcome({
       >
         <div className="a-sign-in">
           <SceneSlot scene={signInScene} className="a-sign-in-scene" />
-          <SignInScreen app={app.name} />
+          <SignInScreen app={name} />
         </div>
       </Frame>
     );
@@ -59,7 +60,7 @@ export function Welcome({
             className={before === undefined ? undefined : 'glide'}
             data-back={before !== undefined && before > index ? '' : undefined}
           >
-            <h1 className="t-display">{page.title}</h1>
+            <Headline as="h1" size="display" of={page.title.split('\n')} />
             <p>{page.body}</p>
           </div>
           <div className="a-dots" aria-hidden="true">
@@ -97,13 +98,13 @@ function Frame({
   action?: ReactNode;
   children: ReactNode;
 }) {
-  const { app } = useSession();
+  const name = useAppName();
   return (
     <div className="a-front" data-door={scene === 'arch' ? '' : undefined}>
       <header className="ta-brand">
         <a href={base}>
           <img src={`${base}icon.svg`} alt="" width="40" height="40" />
-          <span>{app.name}</span>
+          <span>{name}</span>
         </a>
         {action}
       </header>

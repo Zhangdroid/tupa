@@ -3,6 +3,8 @@ import {
   AccessSection,
   AccountAvatar,
   AccountSection,
+  ConnectionsSection,
+  DataSection,
   DevicesSection,
   PreferencesSection,
 } from '@tupa/account/react';
@@ -74,8 +76,10 @@ function Settings() {
           <SettingsSection title={t('settings.sync')}>
             <SyncRow />
           </SettingsSection>
+          <ConnectionsSection />
           <DevicesSection />
           <AccessSection />
+          <DataSection />
           <Examples />
         </>
       )}

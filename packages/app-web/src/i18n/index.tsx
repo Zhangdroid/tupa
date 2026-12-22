@@ -1,8 +1,9 @@
 import { matchLanguage, type Language } from '@tupa/account/languages';
 import { preferences, regional } from '@tupa/account/preferences';
 import { usePreferences, useRegion as useRegionOf } from '@tupa/account/react';
-import { useEffect, useState, type ReactNode } from 'react';
-import { IntlProvider, useLocale } from 'use-intl';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { IntlProvider, useLocale, useTranslations } from 'use-intl';
+import { addDays, today } from '../time';
 
 export { useFormatter, useLocale, useTranslations } from 'use-intl';
 export { languages, languageNames, type Language } from '@tupa/account/languages';
@@ -14,6 +15,32 @@ export { languages, languageNames, type Language } from '@tupa/account/languages
 export const useRegion = () => useRegionOf(useLocale());
 /** The same outside of a component. It does not follow later changes. */
 export const withRegion = (locale: string) => regional(locale, preferences.values);
+
+/** Days such as 2026-12-21, written the way this language writes them. */
+export function useDays() {
+  const locale = useLocale();
+  const t = useTranslations('common');
+  return useMemo(() => {
+    const format = (options: Intl.DateTimeFormatOptions) => {
+      const { format } = new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options });
+      return (day: string) => format(new Date(day));
+    };
+    return {
+      /** Dec 21. The short month in Chinese is a bare number, which reads like a fraction. */
+      short: format({ month: locale.startsWith('zh') ? 'long' : 'short', day: 'numeric' }),
+      /** Monday, December 21 */
+      long: format({ month: 'long', day: 'numeric', weekday: 'long' }),
+      /** Today, tomorrow or yesterday. Nothing for any other day. */
+      relative(day: string) {
+        const now = today();
+        if (day === now) return t('today');
+        if (day === addDays(now, 1)) return t('tomorrow');
+        if (day === addDays(now, -1)) return t('yesterday');
+        return undefined;
+      },
+    };
+  }, [locale, t]);
+}
 
 type Messages = Record<string, unknown>;
 /** One loader for each language, so a visitor downloads only the one they read. */
