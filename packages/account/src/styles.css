@@ -1,4 +1,6 @@
 .ta-page {
+  position: relative;
+  overflow-x: clip;
   min-height: 100vh;
   min-height: 100svh;
   display: flex;
@@ -48,28 +50,28 @@
   grid-column: auto;
   padding: 26px 26px 14px;
 }
-.ta-form,
+.ta-step,
 .ta-form form {
   display: grid;
   gap: 4px;
 }
 /* The parts of a step arrive one after the other. */
-.ta-form > *,
+.ta-step > *,
 .ta-form form > * {
   animation: ta-arrive 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .ta-form form {
   animation: none;
 }
-.ta-form > :nth-child(2),
+.ta-step > :nth-child(2),
 .ta-form form > :nth-child(2) {
   animation-delay: 0.06s;
 }
-.ta-form > :nth-child(3),
+.ta-step > :nth-child(3),
 .ta-form form > :nth-child(3) {
   animation-delay: 0.12s;
 }
-.ta-form > :nth-child(n + 4),
+.ta-step > :nth-child(n + 4),
 .ta-form form > :nth-child(n + 4) {
   animation-delay: 0.18s;
 }
@@ -79,7 +81,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ta-form > *,
+  .ta-step > *,
   .ta-form form > * {
     animation: none;
   }
@@ -143,6 +145,9 @@
 .ta-account dd {
   color: var(--t-muted);
   overflow-wrap: anywhere;
+}
+.ta-rename {
+  align-self: start;
 }
 .ta-sign-out {
   display: grid;
@@ -297,36 +302,58 @@
   width: 19px;
   height: 19px;
 }
-.ta-arches {
+
+/* Fine lines like those on a drawing: two margins, and a rule under each part of the page. */
+.ta-page {
+  --ta-margin: max(12px, calc(50vw - 572px));
+  --ta-hairline: color-mix(in srgb, var(--t-ink) 13%, transparent);
+  --ta-mark: color-mix(in srgb, var(--t-ink) 62%, transparent);
+}
+.ta-lines {
   position: absolute;
-  inset: -30%;
-  width: 160%;
-  height: 160%;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  -webkit-mask-image: linear-gradient(#000 50%, transparent 88%);
-  mask-image: linear-gradient(#000 50%, transparent 88%);
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ta-hairline) 0 0) var(--ta-margin) 0 / 1px 100% no-repeat,
+    linear-gradient(var(--ta-hairline) 0 0) calc(100% - var(--ta-margin)) 0 / 1px 100% no-repeat;
 }
-.ta-arches path {
-  stroke-dasharray: 1;
-  animation: ta-draw 1.6s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+.ta-page > .ta-brand::after,
+.ta-page > .ta-footer::before,
+.ta-ruled::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 100vw;
+  height: 15px;
+  margin-left: -50vw;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ta-mark) 0 0) calc(var(--ta-margin) - 7px) 7px / 15px 1px no-repeat,
+    linear-gradient(var(--ta-mark) 0 0) var(--ta-margin) 0 / 1px 15px no-repeat,
+    linear-gradient(var(--ta-mark) 0 0) calc(100% - var(--ta-margin) + 7px) 7px / 15px 1px no-repeat,
+    linear-gradient(var(--ta-mark) 0 0) calc(100% - var(--ta-margin)) 0 / 1px 15px no-repeat,
+    linear-gradient(var(--ta-hairline) 0 0) 0 7px / 100% 1px no-repeat;
+  animation: ta-draw 1.4s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
 }
-.ta-arches circle {
-  fill: var(--t-muted);
-  stroke: var(--t-page);
-  stroke-width: 5;
-}
-.ta-arches circle[data-warm] {
-  fill: #f0682f;
+.ta-page > .ta-brand::after {
+  top: auto;
+  bottom: -7px;
 }
 @keyframes ta-draw {
   from {
-    stroke-dashoffset: 1;
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@media (max-width: 599px) {
+  .ta-lines {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ta-arches path {
+  .ta-page > .ta-brand::after,
+  .ta-page > .ta-footer::before,
+  .ta-ruled::before {
     animation: none;
   }
 }

@@ -33,6 +33,7 @@ export {
   type TextFieldProps,
   useField,
 } from './controls/field';
+export { Grow } from './controls/grow';
 export { Menu, type MenuItem, type MenuProps } from './controls/menu';
 export { type Choice, Segmented, type SegmentedProps } from './controls/segmented';
 export { Sheet, type SheetProps } from './controls/sheet';

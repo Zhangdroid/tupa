@@ -1,5 +1,14 @@
 import { CloudError } from '@tupa/sdk';
-import { AsyncButton, Button, Card, HoldButton, Sheet, TextField, useField } from '@tupa/controls';
+import {
+  AsyncButton,
+  Button,
+  Card,
+  Grow,
+  HoldButton,
+  Sheet,
+  TextField,
+  useField,
+} from '@tupa/controls';
 import {
   createContext,
   type ReactNode,
@@ -13,13 +22,14 @@ import { Account, type AccountState } from './index';
 import { type AccountMessages, accountMessages } from './messages';
 
 export {
-  Arches,
   Brand,
   PageFooter,
+  PageLines,
   type PageFooterProps,
-  type PageLanguage,
   useSavedScheme,
+  useSchemeChoice,
 } from './frame';
+import { PageLines } from './frame';
 
 interface AccountContext {
   account: Account | null;
@@ -105,6 +115,7 @@ export const WelcomePage = ({
   children,
 }: WelcomePageProps) => (
   <div className="ta-page" data-artwork={artwork ? '' : undefined}>
+    <PageLines />
     {header}
     <div className="ta-middle">
       {artwork && (
@@ -113,8 +124,12 @@ export const WelcomePage = ({
         </div>
       )}
       <div className="ta-side">
-        <Card key={step} className="ta-form">
-          {children}
+        <Card className="ta-form">
+          <Grow>
+            <div key={step} className="ta-step">
+              {children}
+            </div>
+          </Grow>
         </Card>
       </div>
     </div>
@@ -464,11 +479,50 @@ const AccessTask = ({
   );
 };
 
+const Rename = ({ name, onDone }: { name: string; onDone: () => void }) => {
+  const { account, language } = useAccountContext();
+  const text = accountMessages(language);
+  const [problem, setProblem] = useState<string | null>(null);
+  const field = useField(name, (value) => (value.trim() ? null : text.needName));
+  return (
+    <form className="ta-task" noValidate onSubmit={(event) => event.preventDefault()}>
+      <TextField
+        label={text.name}
+        name="name"
+        autoComplete="name"
+        maxLength={100}
+        {...field.props}
+      />
+      <AsyncButton
+        type="submit"
+        variant="primary"
+        action={async () => {
+          setProblem(null);
+          if (!field.check()) throw new Unfinished();
+          await account!.rename(field.value.trim());
+          setTimeout(onDone, 900);
+        }}
+        onError={(error) => {
+          if (!(error instanceof Unfinished)) setProblem(explain(error, text));
+        }}
+        busy={text.saving}
+        done={text.savedName}
+      >
+        {text.save}
+      </AsyncButton>
+      <p className="ta-problem" role="alert">
+        {problem}
+      </p>
+    </form>
+  );
+};
+
 /** The account part of a settings page. */
 export const AccountSection = () => {
   const { account, state } = useAccount();
   const text = accountMessages(useAccountContext().language);
   const [failed, setFailed] = useState(false);
+  const [naming, setNaming] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -483,7 +537,11 @@ export const AccountSection = () => {
       <h2>{text.account}</h2>
       <dl>
         <div>
-          <dt>{user.name}</dt>
+          <dt>{text.name}</dt>
+          <dd>{user.name}</dd>
+        </div>
+        <div>
+          <dt>{text.email}</dt>
           <dd>{user.email}</dd>
         </div>
         <div>
@@ -491,6 +549,12 @@ export const AccountSection = () => {
           <dd>{new URL(account.origin).host}</dd>
         </div>
       </dl>
+      <Button className="ta-rename" disabled={offline} onClick={() => setNaming(true)}>
+        {text.changeName}
+      </Button>
+      <Sheet open={naming} onOpenChange={setNaming} title={text.changeName}>
+        {naming && <Rename name={user.name} onDone={() => setNaming(false)} />}
+      </Sheet>
       <div className="ta-sign-out">
         <HoldButton
           icon="close"

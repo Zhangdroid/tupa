@@ -125,72 +125,190 @@
   background: var(--t-recess);
 }
 
-.th-home {
-  width: min(100%, 560px);
+.th-home main,
+.th-tools,
+.th-settings {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 20px 16px 64px;
+  padding: 0 24px;
+}
+.th-home main {
+  flex: 1;
+  padding-bottom: 40px;
+}
+.th-me,
+.th-back {
+  margin-left: auto;
+}
+.ta-brand .th-me {
   display: grid;
-  gap: 20px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--t-ink);
+  color: var(--t-on-ink);
+  font-size: 18px;
+  font-weight: 650;
 }
-.th-home .ta-brand {
-  padding: 0 8px;
+.ta-brand .th-back {
+  min-height: 44px;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 640;
 }
-.th-home .ta-footer {
-  padding: 12px 8px 0;
-}
-.th-home > * {
-  grid-column: 1;
+.th-hero {
   position: relative;
+  display: grid;
+  align-items: end;
+  min-height: 300px;
+  padding: 28px 0 32px;
 }
-.th-home > :not(.th-greeting) {
+.th-hero > div:first-child {
+  position: relative;
   z-index: 1;
 }
-.th-greeting {
-  position: relative;
-  min-height: 240px;
-  padding: 28px 8px;
-  display: grid;
-  align-content: end;
+.th-hero p {
+  color: var(--t-muted);
 }
-.th-greeting .th-scene {
-  inset: -4% -8% -10% 40%;
-}
-.th-home h1 {
-  position: relative;
-  z-index: 1;
-  width: 46%;
-  font-size: clamp(26px, 7vw, 36px);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+.th-hero h1 {
+  margin-top: 4px;
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.th-home .t-card {
-  gap: 12px;
+.th-hero-scene {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(52vw, 220px);
+  aspect-ratio: 1;
+}
+@media (min-width: 860px) {
+  .th-hero {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    min-height: min(46vh, 400px);
+    align-items: center;
+  }
+  .th-hero-scene {
+    /* No transform here: it would become the frame of the fixed canvas and cut off the dust. */
+    --size: min(42vh, 370px);
+    top: calc(50% - var(--size) / 2);
+    right: 20px;
+    width: var(--size);
+  }
 }
 .th-apps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 22px;
-  min-height: 116px;
-  padding: 14px 0 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
 }
 .th-apps a {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  width: 84px;
   color: inherit;
-  font-size: 14px;
-  text-align: center;
   text-decoration: none;
-  transition: transform 0.35s var(--t-ease-out);
+  border-radius: 32px;
 }
-.th-apps a:active {
-  transform: scale(0.95);
+.th-apps a:focus-visible,
+.th-me:focus-visible,
+.th-back:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.th-apps .t-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px 1fr 24px;
+  align-items: center;
+  gap: 2px 18px;
+  min-height: 120px;
 }
 .th-apps img {
-  border-radius: 20px;
-  box-shadow: 0 8px 24px #0f1c1829;
+  grid-row: 1 / 3;
+  border-radius: 19px;
+  transition: transform 0.4s var(--t-ease-out);
+}
+.th-apps h2 {
+  align-self: end;
+  font-size: 21px;
+}
+.th-apps h2:has(+ p:empty) {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+.th-apps p {
+  align-self: start;
+  color: var(--t-muted);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.th-apps .t-card > .t-icon {
+  grid-area: 1 / 3 / 3 / 4;
+  color: var(--t-muted);
+  transform: rotate(-90deg);
+  transition: transform 0.4s var(--t-ease-out);
+}
+.th-apps a:hover img {
+  transform: scale(1.05) rotate(-2deg);
+}
+.th-apps a:hover .t-card > .t-icon {
+  transform: translateX(4px) rotate(-90deg);
+}
+.th-tools {
+  display: grid;
+  gap: 26px;
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+.th-tools > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.th-tools h2 {
+  font-size: 17px;
+  font-weight: 650;
+}
+.th-tools p {
+  margin-top: 3px;
+  color: var(--t-muted);
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.th-tools .t-button {
+  flex: none;
+}
+@media (min-width: 860px) {
+  .th-tools {
+    grid-template-columns: 1fr 1fr;
+    gap: 56px;
+  }
+}
+.th-settings {
+  flex: 1;
+  max-width: 608px;
+  padding-top: 36px;
+  padding-bottom: 48px;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+.th-settings h1 {
+  margin-bottom: 8px;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.th-setting {
+  display: grid;
+  gap: 8px;
 }
 .th-empty {
   width: 100%;
