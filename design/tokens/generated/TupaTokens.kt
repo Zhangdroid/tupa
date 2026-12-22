@@ -25,6 +25,7 @@ object TupaTokens {
     val Surface = Pair(light = Color(0xD1F7F6F1), dark = Color(0xB8171D1B))
     val SurfaceSoft = Pair(light = Color(0x130F1C18), dark = Color(0x24FFFFFF))
     val Recess = Pair(light = Color(0x130F1C18), dark = Color(0x57000000))
+    val Lit = Pair(light = Color(0xFFEE9A45), dark = Color(0xFFF0A04B))
     val Outline = Pair(light = Color(0x8016211E), dark = Color(0x66FFFFFF))
   }
 
