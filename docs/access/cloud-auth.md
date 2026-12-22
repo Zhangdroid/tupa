@@ -4,21 +4,21 @@ Send JSON with `Content-Type: application/json`. Protected account endpoints use
 
 ## Sign-in and registration
 
-| Method and path                | Request                                             | Success                                    |
-| ------------------------------ | --------------------------------------------------- | ------------------------------------------ |
-| `POST /v1/auth/register`       | `{email,password,name?,device?,invite?,bootstrap?}` | `201`, `{accessToken,refreshToken,zoneId}` |
-| `POST /v1/auth/login`          | `{email,password,device?}`                          | `200`, `{accessToken,refreshToken,zoneId}` |
-| `POST /v1/auth/refresh`        | `{refreshToken}`                                    | `200`, `{accessToken,refreshToken,zoneId}` |
-| `POST /v1/auth/logout`         | Session bearer                                      | `204`, the device’s sessions are revoked   |
-| `POST /v1/auth/device`         | Session bearer and `{cookie?,label?}`               | `201`, `{deviceKey?,expiresAt}`            |
-| `POST /v1/auth/device/session` | `{deviceKey?}` or the device cookie                 | `200`, `{accessToken,zoneId,expiresAt}`    |
-| `POST /v1/auth/device/pair`    | Session bearer                                      | `201`, `{code,expiresAt}`                  |
-| `POST /v1/auth/device/claim`   | `{code,label?}`                                     | `201`, `{deviceKey,expiresAt}`             |
-| `POST /v1/auth/recovery-codes` | Session bearer and `{password?}`                    | `201`, `{recoveryCodes}`                   |
-| `POST /v1/auth/recover`        | `{email,code,device?}`                              | `200`, `{accessToken,refreshToken,zoneId}` |
-| `POST /v1/auth/invites`        | Administrator session bearer and `{email}`          | `201`, `{token}`                           |
+| Method and path                | Request                                                   | Success                                    |
+| ------------------------------ | --------------------------------------------------------- | ------------------------------------------ |
+| `POST /v1/auth/register`       | `{email,password,name?,device?,invite?,bootstrap?,join?}` | `201`, `{accessToken,refreshToken,zoneId}` |
+| `POST /v1/auth/login`          | `{email,password,device?}`                                | `200`, `{accessToken,refreshToken,zoneId}` |
+| `POST /v1/auth/refresh`        | `{refreshToken}`                                          | `200`, `{accessToken,refreshToken,zoneId}` |
+| `POST /v1/auth/logout`         | Session bearer                                            | `204`, the device’s sessions are revoked   |
+| `POST /v1/auth/device`         | Session bearer and `{cookie?,label?}`                     | `201`, `{deviceKey?,expiresAt}`            |
+| `POST /v1/auth/device/session` | `{deviceKey?}` or the device cookie                       | `200`, `{accessToken,zoneId,expiresAt}`    |
+| `POST /v1/auth/device/pair`    | Session bearer                                            | `201`, `{code,expiresAt}`                  |
+| `POST /v1/auth/device/claim`   | `{code,label?}`                                           | `201`, `{deviceKey,expiresAt}`             |
+| `POST /v1/auth/recovery-codes` | Session bearer and `{password?}`                          | `201`, `{recoveryCodes}`                   |
+| `POST /v1/auth/recover`        | `{email,code,device?}`                                    | `200`, `{accessToken,refreshToken,zoneId}` |
+| `POST /v1/auth/invites`        | Administrator session bearer and `{email}`                | `201`, `{token}`                           |
 
-Registration trims and lowercases the email, requires a password between 8 and 1,024 characters, and creates a Personal zone. The first account is an administrator. Open registration accepts sign-ups. Invite registration requires a single-use, email-bound invitation that expires in seven days. Use the configured bootstrap secret only to initialize an unclaimed installation. The first transaction seals setup permanently. Closed registration allows only that initial setup and explicit administrator invitations. Sharing invitations never authorize account creation.
+Registration trims and lowercases the email, requires a password between 8 and 1,024 characters, and creates a Personal zone. The first account is an administrator. Open registration accepts sign-ups. Invite registration requires a single-use, email-bound invitation that expires in seven days. Use the configured bootstrap secret only to initialize an unclaimed installation. The first transaction seals setup permanently. Closed registration allows only that initial setup and explicit administrator invitations. A [link into a zone](zone-members.md#join) that the administrator sent also creates an account, never an administrator. Guest shares never do.
 
 Run `pnpm cloud:setup` for a local installation. For a tupa-cloud-dev Worker deployed with its canonical TUPA_ORIGIN and private development secrets, run `pnpm cloud:setup --dev`. The helper asks for an email and password in the terminal, then creates the owner account. The password is not shown. For automation, pipe the email and password as two lines of standard input. The helper exchanges the operator secret for a ticket that expires after ten minutes and becomes invalid when the first registration succeeds.
 
@@ -41,7 +41,7 @@ A signed-in device calls `POST /v1/auth/device/pair` and shows the server's addr
 The server provides the passkey API and leaves the page to a client. A browser client must run on the installation's own origin. Configure TUPA_ORIGIN as the exact HTTPS origin without a trailing slash, or http://localhost:8787 for development. Use the same RP domain across storage moves. Use a verifier from [SimpleWebAuthn](https://simplewebauthn.dev/docs/packages/server). Use discoverable credentials and require user verification.
 
 - Under /v1/auth/passkeys, GET the collection with a session to list keys. POST register/options with password after a recent sign-in. Pass options through PublicKeyCredential.parseCreationOptionsFromJSON and navigator.credentials.create. POST register/verify with transaction, response and optional label.
-- To create an account without a password, POST signup/options with `{email,name?,invite?,bootstrap?}`, create the credential, and POST signup/verify with the same fields, transaction, response and optional label. The rules for registration apply. The reply holds the session and six recovery codes.
+- To create an account without a password, POST signup/options with `{email,name?,invite?,bootstrap?,join?}`, create the credential, and POST signup/verify with the same fields, transaction, response and optional label. The rules for registration apply. The reply holds the session and six recovery codes.
 - POST login/options to begin direct sign-in. For two-step accounts POST /v1/auth/login returns HTTP 202 with next, transaction and options after password verification. In either case pass options through PublicKeyCredential.parseRequestOptionsFromJSON and navigator.credentials.get. POST login/verify with transaction and response. Transactions expire after three minutes and are single use.
 - POST policy with password and requireBoth after a recent sign-in. Enabling both requires at least one key. Save the six returned recovery codes offline. Policy changes invalidate sessions and personal tokens. POST remove with id and password to remove a key. The last required key cannot be removed.
 - To recover a two-step account, start password login and POST recover with that transaction and one recovery code. This removes passkeys, invalidates remaining codes and sessions, and returns to password login. Enroll replacement keys immediately. Email password reset cannot disable a required second step. An installation without mail or an accessible recovery channel cannot recover a lost password automatically.
@@ -87,7 +87,7 @@ All account management endpoints require a session bearer.
 | `GET /v1/me/audit`          | Optional `?before=<seq>`                 | `200`, `{events}` with up to 100 entries containing `seq`, `action`, `at`, and `device`, newest first |
 | `DELETE /v1/me`             | `{password}`                             | `204`, owned cloud data and account removed                                                           |
 
-`photo` is `null` or an ID that changes with every new photo, so a client knows when to load it again. Send photos cropped to a square. They take no storage quota and are not shared with zones.
+`photo` is `null` or an ID that changes with every new photo, so a client knows when to load it again. Send photos cropped to a square. They take no storage quota. People in a [shared zone](zone-members.md#show-joined-zones) see each other's.
 
 Settings are texts that all apps and devices of a person share. A missing key follows the device, and `null` removes one. The shared keys are `language`, `colors` (`light`, `dark`), `temperature` (`celsius`, `fahrenheit`), `clock` (`12`, `24`), `weekStart` (`monday`, `saturday`, `sunday`) and `currency` (such as `USD`). An app puts its name in front of its own, such as `trip.map`. Apps must ignore a value that they do not know. The change that reaches the server last wins.
 

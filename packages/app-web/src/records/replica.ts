@@ -1,7 +1,9 @@
 import type { CloudRecord } from '@tupa/schemas';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
+import { joinedZones, type JoinedZones } from '@tupa/schemas/members';
 import { CloudError, type TupaClient } from '@tupa/sdk';
 import { OfflineReplica, type OfflineSQLite } from '@tupa/sdk/offline';
+import { replicaAccess, restoreReplicaAccess, revokeReplica } from '@tupa/sdk/revocation';
 import {
   emptySnapshot,
   type NewRecord,
@@ -22,6 +24,38 @@ export interface ReplicaOptions {
   interval?: number;
 }
 
+/** Which zones belong to someone else, kept on the device for a start without a connection. */
+function joinedStore(db: OfflineSQLite, { origin, accountId }: ReplicaOptions['account']) {
+  db.exec(`CREATE TABLE IF NOT EXISTS tupa_joined_zones_v1(
+    account TEXT PRIMARY KEY, zones TEXT NOT NULL
+  )`);
+  const account = JSON.stringify([origin, accountId]);
+  const [row] = db.all('SELECT zones FROM tupa_joined_zones_v1 WHERE account=?', account);
+  let zones: JoinedZones = row ? joinedZones.parse(JSON.parse(String(row.zones))) : {};
+  const save = (next: JoinedZones) => {
+    db.run(
+      'INSERT OR REPLACE INTO tupa_joined_zones_v1 VALUES(?,?)',
+      account,
+      JSON.stringify(next),
+    );
+    zones = next;
+  };
+  return {
+    get zones() {
+      return zones;
+    },
+    has: (zoneId: string) => Object.hasOwn(zones, zoneId),
+    add(found: JoinedZones) {
+      const next = { ...zones, ...found };
+      if (JSON.stringify(next) !== JSON.stringify(zones)) save(next);
+    },
+    remove(zoneId: string) {
+      const { [zoneId]: _, ...rest } = zones;
+      save(rest);
+    },
+  };
+}
+
 /** Reads and writes the device's own copy, and syncs with the server whenever it can. */
 export function replicaStore({
   db,
@@ -33,6 +67,7 @@ export function replicaStore({
 }: ReplicaOptions): RecordStore {
   const zones = new Map<string, OfflineReplica>();
   const listeners = new Set<() => void>();
+  const joined = joinedStore(db, account);
   let snapshot: Snapshot = emptySnapshot;
   let running: Promise<void> | undefined;
   let again = false;
@@ -90,7 +125,7 @@ export function replicaStore({
   const publish = (sync: SyncState) => {
     if (closed) return;
     const states = [...zones].map(([zoneId, replica]) => ({ zoneId, ...replica.status() }));
-    const next = JSON.stringify(states);
+    const next = JSON.stringify([states, joined.zones]);
     // An idle poll changes nothing, so keep the same array and skip a render of every screen.
     const records = snapshot.ready && next === mark ? snapshot.records : readAll();
     mark = next;
@@ -102,7 +137,7 @@ export function replicaStore({
       pending === snapshot.pending
     )
       return;
-    snapshot = { records, pending, sync, ready: true };
+    snapshot = { records, zones: joined.zones, pending, sync, ready: true };
     for (const listener of listeners) listener();
   };
 
@@ -111,11 +146,29 @@ export function replicaStore({
     do {
       const page = await client.ownedRecords(directory, {
         limit: 30,
+        shared: true,
         ...(after === undefined ? {} : { after }),
       });
-      for (const { zoneId } of page.items) open(zoneId);
+      // Kept before the first record arrives, so that it never looks like a zone of this person.
+      joined.add(page.zones ?? {});
+      for (const { zoneId } of page.items) {
+        const scope = { ...account, zoneId };
+        // They were removed and joined again.
+        if (replicaAccess(db, scope) === 'cleanup') await revokeReplica(db, scope, async () => {});
+        if (replicaAccess(db, scope) === 'locked')
+          await restoreReplicaAccess(db, scope, client, { confirm: true });
+        open(zoneId);
+      }
       after = page.next ?? undefined;
     } while (after !== undefined);
+  };
+  /** The copy leaves the screen, with its photos. Edits that were not sent stay in the database, locked. */
+  const lose = async (zoneId: string) => {
+    zones.delete(zoneId);
+    joined.remove(zoneId);
+    await revokeReplica(db, { ...account, zoneId }, async () => {
+      db.run('DELETE FROM tupa_app_files_v1 WHERE zone=?', zoneId);
+    });
   };
   const failure = (error: unknown): SyncState => {
     if (!(error instanceof CloudError)) return 'offline';
@@ -126,11 +179,19 @@ export function replicaStore({
     let state: SyncState = 'synced';
     try {
       await discover();
-      for (const replica of [...zones.values()]) {
+      for (const [zoneId, replica] of [...zones]) {
         if (closed) return;
         try {
           await replica.sync();
         } catch (error) {
+          if (
+            joined.has(zoneId) &&
+            error instanceof CloudError &&
+            error.message === 'zone_not_found'
+          ) {
+            await lose(zoneId);
+            continue;
+          }
           state = failure(error);
           // One refused trip must not stop the others. No connection or no session stops them all.
           if (state !== 'blocked') break;
@@ -198,6 +259,8 @@ export function replicaStore({
     async write(zoneId, writes) {
       const replica = zones.get(zoneId);
       if (!replica) throw Error('zone_not_found');
+      // The server would refuse it, and it would stay on the device for good.
+      if (joined.zones[zoneId]?.role === 'view') throw Error('view_only');
       const created: string[] = [];
       try {
         for (const write of writes) {
