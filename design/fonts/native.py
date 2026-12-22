@@ -46,4 +46,9 @@ rename(font, FAMILY)
 subsetter = subset.Subsetter(subset.Options(layout_features=["*"], name_IDs=["*"]))
 subsetter.populate(unicodes=latin)
 subsetter.subset(font)
+# iOS finds a weight by its PostScript name. With the same names in both files it takes the wrong one.
+for record in font["name"].names:
+    text = record.toUnicode()
+    if text.startswith("WenYuanRoundedSCVF-"):
+        record.string = text.replace("WenYuanRoundedSCVF", "TupaRoundedLatin")
 rename(font, FAMILY + " Latin")

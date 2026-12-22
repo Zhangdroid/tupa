@@ -39,7 +39,7 @@ public struct SentenceContext: Sendable {
     let name: String
     public init(id: String, name: String) { (self.id, self.name) = (id, name) }
   }
-  let today: Day
+  public let today: Day
   let startDay: Day?
   let endDay: Day?
   let currency: String
