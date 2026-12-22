@@ -10,6 +10,12 @@ await owner.installApp({
   appId: 'example.piano',
   types: {
     'example.piano.practice': {
+      fields: {
+        piece: { type: 'text', required: true },
+        minutes: { type: 'integer' },
+        playedAt: { type: 'datetime' },
+        reflection: { type: 'text' },
+      },
       title: 'piece',
       start: 'playedAt',
       timeZone: 'zone',
@@ -40,6 +46,34 @@ Field names are top-level payload keys. All roles are optional. An app ID cannot
 Changing `title`, `start` or `timeZone` immediately removes outdated search entries and schedules a rebuild for that type. Search can temporarily omit these records. The simple timeline sorts by `start` for records written after the declaration was installed.
 
 This format is separate from the [version 1 manifest](app-manifests.md), which describes built-in capabilities and is only checked locally.
+
+## Check a record before sync
+
+Use optional `fields` in the same declaration as the app's `shared/types.json`.
+Each type can check up to 64 named keys. Supported scalar types are `text`,
+`integer` (safe integer), `number`, `boolean`, `date` (ISO calendar date),
+`datetime` (ISO with offset) and `uuid` (UUIDv7). Required means present.
+Null is not a scalar of these types. Undeclared keys round-trip unchanged.
+Declaring a field grants no access. For domain rules such as balancing a
+purchase, use the domain APIs.
+
+The server checks the merged payload for writes, sync and approved changes.
+An invalid write returns HTTP 422 with `invalid_app_fields`. Adding a rule
+leaves historical rows readable and unrelated edits possible. Unchanged
+legacy values and portable snapshot restores are preserved. A new field
+rule applies when the field is next changed. A full manifest update replaces
+the previous one, so ship the same declaration to all clients.
+
+Pass the same map as the fourth argument to `new OfflineReplica(db, scope,
+provider, types)` to reject invalid edits before queuing them. For a form,
+`invalidAppFields(types[type], payload, previousPayload)` from
+`@tupa/schemas/apps` returns the offending field names. A server rejection
+keeps the pending edit across restarts. For a single rejected creation,
+show `replica.previewCorrection(id, replacement)` for review, then call
+`replica.correctRejected(plan, { confirm: true, op: plan.op })` and sync again.
+The original remains available via `correctedEdits(id)`. For a confirmed
+record, inspect pending edits and the current server revision before
+`replaceReviewed`. Never clear the outbox on rejection.
 
 ## Issue a credential
 

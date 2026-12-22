@@ -29,11 +29,19 @@ export async function declaredTypes(db: DB, zone: string, types: string[]) {
   const custom = types.filter((type) => !type.startsWith('tupa.'));
   const found = new Map<string, RecordTypeDeclaration>();
   if (!custom.length) return found;
+  const [sql, ...values] = declarationRows(zone, custom);
+  const rows = await db.all<{ type: string; declaration: string }>(sql, ...values);
+  for (const row of rows)
+    found.set(row.type, recordTypeDeclaration.parse(JSON.parse(row.declaration)));
+  return found;
+}
+
+function declarationRows(zone: string, custom: string[]) {
   const prefixes = new Set<string>();
   for (const type of custom)
     for (let i = type.indexOf('.'); i >= 0; i = type.indexOf('.', i + 1))
       prefixes.add(type.slice(0, i));
-  const rows = await db.all<{ type: string; declaration: string }>(
+  return [
     `SELECT t.key AS type,t.value AS declaration FROM zones z JOIN spaces s ON s.id=z.space
      JOIN apps a ON a.owner=s.owner JOIN json_each(a.manifest,'$.types') t
      WHERE z.id=? AND a.app IN (SELECT value FROM json_each(?))
@@ -41,10 +49,20 @@ export async function declaredTypes(db: DB, zone: string, types: string[]) {
     zone,
     JSON.stringify([...prefixes]),
     JSON.stringify(custom),
-  );
-  for (const row of rows)
-    found.set(row.type, recordTypeDeclaration.parse(JSON.parse(row.declaration)));
-  return found;
+  ] as const;
+}
+
+// Compare the exact stored JSON again at commit, including the absence of
+// a declaration. A concurrent install must cause a retry with the new rules.
+export async function writeDeclaration(db: DB, zone: string, type: string) {
+  if (type.startsWith('tupa.')) return;
+  const [sql, ...params] = declarationRows(zone, [type]);
+  const [row] = await db.all<{ declaration: string }>(sql, ...params);
+  return {
+    declaration: row && recordTypeDeclaration.parse(JSON.parse(row.declaration)),
+    guard: `(SELECT declaration FROM (${sql})) IS ?`,
+    args: [...params, row?.declaration ?? null],
+  };
 }
 
 export async function datedTypes(db: DB, owner: string) {

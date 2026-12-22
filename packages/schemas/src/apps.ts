@@ -16,18 +16,62 @@ const names = (max: number) =>
     .max(max)
     .refine((values) => new Set(values).size === values.length);
 
-export const recordTypeDeclaration = z.strictObject({
-  // Roles tell the server how to read an otherwise opaque payload.
-  title: fieldName.optional(),
-  start: fieldName.optional(),
-  timeZone: fieldName.optional(),
-  // Eligible source for a separately confirmed local capture rule.
-  memory: fieldName.optional(),
-  // Fields other apps may ask the owner for, and fields AI may suggest editing.
-  shares: names(32).default([]),
-  suggests: names(8).default([]),
+const fieldRule = z.strictObject({
+  type: z.enum(['text', 'number', 'integer', 'boolean', 'date', 'datetime', 'uuid']),
+  required: z.boolean().optional(),
 });
+export const recordTypeDeclaration = z
+  .strictObject({
+    fields: z
+      .record(fieldName, fieldRule)
+      .refine((rules) => Object.keys(rules).length <= 64)
+      .optional(),
+    // Roles tell the server how to read an otherwise opaque payload.
+    title: fieldName.optional(),
+    start: fieldName.optional(),
+    timeZone: fieldName.optional(),
+    // Eligible source for a separately confirmed local capture rule.
+    memory: fieldName.optional(),
+    // Fields other apps may ask the owner for, and fields AI may suggest editing.
+    shares: names(32).default([]),
+    suggests: names(8).default([]),
+  })
+  .refine(
+    ({ fields, title, start, timeZone, memory }) =>
+      !fields ||
+      ([title, timeZone, memory].every(
+        (name) => !name || !fields[name] || fields[name].type === 'text',
+      ) &&
+        (!start || !fields[start] || fields[start].type === 'datetime')),
+  );
+
 export type RecordTypeDeclaration = z.output<typeof recordTypeDeclaration>;
+
+const scalars = {
+  text: z.string(),
+  number: z.number(),
+  integer: z.int(),
+  boolean: z.boolean(),
+  date: z.iso.date(),
+  datetime: time,
+  uuid,
+};
+
+// Validate the merged payload. Adding a rule must leave unrelated edits to
+// older records possible. Unknown extension fields always round-trip.
+export function invalidAppFields(
+  declaration: z.input<typeof recordTypeDeclaration>,
+  payload: Record<string, unknown>,
+  previous?: Record<string, unknown>,
+): string[] {
+  return Object.entries(declaration.fields ?? {}).flatMap(([key, rule]) => {
+    const value = payload[key];
+    if (previous && previous[key] === value) return [];
+    if (value === undefined ? !rule.required : scalars[rule.type].safeParse(value).success)
+      return [];
+    return [key];
+  });
+}
 
 // These types carry rules that a type-level permission cannot express.
 export function restrictedType(type: string) {

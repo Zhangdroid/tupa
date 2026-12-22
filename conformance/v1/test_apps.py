@@ -106,6 +106,34 @@ class Apps(Case):
     def personal_zone(self):
         return self.issuer.get("me")["zoneId"]
 
+    def test_optional_fields_apply_after_merge_without_rewriting_history(self):
+        app, _ = self.connect(PIANO["appId"])
+        old = app.create(PRACTICE, {"minutes": "unknown", "extra": {"edition": 3}})
+        fields = {"piece": {"type": "text", "required": True},
+                  "minutes": {"type": "integer"}, "playedAt": {"type": "datetime"},
+                  "finished": {"type": "boolean"}, "day": {"type": "date"},
+                  "score": {"type": "number"}, "folder": {"type": "uuid"}}
+        spec = {**PIANO["types"][PRACTICE], "fields": fields}
+        self.install({**PIANO, "types": {PRACTICE: {**spec, "memory": "minutes"}}}, 400)
+        self.install({**PIANO, "types": {PRACTICE: spec}})
+        for patch in ({"minutes": 1.5}, {"finished": 1}, {"playedAt": "2026-01-01"},
+                      {"day": "2026-02-29"}, {"score": "5"}, {"folder": "shelf"}):
+            app.create(PRACTICE, {**SESSION, **patch}, 422)
+        self.api.create(PRACTICE, {"minutes": 5}, 422)
+        route = "records/" + old["id"]
+        self.assertEqual(app.get(route), old)
+        app.call("PATCH", route, {"patch": {"finished": False}})
+        app.call("PATCH", route, {"patch": {"minutes": 20, "piece": "Etude"}})
+        app.call("PATCH", route, {"patch": {}, "unset": ["piece"]}, 422)
+        before = app.get("sync")
+        op = {"op": request_id(872), "id": old["id"], "patch": {"minutes": "90"}}
+        self.assertEqual(app.post("sync", {"operations": [op]}, 422),
+                         {"error": "invalid_app_fields", "failedIndex": 0})
+        self.assertEqual(app.get("sync"), before)
+        self.assertEqual(app.get(route)["payload"], {"extra": {"edition": 3},
+                         "minutes": 20, "piece": "Etude", "finished": False})
+        app.delete(route, 200)
+
     def test_reassigning_roles_never_releases_old_private_metadata(self):
         hidden = {**PIANO["types"][PRACTICE], "title": "notes", "start": "privateAt"}
         self.install({**PIANO, "types": {PRACTICE: hidden}})

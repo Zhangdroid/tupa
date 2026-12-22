@@ -342,3 +342,63 @@ it('upgrades existing audit rows, proposals and credentials unchanged', async ()
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it('keeps invalid offline creations reviewable and syncs the corrected payload after restart', async () => {
+  const { client, connect, zoneId } = await installed();
+  const { app } = await connect(piano.appId);
+  const { accountId } = await app.appIdentity();
+  const db = new DatabaseSync(':memory:');
+  try {
+    const scope = { origin: 'https://example.test', accountId, zoneId };
+    const provider = app.syncProvider(scope);
+    const old = new OfflineReplica(sqliteDriver(db), scope, provider);
+    const row = old.create(practice, { piece: 'Nocturne', minutes: 'forty' });
+    const types = {
+      [practice]: {
+        ...piano.types[practice],
+        fields: {
+          piece: { type: 'text' as const, required: true },
+          minutes: { type: 'integer' as const },
+        },
+      },
+    };
+    await client.installApp({ ...piano, types });
+    await expect(old.sync()).rejects.toMatchObject({ status: 422, message: 'invalid_app_fields' });
+    const fresh = new OfflineReplica(sqliteDriver(db), scope, provider, types);
+    expect(fresh.pending()).toHaveLength(1);
+    expect(fresh.get(row.id)?.payload.minutes).toBe('forty');
+    expect(() => fresh.create(practice, { minutes: 30 })).toThrow('invalid_app_fields');
+    expect(() => fresh.previewCorrection(row.id, { piece: 'Nocturne', minutes: 1.5 })).toThrow(
+      'invalid_app_fields',
+    );
+    const plan = fresh.previewCorrection(row.id, { piece: 'Nocturne', minutes: 40 });
+    fresh.correctRejected(plan, { confirm: true, op: plan.op });
+    await fresh.sync();
+    expect((await app.get(row.id)).payload.minutes).toBe(40);
+    expect(fresh.pending()).toEqual([]);
+    expect(fresh.correctedEdits(row.id)[0]?.original.patch.minutes).toBe('forty');
+  } finally {
+    db.close();
+  }
+});
+
+it('retries a write under the current declaration when validation races an install', async () => {
+  const { client, platform } = await installed();
+  const run = platform.db.run.bind(platform.db);
+  let changed = false;
+  platform.db.run = async (sql, ...params) => {
+    if (!changed && sql.includes('INSERT INTO records(')) {
+      changed = true;
+      await client.installApp({
+        ...piano,
+        types: { [practice]: { fields: { minutes: { type: 'integer' } } } },
+      });
+    }
+    return run(sql, ...params);
+  };
+  await expect(client.create(practice, { minutes: 'forty' })).rejects.toMatchObject({
+    status: 422,
+    message: 'invalid_app_fields',
+  });
+  expect((await client.pull()).items).toEqual([]);
+});

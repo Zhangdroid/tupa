@@ -21,6 +21,7 @@ export function validateCorrection(
   ledger: (id: string) => CloudRecord[],
 ) {
   validate(local.type, proposed);
+  if (!local.type.startsWith('tupa.')) return { dependencies: [], selected: false };
   const link = linkedFact(local.type);
   if (link) {
     const fact = proposed[link.field] as Record<string, string | boolean>;
@@ -62,6 +63,7 @@ export function rejection(error: unknown) {
             'invalid_purchase',
             'unknown_participant',
             'invalid_fact_reference',
+            'invalid_app_fields',
           ]
         : [];
   if (valid.includes(issue.message)) return { ...issue.failedOperation, reason: issue.message };
