@@ -483,6 +483,16 @@ html[data-inside] {
   line-height: 1.42;
   animation: settle 0.55s var(--quick) backwards;
 }
+.answers {
+  display: grid;
+}
+.answers > * {
+  grid-area: 1 / 1;
+}
+[data-room] {
+  visibility: hidden;
+  animation: none !important;
+}
 .it p {
   text-wrap: pretty;
 }
@@ -669,6 +679,7 @@ html[data-inside] {
   .it {
     flex-direction: column;
     align-items: start;
+    justify-content: start;
   }
 }
 @media (max-width: 860px) {

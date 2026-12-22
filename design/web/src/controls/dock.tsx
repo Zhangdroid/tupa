@@ -307,7 +307,8 @@ export const Dock = <T extends string>({
         h: 16,
         base: 3,
         ch: 0.015,
-        sh: scheme(0.12, 0.34),
+        // The frosted glass is enough for the toolbar. Only the open panel casts a shadow.
+        sh: scheme(0.12, 0.34) * clamp(isExpanded),
         shB: 28,
       };
     };

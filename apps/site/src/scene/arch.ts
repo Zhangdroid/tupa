@@ -296,7 +296,7 @@ export const archData = (): ArchData => {
     if (!point) continue;
     const [x, y, z, tone, warm, size, solid] = point;
     /* Low stones first, and the far end of the passage before the front. */
-    const order = lerp((y - GROUND) / 2.9, 0.25 * step(BACK, WALL, z), z < 0 ? 0.7 : 0.1);
+    const order = lerp((y - GROUND) / 2.9, 0.62 - 0.2 * step(BACK, WALL, z), z < 0 ? 0.7 : 0.1);
     const at = Math.floor(Math.min(0.99, order + rnd() * 0.08) * byOrder.length);
     home.set([x, y, z, rnd()], i * 4);
     look.set([tone, warm, size, solid], i * 4);
