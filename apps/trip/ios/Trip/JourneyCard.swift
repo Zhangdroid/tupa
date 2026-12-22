@@ -71,8 +71,7 @@ struct JourneyCard: View {
     _ place: String, _ time: String?, later: Bool = false, alignment: HorizontalAlignment
   ) -> some View {
     VStack(alignment: alignment, spacing: 4) {
-      Text(place).font(tupaFont(19, .bold))
-        .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
+      PlaceName(name: place, alignment: alignment)
       if let time {
         HStack(alignment: .top, spacing: 2) {
           Text(time).monospacedDigit()
@@ -98,8 +97,33 @@ struct JourneyCard: View {
   }
 }
 
+/// A long name gets smaller before one of its words would break in two.
+private struct PlaceName: View {
+  let name: String
+  let alignment: HorizontalAlignment
+
+  var body: some View {
+    // Chinese and Japanese may break anywhere.
+    let ideographs = name.unicodeScalars.contains { $0.properties.isIdeographic }
+    let longest = ideographs ? "" : name.split(separator: " ").max { $0.count < $1.count } ?? ""
+    ViewThatFits(in: .horizontal) {
+      ForEach([19, 17, 15, 13], id: \.self) { (size: CGFloat) in
+        ZStack(alignment: Alignment(horizontal: alignment, vertical: .center)) {
+          // Only this word decides whether the size fits.
+          Text(longest).fixedSize().hidden()
+          Text(name).frame(
+            minWidth: 0, idealWidth: 0, maxWidth: .infinity,
+            alignment: Alignment(horizontal: alignment, vertical: .center))
+        }
+        .font(tupaFont(size, .bold))
+      }
+    }
+    .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
+  }
+}
+
 /// The way through the air, higher in the middle.
-private struct Arc: Shape {
+private nonisolated struct Arc: Shape {
   func path(in rect: CGRect) -> Path {
     Path { path in
       path.move(to: CGPoint(x: rect.minX, y: rect.maxY))

@@ -348,7 +348,10 @@ extension TripPlan {
       let own = stops.filter { $0.day == day }
       return Date(day: day, stops: own.filter { !$0.anytime } + own.filter(\.anytime))
     }
-    next = stops.first { !$0.anytime && ($0.end ?? $0.start) >= now }
+    // Someone is on a flight until it lands, but does not wait for a hotel to end.
+    next = stops.first {
+      !$0.anytime && ($0.kind == .stay ? $0.start : $0.end ?? $0.start) >= now
+    }
 
     ideas = of("tupa.place").map {
       Idea(

@@ -138,10 +138,14 @@ struct SettingsSheet: View {
 /// Quiet while all is well. Says so when changes are waiting or the records are samples.
 struct SyncNote: View {
   @Environment(RecordStore.self) private var store
+  @Environment(\.standsOnPhoto) private var onPhoto
+  @Environment(\.colorScheme) private var scheme
   var body: some View {
     if store.state != .synced, store.state != .syncing {
       Text(t("sync.\(store.state.rawValue)"))
         .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+        .padding(.horizontal, 6).frame(maxWidth: .infinity, alignment: .leading)
+        .environment(\.colorScheme, onPhoto ? .dark : scheme)
     }
   }
 }

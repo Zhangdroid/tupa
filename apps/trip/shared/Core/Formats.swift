@@ -84,7 +84,8 @@ public struct Formats: Sendable {
       line.values.mapValues { value -> any CustomStringConvertible in
         switch value {
         case .text(let text): text
-        case .number(let number): number
+        // 38, not 38.0.
+        case .number(let number): Int(exactly: number) ?? number as any CustomStringConvertible
         case .clock(let time): clock(time)
         case .day(let day): self.day(day)
         }
@@ -137,11 +138,15 @@ public struct Formats: Sendable {
   }
 
   /// Destination, dates and company.
-  public func facts(_ trip: Trip) -> [String] {
-    [
+  /// Each short one stays on one line, so that a date never loses its last sign to the next.
+  public func facts(_ trip: Trip, people: Bool = true) -> [String] {
+    let facts = [
       places(trip),
       trip.details.startDay.map { range($0, trip.details.endDay ?? $0) },
-      trip.people.count > 1 ? t("trip.people", ["count": trip.people.count]) : nil,
-    ].compactMap(\.self)
+      people && trip.people.count > 1 ? t("trip.people", ["count": trip.people.count]) : nil,
+    ]
+    return facts.compactMap(\.self).map {
+      $0.count > 24 ? $0 : $0.map(String.init).joined(separator: "\u{2060}")
+    }
   }
 }

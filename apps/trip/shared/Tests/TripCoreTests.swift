@@ -51,6 +51,21 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan.next?.title == "Lunch")
   }
 
+  /// A hotel does not stay "on now" for days, but a flight is until it lands.
+  @Test func doesNotWaitForAHotelToEnd() throws {
+    let hotel = StopInput(
+      title: "Hotel", kind: .stay, day: "2027-04-05", time: "15:00", endTime: "11:00",
+      endDay: "2027-04-07")
+    try store.saveStop(hotel, in: plan.trip)
+    #expect(plan.next == nil)
+    try store.saveStop(
+      lunch {
+        ($0.title, $0.kind) = ("Flight", .flight)
+        ($0.time, $0.endTime) = ("08:00", "10:00")
+      }, in: plan.trip)
+    #expect(plan.next?.title == "Flight")
+  }
+
   @Test func ideaBecomesPlanAndBack() throws {
     try store.saveStop(
       lunch {
