@@ -41,7 +41,9 @@ const shared = [
   '.nvmrc',
   'scripts/verify/changes.mjs',
   'scripts/verify/browser.mjs',
+  'scripts/verify/flows.mjs',
   'scripts/verify/screens.mjs',
+  'scripts/verify/serve.mjs',
   'scripts/verify/screen-rules.mjs',
 ];
 const affectsFrontend = (path) =>
@@ -212,6 +214,11 @@ pnpm --filter @tupa/site build`,
             name: 'Every screen in every size',
             needs: () => (findBrowser() ? '' : 'install Chrome'),
             run: "node scripts/verify/screens.mjs $(node -p \"JSON.parse(fs.readFileSync('dist/demo/apps.json')).map((app) => app.path).join(' ')\") sample",
+            then: {
+              name: 'Every flow in a browser',
+              needs: () => (findBrowser() ? '' : 'install Chrome'),
+              run: 'node scripts/verify/flows.mjs',
+            },
           },
         },
       ]

@@ -1,0 +1,45 @@
+# Play a feature and film it
+
+A flow is a feature written as the steps of a person: what they touch, what they type and what they must see. A computer plays it from beginning to end. A film of it lets someone accept the feature without trying it.
+
+Flows are in `apps/<app>/flows`, in the YAML format of [Maestro](https://docs.maestro.dev). Playwright plays them in a browser, Maestro on the iPhone simulator and on Android, all from the same file.
+
+```sh
+node scripts/build-web.mjs --demo
+pnpm check:flows                              # every flow. pnpm verify does this too
+pnpm check:flows trip/new-trip --film /tmp/films
+node scripts/verify/film.mjs /tmp/films/trip-new-trip
+```
+
+The last command needs ffmpeg. It writes `film.mp4`, with the steps in words beside the screen and long waits sped up, and `sheet.jpg`, the end of every step in one picture. `--words zh.json` translates the steps in the film.
+
+## Write a flow
+
+Write it before the feature. Whoever builds the feature may not soften the flow to make it pass.
+
+- Give every step that a person would notice a `label`. The labels are the words of the film and must make sense without the YAML. Typing belongs to the step before and needs none.
+- Name things as they are written on the screen. The web and the iPhone share their texts, so one name works on both. A name that only a test can find often means that a screen reader cannot find it either.
+- End with what must be true, such as an amount or a new line in a list, and check numbers that the app worked out.
+- Include one mistake that people make, such as saving an empty form.
+- A step for one platform goes into `runFlow` with `when: platform: Web`, `iOS` or `Android`.
+- Keep a flow under 20 steps. Ten good flows for an app are better than fifty. Rules with many cases belong into unit tests.
+
+The browser knows `launchApp`, `tapOn`, `inputText`, `pressKey`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
+
+## Play it on the iPhone simulator
+
+Needs a Mac with Xcode, Java 17 or later and [Maestro](https://docs.maestro.dev). Build the app for a simulator, install it, and play a flow:
+
+```sh
+export MAESTRO_CLI_NO_ANALYTICS=1
+xcrun simctl io <udid> recordVideo raw.mp4 &   # stop it with kill -INT
+maestro --device <udid> test apps/trip/flows/new-trip.yaml
+```
+
+Run one simulator at a time. A flow takes one to four minutes, because Maestro waits for the screen to stand still after each step. Maestro cannot play on an iPhone itself, so touch, speed and signing in with a real account still need a hand.
+
+## Look at the film
+
+A flow only checks what it names. A button without its word still passes, so look at `sheet.jpg` after every run, and at single frames of what moves. Say what you saw, step by step, and what no flow covers.
+
+A computer without a graphics card draws a few frames a second. Its film shows what happens, not how smoothly.
