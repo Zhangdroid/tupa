@@ -209,6 +209,9 @@ importers:
       '@tupa/controls':
         specifier: workspace:*
         version: link:../../design/web
+      '@tupa/scenes':
+        specifier: workspace:*
+        version: link:../../design/scenes
       '@tupa/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
@@ -274,6 +277,15 @@ importers:
       wrangler:
         specifier: ^4.175.0
         version: 4.175.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0))(vitest@5.1.2)
+
+  design/scenes:
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.4
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
 
   design/web:
     devDependencies:

@@ -73,10 +73,34 @@ const explain = (error: unknown, text: AccountMessages) => {
 const dismissed = (error: unknown) =>
   error instanceof DOMException && ['NotAllowedError', 'AbortError'].includes(error.name);
 
+export interface WelcomePageProps {
+  /** The app's illustration. It fills its panel: beside the form, or above it on a phone. */
+  artwork?: ReactNode;
+  /** A new value plays the entrance again, for the next step of the same page. */
+  step?: string;
+  children: ReactNode;
+}
+
+/** The layout of the pages before the app opens, such as signing in and the first setup. */
+export const WelcomePage = ({ artwork, step, children }: WelcomePageProps) => (
+  <div className="ta-page" data-artwork={artwork ? '' : undefined}>
+    {artwork && (
+      <div className="ta-artwork" aria-hidden="true">
+        {artwork}
+      </div>
+    )}
+    <div className="ta-side">
+      <div key={step} className="ta-form">
+        {children}
+      </div>
+    </div>
+  </div>
+);
+
 export interface SignInScreenProps {
   /** The name of the app. */
   app: string;
-  /** The app's illustration, above the form. */
+  /** The app's illustration. */
   artwork?: ReactNode;
 }
 
@@ -104,13 +128,8 @@ export const SignInScreen = ({ app, artwork }: SignInScreenProps) => {
     else setProblem(explain(error, text));
   };
   return (
-    <div className="ta-page">
-      {artwork && (
-        <div className="ta-artwork" aria-hidden="true">
-          {artwork}
-        </div>
-      )}
-      <form className="ta-form" noValidate onSubmit={(event) => event.preventDefault()}>
+    <WelcomePage artwork={artwork}>
+      <form noValidate onSubmit={(event) => event.preventDefault()}>
         <header>
           <h1>{text.title(app)}</h1>
           <p>{text.intro}</p>
@@ -160,7 +179,7 @@ export const SignInScreen = ({ app, artwork }: SignInScreenProps) => {
         </p>
         <p className="ta-server">{account ? new URL(account.origin).host : '\u00a0'}</p>
       </form>
-    </div>
+    </WelcomePage>
   );
 };
 class Unfinished extends Error {}

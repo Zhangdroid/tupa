@@ -2,9 +2,9 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { AccountSection, SignInScreen, useAccount } from '@tupa/account/react';
 import { Button, Card, HoldButton, Sheet } from '@tupa/controls';
 import { useEffect, useState } from 'react';
-import { Doorway } from '../doorway';
 import { pageLanguage, useMessages } from '../messages';
 import { PairingCode } from '../pairing';
+import { Picture } from '../picture';
 import { useServer } from '../setup-state';
 
 export const Route = createFileRoute('/')({ component: Home });
@@ -29,7 +29,7 @@ function Home() {
     return <Apps name={state.user.name} sandbox={server?.sandbox === true} />;
   // `null` is a server that did not answer. Signing in explains why.
   if (signedOut && (server === null || server?.open === false))
-    return <SignInScreen app="Tupa" artwork={<Doorway open={0.35} />} />;
+    return <SignInScreen app="Tupa" artwork={<Picture scene="coast" />} />;
   return null;
 }
 
@@ -46,6 +46,7 @@ const Apps = ({ name, sandbox }: { name: string; sandbox: boolean }) => {
     <div className="th-home">
       <header>
         <h1>{text.greeting(name)}</h1>
+        <Picture scene="mountain" />
       </header>
       <section aria-label={text.apps} className="th-apps">
         {apps?.map((app) => (
@@ -56,7 +57,6 @@ const Apps = ({ name, sandbox }: { name: string; sandbox: boolean }) => {
         ))}
         {apps?.length === 0 && (
           <div className="th-empty">
-            <Doorway open={1} />
             <h2>{text.noApps}</h2>
             <p>{text.noAppsHint}</p>
           </div>

@@ -1,17 +1,25 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { useAccount } from '@tupa/account/react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useAccount, WelcomePage } from '@tupa/account/react';
 import { AsyncButton, Button, Checkbox, TextField, useField } from '@tupa/controls';
 import { CloudError } from '@tupa/sdk';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Doorway } from '../doorway';
+import type { SceneName } from '@tupa/scenes';
+import { useEffect, useRef, useState } from 'react';
 import { type Messages, useMessages } from '../messages';
 import { PairingCode } from '../pairing';
+import { Picture } from '../picture';
 import { useServer } from '../setup-state';
 
 export const Route = createFileRoute('/setup')({ component: Setup });
 
 type Step = 'account' | 'passkey' | 'phone';
-const doors: Record<Step, number> = { account: 0.12, passkey: 0.6, phone: 1 };
+/** The picture changes with every step: through the gate, over the bridge, to the lit city. */
+const scenes = {
+  link: 'arch',
+  owned: 'arch',
+  account: 'arch',
+  passkey: 'bridge',
+  phone: 'city',
+} satisfies Record<string, SceneName>;
 
 function Setup() {
   const text = useMessages();
@@ -30,70 +38,61 @@ function Setup() {
     if (matchMedia('(pointer: coarse)').matches) void finish();
     else setStep('phone');
   };
+  const created = (value: string) => {
+    history.replaceState(history.state, '', '/setup');
+    password.current = value;
+    if (typeof PublicKeyCredential === 'undefined') askForPhone();
+    else setStep('passkey');
+  };
   if (step === 'account' && server === undefined) return null;
-  if (step === 'account' && server?.open === false)
-    return (
-      <Page open={0.35} title={text.ownedTitle} intro={text.ownedIntro}>
-        <Link to="/" className="th-link">
-          {text.signIn}
-        </Link>
-      </Page>
-    );
-  if (step === 'account' && !ticket) return <NeedLink expired={expired} />;
-  if (step === 'account')
-    return (
-      <CreateAccount
-        ticket={ticket!}
-        onExpired={() => {
-          setExpired(true);
-          setTicket(undefined);
-        }}
-        onCreated={(value) => {
-          history.replaceState(history.state, '', '/setup');
-          password.current = value;
-          if (typeof PublicKeyCredential === 'undefined') askForPhone();
-          else setStep('passkey');
-        }}
-      />
-    );
-  if (step === 'passkey') return <AddPasskey password={password.current} onDone={askForPhone} />;
+  const page =
+    step !== 'account' ? step : server?.open === false ? 'owned' : ticket ? 'account' : 'link';
   return (
-    <Page open={doors.phone} title={text.phoneTitle} intro={text.scanHint}>
-      <PairingCode />
-      <Button variant="primary" onClick={() => void finish()}>
-        {text.finish}
-      </Button>
-    </Page>
+    <WelcomePage step={page} artwork={<Picture scene={scenes[page]} />}>
+      {page === 'owned' && (
+        <>
+          <Heading title={text.ownedTitle} intro={text.ownedIntro} />
+          <Button variant="primary" onClick={() => void finish()}>
+            {text.signIn}
+          </Button>
+        </>
+      )}
+      {page === 'link' && <NeedLink expired={expired} />}
+      {page === 'account' && (
+        <CreateAccount
+          ticket={ticket!}
+          onExpired={() => {
+            setExpired(true);
+            setTicket(undefined);
+          }}
+          onCreated={created}
+        />
+      )}
+      {page === 'passkey' && <AddPasskey password={password.current} onDone={askForPhone} />}
+      {page === 'phone' && (
+        <>
+          <Heading title={text.phoneTitle} intro={text.scanHint} />
+          <PairingCode />
+          <Button variant="primary" onClick={() => void finish()}>
+            {text.finish}
+          </Button>
+        </>
+      )}
+    </WelcomePage>
   );
 }
 
-const Page = ({
-  open,
-  title,
-  intro,
-  children,
-}: {
-  open: number;
-  title: string;
-  intro: string;
-  children: ReactNode;
-}) => {
+const Heading = ({ title, intro }: { title: string; intro: string }) => {
   const heading = useRef<HTMLHeadingElement>(null);
   // A new step replaces the page, so screen readers start at its title.
-  useEffect(() => heading.current?.focus({ preventScroll: true }), [title]);
+  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   return (
-    <div className="ta-page th-setup">
-      <Doorway open={open} />
-      <div className="ta-form">
-        <header>
-          <h1 ref={heading} tabIndex={-1}>
-            {title}
-          </h1>
-          <p>{intro}</p>
-        </header>
-        {children}
-      </div>
-    </div>
+    <header>
+      <h1 ref={heading} tabIndex={-1}>
+        {title}
+      </h1>
+      <p>{intro}</p>
+    </header>
   );
 };
 
@@ -117,7 +116,7 @@ const CreateAccount = ({
   const email = useField('', (value) =>
     /^\S+@\S+\.\S+$/.test(value.trim()) ? null : text.needEmail,
   );
-  const password = useField('', (value) => (value.length >= 12 ? null : text.needPassword));
+  const password = useField('', (value) => (value.length >= 8 ? null : text.needPassword));
   const create = async () => {
     setProblem(null);
     const passwordReady = password.check();
@@ -127,8 +126,9 @@ const CreateAccount = ({
     setTimeout(() => onCreated(password.value), 1100);
   };
   return (
-    <Page open={doors.account} title={text.setupTitle} intro={text.setupIntro}>
-      <form noValidate className="th-form" onSubmit={(event) => event.preventDefault()}>
+    <>
+      <Heading title={text.setupTitle} intro={text.setupIntro} />
+      <form noValidate onSubmit={(event) => event.preventDefault()}>
         <TextField
           label={text.email}
           type="email"
@@ -170,7 +170,7 @@ const CreateAccount = ({
           {problem}
         </p>
       </form>
-    </Page>
+    </>
   );
 };
 
@@ -179,7 +179,8 @@ const AddPasskey = ({ password, onDone }: { password: string; onDone: () => void
   const { account } = useAccount();
   const [problem, setProblem] = useState<string | null>(null);
   return (
-    <Page open={doors.passkey} title={text.passkeyTitle} intro={text.passkeyIntro}>
+    <>
+      <Heading title={text.passkeyTitle} intro={text.passkeyIntro} />
       <AsyncButton
         variant="primary"
         action={async () => {
@@ -199,20 +200,21 @@ const AddPasskey = ({ password, onDone }: { password: string; onDone: () => void
       <p className="ta-problem" role="alert">
         {problem}
       </p>
-    </Page>
+    </>
   );
 };
 
 const NeedLink = ({ expired }: { expired: boolean }) => {
   const text = useMessages();
   return (
-    <Page open={0} title={text.linkTitle} intro={expired ? text.linkExpired : text.linkIntro}>
+    <>
+      <Heading title={text.linkTitle} intro={expired ? text.linkExpired : text.linkIntro} />
       <div className="th-steps">
         <p>{text.linkAgent}</p>
         <blockquote>{text.linkRequest}</blockquote>
         <p>{text.linkCommand}</p>
         <code>node scripts/setup.mjs --link</code>
       </div>
-    </Page>
+    </>
   );
 };
