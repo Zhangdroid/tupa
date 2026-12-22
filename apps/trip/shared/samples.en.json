@@ -982,5 +982,177 @@
         "longitude": -19.01
       }
     ]
+  },
+  {
+    "title": "Santorini and Naxos",
+    "destination": "Greek islands",
+    "scene": "coast",
+    "timeZone": "Europe/Athens",
+    "currency": "EUR",
+    "budgetMinor": 220000,
+    "starts": 150,
+    "length": 7,
+    "people": ["Me", "Mia"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "10:15",
+        "endTime": "11:05",
+        "kind": "flight",
+        "title": "Athens → Santorini",
+        "latitude": 36.3992,
+        "longitude": 25.4793,
+        "number": "TU 362",
+        "seat": "9A",
+        "confirmation": "SN4K8W",
+        "status": "booked"
+      },
+      {
+        "day": 0,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "Cave house in Oia",
+        "latitude": 36.4618,
+        "longitude": 25.3753,
+        "place": "Oia, near the windmills",
+        "notes": "Many steps. Travel light.",
+        "nights": 3,
+        "confirmation": "OIA-2216",
+        "status": "booked"
+      },
+      {
+        "day": 1,
+        "time": "08:00",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "Walk from Fira to Oia",
+        "latitude": 36.4333,
+        "longitude": 25.4225,
+        "place": "Along the rim of the caldera",
+        "notes": "About three hours. Start before the heat."
+      },
+      {
+        "day": 2,
+        "time": "10:00",
+        "endTime": "11:30",
+        "kind": "activity",
+        "title": "Akrotiri excavations",
+        "latitude": 36.3517,
+        "longitude": 25.4034,
+        "place": "Akrotiri"
+      },
+      {
+        "day": 3,
+        "time": "12:30",
+        "endTime": "14:00",
+        "kind": "transport",
+        "title": "Ferry to Naxos",
+        "latitude": 36.3864,
+        "longitude": 25.4292,
+        "place": "Athinios port",
+        "status": "booked"
+      },
+      {
+        "day": 3,
+        "time": "15:00",
+        "endTime": "11:00",
+        "kind": "stay",
+        "title": "Room by the old town",
+        "latitude": 37.1036,
+        "longitude": 25.3766,
+        "place": "Naxos Chora",
+        "nights": 3,
+        "status": "maybe"
+      },
+      {
+        "day": 3,
+        "time": "20:00",
+        "endTime": "21:00",
+        "kind": "activity",
+        "title": "The Portara at sunset",
+        "latitude": 37.1103,
+        "longitude": 25.3724,
+        "place": "Naxos harbor"
+      },
+      {
+        "day": 4,
+        "time": "11:00",
+        "endTime": "15:00",
+        "kind": "activity",
+        "title": "Swim at Agios Prokopios",
+        "latitude": 37.0744,
+        "longitude": 25.3487,
+        "place": "Agios Prokopios beach"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "A boat around the caldera"
+      },
+      {
+        "kind": "meal",
+        "name": "Grilled octopus by the water"
+      },
+      {
+        "kind": "activity",
+        "name": "Rent bikes on Naxos",
+        "notes": "Flat along the west coast"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Book the ferry",
+        "done": true
+      },
+      {
+        "title": "Sunscreen",
+        "done": false
+      },
+      {
+        "title": "Find someone to water the plants",
+        "done": false
+      }
+    ],
+    "purchases": [
+      {
+        "day": -152,
+        "title": "Flights",
+        "minor": 38600,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -151,
+        "title": "Cave house, three nights",
+        "minor": 54000,
+        "payer": 1,
+        "sharedBy": [0, 1]
+      },
+      {
+        "day": -150,
+        "title": "Ferry tickets",
+        "minor": 9000,
+        "payer": 0,
+        "sharedBy": [0, 1]
+      }
+    ],
+    "place": {
+      "name": "Santorini",
+      "detail": "Greece",
+      "country": "GR",
+      "latitude": 36.39,
+      "longitude": 25.46
+    },
+    "more": [
+      {
+        "name": "Naxos",
+        "detail": "Greece",
+        "country": "GR",
+        "latitude": 37.1,
+        "longitude": 25.38
+      }
+    ]
   }
 ]
