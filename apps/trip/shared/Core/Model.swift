@@ -30,6 +30,30 @@ public enum Phase: Hashable, Sendable {
 public struct Person: Hashable, Sendable, Identifiable {
   public let id: String
   public let name: String
+  /// The face that they or someone else chose for them, and their own picture, which comes first.
+  public let emoji: String?
+  public let assetId: String?
+  /// Their account, once they joined through an invitation.
+  public let member: String?
+}
+
+/// Who reads, and which zones belong to someone else.
+public struct Viewer: Hashable, Sendable {
+  public var me: String?
+  public var joined: [String: JoinedZone]
+  public init(me: String? = nil, joined: [String: JoinedZone] = [:]) {
+    (self.me, self.joined) = (me, joined)
+  }
+}
+
+/// What an own picture is like. `color` stands in while it loads.
+public struct TripCover: Hashable, Codable, Sendable {
+  public var width: Int
+  public var height: Int
+  public var color: String
+  public init(width: Int, height: Int, color: String) {
+    (self.width, self.height, self.color) = (width, height, color)
+  }
 }
 
 /// Somewhere a trip goes. Only the name is certain, because a person may have written it.
@@ -64,6 +88,10 @@ public struct TripDetails: Hashable, Sendable {
   public var timeZone: String?
   public var currency: String?
   public var budgetMinor: Int?
+  /// Settle everything in this currency. Without it, each currency is settled on its own.
+  public var settleCurrency: String?
+  /// Rates that a person typed: how much one unit of a currency is in `settleCurrency`.
+  public var rates: [String: Double]?
 
   public init() {}
   init(_ payload: Payload) {
@@ -74,6 +102,8 @@ public struct TripDetails: Hashable, Sendable {
     timeZone = payload["timeZone"]?.string
     currency = payload["currency"]?.string
     budgetMinor = payload["budgetMinor"]?.int
+    settleCurrency = payload["settleCurrency"]?.string
+    rates = payload["rates"]?.decoded()
   }
   var payload: [String: JSON?] {
     [
@@ -82,6 +112,8 @@ public struct TripDetails: Hashable, Sendable {
       "startDay": startDay.map(JSON.string),
       "endDay": endDay.map(JSON.string), "timeZone": timeZone.map(JSON.string),
       "currency": currency.map(JSON.string), "budgetMinor": budgetMinor.map(JSON.int),
+      "settleCurrency": settleCurrency.map(JSON.string),
+      "rates": rates.flatMap { try? JSON(encoding: $0) },
     ]
   }
 }
@@ -97,12 +129,20 @@ public struct Trip: Hashable, Sendable, Identifiable {
   /// The particle picture. It stands in when there is no photo, or no connection to load it.
   public let scene: SceneChoice
   public let photo: WorldPhoto?
+  /// An own picture instead: `assetId` names the file, `cover` says what it is like.
+  public let assetId: String?
+  public let cover: TripCover?
   /// The person chose the drawing, so nothing else puts a photo there.
   public let drawn: Bool
   public let timeZone: TimeZone
   public let phase: Phase
   /// The first one made the trip.
   public let people: [Person]
+  /// The person who uses the app. Nil right after they joined the trip of someone else.
+  public let me: Person?
+  /// Who owns the trip, when it is someone else.
+  public let owner: String?
+  public let readOnly: Bool
 
   public func name(of person: String) -> String {
     people.first { $0.id == person }?.name ?? "?"
@@ -110,6 +150,13 @@ public struct Trip: Hashable, Sendable, Identifiable {
 }
 
 public enum StopStatus: String, CaseIterable, Codable, Sendable { case planned, booked, maybe }
+
+/// What a booking costs. It is not an expense until someone adds it as one.
+public struct Price: Hashable, Codable, Sendable {
+  public var minor: Int
+  public var currency: String
+  public init(minor: Int, currency: String) { (self.minor, self.currency) = (minor, currency) }
+}
 
 /// The booking and everything else about a plan that is not needed at first.
 public struct StopDetails: Hashable, Sendable {
@@ -123,6 +170,11 @@ public struct StopDetails: Hashable, Sendable {
   /// The number of a flight or train, and the seat on it.
   public var number: String?
   public var seat: String?
+  /// The airline or railway, whom it was booked with, and the room of a stay.
+  public var carrier: String?
+  public var provider: String?
+  public var room: String?
+  public var price: Price?
   /// Who takes part. Nothing said means everyone.
   public var people: [String]?
 
@@ -136,6 +188,10 @@ public struct StopDetails: Hashable, Sendable {
     link = payload["link"]?.string
     number = payload["number"]?.string
     seat = payload["seat"]?.string
+    carrier = payload["carrier"]?.string
+    provider = payload["provider"]?.string
+    room = payload["room"]?.string
+    price = payload["price"]?.decoded()
     people = payload["people"]?.array?.compactMap(\.string)
   }
   var payload: [String: JSON?] {
@@ -147,7 +203,9 @@ public struct StopDetails: Hashable, Sendable {
       "address": text(address), "latitude": latitude.map(JSON.double),
       "longitude": longitude.map(JSON.double), "status": text(status?.rawValue),
       "confirmation": text(confirmation), "link": text(link), "number": text(number),
-      "seat": text(seat), "people": people.map { .array($0.map(JSON.string)) },
+      "seat": text(seat), "carrier": text(carrier), "provider": text(provider),
+      "room": text(room), "price": price.flatMap { try? JSON(encoding: $0) },
+      "people": people.map { .array($0.map(JSON.string)) },
     ]
   }
 }
@@ -279,18 +337,31 @@ private func byCreation(_ a: Record, _ b: Record) -> Bool {
 }
 
 extension Trip {
-  init(_ record: Record, zone: [Record], now: Date) {
+  init(_ record: Record, zone: [Record], now: Date, viewer: Viewer) {
     self.record = record
     title = record.payload["title"]?.string ?? ""
     details = TripDetails(record.payload["tripV1"]?.object ?? [:])
     destinations = Self.destinations(details)
     photo = record.payload["photo"]?.decoded()
+    assetId = record.payload["assetId"]?.string
+    cover = record.payload["cover"]?.decoded()
     drawn = record.payload["drawn"]?.bool ?? false
     scene = record.payload["scene"]?.string.flatMap(SceneChoice.init) ?? .arch
     timeZone = details.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current
     phase = Self.phase(details, today: now.day(in: timeZone))
     people = zone.filter { $0.type == "tupa.participant" }.sorted(by: byCreation)
-      .map { Person(id: $0.id, name: $0.payload["name"]?.string ?? "") }
+      .map {
+        Person(
+          id: $0.id, name: $0.payload["name"]?.string ?? "", emoji: $0.payload["emoji"]?.string,
+          assetId: $0.payload["assetId"]?.string, member: $0.payload["member"]?.string)
+      }
+    let access = viewer.joined[record.zoneId]
+    let known = people
+    me =
+      viewer.me.flatMap { id in known.first { $0.member == id } }
+      ?? (access == nil ? known.first : nil)
+    owner = access?.owner.name
+    readOnly = access?.role == .view
   }
 
   /// Older trips have one destination in words.
@@ -315,10 +386,11 @@ extension Trip {
   }
 
   /// Current trip first, then the nearest one ahead, then those without dates, then the most recent.
-  public static func all(in records: [Record], now: Date = .now) -> [Trip] {
+  public static func all(in records: [Record], now: Date = .now, viewer: Viewer = .init()) -> [Trip]
+  {
     let zones = Dictionary(grouping: records, by: \.zoneId)
     return records.filter { $0.type == "tupa.trip" }
-      .map { Trip($0, zone: zones[$0.zoneId]!, now: now) }
+      .map { Trip($0, zone: zones[$0.zoneId]!, now: now, viewer: viewer) }
       .sorted { a, b in
         if a.phase.rank != b.phase.rank { return a.phase.rank < b.phase.rank }
         let (x, y) = (a.details.startDay ?? "", b.details.startDay ?? "")
@@ -329,14 +401,16 @@ extension Trip {
 }
 
 extension TripPlan {
-  public init?(_ id: String, in records: [Record], now: Foundation.Date = .now) {
+  public init?(
+    _ id: String, in records: [Record], now: Foundation.Date = .now, viewer: Viewer = .init()
+  ) {
     guard let header = records.first(where: { $0.id == id && $0.type == "tupa.trip" }) else {
       return nil
     }
     let zone = records.filter { $0.zoneId == header.zoneId }
     let types = Dictionary(grouping: zone, by: \.type).mapValues { $0.sorted(by: byCreation) }
     func of(_ type: String) -> [Record] { types[type] ?? [] }
-    trip = Trip(header, zone: zone, now: now)
+    trip = Trip(header, zone: zone, now: now, viewer: viewer)
 
     let stops = (of("tupa.event") + of("tupa.booking")).compactMap(Stop.init).enumerated()
       .sorted { ($0.element.start, $0.offset) < ($1.element.start, $1.offset) }.map(\.element)

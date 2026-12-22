@@ -56,12 +56,14 @@ func hint(_ key: String) -> Text { Text(t(key)).foregroundStyle(Color.muted) }
 struct RootView: View {
   @Environment(Session.self) private var session
   @Environment(Router.self) private var router
+  @Environment(Toasts.self) private var toasts
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorScheme) private var scheme
   /// Has the region and the choices of the person.
   @Environment(\.locale) private var locale
 
   var body: some View {
+    @Bindable var router = router
     ZStack {
       Color.page.ignoresSafeArea()
       SceneBackdrop()
@@ -94,6 +96,29 @@ struct RootView: View {
         .environment(\.standsOnPhoto, router.open != nil)
     }
     .onChange(of: session.store == nil) { router.reset() }
+    .onOpenURL { address in
+      let text = address.absoluteString
+      let joining = try? JoinLink(text)
+      guard joining != nil || LinkContent.isLink(text) else { return }
+      Task {
+        await closeSheets()
+        (router.form, router.showsSettings) = (nil, false)
+        if let joining { router.joining = joining } else { router.opened = OpenedLink(text) }
+      }
+    }
+    // Above everything, because signing in replaces the screens.
+    .sheet(item: $router.joining) { link in
+      JoinSheet(t, link: link) { zone, label in Task { await enter(zone, label) } }
+    }
     .onChange(of: locale, initial: true) { wording.formats = formats.following(locale) }
+  }
+
+  /// Opens the trip that someone has just joined.
+  private func enter(_ zone: String, _ label: String) async {
+    session.follow()
+    guard let store = session.store else { return }
+    await store.sync()
+    toasts.show(t("join.welcome", ["label": label]))
+    if let trip = store.trips.first(where: { $0.zoneId == zone }) { router.enter(trip.id) }
   }
 }

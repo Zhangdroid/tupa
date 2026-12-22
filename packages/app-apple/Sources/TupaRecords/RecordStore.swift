@@ -30,11 +30,18 @@ public protocol RecordServer: Sendable {
   public private(set) var records: [Record] = []
   public private(set) var pending = 0
   public private(set) var state: SyncState
+  /// Zones of other people that this person joined. Their own have no entry.
+  public private(set) var joined: [String: JoinedZone] = [:]
+  /// Called when someone took away the access to a joined zone, with the records it had.
+  @ObservationIgnored public var onLost: (([Record]) -> Void)?
 
   @ObservationIgnored private var zones: [String: Zone] = [:]
   /// Zones already shown, so an edit does not work out every other trip again.
   @ObservationIgnored private var views: [String: [Record]] = [:]
-  @ObservationIgnored private let account: String
+  /// Files of samples, by their SHA-256.
+  @ObservationIgnored private var memory: [String: Data] = [:]
+  /// Whose records these are.
+  @ObservationIgnored public let account: String
   @ObservationIgnored private let device: String
   @ObservationIgnored private let files: ZoneFiles?
   @ObservationIgnored private let server: (any RecordServer)?
@@ -76,9 +83,11 @@ public protocol RecordServer: Sendable {
     var zone = Zone()
     // The server requires a unique name. Apps show the title of the header.
     zone.name = "\(label) · \(zoneId.suffix(10))"
+    let writes = ([header] + more).map {
+      Write.create(type: $0.type, $0.payload, id: $0.id, file: $0.file)
+    }
     let created = try zone.append(
-      ([header] + more).map { .create(type: $0.type, $0.payload, id: $0.id) }, zoneId: zoneId,
-      account: account, device: device)
+      shelve(writes, in: &zone, zoneId), zoneId: zoneId, account: account, device: device)
     try save(zone, zoneId)
     edited()
     return (zoneId, created[0])
@@ -88,10 +97,49 @@ public protocol RecordServer: Sendable {
   @discardableResult
   public func write(_ zoneId: String, _ writes: [Write]) throws -> [String] {
     guard var zone = zones[zoneId] else { throw RecordError.notFound }
-    let created = try zone.append(writes, zoneId: zoneId, account: account, device: device)
+    let created = try zone.append(
+      shelve(writes, in: &zone, zoneId), zoneId: zoneId, account: account, device: device)
     try save(zone, zoneId)
     edited()
     return created
+  }
+
+  /// Puts the files away first. The records then only name them.
+  private func shelve(_ writes: [Write], in zone: inout Zone, _ id: String) throws -> [Write] {
+    try writes.map { write in
+      let data: Data
+      switch write {
+      case .create(_, _, _, let file?), .update(_, _, _, let file?): data = file
+      default: return write
+      }
+      let hash = sha256(data)
+      if let files {
+        try files.keep(data, as: hash, zone: id)
+        zone.uploads = (zone.uploads ?? []).filter { $0 != hash } + [hash]
+      } else {
+        memory[hash] = data
+      }
+      let name: Payload = ["assetId": .string(hash)]
+      switch write {
+      case .create(let type, let payload, let id, _):
+        return .create(type: type, payload.merging(name) { $1 }, id: id)
+      case .update(let id, let patch, let unset, _):
+        return .update(
+          id: id, patch.merging(name) { $1 }, unset: unset.filter { $0 != "assetId" })
+      default: return write
+      }
+    }
+  }
+
+  /// The file that a record of this zone names in `assetId`. Nil when it cannot be reached.
+  public func file(_ hash: String, in zone: String) async -> Data? {
+    if let known = memory[hash] ?? files?.file(hash, zone: zone) { return known }
+    guard let server, hash.count == 64, hash.allSatisfy(\.isHexDigit),
+      let data = try? await server.send("assets/" + hash, method: "GET", zone: zone, body: nil),
+      sha256(data) == hash
+    else { return nil }
+    try? files?.keep(data, as: hash, zone: zone)
+    return data
   }
 
   private func save(_ zone: Zone, _ id: String) throws {
@@ -105,6 +153,8 @@ public protocol RecordServer: Sendable {
       views[id] = zones[id]!.records(id, account: account).values.filter { !$0.deleted }
         .sorted { $0.id < $1.id }
     }
+    let shared = zones.compactMapValues(\.joined)
+    if joined != shared { joined = shared }
     records = views.keys.sorted().flatMap { views[$0]! }
     pending = server == nil ? 0 : zones.values.reduce(0) { $0 + $1.queue.count }
   }
@@ -195,17 +245,21 @@ public protocol RecordServer: Sendable {
     }
   }
 
-  /// Finds zones made on other devices.
+  /// Finds zones made on other devices, and those of other people that this person joined.
   private func discover() async throws {
     struct Listing: Decodable {
       struct Item: Decodable { let zoneId: String }
       let items: [Item]
       let next: String?
+      /// Older servers do not have it.
+      let zones: [String: JoinedZone]?
     }
+    var others: [String: JoinedZone]?
     var after: String?
     repeat {
       let start = after.map { "&after=" + $0 } ?? ""
-      let page: Listing = try await request("me/records?type=\(directory)&limit=30\(start)")
+      let page: Listing = try await request("me/records?type=\(directory)&limit=30&shared=1\(start)")
+      if let zones = page.zones { others = (others ?? [:]).merging(zones) { $1 } }
       for item in page.items where zones[item.zoneId] == nil {
         // The id becomes a file name.
         guard UUID(uuidString: item.zoneId) != nil else { throw ServerFailure.invalid }
@@ -214,6 +268,23 @@ public protocol RecordServer: Sendable {
       guard page.next == nil || page.next != after else { throw ServerFailure.invalid }
       after = page.next
     } while after != nil
+    guard let others else { return }
+    for (id, access) in others where zones[id] != nil && zones[id]!.joined != access {
+      var zone = zones[id]!
+      zone.joined = access
+      try save(zone, id)
+    }
+    for id in zones.keys where zones[id]!.joined != nil && others[id] == nil { lose(id) }
+  }
+
+  /// The owner took the access away, or this person left.
+  private func lose(_ id: String) {
+    let had = views[id] ?? []
+    zones[id] = nil
+    views[id] = nil
+    files?.remove(id)
+    refresh([])
+    onLost?(had)
   }
 
   private func pull(_ id: String) async throws {
@@ -252,6 +323,15 @@ public protocol RecordServer: Sendable {
     try await pull(id)
     // Edits made from now on wait for the next pass, so a busy editor cannot keep this one going.
     var left = zones[id]!.queue.count
+    // A record may only name a file that the server has.
+    for hash in zones[id]!.uploads ?? [] {
+      if let data = files?.file(hash, zone: id) {
+        _ = try await server!.send("assets/" + hash, method: "PUT", zone: id, body: data)
+      }
+      var zone = zones[id]!
+      zone.uploads = zone.uploads?.filter { $0 != hash }
+      try save(zone, id)
+    }
     while left > 0 {
       let batch = Self.batch(zones[id]!.queue.prefix(left))
       struct Receipts: Decodable {

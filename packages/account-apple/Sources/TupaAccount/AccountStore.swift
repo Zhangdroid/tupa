@@ -56,7 +56,6 @@ import Observation
       let accessToken: String?
       let next: String?
     }
-    struct Device: Decodable { let deviceKey: String }
     let client = client(server)
     let login: Login
     do {
@@ -70,6 +69,13 @@ import Observation
     guard let token = login.accessToken else {
       throw login.next == "passkey" ? AccountError.passkeyRequired : AccountError.notTupa
     }
+    try await enter(server, token)
+  }
+
+  /// Turns the session of a sign-in into one that every Tupa app on this device can use.
+  private func enter(_ server: ServerAddress, _ token: String) async throws {
+    struct Device: Decodable { let deviceKey: String }
+    let client = client(server)
     let user: AccountUser = try await client.json("/v1/me", token: token)
     let device: Device = try await client.json(
       "/v1/auth/device", method: "POST", token: token, body: ["label": Self.deviceName])
@@ -77,6 +83,51 @@ import Observation
     try vault.write(value)
     adopt(value)
     access = token
+  }
+
+  // MARK: Invitations
+
+  /// What an invitation leads to. It changes nothing.
+  public func preview(_ link: JoinLink) async throws -> JoinPreview {
+    do {
+      return try await client(link.server).json(
+        "/v1/join/preview", method: "POST", body: ["secret": link.secret])
+    } catch AccountError.rejected(let status, _) where status < 500 && status != 429 {
+      throw AccountError.invitationEnded
+    }
+  }
+
+  /// Makes an account on the server of the invitation, and signs in to it.
+  public func register(with link: JoinLink, name: String, email: String, password: String)
+    async throws
+  {
+    struct Session: Decodable { let accessToken: String }
+    let session: Session
+    do {
+      session = try await client(link.server).json(
+        "/v1/auth/register", method: "POST",
+        body: ["email": email, "name": name, "password": password, "join": link.secret])
+    } catch AccountError.rejected(_, "invalid_invite") {
+      throw AccountError.invitationEnded
+    } catch AccountError.rejected(409, _) {
+      throw AccountError.emailTaken
+    } catch AccountError.rejected(429, _) {
+      throw AccountError.tooManyAttempts
+    }
+    try await enter(link.server, session.accessToken)
+  }
+
+  /// Joins as the signed-in person. Returns the zone that opens. Joining twice does no harm.
+  public func join(_ link: JoinLink) async throws -> String {
+    struct Answer: Decodable { let zoneId: String }
+    guard link.server == server else { throw AccountError.accountChanged }
+    do {
+      let answer: Answer = try decode(
+        await data("join", method: "POST", body: JSONEncoder().encode(["secret": link.secret])))
+      return answer.zoneId
+    } catch AccountError.rejected(_, "invalid_invite") {
+      throw AccountError.invitationEnded
+    }
   }
 
   /// Signs in with the QR code that a signed-in device shows.

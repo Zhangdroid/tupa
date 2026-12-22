@@ -13,7 +13,7 @@ The page only reads. End an access in the settings, and change or delete a thing
 
 Both calls need a login session. Personal tokens, apps and guests get HTTP 403.
 
-`GET /v1/me/data`, or `client.inventory()`, returns every zone with its record counts by type, its files and their size, the time of the last change, and the people who can open it or have a working invitation. `header` is the first record of a zone that is one thing, such as the trip. It is `null` in the personal zone.
+`GET /v1/me/data`, or `client.inventory()`, returns every zone with its record counts by type, its files and their size, the time of the last change, and its `people`: guests, members, and invitations that still work. An entry with the state `link` is an open [invitation link](../access/zone-members.md) under its label. `header` is the first record of a zone that is one thing, such as the trip. It is `null` in the personal zone.
 
 `POST /v1/me/data/records`, or `client.inventoryRecords(query)`, lists records over all zones, newest first.
 
@@ -31,5 +31,5 @@ What an app can open comes from [the authorizations](../access/authorizations.md
 
 ## Not covered
 
-- Views of shared facts that belong to someone else, and trips of others that you joined
+- Views of shared facts that belong to someone else, and trips of others that you joined. Their owner sees them
 - Uploads from this page

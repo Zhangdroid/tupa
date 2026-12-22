@@ -42,12 +42,18 @@ export function StopSheet({
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title={payload.title}
-      footer={
-        <div className="stop-actions">
-          <Button onClick={onAddCost}>{t('stop.addCost')}</Button>
-          <Button onClick={onEdit}>{t('common.edit')}</Button>
-        </div>
-      }
+      {...(trip.readOnly
+        ? {}
+        : {
+            footer: (
+              <div className="stop-actions">
+                <Button onClick={onAddCost}>
+                  {t(details.price ? 'stop.addPrice' : 'stop.addCost')}
+                </Button>
+                <Button onClick={onEdit}>{t('common.edit')}</Button>
+              </div>
+            ),
+          })}
     >
       <dl className="stop-facts">
         <Fact icon={<Icon name="clock" />} label={t('form.time')}>
@@ -71,14 +77,27 @@ export function StopSheet({
             <b>{t(`status.${details.status}`)}</b>
           </Fact>
         )}
-        {(details.number || details.seat) && (
+        {(details.number || details.seat || details.carrier) && (
           <Fact icon={<Icon name="ticket" />} label={t('form.number')}>
-            {details.number && <b>{details.number}</b>}
+            {(details.number || details.carrier) && (
+              <b>{[details.carrier, details.number].filter(Boolean).join(' ')}</b>
+            )}
             {details.seat && (
               <small>
                 {t('form.seat')} {details.seat}
               </small>
             )}
+          </Fact>
+        )}
+        {details.room && (
+          <Fact icon={<Icon name="key" />} label={t('form.room')}>
+            <b>{details.room}</b>
+          </Fact>
+        )}
+        {details.price && (
+          <Fact icon={<Icon name="coin" />} label={t('form.price')}>
+            <b className="t-num">{formats.money(details.price.minor, details.price.currency)}</b>
+            {details.provider && <small>{details.provider}</small>}
           </Fact>
         )}
         {details.confirmation && (
@@ -90,12 +109,18 @@ export function StopSheet({
             >
               <b className="t-num">{details.confirmation}</b>
             </button>
+            {details.provider && !details.price && <small>{details.provider}</small>}
           </Fact>
         )}
         {details.place && (
           <Fact icon={<Icon name="pin" />} label={t('form.place')}>
             <b>{details.place}</b>
             {details.address && <small>{details.address}</small>}
+          </Fact>
+        )}
+        {details.provider && !details.price && !details.confirmation && (
+          <Fact icon={<Icon name="receipt" />} label={t('form.provider')}>
+            <b>{details.provider}</b>
           </Fact>
         )}
         {people.length > 0 && (

@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAccount
 import TupaScenes
 import TupaUI
 
@@ -14,6 +15,8 @@ enum FormRequest: Identifiable {
   /// Everything about one plan, to read.
   case view(TripPlan, Stop)
   case people(TripPlan)
+  /// Someone who has just joined says which of the people they are.
+  case who(TripPlan)
   var id: String {
     switch self {
     case .trip(let plan): "trip" + (plan?.id ?? "")
@@ -21,6 +24,7 @@ enum FormRequest: Identifiable {
     case .expense(_, let expense, _): "expense" + (expense?.id ?? "")
     case .view(_, let stop): "view" + stop.id
     case .people(let plan): "people" + plan.id
+    case .who(let plan): "who" + plan.id
     }
   }
 }
@@ -38,6 +42,14 @@ enum FormRequest: Identifiable {
   /// The day someone came for.
   var asked: Day?
   var form: FormRequest?
+  /// An invitation that someone opened. It stays while they sign in.
+  var joining: JoinLink?
+  /// A link of an assistant. It waits until someone is signed in.
+  var opened: OpenedLink?
+  /// The trip that the person is leaving by themselves.
+  var leaving: String?
+  /// Trips whose new companion was asked who they are. Once is enough.
+  var met: Set<String> = []
   /// Asks the list to take the keyboard.
   var addingTask = false
 

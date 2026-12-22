@@ -56,6 +56,7 @@ In development, forward `/v1` from the app's development server to the Tupa serv
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/setup` | The first visit. Opened with a one-time link, it creates the owner with a passkey or a password, shows recovery codes for an account without a password, and shows a QR code |
 | `/`      | The installed apps, a QR code that signs in a phone, and the account                                                                                                         |
+| `/join`  | Where an invitation leads. It says who invites to what, creates an account or signs in, joins, and opens `/<app>/?join=<zoneId>`. The secret leaves the address at once      |
 | `/pair`  | Where the QR code leads a phone's own camera app. It says to scan inside a Tupa app                                                                                          |
 | `/data`  | Everything the person keeps, with who can open it. See [Your data](../data/inventory.md)                                                                                     |
 

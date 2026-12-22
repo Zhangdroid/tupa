@@ -5,9 +5,11 @@ import { homeCurrency } from '@tupa/account/preferences';
 import { useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { useState } from 'react';
+import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { savePurchase } from '../core/actions';
-import type { PurchaseRecord, Stop, TripView } from '../core/model';
+import { faceOf, type PurchaseRecord, type Stop, type TripView } from '../core/model';
+import type { ExpenseDraft } from '../core/sentence';
 import { amountText, parseAmount } from '../core/money';
 import { today } from '../core/time';
 
@@ -17,6 +19,7 @@ export function ExpenseForm({
   trip,
   purchase: record,
   about,
+  draft,
 }: {
   open: boolean;
   onClose: () => void;
@@ -24,6 +27,8 @@ export function ExpenseForm({
   purchase?: PurchaseRecord;
   /** The plan that this money is for. */
   about?: Stop;
+  /** What was understood from a sentence. */
+  draft?: ExpenseDraft;
 }) {
   const t = useTranslations();
   const region = useRegion();
@@ -33,33 +38,41 @@ export function ExpenseForm({
   const home = homeCurrency();
   const people = trip.people;
 
-  const [currency, setCurrency] = useState(before?.currency ?? trip.details.currency ?? home);
-  const amount = useField(before ? amountText(before.totalMinor, before.currency) : '', (value) =>
-    parseAmount(value, currency) ? null : t('error.amount', { example: '1280' }),
+  const price = draft?.price ?? about?.record.payload.itineraryV1.price;
+  const [currency, setCurrency] = useState(
+    before?.currency ?? price?.currency ?? trip.details.currency ?? home,
   );
-  const title = useField(before?.title ?? about?.record.payload.title ?? '', (value) =>
-    value.trim() ? null : t('error.expense'),
+  const amount = useField(
+    before
+      ? amountText(before.totalMinor, before.currency)
+      : price
+        ? amountText(price.minor, price.currency)
+        : '',
+    (value) => (parseAmount(value, currency) ? null : t('error.amount', { example: '1280' })),
   );
-  const [day, setDay] = useState(before?.day ?? about?.day ?? today(trip.timeZone));
-  const [payer, setPayer] = useState(before?.payer ?? people[0]?.id ?? '');
+  const title = useField(
+    before?.title ?? about?.record.payload.title ?? draft?.title ?? '',
+    (value) => (value.trim() ? null : t('error.expense')),
+  );
+  const [day, setDay] = useState(before?.day ?? about?.day ?? draft?.day ?? today(trip.timeZone));
+  const [payer, setPayer] = useState(
+    before?.payer ?? draft?.payer ?? (trip.me ?? people[0])?.id ?? '',
+  );
   const [sharedBy, setSharedBy] = useState<string[]>(
-    before?.shares.map((share) => share.participant) ?? people.map((person) => person.id),
+    before?.shares.map((share) => share.participant) ??
+      about?.record.payload.itineraryV1.people ??
+      draft?.sharedBy ??
+      people.map((person) => person.id),
   );
   const [nobody, setNobody] = useState(false);
 
   const minor = parseAmount(amount.value, currency);
-  const currencies = [
-    ...new Set(
-      [
-        currency,
-        trip.details.currency,
-        home,
-        ...trip.purchases.map((other) => other.payload.purchase.currency),
-        'USD',
-        'EUR',
-      ].filter((code) => code !== undefined),
-    ),
-  ];
+  const currencies = useCurrencies([
+    currency,
+    trip.details.currency,
+    home,
+    ...trip.purchases.map((other) => other.payload.purchase.currency),
+  ]);
 
   const save = async () => {
     setNobody(!sharedBy.length);
@@ -85,7 +98,9 @@ export function ExpenseForm({
       open={open}
       onClose={onClose}
       title={t(record ? (record.locked ? 'nav.expense' : 'form.editExpense') : 'form.newExpense')}
-      locked={record?.locked ? t('form.settledExpense') : undefined}
+      locked={
+        trip.readOnly ? t('trip.lookOnly') : record?.locked ? t('form.settledExpense') : undefined
+      }
       onSave={save}
       {...(record ? { onDelete: () => void remove(record.id) } : {})}
     >
@@ -100,7 +115,7 @@ export function ExpenseForm({
           label={t('form.money')}
           value={currency}
           onValueChange={setCurrency}
-          items={currencies.map((code) => ({ value: code, label: code }))}
+          items={currencies}
         />
       </div>
       <TextField
@@ -126,7 +141,7 @@ export function ExpenseForm({
                 pressed={payer === person.id}
                 onPressedChange={() => setPayer(person.id)}
               >
-                <Face name={person.payload.name} index={index} />
+                <Face {...faceOf(person)} index={index} />
                 {person.payload.name}
               </Chip>
             ))}
@@ -142,7 +157,7 @@ export function ExpenseForm({
                   )
                 }
               >
-                <Face name={person.payload.name} index={index} />
+                <Face {...faceOf(person)} index={index} />
                 {person.payload.name}
               </Chip>
             ))}

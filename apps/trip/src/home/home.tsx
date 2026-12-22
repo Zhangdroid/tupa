@@ -1,31 +1,67 @@
-import { Link } from '@tanstack/react-router';
+import { getRouteApi, Link, Navigate, useLocation, useNavigate } from '@tanstack/react-router';
 import { Button, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
-import { SyncNote } from '@tupa/app-web/parts';
+import { Empty, SyncNote } from '@tupa/app-web/parts';
 import { photoAddress } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
 import { coverOf, sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import { Avatar } from '@tupa/app-web/settings';
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFormats } from '../app/format';
-import { readTrips, type TripSummary } from '../core/model';
+import { useTripPhoto } from '../app/photo';
+import { useTrips } from '../app/trips';
+import { isLink } from '../core/link';
+import type { TripSummary } from '../core/model';
 import { deviceZone, today } from '../core/time';
 import { useForms } from '../forms/sheets';
 import { Poster } from './poster';
 
+const route = getRouteApi('/');
+
 export function Home() {
+  const { join } = route.useSearch();
+  return join ? <Joining zoneId={join} /> : <Trips />;
+}
+
+/** Someone comes straight from an invitation. Their trip opens as soon as it is on this device. */
+function Joining({ zoneId }: { zoneId: string }) {
+  const t = useTranslations('trip');
+  const { ready, sync } = useSnapshot();
+  const trip = useTrips().find((one) => one.zoneId === zoneId);
+  if (trip)
+    return (
+      <Navigate
+        to="/$tripId"
+        params={{ tripId: trip.record.id }}
+        search={{ view: 'plan' }}
+        replace
+      />
+    );
+  // It was withdrawn in the meantime, or it needs a connection first.
+  if (ready && sync !== 'syncing') return <Trips />;
+  return (
+    <div className="page">
+      <Empty title={t('opening')} body={t('openingBody')} />
+    </div>
+  );
+}
+
+function Trips() {
   const t = useTranslations();
   const formats = useFormats();
   const open = useForms();
-  const { records } = useSnapshot();
-  const trips = useMemo(() => readTrips(records), [records]);
+  const trips = useTrips();
+  const { ready } = useSnapshot();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  // A link of an assistant ends in the plan itself. It waits until the trips are here.
+  useEffect(() => {
+    if (!ready || !isLink(hash)) return;
+    open({ kind: 'import', link: hash });
+    void navigate({ to: '/', replace: true });
+  }, [ready, hash, open, navigate]);
   const past = trips.filter((trip) => trip.phase.kind === 'past');
   const [first, ...ahead] = trips.filter((trip) => trip.phase.kind !== 'past');
-  const authors = new Map(
-    trips.flatMap(({ record: { payload } }) =>
-      payload.photo ? [[payload.photo.author, payload.photo.authorUrl]] : [],
-    ),
-  );
 
   return (
     <div className="home">
@@ -71,21 +107,6 @@ export function Home() {
         )}
       </div>
       <SyncNote />
-      {authors.size > 0 && (
-        <p className="a-credit">
-          {t.rich('photo.credits', {
-            authors: () =>
-              [...authors].map(([author, url], index) => (
-                <span key={url}>
-                  {index > 0 && ', '}
-                  <a href={url} target="_blank" rel="noreferrer">
-                    {author}
-                  </a>
-                </span>
-              )),
-          })}
-        </p>
-      )}
     </div>
   );
 }
@@ -93,7 +114,8 @@ export function Home() {
 /** A finished trip steps back to one line with its photo. */
 function Past({ trip }: { trip: TripSummary }) {
   const formats = useFormats();
-  const { photo, scene } = trip.record.payload;
+  const { scene } = trip.record.payload;
+  const photo = useTripPhoto(trip.record);
   const [failed, setFailed] = useState(false);
   return (
     <Link to="/$tripId" params={{ tripId: trip.record.id }} search={{ view: 'plan' }}>

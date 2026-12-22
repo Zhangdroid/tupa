@@ -27,15 +27,18 @@ struct ExpenseForm: View {
       initialValue: known?.currency ?? plan.details.currency ?? preferences.homeCurrency)
     _title = State(initialValue: known?.title ?? about?.title ?? "")
     _day = State(initialValue: (known?.day ?? about?.day ?? Date.now.day(in: plan.timeZone)).date)
-    _payer = State(initialValue: known?.payer ?? plan.people.first?.id ?? "")
+    _payer = State(initialValue: known?.payer ?? plan.me?.id ?? plan.people.first?.id ?? "")
     _sharedBy = State(
       initialValue: Set(known?.shares.map(\.participant) ?? plan.people.map(\.id)))
   }
 
   private var currencies: [String] {
     var seen: Set<String> = []
-    return ([currency, plan.details.currency, preferences.homeCurrency]
-      + plan.expenses.map(\.purchase.currency) + ["USD", "EUR"]).compactMap(\.self).filter { seen.insert($0).inserted }
+    return
+      ([currency, plan.details.currency, preferences.homeCurrency]
+      + plan.expenses.map(\.purchase.currency) + ["USD", "EUR"]).compactMap(\.self).filter {
+        seen.insert($0).inserted
+      }
   }
   private var minor: Int? { parseAmount(amount, currency) }
 
@@ -103,9 +106,11 @@ struct ExpenseForm: View {
 
   private func payer(_ person: Person, _ index: Int) -> some View {
     let on = payer == person.id
-    return Button { payer = person.id } label: {
+    return Button {
+      payer = person.id
+    } label: {
       VStack(spacing: 7) {
-        Face(person.name, index: index, side: 48)
+        Face(plan.trip.look(person), index: index, side: 48)
           .overlay { Circle().strokeBorder(.ink, lineWidth: 2.5).padding(-4).opacity(on ? 1 : 0) }
           .scaleEffect(on ? 1 : 0.92)
         Text(person.name).font(tupaFont(13, on ? .semibold : .regular, relativeTo: .caption))
@@ -123,7 +128,7 @@ struct ExpenseForm: View {
       if on { sharedBy.remove(person.id) } else { sharedBy.insert(person.id) }
     } label: {
       HStack(spacing: 12) {
-        Face(person.name, index: index, side: 34).opacity(on ? 1 : 0.55)
+        Face(plan.trip.look(person), index: index, side: 34).opacity(on ? 1 : 0.55)
         Text(person.name).foregroundStyle(on ? .ink : .muted)
         Spacer()
         ZStack {

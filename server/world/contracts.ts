@@ -4,6 +4,8 @@ import type {
   WorldPhoto,
   WorldPlace,
   WorldPlaceQuery,
+  WorldRateQuery,
+  WorldRates,
   WorldWeather,
 } from '@tupa/schemas/world';
 
@@ -23,11 +25,16 @@ export interface LandmarkSource {
   /** Resolves to null unless exactly one sight near the point has this name. */
   find(query: WorldLandmarkQuery): Promise<WorldLandmark | null>;
 }
+export interface RateSource {
+  /** The rate of each day from `start` to `end`. Empty when it does not know one of the two. */
+  between(query: WorldRateQuery): Promise<WorldRates>;
+}
 export interface World {
   photos?: PhotoSource | undefined;
   places?: PlaceSource | undefined;
   weather?: WeatherSource | undefined;
   landmarks?: LandmarkSource | undefined;
+  rates?: RateSource | undefined;
 }
 
 /** The source refused or did not answer. The status is safe to log, the request is not. */

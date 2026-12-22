@@ -8,8 +8,8 @@ export type Can = 'edit' | 'view' | 'suggest' | 'fields';
 /** Someone or something besides the owner that can open a thing. */
 export interface Reader {
   id: string;
-  kind: 'person' | 'app' | 'token';
-  /** Missing for a token, and for an app the ID stands in. */
+  kind: 'person' | 'link' | 'app' | 'token';
+  /** Missing for a token and a link, and for an app the ID stands in. */
   name?: string;
   can: Can;
   /** The names of the fields, when it is not the whole record. */
@@ -123,11 +123,10 @@ export function readersOf(
 ): Reader[] {
   const readers: Reader[] = zone.people.map(({ name, role, state, expiresAt }, index) => ({
     id: `${index}`,
-    kind: 'person',
-    name,
+    ...(state === 'link' ? { kind: 'link' } : { kind: 'person', name }),
     can: role,
-    until: expiresAt,
-    ...(state === 'active' ? {} : { waiting: true }),
+    ...(expiresAt === null ? {} : { until: expiresAt }),
+    ...(state === 'active' || state === 'link' ? {} : { waiting: true }),
   }));
   const found = new Map<string, Door>();
   for (const door of doors) {

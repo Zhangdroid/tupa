@@ -6,6 +6,8 @@ import {
   worldPhotoUse,
   type WorldPlace,
   worldPlaceQuery,
+  worldRateQuery,
+  type WorldRates,
   type WorldWeather,
   worldWeatherQuery,
 } from '@tupa/schemas/world';
@@ -54,11 +56,12 @@ async function answer<T>(source: string, read: Promise<T>) {
  * and the source never learns who asked.
  */
 export function worldRoutes(app: CloudApp, platform: Platform) {
-  const { photos, places, weather, landmarks } = platform.world ?? {};
+  const { photos, places, weather, landmarks, rates } = platform.world ?? {};
   const photosFor = new Recent<WorldPhoto[]>(24 * 60 * MINUTE);
   const placesFor = new Recent<WorldPlace[]>(10 * MINUTE);
   const weatherAt = new Recent<WorldWeather>(30 * MINUTE);
 
+  const ratesFor = new Recent<WorldRates>(6 * 60 * MINUTE);
   const landmarkAt = new Recent<WorldLandmark | null>(24 * 60 * MINUTE, 2000);
 
   app.get('/v1/world', (c) =>
@@ -67,6 +70,7 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
       places: !!places,
       weather: !!weather,
       landmarks: !!landmarks,
+      rates: !!rates,
     }),
   );
   app.get('/v1/world/photos', async (c) => {
@@ -125,6 +129,18 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
       await answer(
         'weather',
         weatherAt.get(key, () => weather.at(latitude, longitude)),
+      ),
+    );
+  });
+  app.get('/v1/world/rates', async (c) => {
+    requireThat(rates, 404, 'world_source_missing');
+    const query = worldRateQuery.parse(c.req.query());
+    await rateLimit(platform, 'world-rates', c.get('principal').user, 240);
+    const { from, to, start, end } = query;
+    return c.json(
+      await answer(
+        'rates',
+        ratesFor.get([from, to, start, end].join('/'), () => rates.between(query)),
       ),
     );
   });

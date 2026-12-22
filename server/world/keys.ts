@@ -6,5 +6,6 @@ export const worldKeys = [
   'TUPA_APPLE_MAPS_KEY',
   'TUPA_WEATHER',
   'TUPA_LANDMARKS',
+  'TUPA_RATES',
 ] as const;
 export type WorldEnv = { [K in (typeof worldKeys)[number]]?: string | undefined };

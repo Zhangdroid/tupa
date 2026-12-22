@@ -179,3 +179,23 @@ it('does not restore private values into a newly shared list, even after uninsta
   await client.undoChangeSet(draft.id);
   expect(await current()).toEqual([a.payload, b.payload]);
 });
+
+it('counts members and links that are still open as sharing, before it restores private values', async () => {
+  const { client, plan, platform, zoneId, current, a, b } = await setup();
+  const draft = await plan();
+  await client.applyChangeSet(draft.id);
+  const applied = await current();
+  const invite = await client.invite(zoneId, { label: 'List', app: 'list', recordId: a.id });
+  await expect(client.undoChangeSet(draft.id)).rejects.toMatchObject({ status: 409 });
+  const { db } = platform;
+  await db.run("INSERT INTO users(id,email,pass,name,quota,created) VALUES('lin','lin','','',0,0)");
+  await db.run(
+    "INSERT INTO zone_members SELECT zone,'lin','view','list',record,id,0 FROM zone_invites",
+  );
+  await client.revokeInvite(zoneId, invite.id);
+  await expect(client.undoChangeSet(draft.id)).rejects.toMatchObject({ status: 409 });
+  expect(await current()).toEqual(applied);
+  await client.removeMember(zoneId, 'lin');
+  await client.undoChangeSet(draft.id);
+  expect(await current()).toEqual([a.payload, b.payload]);
+});

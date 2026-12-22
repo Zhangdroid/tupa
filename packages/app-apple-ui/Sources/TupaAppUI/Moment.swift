@@ -4,23 +4,23 @@
   import TupaTokens
   import TupaWorld
 
-  /// How an emoji moves. It says what the thing does: a hand waves, rain falls, a plane takes off.
+  /// How an emoji moves. It says what the thing does: a hand waves, rain falls, a plane is in the air.
   public enum Move: Sendable {
     case wave, spin, drift, rain, snow, glint, hop, shake
 
-    /// Seconds, with the wait before it starts.
-    var length: Double {
+    /// Seconds without the wait before it starts.
+    private var time: Double {
       switch self {
-      case .wave: 1.8
-      case .spin: 2.8
-      case .drift, .rain: 2.9
-      case .snow: 3.3
-      case .glint: 2.6
-      case .hop: 2
+      case .wave: 1.9
+      case .spin: 7
+      case .drift, .rain: 5.2
+      case .snow: 5.6
+      case .glint: 3.6
+      case .hop: 4.6
       case .shake: 1.5
       }
     }
-    var wait: Double {
+    private var wait: Double {
       switch self {
       case .wave, .hop: 0.5
       case .spin, .glint: 0.4
@@ -28,6 +28,7 @@
       case .shake: 0.6
       }
     }
+    var length: Double { wait + time }
     var anchor: UnitPoint {
       switch self {
       case .wave: .init(x: 0.7, y: 0.82)
@@ -35,31 +36,26 @@
       default: .center
       }
     }
-    /// Where it is on its way, as part of the whole, angle, and shift in parts of the font size.
-    /// The same steps as `packages/app-web/src/moment/moment.css`.
-    private var steps: [(at: Double, pose: Pose)] {
-      switch self {
-      case .wave: [(0.15, .init(17)), (0.35, .init(-11)), (0.55, .init(17)), (0.75, .init(-11)), (1, .init())]
-      case .spin: [(1, .init(180))]
-      case .drift, .rain: [(0.3, .init(x: 0.18)), (0.7, .init(x: -0.12)), (1, .init())]
-      case .snow: [(0.5, .init(90, y: 0.1)), (1, .init(180))]
-      case .glint: [(0.25, .init(-9, light: 0.3)), (0.5, .init()), (0.75, .init(-9, light: 0.3)), (1, .init())]
-      case .hop: [(0.3, .init(4, x: -0.12, y: 0.05)), (0.65, .init(-9, x: 0.34, y: -0.3)), (1, .init())]
-      case .shake: [(0.2, .init(-7)), (0.4, .init(7)), (0.6, .init(-7)), (0.8, .init(7)), (1, .init())]
-      }
-    }
+    /// Every way is one smooth curve that starts and ends at rest where it began, so nothing jerks or
+    /// jumps back. `packages/app-web/src/moment/moves.ts` has the same, with a test for it.
     func pose(at seconds: Double) -> Pose {
-      let along = (seconds - wait) / (length - wait)
-      if along <= 0 || along >= 1 { return Pose() }
-      var (from, start) = (Pose(), 0.0)
-      for step in steps {
-        if along <= step.at {
-          let part = (along - start) / (step.at - start)
-          return from.toward(step.pose, part * part * (3 - 2 * part))
-        }
-        (from, start) = (step.pose, step.at)
+      let part = (seconds - wait) / time
+      if part <= 0 || part >= 1 { return Pose() }
+      let turn = 2 * Double.pi
+      /// Swells and settles, slowest at both ends.
+      let swell = pow(sin(.pi * part), 2)
+      return switch self {
+      case .wave: Pose(18 * swell * sin(turn * 3 * part))
+      // One whole turn. After half of one, the light on the sun would jump.
+      case .spin: Pose(360 * pow(part, 3) * (part * (6 * part - 15) + 10))
+      case .drift: Pose(x: 0.16 * swell * sin(turn * part))
+      case .rain: Pose(x: 0.1 * swell * sin(turn * part))
+      case .snow: Pose(26 * swell * sin(turn * part), y: 0.1 * swell)
+      case .glint: Pose(-8 * swell, light: 0.3 * pow(sin(turn * part), 2))
+      // Its nose goes up as it climbs and down as it sinks.
+      case .hop: Pose(-7 * swell * sin(turn * part), x: 0.12 * swell, y: -0.2 * swell)
+      case .shake: Pose(7 * swell * sin(turn * 4 * part))
       }
-      return Pose()
     }
   }
 
@@ -70,12 +66,6 @@
     var light: Double
     init(_ angle: Double = 0, x: Double = 0, y: Double = 0, light: Double = 0) {
       (self.angle, self.x, self.y, self.light) = (angle, x, y, light)
-    }
-    func toward(_ other: Pose, _ part: Double) -> Pose {
-      func mix(_ a: Double, _ b: Double) -> Double { a + (b - a) * part }
-      return Pose(
-        mix(angle, other.angle), x: mix(x, other.x), y: mix(y, other.y),
-        light: mix(light, other.light))
     }
   }
 
@@ -105,7 +95,10 @@
       .task(
         id: Turn(again: again, touched: touched, plays: seen && phase == .active && !reduceMotion)
       ) {
-        guard seen, phase == .active, !reduceMotion else { return start = nil }
+        guard seen, phase == .active, !reduceMotion else {
+          start = nil
+          return
+        }
         while !Task.isCancelled {
           start = .now
           try? await Task.sleep(for: .seconds(length))
@@ -133,6 +126,8 @@
       Now(length: move.length, again: tilt?.turns ?? 0) { seconds in
         let pose = move.pose(at: seconds)
         Text(emoji)
+          // As a picture it can stand between two pixels. Text would step from one to the next.
+          .padding(3).drawingGroup().padding(-3)
           .brightness(pose.light)
           .rotationEffect(.degrees(pose.angle), anchor: move.anchor)
           .offset(x: pose.x * size, y: pose.y * size)
@@ -177,13 +172,16 @@
     let celsius: Double
     let size: CGFloat
     @Environment(Preferences.self) private var preferences
-    public init(_ celsius: Double, size: CGFloat = 17) { (self.celsius, self.size) = (celsius, size) }
+    public init(_ celsius: Double, size: CGFloat = 17) {
+      (self.celsius, self.size) = (celsius, size)
+    }
     public var body: some View {
       let feel = warmth(celsius)
       let color: Color = feel < 0 ? .cool : .warm
       let extreme = celsius <= 4 || celsius >= 30
       Now(length: 4) { seconds in
-        Text(degreesText(celsius, fahrenheit: preferences.usesFahrenheit)).fontWeight(.bold).monospacedDigit()
+        Text(degreesText(celsius, fahrenheit: preferences.usesFahrenheit)).fontWeight(.bold)
+          .monospacedDigit()
           .foregroundStyle(Color.ink.mix(with: color, by: abs(feel), in: .perceptual))
           .overlay {
             if extreme {

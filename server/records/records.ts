@@ -1,6 +1,7 @@
 import { selectedRecord } from '@tupa/schemas/app-projections';
 import { invalidAppFields, type RecordTypeDeclaration } from '@tupa/schemas/apps';
 import { writeDeclaration } from '../apps/declarations';
+import { goneBefore, mayDelete, memberGuard } from '../sharing/members';
 import { proposalGrant } from '@tupa/schemas/proposals';
 import { commitProposal, type ProposalReview } from './proposal-write';
 import { protectedDuplicate, validateDuplicateWrite, type DuplicateAction } from './duplicates';
@@ -16,6 +17,7 @@ import {
   id,
   requireThat,
   Failure,
+  type Arg,
   type DB,
   type Principal,
   type Statement,
@@ -132,7 +134,11 @@ export class Records {
   async require(key: string) {
     const r = await this.get(key);
     requireThat(r, 404, 'record_not_found');
-    return r;
+    return this.shown(r);
+  }
+  // A member still learns that the record is gone, because an offline copy needs to know.
+  private shown(r: CloudRecord): CloudRecord {
+    return goneBefore(this.who, r) ? { ...r, payload: {} } : r;
   }
   async replay(op: string, key: string) {
     if (this.staging) return;
@@ -154,6 +160,8 @@ export class Records {
     proposal?: ProposalReview,
   ) {
     requireThat(!this.who.app || this.who.app.write.includes(r.type), 403, 'type_forbidden');
+    if (this.who.member && r.deleted)
+      requireThat(await mayDelete({ db: this.db }, this.who, r.id), 403, 'owner_required');
     // A staged change may create the zone in the same transaction.
     const snapshot = await writeDeclaration(
       this.db,
@@ -217,14 +225,19 @@ export class Records {
       this.zone,
       r.id,
     ] as const;
-    let permitted = this.who.guest
-      ? `EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
+    const member = this.who.member ? memberGuard(this.who) : undefined;
+    let permitted = member
+      ? member[0]
+      : this.who.guest
+        ? `EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
        WHERE c.id=? AND g.zone=? AND c.secret=? AND g.role='edit' AND c.state='active'
        AND min(g.expires,c.expires)>unixepoch('subsec')*1000)`
-      : '1';
-    const auth: (string | number | null)[] = this.who.guest
-      ? [this.who.user, this.zone, this.who.token]
-      : [];
+        : '1';
+    const auth: Arg[] = member
+      ? member.slice(1)
+      : this.who.guest
+        ? [this.who.user, this.zone, this.who.token]
+        : [];
     if (this.who.app) {
       permitted = `EXISTS(SELECT 1 FROM sessions a WHERE a.token=? AND a.scope='app'
        AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`;
@@ -343,7 +356,10 @@ export class Records {
     requireThat(await this.write(r, id(), undefined, 'restore'), 409, 'restore_conflict');
     return r;
   }
-  async mutate(
+  async mutate(...change: Parameters<Records['change']>): Promise<CloudRecord> {
+    return this.shown(await this.change(...change));
+  }
+  private async change(
     input: unknown,
     mode: 'create' | 'edit' | 'sync' | 'confirm' | 'revoke' = 'sync',
     proposal?: ProposalReview,
@@ -403,6 +419,9 @@ export class Records {
       const old = await this.get(m.id);
       if (mode === 'create') requireThat(!old, 409, 'record_exists');
       if (mode === 'edit' || mode === 'revoke') requireThat(old, 404, 'record_not_found');
+      // Even deleting it again would make it look like a record that this member knew. An answer
+      // instead of an error lets an offline copy drop its edit and go on.
+      if (old && goneBefore(this.who, old)) return old;
       const type = old?.type ?? m.type;
       requireThat(type && (!m.type || m.type === type), 422, 'invalid_type');
       requireThat(!old || !m.source || old.source === m.source, 409, 'immutable_source');
@@ -465,20 +484,27 @@ export class Records {
   }
   async pull(cursor: number, limit: number) {
     // Read one page per type from the index, then merge them in feed order.
-    const { app } = this.who;
+    const { app, member } = this.who;
+    // Earlier versions stay with the owner. The last change of a record is always in the feed.
+    const current = member
+      ? 'AND EXISTS(SELECT 1 FROM records r WHERE r.zone=c.zone AND r.id=c.id AND r.op=c.op)'
+      : '';
     const rows = await this.db.all<{ seq: number; doc: string }>(
       app
         ? `SELECT c.seq,c.doc FROM json_each(?) t JOIN changes c ON c.seq IN (
              SELECT x.seq FROM changes x WHERE x.zone=? AND json_extract(x.doc,'$.type')=t.value
              AND x.seq>? ORDER BY x.seq LIMIT ?) ORDER BY c.seq LIMIT ?`
-        : 'SELECT seq,doc FROM changes WHERE zone=? AND seq>? ORDER BY seq LIMIT ?',
+        : `SELECT seq,doc FROM changes c WHERE zone=? AND seq>? ${current} ORDER BY seq LIMIT ?`,
       ...(app ? [JSON.stringify(app.read)] : []),
       this.zone,
       cursor,
       ...(app ? [limit + 1] : []),
       limit + 1,
     );
-    const items = rows.slice(0, limit).map((row) => ({ seq: row.seq, record: read(row.doc) }));
+    const items = rows.slice(0, limit).map((row) => ({
+      seq: row.seq,
+      record: this.shown(read(row.doc)),
+    }));
     return { items, cursor: items.at(-1)?.seq ?? cursor, hasMore: rows.length > limit };
   }
   async history(key: string, offset: number) {

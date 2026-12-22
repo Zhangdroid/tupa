@@ -1,3 +1,4 @@
+import { TupaClient } from '@tupa/sdk';
 import { expect, it } from 'vite-plus/test';
 import { fixture } from '../runtime/test-installation';
 
@@ -121,4 +122,34 @@ it('answers only the owner, and only about their own zones', async () => {
   expect(
     (await client.inventoryRecords({ view: 'entries', within: [{ zoneId: trip.id }] })).items,
   ).toEqual([]);
+});
+
+it('names members and open invitation links until they end', async () => {
+  const { client, transport, trip, header } = await filled();
+  const { id, link } = await client.invite(trip.id, {
+    label: 'Lisbon in May',
+    app: 'trip',
+    recordId: header.id,
+  });
+  const people = async () =>
+    (await client.inventory()).zones.find((zone) => zone.id === trip.id)?.people;
+  const shared = async () => {
+    const { items } = await client.inventoryRecords({ view: 'things', shared: true });
+    return items.map(({ record }) => record.id);
+  };
+  expect(await people()).toMatchObject([{ name: 'Lisbon in May', role: 'edit', state: 'link' }]);
+  expect(await shared()).toEqual([header.id]);
+  expect(JSON.stringify(await client.inventory())).not.toContain(link.split('#')[1]);
+
+  const mia = new TupaClient('https://example.test', undefined, transport);
+  await mia.register('mia@example.test', 'only a disposable fixture');
+  await mia.join(link.split('#')[1]!);
+  await client.revokeInvite(trip.id, id);
+  expect(await people()).toMatchObject([{ role: 'edit', state: 'active', expiresAt: null }]);
+  expect(await shared()).toEqual([header.id]);
+  // The page is about one's own things, so a joined zone is not among them.
+  expect((await mia.inventory()).zones.map((zone) => zone.id)).not.toContain(trip.id);
+  await client.removeMember(trip.id, (await client.members(trip.id)).items.at(-1)!.id);
+  expect(await people()).toEqual([]);
+  expect(await shared()).toEqual([]);
 });

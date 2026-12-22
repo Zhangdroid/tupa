@@ -52,7 +52,9 @@ struct NextCard: View {
 
   private func row(_ stop: Stop, label: String) -> some View {
     HStack(spacing: 10) {
-      Button { router.form = .view(plan, stop) } label: {
+      Button {
+        router.form = .view(plan, stop)
+      } label: {
         HStack(spacing: 14) {
           StopMark(stop: stop)
           VStack(alignment: .leading, spacing: 2) {
@@ -75,19 +77,22 @@ struct NextCard: View {
       stop.place == stop.title ? nil : stop.place,
     ].compactMap(\.self).joined(separator: " · ")
   }
-  private func add(_ day: Day?) -> some View {
-    Button(t("trip.addPlan")) { router.form = .stop(plan, day: day) }
-      .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-      .buttonStyle(.glass).buttonBorderShape(.capsule)
+  @ViewBuilder private func add(_ day: Day?) -> some View {
+    if !plan.readOnly {
+      Button(t("trip.addPlan")) { router.form = .stop(plan, day: day) }
+        .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+        .buttonStyle(.glass).buttonBorderShape(.capsule)
+    }
   }
 
-  /// The first person is the one who made the trip.
+  /// What the reader still owes or gets.
   @ViewBuilder private var after: some View {
-    let me = plan.people.first?.id
+    let me = plan.me?.id
     let owed = plan.owed
     let mine = owed.filter { $0.from == me || $0.to == me }
     if mine.isEmpty {
-      Text(t(owed.isEmpty ? "money.settled" : "money.owing")).font(tupaFont(20, .bold, relativeTo: .title3))
+      Text(t(owed.isEmpty ? "money.settled" : "money.owing")).font(
+        tupaFont(20, .bold, relativeTo: .title3))
     } else {
       ForEach(mine) { transfer in
         let amount = formats.money(transfer.minor, transfer.currency)

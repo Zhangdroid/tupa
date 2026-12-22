@@ -244,6 +244,23 @@ async function look({ app, locale, photos, colors }) {
     }
     if (address !== start) continue;
 
+    // The same screen before someone has added anything.
+    const kept = await page.evaluate(() => {
+      const all = { ...localStorage };
+      for (const [name, text] of Object.entries(all)) {
+        const saved = text.includes('"records"') && JSON.parse(text);
+        if (saved?.made)
+          localStorage.setItem(name, JSON.stringify({ ...saved, records: [], changed: true }));
+      }
+      return all;
+    });
+    await open();
+    await check(`${app}: with nothing in it`);
+    await page.evaluate((kept) => {
+      for (const [name, text] of Object.entries(kept)) localStorage.setItem(name, text);
+    }, kept);
+    await open();
+
     // What opens over the first screen: the settings, and each thing that can be added.
     await page.locator('.t-avatar-button').first().click();
     await settle();

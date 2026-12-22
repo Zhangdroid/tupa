@@ -1,4 +1,5 @@
 import { isDemo } from '@tupa/account/demo';
+import { useFile } from '../photo/own';
 import { useOwnLook } from '@tupa/account/react';
 import { Button } from '@tupa/controls';
 import { useState } from 'react';
@@ -24,14 +25,15 @@ export function Empty({
   onAction,
 }: {
   title: string;
-  body: string;
+  /** Left out where the reader can only look. */
+  body?: string;
   action?: string;
   onAction?: () => void;
 }) {
   return (
     <div className="a-empty">
       <h2 className="t-heading">{title}</h2>
-      <p>{body}</p>
+      {body && <p>{body}</p>}
       {action && onAction && <Button onClick={onAction}>{action}</Button>}
     </div>
   );
@@ -54,36 +56,58 @@ const animals = ['🦊', '🐳', '🐨', '🐥', '🐼', '🦉', '🐢', '🐰']
 /** What an app writes for the person who uses it. The name stays when the language changes. */
 const own = ['Me', '我'];
 
+/** Someone in a list of people. */
+export interface Someone {
+  name: string;
+  /** The face they chose. */
+  emoji?: string | undefined;
+  /** Their own photo: a file of this zone. */
+  zoneId?: string | undefined;
+  assetId?: string | undefined;
+  /** Whether this is the person who uses the app. Without it, the name tells. */
+  own?: boolean | undefined;
+}
+
 /**
- * One person. The one who is signed in looks as in the corner of the app, the others are an animal
- * each. The tint tells them apart as well.
+ * One person. A face or photo chosen for them comes first. Without one, the person who is signed in
+ * looks as in the corner of the app, and the others are an animal each. The tint tells them apart
+ * as well.
  */
-export function Face({ name, index = 0 }: { name: string; index?: number }) {
+export function Face({
+  name,
+  emoji,
+  zoneId,
+  assetId,
+  own: isMe,
+  index = 0,
+}: Someone & { index?: number }) {
   const look = useOwnLook();
-  const isOwn = own.includes(name) || (!!look.name && look.name === name);
+  const photo = useFile(zoneId, assetId);
+  const isOwn = isMe ?? (own.includes(name) || (!!look.name && look.name === name));
   const others = animals.filter((animal) => animal !== look.face);
+  const picture = photo ?? (isOwn && !emoji && !assetId ? look.photo : undefined);
   return (
     <span className="a-face" data-tint={index % 5} aria-hidden="true">
-      {isOwn && look.photo ? (
-        <img src={look.photo} alt="" />
+      {picture ? (
+        <img src={picture} alt="" />
       ) : (
-        <span>{isOwn ? look.face : others[index % others.length]}</span>
+        <span>{emoji ?? (isOwn ? look.face : others[index % others.length])}</span>
       )}
     </span>
   );
 }
 
 /** The people of something, overlapping in one row. The label says it to a screen reader. */
-export function Faces({ names, label }: { names: readonly string[]; label: string }) {
-  const shown = names.length > 4 ? names.slice(0, 3) : names;
+export function Faces({ people, label }: { people: readonly Someone[]; label: string }) {
+  const shown = people.length > 4 ? people.slice(0, 3) : people;
   return (
     <span className="a-faces" role="img" aria-label={label}>
-      {shown.map((name, index) => (
-        <Face key={index} name={name} index={index} />
+      {shown.map((person, index) => (
+        <Face key={index} {...person} index={index} />
       ))}
-      {names.length > shown.length && (
+      {people.length > shown.length && (
         <span className="a-face" data-more>
-          +{names.length - shown.length}
+          +{people.length - shown.length}
         </span>
       )}
     </span>

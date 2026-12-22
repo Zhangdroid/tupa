@@ -57,6 +57,35 @@
     public func arrives(_ order: Int) -> some View { modifier(Arrival(order: order)) }
   }
 
+  /// Small things in one line, as in a label on a card. Something that shows nothing right now, such
+  /// as weather that is not known yet, takes no gap either. A plain `HStack` would leave one, and the
+  /// label would have more room on one side than on the other.
+  public struct Line: Layout {
+    let spacing: CGFloat
+    public init(spacing: CGFloat) { self.spacing = spacing }
+
+    private func sizes(_ subviews: Subviews) -> [CGSize] {
+      subviews.map { $0.sizeThatFits(.unspecified) }
+    }
+    public func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ())
+      -> CGSize
+    {
+      let shown = sizes(subviews).filter { $0.width > 0 }
+      let gaps = spacing * CGFloat(max(0, shown.count - 1))
+      return CGSize(
+        width: shown.reduce(gaps) { $0 + $1.width }, height: shown.map(\.height).max() ?? 0)
+    }
+    public func placeSubviews(
+      in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+      var x = bounds.minX
+      for (subview, size) in zip(subviews, sizes(subviews)) {
+        subview.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: .unspecified)
+        if size.width > 0 { x += size.width + spacing }
+      }
+    }
+  }
+
   private struct SheetGlass: View {
     let calm: Bool
     @Environment(\.colorScheme) private var scheme
@@ -175,7 +204,9 @@
   /// Closes every open sheet and waits until they are gone. Call it before their page goes away, or
   /// iOS takes them off the screen in one frame.
   @MainActor public func closeSheets() async {
-    let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+    let windows = UIApplication.shared.connectedScenes.compactMap {
+      ($0 as? UIWindowScene)?.keyWindow
+    }
     for root in windows.compactMap(\.rootViewController) where root.presentedViewController != nil {
       await withCheckedContinuation { done in root.dismiss(animated: true) { done.resume() } }
     }
@@ -216,8 +247,12 @@
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: 12)
-        Button { dismiss() } label: { IconLabel(close, .close, size: 24) }
-          .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
+        Button {
+          dismiss()
+        } label: {
+          IconLabel(close, .close, size: 24)
+        }
+        .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
       }
       .foregroundStyle(.ink)
       .padding(.leading, 26).padding(.trailing, 18).padding(.top, 20).padding(.bottom, 2)

@@ -150,3 +150,54 @@ public func transfers(_ purchases: [(id: String, purchase: Purchase)], _ payment
       minor: abs(net), repayments: list)
   }.sorted { $0.minor > $1.minor }
 }
+
+/// How much one unit of a currency was worth on a day. Nil when nobody knows.
+public typealias RateOf = (_ currency: String, _ day: Day) -> Double?
+
+/// The same amount in another currency, in its minor units.
+public func convert(_ minor: Int, _ from: String, to: String, rate: Double) -> Int {
+  let units = Double(minor) / pow(10, Double(fractionDigits(from)))
+  return Int((units * rate * pow(10, Double(fractionDigits(to)))).rounded())
+}
+
+/// Everything spent, in one currency. Nil while a rate is missing.
+public func total(_ purchases: [Purchase], in currency: String, _ rateOf: RateOf) -> Int? {
+  var total = 0
+  for purchase in purchases {
+    guard let rate = purchase.currency == currency ? 1 : rateOf(purchase.currency, purchase.day)
+    else { return nil }
+    total += convert(purchase.totalMinor, purchase.currency, to: currency, rate: rate)
+  }
+  return total
+}
+
+/// The same debts with one line for each pair of people, in one currency. Each debt is worth what it
+/// was on the day of its expense. Paying the line settles all the debts behind it, which keep their
+/// own currency. Nil while a rate is missing.
+public func transfers(
+  _ owed: [Transfer], of purchases: [(id: String, purchase: Purchase)], in currency: String,
+  _ rateOf: RateOf
+) -> [Transfer]? {
+  let days = Dictionary(purchases.map { ($0.id, $0.purchase.day) }) { first, _ in first }
+  var order: [[String]] = []
+  var pairs: [[String]: (minor: Int, repayments: [Repayment])] = [:]
+  for transfer in owed {
+    let pair = [transfer.from, transfer.to].sorted()
+    if pairs[pair] == nil { order.append(pair) }
+    for row in transfer.repayments {
+      guard
+        let rate = row.currency == currency
+          ? 1 : days[row.purchaseId].flatMap({ rateOf(row.currency, $0) })
+      else { return nil }
+      let minor = convert(row.minor, row.currency, to: currency, rate: rate)
+      pairs[pair, default: (0, [])].minor += row.from == pair[0] ? minor : -minor
+      pairs[pair]!.repayments.append(row)
+    }
+  }
+  return order.map { pair in
+    let (minor, rows) = pairs[pair]!
+    return Transfer(
+      from: minor < 0 ? pair[1] : pair[0], to: minor < 0 ? pair[0] : pair[1], currency: currency,
+      minor: abs(minor), repayments: rows)
+  }.sorted { $0.minor > $1.minor }
+}

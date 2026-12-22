@@ -87,7 +87,13 @@ export function useWords(apps: readonly InstalledApp[]) {
         }).format(value);
       },
       reader: ({ name, kind, id }: Reader) =>
-        kind === 'token' ? text.token : name === undefined || name === id ? appName(id) : name,
+        kind === 'token'
+          ? text.token
+          : kind === 'link'
+            ? text.link
+            : name === undefined || name === id
+              ? appName(id)
+              : name,
       /** `Itinerary, place` for a field inside another. Wrappers for a version say nothing. */
       field: ({ path }: Fact) => word(path.at(-1)!),
       value({ path, value }: Fact, currency?: string) {

@@ -1,37 +1,14 @@
-import { useAccount } from '@tupa/account/react';
 import type { TupaClient } from '@tupa/sdk';
-import type {
-  WorldCapabilities,
-  WorldLandmark,
-  WorldPhoto,
-  WorldWeather,
-} from '@tupa/schemas/world';
+import type { WorldLandmark, WorldPhoto, WorldWeather } from '@tupa/schemas/world';
 import { useEffect, useState } from 'react';
 import { useLocale } from '../i18n';
 import { countryName, loadCities, type Place } from './cities';
+import { capabilities, useClient } from './client';
 
 export type { WeatherCondition, WorldPhoto, WorldWeather } from '@tupa/schemas/world';
 export { WorldCredits } from './credits';
+export { useRates } from './rates';
 export { Cities, countryName, loadCities, type Place } from './cities';
-
-const known = new WeakMap<TupaClient, Promise<WorldCapabilities>>();
-/** What the server can look up. Nothing while signed out, offline or on an older server. */
-function capabilities(client: TupaClient) {
-  let found = known.get(client);
-  if (!found) {
-    found = client.world();
-    known.set(client, found);
-    // Ask again next time.
-    found.catch(() => known.delete(client));
-  }
-  return found;
-}
-
-/** The client of the person who is signed in. Samples have none, and look nothing up. */
-function useClient() {
-  const { account, state } = useAccount();
-  return state.status === 'signed-in' ? account?.client : undefined;
-}
 
 /** Runs a lookup after a pause in typing and drops the answers that come too late. */
 function useLookup<T>(key: string | undefined, look: () => Promise<T>, empty: T, wait = 0) {

@@ -110,7 +110,14 @@
     "fillGap": "{duration} free. Add a plan",
     "behind": "{count} days behind you",
     "route": "Directions",
-    "fold": "Show or hide this day"
+    "fold": "Show or hide this day",
+    "by": "from {name}",
+    "lookOnly": "You can look at this trip, not change it.",
+    "opening": "Opening the trip",
+    "openingBody": "It comes from the server and is here in a moment.",
+    "gone": "“{title}” is no longer shared with you",
+    "noDates": "No dates yet",
+    "nothingYet": "Nothing here yet"
   },
   "ideas": {
     "empty": "Keep the maybes here",
@@ -149,7 +156,11 @@
     "settled": "All settled",
     "settle": "Mark as paid",
     "settledNow": "Payment recorded",
-    "otherCurrency": "Plus {amounts}"
+    "otherCurrency": "Plus {amounts}",
+    "settleIn": "Settling in {currency}",
+    "settleOwn": "Settling in each currency",
+    "needRate": "The rate for {currencies} is missing, so amounts stay in their own currency.",
+    "converted": "Converted at the rate of each day"
   },
   "form": {
     "newTrip": "New trip",
@@ -228,7 +239,13 @@
     "noPhotos": "No photos found",
     "firstPlace": "Make first stop",
     "placeMenu": "Options for {name}",
-    "drawingOf": "Drawing, {scene}"
+    "drawingOf": "Drawing, {scene}",
+    "price": "Price",
+    "carrier": "Airline or railway",
+    "carrierExample": "Japan Airlines",
+    "room": "Room",
+    "provider": "Booked with",
+    "providerExample": "Booking.com"
   },
   "error": {
     "tripTitle": "Give this trip a name",
@@ -321,7 +338,8 @@
     "more": "More",
     "whichMap": "Which map?",
     "isIdea": "Moved to ideas",
-    "moved": "Moved to {day}"
+    "moved": "Moved to {day}",
+    "addPrice": "Add to expenses"
   },
   "example": {
     "activity": "Fushimi Inari at dawn",
@@ -334,6 +352,75 @@
   "people": {
     "expenses": "{count, plural, =0 {No expenses yet} one {In # expense} other {In # expenses}}",
     "name": "Name",
-    "kept": "Has expenses, so can’t be removed."
+    "kept": "Has expenses, so can’t be removed.",
+    "face": "Choose a face for {name}",
+    "invite": "Invite with a link",
+    "owner": "Made this trip",
+    "joined": "Joined, can edit",
+    "joinedView": "Joined, can look",
+    "access": "What {name} may do",
+    "takeOut": "Remove from trip",
+    "takenOut": "{name} can no longer open this trip",
+    "leave": "Hold to leave this trip",
+    "left": "You left “{title}”",
+    "waiting": "Hasn’t said who they are yet"
+  },
+  "settle": {
+    "title": "Settle up",
+    "original": "Each currency",
+    "one": "One currency",
+    "originalHint": "Yen debts are paid in yen, euro debts in euros.",
+    "oneHint": "Each expense counts at the rate of its day.",
+    "in": "Settle in",
+    "rate": "1 {from} in {to}",
+    "typed": "Your rate, for every day",
+    "found": "The bank rate of the last expense. Type to use your own",
+    "missing": "No rate found. Type one here",
+    "wrong": "Enter a number, such as 0.0062",
+    "convert": "What is that at home?",
+    "amount": "Amount",
+    "from": "From",
+    "to": "To",
+    "noRate": "No rate found for these two right now."
+  },
+  "say": {
+    "title": "Say it in one line",
+    "label": "What’s the plan?",
+    "examples": "Dinner with Mia tomorrow at 7|Museum visit at 10 AM|Taxi to the hotel, $25|UA 837 to Tokyo on June 12|Hotel in Kyoto for three nights",
+    "change": "Change the details",
+    "nights": "{nights, plural, one {# night} other {# nights}}",
+    "with": "with {names}",
+    "paidBy": "{name} paid",
+    "idea": "No day yet",
+    "unnamed": "What is it?",
+    "listen": "Speak",
+    "stop": "Stop listening",
+    "listening": "Listening. It stays on this device.",
+    "unheard": "Nothing was heard. Please try again, or type it."
+  },
+  "who": {
+    "title": "Which one are you?",
+    "body": "Then your plans and your share of the costs in “{title}” are yours.",
+    "new": "I’m not in the list",
+    "welcome": "Welcome, {name}!",
+    "failed": "That didn’t save. Please try again."
+  },
+  "import": {
+    "sorry": "This link can’t be opened",
+    "damaged": "It is incomplete or damaged. Ask for it to be made again.",
+    "large": "It holds more than Trip can add at once. Ask for smaller parts.",
+    "newer": "It was made for a newer version of Trip. Update your server, then open the link again.",
+    "close": "Close",
+    "addTrip": "Add this trip",
+    "plans": "{count, plural, one {# plan to add} other {# plans to add}}",
+    "expenses": "{count, plural, one {# expense to add} other {# expenses to add}}",
+    "into": "Trip",
+    "idea": "No day yet",
+    "noDates": "No dates yet",
+    "more": "And {count} more",
+    "nowhere": "Make a trip first. Then open the link again.",
+    "made": "“{title}” is here",
+    "added": "{count, plural, one {Added} other {Added # things}}",
+    "known": "Everything in it was here already"
   }
 }

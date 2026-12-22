@@ -5,7 +5,7 @@ import { TupaClient } from '@tupa/sdk';
 import { sqliteDriver } from '@tupa/sdk/offline';
 import { replicaStore } from '@tupa/app-web/records/replica';
 import { fixture } from '../../../../server/runtime/test-installation';
-import { removeTrip, settle } from './actions';
+import { removeTrip, settle, updateTrip } from './actions';
 import { readTrip, readTrips } from './model';
 import { transfers } from './money';
 import { addSamples } from './samples';
@@ -61,5 +61,37 @@ it('deletes a trip after a payment was recorded', async () => {
   await store.sync();
   expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
   expect(trips()).toHaveLength(4);
+  await store.close();
+});
+
+it('keeps an own picture, a face and a common currency on the server', async () => {
+  const { store, zoneId, read } = await device();
+  const { title, details, record } = read();
+  const cover = { width: 1200, height: 800, color: '#26404c' };
+  const input = { title, scene: 'arch', photo: undefined };
+  await updateTrip(store, read(), {
+    ...input,
+    details: { ...details, settleCurrency: 'EUR', rates: { JPY: 0.0061 } },
+    own: { file: new Blob(['sea']), cover },
+  });
+  await store.write(zoneId, [
+    { kind: 'update', id: read().people[1]!.id, patch: { emoji: '🐧' }, file: new Blob(['me']) },
+  ]);
+  await store.sync();
+  expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
+  expect(record.payload.photo).toBeDefined();
+  expect(read().record.payload).toMatchObject({ cover, tripV1: { settleCurrency: 'EUR' } });
+  expect(read().record.payload.photo).toBeUndefined();
+  const { assetId } = read().record.payload;
+  expect(await (await store.file(zoneId, assetId!))?.text()).toBe('sea');
+
+  // Saving the form again keeps it, and a drawing takes its place.
+  await updateTrip(store, read(), { ...input, details, keepOwn: true });
+  expect(read().record.payload.assetId).toBe(assetId);
+  await updateTrip(store, read(), { ...input, details, photo: null });
+  expect(read().record.payload.assetId).toBeUndefined();
+  expect(read().record.payload).toMatchObject({ drawn: true });
+  await store.sync();
+  expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
   await store.close();
 });

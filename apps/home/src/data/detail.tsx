@@ -90,7 +90,11 @@ const Readers = ({
         {readers.map((reader) => (
           <li key={`${reader.kind} ${reader.id}`}>
             <Icon
-              name={{ person: 'person', app: 'assistant', token: 'key' }[reader.kind] as 'person'}
+              name={
+                { person: 'person', link: 'personAdd', app: 'assistant', token: 'key' }[
+                  reader.kind
+                ] as 'person'
+              }
             />
             <span>
               {words.reader(reader)}

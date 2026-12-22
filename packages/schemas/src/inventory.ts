@@ -5,8 +5,10 @@ import { kind, recordEnvelope, uuid } from './index';
 const reader = z.strictObject({
   name: z.string(),
   role: z.enum(['view', 'edit']),
-  state: z.enum(['invited', 'pending', 'active']),
-  expiresAt: z.int(),
+  /** A `link` lets in anyone who holds it. Its name is what they read before they join. */
+  state: z.enum(['invited', 'pending', 'active', 'link']),
+  /** `null` for a member, who stays until the owner ends it. */
+  expiresAt: z.int().nullable(),
 });
 
 /** One zone of the owner, in numbers. */

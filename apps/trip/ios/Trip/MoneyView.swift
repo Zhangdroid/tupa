@@ -39,7 +39,11 @@ struct MoneyView: View {
       .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: plan.expenses)
       .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: plan.owed)
     } else {
-      EmptyNote(t("money.empty"), detail: t("money.emptyBody"), action: t("money.add")) {
+      EmptyNote(
+        t(plan.readOnly ? "trip.nothingYet" : "money.empty"),
+        detail: plan.readOnly ? nil : t("money.emptyBody"),
+        action: plan.readOnly ? nil : t("money.add")
+      ) {
         router.form = .expense(plan)
       }
       .padding(.horizontal, 20).pageCard()
@@ -130,9 +134,11 @@ struct MoneyView: View {
               .font(tupaFont(20, .bold, relativeTo: .title3)).monospacedDigit()
           }
           Spacer()
-          Button(t("money.settle")) { settle(transfer) }
-            .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-            .buttonStyle(.glass).buttonBorderShape(.capsule)
+          if !plan.readOnly {
+            Button(t("money.settle")) { settle(transfer) }
+              .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+              .buttonStyle(.glass).buttonBorderShape(.capsule)
+          }
         }
         .transition(.opacity)
       }
@@ -140,8 +146,11 @@ struct MoneyView: View {
   }
 
   private func face(_ person: String) -> some View {
-    Face(
-      plan.trip.name(of: person), index: plan.people.firstIndex { $0.id == person } ?? 0, side: 38)
+    let index = plan.people.firstIndex { $0.id == person }
+    return Face(
+      index.map { plan.trip.look(plan.people[$0]) }
+        ?? PersonLook(name: "?", emoji: nil, assetId: nil, zone: ""),
+      index: index ?? 0, side: 38)
   }
 
   private func settle(_ transfer: Transfer) {
@@ -180,13 +189,19 @@ struct MoneyView: View {
       }
       .padding(.vertical, 7).frame(minHeight: 58)
     }
-    .buttonStyle(RowButton())
+    .buttonStyle(RowButton()).allowsHitTesting(!plan.readOnly)
     .contextMenu {
-      Button { router.form = .expense(plan, expense) } label: {
-        MenuLabel(t("common.edit"), .edit, scheme)
+      if !plan.readOnly {
+        Button {
+          router.form = .expense(plan, expense)
+        } label: {
+          MenuLabel(t("common.edit"), .edit, scheme)
+        }
       }
-      if !expense.locked {
-        Button(role: .destructive) { remove(expense) } label: {
+      if !expense.locked, !plan.readOnly {
+        Button(role: .destructive) {
+          remove(expense)
+        } label: {
           MenuLabel(t("common.delete"), .trash, scheme)
         }
       }

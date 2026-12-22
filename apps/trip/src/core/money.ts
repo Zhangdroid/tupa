@@ -90,3 +90,57 @@ export function transfers(
   }
   return result.sort((x, y) => y.minor - x.minor);
 }
+
+/** How much one unit of a currency was worth on a day. Undefined when nobody knows. */
+export type RateOf = (currency: string, day: string) => number | undefined;
+
+/** The same amount in another currency, in its minor units. */
+export const convert = (minor: number, from: string, to: string, rate: number) =>
+  Math.round((minor / 10 ** fractionDigits(from)) * rate * 10 ** fractionDigits(to));
+
+/** Everything spent, in one currency. Undefined while a rate is missing. */
+export function totalIn(
+  purchases: readonly Purchase[],
+  currency: string,
+  rateOf: RateOf,
+): number | undefined {
+  let total = 0;
+  for (const purchase of purchases) {
+    const rate = purchase.currency === currency ? 1 : rateOf(purchase.currency, purchase.day);
+    if (rate === undefined) return undefined;
+    total += convert(purchase.totalMinor, purchase.currency, currency, rate);
+  }
+  return total;
+}
+
+/**
+ * The same debts with one line for each pair of people, in one currency. Each debt is worth what
+ * it was on the day of its expense. Paying the line settles all the debts behind it, which keep
+ * their own currency. Undefined while a rate is missing.
+ */
+export function transfersIn(
+  owed: readonly Transfer[],
+  purchases: readonly { id: string; purchase: Purchase }[],
+  currency: string,
+  rateOf: RateOf,
+): Transfer[] | undefined {
+  const dayOf = new Map(purchases.map(({ id, purchase }) => [id, purchase.day]));
+  const pairs = new Map<string, Transfer>();
+  for (const transfer of owed) {
+    const [a, b] = [transfer.from, transfer.to].sort() as [string, string];
+    const pair = pairs.get(`${a}|${b}`) ?? { from: a, to: b, currency, minor: 0, repayments: [] };
+    for (const row of transfer.repayments) {
+      const rate = row.currency === currency ? 1 : rateOf(row.currency, dayOf.get(row.purchaseId)!);
+      if (rate === undefined) return undefined;
+      const minor = convert(row.minor, row.currency, currency, rate);
+      pair.minor += row.from === a ? minor : -minor;
+      pair.repayments.push(row);
+    }
+    pairs.set(`${a}|${b}`, pair);
+  }
+  return [...pairs.values()]
+    .map((pair) =>
+      pair.minor < 0 ? { ...pair, from: pair.to, to: pair.from, minor: -pair.minor } : pair,
+    )
+    .sort((x, y) => y.minor - x.minor);
+}

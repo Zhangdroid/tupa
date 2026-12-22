@@ -1,22 +1,66 @@
-import { Button, Icon, Sheet, TextField, toast } from '@tupa/controls';
+import { faces } from '@tupa/account/react';
+import {
+  Button,
+  HoldButton,
+  Icon,
+  IconChoice,
+  SelectField,
+  Sheet,
+  TextField,
+  toast,
+} from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Face } from '@tupa/app-web/parts';
+import { prepareFace } from '@tupa/app-web/photo';
+import type { Payload } from '@tupa/schemas';
 import { useRecords } from '@tupa/app-web/records';
-import { useState } from 'react';
-import type { PersonRecord, TripView } from '../core/model';
+import { type MemberRole, useMembers, type ZoneMember } from '@tupa/app-web/share';
+import { useNavigate } from '@tanstack/react-router';
+import { useRef, useState } from 'react';
+import { faceOf, type PersonRecord, type TripView } from '../core/model';
 
 /** Who comes along. A name can be changed in place. */
 export function PeopleSheet({
   open,
   onClose,
   trip,
+  onInvite,
 }: {
   open: boolean;
   onClose: () => void;
   trip: TripView;
+  onInvite: () => void;
 }) {
   const t = useTranslations();
   const store = useRecords();
+  const navigate = useNavigate();
+  const access = useMembers(trip.zoneId);
+  const { members } = access;
+  const memberOf = (person: PersonRecord) => members.find(({ id }) => id === person.payload.member);
+  // They joined, but did not say yet which of the people they are.
+  const strangers = members.filter(
+    ({ id, role }) => role !== 'owner' && !trip.people.some(({ payload }) => payload.member === id),
+  );
+  const change = async (member: ZoneMember, next: MemberRole | 'out') => {
+    try {
+      if (next !== 'out') return await access.setRole(member.id, next);
+      await access.remove(member.id);
+      toast(t('people.takenOut', { name: member.name }));
+    } catch {
+      toast(t('common.saveFailed'));
+    }
+  };
+  const leave = async () => {
+    try {
+      await access.remove(access.own!.id);
+      onClose();
+      await navigate({ to: '/' });
+      toast(t('people.left', { title: trip.title }));
+      await store.sync();
+    } catch {
+      toast(t('common.saveFailed'));
+    }
+  };
   const [name, setName] = useState('');
   const add = async () => {
     const next = name.trim();
@@ -32,39 +76,111 @@ export function PeopleSheet({
     }
   };
   return (
-    <Sheet open={open} onOpenChange={(next) => !next && onClose()} title={t('form.people')}>
+    <Sheet
+      open={open}
+      onOpenChange={(next) => !next && onClose()}
+      title={t('form.people')}
+      {...(trip.owner
+        ? {}
+        : {
+            footer: (
+              <Button variant="primary" onClick={onInvite}>
+                <Icon name="person-add" />
+                {t('people.invite')}
+              </Button>
+            ),
+          })}
+    >
       <div className="people">
         {trip.people.map((person, index) => (
-          <Person key={person.id} trip={trip} person={person} index={index} />
-        ))}
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void add();
-          }}
-        >
-          <Face name={name || '+'} index={trip.people.length} />
-          <TextField
-            label={t('form.addPerson')}
-            value={name}
-            maxLength={80}
-            autoComplete="off"
-            enterKeyHint="done"
-            onChange={(event) => setName(event.target.value)}
+          <Person
+            key={person.id}
+            trip={trip}
+            person={person}
+            index={index}
+            member={memberOf(person)}
+            {...(trip.owner ? {} : { onAccess: change })}
           />
-          <Button type="submit" disabled={!name.trim()}>
-            {t('common.add')}
-          </Button>
-        </form>
+        ))}
+        {strangers.map((member) => (
+          <div key={member.id} className="people-one">
+            <Face name={member.name} index={trip.people.length} />
+            <span className="people-stranger">
+              <b>{member.name}</b>
+              <small>{t('people.waiting')}</small>
+            </span>
+            {!trip.owner && <Access member={member} onChange={change} />}
+          </div>
+        ))}
+        {!trip.readOnly && (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void add();
+            }}
+          >
+            <Face name={name || '+'} index={trip.people.length} />
+            <TextField
+              label={t('form.addPerson')}
+              value={name}
+              maxLength={80}
+              autoComplete="off"
+              enterKeyHint="done"
+              onChange={(event) => setName(event.target.value)}
+            />
+            <Button type="submit" disabled={!name.trim()}>
+              {t('common.add')}
+            </Button>
+          </form>
+        )}
+        {trip.owner && access.own && (
+          <HoldButton onConfirm={() => void leave()}>{t('people.leave')}</HoldButton>
+        )}
       </div>
     </Sheet>
   );
 }
 
-function Person({ trip, person, index }: { trip: TripView; person: PersonRecord; index: number }) {
+type ChangeAccess = (member: ZoneMember, next: MemberRole | 'out') => Promise<void>;
+
+/** What someone who joined may do. Only the owner of the trip decides it. */
+function Access({ member, onChange }: { member: ZoneMember; onChange: ChangeAccess }) {
+  const t = useTranslations();
+  return (
+    <div className="people-access">
+      <SelectField
+        label={t('people.access', { name: member.name })}
+        value={member.role}
+        onValueChange={(next) => void onChange(member, next as MemberRole | 'out')}
+        items={[
+          { value: 'edit', label: t('invite.edit') },
+          { value: 'view', label: t('invite.view') },
+          { value: 'out', label: t('people.takeOut') },
+        ]}
+      />
+    </div>
+  );
+}
+
+function Person({
+  trip,
+  person,
+  index,
+  member,
+  onAccess,
+}: {
+  trip: TripView;
+  person: PersonRecord;
+  index: number;
+  /** Their account, once they joined. */
+  member: ZoneMember | undefined;
+  onAccess?: ChangeAccess;
+}) {
   const t = useTranslations();
   const store = useRecords();
   const [name, setName] = useState(person.payload.name);
+  const [dressing, setDressing] = useState(false);
+  const files = useRef<HTMLInputElement>(null);
   const expenses = trip.purchases.filter(({ payload: { purchase } }) =>
     [purchase.payer, ...(purchase.payers ?? []), ...purchase.shares].some(
       (one) => (typeof one === 'object' ? one.participant : one) === person.id,
@@ -86,33 +202,97 @@ function Person({ trip, person, index }: { trip: TripView; person: PersonRecord;
       onUndo: () => void store.write(trip.zoneId, [{ kind: 'restore', id: person.id }]),
     });
   };
+  const look = async (write: { patch: Payload; unset?: string[]; file?: Blob }) => {
+    try {
+      await store.write(trip.zoneId, [{ kind: 'update', id: person.id, ...write }]);
+    } catch {
+      toast(t('common.saveFailed'));
+    }
+  };
+  const { emoji, assetId } = person.payload;
+  const takePhoto = async (file: File | undefined) => {
+    if (!file) return;
+    const photo = await prepareFace(file).catch(() => toast(t('photo.unreadable')));
+    if (photo) await look({ patch: {}, file: photo, ...(emoji ? { unset: ['emoji'] } : {}) });
+  };
   return (
-    <div className="people-one">
-      <Face name={name} index={index} />
-      <TextField
-        label={t('people.expenses', { count: expenses })}
-        aria-label={t('people.name')}
-        value={name}
-        maxLength={80}
-        autoComplete="off"
-        enterKeyHint="done"
-        onChange={(event) => setName(event.target.value)}
-        onBlur={() => void rename()}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
-        }}
-      />
-      {/* An expense needs its people, and a trip needs one. */}
-      {!expenses && trip.people.length > 1 && (
+    <>
+      <div className="people-one">
         <button
           type="button"
-          className="quiet"
-          aria-label={t('form.remove', { name })}
-          onClick={() => void remove()}
+          className="people-face"
+          aria-label={t('people.face', { name })}
+          aria-expanded={dressing}
+          disabled={trip.readOnly}
+          onClick={() => setDressing(!dressing)}
         >
-          <Icon name="close" />
+          <Face {...faceOf(person)} index={index} />
         </button>
+        <TextField
+          label={
+            member
+              ? t(
+                  member.role === 'owner'
+                    ? 'people.owner'
+                    : member.role === 'edit'
+                      ? 'people.joined'
+                      : 'people.joinedView',
+                )
+              : t('people.expenses', { count: expenses })
+          }
+          readOnly={trip.readOnly}
+          aria-label={t('people.name')}
+          value={name}
+          maxLength={80}
+          autoComplete="off"
+          enterKeyHint="done"
+          onChange={(event) => setName(event.target.value)}
+          onBlur={() => void rename()}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
+          }}
+        />
+        {/* An expense needs its people, and a trip needs one. */}
+        {!member && !expenses && !trip.readOnly && trip.people.length > 1 && (
+          <button
+            type="button"
+            className="quiet"
+            aria-label={t('form.remove', { name })}
+            onClick={() => void remove()}
+          >
+            <Icon name="close" />
+          </button>
+        )}
+      </div>
+      {member && member.role !== 'owner' && onAccess && (
+        <Access member={member} onChange={onAccess} />
       )}
-    </div>
+      {dressing && (
+        <div className="people-look arrive">
+          <IconChoice<string>
+            aria-label={t('people.face', { name })}
+            items={faces.map((value) => ({ value, emoji: value, label: value }))}
+            value={emoji ?? ''}
+            onValueChange={(value) =>
+              void look({ patch: { emoji: value }, ...(assetId ? { unset: ['assetId'] } : {}) })
+            }
+          />
+          <Button onClick={() => files.current?.click()}>
+            <Icon name="photo" />
+            {t('photo.own')}
+          </Button>
+          <input
+            ref={files}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(event) => {
+              void takePhoto(event.target.files?.[0]);
+              event.target.value = '';
+            }}
+          />
+        </div>
+      )}
+    </>
   );
 }

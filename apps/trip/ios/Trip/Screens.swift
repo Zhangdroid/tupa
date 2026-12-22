@@ -19,8 +19,8 @@ struct Screens: View {
 
   var body: some View {
     @Bindable var router = router
-    let trips = Trip.all(in: store.records)
-    let plan = router.open.flatMap { TripPlan($0, in: store.records) }
+    let trips = store.trips
+    let plan = router.open.flatMap { store.plan($0) }
     let path = Binding<[String]>(
       get: { router.open.map { [$0] } ?? [] }, set: { router.open = $0.last })
     NavigationStack(path: path) {
@@ -29,7 +29,7 @@ struct Screens: View {
         .containerBackground(.clear, for: .navigation)
         .navigationDestination(for: String.self) { id in
           Group {
-            if let plan = TripPlan(id, in: store.records) {
+            if let plan = store.plan(id) {
               TripScreen(plan: plan)
             } else {
               Color.page.ignoresSafeArea()
@@ -39,14 +39,14 @@ struct Screens: View {
         }
     }
     .overlay(alignment: .bottomTrailing) {
-      if !typing {
+      if !typing, plan?.readOnly != true {
         PlusMenu(t("nav.add")) {
           if let plan {
             additions(to: plan, inside: true)
           } else {
             // On the first screen, adding goes to the trip that is under way.
             if let now = trips.first, case .now = now.phase,
-              let plan = TripPlan(now.id, in: store.records)
+              !now.readOnly, let plan = store.plan(now.id)
             {
               Section(t("nav.addTo", ["title": now.title])) { additions(to: plan, inside: false) }
             }
@@ -63,7 +63,8 @@ struct Screens: View {
         .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
       }
     }
-    .modifier(Dress(trips: trips))
+    .modifier(Dress(trips: trips.filter { !$0.readOnly }))
+    .modifier(Company(plan: plan))
     .animation(reduceMotion ? nil : TupaTokens.Motion.lift, value: typing)
     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification))
     {
@@ -74,6 +75,7 @@ struct Screens: View {
       _ in typing = false
     }
     .sheet(isPresented: $router.showsSettings) { TripSettings() }
+    .sheet(item: $router.opened) { ImportSheet(link: $0) }
     .sheet(item: $router.form) { form in
       Group {
         switch form {
@@ -84,7 +86,8 @@ struct Screens: View {
           ExpenseForm(plan: plan, expense: expense, about: about)
         case .view(let plan, let stop): StopSheet(plan: plan, stop: stop)
         // It changes the trip while it is open.
-        case .people(let plan): PeopleSheet(plan: TripPlan(plan.id, in: store.records) ?? plan)
+        case .people(let plan): PeopleSheet(plan: store.plan(plan.id) ?? plan)
+        case .who(let plan): WhoSheet(trip: (store.plan(plan.id) ?? plan).trip)
         }
       }
       // A trip is dark, because it lies on a photo. Its sheets belong to it.
@@ -117,6 +120,42 @@ struct Screens: View {
         MenuLabel(t("nav.task"), .list, scheme)
       }
     }
+  }
+}
+
+/// Asks someone who has just joined who they are, and says when a trip of someone else goes away.
+private struct Company: ViewModifier {
+  let plan: TripPlan?
+  @Environment(Router.self) private var router
+  @Environment(RecordStore.self) private var store
+  @Environment(Toasts.self) private var toasts
+
+  func body(content: Content) -> some View {
+    let asks = plan.flatMap { $0.me == nil && !$0.readOnly && $0.owner != nil ? $0.id : nil }
+    content
+      .task(id: asks) {
+        guard let asks, !router.met.contains(asks) else { return }
+        // The trip opens first.
+        try? await Task.sleep(for: .milliseconds(900))
+        guard !Task.isCancelled, router.form == nil, let plan = store.plan(asks) else { return }
+        router.met.insert(asks)
+        router.form = .who(plan)
+      }
+      .task {
+        store.onLost = { records in
+          guard let header = records.first(where: { $0.type == "tupa.trip" }),
+            header.id != router.leaving
+          else { return }
+          Task {
+            if router.open == header.id {
+              await closeSheets()
+              router.form = nil
+              router.open = nil
+            }
+            toasts.show(t("trip.gone", ["title": header.payload["title"]?.string ?? ""]))
+          }
+        }
+      }
   }
 }
 

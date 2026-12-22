@@ -9,6 +9,7 @@ import { json } from '../api/request';
 import type { CloudApp } from '../api/types';
 import { recheckPrincipal } from '../auth/credentials';
 import { requireThat, type Arg, type Platform } from '../core/platform';
+import { peoplePerLink } from '../sharing/members';
 import { normalize } from './records';
 
 // The first record of a zone is its header, and record IDs sort by creation.
@@ -18,6 +19,7 @@ const header = `(SELECT min(h.id) FROM records h
 
 // Someone can still open the zone, or accept an invitation to it.
 const readable = "g.expires>? AND c.expires>? AND (c.state='active' OR c.redeem_by>?)";
+const liveLink = `i.expires>? AND i.joined<${peoplePerLink}`;
 
 /** What the owner keeps here, in every zone. Mounted under the login-session-only router. */
 export function inventoryRoutes(me: CloudApp, platform: Platform) {
@@ -52,10 +54,19 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
            min(g.expires,CASE c.state WHEN 'active' THEN c.expires ELSE c.redeem_by END) AS expiresAt
          FROM grants g JOIN contacts c ON c.id=g.contact
          WHERE c.owner=? AND ${readable}
-         ORDER BY g.zone,name`,
+         UNION ALL
+         SELECT m.zone,u.name,m.role,'active',NULL FROM zone_members m
+         JOIN zones z ON z.id=m.zone JOIN users u ON u.id=m.user WHERE z.space=? AND u.deleting=0
+         UNION ALL
+         SELECT i.zone,i.label,i.role,'link',i.expires FROM zone_invites i
+         JOIN zones z ON z.id=i.zone WHERE z.space=? AND ${liveLink}
+         ORDER BY zone,name`,
         p.user,
         now,
         now,
+        now,
+        p.space,
+        p.space,
         now,
       ),
       db.all<{ quota: number }>('SELECT quota FROM users WHERE id=?', p.user),
@@ -101,8 +112,12 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
     if (shared) {
       const now = Date.now();
       add(
-        `EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
-          WHERE g.zone=r.zone AND ${readable})`,
+        `(EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
+            WHERE g.zone=r.zone AND ${readable})
+          OR EXISTS(SELECT 1 FROM zone_members m JOIN users u ON u.id=m.user
+            WHERE m.zone=r.zone AND u.deleting=0)
+          OR EXISTS(SELECT 1 FROM zone_invites i WHERE i.zone=r.zone AND ${liveLink}))`,
+        now,
         now,
         now,
         now,

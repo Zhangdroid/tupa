@@ -1,9 +1,21 @@
+import {
+  createdZoneInvite,
+  joined,
+  joinPreview,
+  zoneInvites,
+  zoneMembers,
+  type JoinedZones,
+  type MemberRole,
+  type ZoneInviteInput,
+} from '@tupa/schemas/members';
 import { userSettings, type UserSettingsChange } from '@tupa/schemas/profile';
 import {
   worldCapabilities,
   worldLandmarks,
   worldPhotos,
   worldPlaces,
+  type WorldRateQuery,
+  worldRates,
   worldWeather,
 } from '@tupa/schemas/world';
 import { changeSetPage, changeSetResult } from '@tupa/schemas/change-sets';
@@ -199,11 +211,15 @@ export interface PasskeyStep {
   transaction: string;
   options: PublicKeyCredentialRequestOptionsJSON;
 }
-/** Who wants an account. A new server needs `bootstrap`, and later people need `invite`. */
+/**
+ * Who wants an account. A new server needs `bootstrap`, and later people need `invite`, or `join`
+ * with the secret of a link into a zone.
+ */
 export interface Applicant {
   email: string;
   name?: string;
   invite?: string;
+  join?: string;
   bootstrap?: string;
   device?: string;
 }
@@ -412,6 +428,10 @@ export class TupaClient implements SyncProvider {
     });
     return worldWeather.parse(await this.json('world/weather?' + search));
   }
+  /** What one unit of `from` was worth in `to` on each day. */
+  async rates(query: WorldRateQuery) {
+    return worldRates.parse(await this.json('world/rates?' + new URLSearchParams({ ...query })));
+  }
   /** A photo of a sight and a few lines about it, or null when none has exactly this name. */
   async landmark(query: { name: string; latitude: number; longitude: number; language?: string }) {
     const search = new URLSearchParams({
@@ -492,11 +512,7 @@ export class TupaClient implements SyncProvider {
       request,
     );
   }
-  async register(
-    email: string,
-    password: string,
-    options: { invite?: string; name?: string; bootstrap?: string; device?: string } = {},
-  ) {
+  async register(email: string, password: string, options: Omit<Applicant, 'email'> = {}) {
     this.credentials = await this.json<Credentials>('auth/register', 'POST', {
       email,
       password,
@@ -507,11 +523,16 @@ export class TupaClient implements SyncProvider {
   zones() {
     return this.json<{ items: Array<{ id: string; name: string; space: string }> }>('zones');
   }
-  ownedRecords(type: string, page: { after?: string; limit?: number } = {}) {
+  /**
+   * Records of one type in every zone of this person. With `shared` also in the zones of others
+   * that they joined. `zones` then says which those are.
+   */
+  ownedRecords(type: string, page: { after?: string; limit?: number; shared?: boolean } = {}) {
     const params = new URLSearchParams({ type });
     if (page.after !== undefined) params.set('after', page.after);
     if (page.limit !== undefined) params.set('limit', String(page.limit));
-    return this.json<{ items: CloudRecord[]; next: string | null }>(
+    if (page.shared) params.set('shared', '1');
+    return this.json<{ items: CloudRecord[]; next: string | null; zones?: JoinedZones }>(
       'me/records?' + params.toString(),
     );
   }
@@ -681,6 +702,47 @@ export class TupaClient implements SyncProvider {
     await this.send('auth/passkeys/recover', 'POST', { transaction, code });
     this.credentials = { accessToken: '' };
   }
+  /** Makes a link that brings people into one zone. It is the only time the link can be read. */
+  async invite(zoneId: string, input: ZoneInviteInput) {
+    return createdZoneInvite.parse(
+      await this.json('zones/' + encodeURIComponent(zoneId) + '/invites', 'POST', input),
+    );
+  }
+  async invites(zoneId: string) {
+    return zoneInvites.parse(await this.json('zones/' + encodeURIComponent(zoneId) + '/invites'));
+  }
+  async revokeInvite(zoneId: string, inviteId: string) {
+    await this.send(
+      'zones/' + encodeURIComponent(zoneId) + '/invites/' + encodeURIComponent(inviteId),
+      'DELETE',
+    );
+  }
+  /** What a link leads to. Needs no sign-in. */
+  async previewJoin(secret: string) {
+    return joinPreview.parse(await this.json('join/preview', 'POST', { secret }));
+  }
+  /** Joins with the account that is signed in. Doing it again changes nothing. */
+  async join(secret: string) {
+    return joined.parse(await this.json('join', 'POST', { secret }));
+  }
+  async members(zoneId: string) {
+    return zoneMembers.parse(await this.json('zones/' + encodeURIComponent(zoneId) + '/members'));
+  }
+  /** The picture of a member whose `photo` is set. */
+  async memberPhoto(zoneId: string, userId: string) {
+    return (await this.send(this.memberPath(zoneId, userId) + '/photo', 'GET')).blob();
+  }
+  async setRole(zoneId: string, userId: string, role: MemberRole) {
+    await this.send(this.memberPath(zoneId, userId), 'PATCH', { role });
+  }
+  /** Takes someone out and ends every link into the zone. With your own ID you leave it. */
+  async removeMember(zoneId: string, userId: string) {
+    await this.send(this.memberPath(zoneId, userId), 'DELETE');
+  }
+  private memberPath(zoneId: string, userId: string) {
+    return 'zones/' + encodeURIComponent(zoneId) + '/members/' + encodeURIComponent(userId);
+  }
+  /** For someone without an account on this server. `invite` is for people who have or want one. */
   share(zoneId: string, label: string, role: 'view' | 'edit' = 'view', temporary = false) {
     return this.json<{ id: string; link: string; redeemBy: number; expires: number }>(
       'shares',

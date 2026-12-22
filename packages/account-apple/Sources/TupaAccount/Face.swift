@@ -2,10 +2,10 @@ import Foundation
 
 /// What stands for a person who has no photo. `packages/account/src/faces.ts` has the same list for
 /// the web, so everyone looks the same everywhere.
-enum PersonFace {
+public enum PersonFace {
   enum Tint { case sky, leaf, warm, lilac }
 
-  static let all = ["🐧", "🌿", "😊", "🐱", "🦊", "🐻", "🌸", "☀️", "🐨", "🦋", "🌈", "🐸"]
+  public static let all = ["🐧", "🌿", "😊", "🐱", "🦊", "🐻", "🌸", "☀️", "🐨", "🦋", "🌈", "🐸"]
 
   static func tint(_ face: String) -> Tint {
     switch face {

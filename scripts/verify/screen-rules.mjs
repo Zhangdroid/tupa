@@ -93,6 +93,47 @@ export function findProblems({ end = false } = {}) {
     if (over > 1) add('Stands still but does not fit', one, `${over} pixels too tall`);
   }
 
+  // A label or button has the same room on both sides. An icon may stand a little closer to its edge.
+  const labels = new Set(words.flatMap(({ up }) => up.slice(0, 4)));
+  for (const one of labels) {
+    const { borderTopLeftRadius, display } = style(one);
+    const box = one.getBoundingClientRect();
+    const isPill =
+      box.height > 20 && box.height < 64 && parseFloat(borderTopLeftRadius) >= box.height / 2 - 1;
+    // A field or a row as wide as its place begins at the left and ends anywhere.
+    const isRow = box.width > one.parentElement.clientWidth * 0.9 && box.width > 200;
+    if (!isPill || isRow || display === 'inline' || one.closest('.t-field, label')) continue;
+    const inside = [
+      ...words.filter(({ element }) => one.contains(element)).flatMap(({ boxes }) => boxes),
+      ...[...one.querySelectorAll('svg, img')].map((part) => part.getBoundingClientRect()),
+    ].filter(({ width }) => width > 1);
+    const left = Math.min(...inside.map((part) => part.left)) - box.left;
+    const right = box.right - Math.max(...inside.map((part) => part.right));
+    if (left > 0 && right > 0 && Math.abs(left - right) > (one.querySelector('svg, img') ? 14 : 6))
+      add(
+        'More room on one side',
+        one,
+        `${Math.round(left)} pixels left, ${Math.round(right)} right`,
+      );
+  }
+
+  // A picture in grains needs air. Its grains fly a little beyond its place.
+  for (const picture of scope.querySelectorAll('[data-scene]')) {
+    const box = picture.getBoundingClientRect();
+    if (!box.height) continue;
+    for (const { element, boxes, up } of words) {
+      if (picture.contains(element) || pinned(up)) continue;
+      const near = boxes.find(
+        (word) =>
+          word.right > box.left &&
+          word.left < box.right &&
+          word.bottom <= box.top + 4 &&
+          box.top - word.bottom < 20,
+      );
+      if (near) add('Too close to the picture', element, 'Leave 20 pixels or more');
+    }
+  }
+
   if (!end) return problems;
 
   // At the end of the page everything in view can be read.

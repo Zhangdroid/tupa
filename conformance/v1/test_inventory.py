@@ -74,6 +74,15 @@ class Inventory(Case):
         self.assertEqual([person["name"] for person in people[trip]], ["Visitor"])
         self.assertEqual(ids(view="things", shared=True), [header["id"]])
 
+        # So does a link that lets in anyone who holds it. Its secret stays out.
+        invite = user.post("zones/" + trip + "/invites", {
+            "label": "Lisbon in May", "app": "trip", "recordId": header["id"],
+        }, 201)
+        zone = next(zone for zone in user.get(DATA)["zones"] if zone["id"] == trip)
+        self.assertEqual({(person["name"], person["state"]) for person in zone["people"]},
+                         {("Visitor", "invited"), ("Lisbon in May", "link")})
+        self.assertNotIn(invite["link"].split("#")[1], str(zone))
+
         # Naming a foreign zone reveals nothing, and only a login session may look.
         self.assertEqual(ids(view="entries", within=[{"zoneId": self.zone}]), [])
         other, _ = self.account("inventory-other")
