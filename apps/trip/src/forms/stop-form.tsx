@@ -1,0 +1,333 @@
+import {
+  Button,
+  Chip,
+  IconChoice,
+  SelectField,
+  SuggestField,
+  TextArea,
+  TextField,
+  TimeField,
+  toast,
+  useField,
+} from '@tupa/controls';
+import { Choices, FieldPair, FormSheet } from '@tupa/app-web/form';
+import { useLocale, useTranslations, withRegion } from '@tupa/app-web/i18n';
+import { useRecords } from '@tupa/app-web/records';
+import { usePlaces } from '@tupa/app-web/world';
+import type { ItineraryDetails } from '@tupa/schemas/trip';
+import { useState } from 'react';
+import { useFormats } from '../app/format';
+import { kindIcons } from '../app/kinds';
+import { saveStop } from '../core/actions';
+import { kindOf, stopKinds, type IdeaRecord, type StopRecord, type TripView } from '../core/model';
+import { addDays, daysBetween, localClock } from '../core/time';
+
+const statuses = ['planned', 'booked', 'maybe'] as const;
+type Spot = Pick<ItineraryDetails, 'place' | 'address' | 'latitude' | 'longitude'>;
+
+/** One form for plans and ideas. An idea is a plan whose day is still open. */
+export function StopForm({
+  open,
+  onClose,
+  trip,
+  day: suggested,
+  stop,
+  idea,
+}: {
+  open: boolean;
+  onClose: () => void;
+  trip: TripView;
+  day?: string | undefined;
+  stop?: StopRecord;
+  idea?: IdeaRecord;
+}) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const formats = useFormats();
+  const store = useRecords();
+  const before = stop?.payload;
+  const known = before?.itineraryV1;
+  const placed =
+    stop && trip.days.flatMap(({ stops }) => stops).find((s) => s.record.id === stop.id);
+
+  const what = useField(before?.title ?? idea?.payload.name ?? '', (value) =>
+    value.trim() ? null : t('error.what'),
+  );
+  const [kind, setKind] = useState(kindOf(known?.kind ?? idea?.payload.kind));
+  const [day, setDay] = useState(placed?.day ?? suggested ?? '');
+  const [time, setTime] = useState(stop && !before?.anytime ? clockOf(stop, 'start') : '');
+  const [endTime, setEndTime] = useState(stop?.payload.end ? clockOf(stop, 'end') : '');
+  const [nights, setNights] = useState(
+    placed?.endDay ? Math.max(1, daysBetween(placed.day, placed.endDay)) : 1,
+  );
+  // Typing another place forgets where the last one was.
+  const [spot, setSpot] = useState<Spot>({
+    place: known?.place ?? '',
+    ...(known?.address && { address: known.address }),
+    ...(known?.latitude !== undefined && { latitude: known.latitude }),
+    ...(known?.longitude !== undefined && { longitude: known.longitude }),
+  });
+  const [looking, setLooking] = useState(false);
+  const near = trip.destinations[0];
+  const found = usePlaces(looking ? (spot.place ?? '') : '', near);
+  const [notes, setNotes] = useState(known?.notes ?? idea?.payload.notes ?? '');
+
+  const [status, setStatus] = useState(known?.status ?? 'planned');
+  const [confirmation, setConfirmation] = useState(known?.confirmation ?? '');
+  const link = useField(known?.link ?? '', (value) =>
+    !value.trim() || URL.canParse(webAddress(value)) ? null : t('error.link'),
+  );
+  const [number, setNumber] = useState(known?.number ?? '');
+  const [seat, setSeat] = useState(known?.seat ?? '');
+  const everyone = trip.people.map((person) => person.id);
+  const [people, setPeople] = useState<string[]>(known?.people ?? everyone);
+  const [more, setMore] = useState(
+    Boolean(known?.confirmation || known?.link || known?.people || known?.status),
+  );
+
+  const days = trip.days.map((item) => item.day);
+  const label = (value: string) => ({
+    value,
+    label: formats.day(value),
+    detail: formats.weekday(value),
+  });
+  const stay = kind === 'stay';
+  const journey = kind === 'flight' || kind === 'train';
+  const lastDay = days.at(-1);
+  const leaving = day
+    ? [
+        ...new Set([
+          ...(lastDay && lastDay > day ? days.filter((d) => d > day) : []),
+          addDays(day, nights),
+        ]),
+      ].sort()
+    : [];
+
+  const save = async () => {
+    if (!link.check()) {
+      setMore(true);
+      return false;
+    }
+    if (!what.check()) return false;
+    // A plan that lasts longer than a day keeps its length. A shorter one ends on the next time the
+    // clock shows its end, which `saveStop` works out.
+    const long = placed?.endDay && daysBetween(placed.day, placed.endDay) > 1;
+    await saveStop(
+      store,
+      trip,
+      {
+        title: what.value,
+        kind,
+        day: day || undefined,
+        time: time || (stay && day ? '15:00' : undefined),
+        endTime: endTime || (stay && day ? '11:00' : undefined),
+        endDay: day && (stay || long) ? addDays(day, nights) : undefined,
+        place: spot.place,
+        notes,
+        details: {
+          address: spot.address,
+          latitude: spot.latitude,
+          longitude: spot.longitude,
+          status: status === 'planned' ? undefined : status,
+          confirmation: confirmation.trim(),
+          link: link.value.trim() ? webAddress(link.value) : undefined,
+          number: journey ? number.trim() : undefined,
+          seat: journey ? seat.trim() : undefined,
+          people: people.length && people.length < everyone.length ? people : undefined,
+        },
+      },
+      { ...(stop ? { stop } : {}), ...(idea ? { idea } : {}) },
+    );
+    return true;
+  };
+  const existing = stop ?? idea;
+  const remove = async (id: string) => {
+    onClose();
+    await store.write(trip.zoneId, [{ kind: 'remove', id }]);
+    toast(t('common.deleted'), {
+      onUndo: () => void store.write(trip.zoneId, [{ kind: 'restore', id }]),
+    });
+  };
+  const heading = existing
+    ? stop || suggested
+      ? 'form.editStop'
+      : 'form.editIdea'
+    : suggested
+      ? 'form.newStop'
+      : 'form.newIdea';
+
+  return (
+    <FormSheet
+      open={open}
+      onClose={onClose}
+      title={t(heading)}
+      onSave={save}
+      {...(existing ? { onDelete: () => void remove(existing.id) } : {})}
+    >
+      <TextField
+        label={t('form.what')}
+        example={t(`example.${kind}`)}
+        autoComplete="off"
+        maxLength={300}
+        {...what.props}
+      />
+      <IconChoice
+        aria-label={t('form.kind')}
+        value={kind}
+        onValueChange={setKind}
+        items={stopKinds.map((value) => ({
+          value,
+          label: t(`kind.${value}`),
+          icon: kindIcons[value],
+        }))}
+      />
+      {journey && (
+        <FieldPair>
+          <TextField
+            label={t('form.number')}
+            example={t('form.numberExample')}
+            autoComplete="off"
+            autoCapitalize="characters"
+            maxLength={40}
+            value={number}
+            onChange={(event) => setNumber(event.target.value)}
+          />
+          <TextField
+            label={t('form.seat')}
+            autoComplete="off"
+            maxLength={40}
+            value={seat}
+            onChange={(event) => setSeat(event.target.value)}
+          />
+        </FieldPair>
+      )}
+      {days.length > 0 && (
+        <SelectField
+          label={t('form.when')}
+          value={day}
+          onValueChange={setDay}
+          items={[{ value: '', label: t('form.someday') }, ...days.map(label)]}
+        />
+      )}
+      {day && stay && (
+        <SelectField
+          label={t('form.leave')}
+          value={addDays(day, nights)}
+          onValueChange={(value) => setNights(daysBetween(day, value))}
+          items={leaving.map(label)}
+        />
+      )}
+      {day && (
+        <FieldPair>
+          <TimeField
+            label={t('form.time')}
+            value={time}
+            onValueChange={setTime}
+            locale={withRegion(locale)}
+            clearLabel={t('trip.anytime')}
+          />
+          <TimeField
+            label={t('form.endTime')}
+            value={endTime}
+            onValueChange={setEndTime}
+            locale={withRegion(locale)}
+            from={stay ? undefined : time || undefined}
+            clearLabel={t('form.noEnd')}
+          />
+        </FieldPair>
+      )}
+      <SuggestField
+        label={t('form.place')}
+        icon="pin"
+        maxLength={300}
+        value={spot.place ?? ''}
+        onValueChange={(place) => {
+          setLooking(true);
+          setSpot({ place });
+        }}
+        onPick={({ id }) => {
+          const place = found.items.find((item, index) => `${index}${item.name}` === id);
+          if (!place) return;
+          setLooking(false);
+          setSpot({
+            place: place.name,
+            ...(place.detail && { address: place.detail }),
+            ...(place.latitude !== undefined && { latitude: place.latitude }),
+            ...(place.longitude !== undefined && { longitude: place.longitude }),
+          });
+          if (!what.value.trim()) what.setValue(place.name);
+        }}
+        items={found.items.map((place, index) => ({
+          id: `${index}${place.name}`,
+          title: place.name,
+          ...(place.detail && { detail: place.detail }),
+        }))}
+        busy={found.busy}
+      />
+      {spot.address && <p className="hint">{spot.address}</p>}
+      <TextArea
+        label={t('form.notes')}
+        value={notes}
+        rows={2}
+        maxLength={4000}
+        onChange={(event) => setNotes(event.target.value)}
+      />
+      {day && more && (
+        <div className="a-form more arrive">
+          <Choices label={t('form.status')}>
+            {statuses.map((name) => (
+              <Chip key={name} pressed={status === name} onPressedChange={() => setStatus(name)}>
+                {t(`status.${name}`)}
+              </Chip>
+            ))}
+          </Choices>
+          {trip.people.length > 1 && (
+            <Choices label={t('form.who')}>
+              {trip.people.map((person) => (
+                <Chip
+                  key={person.id}
+                  pressed={people.includes(person.id)}
+                  onPressedChange={(on) =>
+                    setPeople(on ? [...people, person.id] : people.filter((id) => id !== person.id))
+                  }
+                >
+                  {person.payload.name}
+                </Chip>
+              ))}
+            </Choices>
+          )}
+          <TextField
+            label={t('form.confirmation')}
+            icon="ticket"
+            autoComplete="off"
+            maxLength={120}
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+          />
+          <TextField
+            label={t('form.link')}
+            inputMode="url"
+            autoComplete="off"
+            maxLength={2000}
+            {...link.props}
+          />
+        </div>
+      )}
+      {day && !more && (
+        <Button variant="ghost" className="more-toggle" onClick={() => setMore(true)}>
+          {t('form.details')}
+        </Button>
+      )}
+    </FormSheet>
+  );
+}
+
+/** The wall clock where the plan starts or ends, as a field keeps it. */
+function clockOf({ payload: { itineraryV1, ...times } }: StopRecord, which: 'start' | 'end') {
+  const zone = (which === 'end' && itineraryV1.endTimeZone) || itineraryV1.timeZone;
+  return localClock(times[which]!, zone);
+}
+
+/** People leave out the first part of an address. */
+const webAddress = (text: string) =>
+  /^https?:\/\//i.test(text.trim()) ? text.trim() : `https://${text.trim()}`;

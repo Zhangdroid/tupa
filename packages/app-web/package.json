@@ -1,0 +1,42 @@
+{
+  "name": "@tupa/app-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./form": "./src/form/index.tsx",
+    "./front": "./src/front/index.tsx",
+    "./i18n": "./src/i18n/index.tsx",
+    "./moment": "./src/moment/index.tsx",
+    "./moment.css": "./src/moment/moment.css",
+    "./parts": "./src/parts/index.tsx",
+    "./photo": "./src/photo/index.tsx",
+    "./records": "./src/records/index.ts",
+    "./records/browser": "./src/records/browser.ts",
+    "./records/replica": "./src/records/replica.ts",
+    "./scene": "./src/scene/index.tsx",
+    "./session": "./src/session/index.tsx",
+    "./settings": "./src/settings/index.tsx",
+    "./styles.css": "./src/styles.css",
+    "./world": "./src/world/index.tsx"
+  },
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
+    "@tupa/account": "workspace:*",
+    "@tupa/assistant": "workspace:*",
+    "@tupa/controls": "workspace:*",
+    "@tupa/scenes": "workspace:*",
+    "@tupa/schemas": "workspace:*",
+    "@tupa/sdk": "workspace:*",
+    "use-intl": "^4.16.2"
+  },
+  "devDependencies": {
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "react": "^19.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

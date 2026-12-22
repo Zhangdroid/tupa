@@ -16,6 +16,7 @@
     "./trip": "./src/trip.ts",
     "./reminder-dispatch": "./src/reminder-dispatch.ts",
     "./background-sync": "./src/background-sync.ts",
+    "./uuid": "./src/uuid.ts",
     "./sqlite-drivers": "./src/sqlite-drivers.ts",
     "./app-registry": "./src/app-registry.ts",
     "./privacy-review": "./src/privacy-review.ts",

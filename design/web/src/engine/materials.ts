@@ -49,6 +49,12 @@ export const setDark = (value: boolean) => {
   dark = value;
 };
 
+let onPhoto = false;
+/** A photo behind the page can have any brightness, so cards over it let less of it through. */
+export const setOnPhoto = (value: boolean) => {
+  onPhoto = value;
+};
+
 /** Picks the value for the current color scheme. */
 export const scheme = <T>(light: T, night: T): T => (dark ? night : light);
 
@@ -94,7 +100,9 @@ export const colors = {
 export const materials = {
   /** Cards: matte, no edge line, separated by a soft shadow. */
   panel: (): Material => ({
-    tint: scheme([0.972, 0.968, 0.948, 0.68], [1, 1, 1, 0.06]),
+    tint: onPhoto
+      ? scheme([0.972, 0.968, 0.948, 0.92], [0.1, 0.125, 0.118, 0.84])
+      : scheme([0.972, 0.968, 0.948, 0.68], [1, 1, 1, 0.06]),
     frost: 3,
     bz: 10,
     h: 0,

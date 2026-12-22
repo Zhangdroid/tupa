@@ -1,0 +1,434 @@
+@import './moment/moment.css';
+@import './faces.css';
+/* Layout shared by every app: settings and forms. The controls bring their own styles. */
+.a-settings {
+  max-width: 640px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 100%;
+  gap: 28px;
+}
+.a-section > h2 {
+  margin: 0 0 10px 24px;
+  font-size: 15px;
+  font-weight: 620;
+  color: var(--t-muted);
+}
+.a-section .t-card {
+  gap: 6px;
+  padding: 14px 24px;
+}
+.a-setting > span:first-child {
+  display: grid;
+  font-weight: 560;
+}
+.a-setting small {
+  font-size: 14px;
+  font-weight: 450;
+  color: var(--t-muted);
+}
+.a-setting .t-segmented {
+  width: 250px;
+  flex: none;
+}
+.a-setting .t-menu {
+  width: 178px;
+  flex: none;
+}
+@media (max-width: 480px) {
+  .a-setting:has(.t-segmented) {
+    display: grid;
+    gap: 10px;
+    padding: 10px 0;
+    justify-content: stretch;
+  }
+  .a-setting .t-segmented {
+    width: 100%;
+  }
+}
+
+.a-form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 0 4px;
+  border: 0;
+}
+.a-form:disabled {
+  opacity: 0.6;
+}
+.a-form-note {
+  font-size: 15px;
+  color: var(--t-muted);
+}
+.a-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+/* The line kept for a message already separates the fields. */
+.a-form .t-field:has(> .t-field-message) {
+  margin-bottom: -10px;
+}
+.a-choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.a-choices legend {
+  padding: 0 0 8px 2px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.a-choices > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Photos in a row that scrolls to the edge of the sheet */
+.a-photos > div {
+  flex-wrap: nowrap;
+  overflow: auto hidden;
+  overscroll-behavior-x: none;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+  margin: 0 -24px;
+  padding: 4px 24px;
+  scroll-padding: 24px;
+}
+.a-photos button {
+  position: relative;
+  flex: 0 0 116px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--t-surface-soft);
+  scroll-snap-align: start;
+}
+.a-photos button[aria-pressed='true'] {
+  outline: 2.5px solid var(--t-ink);
+  outline-offset: 1.5px;
+}
+.a-photos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.a-photos button svg {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 50%;
+  color: var(--t-on-ink);
+  background: var(--t-ink);
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 0.2s,
+    scale 0.35s var(--t-ease-pop);
+}
+.a-photos button[aria-pressed='true'] svg {
+  opacity: 1;
+  scale: 1;
+}
+.a-photos .a-credit {
+  margin-top: 8px;
+}
+.a-form-actions > p {
+  display: grid;
+  grid-template-rows: 0fr;
+  font-size: 14px;
+  color: var(--t-danger);
+  opacity: 0;
+  transition:
+    grid-template-rows 0.3s var(--t-ease-out),
+    opacity 0.2s;
+}
+.a-form-actions > p[data-shown] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.a-form-actions > p > span {
+  overflow: clip;
+}
+.a-form-actions > p[data-shown] > span {
+  padding-bottom: 12px;
+}
+.a-form-actions > div {
+  display: flex;
+  gap: 10px;
+}
+.a-form-actions .t-button {
+  width: auto;
+  flex: 1 0 auto;
+}
+.a-form-actions .t-primary {
+  flex: 2 1 0;
+}
+
+/* What appears settles into place once. It never moves what is already there. */
+.arrive {
+  animation: arrive 0.5s var(--t-ease-out) backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+/* A step to the next or the previous page of a series, while the buttons below stay. */
+.glide {
+  animation: glide 0.3s ease-out backwards;
+}
+.glide[data-back] {
+  --from: -28px;
+}
+@keyframes glide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 28px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrive,
+  .glide {
+    animation: none;
+  }
+}
+
+/* Illustration */
+.a-scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 0.35s;
+  /* Pages change around the picture. Its grains fly on by themselves. */
+  view-transition-name: a-scene;
+}
+::view-transition-old(a-scene) {
+  display: none;
+}
+::view-transition-new(a-scene) {
+  animation: none;
+}
+/* The picture lies behind the page, whose snapshot would cover it. */
+::view-transition-group(root) {
+  z-index: -1;
+}
+/* A named part that only one of the two pages has comes and goes with the words. */
+::view-transition-old(*):only-child {
+  animation-duration: 0.14s;
+}
+::view-transition-new(*):only-child {
+  animation-delay: 0.1s;
+}
+.a-scene[data-hidden] {
+  opacity: 0;
+}
+.a-sync-note {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.a-empty {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 44px 0;
+  text-align: center;
+}
+.a-empty p {
+  margin: 6px 0 22px;
+  color: var(--t-muted);
+}
+/* The pages before someone signs in. */
+.a-welcome {
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding: 0 max(20px, env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom));
+}
+.a-welcome-scene {
+  touch-action: pan-y;
+  cursor: grab;
+  min-height: 240px;
+  margin: 0 calc(-1 * max(20px, env(safe-area-inset-left)));
+}
+.a-welcome-text {
+  display: grid;
+  gap: 24px;
+}
+.a-welcome h1 {
+  white-space: pre-line;
+}
+.a-welcome-text p {
+  min-height: 3em;
+  margin-top: 12px;
+  color: var(--t-muted);
+}
+.a-dots {
+  display: flex;
+  gap: 6px;
+}
+.a-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--t-outline);
+  transition:
+    width 0.4s var(--t-ease-out),
+    background 0.3s;
+}
+.a-dots [data-on] {
+  width: 22px;
+  background: var(--t-ink);
+}
+.a-welcome-actions {
+  display: grid;
+  gap: 4px;
+}
+.a-sign-in-scene {
+  height: clamp(160px, 32svh, 300px);
+}
+.a-sign-in .ta-page {
+  min-height: 0;
+}
+
+.a-front {
+  min-height: 100svh;
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr);
+}
+.a-front > div {
+  width: 100%;
+  min-height: 0;
+  padding-block: 0;
+}
+.a-front > header a {
+  view-transition-name: a-brand;
+}
+.a-front > footer {
+  view-transition-name: a-footer;
+}
+.a-front > header {
+  justify-content: space-between;
+}
+
+/* The server and the options stay on one line. */
+.a-front > footer {
+  flex-wrap: nowrap;
+  gap: 12px;
+  white-space: nowrap;
+}
+.a-front > footer p {
+  min-width: 0;
+}
+.a-front > footer p span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (min-width: 960px) {
+  .a-front {
+    --ta-door: 27%;
+  }
+  .a-front > :is(header, footer) {
+    max-width: 1320px;
+    padding-inline: 48px;
+  }
+  .a-welcome,
+  .a-sign-in {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: grid;
+    grid-template: none / 1fr 1fr;
+    align-items: center;
+    gap: 48px;
+    padding: 48px;
+  }
+  /* A picture beside the text, not a poster: the grains around it reach over the page. */
+  .a-welcome-scene,
+  .a-sign-in-scene {
+    height: min(58svh, 560px);
+    margin: 0;
+    /* It stands on the ground line, at the end of the padding. */
+    align-self: end;
+    margin-bottom: calc(-48px - max(0px, 100svh - 640px) * 0.11);
+  }
+  /* Only a doorway lets light fall on the floor. */
+  .a-front .ta-ground i {
+    display: block;
+    visibility: hidden;
+  }
+  .a-front[data-door] .ta-ground i {
+    visibility: visible;
+  }
+}
+
+/* Photos */
+.a-credit {
+  font-size: 12px;
+  color: var(--t-muted);
+}
+.a-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--t-line);
+  text-underline-offset: 3px;
+}
+.a-world-credit {
+  max-width: 640px;
+  margin: 28px auto 0;
+  padding: 0 24px;
+}
+
+/* People. A color outside the tokens, because it tells one person from another at this size. */
+.a-face {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+}
+.a-faces {
+  display: inline-flex;
+}
+.a-faces .a-face + .a-face {
+  margin-left: -8px;
+}
+
+/* The weather of a day, behind the top of its card. The card needs `isolation: isolate`. */
+.a-day-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.a-day-sky canvas {
+  display: block;
+  width: 100%;
+  height: 150px;
+  mask: linear-gradient(#000 55%, transparent);
+}
+
+/* The top right corner of every app: ask, and settings. */
+.a-corner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

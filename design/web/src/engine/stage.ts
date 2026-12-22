@@ -1,5 +1,5 @@
 import { tokens } from '../../../tokens/generated/tokens';
-import { type Canvases, type Frame, Glass, type Scene } from './glass';
+import { type Canvases, type Frame, Glass, type PhotoShade, type Scene } from './glass';
 import {
   type GlassItem,
   grow,
@@ -8,6 +8,7 @@ import {
   materials,
   rgb,
   setDark,
+  setOnPhoto,
   type Shape,
 } from './materials';
 import { clamp, onSpringStart, Spring, stepSprings } from './motion';
@@ -69,7 +70,8 @@ let last = 0;
 let time = 8;
 let slow = 0;
 let fast = 0;
-let photo: HTMLCanvasElement | ImageBitmap | null = null;
+let photo: HTMLCanvasElement | null = null;
+let shade: PhotoShade | undefined;
 
 export const wake = (ms = 120) => {
   if (!main) return;
@@ -86,9 +88,11 @@ const used = () => wake(650);
 
 const register = <T>(set: Set<T>, value: T): Remove => {
   set.add(value);
+  sorted = false;
   wake();
   return () => {
     set.delete(value);
+    sorted = false;
     wake();
   };
 };
@@ -148,9 +152,11 @@ const layerOf = (element: Element): Layer | 'dock' => {
 export const addGlass = (element: HTMLElement, kind: GlassKind): Remove => {
   const entry = { kind, layer: layerOf(element) };
   elements.set(element, entry);
+  sorted = false;
   wake();
   return () => {
     if (elements.get(element) === entry) elements.delete(element);
+    sorted = false;
     wake();
   };
 };
@@ -224,22 +230,60 @@ const cutOff = (element: HTMLElement, item: GlassItem | null): GlassItem | null 
   const body = item && element.parentElement?.closest('.t-sheet-body,.t-grow,[data-grows]');
   return body ? { ...item, clip: shapeOf(body) } : item;
 };
-const collect = (from: Set<Drawing>, layer: Drawing['layer']) =>
+/** Whether an element belongs to `sheet` itself, not to one above or below it. */
+const isIn = (element: Element, sheet: Element | undefined) =>
+  !sheet || element.closest('dialog') === sheet;
+const collect = (from: Set<Drawing>, layer: Drawing['layer'], sheet?: Element) =>
   [...from]
-    .filter((entry) => entry.layer === layer)
+    .filter((entry) => entry.layer === layer && isIn(entry.element, sheet))
     .map(({ element, callback }) => cutOff(element, callback()))
     .filter(isItem);
-const collectElements = (layer: Layer, wanted: (kind: GlassKind) => boolean) =>
+const collectElements = (
+  layer: Layer,
+  wanted: (kind: GlassKind, element: Element) => boolean,
+  sheet?: Element,
+) =>
   [...elements]
-    .filter(([, entry]) => entry.layer === layer && wanted(entry.kind))
+    .filter(
+      ([element, entry]) =>
+        entry.layer === layer && wanted(entry.kind, element) && isIn(element, sheet),
+    )
     .map(([element, { kind }]) => cutOff(element, withFade(element, elementGlass(element, kind))))
     .filter(isItem);
+
+/**
+ * A card that holds no other glass is drawn by the page itself. On a photo it costs nothing while the
+ * page scrolls, and inside `data-still` it cannot fall behind a part that stays on the screen.
+ */
+let sorted = false;
+const sortCards = () => {
+  if (sorted) return;
+  sorted = true;
+  const others = [
+    ...[...elements].filter(([, { kind }]) => kind !== 'panel' && kind !== 'ghost'),
+    ...[...drawings, ...lenses].map((entry) => [entry.element] as const),
+    ...[...menus].map((menu) => [menu.root] as const),
+  ];
+  for (const [card, { kind, layer }] of elements) {
+    if (kind !== 'panel') continue;
+    const plain =
+      layer === 'page' &&
+      Glass.ok &&
+      (Boolean(photo) || card.closest('[data-still]') !== null) &&
+      !others.some(([element]) => card.contains(element));
+    card.toggleAttribute('data-plain', plain);
+  }
+};
+const isPlain = (element: Element) => element.hasAttribute('data-plain');
 
 const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): Frame => {
   const angle = -2.16 + (light / innerWidth - 0.5) * 0.9;
   const menu = [...menus].find((item) => item.isLive());
   const menuGlass = [...menus].map((item) => item.glass()).find((items) => items.length) ?? [];
-  const sheet = [...sheets].find((item) => item.element.open);
+  // A sheet can open another one, which then takes its place.
+  const sheet = [...sheets].find(
+    ({ element }) => element.open && !element.querySelector('dialog[open]'),
+  );
   const hasSize = (item: GlassItem) => item.s[0]![2] > 0;
   return {
     scenes,
@@ -252,8 +296,10 @@ const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): 
     ly: Math.sin(angle),
     main: root,
     dockRoot: dock?.root,
+    photo: Boolean(photo),
+    plain: collectElements('page', (kind, element) => kind === 'panel' && isPlain(element)),
     panels: [
-      ...collectElements('page', (kind) => kind === 'panel'),
+      ...collectElements('page', (kind, element) => kind === 'panel' && !isPlain(element)),
       ...collectElements('page', (kind) => kind === 'bar'),
     ],
     controls: [
@@ -271,12 +317,12 @@ const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): 
     sheetCtl: sheet
       ? [
           // A card registers after what is in it, and has to lie below it.
-          ...collectElements('sheet', (kind) => kind === 'panel'),
-          ...collectElements('sheet', (kind) => kind !== 'panel'),
-          ...collect(drawings, 'sheet'),
+          ...collectElements('sheet', (kind) => kind === 'panel', sheet.element),
+          ...collectElements('sheet', (kind) => kind !== 'panel', sheet.element),
+          ...collect(drawings, 'sheet', sheet.element),
         ].filter(hasSize)
       : [],
-    sheetLens: sheet ? collect(lenses, 'sheet').filter(hasSize) : [],
+    sheetLens: sheet ? collect(lenses, 'sheet', sheet.element).filter(hasSize) : [],
   };
 };
 
@@ -291,10 +337,13 @@ const watchSpeed = (elapsed: number) => {
   }
 };
 
+/** Whether a scene on the page moved in the last frame. */
+let live = false;
 function frame(timestamp: number) {
   request = 0;
   if (document.hidden || !main) return;
   inFrame = true;
+  sortCards();
   const elapsed = timestamp - last;
   const dt = clamp(elapsed / 1000, 0.001, 0.1);
   last = timestamp;
@@ -306,8 +355,15 @@ function frame(timestamp: number) {
   time += dt * 0.55;
   setDark(prefersDark());
   for (const callback of frameCallbacks) callback(dt);
-  const animating = document.getAnimations().some((animation) => animation.playState === 'running');
-  let live = false;
+  // A new resolution empties the canvases, so change it before drawing and never after.
+  if (moving || live) watchSpeed(elapsed);
+  const animating = document.getAnimations().some(
+    ({ playState, effect }) =>
+      playState === 'running' &&
+      // Pages that change are pictures, and the glass in them is already drawn.
+      !(effect instanceof KeyframeEffect && effect.pseudoElement?.startsWith('::view-transition')),
+  );
+  live = false;
   busy = moving || lighting || animating;
   if (Glass.ok) {
     const visible = visibleScenes();
@@ -318,7 +374,6 @@ function frame(timestamp: number) {
     dock?.glass();
     for (const menu of menus) menu.glass();
   }
-  if (moving || live) watchSpeed(elapsed);
   inFrame = false;
   if (moving || lighting || animating || live || performance.now() < awakeUntil) {
     request = requestAnimationFrame(frame);
@@ -374,17 +429,24 @@ export const onSchemeChange = (listener: () => void): Remove => {
 };
 
 /* What is behind the page */
+/** A photo without words on it is only toned down in the dark. */
+export const shadeOf = (words: PhotoShade | undefined): PhotoShade =>
+  words ?? { from: -innerHeight, strength: prefersDark() ? 0.4 : 0 };
 const paintBehind = () => {
+  sorted = false;
+  setOnPhoto(Boolean(photo));
   document.documentElement.toggleAttribute('data-photo', Boolean(photo));
   if (!Glass.ok) return;
-  if (photo) Glass.photo(photo);
-  else Glass.page(rgb(tokens.color.page[prefersDark() ? 'dark' : 'light']));
+  const { light, dark } = tokens.color.page;
+  Glass.page(rgb(prefersDark() ? dark : light), rgb(dark));
+  Glass.photo(photo, shadeOf(shade));
+  wake(120);
 };
-/** Shows a photo behind the page instead of the plain page color. */
-export const setPhoto = (image: typeof photo) => {
+/** Tells the glass which photo the page shows behind it. */
+export const setPhoto = (image: typeof photo, words?: PhotoShade) => {
   photo = image;
+  shade = words;
   paintBehind();
-  wake();
 };
 
 const listen = (root: HTMLElement, signal: AbortSignal) => {

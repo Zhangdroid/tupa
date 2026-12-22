@@ -3,6 +3,7 @@ import type { VectorLookup } from '../memory/search';
 import type { MemoryConfig } from '../memory/engine';
 import type { Models } from '../ai/service';
 import type { RecordCatalog } from '@tupa/schemas/catalog';
+import type { World } from '../world/contracts';
 import type { DB, Storage } from '../storage/contracts';
 export type { DB, Storage, Arg, Statement } from '../storage/contracts';
 export interface Platform {
@@ -11,6 +12,8 @@ export interface Platform {
   memory?: MemoryConfig;
   vectorLookup?: VectorLookup;
   catalog?: RecordCatalog;
+  /** Photos, places and weather. A missing source is a feature apps leave out. */
+  world?: World;
   shareOrigin?: string | undefined;
   origin?: string | undefined;
   // The frontend page where an owner approves an AI client. Enables OAuth.

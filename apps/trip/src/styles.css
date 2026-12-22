@@ -1,0 +1,1350 @@
+@import './plan/sky.css';
+/* Screens of Trip. Controls, settings and forms bring their own styles. */
+:root {
+  --side: max(20px, env(safe-area-inset-left));
+  --dock-room: calc(118px + env(safe-area-inset-bottom));
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+b {
+  font-weight: 660;
+}
+h1 {
+  font-weight: 740;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.facts {
+  color: var(--t-muted);
+}
+.facts > span + span::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 10px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+.hint {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+
+/* The name of a trip and the greeting. On a photo they stand at the bottom of it. */
+.head {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  color: var(--t-ink);
+}
+.greeting {
+  font-size: clamp(18px, 1.1vw + 13px, 22px);
+  font-weight: 560;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+/* What matters stands out, the rest of the sentence steps back. */
+.greeting p {
+  color: var(--t-muted);
+}
+.greeting :is(b, button) {
+  font: inherit;
+  font-weight: 660;
+  color: var(--t-ink);
+}
+.greeting button {
+  text-align: left;
+}
+.greeting[data-first] p {
+  animation: greet 0.9s calc(0.35s + var(--i) * 0.45s) var(--t-ease-out) backwards;
+}
+@keyframes greet {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .greeting[data-first] p {
+    animation: none;
+  }
+}
+
+/* Home */
+.home {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: calc(22px + env(safe-area-inset-top)) var(--side) var(--dock-room);
+}
+.mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.mast p {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--t-muted);
+}
+.home-scene {
+  height: min(50svh, 480px);
+  margin: 0 calc(-1 * var(--side));
+}
+.home-empty > div:last-child {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.home-empty .t-button {
+  margin-top: 14px;
+}
+.posters,
+.posters > div {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.posters > div > h2 {
+  margin-top: 16px;
+}
+.home > :is(.a-sync-note, .a-credit) {
+  margin-top: 22px;
+}
+
+/* A trip is its photo. The words lie on a shade of the dark page color. */
+.poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 230px;
+  padding: 16px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--t-radius-card);
+  color: var(--t-ink);
+  background: var(--t-stone);
+  box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--t-shade) 35%, transparent);
+  transition: scale 0.35s var(--t-ease-out);
+}
+.poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      transparent 32%,
+      color-mix(in srgb, var(--t-shade) 62%, transparent) 66%,
+      color-mix(in srgb, var(--t-shade) 86%, transparent)
+    ),
+    linear-gradient(color-mix(in srgb, var(--t-shade) 34%, transparent), transparent 32%);
+}
+.poster[data-feature] {
+  min-height: min(560px, calc(100svh - 210px));
+}
+.poster:active {
+  scale: 0.985;
+}
+.poster-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 1.2s var(--t-ease-out);
+}
+@media (hover: hover) {
+  .poster:hover .poster-photo {
+    scale: 1.035;
+  }
+}
+.poster-link {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.poster-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 14px;
+  white-space: nowrap;
+  border-radius: 17px;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--t-shade) 50%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  pointer-events: auto;
+}
+.poster-words {
+  display: grid;
+  gap: 2px;
+  padding: 0 6px 4px;
+  pointer-events: none;
+}
+.poster-words p {
+  font-size: 14px;
+  font-weight: 600;
+}
+.poster-words h2 {
+  font-size: 32px;
+  font-weight: 740;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.poster[data-feature] h2 {
+  font-size: clamp(38px, 3vw + 14px, 54px);
+}
+.next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  margin: 14px -6px -4px;
+  padding: 11px 14px 11px 11px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--t-shade) 46%, transparent);
+  backdrop-filter: blur(20px) saturate(1.4);
+  pointer-events: auto;
+}
+.next > span:not(.stop-mark) {
+  display: grid;
+}
+.next > span:nth-child(3) {
+  justify-items: end;
+}
+.next b {
+  line-height: 1.3;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.next small {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.next time {
+  font-weight: 660;
+}
+.next > svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Finished trips */
+.past summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-top: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.past summary::-webkit-details-marker {
+  display: none;
+}
+summary > svg:last-child {
+  width: 20px;
+  height: 20px;
+  transition: rotate 0.3s var(--t-ease-out);
+}
+details[open] > summary > svg:last-child {
+  rotate: 180deg;
+}
+.past a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 0;
+}
+.past a > span:nth-child(2) {
+  display: grid;
+}
+.past a > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--t-muted);
+}
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--t-surface-soft);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The picture stands right of the middle in a drawing. */
+.thumb img[data-drawn] {
+  object-position: 74% 50%;
+}
+
+/* Trip. Its photo grows out of the poster on the first screen. */
+:root:has(.trip[data-photo]) .t-photo {
+  view-transition-name: trip-photo;
+}
+/* The shade darkens the photo while it grows. In the picture of the page it would lie under it. */
+:root:has(.trip[data-photo]) .t-photo-shade {
+  view-transition-name: trip-shade;
+}
+::view-transition-group(trip-shade) {
+  z-index: -1;
+}
+::view-transition-new(trip-shade):only-child {
+  animation-delay: 0s;
+  animation-timing-function: ease-out;
+}
+::view-transition-old(trip-shade):only-child {
+  animation-duration: 0.14s;
+}
+/* The words lie over the photo, so they cannot stay in the picture of the page behind it. */
+.trip[data-photo] {
+  view-transition-name: trip-words;
+}
+::view-transition-old(trip-words) {
+  animation-duration: 0.14s;
+}
+/* The words wait until the photo is almost in place. */
+::view-transition-new(trip-words):only-child {
+  animation-delay: 0.22s;
+}
+::view-transition-group(trip-photo) {
+  z-index: -1;
+  /* Other parts stay where they are, see the controls. This one travels. */
+  animation: revert;
+  animation-duration: 0.5s;
+  animation-timing-function: var(--t-ease-out);
+}
+::view-transition-image-pair(trip-photo) {
+  overflow: clip;
+  border-radius: 24px;
+}
+::view-transition-old(trip-photo),
+::view-transition-new(trip-photo) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+/* The new picture fades in over the old one, so that the page never shines through both. */
+::view-transition-old(trip-photo) {
+  animation: trip-photo-out 0.36s both;
+  mix-blend-mode: normal;
+}
+/* Without a photo on the trip, the poster leaves on its own. */
+::view-transition-old(trip-photo):only-child {
+  animation-duration: 0.2s;
+}
+::view-transition-new(trip-photo) {
+  animation: trip-photo-in 0.24s ease-out both;
+  mix-blend-mode: normal;
+}
+@keyframes trip-photo-out {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes trip-photo-in {
+  from {
+    opacity: 0;
+  }
+}
+.trip {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 var(--side) var(--dock-room);
+}
+.trip-bar {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  pointer-events: none;
+}
+/* What scrolls below fades out before it reaches the top. */
+.trip-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -24px;
+  z-index: -1;
+  background: linear-gradient(var(--t-page) 30%, transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.trip[data-photo] .trip-bar::before {
+  background: linear-gradient(color-mix(in srgb, var(--t-shade) 86%, transparent) 20%, transparent);
+}
+.trip-bar[data-scrolled]::before {
+  opacity: 1;
+}
+.trip-bar > * {
+  pointer-events: auto;
+}
+.trip-bar > b {
+  display: grid;
+  justify-items: center;
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 0.2s,
+    translate 0.35s var(--t-ease-out);
+}
+.trip-bar > b > span {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 18px;
+  border-radius: 22px;
+  line-height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trip-bar[data-scrolled] > b {
+  opacity: 1;
+  translate: 0;
+}
+.round {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+}
+.round svg {
+  width: 22px;
+  height: 22px;
+}
+/* Frosted like the toolbar, because the page moves below it. */
+.round,
+.trip-bar > b > span,
+.trip-bar .a-corner .t-icon-only,
+.day-rail {
+  background: color-mix(in srgb, var(--t-page) 70%, transparent);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+.trip-scene {
+  height: clamp(200px, 30svh, 280px);
+  margin: 0 calc(-1 * var(--side));
+}
+.trip-facts {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--t-ink);
+  margin-bottom: -8px;
+}
+.trip-head {
+  display: grid;
+  align-content: end;
+  gap: 24px;
+  padding-top: calc(76px + env(safe-area-inset-top));
+}
+.trip[data-photo]:not([data-inner]) .trip-title {
+  min-height: calc(74svh - 76px);
+  display: grid;
+  align-content: end;
+}
+.trip[data-inner] .trip-title {
+  padding-top: 32px;
+}
+.trip-body {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+.trip[data-inner] .trip-body {
+  margin-top: 24px;
+}
+.trip[data-photo] .trip-body > .a-sync-note {
+  color: var(--t-on-photo);
+  text-align: center;
+}
+
+/* What else is in the trip */
+.tiles {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 10px;
+}
+.tile.t-card {
+  padding: 0;
+  border-radius: 26px;
+}
+.tile a {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  height: 100%;
+  padding: 13px 16px;
+}
+.tile span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--t-muted);
+}
+.tile span svg {
+  width: 20px;
+  height: 20px;
+  color: var(--t-ink);
+}
+.tile b {
+  white-space: nowrap;
+  font-size: 19px;
+}
+.tile em {
+  display: none;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 1.35;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  color: var(--t-muted);
+}
+.tile .budget {
+  height: 5px;
+  margin: 2px 0 0;
+}
+
+/* Days, one after another */
+.stream {
+  display: grid;
+  gap: 14px;
+}
+.day.t-card {
+  position: relative;
+  isolation: isolate;
+  padding: 18px 20px;
+  gap: 16px;
+  scroll-margin-top: calc(72px + env(safe-area-inset-top));
+}
+.day-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.day details {
+  display: grid;
+  gap: 0;
+}
+.day details > :nth-child(n + 2) {
+  margin-top: 16px;
+}
+summary.day-head {
+  cursor: pointer;
+  list-style: none;
+}
+summary.day-head::-webkit-details-marker {
+  display: none;
+}
+.day-number {
+  min-width: 44px;
+  font-size: 38px;
+  font-weight: 740;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.day-head > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  line-height: 1.3;
+}
+.day-head small {
+  white-space: nowrap;
+}
+.day-head .t-button {
+  margin: 0 -14px 0 0;
+  padding: 0 14px;
+}
+.forecast {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 650;
+}
+.forecast small {
+  font-weight: 500;
+}
+.night {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  margin-bottom: -8px;
+  font-size: 15px;
+  text-align: left;
+  color: var(--t-muted);
+}
+.night svg {
+  width: 22px;
+  height: 22px;
+  margin: 0 13px;
+}
+
+/* The days in short, floating beside the add button */
+.day-rail {
+  position: fixed;
+  z-index: 13;
+  left: 16px;
+  right: 96px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  height: 64px;
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--t-shade) 32%, transparent);
+  opacity: 0;
+  translate: 0 20px;
+  scale: 0.96;
+  transition:
+    opacity 0.25s,
+    translate 0.5s var(--t-ease-out),
+    scale 0.5s var(--t-ease-out);
+}
+.day-rail[data-shown] {
+  opacity: 1;
+  translate: 0;
+  scale: 1;
+}
+.day-rail > div {
+  position: relative;
+  display: flex;
+  flex: 1;
+  overflow: auto hidden;
+  overscroll-behavior-x: none;
+  scrollbar-width: none;
+  padding: 5px;
+}
+.day-rail button {
+  position: relative;
+  flex: 1 0 44px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: 27px;
+  transition: color 0.2s;
+}
+.day-rail small {
+  font-size: 12px;
+  line-height: 1.2;
+  transition: color 0.2s;
+}
+.day-rail b {
+  font-size: 18px;
+  line-height: 1.2;
+}
+.day-rail [data-empty] b {
+  font-weight: 500;
+}
+.day-rail [aria-current],
+.day-rail [aria-current] small {
+  color: var(--t-on-ink);
+}
+.day-rail [data-today]::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.day-rail i {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  bottom: 5px;
+  width: var(--span);
+  border-radius: 27px;
+  background: var(--t-ink);
+  transform: translateX(var(--at));
+  transition: transform 0.45s var(--t-ease-pop);
+}
+/* The panel of the add button opens over the days, and so does every sheet. */
+:root:has(:is(.t-add-toggle[aria-expanded='true'], dialog[open])) .day-rail {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Timeline: a hairline runs from mark to mark, and free time takes up room on it. */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  --mark: 48px;
+}
+.timeline li {
+  position: relative;
+}
+.stop-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.stop {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: var(--mark) 1fr;
+  gap: 14px;
+  text-align: left;
+}
+.stop-mark {
+  position: relative;
+  width: 30px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+}
+.timeline .stop-mark {
+  width: var(--mark);
+}
+.stop-mark img {
+  position: absolute;
+  inset: 0 0 auto;
+  width: var(--mark);
+  height: var(--mark);
+  border-radius: 14px;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 0.4s,
+    transform 0.4s var(--t-ease-out);
+}
+.stop-mark svg.t-icon {
+  transition: opacity 0.4s;
+}
+.stop-mark[data-pictured] img {
+  opacity: 1;
+  transform: none;
+}
+.stop-mark[data-pictured] svg.t-icon {
+  opacity: 0;
+}
+.stop:has(.stop-mark[data-pictured]) {
+  min-height: 60px;
+}
+.stop-mark svg.t-icon {
+  width: 26px;
+  height: 26px;
+}
+.stop-text {
+  display: grid;
+  gap: 1px;
+  padding-bottom: 8px;
+}
+.stop-time {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.stop-text b {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.stop-text small:empty {
+  display: none;
+}
+.stop-text em {
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--t-muted);
+}
+.stop-go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 2px -8px 0 0;
+  border-radius: 50%;
+  color: var(--t-muted);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.stop-go svg {
+  width: 22px;
+  height: 22px;
+}
+@media (hover: hover) {
+  .stop-go:hover {
+    background: var(--t-surface-soft);
+    color: var(--t-ink);
+  }
+}
+.timeline li:has(+ li:not([data-open]) .stop) .stop-row::after,
+.timeline-gap::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--mark) / 2 - 0.5px);
+  bottom: 0;
+  width: 1px;
+  background: var(--t-line);
+}
+.timeline .stop-row::after {
+  top: 38px;
+}
+.timeline .stop-row:has([data-pictured])::after {
+  top: 54px;
+}
+.timeline-gap::before {
+  top: 0;
+  bottom: 4px;
+}
+.timeline-gap:has(+ .journey)::before,
+.timeline li:has(.journey) + li .timeline-gap::before {
+  display: none;
+}
+.timeline-gap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--mark) + 14px);
+  font-size: 13px;
+  color: var(--t-muted);
+}
+/* The present is a small light on the line. */
+.timeline-now {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-ink);
+}
+.timeline-now::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--mark) / 2 - 4px);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--t-lit);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--t-lit) 26%, transparent);
+}
+/* What is over steps back, and can still be read. */
+.timeline [data-past] {
+  opacity: 0.82;
+}
+.timeline [data-during] .stop-time {
+  color: var(--t-ink);
+}
+.timeline [data-open] {
+  margin-top: 14px;
+}
+
+/* A flight or a train. The colors are those of the sky at both ends of it, so they are outside the
+   tokens. Every sky is dark enough for white words. */
+.journey {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 24px;
+  color: var(--t-on-photo);
+  text-align: left;
+  background: linear-gradient(var(--from));
+}
+.journey::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(var(--to));
+  mask: linear-gradient(90deg, transparent 20%, #000 80%);
+}
+.journey[data-from='night'] {
+  --from: var(--night);
+}
+.journey[data-from='dawn'] {
+  --from: var(--dawn);
+}
+.journey[data-from='day'] {
+  --from: var(--day);
+}
+.journey[data-from='dusk'] {
+  --from: var(--dusk);
+}
+.journey[data-to='night'] {
+  --to: var(--night);
+}
+.journey[data-to='dawn'] {
+  --to: var(--dawn);
+}
+.journey[data-to='day'] {
+  --to: var(--day);
+}
+.journey[data-to='dusk'] {
+  --to: var(--dusk);
+}
+.journey small,
+.journey .status {
+  color: inherit;
+}
+.journey-way {
+  display: grid;
+  grid-template-columns: 1fr 96px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+}
+.journey-way > span {
+  display: grid;
+  gap: 4px;
+}
+.journey-way > span:last-child {
+  justify-items: end;
+  text-align: right;
+}
+.journey-way b {
+  font-size: 19px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.journey-way time {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.journey-arc {
+  position: relative;
+  justify-items: center;
+}
+.journey-arc > svg:first-child {
+  width: 96px;
+  overflow: visible;
+  fill: var(--t-on-photo);
+}
+.journey-arc path {
+  stroke: color-mix(in srgb, var(--t-on-photo) 70%, transparent);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1 4;
+  fill: none;
+}
+.journey-arc > .t-icon {
+  position: absolute;
+  top: -6px;
+  width: 26px;
+  height: 26px;
+  color: var(--t-on-photo);
+}
+.journey-arc .t-icon path {
+  stroke: none;
+  fill: currentColor;
+}
+.journey-arc .t-icon .t-lit {
+  fill: var(--t-lit);
+}
+.journey-more {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  font-size: 14px;
+  background: color-mix(in srgb, var(--t-shade) 24%, transparent);
+}
+
+/* Ideas */
+.ideas,
+.list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.ideas li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.idea {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: start;
+  padding: 14px 0;
+  text-align: left;
+}
+.idea svg {
+  margin-top: 2px;
+  width: 22px;
+  height: 22px;
+}
+.idea span {
+  display: grid;
+}
+.idea b {
+  font-size: 17px;
+}
+.idea small {
+  white-space: pre-line;
+}
+
+/* A button without a surface lines its text up with the edge of the page. */
+:is(.ideas li, .owed-row) > .t-button {
+  margin-right: -22px;
+}
+
+/* Money */
+.money {
+  display: grid;
+  gap: 30px;
+}
+.spent {
+  color: var(--t-muted);
+}
+.spent strong {
+  display: block;
+  font-size: clamp(42px, 13vw, 64px);
+  font-weight: 740;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--t-ink);
+}
+.budget {
+  height: 8px;
+  margin: 14px 0 10px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--t-recess);
+}
+.budget i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--t-ink);
+  transition: width 0.7s var(--t-ease-out);
+}
+.budget[data-over] i {
+  background: var(--t-danger);
+}
+.budget-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.owed {
+  display: grid;
+  gap: 10px;
+  padding: 16px 0;
+  border-block: 1px solid var(--t-line);
+}
+.owed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.owed-row > span {
+  display: grid;
+}
+.owed-row b {
+  font-size: 20px;
+}
+.line {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  text-align: left;
+}
+.line > span:first-child {
+  display: grid;
+}
+.line > span:last-child {
+  flex: none;
+  font-weight: 640;
+}
+
+/* To-do list */
+.list {
+  display: grid;
+  gap: 16px;
+}
+.list header p {
+  color: var(--t-muted);
+}
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+}
+.quiet {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  color: var(--t-muted);
+}
+.list form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.page {
+  padding: calc(56px + env(safe-area-inset-top)) var(--side) var(--dock-room);
+}
+
+/* Forms */
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: var(--t-surface-soft);
+  font-weight: 600;
+  font-size: 15px;
+}
+.person i {
+  font-style: normal;
+  color: var(--t-muted);
+}
+.a-choices .t-field {
+  flex: 1 0 100%;
+}
+.more-toggle {
+  justify-self: start;
+  margin-left: -22px;
+}
+.amount {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  align-items: start;
+  gap: 12px;
+}
+
+@media (min-width: 960px) {
+  .home {
+    padding: 48px 48px 110px;
+  }
+  .mast {
+    margin-bottom: 26px;
+  }
+  .posters {
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+  .posters > :only-child {
+    grid-column: 1 / -1;
+  }
+  .posters > div > h2:first-child {
+    margin: 0;
+  }
+  .poster[data-feature] {
+    position: sticky;
+    top: 24px;
+    height: min(640px, calc(100svh - 190px));
+    min-height: 0;
+  }
+  .home-scene {
+    margin: 0;
+  }
+  /* The photo and what matters now stay on the left while the days go by on the right. */
+  .trip {
+    max-width: 1320px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+    column-gap: 64px;
+    padding: 0 48px 120px;
+    align-items: start;
+  }
+  .trip-bar {
+    left: max(0px, 50vw - 660px);
+    right: max(652px, 50vw - 8px);
+    padding: 24px 0 24px 48px;
+  }
+  .trip-head {
+    position: sticky;
+    top: 0;
+    min-height: 100svh;
+    padding: 96px 0 40px;
+  }
+  .trip[data-photo]:not([data-inner]) .trip-title {
+    min-height: 0;
+  }
+  .trip-scene {
+    height: min(40svh, 400px);
+    margin: 0;
+  }
+  .tile em {
+    display: block;
+  }
+  .tile .budget {
+    margin-top: 8px;
+  }
+  .trip-body,
+  .trip[data-inner] .trip-body {
+    margin-top: 24px;
+  }
+  .day.t-card {
+    padding: 22px 26px;
+    scroll-margin-top: 24px;
+  }
+  .day-rail {
+    left: auto;
+    right: 108px;
+    width: min(420px, 40vw);
+  }
+}
+
+/* One plan */
+.sight {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.sight img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  background: var(--t-surface-soft);
+  object-fit: cover;
+}
+.sight p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.sight small {
+  font-size: 12.5px;
+  color: var(--t-muted);
+}
+.sight small a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.stop-facts {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+.stop-facts > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.stop-facts dd {
+  display: grid;
+  justify-items: start;
+  margin: 0;
+  white-space: pre-line;
+}
+.stop-facts button {
+  font: inherit;
+  letter-spacing: 0.04em;
+}
+.stop-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.stop-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--t-surface-soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+.stop-links svg {
+  width: 20px;
+  height: 20px;
+}
+.stop-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.status svg {
+  width: 16px;
+  height: 16px;
+}
+.status[data-status='maybe'] {
+  color: var(--t-muted);
+  font-weight: 500;
+}
+/* Read aloud, not shown */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

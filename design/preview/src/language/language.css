@@ -1,3 +1,4 @@
+@import '@tupa/app-web/moment.css';
 .l-page {
   overflow-x: clip;
 }
@@ -389,45 +390,6 @@ figure {
   color: var(--t-ink);
   font-weight: 680;
 }
-.l-moment [data-warmth='cool'] {
-  color: var(--t-cool);
-}
-.l-moment [data-warmth='warm'] {
-  color: var(--t-warm);
-}
-.l-emoji,
-.l-emoji i {
-  display: inline-block;
-  font-style: normal;
-}
-[data-move='wave'] {
-  transform-origin: 60% 85%;
-  animation: l-wave 1.15s 0.5s;
-}
-[data-move='turn'] {
-  animation: l-turn 1.4s 0.5s cubic-bezier(0.3, 0, 0.2, 1);
-}
-[data-move='drift'] {
-  animation: l-drift 1.4s 0.5s ease-in-out;
-}
-.l-emoji:hover i {
-  animation-delay: 0s;
-}
-@keyframes l-wave {
-  20%,
-  60% {
-    rotate: 16deg;
-  }
-  40%,
-  80% {
-    rotate: -10deg;
-  }
-}
-@keyframes l-turn {
-  to {
-    rotate: 1turn;
-  }
-}
 @keyframes l-drift {
   35% {
     translate: 4px -1px;
@@ -507,7 +469,6 @@ figure {
 }
 @media (prefers-reduced-motion: reduce) {
   .l-photo,
-  .l-emoji i,
   .l-noisy span {
     animation: none;
   }

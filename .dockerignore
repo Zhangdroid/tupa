@@ -11,9 +11,8 @@
 !server/runtime/ocr.cjs
 !server/storage/migrations/*.sql
 !packages/*/package.json
-!packages/*/src/*.ts
-!packages/*/src/*.tsx
-!packages/*/src/*.css
+!packages/*/src/
+!packages/messages/*.json
 !design/*/package.json
 !design/web/src/
 !design/scenes/src/
@@ -21,6 +20,7 @@
 !design/icons/generated/
 !design/fonts/
 !apps/*/
+apps/*/ios/
 **/dist/
 **/node_modules/
 **/.wrangler/

@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { equalShares, type Purchase } from '@tupa/schemas/finance';
+import { memoryStore } from '@tupa/app-web/records';
+import { uuid7 } from '@tupa/sdk/uuid';
+import type { WorldPhoto } from '@tupa/schemas/world';
+import { createTrip, saveStop, settle, updateTrip } from './actions';
+import { openingDay, readTrip, readTrips } from './model';
+import { guessPlace, isZone } from './places';
+import { amountText, parseAmount, transfers } from './money';
+import { addSamples, hasSamples, removeSamples } from './samples';
+import { localClock, toInstant } from './time';
+
+const now = new Date('2027-04-06T00:00:00Z');
+
+async function kyoto() {
+  const store = memoryStore();
+  const { id } = await createTrip(store, {
+    title: 'Kyoto',
+    scene: 'tower',
+    people: ['Lin', 'Mia'],
+    details: { startDay: '2027-04-05', endDay: '2027-04-07', timeZone: 'Asia/Tokyo' },
+  });
+  return { store, read: () => readTrip(store.getSnapshot().records, id, now)! };
+}
+const lunch = { title: 'Lunch', kind: 'meal', day: '2027-04-06', time: '12:30' } as const;
+
+describe('time', () => {
+  it('keeps the wall clock in the destination', () => {
+    expect(toInstant('2027-04-06', '09:00', 'Asia/Tokyo')).toBe('2027-04-06T00:00:00.000Z');
+  });
+  it('moves a time skipped by daylight saving forward and picks the earlier repeated one', () => {
+    const skipped = toInstant('2027-03-14', '02:30', 'America/New_York');
+    expect(localClock(skipped, 'America/New_York')).toBe('03:00');
+    expect(toInstant('2027-11-07', '01:30', 'America/New_York')).toBe('2027-11-07T05:30:00.000Z');
+  });
+});
+
+describe('plans', () => {
+  it('lists every day of the trip and opens on today', async () => {
+    const { store, read } = await kyoto();
+    await saveStop(store, read(), lunch);
+    expect(read().days.map(({ day, stops }) => [day, stops.length])).toEqual([
+      ['2027-04-05', 0],
+      ['2027-04-06', 1],
+      ['2027-04-07', 0],
+    ]);
+    expect(openingDay(read(), now)).toBe('2027-04-06');
+    expect(read().phase).toEqual({ kind: 'now', day: 2, of: 3 });
+    expect(read().next?.record.payload.title).toBe('Lunch');
+  });
+
+  it('turns an idea into a plan and back without keeping a copy', async () => {
+    const { store, read } = await kyoto();
+    await saveStop(store, read(), { ...lunch, day: undefined, notes: 'Cash only' });
+    const [idea] = read().ideas;
+    await saveStop(store, read(), { ...lunch, notes: idea!.payload.notes }, { idea: idea! });
+    expect(read().ideas).toHaveLength(0);
+    const stop = read().days[1]!.stops[0]!.record;
+    expect(stop.payload.itineraryV1.notes).toBe('Cash only');
+    await saveStop(store, read(), { ...lunch, day: undefined }, { stop });
+    expect(read().days[1]!.stops).toHaveLength(0);
+    expect(read().ideas).toHaveLength(1);
+  });
+
+  it('puts plans without a time last and drops the old end time', async () => {
+    const { store, read } = await kyoto();
+    await saveStop(store, read(), { ...lunch, endTime: '13:30' });
+    await saveStop(store, read(), { ...lunch, title: 'Dinner', time: '19:00' });
+    const [first] = read().days[1]!.stops;
+    await saveStop(store, read(), { ...lunch, time: undefined }, { stop: first!.record });
+    const stops = read().days[1]!.stops.map((s) => s.record.payload);
+    expect(stops.map((s) => s.title)).toEqual(['Dinner', 'Lunch']);
+    expect(stops[1]).toMatchObject({ anytime: true });
+    expect(stops[1]!.end).toBeUndefined();
+  });
+
+  it('ends after midnight on the next day', async () => {
+    const { store, read } = await kyoto();
+    await saveStop(store, read(), { ...lunch, time: '22:00', endTime: '00:30' });
+    expect(read().days[1]!.stops[0]!.endDay).toBe('2027-04-07');
+  });
+
+  it('moves plans with the trip', async () => {
+    const { store, read } = await kyoto();
+    await saveStop(store, read(), lunch);
+    await updateTrip(store, read(), {
+      title: 'Kyoto',
+      scene: 'tower',
+      details: { startDay: '2027-05-05', endDay: '2027-05-07' },
+    });
+    const [, second] = read().days;
+    expect(second).toMatchObject({ day: '2027-05-06' });
+    expect(localClock(second!.stops[0]!.record.payload.start, 'Asia/Tokyo')).toBe('12:30');
+  });
+});
+
+it('remembers that someone chose the drawing over a photo', async () => {
+  const { store, read } = await kyoto();
+  const photo: WorldPhoto = {
+    id: 'a',
+    url: 'https://example.com/a.jpg',
+    width: 3,
+    height: 2,
+    color: '#336699',
+    author: 'Ana',
+    authorUrl: 'https://example.com/ana',
+    source: 'Example',
+    sourceUrl: 'https://example.com',
+  };
+  const save = (chosen: WorldPhoto | null | undefined) =>
+    updateTrip(store, read(), {
+      title: 'Kyoto',
+      scene: 'tower',
+      photo: chosen,
+      details: read().details,
+    });
+  await save(undefined);
+  expect(read().record.payload.drawn).toBeUndefined();
+  await save(null);
+  expect(read().record.payload).toMatchObject({ drawn: true });
+  await save(photo);
+  expect(read().record.payload.photo).toEqual(photo);
+  expect(read().record.payload.drawn).toBeUndefined();
+  await save(null);
+  expect(read().record.payload.photo).toBeUndefined();
+  expect(read().record.payload.drawn).toBe(true);
+});
+
+describe('money', () => {
+  it('reads amounts the way people type them', () => {
+    expect(parseAmount('1,280.5', 'EUR')).toBe(128050);
+    expect(parseAmount('12,50', 'EUR')).toBe(1250);
+    expect(parseAmount('1.280', 'EUR')).toBe(128000);
+    expect(parseAmount('12,800', 'JPY')).toBe(12800);
+    for (const bad of ['', '0', '-5', '1.2.3', '12.345,6x', 'ten']) {
+      expect(parseAmount(bad, 'EUR')).toBeUndefined();
+    }
+    expect(parseAmount('9.5', 'JPY')).toBeUndefined();
+    expect(amountText(5, 'EUR')).toBe('0.05');
+  });
+
+  it('cancels debts in both directions and settles to zero', async () => {
+    const { store, read } = await kyoto();
+    const [lin, mia] = read().people.map((p) => p.id) as [string, string];
+    const bill = (payer: string, totalMinor: number) => ({
+      id: uuid7(),
+      purchase: {
+        day: '2027-04-06',
+        currency: 'JPY',
+        totalMinor,
+        payer,
+        shares: equalShares(totalMinor, [lin, mia]),
+      } satisfies Purchase,
+    });
+    const bills = [bill(lin, 6000), bill(mia, 2000)];
+    const [transfer, ...rest] = transfers(bills, []);
+    expect(rest).toEqual([]);
+    expect(transfer).toMatchObject({ from: mia, to: lin, minor: 2000 });
+    expect(transfer!.repayments).toHaveLength(2);
+    await settle(store, read().zoneId, transfer!, '2027-04-07');
+    const paid = read().repayments.map((r) => r.payload.repayment);
+    expect(transfers(bills, paid)).toEqual([]);
+  });
+});
+
+it.each(['zh-Hans', 'en'])('fills a store with valid %s samples', async (locale) => {
+  const store = memoryStore();
+  await addSamples(store, locale, now);
+  const trips = readTrips(store.getSnapshot().records, now);
+  expect(trips.map((t) => t.phase.kind)).toEqual(['now', 'upcoming', 'undated', 'past']);
+  const trip = readTrip(store.getSnapshot().records, trips[0]!.record.id, now)!;
+  expect(trip.days).toHaveLength(7);
+  expect(trip.next?.record.payload.itineraryV1.kind).not.toBe('stay');
+  expect(trip.ideas).toHaveLength(5);
+  expect(trip.days.flatMap(({ stops }) => stops)).toHaveLength(22);
+  expect(
+    transfers(
+      trip.purchases.map((p) => ({ id: p.id, purchase: p.payload.purchase })),
+      [],
+    ),
+  ).not.toHaveLength(0);
+});
+
+it('takes out the examples and nothing else', async () => {
+  const store = memoryStore();
+  const { id } = await createTrip(store, {
+    title: 'Mine',
+    scene: 'arch',
+    people: ['Me'],
+    details: {},
+  });
+  await addSamples(store, 'en', now);
+  expect(hasSamples(store)).toBe(true);
+  await removeSamples(store);
+  expect(hasSamples(store)).toBe(false);
+  const { records } = store.getSnapshot();
+  expect(readTrips(records, now).map((trip) => trip.record.id)).toEqual([id]);
+  expect(records).toHaveLength(2);
+});
+
+it.each([
+  ['京都', 'Asia/Tokyo', 'JPY', 'tower'],
+  ['去冰岛看极光', 'Atlantic/Reykjavik', 'ISK', 'mountain'],
+  ['New York', 'America/New_York', 'USD', 'city'],
+  ['Lisbon, Portugal', 'Europe/Lisbon', 'EUR', 'bridge'],
+  ['A week in Kyoto', 'Asia/Tokyo', 'JPY', 'tower'],
+  ['South Africa', 'Africa/Johannesburg', 'ZAR', 'coast'],
+])('guesses local time and money for %s', (text, timeZone, currency, scene) => {
+  expect(guessPlace(text)).toEqual({ timeZone, currency, scene });
+  expect(isZone(timeZone)).toBe(true);
+});
+it('does not guess an unknown place', () => {
+  expect(guessPlace('Nowhere')).toBeUndefined();
+  expect(guessPlace('')).toBeUndefined();
+});

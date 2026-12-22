@@ -1,0 +1,224 @@
+#if os(iOS)
+  import SwiftUI
+  // An app that uses these controls draws the same icons.
+  @_exported import TupaIcons
+  import TupaTokens
+
+  /// The one main action of a screen.
+  public struct PrimaryButton: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    public init() {}
+    public func makeBody(configuration: Configuration) -> some View {
+      configuration.label
+        .font(tupaFont(17, .semibold))
+        .foregroundStyle(.onInk)
+        .padding(.horizontal, 26)
+        .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)
+        .background(.ink, in: .capsule)
+        .opacity(enabled ? 1 : 0.35)
+        .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+        .animation(TupaTokens.Motion.lift, value: configuration.isPressed)
+    }
+  }
+
+  /// Text that can be tapped. It dims while pressed and is as tall as a finger.
+  public struct QuietButton: ButtonStyle {
+    public init() {}
+    public func makeBody(configuration: Configuration) -> some View {
+      configuration.label
+        .font(tupaFont(16, .semibold, relativeTo: .callout))
+        .foregroundStyle(.ink)
+        .frame(minHeight: TupaTokens.Size.touch)
+        .contentShape(.rect)
+        .opacity(configuration.isPressed ? 0.5 : 1)
+    }
+  }
+
+  /// A whole row that can be tapped.
+  public struct RowButton: ButtonStyle {
+    public init() {}
+    public func makeBody(configuration: Configuration) -> some View {
+      configuration.label
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
+        .opacity(configuration.isPressed ? 0.5 : 1)
+        .animation(TupaTokens.Motion.lead, value: configuration.isPressed)
+    }
+  }
+
+  /// Says what belongs in an empty place, and offers to add it.
+  public struct EmptyNote: View {
+    let title: String
+    let detail: String
+    let action: String?
+    let perform: () -> Void
+    public init(
+      _ title: String, detail: String, action: String? = nil, perform: @escaping () -> Void = {}
+    ) {
+      self.title = title
+      self.detail = detail
+      self.action = action
+      self.perform = perform
+    }
+    public var body: some View {
+      VStack(alignment: .leading, spacing: 6) {
+        Text(title).font(tupaFont(20, .semibold, relativeTo: .title3))
+        Text(detail).font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
+        if let action {
+          Button(action, action: perform)
+            .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
+            .font(tupaFont(16, .semibold, relativeTo: .callout))
+            .padding(.top, 12)
+        }
+      }
+      .padding(.vertical, 24)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
+  /// Pages of glass at the bottom, with a button that opens what can be added.
+  public struct Dock<Page: Hashable, AddItems: View>: View {
+    let pages: [(page: Page, label: String)]
+    @Binding var selection: Page
+    let addLabel: String
+    let addItems: AddItems
+    @Namespace private var space
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.standsOnPhoto) private var onPhoto
+    /// A photo can be anything from snow to night, so the glass brings its own color.
+    private var glass: Glass { onPhoto ? .regular.tint(.page.opacity(0.8)) : .regular }
+
+    public init(
+      _ pages: [(page: Page, label: String)], selection: Binding<Page>, addLabel: String,
+      @ViewBuilder add: () -> AddItems
+    ) {
+      self.pages = pages
+      _selection = selection
+      self.addLabel = addLabel
+      addItems = add()
+    }
+
+    public var body: some View {
+      GlassEffectContainer(spacing: 10) {
+        HStack(spacing: 10) {
+          HStack(spacing: 0) {
+            ForEach(pages, id: \.page) { item in
+              let on = item.page == selection
+              Button {
+                withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) {
+                  selection = item.page
+                }
+              } label: {
+                Text(item.label)
+                  .font(tupaFont(16, .semibold, relativeTo: .callout))
+                  .lineLimit(1).minimumScaleFactor(0.7)
+                  .frame(maxWidth: .infinity, minHeight: 48)
+                  .background {
+                    if on {
+                      Capsule().fill(.ink.opacity(0.1)).matchedGeometryEffect(id: "on", in: space)
+                    }
+                  }
+                  .contentShape(.capsule)
+              }
+              .buttonStyle(.plain)
+              .foregroundStyle(on ? .ink : .muted)
+              .accessibilityAddTraits(on ? .isSelected : [])
+            }
+          }
+          .padding(6)
+          // Interactive glass would take taps from the open menu, which lies on top of it.
+          .glassEffect(glass, in: .capsule)
+          Menu {
+            addItems
+          } label: {
+            TupaIconView(.plus).frame(width: 26)
+              .frame(width: 60, height: 60)
+              .contentShape(.circle)
+          }
+          .menuOrder(.fixed)
+          .tint(.ink)
+          .glassEffect(glass.interactive(), in: .circle)
+          .accessibilityLabel(addLabel)
+        }
+      }
+      .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+      .sensoryFeedback(.selection, trigger: selection)
+      .padding(.horizontal, 20)
+      .frame(maxWidth: .infinity)
+      // The page fades out behind the dock, so no half lines show around the glass.
+      .background {
+        LinearGradient(
+          stops: [
+            .init(color: .page.opacity(0), location: 0), .init(color: .page.opacity(0.96), location: 0.3),
+            .init(color: .page, location: 1),
+          ], startPoint: .top, endPoint: .bottom
+        )
+        .padding(.top, -44)
+        // Over a photo, the shade stays dark in both schemes.
+        .environment(\.colorScheme, onPhoto ? .dark : scheme)
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
+      }
+    }
+  }
+
+  extension EnvironmentValues {
+    /// A photo fills the page behind.
+    @Entry public var standsOnPhoto = false
+  }
+
+  /// A short message above the dock, with a way back.
+  @MainActor @Observable public final class Toasts {
+    struct Toast: Equatable {
+      let id = UUID()
+      let text: String
+      let undoLabel: String
+      let undo: (@MainActor () -> Void)?
+      static func == (a: Toast, b: Toast) -> Bool { a.id == b.id }
+    }
+    var current: Toast?
+    public init() {}
+    public func show(
+      _ text: String, undoLabel: String = "", undo: (@MainActor () -> Void)? = nil
+    ) {
+      current = Toast(text: text, undoLabel: undoLabel, undo: undo)
+      AccessibilityNotification.Announcement(text).post()
+    }
+  }
+
+  public struct ToastView: View {
+    @Environment(Toasts.self) private var toasts
+    @Environment(\.standsOnPhoto) private var onPhoto
+    public init() {}
+    public var body: some View {
+      ZStack {
+        if let toast = toasts.current {
+          HStack(spacing: 18) {
+            Text(toast.text)
+            if let undo = toast.undo {
+              Button(toast.undoLabel) {
+                toasts.current = nil
+                undo()
+              }
+              .fontWeight(.bold)
+            }
+          }
+          .font(tupaFont(15, .medium, relativeTo: .subheadline))
+          .foregroundStyle(.ink)
+          .padding(.horizontal, 20)
+          .frame(minHeight: 48)
+          .glassEffect(
+            (onPhoto ? Glass.regular.tint(.page.opacity(0.8)) : .regular).interactive(), in: .capsule)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+          .task(id: toast.id) {
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled, toasts.current == toast { toasts.current = nil }
+          }
+        }
+      }
+      .animation(TupaTokens.Motion.morph, value: toasts.current)
+    }
+  }
+#endif

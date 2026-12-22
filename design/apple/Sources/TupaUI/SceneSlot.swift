@@ -1,0 +1,156 @@
+#if os(iOS)
+  import SwiftUI
+  import TupaScenes
+
+  /// Shares one grain canvas between all screens. The scene flies from the slot of one screen to that
+  /// of the next.
+  @MainActor @Observable public final class SceneHost {
+    @ObservationIgnored public let stage: SceneStage
+    /// The slots on screen, latest last. While one screen replaces another, both have one.
+    @ObservationIgnored private var slots: [(id: UUID, frame: CGRect)] = []
+    @ObservationIgnored private var wanted: SceneName
+    @ObservationIgnored private var texts: [(id: UUID, frame: CGRect)] = []
+    @ObservationIgnored private var grounds: [(id: UUID, height: CGFloat)] = []
+    /// A form shows its choice here before it is saved.
+    @ObservationIgnored public var preview: SceneName? {
+      didSet { stage.show(preview ?? wanted) }
+    }
+    /// Screens without a slot hide the scene.
+    public private(set) var isShown = false
+
+    public init(_ scene: SceneName, palette: ScenePalette) {
+      wanted = scene
+      stage = SceneStage(scene, palette: palette)
+    }
+
+    fileprivate func show(_ scene: SceneName) {
+      wanted = scene
+      if preview == nil { stage.show(scene) }
+    }
+    fileprivate func place(_ frame: CGRect, of id: UUID) {
+      let known = slots.firstIndex { $0.id == id }
+      if let known { slots[known].frame = frame } else { slots.append((id, frame)) }
+      isShown = true
+      // A screen on its way out still moves, but the scene is no longer its own.
+      if slots.last?.id == id { stage.move(to: frame, flying: known == nil) }
+    }
+    fileprivate func leave(_ id: UUID) {
+      let owned = slots.last?.id == id
+      slots.removeAll { $0.id == id }
+      isShown = !slots.isEmpty
+      if owned, let last = slots.last { stage.move(to: last.frame, flying: true) }
+    }
+    fileprivate func text(_ frame: CGRect?, of id: UUID) {
+      texts.removeAll { $0.id == id && frame == nil }
+      if let frame {
+        if let index = texts.firstIndex(where: { $0.id == id }) {
+          texts[index].frame = frame
+        } else {
+          texts.append((id, frame))
+        }
+      }
+      stage.quiet = texts.last?.frame
+    }
+    func ground(_ height: CGFloat?, of id: UUID) {
+      grounds.removeAll { $0.id == id }
+      if let height { grounds.append((id, height)) }
+      stage.ground = grounds.last?.height
+    }
+  }
+
+  /// The page-wide canvas. Put it behind all screens.
+  public struct SceneBackdrop: View {
+    @Environment(SceneHost.self) private var host
+    let leaving: Bool
+    /// `leaving` says that the page on its way in has no slot. The scene then goes with the old
+    /// words, before the new ones stand in its place.
+    public init(leaving: Bool = false) { self.leaving = leaving }
+    public var body: some View {
+      let shown = host.isShown && !leaving
+      SceneCanvas(host.stage).ignoresSafeArea()
+        .opacity(shown ? 1 : 0)
+        .animation(.easeOut(duration: shown ? 0.35 : 0.14), value: shown)
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+  }
+
+  /// Where a scene stands on a screen. With several scenes, a finger drags from one to the next.
+  public struct SceneSlot: View {
+    let scenes: [SceneName]
+    @Binding var index: Int
+    @Environment(SceneHost.self) private var host
+    @State private var id = UUID()
+    @State private var sideways: Bool?
+
+    public init(_ scene: SceneName) { self.init([scene], index: .constant(0)) }
+    public init(_ scenes: [SceneName], index: Binding<Int>) {
+      self.scenes = scenes
+      _index = index
+    }
+    private var scene: SceneName { scenes.indices.contains(index) ? scenes[index] : .arch }
+
+    public var body: some View {
+      Color.clear
+        .contentShape(.rect)
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+          host.place($0, of: id)
+        }
+        .onAppear { host.show(scene) }
+        .onDisappear { host.leave(id) }
+        .onChange(of: scene) { host.show(scene) }
+        .simultaneousGesture(drag)
+        .accessibilityHidden(true)
+    }
+
+    private var drag: some Gesture {
+      DragGesture(minimumDistance: 0, coordinateSpace: .global)
+        .onChanged { value in
+          let move = value.translation
+          if move == .zero { return host.stage.part(at: value.location, pressed: true) }
+          host.stage.part(at: value.location)
+          if sideways == nil, hypot(move.width, move.height) > 12 {
+            sideways = abs(move.width) > abs(move.height)
+          }
+          guard sideways == true else { return }
+          if let next = neighbour(move.width) {
+            host.stage.scrub(scene, scenes[next], abs(move.width) / 260)
+          } else {
+            host.stage.turn(move.width / 500)
+          }
+        }
+        .onEnded { value in
+          let move = value.translation.width
+          host.stage.unpart()
+          host.stage.turn(0)
+          if sideways == true, let next = neighbour(move) {
+            let speed = abs(value.velocity.width) / 260
+            let far = value.predictedEndTranslation.width
+            let forward = far * move > 0 && abs(far) > 120
+            host.stage.release(forward: forward, speed: forward ? min(speed, 8) : 0)
+            if forward { index = next }
+          }
+          sideways = nil
+        }
+    }
+    private func neighbour(_ move: CGFloat) -> Int? {
+      let next = index + (move < 0 ? 1 : -1)
+      return scenes.indices.contains(next) ? next : nil
+    }
+  }
+
+  extension View {
+    /// Grains keep out of this text.
+    public func quietForScene() -> some View { modifier(QuietText()) }
+  }
+  private struct QuietText: ViewModifier {
+    @Environment(SceneHost.self) private var host
+    @State private var id = UUID()
+    func body(content: Content) -> some View {
+      content
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+          host.text($0, of: id)
+        }
+        .onDisappear { host.text(nil, of: id) }
+    }
+  }
+#endif

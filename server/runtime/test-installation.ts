@@ -9,6 +9,7 @@ import { createApp } from '../api/app';
 import { services, type Extensions } from '../core/extensions';
 import type { MemoryEnv } from '../memory/engine';
 import type { ModelEnv } from '../ai/config';
+import type { WorldEnv } from '../world/keys';
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -16,7 +17,7 @@ afterEach(() => {
 });
 export async function fixture(
   extension: Extensions = { version: 1 },
-  env: MemoryEnv & ModelEnv = {},
+  env: MemoryEnv & ModelEnv & WorldEnv = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), 'tupa-memory-'));
   const store = services(

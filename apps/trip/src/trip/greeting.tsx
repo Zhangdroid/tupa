@@ -1,0 +1,86 @@
+import { useTranslations } from '@tupa/app-web/i18n';
+import { Degrees, Living, skyOf } from '@tupa/app-web/moment';
+import { useSession } from '@tupa/app-web/session';
+import { useWeather } from '@tupa/app-web/world';
+import { useMemo, useState } from 'react';
+import { useNow } from '../app/clock';
+import { useFormats } from '../app/format';
+import { brief, whereabouts } from '../core/brief';
+import type { Stop, TripSummary, TripView } from '../core/model';
+import { sampleWeather } from '../core/samples';
+import { deviceZone, today } from '../core/time';
+
+/** The weather where this trip is about to be, or where the person is during it. */
+export function useTripWeather(trip: TripSummary | TripView) {
+  const { demo } = useSession();
+  const now = useNow();
+  const here = ('days' in trip && whereabouts(trip, new Date(now))) || trip.destinations[0];
+  const found = useWeather(here);
+  // Samples look nothing up. Their weather is made up, like the rest of them.
+  return demo ? sampleWeather(here?.country, new Date(now)) : found;
+}
+
+/** Sentences come in one after another the first time in a day. After that they are just there. */
+function useFirstToday(id: string) {
+  const [first] = useState(() => {
+    const key = 'tupa.trip.greeted';
+    const mark = `${id}/${today(deviceZone())}`;
+    try {
+      const seen = JSON.parse(localStorage.getItem(key) ?? '[]') as string[];
+      if (seen.includes(mark)) return false;
+      localStorage.setItem(key, JSON.stringify([mark, ...seen].slice(0, 20)));
+    } catch {
+      // Without storage every visit is a first one.
+    }
+    return true;
+  });
+  return first;
+}
+
+/** What a friend would say about the trip now. Something it names can be opened. */
+export function Greeting({
+  trip,
+  lines: count = 3,
+  onOpen,
+}: {
+  trip: TripView;
+  lines?: number;
+  onOpen?: (stop: Stop) => void;
+}) {
+  const t = useTranslations('brief');
+  const formats = useFormats();
+  const now = useNow();
+  const weather = useTripWeather(trip);
+  const first = useFirstToday(trip.record.id);
+  const lines = useMemo(
+    () => brief(trip, new Date(now), { weather, zone: deviceZone() }).slice(0, count),
+    [trip, now, weather, count],
+  );
+  return (
+    <div className="greeting" data-first={first || undefined}>
+      {lines.map(({ text, values, celsius, sky, stop }, index) => (
+        <p key={text} style={{ '--i': index } as React.CSSProperties}>
+          {t.rich(text as 'free', {
+            ...values,
+            ...(values.time ? { time: formats.time(String(values.time)) } : {}),
+            ...(values.day ? { day: formats.day(String(values.day)) } : {}),
+            b: (chunks) =>
+              stop && onOpen ? (
+                <button type="button" onClick={() => onOpen(stop)}>
+                  {chunks}
+                </button>
+              ) : (
+                <b>{chunks}</b>
+              ),
+            temp: () => (celsius === undefined ? null : <Degrees celsius={celsius} />),
+            sky: () => sky && <Living {...skyOf(sky.condition, sky.daylight)} />,
+            wave: () => <Living emoji="👋" move="wave" />,
+            plane: () => <Living emoji="✈️" move="hop" />,
+            bag: () => <Living emoji="🧳" move="shake" />,
+            spark: () => <Living emoji="✨" move="glint" />,
+          })}
+        </p>
+      ))}
+    </div>
+  );
+}

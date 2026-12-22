@@ -1,0 +1,109 @@
+import { AccountProvider, useAccount } from '@tupa/account/react';
+import { AssistantProvider } from '@tupa/assistant';
+import { useLocale } from '../i18n';
+import { memoryStore, RecordsProvider, type RecordStore } from '../records';
+import { browserStore } from '../records/browser';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+
+interface Session {
+  app: AppInfo;
+  /** `open` once there is a store to read from. */
+  phase: 'loading' | 'welcome' | 'open';
+  demo: boolean;
+  setDemo: (demo: boolean) => void;
+}
+const Context = createContext<Session | null>(null);
+export const useSession = () => use(Context)!;
+
+/** What is particular to one app. Keep the object outside components. */
+export interface AppInfo {
+  /** The name that people see. */
+  name: string;
+  /** The path on the server, such as `trip`. */
+  path: string;
+  /** The record type of a zone header, such as `tupa.trip`. It finds the zones of this app. */
+  directory: string;
+  /** Adds examples in this language. */
+  addSamples: (store: RecordStore, locale: string) => Promise<void>;
+  /** Whether examples are among the records, and how to take only those out. */
+  hasSamples: (store: RecordStore) => boolean;
+  removeSamples: (store: RecordStore) => Promise<void>;
+}
+/** Stands in until the real store is open, so the page around it never has to be rebuilt. */
+const nothing = memoryStore();
+/** Kept outside React so that changing the language keeps edits made to the samples. */
+let samples: Promise<RecordStore> | undefined;
+const openSamples = async ({ addSamples }: AppInfo, locale: string) => {
+  const store = memoryStore();
+  await addSamples(store, locale);
+  return store;
+};
+
+/** Chooses where records come from: this person's server, or samples that vanish with the tab. */
+export function SessionProvider({ app, children }: { app: AppInfo; children: ReactNode }) {
+  return (
+    <AccountProvider language={useLocale()}>
+      <Session app={app}>{children}</Session>
+    </AccountProvider>
+  );
+}
+
+function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
+  const demoKey = `${app.directory}.demo`;
+  const locale = useLocale();
+  const { state } = useAccount();
+  const [demo, setOwnDemo] = useState(() => sessionStorage.getItem(demoKey) === '1');
+  const setDemo = useCallback((next: boolean) => {
+    if (next) sessionStorage.setItem(demoKey, '1');
+    else sessionStorage.removeItem(demoKey);
+    setOwnDemo(next);
+  }, []);
+  const [opened, setOpened] = useState<{ key: string; store: RecordStore }>();
+
+  const user = state.status === 'signed-in' ? state.user : undefined;
+  // Signing in from any Tupa app ends the samples.
+  useEffect(() => {
+    if (user) setDemo(false);
+  }, [user, setDemo]);
+
+  const [id, zoneId] = [user?.id, user?.zoneId];
+  const key = id ?? (demo ? 'demo' : undefined);
+  useEffect(() => {
+    if (id && zoneId) {
+      const store = browserStore({ user: { id, zoneId }, directory: app.directory });
+      setOpened({ key: id, store });
+      return () => void store.close();
+    }
+    if (!demo) return;
+    let current = true;
+    samples ??= openSamples(app, locale);
+    void samples.then((store) => current && setOpened({ key: 'demo', store }));
+    return () => {
+      current = false;
+    };
+  }, [id, zoneId, demo, locale, app]);
+
+  const store = opened && opened.key === key ? opened.store : undefined;
+  const phase = store ? 'open' : state.status === 'signed-out' && !demo ? 'welcome' : 'loading';
+  const value = useMemo(
+    () => ({ app, phase, demo, setDemo }) as const,
+    [app, phase, demo, setDemo],
+  );
+  return (
+    <Context value={value}>
+      <RecordsProvider store={store ?? nothing}>
+        <AssistantProvider app={app.path} onSaved={() => void store?.sync()}>
+          {children}
+        </AssistantProvider>
+      </RecordsProvider>
+    </Context>
+  );
+}

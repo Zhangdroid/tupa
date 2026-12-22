@@ -1,4 +1,4 @@
-import type { GlassItem, Rgb } from './materials';
+import type { GlassItem, Rgb, Shape } from './materials';
 
 type Box = [left: number, top: number, right: number, bottom: number];
 type Uniform =
@@ -13,7 +13,6 @@ type Uniform =
   | 'uCh'
   | 'uD'
   | 'uDark'
-  | 'uDim'
   | 'uDimA'
   | 'uDir'
   | 'uFrost'
@@ -33,7 +32,9 @@ type Uniform =
   | 'uN'
   | 'uOp'
   | 'uPage'
-  | 'uPhoto'
+  | 'uShade'
+  | 'uNight'
+  | 'uStrength'
   | 'uPtr'
   | 'uRd'
   | 'uRes'
@@ -83,6 +84,8 @@ export interface Frame {
   scenes: { scene: Scene; box: DOMRect; pinned: boolean }[];
   dark: boolean;
   scroll: number;
+  /** The page shows its photo itself, so the canvas holds only the glass over it. */
+  photo: boolean;
   /** Only a scene moves, and nobody touches the page. The toolbar may then lag a few frames. */
   calm: boolean;
   px: number;
@@ -91,6 +94,8 @@ export interface Frame {
   ly: number;
   main: HTMLElement;
   dockRoot: HTMLElement | undefined;
+  /** Cards that the page draws itself. They matter only to the glass that floats over them. */
+  plain: GlassItem[];
   panels: GlassItem[];
   controls: GlassItem[];
   lenses: GlassItem[];
@@ -103,6 +108,14 @@ export interface Frame {
   sheet: GlassItem[];
   sheetCtl: GlassItem[];
   sheetLens: GlassItem[];
+}
+
+/** Darkens a photo towards the page color, so that words on it can be read. */
+export interface PhotoShade {
+  /** Where the words begin, in pixels from the top of the page. */
+  from: number;
+  /** From 0 to 1. A bright photo needs more. */
+  strength: number;
 }
 
 /**
@@ -121,19 +134,23 @@ vec2 px(){return vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);}`;
   const BACK =
     HEAD +
     `
-uniform float uPhoto,uDim;uniform vec3 uPage;uniform sampler2D uImg;uniform vec2 uImgS;out vec4 o;
+uniform float uStrength;uniform vec3 uPage,uNight,uShade;uniform vec2 uImgS;uniform sampler2D uImg;out vec4 o;
 void main(){
-  if(uPhoto<.5){o=vec4(uPage,1);return;}
+  if(uImgS.x<1.){o=vec4(uPage,1);return;}
   vec2 u=px()/uRes-.5;float A=uRes.x/uRes.y,B=uImgS.x/uImgS.y;
   if(A>B)u.y*=B/A;else u.x*=A/B;
-  o=vec4(texture(uImg,vec2(u.x+.5,.5-u.y)).rgb*uDim,1);
-}`;
+  float y=px().y,a=smoothstep(uShade.x-uShade.y,uShade.x,y);
+  a=max(a,.8*(1.-smoothstep(uShade.z,uShade.z+uShade.y*.6,y)));
+  o=vec4(mix(texture(uImg,vec2(u.x+.5,.5-u.y)).rgb,uNight,a*uStrength),1);}`;
+  /** Glass blurs what is behind it, so it needs only a small copy of a photo, this wide. */
+  const PHOTO_WIDTH = 1024;
 
   const COPY =
     HEAD +
-    `uniform sampler2D uA,uM;uniform float uMode,uDimA;out vec4 o;
+    `uniform sampler2D uA,uM,uB1;uniform float uMode,uDimA;out vec4 o;
 void main(){vec2 u=gl_FragCoord.xy/uRes;vec4 c=texture(uA,u);
- if(uMode<.5)o=vec4(c.rgb,1);else if(uMode<1.5)o=c;else if(uMode<2.5){float m=texture(uM,u).r;o=vec4(c.rgb*m,m);}else o=vec4(0,0,0,uDimA);}`;
+ if(uMode<.5)o=vec4(c.rgb,1);else if(uMode<1.5)o=c;else if(uMode<2.5){float m=texture(uM,u).r;o=vec4(c.rgb*m,m);}else if(uMode<3.5)o=vec4(0,0,0,uDimA);
+ else{float m=texture(uM,u).r;o=m<=0.?vec4(0):vec4(max(c.rgb-texture(uB1,u).rgb*(1.-m),0.),m);}}`;
   const BLUR =
     HEAD +
     `uniform sampler2D uA;uniform vec2 uDir;out vec4 o;
@@ -148,7 +165,7 @@ void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=texture(uA,u).rgb*.1964;
 uniform float uD;uniform int uN;uniform vec4 uS[3];uniform float uRd[3];uniform float uK;
 uniform vec4 uTint;uniform float uAd,uDark,uFrost,uBz,uH,uBase,uCh,uMag,uSh,uShB,uRim,uIn,uOp,uGlow,uSat;
 uniform vec2 uPtr,uLd;uniform vec4 uLq;uniform vec3 uLqC;
-uniform sampler2D uA,uB1,uB2,uB3,uTx;uniform float uHasTx;
+uniform sampler2D uA,uB1,uB2,uB3,uTx;uniform float uHasTx,uMode;
 layout(location=0)out vec4 o;layout(location=1)out vec4 om;
 float rr(vec2 p,vec4 s,float r){vec2 h=s.zw;r=min(r,min(h.x,h.y));vec2 q=abs(p-s.xy)-h+r;
   float n=r>min(h.x,h.y)-1.?2.:2.5;vec2 m=max(q,0.);float l=n<2.1?length(m):pow(pow(m.x,n)+pow(m.y,n),1./n);
@@ -206,7 +223,7 @@ void main(){
     c+=(hs(p)-.5)/255.;
   }
   float al=(cov+s*(1.-cov))*uOp;
-  o=vec4(clamp(c,0.,1.)*cov*uOp,al);om=vec4(max(cov,smoothstep(0.,.05,s))*uOp);
+  o=vec4(clamp(c,0.,1.)*cov*uOp,al);om=vec4(uMode>.5?al:max(cov,smoothstep(0.,.05,s))*uOp);
 }`;
 
   let gl: WebGL2RenderingContext;
@@ -214,9 +231,12 @@ void main(){
   let cv: HTMLCanvasElement, top1: HTMLCanvasElement, top2: HTMLCanvasElement;
   let c1: CanvasRenderingContext2D, c2: CanvasRenderingContext2D;
   let tcv: HTMLCanvasElement, tc: CanvasRenderingContext2D;
-  // The painted text of the page, the toolbar and the menu, each with what it shows now
-  let painted: Record<'main' | 'dock' | 'menu', { t: WebGLTexture; key: string }>;
   let texT: WebGLTexture, imgT: WebGLTexture;
+  // The painted text of the page, the toolbar and the menu, each with what it shows now
+  let painted: Record<
+    'main' | 'dock' | 'menu',
+    { t: WebGLTexture; key: string; w: number; h: number }
+  >;
   let started = new WeakSet<Scene>();
   /** Scenes that failed. They are left out, and the page color shows in their place. */
   let broken = new WeakSet<Scene>();
@@ -228,6 +248,8 @@ void main(){
     'back' | 'acc' | 'src' | 'base' | 'p1' | 'p2' | 'p3' | 'q1' | 'q2' | 'q3',
     Target
   > | null = null;
+  /** The glass without the photo behind it. Exists once there is a photo. */
+  let clear: Target | null = null;
   let W = 0,
     H = 0,
     D = 1,
@@ -235,9 +257,11 @@ void main(){
     ch = 0,
     quality = 1,
     ok = false;
-  let img: (TexImageSource & { width: number; height: number }) | null = null;
-  let photo = false;
+  let img: HTMLCanvasElement | null = null;
+  let shade: PhotoShade = { from: 0, strength: 0 };
+  let shadedAt = -1;
   let page: Rgb = [1, 1, 1];
+  let night: Rgb = [0, 0, 0];
 
   const prog = (f: string): Program => {
     const p = gl.createProgram();
@@ -296,7 +320,7 @@ void main(){
   const onLost = (e: Event) => {
     e.preventDefault();
     ok = false;
-    tex = null;
+    tex = clear = null;
     started = new WeakSet();
     broken = new WeakSet();
     document.documentElement.classList.remove('t-gl');
@@ -335,9 +359,9 @@ void main(){
     c1 = top1.getContext('2d')!;
     c2 = top2.getContext('2d')!;
     painted = {
-      main: { t: mk(1, 1), key: '' },
-      dock: { t: mk(1, 1), key: '' },
-      menu: { t: mk(1, 1), key: '' },
+      main: { t: mk(1, 1), key: '', w: 1, h: 1 },
+      dock: { t: mk(1, 1), key: '', w: 1, h: 1 },
+      menu: { t: mk(1, 1), key: '', w: 1, h: 1 },
     };
     texT = painted.main.t;
     imgT = mk(1, 1);
@@ -351,13 +375,14 @@ void main(){
     cv.removeEventListener('webglcontextlost', onLost);
     if (tex) Object.values(tex).forEach(drop);
     tex = null;
+    if (clear) drop(clear);
+    clear = null;
     for (const { t } of Object.values(painted)) gl.deleteTexture(t);
     gl.deleteTexture(imgT);
     started = new WeakSet();
     gl.deleteVertexArray(vao);
     for (const { p } of Object.values(P)) gl.deleteProgram(p);
     img = null;
-    photo = false;
   }
   /**
    * The height of the screen without the bars of the browser. A phone slides them away during a
@@ -394,10 +419,10 @@ void main(){
     top2.height = Math.round(H * D);
     top2.style.width = W + 'px';
     top2.style.height = H + 'px';
-    tcv.width = cw;
-    tcv.height = ch;
     for (const layer of Object.values(painted)) layer.key = '';
     if (tex) Object.values(tex).forEach(drop);
+    if (clear) drop(clear);
+    clear = null;
     const part = (s: number) => target(Math.max(1, (cw / s) | 0), Math.max(1, (ch / s) | 0));
     tex = {
       back: target(cw, ch),
@@ -498,8 +523,13 @@ void main(){
   };
 
   /* Draws one layer. Item coordinates are CSS pixels in the viewport. */
-  function layer(items: GlassItem[], st: Frame, pre = false) {
+  function layer(
+    items: GlassItem[],
+    st: Frame,
+    { pre = false, exact = false }: { pre?: boolean; exact?: boolean } = {},
+  ) {
     // pre: the backdrop was copied before text was drawn, because the lens refracts text itself
+    // exact: the mask holds how much each pixel covers, so the backdrop can be taken out again
     if (!items.length || !tex) return;
     const near = around(boxOf(items, REACH));
     if (!pre) blit(tex.acc, tex.src, near);
@@ -513,6 +543,7 @@ void main(){
     bind(3, tex.p3.t, u.uB3);
     bind(4, texT, u.uTx);
     gl.uniform1f(u.uHasTx, pre ? 1 : 0);
+    gl.uniform1f(u.uMode, exact ? 1 : 0);
     gl.uniform1f(u.uD, D);
     gl.uniform1f(u.uDark, st.dark ? 1 : 0);
     gl.uniform2f(u.uPtr, st.px * D, (st.py + OV) * D);
@@ -763,16 +794,24 @@ void main(){
       }
     }
     // A scene moves all the time, but the text above it seldom does.
-    const now = `${fonts} ${key.join()}`;
+    const now = `${fonts} ${boxes.join()} ${key.join()}`;
     if (now !== surface.key) {
       surface.key = now;
-      tc.setTransform(D, 0, 0, D, 0, OV * D);
-      tc.clearRect(0, -OV, W, H + 2 * OV);
-      for (const job of jobs) job();
-      tc.setTransform(1, 0, 0, 1, 0, 0);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, texT);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tcv);
+      if (surface.w !== cw || surface.h !== ch) {
+        [surface.w, surface.h] = [cw, ch];
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cw, ch, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      }
+      // Only the text near the glass goes to the graphics card. The whole screen would take longer
+      // than one frame has.
+      for (const [x, y, X, Y] of around(boxes)) {
+        tcv.width = X - x;
+        tcv.height = Y - y;
+        tc.setTransform(D, 0, 0, D, -x, OV * D - y);
+        for (const job of jobs) job();
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, x, ch - Y, gl.RGBA, gl.UNSIGNED_BYTE, tcv);
+      }
     }
     if (!jobs.length) return;
     const u = use(P.copy, tex.acc);
@@ -806,6 +845,10 @@ void main(){
               Math.max(b[3], y + h),
             ]),
         );
+        if (g.clip) {
+          const [x, y, w, h] = g.clip;
+          b = [Math.max(b[0], x), Math.max(b[1], y), Math.min(b[2], x + w), Math.min(b[3], y + h)];
+        }
         return [
           Math.floor(b[0] - m),
           Math.floor(b[1] - m),
@@ -903,39 +946,72 @@ void main(){
   function render(f: Frame) {
     if (!ok || !tex) return;
     mainRoot = f.main;
-    if (dirtyBack || f.scenes.length) {
+    const vis = (its: GlassItem[]) =>
+      its.filter((g) => g.s.some(([, y, , h]) => y + h > -OV && y < H + OV));
+    const L = vis(f.lenses),
+      M = f.menus,
+      K = f.dock;
+    const raised = [L, M, K, f.sheet].flatMap((items) => boxOf(items, REACH));
+    const glass = f.panels.length + f.controls.length > 0;
+    // Over a photo the canvas often holds only the toolbar. Then only its surroundings are drawn.
+    const part = f.photo && !glass && !f.scrim ? around(raised) : undefined;
+    if (dirtyBack || f.scenes.length || (img && f.scroll !== shadedAt)) {
       // Scenes change all the time, so they are drawn in place. A still backdrop is kept instead.
       const onto = f.scenes.length ? tex.acc : tex.back;
       const u = use(P.back, onto);
       if (onto.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
       gl.disable(gl.BLEND);
-      gl.uniform1f(u.uDim, f.dark ? 0.6 : 1);
       gl.uniform3fv(u.uPage, page);
-      gl.uniform1f(u.uPhoto, photo ? 1 : 0);
       bind(0, imgT, u.uImg);
-      if (img) gl.uniform2f(u.uImgS, img.width, img.height);
-      quad(u, 0, 0, cw, ch);
-      dirtyBack = f.scenes.length > 0;
+      gl.uniform3fv(u.uNight, night);
+      // The shade begins where the words do, and moves up with them.
+      gl.uniform3f(u.uShade, (shade.from - f.scroll + OV) * D, H * 0.3 * D, OV * D);
+      gl.uniform1f(u.uStrength, shade.strength);
+      shadedAt = f.scroll;
+      gl.uniform2f(u.uImgS, img?.width ?? 0, img?.height ?? 0);
+      for (const box of part ?? [[0, 0, cw, ch] as Box]) quad(u, ...box);
+      dirtyBack = f.scenes.length > 0 || part !== undefined;
     }
     if (f.scenes.length) {
       f.scenes.forEach(scene);
       gl.bindFramebuffer(gl.FRAMEBUFFER, tex.acc.f);
       gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
-    } else blit(tex.back, tex.acc);
-    layer(f.panels, f);
-    layer(f.controls, f);
-    const vis = (its: GlassItem[]) =>
-      its.filter((g) => g.s.some(([, y, , h]) => y + h > -OV && y < H + OV));
-    const L = vis(f.lenses),
-      M = f.menus,
-      K = f.dock,
-      all = [...boxOf(L), ...boxOf(M), ...boxOf(K), ...boxOf(f.sheet)];
-    const raised = [L, M, K, f.sheet].flatMap((items) => boxOf(items, REACH));
+    } else blit(tex.back, tex.acc, part);
+    if (f.photo && glass) clearMask();
+    layer(f.panels, f, { exact: f.photo });
+    layer(f.controls, f, { exact: f.photo });
+    if (f.photo && glass) {
+      clear ??= target(cw, ch);
+      const u = use(P.copy, clear);
+      gl.disable(gl.BLEND);
+      bind(0, tex.acc.t, u.uA);
+      bind(1, tex.acc.m!, u.uM);
+      bind(2, tex.back.t, u.uB1);
+      gl.uniform1f(u.uMode, 4);
+      quad(u, 0, 0, cw, ch);
+    }
+    const all = [...boxOf(L), ...boxOf(M), ...boxOf(K), ...boxOf(f.sheet)];
+    // The canvas has no picture of a card that the page draws, so it gets one below raised glass.
+    layer(
+      f.plain.flatMap((item) => {
+        const [x, y, width, height] = item.s[0]!;
+        const over = raised.filter(
+          (b) => x < b[2] && x + width > b[0] && y < b[3] && y + height > b[1],
+        );
+        if (!over.length) return [];
+        const left = Math.min(...over.map((b) => b[0]));
+        const top = Math.min(...over.map((b) => b[1]));
+        const right = Math.max(...over.map((b) => b[2]));
+        const bottom = Math.max(...over.map((b) => b[3]));
+        return [{ ...item, clip: [left, top, right - left, bottom - top, 0] as Shape }];
+      }),
+      f,
+    );
     lagged =
       f.calm && !L.length && !M.length && !f.sheet.length && !f.scrim && lagged < LAG
         ? lagged + 1
         : 0;
-    if (lagged) return present(f);
+    if (lagged) return present(f, glass);
     c1.clearRect(0, 0, cw, ch);
     c2.clearRect(0, 0, cw, top2.height);
     // Raised glass goes to the canvases above the text. The one below gets its own picture back.
@@ -945,7 +1021,7 @@ void main(){
     if (all.length) text(f.main, merge(all), 'main');
     if (L.length || M.length) {
       clearMask();
-      layer(L, f, true);
+      layer(L, f, { pre: true });
       layer(M, f);
       if (M.length) {
         layer(f.menuHl, f);
@@ -958,7 +1034,7 @@ void main(){
       layer(K, f);
       blit(tex.acc, tex.src, around(boxOf(K, REACH)));
       text(f.dockRoot, merge(boxOf(K, 4)), 'dock');
-      layer(f.dockLens, f, true);
+      layer(f.dockLens, f, { pre: true });
       lift(c2, boxOf(K, 60), true);
     }
     if (f.scrim > 0) {
@@ -983,18 +1059,22 @@ void main(){
       lift(c2, boxOf(f.sheet, 60), true);
     }
     blit(tex.base, tex.acc, kept);
-    present(f);
+    present(f, glass);
   }
   let lagged = 0;
-  function present(f: Frame) {
+  function present(f: Frame, glass: boolean) {
     if (!tex) return;
     const u = use(P.copy, null);
     gl.disable(gl.BLEND);
-    bind(0, tex.acc.t, u.uA);
+    bind(0, (f.photo && clear ? clear : tex.acc).t, u.uA);
     // The mask belongs to the same target, so nothing else may be bound in its place.
     bind(1, tex.src.t, u.uM);
-    gl.uniform1f(u.uMode, 0);
-    quad(u, 0, 0, cw, ch);
+    gl.uniform1f(u.uMode, f.photo ? 1 : 0);
+    if (glass || !f.photo) quad(u, 0, 0, cw, ch);
+    else {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
     // While a scene fills the screen the canvases stay with the screen, or it would shake on scroll.
     const still = f.scenes.some((item) => item.pinned);
     const y = `translate3d(0,${(still ? 0 : f.scroll) - OV}px,0)`;
@@ -1010,17 +1090,25 @@ void main(){
     size,
     render,
     OV,
-    page(color: Rgb) {
+    /** `dark` is the page color of the dark scheme, which shades a photo in both. */
+    page(color: Rgb, dark: Rgb) {
       page = color;
-      photo = false;
+      night = dark;
       dirtyBack = true;
     },
-    photo(b: NonNullable<typeof img>) {
-      img = b;
-      gl.bindTexture(gl.TEXTURE_2D, imgT);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b);
-      photo = true;
+    /** What the glass refracts in place of the page color. The page itself shows the photo. */
+    photo(b: HTMLCanvasElement | null, next: PhotoShade) {
       dirtyBack = true;
+      shade = next;
+      if (b === img) return;
+      img = b;
+      if (!b) return;
+      const small = document.createElement('canvas');
+      small.width = Math.min(PHOTO_WIDTH, b.width);
+      small.height = Math.max(1, Math.round((small.width * b.height) / b.width));
+      small.getContext('2d')!.drawImage(b, 0, 0, small.width, small.height);
+      gl.bindTexture(gl.TEXTURE_2D, imgT);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, small);
     },
     /** Starts a scene before it is on the screen, so that scrolling to it does not wait. */
     warm(own: Scene) {

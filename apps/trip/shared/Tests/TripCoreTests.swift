@@ -1,0 +1,170 @@
+import Foundation
+import Testing
+import TupaRecords
+
+@testable import TripCore
+
+private let now = Date(instant: "2027-04-06T00:00:00Z")!
+private let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+private let newYork = TimeZone(identifier: "America/New_York")!
+
+/// The same cases as `src/core/core.test.ts`, so both apps treat a trip the same way.
+@MainActor struct TripCoreTests {
+  let store = RecordStore()
+  let id: String
+  init() throws {
+    id = try store.createTrip(
+      TripInput(title: "Kyoto", details: Self.details("2027-04-05", "2027-04-07"), scene: .tower),
+      people: ["Lin", "Mia"]
+    ).id
+  }
+  static func details(_ start: Day, _ end: Day) -> TripDetails {
+    var details = TripDetails()
+    details.startDay = start
+    details.endDay = end
+    details.timeZone = "Asia/Tokyo"
+    return details
+  }
+  var plan: TripPlan { TripPlan(id, in: store.records, now: now)! }
+  func lunch(_ change: (inout StopInput) -> Void = { _ in }) -> StopInput {
+    var input = StopInput(title: "Lunch", kind: .meal, day: "2027-04-06", time: "12:30")
+    change(&input)
+    return input
+  }
+
+  @Test func wallClocks() {
+    let nine = Date(day: "2027-04-06", clock: "09:00", in: tokyo)
+    #expect(nine?.instant == "2027-04-06T00:00:00.000Z")
+    // Skipped by daylight saving, then repeated by it.
+    #expect(Date(day: "2027-03-14", clock: "02:30", in: newYork)?.clock(in: newYork) == "03:00")
+    let repeated = Date(day: "2027-11-07", clock: "01:30", in: newYork)
+    #expect(repeated?.instant == "2027-11-07T05:30:00.000Z")
+    #expect(Date(day: "2027-04-06", clock: "25:00", in: tokyo) == nil)
+  }
+
+  @Test func listsEveryDay() throws {
+    try store.saveStop(lunch(), in: plan.trip)
+    #expect(plan.days.map(\.day) == ["2027-04-05", "2027-04-06", "2027-04-07"])
+    #expect(plan.days.map(\.stops.count) == [0, 1, 0])
+    #expect(plan.openingDay(now) == "2027-04-06")
+    #expect(plan.phase == .now(day: 2, of: 3))
+    #expect(plan.next?.title == "Lunch")
+  }
+
+  @Test func ideaBecomesPlanAndBack() throws {
+    try store.saveStop(
+      lunch {
+        $0.day = nil
+        $0.notes = "Cash only"
+      }, in: plan.trip)
+    let idea = plan.ideas[0]
+    try store.saveStop(lunch { $0.notes = idea.notes }, in: plan.trip, idea: idea)
+    #expect(plan.ideas.isEmpty)
+    let stop = plan.days[1].stops[0]
+    #expect(stop.notes == "Cash only")
+    try store.saveStop(lunch { $0.day = nil }, in: plan.trip, stop: stop)
+    #expect(plan.days[1].stops.isEmpty)
+    #expect(plan.ideas.count == 1)
+  }
+
+  @Test func anytimeComesLastAndDropsItsEnd() throws {
+    try store.saveStop(lunch { $0.endTime = "13:30" }, in: plan.trip)
+    try store.saveStop(
+      lunch {
+        $0.title = "Dinner"
+        $0.time = "19:00"
+      }, in: plan.trip)
+    try store.saveStop(lunch { $0.time = nil }, in: plan.trip, stop: plan.days[1].stops[0])
+    let stops = plan.days[1].stops
+    #expect(stops.map(\.title) == ["Dinner", "Lunch"])
+    #expect(stops[1].anytime && stops[1].end == nil)
+  }
+
+  @Test func endsAfterMidnight() throws {
+    try store.saveStop(
+      lunch {
+        $0.time = "22:00"
+        $0.endTime = "00:30"
+      }, in: plan.trip)
+    #expect(plan.days[1].stops[0].endDay == "2027-04-07")
+  }
+
+  @Test func movesPlansWithTheTrip() throws {
+    try store.saveStop(lunch(), in: plan.trip)
+    try store.updateTrip(
+      plan,
+      TripInput(title: "Kyoto", details: Self.details("2027-05-05", "2027-05-07"), scene: .tower))
+    #expect(plan.days[1].day == "2027-05-06")
+    #expect(plan.days[1].stops[0].start.clock(in: tokyo) == "12:30")
+  }
+
+  @Test func amounts() {
+    #expect(parseAmount("1,280.5", "EUR") == 128_050)
+    #expect(parseAmount("12,50", "EUR") == 1_250)
+    #expect(parseAmount("1.280", "EUR") == 128_000)
+    #expect(parseAmount("12,800", "JPY") == 12_800)
+    for bad in ["", "0", "-5", "1.2.3", "12.345,6x", "ten", "٣"] {
+      #expect(parseAmount(bad, "EUR") == nil)
+    }
+    #expect(parseAmount("9.5", "JPY") == nil)
+    #expect(amountText(5, "EUR") == "0.05")
+  }
+
+  @Test func cancelsDebtsSettlesAndKeepsHistory() throws {
+    let (lin, mia) = (plan.people[0].id, plan.people[1].id)
+    for (payer, minor) in [(lin, 6_001), (mia, 2_000)] {
+      try store.saveExpense(
+        ExpenseInput(
+          title: "Food", minor: minor, currency: "JPY", day: "2027-04-06", payer: payer,
+          sharedBy: [lin, mia]), in: plan.trip)
+    }
+    let transfer = try #require(plan.owed.first)
+    #expect(plan.owed.count == 1)
+    #expect(transfer.from == mia && transfer.to == lin && transfer.repayments.count == 2)
+    #expect((2_000...2_001).contains(transfer.minor))
+    #expect(plan.spent.map(\.minor) == [8_001])
+    try store.settle(transfer, in: plan.trip, on: "2027-04-07")
+    #expect(plan.owed.isEmpty)
+    #expect(plan.expenses.map(\.locked) == [true, true])
+
+    let undo = try store.removeTrip(plan)
+    #expect(Trip.all(in: store.records, now: now).isEmpty)
+    #expect(store.records.filter { $0.type == "tupa.participant" }.count == 2)
+    try undo()
+    #expect(plan.expenses.count == 2)
+  }
+
+  @Test(arguments: ["zh-Hans", "en"]) func samples(language: String) throws {
+    let store = RecordStore()
+    try store.addSamples(language: language, now: now)
+    let trips = Trip.all(in: store.records, now: now)
+    #expect(trips.map(\.phase) == [.now(day: 2, of: 7), .upcoming(days: 38), .undated])
+    let plan = try #require(TripPlan(trips[0].id, in: store.records, now: now))
+    #expect(plan.days.count == 7 && plan.ideas.count == 4 && plan.tasks.count == 3)
+    #expect(!plan.owed.isEmpty)
+  }
+
+  @Test(arguments: [
+    ("京都", "Asia/Tokyo", "JPY", SceneChoice.tower),
+    ("去冰岛看极光", "Atlantic/Reykjavik", "ISK", .mountain),
+    ("New York", "America/New_York", "USD", .city),
+    ("Lisbon, Portugal", "Europe/Lisbon", "EUR", .bridge),
+    ("A week in Kyoto", "Asia/Tokyo", "JPY", .tower),
+    ("South Africa", "Africa/Johannesburg", "ZAR", .coast),
+  ]) func guessesPlaces(text: String, zone: String, currency: String, scene: SceneChoice) {
+    let guess = PlaceGuess(text)
+    #expect(guess?.timeZone == zone && guess?.currency == currency && guess?.scene == scene)
+    #expect(PlaceGuess("Nowhere") == nil && PlaceGuess("") == nil)
+  }
+
+  @Test func formats() throws {
+    let (en, zh) = (try Formats(language: "en"), try Formats(language: "zh-Hans"))
+    #expect(en.range("2027-04-05", "2027-04-07", now: now).hasPrefix("Apr 5"))
+    #expect(zh.range("2027-04-05", "2027-05-07", now: now) == "4月5日–5月7日")
+    #expect(zh.range("2027-04-05", "2027-04-07", now: now) == "4月5日–7日")
+    #expect(en.longDay("2027-04-06") == "Tuesday, April 6")
+    #expect(en.money(128_050, "EUR") == "€1,280.50" && en.money(9_840, "JPY") == "¥9,840")
+    #expect(en.phase(.upcoming(days: 1)) == "Tomorrow")
+    #expect(en.duration(minutes: 90) == "1 h 30 min")
+  }
+}

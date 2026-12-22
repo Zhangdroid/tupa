@@ -20,6 +20,7 @@ import {
   usePrefersDark,
   Words as Emphasis,
 } from '@tupa/controls';
+import { Degrees, Living, type Move } from '@tupa/app-web/moment';
 import { palettes, Scene } from '@tupa/scenes';
 import { type ReactNode, useState } from 'react';
 import mark from '../../../brand/tupa.svg';
@@ -335,37 +336,22 @@ const Picture = ({ t }: { t: Words }) => {
 };
 
 /** The way each emoji moves. */
-const moves: Record<string, string> = {
+const moves: Record<string, Move> = {
   '👋': 'wave',
-  '☀️': 'turn',
-  '❄️': 'turn',
+  '☀️': 'spin',
+  '❄️': 'snow',
   '🌤️': 'drift',
-  '🌙': 'drift',
-};
-const Emoji = ({ children }: { children: string }) => {
-  const [turn, again] = useState(0);
-  return (
-    <span className="l-emoji" aria-hidden="true" onPointerEnter={() => again(turn + 1)}>
-      <i key={turn} data-move={moves[children]}>
-        {children}
-      </i>
-    </span>
-  );
+  '🌙': 'glint',
 };
 /** One sentence. *Facts* stand out, a temperature has its color, and the emoji are alive. */
 const Moment = ({ children }: { children: string }) => (
   <p className="l-moment">
     {children.split(/(\*[^*]+\*|👋|☀️|❄️|🌤️|🌙)/).map((part, i) => {
-      if (moves[part]) return <Emoji key={i}>{part}</Emoji>;
+      if (moves[part]) return <Living key={i} emoji={part} move={moves[part]} />;
       if (!part.startsWith('*')) return part;
       const fact = part.slice(1, -1);
       const degrees = /^(-?\d+)°C$/.exec(fact)?.[1];
-      const warmth = degrees && (+degrees < 18 ? 'cool' : +degrees >= 26 ? 'warm' : undefined);
-      return (
-        <b key={i} data-warmth={warmth}>
-          {fact}
-        </b>
-      );
+      return <b key={i}>{degrees ? <Degrees celsius={+degrees} /> : fact}</b>;
     })}
   </p>
 );

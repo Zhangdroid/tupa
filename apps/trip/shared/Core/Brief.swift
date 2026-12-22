@@ -1,0 +1,163 @@
+import Foundation
+import TupaWorld
+
+/// One sentence. `text` is a message under `brief`, with what fills it.
+public struct BriefLine: Hashable, Sendable {
+  public enum Value: Hashable, Sendable {
+    case text(String)
+    case number(Double)
+    /// Hours and minutes, such as `09:30`.
+    case clock(String)
+    case day(Day)
+  }
+  public struct Sky: Hashable, Sendable {
+    /// Nil is an unknown sky. The time of day still shows.
+    public let condition: WeatherCondition?
+    public let daylight: Bool
+  }
+  public let text: String
+  public var values: [String: Value] = [:]
+  public var celsius: Double?
+  public var sky: Sky?
+  /// What the sentence talks about. It can be opened.
+  public var stop: Stop?
+}
+
+/// What a trip is called when nobody named it: its first destination and the year, "Kyoto 2027".
+public func defaultTitle(
+  _ destinations: [TripDestination], startDay: Day?, in zone: TimeZone, now: Date = .now
+) -> String {
+  let first = (destinations.first?.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+  return first.isEmpty ? "" : first + " " + (startDay ?? now.day(in: zone)).prefix(4)
+}
+
+private func hello(_ hour: Int) -> String {
+  switch hour {
+  case ..<5: "night"
+  case ..<12: "morning"
+  case ..<17: "afternoon"
+  case ..<22: "evening"
+  default: "night"
+  }
+}
+
+extension Trip {
+  /// Where the person is: the only destination, or the one closest to the last plan with a place.
+  fileprivate func whereabouts(_ stops: [Stop], now: Date) -> TripDestination? {
+    guard destinations.count > 1, case .now = phase else { return destinations.first }
+    guard
+      let last = stops.last(where: {
+        $0.start <= now && $0.details.latitude != nil && $0.details.longitude != nil
+      })?.details
+    else { return nil }
+    func away(_ one: TripDestination) -> Double {
+      guard let latitude = one.latitude, let longitude = one.longitude else { return .infinity }
+      return hypot(latitude - last.latitude!, longitude - last.longitude!)
+    }
+    return destinations.min { away($0) < away($1) }
+  }
+}
+
+extension TripPlan {
+  private var stops: [Stop] { days.flatMap(\.stops) }
+
+  public func whereabouts(now: Foundation.Date = .now) -> TripDestination? {
+    trip.whereabouts(stops, now: now)
+  }
+
+  /// What a friend would say about this trip right now, in at most three sentences. Every one of
+  /// them is true at this moment. A fact that is not known, such as the weather, is left out.
+  /// It follows `src/core/brief.ts`.
+  public func brief(
+    now: Foundation.Date = .now, weather: WorldWeather? = nil, zone: TimeZone = .current
+  ) -> [BriefLine] {
+    let place = trip.destinations.first?.name ?? trip.title
+    let time = now.clock(in: trip.timeZone)
+    let hour = Int(time.prefix(2)) ?? 12
+    /// A choice in a message has no hyphen.
+    func word(_ condition: WeatherCondition) -> BriefLine.Value {
+      .text(String(condition.rawValue.prefix { $0 != "-" }))
+    }
+    func clock(_ text: String, _ values: [String: BriefLine.Value] = [:]) -> BriefLine {
+      var line = BriefLine(text: text + (weather == nil ? "" : "Weather"), values: values)
+      line.values["time"] = .clock(time)
+      line.values["condition"] = weather.map { word($0.now.condition) }
+      line.celsius = weather?.now.temperature
+      line.sky = .init(
+        condition: weather?.now.condition,
+        daylight: weather?.now.daylight ?? (6..<19).contains(hour))
+      return line
+    }
+
+    switch trip.phase {
+    case .undated:
+      return [clock("timeIn", ["place": .text(place)])]
+
+    case .past:
+      let first = trip.details.startDay ?? ""
+      let last = trip.details.endDay ?? first
+      let count = days.count { $0.day >= first && $0.day <= last }
+      let after = BriefLine(text: "after", values: ["place": .text(place)])
+      if stops.isEmpty { return [after] }
+      return [
+        after,
+        BriefLine(
+          text: "afterCount",
+          values: ["days": .number(Double(count)), "plans": .number(Double(stops.count))]),
+      ]
+
+    case .upcoming(let left):
+      let first = BriefLine(
+        text: left == 1 ? "tomorrow" : "days",
+        values: ["place": .text(place), "days": .number(Double(left))])
+      let ahead = trip.timeZone.secondsFromGMT(for: now) - zone.secondsFromGMT(for: now)
+      let last: BriefLine?
+      if left <= 2, let flight = stops.first(where: { $0.kind == .flight && $0.start > now }),
+        !flight.anytime
+      {
+        last = BriefLine(
+          text: "flight", values: ["time": .clock(flight.start.clock(in: flight.timeZone))],
+          stop: flight)
+      } else if let arrival = weather?.days.first(where: { $0.day == trip.details.startDay }) {
+        last = BriefLine(
+          text: "arrival", values: ["condition": word(arrival.condition)], celsius: arrival.high,
+          sky: .init(condition: arrival.condition, daylight: true))
+      } else if ahead != 0 {
+        last = BriefLine(
+          text: ahead > 0 ? "ahead" : "behind",
+          values: ["hours": .number((Double(abs(ahead)) / 360).rounded() / 10)])
+      } else if let stay = stops.first(where: { $0.kind == .stay }) {
+        last = BriefLine(
+          text: "stay", values: ["title": .text(stay.place ?? stay.title)], stop: stay)
+      } else {
+        last = nil
+      }
+      return [first, clock("timeThere")] + (last.map { [$0] } ?? [])
+
+    case .now:
+      // With several places and no clue which one, the greeting names none.
+      let here = whereabouts(now: now)?.name ?? (trip.destinations.isEmpty ? trip.title : nil)
+      let greeting = BriefLine(
+        text: "hello." + (here == nil ? "plain" : hello(hour)),
+        values: here.map { ["place": .text($0)] } ?? [:])
+      guard let next else {
+        return [greeting, clock("timeNow")] + (stops.isEmpty ? [] : [BriefLine(text: "free")])
+      }
+      let today = now.day(in: trip.timeZone)
+      let text =
+        next.start <= now
+        ? "nextNow"
+        : next.day == today
+          ? "nextToday" : next.day == today.adding(1) ? "nextTomorrow" : "nextLater"
+      return [
+        greeting, clock("timeNow"),
+        BriefLine(
+          text: text,
+          values: [
+            "title": .text(next.title), "time": .clock(next.start.clock(in: next.timeZone)),
+            "day": .day(next.day),
+          ], stop: next),
+      ]
+    }
+  }
+}

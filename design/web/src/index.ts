@@ -2,7 +2,8 @@ export { tokens } from '../../tokens/generated/tokens';
 export { type Accent, setAccent } from './engine/materials';
 export { calm, Spring, type SpringConfig } from './engine/motion';
 export type { Scene, SceneTarget } from './engine/glass';
-export { addScene, type Scheme, setScheme, wake } from './engine/stage';
+export { isDark } from './engine/materials';
+export { addScene, onSchemeChange, type Scheme, setScheme, wake } from './engine/stage';
 export {
   arrivalScript,
   changePage,
@@ -10,6 +11,7 @@ export {
   pageTransition,
   pageTransitionTo,
 } from './engine/pages';
+export type { PhotoShade } from './engine/glass';
 export { Icon, type IconName, icons } from './icon';
 export { Avatar, AvatarButton, type AvatarButtonProps, type AvatarProps } from './controls/avatar';
 export {

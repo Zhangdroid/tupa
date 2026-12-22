@@ -1,0 +1,26 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+// The JSON files in this folder serve the web app too. The Swift code follows `src/core`.
+let package = Package(
+  name: "TripCore",
+  platforms: [.iOS(.v26), .macOS(.v26)],
+  products: [.library(name: "TripCore", targets: ["TripCore"])],
+  dependencies: [
+    .package(name: "TupaApp", path: "../../../packages/app-apple"),
+    .package(name: "TupaMessages", path: "../../../packages/messages"),
+  ],
+  targets: [
+    .target(
+      name: "TripCore",
+      dependencies: [
+        .product(name: "TupaRecords", package: "TupaApp"),
+        .product(name: "TupaWorld", package: "TupaApp"), "TupaMessages",
+      ],
+      path: ".", exclude: ["Tests"], sources: ["Core"],
+      resources: [
+        .copy("messages"), .copy("places.json"), .copy("samples.en.json"),
+        .copy("samples.zh-Hans.json"),
+      ]),
+    .testTarget(name: "TripCoreTests", dependencies: ["TripCore"], path: "Tests"),
+  ])

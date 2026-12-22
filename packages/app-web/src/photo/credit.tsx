@@ -1,0 +1,42 @@
+import type { WorldPhoto } from '@tupa/schemas/world';
+import { useTranslations } from '../i18n';
+
+/** An address for a picture of this width, cut to `ratio` when it is given. The source keeps its own parameters, which count views. */
+export function photoAddress(photo: WorldPhoto, width: number, ratio?: number) {
+  const url = new URL(photo.url);
+  if (url.hostname === 'images.unsplash.com')
+    for (const [key, value] of Object.entries({ w: width, q: 75, fm: 'jpg', fit: 'max' }))
+      url.searchParams.set(key, String(value));
+  // A tall screen shows a third of a wide photo. The source finds the third with the most in it.
+  if (url.hostname === 'images.unsplash.com' && ratio)
+    for (const [key, value] of Object.entries({
+      h: Math.round(width / ratio),
+      fit: 'crop',
+      crop: 'entropy',
+    }))
+      url.searchParams.set(key, String(value));
+  return url.href;
+}
+
+/** Thanks the photographer. Show it on every page with a photo. */
+export function PhotoCredit({ photo }: { photo: WorldPhoto }) {
+  const t = useTranslations('photo');
+  return (
+    <p className="a-credit">
+      {t.rich('credit', {
+        author: photo.author,
+        source: photo.source,
+        person: (chunks) => (
+          <a href={photo.authorUrl} target="_blank" rel="noreferrer">
+            {chunks}
+          </a>
+        ),
+        site: (chunks) => (
+          <a href={photo.sourceUrl} target="_blank" rel="noreferrer">
+            {chunks}
+          </a>
+        ),
+      })}
+    </p>
+  );
+}

@@ -1,0 +1,135 @@
+import Foundation
+
+/// The texts of an app in one language. The web app reads the same files, so a text is written and
+/// translated once. A text can hold `{name}`, `{count, plural, =1 {…} one {…} other {…}}` and
+/// `{word, select, rain {…} other {…}}`. `pieces` also reads tags, such as `<b>…</b>`.
+public struct Messages: Sendable {
+  public static let languages = ["en", "zh-Hans"]
+  public let language: String
+  private var texts: [String: String] = [:]
+
+  /// `app` is the folder with the app's own messages. They add to the shared ones.
+  public init(language: String, app: URL? = nil) throws {
+    self.language = Self.languages.contains(language) ? language : Self.languages[0]
+    for folder in [Bundle.module.resourceURL ?? Bundle.module.bundleURL, app].compactMap(\.self) {
+      let file = folder.appending(path: self.language + ".json")
+      add(try JSONDecoder().decode(Tree.self, from: Data(contentsOf: file)), at: "")
+    }
+  }
+
+  private enum Tree: Decodable {
+    case text(String)
+    case group([String: Tree])
+    init(from decoder: any Decoder) throws {
+      let value = try decoder.singleValueContainer()
+      if let text = try? value.decode(String.self) {
+        self = .text(text)
+      } else {
+        self = .group(try value.decode([String: Tree].self))
+      }
+    }
+  }
+  private mutating func add(_ tree: Tree, at key: String) {
+    switch tree {
+    case .text(let text): texts[key] = text
+    case .group(let group):
+      for (name, child) in group { add(child, at: key.isEmpty ? name : key + "." + name) }
+    }
+  }
+
+  /// A missing text shows its key, so it is noticed.
+  public func callAsFunction(_ key: String, _ values: [String: any CustomStringConvertible] = [:])
+    -> String
+  {
+    guard let text = texts[key] else { return key }
+    return text.contains("{") ? format(text[...], values, number: nil) : text
+  }
+
+  /// A part of a text. A tag says what to show there, and may hold words of its own.
+  public enum Piece: Hashable, Sendable {
+    case text(String)
+    case tag(String, String)
+  }
+  /// The same text with its tags. Only the text itself has tags, never the values in it.
+  public func pieces(_ key: String, _ values: [String: any CustomStringConvertible] = [:])
+    -> [Piece]
+  {
+    var rest = (texts[key] ?? key)[...]
+    var result: [Piece] = []
+    while let start = rest.firstIndex(of: "<"), let end = rest[start...].firstIndex(of: ">") {
+      let name = String(rest[rest.index(after: start)..<end])
+      let inside = rest[rest.index(after: end)...]
+      guard let close = inside.range(of: "</\(name)>") else { break }
+      if start > rest.startIndex {
+        result.append(.text(format(rest[..<start], values, number: nil)))
+      }
+      result.append(.tag(name, format(inside[..<close.lowerBound], values, number: nil)))
+      rest = inside[close.upperBound...]
+    }
+    if !rest.isEmpty { result.append(.text(format(rest, values, number: nil))) }
+    return result
+  }
+
+  private func format(
+    _ text: Substring, _ values: [String: any CustomStringConvertible], number: String?
+  ) -> String {
+    var result = ""
+    var rest = text
+    while let next = rest.first {
+      if next == "#", let number {
+        result += number
+        rest.removeFirst()
+      } else if next == "{", let end = Self.close(rest) {
+        let parts = rest[rest.index(after: rest.startIndex)..<end]
+          .split(separator: ",", maxSplits: 2).map { $0.drop(while: \.isWhitespace) }
+        rest = rest[rest.index(after: end)...]
+        let name = String(parts.first ?? "").trimmingCharacters(in: .whitespaces)
+        if parts.count == 3, parts[1].hasPrefix("plural") {
+          let count = values[name].flatMap { Double($0.description) } ?? 0
+          // Half an hour between two clocks is not a whole number.
+          let written = count == count.rounded() ? String(Int(count)) : String(count)
+          result += format(choose(parts[2], written), values, number: written)
+        } else if parts.count == 3, parts[1].hasPrefix("select") {
+          let options = Self.options(parts[2])
+          let chosen = options[values[name]?.description ?? ""] ?? options["other"] ?? ""
+          result += format(chosen, values, number: number)
+        } else {
+          result += values[name]?.description ?? "{\(name)}"
+        }
+      } else {
+        result.append(next)
+        rest.removeFirst()
+      }
+    }
+    return result
+  }
+
+  /// The brace that closes the one `text` starts with.
+  private static func close(_ text: Substring) -> Substring.Index? {
+    var depth = 0
+    for index in text.indices {
+      if text[index] == "{" { depth += 1 }
+      if text[index] == "}" { depth -= 1 }
+      if depth == 0 { return index }
+    }
+    return nil
+  }
+
+  private static func options(_ text: Substring) -> [String: Substring] {
+    var found: [String: Substring] = [:]
+    var rest = text
+    while let start = rest.firstIndex(of: "{"), let end = close(rest[start...]) {
+      let name = rest[..<start].trimmingCharacters(in: .whitespacesAndNewlines)
+      found[name] = rest[rest.index(after: start)..<end]
+      rest = rest[rest.index(after: end)...]
+    }
+    return found
+  }
+
+  private func choose(_ options: Substring, _ count: String) -> Substring {
+    let found = Self.options(options)
+    // English has one and other. Chinese has only other. Add the rules of a new language here.
+    let category = language == "en" && count == "1" ? "one" : "other"
+    return found["=\(count)"] ?? found[category] ?? found["other"] ?? ""
+  }
+}

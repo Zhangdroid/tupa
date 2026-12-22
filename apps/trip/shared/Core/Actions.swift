@@ -1,0 +1,266 @@
+import Foundation
+import TupaRecords
+import TupaWorld
+
+private func trimmed(_ text: String?) -> String {
+  (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+}
+/// A record leaves out what is not known.
+private func filled(_ text: String?) -> JSON? {
+  let text = trimmed(text)
+  return text.isEmpty ? nil : .string(text)
+}
+
+public struct TripInput: Sendable {
+  public var title: String
+  public var details: TripDetails
+  public var scene: SceneChoice
+  /// Nil takes the photo away.
+  public var photo: WorldPhoto?
+  public init(title: String, details: TripDetails, scene: SceneChoice, photo: WorldPhoto? = nil) {
+    self.title = title
+    self.details = details
+    self.scene = scene
+    self.photo = photo
+  }
+  fileprivate func payload(over known: Payload = [:]) -> Payload {
+    let details = known.merging(details.payload.compactMapValues(\.self)) { $1 }
+      .filter { key, _ in self.details.payload[key].map { $0 != nil } ?? true }
+    var payload: Payload = [
+      "title": .string(trimmed(title)), "scene": .string(scene.rawValue), "tripV1": .object(details),
+    ]
+    payload["photo"] = photo.flatMap { try? JSON(encoding: $0) }
+    return payload
+  }
+}
+
+public struct StopInput: Sendable {
+  public var title: String
+  public var kind: StopKind
+  /// No day keeps it as an idea.
+  public var day: Day?
+  /// No time means some time that day.
+  public var time: String?
+  public var endTime: String?
+  /// For a stay or an overnight journey.
+  public var endDay: Day?
+  public var place: String?
+  public var notes: String?
+  /// Nil keeps what was saved before.
+  public var details: StopDetails?
+  public init(
+    title: String, kind: StopKind, day: Day? = nil, time: String? = nil, endTime: String? = nil,
+    endDay: Day? = nil, place: String? = nil, notes: String? = nil,
+    details: StopDetails? = nil
+  ) {
+    self.title = title
+    self.kind = kind
+    self.day = day
+    self.time = time
+    self.endTime = endTime
+    self.endDay = endDay
+    self.place = place
+    self.notes = notes
+    self.details = details
+  }
+}
+
+public struct ExpenseInput: Sendable {
+  public var title: String
+  public var minor: Int
+  public var currency: String
+  public var day: Day
+  public var payer: String
+  public var sharedBy: [String]
+  public init(
+    title: String, minor: Int, currency: String, day: Day, payer: String, sharedBy: [String]
+  ) {
+    self.title = title
+    self.minor = minor
+    self.currency = currency
+    self.day = day
+    self.payer = payer
+    self.sharedBy = sharedBy
+  }
+}
+
+public enum TripError: Error { case invalidTime }
+
+/// The changes that screens make. Each one is saved completely or not at all.
+extension RecordStore {
+  @discardableResult
+  public func createTrip(_ input: TripInput, people: [String]) throws -> (zoneId: String, id: String)
+  {
+    try createZone(
+      "Trip", header: NewRecord(type: "tupa.trip", payload: input.payload()),
+      more: people.map {
+        NewRecord(type: "tupa.participant", payload: ["name": .string(trimmed($0))])
+      })
+  }
+
+  /// Moving the start moves every plan with it, because people shift a whole trip far more often
+  /// than they shorten its beginning.
+  public func updateTrip(_ plan: TripPlan, _ input: TripInput) throws {
+    var writes: [Write] = [
+      .update(
+        id: plan.id, input.payload(over: plan.record.payload["tripV1"]?.object ?? [:]),
+        unset: input.photo == nil && plan.photo != nil ? ["photo"] : [])
+    ]
+    if let from = plan.details.startDay, let to = input.details.startDay, from != to {
+      let shift = from.days(until: to)
+      writes += try plan.days.flatMap(\.stops).map { stop in
+        // Keep the wall clock, not the elapsed hours, when a plan crosses a clock change.
+        func move(_ date: Date, _ zone: TimeZone) throws -> JSON {
+          guard
+            let moved = Date(
+              day: date.day(in: zone).adding(shift), clock: date.clock(in: zone), in: zone)
+          else { throw TripError.invalidTime }
+          return .string(moved.instant)
+        }
+        var patch: Payload = ["start": try move(stop.start, stop.timeZone)]
+        patch["end"] = try stop.end.map { try move($0, stop.endTimeZone) }
+        return .update(id: stop.id, patch)
+      }
+    }
+    try write(plan.zoneId, writes)
+  }
+
+  public func addPeople(_ names: [String], to trip: Trip) throws {
+    let names = names.map(trimmed).filter { !$0.isEmpty }
+    if names.isEmpty { return }
+    try write(
+      trip.zoneId, names.map { .create(type: "tupa.participant", ["name": .string($0)]) })
+  }
+
+  /// Removes the trip. Returns how to bring it all back. Money keeps its history: the server
+  /// refuses to delete a payment, the expense it settled, or a person in that expense. Those stay
+  /// behind unseen, because nothing shows them without the trip.
+  public func removeTrip(_ plan: TripPlan) throws -> @MainActor () throws -> Void {
+    let needed = Set(
+      plan.expenses.filter(\.locked)
+        .flatMap { $0.purchase.contributions + $0.purchase.shares }.map(\.participant))
+    // Expenses go before the people in them. The trip itself goes last, so an interruption leaves
+    // something to delete again.
+    let ids =
+      plan.expenses.filter { !$0.locked }.map(\.id) + plan.days.flatMap(\.stops).map(\.id)
+      + plan.ideas.map(\.id) + plan.tasks.map(\.id)
+      + plan.people.map(\.id).filter { !needed.contains($0) } + [plan.id]
+    let zone = plan.zoneId
+    try write(zone, ids.map { .remove(id: $0) })
+    return { try self.write(zone, ids.reversed().map { .restore(id: $0) }) }
+  }
+
+  /// Saves a plan or an idea. Giving an idea a day turns it into a plan, and the other way round.
+  public func saveStop(
+    _ input: StopInput, in trip: Trip, stop: Stop? = nil, idea: Idea? = nil
+  ) throws {
+    guard let day = input.day else {
+      var payload: Payload = [
+        "name": .string(trimmed(input.title)), "kind": .string(input.kind.rawValue),
+      ]
+      payload["notes"] = filled(
+        [input.place, input.notes].map(trimmed).filter { !$0.isEmpty }.joined(separator: "\n"))
+      if let idea {
+        let unset = payload["notes"] == nil && idea.notes != nil ? ["notes"] : []
+        try write(trip.zoneId, [.update(id: idea.id, payload, unset: unset)])
+      } else {
+        try write(
+          trip.zoneId,
+          [.create(type: "tupa.place", payload)] + (stop.map { [.remove(id: $0.id)] } ?? []))
+      }
+      return
+    }
+    let payload = try Self.payload(input, day: day, trip.timeZone, before: stop)
+    if let stop {
+      let unset = ["end", "anytime"].filter {
+        stop.record.payload[$0] != nil && payload[$0] == nil
+      }
+      try write(trip.zoneId, [.update(id: stop.id, payload, unset: unset)])
+      return
+    }
+    let booked = [StopKind.stay, .flight, .train].contains(input.kind)
+    try write(
+      trip.zoneId,
+      [.create(type: booked ? "tupa.booking" : "tupa.event", payload)]
+        + (idea.map { [.remove(id: $0.id)] } ?? []))
+  }
+
+  private static func payload(
+    _ input: StopInput, day: Day, _ tripZone: TimeZone, before: Stop?
+  ) throws -> Payload {
+    let zone = before?.timeZone ?? tripZone
+    let endZone = before?.endTimeZone ?? zone
+    var details = before?.record.payload["itineraryV1"]?.object ?? [:]
+    details["kind"] = .string(input.kind.rawValue)
+    details["timeZone"] = details["timeZone"] ?? .string(zone.identifier)
+    details["place"] = filled(input.place)
+    details["notes"] = filled(input.notes)
+    for (key, value) in input.details?.payload ?? [:] { details[key] = value }
+    guard let start = Date(day: day, clock: input.time ?? "12:00", in: zone) else {
+      throw TripError.invalidTime
+    }
+    var payload: Payload = [
+      "title": .string(trimmed(input.title)), "start": .string(start.instant),
+      "itineraryV1": .object(details),
+    ]
+    if input.time == nil {
+      payload["anytime"] = true
+    } else if let endTime = input.endTime {
+      var end = Date(day: input.endDay ?? day, clock: endTime, in: endZone)
+      // Dinner from 22:00 to 00:30 ends the next day.
+      if let early = end, early < start, input.endDay == nil {
+        end = Date(day: day.adding(1), clock: endTime, in: endZone)
+      }
+      guard let end else { throw TripError.invalidTime }
+      payload["end"] = .string(end.instant)
+    }
+    return payload
+  }
+
+  public func saveExpense(_ input: ExpenseInput, in trip: Trip, before: Expense? = nil) throws {
+    // The form offers equal shares only. Another app may have split it differently, so keep its
+    // split unless something that affects it changed.
+    let known = before?.purchase
+    var purchase = Purchase(
+      day: input.day, title: trimmed(input.title), currency: input.currency,
+      totalMinor: input.minor, payer: input.payer, payers: nil, shares: [])
+    if let known, known.totalMinor == input.minor,
+      known.payers != nil || known.payer == input.payer,
+      Set(known.shares.map(\.participant)) == Set(input.sharedBy)
+    {
+      purchase.payer = known.payer
+      purchase.payers = known.payers
+      purchase.shares = known.shares
+    } else {
+      purchase.shares = equalShares(input.minor, among: input.sharedBy)
+    }
+    let payload: Payload = ["purchase": try JSON(encoding: purchase)]
+    try write(
+      trip.zoneId,
+      [before.map { .update(id: $0.id, payload) } ?? .create(type: "tupa.purchase", payload)])
+  }
+
+  /// Records a transfer that has already happened.
+  public func settle(_ transfer: Transfer, in trip: Trip, on day: Day) throws {
+    try write(
+      trip.zoneId,
+      transfer.repayments.map {
+        var repayment = $0
+        repayment.day = day
+        return .create(type: "tupa.repayment", ["repayment": try JSON(encoding: repayment)])
+      })
+  }
+
+  public func addTask(_ title: String, to trip: Trip) throws {
+    try write(trip.zoneId, [.create(type: "tupa.task", ["title": .string(trimmed(title))])])
+  }
+  public func setTask(_ task: TripTask, done: Bool, in trip: Trip) throws {
+    try write(trip.zoneId, [.update(id: task.id, ["done": .bool(done)])])
+  }
+  /// Removes one record. Returns how to bring it back.
+  public func remove(_ id: String, from trip: Trip) throws -> @MainActor () throws -> Void {
+    let zone = trip.zoneId
+    try write(zone, [.remove(id: id)])
+    return { try self.write(zone, [.restore(id: id)]) }
+  }
+}

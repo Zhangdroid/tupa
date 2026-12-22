@@ -1,0 +1,40 @@
+{
+  "name": "@tupa/trip",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "^1.171.0",
+    "@tanstack/react-start": "^1.170.1",
+    "@tupa/account": "workspace:*",
+    "@tupa/app-web": "workspace:*",
+    "@tupa/assistant": "workspace:*",
+    "@tupa/controls": "workspace:*",
+    "@tupa/messages": "workspace:*",
+    "@tupa/scenes": "workspace:*",
+    "@tupa/schemas": "workspace:*",
+    "@tupa/sdk": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.4"
+  },
+  "tupa": {
+    "path": "trip",
+    "name": "Trip",
+    "about": {
+      "en": "Plan each day, keep ideas and split what you spend.",
+      "zh-Hans": "安排每一天，收好灵感，分清花费。"
+    }
+  }
+}

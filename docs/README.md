@@ -68,6 +68,7 @@ _The picture shows the product idea._
 ## Build on Tupa: [build](build)
 
 - [Find your way around this repository](build/repository.md), test and release it
+- [Make a new app](build/new-app.md) for the web and iPhone
 - [Start an app](build/app-kit.md)
 - [Give an app its own record types](build/app-data.md)
 - [Declare what an app needs](build/app-manifests.md)

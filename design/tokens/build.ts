@@ -10,7 +10,7 @@ interface Spring {
 }
 interface Tokens {
   color: Record<string, { light: string; dark: string }>;
-  font: { family: string; file: string; fallback: string[] };
+  font: { family: string; native: string; fallback: string[] };
   radius: Record<string, number>;
   size: Record<string, number>;
   space: Record<string, number>;
@@ -67,8 +67,8 @@ const swift = ({ color, font, radius, size, space, spring }: Tokens) => {
 import SwiftUI
 
 public enum TupaTokens {
-  /// Family name inside the original font file, which an app has to bundle.
-  public static let fontFamily = "${font.file}"
+  /// Family name inside design/fonts/TupaRounded.ttf, which an app has to bundle.
+  public static let fontFamily = "${font.native}"
 
   /// Colors as AARRGGBB, one value for light mode and one for dark mode.
   public struct Pair: Sendable {
@@ -112,8 +112,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 object TupaTokens {
-  /** Family name inside the original font file, which an app has to bundle. */
-  const val FontFamily = "${font.file}"
+  /** Family name inside design/fonts/TupaRounded.ttf, which an app has to bundle. */
+  const val FontFamily = "${font.native}"
 
   data class Pair(val light: Color, val dark: Color)
 

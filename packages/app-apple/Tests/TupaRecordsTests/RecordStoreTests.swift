@@ -1,0 +1,141 @@
+import Foundation
+import Testing
+
+@testable import TupaRecords
+
+/// Follows the server's protocol closely enough for two devices to meet.
+private actor FakeServer: RecordServer {
+  private var zones: [String: [Record]] = [:]
+  private var failure: ServerFailure?
+  func fail(_ failure: ServerFailure?) { self.failure = failure }
+
+  func send(_ path: String, method: String, zone: String?, body: Data?) async throws -> Data {
+    if let failure { throw failure }
+    let encoder = JSONEncoder()
+    if path.hasPrefix("me/records") {
+      let ids = zones.filter { $0.value.contains { $0.type == "tupa.trip" } }.keys.sorted()
+      return try encoder.encode(["items": JSON.array(ids.map { .object(["zoneId": .string($0)]) })])
+    }
+    if path.hasPrefix("zones/") {
+      let id = String(path.dropFirst(6))
+      zones[id] = zones[id] ?? []
+      return try encoder.encode(["id": id])
+    }
+    let zone = zone!
+    guard let log = zones[zone] else { throw ServerFailure.refused(status: 404) }
+    if method == "GET" {
+      let cursor = Int(path.split(separator: "=")[1].prefix { $0.isNumber })!
+      struct Entry: Encodable { let seq: Int, record: Record }
+      struct Page: Encodable { let zoneId: String, cursor: Int, hasMore: Bool, items: [Entry] }
+      let items = log.enumerated().map { Entry(seq: $0 + 1, record: $1) }.dropFirst(cursor)
+        .prefix(3)
+      let last = items.last?.seq ?? cursor
+      return try encoder.encode(
+        Page(zoneId: zone, cursor: last, hasMore: last < log.count, items: Array(items)))
+    }
+    let sent = try JSONDecoder().decode([String: [Edit]].self, from: body!)["operations"]!
+    var state = Zone()
+    for record in log { state.base[record.id] = record }
+    for change in sent {
+      state.queue = [change]
+      let record = state.records(zone, account: "a")[change.id]!
+      state.base[change.id] = record
+      zones[zone]!.append(record)
+    }
+    return try encoder.encode(["items": JSON.array(sent.map { .object(["id": .string($0.id)]) })])
+  }
+}
+
+@MainActor private struct Fixture {
+  let server = FakeServer()
+  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  func open(_ device: String = "phone") throws -> RecordStore {
+    try RecordStore(
+      folder: folder.appending(path: device), account: "a", directory: "tupa.trip", server: server)
+  }
+}
+private func titles(_ store: RecordStore) async -> [String] {
+  await store.records.compactMap { $0.payload["title"]?.string }.sorted()
+}
+private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
+
+@MainActor struct RecordStoreTests {
+  @Test func editsInMemory() async throws {
+    let store = RecordStore()
+    let (zone, id) = try store.createZone(
+      "Trip", header: header, more: [NewRecord(type: "tupa.participant", payload: ["name": "Lin"])])
+    let task = try store.write(
+      zone,
+      [
+        .create(type: "tupa.task", ["title": "Pack", "done": false]),
+        .update(id: id, ["title": "Kyoto in spring"]),
+      ])[0]
+    #expect(await titles(store) == ["Kyoto in spring", "Pack"])
+    try store.write(zone, [.remove(id: task)])
+    #expect(await titles(store) == ["Kyoto in spring"])
+    try store.write(zone, [.restore(id: task)])
+    #expect(await titles(store).contains("Pack"))
+  }
+
+  @Test func appliesAllWritesOrNone() async throws {
+    let store = RecordStore()
+    let (zone, id) = try store.createZone("Trip", header: header)
+    #expect(throws: RecordError.notFound) {
+      try store.write(zone, [.update(id: id, ["title": "Nara"]), .remove(id: "missing")])
+    }
+    #expect(await titles(store) == ["Kyoto"])
+  }
+
+  @Test func keepsOfflineEditsAndDeliversThem() async throws {
+    let fixture = Fixture()
+    let phone = try fixture.open()
+    let laptop = try fixture.open("laptop")
+    await fixture.server.fail(.unreachable)
+    let (zone, id) = try phone.createZone("Trip", header: header)
+    await phone.sync()
+    #expect(phone.state == .offline && phone.pending == 1)
+
+    // A restart keeps the edit.
+    let reopened = try fixture.open()
+    #expect(await titles(reopened) == ["Kyoto"])
+    await fixture.server.fail(nil)
+    await reopened.sync()
+    #expect(reopened.state == .synced && reopened.pending == 0)
+    await laptop.sync()
+    #expect(await titles(laptop) == ["Kyoto"])
+
+    // Two devices change different fields of one record.
+    try laptop.write(zone, [.update(id: id, ["title": "Nara"])])
+    try reopened.write(zone, [.update(id: id, ["scene": "tower"])])
+    try reopened.write(zone, (1...12).map { .create(type: "tupa.task", ["title": .string("t\($0)")]) })
+    for store in [laptop, reopened, laptop] { await store.sync() }
+    for store in [laptop, reopened] {
+      let trip = store.records.first { $0.id == id }
+      #expect(trip?.payload["title"] == "Nara" && trip?.payload["scene"] == "tower")
+      #expect(store.records.count == 13)
+    }
+  }
+
+  @Test func keepsARefusedEdit() async throws {
+    let fixture = Fixture()
+    let store = try fixture.open()
+    let (zone, _) = try store.createZone("Trip", header: header)
+    await store.sync()
+    try store.write(zone, [.create(type: "tupa.task", ["title": "Pack"])])
+    await fixture.server.fail(.refused(status: 409))
+    await store.sync()
+    #expect(store.state == .blocked && store.pending == 1)
+    #expect(await titles(store) == ["Kyoto", "Pack"])
+  }
+
+  @Test func makesIdsInOrder() {
+    let ids = (0..<5000).map { _ in uuid7() }
+    #expect(ids == ids.sorted() && Set(ids).count == ids.count)
+    #expect(UUID(uuidString: ids[0]) != nil)
+  }
+
+  @Test func neverTurnsTheClockBack() {
+    let future = "9999999999998-999999-device"
+    #expect(Zone.tick(future, "device") > future)
+  }
+}

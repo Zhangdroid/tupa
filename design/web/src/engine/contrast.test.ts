@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vite-plus/test';
 import { tokens } from '../../../tokens/generated/tokens';
-import { colors, lens, materials, type Rgb, rgb, setDark } from './materials';
+import { colors, lens, materials, type Rgb, rgb, setDark, setOnPhoto } from './materials';
 
 /* Text needs 4.5:1 and the parts of a control that show its state need 3:1 (WCAG 2.2 AA). */
 const TEXT = 4.5;
@@ -18,7 +18,10 @@ const contrast = (a: Rgb, b: Rgb) => {
 const over = (tint: number[], below: Rgb) =>
   below.map((value, i) => value + (tint[i]! - value) * tint[3]!) as Rgb;
 
-afterEach(() => setDark(false));
+afterEach(() => {
+  setDark(false);
+  setOnPhoto(false);
+});
 
 describe.each(['light', 'dark'] as const)('%s mode', (mode) => {
   const token = (name: keyof typeof tokens.color) => rgb(tokens.color[name][mode]);
@@ -46,6 +49,17 @@ describe.each(['light', 'dark'] as const)('%s mode', (mode) => {
     for (const [surface, color] of Object.entries(surfaces())) {
       expect(contrast(token(name), color), `${name} on ${surface}`).toBeGreaterThanOrEqual(TEXT);
     }
+  });
+
+  test.each([
+    ['white', [1, 1, 1]],
+    ['black', [0, 0, 0]],
+  ] as const)('text on a card over a %s photo is readable', (_, photo) => {
+    setDark(mode === 'dark');
+    setOnPhoto(true);
+    const card = over(materials.panel().tint, [...photo]);
+    expect(contrast(token('ink'), card)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(token('muted'), card)).toBeGreaterThanOrEqual(TEXT);
   });
 
   test('text on filled controls is readable', () => {

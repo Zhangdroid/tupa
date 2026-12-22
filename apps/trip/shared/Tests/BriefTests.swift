@@ -1,0 +1,133 @@
+import Foundation
+import Testing
+import TupaRecords
+import TupaWorld
+
+@testable import TripCore
+
+private let here = TimeZone(identifier: "America/Los_Angeles")!
+private let weather = WorldWeather(
+  now: .init(temperature: 9, condition: .partlyCloudy, daylight: true),
+  days: [.init(day: "2027-04-05", high: 17, low: 8, condition: .rain)])
+private let kyoto = TripDestination(
+  name: "Kyoto", timeZone: "Asia/Tokyo", latitude: 35, longitude: 135.8)
+private let tokyo = TripDestination(
+  name: "Tokyo", timeZone: "Asia/Tokyo", latitude: 35.7, longitude: 139.7)
+
+/// The same cases as `src/core/brief.test.ts`.
+@MainActor struct BriefTests {
+  let store = RecordStore()
+  let id: String
+  init() throws {
+    var details = TripDetails()
+    (details.startDay, details.endDay) = ("2027-04-05", "2027-04-07")
+    (details.timeZone, details.destinations) = ("Asia/Tokyo", [kyoto, tokyo])
+    id = try store.createTrip(
+      TripInput(title: "Spring", details: details, scene: .tower), people: ["Lin"]
+    ).id
+  }
+  func plan(_ at: String) -> TripPlan {
+    TripPlan(id, in: store.records, now: Date(instant: at)!)!
+  }
+  func say(_ at: String, _ sky: WorldWeather? = nil) -> [BriefLine] {
+    plan(at).brief(now: Date(instant: at)!, weather: sky, zone: here)
+  }
+
+  @Test func countsDaysAndTellsTheTime() {
+    let lines = say("2027-03-24T00:00:00Z")
+    #expect(lines.map(\.text) == ["days", "timeThere", "ahead"])
+    #expect(lines[0].values == ["place": .text("Kyoto"), "days": .number(12)])
+    #expect(lines[1].values["time"] == .clock("09:00"))
+    #expect(lines[2].values["hours"] == .number(16))
+  }
+
+  @Test func addsWeatherOnlyWhenKnown() {
+    let lines = say("2027-04-04T00:00:00Z", weather)
+    #expect(lines.map(\.text) == ["tomorrow", "timeThereWeather", "arrival"])
+    #expect(lines[1].celsius == 9 && lines[1].values["condition"] == .text("partly"))
+    #expect(lines[2].celsius == 17 && lines[2].values["condition"] == .text("rain"))
+  }
+
+  @Test func greetsFromTheLastPlaceAndNamesTheNext() throws {
+    for (title, time, spot) in [
+      ("Temple", "08:00", (35.01, 135.7)), ("Skytree", "15:00", (35.71, 139.8)),
+    ] {
+      var details = StopDetails()
+      (details.latitude, details.longitude) = spot
+      try store.saveStop(
+        StopInput(title: title, kind: .activity, day: "2027-04-06", time: time, details: details),
+        in: plan("2027-04-06T00:00:00Z").trip)
+    }
+    let morning = say("2027-04-06T01:00:00Z")
+    #expect(morning.map(\.text) == ["hello.morning", "timeNow", "nextToday"])
+    #expect(morning[0].values["place"] == .text("Kyoto"))
+    #expect(morning[2].values["title"] == .text("Skytree"))
+    #expect(morning[2].stop?.title == "Skytree")
+    let evening = say("2027-04-06T09:00:00Z")
+    #expect(evening.map(\.text) == ["hello.evening", "timeNow", "free"])
+    #expect(evening[0].values["place"] == .text("Tokyo"))
+  }
+
+  @Test func doesNotGuessBetweenTwoPlaces() {
+    #expect(say("2027-04-06T00:00:00Z").map(\.text) == ["hello.plain", "timeNow"])
+  }
+  @Test func welcomesBack() {
+    #expect(say("2027-04-20T00:00:00Z").map(\.text) == ["after"])
+  }
+
+  @Test(arguments: ["en", "zh-Hans"]) func writesEverySentence(language: String) throws {
+    let formats = try Formats(language: language)
+    for at in ["2027-03-24", "2027-04-04", "2027-04-06", "2027-04-20"] {
+      for line in say(at + "T00:00:00Z", weather) {
+        let text = formats.pieces(line).map {
+          switch $0 {
+          case .text(let text): text
+          case .tag(_, let text): text
+          }
+        }.joined()
+        #expect(!text.contains { "{}<>".contains($0) } && !text.contains("brief."), "\(text)")
+      }
+    }
+  }
+
+  @Test func names() {
+    let zone = TimeZone(identifier: "Asia/Tokyo")!
+    #expect(defaultTitle([tokyo, kyoto], startDay: "2027-01-02", in: zone) == "Tokyo 2027")
+    #expect(
+      defaultTitle([tokyo], startDay: nil, in: here, now: Date(instant: "2026-12-22T00:00:00Z")!)
+        == "Tokyo 2026")
+    #expect(defaultTitle([], startDay: "2027-01-02", in: zone).isEmpty)
+  }
+
+  @Test func keepsAndClearsWhatTheFormSaves() throws {
+    let at = "2027-04-06T00:00:00Z"
+    var details = StopDetails()
+    (details.status, details.confirmation, details.people) = (.booked, " K7 ", ["a"])
+    var input = StopInput(title: "Inn", kind: .stay, day: "2027-04-05", details: details)
+    try store.saveStop(input, in: plan(at).trip)
+    var stop = plan(at).days[0].stops[0]
+    #expect(stop.details.confirmation == "K7" && stop.details.status == .booked)
+    // Nothing said about details keeps them.
+    input.details = nil
+    try store.saveStop(input, in: plan(at).trip, stop: stop)
+    stop = plan(at).days[0].stops[0]
+    #expect(stop.details.confirmation == "K7")
+    input.details = StopDetails()
+    try store.saveStop(input, in: plan(at).trip, stop: stop)
+    #expect(plan(at).days[0].stops[0].details == StopDetails())
+  }
+
+  @Test func readsAnOlderDestinationAndRemovesAPhoto() throws {
+    let samples = RecordStore()
+    try samples.addSamples(language: "en")
+    let trip = Trip.all(in: samples.records)[0]
+    #expect(trip.photo?.author == "Sorasak" && trip.destinations[0].country == "JP")
+    let plan = TripPlan(trip.id, in: samples.records)!
+    var details = trip.details
+    details.destinations = nil
+    try samples.updateTrip(plan, TripInput(title: "K", details: details, scene: .tower))
+    let after = Trip.all(in: samples.records)[0]
+    #expect(after.photo == nil)
+    #expect(after.destinations.map(\.name) == ["Kyoto"] && after.destinations[0].detail == "Japan")
+  }
+}

@@ -1,0 +1,102 @@
+import { TupaClient } from '@tupa/sdk';
+import type { OfflineSQLite } from '@tupa/sdk/offline';
+import sqlite3InitModule, { type OpfsSAHPoolDatabase } from '@sqlite.org/sqlite-wasm';
+import { replicaStore } from './replica';
+import type { RecordStore, Snapshot } from './types';
+
+export type Request =
+  | { kind: 'hello' }
+  | {
+      kind: 'call';
+      tab: string;
+      id: string;
+      method: 'createZone' | 'write' | 'sync';
+      args: unknown[];
+    };
+export type Reply =
+  | { kind: 'snapshot'; leader: string; snapshot: Snapshot }
+  | { kind: 'answer'; tab: string; id: string; result: unknown }
+  | { kind: 'answer'; tab: string; id: string; error: string };
+
+interface Start {
+  name: string;
+  directory: string;
+  user: { id: string; zoneId: string };
+}
+
+async function openDatabase(name: string): Promise<OfflineSQLite> {
+  const sqlite = await sqlite3InitModule();
+  let db: OpfsSAHPoolDatabase | InstanceType<typeof sqlite.oo1.DB>;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const pool = await sqlite.installOpfsSAHPoolVfs({ name, directory: `/${name}` });
+      db = new pool.OpfsSAHPoolDb('/records.sqlite');
+      break;
+    } catch (error) {
+      // A tab that has just closed can hold its files for a moment.
+      if (attempt >= 5) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
+    }
+  }
+  return {
+    exec: (sql) => void db.exec(sql),
+    run: (sql, ...bind) => void db.exec({ sql, bind }),
+    all: (sql, ...bind) => db.selectObjects(sql, bind),
+  };
+}
+
+async function lead({ name, directory, user }: Start, channel: BroadcastChannel) {
+  const leader = crypto.randomUUID();
+  // The sign-in is a cookie shared by every Tupa app on this server.
+  const client: TupaClient = new TupaClient(
+    location.origin,
+    undefined,
+    (url, init) => fetch(url, init),
+    async () => {
+      const session = await client.deviceSession();
+      // Someone else has signed in since. Never send this person's edits with that access.
+      if (session.zoneId !== user.zoneId) throw Error('account_changed');
+      return session;
+    },
+  );
+  const store: RecordStore = replicaStore({
+    db: await openDatabase(name),
+    client,
+    account: { origin: location.origin, accountId: user.id },
+    directory,
+  });
+  const reply = (message: Reply) => channel.postMessage(message);
+  const publish = () => reply({ kind: 'snapshot', leader, snapshot: store.getSnapshot() });
+
+  channel.onmessage = async ({ data }: MessageEvent<Request>) => {
+    if (data.kind === 'hello') return publish();
+    if (data.kind !== 'call') return;
+    const { tab, id, method, args } = data;
+    try {
+      const run = store[method] as (...args: unknown[]) => Promise<unknown>;
+      reply({ kind: 'answer', tab, id, result: await run(...args) });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'failed';
+      reply({ kind: 'answer', tab, id, error: message });
+    }
+  };
+  store.subscribe(publish);
+  publish();
+}
+
+self.onmessage = ({ data }: MessageEvent<Start>) => {
+  const channel = new BroadcastChannel(data.name);
+  // Held until this tab closes. The browser then hands it to the next tab in line.
+  void navigator.locks.request(data.name, async () => {
+    try {
+      await lead(data, channel);
+    } catch (error) {
+      // Let the page report it instead of waiting forever.
+      setTimeout(() => {
+        throw error;
+      });
+      return;
+    }
+    await new Promise(() => {});
+  });
+};

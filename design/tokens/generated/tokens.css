@@ -40,6 +40,8 @@
   --t-stone: light-dark(#274a42, #355a50);
   --t-cool: light-dark(#1c5a78, #b0e6ff);
   --t-warm: light-dark(#944510, #ffc29e);
+  --t-shade: light-dark(#0f1312, #0f1312);
+  --t-on-photo: light-dark(#fbf9f3, #fbf9f3);
   --t-outline: light-dark(#16211e80, #ffffff66);
 }
 /* A chosen scheme. Set it here and not inline: a build replaces light-dark() for older browsers and
