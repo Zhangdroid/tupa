@@ -1,0 +1,30 @@
+import Foundation
+
+/// Someone with an account on the server, as the one who runs it sees them. The same as
+/// `packages/schemas/src/people.ts`.
+struct ServerPerson: Decodable, Equatable, Identifiable, Sendable {
+  struct Zone: Decodable, Equatable, Sendable {
+    let id: String
+    let title: String?
+  }
+  let id: String
+  let name: String
+  let email: String
+  let createdAt: Double
+  /// Another one for every new photo.
+  let photo: String?
+  let face: String?
+  /// Files in their own zones.
+  let bytes: Int64
+  /// How many of their own zones other people are in.
+  let sharing: Int
+  let zones: [Zone]
+  /// The zone whose invitation made the account.
+  let through: String?
+  /// A removal that was interrupted.
+  var leaving: Bool
+
+  var since: Date { Date(timeIntervalSince1970: createdAt / 1000) }
+  /// What the invitation was about.
+  var cameWith: String? { zones.first { $0.id == through }?.title }
+}

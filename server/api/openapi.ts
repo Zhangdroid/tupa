@@ -55,6 +55,7 @@ import {
   deviceSignIn,
   deviceSignInInput,
 } from '@tupa/schemas/device-sign-in';
+import { serverPeople } from '@tupa/schemas/people';
 import { loginSessions, authorizationImpact } from '@tupa/schemas/sessions';
 import {
   proposalPreviewInput,
@@ -140,6 +141,7 @@ import { z } from 'zod';
 import { kind, mutation, payload, uuid } from '@tupa/schemas';
 import { recordEnvelope as restored } from '@tupa/schemas';
 import {
+  confirmation,
   displayName,
   emailAddress,
   newPassword,
@@ -155,7 +157,6 @@ const signIn = z.object({
   device: z.string().optional(),
 });
 /** An account without a password needs a recent login instead. */
-const confirmation = z.object({ password: passwordInput.optional() });
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
   'PUT /v1/me/apps/{appId}': appDeclaration,
@@ -226,6 +227,7 @@ const bodies: Record<string, z.ZodType> = {
   'PATCH /v1/me': z.object({ name: displayName }),
   'PATCH /v1/me/settings': userSettingsChange,
   'DELETE /v1/me': confirmation,
+  'DELETE /v1/me/people/{id}': confirmation,
   'POST /v1/me/password': z.object({
     currentPassword: passwordInput.optional(),
     password: newPassword,
@@ -376,6 +378,7 @@ const responses: Record<string, z.ZodType> = {
   'GET /v1/auth/setup': setupState,
   'POST /v1/auth/setup': setupTicket,
   'POST /v1/auth/sandbox/reset': setupTicket,
+  'GET /v1/me/people': serverPeople,
   'GET /v1/me/sessions': loginSessions,
   'POST /v1/me/authorizations/impact': authorizationImpact,
   'GET /v1/me/authorizations': authorizations,

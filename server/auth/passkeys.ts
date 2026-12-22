@@ -25,7 +25,7 @@ import {
   tokenPair,
 } from './credentials';
 import { displayName, passwordInput, tokenInput } from './validation';
-import { confirmOwner } from './account';
+import { confirmOwner } from './ownership';
 import { makeRecoveryCodes, recoveryCode, saveRecoveryCodes } from './recovery';
 import { admit, applicant, createAccount } from './registration';
 import type { CloudApp } from '../api/types';

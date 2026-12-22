@@ -8,6 +8,7 @@ import {
   type MemberRole,
   type ZoneInviteInput,
 } from '@tupa/schemas/members';
+import { serverPeople } from '@tupa/schemas/people';
 import { userSettings, type UserSettingsChange } from '@tupa/schemas/profile';
 import {
   worldCapabilities,
@@ -681,6 +682,18 @@ export class TupaClient implements SyncProvider {
    */
   async deleteAccount(password?: string) {
     await this.send('me', 'DELETE', { password });
+  }
+  /** Everyone with an account on this server. Only its administrator may ask. */
+  async people() {
+    return serverPeople.parse(await this.json('me/people'));
+  }
+  /** The picture of someone whose `photo` is set. */
+  async personPhoto(id: string) {
+    return (await this.send('me/people/' + encodeURIComponent(id) + '/photo', 'GET')).blob();
+  }
+  /** Erases someone's account and all they own, and ends the links they came through. */
+  async removePerson(id: string, password?: string) {
+    await this.send('me/people/' + encodeURIComponent(id), 'DELETE', { password });
   }
   createRecoveryCodes(password?: string) {
     return this.json<{ recoveryCodes: string[] }>('auth/recovery-codes', 'POST', { password });

@@ -59,3 +59,23 @@ On the web, the record store of `@tupa/app-web/records` does all of this. A join
 From then on the zone answers `404 zone_not_found`, the same as one that never existed. An app takes the zone off the screen and keeps edits that were not sent. A copy that someone already has on a device can't be taken back.
 
 Deleting an account ends its memberships. What the person added stays in the zone.
+
+## See and remove the people on a server
+
+The administrator finds everyone with an account under "People on this server" in the settings of every app. The list holds names, email addresses, when each account was made, which invitation it came through and how much space its files use. It never holds what someone keeps, or the names of zones that the administrator is not the owner of.
+
+```ts
+const { items } = await client.people();
+await client.removePerson(items[1].id, password);
+```
+
+Both need the administrator's own sign-in. Tokens and app credentials get `403`, and so does everyone else. `through` is the zone whose link made the account. It is `null` for an account made in another way, and after the person left that zone.
+
+Removing someone needs the administrator's password, or a sign-in from the last ten minutes for an account without one. It does the same as when people delete their own account:
+
+- Everything in their own zones is erased, also for the people they share those zones with. `sharing` counts these zones, so that an app can say so first.
+- Their sign-ins, tokens and memberships end.
+- What they added to zones of other people stays there.
+- All links of the administrator's zones that they were in end, so that they can't make a new account with an old one.
+
+Nobody can bring an account back. While a file of theirs is still being uploaded, the answer is `409 deletion_blocked` and nothing has changed. After `503 deletion_incomplete` the person is listed with `leaving`, and the same call finishes the removal. An administrator can't be removed here.

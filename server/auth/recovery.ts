@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { digest, id, random, requireThat, type Platform, type Statement } from '../core/platform';
-import { confirmOwner } from './account';
+import { confirmOwner } from './ownership';
 import { audit, rateLimit, sessionInsert, sessionPrincipal, tokenPair } from './credentials';
 import { deviceName, emailAddress, input, passwordInput } from './validation';
 import type { CloudApp } from '../api/types';

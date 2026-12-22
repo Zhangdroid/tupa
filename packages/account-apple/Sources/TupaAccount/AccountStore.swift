@@ -181,13 +181,8 @@ import Observation
   ) async throws {
     do {
       _ = try await data("me", method: "DELETE", body: JSONEncoder().encode(["password": password]))
-    } catch AccountError.rejected(401, _) {
-      throw AccountError.wrongPassword
-    } catch AccountError.rejected(429, _) {
-      throw AccountError.tooManyAttempts
-    } catch AccountError.rejected(403, "recent_login_required") {
-      // Only an account without a password is asked for this.
-      throw AccountError.passkeyRequired
+    } catch {
+      throw Self.confirming(error)
     }
     await leaving()
     photos.erase()
@@ -291,7 +286,7 @@ import Observation
   public func rename(_ name: String) async throws {
     _ = try await data("me", method: "PATCH", body: JSONEncoder().encode(["name": name]))
     guard let user else { return }
-    try show(AccountUser(id: user.id, email: user.email, name: name, zoneId: user.zoneId, photo: user.photo))
+    try show(AccountUser(id: user.id, email: user.email, name: name, zoneId: user.zoneId, photo: user.photo, admin: user.admin))
   }
 
   /// Takes a JPEG, PNG or WebP of at most 256 KB.
@@ -309,7 +304,7 @@ import Observation
 
   private func showPhoto(_ id: String?) throws {
     guard let user else { return }
-    try show(AccountUser(id: user.id, email: user.email, name: user.name, zoneId: user.zoneId, photo: id))
+    try show(AccountUser(id: user.id, email: user.email, name: user.name, zoneId: user.zoneId, photo: id, admin: user.admin))
   }
 
   /// The other apps on this device read it from the vault.
@@ -345,6 +340,43 @@ import Observation
   /// Ends every Tupa app on a device.
   public func signOut(_ device: AccountDevice) async throws {
     _ = try await data("me/sessions/" + device.id, method: "DELETE")
+  }
+
+  // MARK: People
+
+  /// Everyone with an account on the server. Only for the one who runs it.
+  func people() async throws -> [ServerPerson] {
+    struct Answer: Decodable { let items: [ServerPerson] }
+    let answer: Answer = try decode(await data("me/people"))
+    return answer.items
+  }
+
+  func photo(of person: ServerPerson) async throws -> Data {
+    try await data("me/people/" + person.id + "/photo")
+  }
+
+  /// Erases someone's account and all they own. After an answer of 503 the server has begun, and the
+  /// same call finishes it.
+  func remove(_ person: ServerPerson, password: String) async throws {
+    do {
+      _ = try await data(
+        "me/people/" + person.id, method: "DELETE", body: JSONEncoder().encode(["password": password]))
+    } catch AccountError.rejected(404, "person_not_found") {
+      // Someone removed on another device is gone, which is what was asked for.
+    } catch {
+      throw Self.confirming(error)
+    }
+  }
+
+  /// What the server says about the password that confirms a deletion.
+  private static func confirming(_ error: any Error) -> any Error {
+    switch error as? AccountError {
+    case .rejected(401, _): AccountError.wrongPassword
+    case .rejected(429, _): AccountError.tooManyAttempts
+    // Only an account without a password is asked for this.
+    case .rejected(403, "recent_login_required"): AccountError.passkeyRequired
+    default: error
+    }
   }
 
   private static var deviceName: String {

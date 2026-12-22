@@ -7,6 +7,8 @@ export interface AccountUser {
   zoneId: string;
   /** Null without one, and missing when the server is too old to keep photos. */
   photo?: AccountPhoto | null;
+  /** Runs this server. Missing in a sign-in remembered by an earlier version. */
+  admin?: boolean;
 }
 export interface AccountPhoto {
   /** Another one for every new photo. */
@@ -222,6 +224,11 @@ export class Account {
     void eraseLocalCopies(id);
   }
 
+  /** Erases the account of someone else and all they own. Only for the server's administrator. */
+  removePerson(id: string, password?: string) {
+    return this.confirmed(password, () => this.client.removePerson(id, password));
+  }
+
   /** Erases a test server. The result starts its setup again. */
   async resetSandbox() {
     this.generation++;
@@ -287,12 +294,12 @@ export class Account {
   }
 
   private async finish(generation: number) {
-    const { id, email, name, zoneId, photo } = await this.client.account();
+    const { id, email, name, zoneId, photo, admin } = await this.client.account();
     // A newer sign-in or sign-out has already replaced this one.
     if (generation !== this.generation) return;
     const last = this.current.status === 'signed-in' ? this.current.user : this.remembered();
     const known = last?.id === id ? last.photo : undefined;
-    const user: AccountUser = { id, email, name, zoneId };
+    const user: AccountUser = { id, email, name, zoneId, admin };
     // The earlier photo stays until the new one is here.
     if (photo !== undefined) user.photo = photo === null ? null : (known ?? null);
     this.remember(user);
