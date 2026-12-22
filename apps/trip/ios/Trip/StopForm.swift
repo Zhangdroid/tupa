@@ -16,6 +16,7 @@ struct StopForm: View {
   @Environment(RecordStore.self) private var store
   @Environment(Toasts.self) private var toasts
   @Environment(Router.self) private var router
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var title: String
   @State private var kind: StopKind
   @State private var day: Day?
@@ -178,8 +179,8 @@ struct StopForm: View {
       .accessibilityLabel(t(label))
       .multilineTextAlignment(.trailing).autocorrectionDisabled()
     } label: {
-      // A long label keeps its words. The field takes what is left.
-      Text(t(label)).layoutPriority(1)
+      // A row gives its label half the width at most, which cuts a long one.
+      Text(t(label)).fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
     }
   }
 
