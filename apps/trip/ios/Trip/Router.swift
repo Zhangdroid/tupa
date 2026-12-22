@@ -9,21 +9,29 @@ enum TripPage: String, CaseIterable { case plan, ideas, money, list }
 enum FormRequest: Identifiable {
   case trip(TripPlan?)
   /// Without a day it is an idea. `time` is when a free stretch of the day begins, such as "14:00".
-  case stop(TripPlan, day: Day? = nil, stop: Stop? = nil, idea: Idea? = nil, time: String? = nil)
+  case stop(
+    TripPlan, day: Day? = nil, stop: Stop? = nil, idea: Idea? = nil, time: String? = nil,
+    draft: StopDraft? = nil)
   /// `about` is the plan that cost something.
-  case expense(TripPlan, Expense? = nil, about: Stop? = nil)
+  case expense(TripPlan, Expense? = nil, about: Stop? = nil, draft: ExpenseDraft? = nil)
+  /// One line for any of them. The day is where a plan without one goes.
+  case say(TripPlan, day: Day?)
   /// Everything about one plan, to read.
   case view(TripPlan, Stop)
   case people(TripPlan)
+  /// The currency that a trip is settled in.
+  case settle(TripPlan)
   /// Someone who has just joined says which of the people they are.
   case who(TripPlan)
   var id: String {
     switch self {
     case .trip(let plan): "trip" + (plan?.id ?? "")
-    case .stop(_, let day, let stop, let idea, _): "stop" + (stop?.id ?? idea?.id ?? day ?? "")
-    case .expense(_, let expense, _): "expense" + (expense?.id ?? "")
+    case .stop(_, let day, let stop, let idea, _, _): "stop" + (stop?.id ?? idea?.id ?? day ?? "")
+    case .expense(_, let expense, _, _): "expense" + (expense?.id ?? "")
+    case .say(let plan, _): "say" + plan.id
     case .view(_, let stop): "view" + stop.id
     case .people(let plan): "people" + plan.id
+    case .settle(let plan): "settle" + plan.id
     case .who(let plan): "who" + plan.id
     }
   }
@@ -41,6 +49,8 @@ enum FormRequest: Identifiable {
   var day: Day?
   /// The day someone came for.
   var asked: Day?
+  /// The plan that was just added.
+  var added: String?
   var form: FormRequest?
   /// An invitation that someone opened. It stays while they sign in.
   var joining: JoinLink?
@@ -55,6 +65,10 @@ enum FormRequest: Identifiable {
 
   func enter(_ trip: String, page: TripPage = .plan, day: Day? = nil) {
     (open, tripPage, self.day, asked) = (trip, page, day, day)
+  }
+  /// Brings a new plan into view, if someone is reading that trip.
+  func show(_ stop: String?, of plan: TripPlan) {
+    if open == plan.id, tripPage == .plan { added = stop }
   }
   func reset() {
     (showsSettings, open, tripPage, day, asked, form) = (false, nil, .plan, nil, nil, nil)

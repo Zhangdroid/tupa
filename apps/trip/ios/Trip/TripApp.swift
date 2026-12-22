@@ -51,6 +51,8 @@ private let wording = Wording()
 var formats: Formats { wording.formats }
 var t: Messages { formats.t }
 /// An example in an empty field. The color of the system is too faint to read.
+/// What an empty field shows. VoiceOver reads it in place of the title, so a field whose hint is an
+/// example also needs `.accessibilityLabel`.
 func hint(_ key: String) -> Text { Text(t(key)).foregroundStyle(Color.muted) }
 
 struct RootView: View {

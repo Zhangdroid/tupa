@@ -31,6 +31,8 @@
     @State private var index = 0
     /// How far a finger has dragged the picture towards the next page.
     @State private var turning: CGFloat = 0
+    /// Where the words are between the pages.
+    @State private var reading: CGFloat = 0
     @State private var signingIn: Bool?
     /// Everything comes in when the app opens.
     @State private var isHere = false
@@ -62,15 +64,17 @@
         }
       }
       .animation(TupaTokens.Motion.morph, value: signingIn ?? isKnown)
+      .onChange(of: index) { withAnimation(travel) { reading = CGFloat(index) } }
     }
 
-    /// Where the words are between the pages. They all follow this one number, so turning back in the
-    /// middle needs no second animation.
-    private var position: CGFloat { isHere ? CGFloat(index) + turning : -0.8 }
+    /// The words all follow this one number, so turning back in the middle needs no second animation.
+    private var position: CGFloat { isHere ? reading : -0.8 }
     /// The words follow the finger at once, and go on by themselves when it lets go.
     private var held: Binding<CGFloat> {
       Binding { turning } set: { next in
-        withAnimation(next == 0 ? travel : nil) { turning = next }
+        turning = next
+        // The page has changed by now. A sum of both would first run on to the page after it.
+        withAnimation(next == 0 ? travel : nil) { reading = CGFloat(index) + next }
       }
     }
     private var travel: Animation { reduceMotion ? .easeOut(duration: 0.12) : .linear(duration: 0.7) }
@@ -235,6 +239,7 @@
                 Entrance(
                   position: position, page: CGFloat(page), order: 1, lift: 30, calm: reduceMotion)
               )
+              .simultaneousGesture(turn)
               .allowsHitTesting(page == index).accessibilityHidden(page != index)
           }
         }

@@ -39,6 +39,10 @@ h1 {
   font-size: 14px;
   color: var(--t-muted);
 }
+.flight-lookup {
+  display: grid;
+  gap: 10px;
+}
 
 /* The name of a trip and the greeting. On a photo they stand at the bottom of it. */
 .head {
@@ -103,8 +107,9 @@ h1 {
     opacity: 0;
   }
 }
+/* Text shows through a card, so it is gone by the time a card covers it. */
 @keyframes stay-behind {
-  50% {
+  16% {
     opacity: 0;
   }
   to {
@@ -654,7 +659,7 @@ details[open] > :nth-child(n + 2) {
 .tiles {
   display: grid;
   grid-template-columns: 1.3fr 1fr 1fr;
-  gap: 10px;
+  gap: 8px;
 }
 .tile.t-card {
   padding: 0;
@@ -669,14 +674,17 @@ details[open] > :nth-child(n + 2) {
   gap: 4px;
   align-content: start;
   height: 100%;
-  padding: 13px 16px;
+  padding: 13px 14px;
 }
 .tile span {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   font-size: 14px;
   font-weight: 600;
+  /* A long word may use the room beside it. */
+  margin-right: -10px;
+  white-space: nowrap;
   color: var(--t-muted);
 }
 .tile span svg {
@@ -732,6 +740,7 @@ details[open] > :nth-child(n + 2) {
 }
 .day-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
 }
@@ -758,14 +767,14 @@ summary.day-head::-webkit-details-marker {
 }
 .day-head > span:nth-child(2) {
   display: grid;
-  flex: 1;
+  flex: 1 0 auto;
   line-height: 1.3;
 }
 .day-head small {
   white-space: nowrap;
 }
 .day-head .t-button {
-  margin: 0 -14px 0 0;
+  margin: 0 -14px 0 auto;
   padding: 0 14px;
 }
 .forecast {
@@ -1249,6 +1258,7 @@ summary.day-head::-webkit-details-marker {
 }
 .journey small,
 .journey .status {
+  flex-shrink: 0;
   color: inherit;
 }
 .journey-way {
@@ -1626,6 +1636,15 @@ summary.day-head::-webkit-details-marker {
 }
 .rate {
   display: grid;
+}
+.send-copy {
+  display: grid;
+  gap: 8px;
+  padding: 20px 0 8px;
+}
+.send-copy > p {
+  margin-bottom: 8px;
+  color: var(--t-muted);
 }
 .converter {
   display: grid;

@@ -13,6 +13,7 @@ import { serverPeople } from '@tupa/schemas/people';
 import { userSettings, type UserSettingsChange } from '@tupa/schemas/profile';
 import {
   worldCapabilities,
+  worldFlights,
   worldLandmarks,
   worldPhotos,
   worldPlaces,
@@ -440,6 +441,12 @@ export class TupaClient implements SyncProvider {
   /** What one unit of `from` was worth in `to` on each day. */
   async rates(query: WorldRateQuery) {
     return worldRates.parse(await this.json('world/rates?' + new URLSearchParams({ ...query })));
+  }
+  /** The legs of a flight, such as `NH 106`, that leave on this day. */
+  async flights(number: string, day: string) {
+    return worldFlights.parse(
+      await this.json('world/flights?' + new URLSearchParams({ number, day })),
+    );
   }
   /** A photo of a sight and a few lines about it, or null when none has exactly this name. */
   async landmark(query: { name: string; latitude: number; longitude: number; language?: string }) {

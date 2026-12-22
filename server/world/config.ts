@@ -1,3 +1,4 @@
+import { aeroDataBox } from './aerodatabox';
 import { appleMaps } from './apple-maps';
 import type { World } from './contracts';
 import type { WorldEnv } from './keys';
@@ -22,5 +23,7 @@ export function worldFromEnvironment(env: WorldEnv, own: World = {}): World {
     weather: own.weather ?? (env.TUPA_WEATHER === 'off' ? undefined : openMeteo()),
     landmarks: own.landmarks ?? (env.TUPA_LANDMARKS === 'off' ? undefined : wikimedia()),
     rates: own.rates ?? (env.TUPA_RATES === 'off' ? undefined : frankfurter()),
+    flights:
+      own.flights ?? (env.TUPA_AERODATABOX_KEY ? aeroDataBox(env.TUPA_AERODATABOX_KEY) : undefined),
   };
 }

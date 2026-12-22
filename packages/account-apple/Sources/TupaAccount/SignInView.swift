@@ -155,6 +155,7 @@
       VStack(alignment: .leading, spacing: 0) {
         Text(words)
           .font(tupaFont(30, .semibold, relativeTo: .largeTitle))
+          .fixedSize(horizontal: false, vertical: true)
           .foregroundStyle(Color(TupaTokens.ColorValue.ink))
           .accessibilityAddTraits(.isHeader)
           .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { title = $0 }

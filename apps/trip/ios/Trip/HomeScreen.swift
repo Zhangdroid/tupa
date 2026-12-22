@@ -36,8 +36,12 @@ struct HomeScreen: View {
               if !offersEarlier {
                 // The words stand at the bottom, where the thumb is. The picture has the middle, with
                 // the same room above and below it.
-                SceneSlot(.arch).frame(minHeight: 220, maxHeight: 420).frame(maxHeight: .infinity)
-                  .padding(.vertical, 28)
+                GeometryReader { room in
+                  // The arch stands a little above the middle of its place.
+                  SceneSlot(.arch).offset(y: room.size.height * 0.138)
+                }
+                .frame(minHeight: 220, maxHeight: 420).frame(maxHeight: .infinity)
+                .padding(.vertical, 28)
                 empty
               } else {
                 SceneSlot(.arch).frame(height: picture)
@@ -154,6 +158,11 @@ private struct TripMenu: ViewModifier {
           } label: {
             MenuLabel(t("common.edit"), .edit, scheme)
           }
+          if let copy = plan.copyLink {
+            ShareLink(item: copy, subject: Text(trip.title)) {
+              MenuLabel(t("copy.send"), .share, scheme)
+            }
+          }
           if trip.owner == nil {
             Button(role: .destructive) {
               remove(plan)
@@ -186,7 +195,7 @@ private struct PastRow: View {
     } label: {
       HStack(spacing: 14) {
         Group {
-          if let photo = trip.photo, photos.canShow(photo) {
+          if let photo = trip.backdrop, photos.canShow(photo) {
             PhotoThumb(photo, side: 60)
           } else {
             SceneCover(trip.scene.rawValue, .wide).frame(width: 60, height: 60)
@@ -229,7 +238,7 @@ private struct Poster: View {
       Button {
         router.enter(trip.id)
       } label: {
-        PhotoPicture(trip.photo) { SceneCover(trip.scene.rawValue, feature ? .tall : .wide) }
+        PhotoPicture(trip.backdrop) { SceneCover(trip.scene.rawValue, feature ? .tall : .wide) }
           .overlay { shade }
           .contentShape(.rect)
       }

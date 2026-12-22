@@ -1,0 +1,35 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Una lista*\npara lo que guardas",
+      "body": "Di en una o dos frases para qué sirve esta app."
+    },
+    "two": {
+      "title": "*Tuyo*\nen cada dispositivo",
+      "body": "Funciona sin conexión y se pone al día después."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Añadir",
+    "item": "Nuevo elemento"
+  },
+  "home": {
+    "title": "Sample",
+    "empty": "Nada por aquí todavía",
+    "emptyBody": "Añade el primer elemento y aparecerá aquí.",
+    "count": "{count, plural, =0 {Nada hoy todavía.} one {<b># elemento</b> hoy.} other {<b># elementos</b> hoy.}}"
+  },
+  "form": {
+    "new": "Nuevo elemento",
+    "edit": "Editar elemento",
+    "title": "Título",
+    "titleExample": "Paseo matutino",
+    "day": "Día",
+    "notes": "Notas",
+    "notesExample": "Cómo fue"
+  },
+  "error": {
+    "title": "Ponle un título"
+  }
+}

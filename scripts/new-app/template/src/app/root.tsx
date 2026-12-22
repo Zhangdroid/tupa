@@ -12,6 +12,12 @@ import { ItemForm } from './item-form';
 const messages = appMessages({
   en: () => import('../../shared/messages/en.json'),
   'zh-Hans': () => import('../../shared/messages/zh-Hans.json'),
+  'zh-Hant': () => import('../../shared/messages/zh-Hant.json'),
+  ja: () => import('../../shared/messages/ja.json'),
+  ko: () => import('../../shared/messages/ko.json'),
+  fr: () => import('../../shared/messages/fr.json'),
+  de: () => import('../../shared/messages/de.json'),
+  es: () => import('../../shared/messages/es.json'),
 });
 
 const app: AppInfo = {

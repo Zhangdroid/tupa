@@ -1,0 +1,159 @@
+{
+  "common": {
+    "save": "저장",
+    "done": "완료",
+    "cancel": "취소",
+    "close": "닫기",
+    "back": "뒤로",
+    "edit": "편집",
+    "delete": "삭제",
+    "deleteHold": "길게 눌러 삭제",
+    "undo": "실행 취소",
+    "add": "추가",
+    "more": "더 보기",
+    "optional": "선택 사항",
+    "deleted": "삭제했어요",
+    "saved": "저장했어요",
+    "saveFailed": "저장하지 못했어요. 입력한 내용은 그대로 있으니 다시 시도해 주세요.",
+    "today": "오늘",
+    "tomorrow": "내일",
+    "yesterday": "어제",
+    "saving": "저장 중"
+  },
+  "nav": {
+    "label": "메인",
+    "add": "추가"
+  },
+  "sync": {
+    "synced": "동기화됨",
+    "syncing": "동기화 중",
+    "offline": "오프라인이에요. 변경 내용은 이 기기에 저장돼요",
+    "blocked": "동기화하지 못한 변경 내용이 있어요. 이 기기에 남아 있어요",
+    "signed-out": "동기화하려면 다시 로그인하세요. 변경 내용은 이 기기에 남아 있어요",
+    "demo": "샘플 데이터예요. 여기서 바꾼 내용은 저장되지 않아요",
+    "pending": "{count, plural, other {변경 #개}}가 동기화를 기다려요",
+    "now": "지금 동기화",
+    "demoSite": "데모예요. 바꾼 내용은 이 브라우저에만 남아요"
+  },
+  "settings": {
+    "title": "설정",
+    "account": "계정",
+    "language": "언어",
+    "appearance": "화면 스타일",
+    "system": "자동",
+    "light": "라이트",
+    "dark": "다크",
+    "sync": "동기화",
+    "me": "나"
+  },
+  "front": {
+    "signIn": "로그인",
+    "connect": "서버 연결",
+    "own": {
+      "title": "저장되는 곳은\n*내 서버*",
+      "body": "여기에 적은 것은 언제나 내 것이에요. 한 번 로그인하면 이 iPhone의 모든 Tupa 앱에서 쓸 수 있어요."
+    },
+    "next": "계속",
+    "start": "시작",
+    "samples": "샘플 먼저 보기"
+  },
+  "session": {
+    "demo": "샘플을 보고 있어요",
+    "demoBody": "로그인하면 추가한 내용이 내 서버에 저장돼요.",
+    "leaveDemo": "로그인",
+    "storage": "이 브라우저는 이 기기에 데이터를 저장할 수 없어요",
+    "storageBody": "개인정보 보호 창이거나 오래된 버전일 수 있어요. 다른 창에서 열어 보세요.",
+    "reload": "새로고침",
+    "back": "뒤로"
+  },
+  "photo": {
+    "credit": "사진: <person>{author}</person> (<site>{source}</site>)",
+    "number": "사진 {number}",
+    "drawing": "그림",
+    "own": "내 사진",
+    "unreadable": "이 사진을 열 수 없어요. JPEG나 PNG로 해 보세요."
+  },
+  "world": {
+    "credit": "도시는 <places>GeoNames</places>, 날씨는 <weather>Open-Meteo</weather>의 데이터이며 모두 <license>CC BY 4.0</license>을 따릅니다."
+  },
+  "examples": {
+    "title": "테스트 서버",
+    "label": "예시",
+    "addBody": "둘러볼 수 있는 예시 몇 개를 추가해요. 직접 만든 것은 그대로 있어요.",
+    "removeBody": "예시만 지워요. 직접 만든 것은 남아요.",
+    "add": "추가",
+    "remove": "지우기",
+    "added": "예시를 추가했어요",
+    "removed": "예시를 지웠어요",
+    "adding": "추가하는 중…",
+    "removing": "지우는 중…"
+  },
+  "demoSite": {
+    "label": "데모를 보고 있어요",
+    "body": "여기 있는 것은 모두 지어낸 내용이에요. 바꾼 내용은 이 브라우저에만 남아요.",
+    "getOwn": "내 것 만들기",
+    "again": "처음부터 다시",
+    "againBody": "바꾼 내용을 지우고 예시를 되돌려요.",
+    "hold": "길게 눌러 다시 시작"
+  },
+  "data": {
+    "title": "내 데이터",
+    "summary": "사본을 저장하거나 모두 지우기",
+    "copy": "전체 사본",
+    "save": "저장",
+    "preparing": "준비 중",
+    "hint": "원본 파일도 들어 있고, 암호화되지 않아요.",
+    "failed": "사본을 저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요."
+  },
+  "invite": {
+    "title": "사람 초대",
+    "body": "이 링크를 열면 ‘{label}’에 참여해요. 그 자리에서 내 서버에 계정을 만들 수 있고, 다른 것은 볼 수 없어요.",
+    "code": "초대 QR 코드",
+    "role": "할 수 있는 일",
+    "edit": "편집 가능",
+    "view": "보기만",
+    "copy": "링크 복사",
+    "copied": "링크를 복사했어요",
+    "send": "링크 보내기",
+    "message": "‘{label}’에 함께해요",
+    "until": "{day}까지 쓸 수 있어요.",
+    "end": "끄기",
+    "off": "이 링크는 이제 쓸 수 없어요. 이미 참여한 사람은 그대로예요.",
+    "failed": "잘되지 않았어요. 서버 연결을 확인하고 다시 시도해 주세요.",
+    "retry": "다시 시도",
+    "another": "새 링크 만들기",
+    "demo": "데모라서 사람을 초대할 수 없어요. 내 서버에서는 링크 하나로 초대할 수 있어요.",
+    "noServer": "먼저 내 서버에 로그인하세요. 그다음 링크 하나로 초대할 수 있어요."
+  },
+  "join": {
+    "title": "*{label}*에 참여",
+    "edit": "{name} 님이 함께 계획하자고 초대했어요. 같은 일정을 보고 둘 다 바꿀 수 있어요.",
+    "view": "{name} 님이 초대했어요. 볼 수 있지만 바꿀 수는 없어요.",
+    "someone": "누군가",
+    "account": "추가한 내용은 {server}의 계정에 저장돼요. 1분이면 돼요.",
+    "as": "{name}(으)로 로그인되어 있어요.",
+    "join": "참여",
+    "create": "계정을 만들고 참여",
+    "signIn": "로그인하고 참여",
+    "haveAccount": "여기 계정이 있어요",
+    "newHere": "처음이에요",
+    "signInOnly": "{server}에 계정이 있는 사람을 위한 초대예요.",
+    "name": "이름",
+    "email": "이메일",
+    "password": "비밀번호",
+    "newPassword": "비밀번호(8자 이상)",
+    "taken": "이 이메일로 만든 계정이 있어요. 로그인해서 참여하세요.",
+    "wrong": "이메일이나 비밀번호가 맞지 않아요.",
+    "tooMany": "너무 많이 시도했어요. 몇 분 후에 다시 해 주세요.",
+    "passkey": "패스키를 쓰는 계정이에요. 브라우저에서 초대를 여세요.",
+    "unreachable": "서버에 연결할 수 없어요. 연결을 확인하고 다시 시도해 주세요.",
+    "failed": "잘되지 않았어요. 다시 시도해 주세요.",
+    "ended": "끝난 초대예요",
+    "endedBody": "기한이 지났거나 취소됐을 수 있어요. 새 링크를 부탁하세요.",
+    "elsewhere": "{server}에 로그인되어 있어요",
+    "elsewhereBody": "‘{label}’은 다른 서버에 있고, 이 앱은 한 번에 한 서버만 보여 줘요. 브라우저에서는 둘 다 쓸 수 있어요.",
+    "browser": "브라우저에서 열기",
+    "retry": "다시 시도",
+    "welcome": "‘{label}’에 참여했어요"
+  }
+}

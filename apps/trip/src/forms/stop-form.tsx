@@ -22,6 +22,10 @@ import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
 import { saveStop } from '../core/actions';
 import { amountText, parseAmount } from '../core/money';
+import { FlightLookup } from './flight-lookup';
+import { useFlights } from '@tupa/app-web/world';
+import type { WorldFlight } from '@tupa/schemas/world';
+import { showPlan } from '../plan/day-rail';
 import type { StopDraft } from '../core/sentence';
 import { kindOf, stopKinds, type IdeaRecord, type StopRecord, type TripView } from '../core/model';
 import { addDays, daysBetween, localClock } from '../core/time';
@@ -103,6 +107,30 @@ export function StopForm({
     !value.trim() || parseAmount(value, currency) ? null : t('error.amount', { example: '1280' }),
   );
   const currencies = useCurrencies([currency, trip.details.currency, homeCurrency()]);
+  /** What the airports say about themselves. It is kept until the flight is another one. */
+  const [flown, setFlown] = useState<{ timeZone?: string; endTimeZone?: string; nights: number }>();
+  const findFlights = useFlights();
+  const fly = (flight: WorldFlight) => {
+    const { from, to, airline } = flight;
+    const places = [from, to].map(({ city, airport }) => city ?? airport);
+    if (!what.value.trim()) what.setValue(places.join(' → '));
+    setDay(from.day);
+    setTime(from.time);
+    setEndTime(to.time);
+    setFlown({
+      timeZone: from.timeZone,
+      endTimeZone: to.timeZone,
+      nights: daysBetween(from.day, to.day),
+    });
+    if (airline) setCarrier(airline);
+    setLooking(false);
+    setSpot({
+      place: from.airport,
+      ...(from.terminal && { address: t('form.terminal', { name: from.terminal }) }),
+      ...(from.latitude !== undefined && { latitude: from.latitude }),
+      ...(from.longitude !== undefined && { longitude: from.longitude }),
+    });
+  };
   const [seat, setSeat] = useState(known?.seat ?? '');
   const everyone = trip.people.map((person) => person.id);
   const [people, setPeople] = useState<string[]>(known?.people ?? draft?.people ?? everyone);
@@ -129,6 +157,9 @@ export function StopForm({
   });
   const stay = kind === 'stay';
   const journey = kind === 'flight' || kind === 'train';
+  /** It ends on another clock, so the difference between the two times says nothing. */
+  const zones = flown ?? known;
+  const elsewhere = journey && !!zones?.endTimeZone && zones.endTimeZone !== zones.timeZone;
   const lastDay = days.at(-1);
   const leaving = day
     ? [
@@ -149,8 +180,11 @@ export function StopForm({
     if (!what.check()) return false;
     // A plan that lasts longer than a day keeps its length. A shorter one ends on the next time the
     // clock shows its end, which `saveStop` works out.
-    const long = placed?.endDay && daysBetween(placed.day, placed.endDay) > 1;
-    await saveStop(
+    const span = placed?.endDay ? daysBetween(placed.day, placed.endDay) : 0;
+    // A flight may land on the day before, on the other side of the Pacific.
+    const flight = kind === 'flight' ? flown : undefined;
+    const over = flight?.nights ?? (stay ? nights : span > 1 || span < 0 ? span : undefined);
+    const added = await saveStop(
       store,
       trip,
       {
@@ -159,13 +193,14 @@ export function StopForm({
         day: day || undefined,
         time: time || (stay && day ? '15:00' : undefined),
         endTime: endTime || (stay && day ? '11:00' : undefined),
-        endDay: day && (stay || long) ? addDays(day, nights) : undefined,
+        endDay: day && over !== undefined ? addDays(day, over) : undefined,
         place: spot.place,
         notes,
         details: {
           address: spot.address,
           latitude: spot.latitude,
           longitude: spot.longitude,
+          ...(flight && { timeZone: flight.timeZone, endTimeZone: flight.endTimeZone }),
           status: status === 'planned' ? undefined : status,
           confirmation: confirmation.trim(),
           link: link.value.trim() ? webAddress(link.value) : undefined,
@@ -180,6 +215,7 @@ export function StopForm({
       },
       { ...(stop ? { stop } : {}), ...(idea ? { idea } : {}) },
     );
+    if (added) showPlan(added);
     return true;
   };
   const existing = stop ?? idea;
@@ -233,7 +269,10 @@ export function StopForm({
             autoCapitalize="characters"
             maxLength={40}
             value={number}
-            onChange={(event) => setNumber(event.target.value)}
+            onChange={(event) => {
+              setNumber(event.target.value);
+              setFlown(undefined);
+            }}
           />
           <TextField
             label={t('form.seat')}
@@ -250,6 +289,15 @@ export function StopForm({
           value={day}
           onValueChange={setDay}
           items={[{ value: '', label: t('form.someday') }, ...days.map(label)]}
+        />
+      )}
+      {kind === 'flight' && day && number.trim() && !trip.readOnly && findFlights && (
+        <FlightLookup
+          key={`${number}/${day}`}
+          number={number}
+          day={day}
+          find={findFlights}
+          onPick={fly}
         />
       )}
       {day && stay && (
@@ -274,7 +322,7 @@ export function StopForm({
             value={endTime}
             onValueChange={setEndTime}
             locale={region}
-            from={stay ? undefined : time || undefined}
+            from={stay || elsewhere ? undefined : time || undefined}
             clearLabel={t('form.noEnd')}
           />
         </FieldPair>

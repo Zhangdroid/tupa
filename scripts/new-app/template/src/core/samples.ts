@@ -6,7 +6,7 @@ import { directory, itemType, readItems } from './model';
 
 /** Adds examples around today. They are marked, so that they can be taken out again. */
 export async function addSamples(store: RecordStore, locale: string) {
-  const samples = locale.startsWith('zh') ? chinese : english;
+  const samples = locale === 'zh-Hans' ? chinese : english;
   await store.write(
     await homeZone(store, directory),
     // `day` counts from today.

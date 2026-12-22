@@ -14,6 +14,7 @@ export const worldCapabilities = z.object({
   /** Older servers do not know it. */
   landmarks: z.boolean().default(false),
   rates: z.boolean().default(false),
+  flights: z.boolean().default(false),
 });
 
 /**
@@ -128,6 +129,43 @@ export const worldRates = z.object({
   sourceUrl: web,
 });
 
+/** A flight as people write it, such as `NH 106`, on the day that it leaves. */
+export const worldFlightQuery = z.object({
+  number: z
+    .string()
+    .transform((text) => text.replace(/[\s-]/g, '').toUpperCase())
+    .pipe(z.string().regex(/^(?=.?[A-Z])[A-Z0-9]{2,3}\d{1,4}[A-Z]?$/)),
+  day: z.iso.date(),
+});
+/** An airport with the day and the time on its own clock. */
+const worldFlightEnd = z.object({
+  airport: name,
+  /** Such as `HND`. */
+  code: z.string().max(4).optional(),
+  city: name.optional(),
+  latitude: latitude.optional(),
+  longitude: longitude.optional(),
+  timeZone: z.string().min(1).max(100),
+  day: z.iso.date(),
+  time: z.string().regex(/^\d{2}:\d{2}$/),
+  terminal: z.string().max(40).optional(),
+});
+export const worldFlight = z.object({
+  number: name,
+  airline: name.optional(),
+  from: worldFlightEnd,
+  to: worldFlightEnd,
+});
+/** Several when one number has several legs that day. Empty when there is no such flight. */
+export const worldFlights = z.object({
+  items: z.array(worldFlight),
+  source: name,
+  sourceUrl: web,
+});
+
+export type WorldFlightQuery = z.infer<typeof worldFlightQuery>;
+export type WorldFlight = z.infer<typeof worldFlight>;
+export type WorldFlights = z.infer<typeof worldFlights>;
 export type WorldRateQuery = z.infer<typeof worldRateQuery>;
 export type WorldRates = z.infer<typeof worldRates>;
 export type WorldCapabilities = z.infer<typeof worldCapabilities>;

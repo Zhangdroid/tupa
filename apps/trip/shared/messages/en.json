@@ -28,17 +28,10 @@
   "home": {
     "title": "Trips",
     "new": "New trip",
-    "all": "All trips",
     "empty": "Where to next?",
     "emptyBody": "Start with a place. The dates can wait.",
     "past": "Places you’ve been",
-    "next": "Next",
-    "now": "Now",
-    "nothingNext": "Nothing else planned today",
-    "open": "Open trip",
-    "page": "Trip {at} of {of}",
-    "upcoming": "Coming up",
-    "there": "{time} there"
+    "upcoming": "Coming up"
   },
   "earlier": {
     "section": "From the earlier Trip",
@@ -49,6 +42,10 @@
     "done": "{count, plural, one {# trip is here} other {# trips are here}}",
     "unreadable": "{count, plural, one {# trip could not be read. It is still on this iPhone.} other {# trips could not be read. They are still on this iPhone.}}",
     "failed": "The trips from the earlier Trip could not be read. They are still on this iPhone."
+  },
+  "sights": {
+    "label": "Photos of sights",
+    "detail": "Plans show the sight they go to. Your server looks it up on Wikipedia by its name and place."
   },
   "phase": {
     "undated": "No dates yet",
@@ -66,16 +63,12 @@
     "notFoundBody": "It may have been deleted, or it hasn’t synced to this device yet.",
     "day": "Day {day}",
     "outside": "Outside the trip dates",
-    "emptyDay": "Nothing planned",
-    "emptyDayBody": "Leave it open, or pick one of your ideas.",
     "anytime": "Anytime",
     "until": "to {time}",
-    "nextDay": "{time} the next day",
     "gap": "{duration} free",
     "hours": "{hours} h",
     "minutes": "{minutes} min",
     "hoursMinutes": "{hours} h {minutes} min",
-    "stops": "{count, plural, =0 {Nothing planned} one {# plan} other {# plans}}",
     "undated": "When are you going?",
     "undatedBody": "Pick a start date to place your ideas on each day.",
     "setDates": "Set dates",
@@ -88,7 +81,6 @@
     "nowOn": "On now",
     "firstPlan": "First up",
     "addPlan": "Add a plan",
-    "todayDay": "Today, day {day}",
     "spent": "{amount} spent",
     "noExpenses": "Nothing yet",
     "noIdeas": "None yet",
@@ -129,13 +121,11 @@
     "others": "{count, plural, one {# other plan} other {# other plans}} that day",
     "scheduled": "“{title}” is on {day}",
     "map": "Map",
-    "datesFirst": "Set the dates of the trip first.",
     "less": "Less"
   },
   "list": {
     "empty": "Before you go",
     "emptyBody": "Book tickets, pack an adapter, get some cash.",
-    "add": "Add an item",
     "left": "{count, plural, =0 {All done} other {# left}}",
     "placeholder": "What needs doing",
     "remove": "Delete “{title}”"
@@ -166,9 +156,7 @@
     "newTrip": "New trip",
     "editTrip": "Edit trip",
     "tripTitle": "Trip name",
-    "tripTitleExample": "Seven days in Kyoto",
     "destination": "Where to",
-    "start": "Leave",
     "end": "Return",
     "dates": "Dates",
     "noDates": "Not sure yet",
@@ -179,14 +167,10 @@
     "people": "People",
     "me": "Me",
     "addPerson": "Add someone",
-    "personName": "Name",
-    "scene": "Scene",
     "create": "Create trip",
-    "deleteTrip": "Delete trip",
     "newStop": "Add a plan",
     "editStop": "Edit plan",
     "what": "What",
-    "whatExample": "Fushimi Inari at dawn",
     "kind": "Type",
     "when": "Day",
     "someday": "Decide later",
@@ -211,7 +195,6 @@
     "editIdea": "Edit idea",
     "destinationExample": "Kyoto, Nara, Osaka",
     "titleExample": "Uses the destination if empty",
-    "titleOptional": "Trip name (optional)",
     "withPeople": "Going with",
     "addPersonExample": "Type a name and press Enter",
     "moved": "Your plans move along with the start date",
@@ -223,22 +206,24 @@
     "link": "Link",
     "number": "Number",
     "numberExample": "JL 006",
+    "lookUp": "Look up {number}",
+    "lookingUp": "Looking it up",
+    "flightFound": "Times and airports are filled in, from {source}. Airlines change them, so check before you leave.",
+    "flightMissing": "{number} wasn’t found on this day.",
+    "flightFailed": "The flight service didn’t answer. Please try again.",
+    "terminal": "Terminal {name}",
     "seat": "Seat",
     "who": "Who’s going",
     "details": "Booking and details",
-    "address": "Address",
     "removePlace": "Remove {name}",
     "noEnd": "No end",
-    "autoTitle": "Without a name it is called “{title}”",
     "arrive": "Arrive",
     "goHome": "Leave",
     "nameTrip": "Name your trip",
     "drawing": "Drawing",
-    "background": "Background",
     "searchPhotos": "Search photos",
     "noPhotos": "No photos found",
     "firstPlace": "Make first stop",
-    "placeMenu": "Options for {name}",
     "drawingOf": "Drawing, {scene}",
     "price": "Price",
     "carrier": "Airline or railway",
@@ -248,15 +233,12 @@
     "providerExample": "Booking.com"
   },
   "error": {
-    "tripTitle": "Give this trip a name",
     "what": "Say what the plan is",
     "expense": "Say what the money was for",
     "amount": "Enter an amount, such as {example}",
-    "dates": "The return has to be after the start",
     "sharedBy": "Choose at least one person",
     "destination": "Name a place you want to go",
     "timeZone": "Unknown time zone. Try Asia/Tokyo",
-    "currency": "Unknown currency. Try JPY",
     "budget": "Enter a number, such as 5000",
     "link": "Enter a web address"
   },
@@ -329,7 +311,6 @@
     "copied": "Copied",
     "openLink": "Open booking",
     "addCost": "Add what it cost",
-    "everyone": "Everyone",
     "untilDay": "until {day}, {time}",
     "photoCredit": "Photo by <person>{author}</person>, <terms>{license}</terms>",
     "wikipedia": "Wikipedia",
@@ -396,7 +377,8 @@
     "listen": "Speak",
     "stop": "Stop listening",
     "listening": "Listening. It stays on this device.",
-    "unheard": "Nothing was heard. Please try again, or type it."
+    "unheard": "Nothing was heard. Please try again, or type it.",
+    "refused": "Allow the microphone and speech recognition in Settings to speak here."
   },
   "who": {
     "title": "Which one are you?",
@@ -422,5 +404,13 @@
     "made": "“{title}” is here",
     "added": "{count, plural, one {Added} other {Added # things}}",
     "known": "Everything in it was here already"
+  },
+  "copy": {
+    "title": "Or send a copy",
+    "body": "They get the plans, ideas and notes, and change them on their own. Costs, people and booking codes stay with you.",
+    "send": "Send a copy",
+    "button": "Copy the link",
+    "copied": "Link to a copy copied",
+    "large": "This trip is too large for a link."
   }
 }

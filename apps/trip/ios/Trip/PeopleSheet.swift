@@ -175,7 +175,7 @@ struct PeopleSheet: View {
   }
 
   private var cover: some View {
-    PhotoPicture(plan.photo) { SceneCover(plan.scene.rawValue, .wide) }
+    PhotoPicture(plan.trip.backdrop) { SceneCover(plan.scene.rawValue, .wide) }
       .overlay {
         LinearGradient(
           colors: [.shade.opacity(0), .shade.opacity(0.72)], startPoint: .top, endPoint: .bottom)
@@ -259,6 +259,15 @@ struct PeopleSheet: View {
   private func faces(_ person: Person) -> some View {
     ScrollView(.horizontal) {
       HStack(spacing: 4) {
+        OwnPhotoButton(face: true) { picture in
+          guard let picture else { return toasts.show(t("photo.unreadable")) }
+          attempt { try store.dress(person, file: picture.file, in: plan.trip) }
+        } label: {
+          IconLabel(t("photo.own"), .camera, size: 24).frame(width: 46, height: 46)
+            .background(.ink.opacity(person.assetId == nil ? 0.08 : 0.14), in: .circle)
+        }
+        .buttonStyle(PressButton())
+        .accessibilityAddTraits(person.assetId == nil ? [] : .isSelected)
         ForEach(PersonFace.all, id: \.self) { face in
           let on = person.emoji == face
           Button {

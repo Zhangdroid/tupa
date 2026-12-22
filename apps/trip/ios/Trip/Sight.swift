@@ -8,7 +8,7 @@ import TupaWorld
 extension Session {
   /// Only things to see. A dinner is not the temple beside it, even when it has its name.
   func sight(of stop: Stop) async -> WorldLandmark? {
-    guard stop.kind == .activity else { return nil }
+    guard stop.kind == .activity, preferences[.sights] == nil else { return nil }
     if isDemo { return sampleSight(stop.title, language: t.language) }
     guard let latitude = stop.details.latitude,
       let longitude = stop.details.longitude
@@ -21,7 +21,7 @@ extension Session {
 extension Session {
   /// An idea has no position, so the map of the phone looks for it first.
   func sight(of idea: Idea, near place: TripDestination?) async -> WorldLandmark? {
-    guard idea.kind == .activity else { return nil }
+    guard idea.kind == .activity, preferences[.sights] == nil else { return nil }
     if isDemo { return sampleSight(idea.name, language: t.language) }
     guard let latitude = place?.latitude,
       let longitude = place?.longitude,
@@ -118,5 +118,22 @@ struct SightCredit: View {
       line += link(t("stop.wikipedia"), summary.url)
     }
     return line
+  }
+}
+
+/// Turns the photos of sights off. The server looks them up elsewhere, by where someone goes.
+struct SightsSection: View {
+  var body: some View {
+    SettingRow(Text(t("sights.label")), detail: Text(t("sights.detail")), icon: .photo) {
+      Toggle(
+        t("sights.label"),
+        isOn: Binding(
+          get: { preferences[.sights] == nil },
+          set: { preferences[.sights] = $0 ? nil : "hidden" })
+      )
+      // The knob is always white, so in dark mode it would vanish on the color of the ink.
+      .labelsHidden().tint(.stone)
+    }
+    .card()
   }
 }

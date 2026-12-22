@@ -54,6 +54,9 @@ public struct TripCover: Hashable, Codable, Sendable {
   public init(width: Int, height: Int, color: String) {
     (self.width, self.height, self.color) = (width, height, color)
   }
+  public init(_ picture: OwnPicture) {
+    self.init(width: picture.width, height: picture.height, color: picture.color)
+  }
 }
 
 /// Somewhere a trip goes. Only the name is certain, because a person may have written it.
@@ -322,6 +325,39 @@ public struct Expense: Hashable, Sendable, Identifiable {
   public var owed: [Transfer] {
     transfers(expenses.map { ($0.id, $0.purchase) }, repayments)
   }
+  /// The currencies that need a rate for `currency`, and the days they were paid on.
+  public func rateNeeds(for currency: String) -> [WorldRateNeed] {
+    Dictionary(grouping: expenses.map(\.purchase), by: \.currency)
+      .filter { $0.key != currency }
+      .map { from, bills in
+        let days = bills.map(\.day).sorted()
+        return WorldRateNeed(from: from, to: currency, start: days.first!, end: days.last!)
+      }
+      .sorted { $0.from < $1.from }
+  }
+
+  /// What was spent and who owes whom: in one currency when the trip settles in one and every rate
+  /// is known, otherwise in each currency. A rate that a person typed counts for every day.
+  public func settlement(_ found: RateOf) -> Settlement {
+    let target = trip.details.settleCurrency
+    func rateOf(_ currency: String, _ day: Day) -> Double? {
+      trip.details.rates?[currency] ?? found(currency, day)
+    }
+    let bills = expenses.map { (id: $0.id, purchase: $0.purchase) }
+    if let target, !bills.isEmpty, let spent = total(bills.map(\.purchase), in: target, rateOf),
+      let owed = transfers(owed, of: bills, in: target, rateOf)
+    {
+      return Settlement(
+        spent: [(target, spent)], owed: owed, unknown: [],
+        converted: bills.contains { $0.purchase.currency != target })
+    }
+    return Settlement(
+      spent: spent, owed: owed,
+      unknown: target.map {
+        rateNeeds(for: $0).filter { rateOf($0.from, $0.end) == nil }.map(\.from)
+      } ?? [], converted: false)
+  }
+
   /// What was spent in each currency, the currency of the trip first.
   public var spent: [(currency: String, minor: Int)] {
     let totals = Dictionary(grouping: expenses, by: \.purchase.currency)
@@ -330,6 +366,16 @@ public struct Expense: Hashable, Sendable, Identifiable {
     return totals.sorted { ($0.key == own ? 0 : 1, $0.key) < ($1.key == own ? 0 : 1, $1.key) }
       .map { ($0.key, $0.value) }
   }
+}
+
+/// The money of a trip as people settle it.
+public struct Settlement {
+  /// The most important one first. One entry when everything was converted.
+  public let spent: [(currency: String, minor: Int)]
+  public let owed: [Transfer]
+  /// Currencies without a rate. While there are any, amounts stay in their own currency.
+  public let unknown: [String]
+  public let converted: Bool
 }
 
 private func byCreation(_ a: Record, _ b: Record) -> Bool {

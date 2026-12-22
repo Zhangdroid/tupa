@@ -34,6 +34,8 @@ export interface PreferenceValues {
   weekStart: 'monday' | 'saturday' | 'sunday';
   /** What amounts start in, such as `USD`. */
   currency: Currency;
+  /** Photos and texts about sights, which the server looks up elsewhere. Shown while nothing is chosen. */
+  sights: 'hidden';
   /** Stands for the person, also in place of their photo. */
   face: PersonFace;
 }
@@ -46,6 +48,7 @@ const options: { [Key in PreferenceKey]: readonly PreferenceValues[Key][] } = {
   clock: ['12', '24'],
   weekStart: ['monday', 'saturday', 'sunday'],
   currency: currencies,
+  sights: ['hidden'],
   face: faces,
 };
 const keys = Object.keys(options) as PreferenceKey[];

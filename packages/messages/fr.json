@@ -1,0 +1,159 @@
+{
+  "common": {
+    "save": "Enregistrer",
+    "done": "Terminé",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "back": "Retour",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteHold": "Maintenir pour supprimer",
+    "undo": "Annuler",
+    "add": "Ajouter",
+    "more": "Plus",
+    "optional": "Facultatif",
+    "deleted": "Supprimé",
+    "saved": "Enregistré",
+    "saveFailed": "L’enregistrement a échoué. Votre saisie est toujours là, réessayez.",
+    "today": "Aujourd’hui",
+    "tomorrow": "Demain",
+    "yesterday": "Hier",
+    "saving": "Enregistrement"
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Ajouter"
+  },
+  "sync": {
+    "synced": "Synchronisé",
+    "syncing": "Synchronisation",
+    "offline": "Hors ligne. Les modifications sont enregistrées sur cet appareil",
+    "blocked": "Certaines modifications n’ont pas pu être synchronisées. Elles sont gardées sur cet appareil",
+    "signed-out": "Reconnectez-vous pour synchroniser. Les modifications sont gardées sur cet appareil",
+    "demo": "Exemples. Les modifications ne sont pas gardées",
+    "pending": "{count, plural, one {# modification} other {# modifications}} en attente",
+    "now": "Synchroniser",
+    "demoSite": "Une démo. Vos modifications restent dans ce navigateur"
+  },
+  "settings": {
+    "title": "Réglages",
+    "account": "Compte",
+    "language": "Langue",
+    "appearance": "Apparence",
+    "system": "Auto",
+    "light": "Clair",
+    "dark": "Sombre",
+    "sync": "Synchronisation",
+    "me": "Moi"
+  },
+  "front": {
+    "signIn": "Se connecter",
+    "connect": "Connecter votre serveur",
+    "own": {
+      "title": "Gardé sur\n*votre serveur*",
+      "body": "Ce que vous gardez ici reste à vous. Connectez-vous une fois, et chaque app Tupa de cet iPhone vous reconnaît."
+    },
+    "next": "Continuer",
+    "start": "Commencer",
+    "samples": "Voir d’abord des exemples"
+  },
+  "session": {
+    "demo": "Vous regardez des exemples",
+    "demoBody": "Connectez-vous pour garder vos ajouts sur votre propre serveur.",
+    "leaveDemo": "Se connecter",
+    "storage": "Ce navigateur ne peut rien garder sur cet appareil",
+    "storageBody": "C’est peut-être une fenêtre privée ou une ancienne version. Essayez une autre fenêtre.",
+    "reload": "Recharger",
+    "back": "Retour"
+  },
+  "photo": {
+    "credit": "Photo de <person>{author}</person> sur <site>{source}</site>",
+    "number": "Photo {number}",
+    "drawing": "Dessin",
+    "own": "Ma photo",
+    "unreadable": "Impossible d’ouvrir cette image. Essayez un JPEG ou un PNG."
+  },
+  "world": {
+    "credit": "Villes : <places>GeoNames</places>. Météo : <weather>Open-Meteo</weather>. Les deux sous <license>CC BY 4.0</license>."
+  },
+  "examples": {
+    "title": "Serveur de test",
+    "label": "Exemples",
+    "addBody": "Quelques exemples complets à explorer. Ce que vous avez créé ne change pas.",
+    "removeBody": "Retire seulement les exemples. Ce que vous avez créé reste.",
+    "add": "Ajouter",
+    "remove": "Retirer",
+    "added": "Exemples ajoutés",
+    "removed": "Exemples retirés",
+    "adding": "Ajout…",
+    "removing": "Retrait…"
+  },
+  "demoSite": {
+    "label": "Vous regardez une démo",
+    "body": "Tout ici est inventé. Vos modifications restent dans ce navigateur.",
+    "getOwn": "Avoir le vôtre",
+    "again": "Recommencer",
+    "againBody": "Retire vos modifications et remet les exemples.",
+    "hold": "Maintenir pour recommencer"
+  },
+  "data": {
+    "title": "Vos données",
+    "summary": "Garder une copie, ou tout effacer",
+    "copy": "Une copie de tout",
+    "save": "Enregistrer",
+    "preparing": "Préparation",
+    "hint": "Avec vos fichiers d’origine, sans chiffrement.",
+    "failed": "La copie n’a pas pu être enregistrée. Vérifiez la connexion et réessayez."
+  },
+  "invite": {
+    "title": "Inviter",
+    "body": "Qui ouvre ce lien rejoint « {label} ». On peut créer un compte sur votre serveur au passage, sans rien voir d’autre.",
+    "code": "L’invitation en code QR",
+    "role": "Ce qui est permis",
+    "edit": "Modifier",
+    "view": "Regarder",
+    "copy": "Copier le lien",
+    "copied": "Lien copié",
+    "send": "Envoyer le lien",
+    "message": "Rejoindre « {label} »",
+    "until": "Valable jusqu’au {day}.",
+    "end": "Désactiver",
+    "off": "Le lien ne fonctionne plus. Les personnes déjà arrivées restent.",
+    "failed": "Ça n’a pas marché. Vérifiez la connexion à votre serveur et réessayez.",
+    "retry": "Réessayer",
+    "another": "Créer un nouveau lien",
+    "demo": "C’est une démo : il n’y a nulle part où inviter. Sur votre propre serveur, un lien suffit.",
+    "noServer": "Connectez-vous d’abord à votre serveur. Ensuite, un lien suffit pour inviter."
+  },
+  "join": {
+    "title": "Rejoindre *{label}*",
+    "edit": "{name} vous invite à tout préparer ensemble. Vous voyez le même programme et pouvez tous deux le modifier.",
+    "view": "{name} vous invite à suivre. Vous pouvez regarder, sans rien modifier.",
+    "someone": "Quelqu’un",
+    "account": "Un compte sur {server} garde ce que vous ajoutez. Cela prend une minute.",
+    "as": "Votre compte ici : {name}.",
+    "join": "Rejoindre",
+    "create": "Créer un compte et rejoindre",
+    "signIn": "Se connecter et rejoindre",
+    "haveAccount": "J’ai déjà un compte ici",
+    "newHere": "Je n’ai pas encore de compte ici",
+    "signInOnly": "Cette invitation s’adresse aux personnes qui ont un compte sur {server}.",
+    "name": "Votre nom",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "newPassword": "Mot de passe (8 caractères ou plus)",
+    "taken": "Un compte existe déjà ici avec cet e-mail. Connectez-vous pour rejoindre.",
+    "wrong": "E-mail ou mot de passe incorrect.",
+    "tooMany": "Trop d’essais. Attendez quelques minutes.",
+    "passkey": "Ce compte utilise une clé d’accès. Ouvrez plutôt l’invitation dans le navigateur.",
+    "unreachable": "Le serveur est injoignable. Vérifiez la connexion et réessayez.",
+    "failed": "Ça n’a pas marché. Réessayez.",
+    "ended": "Cette invitation est terminée",
+    "endedBody": "Elle a peut-être expiré ou été retirée. Demandez un nouveau lien.",
+    "elsewhere": "Votre session est ouverte sur {server}",
+    "elsewhereBody": "« {label} » est sur un autre serveur, et cette app n’en montre qu’un à la fois. Dans le navigateur, vous pouvez utiliser les deux.",
+    "browser": "Ouvrir dans le navigateur",
+    "retry": "Réessayer",
+    "welcome": "Vous participez à « {label} »"
+  }
+}

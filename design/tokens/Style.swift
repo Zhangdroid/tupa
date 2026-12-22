@@ -45,13 +45,25 @@ extension ShapeStyle where Self == Color {
 
 /// Tupa Rounded when the app bundles it, otherwise the rounded system font. It follows the text size
 /// that the person chose.
+///
+/// Our font has the characters of Simplified Chinese. Traditional Chinese and Japanese would mix it
+/// with the system font inside one word, so there it writes only the Latin letters and numbers.
 public func tupaFont(
   _ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body
 ) -> Font {
   #if os(iOS)
-    if UIFont.familyNames.contains(TupaTokens.fontFamily) {
-      return .custom(TupaTokens.fontFamily, size: size, relativeTo: style).weight(weight)
+    if let family = tupaFamily {
+      return .custom(family, size: size, relativeTo: style).weight(weight)
     }
   #endif
   return .system(style, design: .rounded, weight: weight)
 }
+
+#if os(iOS)
+  private let tupaFamily: String? = {
+    let language = Bundle.main.preferredLocalizations.first ?? ""
+    let latin = language.hasPrefix("zh-Hant") || language.hasPrefix("ja")
+    return [latin ? TupaTokens.fontFamily + " Latin" : nil, TupaTokens.fontFamily]
+      .compactMap(\.self).first(where: UIFont.familyNames.contains)
+  }()
+#endif

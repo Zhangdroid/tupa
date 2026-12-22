@@ -1,0 +1,3 @@
+NSCameraUsageDescription = "컴퓨터에 표시된 코드를 스캔해서 로그인해요.";
+NSMicrophoneUsageDescription = "일정이나 지출을 입력하지 않고 말로 추가해요.";
+NSSpeechRecognitionUsageDescription = "말한 내용은 이 iPhone에서 글자로 바뀌고, 어디에도 보내지 않아요.";

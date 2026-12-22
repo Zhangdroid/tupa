@@ -4,6 +4,7 @@ import TupaAppUI
 import TupaRecords
 import TupaTokens
 import TupaUI
+import TupaWorld
 
 /// One form for plans and ideas. An idea is a plan whose day is still open.
 struct StopForm: View {
@@ -11,8 +12,12 @@ struct StopForm: View {
   let suggested: Day?
   let stop: Stop?
   let idea: Idea?
+  /// It is filled from a sentence, so nothing asks for the keyboard.
+  private let isRead: Bool
   @Environment(RecordStore.self) private var store
   @Environment(Toasts.self) private var toasts
+  @Environment(Router.self) private var router
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var title: String
   @State private var kind: StopKind
   @State private var day: Day?
@@ -24,35 +29,54 @@ struct StopForm: View {
   @State private var details: StopDetails
   @State private var search: PlaceSearch
   @State private var going: Set<String>
+  @State private var price: String
+  @State private var currency: String
   @State private var more: Bool
+  /// What the airports say about themselves. It is kept until the flight is another one.
+  @State private var flown: WorldFlight?
   @FocusState private var typingPlace: Bool
   @FocusState private var typing: Bool
 
-  init(plan: TripPlan, day: Day?, stop: Stop?, idea: Idea?, time: String? = nil) {
+  init(
+    plan: TripPlan, day: Day?, stop: Stop?, idea: Idea?, time: String? = nil,
+    draft: StopDraft? = nil
+  ) {
+    isRead = draft != nil
     self.plan = plan
     self.stop = stop
     self.idea = idea
     suggested = day
-    _title = State(initialValue: stop?.title ?? idea?.name ?? "")
-    _kind = State(initialValue: stop?.kind ?? idea?.kind ?? .activity)
+    _title = State(initialValue: stop?.title ?? idea?.name ?? draft?.title ?? "")
+    _kind = State(initialValue: stop?.kind ?? idea?.kind ?? draft?.kind ?? .activity)
     _day = State(initialValue: stop?.day ?? day)
     _time = State(
       initialValue: stop.map { $0.anytime ? nil : Self.date($0.start.clock(in: $0.timeZone)) }
-        ?? time.flatMap(Self.date))
+        ?? (draft?.time ?? time).flatMap(Self.date))
     _endTime = State(
       initialValue: stop.flatMap { stop in
         stop.end.flatMap { Self.date($0.clock(in: stop.endTimeZone)) }
-      })
+      } ?? draft?.endTime.flatMap(Self.date))
     _nights = State(
-      initialValue: max(1, stop.flatMap { stop in stop.endDay.map { stop.day.days(until: $0) } } ?? 1))
-    _place = State(initialValue: stop?.place ?? "")
+      initialValue: max(
+        1,
+        stop.flatMap { stop in stop.endDay.map { stop.day.days(until: $0) } }
+          ?? draft?.nights ?? 1))
+    _place = State(initialValue: stop?.place ?? draft?.place ?? "")
     _notes = State(initialValue: stop?.notes ?? idea?.notes ?? "")
-    let known = stop?.details ?? StopDetails()
+    var known = stop?.details ?? StopDetails()
+    if let draft {
+      (known.number, known.price) = (draft.number, draft.price)
+      (known.people, known.status) = (draft.people, draft.status)
+    }
     _details = State(initialValue: known)
     _going = State(initialValue: Set(known.people ?? plan.people.map(\.id)))
     _more = State(
       initialValue: known.confirmation != nil || known.link != nil || known.people != nil
-        || known.status != nil)
+        || known.status != nil || known.price != nil || known.carrier != nil
+        || known.provider != nil || known.room != nil)
+    _price = State(initialValue: known.price.map { amountText($0.minor, $0.currency) } ?? "")
+    _currency = State(
+      initialValue: known.price?.currency ?? plan.details.currency ?? preferences.homeCurrency)
     let near = plan.destinations.first
     _search = State(
       initialValue: PlaceSearch(.spot(latitude: near?.latitude, longitude: near?.longitude)))
@@ -73,11 +97,12 @@ struct StopForm: View {
     FormSheet(
       heading, labels: formLabels,
       ready: !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-      keyboard: stop == nil && idea == nil ? .default : nil, save: save,
+      keyboard: stop == nil && idea == nil && !isRead ? .default : nil, save: save,
       delete: (stop?.id ?? idea?.id).map { id in { remove(id) } }
     ) {
       Section {
         TextField(t("form.what"), text: $title, prompt: hint("example.\(kind.rawValue)"))
+          .accessibilityLabel(t("form.what"))
           .focused($typing).submitLabel(.done)
       } header: {
         Text(t("form.what"))
@@ -88,7 +113,11 @@ struct StopForm: View {
           field("form.number", \.number, example: "form.numberExample")
             .textInputAutocapitalization(.characters)
           field("form.seat", \.seat).textInputAutocapitalization(.characters)
+          if kind == .flight, let day, !(details.number ?? "").isEmpty {
+            FlightLookup(number: details.number ?? "", day: day, pick: fly)
+          }
         }
+        .onChange(of: details.number) { flown = nil }
       }
       if !plan.days.isEmpty {
         Section {
@@ -127,17 +156,34 @@ struct StopForm: View {
         if let address = details.address {
           Text(address).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         }
-        TextField(t("form.notes"), text: $notes, prompt: hint("form.notes"), axis: .vertical).lineLimit(2...8)
+        TextField(t("form.notes"), text: $notes, prompt: hint("form.notes"), axis: .vertical)
+          .lineLimit(2...8)
       }
       if day != nil {
-        if more { booking } else {
+        if more {
+          booking
+        } else {
           Button(t("form.details")) { withAnimation(TupaTokens.Motion.morph) { more = true } }
         }
       }
     }
-    .onAppear { if stop == nil, idea == nil { typing = true } }
+    .onAppear { if stop == nil, idea == nil, !isRead { typing = true } }
     .animation(TupaTokens.Motion.morph, value: day == nil)
     .animation(TupaTokens.Motion.morph, value: kind)
+  }
+
+  private func fly(_ flight: WorldFlight) {
+    let (from, to) = (flight.from, flight.to)
+    if title.trimmingCharacters(in: .whitespaces).isEmpty {
+      title = [from, to].map { $0.city ?? $0.airport }.joined(separator: " → ")
+    }
+    (time, endTime) = (Self.date(from.time), Self.date(to.time))
+    if let airline = flight.airline { details.carrier = airline }
+    typingPlace = false
+    place = from.airport
+    details.address = from.terminal.map { t("form.terminal", ["name": $0]) }
+    (details.latitude, details.longitude) = (from.latitude, from.longitude)
+    flown = flight
   }
 
   private var journey: Bool { kind == .flight || kind == .train }
@@ -145,13 +191,17 @@ struct StopForm: View {
   private func field(
     _ label: String, _ key: WritableKeyPath<StopDetails, String?>, example: String? = nil
   ) -> some View {
-    LabeledContent(t(label)) {
+    LabeledContent {
       TextField(
         t(label),
         text: Binding(get: { details[keyPath: key] ?? "" }, set: { details[keyPath: key] = $0 }),
         prompt: hint(example ?? "common.optional")
       )
+      .accessibilityLabel(t(label))
       .multilineTextAlignment(.trailing).autocorrectionDisabled()
+    } label: {
+      // A row gives its label half the width at most, which cuts a long one.
+      Text(t(label)).fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
     }
   }
 
@@ -164,6 +214,17 @@ struct StopForm: View {
       ) {
         ForEach(StopStatus.allCases, id: \.self) { Text(t("status.\($0.rawValue)")).tag($0) }
       }
+      LabeledContent(t("form.price")) {
+        HStack(spacing: 4) {
+          TextField(t("form.price"), text: $price, prompt: hint("common.optional"))
+            .accessibilityLabel(t("form.price"))
+            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
+          CurrencyMenu(selection: $currency, likely: [plan.details.currency])
+        }
+      }
+      if journey { field("form.carrier", \.carrier, example: "form.carrierExample") }
+      if kind == .stay { field("form.room", \.room) }
+      field("form.provider", \.provider, example: "form.providerExample")
       field("form.confirmation", \.confirmation).textInputAutocapitalization(.characters)
       field("form.link", \.link).keyboardType(.URL).textInputAutocapitalization(.never)
     }
@@ -218,12 +279,12 @@ struct StopForm: View {
             TupaIconView(one.icon).frame(width: 20)
             Text(t("kind.\(one.rawValue)"))
           }
-            .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.touch)
-            .foregroundStyle(on ? .onInk : .ink)
-            .background(on ? AnyShapeStyle(.ink) : AnyShapeStyle(.formField), in: .capsule)
+          .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+          .lineLimit(1).minimumScaleFactor(0.7)
+          .padding(.horizontal, 8)
+          .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.touch)
+          .foregroundStyle(on ? .onInk : .ink)
+          .background(on ? AnyShapeStyle(.ink) : AnyShapeStyle(.formField), in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -245,21 +306,34 @@ struct StopForm: View {
     if let link = details.link, URL(string: link)?.host()?.isEmpty ?? true {
       return t("error.link")
     }
-    if !journey { (details.number, details.seat) = (nil, nil) }
+    let priced = !price.trimmingCharacters(in: .whitespaces).isEmpty
+    let minor = parseAmount(price, currency)
+    if priced, minor == nil { return t("error.amount", ["example": "1280"]) }
+    details.price = minor.map { Price(minor: $0, currency: currency) }
+    if !journey { (details.number, details.seat, details.carrier) = (nil, nil, nil) }
+    if kind != .stay { details.room = nil }
     let some = !going.isEmpty && going.count < plan.people.count
     details.people = some ? plan.people.map(\.id).filter(going.contains) : nil
     // A plan that lasts longer than a day keeps its length. A shorter one ends on the next time the
     // clock shows its end, which `saveStop` works out.
-    let long = stop.flatMap { stop in stop.endDay.map { stop.day.days(until: $0) > 1 } } ?? false
     let stay = kind == .stay
-    try store.saveStop(
-      StopInput(
-        title: title, kind: kind, day: day,
-        time: time?.clock(in: .gmt) ?? (stay && day != nil ? "15:00" : nil),
-        endTime: endTime?.clock(in: .gmt) ?? (stay && day != nil ? "11:00" : nil),
-        endDay: stay || long ? day?.adding(nights) : nil, place: place, notes: notes,
-        details: details),
-      in: plan.trip, stop: stop, idea: idea)
+    let known = stop.flatMap { stop in stop.endDay.map { stop.day.days(until: $0) } } ?? 0
+    // A flight may land on the day before, on the other side of the Pacific.
+    let flown = kind == .flight ? self.flown : nil
+    let over =
+      flown.map { $0.from.day.days(until: $0.to.day) }
+      ?? (stay ? nights : known > 1 || known < 0 ? known : nil)
+    var input = StopInput(
+      title: title, kind: kind, day: day,
+      time: time?.clock(in: .gmt) ?? (stay && day != nil ? "15:00" : nil),
+      endTime: endTime?.clock(in: .gmt) ?? (stay && day != nil ? "11:00" : nil),
+      endDay: over.flatMap { day?.adding($0) }, place: place, notes: notes,
+      details: details)
+    input.timeZone = flown.flatMap { TimeZone(identifier: $0.from.timeZone) }
+    input.endTimeZone = flown.flatMap { TimeZone(identifier: $0.to.timeZone) }
+    let added = try store.saveStop(
+      input, in: plan.trip, stop: stop, idea: idea)
+    router.show(added, of: plan)
     return nil
   }
 

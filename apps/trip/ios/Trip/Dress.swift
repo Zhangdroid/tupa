@@ -18,7 +18,8 @@ struct Dress: ViewModifier {
       session.isDemo
       ? nil
       : trips.first {
-        $0.photo == nil && !$0.drawn && !$0.destinations.isEmpty && !tried.contains($0.id)
+        $0.photo == nil && $0.assetId == nil && !$0.drawn && !$0.destinations.isEmpty
+          && !tried.contains($0.id)
       }
     content.task(id: bare?.id) {
       guard let bare, let place = bare.destinations.first else { return }
@@ -30,6 +31,13 @@ struct Dress: ViewModifier {
       }
       session.world.use(photo)
     }
+  }
+}
+
+extension Trip {
+  /// What stands behind it. Nil is the drawing.
+  var backdrop: Backdrop? {
+    assetId.map { .file($0, zone: zoneId) } ?? photo.map(Backdrop.photo)
   }
 }
 

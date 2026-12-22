@@ -46,6 +46,30 @@ import Testing
     #expect(await World().photos(of: "Kyoto").isEmpty)
   }
 
+  @Test func keepsRatesForLater() async throws {
+    let name = "rates-" + UUID().uuidString
+    let memory = try #require(UserDefaults(suiteName: name))
+    defer { memory.removePersistentDomain(forName: name) }
+    let server = Server([
+      "world": #"{"photos":false,"places":false,"weather":false,"rates":true}"#,
+      "world/rates":
+        #"{"days":[{"day":"2026-05-29","rate":0.0062},{"day":"2026-06-01","rate":0.0064}]}"#,
+    ])
+    let world = World({ path, _, _ in try await server.answer(path) }, memory: memory)
+    let need = WorldRateNeed(from: "JPY", to: "USD", start: "2026-05-30", end: "2026-06-03")
+    let now = try Date("2026-07-01T00:00:00Z", strategy: .iso8601)
+    for _ in 0..<2 { await world.updateRates([need], now: now) }
+    #expect(
+      await server.paths == [
+        "world", "world/rates?end=2026-06-03&from=JPY&start=2026-05-22&to=USD",
+      ])
+    // Banks rest on Sundays.
+    #expect(world.rate(from: "JPY", to: "USD", on: "2026-05-31") == 0.0062)
+    #expect(world.rate(from: "USD", to: "JPY", on: "2026-05-31") == nil)
+    let later = World(memory: memory)
+    #expect(later.rate(from: "JPY", to: "USD", on: "2026-06-03") == 0.0064)
+  }
+
   @Test func looksUpASightOnce() async {
     let item =
       #"{"item":{"summary":{"text":"A shrine.","url":"https://en.wikipedia.org/wiki/X"}}}"#
@@ -60,6 +84,23 @@ import Testing
     #expect(await server.paths.count == 2)
     let (old, _) = self.world(["world": #"{"photos":true,"places":false,"weather":true}"#])
     #expect(await old.landmark("X", latitude: 1, longitude: 2, language: "en") == nil)
+  }
+
+  @Test func findsAFlight() async throws {
+    let (world, server) = world([
+      "world": #"{"photos":false,"places":false,"weather":false,"flights":true}"#,
+      "world/flights": #"""
+        {"source":"S","sourceUrl":"https://x.org","items":[{"number":"NH 106",
+        "from":{"airport":"Haneda","timeZone":"Asia/Tokyo","day":"2026-12-22","time":"22:55"},
+        "to":{"airport":"LAX","timeZone":"America/Los_Angeles","day":"2026-12-22","time":"15:50"}}]}
+        """#,
+    ])
+    #expect(await world.offersFlights())
+    let found = try await world.flights("NH 106", day: "2026-12-22")
+    #expect(found.items.first?.to.time == "15:50" && found.items.first?.airline == nil)
+    #expect(await server.paths.last == "world/flights?day=2026-12-22&number=NH%20106")
+    let (old, _) = self.world(["world": #"{"photos":true,"places":false,"weather":true}"#])
+    #expect(await old.offersFlights() == false)
   }
 
   @Test func escapesWhatAPersonTyped() async {

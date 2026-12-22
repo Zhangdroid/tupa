@@ -372,7 +372,14 @@ function clean(text: string) {
 
 /** Reads one line. Everything it finds can still be changed in the form. */
 export function readSentence(text: string, context: SentenceContext): Draft | undefined {
-  const line = text.normalize('NFC').replace(/\s+/g, ' ').trim();
+  const line = text
+    .normalize('NFC')
+    // 明晚 is short for 明天晚上, and 今早 for 今天早上.
+    .replace(/([今明后後昨])([早晚])(?!上|餐|饭|飯)/g, (short, day: string, part: string) =>
+      short === '今晚' ? short : `${day}天${part}上`,
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!line) return undefined;
   const reader = new Reader(line);
   const paid = reader.has(words.paid);
@@ -392,7 +399,7 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
   const who = readPeople(reader, context);
   const nights = reader.take(
     new RegExp(
-      `(${anyOf(Object.keys(words.numbers))}|[${han}\\d]{1,3})\\s*(?:个|個)?${anyOf(words.nights)}`,
+      `住?(${anyOf(Object.keys(words.numbers))}|[${han}\\d]{1,3})\\s*(?:个|個)?${anyOf(words.nights)}`,
     ),
     ([, many]) => {
       const value = count(many!);

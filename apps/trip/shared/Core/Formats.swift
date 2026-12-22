@@ -6,7 +6,7 @@ public struct Formats: Sendable {
   public let t: Messages
   public let locale: Locale
   /// Knows the region and whether this person reads 24 hours.
-  private var clocks: Locale
+  public private(set) var clocks: Locale
 
   public init(language: String) throws {
     t = try Messages(
@@ -127,7 +127,7 @@ public struct Formats: Sendable {
   }
 
   /// Joins names in a row.
-  public var comma: String { isChinese ? "、" : ", " }
+  public var comma: String { isChinese || t.language == "ja" ? "、" : ", " }
 
   /// Dates and places for a picture that already shows the name.
   public func caption(_ trip: Trip) -> String {

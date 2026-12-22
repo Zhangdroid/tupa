@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vite-plus/test';
 import { fixture } from '../runtime/test-installation';
+import { aeroDataBox } from './aerodatabox';
 import { appleMaps } from './apple-maps';
 import { worldFromEnvironment } from './config';
 import { frankfurter } from './frankfurter';
@@ -223,6 +224,7 @@ it('works without sources and does not log what was asked', async () => {
     weather: false,
     landmarks: false,
     rates: false,
+    flights: false,
   });
   await expect(client.places({ q: 'Kyoto' })).rejects.toMatchObject({ status: 404 });
   await expect(client.photos('Kyoto')).rejects.toMatchObject({ status: 503 });
@@ -255,4 +257,68 @@ it('gives the rate of each day and asks once', async () => {
     '?base=TWD&quotes=VND&from=2026-12-01&to=2026-12-02',
   ]);
   await expect(client.rates({ ...query, to: 'TWD' })).rejects.toThrow();
+});
+
+it('finds the legs of a flight that leave on a day', async () => {
+  const airport = (iata: string, municipalityName: string, timeZone: string) => ({
+    iata,
+    name: `${municipalityName} Airport`,
+    municipalityName,
+    location: { lat: 35.55, lon: 139.78 },
+    timeZone,
+  });
+  const leg = (leaves: string, lands: string) => ({
+    number: 'NH 106',
+    status: 'Expected',
+    airline: { name: 'All Nippon', iata: 'NH' },
+    departure: {
+      airport: airport('HND', 'Tokyo', 'Asia/Tokyo'),
+      scheduledTime: { utc: '', local: leaves },
+      terminal: '3',
+    },
+    arrival: {
+      airport: airport('LAX', 'Los Angeles', 'America/Los_Angeles'),
+      scheduledTime: { utc: '', local: lands },
+    },
+  });
+  const { calls, transport } = stand(({ pathname }) =>
+    pathname.includes('NH106')
+      ? {
+          body: [
+            leg('2026-12-22 22:55+09:00', '2026-12-22 15:50-08:00'),
+            leg('2026-12-21 22:55+09:00', '2026-12-21 15:50-08:00'),
+            { number: 'NH 106' },
+          ],
+        }
+      : { status: 404, body: {} },
+  );
+  const { client } = await fixture({
+    version: 1,
+    world: { flights: aeroDataBox('KEY', transport) },
+  });
+  const { items, source } = await client.flights('nh 106', '2026-12-22');
+  expect(source).toBe('AeroDataBox');
+  expect(items).toEqual([
+    {
+      number: 'NH 106',
+      airline: 'All Nippon',
+      from: {
+        airport: 'Tokyo Airport',
+        code: 'HND',
+        city: 'Tokyo',
+        latitude: 35.55,
+        longitude: 139.78,
+        timeZone: 'Asia/Tokyo',
+        day: '2026-12-22',
+        time: '22:55',
+        terminal: '3',
+      },
+      to: expect.objectContaining({ code: 'LAX', day: '2026-12-22', time: '15:50' }),
+    },
+  ]);
+  await client.flights('NH106', '2026-12-22');
+  expect(calls).toHaveLength(1);
+  expect(calls[0]!.headers.get('x-api-market-key')).toBe('KEY');
+  expect((await client.flights('ZZ 1', '2026-12-22')).items).toEqual([]);
+  await expect(client.flights('to Tokyo', '2026-12-22')).rejects.toMatchObject({ status: 400 });
 });

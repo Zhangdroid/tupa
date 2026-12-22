@@ -1,5 +1,5 @@
 import type { Lang } from '../content';
-import { homeHref, pageHref } from '../address';
+import { homeHref, pageHref, TRIP } from '../address';
 import { Mail, type Text } from './kit';
 
 const en: Text = {
@@ -22,9 +22,9 @@ const en: Text = {
       title: 'Can I use Tupa already?',
       body: (
         <p>
-          Not yet. The source is being prepared for release, and Trip isn’t on the App Store. Once
-          the source is open, <a href={homeHref('start')}>your AI can install Tupa for you</a>. The
-          Trip connector already works, but its links need the first Trip app for iPhone.
+          <a href={TRIP}>Trip for iPhone</a> is on the App Store, and the Trip connector works with
+          it. The server is being prepared for release. Once its source is open,{' '}
+          <a href={homeHref('start')}>your AI can install Tupa for you</a>.
         </p>
       ),
     },
@@ -112,9 +112,9 @@ const zh: Text = {
       title: '现在能用 Tupa 了吗？',
       body: (
         <p>
-          还不行。代码正在为开源做准备，Trip 也还没有上架 App Store。代码开放后，
-          <a href={homeHref('start')}>你的 AI 可以替你装好 Tupa</a>。Trip
-          连接器已经能用，但它的链接需要第一版 iPhone Trip 才能打开。
+          <a href={TRIP}>iPhone 版 Trip</a> 已经上架 App Store，Trip 连接器可以和它一起用。
+          服务器的代码正在为开源做准备，开放后
+          <a href={homeHref('start')}>你的 AI 可以替你装好 Tupa</a>。
         </p>
       ),
     },

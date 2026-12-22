@@ -1,0 +1,159 @@
+{
+  "common": {
+    "save": "Sichern",
+    "done": "Fertig",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "back": "Zurück",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "deleteHold": "Zum Löschen halten",
+    "undo": "Rückgängig",
+    "add": "Hinzufügen",
+    "more": "Mehr",
+    "optional": "Optional",
+    "deleted": "Gelöscht",
+    "saved": "Gesichert",
+    "saveFailed": "Das wurde nicht gesichert. Deine Eingaben sind noch da, bitte versuch es noch mal.",
+    "today": "Heute",
+    "tomorrow": "Morgen",
+    "yesterday": "Gestern",
+    "saving": "Wird gesichert"
+  },
+  "nav": {
+    "label": "Hauptmenü",
+    "add": "Hinzufügen"
+  },
+  "sync": {
+    "synced": "Synchronisiert",
+    "syncing": "Wird synchronisiert",
+    "offline": "Offline. Änderungen sind auf diesem Gerät gesichert",
+    "blocked": "Einige Änderungen ließen sich nicht synchronisieren. Sie bleiben auf diesem Gerät",
+    "signed-out": "Melde dich zum Synchronisieren neu an. Änderungen bleiben auf diesem Gerät",
+    "demo": "Beispieldaten. Änderungen werden nicht behalten",
+    "pending": "{count, plural, one {# Änderung wartet} other {# Änderungen warten}}",
+    "now": "Aktualisieren",
+    "demoSite": "Eine Demo. Deine Änderungen bleiben in diesem Browser"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "account": "Konto",
+    "language": "Sprache",
+    "appearance": "Darstellung",
+    "system": "Auto",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "sync": "Synchronisierung",
+    "me": "Ich"
+  },
+  "front": {
+    "signIn": "Anmelden",
+    "connect": "Server verbinden",
+    "own": {
+      "title": "Gesichert auf\n*deinem Server*",
+      "body": "Was du hier festhältst, bleibt bei dir. Melde dich einmal an, und jede Tupa-App auf diesem iPhone kennt dich."
+    },
+    "next": "Weiter",
+    "start": "Los geht’s",
+    "samples": "Erst Beispiele ansehen"
+  },
+  "session": {
+    "demo": "Du siehst Beispiele",
+    "demoBody": "Melde dich an, um deine Einträge auf deinem eigenen Server zu behalten.",
+    "leaveDemo": "Anmelden",
+    "storage": "Dieser Browser kann auf diesem Gerät nichts speichern",
+    "storageBody": "Vielleicht ist es ein privates Fenster oder eine alte Version. Versuch ein anderes Fenster.",
+    "reload": "Neu laden",
+    "back": "Zurück"
+  },
+  "photo": {
+    "credit": "Foto von <person>{author}</person> auf <site>{source}</site>",
+    "number": "Foto {number}",
+    "drawing": "Zeichnung",
+    "own": "Mein Foto",
+    "unreadable": "Dieses Bild lässt sich nicht öffnen. Versuch ein JPEG oder PNG."
+  },
+  "world": {
+    "credit": "Städte von <places>GeoNames</places>, Wetter von <weather>Open-Meteo</weather>, beide unter <license>CC BY 4.0</license>."
+  },
+  "examples": {
+    "title": "Testserver",
+    "label": "Beispiele",
+    "addBody": "Ein paar vollständige Beispiele zum Umsehen. Deine eigenen Einträge bleiben, wie sie sind.",
+    "removeBody": "Entfernt nur die Beispiele. Deine eigenen Einträge bleiben.",
+    "add": "Hinzufügen",
+    "remove": "Entfernen",
+    "added": "Beispiele hinzugefügt",
+    "removed": "Beispiele entfernt",
+    "adding": "Wird hinzugefügt…",
+    "removing": "Wird entfernt…"
+  },
+  "demoSite": {
+    "label": "Du siehst eine Demo",
+    "body": "Hier ist alles erfunden. Deine Änderungen bleiben in diesem Browser.",
+    "getOwn": "Hol dir deine eigene",
+    "again": "Neu beginnen",
+    "againBody": "Entfernt deine Änderungen und bringt die Beispiele zurück.",
+    "hold": "Halten, um neu zu beginnen"
+  },
+  "data": {
+    "title": "Deine Daten",
+    "summary": "Kopie sichern oder alles löschen",
+    "copy": "Eine Kopie von allem",
+    "save": "Sichern",
+    "preparing": "Wird vorbereitet",
+    "hint": "Mit deinen Originaldateien, nicht verschlüsselt.",
+    "failed": "Die Kopie ließ sich nicht sichern. Prüf die Verbindung und versuch es noch mal."
+  },
+  "invite": {
+    "title": "Leute einladen",
+    "body": "Wer diesen Link öffnet, kommt zu „{label}“ dazu. Ein Konto auf deinem Server lässt sich gleich dort anlegen, sonst ist nichts von dir zu sehen.",
+    "code": "Die Einladung als QR-Code",
+    "role": "Was erlaubt ist",
+    "edit": "Bearbeiten",
+    "view": "Ansehen",
+    "copy": "Link kopieren",
+    "copied": "Link kopiert",
+    "send": "Link senden",
+    "message": "Bei „{label}“ mitmachen",
+    "until": "Gilt bis {day}.",
+    "end": "Ausschalten",
+    "off": "Der Link gilt nicht mehr. Wer schon dabei ist, bleibt.",
+    "failed": "Das hat nicht geklappt. Prüf die Verbindung zu deinem Server und versuch es noch mal.",
+    "retry": "Noch mal versuchen",
+    "another": "Neuen Link erstellen",
+    "demo": "Das ist eine Demo, hier kannst du niemanden einladen. Auf deinem eigenen Server genügt ein Link.",
+    "noServer": "Melde dich zuerst bei deinem Server an. Dann genügt ein Link zum Einladen."
+  },
+  "join": {
+    "title": "Bei *{label}* mitmachen",
+    "edit": "{name} lädt dich zum gemeinsamen Planen ein. Ihr seht denselben Plan und könnt ihn beide ändern.",
+    "view": "{name} lädt dich zum Mitlesen ein. Du kannst alles ansehen, aber nichts ändern.",
+    "someone": "Jemand",
+    "account": "Ein Konto auf {server} bewahrt auf, was du hinzufügst. Das dauert eine Minute.",
+    "as": "Du bist angemeldet als {name}.",
+    "join": "Mitmachen",
+    "create": "Konto anlegen und mitmachen",
+    "signIn": "Anmelden und mitmachen",
+    "haveAccount": "Ich habe hier ein Konto",
+    "newHere": "Ich bin neu hier",
+    "signInOnly": "Diese Einladung ist für Leute mit einem Konto auf {server}.",
+    "name": "Dein Name",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "newPassword": "Passwort (mindestens 8 Zeichen)",
+    "taken": "Zu dieser E-Mail gibt es hier schon ein Konto. Melde dich an, um mitzumachen.",
+    "wrong": "E-Mail oder Passwort stimmt nicht.",
+    "tooMany": "Zu viele Versuche. Warte ein paar Minuten.",
+    "passkey": "Dieses Konto nutzt einen Passkey. Öffne die Einladung stattdessen im Browser.",
+    "unreachable": "Der Server ist nicht erreichbar. Prüf die Verbindung und versuch es noch mal.",
+    "failed": "Das hat nicht geklappt. Bitte versuch es noch mal.",
+    "ended": "Diese Einladung gilt nicht mehr",
+    "endedBody": "Sie ist vielleicht abgelaufen oder wurde zurückgezogen. Bitte um einen neuen Link.",
+    "elsewhere": "Du bist bei {server} angemeldet",
+    "elsewhereBody": "„{label}“ liegt auf einem anderen Server, und diese App zeigt immer nur einen. Im Browser kannst du beide nutzen.",
+    "browser": "Im Browser öffnen",
+    "retry": "Noch mal versuchen",
+    "welcome": "Du bist bei „{label}“ dabei"
+  }
+}

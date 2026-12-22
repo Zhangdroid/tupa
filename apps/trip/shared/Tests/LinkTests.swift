@@ -49,6 +49,30 @@ private let kyoto = """
     #expect(stops["Bad facts"]?.anytime == true && stops["Bad facts"]?.details.link == nil)
   }
 
+  @Test func givesSomeoneElseACopy() throws {
+    let store = RecordStore()
+    let plan = store.plan(try open(store).id)!
+    let json = try JSONEncoder().encode(plan.copy)
+    guard case .trip(let copy) = try LinkContent(json: json) else { throw LinkProblem.damaged }
+    #expect(copy.title == plan.title && copy.start == "2027-04-02" && copy.people.isEmpty)
+    let other = RecordStore()
+    let made = other.plan(try other.bring(copy, me: "Me", known: nil).id)!
+    func facts(_ plan: TripPlan) -> [String] {
+      plan.days.flatMap(\.stops).map { stop in
+        [stop.title, stop.kind.rawValue, stop.start.instant, stop.end?.instant, stop.place]
+          .map { $0 ?? "" }.joined(separator: "|")
+      }
+    }
+    #expect(facts(made) == facts(plan) && made.ideas.map(\.name) == ["Zoo"])
+    let flight = made.days.flatMap(\.stops).first { $0.title == "UA 837" }?.details
+    #expect(flight != nil && flight?.confirmation == nil && flight?.price == nil)
+    #if canImport(Compression)
+      guard case .trip(let read) = try LinkContent(try #require(plan.copyLink).absoluteString)
+      else { throw LinkProblem.damaged }
+      #expect(read.stops.count == copy.stops.count)
+    #endif
+  }
+
   @Test func addsPlansAndExpensesOnce() throws {
     let store = RecordStore()
     let id = try open(store).id

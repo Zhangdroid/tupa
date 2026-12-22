@@ -6,6 +6,12 @@
 	<array>
 		<string>en</string>
 		<string>zh-Hans</string>
+		<string>zh-Hant</string>
+		<string>ja</string>
+		<string>ko</string>
+		<string>fr</string>
+		<string>de</string>
+		<string>es</string>
 	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
@@ -25,6 +31,10 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Scan the code on your computer to sign in.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Say a plan or an expense instead of typing it.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>What you say becomes text on this iPhone. It is not sent anywhere.</string>
 	<key>TupaKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)one.tupa.shared</string>
 	<key>UILaunchScreen</key>
@@ -35,6 +45,7 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>TupaRounded.ttf</string>
+		<string>TupaRoundedLatin.ttf</string>
 	</array>
 </dict>
 </plist>

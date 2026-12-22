@@ -12,7 +12,7 @@
 
   /// One link that brings people into a zone. They need no account before: the link makes them one on
   /// this server, and it shows them nothing but this zone.
-  public struct InvitationSheet: View {
+  public struct InvitationSheet<More: View>: View {
     private enum Step { case making, ready, off, failed }
     let t: Messages
     let zone: String
@@ -20,6 +20,7 @@
     let app: String
     let label: String
     let prepare: () throws -> Void
+    let more: More
     @Environment(AccountStore.self) private var account
     @Environment(RecordStore.self) private var store
     @Environment(\.locale) private var locale
@@ -31,11 +32,13 @@
 
     /// `record` stands for the whole zone. Nobody who joins can delete it. `app` is the path on the
     /// web, such as `trip`, and `label` is what people read before they join. `prepare` runs before
-    /// the first link is made, for example to write down who the owner is.
+    /// the first link is made, for example to write down who the owner is. `more` stands at the end,
+    /// for other ways to share.
     public init(
       _ messages: Messages, zone: String, record: String, app: String, label: String,
-      prepare: @escaping () throws -> Void = {}
+      prepare: @escaping () throws -> Void = {}, @ViewBuilder more: () -> More = { EmptyView() }
     ) {
+      self.more = more()
       (t, self.zone, self.record, self.app) = (messages, zone, record, app)
       (self.label, self.prepare) = (label, prepare)
     }
@@ -55,13 +58,15 @@
                 items: [(.edit, t("invite.edit")), (.view, t("invite.view"))])
               actions
             }
+            more
           }
           .fixedSize(horizontal: false, vertical: true)
           .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
       }
-      .presentationDetents([.large])
+      // The samples show no code, so half the screen is enough.
+      .presentationDetents(store.state == .demo ? [.medium, .large] : [.large])
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: step)
       .task(id: "\(role) \(attempt)") { await make() }
     }
@@ -252,6 +257,19 @@
     /// Making an account comes first, because most people who are invited have none.
     @ViewBuilder private func entry(_ preview: JoinPreview) -> some View {
       let signsIn = knowsServer || !preview.newAccounts
+      let ready =
+        !email.isEmpty && password.count >= (signsIn ? 1 : 8)
+        && (signsIn || !name.trimmingCharacters(in: .whitespaces).isEmpty)
+      let enter = {
+        let address = email.trimmingCharacters(in: .whitespaces)
+        if signsIn {
+          try await account.signIn(server: link.server, email: address, password: password)
+        } else {
+          try await account.register(
+            with: link, name: name.trimmingCharacters(in: .whitespaces), email: address,
+            password: password)
+        }
+      }
       Text(
         t(
           preview.newAccounts ? "join.account" : "join.signInOnly",
@@ -273,25 +291,14 @@
         let secret = signsIn ? "join.password" : "join.newPassword"
         field(
           SecureField(t(secret), text: $password, prompt: prompt(secret))
-            .textContentType(signsIn ? .password : .newPassword).submitLabel(.done)
-            .focused($focus, equals: .password))
+            .textContentType(signsIn ? .password : .newPassword).submitLabel(.join)
+            .focused($focus, equals: .password)
+            // The keyboard covers the button, so its own key joins too.
+            .onSubmit { if ready { go(enter) } })
       }
       trouble
       VStack(spacing: 10) {
-        submit(
-          t(signsIn ? "join.signIn" : "join.create"),
-          ready: !email.isEmpty && password.count >= (signsIn ? 1 : 8)
-            && (signsIn || !name.trimmingCharacters(in: .whitespaces).isEmpty)
-        ) {
-          let address = email.trimmingCharacters(in: .whitespaces)
-          if signsIn {
-            try await account.signIn(server: link.server, email: address, password: password)
-          } else {
-            try await account.register(
-              with: link, name: name.trimmingCharacters(in: .whitespaces), email: address,
-              password: password)
-          }
-        }
+        submit(t(signsIn ? "join.signIn" : "join.create"), ready: ready, enter: enter)
         if preview.newAccounts {
           Button(t(signsIn ? "join.newHere" : "join.haveAccount")) {
             problem = nil
@@ -324,24 +331,7 @@
       _ title: String, ready: Bool, enter: @escaping () async throws -> Void
     ) -> some View {
       Button {
-        focus = nil
-        problem = nil
-        busy = true
-        Task {
-          defer { busy = false }
-          do {
-            // A first try may have signed in already and then lost the connection.
-            if account.user == nil { try await enter() }
-            let zone = try await account.join(link)
-            guard case .ready(let preview) = step else { return }
-            dismiss()
-            joined(zone, preview.label)
-          } catch AccountError.invitationEnded {
-            step = .ended
-          } catch {
-            problem = t(Self.message(for: error))
-          }
-        }
+        go(enter)
       } label: {
         ZStack {
           Text(title).opacity(busy ? 0 : 1)
@@ -349,6 +339,28 @@
         }
       }
       .buttonStyle(PrimaryButton()).disabled(!ready || busy)
+    }
+
+    private func go(_ enter: @escaping () async throws -> Void) {
+      guard !busy else { return }
+      focus = nil
+      problem = nil
+      busy = true
+      Task {
+        defer { busy = false }
+        do {
+          // A first try may have signed in already and then lost the connection.
+          if account.user == nil { try await enter() }
+          let zone = try await account.join(link)
+          guard case .ready(let preview) = step else { return }
+          dismiss()
+          joined(zone, preview.label)
+        } catch AccountError.invitationEnded {
+          step = .ended
+        } catch {
+          problem = t(Self.message(for: error))
+        }
+      }
     }
 
     private static func message(for error: any Error) -> String {

@@ -33,7 +33,9 @@ struct StopSheet: View {
       .scrolls(
         above: HStack(spacing: 10) {
           if !plan.readOnly {
-            quiet(t("stop.addCost")) { router.form = .expense(plan, about: stop) }
+            quiet(t(stop.details.price == nil ? "stop.addCost" : "stop.addPrice")) {
+              router.form = .expense(plan, about: stop)
+            }
             quiet(t("common.edit")) { router.form = .stop(plan, day: stop.day, stop: stop) }
           }
         }
@@ -87,14 +89,25 @@ struct StopSheet: View {
       if let status = details.status {
         fact(.check, t("form.status")) { Text(t("status.\(status.rawValue)")) }
       }
-      if details.number != nil || details.seat != nil {
+      if details.number != nil || details.seat != nil || details.carrier != nil {
         fact(.ticket, t("form.number")) {
-          if let number = details.number { Text(number) }
+          let names = [details.carrier, details.number].compactMap(\.self)
+          if !names.isEmpty { Text(names.joined(separator: " ")) }
           if let seat = details.seat { small(t("form.seat") + " " + seat) }
         }
       }
+      if let room = details.room { fact(.key, t("form.room")) { Text(room) } }
+      if let price = details.price {
+        fact(.coin, t("form.price")) {
+          Text(formats.money(price.minor, price.currency)).monospacedDigit()
+          if let provider = details.provider { small(provider) }
+        }
+      } else if details.confirmation == nil, let provider = details.provider {
+        fact(.receipt, t("form.provider")) { Text(provider) }
+      }
       if let code = details.confirmation {
         fact(.receipt, t("form.confirmation")) {
+          if details.price == nil, let provider = details.provider { small(provider) }
           Button(code) {
             UIPasteboard.general.string = code
             toasts.show(t("stop.copied"))

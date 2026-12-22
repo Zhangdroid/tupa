@@ -147,9 +147,8 @@ import TupaRecords
     let count = try await store.bring(EarlierLibrary(changed)) { data, longest in
       data == Data([0])
         ? nil
-        : EarlierPicture(
-          file: data + [UInt8(longest / 100)],
-          cover: TripCover(width: 1200, height: 800, color: "#26404c"))
+        : OwnPicture(
+          file: data + [UInt8(longest / 100)], width: 1200, height: 800, color: "#26404c")
     }
     #expect(count == 3)
     let japan = try plan("春の日本 🌸 Tokyo & Kyoto").trip

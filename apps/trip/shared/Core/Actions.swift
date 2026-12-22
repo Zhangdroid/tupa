@@ -88,6 +88,20 @@ public struct StopInput: Sendable {
   }
 }
 
+extension StopInput {
+  /// What a sentence said, on this day. A stay has the usual hours and one night unless it said more.
+  public init(_ draft: StopDraft, day: Day?) {
+    let stays = draft.kind == .stay && day != nil
+    var details = StopDetails()
+    (details.number, details.price) = (draft.number, draft.price)
+    (details.people, details.status) = (draft.people, draft.status)
+    self.init(
+      title: draft.title, kind: draft.kind, day: day,
+      time: draft.time ?? (stays ? "15:00" : nil), endTime: draft.endTime ?? (stays ? "11:00" : nil),
+      endDay: stays ? day?.adding(draft.nights ?? 1) : nil, place: draft.place, details: details)
+  }
+}
+
 public struct ExpenseInput: Sendable {
   public var title: String
   public var minor: Int
@@ -175,6 +189,15 @@ extension RecordStore {
     try write(trip.zoneId, [.update(id: trip.id, ["photo": try JSON(encoding: photo)])])
   }
 
+  /// Chooses the currency to settle in, or none for each on its own. The rates that someone typed
+  /// belong to one currency.
+  public func settle(_ trip: Trip, in currency: String?, rates: [String: Double] = [:]) throws {
+    var details = trip.record.payload["tripV1"]?.object ?? [:]
+    details["settleCurrency"] = currency.map(JSON.string)
+    details["rates"] = currency == nil || rates.isEmpty ? nil : try JSON(encoding: rates)
+    try write(trip.zoneId, [.update(id: trip.id, ["tripV1": .object(details)])])
+  }
+
   public func addPeople(_ names: [String], to trip: Trip) throws {
     let names = names.map(trimmed).filter { !$0.isEmpty }
     if names.isEmpty { return }
@@ -201,9 +224,10 @@ extension RecordStore {
   }
 
   /// Saves a plan or an idea. Giving an idea a day turns it into a plan, and the other way round.
-  public func saveStop(
+  /// Returns the id of a new plan.
+  @discardableResult public func saveStop(
     _ input: StopInput, in trip: Trip, stop: Stop? = nil, idea: Idea? = nil
-  ) throws {
+  ) throws -> String? {
     guard let day = input.day else {
       var payload: Payload = [
         "name": .string(trimmed(input.title)), "kind": .string(input.kind.rawValue),
@@ -218,7 +242,7 @@ extension RecordStore {
           trip.zoneId,
           [.create(type: "tupa.place", payload)] + (stop.map { [.remove(id: $0.id)] } ?? []))
       }
-      return
+      return nil
     }
     let payload = try Self.payload(input, day: day, trip.timeZone, before: stop)
     if let stop {
@@ -226,11 +250,12 @@ extension RecordStore {
         stop.record.payload[$0] != nil && payload[$0] == nil
       }
       try write(trip.zoneId, [.update(id: stop.id, payload, unset: unset)])
-      return
+      return nil
     }
-    try write(
+    return try write(
       trip.zoneId,
-      [Self.creation(input.kind, payload)] + (idea.map { [.remove(id: $0.id)] } ?? []))
+      [Self.creation(input.kind, payload)] + (idea.map { [.remove(id: $0.id)] } ?? [])
+    ).first
   }
 
   private static func creation(_ kind: StopKind, _ payload: Payload) -> Write {

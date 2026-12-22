@@ -80,13 +80,15 @@ struct Screens: View {
       Group {
         switch form {
         case .trip(let plan): TripForm(plan: plan)
-        case .stop(let plan, let day, let stop, let idea, let time):
-          StopForm(plan: plan, day: day, stop: stop, idea: idea, time: time)
-        case .expense(let plan, let expense, let about):
-          ExpenseForm(plan: plan, expense: expense, about: about)
+        case .stop(let plan, let day, let stop, let idea, let time, let draft):
+          StopForm(plan: plan, day: day, stop: stop, idea: idea, time: time, draft: draft)
+        case .expense(let plan, let expense, let about, let draft):
+          ExpenseForm(plan: plan, expense: expense, about: about, draft: draft)
+        case .say(let plan, let day): SaySheet(plan: plan, day: day)
         case .view(let plan, let stop): StopSheet(plan: plan, stop: stop)
         // It changes the trip while it is open.
         case .people(let plan): PeopleSheet(plan: store.plan(plan.id) ?? plan)
+        case .settle(let plan): SettleSheet(plan: store.plan(plan.id) ?? plan)
         case .who(let plan): WhoSheet(trip: (store.plan(plan.id) ?? plan).trip)
         }
       }
@@ -96,9 +98,15 @@ struct Screens: View {
   }
 
   @ViewBuilder private func additions(to plan: TripPlan, inside: Bool) -> some View {
+    let read = plan.days.contains { $0.day == router.day } && inside ? router.day : nil
+    let day = read ?? plan.openingDay()
     Button {
-      let day = plan.days.contains { $0.day == router.day } && inside ? router.day : nil
-      router.form = .stop(plan, day: day ?? plan.openingDay())
+      router.form = .say(plan, day: day)
+    } label: {
+      MenuLabel(t("say.title"), .chat, scheme)
+    }
+    Button {
+      router.form = .stop(plan, day: day)
     } label: {
       MenuLabel(t("nav.stop"), .calendar, scheme)
     }
@@ -175,6 +183,9 @@ private struct Zoom: ViewModifier {
 struct TripSettings: View {
   @Environment(Session.self) private var session
   var body: some View {
-    SettingsSheet(t, leaveSamples: session.isDemo ? { session.close() } : nil) { EarlierSection() }
+    SettingsSheet(t, leaveSamples: session.isDemo ? { session.close() } : nil) {
+      SightsSection()
+      EarlierSection()
+    }
   }
 }

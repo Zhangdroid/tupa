@@ -130,6 +130,110 @@ extension LinkContent {
   }
 }
 
+// MARK: Writing
+
+extension TripPlan {
+  /// A link that gives someone else their own copy of this trip: its plans, ideas and notes. Costs,
+  /// the people, seats and booking codes stay out. The whole copy stands in the link. Nil when there
+  /// is too much for one.
+  public var copyLink: URL? {
+    #if canImport(Compression)
+      guard let json = try? JSONEncoder().encode(copy) else { return nil }
+      // Data that does not get smaller needs a little more room.
+      var packed = Data(count: json.count + 1024)
+      let room = packed.count
+      let size = packed.withUnsafeMutableBytes { out in
+        json.withUnsafeBytes { input in
+          compression_encode_buffer(
+            out.bindMemory(to: UInt8.self).baseAddress!, room,
+            input.bindMemory(to: UInt8.self).baseAddress!, json.count, nil, COMPRESSION_ZLIB)
+        }
+      }
+      let data = packed.prefix(size).base64EncodedString().replacing("+", with: "-")
+        .replacing("/", with: "_").replacing("=", with: "")
+      guard size > 0, data.count < 199_990 else { return nil }
+      return URL(string: "https://tupa.one/i#3." + data)
+    #else
+      return nil
+    #endif
+  }
+
+  var copy: JSON {
+    var trip: Payload = [
+      "title": .string(cut(self.title, 200) ?? "Trip"), "tz": .string(self.timeZone.identifier),
+      "days": .array(
+        days.filter { !$0.stops.isEmpty }.map { item in
+          ["date": .string(item.day), "items": .array(item.stops.map(copied))]
+        }),
+      "ideas": .array(
+        ideas.map { idea in
+          var item = words(idea.kind)
+          item["title"] = .string(cut(idea.name, 200) ?? "–")
+          item["notes"] = cut(idea.notes, 2000).map(JSON.string)
+          return .object(item)
+        }),
+    ]
+    trip["destination"] = cut(self.details.destination, 200).map(JSON.string)
+    trip["currency"] = self.details.currency.map(JSON.string)
+    if let start = self.details.startDay {
+      trip["start"] = .string(start)
+      trip["end"] = .string(self.details.endDay ?? start)
+    }
+    return ["type": "trip", "trip": .object(trip)]
+  }
+}
+
+private func words(_ kind: StopKind) -> Payload {
+  switch kind {
+  case .flight: ["kind": "flight"]
+  case .stay: ["kind": "lodging"]
+  case .meal: ["kind": "restaurant"]
+  case .activity: ["kind": "activity"]
+  case .train: ["kind": "transport", "mode": "train"]
+  case .transport: ["kind": "transport", "mode": "other"]
+  }
+}
+/// The first Trip refuses longer texts.
+private func cut(_ value: String?, _ longest: Int) -> String? {
+  text(value.map(JSON.string), longest)
+}
+
+private func copied(_ stop: Stop) -> JSON {
+  func at(_ date: Date, _ zone: TimeZone) -> JSON {
+    .string(date.day(in: zone) + "T" + date.clock(in: zone))
+  }
+  var item = words(stop.kind)
+  item["title"] = .string(cut(stop.title, 200) ?? "–")
+  item["start"] = stop.anytime ? .string(stop.day) : at(stop.start, stop.timeZone)
+  item["end"] = stop.end.map { at($0, stop.endTimeZone) }
+  item["startTz"] = .string(stop.timeZone.identifier)
+  if stop.endTimeZone != stop.timeZone { item["endTz"] = .string(stop.endTimeZone.identifier) }
+  if stop.details.status == .maybe { item["status"] = "maybe" }
+  item["url"] = stop.details.link.map(JSON.string)
+  item["notes"] = cut(stop.notes, 2000).map(JSON.string)
+  var place: Payload = [:]
+  place["name"] = cut(stop.place, 200).map(JSON.string)
+  place["address"] = cut(stop.details.address, 300).map(JSON.string)
+  guard [.flight, .train, .transport].contains(stop.kind) else {
+    if place.isEmpty { return .object(item) }
+    if let latitude = stop.details.latitude, let longitude = stop.details.longitude {
+      (place["lat"], place["lng"]) = (.double(latitude), .double(longitude))
+    }
+    item["place"] = .object(place)
+    return .object(item)
+  }
+  let way = (stop.place ?? "").split(separator: " → ").map(String.init)
+  if way.count == 2 {
+    item["from"] = cut(way[0], 200).map { ["name": .string($0)] }
+    item["to"] = cut(way[1], 200).map { ["name": .string($0)] }
+  } else if !place.isEmpty {
+    item["from"] = .object(place)
+  }
+  item["number"] = cut(stop.details.number, 20).map(JSON.string)
+  item["carrier"] = cut(stop.details.carrier, 100).map(JSON.string)
+  return .object(item)
+}
+
 // MARK: Fields
 
 private func list(_ value: JSON?) -> [JSON] { value?.array?.filter { $0.object != nil } ?? [] }
@@ -173,6 +277,7 @@ private func kind(_ item: JSON) -> StopKind {
   case "transport":
     let words = [text(item["title"]), text(item["carrier"])].compactMap(\.self)
       .joined(separator: " ").lowercased()
+    if item["mode"]?.string == "train" { return .train }
     let rail = /\b(train|rail|shinkansen|tgv|eurostar)\b|新干线|高铁|火车|列车/
     return words.firstMatch(of: rail) == nil ? .transport : .train
   default: return .activity

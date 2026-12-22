@@ -43,7 +43,7 @@ interface Sample {
 
 /** Adds example trips around today's date. They are marked, so that they can be taken out again. */
 export async function addSamples(store: RecordStore, locale: string, now = new Date()) {
-  for (const sample of (locale.startsWith('zh') ? chinese : english) as Sample[]) {
+  for (const sample of (locale === 'zh-Hans' ? chinese : english) as Sample[]) {
     const { timeZone, currency, starts, length = 1 } = sample;
     const first = starts === undefined ? undefined : addDays(today(timeZone, now), starts);
     const { zoneId } = await createTrip(store, {

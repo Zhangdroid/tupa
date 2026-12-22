@@ -1,4 +1,6 @@
 import {
+  worldFlightQuery,
+  type WorldFlights,
   type WorldLandmark,
   worldLandmarkQuery,
   type WorldPhoto,
@@ -52,16 +54,17 @@ async function answer<T>(source: string, read: Promise<T>) {
 }
 
 /**
- * Photos, places, weather and sights for apps. The server asks for them, so a key never reaches a client
+ * Photos, places, weather, sights, rates and flights for apps. The server asks for them, so a key never reaches a client
  * and the source never learns who asked.
  */
 export function worldRoutes(app: CloudApp, platform: Platform) {
-  const { photos, places, weather, landmarks, rates } = platform.world ?? {};
+  const { photos, places, weather, landmarks, rates, flights } = platform.world ?? {};
   const photosFor = new Recent<WorldPhoto[]>(24 * 60 * MINUTE);
   const placesFor = new Recent<WorldPlace[]>(10 * MINUTE);
   const weatherAt = new Recent<WorldWeather>(30 * MINUTE);
 
   const ratesFor = new Recent<WorldRates>(6 * 60 * MINUTE);
+  const flightsOn = new Recent<WorldFlights>(60 * MINUTE);
   const landmarkAt = new Recent<WorldLandmark | null>(24 * 60 * MINUTE, 2000);
 
   app.get('/v1/world', (c) =>
@@ -71,6 +74,7 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
       weather: !!weather,
       landmarks: !!landmarks,
       rates: !!rates,
+      flights: !!flights,
     }),
   );
   app.get('/v1/world/photos', async (c) => {
@@ -141,6 +145,18 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
       await answer(
         'rates',
         ratesFor.get([from, to, start, end].join('/'), () => rates.between(query)),
+      ),
+    );
+  });
+  app.get('/v1/world/flights', async (c) => {
+    requireThat(flights, 404, 'world_source_missing');
+    const query = worldFlightQuery.parse(c.req.query());
+    // Each question costs the owner of the key.
+    await rateLimit(platform, 'world-flights', c.get('principal').user, 40);
+    return c.json(
+      await answer(
+        'flights',
+        flightsOn.get(`${query.number}/${query.day}`, () => flights.find(query)),
       ),
     );
   });

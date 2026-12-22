@@ -4,6 +4,7 @@
     python3 design/fonts/subset.py path/to/WenYuanRoundedSCVF.ttf
 """
 
+import re
 import sys
 from pathlib import Path
 
@@ -53,4 +54,7 @@ for name, codes in parts.items():
         f"  unicode-range: {css_range(present)};\n"
         "}"
     )
+# The Latin letters alone, for languages whose other characters come from the system.
+latin_face = css[-1].replace("'WenYuan Rounded SC'", "'WenYuan Rounded Latin'")
+css.append(re.sub(r"\n  unicode-range: [^;]*;", "", latin_face))
 (HERE / "fonts.css").write_text("\n".join(css) + "\n")

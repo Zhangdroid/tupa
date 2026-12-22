@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import TupaMessages
 import TupaRecords
 import TupaWorld
 
@@ -88,7 +89,7 @@ private let tokyo = TripDestination(
     #expect(say("2027-04-20T00:00:00Z").map(\.text) == ["after"])
   }
 
-  @Test(arguments: ["en", "zh-Hans"]) func writesEverySentence(language: String) throws {
+  @Test(arguments: Messages.languages) func writesEverySentence(language: String) throws {
     let formats = try Formats(language: language)
     for at in ["2027-03-24", "2027-04-04", "2027-04-06", "2027-04-20"] {
       for line in say(at + "T00:00:00Z", weather) {

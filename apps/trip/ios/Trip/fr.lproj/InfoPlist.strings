@@ -1,0 +1,3 @@
+NSCameraUsageDescription = "Scannez le code affiché sur votre ordinateur pour vous connecter.";
+NSMicrophoneUsageDescription = "Dites une activité ou une dépense au lieu de la taper.";
+NSSpeechRecognitionUsageDescription = "Vos paroles deviennent du texte sur cet iPhone. Rien n’est envoyé.";
