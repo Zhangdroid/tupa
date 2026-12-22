@@ -312,6 +312,7 @@ private struct StopRow: View {
         .fixedSize(horizontal: false, vertical: true)
       }
       .buttonStyle(RowButton())
+      .modifier(StopActions(plan: plan, stop: stop))
       if stop.hasPlace {
         Directions(stop: stop, near: plan.destinations.first?.name)
           .padding(.top, 2).padding(.trailing, -10)
