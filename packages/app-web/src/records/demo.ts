@@ -4,7 +4,7 @@ import type { RecordStore } from './types';
 
 interface Saved {
   records: CloudRecord[];
-  /** The local day and the language of the examples. */
+  /** The local day, the language and the release of the examples. */
   made: string;
   /** Whether the visitor changed anything. */
   changed: boolean;
@@ -12,7 +12,8 @@ interface Saved {
 
 /**
  * Records of the public demo. They stay in this browser and are never sent anywhere. Examples are
- * planned around today, so each day starts with new ones until the visitor changes something.
+ * planned around today, so each day and each release starts with new ones until the visitor changes
+ * something.
  */
 export async function demoStore({
   name,

@@ -7,7 +7,7 @@ import { usePhotoPage } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
 import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import { Avatar } from '@tupa/app-web/settings';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useFormats } from '../app/format';
 import { openingDay, readTrip } from '../core/model';
 import { useForms } from '../forms/sheets';
@@ -20,6 +20,18 @@ import { Head } from './head';
 import { Tiles } from './tiles';
 
 const route = getRouteApi('/$tripId');
+
+/** The layout with two columns, as in styles.css. */
+const columns = typeof matchMedia === 'undefined' ? undefined : matchMedia('(min-width: 960px)');
+const useColumns = () =>
+  useSyncExternalStore(
+    (changed) => {
+      columns?.addEventListener('change', changed);
+      return () => columns?.removeEventListener('change', changed);
+    },
+    () => columns?.matches ?? false,
+    () => false,
+  );
 
 export function Trip() {
   const t = useTranslations();
@@ -35,6 +47,14 @@ export function Trip() {
 
   const photo = trip?.record.payload.photo;
   const onPhoto = usePhotoPage(photo);
+
+  // In two columns only the right one changes. The trip itself stays on the left.
+  const beside = useColumns();
+  // The words glide between the pages of a trip. When it opens from its card, only the photo moves.
+  const [entered] = useState(view);
+  const [turned, setTurned] = useState(false);
+  if (view !== entered && !turned) setTurned(true);
+  const glides = !onPhoto || turned || undefined;
 
   useEffect(() => {
     if (trip) document.title = trip.title;
@@ -61,7 +81,8 @@ export function Trip() {
       plan ? { to: '/' } : { to: '/$tripId', params: { tripId }, search: { view: 'plan' } },
     );
   const names = trip.people.map((person) => person.payload.name);
-  const title = plan ? trip.title : t(`trip.${view}`);
+  const main = plan || beside;
+  const title = main ? trip.title : t(`trip.${view}`);
   return (
     <div className="trip" data-photo={onPhoto || undefined} data-inner={!plan || undefined}>
       <Bar title={title} back={t(plan ? 'trip.back' : 'trip.backToPlan')} onBack={back}>
@@ -75,18 +96,23 @@ export function Trip() {
         </button>
         <Avatar onClick={() => open({ kind: 'settings' })} />
       </Bar>
-      <header className="trip-head" key={plan ? 'head' : 'inner-head'} data-still>
-        {plan && !onPhoto && (
+      <header className="trip-head" data-still>
+        {main && !onPhoto && (
           <SceneSlot scene={sceneOf(trip.record.payload.scene)} className="trip-scene" />
         )}
-        <div className="trip-title" data-quiet data-page={onPhoto ? undefined : true}>
+        <div
+          className="trip-title"
+          key={beside ? 'trip' : view}
+          data-quiet
+          data-page={(beside ? !onPhoto && !turned : glides) || undefined}
+        >
           <Head
             photo={onPhoto ? photo : undefined}
-            credit={plan}
+            credit={main}
             title={
               <>
                 <p className="trip-facts">
-                  {plan
+                  {main
                     ? [formats.phase(trip.phase), ...formats.facts(trip)].join(' · ')
                     : trip.title}
                 </p>
@@ -94,7 +120,7 @@ export function Trip() {
               </>
             }
           >
-            {plan && (
+            {main && (
               <>
                 <Greeting trip={trip} onOpen={(view) => open({ kind: 'view', trip, view })} />
                 {names.length > 1 && (
@@ -104,12 +130,13 @@ export function Trip() {
             )}
           </Head>
         </div>
-        {plan && <Tiles trip={trip} />}
+        {main && <Tiles trip={trip} view={view} />}
       </header>
-      <div className="trip-body" key={view} data-page={onPhoto ? undefined : true}>
+      <div className="trip-body" key={view} data-page={glides}>
         {plan && <Stream trip={trip} asked={day} />}
         {!plan && (
           <Card data-quiet>
+            {beside && <h2 className="trip-page">{t(`trip.${view}`)}</h2>}
             {view === 'ideas' && (
               <Ideas
                 trip={trip}

@@ -13,7 +13,7 @@ Deploying needs `wrangler login` and a domain in the same Cloudflare account. It
 
 ## What a new app needs
 
-Nothing extra. An app that follows the [new app guide](../build/new-app.md) appears here with its own `addSamples`. Examples are planned around today. Until a visitor changes something, they are made again each day.
+Nothing extra. An app that follows the [new app guide](../build/new-app.md) appears here with its own `addSamples`. Examples are planned around today. Until a visitor changes something, they are made again each day and after each release.
 
 `isDemo` from `@tupa/account/demo` tells a screen that it runs here. Use it only to leave out what needs a server.
 

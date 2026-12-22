@@ -6,13 +6,20 @@ public struct Formats: Sendable {
   public let t: Messages
   public let locale: Locale
   /// Knows the region and whether this person reads 24 hours.
-  private let clocks: Locale
+  private var clocks: Locale
 
   public init(language: String) throws {
     t = try Messages(language: language, app: Bundle.module.url(forResource: "messages", withExtension: nil))
     locale = Locale(identifier: t.language)
     let own = Locale.current
     clocks = own.language.languageCode == locale.language.languageCode ? own : locale
+  }
+
+  /// The same, with the clock of this locale.
+  public func following(_ locale: Locale) -> Formats {
+    var copy = self
+    copy.clocks = locale
+    return copy
   }
 
   private func text(_ day: Day, _ style: Date.FormatStyle) -> String {
@@ -28,6 +35,8 @@ public struct Formats: Sendable {
   public func longDay(_ day: Day) -> String {
     text(day, .dateTime.month(.wide).day().weekday(.wide))
   }
+  public func month(_ day: Day) -> String { text(day, .dateTime.month(.wide)) }
+  public func weekdayLong(_ day: Day) -> String { text(day, .dateTime.weekday(.wide)) }
   public func weekday(_ day: Day) -> String { text(day, .dateTime.weekday(.abbreviated)) }
 
   /// Leaves the year out while it is this one.
@@ -82,7 +91,8 @@ public struct Formats: Sendable {
       line.values.mapValues { value -> any CustomStringConvertible in
         switch value {
         case .text(let text): text
-        case .number(let number): number
+        // 38, not 38.0.
+        case .number(let number): Int(exactly: number) ?? number as any CustomStringConvertible
         case .clock(let time): clock(time)
         case .day(let day): self.day(day)
         }
@@ -105,19 +115,45 @@ public struct Formats: Sendable {
         .precision(.fractionLength(whole ? 0 : digits)))
   }
 
+  /// For little room: a long amount is rounded, such as ¥308K.
+  public func sum(_ minor: Int, _ currency: String) -> String {
+    let exact = money(minor, currency)
+    if exact.count <= 8 { return exact }
+    let value = Decimal(minor) / pow(10, fractionDigits(currency))
+    return value.formatted(
+      .currency(code: currency).presentation(.narrow).locale(locale).notation(.compactName)
+        .precision(.significantDigits(1...3)))
+  }
+
+  /// Joins names in a row.
+  public var comma: String { isChinese ? "、" : ", " }
+
+  /// Dates and places for a picture that already shows the name.
+  public func caption(_ trip: Trip) -> String {
+    let dates = trip.details.startDay.map { range($0, trip.details.endDay ?? $0) }
+    let places = trip.destinations.compactMap {
+      trip.destinations.count > 1 || !trip.title.contains($0.name) ? $0.name : $0.detail
+    }.joined(separator: comma)
+    return [dates, places.isEmpty ? nil : places].compactMap(\.self).joined(separator: " · ")
+  }
+
   /// Nothing when the name of the trip already says it.
   private func places(_ trip: Trip) -> String? {
     let names = trip.destinations.map(\.name)
     if names.isEmpty || names.count == 1 && trip.title.contains(names[0]) { return nil }
-    return names.joined(separator: isChinese ? "、" : ", ")
+    return names.joined(separator: comma)
   }
 
   /// Destination, dates and company.
-  public func facts(_ trip: Trip) -> [String] {
-    [
+  /// Each short one stays on one line, so that a date never loses its last sign to the next.
+  public func facts(_ trip: Trip, people: Bool = true) -> [String] {
+    let facts = [
       places(trip),
       trip.details.startDay.map { range($0, trip.details.endDay ?? $0) },
-      trip.people.count > 1 ? t("trip.people", ["count": trip.people.count]) : nil,
-    ].compactMap(\.self)
+      people && trip.people.count > 1 ? t("trip.people", ["count": trip.people.count]) : nil,
+    ]
+    return facts.compactMap(\.self).map {
+      $0.count > 24 ? $0 : $0.map(String.init).joined(separator: "\u{2060}")
+    }
   }
 }

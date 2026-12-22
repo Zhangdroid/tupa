@@ -25,7 +25,9 @@
 
     public var body: some View {
       Lines {
-        ForEach(Array(words.enumerated()), id: \.offset) { _, word in
+        // A last sign, such as an emoji, never stands alone on a line.
+        let held = words.last?.text.isEmpty == true ? words.count - 2 : -1
+        ForEach(Array(words.enumerated()), id: \.offset) { index, word in
           Group {
             if word.text.isEmpty, let tag = word.tag {
               detail(tag)
@@ -36,7 +38,7 @@
             }
           }
           .fixedSize()
-          .layoutValue(key: After.self, value: After.Value(space: word.space, breaks: word.breaks))
+          .layoutValue(key: After.self, value: After.Value(space: word.space, breaks: word.breaks && index != held))
         }
       }
       .accessibilityElement(children: .ignore)
@@ -66,11 +68,12 @@
         var end = index
         while end + 1 < views.count, !views[end][After.self].breaks { end += 1 }
         let sizes = (index...end).map { views[$0].dimensions(in: .unspecified) }
-        let whole = sizes.reduce(0) { $0 + $1.width }
+        func gap(after index: Int) -> CGFloat { views[index][After.self].space ? space : 0 }
+        let whole = sizes.reduce(0) { $0 + $1.width } + (index..<end).reduce(0) { $0 + gap(after: $1) }
         var line = result[result.count - 1]
         var x = line.width
         if let last = line.items.last {
-          x += views[last.index][After.self].space ? space : 0
+          x += gap(after: last.index)
           if x + whole > width {
             result.append(Line())
             (line, x) = (Line(), 0)
@@ -78,7 +81,7 @@
         }
         for (offset, size) in sizes.enumerated() {
           line.items.append((index + offset, x))
-          x += size.width
+          x += size.width + (index + offset < end ? gap(after: index + offset) : 0)
           let base = size[.firstTextBaseline]
           line.above = max(line.above, base)
           line.below = max(line.below, size.height - base)

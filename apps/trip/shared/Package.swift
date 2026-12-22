@@ -23,5 +23,6 @@ let package = Package(
         .copy("messages"), .copy("places.json"), .copy("samples.en.json"),
         .copy("samples.zh-Hans.json"),
       ]),
-    .testTarget(name: "TripCoreTests", dependencies: ["TripCore"], path: "Tests"),
+    .testTarget(
+      name: "TripCoreTests", dependencies: ["TripCore"], path: "Tests", exclude: ["earlier.json"]),
   ])

@@ -77,7 +77,7 @@ public protocol RecordServer: Sendable {
     // The server requires a unique name. Apps show the title of the header.
     zone.name = "\(label) · \(zoneId.suffix(10))"
     let created = try zone.append(
-      ([header] + more).map { .create(type: $0.type, $0.payload) }, zoneId: zoneId,
+      ([header] + more).map { .create(type: $0.type, $0.payload, id: $0.id) }, zoneId: zoneId,
       account: account, device: device)
     try save(zone, zoneId)
     edited()

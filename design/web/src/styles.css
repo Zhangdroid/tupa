@@ -104,9 +104,9 @@ svg.t-icon {
 .t-num {
   font-variant-numeric: tabular-nums;
 }
-/* A photo behind the page. It holds still on the screen, and the shade for the words moves with them. */
+/* A photo behind the page. It holds still on the screen, and so does the shade for the words. */
 .t-photo,
-.t-photo-shade > :last-child {
+.t-photo-shade {
   position: fixed;
   inset: 0 0 auto;
   height: 100lvh;
@@ -121,10 +121,8 @@ svg.t-icon {
 .t-photo-shade {
   /* The page color of the dark scheme. */
   --night: 15 19 18;
-  position: absolute;
-  inset: 0;
   overflow: clip;
-  pointer-events: none;
+  opacity: var(--strength);
   animation: t-shade-in 0.3s ease-out;
 }
 @keyframes t-shade-in {
@@ -132,10 +130,12 @@ svg.t-icon {
     opacity: 0;
   }
 }
-.t-photo-shade > :first-child {
+.t-photo-shade > * {
   position: absolute;
-  inset: calc(var(--from) - 30lvh) 0 0;
-  opacity: var(--strength);
+  inset: 0;
+}
+.t-photo-shade > :first-child {
+  top: calc(var(--from) - 30lvh);
   background: linear-gradient(
     transparent,
     rgb(var(--night) / 0.16) 7.5lvh,
@@ -145,10 +145,16 @@ svg.t-icon {
   );
 }
 /* A weaker one lies behind the toolbar. */
-.t-photo-shade > :last-child {
+.t-photo-shade > :nth-child(2) {
+  bottom: auto;
   height: 18lvh;
-  opacity: calc(var(--strength) * 0.8);
+  opacity: 0.8;
   background: linear-gradient(rgb(var(--night)), rgb(var(--night) / 0.5) 50%, transparent);
+}
+/* The whole photo, while the page scrolls. See `dusk`. */
+.t-photo-shade > :last-child {
+  background: rgb(var(--night));
+  will-change: opacity;
 }
 /* A card without other glass in it is drawn by the page, see `sortCards`. */
 .t-gl .t-card[data-plain] {
