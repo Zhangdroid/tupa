@@ -1,0 +1,62 @@
+/* Screens of Sample. Controls, settings and forms bring their own styles. */
+.home {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: calc(22px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-left))
+    calc(118px + env(safe-area-inset-bottom));
+}
+.home > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.home > header p {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--t-muted);
+}
+.days,
+.days section {
+  display: grid;
+  gap: 12px;
+}
+.days {
+  gap: 28px;
+  margin-bottom: 24px;
+}
+.days b {
+  font-weight: 660;
+  color: var(--t-ink);
+}
+.days .t-card {
+  padding: 0;
+}
+.days button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 18px 20px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+.days button span {
+  color: var(--t-muted);
+  white-space: pre-line;
+}
+.none > :first-child {
+  height: min(50svh, 480px);
+  margin: 0 calc(-1 * max(20px, env(safe-area-inset-left)));
+}
+.none > :last-child {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.none p {
+  color: var(--t-muted);
+}
+.none .t-button {
+  margin-top: 14px;
+}

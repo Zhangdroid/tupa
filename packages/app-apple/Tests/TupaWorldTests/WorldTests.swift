@@ -83,7 +83,8 @@ import Testing
 
   @Test func feelsWarmAndCold() {
     #expect(warmth(17.9) < 0 && warmth(18) == 0 && warmth(25.9) == 0 && warmth(26) > 0)
-    #expect(degreesText(9, region: "JP") == "9°" && degreesText(9, region: "US") == "48°")
-    #expect(degreesText(-0.3, region: "JP") == "0°" && degreesText(-4, region: "JP") == "−4°")
+    #expect(degreesText(9, fahrenheit: false) == "9°" && degreesText(9, fahrenheit: true) == "48°")
+    #expect(degreesText(-0.3, fahrenheit: false) == "0°")
+    #expect(degreesText(-4, fahrenheit: false) == "−4°")
   }
 }

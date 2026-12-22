@@ -242,5 +242,10 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(en.duration(minutes: 90) == "1 h 30 min")
     #expect(en.sum(30_800_000, "JPY") == "¥30.8M" && en.sum(9_840, "JPY") == "¥9,840")
     #expect(en.month("2027-04-06") == "April" && zh.weekdayLong("2027-04-06") == "星期二")
+    var parts = Locale.Components(identifier: "en_US")
+    parts.hourCycle = .zeroToTwentyThree
+    let chosen = en.following(Locale(components: parts))
+    #expect(chosen.clock("15:05") == "15:05" && !chosen.halfDays)
+    #expect(en.following(Locale(identifier: "en_US")).halfDays)
   }
 }

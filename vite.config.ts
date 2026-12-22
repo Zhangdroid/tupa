@@ -30,6 +30,7 @@ export default defineConfig({
       'apps/*/src/**/*.test.ts',
       'server/**/*.test.ts',
       'design/**/*.test.{ts,tsx}',
+      'scripts/new-app/template/src/**/*.test.ts',
     ],
   },
 });

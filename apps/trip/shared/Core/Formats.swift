@@ -6,13 +6,20 @@ public struct Formats: Sendable {
   public let t: Messages
   public let locale: Locale
   /// Knows the region and whether this person reads 24 hours.
-  private let clocks: Locale
+  private var clocks: Locale
 
   public init(language: String) throws {
     t = try Messages(language: language, app: Bundle.module.url(forResource: "messages", withExtension: nil))
     locale = Locale(identifier: t.language)
     let own = Locale.current
     clocks = own.language.languageCode == locale.language.languageCode ? own : locale
+  }
+
+  /// The same, with the clock of this locale.
+  public func following(_ locale: Locale) -> Formats {
+    var copy = self
+    copy.clocks = locale
+    return copy
   }
 
   private func text(_ day: Day, _ style: Date.FormatStyle) -> String {

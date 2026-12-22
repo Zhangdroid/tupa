@@ -421,6 +421,9 @@ importers:
       '@tupa/controls':
         specifier: workspace:*
         version: link:../../design/web
+      '@tupa/messages':
+        specifier: workspace:*
+        version: link:../messages
       '@tupa/scenes':
         specifier: workspace:*
         version: link:../../design/scenes

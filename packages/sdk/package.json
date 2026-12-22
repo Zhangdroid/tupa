@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./account-archive": "./src/account-archive.ts",
     "./connector": "./src/connector.ts",
     "./large-assets": "./src/large-assets.ts",
     "./asset-queue": "./src/asset-queue.ts",

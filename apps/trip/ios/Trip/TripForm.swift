@@ -20,6 +20,7 @@ struct TripForm: View {
   @Environment(Router.self) private var router
   @Environment(SceneHost.self) private var scenes
   @Environment(Toasts.self) private var toasts
+  @Environment(\.locale) private var locale
   @State private var places: [TripDestination]
   @State private var query = ""
   @State private var search = PlaceSearch(.destination)
@@ -83,7 +84,7 @@ struct TripForm: View {
   }
   private var currency: String {
     chosenCurrency ?? kept?.currency ?? first?.currency ?? guess?.currency
-      ?? plan?.details.currency ?? Locale.current.currency?.identifier ?? "USD"
+      ?? plan?.details.currency ?? preferences.homeCurrency
   }
   private var photo: WorldPhoto? { chosenPhoto ?? offered.widest }
   private var photos: [WorldPhoto] {
@@ -264,7 +265,7 @@ struct TripForm: View {
       .buttonStyle(RowButton())
       if showsCalendar {
         DateRangeCalendar(
-          start: $start, end: $end, locale: formats.locale)
+          start: $start, end: $end, locale: locale)
         if start != nil {
           Button(t("form.noDates")) { (start, end) = (nil, nil) }.foregroundStyle(.muted)
         }

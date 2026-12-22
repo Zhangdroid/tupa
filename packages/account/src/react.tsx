@@ -8,6 +8,8 @@ export { AccountProvider, type AccountProviderProps, useAccount } from './contex
 export { AccessSection } from './access';
 export { RecoveryCodes } from './recovery-codes';
 export { AccountAvatar, AccountSection } from './profile';
+export { ConnectionsSection } from './connections';
+export { DataSection } from './data';
 export { DevicesSection } from './devices';
 export { PreferencesSection } from './choices';
 export { usePreferences, useRegion } from './use-preferences';

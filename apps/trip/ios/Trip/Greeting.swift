@@ -80,7 +80,10 @@ struct Greeting: View {
   @ViewBuilder private func sentence(_ line: BriefLine) -> some View {
     let words = Sentence(
       formats.pieces(line),
-      spoken: { $0 == "temp" ? line.celsius.map { degreesText($0) } ?? "" : "" }
+      spoken: { tag in
+        guard tag == "temp", let celsius = line.celsius else { return "" }
+        return degreesText(celsius, fahrenheit: preferences.usesFahrenheit)
+      }
     ) { tag in
       switch tag {
       case "temp": if let celsius = line.celsius { Degrees(celsius, size: Self.size) }

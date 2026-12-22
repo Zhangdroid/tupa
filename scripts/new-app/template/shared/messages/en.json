@@ -1,0 +1,35 @@
+{
+  "intro": {
+    "one": {
+      "title": "*One list*\nfor what you keep",
+      "body": "Say in one or two sentences what this app is for."
+    },
+    "two": {
+      "title": "*Yours*\non every device",
+      "body": "It works without a connection and catches up later."
+    }
+  },
+  "nav": {
+    "label": "Main",
+    "add": "Add",
+    "item": "New item"
+  },
+  "home": {
+    "title": "Sample",
+    "empty": "Nothing here yet",
+    "emptyBody": "Add the first item, and it shows up here.",
+    "count": "{count, plural, =0 {Nothing today yet.} one {<b># item</b> today.} other {<b># items</b> today.}}"
+  },
+  "form": {
+    "new": "New item",
+    "edit": "Edit item",
+    "title": "Title",
+    "titleExample": "Morning walk",
+    "day": "Day",
+    "notes": "Notes",
+    "notesExample": "How it went"
+  },
+  "error": {
+    "title": "Give it a title"
+  }
+}
