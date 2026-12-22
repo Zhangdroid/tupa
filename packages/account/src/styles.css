@@ -306,8 +306,8 @@
 /* Fine lines like those on a drawing: two margins, and a rule under each part of the page. */
 .ta-page {
   --ta-margin: max(12px, calc(50vw - 572px));
-  --ta-hairline: color-mix(in srgb, var(--t-ink) 13%, transparent);
-  --ta-mark: color-mix(in srgb, var(--t-ink) 62%, transparent);
+  --ta-hairline: color-mix(in srgb, var(--t-ink) 7%, transparent);
+  --ta-mark: color-mix(in srgb, var(--t-ink) 20%, transparent);
 }
 .ta-lines {
   position: absolute;
@@ -322,23 +322,23 @@
 .ta-ruled::before {
   content: '';
   position: absolute;
-  top: -7px;
+  top: -4px;
   left: 50%;
   width: 100vw;
-  height: 15px;
+  height: 9px;
   margin-left: -50vw;
   pointer-events: none;
   background:
-    linear-gradient(var(--ta-mark) 0 0) calc(var(--ta-margin) - 7px) 7px / 15px 1px no-repeat,
-    linear-gradient(var(--ta-mark) 0 0) var(--ta-margin) 0 / 1px 15px no-repeat,
-    linear-gradient(var(--ta-mark) 0 0) calc(100% - var(--ta-margin) + 7px) 7px / 15px 1px no-repeat,
-    linear-gradient(var(--ta-mark) 0 0) calc(100% - var(--ta-margin)) 0 / 1px 15px no-repeat,
-    linear-gradient(var(--ta-hairline) 0 0) 0 7px / 100% 1px no-repeat;
+    linear-gradient(var(--ta-mark) 0 0) calc(var(--ta-margin) - 4px) 4px / 9px 1px no-repeat,
+    linear-gradient(var(--ta-mark) 0 0) var(--ta-margin) 0 / 1px 9px no-repeat,
+    linear-gradient(var(--ta-mark) 0 0) calc(100% - var(--ta-margin) + 4px) 4px / 9px 1px no-repeat,
+    linear-gradient(var(--ta-mark) 0 0) calc(100% - var(--ta-margin)) 0 / 1px 9px no-repeat,
+    linear-gradient(var(--ta-hairline) 0 0) 0 4px / 100% 1px no-repeat;
   animation: ta-draw 1.4s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
 }
 .ta-page > .ta-brand::after {
   top: auto;
-  bottom: -7px;
+  bottom: -4px;
 }
 @keyframes ta-draw {
   from {
