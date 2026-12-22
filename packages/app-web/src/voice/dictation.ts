@@ -30,10 +30,14 @@ export type VoiceState =
   | 'idle'
   /** The words of the language are on their way. */
   | 'fetching'
+  /** They still are. In Chrome this can take minutes, and it does not say how far it is. */
+  | 'slow'
   /** They arrived so late that listening at once would surprise. */
   | 'ready'
   /** The browser has not given out the microphone yet. It may be asking right now. */
   | 'asking'
+  /** It still has not. It says nothing when the system keeps the microphone from it. */
+  | 'waiting'
   /** The voice stays on this device. */
   | 'listening'
   /** The voice goes to the maker of the browser. */
@@ -48,8 +52,8 @@ export type VoiceState =
 
 /** Someone who waited longer than this may be doing something else by now. */
 const soon = 20_000;
+const slow = 12_000;
 const patience = 180_000;
-/** A browser that may not use the microphone of the system says nothing at all. */
 const silence = 10_000;
 
 const problems: Record<string, VoiceState> = {
@@ -80,6 +84,13 @@ export function spokenTags(language: string) {
   return [...new Set([`${base}-${region}`, `${base}-${usual.region}`])];
 }
 
+/** Until a sentence ends, Chrome puts a space after every Chinese or Japanese character. */
+const joined = (text: string) =>
+  text
+    .replace(/(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]) +/gu, '')
+    .replace(/ +(?=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])/gu, '')
+    .trim();
+
 export class Dictation {
   private readonly Speech: Speech;
   private readonly tags: string[];
@@ -107,6 +118,9 @@ export class Dictation {
     // Said first, so a press always shows something while the browser looks and fetches.
     this.set('fetching');
     const began = Date.now();
+    setTimeout(() => {
+      if (round === this.round && this.state === 'fetching') this.set('slow');
+    }, slow);
     const lang = await this.local(round, !this.online);
     if (round !== this.round) return;
     if (!lang && this.online) return this.startOnline();
@@ -196,7 +210,7 @@ export class Dictation {
       heard = true;
       open();
       const said = Array.from((event as Heard).results, (result) => result[0]?.transcript ?? '');
-      this.tell.text(said.join('').trim());
+      this.tell.text(joined(said.join('')));
     });
     // Chrome does not always send an end after an error.
     recognition.addEventListener('error', (event) => {
@@ -207,7 +221,7 @@ export class Dictation {
     this.set('asking');
     // It goes on waiting, because someone may still allow it.
     setTimeout(() => {
-      if (round === this.round && this.state === 'asking') this.set('refused');
+      if (round === this.round && this.state === 'asking') this.set('waiting');
     }, silence);
     try {
       recognition.start();

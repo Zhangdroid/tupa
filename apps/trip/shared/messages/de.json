@@ -397,7 +397,9 @@
       "offline": "Keine Verbindung zu {maker}. Versuch es später noch mal oder tippe es ein.",
       "online": "Über {maker} sprechen",
       "onlineNote": "Deine Stimme verlässt dann dieses Gerät.",
-      "asking": "Erlaube das Mikrofon, wenn dein Browser fragt."
+      "asking": "Erlaube das Mikrofon, wenn dein Browser fragt.",
+      "slow": "Der Download dauert. Tipp solange oder sprich über {maker}.",
+      "waiting": "Das Mikrofon fehlt noch. Sieh nach einer Frage neben der Adressleiste oder erlaube es dem Browser in den Einstellungen des Geräts."
     }
   },
   "who": {
