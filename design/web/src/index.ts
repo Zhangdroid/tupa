@@ -22,6 +22,7 @@ export {
   RadioGroup,
   type RadioGroupProps,
 } from './controls/choice';
+export { Ground, type GroundProps, Niche, type NicheProps, Trail } from './controls/decoration';
 export { type AddItem, Dock, type DockProps, toast, type ToastOptions } from './controls/dock';
 export { Droplet, type DropletProps } from './controls/droplet';
 export {
