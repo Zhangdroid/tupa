@@ -1,7 +1,7 @@
 import type { AccountUser } from '@tupa/account';
 import { createFileRoute } from '@tanstack/react-router';
 import { Brand, SignInScreen, useAccount, WelcomePage } from '@tupa/account/react';
-import { AsyncButton, Button, Checkbox, Segmented, SwitchRow } from '@tupa/controls';
+import { AsyncButton, Button, Checkbox, PageSwitch, Segmented, SwitchRow } from '@tupa/controls';
 import type { ConnectionPreview, ConnectionRequest } from '@tupa/schemas/connections';
 import { CloudError, type TupaClient } from '@tupa/sdk';
 import { useEffect, useState } from 'react';
@@ -18,13 +18,19 @@ const artwork = <Picture scene="bridge" />;
 function Connect() {
   const { account, state } = useAccount();
   // The request stays in the address, so it survives the sign-in.
-  if (state.status === 'signed-out')
-    return <SignInScreen app="Tupa" header={<Brand />} footer={<Footer />} artwork={artwork} />;
-  if (state.status !== 'signed-in' || !account) return null;
+  const signedOut = state.status === 'signed-out';
+  const signedIn = state.status === 'signed-in' && account;
   return (
-    <WelcomePage header={<Brand />} footer={<Footer />} artwork={artwork}>
-      <Request client={account.client} user={state.user} />
-    </WelcomePage>
+    <PageSwitch id={signedIn ? 'request' : signedOut ? 'sign-in' : null}>
+      {signedOut && (
+        <SignInScreen app="Tupa" header={<Brand />} footer={<Footer />} artwork={artwork} />
+      )}
+      {signedIn && (
+        <WelcomePage header={<Brand />} footer={<Footer />} artwork={artwork}>
+          <Request client={account.client} user={state.user} />
+        </WelcomePage>
+      )}
+    </PageSwitch>
   );
 }
 
@@ -61,7 +67,7 @@ const Request = ({ client, user }: { client: TupaClient; user: AccountUser }) =>
   return (
     <>
       <header>
-        <h1>{invalid ? text.connectInvalid : text.connectOffline}</h1>
+        <h1 className="t-title">{invalid ? text.connectInvalid : text.connectOffline}</h1>
         <p>{invalid ? text.connectInvalidHint : text.unreachable}</p>
       </header>
       {invalid ? (
@@ -128,7 +134,7 @@ const Approval = ({
   return (
     <>
       <header>
-        <h1>{text.connectTitle(at.clientName)}</h1>
+        <h1 className="t-title">{text.connectTitle(at.clientName)}</h1>
         <p>{text.connectIntro}</p>
       </header>
       <dl className="th-recipient">

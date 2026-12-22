@@ -5,7 +5,7 @@ import type { SetupState } from '@tupa/schemas/setup';
 import { CloudError } from '@tupa/sdk';
 import type { SceneName } from '@tupa/scenes';
 import { useEffect, useRef, useState } from 'react';
-import { Footer, Progress, Promises } from '../frame';
+import { Footer, Progress } from '../frame';
 import { type Messages, useMessages } from '../messages';
 import { PairingCode } from '../pairing';
 import { Picture } from '../picture';
@@ -69,7 +69,6 @@ function Steps({ server }: { server: SetupState | null }) {
       step={page}
       header={<Brand />}
       footer={<Footer />}
-      about={<Promises />}
       artwork={<Picture scene={scenes[page]} />}
     >
       {at > 0 && <Progress step={at} of={count} />}
@@ -119,7 +118,7 @@ const Heading = ({ title, intro }: { title: string; intro: string }) => {
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   return (
     <header>
-      <h1 ref={heading} tabIndex={-1}>
+      <h1 className="t-title" ref={heading} tabIndex={-1}>
         {title}
       </h1>
       <p>{intro}</p>

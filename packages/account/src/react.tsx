@@ -3,6 +3,7 @@ import {
   AsyncButton,
   Button,
   Card,
+  Ground,
   Grow,
   HoldButton,
   Sheet,
@@ -24,13 +25,11 @@ import { type AccountMessages, accountMessages } from './messages';
 export {
   Brand,
   PageFooter,
-  PageLines,
   type PageFooterProps,
   pageScript,
   useSavedScheme,
   useSchemeChoice,
 } from './frame';
-import { PageLines } from './frame';
 
 interface AccountContext {
   account: Account | null;
@@ -100,28 +99,19 @@ export interface WelcomePageProps {
   step?: string;
   /** The brand, above the page. */
   header?: ReactNode;
-  /** A line about the product, below the form and the picture. */
-  about?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
 }
 
 /** The layout of the pages before the app opens, such as signing in and the first setup. */
-export const WelcomePage = ({
-  artwork,
-  step,
-  header,
-  about,
-  footer,
-  children,
-}: WelcomePageProps) => (
+export const WelcomePage = ({ artwork, step, header, footer, children }: WelcomePageProps) => (
   <div className="ta-page" data-artwork={artwork ? '' : undefined}>
-    <PageLines />
     {header}
     <div className="ta-middle">
       {artwork && (
         <div className="ta-artwork" aria-hidden="true">
           {artwork}
+          <Ground light="50%" />
         </div>
       )}
       <div className="ta-side" data-page>
@@ -134,7 +124,6 @@ export const WelcomePage = ({
         </Card>
       </div>
     </div>
-    {about}
     {footer}
   </div>
 );
@@ -182,7 +171,7 @@ export const SignInScreen = ({ app, artwork, header, footer }: SignInScreenProps
     <WelcomePage header={header} footer={footer} artwork={artwork} step="sign-in">
       <form noValidate onSubmit={(event) => event.preventDefault()}>
         <header>
-          <h1>{text.title(app)}</h1>
+          <h1 className="t-title">{text.title(app)}</h1>
           <p>{text.intro}</p>
         </header>
         <TextField
@@ -251,7 +240,7 @@ const Recover = ({ initialEmail, onBack }: { initialEmail: string; onBack: () =>
   return (
     <form noValidate onSubmit={(event) => event.preventDefault()}>
       <header>
-        <h1>{text.recoverTitle}</h1>
+        <h1 className="t-title">{text.recoverTitle}</h1>
         <p>{text.recoverIntro}</p>
       </header>
       <TextField
@@ -348,7 +337,6 @@ export const RecoveryCodes = ({ codes, onSaved }: { codes: string[]; onSaved: ()
 
 type Access = Awaited<ReturnType<Account['client']['passkeys']>>;
 
-/** Adds passkeys and makes recovery codes. Put it on a settings page. */
 type SignedIn = Extract<AccountState, { status: 'signed-in' }>;
 /** After signing out, the sections stay as they were while their page fades out. */
 const useLastSignedIn = (state: AccountState) => {
@@ -357,6 +345,7 @@ const useLastSignedIn = (state: AccountState) => {
   return state.status === 'signed-in' ? state : last;
 };
 
+/** Adds passkeys and makes recovery codes. Put it on a settings page. */
 export const AccessSection = () => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
@@ -384,7 +373,7 @@ export const AccessSection = () => {
   };
   return (
     <Card as="section" className="ta-access">
-      <h2>{text.access}</h2>
+      <h2 className="t-heading">{text.access}</h2>
       <p>
         {access ? text.accessState(access.keys.length, access.recoveryCodes) : text.accessLoading}
       </p>
@@ -545,7 +534,7 @@ export const AccountSection = () => {
   const { user, offline } = shown;
   return (
     <Card as="section" className="ta-account">
-      <h2>{text.account}</h2>
+      <h2 className="t-heading">{text.account}</h2>
       <dl>
         <div>
           <dt>{text.name}</dt>
