@@ -15,8 +15,6 @@ struct TripScreen: View {
   @Environment(\.colorScheme) private var scheme
   /// The large title has left the screen.
   @State private var scrolled = false
-  /// The first words have reached the buttons, and fade out before them.
-  @State private var under = false
   @State private var reading = Reading()
 
   var body: some View {
@@ -62,12 +60,12 @@ struct TripScreen: View {
         }
         .id(router.tripPage)
         .transition(.page(router.step, reduceMotion: reduceMotion))
-        // What reaches the buttons fades out below them.
+        // What reaches the buttons fades out below them, also when it moves fast.
         .mask {
           VStack(spacing: 0) {
             LinearGradient(
               stops: [
-                .init(color: .black.opacity(under ? 0 : 1), location: 1 - 10 / (bar - 2)),
+                .init(color: .clear, location: 1 - 10 / (bar - 2)),
                 .init(color: .black, location: 1),
               ], startPoint: .top, endPoint: .bottom
             )
@@ -75,7 +73,6 @@ struct TripScreen: View {
             Color.black
           }
           .ignoresSafeArea()
-          .animation(.easeOut(duration: 0.2), value: under)
         }
         // Only the room for the buttons, which lie over the page.
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -129,9 +126,6 @@ struct TripScreen: View {
           : plan.title
       )
       .font(tupaFont(15, .semibold, relativeTo: .subheadline)).padding(.bottom, -6)
-      .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY < bar } action: {
-        under = $0
-      }
       Text(main ? plan.title : t("trip.\(router.tripPage.rawValue)"))
         .font(tupaFont(36, .bold, relativeTo: .largeTitle)).tracking(-0.7)
         .lineHeight(.multiple(factor: 1.08))
