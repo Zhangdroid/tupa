@@ -1,7 +1,7 @@
-import { AsyncButton, Card } from '@tupa/controls';
+import { Button, Card, TextField } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../content';
-import { pageHref } from '../address';
+import { homeHref, pageHref } from '../address';
 import { Lines, Words } from '../sections/Lines';
 import { type Link, type Preview, readLink, type Row } from './link';
 
@@ -19,10 +19,12 @@ const en = {
   more: (n: number) => `And ${n} more`,
   open: 'Open in Trip',
   direct: 'Trip didn’t open? Open it directly',
-  copy: 'Copy link',
-  copied: 'Copied',
-  phone: 'Trip runs on iPhone. Open this link there to add it.',
-  soon: 'Trip isn’t on the App Store yet.',
+  server: 'Address of your Tupa server',
+  example: 'my.example.com',
+  onServer: 'Open on my server',
+  wrong: 'Enter the address that you open Tupa at',
+  none: 'No server yet? See how to set one up',
+  phone: 'On an iPhone with Trip, this link opens in the app.',
   note: 'This preview was made in your browser. What is in the link was not sent to us.',
   empty: ['A link from your *assistant*', 'opens here'],
   emptyText:
@@ -51,10 +53,12 @@ const zh: typeof en = {
   more: (n) => `还有 ${n} 项`,
   open: '在 Trip 中打开',
   direct: '没有打开 Trip？直接打开',
-  copy: '复制链接',
-  copied: '已复制',
-  phone: 'Trip 是 iPhone 应用。请在 iPhone 上打开这个链接来添加。',
-  soon: 'Trip 还没有上架 App Store。',
+  server: '你的 Tupa 服务器地址',
+  example: 'my.example.com',
+  onServer: '在我的服务器上打开',
+  wrong: '填你平时打开 Tupa 的地址',
+  none: '还没有服务器？看看怎么搭一个',
+  phone: '在装了 Trip 的 iPhone 上，这个链接会直接打开应用。',
   note: '这个预览在你的浏览器里生成，链接里的内容没有发给我们。',
   empty: ['*助手*给你的链接，', '在这里打开'],
   emptyText:
@@ -154,12 +158,62 @@ const isIos = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
 
+/** Where Trip is on someone's own server. Undefined when this is no address. */
+const tripAt = (typed: string) => {
+  const text = typed.trim();
+  const url = /^https?:\/\//i.test(text) ? text : `https://${text}`;
+  if (!text || !URL.canParse(url)) return undefined;
+  const { origin, hostname } = new URL(url);
+  return /\.|^localhost$/.test(hostname) ? `${origin}/trip/` : undefined;
+};
+const place = 'tupa.server';
+
+/** Trip in the browser. The address stays in this browser, and what is in the link too. */
+const OnServer = ({ lang, first }: { lang: Lang; first: boolean }) => {
+  const words = IMPORT[lang];
+  const [address, setAddress] = useState(() => localStorage.getItem(place) ?? '');
+  const [wrong, setWrong] = useState(false);
+  return (
+    <form
+      className="on-server"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        const trip = tripAt(address);
+        setWrong(!trip);
+        if (!trip) return;
+        localStorage.setItem(place, address.trim());
+        location.assign(trip + location.hash);
+      }}
+    >
+      <TextField
+        label={words.server}
+        example={words.example}
+        inputMode="url"
+        autoCapitalize="none"
+        autoComplete="url"
+        spellCheck={false}
+        value={address}
+        error={wrong ? words.wrong : null}
+        onChange={(event) => {
+          setAddress(event.target.value);
+          setWrong(false);
+        }}
+      />
+      <Button type="submit" variant={first ? 'primary' : 'default'}>
+        {words.onServer}
+      </Button>
+    </form>
+  );
+};
+
 const Actions = ({ lang }: { lang: Lang }) => {
   const words = IMPORT[lang];
   const { hash, href } = location;
+  const ios = isIos();
   return (
     <div className="ways">
-      {isIos() ? (
+      {ios && (
         <>
           {/* Safari stays in the browser for a link to the website it is on. The app has its own. */}
           <a className="cta" href={href}>
@@ -167,22 +221,11 @@ const Actions = ({ lang }: { lang: Lang }) => {
           </a>
           <a href={`tupa://i${hash}`}>{words.direct}</a>
         </>
-      ) : (
-        <>
-          <AsyncButton
-            variant="primary"
-            busy={words.copy}
-            done={words.copied}
-            action={() => navigator.clipboard.writeText(href)}
-          >
-            {words.copy}
-          </AsyncButton>
-          <a href={`tupa://i${hash}`}>{words.open}</a>
-          <p>{words.phone}</p>
-        </>
       )}
+      <OnServer lang={lang} first={!ios} />
+      <a href={homeHref('start')}>{words.none}</a>
       <p>
-        {words.soon} {words.note}
+        {!ios && words.phone} {words.note}
       </p>
     </div>
   );

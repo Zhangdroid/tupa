@@ -46,7 +46,8 @@ export {
   type RadioGroupProps,
 } from './controls/choice';
 export { Ground, type GroundProps, Niche, type NicheProps, Trail } from './controls/decoration';
-export { type AddItem, Dock, type DockProps, toast, type ToastOptions } from './controls/dock';
+export { type AddItem, Dock, type DockProps } from './controls/dock';
+export { toast, type ToastOptions } from './controls/toast';
 export { Droplet, type DropletProps } from './controls/droplet';
 export {
   type FieldState,

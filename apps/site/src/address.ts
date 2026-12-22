@@ -9,3 +9,6 @@ export const LOGO = loose ? './tupa.svg' : '/tupa.svg';
 
 export const MAIL = 'support@tupa.one';
 export const CONNECTOR = 'https://mcp.tupa.one/mcp';
+
+/** Trip in the App Store. */
+export const TRIP = 'https://apps.apple.com/app/id6849414581';

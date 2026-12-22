@@ -154,6 +154,11 @@ private struct TripMenu: ViewModifier {
           } label: {
             MenuLabel(t("common.edit"), .edit, scheme)
           }
+          if let copy = plan.copyLink {
+            ShareLink(item: copy, subject: Text(trip.title)) {
+              MenuLabel(t("copy.send"), .share, scheme)
+            }
+          }
           if trip.owner == nil {
             Button(role: .destructive) {
               remove(plan)

@@ -1627,6 +1627,15 @@ summary.day-head::-webkit-details-marker {
 .rate {
   display: grid;
 }
+.send-copy {
+  display: grid;
+  gap: 8px;
+  padding: 20px 0 8px;
+}
+.send-copy > p {
+  margin-bottom: 8px;
+  color: var(--t-muted);
+}
 .converter {
   display: grid;
   gap: 14px;

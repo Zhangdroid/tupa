@@ -422,5 +422,13 @@
     "made": "“{title}” is here",
     "added": "{count, plural, one {Added} other {Added # things}}",
     "known": "Everything in it was here already"
+  },
+  "copy": {
+    "title": "Or send a copy",
+    "body": "They get the plans, ideas and notes, and change them on their own. Costs, people and booking codes stay with you.",
+    "send": "Send a copy",
+    "button": "Copy the link",
+    "copied": "Link to a copy copied",
+    "large": "This trip is too large for a link."
   }
 }

@@ -12,7 +12,7 @@
 
   /// One link that brings people into a zone. They need no account before: the link makes them one on
   /// this server, and it shows them nothing but this zone.
-  public struct InvitationSheet: View {
+  public struct InvitationSheet<More: View>: View {
     private enum Step { case making, ready, off, failed }
     let t: Messages
     let zone: String
@@ -20,6 +20,7 @@
     let app: String
     let label: String
     let prepare: () throws -> Void
+    let more: More
     @Environment(AccountStore.self) private var account
     @Environment(RecordStore.self) private var store
     @Environment(\.locale) private var locale
@@ -31,11 +32,13 @@
 
     /// `record` stands for the whole zone. Nobody who joins can delete it. `app` is the path on the
     /// web, such as `trip`, and `label` is what people read before they join. `prepare` runs before
-    /// the first link is made, for example to write down who the owner is.
+    /// the first link is made, for example to write down who the owner is. `more` stands at the end,
+    /// for other ways to share.
     public init(
       _ messages: Messages, zone: String, record: String, app: String, label: String,
-      prepare: @escaping () throws -> Void = {}
+      prepare: @escaping () throws -> Void = {}, @ViewBuilder more: () -> More = { EmptyView() }
     ) {
+      self.more = more()
       (t, self.zone, self.record, self.app) = (messages, zone, record, app)
       (self.label, self.prepare) = (label, prepare)
     }
@@ -55,6 +58,7 @@
                 items: [(.edit, t("invite.edit")), (.view, t("invite.view"))])
               actions
             }
+            more
           }
           .fixedSize(horizontal: false, vertical: true)
           .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 24)

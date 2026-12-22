@@ -9,7 +9,7 @@
 import { equalShares, weightedShares } from '@tupa/schemas/finance';
 import type { RecordStore, Write } from '@tupa/app-web/records';
 import { createTrip, newPurchase, newStop, type StopDetails, type StopInput } from './actions';
-import type { StopKind, TripView } from './model';
+import { kindOf as kindFrom, type Stop, type StopKind, type TripView } from './model';
 import { fractionDigits } from './money';
 import { guessPlace, isCurrency, isZone } from './places';
 import { addDays, deviceZone, localClock, today, toInstant } from './time';
@@ -98,7 +98,7 @@ const kindOf = (item: Fields): StopKind => {
   const kind = kinds[text(item['kind']) ?? ''] ?? 'activity';
   const words = `${text(item['title'])} ${text(item['carrier'])}`;
   const byRail = /\b(train|rail|shinkansen|tgv|eurostar)\b|新干线|高铁|火车|列车/i.test(words);
-  return kind === 'transport' && byRail ? 'train' : kind;
+  return kind === 'transport' && (item['mode'] === 'train' || byRail) ? 'train' : kind;
 };
 /** When a part of the day begins, for a plan that names no time. */
 const parts: Record<string, string> = {
@@ -237,6 +237,93 @@ export function readContent(data: unknown): LinkContent {
     if (stops.length) return { type: 'add', hint, stops };
   }
   throw new LinkError('damaged');
+}
+
+const words: Record<StopKind, object> = {
+  flight: { kind: 'flight' },
+  stay: { kind: 'lodging' },
+  meal: { kind: 'restaurant' },
+  activity: { kind: 'activity' },
+  train: { kind: 'transport', mode: 'train' },
+  transport: { kind: 'transport', mode: 'other' },
+};
+/** Leaves out what is not known, and cuts what the first Trip would refuse. */
+const cut = (value: string | undefined, longest: number) =>
+  value?.trim().slice(0, longest).trim() || undefined;
+
+function copyStop({ record: { payload }, day }: Stop) {
+  const { kind, timeZone, endTimeZone, place, notes, ...details } = payload.itineraryV1;
+  const own = kindFrom(kind);
+  const moves = own === 'flight' || own === 'train' || own === 'transport';
+  const here = { name: cut(place, 200), address: cut(details.address, 300) };
+  const located = details.latitude !== undefined && details.longitude !== undefined;
+  const [from, to] = moves && place?.includes(' → ') ? place.split(' → ') : [];
+  const at = (instant: string, zone: string) =>
+    `${today(zone, new Date(instant))}T${localClock(instant, zone)}`;
+  return {
+    ...words[own],
+    title: cut(payload.title, 200) ?? '–',
+    start: payload.anytime ? day : at(payload.start, timeZone),
+    end: payload.end && at(payload.end, endTimeZone ?? timeZone),
+    startTz: timeZone,
+    endTz: endTimeZone,
+    status: details.status === 'maybe' ? 'maybe' : undefined,
+    url: details.link,
+    notes: cut(notes, 2000),
+    ...(moves
+      ? {
+          from: from ? { name: cut(from, 200) } : here.name || here.address ? here : undefined,
+          to: to && { name: cut(to, 200) },
+          number: cut(details.number, 20),
+          carrier: cut(details.carrier, 100),
+        }
+      : {
+          place:
+            here.name || here.address
+              ? {
+                  ...here,
+                  ...(located ? { lat: details.latitude, lng: details.longitude } : {}),
+                }
+              : undefined,
+        }),
+  };
+}
+
+/**
+ * A link that gives someone else their own copy of a trip: its plans, ideas and notes. Costs, the
+ * people, seats and booking codes stay out. The whole copy stands in the link.
+ */
+export async function copyLink(trip: TripView): Promise<string> {
+  const { startDay, endDay, currency, destination } = trip.details;
+  const content = {
+    type: 'trip',
+    trip: {
+      title: cut(trip.title, 200) ?? 'Trip',
+      destination: cut(destination, 200),
+      start: startDay,
+      end: startDay && (endDay ?? startDay),
+      tz: trip.timeZone,
+      currency,
+      days: trip.days
+        .filter(({ stops }) => stops.length)
+        .map(({ day, stops }) => ({ date: day, items: stops.map(copyStop) })),
+      ideas: trip.ideas.map(({ payload }) => ({
+        ...words[kindFrom(payload.kind)],
+        title: cut(payload.name, 200) ?? '–',
+        notes: cut(payload.notes, 2000),
+      })),
+    },
+  };
+  const stream = new Blob([JSON.stringify(content)])
+    .stream()
+    .pipeThrough(new CompressionStream('deflate-raw'));
+  const packed = new Uint8Array(await new Response(stream).arrayBuffer());
+  const data = btoa(Array.from(packed, (one) => String.fromCharCode(one)).join(''))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
+  if (data.length > MAX_LENGTH - 10) throw new LinkError('large');
+  return `https://tupa.one/i#${VERSION}.${data}`;
 }
 
 /** Stops as soon as a small link grows into something huge. */
