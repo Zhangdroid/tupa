@@ -31,6 +31,10 @@
   width: 250px;
   flex: none;
 }
+/* The words wrap before a button gets too narrow for its label. */
+.a-setting > .t-button {
+  flex: none;
+}
 .a-setting .t-menu {
   width: 178px;
   flex: none;
