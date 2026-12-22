@@ -27,7 +27,7 @@ name: See the weather of each day, also of far and past days
     element: .*(Tomorrow|Day 3).*°.*
     label: A day in reach of the forecast shows it
 - assertNotVisible:
-    text: .*Usual for the season.*
+    text: .*Usually.*
     label: It is a forecast, so it needs no remark
 - tapOn:
     text: All trips
@@ -43,7 +43,7 @@ name: See the weather of each day, also of far and past days
 - scrollUntilVisible:
     timeout: 60000
     centerElement: true
-    element: .*°.*Usual for the season.*
+    element: .*°.*Usually.*
     label: Its days show what the time of the year brings
 - scrollUntilVisible:
     timeout: 60000
