@@ -1,5 +1,5 @@
 import { s3Keys, type StorageEnv } from '../storage/config.ts';
-import { worldKeys, type WorldEnv } from '../world/config.ts';
+import { worldKeys, type WorldEnv } from '../world/keys.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { shortcuts, type ModelEnv } from '../ai/config.ts';

@@ -1,16 +1,8 @@
 import { appleMaps } from './apple-maps';
 import type { World } from './contracts';
+import type { WorldEnv } from './keys';
 import { openMeteo } from './open-meteo';
 import { unsplash } from './unsplash';
-
-export const worldKeys = [
-  'TUPA_UNSPLASH_KEY',
-  'TUPA_APPLE_TEAM_ID',
-  'TUPA_APPLE_MAPS_KEY_ID',
-  'TUPA_APPLE_MAPS_KEY',
-  'TUPA_WEATHER',
-] as const;
-export type WorldEnv = { [K in (typeof worldKeys)[number]]?: string | undefined };
 
 export function worldFromEnvironment(env: WorldEnv, own: World = {}): World {
   const { TUPA_APPLE_TEAM_ID: team, TUPA_APPLE_MAPS_KEY_ID: id, TUPA_APPLE_MAPS_KEY: secret } = env;

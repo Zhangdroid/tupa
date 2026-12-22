@@ -9,7 +9,7 @@ import { createApp } from '../api/app';
 import { services, type Extensions } from '../core/extensions';
 import type { MemoryEnv } from '../memory/engine';
 import type { ModelEnv } from '../ai/config';
-import type { WorldEnv } from '../world/config';
+import type { WorldEnv } from '../world/keys';
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {

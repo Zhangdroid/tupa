@@ -6,7 +6,8 @@ import { memoryConfig, type MemoryEnv, type MediaReader } from '../memory/engine
 import type { ModelProfile } from '@tupa/schemas/inference';
 import { capabilityTask } from '../ai/capabilities';
 import type { ModelEnv } from '../ai/config';
-import { worldFromEnvironment, type WorldEnv } from '../world/config';
+import { worldFromEnvironment } from '../world/config';
+import type { WorldEnv } from '../world/keys';
 import type { World } from '../world/contracts';
 import { z } from 'zod';
 import { createCatalog } from '@tupa/schemas/catalog';

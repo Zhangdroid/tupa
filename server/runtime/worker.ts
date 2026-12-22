@@ -6,7 +6,7 @@ import { webApps } from '../web/apps';
 import { processJobs } from '../memory/jobs';
 import type { ModelEnv } from '../ai/config';
 import type { MemoryEnv } from '../memory/engine';
-import type { WorldEnv } from '../world/config';
+import type { WorldEnv } from '../world/keys';
 import type { StorageEnv } from '../storage/config';
 interface Env extends ModelEnv, MemoryEnv, StorageEnv, WorldEnv {
   TUPA_ORIGIN?: string;
