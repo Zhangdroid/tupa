@@ -11,12 +11,15 @@ struct TripScreen: View {
   let plan: TripPlan
   @Environment(Router.self) private var router
   @Environment(RecordStore.self) private var store
+  @Environment(Toasts.self) private var toasts
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var reading = Reading()
   @State private var place = PagePlace()
   @State private var entrance = Entrance()
   /// How tall the greeting, the next plan and the tiles are together.
   @State private var opening: CGFloat = 0
+  /// Something lies under the toolbar.
+  @State private var scrolled = false
 
   var body: some View {
     let main = router.tripPage == .plan
@@ -32,6 +35,19 @@ struct TripScreen: View {
             ? .linear(duration: 0.15)
             : main ? .smooth(duration: 0.42).delay(0.14) : .easeInOut(duration: 0.26), value: main)
       if !main { panel.id(router.tripPage).transition(panelChange).zIndex(1) }
+    }
+    .overlay(alignment: .top) {
+      GeometryReader { area in
+        EdgeBand(edge: .top).frame(height: area.safeAreaInsets.top + 16)
+          .opacity(scrolled ? 1 : 0).ignoresSafeArea()
+      }
+      .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: scrolled)
+      .allowsHitTesting(false)
+    }
+    .onChange(of: router.tripPage) {
+      scrolled = false
+      // What was said about one page would lie over the next.
+      toasts.hide()
     }
     .overlay(alignment: .topLeading) {
       GeometryReader { area in
@@ -88,6 +104,8 @@ struct TripScreen: View {
       } action: { before, now in
         Tilt.shared.scroll(now[0] - before[0])
         place.top = now[0]
+        // From here on the first card comes near the name.
+        if router.tripPage == .plan { scrolled = now[0] > words(area.size.height) - 24 }
         reading.read(plan.days.map(\.day), height: area.size.height, rest: now[1])
       }
       .onScrollPhaseChange { _, phase in
@@ -108,7 +126,11 @@ struct TripScreen: View {
             }
           }
           // Beside the plus.
-          .padding(.leading, 16).padding(.trailing, 88).padding(.bottom, 4)
+          .padding(.leading, 16).padding(.trailing, 84).padding(.bottom, 4)
+          .background(alignment: .bottom) {
+            EdgeBand(edge: .bottom).frame(height: 116).ignoresSafeArea(edges: .bottom)
+              .allowsHitTesting(false)
+          }
           .opacity(reading.shown ? 1 : 0).offset(y: reading.shown || reduceMotion ? 0 : 20)
           .allowsHitTesting(reading.shown).accessibilityHidden(!reading.shown)
           .animation(TupaTokens.Motion.morph, value: reading.shown)
@@ -167,6 +189,11 @@ struct TripScreen: View {
     }
     .scrollIndicators(.hidden)
     .scrollEdgeEffectStyle(.soft, for: .top)
+    .onScrollGeometryChange(for: Bool.self) {
+      $0.contentOffset.y + $0.contentInsets.top > 4
+    } action: { _, now in
+      if router.tripPage == page { scrolled = now }
+    }
     .scrollDismissesKeyboard(.interactively)
   }
 
@@ -207,6 +234,22 @@ struct TripScreen: View {
     }
     .padding(.horizontal, 16).frame(height: 56)
     .foregroundStyle(.ink).environment(\.colorScheme, .dark)
+  }
+}
+
+/// Frosts what scrolls under the toolbar or the days, so that no words ever lie on others. It ends
+/// softly.
+private struct EdgeBand: View {
+  let edge: VerticalEdge
+  var body: some View {
+    Rectangle().fill(.ultraThinMaterial).overlay(Color.shade.opacity(0.2))
+      .mask {
+        LinearGradient(
+          stops: [
+            .init(color: .shade, location: 0), .init(color: .shade, location: 0.72),
+            .init(color: .shade.opacity(0), location: 1),
+          ], startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
+      }
   }
 }
 
@@ -332,7 +375,8 @@ private struct Tiles: View {
             .font(tupaFont(14, .semibold, relativeTo: .footnote)).foregroundStyle(.muted)
             .lineLimit(1).minimumScaleFactor(0.8)
         }
-        Text(value ?? "–").font(tupaFont(19, .semibold)).monospacedDigit()
+        Text(value ?? t(page == .ideas ? "trip.noIdeas" : "trip.noExpenses"))
+          .font(tupaFont(value == nil ? 16 : 19, .semibold)).monospacedDigit()
           .lineLimit(1).minimumScaleFactor(0.7)
         more()
       }

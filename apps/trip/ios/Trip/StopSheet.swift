@@ -76,9 +76,9 @@ struct StopSheet: View {
         .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 24)
       }
       .scrollBounceBehavior(.basedOnSize)
-      .scrollEdgeEffectStyle(.soft, for: .all)
-      .safeAreaBar(edge: .bottom) {
-        HStack(spacing: 10) {
+      .scrollEdgeEffectStyle(.soft, for: .top)
+      .scrolls(
+        above: HStack(spacing: 10) {
           Button(t("stop.addCost")) { router.form = .expense(plan, about: stop) }
             .font(tupaFont(16, .semibold, relativeTo: .callout))
             .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)
@@ -86,8 +86,8 @@ struct StopSheet: View {
           Button(t("common.edit")) { router.form = .stop(plan, day: stop.day, stop: stop) }
             .buttonStyle(PrimaryButton())
         }
-        .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 8)
-      }
+        .padding(.horizontal, 24).padding(.top, 4).padding(.bottom, 8)
+      )
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button {

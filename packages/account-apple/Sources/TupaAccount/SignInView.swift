@@ -26,6 +26,10 @@
     @State private var height: CGFloat = 0
     /// The height of the words, the fields and the buttons.
     @State private var form: CGFloat = 0
+    /// The parts of the second step that a small phone has to show above its keyboard.
+    @State private var title: CGFloat = 0
+    @State private var detail: CGFloat = 0
+    @State private var fields: CGFloat = 0
     @FocusState private var focus: Field?
 
     /// `guide` explains how to set up a server, for people who have none. The view has no background,
@@ -46,6 +50,7 @@
           ScrollView {
             VStack(alignment: .leading, spacing: 0) {
               let room = pictureHeight(in: area.size.height)
+              let tight = isTight(in: area.size.height)
               ZStack {
                 if room >= 90 { artwork.transition(.opacity) }
               }
@@ -63,7 +68,8 @@
                   } else {
                     heading(
                       accountText("Sign in"),
-                      accountText("Once is enough for every Tupa app on this device.")
+                      accountText("Once is enough for every Tupa app on this device."),
+                      tight: tight
                     )
                     .transition(.page(.deeper, reduceMotion: reduceMotion))
                   }
@@ -79,6 +85,9 @@
                 .padding(.top, TupaTokens.Space.lg)
               }
               .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { form = $0 }
+              .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: tight)
+              // The title, the fields and the button move up and down as one.
+              .geometryGroup()
             }
             // The space below counts too, or the page would always scroll a little.
             .frame(
@@ -88,7 +97,6 @@
             .padding(.horizontal, TupaTokens.Space.lg)
             .padding(.bottom, TupaTokens.Space.lg)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-            .id("form")
           }
           .scrollBounceBehavior(.basedOnSize)
           .scrollDismissesKeyboard(.interactively)
@@ -101,7 +109,7 @@
             try? await Task.sleep(for: .milliseconds(60))
             guard !Task.isCancelled else { return }
             withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) {
-              pages.scrollTo("form", anchor: .bottom)
+              pages.scrollTo(step, anchor: .bottom)
             }
           }
         }
@@ -126,18 +134,34 @@
       return min(full, max(0, height - TupaTokens.Space.lg - form))
     }
 
-    private func heading(_ title: LocalizedStringResource, _ detail: LocalizedStringResource)
-      -> some View
-    {
-      VStack(alignment: .leading, spacing: 6) {
-        Text(title)
+    /// Whether the keyboard of a small phone leaves too little for the title, the fields and the whole
+    /// button. The line below the title gives way then. It counts also while it is away, or it would
+    /// come and go.
+    private func isTight(in height: CGFloat) -> Bool {
+      step == .account && !typeSize.isAccessibilitySize
+        && title + detail + TupaTokens.Space.lg + fields > height
+    }
+
+    private func heading(
+      _ words: LocalizedStringResource, _ more: LocalizedStringResource, tight: Bool = false
+    ) -> some View {
+      VStack(alignment: .leading, spacing: 0) {
+        Text(words)
           .font(tupaFont(30, .semibold, relativeTo: .largeTitle))
           .foregroundStyle(Color(TupaTokens.ColorValue.ink))
           .accessibilityAddTraits(.isHeader)
-        Text(detail)
+          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { title = $0 }
+        Text(more)
           .font(tupaFont(16, relativeTo: .callout))
           .foregroundStyle(Color(TupaTokens.ColorValue.muted))
           .fixedSize(horizontal: false, vertical: true)
+          .padding(.top, 6)
+          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { detail = $0 }
+          .opacity(tight ? 0 : 1)
+          .animation(.easeOut(duration: reduceMotion ? 0.12 : tight ? 0.14 : 0.3), value: tight)
+          .frame(height: tight ? 0 : nil, alignment: .top)
+          .clipped()
+          .accessibilityHidden(tight)
       }
     }
 
@@ -156,6 +180,7 @@
           .buttonStyle(PrimaryButtonStyle(busy: work != nil))
           .disabled(address.isEmpty || work != nil)
           .arrives(3)
+          .id(Step.server)
         if CodeScanner.supported {
           Button {
             problem = nil
@@ -177,23 +202,27 @@
 
     private var accountForm: some View {
       VStack(spacing: TupaTokens.Space.sm) {
-        TextField(text: $email, prompt: hint(Text(accountText("Email")))) { Text(accountText("Email")) }
-          .keyboardType(.emailAddress).textContentType(.username).submitLabel(.next)
-          .focused($focus, equals: .email)
-          .modifier(FieldShape(focused: focus == .email))
-          .onSubmit { focus = .password }
-          .arrives(0)
-        SecureField(text: $password, prompt: hint(Text(accountText("Password")))) { Text(accountText("Password")) }
-          .textContentType(.password).submitLabel(.go)
-          .focused($focus, equals: .password)
-          .modifier(FieldShape(focused: focus == .password))
-          .onSubmit(signIn)
-          .arrives(1)
-        message
-        Button(action: signIn) { Text(accountText("Sign in")) }
-          .buttonStyle(PrimaryButtonStyle(busy: work != nil))
-          .disabled(email.isEmpty || password.isEmpty || work != nil)
-          .arrives(2)
+        VStack(spacing: TupaTokens.Space.sm) {
+          TextField(text: $email, prompt: hint(Text(accountText("Email")))) { Text(accountText("Email")) }
+            .keyboardType(.emailAddress).textContentType(.username).submitLabel(.next)
+            .focused($focus, equals: .email)
+            .modifier(FieldShape(focused: focus == .email))
+            .onSubmit { focus = .password }
+            .arrives(0)
+          SecureField(text: $password, prompt: hint(Text(accountText("Password")))) { Text(accountText("Password")) }
+            .textContentType(.password).submitLabel(.go)
+            .focused($focus, equals: .password)
+            .modifier(FieldShape(focused: focus == .password))
+            .onSubmit(signIn)
+            .arrives(1)
+          message
+          Button(action: signIn) { Text(accountText("Sign in")) }
+            .buttonStyle(PrimaryButtonStyle(busy: work != nil))
+            .disabled(email.isEmpty || password.isEmpty || work != nil)
+            .arrives(2)
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fields = $0 }
+        .id(Step.account)
         Button {
           problem = nil
           step = .server

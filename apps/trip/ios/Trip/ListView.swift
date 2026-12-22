@@ -27,7 +27,7 @@ struct ListView: View {
     VStack(alignment: .leading, spacing: 14) {
       HStack(spacing: 8) {
         Text(plan.tasks.isEmpty ? t("list.empty") : t("list.left", ["count": left]))
-          .accessibilityAddTraits(.isHeader)
+          .contentTransition(.numericText()).accessibilityAddTraits(.isHeader)
         if !plan.tasks.isEmpty, left == 0 { Living("✨", .glint, size: 20) }
       }
       .font(tupaFont(20, .semibold, relativeTo: .title3))

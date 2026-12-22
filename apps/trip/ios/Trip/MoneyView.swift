@@ -178,7 +178,7 @@ struct MoneyView: View {
         Text(formats.money(purchase.totalMinor, purchase.currency))
           .fontWeight(.semibold).monospacedDigit()
       }
-      .frame(minHeight: 58)
+      .padding(.vertical, 7).frame(minHeight: 58)
     }
     .buttonStyle(RowButton())
     .contextMenu {

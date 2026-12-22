@@ -22,11 +22,21 @@ import TupaWorld
   @ObservationIgnored private var page: (days: [Day], height: CGFloat, rest: CGFloat)?
 
   /// The days that are over share one line until someone opens it.
-  var behind = false
+  private(set) var behind = false
+  /// Days on their way out still move, but no longer count.
+  @ObservationIgnored private var folded: Set<Day> = []
 
   func choose(_ day: Day) {
     (chosen, self.day) = (day, day)
+    folded = []
     unfolded.insert(day)
+  }
+  fileprivate func unfold() { (behind, folded) = (true, []) }
+  fileprivate func fold(_ over: [Day]) {
+    (behind, folded) = (false, Set(over))
+    unfolded.subtract(over)
+    for day in over { tops[day] = nil }
+    follow()
   }
   func read(_ days: [Day], height: CGFloat, rest: CGFloat) {
     page = (days, height, rest)
@@ -34,6 +44,7 @@ import TupaWorld
   }
   /// A card may tell its place after the page has told how far it scrolled, so both are read.
   fileprivate func place(_ day: Day, at top: CGFloat) {
+    guard !folded.contains(day) else { return }
     tops[day] = top
     follow()
   }
@@ -88,7 +99,8 @@ struct Stream: View {
             .onDisappear { reading.forget(item.day) }
             .id(item.day)
             .revealed(shown, min(6, index + 3))
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+            // Less than the gap above, so no day crosses the bar that they fold into.
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -14)))
         }
       }
     }
@@ -103,8 +115,7 @@ struct Stream: View {
   private func behind(_ over: [Day], open: Bool) -> some View {
     Button {
       withAnimation(reduceMotion ? nil : .smooth(duration: open ? 0.36 : 0.58)) {
-        reading.behind = !open
-        if open { reading.unfolded.subtract(over) }
+        if open { reading.fold(over) } else { reading.unfold() }
       }
     } label: {
       HStack {
@@ -132,7 +143,7 @@ private struct DayCard: View {
     let open = !over || reading.unfolded.contains(day)
     WithWeather(trip: plan.trip, here: plan.whereabouts()) { weather in
       let forecast = weather?.days.first { $0.day == day }
-      VStack(alignment: .leading, spacing: 16) {
+      VStack(alignment: .leading, spacing: 0) {
         if over {
           Button {
             // Opening takes a little longer, because there is something to see.
@@ -154,10 +165,17 @@ private struct DayCard: View {
             if item.stops.isEmpty { add(short: forecast != nil) }
           }
         }
-        if open {
-          VStack(alignment: .leading, spacing: 16) { plans }
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+        // The edge of the opening moves over the plans. They never cross the name of the day.
+        VStack(alignment: .leading, spacing: 0) {
+          if open {
+            VStack(alignment: .leading, spacing: 16) { plans }.padding(.vertical, 16)
+              .transition(.opacity)
+          }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20).clipped().padding(.horizontal, -20)
+        // The last line of a day may reach below its own frame.
+        .padding(.bottom, open ? -16 : 0)
       }
       .padding(.vertical, 18).padding(.horizontal, 20)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -184,9 +202,10 @@ private struct DayCard: View {
         Text(formats.relativeDay(day, in: plan.timeZone) ?? formats.weekdayLong(day))
           .font(tupaFont(18, .semibold))
         let place = position.map { t("trip.day", ["day": $0]) } ?? t("trip.outside")
-        // Beside the weather and the plus there is not always room for the month.
+        // The month is news only on the first day of the trip and where another one begins.
+        let named = day == plan.days.first?.day || day.hasSuffix("-01")
         ViewThatFits(in: .horizontal) {
-          Text(formats.month(day) + " · " + place)
+          if named { Text(formats.month(day) + " · " + place) }
           Text(place)
         }
         .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
@@ -630,7 +649,7 @@ struct DayRail: View {
                   .font(tupaFont(18, item.stops.isEmpty ? .medium : .bold)).monospacedDigit()
               }
               .foregroundStyle(on ? .onInk : .ink)
-              .frame(minWidth: 44, minHeight: 50)
+              .frame(minWidth: 41, minHeight: 50)
               .frame(maxWidth: .infinity)
               .overlay(alignment: .bottom) {
                 if item.day == today {
@@ -656,7 +675,9 @@ struct DayRail: View {
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
       .clipShape(.capsule)
-      .glassEffect(onPhoto ? .overPhoto : .regular, in: .capsule)
+      // More shade than on other glass: whole cards with words pass under it.
+      .glassEffect(
+        onPhoto ? .regular.tint(.shade.opacity(0.5)) : .regular, in: .capsule)
       .onChange(of: day, initial: true) {
         withAnimation(TupaTokens.Motion.morph) { reader.scrollTo(day, anchor: .center) }
       }
