@@ -78,10 +78,10 @@ it('says at once that it gets ready, and never that it listens before it does', 
   void dictation.start();
   expect(states).toEqual(['fetching']);
   await wait(60_000);
-  expect(states).toEqual(['fetching']);
+  expect(states).toEqual(['fetching', 'slow']);
   // A browser that never answers gets an end.
   await wait(200_000);
-  expect(states).toEqual(['fetching', 'missing']);
+  expect(states).toEqual(['fetching', 'slow', 'missing']);
   expect(browser.log.join()).not.toContain('start');
 });
 
@@ -105,7 +105,7 @@ it('does not start to listen by surprise after a long download', async () => {
   const { dictation, states } = dictate(browser);
   void dictation.start();
   await wait(31_000);
-  expect(states).toEqual(['fetching', 'ready']);
+  expect(states).toEqual(['fetching', 'slow', 'ready']);
   void dictation.start();
   await wait();
   expect(states.at(-1)).toBe('listening');
@@ -158,7 +158,7 @@ it('asks for the microphone, and says where to allow it when nothing comes', asy
   await wait(5000);
   expect(states).toEqual(['fetching', 'asking']);
   await wait(6000);
-  expect(states.at(-1)).toBe('refused');
+  expect(states.at(-1)).toBe('waiting');
   browser.last().open();
   expect(states.at(-1)).toBe('listening');
 });
@@ -173,6 +173,16 @@ it('forgets a download that someone did not wait for', async () => {
   dictation.startOnline();
   await wait(5000);
   expect(states).toEqual(['fetching', 'asking', 'listeningOnline']);
+});
+
+it('takes out the spaces that Chrome puts between Chinese characters', async () => {
+  const browser = chrome({ found: 'available' });
+  const { dictation, texts } = dictate(browser, 'zh-CN');
+  void dictation.start();
+  await wait();
+  browser.last().hear('明 天 上 午 10 点 参 观 博 物 馆');
+  browser.last().hear('Dinner with Mia');
+  expect(texts).toEqual(['明天上午10点参观博物馆', 'Dinner with Mia']);
 });
 
 it('asks for a language the way recognizers know it', () => {

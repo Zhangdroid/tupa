@@ -391,7 +391,9 @@
       "offline": "Sin conexión con {maker}. Inténtalo más tarde o escríbelo.",
       "online": "Hablar a través de {maker}",
       "onlineNote": "Tu voz sale entonces de este dispositivo.",
-      "asking": "Permite el micrófono cuando el navegador lo pida."
+      "asking": "Permite el micrófono cuando el navegador lo pida.",
+      "slow": "La descarga va lenta. Escribe mientras tanto o habla a través de {maker}.",
+      "waiting": "Aún falta el micrófono. Busca una pregunta junto a la barra de direcciones o permítelo al navegador en los ajustes del dispositivo."
     }
   },
   "who": {
