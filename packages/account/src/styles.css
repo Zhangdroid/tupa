@@ -195,7 +195,6 @@
   outline-offset: 3px;
 }
 .ta-choices > header p,
-.ta-data p,
 .ta-devices > header p {
   margin-top: 2px;
   color: var(--t-muted);
@@ -297,7 +296,8 @@
   user-select: all;
 }
 .ta-codes > div,
-.ta-access > div {
+.ta-access > div,
+.ta-data > div {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -306,6 +306,7 @@
   flex: 1;
 }
 .ta-access > p,
+.ta-data > p,
 .ta-task > p {
   color: var(--t-muted);
   font-size: 15px;
@@ -447,8 +448,4 @@
 /* Every page shares it, so it stays when the page changes. */
 .ta-page > .ta-brand {
   view-transition-name: ta-brand;
-}
-.ta-data .t-button {
-  justify-self: start;
-  margin-top: 14px;
 }

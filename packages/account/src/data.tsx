@@ -26,14 +26,16 @@ export const DataSection = () => {
     <Card as="section" className="ta-data">
       <h2 className="t-heading">{text.data}</h2>
       <p role="status">{problem ?? text.dataHint}</p>
-      <AsyncButton
-        action={download}
-        busy={text.downloading}
-        done={text.downloaded}
-        onError={(error) => setProblem(explain(error, text))}
-      >
-        {text.downloadCopy}
-      </AsyncButton>
+      <div>
+        <AsyncButton
+          action={download}
+          busy={text.downloading}
+          done={text.downloaded}
+          onError={(error) => setProblem(explain(error, text))}
+        >
+          {text.downloadCopy}
+        </AsyncButton>
+      </div>
     </Card>
   );
 };
