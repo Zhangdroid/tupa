@@ -24,6 +24,8 @@ struct StopForm: View {
   @State private var details: StopDetails
   @State private var search: PlaceSearch
   @State private var going: Set<String>
+  @State private var price: String
+  @State private var currency: String
   @State private var more: Bool
   @FocusState private var typingPlace: Bool
   @FocusState private var typing: Bool
@@ -52,7 +54,11 @@ struct StopForm: View {
     _going = State(initialValue: Set(known.people ?? plan.people.map(\.id)))
     _more = State(
       initialValue: known.confirmation != nil || known.link != nil || known.people != nil
-        || known.status != nil)
+        || known.status != nil || known.price != nil || known.carrier != nil
+        || known.provider != nil || known.room != nil)
+    _price = State(initialValue: known.price.map { amountText($0.minor, $0.currency) } ?? "")
+    _currency = State(
+      initialValue: known.price?.currency ?? plan.details.currency ?? preferences.homeCurrency)
     let near = plan.destinations.first
     _search = State(
       initialValue: PlaceSearch(.spot(latitude: near?.latitude, longitude: near?.longitude)))
@@ -164,6 +170,16 @@ struct StopForm: View {
       ) {
         ForEach(StopStatus.allCases, id: \.self) { Text(t("status.\($0.rawValue)")).tag($0) }
       }
+      LabeledContent(t("form.price")) {
+        HStack(spacing: 4) {
+          TextField(t("form.price"), text: $price, prompt: hint("common.optional"))
+            .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
+          CurrencyMenu(selection: $currency, likely: [plan.details.currency])
+        }
+      }
+      if journey { field("form.carrier", \.carrier, example: "form.carrierExample") }
+      if kind == .stay { field("form.room", \.room) }
+      field("form.provider", \.provider, example: "form.providerExample")
       field("form.confirmation", \.confirmation).textInputAutocapitalization(.characters)
       field("form.link", \.link).keyboardType(.URL).textInputAutocapitalization(.never)
     }
@@ -245,7 +261,12 @@ struct StopForm: View {
     if let link = details.link, URL(string: link)?.host()?.isEmpty ?? true {
       return t("error.link")
     }
-    if !journey { (details.number, details.seat) = (nil, nil) }
+    let priced = !price.trimmingCharacters(in: .whitespaces).isEmpty
+    let minor = parseAmount(price, currency)
+    if priced, minor == nil { return t("error.amount", ["example": "1280"]) }
+    details.price = minor.map { Price(minor: $0, currency: currency) }
+    if !journey { (details.number, details.seat, details.carrier) = (nil, nil, nil) }
+    if kind != .stay { details.room = nil }
     let some = !going.isEmpty && going.count < plan.people.count
     details.people = some ? plan.people.map(\.id).filter(going.contains) : nil
     // A plan that lasts longer than a day keeps its length. A shorter one ends on the next time the

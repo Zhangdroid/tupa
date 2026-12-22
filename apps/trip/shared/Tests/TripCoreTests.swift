@@ -314,6 +314,36 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(drawn.assetId == nil && drawn.cover == nil && drawn.drawn)
   }
 
+  @Test func settlesATripInTheChosenCurrency() throws {
+    let store = RecordStore()
+    var details = TripDetails()
+    details.currency = "JPY"
+    let (_, id) = try store.createTrip(
+      TripInput(title: "T", details: details, scene: .arch), people: ["A", "B"])
+    func plan() -> TripPlan { TripPlan(id, in: store.records)! }
+    let people = plan().people.map(\.id)
+    for (currency, minor, payer) in [("JPY", 10_000, 0), ("USD", 4000, 1)] {
+      try store.saveExpense(
+        ExpenseInput(
+          title: currency, minor: minor, currency: currency, day: "2026-06-01",
+          payer: people[payer], sharedBy: people), in: plan().trip, before: nil)
+    }
+    #expect(plan().settlement { _, _ in nil }.spent.map(\.currency) == ["JPY", "USD"])
+    try store.settle(plan().trip, in: "USD")
+    #expect(plan().rateNeeds(for: "USD").map(\.from) == ["JPY"])
+    #expect(plan().settlement { _, _ in nil }.unknown == ["JPY"])
+    let bank = plan().settlement { _, _ in 0.006 }
+    #expect(bank.spent[0] == ("USD", 10_000) && bank.converted)
+    // B owes 30 dollars for the first and gets 20 back for the second.
+    #expect(bank.owed.map(\.minor) == [1000] && bank.owed[0].from == people[1])
+    // A typed rate wins, and everything else about the trip stays.
+    try store.settle(plan().trip, in: "USD", rates: ["JPY": 0.01])
+    #expect(plan().settlement { _, _ in 0.006 }.spent[0].minor == 14_000)
+    #expect(plan().details.currency == "JPY")
+    try store.settle(plan().trip, in: nil)
+    #expect(plan().details.settleCurrency == nil && plan().details.rates == nil)
+  }
+
   @Test func settlesInOneCurrency() {
     func bill(_ currency: String, _ minor: Int, _ payer: String, _ day: Day) -> Purchase {
       Purchase(

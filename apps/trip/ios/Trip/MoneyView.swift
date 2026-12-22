@@ -4,23 +4,29 @@ import TupaAppUI
 import TupaRecords
 import TupaTokens
 import TupaUI
+import TupaWorld
 
 struct MoneyView: View {
   let plan: TripPlan
   @Environment(RecordStore.self) private var store
   @Environment(Router.self) private var router
   @Environment(Toasts.self) private var toasts
+  @Environment(Session.self) private var session
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorScheme) private var scheme
   /// The bar fills when the page opens.
   @State private var filled = false
 
   var body: some View {
-    let spent = plan.spent
+    let settled = settlement
+    let spent = settled.spent
     if let main = spent.first {
       VStack(alignment: .leading, spacing: 16) {
-        total(main, others: Array(spent.dropFirst())).padding(20).pageCard()
-        if plan.people.count > 1 { owed.padding(20).pageCard() }
+        total(main, others: Array(spent.dropFirst()), converted: settled.converted).padding(20)
+          .pageCard()
+        if plan.people.count > 1 || spent.count > 1 || plan.details.settleCurrency != nil {
+          owed(settled).padding(20).pageCard()
+        }
         ForEach(days, id: \.day) { day, expenses in
           VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -37,7 +43,8 @@ struct MoneyView: View {
         }
       }
       .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: plan.expenses)
-      .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: plan.owed)
+      .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: settled.owed)
+      .task(id: needs) { await session.world.updateRates(needs) }
     } else {
       EmptyNote(
         t(plan.readOnly ? "trip.nothingYet" : "money.empty"),
@@ -50,13 +57,34 @@ struct MoneyView: View {
     }
   }
 
+  private var needs: [WorldRateNeed] {
+    plan.details.settleCurrency.map { plan.rateNeeds(for: $0) } ?? []
+  }
+  private var settlement: Settlement {
+    plan.settlement { [target = plan.details.settleCurrency] from, day in
+      target.flatMap { session.world.rate(from: from, to: $0, on: day) }
+    }
+  }
+  /// The budget is in the money of the place, so it follows the total into another one.
+  private func budget(in currency: String) -> Int? {
+    guard let budget = plan.details.budgetMinor, budget > 0, let own = plan.details.currency else {
+      return nil
+    }
+    if own == currency { return budget }
+    let rate =
+      plan.details.rates?[own]
+      ?? session.world.rate(from: own, to: currency, on: Date.now.day(in: plan.timeZone))
+    return rate.map { convert(budget, own, to: currency, rate: $0) }
+  }
+
   private var days: [(day: Day, expenses: [Expense])] {
     Dictionary(grouping: plan.expenses, by: \.purchase.day).sorted { $0.key > $1.key }
       .map { ($0.key, $0.value) }
   }
 
   @ViewBuilder private func total(
-    _ main: (currency: String, minor: Int), others: [(currency: String, minor: Int)]
+    _ main: (currency: String, minor: Int), others: [(currency: String, minor: Int)],
+    converted: Bool
   ) -> some View {
     VStack(alignment: .leading, spacing: 6) {
       Text(t("money.spent")).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
@@ -64,7 +92,7 @@ struct MoneyView: View {
         .font(tupaFont(44, .bold, relativeTo: .largeTitle)).monospacedDigit().tracking(-0.8)
         .contentTransition(.numericText())
         .minimumScaleFactor(0.6).lineLimit(1)
-      if let budget = plan.details.budgetMinor, budget > 0, plan.details.currency == main.currency {
+      if let budget = budget(in: main.currency) {
         let left = budget - main.minor
         BudgetBar(part: filled || reduceMotion ? Double(main.minor) / Double(budget) : 0)
           .padding(.top, 8)
@@ -86,6 +114,10 @@ struct MoneyView: View {
           )
           .font(tupaFont(15, .semibold, relativeTo: .subheadline)).padding(.top, 4)
         }
+      }
+      if converted {
+        Text(t("money.converted")).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(
+          .muted)
       }
       if !others.isEmpty {
         let amounts = others.map { formats.money($0.minor, $0.currency) }.joined(separator: "   ")
@@ -109,10 +141,12 @@ struct MoneyView: View {
     return formats.money(expenses.reduce(0) { $0 + $1.purchase.totalMinor }, currency)
   }
 
-  @ViewBuilder private var owed: some View {
-    let transfers = plan.owed
-    VStack(alignment: .leading, spacing: 14) {
-      if transfers.isEmpty {
+  private func owed(_ settled: Settlement) -> some View {
+    let transfers = settled.owed
+    return VStack(alignment: .leading, spacing: 14) {
+      if plan.people.count < 2 {
+        EmptyView()
+      } else if transfers.isEmpty {
         Text(t("money.settled")).foregroundStyle(.muted)
       } else {
         Text(t("money.owing")).font(tupaFont(18, .semibold)).accessibilityAddTraits(.isHeader)
@@ -141,6 +175,27 @@ struct MoneyView: View {
           }
         }
         .transition(.opacity)
+      }
+      if !settled.unknown.isEmpty {
+        Text(t("money.needRate", ["currencies": settled.unknown.joined(separator: ", ")]))
+          .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+      }
+      if !plan.readOnly {
+        Button {
+          router.form = .settle(plan)
+        } label: {
+          HStack(spacing: 12) {
+            TupaIconView(.coin).frame(width: 22, height: 22)
+            Text(
+              plan.details.settleCurrency.map { t("money.settleIn", ["currency": $0]) }
+                ?? t("money.settleOwn"))
+            Spacer(minLength: 8)
+            TupaIconView(.right).frame(width: 18, height: 18).foregroundStyle(.muted)
+          }
+          .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+          .frame(minHeight: TupaTokens.Size.touch).contentShape(.rect)
+        }
+        .buttonStyle(RowButton())
       }
     }
   }

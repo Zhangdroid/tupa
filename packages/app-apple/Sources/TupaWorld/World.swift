@@ -87,19 +87,47 @@ public struct WorldWeather: Hashable, Codable, Sendable {
   public init(now: Now, days: [Day] = []) { (self.now, self.days) = (now, days) }
 }
 
+/// A currency to know in another one, for the days from `start` to `end`.
+public struct WorldRateNeed: Hashable, Sendable {
+  public let from: String
+  public let to: String
+  public let start: String
+  public let end: String
+  public init(from: String, to: String, start: String, end: String) {
+    (self.from, self.to, self.start, self.end) = (from, to, start, end)
+  }
+}
+
 /// Looks things up through the person's own server. Everything here is optional to a screen: while
 /// signed out, offline or on a server without a service, the answer is simply missing.
 @MainActor @Observable public final class World {
-  public typealias Request = @Sendable (
-    _ path: String, _ method: String, _ body: Data?
-  ) async throws -> Data
+  public typealias Request =
+    @Sendable (
+      _ path: String, _ method: String, _ body: Data?
+    ) async throws -> Data
   private struct Services: Decodable {
     let photos: Bool, weather: Bool
     /// Older servers do not know it.
     let landmarks: Bool?
+    let rates: Bool?
   }
   private struct Sight: Decodable { let item: WorldLandmark? }
   private struct Found: Decodable { let items: [WorldPhoto] }
+  private struct Rates: Codable {
+    var start: String
+    var end: String
+    /// Banks add the rate of today later in the day, so an answer grows old.
+    var asked: Date
+    var days: [String: Double]
+  }
+  private struct RateAnswer: Decodable {
+    struct Day: Decodable { let day: String, rate: Double }
+    let days: [Day]
+  }
+
+  private var rates: [String: Rates]
+  @ObservationIgnored private let memory: UserDefaults
+  private static let ratesKey = "tupa.rates"
 
   /// Nil looks nothing up, as for samples.
   @ObservationIgnored private let request: Request?
@@ -109,7 +137,12 @@ public struct WorldWeather: Hashable, Codable, Sendable {
   @ObservationIgnored private var sights: [String: Task<WorldLandmark?, any Error>] = [:]
   private static let halfHour: TimeInterval = 30 * 60
 
-  public init(_ request: Request? = nil) { self.request = request }
+  public init(_ request: Request? = nil, memory: UserDefaults = .standard) {
+    (self.request, self.memory) = (request, memory)
+    rates =
+      memory.data(forKey: Self.ratesKey)
+      .flatMap { try? JSONDecoder().decode([String: Rates].self, from: $0) } ?? [:]
+  }
 
   private func offers(_ service: KeyPath<Services, Bool>, _ request: Request) async throws -> Bool {
     if services == nil {
@@ -183,6 +216,43 @@ public struct WorldWeather: Hashable, Codable, Sendable {
       let weather = try? JSONDecoder().decode(WorldWeather.self, from: data)
     else { return }
     known[key] = (weather, now)
+  }
+
+  /// What one unit was worth on this day, or on the last day before it that has a rate.
+  public func rate(from: String, to: String, on day: String) -> Double? {
+    if from == to { return 1 }
+    guard let days = rates[from + "/" + to]?.days else { return nil }
+    return (days.keys.filter { $0 <= day }.max() ?? days.keys.min()).flatMap { days[$0] }
+  }
+  /// Reads the rates that are missing. What was read once also works without a connection.
+  public func updateRates(_ needs: [WorldRateNeed], now: Date = .now) async {
+    let today = Self.day(now)
+    for need in needs where need.from != need.to {
+      // Banks rest for some days, so begin before the first one. Nobody knows the days to come.
+      let end = min(need.end, today)
+      let start = Self.day(Self.date(min(need.start, end)).addingTimeInterval(-8 * 86_400))
+      let key = need.from + "/" + need.to
+      if let have = rates[key], have.start <= start, have.end >= end,
+        have.end > end || now.timeIntervalSince(have.asked) < 6 * 3600
+      {
+        continue
+      }
+      let query = Self.query(["from": need.from, "to": need.to, "start": start, "end": end])
+      guard let request, (try? await offers(\.photos, request)) != nil, services?.rates == true,
+        let data = try? await request("world/rates?" + query, "GET", nil),
+        let days = (try? JSONDecoder().decode(RateAnswer.self, from: data))?.days, !days.isEmpty
+      else { continue }
+      rates[key] = Rates(
+        start: start, end: end, asked: now,
+        days: Dictionary(days.map { ($0.day, $0.rate) }) { $1 })
+      memory.set(try? JSONEncoder().encode(rates), forKey: Self.ratesKey)
+    }
+  }
+  private static func day(_ date: Date) -> String {
+    date.formatted(.iso8601.year().month().day())
+  }
+  private static func date(_ day: String) -> Date {
+    (try? Date(day, strategy: .iso8601.year().month().day())) ?? .now
   }
 }
 

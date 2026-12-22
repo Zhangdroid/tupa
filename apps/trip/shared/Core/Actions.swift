@@ -175,6 +175,15 @@ extension RecordStore {
     try write(trip.zoneId, [.update(id: trip.id, ["photo": try JSON(encoding: photo)])])
   }
 
+  /// Chooses the currency to settle in, or none for each on its own. The rates that someone typed
+  /// belong to one currency.
+  public func settle(_ trip: Trip, in currency: String?, rates: [String: Double] = [:]) throws {
+    var details = trip.record.payload["tripV1"]?.object ?? [:]
+    details["settleCurrency"] = currency.map(JSON.string)
+    details["rates"] = currency == nil || rates.isEmpty ? nil : try JSON(encoding: rates)
+    try write(trip.zoneId, [.update(id: trip.id, ["tripV1": .object(details)])])
+  }
+
   public func addPeople(_ names: [String], to trip: Trip) throws {
     let names = names.map(trimmed).filter { !$0.isEmpty }
     if names.isEmpty { return }

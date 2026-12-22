@@ -1,9 +1,26 @@
 #if os(iOS)
   import SwiftUI
   import TupaMessages
+  import TupaRecords
   import TupaTokens
   import TupaUI
   import TupaWorld
+
+  /// The picture behind a card and its page: a photo of a service, or one of the person's own.
+  public enum Backdrop: Hashable, Identifiable, Sendable {
+    case photo(WorldPhoto)
+    /// A file that a record of this zone names in its `assetId`.
+    case file(String, zone: String)
+    /// Just chosen and not kept yet.
+    case new(OwnPicture)
+    public var id: String {
+      switch self {
+      case .photo(let photo): photo.id
+      case .file(let hash, _): hash
+      case .new(let picture): "new-\(picture.hashValue)"
+      }
+    }
+  }
 
   /// The photos of all screens. A card and its page show the same picture, so that one can become the
   /// other.
@@ -21,19 +38,19 @@
     public init() {}
 
     /// False when the screen has to show its drawing instead.
-    public func canShow(_ photo: WorldPhoto?) -> Bool {
+    public func canShow(_ photo: Backdrop?) -> Bool {
       photo.map { !missing.contains($0.id) } ?? false
     }
     /// Call it when the app comes back, because the connection may have too.
     public func retry() { missing = [] }
 
     /// A picture that is already here, for the first moment of a page.
-    fileprivate func known(_ photo: WorldPhoto?) -> Shown? {
+    fileprivate func known(_ photo: Backdrop?) -> Shown? {
       photo.flatMap { photo in loaded.first { $0.id == photo.id } }
     }
-    fileprivate func picture(of photo: WorldPhoto) async -> Shown? {
+    fileprivate func picture(of photo: Backdrop, _ store: RecordStore?) async -> Shown? {
       if let known = known(photo) { return known }
-      guard let image = await PhotoFiles.image(photo.address(width: 2000)) else {
+      guard let image = await PhotoFiles.image(photo, width: 2000, store) else {
         if !Task.isCancelled { missing.insert(photo.id) }
         return nil
       }
@@ -86,6 +103,20 @@
       else { return nil }
       return await UIImage(data: data)?.byPreparingForDisplay()
     }
+    @MainActor static func image(_ picture: Backdrop, width: Int, _ store: RecordStore?) async
+      -> UIImage?
+    {
+      let data: Data?
+      switch picture {
+      case .photo(let photo): return await image(photo.address(width: width))
+      case .file(let hash, let zone): data = await store?.file(hash, in: zone)
+      case .new(let picture): data = picture.file
+      }
+      guard let image = data.flatMap(UIImage.init(data:)) else { return nil }
+      let part = min(1, CGFloat(width) / max(image.size.width, image.size.height))
+      return await image.byPreparingThumbnail(
+        ofSize: CGSize(width: image.size.width * part, height: image.size.height * part))
+    }
   }
 
   /// How far a page is scrolled. Only the views that read it are drawn again.
@@ -99,12 +130,12 @@
   /// A photo that fills the page behind its content, or `cover` without one. It leans with the phone,
   /// lags behind the scroll and gets darker on the way. The shade under the words holds still.
   public struct PhotoGround<Cover: View>: View {
-    let photo: WorldPhoto?
+    let photo: Backdrop?
     let place: PagePlace
     let cover: Cover
     @Environment(PhotoHost.self) private var host
     /// `Cover` is a drawing in the dark colors of the app.
-    public init(_ photo: WorldPhoto?, place: PagePlace, @ViewBuilder cover: () -> Cover) {
+    public init(_ photo: Backdrop?, place: PagePlace, @ViewBuilder cover: () -> Cover) {
       (self.photo, self.place, self.cover) = (photo, place, cover())
     }
     public var body: some View {
@@ -174,9 +205,9 @@
   /// The photo of a card. Its color stands in while it loads, and `cover` when it can't. It leans with
   /// the phone and moves a little against the scroll.
   public struct PhotoPicture<Cover: View>: View {
-    let photo: WorldPhoto?
+    let photo: Backdrop?
     let cover: Cover
-    public init(_ photo: WorldPhoto?, @ViewBuilder cover: () -> Cover) {
+    public init(_ photo: Backdrop?, @ViewBuilder cover: () -> Cover) {
       (self.photo, self.cover) = (photo, cover())
     }
     public var body: some View {
@@ -185,9 +216,10 @@
   }
 
   private struct PhotoLayers<Cover: View>: View {
-    let photo: WorldPhoto?
+    let photo: Backdrop?
     @ViewBuilder let cover: () -> Cover
     @Environment(PhotoHost.self) private var host
+    @Environment(RecordStore.self) private var store: RecordStore?
     @State private var shown: PhotoHost.Shown?
     var body: some View {
       // A page starts with the picture that its card has loaded.
@@ -204,7 +236,7 @@
         .animation(.easeInOut(duration: 0.35), value: host.canShow(photo))
         .task(id: photo?.id) {
           guard let photo, host.canShow(photo), host.known(photo) == nil else { return }
-          let picture = await host.picture(of: photo)
+          let picture = await host.picture(of: photo, store)
           if !Task.isCancelled { shown = picture }
         }
     }
@@ -252,9 +284,10 @@
 
   /// A small picture of a photo, on its own color until it is there.
   public struct PhotoThumb: View {
-    let photo: WorldPhoto
+    let photo: Backdrop
     let side: CGFloat
-    public init(_ photo: WorldPhoto, side: CGFloat) { (self.photo, self.side) = (photo, side) }
+    public init(_ photo: Backdrop, side: CGFloat) { (self.photo, self.side) = (photo, side) }
+    @Environment(RecordStore.self) private var store: RecordStore?
     @State private var image: UIImage?
     public var body: some View {
       Color.field
@@ -264,7 +297,7 @@
         .frame(width: side, height: side)
         .clipShape(.rect(cornerRadius: side * 0.28, style: .continuous))
         .animation(.easeOut(duration: 0.25), value: image)
-        .task(id: photo.id) { image = await PhotoFiles.image(photo.address(width: Int(side * 4))) }
+        .task(id: photo.id) { image = await PhotoFiles.image(photo, width: Int(side * 4), store) }
         .accessibilityHidden(true)
     }
   }
@@ -283,7 +316,7 @@
           HStack(spacing: 10) {
             ForEach(Array(photos.enumerated()), id: \.element.id) { index, photo in
               option(photo.alt ?? t("photo.number", ["number": index + 1]), photo) {
-                PhotoThumb(photo, side: 84)
+                PhotoThumb(.photo(photo), side: 84)
               }
             }
             option(t("photo.drawing"), nil) {

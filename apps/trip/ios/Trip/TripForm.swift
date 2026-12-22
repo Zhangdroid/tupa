@@ -38,6 +38,9 @@ struct TripForm: View {
   // Nil follows the first place.
   @State private var chosenPhoto: WorldPhoto??
   @State private var chosenScene: SceneChoice?
+  /// Pictures of the person's own come before the photo.
+  @State private var own: Backdrop?
+  @State private var usesOwn: Bool
   @State private var chosenZone: String?
   @State private var chosenCurrency: String?
   /// The place that the name of the trip spoke of. It follows the name until someone chooses one.
@@ -71,6 +74,9 @@ struct TripForm: View {
     _chosenPhoto = State(
       initialValue: plan.flatMap { $0.photo == nil && !$0.drawn ? nil : .some($0.photo) })
     _chosenScene = State(initialValue: plan?.scene)
+    let own = plan?.assetId == nil ? nil : plan?.trip.backdrop
+    _own = State(initialValue: own)
+    _usesOwn = State(initialValue: own != nil)
     let amount = known?.budgetMinor.flatMap { minor in
       known?.currency.map { amountText(minor, $0) }
     }
@@ -95,7 +101,8 @@ struct TripForm: View {
     chosenCurrency ?? kept?.currency ?? first?.currency ?? guess?.currency
       ?? plan?.details.currency ?? preferences.homeCurrency
   }
-  private var photo: WorldPhoto? { chosenPhoto ?? offered.widest }
+  private var photo: WorldPhoto? { usesOwn ? nil : chosenPhoto ?? offered.widest }
+  private var backdrop: Backdrop? { usesOwn ? own : photo.map(Backdrop.photo) }
   private var photos: [WorldPhoto] {
     // The own photo and the chosen one stay, whatever a later search finds.
     let kept = [plan?.photo, photo].compactMap(\.self).filter { one in
@@ -262,10 +269,10 @@ struct TripForm: View {
     .onTapGesture { focus = .title }
     .background {
       ZStack {
-        PhotoPicture(photo) { SceneCover(scene.rawValue, .wide).id(scene).transition(.opacity) }
-          .id(photo?.id ?? "").transition(.opacity)
+        PhotoPicture(backdrop) { SceneCover(scene.rawValue, .wide).id(scene).transition(.opacity) }
+          .id(backdrop?.id ?? "").transition(.opacity)
       }
-      .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: photo?.id)
+      .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: backdrop?.id)
       .animation(reduceMotion ? nil : .smooth(duration: 0.42), value: scene)
       .overlay {
         LinearGradient(
@@ -310,30 +317,50 @@ struct TripForm: View {
       }
       // The photos and the drawings are one choice.
       strip {
+        OwnPhotoButton { picture in
+          guard let picture else { return toasts.show(t("photo.unreadable")) }
+          (own, usesOwn) = (.new(picture), true)
+        } label: {
+          VStack(spacing: 6) {
+            TupaIconView(.camera).frame(width: 24, height: 24)
+            Text(t("photo.own")).font(tupaFont(13, .semibold, relativeTo: .caption))
+              .multilineTextAlignment(.center)
+          }
+          .padding(.horizontal, 6).frame(width: 104, height: 74)
+          .background(.formField, in: .rect(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(PressButton())
+        if let own {
+          option(t("photo.own"), on: usesOwn) {
+            PhotoPicture(own) { Color.clear }.id(own.id)
+          } choose: {
+            usesOwn = true
+          }
+        }
         ForEach(Array(photos.enumerated()), id: \.element.id) { index, one in
           option(
             one.alt ?? t("photo.number", ["number": index + 1]), on: photo?.id == one.id
           ) {
             WebPicture(one.address(width: 480)).background(.field)
           } choose: {
-            chosenPhoto = .some(one)
+            (chosenPhoto, usesOwn) = (.some(one), false)
           }
         }
         ForEach(SceneChoice.allCases, id: \.self) { one in
           option(
             t("form.drawingOf", ["scene": t("scene.\(one.rawValue)")]),
-            on: photo == nil && scene == one
+            on: backdrop == nil && scene == one
           ) {
             SceneCover(one.rawValue, .wide)
           } choose: {
-            chosenPhoto = .some(nil)
+            (chosenPhoto, usesOwn) = (.some(nil), false)
             chosenScene = one
           }
         }
       }
       if let photo { PhotoCredit(photo, t).transition(.opacity) }
     }
-    .sensoryFeedback(.selection, trigger: photo)
+    .sensoryFeedback(.selection, trigger: backdrop?.id)
     .sensoryFeedback(.selection, trigger: chosenScene)
   }
   private func strip(@ViewBuilder _ content: () -> some View) -> some View {
@@ -695,7 +722,8 @@ struct TripForm: View {
     let budgetMinor = parseAmount(money, currency)
     if !money.isEmpty, budgetMinor == nil { return t("error.budget") }
 
-    var details = TripDetails()
+    // What this form does not show stays, such as the currency to settle in.
+    var details = plan?.details ?? TripDetails()
     details.destination = [first.name, first.detail].compactMap(\.self).joined(separator: ", ")
     details.destinations = all
     details.startDay = start.map(Day.init(utc:))
@@ -703,10 +731,15 @@ struct TripForm: View {
     details.timeZone = zone
     details.currency = currency
     details.budgetMinor = budgetMinor
-    let own = title.trimmingCharacters(in: .whitespacesAndNewlines)
-    let input = TripInput(
-      title: own.isEmpty ? suggested : own, details: details, scene: scene, photo: photo,
-      drawn: chosenPhoto == .some(nil))
+    let typedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    var input = TripInput(
+      title: typedTitle.isEmpty ? suggested : typedTitle, details: details, scene: scene,
+      photo: photo, drawn: !usesOwn && chosenPhoto == .some(nil))
+    if usesOwn {
+      if case .new(let picture) = own { input.own = (picture.file, TripCover(picture)) } else {
+        input.keepsOwn = true
+      }
+    }
     if let photo, photo.id != plan?.photo?.id { session.world.use(photo) }
     // A name still in the field counts: people expect the main button to include it.
     let last = name.trimmingCharacters(in: .whitespaces)

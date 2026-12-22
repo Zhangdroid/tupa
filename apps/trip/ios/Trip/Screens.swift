@@ -87,6 +87,7 @@ struct Screens: View {
         case .view(let plan, let stop): StopSheet(plan: plan, stop: stop)
         // It changes the trip while it is open.
         case .people(let plan): PeopleSheet(plan: store.plan(plan.id) ?? plan)
+        case .settle(let plan): SettleSheet(plan: store.plan(plan.id) ?? plan)
         case .who(let plan): WhoSheet(trip: (store.plan(plan.id) ?? plan).trip)
         }
       }

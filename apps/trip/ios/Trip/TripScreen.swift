@@ -31,7 +31,7 @@ struct TripScreen: View {
   var body: some View {
     let main = router.tripPage == .plan
     ZStack {
-      PhotoGround(plan.photo, place: place) { SceneCover(plan.scene.rawValue, .tall) }
+      PhotoGround(plan.trip.backdrop, place: place) { SceneCover(plan.scene.rawValue, .tall) }
       GeometryReader { area in itinerary(area) }
         .offset(y: main || reduceMotion ? 0 : -9)
         .opacity(main ? 1 : 0)
@@ -193,7 +193,7 @@ struct TripScreen: View {
   private var foot: some View {
     VStack(spacing: 6) {
       SyncNote(t).multilineTextAlignment(.center)
-      if let photo = plan.photo { PhotoCredit(photo, t) }
+      if plan.assetId == nil, let photo = plan.photo { PhotoCredit(photo, t) }
     }
     .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity).padding(.horizontal, 32).padding(.top, 12)

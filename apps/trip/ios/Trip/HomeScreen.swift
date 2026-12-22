@@ -186,7 +186,7 @@ private struct PastRow: View {
     } label: {
       HStack(spacing: 14) {
         Group {
-          if let photo = trip.photo, photos.canShow(photo) {
+          if let photo = trip.backdrop, photos.canShow(photo) {
             PhotoThumb(photo, side: 60)
           } else {
             SceneCover(trip.scene.rawValue, .wide).frame(width: 60, height: 60)
@@ -229,7 +229,7 @@ private struct Poster: View {
       Button {
         router.enter(trip.id)
       } label: {
-        PhotoPicture(trip.photo) { SceneCover(trip.scene.rawValue, feature ? .tall : .wide) }
+        PhotoPicture(trip.backdrop) { SceneCover(trip.scene.rawValue, feature ? .tall : .wide) }
           .overlay { shade }
           .contentShape(.rect)
       }

@@ -220,7 +220,7 @@ extension EarlierTrip.CoverPhoto {
 
 /// The pictures of a trip, ready to keep.
 private struct Pictures: Sendable {
-  var cover: EarlierPicture?
+  var cover: OwnPicture?
   var faces: [UUID: Data] = [:]
 }
 
@@ -228,7 +228,7 @@ extension EarlierTrip {
   /// Large photos take a while, so this leaves the screen alone. A picture that cannot be read does
   /// not keep the trip from coming over.
   @concurrent fileprivate func pictures(
-    _ redraw: @Sendable (Data, Int) -> EarlierPicture?
+    _ redraw: @Sendable (Data, Int) -> OwnPicture?
   ) async -> Pictures {
     // The same sizes as for pictures that are chosen now.
     var result = Pictures(cover: cover.flatMap { redraw($0, 2400) })
@@ -275,7 +275,7 @@ extension EarlierTrip {
     var input = TripInput(
       title: text(title) ?? text(city) ?? "Trip", details: details,
       scene: scene.flatMap(SceneChoice.init) ?? .arch, photo: unsplash?.photo)
-    input.own = pictures.cover.map { ($0.file, $0.cover) }
+    input.own = pictures.cover.map { ($0.file, TripCover($0)) }
     var header = input.payload()
     // An empty currency means that this trip settles in the original ones.
     if let target = code(settleCurrency ?? fallback, length: 3) {
@@ -459,11 +459,11 @@ extension RecordStore {
   /// that another iPhone brought are known. Returns how many trips came over.
   @discardableResult
   public func bring(_ library: EarlierLibrary) async throws -> Int {
-    try await bring(library) { redraw($0, longest: $1) }
+    try await bring(library) { OwnPicture($0, longest: $1) }
   }
 
   func bring(
-    _ library: EarlierLibrary, redraw: @Sendable (Data, Int) -> EarlierPicture?
+    _ library: EarlierLibrary, redraw: @Sendable (Data, Int) -> OwnPicture?
   ) async throws -> Int {
     var count = 0
     for trip in missing(from: library) {

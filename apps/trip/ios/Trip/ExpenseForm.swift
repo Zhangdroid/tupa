@@ -22,9 +22,13 @@ struct ExpenseForm: View {
     self.plan = plan
     self.expense = expense
     let known = expense?.purchase
-    _amount = State(initialValue: known.map { amountText($0.totalMinor, $0.currency) } ?? "")
+    let price = about?.details.price
+    _amount = State(
+      initialValue: known.map { amountText($0.totalMinor, $0.currency) }
+        ?? price.map { amountText($0.minor, $0.currency) } ?? "")
     _currency = State(
-      initialValue: known?.currency ?? plan.details.currency ?? preferences.homeCurrency)
+      initialValue: known?.currency ?? price?.currency ?? plan.details.currency
+        ?? preferences.homeCurrency)
     _title = State(initialValue: known?.title ?? about?.title ?? "")
     _day = State(initialValue: (known?.day ?? about?.day ?? Date.now.day(in: plan.timeZone)).date)
     _payer = State(initialValue: known?.payer ?? plan.me?.id ?? plan.people.first?.id ?? "")
@@ -32,14 +36,6 @@ struct ExpenseForm: View {
       initialValue: Set(known?.shares.map(\.participant) ?? plan.people.map(\.id)))
   }
 
-  private var currencies: [String] {
-    var seen: Set<String> = []
-    return
-      ([currency, plan.details.currency, preferences.homeCurrency]
-      + plan.expenses.map(\.purchase.currency) + ["USD", "EUR"]).compactMap(\.self).filter {
-        seen.insert($0).inserted
-      }
-  }
   private var minor: Int? { parseAmount(amount, currency) }
 
   var body: some View {
@@ -63,10 +59,9 @@ struct ExpenseForm: View {
                 .foregroundStyle(.muted).opacity(amount.isEmpty ? 0.6 : 0)
                 .padding(.leading, 7).accessibilityHidden(true)
             }
-          Picker(t("form.money"), selection: $currency) {
-            ForEach(currencies, id: \.self) { Text($0).tag($0) }
-          }
-          .labelsHidden()
+          CurrencyMenu(
+            selection: $currency,
+            likely: [plan.details.currency] + plan.expenses.map(\.purchase.currency))
         }
         TextField(t("form.expenseTitle"), text: $title, prompt: hint("form.expenseExample"))
           .submitLabel(.done)
