@@ -12,21 +12,30 @@ export const Grow = ({ children }: { children: ReactNode }) => {
     const box = outer.current!;
     let last: number | undefined;
     let running: Animation | undefined;
+    const { paddingTop, paddingBottom } = getComputedStyle(box);
+    const padding = parseFloat(paddingTop) + parseFloat(paddingBottom);
     // The height stays automatic, so the content is never cut off when nothing moves.
-    const observer = new ResizeObserver(() => {
+    const follow = () => {
       const from = running?.playState === 'running' ? box.offsetHeight : last;
-      running?.cancel();
-      const to = box.offsetHeight;
+      const to = inner.current!.offsetHeight + padding;
+      if (to === last) return;
       last = to;
+      running?.cancel();
       if (from === undefined || Math.abs(from - to) < 1 || calm()) return;
       running = box.animate([{ height: `${from}px` }, { height: `${to}px` }], {
         duration: MS,
         easing: 'cubic-bezier(0.3, 0.9, 0.25, 1)',
       });
-    });
-    observer.observe(inner.current!);
+    };
+    // Runs before the next frame, so the glass never sees the final height too early.
+    const changes = new MutationObserver(follow);
+    changes.observe(inner.current!, { childList: true, characterData: true, subtree: true });
+    // Fonts and the width of the window also change the height.
+    const size = new ResizeObserver(follow);
+    size.observe(inner.current!);
     return () => {
-      observer.disconnect();
+      changes.disconnect();
+      size.disconnect();
       running?.cancel();
     };
   }, []);
