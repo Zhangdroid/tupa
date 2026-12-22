@@ -1,0 +1,81 @@
+appId: one.tupa.trip
+name: Add a plan and an expense in one line each
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: Say it in one line
+    label: Choose to write one line
+- tapOn:
+    text: What’s the plan.*
+    label: Write a plan the way one would say it
+- inputText: Museum visit tomorrow at 10 AM
+- tapOn:
+    # Not the sentence itself, which has an "at" before the time.
+    text: .*Museum visit[^a]*Tomorrow[^a]*10.*
+    label: It understood the day and the time. Look at the details
+- assertVisible:
+    text: Save
+    label: The form has taken them over
+- tapOn:
+    text: Save
+    label: Save the plan
+- scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
+    element: .*Museum visit.*
+    label: Tomorrow now shows the visit
+- tapOn:
+    text: Add
+    label: Press the plus again
+- tapOn:
+    text: Say it in one line
+    label: Write another line
+- tapOn:
+    text: What’s the plan.*
+    label: Write what a taxi cost
+- inputText: Taxi to the station, 2400 yen
+- assertVisible:
+    text: .*Taxi to the station.*2,400.*
+    label: It understood the price
+- pressKey:
+    key: Enter
+    label: Add the expense at once with the return key
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: Money.*
+          direction: UP
+          timeout: 60000
+          label: Go back to the top of the trip
+- tapOn:
+    text: Money.*
+    label: Open the money of the trip
+- scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
+    element: .*Taxi to the station.*
+    label: The expense is in the list
