@@ -1,5 +1,5 @@
-import { useMatch, useNavigate } from '@tanstack/react-router';
-import { type AddItem, Dock } from '@tupa/controls';
+import { useMatch } from '@tanstack/react-router';
+import { Dock } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useForms } from '../forms/sheets';
 import { openingDay } from '../core/model';
@@ -9,10 +9,9 @@ import { dayInView, DayRail } from '../plan/day-rail';
 export const tripViews = ['plan', 'ideas', 'money', 'list'] as const;
 export type TripViewName = (typeof tripViews)[number];
 
-/** One button to add things. It knows which trip it adds to. On a trip, its days float beside it. */
+/** One button to add things. It knows which trip and which part of it is open. On a trip, its days float beside it. */
 export function AppDock() {
   const t = useTranslations();
-  const navigate = useNavigate();
   const open = useForms();
   const match = useMatch({ from: '/$tripId', shouldThrow: false });
   const inside = useTrip(match?.params.tripId);
@@ -27,31 +26,18 @@ export function AppDock() {
   const [first] = useTrips();
   const now = useTrip(first?.phase.kind === 'now' ? first.record.id : undefined);
   const trip = inside ?? (now?.readOnly ? undefined : now);
-  const quick: AddItem[] = trip
-    ? [
-        { id: 'say', label: t('say.title'), icon: 'chat' },
-        { id: 'stop', label: t('nav.stop'), icon: 'pin' },
-        { id: 'expense', label: t('nav.expense'), icon: 'receipt' },
-        { id: 'idea', label: t('nav.idea'), icon: 'idea' },
-        { id: 'task', label: t('nav.task'), icon: 'list' },
-      ]
-    : [];
+  // One sheet adds everything, so there is nothing to choose before it opens.
   const add = {
-    title: trip ? t('nav.addTo', { title: trip.title }) : t('nav.add'),
-    items: inside
-      ? quick
-      : [...quick.slice(0, 3), { id: 'trip', label: t('nav.trip'), icon: 'plane' as const }],
-    onSelect(id: string) {
-      if (id === 'trip') open({ kind: 'trip' });
-      if (!trip) return;
-      const params = { tripId: trip.record.id };
+    title: t('nav.add'),
+    items: [{ id: 'add', label: t('nav.add'), icon: 'plus' as const }],
+    onSelect() {
+      if (!trip) return open({ kind: 'trip' });
       const day = inside ? dayInView(inside) : openingDay(trip);
-      if (id === 'say') open({ kind: 'say', trip, day });
-      if (id === 'stop') open({ kind: 'stop', trip, day });
-      if (id === 'idea') open({ kind: 'stop', trip });
-      if (id === 'expense') open({ kind: 'expense', trip });
-      if (id === 'task')
-        void navigate({ to: '/$tripId', params, search: { view: 'list', add: true } });
+      // Whoever looks at the ideas or at the money adds to them.
+      if (match?.search.view === 'ideas') open({ kind: 'add', trip });
+      else if (match?.search.view === 'money') open({ kind: 'add', trip, as: 'expense' });
+      else if (match?.search.view === 'list') open({ kind: 'add', trip, day, as: 'task' });
+      else open({ kind: 'add', trip, day, home: !inside });
     },
   };
 

@@ -1,20 +1,6 @@
 /* Screens of Sample. Controls, settings and forms bring their own styles. */
-.home {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: calc(22px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-left))
-    calc(118px + env(safe-area-inset-bottom));
-}
-.home > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18px;
-}
-.home > header p {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--t-muted);
+.a-home {
+  --a-width: 720px;
 }
 .days,
 .days section {
@@ -52,7 +38,7 @@
 /* The picture stands between the title and the words, with the same room above and below. */
 .none > :first-child {
   height: min(46svh, 480px);
-  margin: 28px calc(-1 * max(20px, env(safe-area-inset-left)));
+  margin: 28px calc(-1 * var(--a-side));
 }
 .none > :last-child {
   display: grid;

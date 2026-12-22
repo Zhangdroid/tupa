@@ -4,14 +4,17 @@ import { accountMessages } from './messages';
 import { colorsKey, preferences } from './preferences';
 import { usePreferences } from './use-preferences';
 
-/** The Tupa mark and name, which lead to the start page of the server. Children sit at the end. */
-export const Brand = ({ children }: { children?: ReactNode }) => {
+/**
+ * The Tupa mark and name, which lead to the start page of the server. An app adds its own name.
+ * Children sit at the end.
+ */
+export const Brand = ({ app, children }: { app?: string; children?: ReactNode }) => {
   const dark = usePrefersDark();
   return (
     <div className="ta-brand">
-      <a href="/" aria-label="Tupa">
+      <a href="/" aria-label={app ? `Tupa ${app}` : 'Tupa'}>
         <img src={dark ? '/icon-dark.svg' : '/icon.svg'} alt="" width="40" height="40" />
-        <span>Tupa</span>
+        <span>Tupa{app && <span> {app}</span>}</span>
       </a>
       {children}
     </div>

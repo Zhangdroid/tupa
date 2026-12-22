@@ -2,18 +2,14 @@ import { Checkbox, Icon, IconButton, TextField, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Living } from '@tupa/app-web/moment';
 import { useRecords } from '@tupa/app-web/records';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { TaskRecord, TripView } from '../core/model';
 
 /** Things to do before leaving. The field stays ready, so several can be typed in a row. */
-export function List({ trip, focus }: { trip: TripView; focus: boolean }) {
+export function List({ trip }: { trip: TripView }) {
   const t = useTranslations();
   const store = useRecords();
   const [text, setText] = useState('');
-  const field = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (focus) field.current?.focus({ preventScroll: true });
-  }, [focus]);
 
   const add = async () => {
     const title = text.trim();
@@ -75,7 +71,6 @@ export function List({ trip, focus }: { trip: TripView; focus: boolean }) {
           }}
         >
           <TextField
-            ref={field}
             label={t('list.placeholder')}
             value={text}
             maxLength={300}

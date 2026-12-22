@@ -1,0 +1,347 @@
+import SwiftUI
+import TripCore
+import TupaAppUI
+import TupaRecords
+import TupaTokens
+import TupaUI
+
+/// Everything that is added to a trip starts here. A line, written or said, fills in the form below
+/// it. The same form can be filled in by hand, and what someone chose by hand stays.
+struct AddSheet: View {
+  let plan: TripPlan
+  /// It stands on the first screen, where a new trip can be started too.
+  let isHome: Bool
+  @Environment(RecordStore.self) private var store
+  @Environment(Router.self) private var router
+  @Environment(Toasts.self) private var toasts
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var text = ""
+  /// Its facts are in the fields already, so it only is a name now.
+  @State private var settled = ""
+  /// The words from which the name was made.
+  @State private var whole = ""
+  /// Another sentence begins, and what the one before said will no longer count.
+  @State private var anew = false
+  @State private var chosen: AddKind?
+  @State private var known: AddKind?
+  @State private var stopLayers: Layers<StopValues>
+  @State private var expenseLayers: Layers<ExpenseValues>
+  /// The form opens as soon as there is something to put in it.
+  @State private var shown: Bool
+  @State private var height: PresentationDetent
+  /// What was there before someone spoke.
+  @State private var before = ""
+  @State private var voice: Dictation
+  @State private var example = 0
+  @FocusState private var typing: Bool
+
+  init(
+    plan: TripPlan, day: Day?, time: String? = nil, as kind: AddKind? = nil, isHome: Bool = false
+  ) {
+    (self.plan, self.isHome) = (plan, isHome)
+    _chosen = State(initialValue: kind)
+    _stopLayers = State(initialValue: Layers(StopValues(plan, day: day, time: time)))
+    _expenseLayers = State(initialValue: Layers(ExpenseValues(plan)))
+    let opens = time != nil || (kind != nil && kind != .task)
+    _shown = State(initialValue: opens)
+    _height = State(initialValue: opens ? .large : .medium)
+    _voice = State(initialValue: Dictation(locale: formats.clocks))
+  }
+
+  // MARK: What the line says
+
+  private var draft: Draft? { text == settled ? nil : readSentence(text, context) }
+  private var filled: Filled { Filled(draft, before: known) }
+  private var kind: AddKind? { chosen ?? filled.kind ?? known }
+  private var stop: Layers<StopValues> {
+    var form = stopLayers
+    form.read = filled.stop
+    if case .stop(let kind) = kind { form[\.kind] = kind }
+    return form
+  }
+  private var expense: Layers<ExpenseValues> {
+    var form = expenseLayers
+    form.read = filled.expense
+    return form
+  }
+  /// Words whose meaning is in the fields go. A flight without other words is called by its number.
+  private var name: String {
+    let whole = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let draft, kind != .task else { return whole }
+    return switch draft {
+    case .stop(let stop), .idea(let stop): stop.title.isEmpty ? stop.number ?? "" : stop.title
+    case .expense(let expense): expense.title
+    }
+  }
+  private var context: SentenceContext {
+    let me = plan.me ?? plan.people.first
+    let order = DateFormatter.dateFormat(
+      fromTemplate: "Md", options: 0, locale: formats.clocks)
+    return SentenceContext(
+      today: Date.now.day(in: plan.timeZone), startDay: plan.details.startDay,
+      endDay: plan.details.endDay, currency: plan.details.currency ?? preferences.homeCurrency,
+      people: ([me].compactMap(\.self) + plan.people.filter { $0.id != me?.id })
+        .map { .init(id: $0.id, name: $0.name) },
+      monthFirst: order?.first == "M")
+  }
+
+  private func settle() {
+    // Without a name the words stay, so that nobody wonders where they went.
+    guard draft != nil, kind != .task, !name.isEmpty else { return }
+    whole = text
+    let (name, kind) = (name, filled.kind)
+    var (stop, expense) = (stop, expense)
+    stop.settle()
+    expense.settle()
+    (stopLayers, expenseLayers) = (stop, expense)
+    if let kind { known = kind }
+    write(name)
+  }
+  /// What someone chooses by hand comes after what they wrote.
+  private func choose(_ next: AddKind) {
+    settle()
+    if next == .task, text == settled, !whole.isEmpty { text = whole }
+    chosen = next
+  }
+  /// New words are newer than the choices made by hand.
+  private func listen(to filled: Filled) {
+    if anew, filled.speaks {
+      (anew, known) = (false, nil)
+      stopLayers.forget()
+      expenseLayers.forget()
+    }
+    stopLayers.read = filled.stop
+    expenseLayers.read = filled.expense
+    stopLayers.giveWay()
+    expenseLayers.giveWay()
+  }
+  /// A name without anything to read in it.
+  private func write(_ name: String) { (settled, text) = (name, name) }
+
+  // MARK: The sheet
+
+  private var listening: Bool { voice.phase == .listening }
+
+  var body: some View {
+    let kind = kind
+    let filled = filled
+    FormSheet(
+      isHome ? t("nav.addTo", ["title": plan.title]) : t("add.title"),
+      labels: FormLabels(
+        cancel: t("common.cancel"), save: t("common.add"), delete: t("common.delete"),
+        failed: t("common.saveFailed")),
+      ready: !name.isEmpty && (kind != .expense || expense.values.isReady), save: save
+    ) {
+      Section {
+        line
+      } footer: {
+        if let status {
+          HStack(spacing: 8) {
+            if listening {
+              Image(systemName: "waveform")
+                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion)
+                .accessibilityHidden(true)
+            }
+            Text(status)
+          }
+          .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+          .transition(.opacity)
+        }
+      }
+      Section {
+        KindGrid(kinds: AddKind.all, columns: 4, chosen: kind, choose: choose)
+      }
+      .listRowInsets(.init()).listRowBackground(Color.clear)
+      if shown, kind == .expense {
+        ExpenseFields(plan: plan, form: Binding(
+            get: { expense },
+            set: {
+              expenseLayers = $0
+              settle()
+            }))
+      } else if shown, kind != .task {
+        StopFields(
+          plan: plan, known: nil, form: Binding(
+            get: { stop },
+            set: {
+              stopLayers = $0
+              settle()
+            }),
+          title: Binding(get: { text }, set: write))
+      }
+      if isHome, !shown {
+        Section {
+          Button(t("nav.trip")) {
+            Task {
+              await closeSheets()
+              router.form = .trip(nil)
+            }
+          }
+          .frame(maxWidth: .infinity)
+        }
+        .listRowBackground(Color.clear)
+      }
+    }
+    .animation(TupaTokens.Motion.morph, value: shown)
+    .animation(TupaTokens.Motion.morph, value: kind)
+    .animation(TupaTokens.Motion.morph, value: status)
+    .presentationDetents([.medium, .large], selection: $height)
+    .onDisappear { voice.cancel() }
+    .onChange(of: voice.text) {
+      guard !voice.text.isEmpty else { return }
+      let own = Filled(readSentence(voice.text, context), before: nil)
+      // "With Mia" goes on. "Museum on Saturday" is something else.
+      let other = known != nil && own.speaks && !own.title.isEmpty
+      if other { anew = true }
+      let words = other ? [voice.text] : [before, voice.text]
+      text = words.filter { !$0.isEmpty }.joined(separator: " ")
+      // The last words may come after the end.
+      if !listening { settle() }
+    }
+    .onChange(of: listening) { if !listening { settle() } }
+    .onChange(of: typing) { if !typing, !listening { settle() } }
+    // A to-do keeps all its words. Once it becomes a plan, they go to their fields.
+    .onChange(of: kind) { if !typing, !listening { settle() } }
+    .onChange(of: kind != .task && (chosen != nil || filled.speaks)) { _, has in if has { open() } }
+    // Someone who pauses has written something worth a form.
+    .task(id: text) {
+      guard !shown, !text.isEmpty, !listening else { return }
+      try? await Task.sleep(for: .seconds(0.7))
+      if !Task.isCancelled { open() }
+    }
+    .sensoryFeedback(.selection, trigger: listening)
+    .task(id: text.isEmpty) {
+      while text.isEmpty, !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(3))
+        if !Task.isCancelled { withAnimation(.easeInOut(duration: 0.35)) { example += 1 } }
+      }
+    }
+  }
+
+  private func open() {
+    guard kind != .task else { return }
+    (shown, height) = (true, .large)
+  }
+
+  private var prompt: String {
+    if listening { return t("add.speak") }
+    switch chosen {
+    case .expense: return t("form.expenseExample")
+    case .task: return t("add.taskExample")
+    case .stop(let kind): return t("example.\(kind.rawValue)")
+    case nil:
+      let examples = t("say.examples").split(separator: "|").map(String.init)
+      return examples[example % examples.count]
+    }
+  }
+
+  private var line: some View {
+    let label = t(kind == .expense ? "form.expenseTitle" : "say.label")
+    return HStack(spacing: 12) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(label).font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted)
+          .accessibilityHidden(true)
+        TextField("", text: $text, axis: .vertical)
+          .accessibilityLabel(label)
+          .accessibilityHint(prompt)
+          .font(tupaFont(18))
+          .lineLimit(1...4).focused($typing).submitLabel(.done).autocorrectionDisabled()
+          .disabled(listening)
+          .overlay(alignment: .topLeading) {
+            if text.isEmpty {
+              Text(prompt).font(tupaFont(18)).foregroundStyle(.muted)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .id(prompt).transition(.opacity)
+                .allowsHitTesting(false).accessibilityHidden(true)
+            }
+          }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .contentShape(.rect)
+      .onTapGesture { typing = true }
+      if voice.able { microphone }
+    }
+    .padding(.vertical, 4)
+    .onChange(of: text) { old, _ in
+      if typing, replaces(text, settled) { anew = true }
+      if text != settled, text != old { listen(to: filled) }
+      // A link from an assistant can be pasted here as well.
+      if LinkContent.isLink(text) {
+        let link = OpenedLink(text)
+        Task {
+          await closeSheets()
+          router.form = nil
+          router.opened = link
+        }
+        return
+      }
+      // Typing ends what was said, so late words don't replace it.
+      if typing, voice.phase != .idle || !voice.text.isEmpty { voice.cancel() }
+      guard text.contains("\n") else { return }
+      // The return key ends the line, because a sentence has only one.
+      text = text.replacing("\n", with: " ").trimmingCharacters(in: .whitespaces)
+      typing = false
+    }
+  }
+
+  private var microphone: some View {
+    Button {
+      if listening { return voice.stop() }
+      typing = false
+      settle()
+      before = text.trimmingCharacters(in: .whitespaces)
+      Task { await voice.start() }
+    } label: {
+      ZStack {
+        TupaIconView(.mic).frame(width: 24, height: 24)
+          .scaleEffect(listening ? 0.3 : 1).opacity(listening ? 0 : 1)
+        RoundedRectangle(cornerRadius: 4).frame(width: 14, height: 14)
+          .scaleEffect(listening ? 1 : 0.3).opacity(listening ? 1 : 0)
+      }
+      .foregroundStyle(listening ? .onInk : .ink)
+      .frame(width: 48, height: 48)
+      .background(listening ? AnyShapeStyle(.ink) : AnyShapeStyle(.formField), in: .circle)
+      .contentShape(.rect)
+      .animation(reduceMotion ? nil : TupaTokens.Motion.lift, value: listening)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(t(listening ? "say.stop" : "say.listen"))
+  }
+
+  private var status: String? {
+    switch voice.phase {
+    case .idle: text.isEmpty && !shown ? t(voice.able ? "add.hint" : "add.hintTyped") : nil
+    case .listening: t("say.listening")
+    case .failed: t("say.unheard")
+    case .refused: t("say.refused")
+    }
+  }
+
+  private func save() throws -> String? {
+    let name = name
+    if name.isEmpty {
+      let empty = kind == .expense ? "error.expense" : "add.missing"
+      return t(text.isEmpty ? empty : "add.nameless")
+    }
+    switch kind {
+    case .task:
+      try store.addTask(name, to: plan.trip)
+      toasts.show(t("add.toList"))
+    case .expense:
+      switch expense.values.input(title: name) {
+      case .failure(let problem): return problem.text
+      case .success(let input): try store.saveExpense(input, in: plan.trip)
+      }
+      toasts.show(t("add.toMoney"))
+    default:
+      switch stop.values.input(title: name, in: plan) {
+      case .failure(let problem): return problem.text
+      case .success(let input):
+        router.show(try store.saveStop(input, in: plan.trip), of: plan)
+        toasts.show(
+          input.day.map { t("add.toDay", ["day": formats.day($0)]) } ?? t("add.toIdeas"))
+      }
+    }
+    return nil
+  }
+}

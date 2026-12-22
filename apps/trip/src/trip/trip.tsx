@@ -49,7 +49,7 @@ export function Trip() {
   const formats = useFormats();
   const open = useForms();
   const { tripId } = route.useParams();
-  const { view, day, add } = route.useSearch();
+  const { view, day } = route.useSearch();
   const navigate = useNavigate();
   const trip = useTrip(tripId);
 
@@ -245,7 +245,7 @@ export function Trip() {
           )}
           {view === 'list' && (
             <Card>
-              <List trip={trip} focus={add ?? false} />
+              <List trip={trip} />
             </Card>
           )}
           {foot}

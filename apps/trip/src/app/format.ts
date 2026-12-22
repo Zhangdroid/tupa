@@ -95,8 +95,8 @@ export function useFormats() {
       facts(trip: TripSummary, company = true) {
         const { startDay, endDay } = trip.details;
         const names = trip.destinations.map(({ name }) => name);
-        // The name of the trip often says it already.
-        const told = names.length === 1 && trip.title.includes(names[0]!);
+        // The name of the trip often says them already.
+        const told = names.every((name) => trip.title.includes(name));
         return [
           !told && names.join(this.comma),
           startDay && this.range(startDay, endDay ?? startDay),
