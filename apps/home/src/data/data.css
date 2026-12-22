@@ -411,6 +411,8 @@
 }
 .thd-readers li {
   display: flex;
+  /* A long button, as in German, goes below the words instead of squeezing them. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 14px;
   font-weight: 600;
@@ -430,11 +432,12 @@
   display: block;
 }
 .thd-readers li > span {
-  flex: 1;
+  flex: 1 0 120px;
   min-width: 0;
 }
 .thd-readers .t-hold {
   flex: none;
+  margin-left: auto;
 }
 .thd-inside {
   display: flex;

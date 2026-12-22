@@ -30,8 +30,7 @@
     "new": "Nouveau voyage",
     "empty": "Prochaine destination ?",
     "emptyBody": "Commencez par un lieu. Les dates peuvent attendre.",
-    "past": "Déjà visités",
-    "upcoming": "À venir"
+    "past": "Déjà visités"
   },
   "earlier": {
     "section": "De l’ancien Trip",
@@ -391,7 +390,9 @@
       "offline": "Pas de connexion à {maker}. Réessayez plus tard ou écrivez-le.",
       "online": "Parler via {maker}",
       "onlineNote": "Votre voix quitte alors cet appareil.",
-      "asking": "Autorisez le micro quand votre navigateur le demande."
+      "asking": "Autorisez le micro quand votre navigateur le demande.",
+      "slow": "Le téléchargement est lent. Écrivez en attendant, ou parlez via {maker}.",
+      "waiting": "Le micro n’est pas encore là. Cherchez une question près de la barre d’adresse, ou autorisez le navigateur dans les réglages de l’appareil."
     }
   },
   "who": {

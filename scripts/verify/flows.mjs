@@ -17,7 +17,8 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { film: { type: 'string' }, root: { type: 'string', default: 'dist/demo' } },
 });
-const patience = 8000;
+// Reading a photo in one flow can hold up the other for seconds, on a computer without a graphics card.
+const patience = 20_000;
 
 const template = 'scripts/new-app/template';
 const places = new Map(readdirSync('apps').map((app) => [app, join('apps', app)]));
@@ -104,7 +105,7 @@ const commands = {
     await page.keyboard.type(String(value?.text ?? value), { delay: 45 });
   },
   async pressKey({ page }, value) {
-    await page.keyboard.press(value.key ?? value);
+    await page.keyboard.press(value.key ?? textOf(value));
   },
   async assertVisible({ page }, value) {
     await (await find(page, textOf(value))).scrollIntoViewIfNeeded({ timeout: patience });

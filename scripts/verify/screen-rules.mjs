@@ -117,6 +117,64 @@ export function findProblems({ end = false } = {}) {
       );
   }
 
+  // Cards that lead somewhere are equals: one height for all of a list, and their titles on one line.
+  const lists = new Map();
+  for (const card of scope.querySelectorAll('a[href] > .t-card')) {
+    const list = card.parentElement.parentElement;
+    if (card.checkVisibility()) lists.set(list, [...(lists.get(list) ?? []), card]);
+  }
+  for (const cards of lists.values()) {
+    const heights = cards.map((card) => card.getBoundingClientRect().height);
+    const [low, high] = [Math.min(...heights), Math.max(...heights)];
+    if (high - low > 1)
+      add(
+        'Cards of different heights',
+        cards[heights.indexOf(low)],
+        `${Math.round(low)} pixels beside ${Math.round(high)}`,
+      );
+    const rows = new Map();
+    for (const card of cards) {
+      const title = card.querySelector('h2, h3');
+      // A title alone stands in the middle.
+      if (!title?.nextElementSibling?.textContent.trim()) continue;
+      const row = Math.round(card.getBoundingClientRect().top);
+      const top = title.getBoundingClientRect().top;
+      const first = rows.get(row) ?? top;
+      rows.set(row, first);
+      if (Math.abs(top - first) > 1)
+        add(
+          'Titles of a row at different heights',
+          card,
+          `${Math.round(top - first)} pixels apart`,
+        );
+    }
+  }
+
+  // On the first screen of an app, the mark, the title and the cards begin and end on the same lines.
+  const home = scope.querySelector('.a-home');
+  if (home) {
+    const inner = (element) => {
+      const { paddingLeft, paddingRight } = style(element);
+      const box = element.getBoundingClientRect();
+      return [box.left + parseFloat(paddingLeft), box.right - parseFloat(paddingRight)];
+    };
+    const [left, right] = inner(home.querySelector('main'));
+    for (const part of home.querySelectorAll(':scope > .ta-brand, :scope > footer')) {
+      const [from, to] = inner(part);
+      if (Math.abs(from - left) > 1 || Math.abs(to - right) > 1)
+        add('Not on the edges of the page', part, `${Math.round(from)} beside ${Math.round(left)}`);
+    }
+    // Cards fill their block: every row ends at the right edge, with no hole in it.
+    for (const block of home.querySelectorAll('.posters')) {
+      const cards = [...block.children].map((card) => card.getBoundingClientRect());
+      const area = block.getBoundingClientRect();
+      const gap = parseFloat(style(block).columnGap) || 0;
+      const filled = cards.reduce((sum, card) => sum + (card.width + gap) * (card.height + gap), 0);
+      if (Math.abs(filled - (area.width + gap) * (area.height + gap)) > area.width)
+        add('A hole between the cards', block, `${cards.length} cards`);
+    }
+  }
+
   // A picture in grains needs air. Its grains fly a little beyond its place.
   for (const picture of scope.querySelectorAll('[data-scene]')) {
     const box = picture.getBoundingClientRect();

@@ -512,6 +512,10 @@
   letter-spacing: -0.02em;
   text-decoration: none;
 }
+/* The house is strong, the room in it steps back. */
+.ta-brand a > span > span {
+  font-weight: 430;
+}
 .ta-brand img {
   display: block;
   border-radius: 11px;

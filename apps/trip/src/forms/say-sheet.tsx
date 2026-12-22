@@ -155,7 +155,7 @@ export function SaySheet({
         </p>
       )}
       <Grow>
-        {(voice.state === 'fetching' || voice.state === 'missing') && (
+        {(voice.state === 'fetching' || voice.state === 'slow' || voice.state === 'missing') && (
           <div className="say-online">
             <Button onClick={voice.startOnline}>
               {t('say.voice.online', { maker: voice.maker! })}
