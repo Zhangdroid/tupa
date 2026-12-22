@@ -209,7 +209,7 @@ private struct MovingTitle: View {
 
   var body: some View {
     let along = compact ? 1 : min(1, max(0, place.top / 72))
-    func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * along }
+    let mix: (CGFloat, CGFloat) -> CGFloat = { a, b in a + (b - a) * along }
     let scale = mix(1, 18.0 / 30)
     let faces: CGFloat = plan.people.count > 2 ? 102 : plan.people.count > 1 ? 72 : 44
     let room = mix(width - 64, width - 72 - 16 - faces - 10 - 44 - 12)
