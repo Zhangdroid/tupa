@@ -86,6 +86,22 @@ An app can draw its own WebGL picture behind an element with `addScene(element, 
 - The controls contain no words of their own. Pass labels in the language of the app.
 - They render on a server. The glass appears once the page is running.
 
+### Forms
+
+Do not use the browser's own date, time, select or `datalist` in an app. These controls open one popup under the field, on a page and in a sheet. Escape closes only the popup.
+
+| Control            | For                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------- |
+| `DateField`        | One day. `marked` puts a dot under days that matter, such as the days of a trip                   |
+| `DateRangeField`   | A first and a last day over one calendar. `summary` says how long it is                           |
+| `TimeField`        | A time, picked or typed (930, 9:30, 9pm). With `from` it offers lengths and shows the duration    |
+| `SelectField`      | One choice from a list                                                                            |
+| `SuggestField`     | Text with suggestions. The app searches and passes `items`, `busy` and a `note` such as a source  |
+| `SuggestListField` | Several choices in one field, in an order the person can change by dragging or with Alt and arrow |
+| `IconChoice`       | One kind out of a few, each with an icon. Only the chosen one has its light on                    |
+
+Days are `YYYY-MM-DD` and times `HH:MM`, both without a time zone, and an empty string means not set. `locale` decides the first day of the week, the names, and 12 or 24 hours. [The plan form](preview/src/plan.tsx) in the preview uses all of them.
+
 [The preview](preview/src/routes/index.tsx) uses every control and is an example of a TanStack Start app for Cloudflare. It stays on version 1 of `@cloudflare/vite-plugin`, which reads `wrangler.jsonc` like the server does. Version 2 needs a different config file.
 
 ### Change pages

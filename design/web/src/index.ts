@@ -22,10 +22,21 @@ export {
   type IconButtonProps,
 } from './controls/button';
 export {
+  Calendar,
+  type CalendarProps,
+  DateField,
+  type DateFieldProps,
+  type DateRange,
+  DateRangeField,
+  type DateRangeFieldProps,
+} from './controls/calendar';
+export {
   Checkbox,
   type CheckboxProps,
   Chip,
   type ChipProps,
+  IconChoice,
+  type IconChoiceProps,
   RadioGroup,
   type RadioGroupProps,
 } from './controls/choice';
@@ -46,9 +57,18 @@ export { Grow } from './controls/grow';
 export { Menu, type MenuItem, type MenuProps } from './controls/menu';
 export { PageSwitch, type PageSwitchProps } from './controls/page';
 export { type Choice, Segmented, type SegmentedProps } from './controls/segmented';
+export { SelectField, type SelectFieldProps, type SelectItem } from './controls/select';
 export { Sheet, type SheetProps } from './controls/sheet';
 export { Progress, Slider, type SliderProps } from './controls/slider';
 export { Stage, type StageProps, usePrefersDark } from './controls/stage';
 export { RollingNumber, Stepper, type StepperProps } from './controls/stepper';
+export {
+  SuggestField,
+  type SuggestFieldProps,
+  type Suggestion,
+  SuggestListField,
+  type SuggestListFieldProps,
+} from './controls/suggest';
 export { Bar, Card } from './controls/surface';
 export { Switch, type SwitchProps, SwitchRow, type SwitchRowProps } from './controls/switch';
+export { TimeField, type TimeFieldProps } from './controls/time';

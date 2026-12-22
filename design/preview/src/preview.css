@@ -261,3 +261,14 @@ code {
   display: grid;
   gap: 14px;
 }
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (min-width: 760px) {
+  .plan {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}

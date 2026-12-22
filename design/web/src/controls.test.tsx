@@ -4,23 +4,30 @@ import {
   AsyncButton,
   Checkbox,
   Chip,
+  DateField,
+  DateRangeField,
   Dock,
   Grow,
   HoldButton,
   Icon,
   IconButton,
+  IconChoice,
   Menu,
   Progress,
   RadioGroup,
   SearchField,
   Segmented,
+  SelectField,
   Sheet,
   Slider,
   Stage,
   Stepper,
+  SuggestField,
+  SuggestListField,
   SwitchRow,
   TextArea,
   TextField,
+  TimeField,
 } from './index';
 
 const items = [
@@ -60,6 +67,37 @@ test('every control renders on a server without a document', () => {
       <TextField label="Mail" error="Not an address" />
       <TextArea label="Notes" />
       <SearchField label="Search" clearLabel="Clear" />
+      <SelectField label="Day" items={items} value="b" />
+      <DateField label="Date" locale="en" defaultValue="2047-04-05" />
+      <DateRangeField
+        startLabel="From"
+        endLabel="To"
+        locale="en"
+        defaultValue={{ start: '2027-04-05', end: '2027-04-09' }}
+        summary={() => '4 nights'}
+      />
+      <TimeField label="Ends" locale="en-GB" from="09:00" defaultValue="10:30" />
+      <SuggestField
+        label="Place"
+        value="Kyo"
+        onValueChange={nothing}
+        items={[{ id: '1', title: 'Kyoto' }]}
+        onPick={nothing}
+      />
+      <SuggestListField
+        label="Places"
+        values={[{ id: '1', title: 'Kyoto' }]}
+        onValuesChange={nothing}
+        query=""
+        onQueryChange={nothing}
+        items={[]}
+        removeLabel={(title) => `Remove ${title}`}
+      />
+      <IconChoice
+        aria-label="Kind"
+        items={[{ value: 'stay', label: 'Stay', icon: 'bed' }]}
+        defaultValue="stay"
+      />
       <Grow>content</Grow>
       <Menu aria-label="Sort" items={items} defaultValue="b" />
       <Sheet open={false} onOpenChange={nothing} title="Sharing">
@@ -70,6 +108,10 @@ test('every control renders on a server without a document', () => {
   expect(html).toContain('Hold to delete');
   expect(html).toContain('aria-checked="true"');
   expect(html).toContain('aria-invalid="true"');
+  expect(html).toContain('Apr 5, 2047');
+  expect(html).toContain('4 nights');
+  expect(html).toContain('1.5 hr');
+  expect(html).toContain('aria-label="Remove Kyoto"');
   expect(html).toContain('aria-valuenow="50"');
   expect(html).toContain('<span>1</span></span><span><span>2</span>');
 });
