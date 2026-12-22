@@ -25,9 +25,13 @@ if (process.env.TUPA_ORIGIN) {
   const origin = new URL(process.env.TUPA_ORIGIN);
   if (origin.protocol !== 'https:' || origin.origin !== process.env.TUPA_ORIGIN)
     throw Error('Use a canonical HTTPS origin');
+  // The web apps bring the page where ChatGPT and Claude ask for access.
+  const connectPage =
+    process.env.TUPA_CONNECT_PAGE || (sandbox ? origin.origin + '/connect' : undefined);
   config.vars = {
     TUPA_ORIGIN: origin.origin,
-    ...(sandbox ? { TUPA_SANDBOX: 'true', TUPA_CONNECT_PAGE: origin.origin + '/connect' } : {}),
+    ...(sandbox ? { TUPA_SANDBOX: 'true' } : {}),
+    ...(connectPage ? { TUPA_CONNECT_PAGE: connectPage } : {}),
   };
   // Wrangler creates the DNS record and certificate for an own domain. The
   // zone must already be in the same Cloudflare account.

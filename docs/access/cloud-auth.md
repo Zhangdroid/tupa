@@ -34,7 +34,7 @@ A signed-in device calls `POST /v1/auth/device/pair` and shows the server's addr
 
 ## First setup in a browser
 
-`GET /v1/auth/setup` returns `{open,sandbox}` to anyone. `open` is true until the first account exists. The operator exchanges the setup key for a ticket with `POST /v1/auth/setup`, and gives the owner the link `https://my.example.com/setup#<ticket>`. The ticket is in the fragment, so it is not sent in the page request. Add `--link` to `node scripts/setup.mjs` to print the link. It works for ten minutes, and a new one can be made until an account exists.
+`GET /v1/auth/setup` returns `{open,sandbox}` to anyone. `open` is true until the first account exists. The operator exchanges the setup key for a ticket with `POST /v1/auth/setup`, and gives the owner the link `https://my.example.com/setup#<ticket>`. The ticket is in the fragment, so it is not sent in the page request. Add `--link` to `node scripts/setup.mjs` to print the link. It works for ten minutes, or for a day with `--link --day`. A new one can be made until an account exists. Anyone who has the link can become the owner, so send it only to that person.
 
 ## Passkeys
 

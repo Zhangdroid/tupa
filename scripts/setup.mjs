@@ -12,6 +12,9 @@ const worker = process.argv.includes('--worker');
 const nas = process.argv.includes('--nas');
 // Prints a link to the setup page instead of asking for the account here.
 const link = process.argv.includes('--link');
+// Keeps that link open for a day, for a person who opens it later.
+const day = process.argv.includes('--day');
+if (day && !link) throw Error('--day belongs to --link.');
 if ([dev, worker, nas].filter(Boolean).length > 1) throw Error('Select one setup target.');
 const config =
   dev || worker ? JSON.parse(await readFile('server/wrangler.generated.json', 'utf8')) : null;
@@ -92,16 +95,20 @@ async function credentials() {
 }
 
 // The short-lived ticket proves that setup is still open before asking for a password.
-const res = await post('setup', { bootstrap });
+const res = await post('setup', { bootstrap, ...(day ? { minutes: 24 * 60 } : {}) });
 if (res.status === 409) {
   console.log('Already initialized at ' + origin);
   process.exit(0);
 }
 if (!res.ok) throw Error('Setup unavailable for ' + origin + ' (HTTP ' + res.status + ').');
-const { ticket } = await res.json();
+const { ticket, expires } = await res.json();
 if (!/^[a-f0-9]{64}$/.test(ticket)) throw Error('Invalid setup ticket');
 if (link) {
-  console.log('Open this link within 10 minutes to create the owner account:');
+  const time = new Date(expires).toLocaleString('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'long',
+  });
+  console.log(`Open this link before ${time} to create the owner account:`);
   console.log(origin + '/setup#' + ticket);
   process.exit(0);
 }
