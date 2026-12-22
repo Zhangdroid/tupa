@@ -1112,6 +1112,10 @@ html:not(:has(dialog[open])) .t-dock {
 html:not(:has(dialog[open])) .t-glass-top {
   view-transition-name: t-glass;
 }
+/* A name has to be unique, so only the ground of the page itself has one. */
+.ta-page > .t-ground {
+  view-transition-name: t-ground;
+}
 ::view-transition-group(*) {
   animation: none;
 }
