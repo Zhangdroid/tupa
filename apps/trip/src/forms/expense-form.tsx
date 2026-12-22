@@ -1,6 +1,7 @@
 import { Chip, DateField, SelectField, TextField, toast, useField } from '@tupa/controls';
 import { Choices, FormSheet } from '@tupa/app-web/form';
-import { useLocale, useTranslations } from '@tupa/app-web/i18n';
+import { homeCurrency } from '@tupa/account/preferences';
+import { useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { useState } from 'react';
 import { useFormats } from '../app/format';
@@ -24,11 +25,11 @@ export function ExpenseForm({
   about?: Stop;
 }) {
   const t = useTranslations();
-  const locale = useLocale();
+  const region = useRegion();
   const formats = useFormats();
   const store = useRecords();
   const before = record?.payload.purchase;
-  const home = locale.startsWith('zh') ? 'CNY' : 'USD';
+  const home = homeCurrency();
   const people = trip.people;
 
   const [currency, setCurrency] = useState(before?.currency ?? trip.details.currency ?? home);
@@ -112,7 +113,7 @@ export function ExpenseForm({
         label={t('form.when')}
         value={day}
         onValueChange={setDay}
-        locale={locale}
+        locale={region}
         marked={trip.days.map((item) => item.day)}
       />
       {people.length > 1 && (

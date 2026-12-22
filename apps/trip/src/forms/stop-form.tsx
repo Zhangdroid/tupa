@@ -11,7 +11,7 @@ import {
   useField,
 } from '@tupa/controls';
 import { Choices, FieldPair, FormSheet } from '@tupa/app-web/form';
-import { useLocale, useTranslations, withRegion } from '@tupa/app-web/i18n';
+import { useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { usePlaces } from '@tupa/app-web/world';
 import type { ItineraryDetails } from '@tupa/schemas/trip';
@@ -42,7 +42,7 @@ export function StopForm({
   idea?: IdeaRecord;
 }) {
   const t = useTranslations();
-  const locale = useLocale();
+  const region = useRegion();
   const formats = useFormats();
   const store = useRecords();
   const before = stop?.payload;
@@ -223,14 +223,14 @@ export function StopForm({
             label={t('form.time')}
             value={time}
             onValueChange={setTime}
-            locale={withRegion(locale)}
+            locale={region}
             clearLabel={t('trip.anytime')}
           />
           <TimeField
             label={t('form.endTime')}
             value={endTime}
             onValueChange={setEndTime}
-            locale={withRegion(locale)}
+            locale={region}
             from={stay ? undefined : time || undefined}
             clearLabel={t('form.noEnd')}
           />

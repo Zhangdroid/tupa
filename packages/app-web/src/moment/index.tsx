@@ -1,5 +1,7 @@
+import { usesFahrenheit } from '@tupa/account/preferences';
 import type { WeatherCondition } from '@tupa/schemas/world';
 import { useEffect, useRef, type CSSProperties } from 'react';
+import { useRegion, withRegion } from '../i18n';
 
 export { DaySky } from './day-sky';
 
@@ -94,13 +96,9 @@ export function warmth(celsius: number) {
   return 0;
 }
 
-const fahrenheit = (locale: string) =>
-  /-(US|LR|KY|BS|PW|FM|MH)$/.test(
-    new Intl.Locale(locale).maximize().toString().replace(/-u-.*/, ''),
-  );
-/** In the unit people of this region think in. */
-export function degreesText(celsius: number) {
-  const value = fahrenheit(navigator.language) ? (celsius * 9) / 5 + 32 : celsius;
+/** In the unit that the person chose, or the one of their region. */
+export function degreesText(celsius: number, locale = withRegion(navigator.language)) {
+  const value = usesFahrenheit(locale) ? (celsius * 9) / 5 + 32 : celsius;
   // A minus sign, and no minus zero.
   return `${Math.round(value) + 0}°`.replace('-', '−');
 }
@@ -108,6 +106,7 @@ export function degreesText(celsius: number) {
 /** A temperature whose color says how it feels. Frost falls from it, or heat rises. */
 export function Degrees({ celsius }: { celsius: number }) {
   const { element, replay } = useReplay<HTMLSpanElement>();
+  const region = useRegion();
   const feel = warmth(celsius);
   return (
     <span
@@ -118,7 +117,7 @@ export function Degrees({ celsius }: { celsius: number }) {
       onPointerEnter={replay}
       onPointerDown={replay}
     >
-      {degreesText(celsius)}
+      {degreesText(celsius, region)}
       {(celsius <= 4 || celsius >= 30) && (
         <i aria-hidden="true" data-air={celsius <= 4 ? 'frost' : 'heat'}>
           <b />

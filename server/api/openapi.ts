@@ -1,3 +1,4 @@
+import { userSettings, userSettingsChange } from '@tupa/schemas/profile';
 import { changeSetPage, changeSetQuery, changeSetResult } from '@tupa/schemas/change-sets';
 import {
   assistantConversation,
@@ -205,6 +206,7 @@ const bodies: Record<string, z.ZodType> = {
   'POST /v1/auth/verify': z.object({ token: tokenInput }),
   'POST /v1/auth/invites': z.object({ email: emailAddress }),
   'PATCH /v1/me': z.object({ name: displayName }),
+  'PATCH /v1/me/settings': userSettingsChange,
   'DELETE /v1/me': confirmation,
   'POST /v1/me/password': z.object({
     currentPassword: passwordInput.optional(),
@@ -319,6 +321,9 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/change-sets/{id}/apply': changeSetResult,
   'POST /v1/change-sets/{id}/dismiss': changeSetResult,
   'POST /v1/change-sets/{id}/undo': changeSetResult,
+  'GET /v1/me/settings': userSettings,
+  'PATCH /v1/me/settings': userSettings,
+  'PUT /v1/me/photo': z.object({ photo: z.string() }),
   'GET /v1/me/apps': installedApps,
   'PUT /v1/me/apps/{appId}': installedApp,
   'POST /v1/me/apps/{appId}/credentials': issuedAppCredential,

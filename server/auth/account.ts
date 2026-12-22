@@ -24,6 +24,7 @@ import {
   sessionPrincipal,
   verifyPassword,
 } from './credentials';
+import { photoBodyLimit, profileRoutes } from './profile';
 import { displayName, input, newPassword, passwordInput } from './validation';
 import type { CloudApp } from '../api/types';
 
@@ -35,8 +36,11 @@ async function profile(platform: Platform, principal: Principal) {
     verified: number;
     admin: number;
     quota: number;
+    photo: string | null;
   }>(
-    'SELECT id,email,name,verified,admin,quota FROM users WHERE id=? AND deleting=0',
+    `SELECT id,email,name,verified,admin,quota,
+     (SELECT id FROM user_photos WHERE user=users.id) AS photo
+     FROM users WHERE id=? AND deleting=0`,
     principal.user,
   );
   requireThat(user, 401, 'invalid_token');
@@ -125,10 +129,11 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
     );
     await next();
   });
-  me.use(
-    '*',
-    bodyLimit({ maxSize: 16 * 1024, onError: (c) => c.json({ error: 'invalid_request' }, 413) }),
-  );
+  const smallBody = bodyLimit({
+    maxSize: 16 * 1024,
+    onError: (c) => c.json({ error: 'invalid_request' }, 413),
+  });
+  me.use('*', (c, next) => (c.req.path === '/v1/me/photo' ? photoBodyLimit : smallBody)(c, next));
 
   ownerDirectory(me, platform.db);
   me.get('/app-manifests', (c) => c.json(builtinAppManifests()));
@@ -143,6 +148,7 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
   personalMemoryRoutes(me, platform);
   personGraphRoutes(me, platform);
   projectionManagement(me, platform);
+  profileRoutes(me, platform);
 
   me.get('/', async (c) => c.json(await profile(platform, c.get('principal'))));
 

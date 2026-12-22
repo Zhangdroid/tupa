@@ -1,13 +1,8 @@
-import {
-  arrivalScript,
-  Ground,
-  Icon,
-  type Scheme,
-  setScheme,
-  usePrefersDark,
-} from '@tupa/controls';
-import { type ReactNode, useEffect, useState } from 'react';
+import { arrivalScript, Ground, Icon, setScheme, usePrefersDark } from '@tupa/controls';
+import { type ReactNode, useEffect } from 'react';
 import { accountMessages } from './messages';
+import { colorsKey, preferences } from './preferences';
+import { usePreferences } from './use-preferences';
 
 /** The Tupa mark and name, which lead to the start page of the server. Children sit at the end. */
 export const Brand = ({ children }: { children?: ReactNode }) => {
@@ -23,48 +18,15 @@ export const Brand = ({ children }: { children?: ReactNode }) => {
   );
 };
 
-// Every Tupa app on a server shares this key, so one choice applies to all of them.
-const schemeKey = 'tupa.appearance';
-const savedScheme = (): Scheme => {
-  try {
-    const saved = localStorage.getItem(schemeKey);
-    return saved === 'light' || saved === 'dark' ? saved : 'system';
-  } catch {
-    return 'system';
-  }
-};
-const chooseScheme = (value: Scheme) => {
-  setScheme(value);
-  try {
-    localStorage.setItem(schemeKey, value);
-  } catch {
-    // Private browsing can refuse storage. The choice applies until the page closes.
-  }
-};
 /**
  * For the head of every app, where it runs before the first frame. It applies the chosen colors, so
  * the page never flashes, and lets the app that the person comes from fade into this one.
  */
-export const pageScript = `try{var s=localStorage.getItem('${schemeKey}');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}catch(e){}${arrivalScript}`;
-/** Applies the colors that the person chose in any Tupa app on this server. */
-export const useSavedScheme = () =>
-  useEffect(() => {
-    const apply = () => setScheme(savedScheme());
-    apply();
-    addEventListener('storage', apply);
-    return () => removeEventListener('storage', apply);
-  }, []);
-
-/** The color choice of a settings page. */
-export const useSchemeChoice = (): [Scheme, (value: Scheme) => void] => {
-  const [scheme, setChoice] = useState(savedScheme);
-  return [
-    scheme,
-    (value) => {
-      setChoice(value);
-      chooseScheme(value);
-    },
-  ];
+export const pageScript = `try{var s=localStorage.getItem('${colorsKey}');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}catch(e){}${arrivalScript}`;
+/** Applies the colors that the person chose in any Tupa app. Call it once near the root. */
+export const useSavedScheme = () => {
+  const { colors } = usePreferences();
+  useEffect(() => setScheme(colors ?? 'system'), [colors]);
 };
 
 export interface PageFooterProps {
@@ -93,7 +55,7 @@ export const PageFooter = ({ language, online, note }: PageFooterProps) => {
         <button
           type="button"
           aria-label={dark ? text.useLight : text.useDark}
-          onClick={() => chooseScheme(dark ? 'light' : 'dark')}
+          onClick={() => preferences.set('colors', dark ? 'light' : 'dark')}
         >
           <Icon name={dark ? 'sun' : 'moon'} />
         </button>

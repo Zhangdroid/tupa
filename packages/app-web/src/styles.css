@@ -8,15 +8,17 @@
   grid-template-columns: 100%;
   gap: 28px;
 }
-.a-section > h2 {
-  margin: 0 0 10px 24px;
-  font-size: 15px;
-  font-weight: 620;
-  color: var(--t-muted);
+/* A sheet makes its own title large. These are titles inside it. */
+.a-settings h2.t-heading {
+  margin: 0;
+  font-size: 20px;
+}
+.a-settings .ta-account h2.t-heading {
+  font-size: 24px;
 }
 .a-section .t-card {
   gap: 6px;
-  padding: 14px 24px;
+  padding: 24px;
 }
 .a-setting > span:first-child {
   display: grid;
@@ -27,26 +29,6 @@
   font-weight: 450;
   color: var(--t-muted);
 }
-.a-setting .t-segmented {
-  width: 250px;
-  flex: none;
-}
-.a-setting .t-menu {
-  width: 178px;
-  flex: none;
-}
-@media (max-width: 480px) {
-  .a-setting:has(.t-segmented) {
-    display: grid;
-    gap: 10px;
-    padding: 10px 0;
-    justify-content: stretch;
-  }
-  .a-setting .t-segmented {
-    width: 100%;
-  }
-}
-
 .a-form {
   display: grid;
   gap: 14px;

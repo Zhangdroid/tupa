@@ -1,7 +1,7 @@
 import { PageSwitch, Stage } from '@tupa/controls';
 import { LanguageProvider, useTranslations, type MessageLoaders } from '@tupa/app-web/i18n';
 import { useSnapshot } from '@tupa/app-web/records';
-import { useAppearance } from '@tupa/app-web/settings';
+import { useSavedScheme } from '@tupa/account/react';
 import { palettes } from '@tupa/scenes';
 import type { ReactNode } from 'react';
 import { addSamples, hasSamples, removeSamples } from '../core/samples';
@@ -35,7 +35,7 @@ const app: AppInfo = {
 };
 
 export function App({ children }: { children: ReactNode }) {
-  useAppearance();
+  useSavedScheme();
   return (
     <LanguageProvider loaders={messages}>
       <SessionProvider app={app}>

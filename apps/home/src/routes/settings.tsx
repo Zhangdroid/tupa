@@ -3,15 +3,15 @@ import {
   AccessSection,
   AccountSection,
   Brand,
+  DevicesSection,
+  PreferencesSection,
   useAccount,
-  useSchemeChoice,
 } from '@tupa/account/react';
 import { AssistantSection } from '@tupa/assistant';
-import { Card, HoldButton, PageSwitch, Segmented } from '@tupa/controls';
+import { Card, HoldButton, PageSwitch } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
-import { useLanguageChoice } from '../preferences';
 import { useServer } from '../setup-state';
 
 export const Route = createFileRoute('/settings')({ component: Settings });
@@ -39,7 +39,8 @@ function Settings() {
             <h1 className="t-title">{text.settings}</h1>
             <AccountSection />
             <AssistantSection />
-            <Look />
+            <PreferencesSection />
+            <DevicesSection />
             <AccessSection />
             {server?.sandbox && <Sandbox />}
           </main>
@@ -49,43 +50,6 @@ function Settings() {
     </PageSwitch>
   );
 }
-
-const Look = () => {
-  const text = useMessages();
-  const [language, chooseLanguage] = useLanguageChoice();
-  const [scheme, chooseScheme] = useSchemeChoice();
-  return (
-    <Card as="section">
-      <h2 className="t-heading">{text.look}</h2>
-      <div className="th-setting">
-        <span>{text.language}</span>
-        <Segmented
-          aria-label={text.language}
-          value={language}
-          onValueChange={chooseLanguage}
-          items={[
-            { value: 'system', label: text.system },
-            { value: 'en', label: 'English' },
-            { value: 'zh-Hans', label: '简体中文' },
-          ]}
-        />
-      </div>
-      <div className="th-setting">
-        <span>{text.colors}</span>
-        <Segmented
-          aria-label={text.colors}
-          value={scheme}
-          onValueChange={chooseScheme}
-          items={[
-            { value: 'system', label: text.system },
-            { value: 'light', label: text.light },
-            { value: 'dark', label: text.dark },
-          ]}
-        />
-      </div>
-    </Card>
-  );
-};
 
 const Sandbox = () => {
   const text = useMessages();

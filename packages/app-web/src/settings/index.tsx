@@ -1,20 +1,15 @@
-import { AccessSection, AccountSection, useAccount } from '@tupa/account/react';
-import { AssistantButton, AssistantSection } from '@tupa/assistant';
 import {
-  AsyncButton,
-  AvatarButton,
-  Button,
-  Card,
-  Menu,
-  Segmented,
-  setScheme,
-  Sheet,
-  toast,
-  type Scheme,
-} from '@tupa/controls';
-import { useEffect, useState, type ReactNode } from 'react';
+  AccessSection,
+  AccountAvatar,
+  AccountSection,
+  DevicesSection,
+  PreferencesSection,
+} from '@tupa/account/react';
+import { AssistantButton, AssistantSection } from '@tupa/assistant';
+import { AsyncButton, Button, Card, Sheet, toast } from '@tupa/controls';
+import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
-import { languageNames, languages, useLanguageChoice, useLocale, type Language } from '../i18n';
+import { useLocale } from '../i18n';
 import { useRecords, useSnapshot } from '../records';
 import { useSession } from '../session';
 import { useSandbox } from './sandbox';
@@ -22,12 +17,10 @@ import { useSandbox } from './sandbox';
 /** The person, at the top right of the first screen of every app. It opens the settings. */
 export function Avatar({ onClick }: { onClick: () => void }) {
   const t = useTranslations('settings');
-  const { state } = useAccount();
-  const user = state.status === 'signed-in' ? state.user : undefined;
   return (
     <div className="a-corner">
       <AssistantButton />
-      <AvatarButton name={user?.name || t('me')} label={t('title')} onClick={onClick} />
+      <AccountAvatar name={t('me')} label={t('title')} onClick={onClick} />
     </div>
   );
 }
@@ -52,7 +45,7 @@ export function SettingsSheet({
   );
 }
 
-/** What every app has settings for: account, language, colors and sync. */
+/** What every app has settings for: the person, their preferences, sync and signing in. */
 function Settings() {
   const t = useTranslations();
   const { demo, setDemo } = useSession();
@@ -68,20 +61,20 @@ function Settings() {
         </SettingsSection>
       ) : (
         <>
-          <Examples />
           <AccountSection />
           <AssistantSection />
-          <AccessSection />
         </>
       )}
-      <SettingsSection title={t('settings.general')}>
-        <LanguageRow />
-        <AppearanceRow />
-      </SettingsSection>
+      <PreferencesSection />
       {!demo && (
-        <SettingsSection title={t('settings.sync')}>
-          <SyncRow />
-        </SettingsSection>
+        <>
+          <SettingsSection title={t('settings.sync')}>
+            <SyncRow />
+          </SettingsSection>
+          <DevicesSection />
+          <AccessSection />
+          <Examples />
+        </>
       )}
     </div>
   );
@@ -125,8 +118,10 @@ function Examples() {
 export function SettingsSection({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="a-section">
-      {title && <h2>{title}</h2>}
-      <Card>{children}</Card>
+      <Card>
+        {title && <h2 className="t-heading">{title}</h2>}
+        {children}
+      </Card>
     </section>
   );
 }
@@ -149,67 +144,6 @@ export function SettingsRow({
       </span>
       {children}
     </div>
-  );
-}
-
-const SCHEME_KEY = 'tupa.appearance';
-const schemes = ['system', 'light', 'dark'] as const;
-const savedScheme = (): Scheme => {
-  try {
-    return schemes.find((scheme) => scheme === localStorage.getItem(SCHEME_KEY)) ?? 'system';
-  } catch {
-    return 'system';
-  }
-};
-
-/** Applies the chosen appearance. Call it once near the root. Every app on the server follows it. */
-export function useAppearance() {
-  useEffect(() => {
-    const apply = () => setScheme(savedScheme());
-    apply();
-    addEventListener('storage', apply);
-    return () => removeEventListener('storage', apply);
-  }, []);
-}
-
-function AppearanceRow() {
-  const t = useTranslations('settings');
-  const [scheme, choose] = useState(savedScheme);
-  return (
-    <SettingsRow label={t('appearance')}>
-      <Segmented
-        aria-label={t('appearance')}
-        value={scheme}
-        onValueChange={(next) => {
-          choose(next);
-          setScheme(next);
-          try {
-            localStorage.setItem(SCHEME_KEY, next);
-          } catch {
-            // Private browsing can refuse storage. The choice applies until the page closes.
-          }
-        }}
-        items={schemes.map((value) => ({ value, label: t(value) }))}
-      />
-    </SettingsRow>
-  );
-}
-
-function LanguageRow() {
-  const t = useTranslations('settings');
-  const { choice, choose } = useLanguageChoice();
-  return (
-    <SettingsRow label={t('language')}>
-      <Menu<Language | 'system'>
-        aria-label={t('language')}
-        value={choice ?? 'system'}
-        onValueChange={(next) => choose(next === 'system' ? undefined : next)}
-        items={[
-          { value: 'system', label: t('system') },
-          ...languages.map((value) => ({ value, label: languageNames[value] })),
-        ]}
-      />
-    </SettingsRow>
   );
 }
 

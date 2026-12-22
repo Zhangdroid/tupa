@@ -5,6 +5,14 @@ export interface AccountUser {
   email: string;
   name: string;
   zoneId: string;
+  /** Null without one, and missing when the server is too old to keep photos. */
+  photo?: AccountPhoto | null;
+}
+export interface AccountPhoto {
+  /** Another one for every new photo. */
+  id: string;
+  /** The picture itself, so it shows offline and from the first frame. */
+  url: string;
 }
 export type AccountState =
   | { status: 'loading' }
@@ -78,8 +86,11 @@ export class Account {
       const session = await this.client.deviceSession();
       if (generation !== this.generation) return;
       // Replacing the credentials would interrupt a sync that is still valid.
-      if (this.current.status === 'signed-in' && this.current.user.zoneId === session.zoneId)
-        return this.online();
+      if (this.current.status === 'signed-in' && this.current.user.zoneId === session.zoneId) {
+        this.online();
+        // Another app may have changed the name or the photo.
+        return await this.finish(generation);
+      }
       this.client.credentials = session;
       await this.finish(generation);
     } catch (error) {
@@ -149,6 +160,22 @@ export class Account {
     const generation = this.generation;
     await this.client.renameAccount(name);
     await this.finish(generation);
+    this.channel?.postMessage('changed');
+  }
+
+  /** A square JPEG, PNG or WebP of at most 256 KiB. */
+  async setPhoto(photo: Blob) {
+    const generation = this.generation;
+    const data = await photo.arrayBuffer();
+    const id = await this.client.setAccountPhoto(data);
+    this.showPhoto(generation, { id, url: dataUrl(photo.type, data) });
+    this.channel?.postMessage('changed');
+  }
+
+  async removePhoto() {
+    const generation = this.generation;
+    await this.client.removeAccountPhoto();
+    this.showPhoto(generation, null);
     this.channel?.postMessage('changed');
   }
 
@@ -234,12 +261,41 @@ export class Account {
   }
 
   private async finish(generation: number) {
-    const { id, email, name, zoneId } = await this.client.account();
+    const { id, email, name, zoneId, photo } = await this.client.account();
     // A newer sign-in or sign-out has already replaced this one.
     if (generation !== this.generation) return;
-    const user = { id, email, name, zoneId };
-    this.storage?.setItem(storageKey, JSON.stringify(user));
+    const last = this.current.status === 'signed-in' ? this.current.user : this.remembered();
+    const known = last?.id === id ? last.photo : undefined;
+    const user: AccountUser = { id, email, name, zoneId };
+    // The earlier photo stays until the new one is here.
+    if (photo !== undefined) user.photo = photo === null ? null : (known ?? null);
+    this.remember(user);
     this.set({ status: 'signed-in', user, offline: false });
+    if (photo && known?.id !== photo) void this.loadPhoto(generation, photo);
+  }
+
+  private async loadPhoto(generation: number, id: string) {
+    try {
+      const photo = await this.client.accountPhoto();
+      this.showPhoto(generation, { id, url: dataUrl(photo.type, await photo.arrayBuffer()) });
+    } catch {
+      // The letter stands in. The next visit tries again.
+    }
+  }
+
+  private showPhoto(generation: number, photo: AccountPhoto | null) {
+    if (generation !== this.generation || this.current.status !== 'signed-in') return;
+    const user = { ...this.current.user, photo };
+    this.remember(user);
+    this.set({ ...this.current, user });
+  }
+
+  private remember(user: AccountUser) {
+    try {
+      this.storage?.setItem(storageKey, JSON.stringify(user));
+    } catch {
+      // The storage is full or refused. The person signs in from the server next time.
+    }
   }
 
   private async renew(): Promise<Credentials> {
@@ -285,6 +341,16 @@ export class Account {
     this.current = state;
     for (const listener of this.listeners) listener();
   }
+}
+
+/** The server names the type by looking at the bytes, and only sends formats that hold pictures. */
+function dataUrl(type: string, data: ArrayBuffer) {
+  let text = '';
+  const bytes = new Uint8Array(data);
+  // One call cannot take an argument for every byte of a photo.
+  for (let at = 0; at < bytes.length; at += 8192)
+    text += String.fromCharCode(...bytes.subarray(at, at + 8192));
+  return `data:${type};base64,${btoa(text)}`;
 }
 
 async function createPasskey(options: PublicKeyCredentialCreationOptionsJSON) {

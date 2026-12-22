@@ -1,5 +1,5 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Brand, SignInScreen, useAccount } from '@tupa/account/react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { AccountAvatar, Brand, SignInScreen, useAccount } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
 import { AsyncButton, Button, Card, Ground, Icon, PageSwitch, Sheet } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
@@ -77,6 +77,7 @@ let lastApps: InstalledApp[] | null = null;
 const Apps = ({ name }: { name: string }) => {
   const text = useMessages();
   const language = useLanguage();
+  const navigate = useNavigate();
   const [apps, setApps] = useState(lastApps);
   const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
   const [now] = useState(() => new Date());
@@ -95,9 +96,11 @@ const Apps = ({ name }: { name: string }) => {
       <Brand>
         <div className="th-corner">
           <AssistantButton />
-          <Link to="/settings" className="th-me" aria-label={text.settings}>
-            {String.fromCodePoint(name.codePointAt(0) ?? 0x2022).toUpperCase()}
-          </Link>
+          <AccountAvatar
+            label={text.settings}
+            href="/settings"
+            onClick={() => void navigate({ to: '/settings' })}
+          />
         </div>
       </Brand>
       <main>
