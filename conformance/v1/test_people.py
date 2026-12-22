@@ -74,6 +74,8 @@ class People(Case):
         self.remove(self.owner.get("me")["id"], 403)
         self.remove(hashlib.sha256(b"nobody").hexdigest(), 404)
         self.assertIn(person, self.listed())
+        # Someone who left on their own still holds the link.
+        guest.delete("zones/" + self.zone + "/members/" + person)
         self.remove(person)
         self.assertNotIn(person, self.listed())
         guest.get("me", 401)

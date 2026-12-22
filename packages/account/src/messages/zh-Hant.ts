@@ -111,10 +111,11 @@ const messages: AccountMessages = {
     count === 1
       ? '對方把 1 樣東西分享給了別人，例如旅程。那些人也會看不到。'
       : `對方把 ${count} 樣東西分享給了別人，例如旅程。那些人也會看不到。`,
-  removeStays: (titles) =>
-    `對方會離開${titles}。加在裡面的內容會留下，對應的舊邀請連結會全部失效。`,
+  removeStays: (titles) => `對方會離開${titles}。加在裡面的內容會留下。`,
   quoted: (title) => `「${title}」`,
   yourThings: '你分享的內容',
+  removeLinks: '你以前送出的所有邀請連結都會失效，免得對方又從舊連結回來。',
+  removeBlocked: '對方已經進不來了，但還有檔案正在上傳。過一會兒再按住一次，就能移除完。',
   removeFirst: '對方想留下什麼的話，請先讓對方下載一份副本。',
   removeHold: '按住徹底移除',
   removing: '正在移除',

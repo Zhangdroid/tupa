@@ -370,6 +370,52 @@
         }
       }
     },
+    "All invitation links you sent before stop working, so that they can’t come back through one.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你以前发出的所有邀请链接都会失效，免得对方又从旧链接回来。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你以前送出的所有邀請連結都會失效，免得對方又從舊連結回來。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以前に送った招待リンクはすべて無効になり、古いリンクからは戻れません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "전에 보낸 초대 링크는 모두 쓸 수 없게 돼요. 그래서 옛 링크로 다시 들어올 수 없어요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les liens d’invitation déjà envoyés cesseront de fonctionner, pour qu’elle ne puisse pas revenir par l’un d’eux."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Einladungslinks, die du bisher verschickt hast, gelten nicht mehr, damit sie nicht über einen davon zurückkommt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los enlaces de invitación que enviaste antes dejarán de funcionar, para que no pueda volver con uno de ellos."
+          }
+        }
+      }
+    },
     "Allow the camera in Settings to scan a code.": {
       "localizations": {
         "de": {
@@ -3360,48 +3406,94 @@
         }
       }
     },
-    "They leave %@. What they added there stays. Earlier links to join there stop working for everyone.": {
+    "They have no access any more, but a file of theirs is still on its way. Hold again in a while to finish.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "对方会离开%@。加在里面的内容会留下，对应的旧邀请链接会全部失效。"
+            "value": "对方已经进不来了，但还有文件正在上传。过一会儿再按住一次，就能移除完。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "對方會離開%@。加在裡面的內容會留下，對應的舊邀請連結會全部失效。"
+            "value": "對方已經進不來了，但還有檔案正在上傳。過一會兒再按住一次，就能移除完。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@から抜けます。そこに追加した内容は残ります。以前の招待リンクは、誰も使えなくなります。"
+            "value": "もうアクセスはできませんが、ファイルがまだ送信中です。しばらくしてからもう一度長押しすると完了します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@에서 나가요. 거기에 추가한 내용은 남아요. 이전 초대 링크는 누구도 쓸 수 없게 돼요."
+            "value": "이제 접근할 수 없지만 아직 올라오는 파일이 있어요. 잠시 후 다시 길게 눌러 마치세요."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette personne quittera %@. Ce qu’elle y a ajouté reste. Les anciens liens d’invitation ne marcheront plus pour personne."
+            "value": "Cette personne n’a plus accès, mais un de ses fichiers est encore en route. Maintenez à nouveau dans un moment pour terminer."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Person verlässt %@. Was sie dort hinzugefügt hat, bleibt. Frühere Einladungslinks gelten dann für niemanden mehr."
+            "value": "Diese Person hat keinen Zugang mehr, aber eine ihrer Dateien ist noch unterwegs. Halte in einer Weile noch einmal, um fertig zu werden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta persona saldrá de %@. Lo que añadió allí se queda. Los enlaces de invitación anteriores dejarán de funcionar para todos."
+            "value": "Esta persona ya no tiene acceso, pero uno de sus archivos aún está en camino. Mantén pulsado otra vez dentro de un rato para terminar."
+          }
+        }
+      }
+    },
+    "They leave %@. What they added there stays.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方会离开%@。加在里面的内容会留下。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對方會離開%@。加在裡面的內容會留下。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@から抜けます。そこに追加した内容は残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 나가요. 거기에 추가한 내용은 남아요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette personne quittera %@. Ce qu’elle y a ajouté reste."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Person verlässt %@. Was sie dort hinzugefügt hat, bleibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta persona saldrá de %@. Lo que añadió allí se queda."
           }
         }
       }

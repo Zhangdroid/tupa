@@ -111,10 +111,13 @@ const messages: AccountMessages = {
     count === 1
       ? '여행 같은 항목 1개를 다른 사람과 공유하고 있어요. 그 사람들에게서도 사라져요.'
       : `여행 같은 항목 ${count}개를 다른 사람과 공유하고 있어요. 그 사람들에게서도 사라져요.`,
-  removeStays: (titles) =>
-    `${titles}에서 나가요. 거기에 추가한 내용은 남아요. 이전 초대 링크는 누구도 쓸 수 없게 돼요.`,
+  removeStays: (titles) => `${titles}에서 나가요. 거기에 추가한 내용은 남아요.`,
   quoted: (title) => `“${title}”`,
   yourThings: '내가 공유한 항목',
+  removeLinks:
+    '전에 보낸 초대 링크는 모두 쓸 수 없게 돼요. 그래서 옛 링크로 다시 들어올 수 없어요.',
+  removeBlocked:
+    '이제 접근할 수 없지만 아직 올라오는 파일이 있어요. 잠시 후 다시 길게 눌러 마치세요.',
   removeFirst: '남기고 싶은 것이 있으면 먼저 사본을 내려받으라고 알려 주세요.',
   removeHold: '길게 눌러 완전히 삭제',
   removing: '삭제하는 중',

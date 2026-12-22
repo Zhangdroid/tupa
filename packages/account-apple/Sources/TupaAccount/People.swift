@@ -128,6 +128,9 @@
         hold: accountText("Hold to remove for good"), busy: accountText("Removing"),
         passkeyOnly: accountText(
           "Your account has no password. Remove people in a browser, in the settings of your Tupa."),
+        uploading: accountText(
+          "They have no access any more, but a file of theirs is still on its way. Hold again in a while to finish."
+        ),
         erase: erase
       ) {
         Text(
@@ -151,9 +154,13 @@
         if !person.zones.isEmpty {
           Text(
             accountText(
-              "They leave \(shared). What they added there stays. Earlier links to join there stop working for everyone."
+              "They leave \(shared). What they added there stays."
             ))
         }
+        Text(
+          accountText(
+            "All invitation links you sent before stop working, so that they can’t come back through one."
+          ))
         Text(accountText("If they want to keep anything, ask them to download a copy first."))
       }
     }
@@ -167,7 +174,10 @@
 
     private func erase(_ password: String) async throws {
       do { try await account.remove(person, password: password) } catch {
-        if case AccountError.rejected(503, _) = error { onChange(false) }
+        switch error as? AccountError {
+        case .rejected(409, _), .rejected(503, _): onChange(false)
+        default: break
+        }
         throw error
       }
       dismiss()

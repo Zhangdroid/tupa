@@ -113,10 +113,13 @@ const messages: AccountMessages = {
     count === 1
       ? 'Diese Person teilt etwas mit anderen, etwa eine Reise. Es verschwindet auch für die anderen.'
       : `Diese Person teilt ${count} Dinge mit anderen, etwa Reisen. Sie verschwinden auch für die anderen.`,
-  removeStays: (titles) =>
-    `Diese Person verlässt ${titles}. Was sie dort hinzugefügt hat, bleibt. Frühere Einladungslinks gelten dann für niemanden mehr.`,
+  removeStays: (titles) => `Diese Person verlässt ${titles}. Was sie dort hinzugefügt hat, bleibt.`,
   quoted: (title) => `„${title}“`,
   yourThings: 'was du mit ihr teilst',
+  removeLinks:
+    'Alle Einladungslinks, die du bisher verschickt hast, gelten nicht mehr, damit sie nicht über einen davon zurückkommt.',
+  removeBlocked:
+    'Diese Person hat keinen Zugang mehr, aber eine ihrer Dateien ist noch unterwegs. Halte in einer Weile noch einmal, um fertig zu werden.',
   removeFirst: 'Wenn sie etwas behalten möchte, bitte sie, zuerst eine Kopie zu laden.',
   removeHold: 'Zum Entfernen halten',
   removing: 'Wird entfernt',

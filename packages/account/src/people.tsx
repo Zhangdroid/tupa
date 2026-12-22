@@ -219,13 +219,13 @@ const RemovePerson = ({
       const code = error instanceof CloudError ? error.message : '';
       // Someone removed on another device is gone, which is what was asked for.
       if (code === 'person_not_found') return onRemoved();
-      if (code === 'deletion_incomplete') onUnfinished();
+      if (code === 'deletion_incomplete' || code === 'deletion_blocked') onUnfinished();
       if (!mounted.current) return;
       setBusy(false);
       if (dismissed(error)) return;
       if (code === 'invalid_credentials') password.setError(text.wrongPassword);
       else if (code === 'deletion_incomplete') setProblem(text.deleteUnfinished);
-      else if (code === 'deletion_blocked') setProblem(text.deleteBlocked);
+      else if (code === 'deletion_blocked') setProblem(text.removeBlocked);
       else setProblem(explain(error, text));
     }
   };
@@ -238,6 +238,7 @@ const RemovePerson = ({
       <p>{text.removeErases(person.name, person.bytes ? fileSize(person.bytes, region) : null)}</p>
       {person.sharing > 0 && <p>{text.removeShared(person.sharing)}</p>}
       {person.zones.length > 0 && <p>{text.removeStays(left)}</p>}
+      <p>{text.removeLinks}</p>
       <p>{text.removeFirst}</p>
       {/* Most people have one, so the field is there from the first frame. */}
       {hasPassword !== false && (
