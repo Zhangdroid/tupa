@@ -2,7 +2,8 @@ import type { Cloud } from './cloud';
 import type { SceneName } from './names';
 import { clamp } from './geometry';
 import type { PalettePair } from './palettes';
-import { MAX_PUSHES, type Place, type Push, SceneRenderer } from './renderer';
+import { Field } from './field';
+import { type Place, SceneRenderer } from './renderer';
 
 const COUNT = 1024 * 512;
 /** An untouched picture comes to rest after this long, to save battery. */
@@ -76,49 +77,8 @@ export class Quality {
   }
 }
 
-/** Grains part around the pointer, and a moment later they find their way back. */
-class Wake {
-  private trail: { x: number; y: number; age: number; force: number }[] = [];
-  private hover: { x: number; y: number } | undefined;
-  private strength = 0;
-  private at = { x: 0, y: 0 };
-
-  move(x: number, y: number) {
-    if (!this.hover && this.strength < 0.05) this.at = { x, y };
-    this.hover = { x, y };
-    const last = this.trail.at(-1);
-    if (!last || Math.hypot(last.x - x, last.y - y) > 26) this.add(x, y, 0.8);
-  }
-  press(x: number, y: number) {
-    this.add(x, y, 1.6);
-  }
-  leave() {
-    this.hover = undefined;
-  }
-  private add(x: number, y: number, force: number) {
-    this.trail.push({ x, y, age: 0, force });
-    if (this.trail.length > MAX_PUSHES - 1) this.trail.shift();
-  }
-  step(dt: number, radius: number): Push[] {
-    for (const point of this.trail) point.age += dt;
-    this.trail = this.trail.filter(({ age }) => age < 2.6);
-    this.strength += ((this.hover ? 0.75 : 0) - this.strength) * Math.min(1, dt * 5);
-    if (this.hover)
-      for (const axis of ['x', 'y'] as const)
-        this.at[axis] += (this.hover[axis] - this.at[axis]) * Math.min(1, dt * 14);
-    const pushes = this.trail.map(({ x, y, age, force }) => ({
-      x,
-      y,
-      radius: radius * (force > 1 ? 1.5 : 0.8),
-      strength: force * Math.min(1, age / 0.16) * Math.exp(-Math.max(0, age - 0.16) / 0.55),
-    }));
-    if (this.strength > 0.01) pushes.push({ ...this.at, radius, strength: this.strength });
-    return pushes;
-  }
-  get busy() {
-    return this.trail.length > 0 || (!this.hover && this.strength > 0.01);
-  }
-}
+/** A scene that spills over the page is small and has room for finer grains. */
+const SPILL_GRAIN = 1.55;
 
 /**
  * Keeps one canvas showing a scene. `show` morphs to another one. `scrub` follows a finger between
@@ -146,7 +106,7 @@ export class SceneStage {
     this.quality.pause(performance.now());
     this.wake();
   };
-  private readonly parting = new Wake();
+  private readonly parting = new Field();
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly watchers: { disconnect(): void }[] = [];
 
@@ -230,8 +190,7 @@ export class SceneStage {
   part(x: number, y: number, pressed = false) {
     if (this.calm.matches) return;
     const { left, top } = this.canvas.getBoundingClientRect();
-    if (pressed) this.parting.press(x - left, y - top);
-    else this.parting.move(x - left, y - top);
+    this.parting.move(x - left, y - top, pressed);
     this.wake();
   }
 
@@ -304,7 +263,8 @@ export class SceneStage {
     const place = this.frame && this.onCanvas(windowPlace(this.frame));
     const text = this.quiet ? document.querySelector(this.quiet) : null;
     const width = place?.width ?? this.canvas.clientWidth;
-    const pushes = this.parting.step(dt, clamp(width * 0.15, 50, 120));
+    const { clientWidth, clientHeight } = this.canvas;
+    this.parting.step(dt, clientWidth, clientHeight, clamp(width * 0.13, 36, 70));
     this.renderer.draw({
       from: this.from,
       to: this.to,
@@ -317,12 +277,13 @@ export class SceneStage {
       stride: Math.max(this.quality.current.stride, strideFor(width)),
       ...(place ? { place } : {}),
       quiet: text ? this.onCanvas(windowPlace(text)) : undefined,
-      pushes,
+      field: this.parting,
+      ...(place ? { grain: SPILL_GRAIN } : {}),
     });
     const moving = this.morph !== this.target || Math.abs(this.angle - this.angleTarget) > 0.002;
     if (
       ready &&
-      (moving || this.parting.busy || this.gathered < 1 || (!still && now < this.restAt))
+      (moving || this.parting.returning || this.gathered < 1 || (!still && now < this.restAt))
     )
       this.next();
   };

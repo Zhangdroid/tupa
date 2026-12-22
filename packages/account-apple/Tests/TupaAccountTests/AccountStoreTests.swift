@@ -14,11 +14,13 @@ private final class MemoryVault: DeviceVault, @unchecked Sendable {
 private actor FakeServer {
   private var keys: [String: String] = [:]
   private var tokens: [String: String] = [:]
+  private var codes: [String: String] = [:]
   private var count = 0
   private(set) var opened = 0
   var connected = true
   var twoStep = false
 
+  func pair(_ person: String, _ code: String) { codes[code] = person }
   func disconnect() { connected = false }
   func requirePasskey() { twoStep = true }
   func expireTokens() { tokens = [:] }
@@ -46,6 +48,12 @@ private actor FakeServer {
       if twoStep { return try reply(["next": "passkey"], 202) }
       tokens["login\(count)"] = body["email"]
       return try reply(["accessToken": "login\(count)"])
+    case "/v1/auth/device/claim":
+      guard let person = codes.removeValue(forKey: body["code"] ?? "") else {
+        return try reply(["error": "invalid_code"], 400)
+      }
+      keys["device\(count)"] = person
+      return try reply(["deviceKey": "device\(count)"], 201)
     case "/v1/auth/device/session":
       guard let key = body["deviceKey"], let person = keys[key] else {
         return try reply(["error": "invalid_token"], 401)
@@ -93,6 +101,32 @@ private actor FakeServer {
     photos.refresh()
     #expect(try await person(photos) == "one")
     #expect(try await person(trip) == "one")
+  }
+
+  @Test func aScannedCodeSignsInOnce() async throws {
+    let code = "pair_" + String(repeating: "a", count: 64)
+    await server.pair("one", code)
+    let link = try PairingLink("https://my.example.com/pair#" + code)
+    #expect(link.server == address)
+    let trip = app()
+    try await trip.signIn(with: link)
+    #expect(try await person(trip) == "one")
+    #expect(app().user?.email == "one")
+    await #expect(throws: AccountError.pairingCodeExpired) {
+      try await app().signIn(with: link)
+    }
+    #expect(vault.read()?.user.email == "one")
+  }
+
+  @Test func otherCodesAreRefused() {
+    let code = "pair_" + String(repeating: "a", count: 64)
+    for text in [
+      "https://my.example.com/", "https://my.example.com/pair#pair_short", "hello",
+      "https://my.example.com/other#" + code, "http://my.example.com/pair#" + code,
+      "https://me:secret@my.example.com/pair#" + code,
+    ] {
+      #expect(throws: AccountError.self) { try PairingLink(text) }
+    }
   }
 
   @Test func signingOutEndsEveryAppEvenOffline() async throws {

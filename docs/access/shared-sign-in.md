@@ -34,7 +34,7 @@ await account.signOut(); // Ends the sign-in for every app in this browser
 - `localStorage` keeps the name, email and Personal zone of the person for offline starts. It holds no credential.
 - If another app signs in as someone else, requests in progress fail with `account_changed` instead of being sent as the new person. Keep each person's offline data under their own account ID.
 
-In React, put `AccountProvider` around the app's `Stage`, show `SignInScreen` while `useAccount().state.status` is `signed-out`, and add `AccountSection` and `AccessSection` to the settings. `AccessSection` adds passkeys and makes recovery codes. They come from `@tupa/account/react`, need `@tupa/account/styles.css`, and speak English unless `language` is Chinese.
+In React, put `AccountProvider` around the app's `Stage`, show `SignInScreen` while `useAccount().state.status` is `signed-out`, and add `AccountSection` and `AccessSection` to the settings. `AccessSection` adds passkeys and makes recovery codes. `SignInScreen` takes the shared `Brand` and `PageFooter` as `header` and `footer`, and `Arches` behind the `artwork`. They come from `@tupa/account/react`, need `@tupa/account/styles.css`, and speak English unless `language` is Chinese.
 
 In development, forward `/v1` from the app's development server to the Tupa server so both have the same origin.
 

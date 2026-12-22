@@ -73,6 +73,28 @@ import Observation
     access = token
   }
 
+  /// Signs in with the QR code that a signed-in device shows.
+  public func signIn(with link: PairingLink) async throws {
+    struct Device: Decodable { let deviceKey: String }
+    let client = client(link.server)
+    let device: Device
+    do {
+      device = try await client.json(
+        "/v1/auth/device/claim", method: "POST",
+        body: ["code": link.code, "label": Self.deviceName])
+    } catch AccountError.rejected(400, _) {
+      throw AccountError.pairingCodeExpired
+    } catch AccountError.rejected(429, _) {
+      throw AccountError.tooManyAttempts
+    }
+    let token = try await Self.open(deviceKey: device.deviceKey, client)
+    let user: AccountUser = try await client.json("/v1/me", token: token)
+    let value = DeviceSignIn(server: link.server, user: user, deviceKey: device.deviceKey)
+    try vault.write(value)
+    adopt(value)
+    access = token
+  }
+
   /// Signs out every Tupa app on this device. It works offline: the key is
   /// erased here even if the server cannot be told.
   public func signOut() async throws {
@@ -80,7 +102,7 @@ import Observation
     try vault.write(nil)
     adopt(nil)
     let client = client(value.server)
-    if let token = try? await Self.open(value, client) {
+    if let token = try? await Self.open(deviceKey: value.deviceKey, client) {
       _ = try? await client.send("/v1/auth/logout", method: "POST", token: token, body: Data("{}".utf8))
     }
   }
@@ -109,10 +131,10 @@ import Observation
     ServerClient(server: server, transport: transport)
   }
 
-  private static func open(_ value: DeviceSignIn, _ client: ServerClient) async throws -> String {
+  private static func open(deviceKey: String, _ client: ServerClient) async throws -> String {
     struct Session: Decodable { let accessToken: String }
     let session: Session = try await client.json(
-      "/v1/auth/device/session", method: "POST", body: ["deviceKey": value.deviceKey])
+      "/v1/auth/device/session", method: "POST", body: ["deviceKey": deviceKey])
     return session.accessToken
   }
 
@@ -121,7 +143,7 @@ import Observation
     if let access, access != rejected { return access }
     if renewal == nil {
       let client = client(value.server)
-      renewal = Task { try await Self.open(value, client) }
+      renewal = Task { try await Self.open(deviceKey: value.deviceKey, client) }
     }
     let running = renewal
     do {

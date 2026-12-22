@@ -19,6 +19,7 @@
     @State private var password = ""
     @State private var problem: LocalizedStringResource?
     @State private var work: Task<Void, Never>?
+    @State private var scanning = false
     @FocusState private var focus: Field?
 
     /// `guide` explains how to set up a server, for people who have none.
@@ -57,19 +58,25 @@
       .background(Color(TupaTokens.ColorValue.page).ignoresSafeArea())
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: step)
       .onDisappear { work?.cancel() }
+      .fullScreenCover(isPresented: $scanning) {
+        CodeScanner { link in
+          scanning = false
+          run { try await account.signIn(with: link) }
+        }
+      }
     }
 
     private var heading: some View {
       VStack(alignment: .leading, spacing: 6) {
-        Text(step == .server ? text("Where is your Tupa?") : text("Sign in"))
+        Text(step == .server ? accountText("Where is your Tupa?") : accountText("Sign in"))
           .font(tupaFont(30, .semibold, relativeTo: .largeTitle))
           .foregroundStyle(Color(TupaTokens.ColorValue.ink))
           .accessibilityAddTraits(.isHeader)
           .contentTransition(.opacity)
         Text(
           step == .server
-            ? text("\(app) keeps your data on a server you own.")
-            : text("Once is enough for every Tupa app on this device.")
+            ? accountText("\(app) keeps your data on a server you own.")
+            : accountText("Once is enough for every Tupa app on this device.")
         )
         .font(tupaFont(16, relativeTo: .callout))
         .foregroundStyle(Color(TupaTokens.ColorValue.muted))
@@ -81,17 +88,32 @@
     private var serverForm: some View {
       VStack(spacing: TupaTokens.Space.sm) {
         TextField(text: $address, prompt: Text(verbatim: "my.example.com")) {
-          Text(text("Server address"))
+          Text(accountText("Server address"))
         }
         .keyboardType(.URL).textContentType(.URL).submitLabel(.continue)
         .focused($focus, equals: .server)
         .modifier(FieldShape(focused: focus == .server))
         .onSubmit(connect)
         message
-        Button(action: connect) { Text(text("Continue")) }
+        Button(action: connect) { Text(accountText("Continue")) }
           .buttonStyle(PrimaryButtonStyle(busy: work != nil))
           .disabled(address.isEmpty || work != nil)
-        Link(destination: guide) { Text(text("I don't have a server yet")) }
+        if CodeScanner.supported {
+          Button {
+            problem = nil
+            focus = nil
+            scanning = true
+          } label: {
+            Label {
+              Text(accountText("Scan a code"))
+            } icon: {
+              Image(systemName: "qrcode.viewfinder")
+            }
+          }
+          .modifier(QuietAction())
+          .disabled(work != nil)
+        }
+        Link(destination: guide) { Text(accountText("I don't have a server yet")) }
           .modifier(QuietAction())
       }
       .modifier(PlainEntry())
@@ -99,18 +121,18 @@
 
     private var accountForm: some View {
       VStack(spacing: TupaTokens.Space.sm) {
-        TextField(text: $email, prompt: Text(text("Email"))) { Text(text("Email")) }
+        TextField(text: $email, prompt: Text(accountText("Email"))) { Text(accountText("Email")) }
           .keyboardType(.emailAddress).textContentType(.username).submitLabel(.next)
           .focused($focus, equals: .email)
           .modifier(FieldShape(focused: focus == .email))
           .onSubmit { focus = .password }
-        SecureField(text: $password, prompt: Text(text("Password"))) { Text(text("Password")) }
+        SecureField(text: $password, prompt: Text(accountText("Password"))) { Text(accountText("Password")) }
           .textContentType(.password).submitLabel(.go)
           .focused($focus, equals: .password)
           .modifier(FieldShape(focused: focus == .password))
           .onSubmit(signIn)
         message
-        Button(action: signIn) { Text(text("Sign in")) }
+        Button(action: signIn) { Text(accountText("Sign in")) }
           .buttonStyle(PrimaryButtonStyle(busy: work != nil))
           .disabled(email.isEmpty || password.isEmpty || work != nil)
         Button {
@@ -123,7 +145,7 @@
             Image(systemName: "chevron.backward")
           }
         }
-        .accessibilityLabel(Text(text("Change server, \(server?.display ?? "")")))
+        .accessibilityLabel(Text(accountText("Change server, \(server?.display ?? "")")))
         .modifier(QuietAction())
         .disabled(work != nil)
       }
@@ -178,15 +200,18 @@
 
     private static func explain(_ error: any Error) -> LocalizedStringResource {
       switch error as? AccountError {
-      case .address: text("Enter an address such as my.example.com.")
-      case .insecure: text("This address is not secure. Use one that starts with https.")
-      case .notTupa: text("There is no Tupa server at this address.")
-      case .unreachable: text("Could not reach the server. Check the address and your connection.")
-      case .wrongPassword: text("The email or password is not correct.")
+      case .address: accountText("Enter an address such as my.example.com.")
+      case .insecure: accountText("This address is not secure. Use one that starts with https.")
+      case .notTupa: accountText("There is no Tupa server at this address.")
+      case .unreachable: accountText("Could not reach the server. Check the address and your connection.")
+      case .wrongPassword: accountText("The email or password is not correct.")
       case .passkeyRequired:
-        text("This account needs a passkey, which this app cannot use yet.")
-      case .tooManyAttempts: text("Too many attempts. Try again in 15 minutes.")
-      default: text("Something went wrong. Try again.")
+        accountText("This account needs a passkey, which this app cannot use yet.")
+      case .notPairingCode: accountText("This is not a Tupa sign-in code.")
+      case .pairingCodeExpired:
+        accountText("This code no longer works. Show a new one and scan it.")
+      case .tooManyAttempts: accountText("Too many attempts. Try again in 15 minutes.")
+      default: accountText("Something went wrong. Try again.")
       }
     }
   }
@@ -214,15 +239,15 @@
           LabeledContent {
             Text(verbatim: server.display)
           } label: {
-            Text(text("Server"))
+            Text(accountText("Server"))
           }
           Button(role: .destructive) {
             confirming = true
           } label: {
-            Text(text("Sign out"))
+            Text(accountText("Sign out"))
           }
           .confirmationDialog(
-            Text(text("Sign out of every Tupa app on this device?")), isPresented: $confirming,
+            Text(accountText("Sign out of every Tupa app on this device?")), isPresented: $confirming,
             titleVisibility: .visible
           ) {
             Button(role: .destructive) {
@@ -230,12 +255,12 @@
                 do { try await account.signOut() } catch { failed = true }
               }
             } label: {
-              Text(text("Sign out"))
+              Text(accountText("Sign out"))
             }
           }
-          .alert(Text(text("Something went wrong. Try again.")), isPresented: $failed) {}
+          .alert(Text(accountText("Something went wrong. Try again.")), isPresented: $failed) {}
         } header: {
-          Text(text("Account"))
+          Text(accountText("Account"))
         }
       }
     }
@@ -256,7 +281,7 @@
     }
   }
 
-  private func text(_ key: String.LocalizationValue) -> LocalizedStringResource {
+  func accountText(_ key: String.LocalizationValue) -> LocalizedStringResource {
     LocalizedStringResource(key, bundle: .atURL(Bundle.module.bundleURL))
   }
 #endif
