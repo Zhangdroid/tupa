@@ -145,7 +145,7 @@
         if !person.zones.isEmpty {
           Text(
             accountText(
-              "They leave \(shared). What they added there stays. Links you sent before stop working for everyone."
+              "They leave \(shared). What they added there stays. Earlier links to join there stop working for everyone."
             ))
         }
         Text(accountText("If they want to keep anything, ask them to download a copy first."))

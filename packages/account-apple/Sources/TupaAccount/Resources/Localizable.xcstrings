@@ -732,12 +732,12 @@
         }
       }
     },
-    "They leave %@. What they added there stays. Links you sent before stop working for everyone.": {
+    "They leave %@. What they added there stays. Earlier links to join there stop working for everyone.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "对方会离开%@。加在里面的内容会留下，以前发出的邀请链接会全部失效。"
+            "value": "对方会离开%@。加在里面的内容会留下，对应的旧邀请链接会全部失效。"
           }
         }
       }

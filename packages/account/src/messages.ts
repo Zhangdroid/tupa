@@ -109,7 +109,7 @@ const en = {
       ? 'They share one thing with others, such as a trip. It is gone for those people too.'
       : `They share ${count} things with others, such as trips. Those are gone for those people too.`,
   removeStays: (titles: string) =>
-    `They leave ${titles}. What they added there stays. Links you sent before stop working for everyone.`,
+    `They leave ${titles}. What they added there stays. Earlier links to join there stop working for everyone.`,
   quoted: (title: string) => `“${title}”`,
   yourThings: 'what you share with them',
   removeFirst: 'If they want to keep anything, ask them to download a copy first.',
@@ -272,7 +272,7 @@ const zh: AccountMessages = {
     `这会删掉 ${name} 的账号，以及对方在这台服务器上所有 Tupa 应用里的全部内容${size ? `，包括 ${size} 的文件` : ''}。删掉后谁也找不回来。`,
   removeShared: (count) => `对方把 ${count} 样东西共享给了别人，比如旅程。那些人也会看不到。`,
   removeStays: (titles) =>
-    `对方会离开${titles}。加在里面的内容会留下，以前发出的邀请链接会全部失效。`,
+    `对方会离开${titles}。加在里面的内容会留下，对应的旧邀请链接会全部失效。`,
   quoted: (title) => `“${title}”`,
   yourThings: '你共享的内容',
   removeFirst: '对方想留下什么的话，请先让对方下载一份副本。',
