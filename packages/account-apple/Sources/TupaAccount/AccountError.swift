@@ -13,6 +13,10 @@ public enum AccountError: Error, Equatable, Sendable {
   /// The account needs a passkey, which apps cannot offer for a person's own server yet.
   case passkeyRequired
   case tooManyAttempts
+  /// The scanned text is not a sign-in code.
+  case notPairingCode
+  /// The sign-in code was used before or is too old.
+  case pairingCodeExpired
   case signedOut
   /// Another app signed in as someone else while this request was running.
   case accountChanged

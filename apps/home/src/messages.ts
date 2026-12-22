@@ -1,3 +1,12 @@
+import type { IconName } from '@tupa/controls';
+import type { Topic } from './connect-topics';
+import { useLanguage } from './preferences';
+
+interface Benefit {
+  icon: IconName;
+  title: string;
+  detail: string;
+}
 const en = {
   greeting: (name: string) => `Hello, ${name}`,
   apps: 'Your apps',
@@ -19,6 +28,25 @@ const en = {
   sandboxHint: 'Erases the account, records and files, then starts the setup again.',
   erase: 'Hold to erase everything',
   eraseFailed: 'Could not erase everything. Try again.',
+
+  progress: (step: number, of: number) => `Step ${step} of ${of}`,
+  promises: [
+    {
+      icon: 'pin',
+      title: 'It stays with you',
+      detail: 'Records and files are kept on this server, which you control.',
+    },
+    {
+      icon: 'check',
+      title: 'Sign in once',
+      detail: 'One account opens every Tupa app, here and on your phone.',
+    },
+    {
+      icon: 'share',
+      title: 'Free to move',
+      detail: 'Export everything and take it to another server.',
+    },
+  ] as Benefit[],
 
   setupTitle: 'This server is yours',
   setupIntro: 'Create the owner account. Everything you save stays on this server.',
@@ -66,6 +94,40 @@ const en = {
 
   pairTitle: 'Scan this inside Tupa',
   pairIntro: 'Open a Tupa app on this phone, tap Scan a code, and point it at the code again.',
+
+  tryAgain: 'Try again',
+  connectChecking: 'Checking the request',
+  connectInvalid: 'This request is not valid',
+  connectInvalidHint: 'Nothing was shared. Go back to the assistant and connect again.',
+  connectOffline: 'No answer from the server',
+  connectTitle: (name: string) => `Connect ${name}?`,
+  connectIntro: 'It can read what you choose here. It cannot change or delete anything.',
+  connectSendsTo: 'Access goes to',
+  connectUnverified:
+    'The name comes from the assistant and is not verified. Continue only if you know this address.',
+  connectLocal:
+    'A program on this device is asking, and any program could. Continue only if you started this.',
+  connectStarted: 'I just started this connection',
+  connectConfirmStart: 'Confirm that you started this connection.',
+  connectMayRead: 'It may read',
+  connectChoose: 'Choose at least one thing it may read.',
+  topics: {
+    plans: { title: 'Trips and calendar', detail: 'Trips, bookings, events, places, locations' },
+    tasks: { title: 'Tasks', detail: 'Tasks, reminders' },
+    notes: { title: 'Notes and reading', detail: 'Notes, documents, bookmarks, books' },
+    people: { title: 'People', detail: 'People, organizations, contacts' },
+    media: { title: 'Photos and recordings', detail: 'Details of photos, videos, audio' },
+    messages: { title: 'Messages', detail: 'Emails, conversations, messages' },
+    fitness: { title: 'Fitness', detail: 'Workouts, exercises' },
+  } satisfies Record<Topic, { title: string; detail: string }>,
+  connectMemory: 'Search by meaning',
+  connectMemoryHint: 'Also uses facts and text that Tupa found in the records you chose.',
+  connectFor: 'Ends after',
+  days: (count: number) => `${count} days`,
+  connectAllow: 'Allow',
+  connectAllowing: 'Connecting',
+  connectAllowed: 'Connected',
+  connectDeny: 'Do not allow',
 };
 export type Messages = typeof en;
 
@@ -90,6 +152,13 @@ const zh: Messages = {
   sandboxHint: '清空账号、记录和文件，然后重新开始设置。',
   erase: '按住清空全部数据',
   eraseFailed: '没能全部清空，请再试一次。',
+
+  progress: (step, of) => `第 ${step} 步，共 ${of} 步`,
+  promises: [
+    { icon: 'pin', title: '数据在你手里', detail: '记录和文件都保存在这台由你掌管的服务器上。' },
+    { icon: 'check', title: '只登录一次', detail: '一个账号打开所有 Tupa 应用，手机上也一样。' },
+    { icon: 'share', title: '随时能搬走', detail: '可以导出全部内容，换到另一台服务器。' },
+  ],
 
   setupTitle: '这台服务器归你了',
   setupIntro: '先创建主人账号。你保存的内容都会留在这台服务器上。',
@@ -134,9 +203,38 @@ const zh: Messages = {
 
   pairTitle: '请在 Tupa 里扫码',
   pairIntro: '在这台手机上打开 Tupa 应用，点“扫码登录”，再对准二维码。',
+
+  tryAgain: '再试一次',
+  connectChecking: '正在检查请求',
+  connectInvalid: '这个请求无效',
+  connectInvalidHint: '没有分享任何内容。请回到 AI 助手重新连接。',
+  connectOffline: '服务器没有回应',
+  connectTitle: (name) => `连接 ${name}？`,
+  connectIntro: '它只能读取你在这里选的内容，不能修改或删除。',
+  connectSendsTo: '访问权限会交给',
+  connectUnverified: '名称由 AI 助手自己填写，没有经过验证。认识这个地址再继续。',
+  connectLocal: '这台设备上的某个程序正在请求，任何程序都可能这样做。确定是你发起的再继续。',
+  connectStarted: '这次连接是我刚刚发起的',
+  connectConfirmStart: '请先确认这次连接是你发起的。',
+  connectMayRead: '它可以读取',
+  connectChoose: '请至少选择一项可以读取的内容。',
+  topics: {
+    plans: { title: '旅行和日程', detail: '旅行、预订、日程、地点、位置' },
+    tasks: { title: '待办', detail: '任务、提醒' },
+    notes: { title: '笔记和阅读', detail: '笔记、文档、书签、书籍' },
+    people: { title: '人物', detail: '人物、组织、联系人' },
+    media: { title: '照片和录音', detail: '照片、视频、音频的信息' },
+    messages: { title: '消息', detail: '邮件、对话、消息' },
+    fitness: { title: '健身', detail: '训练、动作' },
+  },
+  connectMemory: '按意思搜索',
+  connectMemoryHint: '还会用到 Tupa 从所选记录里找到的事实和文字。',
+  connectFor: '有效期',
+  days: (count) => `${count} 天`,
+  connectAllow: '允许',
+  connectAllowing: '正在连接',
+  connectAllowed: '已连接',
+  connectDeny: '不允许',
 };
 
-/** English unless the browser asks for Chinese. */
-export const pageLanguage = () =>
-  typeof navigator !== 'undefined' && /^zh\b/i.test(navigator.language) ? 'zh-Hans' : 'en';
-export const useMessages = () => (pageLanguage() === 'zh-Hans' ? zh : en);
+export const useMessages = () => (useLanguage() === 'zh-Hans' ? zh : en);

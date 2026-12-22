@@ -2,6 +2,65 @@
   position: absolute;
   inset: 0;
 }
+.th-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: var(--t-muted);
+  font-size: 13px;
+}
+.th-progress i {
+  width: 26px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--t-recess);
+}
+.th-progress i[data-done] {
+  background: var(--t-ink);
+}
+.th-progress span {
+  margin-left: auto;
+}
+.th-promises {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 24px 6px;
+  display: grid;
+  gap: 18px;
+  list-style: none;
+}
+.th-promises li {
+  display: flex;
+  gap: 13px;
+}
+.th-promises .t-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.th-promises h2 {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 22px;
+}
+.th-promises p {
+  max-width: 30ch;
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+@media (min-width: 860px) {
+  .th-promises {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    padding-top: 12px;
+  }
+}
 .ta-form h1:focus {
   outline: none;
 }
@@ -73,21 +132,27 @@
   display: grid;
   gap: 20px;
 }
+.th-home .ta-brand {
+  padding: 0 8px;
+}
+.th-home .ta-footer {
+  padding: 12px 8px 0;
+}
 .th-home > * {
   grid-column: 1;
   position: relative;
 }
-.th-home > :not(header) {
+.th-home > :not(.th-greeting) {
   z-index: 1;
 }
-.th-home header {
+.th-greeting {
   position: relative;
   min-height: 240px;
   padding: 28px 8px;
   display: grid;
   align-content: end;
 }
-.th-home header .th-scene {
+.th-greeting .th-scene {
   inset: -4% -8% -10% 40%;
 }
 .th-home h1 {
@@ -151,4 +216,42 @@
   justify-items: center;
   padding-top: 14px;
   text-align: center;
+}
+
+.th-recipient {
+  margin: 0 0 8px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: var(--t-recess);
+}
+.th-recipient dt {
+  color: var(--t-muted);
+  font-size: 14px;
+}
+.th-recipient dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.th-topics {
+  min-width: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+.th-topics legend {
+  padding: 0 0 4px;
+  font-weight: 650;
+}
+.ta-form small {
+  display: block;
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.th-duration {
+  margin-top: 10px;
+  display: grid;
+  gap: 8px;
 }
