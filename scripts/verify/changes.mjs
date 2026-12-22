@@ -15,6 +15,11 @@ if (major < 24 || (major === 24 && minor < 11)) {
   console.error('Needs Node.js 24.11 or later. Try: npx -y -p node@24 -c "pnpm verify"');
   process.exit(1);
 }
+const jobs = Number(process.env.TUPA_VERIFY_JOBS ?? Math.max(2, availableParallelism() - 1));
+if (!Number.isSafeInteger(jobs) || jobs < 1) {
+  console.error('TUPA_VERIFY_JOBS must be a positive integer.');
+  process.exit(1);
+}
 const { values } = parseArgs({
   options: {
     all: { type: 'boolean' },
@@ -257,9 +262,8 @@ async function runStep({ name, run, needs, env, then }) {
 for (const step of first) await runStep(step);
 if (!failed.length) {
   const queue = [...steps];
-  const lanes = Math.max(2, availableParallelism() - 1);
   await Promise.all(
-    Array.from({ length: lanes }, async () => {
+    Array.from({ length: Math.min(jobs, queue.length) }, async () => {
       while (queue.length) await runStep(queue.shift());
     }),
   );
