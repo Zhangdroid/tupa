@@ -128,6 +128,29 @@ For a longer replay with delayed writes, interrupted batches and retries, see th
 [portable sync simulation](../../docs/testing/sync-simulation.md). It runs separately
 from the full suite against a new test instance.
 
+## Identity and graph quality
+
+The regular report includes [three synthetic evaluations](test_entity_quality.py)
+in `metrics`. Each computes precision, recall and F1 from pooled counts. Missing
+matches count as false negatives, and extra or repeated matches count as false
+positives. `correctEmpty` counts empty answers on cases expecting no matches.
+The protocol checks require exact results on two workloads.
+
+- `automaticIdentity` scores the additional (zone, person) pairs returned by
+  the owner view. It tests normalization, conflicting or withdrawn evidence,
+  omitted zones and isolation. The requested person earns no points.
+- `knowledgeGraph` scores relation IDs, parent and neighbor IDs, direction,
+  depth and assessment together. Cases cover parallel edges, explicit AI
+  inclusion, stale reviews and deleted intermediate records.
+
+`syntheticPeople` measures a separate question. How often does grouping agree
+with the identities assigned to twelve fictional pairs? The diagnostic lists
+mismatched scenario names. A nickname or changed email may miss a match,
+and namesakes may share a household inbox. A host can follow the grouping
+policy exactly and still make both kinds of mistake. These errors do not set a
+compatibility threshold. This small challenge set does not estimate accuracy
+on a user's data. Keep identities reversible and separate from authorization.
+
 ## Optional scale comparison
 
 Add `--scale 1000` to **both** invocations of `run.py` for a repeatable city search workload. Larger values such as 10000 and 100000 add more distractors. The seed is 42. Results include time to write and index distractors and p95 wall time over 40 warm sequential HTTP searches including connection setup. The city metrics measure recall over four labeled items and precision among up to ten returned hits. Three text matches are required. A fourth GPS-only match is welcome. Radius search is checked separately.
