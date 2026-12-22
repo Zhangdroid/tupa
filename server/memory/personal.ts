@@ -34,25 +34,32 @@ export function personalMemoryRoutes(me: CloudApp, platform: Platform) {
   me.post('/memory-rules', async (c) => {
     const p = c.get('principal');
     requireThat(p.admin === 1, 403, 'owner_required');
-    const { zoneId, type, model, includeExisting } = memoryRuleInput.parse(await json(c));
+    const { zoneId, type, field, model, includeExisting } = memoryRuleInput.parse(await json(c));
     requireThat(installed(platform, model), 422, 'local_chat_required');
     await rateLimit(platform, 'memory-rules', p.user, 30);
     const [row] = await db.all<{ id: string }>(
-      `INSERT INTO memory_rules(id,owner,zone,kind,model,backfill)
-      SELECT ?,s.user,z.id,?,?,? FROM zones z JOIN spaces h ON z.space=h.id
+      `INSERT INTO memory_rules(id,owner,zone,kind,model,backfill,field)
+      SELECT ?,s.user,z.id,?,?,?,? FROM zones z JOIN spaces h ON z.space=h.id
         JOIN users u ON u.id=h.owner JOIN sessions s ON s.user=u.id
-        WHERE z.id=? AND h.owner=? AND u.admin=1 AND u.deleting=0 AND s.token=? AND s.scope='session' AND s.expires>?
+        WHERE z.id=? AND h.owner=? AND u.admin=1 AND u.deleting=0 AND s.token=? AND s.scope='session' AND min(s.expires,s.until_ms)>?
+          AND (? IS NULL OR EXISTS(
+            SELECT 1 FROM apps a JOIN json_each(a.manifest,'$.types') t
+            WHERE a.owner=h.owner AND t.key=? AND json_extract(t.value,'$.memory')=?))
       ON CONFLICT(zone,kind) DO UPDATE SET id=memory_rules.id
         WHERE memory_rules.owner=excluded.owner AND memory_rules.model=excluded.model
-          AND memory_rules.backfill=excluded.backfill RETURNING id`,
+          AND memory_rules.backfill=excluded.backfill AND memory_rules.field IS excluded.field RETURNING id`,
       id(),
       type,
       JSON.stringify(model),
       Number(includeExisting),
+      field ?? null,
       zoneId,
       p.user,
       p.token,
       Date.now(),
+      field ?? null,
+      type,
+      field ?? null,
     );
     requireThat(row, 409, 'rule_unavailable');
     return c.json({ id: row.id });
@@ -64,7 +71,7 @@ export function personalMemoryRoutes(me: CloudApp, platform: Platform) {
       backfill: number;
     };
     const rows = await db.all<Row>(
-      `SELECT r.id,r.zone AS zoneId,r.kind AS type,r.model,r.backfill,
+      `SELECT r.id,r.zone AS zoneId,r.kind AS type,r.field,r.model,r.backfill,
         count(*) FILTER(WHERE m.state='pending') AS pending,
         count(*) FILTER(WHERE m.state='failed') AS failed,count(*) FILTER(WHERE m.state='saved') AS saved
       FROM memory_rules r LEFT JOIN personal_memories m ON m.rule=r.id WHERE r.owner=? GROUP BY r.id ORDER BY r.id`,
@@ -72,8 +79,9 @@ export function personalMemoryRoutes(me: CloudApp, platform: Platform) {
     );
     await recheckPrincipal(platform, p);
     return c.json({
-      items: rows.map(({ model, backfill, ...r }) => ({
+      items: rows.map(({ model, backfill, field, ...r }) => ({
         ...r,
+        ...(field ? { field } : {}),
         model: JSON.parse(model),
         includeExisting: !!backfill,
       })),
@@ -84,7 +92,7 @@ export function personalMemoryRoutes(me: CloudApp, platform: Platform) {
     const { ruleId, after, limit = 20 } = memorySelection.parse(await json(c));
     type Row = Omit<PersonalMemoryPage['items'][number], 'model' | 'origin'> & { model: string };
     const rows = await db.all<Row>(
-      `SELECT m.id,r.id AS ruleId,m.zone AS zoneId,r.kind AS type,m.source AS recordId,m.op AS revision,r.model,m.claim,m.quote,m.saved AS savedAt
+      `SELECT m.id,r.id AS ruleId,m.zone AS zoneId,r.kind AS type,r.field,m.source AS recordId,m.op AS revision,r.model,m.claim,m.quote,m.saved AS savedAt
       FROM memory_rules r JOIN personal_memories m ON m.rule=r.id JOIN records d ON d.zone=m.zone AND d.id=m.source AND d.op=m.op AND d.deleted=0
       WHERE r.owner=? AND r.id=? AND m.state='saved' AND m.id>? ORDER BY m.id LIMIT ?`,
       p.user,
@@ -93,9 +101,12 @@ export function personalMemoryRoutes(me: CloudApp, platform: Platform) {
       limit + 1,
     );
     await recheckPrincipal(platform, p);
-    const items = rows
-      .slice(0, limit)
-      .map(({ model, ...r }) => ({ ...r, model: JSON.parse(model), origin: 'ai' }));
+    const items = rows.slice(0, limit).map(({ model, field, ...r }) => ({
+      ...r,
+      ...(field ? { field } : {}),
+      model: JSON.parse(model),
+      origin: 'ai',
+    }));
     return c.json({ items, ...(rows.length > limit && { next: items.at(-1)!.id }) });
   });
   me.delete('/memory-rules/:id', async (c) => {
@@ -188,7 +199,9 @@ export async function captureOne(platform: Platform, zone?: string) {
   const keys = [job.rule, job.source, job.op, lease];
   try {
     const [row] = await db.all<{ model: string; content: string }>(
-      `SELECT r.model,substr(json_extract(d.doc,'$.payload.content'),1,12000) AS content
+      `SELECT r.model,CASE WHEN json_type(d.doc,'$.payload.'||coalesce(r.field,'content'))='text'
+        THEN substr(json_extract(d.doc,'$.payload.'||coalesce(r.field,'content')),1,12000)
+        ELSE '' END AS content
       FROM personal_memories m JOIN memory_rules r ON r.id=m.rule JOIN records d ON d.zone=m.zone AND d.id=m.source
       WHERE m.rule=? AND m.source=? AND m.op=? AND m.lease=? AND ${live}`,
       ...keys,

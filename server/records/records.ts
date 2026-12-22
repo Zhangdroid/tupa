@@ -1,4 +1,5 @@
-import { declaredType } from '../apps/declarations';
+import { invalidAppFields } from '@tupa/schemas/apps';
+import { writeDeclaration } from '../apps/declarations';
 import { proposalGrant } from '@tupa/schemas/proposals';
 import { commitProposal, type ProposalReview } from './proposal-write';
 import { protectedDuplicate, validateDuplicateWrite, type DuplicateAction } from './duplicates';
@@ -169,13 +170,21 @@ export class Records {
         'invalid_entity_endpoints',
       );
     }
+    const snapshot = await writeDeclaration(this.db, this.zone, r.type);
+    const declared = snapshot?.declaration;
+    if (declared?.fields && action !== 'restore')
+      requireThat(
+        !invalidAppFields(declared, r.payload, prev?.payload).length,
+        422,
+        'invalid_app_fields',
+      );
     const search = normalize(indexedValues(r.payload).join(' '));
     const values = [
       r.type,
       doc,
       op,
       r.updatedAt,
-      occurred(r, (await declaredType(this.db, this.zone, r.type))?.start),
+      occurred(r, declared?.start),
       Number(r.deleted),
       search,
       r.source ?? null,
@@ -187,13 +196,24 @@ export class Records {
        WHERE c.id=? AND g.zone=? AND c.secret=? AND g.role='edit' AND c.state='active'
        AND min(g.expires,c.expires)>unixepoch('subsec')*1000)`
       : '1';
-    const auth: (string | number)[] = this.who.guest
+    const auth: (string | number | null)[] = this.who.guest
       ? [this.who.user, this.zone, this.who.token]
       : [];
     if (this.who.app) {
       permitted = `EXISTS(SELECT 1 FROM sessions a WHERE a.token=? AND a.scope='app'
        AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`;
       auth.push(this.who.token);
+    }
+    if (snapshot) {
+      if (this.staging)
+        this.staging.statements.push([
+          `INSERT INTO change_set_guard(valid) SELECT ${snapshot.guard}`,
+          ...snapshot.args,
+        ]);
+      else {
+        permitted += ' AND ' + snapshot.guard;
+        auth.push(...snapshot.args);
+      }
     }
     if (expectedOp) {
       permitted += ' AND op=?';

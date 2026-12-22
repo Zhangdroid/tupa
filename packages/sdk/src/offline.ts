@@ -1,4 +1,5 @@
 import { activeGeneration, lockSchema, scopeKey } from './access-lock';
+import { invalidAppFields, type AppDeclarationInput } from '@tupa/schemas/apps';
 import { uuid7 } from './uuid';
 import { validateCorrection, rejection, type CorrectionPreview } from './offline-correction';
 export type { CorrectionPreview } from './offline-correction';
@@ -205,6 +206,7 @@ export class OfflineReplica {
     private readonly db: OfflineSQLite,
     scope: ReplicaScope,
     private readonly provider: LargeAssetProvider,
+    private readonly types?: AppDeclarationInput['types'],
   ) {
     this.scope = scopeKey(scope);
     this.zoneId = scope.zoneId;
@@ -214,6 +216,12 @@ export class OfflineReplica {
     db.exec(schema);
     this.generation = activeGeneration(db, this.scope);
     db.run('INSERT OR IGNORE INTO tupa_replica_v1(scope,device) VALUES(?,?)', this.scope, uuid7());
+  }
+
+  private validateFields(type: string, payload: Payload, previous?: Payload) {
+    const declared = !type.startsWith('tupa.') && this.types?.[type];
+    if (declared && invalidAppFields(declared, payload, previous).length)
+      throw Error('invalid_app_fields');
   }
 
   private checkAccess() {
@@ -506,9 +514,10 @@ export class OfflineReplica {
       operations.length !== 1 ||
       local.deleted ||
       review.confirmed ||
-      (!isFinancial(local.type) && !linkedFact(local.type))
+      (local.type.startsWith('tupa.') && !isFinancial(local.type) && !linkedFact(local.type))
     )
       throw Error('correction_unavailable');
+    this.validateFields(local.type, proposed);
     const requireRecord = (id: string, type: string) => {
       const record = this.get(id);
       if (
@@ -750,7 +759,10 @@ export class OfflineReplica {
         throw Error('review_changed');
       if (review) {
         const base = this.resetReviewed(id, review.revision, review.reviewedOps);
-        if (base.deleted || (base.type !== 'tupa.purchase' && !linkedFact(base.type)))
+        if (
+          base.deleted ||
+          (base.type.startsWith('tupa.') && base.type !== 'tupa.purchase' && !linkedFact(base.type))
+        )
           throw Error('replacement_unsupported');
       }
       const [state] = this.rows('SELECT clock,device FROM tupa_replica_v1 WHERE scope=?');
@@ -789,6 +801,7 @@ export class OfflineReplica {
       const view = overlay(base, change);
       view.updatedBy = this.accountId;
       validate(view.type, view.payload);
+      this.validateFields(view.type, view.payload, current?.payload);
       const value = JSON.stringify(view);
       if (new TextEncoder().encode(value).length > 128 * 1024) throw Error('record_too_large');
       this.db.run('UPDATE tupa_replica_v1 SET clock=? WHERE scope=?', clock, this.scope);
@@ -1053,7 +1066,9 @@ export class OfflineReplica {
             failed?.type &&
             failed.id === hint.id &&
             failed.op === hint.op &&
-            (isFinancial(failed.type) || linkedFact(failed.type))
+            (isFinancial(failed.type) ||
+              linkedFact(failed.type) ||
+              (!failed.type.startsWith('tupa.') && hint.reason === 'invalid_app_fields'))
           ) {
             this.db.run(
               `INSERT OR REPLACE INTO tupa_rejected_v1(scope,op,reason)

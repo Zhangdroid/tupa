@@ -29,6 +29,11 @@ class PersonalMemories(Case):
         for change in ({"type": "tupa.expense"}, {"confirm": False}, {"model": "default"},
                        {"includeExisting": 1}, {"autoApprove": True}):
             self.owner.post("me/memory-rules", dict(body, **change), 400)
+        custom = dict(body, type="example.garden.entry", field="reflection")
+        for invalid in (dict(body, field="content"), dict(body, type=custom["type"]),
+                        dict(custom, field="details.secret"), dict(custom, type="tupa.task")):
+            self.owner.post("me/memory-rules", invalid, 400)
+        self.owner.post("me/memory-rules", custom, 422)
         self.owner.post("me/memory-rules", body, 422)
         self.assertFalse(any(rule["zoneId"] == self.zone
                              for rule in self.owner.get("me/memory-rules")["items"]))

@@ -65,6 +65,7 @@ export function appManagement(me: CloudApp, platform: Platform) {
         [
           `INSERT INTO apps(owner,app,manifest,installed,updated) SELECT ?,?,?,?,? WHERE ` +
             available +
+            ' AND (SELECT manifest FROM apps WHERE owner=? AND app=?) IS ?' +
             ' ON CONFLICT(owner,app) DO UPDATE SET manifest=excluded.manifest,updated=excluded.updated',
           p.user,
           appId,
@@ -79,8 +80,11 @@ export function appManagement(me: CloudApp, platform: Platform) {
           appId,
           appId,
           appId,
+          p.user,
+          appId,
+          previous?.raw ?? null,
         ],
-        reindexTypes(p.user, changedRoles(previous?.manifest, manifest)),
+        ...reindexTypes(p.user, appId, raw, changedRoles(previous?.manifest, manifest)),
       ]);
       requireThat(
         (await installedManifest(db, p.user, appId))?.raw === raw,
@@ -106,9 +110,10 @@ export function appManagement(me: CloudApp, platform: Platform) {
     const previous = await installedManifest(db, p.user, appId);
     if (previous) {
       const now = Date.now();
-      const actor = [p.token, p.user, now] as const;
+      const actor = [p.user, appId, previous.raw, p.token, p.user, now] as const;
       const credentials =
         " FROM sessions WHERE user=? AND scope='app' AND json_extract(app_access,'$.appId')=? AND " +
+        'EXISTS(SELECT 1 FROM apps WHERE owner=? AND app=? AND manifest=?) AND ' +
         liveSession;
       await db.batch([
         [
@@ -120,10 +125,11 @@ export function appManagement(me: CloudApp, platform: Platform) {
           ...actor,
         ],
         ['DELETE' + credentials, p.user, appId, ...actor],
-        ['DELETE FROM apps WHERE owner=? AND app=? AND ' + liveSession, p.user, appId, ...actor],
-        reindexTypes(p.user, changedRoles(previous.manifest)),
+        ['DELETE FROM apps WHERE owner=? AND app=? AND manifest=? AND ' + liveSession, ...actor],
+        ...reindexTypes(p.user, appId, null, changedRoles(previous.manifest)),
       ]);
       await recheckPrincipal(platform, p);
+      requireThat(!(await installedManifest(db, p.user, appId)), 409, 'app_changed');
       await audit(platform, p.user, 'app_uninstalled', p.device);
     }
     return c.body(null, 204);

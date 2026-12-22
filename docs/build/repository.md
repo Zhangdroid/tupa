@@ -56,6 +56,7 @@ Run this before every push. GitHub Actions minutes are limited, so nothing runs 
 
 ```sh
 pnpm verify                  # the checks that match the change
+TUPA_VERIFY_JOBS=2 pnpm verify  # run at most two checks at a time on a busy host
 pnpm verify --all            # everything, before a release
 ```
 
