@@ -14,6 +14,8 @@ Send JSON with `Content-Type: application/json`. Protected account endpoints use
 | `POST /v1/auth/device/session` | `{deviceKey?}` or the device cookie                 | `200`, `{accessToken,zoneId,expiresAt}`    |
 | `POST /v1/auth/device/pair`    | Session bearer                                      | `201`, `{code,expiresAt}`                  |
 | `POST /v1/auth/device/claim`   | `{code,label?}`                                     | `201`, `{deviceKey,expiresAt}`             |
+| `POST /v1/auth/recovery-codes` | Session bearer and `{password?}`                    | `201`, `{recoveryCodes}`                   |
+| `POST /v1/auth/recover`        | `{email,code,device?}`                              | `200`, `{accessToken,refreshToken,zoneId}` |
 | `POST /v1/auth/invites`        | Administrator session bearer and `{email}`          | `201`, `{token}`                           |
 
 Registration trims and lowercases the email, requires a password between 8 and 1,024 characters, and creates a Personal zone. The first account is an administrator. Open registration accepts sign-ups. Invite registration requires a single-use, email-bound invitation that expires in seven days. Use the configured bootstrap secret only to initialize an unclaimed installation. The first transaction seals setup permanently. Closed registration allows only that initial setup and explicit administrator invitations. Sharing invitations never authorize account creation.
@@ -28,7 +30,7 @@ The key does not rotate, so apps can ask at the same time without signing each o
 
 ### Sign in another device with a QR code
 
-A signed-in device calls `POST /v1/auth/device/pair` and shows the server's address with the code as a QR code: `https://my.example.com/pair#pair_…`. The new device sends the code to `POST /v1/auth/device/claim` and receives its own device key. The code works once, for three minutes, and only while the first device stays signed in. The new sign-in appears in the list of devices and keeps the login time of the first device, so it does not count as a recent sign-in. Anyone who sees the code can use it, so show it only on request.
+A signed-in device calls `POST /v1/auth/device/pair` and shows the server's address with the code as a QR code: `https://my.example.com/pair#pair_…`. The new device sends the code to `POST /v1/auth/device/claim` and receives its own device key. The code works once, for three minutes, and only while the first device stays signed in. The new sign-in appears in the list of devices and never counts as a recent sign-in. Anyone who sees the code can use it, so show it only on request.
 
 ## First setup in a browser
 
@@ -39,9 +41,16 @@ A signed-in device calls `POST /v1/auth/device/pair` and shows the server's addr
 The server provides the passkey API and leaves the page to a client. A browser client must run on the installation's own origin. Configure TUPA_ORIGIN as the exact HTTPS origin without a trailing slash, or http://localhost:8787 for development. Use the same RP domain across storage moves. Use a verifier from [SimpleWebAuthn](https://simplewebauthn.dev/docs/packages/server). Use discoverable credentials and require user verification.
 
 - Under /v1/auth/passkeys, GET the collection with a session to list keys. POST register/options with password after a recent sign-in. Pass options through PublicKeyCredential.parseCreationOptionsFromJSON and navigator.credentials.create. POST register/verify with transaction, response and optional label.
+- To create an account without a password, POST signup/options with `{email,name?,invite?,bootstrap?}`, create the credential, and POST signup/verify with the same fields, transaction, response and optional label. The rules for registration apply. The reply holds the session and six recovery codes.
 - POST login/options to begin direct sign-in. For two-step accounts POST /v1/auth/login returns HTTP 202 with next, transaction and options after password verification. In either case pass options through PublicKeyCredential.parseRequestOptionsFromJSON and navigator.credentials.get. POST login/verify with transaction and response. Transactions expire after three minutes and are single use.
 - POST policy with password and requireBoth after a recent sign-in. Enabling both requires at least one key. Save the six returned recovery codes offline. Policy changes invalidate sessions and personal tokens. POST remove with id and password to remove a key. The last required key cannot be removed.
 - To recover a two-step account, start password login and POST recover with that transaction and one recovery code. This removes passkeys, invalidates remaining codes and sessions, and returns to password login. Enroll replacement keys immediately. Email password reset cannot disable a required second step. An installation without mail or an accessible recovery channel cannot recover a lost password automatically.
+
+### Accounts without a password
+
+An account created with a passkey has no password, and no password signs in to it. Where a request takes `password`, such an account leaves it out and needs a login from the last ten minutes instead. Otherwise the server answers `403 recent_login_required`, and the client signs in with the passkey again. The last passkey cannot be removed. `POST /v1/me/password` without `currentPassword` adds a password. The policy that requires both steps needs a password first.
+
+Any account can make recovery codes with `POST /v1/auth/recovery-codes`. The six new codes replace all earlier ones and are shown once. Each code signs in once through `POST /v1/auth/recover`, which counts as a recent login, so the person can add a new passkey right away. A code cannot replace the second step of a two-step account. Passkeys belong to the server's address, so recovery codes are also the way back in after the address changes.
 
 Clients can supply a stable device identifier of up to 128 characters to manage sessions by device. A generated identifier is used when omitted. Access tokens expire after 15 minutes. A refresh succeeds once, rotates both credentials, and preserves the device and the original 30-day session expiration. Clients should serialize refresh requests for the same session.
 

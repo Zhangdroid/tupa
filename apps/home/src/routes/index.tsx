@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { AccountSection, SignInScreen, useAccount } from '@tupa/account/react';
+import { AccessSection, AccountSection, SignInScreen, useAccount } from '@tupa/account/react';
 import { Button, Card, HoldButton, Sheet } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import { pageLanguage, useMessages } from '../messages';
@@ -69,6 +69,7 @@ const Apps = ({ name, sandbox }: { name: string; sandbox: boolean }) => {
           {text.showCode}
         </Button>
       </Card>
+      <AccessSection />
       <AccountSection />
       {sandbox && <Sandbox />}
       <Sheet open={pairing} onOpenChange={setPairing} title={text.scan}>

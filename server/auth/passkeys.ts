@@ -16,9 +16,18 @@ import {
   type Principal,
 } from '../core/platform';
 import { z } from 'zod';
-import { rateLimit, sessionInsert, sessionPrincipal, tokenPair } from './credentials';
+import {
+  passkeyOnly,
+  rateLimit,
+  recentLogin,
+  sessionInsert,
+  sessionPrincipal,
+  tokenPair,
+} from './credentials';
 import { displayName, passwordInput, tokenInput } from './validation';
-import { checkPassword } from './account';
+import { confirmOwner } from './account';
+import { makeRecoveryCodes, recoveryCode, saveRecoveryCodes } from './recovery';
+import { admit, applicant, createAccount } from './registration';
 import type { CloudApp } from '../api/types';
 
 type Pending = {
@@ -101,50 +110,76 @@ export async function beginLogin(
   });
   return { next: 'passkey', transaction: token, options };
 }
-async function recent(platform: Platform, p: Principal, password: string) {
-  await checkPassword(platform, p, password);
+async function recent(platform: Platform, p: Principal, password?: string) {
+  const pass = await confirmOwner(platform, p, password);
   const [user] = await platform.db.all<{ email: string; auth_epoch: number }>(
     `SELECT u.email,u.auth_epoch FROM users u JOIN sessions t ON t.user=u.id WHERE t.token=? AND t.created>? AND u.deleting=0`,
     p.token,
-    Date.now() - 10 * 60 * 1000,
+    Date.now() - recentLogin,
   );
   requireThat(user, 403, 'recent_login_required');
-  return user;
+  return { ...user, passkeyOnly: pass === passkeyOnly };
+}
+const registrationOptions = (
+  platform: Platform,
+  user: { id: string; email: string },
+  excludeCredentials: { id: string }[] = [],
+) =>
+  generateRegistrationOptions({
+    rpName: 'Tupa',
+    rpID: rp(platform).expectedRPID,
+    userName: user.email,
+    userID: bytes(user.id),
+    attestationType: 'none',
+    excludeCredentials,
+    timeout: lifetime,
+    authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
+  });
+async function verifiedCredential(platform: Platform, challenge: string, response: unknown) {
+  const result = await verifyRegistrationResponse({
+    ...rp(platform),
+    expectedChallenge: challenge,
+    response: response as RegistrationResponseJSON,
+  }).catch(() => null);
+  requireThat(result?.verified && result.registrationInfo.userVerified, 401, 'invalid_passkey');
+  const { id, publicKey, counter } = result.registrationInfo.credential;
+  return { id, publicKey: btoa(String.fromCharCode(...publicKey)), counter };
 }
 export function passkeyRoutes(app: CloudApp, platform: Platform) {
   const { db } = platform;
   const auth = app.basePath('/v1/auth/passkeys');
   auth.get('/', async (c) => {
     const p = await sessionPrincipal(platform, c.req.header('Authorization'));
-    const [row] = await db.all<{ require_key: number }>(
-      'SELECT require_key FROM users WHERE id=?',
+    const [row] = await db.all<{ require_key: number; pass: string; codes: number }>(
+      `SELECT require_key,pass,(SELECT count(*) FROM recovery_codes WHERE user=users.id) AS codes
+       FROM users WHERE id=?`,
       p.user,
     );
     const keys = await db.all(
       'SELECT id,label,created FROM passkeys WHERE user=? ORDER BY created',
       p.user,
     );
-    return c.json({ keys, requireBoth: !!row?.require_key });
+    return c.json({
+      keys,
+      requireBoth: !!row?.require_key,
+      hasPassword: row?.pass !== passkeyOnly,
+      recoveryCodes: row?.codes ?? 0,
+    });
   });
   auth.post('/register/options', async (c) => {
     const p = await sessionPrincipal(platform, c.req.header('Authorization'));
-    const { password } = z.object({ password: passwordInput }).parse(await c.req.json());
+    const { password } = z.object({ password: passwordInput.optional() }).parse(await c.req.json());
     const user = await recent(platform, p, password);
     const excludeCredentials = await db.all<{ id: string }>(
       'SELECT id FROM passkeys WHERE user=?',
       p.user,
     );
     requireThat(excludeCredentials.length < 10, 409, 'passkey_limit');
-    const options = await generateRegistrationOptions({
-      rpName: 'Tupa',
-      rpID: rp(platform).expectedRPID,
-      userName: user.email,
-      userID: bytes(p.user),
-      attestationType: 'none',
+    const options = await registrationOptions(
+      platform,
+      { id: p.user, email: user.email },
       excludeCredentials,
-      timeout: lifetime,
-      authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
-    });
+    );
     const token = await remember(platform, {
       kind: 'register',
       user: p.user,
@@ -164,20 +199,14 @@ export function passkeyRoutes(app: CloudApp, platform: Platform) {
       401,
       'invalid_ceremony',
     );
-    const result = await verifyRegistrationResponse({
-      ...rp(platform),
-      expectedChallenge: pending.challenge,
-      response: data.response as unknown as RegistrationResponseJSON,
-    }).catch(() => null);
-    requireThat(result?.verified && result.registrationInfo.userVerified, 401, 'invalid_passkey');
-    const key = result.registrationInfo.credential;
+    const key = await verifiedCredential(platform, pending.challenge, data.response);
     requireThat(
       await db.run(
         `INSERT OR IGNORE INTO passkeys(id,user,public_key,counter,label,created)
       SELECT ?,u.id,?,?,?,? FROM sessions t JOIN users u ON t.user=u.id WHERE t.token=? AND t.expires>? AND u.deleting=0 AND u.auth_epoch=?
       AND (SELECT count(*) FROM passkeys WHERE user=u.id)<10`,
         key.id,
-        btoa(String.fromCharCode(...key.publicKey)),
+        key.publicKey,
         key.counter,
         data.label,
         Date.now(),
@@ -189,6 +218,56 @@ export function passkeyRoutes(app: CloudApp, platform: Platform) {
       'registration_conflict',
     );
     return c.json({ id: key.id }, 201);
+  });
+  // Creates an account that has a passkey and no password.
+  auth.post('/signup/options', async (c) => {
+    const data = applicant.parse(await c.req.json());
+    await rateLimit(platform, 'register-ip', c.req.header('CF-Connecting-IP') ?? 'local', 40);
+    await admit(platform, data);
+    // Check first, so that a refused person keeps no useless passkey.
+    const taken = await db.all('SELECT 1 FROM users WHERE email=?', data.email);
+    requireThat(!taken.length, 409, 'registration_conflict');
+    const user = id();
+    const options = await registrationOptions(platform, { id: user, email: data.email });
+    const token = await remember(platform, {
+      kind: 'signup:' + data.email,
+      // The account does not exist yet, so its future id takes the place of the device.
+      user: null,
+      device: user,
+      epoch: null,
+      session_hash: null,
+      challenge: options.challenge,
+    });
+    return c.json({ transaction: token, options });
+  });
+  auth.post('/signup/verify', async (c) => {
+    const data = applicant
+      .extend({ ...reply.shape, label: displayName.default('Passkey') })
+      .parse(await c.req.json());
+    const pending = await take(platform, data.transaction);
+    requireThat(pending.kind === 'signup:' + data.email, 401, 'invalid_ceremony');
+    const admission = await admit(platform, data);
+    const key = await verifiedCredential(platform, pending.challenge, data.response);
+    requireThat(
+      !(await db.all('SELECT 1 FROM passkeys WHERE id=?', key.id)).length,
+      409,
+      'registration_conflict',
+    );
+    const { codes, hashes } = await makeRecoveryCodes();
+    const user = pending.device;
+    const credentials = await createAccount(platform, data, admission, passkeyOnly, user, [
+      [
+        'INSERT INTO passkeys(id,user,public_key,counter,label,created) SELECT ?,id,?,?,?,? FROM users WHERE id=?',
+        key.id,
+        key.publicKey,
+        key.counter,
+        data.label,
+        Date.now(),
+        user,
+      ],
+      saveRecoveryCodes(user, hashes),
+    ]);
+    return c.json({ ...credentials, recoveryCodes: codes }, 201);
   });
   auth.post('/login/options', async (c) => {
     await rateLimit(platform, 'key-login', c.req.header('CF-Connecting-IP') ?? 'local', 120);
@@ -272,11 +351,11 @@ export function passkeyRoutes(app: CloudApp, platform: Platform) {
   auth.post('/policy', async (c) => {
     const p = await sessionPrincipal(platform, c.req.header('Authorization'));
     const { password, requireBoth } = z
-      .object({ password: passwordInput, requireBoth: z.boolean() })
+      .object({ password: passwordInput.optional(), requireBoth: z.boolean() })
       .parse(await c.req.json());
     const user = await recent(platform, p, password);
-    const codes = requireBoth ? Array.from({ length: 6 }, () => random().slice(0, 32)) : [];
-    const hashes = await Promise.all(codes.map((code) => digest(code)));
+    requireThat(!user.passkeyOnly, 409, 'password_required');
+    const { codes, hashes } = requireBoth ? await makeRecoveryCodes() : { codes: [], hashes: [] };
     const operation = random();
     await db.batch([
       [
@@ -314,18 +393,19 @@ export function passkeyRoutes(app: CloudApp, platform: Platform) {
   auth.post('/remove', async (c) => {
     const p = await sessionPrincipal(platform, c.req.header('Authorization'));
     const { password, id: keyId } = z
-      .object({ password: passwordInput, id: z.string().max(2048) })
+      .object({ password: passwordInput.optional(), id: z.string().max(2048) })
       .parse(await c.req.json());
     const user = await recent(platform, p, password);
     requireThat(
       await db.run(
         `DELETE FROM passkeys WHERE user=? AND id=? AND EXISTS(
-      SELECT 1 FROM users WHERE id=? AND auth_epoch=? AND (require_key=0 OR (SELECT count(*) FROM passkeys WHERE user=?)>1)
+      SELECT 1 FROM users WHERE id=? AND auth_epoch=? AND ((require_key=0 AND pass!=?) OR (SELECT count(*) FROM passkeys WHERE user=?)>1)
       AND EXISTS(SELECT 1 FROM sessions WHERE token=? AND expires>?))`,
         p.user,
         keyId,
         p.user,
         user.auth_epoch,
+        passkeyOnly,
         p.user,
         p.token,
         Date.now(),
@@ -336,9 +416,7 @@ export function passkeyRoutes(app: CloudApp, platform: Platform) {
     return c.body(null, 204);
   });
   auth.post('/recover', async (c) => {
-    const data = transaction
-      .extend({ code: z.string().regex(/^[a-f0-9]{32}$/) })
-      .parse(await c.req.json());
+    const data = transaction.extend({ code: recoveryCode }).parse(await c.req.json());
     const pending = await take(platform, data.transaction);
     requireThat(pending.kind === 'second' && pending.user, 401, 'invalid_ceremony');
     await rateLimit(platform, 'recover', pending.user, 5);

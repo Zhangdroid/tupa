@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useAccount, WelcomePage } from '@tupa/account/react';
+import { RecoveryCodes, useAccount, WelcomePage } from '@tupa/account/react';
 import { AsyncButton, Button, Checkbox, TextField, useField } from '@tupa/controls';
 import { CloudError } from '@tupa/sdk';
 import type { SceneName } from '@tupa/scenes';
@@ -11,13 +11,14 @@ import { useServer } from '../setup-state';
 
 export const Route = createFileRoute('/setup')({ component: Setup });
 
-type Step = 'account' | 'passkey' | 'phone';
+type Step = 'account' | 'passkey' | 'codes' | 'phone';
 /** The picture changes with every step: through the gate, over the bridge, to the lit city. */
 const scenes = {
   link: 'arch',
   owned: 'arch',
   account: 'arch',
   passkey: 'bridge',
+  codes: 'mountain',
   phone: 'city',
 } satisfies Record<string, SceneName>;
 
@@ -37,6 +38,12 @@ function Setup() {
     // A phone cannot scan its own screen.
     if (matchMedia('(pointer: coarse)').matches) void finish();
     else setStep('phone');
+  };
+  const [codes, setCodes] = useState<string[]>([]);
+  const createdWithPasskey = (recoveryCodes: string[]) => {
+    history.replaceState(history.state, '', '/setup');
+    setCodes(recoveryCodes);
+    setStep('codes');
   };
   const created = (value: string) => {
     history.replaceState(history.state, '', '/setup');
@@ -66,7 +73,14 @@ function Setup() {
             setTicket(undefined);
           }}
           onCreated={created}
+          onCreatedWithPasskey={createdWithPasskey}
         />
+      )}
+      {page === 'codes' && (
+        <>
+          <Heading title={text.codesTitle} intro={text.codesIntro} />
+          <RecoveryCodes codes={codes} onSaved={askForPhone} />
+        </>
       )}
       {page === 'passkey' && <AddPasskey password={password.current} onDone={askForPhone} />}
       {page === 'phone' && (
@@ -104,19 +118,29 @@ const CreateAccount = ({
   ticket,
   onExpired,
   onCreated,
+  onCreatedWithPasskey,
 }: {
   ticket: string;
   onExpired: () => void;
   onCreated: (password: string) => void;
+  onCreatedWithPasskey: (recoveryCodes: string[]) => void;
 }) => {
   const text = useMessages();
   const { account } = useAccount();
+  const passkeys = typeof PublicKeyCredential !== 'undefined';
+  const [withPasskey, setWithPasskey] = useState(passkeys);
   const [visible, setVisible] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const email = useField('', (value) =>
     /^\S+@\S+\.\S+$/.test(value.trim()) ? null : text.needEmail,
   );
   const password = useField('', (value) => (value.length >= 8 ? null : text.needPassword));
+  const createWithPasskey = async () => {
+    setProblem(null);
+    if (!email.check()) throw new Unfinished();
+    const codes = await account!.setUpWithPasskey({ ticket, email: email.value.trim() });
+    setTimeout(() => onCreatedWithPasskey(codes), 1100);
+  };
   const create = async () => {
     setProblem(null);
     const passwordReady = password.check();
@@ -127,7 +151,7 @@ const CreateAccount = ({
   };
   return (
     <>
-      <Heading title={text.setupTitle} intro={text.setupIntro} />
+      <Heading title={text.setupTitle} intro={withPasskey ? text.setupPasskey : text.setupIntro} />
       <form noValidate onSubmit={(event) => event.preventDefault()}>
         <TextField
           label={text.email}
@@ -138,34 +162,51 @@ const CreateAccount = ({
           spellCheck={false}
           {...email.props}
         />
-        <TextField
-          label={text.password}
-          type={visible ? 'text' : 'password'}
-          name="password"
-          autoComplete="new-password"
-          autoCapitalize="none"
-          spellCheck={false}
-          {...password.props}
-        />
-        <Checkbox checked={visible} onCheckedChange={setVisible}>
-          {text.showPassword}
-        </Checkbox>
+        {!withPasskey && (
+          <>
+            <TextField
+              label={text.password}
+              type={visible ? 'text' : 'password'}
+              name="password"
+              autoComplete="new-password"
+              autoCapitalize="none"
+              spellCheck={false}
+              {...password.props}
+            />
+            <Checkbox checked={visible} onCheckedChange={setVisible}>
+              {text.showPassword}
+            </Checkbox>
+          </>
+        )}
         <AsyncButton
           type="submit"
           variant="primary"
           disabled={!account}
-          action={create}
+          key={String(withPasskey)}
+          action={withPasskey ? createWithPasskey : create}
           onError={(error) => {
             if (error instanceof Unfinished) return;
             const code = error instanceof CloudError ? error.message : '';
             if (code === 'invalid_bootstrap' || code === 'registration_conflict') onExpired();
+            else if (error instanceof DOMException) setProblem(text.passkeyNotMade);
             else setProblem(explain(error, text));
           }}
-          busy={text.creating}
+          busy={withPasskey ? text.addingPasskey : text.creating}
           done={text.created}
         >
-          {text.create}
+          {withPasskey ? text.createWithPasskey : text.create}
         </AsyncButton>
+        {passkeys && (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setProblem(null);
+              setWithPasskey(!withPasskey);
+            }}
+          >
+            {withPasskey ? text.usePassword : text.usePasskey}
+          </Button>
+        )}
         <p className="ta-problem" role="alert">
           {problem}
         </p>
