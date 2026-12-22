@@ -3,10 +3,13 @@ name: 做自己的应用
 short: 做一个应用
 title: 你的应用， | 用*同一套地基*
 lead: 登录、同步、离线、设置和设计*都做好了*，你只要带来*想法*。
+thing: computer
 about: 一条命令，得到一个已经能用的应用
 ---
 
 ## 一条命令开始 {#start}
+
+![刚做好的新应用，已经有一个清单，还没有改过](beside:new-app)
 
 [装好 Tupa](docs:install#computer) 之后，在它的文件夹里运行：
 

@@ -2,37 +2,39 @@
 name: First steps
 title: Your *first* | *ten minutes*
 lead: Create *your account*, bring *your phone*, and keep a way back in.
+thing: phone
 about: Your account, your phone and your settings
 ---
 
 ## Create your account {#account}
 
-Open the setup link of your server. You can use a passkey, which is your fingerprint, face or screen lock, or a password of at least 8 characters. The first account owns the server.
-
-With a passkey you get six recovery codes. Save them somewhere else than on this device. Each one signs you in once if you lose the passkey, and there is no email to reset a password.
+1. ![A form with a name and an email address. Continue with a passkey is marked](shot:setup) **Open the setup link** and say who you are. A passkey is your fingerprint, face or screen lock. You can use a password instead.
+2. ![Six recovery codes with buttons to copy or download them](shot:setup-codes) **Save the six codes** somewhere else than on this device. Each one signs you in once if you lose the passkey. No email can do that.
 
 ## Open an app {#apps}
 
-The start page of your server lists its apps. You sign in once, and every Tupa app in that browser knows you. Signing out ends all of them too.
+![The start page of a server, with Trip and Your data. Trip is marked](shot:home)
+
+You sign in once, and every Tupa app in that browser knows you. Signing out ends all of them too.
 
 ## Bring your phone {#phone}
 
-**In the browser** of any phone, open the address of your server and sign in.
+![The computer shows a code, the phone scans it and is signed in](draw:pair)
 
-**In Trip for iPhone**, no typing is needed:
+1. ![The start page of the server. The button Show code is marked](shot:home-tools) **On your computer**, choose **Show code** on the start page of your server.
+2. ![A QR code that works once, for three minutes](shot:home-code) **In Trip for iPhone**, tap **Scan a code** and point the phone at it. It works once, for three minutes.
 
-1. On your computer, open the start page of your server and choose **Show code**.
-2. In Trip, tap **Scan a code** and point the phone at it.
+In a browser on any phone, open the address of your server and sign in. Either way, the phone must be able to [reach your server](docs:install#outside).
 
-The code works once, for three minutes. The phone must be able to [reach your server](docs:install#outside).
-
-[Trip in the App Store](https://apps.apple.com/app/id6849414581) is still the first version, which keeps trips on the phone and can’t connect to a server. For now you build the new one from the source, with Xcode on a Mac.
+[Trip in the App Store](https://apps.apple.com/app/id6849414581) is still the first version and can’t connect to a server. For now you build the new one from the source, with Xcode on a Mac.
 
 ## Make it yours {#settings}
 
+![The settings, with colors, the first day of the week, the clock and the temperature](beside:settings)
+
 Your picture at the top right opens the settings, the same in every app.
 
-- **Your preferences** hold the language, colors, temperature, clock, first day of the week and currency. They apply to every app and follow you to your other devices.
-- **Ways to sign in** adds passkeys, makes new recovery codes and changes the password.
-- **Your devices** shows where you are signed in, and signs out a phone that you lost.
+- **Your preferences** apply to every app and follow you to your other devices.
+- **Ways to sign in** adds passkeys and makes new recovery codes.
+- **Your devices** signs out a phone that you lost.
 - **Your data** saves a copy of everything, or deletes the account.

@@ -2,29 +2,32 @@
 name: Trip
 title: Every *trip*, | from idea *to last bill*
 lead: Plan *each day*, keep the maybes, and split *what you spend*. It works offline too.
+thing: suitcase
 about: Plan days, keep ideas and split costs
 ---
 
 ## Start with a place {#new}
 
-A trip needs only a place. The dates, the name and the people can wait. Add several places if you move around. Without a name, Trip makes one from the first place and the year.
+![The form for a new trip. The place is filled in, and Create trip is marked](beside:trip-new)
 
-If you have added an Unsplash key, a real photo of the place stands behind the trip. You can choose another one, a photo of your own or a drawing.
+A trip needs only **a place**. The dates, the name and the people can wait. Add several places if you move around.
+
+Behind it stands a real photo of the place, if your server has [an Unsplash key](docs:install#extras). You can choose another one, a photo of your own or a drawing.
 
 ## Four parts {#parts}
 
-- **Plan** holds each day: flights, trains, stays, food and things to do, in the local time of the place. A free gap in a day is a button that fills it.
-- **Ideas** keeps what has no day yet. Give one a day when you know it.
-- **Money** adds up what you spent, and says who owes whom.
-- **List** is for what needs doing before you go.
+- ![The days of a trip with times, places and the weather](shot:trip-plan) **Plan** holds each day, in the local time of the place. Tap a free gap to fill it.
+- ![Ideas without a day](shot:trip-ideas) **Ideas** keeps what has no day yet.
+- ![What was spent, and who owes whom](shot:trip-money) **Money** adds up what you spent, and says who owes whom.
+- ![Things to do before the trip, two of them done](shot:trip-list) **List** is for what needs doing before you go.
 
-The next plan stands at the top with the way to it, in Apple Maps or Google Maps.
+What comes next always stands out, with the way to it in Apple Maps or Google Maps.
 
 ## Say it in one line {#say}
 
-Type or say a plan the way you would tell a friend. Trip fills in the form, and you can change it before you save.
+![A sentence about a dinner, and below it the plan that Trip understood](beside:trip-say)
 
-> Dinner with Mia tomorrow at 7
+Type or say a plan the way you would tell a friend. Trip fills in the form, and you can change it before you save.
 
 > Hotel in Kyoto for three nights
 
@@ -40,13 +43,17 @@ When a debt is paid, choose **Mark as paid**. After that the expense can’t be 
 
 ## Travel together {#together}
 
-Open the people of a trip and choose **Invite with a link**. Everyone sees the same plans, and you choose who may change them. [Invite people](docs:sharing) explains what they can and can’t see.
+![One link brings your friends into this trip only](draw:invite)
+
+Open the people of a trip and choose **Invite with a link**. Everyone sees the same plans, and you choose who may change them. [Invite people](docs:sharing) shows each step.
 
 For someone who shouldn’t join, choose **Send a copy**. The link holds the plans, ideas and notes. Costs, people and booking codes stay with you.
 
 ## Without a connection {#offline}
 
-Open a trip once, and it stays on that device. Everything you change offline is kept and sent when you are back online. The settings say whether everything is synced.
+![Without a connection the phone keeps your changes, and the server gets them once you are back online](draw:offline)
+
+Open a trip once, and it stays on that device. The settings say whether everything is synced.
 
 ## Let an AI fill it {#ai}
 
