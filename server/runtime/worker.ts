@@ -1,7 +1,8 @@
-import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
+import type { D1Database, Fetcher, R2Bucket } from '@cloudflare/workers-types';
 import { d1, r2 } from '../storage/cloudflare';
 import { services, type Extensions } from '../core/extensions';
 import { createApp } from '../api/app';
+import { webApps } from '../web/apps';
 import { processJobs } from '../memory/jobs';
 import type { ModelEnv } from '../ai/config';
 import type { MemoryEnv } from '../memory/engine';
@@ -12,7 +13,10 @@ interface Env extends ModelEnv, MemoryEnv, StorageEnv {
   TUPA_PEPPER?: string;
   DB: D1Database;
   ASSETS?: R2Bucket;
+  /** The built web apps, when they are deployed with the server. */
+  WEB?: Fetcher;
   TUPA_BOOTSTRAP?: string;
+  TUPA_SANDBOX?: string;
 }
 export function createWorker(configure?: (env: Env) => Extensions) {
   const apps = new WeakMap<Env, ReturnType<typeof createApp>>();
@@ -37,13 +41,25 @@ export function createWorker(configure?: (env: Env) => Extensions) {
       connectPage: env.TUPA_CONNECT_PAGE,
       pepper: env.TUPA_PEPPER,
       bootstrap: env.TUPA_BOOTSTRAP,
+      sandbox: env.TUPA_SANDBOX === 'true',
     };
   }
   return {
     async scheduled(_event: unknown, env: Env) {
       await processJobs(platform(env), 2);
     },
-    fetch(request: Request, env: Env) {
+    async fetch(request: Request, env: Env) {
+      const { WEB } = env;
+      const page =
+        WEB &&
+        (await webApps(async (path) => {
+          const file = (await WEB.fetch(new URL(path, request.url).href, {
+            method: request.method,
+            headers: { 'If-None-Match': request.headers.get('If-None-Match') ?? '' },
+          })) as unknown as Response;
+          return file.status === 200 || file.status === 304 ? file : undefined;
+        })(request));
+      if (page) return page;
       let app = apps.get(env);
       if (!app) {
         app = createApp(platform(env));

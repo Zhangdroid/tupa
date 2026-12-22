@@ -8,6 +8,7 @@ Run these from the repository root. Most have a shorter `pnpm` alias in [package
 | `setup.mjs`        | Create the first account privately                                              |
 | `build.mjs`        | Bundle the server into `dist/`                                                  |
 | `deploy.mjs`       | Update the development Worker                                                   |
+| `sandbox.mjs`      | Deploy or erase a separate test server                                          |
 | `tupa.mjs`         | Reach the operator tools from one command. Run it with `--help`.                |
 | [ops](ops)         | Look after an installation: backup, recovery, export, diagnostics and upgrades  |
 | [verify](verify)   | Test a build end to end on disposable data, and measure performance             |

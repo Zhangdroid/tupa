@@ -32,6 +32,16 @@ import {
   indexRetryReceipt,
   indexRecordQuery,
 } from '@tupa/schemas/index-diagnostics';
+import { sandboxResetInput, setupState, setupTicket } from '@tupa/schemas/setup';
+import {
+  deviceClaim,
+  deviceClaimInput,
+  devicePairing,
+  deviceSession,
+  deviceSessionInput,
+  deviceSignIn,
+  deviceSignInInput,
+} from '@tupa/schemas/device-sign-in';
 import { loginSessions, authorizationImpact } from '@tupa/schemas/sessions';
 import {
   proposalPreviewInput,
@@ -147,6 +157,10 @@ const bodies: Record<string, z.ZodType> = {
     bootstrap: z.string().optional(),
     invite: tokenInput.optional(),
   }),
+  'POST /v1/auth/device': deviceSignInInput,
+  'POST /v1/auth/device/session': deviceSessionInput,
+  'POST /v1/auth/device/claim': deviceClaimInput,
+  'POST /v1/auth/sandbox/reset': sandboxResetInput,
   'POST /v1/auth/refresh': z.object({ refreshToken: tokenInput }),
   'POST /v1/auth/reset/request': z.object({ email: emailAddress }),
   'POST /v1/auth/reset': z.object({ token: tokenInput, password: newPassword }),
@@ -213,6 +227,9 @@ const publicRoutes = new Set([
   '/v1/auth/register',
   '/v1/auth/login',
   '/v1/auth/refresh',
+  '/v1/auth/device/session',
+  '/v1/auth/device/claim',
+  '/v1/auth/sandbox/reset',
   '/v1/auth/verify',
   '/v1/auth/reset',
   '/v1/auth/reset/request',
@@ -253,6 +270,13 @@ const responses: Record<string, z.ZodType> = {
   'GET /v1/me/memory-rules': memoryRules,
   'POST /v1/me/personal-memories/query': personalMemoryPage,
   'GET /v1/me/app-manifests': appManifestCatalog,
+  'POST /v1/auth/device': deviceSignIn,
+  'POST /v1/auth/device/session': deviceSession,
+  'POST /v1/auth/device/pair': devicePairing,
+  'POST /v1/auth/device/claim': deviceClaim,
+  'GET /v1/auth/setup': setupState,
+  'POST /v1/auth/setup': setupTicket,
+  'POST /v1/auth/sandbox/reset': setupTicket,
   'GET /v1/me/sessions': loginSessions,
   'POST /v1/me/authorizations/impact': authorizationImpact,
   'GET /v1/me/authorizations': authorizations,

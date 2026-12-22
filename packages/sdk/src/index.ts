@@ -67,6 +67,13 @@ export {
   type DraftConfirmation,
   type DraftLinkPreview,
 } from './reviewed-drafts';
+import {
+  deviceClaim,
+  devicePairing,
+  deviceSession,
+  deviceSignIn,
+} from '@tupa/schemas/device-sign-in';
+import { setupState, setupTicket } from '@tupa/schemas/setup';
 import { sessionId, loginSessions, authorizationImpact } from '@tupa/schemas/sessions';
 import {
   proposalPreview,
@@ -244,6 +251,8 @@ export class TupaClient implements SyncProvider {
     origin: string,
     public credentials: Credentials = { accessToken: '' },
     private transport: typeof fetch = fetch,
+    /** Gets the next access token when the server has rejected this one. */
+    private renew?: (rejected: string) => Promise<Credentials>,
   ) {
     this.url = new URL(origin);
     if (
@@ -286,9 +295,13 @@ export class TupaClient implements SyncProvider {
     }
     const res = await this.transport(new URL('/v1/' + path, this.url), request);
     if (this.session() !== session) throw Error('session_changed');
-    if (res.status === 401 && refreshToken && retry && !path.startsWith('auth/')) {
+    if (res.status === 401 && (refreshToken || this.renew) && retry && !path.startsWith('auth/')) {
       if (this.credentials.accessToken === accessToken) {
-        session.refreshing ??= this.json<Credentials>('auth/refresh', 'POST', { refreshToken })
+        const next = () =>
+          refreshToken
+            ? this.json<Credentials>('auth/refresh', 'POST', { refreshToken })
+            : this.renew!(accessToken);
+        session.refreshing ??= next()
           .then((next) => {
             if (this.session() !== session) throw Error('session_changed');
             const selected = this.credentials.zoneId;
@@ -1183,8 +1196,36 @@ export class TupaClient implements SyncProvider {
       'search?' + new URLSearchParams(filter),
     );
   }
+  /** Turns a fresh login into one that every app on this device can share. */
+  async rememberDevice(options: { cookie?: boolean; label?: string } = {}) {
+    const result = deviceSignIn.parse(await this.json('auth/device', 'POST', options));
+    // The device key replaces the login's refresh token.
+    const { refreshToken: _, ...credentials } = this.credentials;
+    this.credentials = credentials;
+    return result;
+  }
+  /** Issues an access token from the device key, or from its cookie in a browser. */
+  async deviceSession(deviceKey?: string) {
+    return deviceSession.parse(await this.json('auth/device/session', 'POST', { deviceKey }));
+  }
+  /** A one-time code that signs in another device. Show it as a QR code. */
+  async pairDevice() {
+    return devicePairing.parse(await this.json('auth/device/pair', 'POST', {}));
+  }
+  /** Signs this device in with a code from another one. Continue with `deviceSession`. */
+  async claimDevice(code: string, label?: string) {
+    return deviceClaim.parse(await this.json('auth/device/claim', 'POST', { code, label }));
+  }
+  /** Whether the server still waits for its owner, and whether it is only for tests. */
+  async setupState() {
+    return setupState.parse(await this.json('auth/setup'));
+  }
+  /** Erases every account and file of a sandbox. Other servers refuse. */
+  async resetSandbox() {
+    return setupTicket.parse(await this.json('auth/sandbox/reset', 'POST', {}));
+  }
   account() {
-    return this.json<{ id: string; zoneId: string }>('me');
+    return this.json<{ id: string; email: string; name: string; zoneId: string }>('me');
   }
   /** A guest contact is the host's local identity for this invitation. */
   guestScope(contactId: string, zoneId: string): ReplicaScope {

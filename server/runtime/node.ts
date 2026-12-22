@@ -10,8 +10,10 @@ import { resolve, join } from 'node:path';
 import { random, type Platform } from '../core/platform';
 import { localFiles, sqliteDatabase } from '../storage/local';
 import { services, extensionAPI, type ExtensionFactory } from '../core/extensions';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from '../api/app';
+import { webApps } from '../web/apps';
+import { localWebFiles } from './web-files';
 import { environment } from './environment';
 import { backupBeforeMigration } from './preflight';
 const env = environment();
@@ -51,6 +53,7 @@ const platform: Platform = {
   origin: env.TUPA_ORIGIN || 'http://localhost:' + (env.PORT || '8787'),
   registration: registration === 'open' || registration === 'invite' ? registration : 'closed',
   bootstrap: env.TUPA_BOOTSTRAP || readFileSync(path, 'utf8').trim(),
+  sandbox: env.TUPA_SANDBOX === 'true',
   async deliver(email, kind, token) {
     const dir = join(root, 'outbox');
     mkdirSync(dir, { mode: 0o700, recursive: true });
@@ -61,9 +64,11 @@ const platform: Platform = {
   },
 };
 const app = createApp(platform);
+// Built web apps sit beside the bundled server.
+const web = webApps(localWebFiles(fileURLToPath(new URL('./web', import.meta.url))));
 const server = serve(
   {
-    fetch: app.fetch,
+    fetch: async (request: Request, env) => (await web(request)) ?? app.fetch(request, env),
     hostname: env.TUPA_HOST || '127.0.0.1',
     port: Number(env.PORT || 8787),
   },

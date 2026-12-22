@@ -1,0 +1,236 @@
+import { CloudError, TupaClient, type Credentials } from '@tupa/sdk';
+
+export interface AccountUser {
+  id: string;
+  email: string;
+  name: string;
+  zoneId: string;
+}
+export type AccountState =
+  | { status: 'loading' }
+  | { status: 'signed-out' }
+  /** `offline` means the server could not confirm the sign-in yet. */
+  | { status: 'signed-in'; user: AccountUser; offline: boolean };
+
+export interface AccountOptions {
+  /** The server. A web app is served by it, so the page's own address is the default. */
+  origin?: string;
+  transport?: typeof fetch;
+  /** Remembers who is signed in for offline starts. It never receives a credential. */
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined;
+  /** Tells the other open Tupa apps about a sign-in or sign-out. */
+  channel?: Pick<BroadcastChannel, 'postMessage' | 'addEventListener' | 'close'> | undefined;
+  /** The name of this browser in the owner's list of devices. */
+  label?: string;
+}
+const storageKey = 'tupa.account';
+
+const refused = (error: unknown) => error instanceof CloudError && error.status === 401;
+
+/**
+ * The sign-in that every Tupa web app on one server shares. The device key
+ * stays in an HttpOnly cookie. This page holds only a short-lived access token.
+ */
+export class Account {
+  readonly origin: string;
+  /** Requests renew their access token by themselves. */
+  readonly client: TupaClient;
+  private current: AccountState = { status: 'loading' };
+  private listeners = new Set<() => void>();
+  private generation = 0;
+  private storage: AccountOptions['storage'];
+  private channel: AccountOptions['channel'];
+  private label: string | undefined;
+
+  constructor(options: AccountOptions = {}) {
+    this.origin = options.origin ?? location.origin;
+    this.storage = 'storage' in options ? options.storage : globalThis.localStorage;
+    this.channel =
+      'channel' in options
+        ? options.channel
+        : typeof BroadcastChannel === 'undefined'
+          ? undefined
+          : new BroadcastChannel(storageKey);
+    this.label = options.label;
+    this.client = new TupaClient(
+      this.origin,
+      undefined,
+      options.transport ?? ((url, init) => fetch(url, init)),
+      () => this.renew(),
+    );
+    this.channel?.addEventListener('message', () => void this.restore());
+  }
+
+  get state() {
+    return this.current;
+  }
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  /** Finds the sign-in left by any Tupa app on this server. Call it when the page opens. */
+  async restore() {
+    const generation = ++this.generation;
+    try {
+      const session = await this.client.deviceSession();
+      if (generation !== this.generation) return;
+      // Replacing the credentials would interrupt a sync that is still valid.
+      if (this.current.status === 'signed-in' && this.current.user.zoneId === session.zoneId)
+        return this.online();
+      this.client.credentials = session;
+      await this.finish(generation);
+    } catch (error) {
+      if (generation !== this.generation) return;
+      if (refused(error)) return this.forget();
+      const user = this.remembered();
+      if (user) this.set({ status: 'signed-in', user, offline: true });
+      else if (this.current.status === 'loading') this.set({ status: 'signed-out' });
+    }
+  }
+
+  /** Also asks for the passkey when the account requires both. */
+  async signIn(input: { email: string; password: string }) {
+    const generation = ++this.generation;
+    const step = await this.client.login(input.email, input.password);
+    if ('next' in step) await this.usePasskey(step.transaction, step.options);
+    await this.keep(generation);
+  }
+
+  async signInWithPasskey() {
+    const generation = ++this.generation;
+    const step = await this.client.passkeyLogin();
+    await this.usePasskey(step.transaction, step.options);
+    await this.keep(generation);
+  }
+
+  /** Creates the first account of a new server and signs in. The setup link carries the ticket. */
+  async setUp(input: { ticket: string; email: string; password: string }) {
+    const generation = ++this.generation;
+    await this.client.register(input.email, input.password, { bootstrap: 'setup_' + input.ticket });
+    await this.keep(generation);
+  }
+
+  /** Needs a login from the last ten minutes. */
+  async addPasskey(password: string) {
+    const { transaction, options } = await this.client.enroll(password);
+    const credential = await navigator.credentials.create({
+      publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
+    });
+    if (!credential) throw Error('passkey_cancelled');
+    await this.client.finishEnrollment(
+      transaction,
+      (credential as PublicKeyCredential).toJSON() as RegistrationResponseJSON,
+      this.label,
+    );
+  }
+
+  /** Erases a test server. The result starts its setup again. */
+  async resetSandbox() {
+    this.generation++;
+    const ticket = await this.client.resetSandbox();
+    this.forget();
+    this.channel?.postMessage('changed');
+    return ticket;
+  }
+
+  /** Signs out every Tupa app in this browser. It needs the server, which ends the sign-in. */
+  async signOut() {
+    this.generation++;
+    try {
+      this.client.credentials = await this.client.deviceSession();
+      await this.client.logout();
+    } catch (error) {
+      if (!refused(error)) throw error;
+    }
+    this.forget();
+    this.channel?.postMessage('changed');
+  }
+
+  close() {
+    this.generation++;
+    this.channel?.close();
+    this.listeners.clear();
+  }
+
+  private async usePasskey(transaction: string, options: PublicKeyCredentialRequestOptionsJSON) {
+    const credential = await navigator.credentials.get({
+      publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(options),
+    });
+    if (!credential) throw Error('passkey_cancelled');
+    await this.client.finishLogin(
+      transaction,
+      (credential as PublicKeyCredential).toJSON() as AuthenticationResponseJSON,
+    );
+  }
+
+  private async keep(generation: number) {
+    await this.client.rememberDevice({
+      cookie: true,
+      ...(this.label ? { label: this.label } : {}),
+    });
+    await this.finish(generation);
+    this.channel?.postMessage('changed');
+  }
+
+  private async finish(generation: number) {
+    const { id, email, name, zoneId } = await this.client.account();
+    // A newer sign-in or sign-out has already replaced this one.
+    if (generation !== this.generation) return;
+    const user = { id, email, name, zoneId };
+    this.storage?.setItem(storageKey, JSON.stringify(user));
+    this.set({ status: 'signed-in', user, offline: false });
+  }
+
+  private async renew(): Promise<Credentials> {
+    const expected = this.current.status === 'signed-in' ? this.current.user.zoneId : undefined;
+    let session;
+    try {
+      session = await this.client.deviceSession();
+    } catch (error) {
+      if (refused(error)) this.forget();
+      throw error;
+    }
+    // Another app may have signed in as someone else. Never send this person's
+    // pending changes with that person's access.
+    if (expected && session.zoneId !== expected) {
+      void this.restore();
+      throw Error('account_changed');
+    }
+    this.online();
+    return session;
+  }
+
+  private online() {
+    if (this.current.status === 'signed-in' && this.current.offline)
+      this.set({ ...this.current, offline: false });
+  }
+
+  private forget() {
+    this.client.credentials = { accessToken: '' };
+    this.storage?.removeItem(storageKey);
+    this.set({ status: 'signed-out' });
+  }
+
+  private remembered(): AccountUser | undefined {
+    try {
+      const user = JSON.parse(this.storage?.getItem(storageKey) ?? 'null') as AccountUser | null;
+      return typeof user?.id === 'string' && typeof user.zoneId === 'string' ? user : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private set(state: AccountState) {
+    this.current = state;
+    for (const listener of this.listeners) listener();
+  }
+}
+
+export function createAccount(options?: AccountOptions) {
+  const account = new Account(options);
+  void account.restore();
+  return account;
+}

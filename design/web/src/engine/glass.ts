@@ -1,0 +1,897 @@
+import { type GlassItem, rgb } from './materials';
+
+type Box = [left: number, top: number, right: number, bottom: number];
+type Uniform =
+  | 'uA'
+  | 'uAd'
+  | 'uB1'
+  | 'uB2'
+  | 'uB3'
+  | 'uBase'
+  | 'uBox'
+  | 'uBz'
+  | 'uC'
+  | 'uCh'
+  | 'uD'
+  | 'uDark'
+  | 'uDim'
+  | 'uDimA'
+  | 'uDir'
+  | 'uFrost'
+  | 'uGlow'
+  | 'uH'
+  | 'uHasTx'
+  | 'uImg'
+  | 'uImgS'
+  | 'uIn'
+  | 'uK'
+  | 'uLd'
+  | 'uLq'
+  | 'uLqC'
+  | 'uM'
+  | 'uMag'
+  | 'uMode'
+  | 'uN'
+  | 'uOp'
+  | 'uPhoto'
+  | 'uPtr'
+  | 'uRd'
+  | 'uRes'
+  | 'uRim'
+  | 'uRip'
+  | 'uS'
+  | 'uSat'
+  | 'uScroll'
+  | 'uSh'
+  | 'uShB'
+  | 'uSoft'
+  | 'uT'
+  | 'uTint'
+  | 'uTx'
+  | 'uVH';
+type Uniforms = Record<Uniform, WebGLUniformLocation | null>;
+interface Program {
+  p: WebGLProgram;
+  u: Uniforms;
+}
+interface Target {
+  t: WebGLTexture;
+  f: WebGLFramebuffer;
+  w: number;
+  h: number;
+  m?: WebGLTexture;
+}
+/** Canvases on the page: under the content, over the content, and over the toolbar. */
+export interface Canvases {
+  under: HTMLCanvasElement;
+  over: HTMLCanvasElement;
+  top: HTMLCanvasElement;
+}
+/** Everything the renderer needs for one frame. */
+export interface Frame {
+  t: number;
+  dark: boolean;
+  scroll: number;
+  px: number;
+  py: number;
+  lx: number;
+  ly: number;
+  backDirty: boolean;
+  main: HTMLElement;
+  dockRoot: HTMLElement | undefined;
+  panels: GlassItem[];
+  controls: GlassItem[];
+  lenses: GlassItem[];
+  menus: GlassItem[];
+  menuHl: GlassItem[];
+  menuRoot: HTMLElement | undefined;
+  dock: GlassItem[];
+  dockLens: GlassItem[];
+  scrim: number;
+  sheet: GlassItem[];
+  sheetCtl: GlassItem[];
+  sheetLens: GlassItem[];
+}
+
+/**
+ * Glass renderer. One WebGL2 context draws every surface. The DOM keeps layout, text, focus and
+ * accessibility. Each frame this module takes element rectangles in viewport pixels and draws the
+ * material behind (or, for lenses, over) them. Nothing runs while the page is still.
+ */
+export const Glass = (() => {
+  const OV = 120; // Extra canvas height above and below the viewport, so fast scrolling shows no gap
+  const VS = `#version 300 es
+in vec2 a;uniform vec4 uBox;uniform vec2 uRes;void main(){vec2 p=mix(uBox.xy,uBox.zw,a);gl_Position=vec4(p.x/uRes.x*2.-1.,1.-p.y/uRes.y*2.,0,1);}`;
+  const HEAD = `#version 300 es
+precision highp float;uniform vec2 uRes;
+vec2 px(){return vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);}`;
+
+  const BACK =
+    HEAD +
+    `
+uniform float uT,uD,uScroll,uVH,uDim,uPhoto,uSoft;uniform vec3 uC[6];uniform vec4 uRip[4];uniform sampler2D uImg;uniform vec2 uImgS;out vec4 o;
+float edge(float x,float i){return (i-.15)*.25+.105*sin(x*1.55+i*2.1+uT*(.16+.03*i))+.045*sin(x*3.7-i*1.3-uT*.23)+.012*sin(x*9.+i*4.+uT*.4);}
+vec3 pal(float i){return uC[int(mod(i,6.))];}
+void main(){
+  vec2 q=px()/uD;float glow=0.;
+  for(int k=0;k<4;k++){vec4 r=uRip[k];if(r.w<=0.)continue;vec2 v=q-r.xy;float l=length(v)+.001,w=(l-r.z*430.)/46.;float a=exp(-w*w)*r.w;q-=v/l*a*sin(w*2.6)*14.;glow+=a*.025*cos(w*2.6);}
+  vec3 c;
+  if(uPhoto>.5){vec2 u=vec2(q.x/(uRes.x/uD),(q.y)/(uRes.y/uD));float A=uRes.x/uRes.y,B=uImgS.x/uImgS.y;u-=.5;if(A>B)u.y*=B/A;else u.x*=A/B;c=texture(uImg,vec2(u.x+.5,.5-u.y)).rgb;}
+  else{
+    float x=q.x/uVH*1.0,y=q.y/uVH+uScroll;
+    float s=floor(y/.25)-3.;c=pal(max(s,0.));
+    float aa=1./uVH;
+    for(int k=0;k<8;k++){float i=s+float(k);if(i<0.)continue;
+      float e=y-edge(x,i);
+      c*=1.-uSoft*exp(min(e,0.)*13.)*step(e,0.);
+      if(e>-aa){vec3 A=pal(i),B=pal(i+1.);float g=smoothstep(0.,.34,e);
+        vec3 s2=mix(A,B,g*.8);
+        s2+=.022*exp(-e*10.);s2*=1.-uSoft*.22*smoothstep(-.2,.9,sin(x*2.3+i*1.7+e*3.));
+        c=mix(c,s2,smoothstep(-aa,aa,e));}
+    }
+  }
+  c=c*uDim+glow+(fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
+  o=vec4(c,1);
+}`;
+
+  const COPY =
+    HEAD +
+    `uniform sampler2D uA,uM;uniform float uMode,uDimA;out vec4 o;
+void main(){vec2 u=gl_FragCoord.xy/uRes;vec4 c=texture(uA,u);
+ if(uMode<.5)o=vec4(c.rgb,1);else if(uMode<1.5)o=c;else if(uMode<2.5){float m=texture(uM,u).r;o=vec4(c.rgb*m,m);}else o=vec4(0,0,0,uDimA);}`;
+  const BLUR =
+    HEAD +
+    `uniform sampler2D uA;uniform vec2 uDir;out vec4 o;
+void main(){vec2 u=gl_FragCoord.xy/uRes;vec3 c=texture(uA,u).rgb*.1964;
+ c+=(texture(uA,u+uDir*1.411).rgb+texture(uA,u-uDir*1.411).rgb)*.2969;
+ c+=(texture(uA,u+uDir*3.294).rgb+texture(uA,u-uDir*3.294).rgb)*.0945;
+ c+=(texture(uA,u+uDir*5.176).rgb+texture(uA,u-uDir*5.176).rgb)*.0104;o=vec4(c,1);}`;
+
+  const GLASS =
+    HEAD +
+    `
+uniform float uD;uniform int uN;uniform vec4 uS[3];uniform float uRd[3];uniform float uK;
+uniform vec4 uTint;uniform float uAd,uDark,uFrost,uBz,uH,uBase,uCh,uMag,uSh,uShB,uRim,uIn,uOp,uGlow,uSat;
+uniform vec2 uPtr,uLd;uniform vec4 uLq;uniform vec3 uLqC;
+uniform sampler2D uA,uB1,uB2,uB3,uTx;uniform float uHasTx;
+layout(location=0)out vec4 o;layout(location=1)out vec4 om;
+float rr(vec2 p,vec4 s,float r){vec2 h=s.zw;r=min(r,min(h.x,h.y));vec2 q=abs(p-s.xy)-h+r;
+  float n=r>min(h.x,h.y)-1.?2.:2.5;vec2 m=max(q,0.);float l=n<2.1?length(m):pow(pow(m.x,n)+pow(m.y,n),1./n);
+  return l+min(max(q.x,q.y),0.)-r;}
+float sd(vec2 p){float d=rr(p,uS[0],uRd[0]);for(int i=1;i<uN;i++){float e=rr(p,uS[i],uRd[i]);
+  if(uK>.5){float h=max(uK-abs(d-e),0.)/uK;d=min(d,e)-h*h*h*uK*(1./6.);}else d=min(d,e);}return d;}
+vec3 sm(vec2 p,float f){vec2 u=vec2(p.x,uRes.y-p.y)/uRes;
+  if(f<=0.)return texture(uA,u).rgb;
+  if(f<1.)return mix(texture(uA,u).rgb,texture(uB1,u).rgb,f);
+  if(f<2.)return mix(texture(uB1,u).rgb,texture(uB2,u).rgb,f-1.);
+  return mix(texture(uB2,u).rgb,texture(uB3,u).rgb,min(f-2.,1.));}
+vec4 tx(vec2 p){return texture(uTx,vec2(p.x,uRes.y-p.y)/uRes);}
+float lu(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+  vec2 p=px();float d=sd(p),cov=clamp(.5-d,0.,1.);
+  float s=0.;if(uSh>0.){float e=sd(p-vec2(0,uShB*.42));float w=smoothstep(uShB,-uShB*.55,e);s=uSh*w*w;s+=uSh*.45*exp(-max(d,0.)/(1.6*uD));}
+  if(cov<=0.&&s<.003)discard;
+  vec3 c=vec3(0);
+  if(cov>0.){
+    vec2 e=vec2(1.,0.);vec2 g=vec2(sd(p+e.xy)-sd(p-e.xy),sd(p+e.yx)-sd(p-e.yx));float gl=length(g);vec2 n=gl>1e-4?g/gl:vec2(0);
+    float ins=max(-d,0.);
+    vec3 far=sm(p,3.);float L=lu(far);
+    if(uIn>.5){ // Recessed: no refraction, only a faint inner shadow
+      c=mix(sm(p,1.),uTint.rgb,uTint.a);
+      if(uLq.w>.5){ // Liquid fill: its surface tilts with speed
+        float yy=(p.y-uS[0].y)/uS[0].w;
+        float X=uLq.x+uLq.y*yy+uD*1.3*sin(yy*3.+uLq.z)*min(1.,abs(uLq.y)*.12);
+        float q=X-p.x,f=clamp(q+.5,0.,1.);
+        vec3 lc=uLqC;c=mix(c,lc,f);}
+      float i2=max(-sd(p-vec2(0,2.4*uD)),0.);c*=1.-(uLq.w>.5?0.:mix(.045,.12,uDark))*exp(-i2/(2.*uD));
+    }else{
+      float t=clamp(ins/uBz,0.,1.),a=1.-t;
+      float h=pow(max(1.-a*a*a*a,1e-4),.25);
+      float sl=min(a*a*a/pow(max(1.-a*a*a*a,1e-3),.75),2.6)*uH/uBz;
+      vec3 N=normalize(vec3(n*sl,1.));vec3 r=refract(vec3(0,0,-1),N,1./1.5);
+      vec2 dp=r.xy/-r.z*(h*uH+uBase);
+      vec2 b=p-(p-uS[0].xy)*uMag;
+      if(uCh>0.){c.r=sm(b+dp*(1.-uCh),uFrost).r;c.g=sm(b+dp,uFrost).g;c.b=sm(b+dp*(1.+uCh),uFrost).b;}else c=sm(b+dp,uFrost);
+      c=max(mix(vec3(lu(c)),c,uSat),0.);
+      float off=uDark>.5?smoothstep(.16,.8,L):smoothstep(.72,.12,L);
+      float ta=clamp(uTint.a+uAd*off,0.,.97);
+      c=mix(c,uTint.rgb,ta);
+      if(uHasTx>.5){ // Refract text separately and put it over the tint, so it stays crisp at rest
+        vec2 q=b+dp;vec4 tg=tx(q),tr=uCh>0.?tx(b+dp*(1.-uCh*1.6)):tg,tb=uCh>0.?tx(b+dp*(1.+uCh*1.6)):tg;
+        c=c*(1.-vec3(tr.a,tg.a,tb.a))+vec3(tr.r,tg.g,tb.b);}
+      float dl=dot(n,uLd);
+      c+=.05*uRim*exp(-ins/(7.*uD))*max(dl,0.);
+      float gp=uGlow*exp(-dot(p-uPtr,p-uPtr)/(uD*uD*4200.));
+      c+=gp*.10*(uDark>.5?1.:-.5);
+      float ln=exp(-pow((ins-.75*uD)/(.62*uD),2.));
+      float sp=.45+.55*max(dl,0.)+.2*max(-dl,0.);
+      c+=ln*sp*uRim;
+    }
+    c+=(hs(p)-.5)/255.;
+  }
+  float al=(cov+s*(1.-cov))*uOp;
+  o=vec4(clamp(c,0.,1.)*cov*uOp,al);om=vec4(max(cov,smoothstep(0.,.05,s))*uOp);
+}`;
+
+  let gl: WebGL2RenderingContext;
+  let vao: WebGLVertexArrayObject;
+  let cv: HTMLCanvasElement, top1: HTMLCanvasElement, top2: HTMLCanvasElement;
+  let c1: CanvasRenderingContext2D, c2: CanvasRenderingContext2D;
+  let tcv: HTMLCanvasElement, tc: CanvasRenderingContext2D;
+  let texT: WebGLTexture, imgT: WebGLTexture;
+  let rg: Range;
+  let P: Record<'back' | 'copy' | 'blur' | 'glass', Program>;
+  let tex: Record<
+    'back' | 'acc' | 'src' | 'base' | 'p1' | 'p2' | 'p3' | 'q1' | 'q2' | 'q3',
+    Target
+  > | null = null;
+  let W = 0,
+    H = 0,
+    D = 1,
+    cw = 0,
+    ch = 0,
+    quality = 1,
+    ok = false;
+  let img: (TexImageSource & { width: number; height: number }) | null = null;
+  let photo = false;
+  let colors = new Float32Array(18);
+  const rip = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, t: 9 }));
+  let ri = 0;
+
+  const prog = (f: string): Program => {
+    const p = gl.createProgram();
+    for (const [t, s] of [
+      [gl.VERTEX_SHADER, VS],
+      [gl.FRAGMENT_SHADER, f],
+    ] as const) {
+      const h = gl.createShader(t)!;
+      gl.shaderSource(h, s);
+      gl.compileShader(h);
+      if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h) ?? '');
+      gl.attachShader(p, h);
+    }
+    gl.bindAttribLocation(p, 0, 'a');
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p) ?? '');
+    const u = {} as Uniforms,
+      n: number = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) {
+      const k = gl.getActiveUniform(p, i)!.name.replace('[0]', '');
+      u[k as Uniform] = gl.getUniformLocation(p, k);
+    }
+    return { p, u };
+  };
+  const mk = (w: number, h: number) => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [k, v] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ] as const)
+      gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return t;
+  };
+  const target = (w: number, h: number, mask = false): Target => {
+    const t = mk(w, h),
+      f = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    if (mask) {
+      const m = mk(w, h);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, m, 0);
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+      return { t, f, w, h, m };
+    }
+    return { t, f, w, h };
+  };
+  const drop = (o: Target) => {
+    gl.deleteTexture(o.t);
+    if (o.m) gl.deleteTexture(o.m);
+    gl.deleteFramebuffer(o.f);
+  };
+  const onLost = (e: Event) => {
+    e.preventDefault();
+    ok = false;
+    document.documentElement.classList.remove('t-gl');
+  };
+
+  function init(canvases: Canvases) {
+    ({ under: cv, over: top1, top: top2 } = canvases);
+    const context = cv.getContext('webgl2', {
+      alpha: true,
+      antialias: false,
+      premultipliedAlpha: true,
+      powerPreference: 'high-performance',
+    });
+    if (!context) return false;
+    gl = context;
+    try {
+      P = { back: prog(BACK), copy: prog(COPY), blur: prog(BLUR), glass: prog(GLASS) };
+    } catch (e) {
+      console.warn(e);
+      return false;
+    }
+    vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    tcv = document.createElement('canvas');
+    rg = document.createRange();
+    tc = tcv.getContext('2d')!;
+    c1 = top1.getContext('2d')!;
+    c2 = top2.getContext('2d')!;
+    texT = mk(1, 1);
+    imgT = mk(1, 1);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    cv.addEventListener('webglcontextlost', onLost);
+    return (ok = true);
+  }
+  function destroy() {
+    if (!ok) return;
+    ok = false;
+    cv.removeEventListener('webglcontextlost', onLost);
+    if (tex) Object.values(tex).forEach(drop);
+    tex = null;
+    gl.deleteTexture(texT);
+    gl.deleteTexture(imgT);
+    gl.deleteVertexArray(vao);
+    for (const { p } of Object.values(P)) gl.deleteProgram(p);
+    img = null;
+    photo = false;
+  }
+  function size() {
+    W = document.documentElement.clientWidth;
+    H = innerHeight;
+    D = Math.min(devicePixelRatio || 1, 2) * quality;
+    cw = Math.round(W * D);
+    ch = Math.round((H + OV * 2) * D);
+    cv.width = cw;
+    cv.height = ch;
+    for (const c of [cv, top1]) {
+      c.style.width = W + 'px';
+      c.style.height = H + OV * 2 + 'px';
+    }
+    top1.width = cw;
+    top1.height = ch;
+    top2.width = cw;
+    top2.height = Math.round(H * D);
+    top2.style.width = W + 'px';
+    top2.style.height = H + 'px';
+    tcv.width = cw;
+    tcv.height = ch;
+    if (tex) Object.values(tex).forEach(drop);
+    const part = (s: number) => target(Math.max(1, (cw / s) | 0), Math.max(1, (ch / s) | 0));
+    tex = {
+      back: target(cw, ch),
+      acc: target(cw, ch, true),
+      src: target(cw, ch),
+      base: target(cw, ch),
+      p1: part(2),
+      q1: part(2),
+      p2: part(4),
+      q2: part(4),
+      p3: part(8),
+      q3: part(8),
+    };
+    dirtyBack = true;
+  }
+  let dirtyBack = true;
+  let mainRoot: HTMLElement;
+  const use = (p: Program, t: Target | null) => {
+    gl.useProgram(p.p);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null);
+    const w = t ? t.w : cw,
+      h = t ? t.h : ch;
+    gl.viewport(0, 0, w, h);
+    gl.uniform2f(p.u.uRes, w, h);
+    return p.u;
+  };
+  const bind = (i: number, t: WebGLTexture, l: WebGLUniformLocation | null) => {
+    gl.activeTexture(gl.TEXTURE0 + i);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.uniform1i(l, i);
+  };
+  const quad = (u: Uniforms, x0: number, y0: number, x1: number, y1: number) => {
+    gl.uniform4f(u.uBox, x0, y0, x1, y1);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  const blit = (a: Target, b: Target) => {
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a.f);
+    gl.readBuffer(gl.COLOR_ATTACHMENT0);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.f);
+    if (b.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
+    gl.blitFramebuffer(0, 0, cw, ch, 0, 0, cw, ch, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    if (b.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  };
+  const pyramid = (t: NonNullable<typeof tex>) => {
+    gl.disable(gl.BLEND);
+    let s = t.src;
+    for (const [q, p] of [
+      [t.q1, t.p1],
+      [t.q2, t.p2],
+      [t.q3, t.p3],
+    ] as const) {
+      let u = use(P.blur, q);
+      bind(0, s.t, u.uA);
+      gl.uniform2f(u.uDir, 1 / q.w, 0);
+      quad(u, 0, 0, q.w, q.h);
+      u = use(P.blur, p);
+      bind(0, q.t, u.uA);
+      gl.uniform2f(u.uDir, 0, 1 / p.h);
+      quad(u, 0, 0, p.w, p.h);
+      s = p;
+    }
+  };
+  const clearMask = () => {
+    if (!tex) return;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tex.acc.f);
+    gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
+  };
+
+  /* Draws one layer. Item coordinates are CSS pixels in the viewport. */
+  function layer(items: GlassItem[], st: Frame, pre = false) {
+    // pre: the backdrop was copied before text was drawn, because the lens refracts text itself
+    if (!items.length || !tex) return;
+    if (!pre) blit(tex.acc, tex.src);
+    pyramid(tex);
+    const u = use(P.glass, tex.acc);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    bind(0, tex.src.t, u.uA);
+    bind(1, tex.p1.t, u.uB1);
+    bind(2, tex.p2.t, u.uB2);
+    bind(3, tex.p3.t, u.uB3);
+    bind(4, texT, u.uTx);
+    gl.uniform1f(u.uHasTx, pre ? 1 : 0);
+    gl.uniform1f(u.uD, D);
+    gl.uniform1f(u.uDark, st.dark ? 1 : 0);
+    gl.uniform2f(u.uPtr, st.px * D, (st.py + OV) * D);
+    gl.uniform2f(u.uLd, st.lx, st.ly);
+    const S = new Float32Array(12),
+      R = new Float32Array(3);
+    for (const g of items) {
+      let x0 = 1e9,
+        y0 = 1e9,
+        x1 = -1e9,
+        y1 = -1e9;
+      g.s.forEach((s, i) => {
+        const [x, y, w, h, r] = s;
+        S.set(
+          [
+            (x + w / 2) * D,
+            (y + OV + h / 2) * D,
+            Math.max(w / 2, 0.5) * D,
+            Math.max(h / 2, 0.5) * D,
+          ],
+          i * 4,
+        );
+        R[i] = r * D;
+        x0 = Math.min(x0, x);
+        y0 = Math.min(y0, y);
+        x1 = Math.max(x1, x + w);
+        y1 = Math.max(y1, y + h);
+      });
+      const sb = g.shB || 20,
+        m = (g.sh ? sb * 1.6 : 2) + (g.k || 0) * 0.3;
+      x0 -= m;
+      y0 -= m;
+      x1 += m;
+      y1 += m;
+      if (g.clip) {
+        const [x, y, w, h] = g.clip;
+        x0 = Math.max(x0, x);
+        y0 = Math.max(y0, y);
+        x1 = Math.min(x1, x + w);
+        y1 = Math.min(y1, y + h);
+        if (x1 <= x0 || y1 <= y0) continue;
+      }
+      if (y1 < -OV || y0 > H + OV) continue;
+      const f = (k: Uniform, v: number) => gl.uniform1f(u[k], v);
+      gl.uniform1i(u.uN, g.s.length);
+      gl.uniform4fv(u.uS, S);
+      gl.uniform1fv(u.uRd, R);
+      f('uK', (g.k || 0) * D);
+      gl.uniform4fv(u.uTint, g.tint);
+      f('uAd', g.ad || 0);
+      f('uFrost', g.frost || 0);
+      f('uBz', (g.bz || 12) * D);
+      f('uH', (g.h || 10) * D);
+      f('uBase', (g.base || 0) * D);
+      f('uCh', g.ch || 0);
+      f('uMag', g.mag || 0);
+      f('uSh', g.sh || 0);
+      f('uShB', sb * D);
+      f('uRim', g.rim ?? 0.8);
+      f('uIn', g.inset ? 1 : 0);
+      f('uOp', g.op ?? 1);
+      f('uGlow', g.glow || 0);
+      f('uSat', g.sat ?? 1.25);
+      if (g.lq) gl.uniform4f(u.uLq, g.lq.x * D, g.lq.s * D, g.lq.p, 1);
+      else gl.uniform4f(u.uLq, 0, 0, 0, 0);
+      if (g.lq) gl.uniform3fv(u.uLqC, g.lq.c);
+      quad(
+        u,
+        Math.max(0, x0 * D),
+        Math.max(0, (y0 + OV) * D),
+        Math.min(cw, x1 * D),
+        Math.min(ch, (y1 + OV) * D),
+      );
+    }
+  }
+
+  /* Paints the DOM text and icons inside the boxes into a texture, so glass can refract them. */
+  interface Line {
+    t: string;
+    i: number;
+  }
+  const lineCache = new WeakMap<Text, { key: string; l: Line[] }>();
+  const lines = (n: Text, r: DOMRect) => {
+    const key = Math.round(r.width) + 'x' + Math.round(r.height) + n.data;
+    const c = lineCache.get(n);
+    if (c && c.key === key) return c.l;
+    rg.selectNodeContents(n);
+    const rs = [...rg.getClientRects()].filter((q) => q.width > 0.5);
+    let l: Line[] = [];
+    if (rs.length < 2) l = [{ t: n.data.trim(), i: 0 }];
+    else {
+      let cur = '',
+        y: number | null = null,
+        s = 0;
+      for (let i = 0; i < n.length; i++) {
+        rg.setStart(n, i);
+        rg.setEnd(n, i + 1);
+        const q = rg.getClientRects()[0];
+        if (!q || q.width < 0.01) {
+          cur += n.data[i];
+          continue;
+        }
+        if (y != null && Math.abs(q.top - y) > 4) {
+          l.push({ t: cur.trim(), i: s });
+          cur = '';
+          s = i;
+        }
+        if (!cur.trim()) s = i;
+        y = q.top;
+        cur += n.data[i];
+      }
+      l.push({ t: cur.trim(), i: s });
+    }
+    lineCache.set(n, { key, l });
+    return l;
+  };
+  const opac = (start: Element, root: HTMLElement) => {
+    let e: Element | null = start;
+    let o = 1;
+    while (e && e !== root.parentNode) {
+      o *= +getComputedStyle(e).opacity;
+      if (o < 0.01) return 0;
+      e = e.parentElement;
+    }
+    return o;
+  };
+  function text(root: HTMLElement | undefined, boxes: Box[]) {
+    if (!tex || !root) return;
+    tc.setTransform(D, 0, 0, D, 0, OV * D);
+    tc.clearRect(0, -OV, W, H + 2 * OV);
+    const hit = (r: DOMRect) =>
+      r.width > 0 &&
+      boxes.some((b) => r.left < b[2] && r.right > b[0] && r.top < b[3] && r.bottom > b[1]);
+    const skipped = (e: Element) =>
+      e.tagName === 'SCRIPT' ||
+      (root === mainRoot && (e.tagName === 'DIALOG' || e.hasAttribute('data-notext')));
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: (node) => {
+        const empty = node instanceof Element ? skipped(node) : !(node as Text).data.trim();
+        return empty ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+      },
+    });
+    let n: Node | null;
+    while ((n = w.nextNode())) {
+      if (n instanceof Element) {
+        if (n.classList.contains('t-icon') && n.tagName === 'svg') {
+          const r = n.getBoundingClientRect();
+          if (!hit(r)) continue;
+          const cs = getComputedStyle(n),
+            o = opac(n, root);
+          if (!o || cs.visibility === 'hidden') continue;
+          tc.save();
+          tc.globalAlpha = o;
+          {
+            const w = parseFloat(cs.width),
+              m = new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform);
+            if (cs.rotate !== 'none') m.rotateSelf(parseFloat(cs.rotate));
+            tc.translate(r.left + r.width / 2, r.top + r.height / 2);
+            tc.transform(m.a, m.b, m.c, m.d, 0, 0);
+            tc.scale(w / 24, w / 24);
+            tc.translate(-12, -12);
+          }
+          tc.strokeStyle = cs.color;
+          tc.lineWidth = parseFloat(cs.strokeWidth);
+          tc.lineCap = tc.lineJoin = 'round';
+          n.querySelectorAll('path').forEach((p) => {
+            const da = getComputedStyle(p);
+            tc.setLineDash(
+              da.strokeDasharray === 'none'
+                ? []
+                : da.strokeDasharray.split(/[, ]+/).map(parseFloat),
+            );
+            tc.lineDashOffset = parseFloat(da.strokeDashoffset) || 0;
+            tc.stroke(new Path2D(p.getAttribute('d') ?? ''));
+          });
+          tc.restore();
+        } else if (n instanceof HTMLInputElement && /text|email|search|tel|url/.test(n.type)) {
+          const r = n.getBoundingClientRect();
+          if (!hit(r)) continue;
+          const cs = getComputedStyle(n);
+          tc.globalAlpha = 1;
+          tc.fillStyle = cs.color;
+          tc.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+          tc.textBaseline = 'middle';
+          tc.fillText(
+            n.value,
+            r.left + parseFloat(cs.paddingLeft),
+            r.top + (r.height + parseFloat(cs.paddingTop)) / 2,
+          );
+        }
+        continue;
+      }
+      const node = n as Text;
+      const e = node.parentElement;
+      if (!e || !hit(e.getBoundingClientRect())) continue;
+      const cs = getComputedStyle(e);
+      if (cs.visibility === 'hidden') continue;
+      const o = opac(e, root);
+      if (!o) continue;
+      rg.selectNodeContents(node);
+      const nr = rg.getBoundingClientRect();
+      tc.globalAlpha = o;
+      tc.fillStyle = cs.color;
+      tc.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      tc.textBaseline = 'alphabetic';
+      tc.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+      for (const l of lines(node, nr)) {
+        if (!l.t) continue;
+        const i = Math.min(l.i, node.length - 1);
+        rg.setStart(node, i);
+        rg.setEnd(node, i + 1);
+        const q = rg.getClientRects()[0] || nr;
+        const m = tc.measureText(l.t);
+        tc.fillText(
+          l.t,
+          q.left,
+          q.top +
+            (q.height - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 +
+            m.fontBoundingBoxAscent,
+        );
+      }
+    }
+    tc.setTransform(1, 0, 0, 1, 0, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texT);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tcv);
+    const u = use(P.copy, tex.acc);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    bind(0, texT, u.uA);
+    gl.uniform1f(u.uMode, 1);
+    for (const b of boxes)
+      quad(
+        u,
+        Math.max(0, b[0] * D),
+        Math.max(0, (b[1] + OV) * D),
+        Math.min(cw, b[2] * D),
+        Math.min(ch, (b[3] + OV) * D),
+      );
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  }
+  const boxOf = (its: GlassItem[], m = 70) =>
+    its
+      .map((g): Box => {
+        let b: Box = [1e9, 1e9, -1e9, -1e9];
+        g.s.forEach(
+          ([x, y, w, h]) =>
+            (b = [
+              Math.min(b[0], x),
+              Math.min(b[1], y),
+              Math.max(b[2], x + w),
+              Math.max(b[3], y + h),
+            ]),
+        );
+        return [
+          Math.floor(b[0] - m),
+          Math.floor(b[1] - m),
+          Math.ceil(b[2] + m),
+          Math.ceil(b[3] + m),
+        ];
+      })
+      .filter((b) => b[3] > -OV && b[1] < H + OV);
+  /* Merge overlapping boxes first, so translucent edges are not composited twice. */
+  const merge = (boxes: Box[]) => {
+    const bs = boxes.map((b): Box => [...b]);
+    for (let i = 0; i < bs.length; i++)
+      for (let j = i + 1; j < bs.length; j++) {
+        const a = bs[i]!,
+          b = bs[j]!;
+        if (a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]) {
+          bs[i] = [
+            Math.min(a[0], b[0]),
+            Math.min(a[1], b[1]),
+            Math.max(a[2], b[2]),
+            Math.max(a[3], b[3]),
+          ];
+          bs.splice(j, 1);
+          i = -1;
+          break;
+        }
+      }
+    return bs;
+  };
+  function lift(ctx: CanvasRenderingContext2D, boxes: Box[], fixed: boolean) {
+    // Copy raised glass and its mask to a 2D canvas that sits above DOM text
+    if (!boxes.length || !tex?.acc.m) return;
+    const u = use(P.copy, null);
+    gl.disable(gl.BLEND);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    bind(0, tex.acc.t, u.uA);
+    bind(1, tex.acc.m, u.uM);
+    gl.uniform1f(u.uMode, 2);
+    const oy = fixed ? OV : 0;
+    const px = merge(boxes)
+      .map((b): Box => {
+        const x = Math.max(0, Math.floor(b[0] * D)),
+          y = Math.max(fixed ? OV * D : 0, Math.floor((b[1] + OV) * D)),
+          X = Math.min(cw, Math.ceil(b[2] * D)),
+          Y = Math.min(ch, Math.ceil((b[3] + OV) * D));
+        return [x, y, X - x, Y - y];
+      })
+      .filter((b) => b[2] > 0 && b[3] > 0);
+    for (const [x, y, w, h] of px) quad(u, x, y, x + w, y + h);
+    for (const [x, y, w, h] of px) ctx.drawImage(cv, x, y, w, h, x, y - oy * D, w, h);
+  }
+
+  function render(f: Frame) {
+    if (!ok || !tex) return;
+    mainRoot = f.main;
+    if (dirtyBack || f.backDirty) {
+      const u = use(P.back, tex.back);
+      gl.disable(gl.BLEND);
+      gl.uniform1f(u.uT, f.t);
+      gl.uniform1f(u.uD, D);
+      gl.uniform1f(u.uVH, Math.max(H, W * 0.62));
+      gl.uniform1f(u.uScroll, (f.scroll * 0.3 - OV) / Math.max(H, W * 0.62));
+      gl.uniform1f(u.uDim, photo && f.dark ? 0.6 : 1);
+      gl.uniform1f(u.uSoft, f.dark ? 0.38 : 0.085);
+      gl.uniform3fv(u.uC, colors);
+      gl.uniform1f(u.uPhoto, photo ? 1 : 0);
+      bind(0, imgT, u.uImg);
+      if (img) gl.uniform2f(u.uImgS, img.width, img.height);
+      const R = new Float32Array(16);
+      rip.forEach((r, i) =>
+        R.set(
+          [r.x, r.y - f.scroll + OV, r.t, Math.max(0, 1 - r.t / 1.5) * (r.t < 1.5 ? 1 : 0)],
+          i * 4,
+        ),
+      );
+      gl.uniform4fv(u.uRip, R);
+      quad(u, 0, 0, cw, ch);
+      dirtyBack = false;
+    }
+    blit(tex.back, tex.acc);
+    layer(f.panels, f);
+    layer(f.controls, f);
+    blit(tex.acc, tex.base);
+    const vis = (its: GlassItem[]) =>
+      its.filter((g) => g.s.some(([, y, , h]) => y + h > -OV && y < H + OV));
+    c1.clearRect(0, 0, cw, ch);
+    c2.clearRect(0, 0, cw, top2.height);
+    const L = vis(f.lenses),
+      M = f.menus,
+      K = f.dock,
+      all = [...boxOf(L), ...boxOf(M), ...boxOf(K), ...boxOf(f.sheet)];
+    if (L.length) blit(tex.acc, tex.src);
+    if (all.length) text(f.main, merge(all));
+    if (L.length || M.length) {
+      clearMask();
+      layer(L, f, true);
+      layer(M, f);
+      if (M.length) {
+        layer(f.menuHl, f);
+        text(f.menuRoot, merge(boxOf(M, 4)));
+      }
+      lift(c1, [...boxOf(L, 34), ...boxOf(M, 60)], false);
+    }
+    if (K.length) {
+      clearMask();
+      layer(K, f);
+      blit(tex.acc, tex.src);
+      text(f.dockRoot, merge(boxOf(K, 4)));
+      layer(f.dockLens, f, true);
+      lift(c2, boxOf(K, 60), true);
+    }
+    if (f.scrim > 0) {
+      c2.fillStyle = `rgba(6,6,10,${f.scrim})`;
+      c2.fillRect(0, 0, cw, top2.height);
+      const u = use(P.copy, tex.acc);
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      bind(0, tex.base.t, u.uA);
+      bind(1, tex.base.t, u.uM);
+      gl.uniform1f(u.uMode, 3);
+      gl.uniform1f(u.uDimA, f.scrim);
+      quad(u, 0, 0, cw, ch);
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    }
+    if (f.sheet.length) {
+      clearMask();
+      layer(f.sheet, f);
+      layer(f.sheetCtl, f);
+      layer(f.sheetLens, f);
+      lift(c2, boxOf(f.sheet, 60), true);
+    }
+    const u = use(P.copy, null);
+    gl.disable(gl.BLEND);
+    bind(0, tex.base.t, u.uA);
+    gl.uniform1f(u.uMode, 0);
+    quad(u, 0, 0, cw, ch);
+    const y = `translate3d(0,${f.scroll - OV}px,0)`;
+    cv.style.transform = y;
+    top1.style.transform = y;
+  }
+  return {
+    init,
+    destroy,
+    size,
+    render,
+    OV,
+    ripple(x: number, y: number) {
+      const r = rip[ri++ % 4]!;
+      r.x = x;
+      r.y = y;
+      r.t = 0;
+    },
+    tick(dt: number) {
+      let a = false;
+      rip.forEach((r) => {
+        if (r.t < 1.5) {
+          r.t += dt;
+          a = true;
+        }
+      });
+      return a;
+    },
+    palette(h: readonly string[]) {
+      colors = new Float32Array(h.flatMap(rgb));
+      photo = false;
+      dirtyBack = true;
+    },
+    photo(b: NonNullable<typeof img>) {
+      img = b;
+      gl.bindTexture(gl.TEXTURE_2D, imgT);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, b);
+      photo = true;
+      dirtyBack = true;
+    },
+    lower() {
+      if (ok && quality > 0.55) {
+        quality *= 0.8;
+        size();
+        return true;
+      }
+      return false;
+    },
+    get ok() {
+      return ok;
+    },
+  };
+})();

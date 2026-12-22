@@ -10,15 +10,16 @@ const env = environment();
 const dev = process.argv.includes('--dev');
 const worker = process.argv.includes('--worker');
 const nas = process.argv.includes('--nas');
+// Prints a link to the setup page instead of asking for the account here.
+const link = process.argv.includes('--link');
 if ([dev, worker, nas].filter(Boolean).length > 1) throw Error('Select one setup target.');
 const config =
   dev || worker ? JSON.parse(await readFile('server/wrangler.generated.json', 'utf8')) : null;
 if (
   dev &&
-  (config.name !== 'tupa-cloud-dev' ||
-    !/^https:\/\/tupa-cloud-dev\.[a-z0-9-]+\.workers\.dev$/.test(config.vars?.TUPA_ORIGIN))
+  (config.name !== 'tupa-cloud-dev' || !/^https:\/\/[a-z0-9.-]+$/.test(config.vars?.TUPA_ORIGIN))
 )
-  throw Error('Deploy with TUPA_ORIGIN set to your development Worker origin first.');
+  throw Error('Deploy with TUPA_ORIGIN set to the address of your development Worker first.');
 if (
   worker &&
   (await readFile('server/.wrangler/verified-origin', 'utf8')) !== config.vars?.TUPA_ORIGIN
@@ -99,6 +100,11 @@ if (res.status === 409) {
 if (!res.ok) throw Error('Setup unavailable for ' + origin + ' (HTTP ' + res.status + ').');
 const { ticket } = await res.json();
 if (!/^[a-f0-9]{64}$/.test(ticket)) throw Error('Invalid setup ticket');
+if (link) {
+  console.log('Open this link within 10 minutes to create the owner account:');
+  console.log(origin + '/setup#' + ticket);
+  process.exit(0);
+}
 const account = await credentials();
 if (!account.email.includes('@') || account.password.length < 12 || account.password.length > 1024)
   throw Error('Use a valid email and a password of 12 to 1,024 characters.');

@@ -15,16 +15,33 @@ const name = process.env.TUPA_CLOUD_NAME || 'tupa-cloud-dev';
 if (!/^[a-z][a-z0-9-]{2,47}$/.test(name)) throw Error('invalid name');
 const database = JSON.parse(run(['d1', 'list', '--json'], 'pipe')).find((row) => row.name === name);
 if (!database) throw Error('Create a D1 database named ' + name + ' before deploying');
+// A sandbox can be erased with one request, so only resources named for it may become one.
+const sandbox = name === 'tupa-sandbox';
+if (sandbox !== (process.env.TUPA_BUCKET === 'tupa-sandbox'))
+  throw Error('Deploy the sandbox with scripts/sandbox.mjs');
 config.name = name;
 if (process.env.TUPA_ORIGIN) {
   const origin = new URL(process.env.TUPA_ORIGIN);
   if (origin.protocol !== 'https:' || origin.origin !== process.env.TUPA_ORIGIN)
     throw Error('Use a canonical HTTPS origin');
-  config.vars = { TUPA_ORIGIN: origin.origin };
+  config.vars = { TUPA_ORIGIN: origin.origin, ...(sandbox ? { TUPA_SANDBOX: 'true' } : {}) };
+  // Wrangler creates the DNS record and certificate for an own domain. The
+  // zone must already be in the same Cloudflare account.
+  if (!origin.hostname.endsWith('.workers.dev'))
+    config.routes = [{ pattern: origin.hostname, custom_domain: true }];
 }
 config.d1_databases[0].database_name = name;
 config.d1_databases[0].database_id = database.uuid;
 config.r2_buckets[0].bucket_name = process.env.TUPA_BUCKET || 'tupa-cloud-assets-dev';
+// The built web apps, one folder each. The Worker decides which file answers.
+if (existsSync('../dist/web'))
+  config.assets = {
+    directory: '../dist/web',
+    binding: 'WEB',
+    run_worker_first: true,
+    html_handling: 'none',
+    not_found_handling: 'none',
+  };
 const filename = 'wrangler.generated.json';
 writeFileSync(filename, JSON.stringify(config), { mode: 0o600 });
 const base = ['--config', filename];
@@ -32,9 +49,12 @@ run(['d1', 'migrations', 'apply', name, '--remote', ...base]);
 if (!process.argv.includes('--migrate-only')) {
   const args = ['deploy', '--keep-vars', ...base];
   if (process.argv.includes('--dev-secrets')) {
-    if (name !== 'tupa-cloud-dev' || config.r2_buckets[0].bucket_name !== 'tupa-cloud-assets-dev')
+    if (
+      !sandbox &&
+      (name !== 'tupa-cloud-dev' || config.r2_buckets[0].bucket_name !== 'tupa-cloud-assets-dev')
+    )
       throw Error('Development secrets require the development resources');
-    const secrets = resolve('.wrangler/dev-secrets.json');
+    const secrets = resolve(`.wrangler/${sandbox ? 'sandbox' : 'dev'}-secrets.json`);
     const values = JSON.parse(readFileSync(secrets, 'utf8'));
     if (
       Object.keys(values).length !== 2 ||

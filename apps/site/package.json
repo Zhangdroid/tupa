@@ -8,6 +8,7 @@
     "font": "python3 scripts/font.py"
   },
   "dependencies": {
+    "@tupa/controls": "workspace:*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

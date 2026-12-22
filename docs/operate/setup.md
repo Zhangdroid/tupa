@@ -80,7 +80,7 @@ pnpm exec wrangler d1 migrations apply DB --remote --config server/wrangler.gene
 pnpm exec wrangler deploy --config server/wrangler.generated.json --keep-vars --strict
 ```
 
-A Worker rollback does not roll back SQL. Never rotate an existing pepper during deployment. The older `pnpm cloud:deploy` and `pnpm cloud:setup --dev` commands remain available for the development Worker. Use [archives](cloud-archive.md) to move a zone to a different host. Archive exports exclude credentials and sessions. For Node with local SQLite and files, follow the [backup, restore and upgrade guide](recovery.md). Set `TUPA_BACKUP_DIR` to an existing private directory outside the data directory to require a verified snapshot before applying pending migrations. Stop other writers first. Protect backups like the running installation. They include sessions and may include account recovery material.
+A Worker rollback does not roll back SQL. Never rotate an existing pepper during deployment. The older `pnpm cloud:deploy` and `pnpm cloud:setup --dev` commands remain available for the development Worker. Set `TUPA_ORIGIN` when deploying it. If the address is a subdomain of a domain in the same Cloudflare account, such as `https://my.example.com`, the deployment also creates its DNS record and certificate. Choose the address before creating a passkey, because passkeys work only at that address. Use [archives](cloud-archive.md) to move a zone to a different host. Archive exports exclude credentials and sessions. For Node with local SQLite and files, follow the [backup, restore and upgrade guide](recovery.md). Set `TUPA_BACKUP_DIR` to an existing private directory outside the data directory to require a verified snapshot before applying pending migrations. Stop other writers first. Protect backups like the running installation. They include sessions and may include account recovery material.
 
 ## Configure integrations
 
@@ -104,3 +104,16 @@ node scripts/tupa.mjs doctor --data /srv/tupa/stopped --archive /private/backup 
 - `--archive` verifies a local installation backup including the manifest. A valid archive does not establish freshness. Keep successful snapshot timestamps separately.
 
 Exit 0 means all requested checks passed. Exit 1 indicates attention or failure. Exit 2 indicates invalid usage or a missing runtime. Report only the fixed issue codes when asking an agent for help. Counts and byte totals can themselves be sensitive. Never share the environment file, credentials or private paths. On migration drift, rehearse an upgrade on a copy. On missing originals or a corrupt database, stop writes and verify an independent backup. Repeated memory failures need an operator review before reindexing.
+
+## A sandbox to try the first setup
+
+A sandbox is a separate server that its owner can erase and set up again. It has its own Worker, database, file storage and secrets, all named `tupa-sandbox`, so erasing it cannot reach another installation. Put only test data in it. It needs a domain in the same Cloudflare account and a signed-in Wrangler.
+
+```sh
+export TUPA_ORIGIN=https://sandbox.example.com
+node scripts/sandbox.mjs deploy # Creates what is missing, then deploys
+node scripts/sandbox.mjs link   # Prints a setup link for a sandbox without an owner
+node scripts/sandbox.mjs reset  # Erases every account and file, then prints a setup link
+```
+
+The signed-in owner can also erase it with `POST /v1/auth/sandbox/reset`. That route exists only when `TUPA_SANDBOX` is `true`.

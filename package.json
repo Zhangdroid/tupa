@@ -16,8 +16,8 @@
     "cloud:deploy": "node scripts/deploy.mjs",
     "cloud:roundtrip": "node scripts/verify/roundtrip.mjs",
     "build": "node scripts/build.mjs",
-    "design:tokens": "node design/tokens/build.mjs",
-    "design:preview": "vp dev design/web"
+    "design:tokens": "node design/tokens/build.ts",
+    "design:preview": "pnpm --filter @tupa/controls-preview dev"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
