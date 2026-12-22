@@ -21,6 +21,8 @@ export type TripRecord = Typed<{
   /** The particle picture. It stands in when there is no photo, or no connection to load it. */
   scene?: string;
   photo?: WorldPhoto;
+  /** The person chose the drawing, so no photo follows. */
+  drawn?: boolean;
   /** One of the examples. */
   sample?: boolean;
 }>;

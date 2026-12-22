@@ -123,6 +123,12 @@ svg.t-icon {
   inset: 0;
   overflow: clip;
   pointer-events: none;
+  animation: t-shade-in 0.3s ease-out;
+}
+@keyframes t-shade-in {
+  from {
+    opacity: 0;
+  }
 }
 .t-photo-shade > :first-child {
   position: absolute;

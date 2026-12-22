@@ -135,19 +135,20 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
 
   const covered = Boolean(wanted);
 
-  // The shade starts a little above the first words and follows them.
-  useEffect(() => {
+  // The shade starts a little above the first words and follows them. It knows its place before the
+  // page is painted, because a picture of the page is taken for the change to it.
+  useLayoutEffect(() => {
     if (!covered) return;
     let frame = 0;
+    const place = () => {
+      const words = document.querySelector('[data-on-photo]');
+      if (words) setFrom(Math.max(0, Math.round(words.getBoundingClientRect().top + scrollY - 12)));
+    };
     const measure = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const words = document.querySelector('[data-on-photo]');
-        if (words)
-          setFrom(Math.max(0, Math.round(words.getBoundingClientRect().top + scrollY - 12)));
-      });
+      frame = requestAnimationFrame(place);
     };
-    measure();
+    place();
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
     addEventListener('resize', measure);

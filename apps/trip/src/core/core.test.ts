@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { equalShares, type Purchase } from '@tupa/schemas/finance';
 import { memoryStore } from '@tupa/app-web/records';
 import { uuid7 } from '@tupa/sdk/uuid';
+import type { WorldPhoto } from '@tupa/schemas/world';
 import { createTrip, saveStop, settle, updateTrip } from './actions';
 import { openingDay, readTrip, readTrips } from './model';
 import { guessPlace, isZone } from './places';
@@ -91,6 +92,38 @@ describe('plans', () => {
     expect(second).toMatchObject({ day: '2027-05-06' });
     expect(localClock(second!.stops[0]!.record.payload.start, 'Asia/Tokyo')).toBe('12:30');
   });
+});
+
+it('remembers that someone chose the drawing over a photo', async () => {
+  const { store, read } = await kyoto();
+  const photo: WorldPhoto = {
+    id: 'a',
+    url: 'https://example.com/a.jpg',
+    width: 3,
+    height: 2,
+    color: '#336699',
+    author: 'Ana',
+    authorUrl: 'https://example.com/ana',
+    source: 'Example',
+    sourceUrl: 'https://example.com',
+  };
+  const save = (chosen: WorldPhoto | null | undefined) =>
+    updateTrip(store, read(), {
+      title: 'Kyoto',
+      scene: 'tower',
+      photo: chosen,
+      details: read().details,
+    });
+  await save(undefined);
+  expect(read().record.payload.drawn).toBeUndefined();
+  await save(null);
+  expect(read().record.payload).toMatchObject({ drawn: true });
+  await save(photo);
+  expect(read().record.payload.photo).toEqual(photo);
+  expect(read().record.payload.drawn).toBeUndefined();
+  await save(null);
+  expect(read().record.payload.photo).toBeUndefined();
+  expect(read().record.payload.drawn).toBe(true);
 });
 
 describe('money', () => {

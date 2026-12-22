@@ -21,7 +21,7 @@ export interface TripInput {
   title: string;
   details: { [K in keyof TripDetails]?: TripDetails[K] | undefined };
   scene: string;
-  /** `null` takes the photo away. */
+  /** `null` is the drawing, chosen on purpose. Without it, a photo may follow later. */
   photo?: WorldPhoto | null | undefined;
   people: string[];
   /** Marks an example, so that it can be told from what a person wrote. */
@@ -37,6 +37,7 @@ export async function createTrip(store: RecordStore, input: TripInput) {
         title: input.title.trim(),
         scene: input.scene,
         photo: input.photo ?? undefined,
+        drawn: input.photo === null || undefined,
         sample: input.sample,
         tripV1: compact(input.details),
       }),
@@ -66,9 +67,11 @@ export async function updateTrip(
         title: input.title.trim(),
         scene: input.scene,
         photo: input.photo ?? undefined,
+        drawn: input.photo === null || undefined,
         tripV1: details,
       }),
       ...(input.photo === null && trip.record.payload.photo ? { unset: ['photo'] } : {}),
+      ...(input.photo && trip.record.payload.drawn ? { unset: ['drawn'] } : {}),
     },
     ...(shift
       ? trip.days.flatMap(({ stops }) =>

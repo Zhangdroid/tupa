@@ -139,7 +139,7 @@ h1 {
   box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--t-shade) 35%, transparent);
   transition: scale 0.35s var(--t-ease-out);
 }
-.poster:not([data-drawn])::after {
+.poster::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -154,11 +154,6 @@ h1 {
 }
 .poster[data-feature] {
   min-height: min(560px, calc(100svh - 210px));
-}
-.poster[data-drawn] {
-  background: none;
-  box-shadow: none;
-  overflow: visible;
 }
 .poster:active {
   scale: 0.985;
@@ -176,10 +171,6 @@ h1 {
   .poster:hover .poster-photo {
     scale: 1.035;
   }
-}
-.poster-scene {
-  position: absolute;
-  inset: 0 0 34%;
 }
 .poster-link {
   position: absolute;
@@ -205,9 +196,6 @@ h1 {
   background: color-mix(in srgb, var(--t-shade) 50%, transparent);
   backdrop-filter: blur(14px) saturate(1.4);
   pointer-events: auto;
-}
-.poster[data-drawn] .chip {
-  background: var(--t-surface-soft);
 }
 .poster-words {
   display: grid;
@@ -241,9 +229,6 @@ h1 {
   backdrop-filter: blur(20px) saturate(1.4);
   pointer-events: auto;
 }
-.poster[data-drawn] .next {
-  background: var(--t-surface-soft);
-}
 .next > span:not(.stop-mark) {
   display: grid;
 }
@@ -251,9 +236,9 @@ h1 {
   justify-items: end;
 }
 .next b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 .next small {
   font-size: 13px;
@@ -317,10 +302,28 @@ details[open] > summary > svg:last-child {
   height: 100%;
   object-fit: cover;
 }
+/* The picture stands right of the middle in a drawing. */
+.thumb img[data-drawn] {
+  object-position: 74% 50%;
+}
 
 /* Trip. Its photo grows out of the poster on the first screen. */
 :root:has(.trip[data-photo]) .t-photo {
   view-transition-name: trip-photo;
+}
+/* The shade darkens the photo while it grows. In the picture of the page it would lie under it. */
+:root:has(.trip[data-photo]) .t-photo-shade {
+  view-transition-name: trip-shade;
+}
+::view-transition-group(trip-shade) {
+  z-index: -1;
+}
+::view-transition-new(trip-shade):only-child {
+  animation-delay: 0s;
+  animation-timing-function: ease-out;
+}
+::view-transition-old(trip-shade):only-child {
+  animation-duration: 0.14s;
 }
 /* The words lie over the photo, so they cannot stay in the picture of the page behind it. */
 .trip[data-photo] {
@@ -351,8 +354,31 @@ details[open] > summary > svg:last-child {
   object-fit: cover;
   object-position: top;
 }
+/* The new picture fades in over the old one, so that the page never shines through both. */
 ::view-transition-old(trip-photo) {
-  animation-duration: 0.18s;
+  animation: trip-photo-out 0.36s both;
+  mix-blend-mode: normal;
+}
+/* Without a photo on the trip, the poster leaves on its own. */
+::view-transition-old(trip-photo):only-child {
+  animation-duration: 0.2s;
+}
+::view-transition-new(trip-photo) {
+  animation: trip-photo-in 0.24s ease-out both;
+  mix-blend-mode: normal;
+}
+@keyframes trip-photo-out {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes trip-photo-in {
+  from {
+    opacity: 0;
+  }
 }
 .trip {
   max-width: 720px;
@@ -505,18 +531,17 @@ details[open] > summary > svg:last-child {
   height: 20px;
   color: var(--t-ink);
 }
-.tile :is(b, em) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .tile b {
+  white-space: nowrap;
   font-size: 19px;
 }
 .tile em {
   display: none;
   font-style: normal;
   font-size: 14px;
+  line-height: 1.35;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   color: var(--t-muted);
 }
 .tile .budget {
@@ -1003,10 +1028,6 @@ summary.day-head::-webkit-details-marker {
   font-size: 17px;
 }
 .idea small {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
   white-space: pre-line;
 }
 
