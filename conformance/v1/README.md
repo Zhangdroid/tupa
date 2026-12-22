@@ -24,6 +24,16 @@ python3 -I -B compare.py baseline.json candidate.json
 
 Use the process exit code in automation. Setup errors can terminate the run before a report is available. A failed, skipped or missing baseline case fails compatibility. The comparator checks the protocol, test and fixture fingerprint, and scale before comparing case IDs. Keep the baseline report and the exact suite revision together. The fingerprint detects different inputs. It does not authenticate an untrusted report.
 
+## Exercise a family of apps
+
+Run `python3 -I -B app_family.py` on its own fresh disposable service with
+the same environment as above. It installs 100 declarations under one owner,
+issues 30 separate credentials, replays edits and checks isolation and
+uninstall. It runs separately to keep rate limits and inventories independent
+of the baseline. To include a restart in a host harness, call `populate` then
+`verify` with the returned state in memory. Never serialize that state into
+a report because it includes disposable credentials.
+
 ## Freeze a verified release
 
 From the repository root, choose a new output path outside the checkout in an existing directory. Run the following once on the reference release.
