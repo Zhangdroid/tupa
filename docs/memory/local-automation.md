@@ -143,3 +143,64 @@ simulation results in memory only. On sign-out, discard results, clear open
 reviews and call `book.close()` to invalidate handles opened through this
 book. A standalone `LocalAutomation` has no persistent pause state. Use the
 book's `open` method consistently for saved rules.
+
+## Suggest a Personal task from another app
+
+Use `ProjectionAutomation` in the trusted account host when one app's
+[selected custom view](../access/personal-views.md#let-another-app-read-selected-custom-records)
+should trigger a task suggestion. For example, a cooking app can use a
+garden's selected harvest to suggest planning dinner when the crop is ripe.
+The garden grants no access to Personal. Keep the owner client, the Personal
+replica, the rule decision and the confirmation UI outside the receiving app.
+
+```ts
+import { ProjectionAutomation, type ProjectionAutomationAccess } from '@tupa/sdk/automation';
+
+// The host supplies the exact approved rule and one selected entry key.
+// The cache uses appProjectionPage and a dedicated projection bearer.
+const approval: ProjectionAutomationAccess = {
+  ...personalScope, // canonical origin, accountId and Personal zoneId
+  grantId: grant.id,
+  revision: approvalRevision, // rotate on any local permission change
+  expiresAt: grant.expiresAt,
+  appId: grant.appId,
+  purpose, // appProjectionPurpose(...) for the approved fields
+  scope: grant.scope,
+  key: entry.key,
+  rule: { id: ruleId, field: 'ripe', equals: true, target: 'tupa.task', title: 'Plan dinner' },
+};
+// Register only after the user has explicitly approved this exact decision.
+permissions.register(approval);
+const workflow = new ProjectionAutomation(owner, replica, cache, personalScope, (id, key) =>
+  permissions.current(id, key),
+);
+const result = await workflow.preview(ruleId, entry.key);
+if (result.state === 'review' && (await confirmTask(result.preview))) {
+  await workflow.approve(result.preview, {
+    action: 'create',
+    confirm: true,
+    fingerprint: result.preview.fingerprint,
+  });
+}
+```
+
+Have the synchronous callback return the current independently approved
+decision or `undefined`. Use strict equality with one scalar. Titles come
+from the approved rule. A false condition or withdrawn entry returns
+`ineligible`. No rule starts a timer or scans unrelated entries.
+
+Preview and approval each require an online check of the login, active grant
+and selected entry. A failed refresh, lost access, changed revision or altered
+draft prevents approval. Call `cancel(preview)` to dismiss or `clear()` on
+sign-out. Approval checks local state again inside the outbox transaction.
+The cloud may change after the last successful check. A confirmed task is
+an independent personal decision and survives later withdrawal. Its only
+payload is the approved title. Neither the entry values nor raw identifiers
+are saved with the task.
+
+Sync through the usual replica. An opaque source digest reserves one task
+per rule, view scope and entry, including across edits, restarts, grant
+renewals in that scope and tombstones. The local queue can sync later. If
+two devices approve before syncing, the cloud rejects the second creation
+with `duplicate_source`. Reconcile the pending edit with the confirmed
+task. Never discard it silently.
