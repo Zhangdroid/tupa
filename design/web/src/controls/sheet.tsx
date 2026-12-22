@@ -3,6 +3,7 @@ import { materials, scheme } from '../engine/materials';
 import { clamp } from '../engine/motion';
 import { addSheet, onFrame, shapeOf } from '../engine/stage';
 import { useLatest, useSpring } from '../hooks';
+import { useGrowth } from './growth';
 
 export interface SheetProps {
   open: boolean;
@@ -16,7 +17,10 @@ export interface SheetProps {
   id?: string;
 }
 
-/** A bottom sheet on a native modal dialog. Drag the grabber down to close it. */
+/**
+ * A bottom sheet on a native modal dialog. Drag the grabber down to close it. Its height follows its
+ * content smoothly.
+ */
 export const Sheet = ({ open, onOpenChange, title, children, footer, id }: SheetProps) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -24,6 +28,7 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
   const grabberRef = useRef<HTMLDivElement>(null);
   const progress = useSpring(0, 'morph');
   const offset = useSpring(0, 'drag');
+  useGrowth(surfaceRef, '.t-sheet-body');
   const requestClose = useLatest(() => onOpenChange(false));
 
   useEffect(() => {

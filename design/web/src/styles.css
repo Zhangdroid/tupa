@@ -181,10 +181,45 @@ html:not(.t-gl) .t-droplet {
   box-sizing: border-box;
   overflow: clip;
 }
+/* While its height changes, what does not fit yet stays inside. */
+.t-card[data-grows] {
+  overflow: clip;
+}
+.t-sheet[data-grows] .t-sheet-body {
+  scrollbar-width: none;
+}
 .t-card h2 {
   font-size: 17px;
   font-weight: 680;
   line-height: 1.3;
+}
+
+.t-avatar-button {
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  transition: scale 0.3s var(--t-ease-out);
+}
+.t-avatar-button:active {
+  scale: 0.94;
+}
+.t-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--t-stone);
+  color: #fbf9f3;
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 640;
+}
+.t-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .t-button {
@@ -1438,6 +1473,11 @@ div.t-option[aria-selected='true'] {
   gap: 12px;
   pointer-events: none;
   height: 64px;
+}
+/* Only the add button, in the corner. */
+.t-dock[data-corner] {
+  justify-content: flex-end;
+  right: max(20px, env(safe-area-inset-right));
 }
 .t-dock > * {
   pointer-events: auto;

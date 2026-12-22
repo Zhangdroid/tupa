@@ -2,6 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { expect, test } from 'vite-plus/test';
 import {
   AsyncButton,
+  AvatarButton,
   Checkbox,
   Chip,
   DateField,
@@ -35,6 +36,23 @@ const items = [
   { value: 'b', label: 'Second' },
 ] as const;
 const nothing = () => {};
+
+test('a toolbar without pages keeps only the add button, in the corner', () => {
+  const html = renderToString(
+    <Dock
+      add={{ title: 'Add', items: [], onSelect: nothing }}
+      labels={{ navigation: 'Pages', add: 'Add', close: 'Close', undo: 'Undo' }}
+    />,
+  );
+  expect(html).toContain('data-corner');
+  expect(html).not.toContain('<nav');
+});
+
+test('an avatar shows a letter of any script, or a figure without a name', () => {
+  expect(renderToString(<AvatarButton label="Settings" name=" 林 " />)).toContain('林');
+  expect(renderToString(<AvatarButton label="Settings" name="ada" href="/me" />)).toContain('>A<');
+  expect(renderToString(<AvatarButton label="Settings" name="" />)).toContain('<svg');
+});
 
 test('every control renders on a server without a document', () => {
   expect(typeof document).toBe('undefined');

@@ -191,6 +191,7 @@ export const zhHans: Messages = {
       transport: '交通',
     },
     day: '哪一天',
+    number: '班次和座位',
     starts: '开始',
     ends: '结束',
     place: '地点',

@@ -53,6 +53,7 @@ export const PlanFields = () => {
   const [places, setPlaces] = useState<Suggestion[]>(() => t.places.slice(0, 2));
   const [query, setQuery] = useState('');
   const [place, setPlace] = useState('');
+  const [kind, setKind] = useState<(typeof kinds)[number]['value']>('activity');
   const [start, setStart] = useState('10:00');
   const list = useSearch(query, t.places);
   const single = useSearch(place, t.places);
@@ -79,7 +80,8 @@ export const PlanFields = () => {
       />
       <IconChoice
         aria-label={t.kind}
-        defaultValue="activity"
+        value={kind}
+        onValueChange={setKind}
         items={kinds.map((kind) => ({ ...kind, label: t.kinds[kind.value] }))}
       />
       <DateField
@@ -89,22 +91,25 @@ export const PlanFields = () => {
         marked={tripDays}
         clearLabel={t.clear}
       />
-      <div className="pair">
-        <TimeField
-          label={t.starts}
-          locale={locale}
-          value={start}
-          onValueChange={setStart}
-          clearLabel={t.clear}
-        />
-        <TimeField
-          label={t.ends}
-          locale={locale}
-          from={start || undefined}
-          defaultValue="11:30"
-          clearLabel={t.clear}
-        />
-      </div>
+      {(kind === 'flight' || kind === 'train') && <TextField label={t.number} autoComplete="off" />}
+      {kind !== 'stay' && (
+        <div className="pair">
+          <TimeField
+            label={t.starts}
+            locale={locale}
+            value={start}
+            onValueChange={setStart}
+            clearLabel={t.clear}
+          />
+          <TimeField
+            label={t.ends}
+            locale={locale}
+            from={start || undefined}
+            defaultValue="11:30"
+            clearLabel={t.clear}
+          />
+        </div>
+      )}
       <SuggestField
         label={t.place}
         icon="pin"
