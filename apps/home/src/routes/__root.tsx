@@ -1,6 +1,6 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
 import account from '@tupa/account/styles.css?url';
-import { AccountProvider, useSavedScheme } from '@tupa/account/react';
+import { AccountProvider, pageScript, useSavedScheme } from '@tupa/account/react';
 import { Stage } from '@tupa/controls';
 import controls from '@tupa/controls/styles.css?url';
 import { type ReactNode, useEffect } from 'react';
@@ -48,6 +48,7 @@ export const Route = createRootRoute({
       { rel: 'stylesheet', href: account },
       { rel: 'stylesheet', href: home },
     ],
+    scripts: [{ children: pageScript }],
   }),
   shellComponent: Document,
   component: Root,

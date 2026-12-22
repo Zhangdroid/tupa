@@ -103,6 +103,22 @@ import { Card, Dock, Stage, SwitchRow, TextField, toast, useField } from '@tupa/
 
 [The preview](preview/src/routes/index.tsx) uses every control and is an example of a TanStack Start app for Cloudflare. It stays on version 1 of `@cloudflare/vite-plugin`, which reads `wrangler.jsonc` like the server does. Version 2 needs a different config file.
 
+### Change pages
+
+Every page change looks the same: what both pages share stays, the old words fade out, and the new ones fade in and glide a short way. An app needs three things.
+
+```tsx
+createRouter({ routeTree, defaultViewTransition: pageTransition }); // from @tupa/controls
+head: () => ({ scripts: [{ children: pageScript }] }); // from @tupa/account/react, in the root route
+<main data-page>…</main>; // the words that glide
+```
+
+- The direction follows the address: a longer path comes from the right, a shorter one from the left. For a change that keeps the path, such as between tabs, pass `viewTransition: pageTransitionTo('forward')` to `navigate`.
+- Put `data-page` on words and cards, never around a particle scene. A moving parent cuts off its grains.
+- When a page follows from state and not from the address, such as after signing in, put it in `PageSwitch`.
+- A plain link to another app on the server also fades. The old page stays on screen until the new app has something to show, for two seconds at most.
+- A browser without view transitions changes the page at once.
+
 ## How the web version draws glass
 
 One WebGL2 canvas draws every surface from the position of its element. The DOM keeps layout, text, focus and accessibility. The frame loop runs only while something moves. It lowers its resolution when a device cannot keep up, and falls back to CSS blur without WebGL2. `prefers-reduced-motion` removes the springs.

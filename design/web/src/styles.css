@@ -1082,7 +1082,55 @@ html:not(.t-gl) .t-dock-nav {
 html:not(.t-gl) .t-scrim {
   background: rgb(6 6 10/0.4);
 }
+/* The old page fades into the new one, also from one app to another. See engine/pages.ts. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition {
+  background: var(--t-page);
+  /* The new page can be used while the old one fades. */
+  pointer-events: none;
+}
+/* The old words leave before the new ones come, so they are never read through each other. */
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 0.3s;
+  animation-fill-mode: both;
+}
+::view-transition-old(root) {
+  animation-duration: 0.14s;
+  animation-timing-function: ease-in;
+}
+::view-transition-new(root) {
+  animation-delay: 0.1s;
+  animation-timing-function: ease-out;
+}
+/* The toolbar is on both pages, so it stays. Its glass is on the top canvas. */
+html:not(:has(dialog[open])) .t-dock {
+  view-transition-name: t-dock;
+}
+html:not(:has(dialog[open])) .t-glass-top {
+  view-transition-name: t-glass;
+}
+::view-transition-group(*) {
+  animation: none;
+}
+::view-transition-old(t-glass) {
+  display: none;
+}
+::view-transition-new(t-glass) {
+  animation: none;
+}
+:root[data-arriving]::view-transition-old(*),
+:root[data-arriving]::view-transition-new(*) {
+  animation-play-state: paused;
+}
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.12s;
+    animation-delay: 0s;
+  }
   html {
     scroll-behavior: auto;
   }

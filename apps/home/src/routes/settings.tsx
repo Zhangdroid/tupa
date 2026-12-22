@@ -7,7 +7,7 @@ import {
   useAccount,
   useSchemeChoice,
 } from '@tupa/account/react';
-import { Card, HoldButton, Segmented } from '@tupa/controls';
+import { Card, HoldButton, PageSwitch, Segmented } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
@@ -25,24 +25,28 @@ function Settings() {
   useEffect(() => {
     if (signedOut) void navigate({ to: '/', replace: true });
   }, [navigate, signedOut]);
-  if (state.status !== 'signed-in') return null;
+  // After signing out, this page stays until the next one takes its place.
   return (
-    <div className="ta-page">
-      <PageLines />
-      <Brand>
-        <Link to="/" className="th-back">
-          {text.done}
-        </Link>
-      </Brand>
-      <main className="th-settings">
-        <h1>{text.settings}</h1>
-        <AccountSection />
-        <Look />
-        <AccessSection />
-        {server?.sandbox && <Sandbox />}
-      </main>
-      <Footer />
-    </div>
+    <PageSwitch id={state.status === 'signed-in' ? 'settings' : null}>
+      {state.status === 'signed-in' && (
+        <div className="ta-page">
+          <PageLines />
+          <Brand>
+            <Link to="/" className="th-back">
+              {text.done}
+            </Link>
+          </Brand>
+          <main className="th-settings" data-page>
+            <h1>{text.settings}</h1>
+            <AccountSection />
+            <Look />
+            <AccessSection />
+            {server?.sandbox && <Sandbox />}
+          </main>
+          <Footer />
+        </div>
+      )}
+    </PageSwitch>
   );
 }
 

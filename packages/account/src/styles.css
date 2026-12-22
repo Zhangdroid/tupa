@@ -345,6 +345,19 @@
     clip-path: inset(0 100% 0 0);
   }
 }
+/* Every page shares these, so they stay when the page changes. */
+.ta-page > .ta-brand {
+  view-transition-name: ta-brand;
+}
+.ta-lines {
+  view-transition-name: ta-lines;
+}
+/* The lines are drawn once. */
+:root[data-travelled] .ta-page > .ta-brand::after,
+:root[data-travelled] .ta-page > .ta-footer::before,
+:root[data-travelled] .ta-ruled::before {
+  animation: none;
+}
 @media (max-width: 599px) {
   .ta-lines {
     display: none;
