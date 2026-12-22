@@ -76,6 +76,6 @@ Removing someone needs the administrator's password, or a sign-in from the last 
 - Everything in their own zones is erased, also for the people they share those zones with. `sharing` counts these zones, so that an app can say so first.
 - Their sign-ins, tokens and memberships end.
 - What they added to zones of other people stays there.
-- All links of the administrator's zones that they were in end, so that they can't make a new account with an old one.
+- All links of the administrator's zones end, also of zones they had left, and so do invitations to their address. Otherwise they could make a new account with an old one.
 
-Nobody can bring an account back. While a file of theirs is still being uploaded, the answer is `409 deletion_blocked` and nothing has changed. After `503 deletion_incomplete` the person is listed with `leaving`, and the same call finishes the removal. An administrator can't be removed here.
+Nobody can bring an account back. They lose access with the first call, also when it can't finish. The answer is `409 deletion_blocked` while a file of theirs is still being uploaded, and `503 deletion_incomplete` when the storage failed. Then the person is listed with `leaving`, and the same call finishes the removal later. An administrator can't be removed here.

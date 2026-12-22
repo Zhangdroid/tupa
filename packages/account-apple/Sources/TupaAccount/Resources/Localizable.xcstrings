@@ -82,6 +82,16 @@
         }
       }
     },
+    "All invitation links you sent before stop working, so that they can’t come back through one.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你以前发出的所有邀请链接都会失效，免得对方又从旧链接回来。"
+          }
+        }
+      }
+    },
     "Allow the camera in Settings to scan a code.": {
       "localizations": {
         "zh-Hans": {
@@ -732,12 +742,22 @@
         }
       }
     },
-    "They leave %@. What they added there stays. Earlier links to join there stop working for everyone.": {
+    "They have no access any more, but a file of theirs is still on its way. Hold again in a while to finish.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "对方会离开%@。加在里面的内容会留下，对应的旧邀请链接会全部失效。"
+            "value": "对方已经进不来了，但还有文件正在上传。过一会儿再按住一次，就能移除完。"
+          }
+        }
+      }
+    },
+    "They leave %@. What they added there stays.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方会离开%@。加在里面的内容会留下。"
           }
         }
       }

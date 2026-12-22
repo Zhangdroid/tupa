@@ -108,10 +108,13 @@ const en = {
     count === 1
       ? 'They share one thing with others, such as a trip. It is gone for those people too.'
       : `They share ${count} things with others, such as trips. Those are gone for those people too.`,
-  removeStays: (titles: string) =>
-    `They leave ${titles}. What they added there stays. Earlier links to join there stop working for everyone.`,
+  removeStays: (titles: string) => `They leave ${titles}. What they added there stays.`,
   quoted: (title: string) => `“${title}”`,
   yourThings: 'what you share with them',
+  removeLinks:
+    'All invitation links you sent before stop working, so that they can’t come back through one.',
+  removeBlocked:
+    'They have no access any more, but a file of theirs is still on its way. Hold again in a while to finish.',
   removeFirst: 'If they want to keep anything, ask them to download a copy first.',
   removeHold: 'Hold to remove for good',
   removing: 'Removing',
@@ -271,10 +274,11 @@ const zh: AccountMessages = {
   removeErases: (name, size) =>
     `这会删掉 ${name} 的账号，以及对方在这台服务器上所有 Tupa 应用里的全部内容${size ? `，包括 ${size} 的文件` : ''}。删掉后谁也找不回来。`,
   removeShared: (count) => `对方把 ${count} 样东西共享给了别人，比如旅程。那些人也会看不到。`,
-  removeStays: (titles) =>
-    `对方会离开${titles}。加在里面的内容会留下，对应的旧邀请链接会全部失效。`,
+  removeStays: (titles) => `对方会离开${titles}。加在里面的内容会留下。`,
   quoted: (title) => `“${title}”`,
   yourThings: '你共享的内容',
+  removeLinks: '你以前发出的所有邀请链接都会失效，免得对方又从旧链接回来。',
+  removeBlocked: '对方已经进不来了，但还有文件正在上传。过一会儿再按住一次，就能移除完。',
   removeFirst: '对方想留下什么的话，请先让对方下载一份副本。',
   removeHold: '按住彻底移除',
   removing: '正在移除',

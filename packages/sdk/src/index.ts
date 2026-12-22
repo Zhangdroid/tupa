@@ -691,7 +691,7 @@ export class TupaClient implements SyncProvider {
   async personPhoto(id: string) {
     return (await this.send('me/people/' + encodeURIComponent(id) + '/photo', 'GET')).blob();
   }
-  /** Erases someone's account and all they own, and ends the links they came through. */
+  /** Erases someone's account and all they own, and ends every link that makes accounts. */
   async removePerson(id: string, password?: string) {
     await this.send('me/people/' + encodeURIComponent(id), 'DELETE', { password });
   }
