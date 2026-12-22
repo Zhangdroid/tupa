@@ -135,7 +135,7 @@ head: () => ({ scripts: [{ children: pageScript }] }); // from @tupa/account/rea
 ```
 
 - The direction follows the address: a longer path comes from the right, a shorter one from the left. For a change that keeps the path, such as between tabs, pass `viewTransition: pageTransitionTo('forward')` to `navigate`.
-- When only a part of the page changes, use `leavePart` before and `enterPart` after the change, as the trip page does. A view transition takes a picture of the whole page, which drops frames over a photo. A card that both pages have stays, and only its content changes.
+- When only a part of the page changes, use `leavePart` before and `enterPart` after the change, as the trip page does. A view transition takes a picture of the whole page, which drops frames over a photo. A card that both pages have stays, and only its content changes. The card is never empty: new content takes over while a trace of the old is still there.
 - Put `data-page` on words and cards, never around a particle scene. A moving parent cuts off its grains.
 - When a page follows from state and not from the address, such as after signing in, put it in `PageSwitch`.
 - A plain link to another app on the server also fades. The old page stays on screen until the new app has something to show, for two seconds at most.

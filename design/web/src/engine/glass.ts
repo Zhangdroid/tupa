@@ -695,6 +695,8 @@ void main(){
       boxes.some((b) => r.left < b[2] && r.right > b[0] && r.top < b[3] && r.bottom > b[1]);
     const skipped = (e: Element) =>
       e.tagName === 'SCRIPT' ||
+      // What is only hidden, such as by `Activity`, can be large, and none of it can be seen.
+      (e instanceof HTMLElement && e.style.display === 'none') ||
       (root === mainRoot && (e.tagName === 'DIALOG' || e.hasAttribute('data-notext')));
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
       acceptNode: (node) => {

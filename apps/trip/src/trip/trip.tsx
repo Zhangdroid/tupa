@@ -7,7 +7,15 @@ import { usePhotoPage } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
 import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import { Avatar } from '@tupa/app-web/settings';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  Activity,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useFormats } from '../app/format';
 import { openingDay, readTrip } from '../core/model';
 import { useForms } from '../forms/sheets';
@@ -160,13 +168,19 @@ export function Trip() {
         </div>
         {main && <Tiles trip={trip} view={view} onOpen={(to) => void turn(to)} />}
       </header>
-      <div
-        className="trip-body"
-        key={plan || !beside ? view : 'page'}
-        data-page={onPhoto ? undefined : true}
-      >
-        {plan && <Stream trip={trip} asked={day} />}
-        {!plan && (
+      {/* The days are the largest part of a trip. They only hide, so coming back is quick. */}
+      <Activity mode={plan ? 'visible' : 'hidden'}>
+        <div className="trip-body" data-page={onPhoto ? undefined : true}>
+          <Stream trip={trip} asked={day} />
+          <SyncNote />
+        </div>
+      </Activity>
+      {!plan && (
+        <div
+          className="trip-body"
+          key={beside ? 'page' : view}
+          data-page={onPhoto ? undefined : true}
+        >
           <Card data-quiet>
             <div className="trip-part" key={view}>
               {beside && <h2 className="trip-page">{t(`trip.${view}`)}</h2>}
@@ -188,9 +202,9 @@ export function Trip() {
               {view === 'list' && <List trip={trip} focus={add ?? false} />}
             </div>
           </Card>
-        )}
-        <SyncNote />
-      </div>
+          <SyncNote />
+        </div>
+      )}
     </div>
   );
 }

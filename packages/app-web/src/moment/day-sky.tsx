@@ -12,8 +12,11 @@ const palettes = {
   dark: { warm: '255 206 128', mist: '255 255 255', cold: '140 214 255', drop: 'rgb(214 238 255)' },
   light: { warm: '255 176 64', mist: '112 138 152', cold: '84 146 184', drop: 'rgb(64 112 146)' },
 };
-/** A soft round light. Drawing one picture at many sizes is far cheaper than many gradients. */
+/** A soft round light. Drawing one picture at many sizes is far cheaper than many gradients, and every day shares it. */
+const lit = new Map<string, HTMLCanvasElement>();
 function light(color: string) {
+  const made = lit.get(color);
+  if (made) return made;
   const picture = document.createElement('canvas');
   picture.width = picture.height = 128;
   const context = picture.getContext('2d')!;
@@ -26,6 +29,7 @@ function light(color: string) {
     fade.addColorStop(at, `rgb(${color} / ${alpha})`);
   context.fillStyle = fade;
   context.fillRect(0, 0, 128, 128);
+  lit.set(color, picture);
   return picture;
 }
 
@@ -165,6 +169,13 @@ export function DaySky({ condition, seed }: { condition: WeatherCondition; seed:
     let request = 0;
     let last = 0;
     let visible = false;
+    /** A long trip has many days below the screen, which cost nothing until they are seen. */
+    let measured = false;
+    const show = () => {
+      if (!measured) measure();
+      measured = true;
+      paint(at(performance.now()));
+    };
     // Never starts at the same moment as another day.
     const at = (now: number) => (calm.matches ? 0 : now / 1000) + vary(3) * 40;
     const step = (now: number) => {
@@ -176,13 +187,13 @@ export function DaySky({ condition, seed }: { condition: WeatherCondition; seed:
     const start = () => {
       cancelAnimationFrame(request);
       if (!visible) return;
-      if (calm.matches) paint(at(0));
-      else request = requestAnimationFrame(step);
+      show();
+      if (!calm.matches) request = requestAnimationFrame(step);
     };
     readColors();
     const sizes = new ResizeObserver(() => {
-      measure();
-      paint(at(performance.now()));
+      measured = false;
+      if (visible) show();
     });
     sizes.observe(canvas);
     const views = new IntersectionObserver(([entry]) => {
