@@ -6,7 +6,7 @@ import { dateFormat, numberFormat } from '@tupa/schemas/formats';
 import { useMemo } from 'react';
 import { readable, titleOf, type Fact } from './facts';
 import type { Kind } from './kinds';
-import { dataMessages, wordsFor } from './messages';
+import { useDataMessages } from './messages';
 import type { Reader } from './readers';
 
 export interface InstalledApp {
@@ -33,9 +33,9 @@ const steps = [
 export function useWords(apps: readonly InstalledApp[]) {
   const language = useLanguage();
   const region = useRegion(language);
+  const text = useDataMessages();
   return useMemo(() => {
-    const text = dataMessages(language);
-    const common = wordsFor(language);
+    const common: Record<string, string> = text.word;
     const word = (name: string) => common[name] ?? readable(name);
     const month = language.startsWith('zh') ? 'long' : 'short';
     const appName = (id: string) => {
@@ -70,8 +70,7 @@ export function useWords(apps: readonly InstalledApp[]) {
     return {
       text,
       language,
-      /** Chinese sentences follow each other without a space. */
-      gap: language.startsWith('zh') ? '' : ' ',
+      gap: text.gap,
       word,
       date,
       /** The day of a thing, or when it was deleted. A photo has the day of the place it shows. */
@@ -140,6 +139,6 @@ export function useWords(apps: readonly InstalledApp[]) {
     function plainDate(at: number) {
       return dateFormat(region, { year: 'numeric', month, day: 'numeric' }).format(new Date(at));
     }
-  }, [apps, language, region]);
+  }, [apps, language, region, text]);
 }
 export type Words = ReturnType<typeof useWords>;
