@@ -22,6 +22,7 @@ _The picture shows the product idea._
 ## Records, files and imports: [data](data)
 
 - [Data and sync protocol](data/protocol.md)
+- [See everything you keep](data/inventory.md)
 - [People, places and links between records](data/entities.md)
 - [Collections](data/collections.md)
 - [History and timelines](data/history.md)
@@ -85,4 +86,5 @@ _The picture shows the product idea._
 - [Compare releases](testing/compatibility-matrix.md)
 - [Simulate long syncs](testing/sync-simulation.md)
 - [Generate synthetic data and measure performance](testing/synthetic-data.md)
+- [Play a feature and film it](testing/flows.md)
 - [Measure memory quality](testing/memory-quality.md)

@@ -192,6 +192,21 @@
   border-radius: 19px;
   transition: transform 0.4s var(--t-ease-out);
 }
+.th-apps .th-data-door {
+  grid-row: 1 / 3;
+  width: 64px;
+  height: 72px;
+  margin: 0 4px;
+  border-radius: 32px 32px 12px 12px;
+  transition: transform 0.4s var(--t-ease-out);
+}
+.th-data-door .t-icon {
+  width: 40px;
+  height: 40px;
+}
+.th-apps a:hover .th-data-door {
+  transform: scale(1.05);
+}
 .th-apps h2 {
   align-self: end;
 }

@@ -8,7 +8,7 @@ import { input } from './validation';
 const maxSettings = 200;
 
 /** The formats every browser and phone can show. The bytes decide, not what a client says. */
-function photoType(data: Uint8Array) {
+export function photoType(data: Uint8Array) {
   const starts = (offset: number, ...expected: number[]) =>
     expected.every((byte, index) => data[offset + index] === byte);
   if (starts(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
@@ -17,7 +17,7 @@ function photoType(data: Uint8Array) {
   return undefined;
 }
 
-function encode(data: Uint8Array) {
+export function encode(data: Uint8Array) {
   let text = '';
   // One call cannot take an argument for every byte of a photo.
   for (let at = 0; at < data.length; at += 8192)

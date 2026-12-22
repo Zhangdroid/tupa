@@ -1,0 +1,174 @@
+import { upgrade, type CloudRecord } from '@tupa/schemas';
+import {
+  inventoryQuery,
+  type Inventory,
+  type InventoryPage,
+  type InventoryZone,
+} from '@tupa/schemas/inventory';
+import { thumbnailLimit } from '@tupa/schemas/thumbnails';
+import { json } from '../api/request';
+import type { CloudApp } from '../api/types';
+import { recheckPrincipal } from '../auth/credentials';
+import { requireThat, type Arg, type Platform } from '../core/platform';
+import { peoplePerLink } from '../sharing/members';
+import { normalize } from './records';
+
+// The first record of a zone is its header, and record IDs sort by creation.
+// A relation only joins two records, so it never stands for the whole.
+const header = `(SELECT min(h.id) FROM records h
+  WHERE h.zone=z.id AND h.deleted=0 AND h.type<>'tupa.relation')`;
+
+// Someone can still open the zone, or accept an invitation to it.
+const readable = "g.expires>? AND c.expires>? AND (c.state='active' OR c.redeem_by>?)";
+const liveLink = `i.expires>? AND i.joined<${peoplePerLink}`;
+
+/** What the owner keeps here, in every zone. Mounted under the login-session-only router. */
+export function inventoryRoutes(me: CloudApp, platform: Platform) {
+  const { db } = platform;
+
+  me.get('/data', async (c) => {
+    const p = c.get('principal');
+    requireThat(!Object.keys(c.req.query()).length);
+    const now = Date.now();
+    type Row = Pick<InventoryZone, 'id' | 'name' | 'files' | 'bytes' | 'changedAt'> & {
+      header: string | null;
+    };
+    const [zones, types, people, [user]] = await Promise.all([
+      db.all<Row>(
+        `SELECT z.id,z.name,CASE WHEN z.name='Personal' THEN NULL ELSE
+            (SELECT doc FROM records WHERE zone=z.id AND id=${header}) END AS header,
+          (SELECT count(*) FROM blobs WHERE zone=z.id) AS files,
+          (SELECT coalesce(sum(size),0) FROM blobs WHERE zone=z.id) AS bytes,
+          (SELECT CAST(substr(json_extract(doc,'$.updatedAt'),1,13) AS INTEGER) FROM changes
+            WHERE zone=z.id ORDER BY seq DESC LIMIT 1) AS changedAt
+         FROM zones z WHERE z.space=? ORDER BY z.id`,
+        p.space,
+      ),
+      db.all<{ zone: string; type: string; count: number }>(
+        `SELECT zone,type,count(*) AS count FROM records
+         WHERE zone IN (SELECT id FROM zones WHERE space=?) AND deleted=0
+         GROUP BY zone,type ORDER BY zone,type`,
+        p.space,
+      ),
+      db.all<{ zone: string } & InventoryZone['people'][number]>(
+        `SELECT * FROM (SELECT g.zone,coalesce(c.guest_name,c.label) AS name,g.role,c.state,
+           min(g.expires,CASE c.state WHEN 'active' THEN c.expires ELSE c.redeem_by END) AS expiresAt
+         FROM grants g JOIN contacts c ON c.id=g.contact
+         WHERE c.owner=? AND ${readable}
+         UNION ALL
+         SELECT m.zone,u.name,m.role,'active',NULL FROM zone_members m
+         JOIN zones z ON z.id=m.zone JOIN users u ON u.id=m.user WHERE z.space=? AND u.deleting=0
+         UNION ALL
+         SELECT i.zone,i.label,i.role,'link',i.expires FROM zone_invites i
+         JOIN zones z ON z.id=i.zone WHERE z.space=? AND ${liveLink}
+         ) ORDER BY zone,state='link',name`,
+        p.user,
+        now,
+        now,
+        now,
+        p.space,
+        p.space,
+        now,
+      ),
+      db.all<{ quota: number }>('SELECT quota FROM users WHERE id=?', p.user),
+    ]);
+    const page: Inventory = {
+      version: 1,
+      zones: zones.map((zone) => ({
+        ...zone,
+        header: zone.header ? upgrade(JSON.parse(zone.header) as CloudRecord) : null,
+        personal: zone.name === 'Personal',
+        types: types.flatMap(({ zone: id, type, count }) =>
+          id === zone.id ? [{ type, count }] : [],
+        ),
+        people: people.flatMap(({ zone: id, ...person }) => (id === zone.id ? [person] : [])),
+      })),
+      quota: user?.quota ?? 0,
+    };
+    await recheckPrincipal(platform, p);
+    return c.json(page);
+  });
+
+  me.post('/data/records', async (c) => {
+    const p = c.get('principal');
+    const { view, types, within, shared, thumbnail, q, after, limit } = inventoryQuery.parse(
+      await json(c),
+    );
+    const where = ['z.space=?', 'r.deleted=0'];
+    const params: Arg[] = [p.space];
+    const add = (condition: string, ...values: Arg[]) => {
+      where.push(condition);
+      params.push(...values);
+    };
+    if (view === 'things')
+      add(`CASE WHEN z.name='Personal' THEN r.type<>'tupa.relation' ELSE r.id=${header} END`);
+    if (types) add('r.type IN (SELECT value FROM json_each(?))', JSON.stringify(types));
+    if (within)
+      add(
+        `EXISTS(SELECT 1 FROM json_each(?) w WHERE coalesce(json_extract(w.value,'$.zoneId'),r.zone)=r.zone
+          AND (json_type(w.value,'$.types') IS NULL
+            OR r.type IN (SELECT value FROM json_each(w.value,'$.types')))
+          AND (json_type(w.value,'$.ids') IS NULL
+            OR r.id IN (SELECT value FROM json_each(w.value,'$.ids'))))`,
+        JSON.stringify(within),
+      );
+    if (shared) {
+      const now = Date.now();
+      add(
+        `(EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
+            WHERE g.zone=r.zone AND ${readable})
+          OR EXISTS(SELECT 1 FROM zone_members m JOIN users u ON u.id=m.user
+            WHERE m.zone=r.zone AND u.deleting=0)
+          OR EXISTS(SELECT 1 FROM zone_invites i WHERE i.zone=r.zone AND ${liveLink}))`,
+        now,
+        now,
+        now,
+        now,
+      );
+    }
+    if (thumbnail === false)
+      add(
+        `r.type='tupa.photo' AND EXISTS(SELECT 1 FROM blobs b WHERE b.zone=r.zone AND b.size>?
+          AND b.hash=json_extract(r.doc,'$.payload.assetId')
+          AND NOT EXISTS(SELECT 1 FROM thumbnails t WHERE t.zone=b.zone AND t.hash=b.hash))`,
+        thumbnailLimit,
+      );
+    if (q) add('instr(r.search,?)>0', normalize(q));
+    if (after) add('(r.occurred,r.id,r.zone)<(?,?,?)', after.occurred, after.id, after.zoneId);
+    // Order the narrow rows first, and read the documents of one page only.
+    const rows = await db.all<{
+      doc: string;
+      occurred: string;
+      bytes: number | null;
+      thumbnail: number;
+    }>(
+      `WITH page AS MATERIALIZED (
+         SELECT r.rowid AS row FROM zones z JOIN records r ON r.zone=z.id
+         WHERE ${where.join(' AND ')} ORDER BY r.occurred DESC,r.id DESC,r.zone DESC LIMIT ?
+       )
+       SELECT r.doc,r.occurred,b.size AS bytes,
+         EXISTS(SELECT 1 FROM thumbnails t WHERE t.zone=b.zone AND t.hash=b.hash) AS thumbnail
+       FROM page JOIN records r ON r.rowid=page.row
+       LEFT JOIN blobs b ON b.zone=r.zone AND b.hash=json_extract(r.doc,'$.payload.assetId')
+       ORDER BY r.occurred DESC,r.id DESC,r.zone DESC`,
+      ...params,
+      limit + 1,
+    );
+    const items = rows.slice(0, limit).map(({ doc, occurred, bytes, thumbnail }) => ({
+      record: upgrade(JSON.parse(doc) as CloudRecord),
+      occurred,
+      bytes,
+      thumbnail: thumbnail === 1,
+    }));
+    const last = items.at(-1);
+    const page: InventoryPage = {
+      items,
+      next:
+        rows.length > limit && last
+          ? { occurred: last.occurred, id: last.record.id, zoneId: last.record.zoneId }
+          : null,
+    };
+    await recheckPrincipal(platform, p);
+    return c.json(page);
+  });
+}
