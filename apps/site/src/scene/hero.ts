@@ -640,11 +640,18 @@ export class Hero implements Scene {
     }
     this.watch(gap);
     if (!this.frozen) this.advance(clamp(gap / 1000, 0.001, 0.034));
+    if (this.ready && !this.drawn) this.rehearse(gl, target);
     this.render(gl, target);
     if (this.ready && !this.drawn) {
       this.drawn = true;
       this.events.onDrawn();
     }
+  }
+  /** Draws the arch once behind the loading screen, or the first scroll would wait for it. */
+  private rehearse(gl: WebGL2RenderingContext, target: SceneTarget) {
+    const { build } = this;
+    for (this.build of [0.5, 1]) this.render(gl, target);
+    this.build = build;
   }
   /** Draws the scene smaller when frames come late, before anyone notices a stutter. */
   private watch(gap: number) {
