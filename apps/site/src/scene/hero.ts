@@ -16,15 +16,22 @@ import {
 import ArchWorker from './arch.worker?worker&inline';
 import { drawAtlas } from './atlas';
 import type { Lang } from '../content';
-import { bind, createProgram, dataTexture, type Program } from './gl';
+import { bind, createProgram, dataTexture, noiseTile, type Program } from './gl';
 import { Lens } from './lens';
 import { calm, clamp, eased, lerp, seeded, step } from './math';
 import * as S from './shaders';
 
 const ROWS = 6;
 const SWARM = 288;
-/** The most pixels the scene is drawn with. A dense screen shows it slightly enlarged. */
-const PIXELS = 3.2e6;
+/**
+ * The most pixels the scene is drawn with. A dense screen shows it slightly enlarged. The cards have
+ * small print and cost little. The lit stone costs a lot and is soft anyway.
+ */
+const PIXELS = { cards: 3e6, stone: 1.9e6 };
+/** Grains leave in this many groups, in the order of their start. */
+const GROUPS = 512;
+/** How long a grain waits for its turn, as in `prog` in shaders.ts. */
+const TURN = { order: 0.6, lag: 0.23, way: 0.17 };
 const DOOR = { x: 0, y: -0.72 };
 const WORD = { w: 1800, h: 440 };
 
@@ -53,6 +60,9 @@ export class Hero implements Scene {
   private textures: Record<string, WebGLTexture> = {};
   private vao: Record<string, WebGLVertexArrayObject> = {};
   private indices = 0;
+  private grains: WebGLBuffer | undefined;
+  /** Where each group of grains starts in the sorted list. */
+  private groups = new Uint32Array(GROUPS + 1);
   /** Uploads wait here until the stage hands over its context. */
   private jobs: ((gl: WebGL2RenderingContext) => void)[] = [];
   private arch: ArchData | undefined;
@@ -159,13 +169,18 @@ export class Hero implements Scene {
       end: createProgram(gl, S.END_V, S.END_F),
       floor: createProgram(gl, S.FLOOR_V, S.FLOOR_F),
       card: createProgram(gl, S.CARD_V, S.CARD_F),
-      point: createProgram(gl, S.POINT_V, S.POINT_F),
+      point: createProgram(gl, S.POINT_V, S.POINT_F, ['which']),
       swarm: createProgram(gl, S.SWARM_V, S.POINT_F),
       word: createProgram(gl, S.WORD_V, S.WORD_F),
     };
     const { vertices, index } = archMesh();
     this.indices = index.length;
-    this.vao = { none: gl.createVertexArray(), arch: gl.createVertexArray() };
+    this.vao = {
+      none: gl.createVertexArray(),
+      arch: gl.createVertexArray(),
+      grains: gl.createVertexArray(),
+    };
+    this.textures.grain = noiseTile(gl);
     gl.bindVertexArray(this.vao.arch!);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
@@ -187,6 +202,7 @@ export class Hero implements Scene {
     const { cols, rows } = POINTS;
     const arch = this.arch!;
     this.paint(gl);
+    this.sort(gl, arch);
     this.textures.home = dataTexture(gl, cols, rows, arch.home);
     this.textures.look = dataTexture(gl, cols, rows, arch.look, true);
     this.textures.source = dataTexture(gl, cols, rows, arch.from);
@@ -194,6 +210,30 @@ export class Hero implements Scene {
     this.textures.before = dataTexture(gl, SWARM, SWARM, this.before);
     this.textures.after = dataTexture(gl, SWARM, SWARM, this.after);
   };
+  /** Sorts the grains by their start, so only the ones on their way are drawn. */
+  private sort(gl: WebGL2RenderingContext, { home, from }: ArchData) {
+    const count = POINTS.cols * POINTS.rows;
+    const group = new Uint16Array(count);
+    const sizes = new Uint32Array(GROUPS + 1);
+    const n = this.bricks.length;
+    for (let i = 0; i < count; i++) {
+      const order = this.data[(2 * n + from[i * 4]!) * 4 + 3]!;
+      const lag = 0.72 * (from[i * 4 + 1]! + 0.5) + 0.28 * ((home[i * 4 + 3]! * 91.7) % 1);
+      const start = (order * TURN.order + lag * TURN.lag) / (TURN.order + TURN.lag);
+      group[i] = Math.min(GROUPS - 1, Math.floor(start * GROUPS));
+      sizes[group[i]! + 1]!++;
+    }
+    for (let k = 0; k < GROUPS; k++) sizes[k + 1]! += sizes[k]!;
+    this.groups = sizes.slice();
+    const sorted = new Uint32Array(count);
+    for (let i = 0; i < count; i++) sorted[sizes[group[i]!]!++] = i;
+    gl.bindVertexArray(this.vao.grains!);
+    this.grains = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.grains);
+    gl.bufferData(gl.ARRAY_BUFFER, sorted, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.bindVertexArray(null);
+  }
   private readonly paint = (gl: WebGL2RenderingContext) => {
     this.textures.atlas ??= gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
@@ -600,9 +640,9 @@ export class Hero implements Scene {
   private watch(gap: number) {
     if (this.resting || gap > 400) return;
     this.late = gap > 21 ? this.late + 1 : Math.max(0, this.late - 0.5);
-    if (this.late < 18 || this.detail < 0.7) return;
+    if (this.late < 10 || this.detail < 0.6) return;
     this.detail *= 0.82;
-    this.late = -20;
+    this.late = -10;
   }
   private settled() {
     const quiet = (s: Spring) => Math.abs(s.to - s.x) < 0.002;
@@ -671,7 +711,7 @@ export class Hero implements Scene {
   private render(gl: WebGL2RenderingContext, target: SceneTarget) {
     const { view, programs, textures, vao } = this;
     const [, , fullW, fullH] = target.viewport;
-    const size = Math.min(1, Math.sqrt(PIXELS / (fullW * fullH))) * this.detail;
+    const size = Math.min(1, Math.sqrt((this.build > 0 ? PIXELS.stone : PIXELS.cards) / (fullW * fullH))) * this.detail;
     const w = Math.round(fullW * size);
     const h = Math.round(fullH * size);
     const lens = this.lens!;
@@ -688,6 +728,8 @@ export class Hero implements Scene {
     ] as const;
     const dive = this.still ? 0 : step(0.56, 0.68, this.scroll);
     const spelled = clamp(this.spelled.x);
+    gl.activeTexture(gl.TEXTURE0 + 7);
+    gl.bindTexture(gl.TEXTURE_2D, textures.grain!);
     const on = (name: string) => {
       const p = programs[name]!;
       p.use();
@@ -696,6 +738,7 @@ export class Hero implements Scene {
       gl.uniform4f(p.at('lens2'), door[0], door[1], view.w / view.h, dive);
       gl.uniform3f(p.at('eye'), Math.sin(-view.yaw) * view.dist, view.lift, view.dist);
       gl.uniform2f(p.at('screen'), w, h);
+      gl.uniform1i(p.at('grain'), 7);
       gl.uniform2f(p.at('edge'), left, right);
       gl.uniform2f(p.at('brick'), BRICK.w, BRICK.h);
       gl.uniform3f(p.at('light'), this.light.x, this.light.y, this.light.power);
@@ -715,9 +758,14 @@ export class Hero implements Scene {
     gl.blendEquation(gl.FUNC_ADD);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(vao.none!);
+    const sky = () => {
+      on('sky');
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+    /* A finished wall hides most of the sky, so that comes last and only fills the gaps. */
+    const finished = this.build >= 1 && textures.bricks !== undefined;
     solid(false);
-    on('sky');
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!finished) sky();
     if (textures.bricks) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, textures.bricks);
@@ -758,6 +806,7 @@ export class Hero implements Scene {
         on('floor');
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         solid(false);
+        if (finished) sky();
       }
       drawCards(false);
       if (this.build > 0 && this.build < 1) {
@@ -770,7 +819,15 @@ export class Hero implements Scene {
         });
         gl.uniform1i(p.at('cols'), POINTS.cols);
         gl.uniform1i(p.at('stride'), this.stride);
-        gl.drawArrays(gl.POINTS, 0, Math.floor((POINTS.cols * POINTS.rows) / this.stride));
+        const all = TURN.order + TURN.lag;
+        const at = (time: number) => clamp(Math.floor((time / all) * GROUPS), 0, GROUPS);
+        const first = this.groups[at(this.build - TURN.way) - 1] ?? 0;
+        const last = this.groups[Math.min(GROUPS, at(this.build) + 1)]!;
+        gl.bindVertexArray(vao.grains!);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.grains!);
+        gl.vertexAttribIPointer(0, 1, gl.UNSIGNED_INT, 4 * this.stride, first * 4);
+        gl.drawArrays(gl.POINTS, 0, Math.floor((last - first) / this.stride));
+        gl.bindVertexArray(vao.none!);
       }
       const dust = (bright: boolean) => {
         const p = on('swarm');
@@ -779,7 +836,7 @@ export class Hero implements Scene {
         gl.uniform1f(p.at('go'), this.go);
         gl.drawArrays(gl.POINTS, 0, bright ? SWARM * SWARM : 0);
       };
-      dust(true);
+      if (lamp > 0.01) dust(true);
       const opened = this.states.flatMap((s, i) => (s.open.x > 0.004 ? [i] : []));
       if (opened.length) {
         bind(gl, on('card'), pictures);
@@ -799,6 +856,7 @@ export class Hero implements Scene {
       }
     }
     lens.close(target, {
+      glow: lamp > 0.004,
       door,
       beat: this.still ? 0 : Math.floor(this.time * 14) % 61,
       day: this.still ? step(0.6, 0.9, this.scroll) : step(0.7, 0.94, this.scroll),

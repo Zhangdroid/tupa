@@ -24,7 +24,8 @@ export class Lens {
 
   constructor(private readonly gl: WebGL2RenderingContext) {
     const high = gl.getExtension('EXT_color_buffer_float') !== null;
-    this.format = high ? gl.RGBA16F : gl.RGBA8;
+    /* No alpha is needed, and half the memory means half the traffic. */
+    this.format = high ? gl.R11F_G11F_B10F : gl.RGBA8;
     this.samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES) as number);
     this.down = createProgram(gl, S.SCREEN_V, S.DOWN_F);
     this.up = createProgram(gl, S.SCREEN_V, S.UP_F);
@@ -71,7 +72,7 @@ export class Lens {
     const color = gl.createRenderbuffer();
     const depth = gl.createRenderbuffer();
     /* A dense screen needs fewer samples for the same smooth edge. */
-    const samples = w * h > 3e6 ? Math.min(2, this.samples) : this.samples;
+    const samples = w * h > 2.4e6 ? Math.min(2, this.samples) : this.samples;
     gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     for (const [buffer, format, place] of [
       [color, this.format, gl.COLOR_ATTACHMENT0],
@@ -108,6 +109,8 @@ export class Lens {
       shafts: number;
       flood: number;
       low: number;
+      /** Whether anything is bright enough to shine. */
+      glow: boolean;
     },
   ) {
     const { gl, w, h, plates } = this;
@@ -124,8 +127,27 @@ export class Lens {
       gl.viewport(0, 0, plate.w, plate.h);
     };
     const paint = () => gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (look.glow) this.shine(look.door, onto, paint);
+    /* The page behind shows through as the day comes. */
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+    gl.viewport(...target.viewport);
+    this.final.use();
+    bind(gl, this.final, { picture: picture.t, bloom: plates[0]!.t, rays: shaft.t });
+    gl.uniform1f(this.final.at('beat'), look.beat);
+    gl.uniform1f(this.final.at('glow'), look.glow ? 1 : 0);
+    gl.uniform1f(this.final.at('day'), look.day);
+    gl.uniform1f(this.final.at('shafts'), look.shafts);
+    gl.uniform1f(this.final.at('flood'), look.flood);
+    gl.uniform1f(this.final.at('low'), look.low);
+    paint();
+  }
+  private shine(door: readonly [number, number], onto: (plate: Plate) => void, paint: () => void) {
+    const { gl, plates } = this;
+    const shaft = this.shaft!;
     this.down.use();
-    let from = picture;
+    let from = this.picture!;
     plates.forEach((plate, i) => {
       onto(plate);
       bind(gl, this.down, { from: from.t });
@@ -137,7 +159,7 @@ export class Lens {
     this.rays.use();
     onto(shaft);
     bind(gl, this.rays, { from: plates[2]!.t });
-    gl.uniform2f(this.rays.at('door'), look.door[0] / 2 + 0.5, look.door[1] / 2 + 0.5);
+    gl.uniform2f(this.rays.at('door'), door[0] / 2 + 0.5, door[1] / 2 + 0.5);
     paint();
     this.up.use();
     gl.enable(gl.BLEND);
@@ -150,18 +172,6 @@ export class Lens {
       gl.uniform1f(this.up.at('power'), 1);
       paint();
     }
-    /* The page behind shows through as the day comes. */
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
-    gl.viewport(...target.viewport);
-    this.final.use();
-    bind(gl, this.final, { picture: picture.t, bloom: plates[0]!.t, rays: shaft.t });
-    gl.uniform1f(this.final.at('beat'), look.beat);
-    gl.uniform1f(this.final.at('day'), look.day);
-    gl.uniform1f(this.final.at('shafts'), look.shafts);
-    gl.uniform1f(this.final.at('flood'), look.flood);
-    gl.uniform1f(this.final.at('low'), look.low);
-    paint();
   }
   dispose() {
     this.drop();

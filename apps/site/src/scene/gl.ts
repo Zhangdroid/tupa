@@ -1,3 +1,5 @@
+import { seeded } from './math';
+
 export type Program = { use: () => void; at: (name: string) => WebGLUniformLocation | null };
 
 export const createProgram = (
@@ -51,6 +53,19 @@ export const dataTexture = (
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return texture;
+};
+
+/** A tile of random grays that repeats, read by `soft` in shaders.ts. */
+export const noiseTile = (gl: WebGL2RenderingContext) => {
+  const random = seeded(4242);
+  const texture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  const grays = Uint8Array.from({ length: 256 * 256 }, () => Math.floor(random() * 256));
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, grays);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   return texture;
 };
 

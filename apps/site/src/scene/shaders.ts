@@ -21,6 +21,13 @@ float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); retu
 float soft(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 `;
 
+/** The same soft noise from a small tile, a fraction of the work. See `noiseTile` in gl.ts. */
+export const GRAIN = `
+uniform sampler2D grain;
+float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float soft(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return textureLod(grain,(i+f+.5)/256.,0.).r; }
+`;
+
 /** From linear light to the screen: bright parts roll off softly, then fine grain. */
 export const OUTPUT = `
 vec4 finish(vec3 c, vec2 at, float beat){
@@ -30,7 +37,7 @@ vec4 finish(vec3 c, vec2 at, float beat){
 `;
 
 /** Light on a surface. `eye` is where the camera is. */
-const LIGHT = `${NOISE}
+const LIGHT = `${GRAIN}
 uniform vec3 eye; uniform vec2 screen, edge; uniform vec4 lens2;
 const vec3 GOLD=vec3(1.,.47,.15), CREAM=vec3(1.,.80,.52), MOON=vec3(.50,.80,.84), STONE=vec3(.060,.108,.098);
 /* Distance to the edge of the lit door. Negative inside. */
@@ -84,11 +91,11 @@ export const SKY_F = `${COMMON}${LIGHT} in vec2 at; out vec4 o; void main(){ o=v
 /* ---------- the wall ---------- */
 
 export const BRICK_V = `${COMMON}${CARDS}
-out vec2 q; out vec3 p; flat out vec4 info; flat out vec2 more;
+uniform vec2 edge; out vec2 q; out vec3 p; flat out vec4 info; flat out vec2 more;
 void main(){
   int i=gl_InstanceID; q=vec2(gl_VertexID&1, gl_VertexID>>1)-.5; vec4 h=row(i,0), s=row(i,3);
   p=vec3(h.xy+q*brick,WALL); info=vec4(s.xyz,smoothstep(.60,1.,prog(row(i,2).w,.85))); more=vec2(row(i,5).x,s.y);
-  gl_Position=project(seen(p)); if(info.w<=0.) gl_Position=vec4(2.,2.,2.,1.);
+  gl_Position=project(seen(p)); if(info.w<=0.||h.x+brick.x<edge.x||h.x-brick.x>edge.y||h.y-brick.y>2.) gl_Position=vec4(2.,2.,2.,1.);
 }`;
 export const BRICK_F = `${COMMON}${LIGHT}${CARDS}
 in vec2 q; in vec3 p; flat in vec4 info; flat in vec2 more; out vec4 o;
@@ -133,7 +140,7 @@ void main(){
 }`;
 
 export const END_V = `${COMMON} out vec2 p; void main(){ p=vec2(mix(-.47,.47,float(gl_VertexID&1)),mix(-1.,.6,float(gl_VertexID>>1))); gl_Position=project(seen(vec3(p,BACK))); }`;
-export const END_F = `${COMMON}${NOISE} in vec2 p; out vec4 o;
+export const END_F = `${COMMON}${GRAIN} in vec2 p; out vec4 o;
 void main(){
   float top=p.y+.52, d=top<0.?abs(p.x)-.17:length(vec2(p.x,top))-.17, w=fwidth(d)+.0005, inside=smoothstep(w,-w,d);
   if(length(vec2(p.x,max(0.,p.y-.12)))>.464) discard;
@@ -175,7 +182,7 @@ void main(){
     p=mix(vec3(h.xy+q*brick,WALL+.03),up,t); p.z+=sin(t*PI)*.25; size=brick*mix(1.,op.w,t); info=vec4(s.x,t,smoothstep(0.,.12,ex.x),0.); if(shadow>.5) p+=vec3(.0,-.035,-.06)*t; }
   at=seen(p); depth=-at.z; gl_Position=project(at); if(info.z<=0.) gl_Position=vec4(2.,2.,2.,1.);
 }`;
-export const CARD_F = `${COMMON}${NOISE}${CARDS}
+export const CARD_F = `${COMMON}${GRAIN}${CARDS}
 uniform float opened, shadow, front; in vec2 q; in vec3 at; flat in vec4 info; flat in vec2 size; in float depth; out vec4 o;
 void main(){
   vec2 m=q*size, a=abs(m)-size*.5+size.y*.075; float d=length(max(a,0.))+min(max(a.x,a.y),0.)-size.y*.075, w=length(vec2(dFdx(d),dFdy(d)))*.7;
@@ -200,9 +207,9 @@ float fine(inout float size, float least){ float a=min(1.,size/least); size=max(
 `;
 
 export const POINT_V = `${COMMON}${CARDS}${FINE}
-uniform sampler2D home, look, source; uniform int cols, stride; uniform float unit; out vec4 col;
+in uint which; uniform sampler2D home, look, source; uniform int cols, stride; uniform float unit; out vec4 col;
 void main(){
-  int id=gl_VertexID*stride; ivec2 at=ivec2(id%cols,id/cols);
+  int id=int(which); ivec2 at=ivec2(id%cols,id/cols);
   vec4 h=texelFetch(home,at,0), l=texelFetch(look,at,0), f=texelFetch(source,at,0);
   float r=h.w; vec3 rand=fract(vec3(r*91.7,r*517.3,r*1733.1)); int i=int(f.x+.5);
   float local=f.y+.5; vec4 cut=row(i,5); vec2 q=vec2(cut.z+local*cut.w-.5,f.z);
@@ -256,9 +263,9 @@ void main(){ vec3 c=texture(from,at).rgb*4.; for(int i=0;i<4;i++){ vec2 d=vec2(f
 export const RAYS_F = `in vec2 at; out vec4 o; uniform sampler2D from; uniform vec2 door;
 float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){ vec2 way=(door-at)/22.*.92, p=at+way*hash(gl_FragCoord.xy); vec3 c=vec3(0.); float w=1.; for(int i=0;i<22;i++){ c+=texture(from,p).rgb*w; w*=.945; p+=way; } o=vec4(c/13.,1.); }`;
-export const FINAL_F = `${NOISE}${OUTPUT} in vec2 at; out vec4 o; uniform sampler2D picture, bloom, rays; uniform float beat, day, shafts, flood, low;
+export const FINAL_F = `${NOISE}${OUTPUT} in vec2 at; out vec4 o; uniform sampler2D picture, bloom, rays; uniform float beat, glow, day, shafts, flood, low;
 void main(){
-  vec3 c=texture(picture,at).rgb+texture(bloom,at).rgb*.085+texture(rays,at).rgb*shafts;
+  vec3 c=texture(picture,at).rgb+texture(bloom,at).rgb*.085*glow+texture(rays,at).rgb*shafts;
   /* On a phone the words stand on the floor, so the floor is darker there. */
   c=mix(c,vec3(.0040,.0105,.0095),low*.90*smoothstep(.60,.44,at.y));
   vec2 e=at-.5; c*=1.-.42*dot(e,e)*(1.-flood); c=mix(c,vec3(1.05,.90,.70)+c*.3,flood); o=finish(c,gl_FragCoord.xy,beat)*(1.-day);

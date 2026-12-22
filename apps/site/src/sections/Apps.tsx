@@ -1,61 +1,51 @@
-import { addScene, IconButton } from '@tupa/controls';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { addScene } from '@tupa/controls';
+import { useEffect, useRef } from 'react';
 import { useCopy } from '../content';
-import { ROWS, WindowWall } from '../scene/windows';
+import { WindowWall } from '../scene/windows';
 import { Lines } from './Lines';
 
 export const Apps = () => {
   const { apps } = useCopy();
-  const count = apps.names.length;
   const panel = useRef<HTMLElement>(null);
-  const list = useRef<HTMLUListElement>(null);
-  const wall = useRef<WindowWall | null>(null);
-  const [ends, setEnds] = useState({ start: true, end: false });
+  const wall = useRef<HTMLDivElement>(null);
+  const scene = useRef<WindowWall | null>(null);
+  const names = useRef(apps.names);
   useEffect(() => {
-    const box = list.current!;
-    const items = [...box.children] as HTMLElement[];
-    const scene = new WindowWall(
-      panel.current!,
-      box,
-      count,
-      (levels) =>
-        levels.forEach((level, i) => items[i]!.style.setProperty('--lit', level.toFixed(2))),
-      (start, end) =>
-        setEnds((now) => (now.start === start && now.end === end ? now : { start, end })),
-    );
-    wall.current = scene;
-    Object.assign(window, { __wall: scene });
-    const remove = addScene(panel.current!, scene, scene.isLive);
+    const area = wall.current!;
+    const view = new WindowWall(panel.current!, area, names.current);
+    scene.current = view;
+    Object.assign(window, { __wall: view });
+    const remove = addScene(panel.current!, view, view.isLive);
     const controller = new AbortController();
     const { signal } = controller;
     let drag: { id: number; from: number; x: number; time: number; speed: number } | null = null;
     let pulled = false;
-    const area = box.parentElement!;
+    const move = (e: PointerEvent) => view.move(e.clientX, e.clientY, e.pointerType === 'mouse');
     area.addEventListener(
       'pointerdown',
       (e) => {
         if (e.button) return;
         drag = { id: e.pointerId, from: e.clientX, x: e.clientX, time: e.timeStamp, speed: 0 };
         pulled = false;
-        scene.move(e.clientX, e.clientY);
+        move(e);
       },
       { signal },
     );
     area.addEventListener(
       'pointermove',
       (e) => {
-        scene.move(e.clientX, e.clientY);
+        move(e);
         if (!drag) return;
         if (!pulled) {
           if (Math.abs(e.clientX - drag.from) < 5) return;
           pulled = true;
           drag.x = e.clientX;
           area.setPointerCapture(drag.id);
-          scene.hold(true);
+          view.hold(true);
         }
         const gap = Math.max(1, e.timeStamp - drag.time);
         drag.speed = drag.speed * 0.4 + ((e.clientX - drag.x) / gap) * 600;
-        scene.pull(e.clientX - drag.x);
+        view.pull(e.clientX - drag.x);
         drag.x = e.clientX;
         drag.time = e.timeStamp;
       },
@@ -63,29 +53,29 @@ export const Apps = () => {
     );
     const release = (e: PointerEvent) => {
       if (drag && pulled) {
-        scene.hold(false);
-        scene.pull(0, e.timeStamp - drag.time < 60 ? drag.speed : 0);
+        view.hold(false);
+        view.pull(0, e.timeStamp - drag.time < 60 ? drag.speed : 0);
       }
       drag = null;
-      if (e.pointerType !== 'mouse') scene.leave();
+      if (e.pointerType !== 'mouse') view.leave();
     };
     area.addEventListener('pointerup', release, { signal });
     area.addEventListener('pointercancel', release, { signal });
-    area.addEventListener('pointerleave', () => scene.leave(), { signal });
+    area.addEventListener('pointerleave', () => view.leave(), { signal });
     area.addEventListener(
       'wheel',
       (e) => {
         if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
         e.preventDefault();
-        scene.pull(-e.deltaX);
+        view.pull(-e.deltaX);
       },
       { signal, passive: false },
     );
     area.addEventListener(
       'keydown',
       (e) => {
-        if (e.key === 'ArrowRight') scene.page(1);
-        else if (e.key === 'ArrowLeft') scene.page(-1);
+        if (e.key === 'ArrowRight') view.page(1);
+        else if (e.key === 'ArrowLeft') view.page(-1);
         else return;
         e.preventDefault();
       },
@@ -93,44 +83,27 @@ export const Apps = () => {
     );
     return () => {
       controller.abort();
+      view.dispose();
       remove();
     };
-  }, [count]);
+  }, []);
+  useEffect(() => {
+    names.current = apps.names;
+    scene.current?.setNames(apps.names);
+  }, [apps.names]);
   return (
     <section className="apps" id="apps" ref={panel}>
       <div className="apps-head">
-        <div>
-          <h2>
-            <Lines of={apps.title} />
-          </h2>
-          <p className="lead">{apps.lead}</p>
-        </div>
-        <div className="arrows">
-          <IconButton
-            icon="down"
-            label={apps.back}
-            disabled={ends.start}
-            onClick={() => wall.current?.page(-1)}
-          />
-          <IconButton
-            icon="down"
-            label={apps.next}
-            disabled={ends.end}
-            onClick={() => wall.current?.page(1)}
-          />
-        </div>
+        <h2>
+          <Lines of={apps.title} />
+        </h2>
+        <p className="lead">{apps.lead}</p>
       </div>
-      {/* The wall can be pulled, and the arrow keys move it too. */}
+      {/* The canvas draws the windows and their names. The list is for screen readers. */}
       <div className="wall" role="group" aria-label={apps.wall} tabIndex={0}>
-        <ul
-          ref={list}
-          data-notext
-          style={{ '--rows': ROWS, '--columns': Math.ceil(count / ROWS) } as CSSProperties}
-        >
-          {apps.names.map((name, i) => (
-            <li key={i} data-first={i === 0 || undefined}>
-              {name}
-            </li>
+        <ul>
+          {apps.names.map((name) => (
+            <li key={name}>{name}</li>
           ))}
         </ul>
       </div>

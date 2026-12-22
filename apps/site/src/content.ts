@@ -32,8 +32,6 @@ export type Copy = {
     ask: string;
     open: string;
     close: string;
-    sample: string;
-    scroll: string;
     groups: string[];
     questions: { ask: string; answer: string; from: string }[];
   };
@@ -68,8 +66,6 @@ export type Copy = {
     first: string;
     rest: string;
     wall: string;
-    back: string;
-    next: string;
     /** In the order of `APPS` in scene/icons.ts. */
     names: string[];
   };
@@ -109,8 +105,6 @@ const en: Copy = {
     ask: 'Try a question',
     open: 'Open a brick',
     close: 'Close',
-    sample: 'Everything in this scene is a made-up example',
-    scroll: 'Scroll to bring them home',
     groups: [
       'Those days in Kyoto. The photo, boarding pass, email and bill came from different apps, but they are one memory.',
       'A weekend by the sea. The photos, the run and the book from the train, all together.',
@@ -213,10 +207,8 @@ const en: Copy = {
     first: 'Trip is being built now.',
     rest: 'The others are ideas, and there are many more. You can also ask your AI to build one just for you on the same foundation.',
     wall: 'Apps we would like to build',
-    back: 'Earlier apps',
-    next: 'More apps',
     names:
-      'Trip Calendar Mail Photos Money Fitness Books Notes Recipes Music Movies Wardrobe Plants Pets Sleep Medicine Running Cycling Piano Drawing Focus Passwords Parcels Car Coffee Wine Baking Kids Gifts Dreams Records Birds Fishing Weather Camping Camera'.split(
+      'Trip Calendar Mail Photos Money Fitness Books Notes Recipes Music Movies Wardrobe Plants Pets Sleep Medicine Running Cycling Piano Drawing Focus Passwords Parcels Car Coffee Wine Baking Kids Gifts Dreams'.split(
         ' ',
       ),
   },
@@ -265,8 +257,6 @@ const zh: Copy = {
     ask: '试着问一句',
     open: '翻开一块砖',
     close: '收起',
-    sample: '画面里的内容和问答都是示例',
-    scroll: '往下滚，接它们回家',
     groups: [
       '京都那几天。照片、登机牌、邮件和账单来自不同的应用，却是同一段记忆。',
       '海边的周末。拍的照片、跑的步、路上读的书，都在一起。',
@@ -352,10 +342,8 @@ const zh: Copy = {
     first: 'Trip 正在做。',
     rest: '其他是我们想做的，还没开始，后面还有很多。你也可以让 AI 照着同一套基础，做一个只给自己用的。',
     wall: '我们想做的应用',
-    back: '往回看',
-    next: '看更多',
     names:
-      'Trip 日历 邮件 照片 记账 健身 书单 笔记 菜谱 音乐 电影 衣橱 植物 宠物 睡眠 用药 跑步 骑行 钢琴 画画 专注 密码 快递 养车 咖啡 品酒 烘焙 孩子 礼物 梦境 唱片 观鸟 钓鱼 天气 露营 相机'.split(
+      'Trip 日历 邮件 照片 记账 健身 书单 笔记 菜谱 音乐 电影 衣橱 植物 宠物 睡眠 用药 跑步 骑行 钢琴 画画 专注 密码 快递 养车 咖啡 品酒 烘焙 孩子 礼物 梦境'.split(
         ' ',
       ),
   },

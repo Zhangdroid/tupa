@@ -62,6 +62,7 @@ let light = 0;
 let near = false;
 let request = 0;
 let inFrame = false;
+let busy = false;
 let awakeUntil = 0;
 let last = 0;
 let time = 8;
@@ -220,6 +221,7 @@ const describe = (root: HTMLElement, scenes: Frame['scenes']): Frame => {
     scenes,
     dark: isDark(),
     scroll: scrollY,
+    calm: scenes.length > 0 && performance.now() > awakeUntil && !busy,
     px: pointer.x,
     py: pointer.y,
     lx: Math.cos(angle),
@@ -275,6 +277,7 @@ function frame(timestamp: number) {
   for (const callback of frameCallbacks) callback(dt);
   const animating = document.getAnimations().some((animation) => animation.playState === 'running');
   let live = false;
+  busy = moving || lighting || animating;
   if (Glass.ok) {
     const visible = visibleScenes();
     Glass.render(describe(main, visible));

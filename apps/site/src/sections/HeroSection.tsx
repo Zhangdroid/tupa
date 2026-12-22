@@ -54,7 +54,6 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
       const { style } = pin.current!;
       style.setProperty('--gone', `${-Math.max(0, screens - ENTER) * innerHeight}px`);
       style.setProperty('--text', String(1 - step(0.1, 0.34, p)));
-      style.setProperty('--start', String(1 - step(0.02, 0.2, screens)));
       // The next section comes out of the light once it fills the screen.
       document.documentElement.style.setProperty('--rise', String(step(0.57, 0.67, p)));
       pin.current!.toggleAttribute('data-gone', p > 0.6);
@@ -158,11 +157,6 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
             </Bar>
           )}
         </div>
-        <p className="sample">{words.sample}</p>
-        <p className="cue" aria-hidden="true">
-          <i />
-          {words.scroll}
-        </p>
       </div>
     </header>
   );

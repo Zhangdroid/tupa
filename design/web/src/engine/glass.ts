@@ -75,7 +75,7 @@ export interface SceneTarget {
 export interface Scene {
   /** Runs before the first frame and again after the stage starts over. */
   start: (gl: WebGL2RenderingContext) => void;
-  /** Draws one frame over the backdrop. */
+  /** Draws one frame over the backdrop, with one color output. */
   draw: (gl: WebGL2RenderingContext, target: SceneTarget) => void;
 }
 /** Everything the renderer needs for one frame. */
@@ -83,6 +83,8 @@ export interface Frame {
   scenes: { scene: Scene; box: DOMRect; pinned: boolean }[];
   dark: boolean;
   scroll: number;
+  /** Only a scene moves, and nobody touches the page. The toolbar may then lag a few frames. */
+  calm: boolean;
   px: number;
   py: number;
   lx: number;
@@ -390,6 +392,10 @@ void main(){
     dirtyBack = true;
   }
   let dirtyBack = true;
+  /** How far glass reads around itself, in pixels: the bend plus the widest blur. */
+  const REACH = 110;
+  /** How many frames the toolbar may keep its picture while only a scene moves. */
+  const LAG = 3;
   let mainRoot: HTMLElement;
   const use = (p: Program, t: Target | null) => {
     gl.useProgram(p.p);
@@ -409,15 +415,31 @@ void main(){
     gl.uniform4f(u.uBox, x0, y0, x1, y1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
-  const blit = (a: Target, b: Target) => {
+  /** The parts of the canvas around some glass, in device pixels. Nothing else has to be copied. */
+  const around = (boxes: Box[]) =>
+    merge(boxes)
+      .map((b): Box => [
+        Math.max(0, Math.floor(b[0] * D)),
+        Math.max(0, Math.floor((b[1] + OV) * D)),
+        Math.min(cw, Math.ceil(b[2] * D)),
+        Math.min(ch, Math.ceil((b[3] + OV) * D)),
+      ])
+      .filter((b) => b[2] > b[0] && b[3] > b[1]);
+  const blit = (a: Target, b: Target, boxes: Box[] = [[0, 0, cw, ch]]) => {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, a.f);
     gl.readBuffer(gl.COLOR_ATTACHMENT0);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.f);
     if (b.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
-    gl.blitFramebuffer(0, 0, cw, ch, 0, 0, cw, ch, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    for (const [x, y, X, Y] of boxes)
+      gl.blitFramebuffer(x, ch - Y, X, ch - y, x, ch - Y, X, ch - y, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     if (b.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   };
-  const pyramid = (t: NonNullable<typeof tex>) => {
+  const pyramid = (t: NonNullable<typeof tex>, boxes: Box[]) => {
+    const part = (u: Uniforms, to: Target) => {
+      const [sx, sy] = [to.w / cw, to.h / ch];
+      for (const [x, y, X, Y] of boxes)
+        quad(u, Math.floor(x * sx), Math.floor(y * sy), Math.ceil(X * sx), Math.ceil(Y * sy));
+    };
     gl.disable(gl.BLEND);
     let s = t.src;
     for (const [q, p] of [
@@ -428,11 +450,11 @@ void main(){
       let u = use(P.blur, q);
       bind(0, s.t, u.uA);
       gl.uniform2f(u.uDir, 1 / q.w, 0);
-      quad(u, 0, 0, q.w, q.h);
+      part(u, q);
       u = use(P.blur, p);
       bind(0, q.t, u.uA);
       gl.uniform2f(u.uDir, 0, 1 / p.h);
-      quad(u, 0, 0, p.w, p.h);
+      part(u, p);
       s = p;
     }
   };
@@ -446,8 +468,9 @@ void main(){
   function layer(items: GlassItem[], st: Frame, pre = false) {
     // pre: the backdrop was copied before text was drawn, because the lens refracts text itself
     if (!items.length || !tex) return;
-    if (!pre) blit(tex.acc, tex.src);
-    pyramid(tex);
+    const near = around(boxOf(items, REACH));
+    if (!pre) blit(tex.acc, tex.src, near);
+    pyramid(tex, near);
     const u = use(P.glass, tex.acc);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -806,7 +829,7 @@ void main(){
     started.add(own);
     const height = Math.round(box.height * D);
     own.draw(gl, {
-      framebuffer: tex.back.f,
+      framebuffer: tex.acc.f,
       viewport: [
         Math.round(box.left * D),
         ch - Math.round((box.top + OV) * D) - height,
@@ -827,7 +850,10 @@ void main(){
     if (!ok || !tex) return;
     mainRoot = f.main;
     if (dirtyBack || f.scenes.length) {
-      const u = use(P.back, tex.back);
+      // Scenes change all the time, so they are drawn in place. A still backdrop is kept instead.
+      const onto = f.scenes.length ? tex.acc : tex.back;
+      const u = use(P.back, onto);
+      if (onto.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
       gl.disable(gl.BLEND);
       gl.uniform1f(u.uDim, f.dark ? 0.6 : 1);
       gl.uniform3fv(u.uPage, page);
@@ -837,20 +863,31 @@ void main(){
       quad(u, 0, 0, cw, ch);
       dirtyBack = f.scenes.length > 0;
     }
-    f.scenes.forEach(scene);
-    blit(tex.back, tex.acc);
+    if (f.scenes.length) {
+      f.scenes.forEach(scene);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, tex.acc.f);
+      gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    } else blit(tex.back, tex.acc);
     layer(f.panels, f);
     layer(f.controls, f);
-    blit(tex.acc, tex.base);
     const vis = (its: GlassItem[]) =>
       its.filter((g) => g.s.some(([, y, , h]) => y + h > -OV && y < H + OV));
-    c1.clearRect(0, 0, cw, ch);
-    c2.clearRect(0, 0, cw, top2.height);
     const L = vis(f.lenses),
       M = f.menus,
       K = f.dock,
       all = [...boxOf(L), ...boxOf(M), ...boxOf(K), ...boxOf(f.sheet)];
-    if (L.length) blit(tex.acc, tex.src);
+    const raised = [L, M, K, f.sheet].flatMap((items) => boxOf(items, REACH));
+    lagged =
+      f.calm && !L.length && !M.length && !f.sheet.length && !f.scrim && lagged < LAG
+        ? lagged + 1
+        : 0;
+    if (lagged) return present(f);
+    c1.clearRect(0, 0, cw, ch);
+    c2.clearRect(0, 0, cw, top2.height);
+    // Raised glass goes to the canvases above the text. The one below gets its own picture back.
+    const kept = f.scrim > 0 ? undefined : around(raised);
+    blit(tex.acc, tex.base, kept);
+    if (L.length) blit(tex.acc, tex.src, around(boxOf(L, REACH)));
     if (all.length) text(f.main, merge(all), 'main');
     if (L.length || M.length) {
       clearMask();
@@ -865,7 +902,7 @@ void main(){
     if (K.length) {
       clearMask();
       layer(K, f);
-      blit(tex.acc, tex.src);
+      blit(tex.acc, tex.src, around(boxOf(K, REACH)));
       text(f.dockRoot, merge(boxOf(K, 4)), 'dock');
       layer(f.dockLens, f, true);
       lift(c2, boxOf(K, 60), true);
@@ -891,9 +928,17 @@ void main(){
       layer(f.sheetLens, f);
       lift(c2, boxOf(f.sheet, 60), true);
     }
+    blit(tex.base, tex.acc, kept);
+    present(f);
+  }
+  let lagged = 0;
+  function present(f: Frame) {
+    if (!tex) return;
     const u = use(P.copy, null);
     gl.disable(gl.BLEND);
-    bind(0, tex.base.t, u.uA);
+    bind(0, tex.acc.t, u.uA);
+    // The mask belongs to the same target, so nothing else may be bound in its place.
+    bind(1, tex.src.t, u.uM);
     gl.uniform1f(u.uMode, 0);
     quad(u, 0, 0, cw, ch);
     // While a scene fills the screen the canvases stay with the screen, or it would shake on scroll.
