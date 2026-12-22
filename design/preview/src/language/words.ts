@@ -87,6 +87,20 @@ const en = {
       starts: 'Starts',
       place: 'Place',
     },
+    edge: {
+      title: 'Everything moves as one',
+      text: 'Words stay on their card, also at the edge of a scroll.',
+      yes: 'Scroll the list to its end. It stops there, and the page does too.',
+      no: 'The words bounce at the edge and leave their card.',
+      days: [
+        'Arrive in Kyoto',
+        'Fushimi Inari',
+        'Tea in Uji',
+        'Nishiki Market',
+        'Train to Nara',
+        'Fly home',
+      ],
+    },
     frame: {
       title: 'Every app has one frame',
       text: 'Your avatar is at the top right and opens the settings. One plus is at the bottom right and adds things.',
@@ -262,6 +276,13 @@ const zhHans: Words = {
       leave: '离开日期',
       starts: '开始',
       place: '地点',
+    },
+    edge: {
+      title: '一切一起移动',
+      text: '滚动到边缘时，文字也始终留在自己的卡片里。',
+      yes: '把列表滚到底。它会停在那里，页面也一样。',
+      no: '文字在边缘弹了一下，跑出了卡片。',
+      days: ['抵达京都', '伏见稻荷', '宇治喝茶', '锦市场', '坐火车去奈良', '回家'],
     },
     frame: {
       title: '所有应用同一个框架',

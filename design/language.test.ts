@@ -47,6 +47,21 @@ test('sheets and cards come from the shared controls, which grow smoothly', () =
   ).toEqual([]);
 });
 
+test('what scrolls stops at its edge without a bounce', () => {
+  const all = [...styles, ...read('design/{web,preview}/src/**/*.css')];
+  const wrong = all.flatMap(({ file, lines }) =>
+    [...lines.join('\n').matchAll(/([^{}]*)\{([^{}]*)\}/g)]
+      .filter(([, , rule]) => /overflow(-[xy])?:[^;]*\b(auto|scroll)\b/.test(rule!))
+      .filter(([, , rule]) => !/overscroll-behavior(-[xy])?: none/.test(rule!))
+      .map(([, selector]) => `${file} ${selector!.trim()}`),
+  );
+  expect(wrong, 'Add overscroll-behavior: none, see Motion in design/language.md').toEqual([]);
+  // Nothing may bring the bounce back for the page or a sheet.
+  expect(find(all, /overscroll-behavior[^;]*(auto|contain)/)).toEqual([]);
+  const page = read('design/web/src/styles.css')[0]!.lines.join('\n');
+  expect(page).toMatch(/\nhtml \{[^}]*overscroll-behavior-y: none/);
+});
+
 test('icons come from the Tupa set', () => {
   const library =
     /"(@phosphor-icons|lucide|@heroicons|@tabler\/icons|react-icons|@fortawesome|@radix-ui\/react-icons|@mui\/icons)/;

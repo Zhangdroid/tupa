@@ -43,6 +43,7 @@ export const LanguagePage = ({ t, controls }: { t: Words; controls?: ReactNode }
     <Details t={t} />
     <Moving t={t} />
     <Growing t={t} />
+    <Edge t={t} />
     <Frame t={t} />
     <Plainly t={t} />
     <Type t={t} />
@@ -531,6 +532,22 @@ const Fields = ({ t, cut = false }: { t: Words; cut?: boolean }) => {
 };
 const Growing = ({ t }: { t: Words }) => (
   <Rule t={t} rule={t.rules.grow} yes={<Fields t={t} />} no={<Fields t={t} cut />} />
+);
+
+const Days = ({ t, torn = false }: { t: Words; torn?: boolean }) => (
+  <ol
+    className="l-days"
+    tabIndex={torn ? undefined : 0}
+    aria-label={t.rules.edge.title}
+    data-torn={torn || undefined}
+  >
+    {t.rules.edge.days.map((day) => (
+      <li key={day}>{day}</li>
+    ))}
+  </ol>
+);
+const Edge = ({ t }: { t: Words }) => (
+  <Rule t={t} rule={t.rules.edge} yes={<Days t={t} />} no={<Days t={t} torn />} />
 );
 
 /** The plus of this page is the real one. */
