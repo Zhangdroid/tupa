@@ -124,13 +124,19 @@ const Person = ({ person, children }: { person: ServerPerson; children: ReactNod
     region,
     thisYear ? { month: 'short', day: 'numeric' } : { dateStyle: 'medium' },
   ).format(then);
+  const at = person.email.indexOf('@') + 1;
   const title = person.zones.find(({ id }) => id === person.through)?.title;
   return (
     <div className="ta-someone">
       <Face person={person} />
       <div>
         {person.name}
-        <small>{person.email}</small>
+        {/* A long address breaks after the @ rather than inside a word. */}
+        <small>
+          {person.email.slice(0, at)}
+          <wbr />
+          {person.email.slice(at)}
+        </small>
       </div>
       {children}
       <div className="ta-facts">
