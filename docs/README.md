@@ -23,6 +23,7 @@ _The picture shows the product idea._
 
 - [Data and sync protocol](data/protocol.md)
 - [See everything you keep](data/inventory.md)
+- [Add photos and files](data/uploads.md)
 - [People, places and links between records](data/entities.md)
 - [Collections](data/collections.md)
 - [History and timelines](data/history.md)

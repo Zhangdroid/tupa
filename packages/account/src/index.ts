@@ -396,6 +396,8 @@ async function createPasskey(options: PublicKeyCredentialCreationOptionsJSON) {
 
 /** The records of every app for one person. An app still holds them until it has closed. */
 async function eraseLocalCopies(user: string) {
+  // Files that still wait for their upload.
+  globalThis.indexedDB?.deleteDatabase(`tupa.files.${user}`);
   const root = await globalThis.navigator?.storage?.getDirectory?.().catch(() => undefined);
   if (!root) return;
   for (let attempt = 0; attempt < 10; attempt++) {

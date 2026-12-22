@@ -7,7 +7,7 @@ The home app of every server has a page **Your data** at `/data`. It shows all r
 - **People** shows what is shared with someone. **AI and apps** shows what a connected assistant, an app or a personal token can open.
 - Each thing opens to its content, everyone who can open it with what they may do and until when, how it is kept, and the original record as JSON. Copy it or save it. A photo shows itself, a PDF opens in the browser, and any file can be saved.
 
-The page only reads. End an access in the settings, and change or delete a thing in its app.
+[Add photos and files](uploads.md) with the plus. End an access in the settings, and change or delete a thing in its app.
 
 ## API
 
@@ -33,4 +33,3 @@ What an app can open comes from [the authorizations](../access/authorizations.md
 ## Not covered
 
 - Views of shared facts that belong to someone else, and trips of others that you joined. Their owner sees them
-- Uploads from this page

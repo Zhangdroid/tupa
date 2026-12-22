@@ -7,10 +7,16 @@ const longest = 960;
 
 /**
  * A small copy of a picture, made in this browser. It has the right side up and carries nothing
- * else of the original, such as the place. It fails when the browser cannot read the format.
+ * else of the original, such as the place. It fails when the browser cannot read the format. A
+ * bitmap is closed afterwards.
  */
-export async function browserThumbnail(picture: Blob): Promise<{ file: Blob; ratio: number }> {
-  const image = await createImageBitmap(picture, { imageOrientation: 'from-image' });
+export async function browserThumbnail(
+  picture: Blob | ImageBitmap,
+): Promise<{ file: Blob; ratio: number }> {
+  const image =
+    picture instanceof Blob
+      ? await createImageBitmap(picture, { imageOrientation: 'from-image' })
+      : picture;
   const { width, height } = image;
   const scale = Math.min(1, edge / Math.min(width, height), longest / Math.max(width, height));
   const canvas = document.createElement('canvas');

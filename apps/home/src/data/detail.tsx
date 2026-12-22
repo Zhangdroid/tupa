@@ -1,4 +1,5 @@
 import { useAccount } from '@tupa/account/react';
+import { showable } from '@tupa/app-web/photo/readable';
 import { AsyncButton, Button, Icon, type IconName, Segmented } from '@tupa/controls';
 import type { AssistantState } from '@tupa/schemas/assistant';
 import type { InventoryItem, InventoryZone } from '@tupa/schemas/inventory';
@@ -48,15 +49,17 @@ const useFile = ({ record }: InventoryItem) => {
     if (!account || !isPhoto || typeof hash !== 'string') return;
     let current = true;
     let url: string | undefined;
-    account.client.zoneFile(zoneId, hash).then(
-      (data) => {
+    account.client
+      .zoneFile(zoneId, hash)
+      .then(async (data) => {
         const mime = sniff(new Uint8Array(data));
         if (!current || !mime?.startsWith('image/')) return;
-        url = URL.createObjectURL(new Blob([data], { type: mime }));
+        const shown = await showable(new Blob([data], { type: mime }));
+        if (!current) return;
+        url = URL.createObjectURL(shown);
         setFile({ data, type: mime, url });
-      },
-      () => {},
-    );
+      })
+      .catch(() => {});
     return () => {
       current = false;
       if (url) URL.revokeObjectURL(url);
@@ -175,7 +178,7 @@ const Readable = ({ item, readers, assistant, inside, onInside, words }: DetailP
     const page = window.open('', '_blank');
     if (page) page.opener = null;
     try {
-      const { data, type } = await load();
+      const { data, type = mime === 'text/plain' ? mime : undefined } = await load();
       // Only what the bytes really are may open. A page dressed as a PDF is saved instead.
       if (!page || !type || !opensInBrowser(type)) {
         page?.close();
@@ -274,6 +277,12 @@ const endings: Record<string, string> = {
   'image/gif': 'gif',
   'image/webp': 'webp',
   'image/avif': 'avif',
+  'image/heic': 'heic',
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'video/webm': 'webm',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
 };
 const fileName = (name: string, type?: string) =>
   /\.\w{2,5}$/.test(name) || !type || !endings[type] ? name : `${name}.${endings[type]}`;

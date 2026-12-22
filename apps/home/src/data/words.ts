@@ -1,6 +1,7 @@
 import { useLanguage } from '../preferences';
 import { useRegion } from '@tupa/account/react';
 import type { CloudRecord } from '@tupa/schemas';
+import type { InventoryItem } from '@tupa/schemas/inventory';
 import { dateFormat, numberFormat } from '@tupa/schemas/formats';
 import { useMemo } from 'react';
 import { readable, titleOf, type Fact } from './facts';
@@ -13,6 +14,13 @@ export interface InstalledApp {
   name: string;
   names?: Record<string, string>;
 }
+
+/**
+ * What the clock on the wall showed there, written as if that place were on UTC. Nothing for a time
+ * that does not say where it belongs.
+ */
+const wallClock = (time: unknown) =>
+  typeof time === 'string' && /T.*[+-]\d\d:\d\d$/.test(time) ? time.slice(0, -6) + 'Z' : undefined;
 
 const day = 24 * 60 * 60 * 1000;
 const steps = [
@@ -34,17 +42,20 @@ export function useWords(apps: readonly InstalledApp[]) {
       const app = apps.find(({ path }) => `app.${path}` === id || `tupa.${path}` === id);
       return app ? (app.names?.[language] ?? app.name) : readable(id.split('.').at(-1)!);
     };
-    const date = (at: string | number) => {
+    const date = (at: string | number, timeZone?: 'UTC') => {
       const value = new Date(at);
-      const thisYear = value.getFullYear() === new Date().getFullYear();
+      const year = timeZone ? value.getUTCFullYear() : value.getFullYear();
+      const thisYear = year === new Date().getFullYear();
       return dateFormat(region, {
+        ...(timeZone ? { timeZone } : {}),
         month,
         day: 'numeric',
         ...(thisYear ? {} : { year: 'numeric' }),
       }).format(value);
     };
-    const moment = (at: string | number) =>
+    const moment = (at: string | number, timeZone?: 'UTC') =>
       dateFormat(region, {
+        ...(timeZone ? { timeZone } : {}),
         year: 'numeric',
         month,
         day: 'numeric',
@@ -59,8 +70,15 @@ export function useWords(apps: readonly InstalledApp[]) {
     return {
       text,
       language,
+      /** Chinese sentences follow each other without a space. */
+      gap: language.startsWith('zh') ? '' : ' ',
       word,
       date,
+      /** The day of a thing. A photo has the one of the place where it was taken. */
+      dayOf({ record, occurred }: InventoryItem) {
+        const there = wallClock(record.payload.takenAt);
+        return there ? date(there, 'UTC') : date(occurred);
+      },
       moment,
       appName,
       typeName,
@@ -107,6 +125,8 @@ export function useWords(apps: readonly InstalledApp[]) {
           return numberFormat(region, { maximumFractionDigits: 6 }).format(value);
         }
         if (path.at(-1) === 'mime') return value.split('/').at(-1)!.toUpperCase();
+        const there = path.at(-1) === 'takenAt' && wallClock(value);
+        if (there) return moment(there, 'UTC');
         if (/^\d{4}-\d\d-\d\d$/.test(value)) return plainDay(value);
         if (/^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/.test(value)) return moment(value);
         return value;
