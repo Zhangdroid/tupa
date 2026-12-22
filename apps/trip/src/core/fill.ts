@@ -15,6 +15,8 @@ export function fill(draft: Draft | undefined, before: AddKind | undefined) {
     price: amountText(price.minor, price.currency),
     currency: price.currency,
   };
+  // Whoever is not sure yet names no day, so it waits among the ideas.
+  const open = plan?.status === 'maybe' && !day && !plan.time;
   const people = plan?.people ?? expense?.sharedBy;
   // Once it is known what this is, words that say nothing about it change nothing.
   const kind = expense ? 'expense' : plan!.kind;
@@ -24,12 +26,13 @@ export function fill(draft: Draft | undefined, before: AddKind | undefined) {
     stop: {
       ...cost,
       ...(day && { day }),
+      ...(open && { day: '' }),
       ...(plan?.time && { time: plan.time }),
       ...(plan?.endTime && { endTime: plan.endTime }),
       ...(plan?.nights && { nights: plan.nights }),
       ...(plan?.place && { spot: { place: plan.place } }),
       ...(plan?.number && { number: plan.number }),
-      ...(plan?.status && { status: plan.status }),
+      ...(plan?.status && !open && { status: plan.status }),
       ...(people && { people }),
     },
     expense: {

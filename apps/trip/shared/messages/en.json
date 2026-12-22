@@ -170,7 +170,7 @@
     "create": "Create trip",
     "newStop": "Add a plan",
     "editStop": "Edit plan",
-    "what": "What",
+    "what": "Name",
     "kind": "Type",
     "when": "Day",
     "someday": "Decide later",
@@ -181,7 +181,7 @@
     "newExpense": "Add expense",
     "editExpense": "Edit expense",
     "amount": "Amount",
-    "expenseTitle": "What for",
+    "expenseTitle": "Description",
     "settledExpense": "A payment was recorded for this expense, so it can’t be changed. Add another one to correct it.",
     "expenseExample": "Dinner at Nishiki",
     "payer": "Paid by",
@@ -375,7 +375,8 @@
     "toIdeas": "Added to your ideas",
     "toMoney": "Added to the expenses",
     "toList": "Added to the list",
-    "missing": "Say what you want to add"
+    "missing": "Say what you want to add",
+    "nameless": "Add a few words on what it is"
   },
   "say": {
     "label": "What would you like to add?",

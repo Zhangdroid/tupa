@@ -2227,13 +2227,20 @@ summary.day-head::-webkit-details-marker {
   opacity: 1;
 }
 .add-status {
+  min-height: 1.45em;
+  margin: -6px 0 -4px;
   padding: 0 18px;
+  line-height: 1.45;
   font-size: 14px;
   color: var(--t-muted);
 }
 .add-status[data-problem] {
   font-weight: 560;
   color: var(--t-danger);
+}
+.a-form .hint[data-problem] {
+  color: var(--t-danger);
+  opacity: 1;
 }
 .add-wave {
   display: inline-flex;

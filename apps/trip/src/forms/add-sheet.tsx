@@ -60,21 +60,20 @@ export function AddSheet({
   const box = useRef<HTMLDivElement>(null);
 
   const me = trip.me ?? trip.people[0];
-  const draft =
-    text === settled
-      ? undefined
-      : readSentence(text, {
-          today: today(trip.timeZone),
-          startDay: trip.details.startDay,
-          endDay: trip.details.endDay,
-          currency: trip.details.currency ?? homeCurrency(),
-          people: [...(me ? [me] : []), ...trip.people.filter((person) => person !== me)].map(
-            ({ id, payload }) => ({ id, name: payload.name }),
-          ),
-          monthFirst:
-            new Intl.DateTimeFormat(region).formatToParts(0).find(({ type }) => type !== 'literal')
-              ?.type === 'month',
-        });
+  const understand = (line: string) =>
+    readSentence(line, {
+      today: today(trip.timeZone),
+      startDay: trip.details.startDay,
+      endDay: trip.details.endDay,
+      currency: trip.details.currency ?? homeCurrency(),
+      people: [...(me ? [me] : []), ...trip.people.filter((person) => person !== me)].map(
+        ({ id, payload }) => ({ id, name: payload.name }),
+      ),
+      monthFirst:
+        new Intl.DateTimeFormat(region).formatToParts(0).find(({ type }) => type !== 'literal')
+          ?.type === 'month',
+    });
+  const draft = text === settled ? undefined : understand(text);
   const read = fill(draft, known);
   const kind = chosen ?? read.kind ?? known;
   const stop = useStop({
@@ -84,26 +83,39 @@ export function AddSheet({
     kind: kind === 'expense' || kind === 'task' ? undefined : kind,
     read: read.stop,
     onName: (name) => {
-      if (!text.trim()) write(name);
+      if (!text.trim() || text === stop.values.number) write(name);
     },
   });
   const expense = useExpense({ trip, read: read.expense });
 
-  /** Words whose meaning is in the fields go. When a hand has decided otherwise, they stay. */
-  const used = kind === 'expense' ? expense : stop;
-  const facts = Object.keys(kind === 'expense' ? read.expense : read.stop) as never[];
-  const overruled = facts.length > 0 && !facts.some((fact) => used.isRead(fact));
-  const name = !draft || kind === 'task' || overruled ? text.trim() : draft.title;
+  // Another sentence begins, and what the one before said no longer counts.
+  const [anew, setAnew] = useState(false);
+  if (anew && speaks(read)) {
+    setAnew(false);
+    setKnown(undefined);
+    stop.forget();
+    expense.forget();
+  }
+
+  /** Words whose meaning is in the fields go. A flight without other words is called by its number. */
+  const name =
+    !draft || kind === 'task'
+      ? text.trim()
+      : draft.title || (draft.form !== 'expense' && draft.number) || '';
+  /** The words from which the name was made. */
+  const whole = useRef({ name: '', text: '' });
   /** A name without anything to read in it. */
   const write = (name: string) => {
     setText(name);
     setSettled(name);
   };
   const settle = () => {
-    if (!draft || kind === 'task') return;
+    // Without a name the words stay, so that nobody wonders where they went.
+    if (!draft || kind === 'task' || !name) return;
     stop.settle();
     expense.settle();
     if (read.kind) setKnown(read.kind);
+    whole.current = { name, text };
     if (name !== text) box.current?.setAttribute('data-settles', '');
     write(name);
   };
@@ -112,11 +124,17 @@ export function AddSheet({
   const before = useRef('');
   const voice = useDictation({
     language: region,
-    onText: (heard) => setText([before.current, heard].filter(Boolean).join(' ')),
+    onText: (heard) => {
+      const own = understand(heard);
+      // "With Mia" goes on. "Museum on Saturday" is something else.
+      const other = Boolean(known && own?.title && speaks(fill(own, undefined)));
+      if (other) setAnew(true);
+      setText([!other && before.current, heard].filter(Boolean).join(' '));
+    },
   });
   const { stop: hush } = voice;
   const listening = voice.state === 'listening' || voice.state === 'listeningOnline';
-  const busy = listening || voice.state === 'asking' || voice.state === 'fetching';
+  const busy = listening || ['asking', 'waiting', 'fetching', 'slow'].includes(voice.state);
   const latest = useRef({ text, settle });
   useEffect(() => {
     latest.current = { text, settle };
@@ -127,26 +145,39 @@ export function AddSheet({
     before.current = latest.current.text.trim();
     return () => latest.current.settle();
   }, [listening]);
-  const said = listening ? facts.join() : '';
-  const giveWay = used.giveWay;
-  const yields = useRef(giveWay);
+  // New words are newer than the choices made by hand.
+  const said = JSON.stringify([read.stop, read.expense]);
+  const heard = useRef<Partial<Record<string, unknown>>[]>([{}, {}]);
+  const forms = useRef([stop, expense] as const);
   useEffect(() => {
-    yields.current = giveWay;
+    forms.current = [stop, expense];
   });
   useEffect(() => {
-    if (said) yields.current(said.split(',') as never[]);
+    const now = JSON.parse(said) as (typeof heard)['current'];
+    now.forEach((facts, index) => {
+      const fresh = Object.keys(facts).filter(
+        (key) => JSON.stringify(facts[key]) !== JSON.stringify(heard.current[index]![key]),
+      );
+      if (fresh.length) forms.current[index]!.giveWay(fresh as never[]);
+    });
+    heard.current = now;
   }, [said]);
   // A to-do keeps all its words. Once it becomes a plan, they go to their fields.
   useEffect(() => {
-    if (kind && !document.activeElement?.matches('.add-line textarea')) latest.current.settle();
-  }, [kind]);
+    if (kind && !listening && !document.activeElement?.matches('.add-line textarea'))
+      latest.current.settle();
+  }, [kind, listening]);
+  const choose = (next: AddKind) => {
+    if (next === 'task' && text === whole.current.name) setText(whole.current.text);
+    setChosen(next);
+  };
   useEffect(() => {
     if (!open) hush();
   }, [open, hush]);
 
   /* The form opens as soon as there is something to put in it. */
   const [shown, setShown] = useState(Boolean(as || time));
-  if (!shown && (chosen || facts.length)) setShown(true);
+  if (!shown && (chosen || speaks(read))) setShown(true);
   useEffect(() => {
     if (shown || !text.trim() || listening) return;
     const timer = setTimeout(() => setShown(true), PAUSE);
@@ -155,12 +186,14 @@ export function AddSheet({
 
   // On a phone the keyboard would cover the other ways to add something, so it waits for a tap.
   useEffect(() => {
-    if (open && matchMedia('(pointer: coarse)').matches)
-      box.current?.querySelector('textarea')?.blur();
+    const line = box.current?.querySelector('textarea');
+    if (open) line?.[matchMedia('(pointer: coarse)').matches ? 'blur' : 'focus']();
   }, [open]);
 
   const what = useChecked<HTMLTextAreaElement>(name, (value) =>
-    value ? null : t(kind === 'expense' ? 'error.expense' : 'add.missing'),
+    value
+      ? null
+      : t(text.trim() ? 'add.nameless' : kind === 'expense' ? 'error.expense' : 'add.missing'),
   );
   const save = async () => {
     hush();
@@ -193,7 +226,8 @@ export function AddSheet({
         ? t('add.taskExample')
         : t(`example.${chosen}`)
     : example;
-  const { error } = what.props;
+  // While the voice runs, the line is the only sign of it.
+  const error = busy ? null : what.props.error;
   const status =
     error ??
     (voice.state === 'idle'
@@ -223,6 +257,7 @@ export function AddSheet({
           lang={useLocale()}
           enterKeyHint="done"
           {...what.props}
+          error={error}
           value={text}
           readOnly={listening}
           onChange={({ target: { value } }) => {
@@ -231,6 +266,7 @@ export function AddSheet({
             // A link from an assistant can be pasted here as well.
             if (isLink(value)) onOther({ kind: 'import', link: value });
             else setText(value.replaceAll('\n', ' '));
+            if (replaces(value, settled)) setAnew(true);
           }}
           onBlur={() => {
             // Another window is not another field.
@@ -252,7 +288,11 @@ export function AddSheet({
             className="add-mic"
             aria-label={t(busy ? 'say.stop' : 'say.listen')}
             aria-pressed={busy}
-            onClick={() => (busy ? voice.stop() : voice.start())}
+            onClick={() => {
+              if (busy) return voice.stop();
+              what.clear();
+              voice.start();
+            }}
           >
             <Icon name="mic" />
             <i aria-hidden="true" />
@@ -260,20 +300,19 @@ export function AddSheet({
         )}
       </div>
       <Grow>
-        {status && (
-          <p className="add-status" role="status" data-problem={error ? '' : undefined}>
-            {listening && (
-              <span className="add-wave" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
-            )}
-            {status}
-          </p>
-        )}
-        {(voice.state === 'fetching' || voice.state === 'missing') && (
+        {/* Its place stays, so that a message moves nothing. */}
+        <p className="add-status" role="status" data-problem={error ? '' : undefined}>
+          {listening && (
+            <span className="add-wave" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
+          {status || '\u00a0'}
+        </p>
+        {['fetching', 'slow', 'missing'].includes(voice.state) && (
           <div className="add-online">
             <Button onClick={voice.startOnline}>
               {t('say.voice.online', { maker: voice.maker! })}
@@ -286,7 +325,7 @@ export function AddSheet({
         <IconChoice<AddKind>
           aria-label={t('form.kind')}
           {...(kind && { value: kind })}
-          onValueChange={setChosen}
+          onValueChange={choose}
           items={[
             ...stopKinds.map((value) => ({
               value,
@@ -308,6 +347,17 @@ export function AddSheet({
     </FormSheet>
   );
 }
+
+/** Whether a sentence says more than a name. */
+const speaks = ({ stop, expense }: ReturnType<typeof fill>) =>
+  Object.keys({ ...stop, ...expense }).length > 0;
+
+/** Whether someone wrote something else over a name, and did not only correct it. */
+const replaces = (value: string, name: string) =>
+  Boolean(name) &&
+  (!value.trim() ||
+    (value.length === 1 && name.length > 2) ||
+    (value[0] !== name[0] && value.at(-1) !== name.at(-1)));
 
 /** Examples that write themselves, one after the other. */
 function useTyped(examples: readonly string[], running: boolean) {

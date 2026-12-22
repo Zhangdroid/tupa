@@ -170,7 +170,7 @@
     "create": "建立旅程",
     "newStop": "新增安排",
     "editStop": "編輯安排",
-    "what": "做什麼",
+    "what": "名稱",
     "kind": "類型",
     "when": "哪一天",
     "someday": "以後再定",
@@ -181,9 +181,9 @@
     "newExpense": "記一筆",
     "editExpense": "編輯花費",
     "amount": "金額",
-    "expenseTitle": "花在哪",
+    "expenseTitle": "用途",
     "settledExpense": "這筆花費已經結清，不能再改。需要更正的話，再記一筆就好。",
-    "expenseExample": "比如 錦市場晚餐",
+    "expenseExample": "錦市場的晚餐",
     "payer": "誰付的",
     "sharedBy": "誰來分攤",
     "each": "每人 {amount}",
@@ -375,7 +375,8 @@
     "toIdeas": "已放進靈感",
     "toMoney": "已記到花費裡",
     "toList": "已加到清單",
-    "missing": "先寫一句要加什麼"
+    "missing": "先寫一句要加什麼",
+    "nameless": "再寫一句是做什麼"
   },
   "say": {
     "label": "想加點什麼？",

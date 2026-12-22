@@ -170,7 +170,7 @@
     "create": "Créer le voyage",
     "newStop": "Ajouter une activité",
     "editStop": "Modifier l’activité",
-    "what": "Quoi",
+    "what": "Nom",
     "kind": "Type",
     "when": "Jour",
     "someday": "Décider plus tard",
@@ -181,7 +181,7 @@
     "newExpense": "Ajouter une dépense",
     "editExpense": "Modifier la dépense",
     "amount": "Montant",
-    "expenseTitle": "Pour quoi",
+    "expenseTitle": "Description",
     "settledExpense": "Un paiement a été enregistré pour cette dépense, elle ne peut donc plus être modifiée. Ajoutez-en une autre pour la corriger.",
     "expenseExample": "Dîner à Nishiki",
     "payer": "Payé par",
@@ -375,7 +375,8 @@
     "toIdeas": "Ajouté aux idées",
     "toMoney": "Ajouté aux dépenses",
     "toList": "Ajouté à la liste",
-    "missing": "Dites ce que vous voulez ajouter"
+    "missing": "Dites ce que vous voulez ajouter",
+    "nameless": "Ajoutez quelques mots sur ce que c’est"
   },
   "say": {
     "label": "Que voulez-vous ajouter ?",

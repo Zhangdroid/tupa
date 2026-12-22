@@ -38,3 +38,8 @@ it('keeps the kind once it is known, unless the words name another one', () => {
   expect(read('Dinner', 'activity').kind).toBe('meal');
   expect(read('Taxi 2400 yen', 'activity').kind).toBe('expense');
 });
+
+it('leaves the day open for something that is only a maybe', () => {
+  expect(read('Maybe visit Nara').stop).toEqual({ day: '' });
+  expect(read('Maybe dinner tomorrow').stop).toEqual({ day: '2027-04-07', status: 'maybe' });
+});

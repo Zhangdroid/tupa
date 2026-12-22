@@ -4,14 +4,14 @@ import { Choices } from '@tupa/app-web/form';
 import { useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { Face } from '@tupa/app-web/parts';
 import { useRecords } from '@tupa/app-web/records';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { savePurchase } from '../core/actions';
 import { faceOf, type PurchaseRecord, type Stop, type TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
 import { today } from '../core/time';
-import { useChecked } from './checked';
+import { point, useChecked } from './checked';
 import { useLayers } from './layers';
 import { Took } from './stop-fields';
 
@@ -65,10 +65,15 @@ export function useExpense({
     parseAmount(value, currency) ? null : t('error.amount', { example: '1280' }),
   );
   const [nobody, setNobody] = useState(false);
+  const shares = useRef<HTMLParagraphElement>(null);
   const minor = parseAmount(price, currency);
   const save = async (title: string) => {
     setNobody(!sharedBy.length);
-    if (!amount.check() || !sharedBy.length || !minor) return false;
+    if (!amount.check() || !minor) return false;
+    if (!sharedBy.length) {
+      point(shares.current);
+      return false;
+    }
     await savePurchase(
       store,
       trip.zoneId,
@@ -77,7 +82,7 @@ export function useExpense({
     );
     return true;
   };
-  return { ...layers, trip, amount, minor, nobody, save };
+  return { ...layers, trip, amount, minor, nobody, shares, save };
 }
 
 /** The fields of an expense. `children`, such as its name, stand between the amount and the day. */
@@ -91,7 +96,7 @@ export function ExpenseFields({
   const t = useTranslations();
   const region = useRegion();
   const formats = useFormats();
-  const { values, set, isRead, trip, amount, minor, nobody } = form;
+  const { values, set, isRead, trip, amount, minor, nobody, shares } = form;
   const { currency, day, payer, sharedBy } = values;
   const { people } = trip;
   const currencies = useCurrencies([
@@ -161,14 +166,19 @@ export function ExpenseFields({
               </Chip>
             ))}
           </Choices>
-          <p className="hint" role="status">
+          <p
+            className="hint"
+            role="status"
+            ref={shares}
+            data-problem={(nobody && !sharedBy.length) || undefined}
+          >
             {nobody && !sharedBy.length
               ? t('error.sharedBy')
               : minor && sharedBy.length
                 ? t('form.each', {
                     amount: formats.money(Math.floor(minor / sharedBy.length), currency),
                   })
-                : ' '}
+                : '\u00a0'}
           </p>
         </>
       )}

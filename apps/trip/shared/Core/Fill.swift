@@ -44,12 +44,10 @@ public struct Layers<Values> {
   public func isRead(_ key: PartialKeyPath<Values>) -> Bool {
     read.changes[key] != nil && own.changes[key] == nil
   }
-  /// A hand has decided everything that the sentence speaks of.
-  public var overruled: Bool {
-    !read.isEmpty && read.changes.keys.allSatisfy { own.changes[$0] != nil }
-  }
   /// Keeps what the sentence says when its words are about to go.
   public mutating func settle() { settled.changes.merge(read.changes) { $1 } }
+  /// Another sentence begins, so what the one before said no longer counts.
+  public mutating func forget() { settled = Layer() }
   /// The sentence is newer than the choices made by hand.
   public mutating func giveWay() { for key in read.changes.keys { own.changes[key] = nil } }
 }
@@ -77,6 +75,13 @@ public struct StopValues {
   }
 }
 
+/// Whether someone wrote something else over a name, and did not only correct it.
+public func replaces(_ text: String, _ name: String) -> Bool {
+  guard !name.isEmpty else { return false }
+  return text.allSatisfy(\.isWhitespace) || (text.count == 1 && name.count > 2)
+    || (text.first != name.first && text.last != name.last)
+}
+
 public struct ExpenseValues {
   public var price: String
   public var currency: String
@@ -92,20 +97,26 @@ public struct ExpenseValues {
 /// What a sentence says about each field of the forms.
 public struct Filled {
   public var kind: AddKind?
+  /// What is left of the words.
+  public var title = ""
   public var stop = Layers<StopValues>.Layer()
   public var expense = Layers<ExpenseValues>.Layer()
+
+  /// Whether the sentence says more than a name.
+  public var speaks: Bool { !stop.isEmpty || !expense.isEmpty }
 
   /// `before` is what this was known to be.
   public init(_ draft: Draft?, before: AddKind?) {
     switch draft {
     case nil: break
     case .expense(let draft):
-      kind = .expense
+      (kind, title) = (.expense, draft.title)
       cost(draft.price)
       if let day = draft.day { on(day) }
       if let payer = draft.payer { expense.say(\.payer, payer) }
       if let people = draft.sharedBy { with(people) }
     case .stop(let draft), .idea(let draft):
+      title = draft.title
       // Once it is known what this is, words that say nothing about it change nothing.
       if before == nil || (before != .expense && draft.kind != .activity) {
         kind = .stop(draft.kind)
@@ -117,7 +128,10 @@ public struct Filled {
       if let nights = draft.nights { stop.say(\.nights, nights) }
       if let place = draft.place { stop.say(\.place, place) }
       if let number = draft.number { stop.say(\.details.number, number) }
-      if let status = draft.status { stop.say(\.details.status, status) }
+      // Whoever is not sure yet names no day, so it waits among the ideas.
+      if draft.status == .maybe, draft.day == nil, draft.time == nil {
+        stop.say(\.day, nil)
+      } else if let status = draft.status { stop.say(\.details.status, status) }
       if let people = draft.people { with(people) }
     }
   }

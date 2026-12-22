@@ -221,7 +221,52 @@ function readTime(reader: Reader, late: boolean) {
       const [start, end] = [at(Number(h), 0, morning ? 'a' : y), at(Number(i), 0, y)];
       return start && end ? { time: start, endTime: end } : undefined;
     });
+  const hour = `(\\d{1,2}|${anyOf(Object.keys(words.numbers))})`;
+  // What may follow an hour in words. "Dinner at Four Seasons" names no time.
+  const after = `(?=\\s*(?:$|[${GAP},.;]|${anyOf([
+    ...['on', 'for', 'am', 'le', 'el'],
+    ...[words.today, words.tomorrow, words.dayAfter, words.tonight, words.with].flat(),
+    ...[words.morning, words.afternoon, words.evening, ...words.weekdays].flat(),
+  ])}))`;
+  /** Minutes before or after a full hour. */
+  const around = (hours: string, minutes: number, half?: string) => {
+    const total = count(hours)! * 60 + minutes;
+    return at(Math.floor(total / 60) || 12, ((total % 60) + 60) % 60, half);
+  };
   const single = () =>
+    // Half past seven, viertel nach acht
+    reader.take(
+      new RegExp(`${anyOf(Object.keys(words.minutes))}\\s+${hour}(?:\\s*${half})?`),
+      ([all, h, x]) => {
+        const name = Object.keys(words.minutes).find((one) => all!.toLowerCase().startsWith(one));
+        return around(h!, (words.minutes as Record<string, number>)[name!]!, x);
+      },
+    ) ??
+    // Sept heures et demie, las siete y media
+    reader.take(
+      new RegExp(
+        `(?:${hour}\\s*heures?|(?<!\\p{L})(?:a\\s+las?|las)\\s+${hour})(?:\\s+(et demie|y media)|\\s+(et quart|y cuarto)|\\s+(moins le quart|menos cuarto)|\\s*(\\d{2})(?!\\d))?${after}`,
+      ),
+      ([, french, spanish, past, quarter, to, minutes]) =>
+        around((french ?? spanish)!, past ? 30 : quarter ? 15 : to ? -15 : Number(minutes ?? 0)),
+    ) ??
+    // Nine PM, ten o'clock, neun Uhr
+    reader.take(
+      new RegExp(
+        `${hour}\\s*(?:o['’]clock(?:\\s*${half})?|uhr(?!\\p{L})(?:\\s*(\\d{2})(?![\\d.,%]|\\s*[$€£¥\\p{L}]))?)`,
+      ),
+      ([, h, x, minutes]) => around(h!, Number(minutes ?? 0), x),
+    ) ??
+    reader.take(
+      new RegExp(`(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+${half}`),
+      ([, h, x]) => around(h!, 0, x),
+    ) ??
+    reader.take(
+      new RegExp(
+        `(?<!\\p{L})(?:at|um)\\s+(?!once?\\b)(${anyOf(Object.keys(words.numbers))})${after}`,
+      ),
+      ([, h]) => around(h!, 0),
+    ) ??
     reader.take(
       new RegExp(`(?<!\\d)${clock}(?:\\s*${half}|\\s*uhr(?!\\p{L}))?(?!\\d)`),
       ([, h, m, x]) => at(Number(h), Number(m), x),
@@ -378,6 +423,8 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
     .replace(/([今明后後昨])([早晚])(?!上|餐|饭|飯)/g, (short, day: string, part: string) =>
       short === '今晚' ? short : `${day}天${part}上`,
     )
+    // 周五晚 is not five nights.
+    .replace(/((?:[周週]|星期|[礼禮]拜)[一二三四五六日天][早晚])(?!上|餐|饭|飯)/g, '$1上')
     .replace(/\s+/g, ' ')
     .trim();
   if (!line) return undefined;
@@ -385,21 +432,30 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
   const paid = reader.has(words.paid);
   let kind = readKind(line);
   const number =
-    reader.take(/(?<![\p{L}\p{N}])([A-Z][A-Z\d]|\d[A-Z])\s?(\d{1,4})(?![\p{L}\p{N}:])/u, (g) =>
-      // The search ignores case, but a flight number is written in capitals.
-      /^[A-Z\d]{2}$/.test(g[1]!) && !/^(AM|PM|ON|AT|IN|TO)$/.test(g[1]!)
-        ? { kind: 'flight' as const, text: `${g[1]} ${g[2]}` }
-        : undefined,
+    // Chinese leaves no space around it.
+    reader.take(
+      /(?<![\p{Script=Latin}\p{N}])([A-Z][A-Z\d]|\d[A-Z])(\s?)(\d{1,4})(?![\p{Script=Latin}\p{N}:次])/u,
+      ([, carrier, space, digits]) => {
+        const name = carrier!.toUpperCase();
+        // The search ignores case. Small letters are only a flight when nothing else looks like it.
+        const sure =
+          name === carrier || (!space && /^[a-z]{2}$/.test(carrier!) && digits!.length > 2);
+        return sure && !/^(AM|PM|ON|AT|IN|TO|NO|US|RM|HK|NT)$/.test(name)
+          ? { kind: 'flight' as const, text: `${name} ${digits}` }
+          : undefined;
+      },
     ) ??
     reader.take(/(?<![\p{L}\p{N}])([GDCZTK]\d{1,4})(?=次|[^\p{L}\p{N}]|$)次?/u, (g) =>
       /^[A-Z]/.test(g[1]!) ? { kind: 'train' as const, text: g[1]! } : undefined,
     );
   if (number && kind !== 'train') kind = number.kind;
-  const price = readPrice(reader, context, paid);
+  let price = readPrice(reader, context, paid);
   const who = readPeople(reader, context);
+  if (price && reader.take(find(words.each), () => true))
+    price = { ...price, minor: price.minor * (who.people ?? context.people).length };
   const nights = reader.take(
     new RegExp(
-      `住?(${anyOf(Object.keys(words.numbers))}|[${han}\\d]{1,3})\\s*(?:个|個)?${anyOf(words.nights)}`,
+      `住?(${anyOf(Object.keys(words.numbers))}|[${han}\\d]{1,3})\\s*(?:个|個)?${anyOf(words.nights)}(?!上)`,
     ),
     ([, many]) => {
       const value = count(many!);
@@ -439,7 +495,7 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
     ...(number ? { number: number.text } : {}),
     ...(price ? { price } : {}),
     ...(who.people && who.people.length < context.people.length ? { people: who.people } : {}),
-    ...(booked ? { status: 'booked' as const } : maybe && day ? { status: 'maybe' as const } : {}),
+    ...(booked ? { status: 'booked' as const } : maybe ? { status: 'maybe' as const } : {}),
   };
 }
 
@@ -447,5 +503,5 @@ export function readSentence(text: string, context: SentenceContext): Draft | un
 function placeIn(title: string) {
   const found = new RegExp(`${anyOf(words.at)}\\s+(\\p{Lu}.*)$`, 'u').exec(title)?.[1];
   if (found) return found;
-  return /在(.{2,}?)(?:吃|喝|看|逛|玩|见|集合|$)/u.exec(title)?.[1];
+  return /在(.{2,}?)(?:吃|喝|看|逛|玩|见|走|住|买|拍照|散步|集合|$)/u.exec(title)?.[1];
 }

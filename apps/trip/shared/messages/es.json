@@ -170,7 +170,7 @@
     "create": "Crear viaje",
     "newStop": "Añadir un plan",
     "editStop": "Editar plan",
-    "what": "Qué",
+    "what": "Nombre",
     "kind": "Tipo",
     "when": "Día",
     "someday": "Decidir después",
@@ -181,7 +181,7 @@
     "newExpense": "Añadir gasto",
     "editExpense": "Editar gasto",
     "amount": "Importe",
-    "expenseTitle": "En qué",
+    "expenseTitle": "Descripción",
     "settledExpense": "Ya se registró un pago de este gasto, así que no se puede cambiar. Añade otro para corregirlo.",
     "expenseExample": "Cena en Nishiki",
     "payer": "Pagado por",
@@ -375,7 +375,8 @@
     "toIdeas": "Añadido a tus ideas",
     "toMoney": "Añadido a los gastos",
     "toList": "Añadido a la lista",
-    "missing": "Di qué quieres añadir"
+    "missing": "Di qué quieres añadir",
+    "nameless": "Añade unas palabras sobre qué es"
   },
   "say": {
     "label": "¿Qué quieres añadir?",

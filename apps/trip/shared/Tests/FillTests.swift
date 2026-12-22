@@ -32,14 +32,31 @@ struct FillTests {
     plan.read = read("Dinner tomorrow at 7").stop
     plan[\.time] = StopValues.clock("20:00")
     #expect(plan[\.time] == StopValues.clock("20:00") && plan[\.day] == "2027-04-07")
-    #expect(!plan.overruled)
     plan.settle()
     plan.read = read("Dinner").stop
     #expect(plan[\.day] == "2027-04-07")
     plan.read = read("Dinner at 9 PM").stop
-    #expect(plan.overruled)
+    #expect(!plan.isRead(\.time))
     plan.giveWay()
     #expect(plan[\.time] == StopValues.clock("21:00"))
+  }
+
+  @Test func forgetsTheSentenceBefore() {
+    var plan = Layers(StopValues(currency: "JPY"))
+    plan.read = read("Dinner tomorrow at 7").stop
+    plan.settle()
+    plan.read = read("Dinner").stop
+    plan[\.nights] = 2
+    plan.forget()
+    #expect(plan.values.day == nil && plan.values.time == nil && plan.values.nights == 2)
+  }
+
+  @Test func leavesTheDayOfAMaybeOpen() {
+    var values = StopValues(currency: "JPY")
+    values.day = "2027-04-08"
+    var plan = Layers(values)
+    plan.read = read("Maybe visit Nara").stop
+    #expect(plan.values.day == nil)
   }
 
   @Test func writingBackTheSameIsNoChoice() {

@@ -18,6 +18,10 @@ struct AddSheet: View {
   @State private var text = ""
   /// Its facts are in the fields already, so it only is a name now.
   @State private var settled = ""
+  /// The words from which the name was made.
+  @State private var whole = ""
+  /// Another sentence begins, and what the one before said will no longer count.
+  @State private var anew = false
   @State private var chosen: AddKind?
   @State private var known: AddKind?
   @State private var stopLayers: Layers<StopValues>
@@ -31,7 +35,9 @@ struct AddSheet: View {
   @State private var example = 0
   @FocusState private var typing: Bool
 
-  init(plan: TripPlan, day: Day?, time: String? = nil, as kind: AddKind? = nil, isHome: Bool = false) {
+  init(
+    plan: TripPlan, day: Day?, time: String? = nil, as kind: AddKind? = nil, isHome: Bool = false
+  ) {
     (self.plan, self.isHome) = (plan, isHome)
     _chosen = State(initialValue: kind)
     _stopLayers = State(initialValue: Layers(StopValues(plan, day: day, time: time)))
@@ -58,13 +64,12 @@ struct AddSheet: View {
     form.read = filled.expense
     return form
   }
-  /// Words whose meaning is in the fields go. When a hand has decided otherwise, they stay.
+  /// Words whose meaning is in the fields go. A flight without other words is called by its number.
   private var name: String {
     let whole = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard let draft, kind != .task, !(kind == .expense ? expense.overruled : stop.overruled)
-    else { return whole }
+    guard let draft, kind != .task else { return whole }
     return switch draft {
-    case .stop(let stop), .idea(let stop): stop.title
+    case .stop(let stop), .idea(let stop): stop.title.isEmpty ? stop.number ?? "" : stop.title
     case .expense(let expense): expense.title
     }
   }
@@ -81,7 +86,9 @@ struct AddSheet: View {
   }
 
   private func settle() {
-    guard draft != nil, kind != .task else { return }
+    // Without a name the words stay, so that nobody wonders where they went.
+    guard draft != nil, kind != .task, !name.isEmpty else { return }
+    whole = text
     let (name, kind) = (name, filled.kind)
     var (stop, expense) = (stop, expense)
     stop.settle()
@@ -89,6 +96,24 @@ struct AddSheet: View {
     (stopLayers, expenseLayers) = (stop, expense)
     if let kind { known = kind }
     write(name)
+  }
+  /// What someone chooses by hand comes after what they wrote.
+  private func choose(_ next: AddKind) {
+    settle()
+    if next == .task, text == settled, !whole.isEmpty { text = whole }
+    chosen = next
+  }
+  /// New words are newer than the choices made by hand.
+  private func listen(to filled: Filled) {
+    if anew, filled.speaks {
+      (anew, known) = (false, nil)
+      stopLayers.forget()
+      expenseLayers.forget()
+    }
+    stopLayers.read = filled.stop
+    expenseLayers.read = filled.expense
+    stopLayers.giveWay()
+    expenseLayers.giveWay()
   }
   /// A name without anything to read in it.
   private func write(_ name: String) { (settled, text) = (name, name) }
@@ -124,14 +149,24 @@ struct AddSheet: View {
         }
       }
       Section {
-        KindGrid(kinds: AddKind.all, columns: 4, chosen: kind) { chosen = $0 }
+        KindGrid(kinds: AddKind.all, columns: 4, chosen: kind, choose: choose)
       }
       .listRowInsets(.init()).listRowBackground(Color.clear)
       if shown, kind == .expense {
-        ExpenseFields(plan: plan, form: Binding(get: { expense }, set: { expenseLayers = $0 }))
+        ExpenseFields(plan: plan, form: Binding(
+            get: { expense },
+            set: {
+              expenseLayers = $0
+              settle()
+            }))
       } else if shown, kind != .task {
         StopFields(
-          plan: plan, known: nil, form: Binding(get: { stop }, set: { stopLayers = $0 }),
+          plan: plan, known: nil, form: Binding(
+            get: { stop },
+            set: {
+              stopLayers = $0
+              settle()
+            }),
           title: Binding(get: { text }, set: write))
       }
       if isHome, !shown {
@@ -154,12 +189,12 @@ struct AddSheet: View {
     .onDisappear { voice.cancel() }
     .onChange(of: voice.text) {
       guard !voice.text.isEmpty else { return }
-      text = [before, voice.text].filter { !$0.isEmpty }.joined(separator: " ")
-      // What is said last counts most.
-      var (stop, expense) = (stop, expense)
-      stop.giveWay()
-      expense.giveWay()
-      (stopLayers, expenseLayers) = (stop, expense)
+      let own = Filled(readSentence(voice.text, context), before: nil)
+      // "With Mia" goes on. "Museum on Saturday" is something else.
+      let other = known != nil && own.speaks && !own.title.isEmpty
+      if other { anew = true }
+      let words = other ? [voice.text] : [before, voice.text]
+      text = words.filter { !$0.isEmpty }.joined(separator: " ")
       // The last words may come after the end.
       if !listening { settle() }
     }
@@ -167,7 +202,7 @@ struct AddSheet: View {
     .onChange(of: typing) { if !typing, !listening { settle() } }
     // A to-do keeps all its words. Once it becomes a plan, they go to their fields.
     .onChange(of: kind) { if !typing, !listening { settle() } }
-    .onChange(of: chosen != nil || !filled.stop.isEmpty) { _, has in if has { open() } }
+    .onChange(of: kind != .task && (chosen != nil || filled.speaks)) { _, has in if has { open() } }
     // Someone who pauses has written something worth a form.
     .task(id: text) {
       guard !shown, !text.isEmpty, !listening else { return }
@@ -227,7 +262,9 @@ struct AddSheet: View {
       if voice.able { microphone }
     }
     .padding(.vertical, 4)
-    .onChange(of: text) {
+    .onChange(of: text) { old, _ in
+      if typing, replaces(text, settled) { anew = true }
+      if text != settled, text != old { listen(to: filled) }
       // A link from an assistant can be pasted here as well.
       if LinkContent.isLink(text) {
         let link = OpenedLink(text)
@@ -282,7 +319,10 @@ struct AddSheet: View {
 
   private func save() throws -> String? {
     let name = name
-    if name.isEmpty { return t(kind == .expense ? "error.expense" : "add.missing") }
+    if name.isEmpty {
+      let empty = kind == .expense ? "error.expense" : "add.missing"
+      return t(text.isEmpty ? empty : "add.nameless")
+    }
     switch kind {
     case .task:
       try store.addTask(name, to: plan.trip)

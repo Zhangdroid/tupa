@@ -56,7 +56,7 @@ name: Plan a tea stop and split the bill
     label: Three people pay 1,200 yen
 - inputText: '1200'
 - tapOn:
-    text: What for
+    text: Description
     label: Say what it was for
 - inputText: Matcha for three
 - assertVisible:

@@ -170,7 +170,7 @@
     "create": "旅を作成",
     "newStop": "予定を追加",
     "editStop": "予定を編集",
-    "what": "内容",
+    "what": "名前",
     "kind": "種類",
     "when": "日",
     "someday": "あとで決める",
@@ -181,7 +181,7 @@
     "newExpense": "支出を追加",
     "editExpense": "支出を編集",
     "amount": "金額",
-    "expenseTitle": "何に使った？",
+    "expenseTitle": "内容",
     "settledExpense": "この支出は支払いが記録されているため変更できません。直すには別の支出を追加してください。",
     "expenseExample": "錦市場で夕食",
     "payer": "支払った人",
@@ -375,7 +375,8 @@
     "toIdeas": "アイデアに追加しました",
     "toMoney": "支出に追加しました",
     "toList": "リストに追加しました",
-    "missing": "追加する内容を入力してください"
+    "missing": "追加する内容を入力してください",
+    "nameless": "何をするのかも書いてください"
   },
   "say": {
     "label": "何を追加しますか？",
