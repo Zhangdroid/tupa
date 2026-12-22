@@ -48,6 +48,18 @@ test('a toolbar without pages keeps only the add button, in the corner', () => {
   expect(html).not.toContain('<nav');
 });
 
+test('a page of the toolbar with an address is a link', () => {
+  const html = renderToString(
+    <Dock
+      pages={[...items, { value: 'docs', label: 'Docs', href: '/docs' }]}
+      value="docs"
+      labels={{ navigation: 'Pages', add: 'Add', close: 'Close', undo: 'Undo' }}
+    />,
+  );
+  expect(html).toMatch(/<a href="\/docs"[^>]*aria-current="page"/);
+  expect(html.match(/<button type="button"(?! class)/g)).toHaveLength(2);
+});
+
 test('an avatar shows a letter of any script, or a figure without a name', () => {
   expect(renderToString(<AvatarButton label="Settings" name=" 林 " />)).toContain('林');
   expect(renderToString(<AvatarButton label="Settings" name="ada" href="/me" />)).toContain('>A<');

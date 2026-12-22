@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import type { Lang } from './content';
 
 /** English, unless the browser asks for Chinese first. */
@@ -10,7 +10,10 @@ export const spoken = (): Lang => {
 /** The language of the page. It follows the browser, also when that changes. */
 export const useSpoken = (first: () => Lang = spoken) => {
   const [lang, setLang] = useState<Lang>(first);
+  // The first picture has to be the one in the file. The language of the person follows at once.
+  useLayoutEffect(() => setLang(spoken()), []);
   useEffect(() => {
+    if (lang !== spoken()) return;
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
   }, [lang]);
   useEffect(() => {
