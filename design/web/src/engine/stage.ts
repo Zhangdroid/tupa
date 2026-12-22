@@ -287,8 +287,7 @@ const isNearGlass = (x: number, y: number) =>
 /* Color scheme */
 const schemeListeners = new Set<() => void>();
 export const prefersDark = () => {
-  const root = document.documentElement;
-  const chosen = root.style.colorScheme || root.dataset.theme;
+  const chosen = document.documentElement.dataset.theme;
   return chosen ? chosen === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
 };
 const applyScheme = () => {
@@ -302,7 +301,9 @@ const applyScheme = () => {
 };
 /** Uses light or dark mode for the whole page, or follows the system. */
 export const setScheme = (value: Scheme) => {
-  document.documentElement.style.colorScheme = value === 'system' ? '' : value;
+  const { dataset } = document.documentElement;
+  if (value === 'system') delete dataset.theme;
+  else dataset.theme = value;
   applyScheme();
 };
 export const onSchemeChange = (listener: () => void): Remove => {

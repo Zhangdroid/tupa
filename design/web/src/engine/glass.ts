@@ -147,7 +147,7 @@ float lu(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   vec2 p=px();float d=sd(p),cov=clamp(.5-d,0.,1.);
-  float s=0.;if(uSh>0.){float e=sd(p-vec2(0,uShB*.42));float w=smoothstep(uShB,-uShB*.55,e);s=uSh*w*w;s+=uSh*.45*exp(-max(d,0.)/(1.6*uD));}
+  float s=0.;if(uSh>0.){float e=sd(p-vec2(0,uShB*.42));float w=smoothstep(uShB,-uShB*.55,e);s=uSh*w*w;s+=uSh*.15*exp(-max(d,0.)/(1.6*uD));}
   if(cov<=0.&&s<.003)discard;
   vec3 c=vec3(0);
   if(cov>0.){
