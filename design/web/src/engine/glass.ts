@@ -803,8 +803,11 @@ void main(){
       );
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   }
-  /* The same fade as `.t-dock::before`, for the part of the page that shows through the dock. */
-  function fade() {
+  /*
+   * The same fade as `.t-dock::before`, for the part of the page that shows through the dock. It
+   * stays inside the boxes that get their own picture back, or the page would fade twice.
+   */
+  function fade(boxes: Box[]) {
     if (!tex) return;
     const u = use(P.copy, tex.acc);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
@@ -816,7 +819,7 @@ void main(){
     gl.uniform3fv(u.uPage, img ? night : page);
     const top = (H - DOCK_FADE + OV) * D;
     gl.uniform2f(u.uFade, top, DOCK_FADE * 0.62 * D);
-    quad(u, 0, top, cw, ch);
+    for (const [x, y, X, Y] of boxes) quad(u, x, Math.max(y, top), X, Y);
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   }
   const boxOf = (its: GlassItem[], m = 70) =>
@@ -979,7 +982,7 @@ void main(){
       lift(c1, [...boxOf(L, 34), ...boxOf(M, 60)], false);
     }
     if (K.length) {
-      fade();
+      fade(around(boxOf(K, REACH)));
       clearMask();
       layer(K, f);
       blit(tex.acc, tex.src, around(boxOf(K, REACH)));
