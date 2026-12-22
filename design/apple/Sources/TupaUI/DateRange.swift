@@ -20,10 +20,15 @@
       _month = State(initialValue: Self.calendar(locale).dateInterval(of: .month, for: day)!.start)
     }
 
+    /// In the order that a calendar counts them.
+    private static let weekdays: [Locale.Weekday] = [
+      .sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday,
+    ]
     private static func calendar(_ locale: Locale) -> Calendar {
       var calendar = Calendar(identifier: .gregorian)
       calendar.locale = locale
-      calendar.firstWeekday = Locale.current.calendar.firstWeekday
+      // The calendar itself does not follow a chosen first day.
+      calendar.firstWeekday = 1 + weekdays.firstIndex(of: locale.firstDayOfWeek)!
       calendar.timeZone = .gmt
       return calendar
     }

@@ -2,10 +2,14 @@ import { Link } from '@tanstack/react-router';
 import { Card, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useFormats } from '../app/format';
+import type { TripViewName } from '../app/dock';
 import type { TripView } from '../core/model';
 
-/** The rest of the trip beside its days. Each shows what is in it, not only its name. */
-export function Tiles({ trip }: { trip: TripView }) {
+/**
+ * The rest of the trip beside its days. Each shows what is in it, not only its name. `view` is the
+ * page that is open.
+ */
+export function Tiles({ trip, view: open }: { trip: TripView; view: TripViewName }) {
   const t = useTranslations('trip');
   const formats = useFormats();
   const { budgetMinor, currency } = trip.details;
@@ -21,9 +25,10 @@ export function Tiles({ trip }: { trip: TripView }) {
     to: '/$tripId' as const,
     params: { tripId: trip.record.id },
     search: { view },
+    'aria-current': open === view ? ('page' as const) : undefined,
   });
   return (
-    <div className="tiles">
+    <div className="tiles" data-chosen={open !== 'plan' || undefined}>
       <Card className="tile">
         <Link {...to('money')}>
           <span>

@@ -32,6 +32,31 @@ public struct WorldPhoto: Hashable, Codable, Sendable, Identifiable {
   }
 }
 
+extension [WorldPhoto] {
+  /// The best match that also fills a wide window. A tall screen can cut any photo to size.
+  public var widest: WorldPhoto? { first { $0.width >= $0.height } ?? first }
+}
+
+/// What a sight looks like and a few lines about it.
+public struct WorldLandmark: Hashable, Codable, Sendable {
+  public struct Photo: Hashable, Codable, Sendable {
+    public let url: URL
+    public let smallUrl: URL
+    public let width: Int
+    public let height: Int
+    public let author: String
+    public let license: String
+    public let licenseUrl: URL
+    public let sourceUrl: URL
+  }
+  public struct Summary: Hashable, Codable, Sendable {
+    public let text: String
+    public let url: URL
+  }
+  public let photo: Photo?
+  public let summary: Summary?
+}
+
 public enum WeatherCondition: String, Codable, Sendable {
   case clear, cloudy, fog, drizzle, rain, snow, thunder
   case partlyCloudy = "partly-cloudy"
@@ -68,13 +93,20 @@ public struct WorldWeather: Hashable, Codable, Sendable {
   public typealias Request = @Sendable (
     _ path: String, _ method: String, _ body: Data?
   ) async throws -> Data
-  private struct Services: Decodable { let photos: Bool, weather: Bool }
+  private struct Services: Decodable {
+    let photos: Bool, weather: Bool
+    /// Older servers do not know it.
+    let landmarks: Bool?
+  }
+  private struct Sight: Decodable { let item: WorldLandmark? }
   private struct Found: Decodable { let items: [WorldPhoto] }
 
   /// Nil looks nothing up, as for samples.
   @ObservationIgnored private let request: Request?
   @ObservationIgnored private var services: Services?
   private var known: [String: (weather: WorldWeather, at: Date)] = [:]
+  /// Kept until the app closes, also when there is nothing to say.
+  @ObservationIgnored private var sights: [String: Task<WorldLandmark?, any Error>] = [:]
   private static let halfHour: TimeInterval = 30 * 60
 
   public init(_ request: Request? = nil) { self.request = request }
@@ -109,6 +141,32 @@ public struct WorldWeather: Hashable, Codable, Sendable {
     Task { _ = try? await request("world/photos/used", "POST", body) }
   }
 
+  /// A sight by its name and position. Nil when nothing nearby has this name.
+  public func landmark(
+    _ name: String, latitude: Double, longitude: Double, language: String
+  ) async -> WorldLandmark? {
+    guard let request else { return nil }
+    let query = Self.query([
+      "name": name, "latitude": String(latitude), "longitude": String(longitude),
+      "language": language,
+    ])
+    let task =
+      sights[query]
+      ?? Task {
+        if services == nil { _ = try await offers(\.photos, request) }
+        guard services?.landmarks == true else { return nil }
+        let data = try await request("world/landmark?" + query, "GET", nil)
+        return try JSONDecoder().decode(Sight.self, from: data).item
+      }
+    sights[query] = task
+    do {
+      return try await task.value
+    } catch {
+      sights[query] = nil
+      return nil
+    }
+  }
+
   /// What is known now. What the sky did hours ago says nothing about now.
   public func weather(latitude: Double, longitude: Double, now: Date = .now) -> WorldWeather? {
     known["\(latitude),\(longitude)"].flatMap {
@@ -133,13 +191,6 @@ public func warmth(_ celsius: Double) -> Double {
   if celsius < 18 { return -min(1, (18 - celsius) / 16) }
   if celsius >= 26 { return min(1, (celsius - 22) / 10) }
   return 0
-}
-
-/// In the unit that people of this region think in.
-public func degreesText(_ celsius: Double, region: String? = Locale.current.region?.identifier)
-  -> String
-{
-  degreesText(celsius, fahrenheit: ["US", "LR", "KY", "BS", "PW", "FM", "MH"].contains(region ?? ""))
 }
 
 /// In the unit that a person chose for all of their apps, see `Preferences.usesFahrenheit`.

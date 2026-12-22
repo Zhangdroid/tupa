@@ -11,7 +11,6 @@ import TupaUI
   @State private var scenes = SceneHost(.arch, palette: .dusk)
   @State private var photos = PhotoHost()
   @State private var toasts = Toasts()
-  @AppStorage("appearance") private var appearance = Appearance.system
   @Environment(\.scenePhase) private var phase
 
   var body: some Scene {
@@ -21,15 +20,13 @@ import TupaUI
         .foregroundStyle(.ink)
         .tint(.ink)
         .environment(session)
-        .environment(session.account)
         .environment(router)
         .environment(scenes)
         .environment(photos)
         .environment(toasts)
-        .preferredColorScheme(appearance.scheme)
+        .follows(session.account, preferences, language: t.language)
         .onChange(of: phase, initial: true) {
           if phase == .active {
-            session.account.refresh()
             session.store?.resume()
             photos.retry()
           } else {
@@ -41,22 +38,17 @@ import TupaUI
   }
 }
 
-enum Appearance: String, CaseIterable {
-  case system, light, dark
-  var scheme: ColorScheme? {
-    switch self {
-    case .system: nil
-    case .light: .light
-    case .dark: .dark
-    }
-  }
-}
+/// What the person chose for all of their apps.
+let preferences = Preferences()
 
-/// The language that iOS chose for this app. It restarts the app when the person changes it.
-let formats: Formats = {
-  // The texts are part of the app, so a failure is a mistake in the build.
-  try! Formats(language: Bundle.main.preferredLocalizations.first ?? "en")
-}()
+@Observable private final class Wording {
+  /// The language that iOS chose for this app. It restarts the app when the person changes it.
+  /// The texts are part of the app, so a failure is a mistake in the build.
+  var formats = try! Formats(language: Bundle.main.preferredLocalizations.first ?? "en")
+}
+private let wording = Wording()
+/// Every view that writes a time with it follows a change of the clock.
+var formats: Formats { wording.formats }
 var t: Messages { formats.t }
 /// An example in an empty field. The color of the system is too faint to read.
 func hint(_ key: String) -> Text { Text(t(key)).foregroundStyle(Color.muted) }
@@ -66,6 +58,8 @@ struct RootView: View {
   @Environment(Router.self) private var router
   @Environment(PhotoHost.self) private var photos
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// Has the region and the choices of the person.
+  @Environment(\.locale) private var locale
 
   var body: some View {
     ZStack {
@@ -73,17 +67,26 @@ struct RootView: View {
       PhotoBackdrop()
       SceneBackdrop(
         // A photo or the grain picture, never both.
-        leaving: photos.isCovered
-          || session.store != nil && router.open == nil && router.page == .settings)
+        leaving: photos.isCovered)
       if let store = session.store {
         Screens().environment(store).transition(.opacity)
       } else {
-        Welcome().transition(.opacity)
+        Onboarding(
+          app: "Trip",
+          pages: [
+            .init(t("intro.one.title"), detail: t("intro.one.body"), scene: .arch),
+            .init(t("intro.two.title"), detail: t("intro.two.body"), scene: .bridge),
+            .init(t("intro.three.title"), detail: t("intro.three.body"), scene: .mountain),
+          ],
+          home: .tower, messages: t, samples: session.openSamples
+        )
+        .transition(.opacity)
       }
     }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: session.store == nil)
     .overlay(alignment: .bottom) { ToastView().padding(.bottom, 88) }
     .environment(\.standsOnPhoto, photos.isCovered)
     .onChange(of: session.store == nil) { router.reset() }
+    .onChange(of: locale, initial: true) { wording.formats = formats.following(locale) }
   }
 }

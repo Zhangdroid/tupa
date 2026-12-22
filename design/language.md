@@ -69,6 +69,7 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - Show the person's own photo first, then one from a photo service, then the grain picture. The page is complete with each of them, also offline.
 - A photo or the living grain picture, never both on one screen.
 - The shade under the words comes in together with the photo. It never appears after the photo is in place.
+- **Owner.** The shade holds still like the photo, and never travels with the content. While the page scrolls, the whole photo slowly gets darker instead.
 - In a row of photo cards, one without a photo shows a still picture of its scene, from `coverOf`. It has the same frame, shade and light words as the others, so it never looks unfinished.
 - A photo fills the whole page behind the content, or a band from edge to edge. No frame, tint, blur or collage. It shows the place itself, not a mood.
 - Words on it are light in both schemes. They stand at the bottom on a shade of the dark page color that fades out upwards, and a weaker shade lies behind the toolbar. Put `data-theme="dark"` on these parts. Cards and glass over the photo keep the scheme of the person.
@@ -150,6 +151,8 @@ One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy
 ## Motion
 
 - **Owner.** Moving between pages is a natural transition, never a hard cut. What both pages share, such as the logo, the ground and the toolbar, stays where it is. The old words fade out in 0.14 s. The new ones fade in over 0.3 s and glide 28 pixels without a bounce: from the right when going deeper, from the left when going back, and not at all between pages of the same depth.
+- **Owner.** This also holds for a page that opens inside another, such as the money of a trip. In two columns only the one that changes moves.
+- **Owner.** A column that stays while the other scrolls fits the window, with a photo and with the grain picture, and never moves, also at the end of the page. The picture gives way first. Check 1280 by 640.
 - From one app to another, the old page stays until the new app has something to show, for 2 s at most.
 - Pictures never glide. Their grains rebuild the next scene. An entrance, such as a line being drawn, plays once per visit.
 - Motion explains the change. The leading edge arrives first and the trailing edge follows. Springs keep their speed when interrupted.

@@ -23,6 +23,13 @@ extension ShapeStyle where Self == Color {
   public static var onInk: Color { Color(TupaTokens.ColorValue.onInk) }
   public static var muted: Color { Color(TupaTokens.ColorValue.muted) }
   public static var page: Color { Color(TupaTokens.ColorValue.page) }
+  /// What lies on the page, such as a card.
+  public static var surface: Color { Color(TupaTokens.ColorValue.surface) }
+  /// Darkens a photo under words. It is the same in both schemes.
+  public static var shade: Color { Color(TupaTokens.ColorValue.shade) }
+  public static var onPhoto: Color { Color(TupaTokens.ColorValue.onPhoto) }
+  public static var stone: Color { Color(TupaTokens.ColorValue.stone) }
+  public static var lit: Color { Color(TupaTokens.ColorValue.lit) }
   public static var line: Color { Color(TupaTokens.ColorValue.line) }
   public static var recess: Color { Color(TupaTokens.ColorValue.recess) }
   /// What can be filled in or belongs together, on the page itself. In dark mode it is lighter than

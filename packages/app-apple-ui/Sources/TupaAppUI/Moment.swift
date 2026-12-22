@@ -1,6 +1,7 @@
 #if os(iOS)
   import CoreMotion
   import SwiftUI
+  import TupaAccount
   import TupaTokens
   import TupaWorld
 
@@ -165,13 +166,14 @@
   public struct Degrees: View {
     let celsius: Double
     let size: CGFloat
+    @Environment(Preferences.self) private var preferences
     public init(_ celsius: Double, size: CGFloat = 17) { (self.celsius, self.size) = (celsius, size) }
     public var body: some View {
       let feel = warmth(celsius)
       let color: Color = feel < 0 ? .cool : .warm
       let extreme = celsius <= 4 || celsius >= 30
       Once(length: 4) { seconds in
-        Text(degreesText(celsius)).fontWeight(.bold).monospacedDigit()
+        Text(degreesText(celsius, fahrenheit: preferences.usesFahrenheit)).fontWeight(.bold).monospacedDigit()
           .foregroundStyle(Color.ink.mix(with: color, by: abs(feel), in: .perceptual))
           .overlay {
             if extreme {

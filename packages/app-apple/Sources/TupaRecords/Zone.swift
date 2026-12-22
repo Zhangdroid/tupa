@@ -73,8 +73,8 @@ struct Zone: Codable, Sendable {
       var change = Edit(
         op: uuid7(), id: "", patch: [:], unset: [], clock: Self.tick(next.clock, device))
       switch write {
-      case .create(let type, let payload):
-        change.id = uuid7()
+      case .create(let type, let payload, let id):
+        change.id = id ?? uuid7()
         change.type = type
         change.patch = payload
         created.append(change.id)

@@ -17,19 +17,29 @@ public struct TripInput: Sendable {
   public var scene: SceneChoice
   /// Nil takes the photo away.
   public var photo: WorldPhoto?
-  public init(title: String, details: TripDetails, scene: SceneChoice, photo: WorldPhoto? = nil) {
+  /// The person wants the drawing. Without it, a trip that has no photo gets one later.
+  public var drawn: Bool
+  /// Marks an example, so that it can be taken out again.
+  public var sample = false
+  public init(
+    title: String, details: TripDetails, scene: SceneChoice, photo: WorldPhoto? = nil,
+    drawn: Bool = false
+  ) {
+    self.drawn = drawn
     self.title = title
     self.details = details
     self.scene = scene
     self.photo = photo
   }
-  fileprivate func payload(over known: Payload = [:]) -> Payload {
+  func payload(over known: Payload = [:]) -> Payload {
     let details = known.merging(details.payload.compactMapValues(\.self)) { $1 }
       .filter { key, _ in self.details.payload[key].map { $0 != nil } ?? true }
     var payload: Payload = [
       "title": .string(trimmed(title)), "scene": .string(scene.rawValue), "tripV1": .object(details),
     ]
     payload["photo"] = photo.flatMap { try? JSON(encoding: $0) }
+    if drawn { payload["drawn"] = true }
+    if sample { payload["sample"] = true }
     return payload
   }
 }
@@ -48,6 +58,10 @@ public struct StopInput: Sendable {
   public var notes: String?
   /// Nil keeps what was saved before.
   public var details: StopDetails?
+  /// Nil is the zone from before, or that of the trip.
+  public var timeZone: TimeZone?
+  /// Where it ends, when that is another zone.
+  public var endTimeZone: TimeZone?
   public init(
     title: String, kind: StopKind, day: Day? = nil, time: String? = nil, endTime: String? = nil,
     endDay: Day? = nil, place: String? = nil, notes: String? = nil,
@@ -104,7 +118,8 @@ extension RecordStore {
     var writes: [Write] = [
       .update(
         id: plan.id, input.payload(over: plan.record.payload["tripV1"]?.object ?? [:]),
-        unset: input.photo == nil && plan.photo != nil ? ["photo"] : [])
+        unset: (input.photo == nil && plan.photo != nil ? ["photo"] : [])
+          + (!input.drawn && plan.drawn ? ["drawn"] : []))
     ]
     if let from = plan.details.startDay, let to = input.details.startDay, from != to {
       let shift = from.days(until: to)
@@ -123,6 +138,11 @@ extension RecordStore {
       }
     }
     try write(plan.zoneId, writes)
+  }
+
+  /// Gives a photo to a trip that came without one.
+  public func dress(_ trip: Trip, in photo: WorldPhoto) throws {
+    try write(trip.zoneId, [.update(id: trip.id, ["photo": try JSON(encoding: photo)])])
   }
 
   public func addPeople(_ names: [String], to trip: Trip) throws {
@@ -188,11 +208,12 @@ extension RecordStore {
   private static func payload(
     _ input: StopInput, day: Day, _ tripZone: TimeZone, before: Stop?
   ) throws -> Payload {
-    let zone = before?.timeZone ?? tripZone
-    let endZone = before?.endTimeZone ?? zone
+    let zone = input.timeZone ?? before?.timeZone ?? tripZone
+    let endZone = input.endTimeZone ?? before?.endTimeZone ?? zone
     var details = before?.record.payload["itineraryV1"]?.object ?? [:]
     details["kind"] = .string(input.kind.rawValue)
-    details["timeZone"] = details["timeZone"] ?? .string(zone.identifier)
+    details["timeZone"] = .string(zone.identifier)
+    if let end = input.endTimeZone { details["endTimeZone"] = .string(end.identifier) }
     details["place"] = filled(input.place)
     details["notes"] = filled(input.notes)
     for (key, value) in input.details?.payload ?? [:] { details[key] = value }
