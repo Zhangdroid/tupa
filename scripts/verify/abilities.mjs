@@ -140,6 +140,9 @@ export const notice = (page) =>
     () => Symbol('changing'),
   );
 
+/** A quick person starts the next change of the page before the last one ends. That is no fault. */
+export const harmless = (message) => message.startsWith('Transition was skipped');
+
 /** Runs in the page before the app. Drawn surfaces take most of the time where there is no graphics card. */
 export function withoutDrawing() {
   // oxlint-disable-next-line typescript/unbound-method

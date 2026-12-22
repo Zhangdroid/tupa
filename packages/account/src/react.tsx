@@ -10,6 +10,7 @@ export { RecoveryCodes } from './recovery-codes';
 export { AccountAvatar, AccountSection, useOwnLook } from './profile';
 export { faces } from './faces';
 export { AccountDetails } from './details';
+export { ServerSection } from './server';
 export { PreferencesSection } from './choices';
 export { Row as SettingLine } from './row';
 export { usePreferences, useRegion } from './use-preferences';

@@ -15,7 +15,7 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 | Say it instead, on a browser that has to get ready first             | say-it              |
 | The microphone is refused                                            | say-refused         |
 | The browser never gets ready to listen                               | say-stuck           |
-| Rename a plan, copy a booking number                                 | change-a-plan       |
+| Rename a plan, copy a booking, delete                                | change-a-plan       |
 | Close a form by mistake and get the changes back                     | keep-an-edit        |
 | See the weather of each day, also of far and past days               | weather             |
 | Put an idea on a day, use the list, undo                             | ideas-and-list      |
@@ -26,7 +26,7 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 | Send a copy                                                          | send-a-copy         |
 | Open and use it without a connection, find it on another phone later | offline             |
 | Change the language                                                  | language            |
-| Delete a plan or a trip                                              | none                |
+| Delete a trip, undo                                                  | delete-a-trip       |
 | Move a plan to another day or back to the ideas                      | none                |
 | Change the dates or the people of a trip                             | none                |
 | Settle in one currency, type a rate                                  | none                |
@@ -36,16 +36,18 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 
 ## Home
 
-| Feature                                              | Flow                  |
-| ---------------------------------------------------- | --------------------- |
-| Keep photos and papers, notice what is there already | keep-photos           |
-| Delete, undo, bin, erase for good                    | delete-and-bring-back |
-| See and copy the original record                     | see-what-is-kept      |
-| Set up a new server                                  | none                  |
-| Sign in with a passkey, a password or a code         | none                  |
-| Show and remove the people on the server             | none                  |
-| End the access of a person, a link or an app         | none                  |
-| Connect an assistant and choose what it may do       | none                  |
+| Feature                                                     | Flow                  |
+| ----------------------------------------------------------- | --------------------- |
+| Keep photos and papers, notice what is there already        | keep-photos           |
+| Delete, undo, bin, erase for good                           | delete-and-bring-back |
+| See and copy the original record                            | see-what-is-kept      |
+| Set up a new server with a passkey, come back with it       | set-up-a-server       |
+| Sign in with a password, after a wrong one                  | sign-in               |
+| Sign in with a recovery code, add or change ways to sign in | none                  |
+| Show and remove the people on the server                    | none                  |
+| End the access of an assistant                              | connect-an-assistant  |
+| End the access of a person, a link or a device              | none                  |
+| Connect an assistant and choose what it may do              | connect-an-assistant  |
 
 ## What no flow can show
 

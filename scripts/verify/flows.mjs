@@ -19,7 +19,8 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { parseAllDocuments } from 'yaml';
-import { abilities, notice, standIns, withoutDrawing } from './abilities.mjs';
+import { assistant } from './assistant.mjs';
+import { abilities, harmless, notice, standIns, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { serveApps, startServer } from './serve.mjs';
 
@@ -62,7 +63,7 @@ const flows = [...places].flatMap(([app, place]) => {
         name: head.name,
         steps,
         folder,
-        needsServer: head.tags?.includes('server'),
+        tags: head.tags ?? [],
       };
     });
 });
@@ -111,6 +112,24 @@ async function find(page, text, within = patience, wordsFirst = false) {
 }
 const textOf = (value) => (typeof value === 'string' ? value : value.text);
 
+/**
+ * Finds what a person would touch once it stands still. A page that still moves or fills would put
+ * something else under the finger, or take this away again.
+ */
+async function findStill(page, text, times) {
+  const end = Date.now() + patience;
+  let found = await find(page, text);
+  for (let last, same = 0; same < times; await wait(70)) {
+    if (Date.now() > end) throw Error(`“${text}” does not stand still.`);
+    await found.scrollIntoViewIfNeeded({ timeout: 1000 }).catch(() => {});
+    const now = await found.boundingBox({ timeout: 1000 }).catch(() => null);
+    if (!now) found = await find(page, text);
+    same = now && JSON.stringify(now) === last ? same + 1 : 0;
+    last = JSON.stringify(now);
+  }
+  return found;
+}
+
 /** A touch that changes nothing looks broken, however well everything behind it works. */
 async function mustChange({ page }, value, touch) {
   const before = await notice(page);
@@ -122,6 +141,15 @@ async function mustChange({ page }, value, touch) {
     await page.waitForTimeout(80);
   }
 }
+
+/** Puts in what a flow leaves open, as Maestro does. */
+const fill = (value, { given, copied }) =>
+  JSON.parse(
+    JSON.stringify(value ?? null).replace(/\$\{([\w.]+)\}/g, (all, name) => {
+      const found = name === 'maestro.copiedText' ? copied : given[name];
+      return found === undefined ? all : JSON.stringify(found).slice(1, -1);
+    }),
+  ) ?? undefined;
 
 const commands = {
   async launchApp(stage, value) {
@@ -151,13 +179,13 @@ const commands = {
     stage.copied = await stage.page.evaluate(() => navigator.clipboard.readText());
     await stage.next();
   },
-  async openLink({ page, copied }, value) {
-    await page.goto((value.link ?? value).replace('${maestro.copiedText}', copied));
+  async openLink({ page }, value) {
+    await page.goto(value.link ?? value);
     await page.locator('h1').first().waitFor({ timeout: 20_000 });
   },
   async tapOn(stage, value) {
     const { page } = stage;
-    const found = await find(page, textOf(value));
+    const found = await findStill(page, textOf(value), 2);
     // Touching the words above a field reaches the field.
     const field = found.locator('xpath=ancestor-or-self::label').locator('input, textarea').first();
     const drawn = await found.evaluate((node) => ['checkbox', 'radio'].includes(node.type));
@@ -174,7 +202,7 @@ const commands = {
   },
   /** Long enough for a button that has to be held. */
   async longPressOn(stage, value) {
-    const found = await find(stage.page, textOf(value));
+    const found = await findStill(stage.page, textOf(value), 6);
     await mustChange(stage, value, () => found.click({ delay: 2000, timeout: patience }));
   },
   /** On a phone these land in the photo library. Here the next choice of files takes them. */
@@ -277,14 +305,34 @@ let failed = 0;
 const pictures = mkdtempSync(join(tmpdir(), 'tupa-flows-'));
 /** What the pages asked of the browser, such as `trip clipboard`. */
 const used = new Set();
-async function play({ app, id, name, steps, folder: from, needsServer }) {
-  const server = needsServer ? await startServer() : demo;
+/** What `node scripts/setup.mjs --link` prints. */
+async function setupLink({ origin, bootstrap }) {
+  const answer = await fetch(`${origin}/v1/auth/setup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bootstrap }),
+  });
+  return `${origin}/setup#${(await answer.json()).ticket}`;
+}
+async function play({ app, id, name, steps, folder: from, tags }) {
+  const needsServer = tags.includes('server');
+  const server = needsServer
+    ? await startServer(tags.includes('no-owner') ? { name: '' } : {})
+    : demo;
   const { origin } = server;
   const problems = [];
   const folder = folderOf(id);
   const frames = [];
   if (folder) mkdirSync(join(folder, 'frames'), { recursive: true });
   const stage = { origin, app, folder: from, person: server.person };
+  const helper = needsServer && (await assistant(origin));
+  /** What a flow cannot know, such as an address with a secret in it. */
+  stage.given = {
+    EMAIL: server.person?.email,
+    PASSWORD: server.person?.password,
+    SETUP_LINK: tags.includes('no-owner') && (await setupLink(server)),
+    CONNECT_LINK: helper?.link,
+  };
   /** A new phone. Only the first one is signed in, and the film goes on with whoever holds it. */
   stage.next = async (person) => {
     await stage.end?.();
@@ -302,10 +350,13 @@ async function play({ app, id, name, steps, folder: from, needsServer }) {
       (url) => url.origin !== origin && url.protocol.startsWith('http'),
       (route) => route.abort(),
     );
+    if (helper) await context.route(`${helper.origin}/**`, helper.answer);
     if (person) await signIn(context, origin, person);
     const page = await context.newPage();
     page.on('crash', () => problems.push('The page crashed.'));
-    page.on('pageerror', (error) => problems.push(`The page failed: ${error.message}`));
+    page.on('pageerror', ({ message }) => {
+      if (!harmless(message)) problems.push(`The page failed: ${message}`);
+    });
     page.on('console', (message) => {
       // The browser also reports each request that was refused above or that needs a sign-in.
       if (message.type() === 'error' && !message.text().startsWith('Failed to load resource'))
@@ -349,7 +400,9 @@ async function play({ app, id, name, steps, folder: from, needsServer }) {
       await context.close();
     };
   };
-  await stage.next(server.person);
+  await stage.next(
+    tags.includes('signed-out') || tags.includes('no-owner') ? undefined : server.person,
+  );
   const report = { name, platform: 'Web', steps: [], frames, problems };
   const list = flatten(steps);
   for (const [at, { command, value, label }] of list.entries()) {
@@ -357,7 +410,7 @@ async function play({ app, id, name, steps, folder: from, needsServer }) {
     report.steps.push(step);
     try {
       if (!commands[command]) throw Error(`The browser cannot play “${command}”.`);
-      await commands[command](stage, value);
+      await commands[command](stage, fill(value, stage));
     } catch (error) {
       step.error = error.message.split('\n')[0];
       problems.push(`${label ?? command}: ${step.error}`);

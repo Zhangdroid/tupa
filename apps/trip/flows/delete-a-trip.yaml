@@ -1,0 +1,41 @@
+appId: one.tupa.trip
+name: Delete a trip, and bring it back
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Edit trip
+    label: Change the trip
+- longPressOn:
+    text: Hold to delete
+    label: Hold to delete it
+- assertNotVisible:
+    text: .*Seven days in Kyoto.*
+    label: It is gone from the list
+- tapOn:
+    text: Undo
+    label: That was a mistake
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: It is back. Open it
+- assertVisible:
+    text: .*Fushimi Inari.*
+    label: With all its plans
