@@ -29,7 +29,11 @@
             .besideIcon()
           ForEach(others) { person in
             PersonRow(person: person) { leaving = person }
-              .transition(.opacity.combined(with: .scale(scale: 0.96)))
+              // Whoever leaves is gone before the next one moves into their place.
+              .transition(
+                .asymmetric(
+                  insertion: .opacity.combined(with: .scale(scale: 0.96)),
+                  removal: .opacity.animation(.easeOut(duration: 0.12))))
           }
         }
         .animation(TupaTokens.Motion.morph, value: people?.map(\.id))
@@ -73,7 +77,9 @@
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: person.name).font(tupaFont(17, .medium))
           Group {
-            Text(verbatim: person.email)
+            // A long address breaks after the @ rather than inside a word.
+            Text(verbatim: person.email.replacing("@", with: "@\u{200B}"))
+              .accessibilityLabel(Text(verbatim: person.email))
             Text(arrival)
             Text(space)
           }

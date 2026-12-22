@@ -64,6 +64,9 @@
     @State private var erasing = false
     @State private var problem: LocalizedStringResource?
     @FocusState private var typing: Bool
+    @State private var position = ScrollPosition()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
       ScrollView {
@@ -80,6 +83,7 @@
           // The space is always there, so nothing moves when something is wrong.
           Text(problem ?? " ")
             .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.danger)
+            .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .top)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -87,6 +91,16 @@
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollDismissesKeyboard(.interactively)
+      .scrollPosition($position)
+      // Above the keyboard the button is in view together with the field, however long the words are.
+      .onScrollGeometryChange(for: CGFloat.self) {
+        $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom
+      } action: { _, _ in
+        if typing, !typeSize.isAccessibilitySize { showEnd() }
+      }
+      .onChange(of: problem == nil) { _, isFine in
+        if !isFine { showEnd() }
+      }
       .scrolls(
         below: SheetTitle(String(localized: title), close: String(localized: accountText("Cancel")))
           .disabled(erasing)
@@ -99,6 +113,10 @@
       .interactiveDismissDisabled(erasing)
     }
 
+    private func showEnd() {
+      withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { position.scrollTo(edge: .bottom) }
+    }
+
     private func start() {
       problem = password.isEmpty ? accountText("Enter your password.") : nil
       guard problem == nil, !erasing else { return }
@@ -107,8 +125,9 @@
         do { try await erase(password) } catch {
           problem = explain(error)
           AccessibilityNotification.Announcement(String(localized: problem!)).post()
+          // When it worked, the sheet closes as it is.
+          erasing = false
         }
-        erasing = false
       }
     }
 
