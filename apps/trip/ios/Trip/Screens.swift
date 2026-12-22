@@ -59,7 +59,8 @@ struct Screens: View {
         }
         .environment(\.colorScheme, plan == nil ? scheme : .dark)
         .environment(\.standsOnPhoto, plan != nil)
-        .padding(.trailing, 16).padding(.bottom, 4)
+        // It ends where the cards of the page end.
+        .padding(.trailing, plan == nil ? 20 : 16).padding(.bottom, 4)
         .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
       }
     }

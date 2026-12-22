@@ -145,6 +145,16 @@ h1 {
   display: grid;
   gap: 16px;
 }
+/* A dark photo or drawing ends in the color of a dark page, so a thin line keeps its edge. A card is
+   dark in both schemes, so the page around it decides. */
+@property --poster-line {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+.a-home {
+  --poster-line: light-dark(transparent, rgb(255 255 255 / 0.15));
+}
 
 /* A trip is its photo. The words lie on a shade of the dark page color. */
 .poster {
@@ -200,6 +210,7 @@ h1 {
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--poster-line);
 }
 .poster-top {
   display: flex;
