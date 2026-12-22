@@ -9,7 +9,7 @@
 | Offline records, sync between devices, samples in memory                          | `@tupa/app-web/records`                                                                 | `TupaRecords` in [app-apple](../../packages/app-apple)                 |
 | Sign-in for all Tupa apps                                                         | `@tupa/app-web/session`                                                                 | `TupaAccount` in [account-apple](../../packages/account-apple)         |
 | First pages, sign-in page, footer                                                 | `Welcome` in `@tupa/app-web/front`                                                      | `SignInView`, and `Welcome.swift` in Trip                              |
-| Settings                                                                          | `Avatar` opens `SettingsSheet`, in `@tupa/app-web/settings`                             | `AccountSection`, and `SettingsScreen.swift` in Trip                   |
+| Settings, with the account, its photo, preferences for all apps and devices       | `Avatar` opens `SettingsSheet`, in `@tupa/app-web/settings`                             | `AccountSection`, and `SettingsScreen.swift` in Trip                   |
 | Forms                                                                             | `FormSheet` in `@tupa/app-web/form`                                                     | `FormSheet` in [TupaUI](../../design/apple)                            |
 | Languages and shared texts                                                        | `@tupa/app-web/i18n`                                                                    | `TupaMessages`. Both read [messages](../../packages/messages)          |
 | Controls, dock, colors, font                                                      | [@tupa/controls](../../design/web)                                                      | [TupaUI](../../design/apple) and [TupaTokens](../../design/tokens)     |
@@ -57,7 +57,7 @@ Follow the [design language](../../design/language.md). It is the only place for
 ## Pitfalls
 
 - A photo behind a page can be white. Test with a pale one, in light and dark. Words lie on it only inside `data-on-photo`, everything else on a `Card`.
-- A time in a sentence and a time in a field must look the same. Use `withRegion(locale)`, which knows 12 and 24 hours.
+- A time in a sentence and a time in a field must look the same. Use `useRegion()`, which knows 12 and 24 hours and what the person chose.
 - Write many records in one `store.write`. Each write is stored and sent on its own, so twenty of them take seconds.
 - A sheet may open another one. The lower one hides until it closes, without help from the app.
 - `[data-move]` and `[data-photo]` are used by shared code. Give styles of an app a class as well.

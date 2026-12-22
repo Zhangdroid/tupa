@@ -129,3 +129,27 @@ it('signs in again before a change that needs a recent login', async () => {
   expect(lost.state).toMatchObject({ status: 'signed-in', user: { email } });
   await expect(lost.recover({ email, code: code! })).rejects.toMatchObject({ status: 401 });
 });
+
+it('shows a new name and photo in every open app, and offline', async () => {
+  const { open, connect } = await browser();
+  const [trip, photos] = [open(), open()];
+  await trip.signIn({ email, password });
+  await expect.poll(() => status(photos)).toBe('signed-in');
+  const user = (account: Account) =>
+    account.state.status === 'signed-in' ? account.state.user : undefined;
+  expect(user(trip)?.photo).toBeNull();
+  await trip.rename('Ada');
+  await expect.poll(() => user(photos)?.name).toBe('Ada');
+  const jpeg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 1, 2])], { type: 'image/jpeg' });
+  await trip.setPhoto(jpeg);
+  const { photo } = user(trip)!;
+  expect(photo?.url).toBe('data:image/jpeg;base64,/9j/AQI=');
+  await expect.poll(() => user(photos)?.photo).toEqual(photo);
+  connect(false);
+  const later = open();
+  await later.restore();
+  expect(user(later)?.photo).toEqual(photo);
+  connect(true);
+  await photos.removePhoto();
+  await expect.poll(() => user(trip)?.photo).toBeNull();
+});

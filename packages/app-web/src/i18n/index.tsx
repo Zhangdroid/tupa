@@ -1,36 +1,23 @@
-import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { IntlProvider } from 'use-intl';
-import { languages, matchLanguage, type Language } from './languages';
+import { matchLanguage, type Language } from '@tupa/account/languages';
+import { preferences, regional } from '@tupa/account/preferences';
+import { usePreferences, useRegion as useRegionOf } from '@tupa/account/react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { IntlProvider, useLocale } from 'use-intl';
 
 export { useFormatter, useLocale, useTranslations } from 'use-intl';
-export { languages, languageNames, matchLanguage, type Language } from './languages';
+export { languages, languageNames, type Language } from '@tupa/account/languages';
 
 /**
- * The language of the app with the region of the reader, which decides between 12 and 24 hours and
- * between Celsius and Fahrenheit.
+ * The language of the app with the region of the reader and what they chose, for `Intl` and the
+ * controls. It decides between 12 and 24 hours, the first day of the week and the degrees.
  */
-export const withRegion = (locale: string) =>
-  navigator.languages.find((own) => own.split('-')[0] === locale.split('-')[0]) ?? locale;
+export const useRegion = () => useRegionOf(useLocale());
+/** The same outside of a component. It does not follow later changes. */
+export const withRegion = (locale: string) => regional(locale, preferences.values);
 
 type Messages = Record<string, unknown>;
 /** One loader for each language, so a visitor downloads only the one they read. */
 export type MessageLoaders = Record<Language, () => Promise<Messages>>;
-
-interface LanguageChoice {
-  /** `undefined` follows the browser. */
-  choice: Language | undefined;
-  choose: (language: Language | undefined) => void;
-}
-const Context = createContext<LanguageChoice | null>(null);
-const STORAGE_KEY = 'tupa.language';
-
-const saved = () => {
-  try {
-    return languages.find((language) => language === localStorage.getItem(STORAGE_KEY));
-  } catch {
-    return undefined;
-  }
-};
 
 /**
  * Loads the chosen language and shows nothing until it is ready. Apps on one server share an
@@ -45,22 +32,15 @@ export function LanguageProvider({
   timeZone?: string;
   children: ReactNode;
 }) {
-  const [choice, setChoice] = useState<Language | undefined>();
+  const { language: choice } = usePreferences();
   const [loaded, setLoaded] = useState<{ language: Language; messages: Messages }>();
   const [detected, setDetected] = useState<Language>();
 
   useEffect(() => {
-    const detect = () => {
-      setChoice(saved());
-      setDetected(matchLanguage(navigator.languages));
-    };
+    const detect = () => setDetected(matchLanguage(navigator.languages));
     detect();
-    addEventListener('storage', detect);
     addEventListener('languagechange', detect);
-    return () => {
-      removeEventListener('storage', detect);
-      removeEventListener('languagechange', detect);
-    };
+    return () => removeEventListener('languagechange', detect);
   }, []);
 
   const language = choice ?? detected;
@@ -77,38 +57,14 @@ export function LanguageProvider({
     };
   }, [language, loaders]);
 
-  const value = useMemo<LanguageChoice>(
-    () => ({
-      choice,
-      choose(next) {
-        setChoice(next);
-        try {
-          if (next) localStorage.setItem(STORAGE_KEY, next);
-          else localStorage.removeItem(STORAGE_KEY);
-        } catch {
-          // Private browsing can refuse storage. The choice still applies until the page closes.
-        }
-      },
-    }),
-    [choice],
-  );
-
   if (!loaded) return null;
   return (
-    <Context value={value}>
-      <IntlProvider
-        locale={loaded.language}
-        messages={loaded.messages}
-        timeZone={timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
-      >
-        {children}
-      </IntlProvider>
-    </Context>
+    <IntlProvider
+      locale={loaded.language}
+      messages={loaded.messages}
+      timeZone={timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone}
+    >
+      {children}
+    </IntlProvider>
   );
-}
-
-export function useLanguageChoice() {
-  const value = use(Context);
-  if (!value) throw Error('LanguageProvider is missing');
-  return value;
 }

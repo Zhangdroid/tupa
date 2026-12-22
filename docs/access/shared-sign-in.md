@@ -34,7 +34,17 @@ await account.signOut(); // Ends the sign-in for every app in this browser
 - `localStorage` keeps the name, email and Personal zone of the person for offline starts. It holds no credential.
 - If another app signs in as someone else, requests in progress fail with `account_changed` instead of being sent as the new person. Keep each person's offline data under their own account ID.
 
-In React, put `AccountProvider` around the app's `Stage`, show `SignInScreen` while `useAccount().state.status` is `signed-out`, and add `AccountSection` and `AccessSection` to the settings. `AccessSection` adds passkeys and makes recovery codes. `SignInScreen` takes the shared `Brand` and `PageFooter` as `header` and `footer`. They come from `@tupa/account/react`, need `@tupa/account/styles.css`, and speak English unless `language` is Chinese.
+In React, put `AccountProvider` around the app's `Stage`, show `SignInScreen` while `useAccount().state.status` is `signed-out`, and add `AccountSection`, `PreferencesSection`, `DevicesSection` and `AccessSection` to the settings. `AccessSection` adds passkeys and makes recovery codes. `DevicesSection` lists where the person is signed in and signs out a lost device. `AccountAvatar` is the button at the top right of an app. `SignInScreen` takes the shared `Brand` and `PageFooter` as `header` and `footer`. They come from `@tupa/account/react`, need `@tupa/account/styles.css`, and speak English unless `language` is Chinese.
+
+### Photo and preferences
+
+`user.photo` holds the picture itself, so it shows offline and from the first frame. It is `null` without one, and missing when the server is too old to keep photos.
+
+What a person chooses in `PreferencesSection` applies to every app and reaches their other devices: language, colors, temperature, 12 or 24 hours, the first day of the week and the currency. `preferences` in `@tupa/account/preferences` keeps a copy in the browser, so a choice works before signing in and without a connection, and it is sent later. The server wins over a choice made before the first sign-in, and a choice never moves to another person who signs in on the same device.
+
+- `useRegion(language)` returns a language tag that carries the clock, the week and the degrees, such as `en-US-u-fw-mon-hc-h23`. Give it to `Intl` and to the date and time controls. Do not read `navigator.language` for these.
+- `homeCurrency()` is the currency that a new amount starts in.
+- `useSavedScheme()` applies the colors. Call it once near the root.
 
 In development, forward `/v1` from the app's development server to the Tupa server so both have the same origin.
 

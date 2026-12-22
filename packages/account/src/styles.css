@@ -125,25 +125,130 @@
   font-size: 13px;
   text-align: center;
 }
-.ta-account dl {
-  display: grid;
-  gap: 14px;
-}
-.ta-account dl div {
+.ta-account > header {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2px 16px;
+  align-items: center;
+  gap: 18px;
 }
-.ta-account dt {
-  font-weight: 600;
+.ta-account > header > div {
+  min-width: 0;
 }
-.ta-account dd {
+.ta-account .t-avatar {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  font-size: 34px;
+}
+.ta-account h2 {
+  font-size: 24px;
+}
+.ta-account > header p {
   color: var(--t-muted);
+  font-size: 15px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.ta-rename {
-  align-self: start;
+.ta-account > div:not(.ta-sign-out) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ta-photo > .t-avatar {
+  justify-self: center;
+  width: 168px;
+  height: 168px;
+  margin: 8px 0;
+  font-size: 68px;
+}
+.ta-crop {
+  position: relative;
+  margin: 8px 0 4px;
+  justify-self: center;
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--t-recess);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.ta-crop:active {
+  cursor: grabbing;
+}
+.ta-crop img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+/* What lies outside the circle is paler, because it will be cut off. */
+.ta-crop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 120px color-mix(in srgb, var(--t-page) 72%, transparent);
+  pointer-events: none;
+}
+.ta-crop:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.ta-choices > header p,
+.ta-devices > header p {
+  margin-top: 2px;
+  color: var(--t-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 50px;
+}
+.ta-row > span:first-child {
+  display: grid;
+  min-width: 0;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.ta-row small {
+  color: var(--t-muted);
+  font-size: 14px;
+  font-weight: 450;
+}
+.ta-row .t-segmented {
+  flex: none;
+  width: 264px;
+}
+.ta-row > .t-button {
+  flex: none;
+}
+.ta-row .t-menu {
+  flex: none;
+  width: 178px;
+}
+.ta-devices li .t-button {
+  padding: 0 16px;
+}
+.ta-devices ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 480px) {
+  .ta-row:has(.t-segmented) {
+    display: grid;
+    justify-content: stretch;
+    padding: 4px 0;
+  }
+  .ta-row .t-segmented {
+    width: 100%;
+  }
 }
 .ta-sign-out {
   display: grid;

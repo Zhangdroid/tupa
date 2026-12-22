@@ -71,8 +71,13 @@ All account management endpoints require a session bearer.
 
 | Method and path             | Request                                  | Success                                                                                               |
 | --------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `GET /v1/me`                |                                          | `200`, `{id,email,name,verified,admin,quota,zoneId}`                                                  |
+| `GET /v1/me`                |                                          | `200`, `{id,email,name,verified,admin,quota,zoneId,photo}`                                            |
 | `PATCH /v1/me`              | `{name}`                                 | `200`, updated profile                                                                                |
+| `GET /v1/me/photo`          |                                          | `200`, the photo of the person                                                                        |
+| `PUT /v1/me/photo`          | JPEG, PNG or WebP, up to 256 KiB         | `200`, `{photo}`                                                                                      |
+| `DELETE /v1/me/photo`       |                                          | `204`                                                                                                 |
+| `GET /v1/me/settings`       |                                          | `200`, `{settings}`                                                                                   |
+| `PATCH /v1/me/settings`     | `{settings}` with only the changes       | `200`, `{settings}` with all of them                                                                  |
 | `POST /v1/me/password`      | `{currentPassword,password}`             | `204`, all sessions and personal access tokens revoked                                                |
 | `GET /v1/me/devices`        |                                          | `200`, `{devices}` with each device's `id`, `createdAt`, `expiresAt`, and `current`                   |
 | `DELETE /v1/me/devices/:id` |                                          | `204`, sessions for that device revoked                                                               |
@@ -81,6 +86,10 @@ All account management endpoints require a session bearer.
 | `DELETE /v1/me/tokens/:id`  |                                          | `204`, personal access token revoked                                                                  |
 | `GET /v1/me/audit`          | Optional `?before=<seq>`                 | `200`, `{events}` with up to 100 entries containing `seq`, `action`, `at`, and `device`, newest first |
 | `DELETE /v1/me`             | `{password}`                             | `204`, owned cloud data and account removed                                                           |
+
+`photo` is `null` or an ID that changes with every new photo, so a client knows when to load it again. Send photos cropped to a square. They take no storage quota and are not shared with zones.
+
+Settings are texts that all apps and devices of a person share. A missing key follows the device, and `null` removes one. The shared keys are `language`, `colors` (`light`, `dark`), `temperature` (`celsius`, `fahrenheit`), `clock` (`12`, `24`), `weekStart` (`monday`, `saturday`, `sunday`) and `currency` (such as `USD`). An app puts its name in front of its own, such as `trip.map`. Apps must ignore a value that they do not know. The change that reaches the server last wins.
 
 For access to a single booking time or reviewed excerpt, create an [app grant](app-grants.md). App grants use separate credentials and have their own list and revocation endpoints.
 

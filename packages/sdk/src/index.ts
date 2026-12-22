@@ -1,3 +1,4 @@
+import { userSettings, type UserSettingsChange } from '@tupa/schemas/profile';
 import {
   worldCapabilities,
   worldLandmarks,
@@ -1404,7 +1405,32 @@ export class TupaClient implements SyncProvider {
     await this.send('me', 'PATCH', { name });
   }
   account() {
-    return this.json<{ id: string; email: string; name: string; zoneId: string }>('me');
+    return this.json<{
+      id: string;
+      email: string;
+      name: string;
+      zoneId: string;
+      /** Changes with every new photo. A server without photos leaves it out. */
+      photo?: string | null;
+    }>('me');
+  }
+  async accountPhoto() {
+    return (await this.send('me/photo', 'GET')).blob();
+  }
+  /** A square JPEG, PNG or WebP of at most 256 KiB. */
+  async setAccountPhoto(photo: ArrayBuffer) {
+    return (await this.json<{ photo: string }>('me/photo', 'PUT', photo)).photo;
+  }
+  async removeAccountPhoto() {
+    await this.send('me/photo', 'DELETE');
+  }
+  /** What the person chose for all of their apps. */
+  async settings() {
+    return userSettings.parse(await this.json('me/settings')).settings;
+  }
+  /** Changes only the named settings and returns all of them. `null` removes one. */
+  async changeSettings(settings: UserSettingsChange) {
+    return userSettings.parse(await this.json('me/settings', 'PATCH', { settings })).settings;
   }
   /** A guest contact is the host's local identity for this invitation. */
   guestScope(contactId: string, zoneId: string): ReplicaScope {
