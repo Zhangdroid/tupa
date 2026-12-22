@@ -2,7 +2,6 @@ import { AppFrame, appMessages } from '@tupa/app-web/app';
 import { Welcome } from '@tupa/app-web/front';
 import { useTranslations } from '@tupa/app-web/i18n';
 import type { AppInfo } from '@tupa/app-web/session';
-import { palettes } from '@tupa/scenes';
 import type { ReactNode } from 'react';
 import { addSamples, hasSamples, removeSamples } from '../core/samples';
 import { FormsProvider } from '../forms/sheets';
@@ -34,7 +33,6 @@ export function App({ children }: { children: ReactNode }) {
     <AppFrame
       app={app}
       messages={messages}
-      palette={palettes.dusk}
       welcome={<Intro />}
       dock={<AppDock />}
       wrap={(screens) => <FormsProvider>{screens}</FormsProvider>}

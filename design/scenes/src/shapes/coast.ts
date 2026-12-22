@@ -3,10 +3,12 @@ import {
   clamp,
   type Face,
   fract,
+  heights,
   inArch,
   lerp,
   loose,
   noise,
+  ripple,
   rnd,
   step,
   stone,
@@ -21,7 +23,7 @@ const TOWER = 1.12;
 const TOP = BASE + TOWER;
 const radius = (v: number) => lerp(0.165, 0.1, v ** 0.8);
 
-const cliff = (x: number, z: number) => {
+const rock = (x: number, z: number) => {
   const away = Math.hypot((x - X - 0.16) / 1.06, (z - Z + 0.18) / 0.66);
   const edge = away + 0.34 * (noise(x * 3.1 + 5, z * 3.1, 4) - 0.47);
   const body = step(1, 0.7, edge) * (BASE - SEA + 0.14) - 0.14;
@@ -30,10 +32,13 @@ const cliff = (x: number, z: number) => {
   return SEA + lerp(body + rough, BASE - SEA, flat);
 };
 
-const E = 0.012;
+let sampled: ReturnType<typeof heights> | undefined;
+const cliff = (x: number, z: number) => (sampled ??= heights(rock))(x, z);
+
+const E = 0.0125;
 export const coastFaces = (): Face[] => [
   [
-    7.5,
+    7,
     () => {
       const x = between(-1.05, 1.5);
       const z = between(-1, 0.75);
@@ -42,8 +47,9 @@ export const coastFaces = (): Face[] => [
       const sx = (cliff(x + E, z) - y) / E;
       const sz = (cliff(x, z + E) - y) / E;
       const n = Math.hypot(1, sx, sz);
-      if (rnd() * 5 > n) return null;
-      const keep = step(1.5, 1.02, x);
+      // The far side of the rock is never seen.
+      if (rnd() * 12 > n || sz > 0.6) return null;
+      const keep = step(1.5, 1.05, x);
       if (rnd() > keep) return null;
       const light = clamp((sx * 0.45 + 0.5 - sz * 0.4) / n, 0, 1);
       const layers = 0.14 * (noise(x * 3, y * 34, 3) - 0.45);
@@ -88,7 +94,7 @@ export const coastFaces = (): Face[] => [
   ],
   // The gallery with its railing.
   [
-    0.8,
+    0.5,
     () => {
       const a = rnd() * 6.283;
       const y = BASE + TOWER * 0.86;
@@ -149,23 +155,23 @@ export const coastFaces = (): Face[] => [
       ];
     },
   ],
-  // The beams: dense at the lamp, scattering as they reach out.
+  // The beams: dense at the lamp, thinner as they reach out.
   [
-    3.6,
+    0.7,
     () => {
-      const d = rnd() ** 0.8;
-      const side = rnd() < 0.68 ? -1 : 1;
-      const spread = 0.025 + d * 0.2;
+      const d = rnd();
+      const side = rnd() < 0.66 ? -1 : 1;
       const across = (rnd() + rnd() + rnd()) / 1.5 - 1;
-      if (rnd() > (1 - d) ** 1.2) return null;
-      const reach = 0.1 + d * (side < 0 ? 1.6 : 1.0);
+      if (rnd() > (1 - d) ** 1.4) return null;
+      const spread = 0.022 + d * 0.15;
+      const reach = 0.09 + d * (side < 0 ? 1.55 : 1.05);
       return [
         X + side * reach,
-        TOP - 0.05 + across * spread + d * 0.11,
+        TOP - 0.05 + across * spread + d * 0.1,
         Z + d * 0.35 + (rnd() - 0.5) * spread,
         0.8,
-        lerp(1, 0.42, d),
-        lerp(0.6, 1.5, d) * (0.55 + 0.6 * rnd()),
+        lerp(1, 0.55, d ** 0.7),
+        lerp(0.6, 0.85, d) * (0.6 + 0.5 * rnd()),
         0,
       ];
     },
@@ -195,27 +201,31 @@ export const coastFaces = (): Face[] => [
       ];
     },
   ],
-  // The sea, with the lamp on it.
+  // The sea, with the lamp on it and foam around the rocks.
   [
-    6,
+    6.5,
     () => {
       const x = between(-1.55, 1.55);
-      const z = between(-1.3, 1.25);
-      if (cliff(x, z) > SEA) return null;
-      const wave = Math.sin(z * 46 + Math.sin(x * 4 + z * 3) * 2 + Math.sin(x * 11) * 0.6);
-      const shore = step(-0.12, -0.02, cliff(x, z) - SEA);
-      const keep =
-        step(1.55, 0.7, Math.abs(x)) * step(1.25, 0.3, z) * (wave > 0 ? 0.92 : 0.34 + 0.5 * shore);
+      const z = between(-1.3, 1.3);
+      const land = cliff(x, z) - SEA;
+      if (land > 0) return null;
+      const keep = step(1, 0.58, Math.hypot(x / 1.55, z / 1.3));
       if (rnd() > keep) return null;
-      const path = Math.exp(-(((x + 0.42 + z * 0.12) / 0.2) ** 2)) * step(-0.9, 0.4, z);
+      const wave = ripple(x, z);
+      const foam = step(-0.1, -0.01, land + wave * 0.05);
+      const path =
+        Math.exp(-(((x + 0.34 + z * 0.16) / (0.1 + 0.1 * step(-0.6, 1, z))) ** 2)) *
+        step(-0.8, 0.1, z) *
+        step(1.25, 0.5, z);
+      const [size, solid] = loose(keep);
       return [
         x,
-        SEA + 0.012 * wave,
+        SEA + 0.014 * wave,
         z,
-        clamp(0.24 + 0.3 * step(0, 1, wave) * rnd() + 0.7 * shore * rnd(), 0, 1),
-        wave > 0.1 ? 0.75 * path : 0.1 * path,
-        0.6 + 0.6 * rnd() * rnd() + 0.5 * step(0.3, 1.2, z),
-        rnd() < step(0.35, 0.8, keep) ? 1 : 0,
+        clamp(0.36 + wave * 0.42 + 0.5 * foam, 0.04, 1),
+        clamp(path * (0.62 + wave * 0.9), 0, 0.95),
+        size * 0.78,
+        solid,
       ];
     },
   ],

@@ -1,6 +1,5 @@
 import { loadAccountMessages, useSavedScheme } from '@tupa/account/react';
 import { PageSwitch, Stage } from '@tupa/controls';
-import type { PalettePair } from '@tupa/scenes';
 import type { ReactNode } from 'react';
 import { SheetsProvider } from '../form';
 import {
@@ -50,8 +49,6 @@ export interface AppFrameProps {
   app: AppInfo;
   /** From `appMessages`. */
   messages: MessageLoaders;
-  /** The colors of the grain pictures. */
-  palette: PalettePair;
   /** What shows before someone signs in: `Welcome` with the pages of this app. */
   welcome: ReactNode;
   /** The add button. It shows once the records are open. */
@@ -83,7 +80,6 @@ export function AppFrame({ app, messages, wrap = (screens) => screens, ...rest }
 }
 
 function Frame({
-  palette,
   welcome,
   dock,
   background,
@@ -96,7 +92,7 @@ function Frame({
   const page = phase === 'open' ? (failed ? 'failed' : ready ? 'open' : null) : phase;
   return (
     <Stage dock={phase === 'open' && dock} {...photo}>
-      <SceneCanvas palette={palette} hidden={Boolean(photo.photo)} />
+      <SceneCanvas hidden={Boolean(photo.photo)} />
       <PageSwitch id={page === 'loading' ? null : page}>
         {page === 'welcome' && welcome}
         {page === 'failed' && <Failed />}

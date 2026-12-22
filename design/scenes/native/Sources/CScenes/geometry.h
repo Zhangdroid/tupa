@@ -11,7 +11,7 @@
 #define PI 3.14159265358979323846
 
 typedef struct {
-  double v[7]; /* x, y, z, tone, warmth, size, base */
+  double v[7]; /* x, y, z, tone, warmth, size, and how large the soft base under it is, usually 1 */
 } Grain;
 /* A surface: its share of the grains, and a function that places one grain or skips. */
 typedef struct {
@@ -46,9 +46,21 @@ static inline bool put(Grain *g, double x, double y, double z, double tone, doub
 Pair arch_at(double s, double r, double spring, double base);
 bool in_arch(double x, double y, double r, double spring);
 double stone(double u, double v, double w, double h, double gap);
-/* Size and base for a surface that scatters into grain where `keep` falls to 0. */
+/* Size and base for a surface that crumbles into fine grain where `keep` falls to 0. */
 Pair loose(double keep);
 double noise(double x, double y, int octaves);
+/* The light on open water, from about -0.5 to 0.5: long ripples that grow towards the viewer. */
+double ripple(double x, double z);
+
+/* Land is slow to compute, so it is sampled once on a grid, from -1.7 to 1.7 and -1.4 to 1.4. */
+enum { LAND_COLUMNS = 273, LAND_ROWS = 225 };
+#define LAND_CELL 0.0125
+typedef float Land[LAND_COLUMNS * LAND_ROWS];
+void sample_land(Land land, double (*height)(double x, double z));
+double land_at(const Land land, double x, double z);
+
+/* Changes tone and warmth in `look`. See light.ts. */
+void light(int count, const float *position, float *look);
 
 int arch_faces(Face *faces);
 int tower_faces(Face *faces);

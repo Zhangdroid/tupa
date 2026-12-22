@@ -4,7 +4,6 @@ import { Welcome } from '@tupa/app-web/front';
 import { useTranslations } from '@tupa/app-web/i18n';
 import type { AppInfo } from '@tupa/app-web/session';
 import { Dock } from '@tupa/controls';
-import { palettes } from '@tupa/scenes';
 import type { ReactNode } from 'react';
 import { directory, types } from '../core/model';
 import { addSamples, hasSamples, removeSamples } from '../core/samples';
@@ -34,13 +33,7 @@ const app: AppInfo = {
 
 export function App({ children }: { children: ReactNode }) {
   return (
-    <AppFrame
-      app={app}
-      messages={messages}
-      palette={palettes.forest}
-      welcome={<Intro />}
-      dock={<AppDock />}
-    >
+    <AppFrame app={app} messages={messages} welcome={<Intro />} dock={<AppDock />}>
       {children}
     </AppFrame>
   );

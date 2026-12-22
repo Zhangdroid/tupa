@@ -35,8 +35,8 @@ double stone(double u, double v, double w, double h, double gap) {
 
 Pair loose(double keep) {
   double big = rnd();
-  double size = lerp(1.75, 1, sqrt(keep)) * (keep > 0.97 ? 1 : 0.6 + 0.62 * big * big);
-  return (Pair){size, rnd() < step(0.22, 0.86, keep) ? 1 : 0};
+  double size = lerp(0.72, 1, keep) * (keep > 0.97 ? 1 : 0.7 + 0.5 * big * big);
+  return (Pair){size, keep > 0.97 ? 1 : 0.92 * step(0.3, 0.97, keep)};
 }
 
 static double lattice(double x, double y) {
@@ -53,6 +53,22 @@ double noise(double x, double y, int octaves) {
     size /= 2;
   }
   return sum;
+}
+
+double ripple(double x, double z) {
+  return noise(x * 3.4 + 7, z * 21 + 3 * noise(x * 1.7, z * 3, 2), 4) * 2 - 0.95;
+}
+
+void sample_land(Land land, double (*height)(double x, double z)) {
+  for (int i = 0; i < LAND_COLUMNS * LAND_ROWS; i++)
+    land[i] = (float)height((i % LAND_COLUMNS - 136) * LAND_CELL, (i / LAND_COLUMNS - 112) * LAND_CELL);
+}
+double land_at(const Land land, double x, double z) {
+  double u = clamp(x / LAND_CELL + 136, 0, LAND_COLUMNS - 1.01);
+  double v = clamp(z / LAND_CELL + 112, 0, LAND_ROWS - 1.01);
+  int i = (int)u, j = (int)v;
+  const float *a = land + j * LAND_COLUMNS + i, *b = a + LAND_COLUMNS;
+  return lerp(lerp(a[0], a[1], u - i), lerp(b[0], b[1], u - i), v - j);
 }
 
 enum { PICKS = 4096, KEYS = 64 * 256 };
@@ -78,15 +94,15 @@ void tupa_scene_cloud(int scene, int count, float *position, float *look) {
   uint16_t *keys = malloc(sizeof(uint16_t) * (size_t)count);
   uint32_t *start = calloc(KEYS + 1, sizeof(uint32_t));
   if (raw && keys && start) {
-    for (int i = 0; i < count;) {
+    for (int i = 0; i < count; i++) {
       const Face *face = &faces[pick[(int)(rnd() * PICKS)]];
       Grain g;
-      if (!face->place(&g, face->at)) continue;
+      /* A surface that skips tries again, so its weight is its true share. */
+      while (!face->place(&g, face->at)) {}
       for (int k = 0; k < 7; k++) raw[i * 8 + k] = (float)g.v[k];
       raw[i * 8 + 7] = (float)rnd();
       int row = (int)clamp(floor((g.v[1] + 1.35 + rnd() * 0.1) * 17), 0, 63);
       keys[i] = (uint16_t)(row * 256 + (int)clamp(floor((g.v[0] + 1.6) * 80), 0, 255));
-      i++;
     }
     /* Ordered by height, then from left to right, so a morph sends each grain to a similar place. */
     for (int i = 0; i < count; i++) start[keys[i] + 1]++;
@@ -98,6 +114,7 @@ void tupa_scene_cloud(int scene, int count, float *position, float *look) {
       position[to + 3] = from[7];
       for (int k = 0; k < 4; k++) look[to + k] = from[3 + k];
     }
+    light(count, position, look);
   }
   free(raw);
   free(keys);

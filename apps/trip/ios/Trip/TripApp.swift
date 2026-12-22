@@ -8,7 +8,7 @@ import TupaUI
 @main struct TripApp: App {
   @State private var session = Session()
   @State private var router = Router()
-  @State private var scenes = SceneHost(.arch, palette: .dusk)
+  @State private var scenes = SceneHost(.arch)
   @State private var photos = PhotoHost()
   @State private var toasts = Toasts()
   @Environment(\.scenePhase) private var phase

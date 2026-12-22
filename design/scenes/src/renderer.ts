@@ -14,10 +14,10 @@ interface Camera {
 const cameras: Record<SceneName, Camera> = {
   arch: { yaw: -0.2, pitch: 0.03, distance: 4.3, lift: -0.12, zoom: 1 },
   tower: { yaw: 0.56, pitch: 0.2, distance: 4.5, lift: -0.14, zoom: 1.02 },
-  bridge: { yaw: -0.5, pitch: 0.17, distance: 4.4, lift: 0, zoom: 0.92 },
+  bridge: { yaw: -0.38, pitch: 0.17, distance: 4.4, lift: -0.06, zoom: 0.92 },
   mountain: { yaw: 0.16, pitch: 0.15, distance: 4.4, lift: -0.12, zoom: 0.96 },
   coast: { yaw: 0.2, pitch: 0.13, distance: 4.4, lift: -0.05, zoom: 0.98 },
-  city: { yaw: -0.14, pitch: 0.24, distance: 4.4, lift: -0.26, zoom: 1 },
+  city: { yaw: -0.14, pitch: 0.2, distance: 4.4, lift: -0.26, zoom: 1 },
 };
 
 /** A part of the page, in CSS pixels. */
@@ -40,9 +40,7 @@ export interface View {
   /** Seconds. Stop the clock to stop all movement. */
   time: number;
   palette: Palette;
-  /** Grain size. The project's setting is `GRAIN`. */
-  grain?: number;
-  /** The most device pixels for each CSS pixel. */
+  /** The most drawn pixels for each CSS pixel. */
   sharpness?: number;
   /** Draw every nth grain, larger. For slow devices and small sizes. */
   stride?: number;
@@ -55,8 +53,8 @@ export interface View {
   field?: Field | undefined;
 }
 
-/** Chosen by the project owner: large enough to cover, so surfaces look smooth and detailed. */
-export const GRAIN = 2.2;
+/** The one grain size. The owner likes it as fine as it goes. The base below keeps surfaces closed. */
+export const GRAIN = 1.15;
 
 const COLUMNS = 1024;
 
@@ -69,7 +67,7 @@ uniform sampler2D posA, posB, lookA, lookB;
 uniform int cols, stride;
 uniform sampler2D field; uniform float parting;
 uniform vec4 place; uniform vec2 page; uniform vec4 quiet; uniform float spill, ground;
-out vec4 color;
+out vec4 color; out float width;
 vec3 flow(vec3 q) {
   return vec3(sin(q.y*2.7+q.z*1.9+time*.35), sin(q.z*2.3+q.x*3.1-time*.28), sin(q.x*2.9+q.y*2.1+time*.31));
 }
@@ -104,12 +102,12 @@ void main() {
   float g = eased(gathered*1.8-.8*rand.z);
   p = mix(normalize(rand-.5+.001)*(1.5+rand.x*2.)+n*.5, p, g);
   vec4 look = t>.2+.6*rand.z ? lb : la;
-  float loose = look.z>1.02 ? 1. : 0.;
-  p += n*(.002+.007*loose*(1.-look.w));
+  p += n*(.0015+.006*(1.-look.w));
   // In a larger canvas the edge crumbles, and its grains drift out over the page.
-  float reach = length(vec3(p.x,p.y*.74,max(0.,p.z)*.8)), rim = spill*smoothstep(.62,1.3,reach);
-  float dust = spill*step(.93,rand.z)*step(.7,reach), far = rand.x*rand.x*mix(.2+.8*rand.y,rand.x,dust);
-  float gone = max(dust, step(rand.y, rim*.92));
+  float reach = length(vec3(p.x,p.y*.6,max(0.,p.z)*.8)), rim = spill*smoothstep(.95,1.5,reach);
+  float dust = spill*step(.95,rand.z)*step(.78,reach), far = rand.x*rand.x*mix(.2+.8*rand.y,rand.x,dust);
+  // A beam of light stays straight.
+  float beam = step(.3,look.y)*step(look.w,.01), gone = max(dust, step(rand.y, rim*.92))*(1.-beam);
   vec3 away = normalize(vec3(p.x*1.1,p.y*.9,-.25)+(rand.yzx-.5)*vec3(1.1,1.1,.5));
   p += gone*(away*far*(dust>.5?2.6:1.5)+n*(.02+.1*far));
   vec3 e = seen(p);
@@ -138,20 +136,27 @@ void main() {
   hush = max(hush, step(ground, low+rand.x*rand.x*9.));
   float spark = step(.975,rand.y)*(1.-look.y);
   vec3 c = shade(clamp(look.x+spark*.22,0.,1.), look.y);
-  float noise = base>.5 ? 0. : (rand.y-.5)*mix(.2,.11,smoothstep(.1,.6,look.y));
+  float noise = base>.5 ? 0. : (rand.y-.5)*mix(.13,.08,smoothstep(.1,.6,look.y));
   float near = 4.4/max(.3,-e.z), size;
-  if (base>.5) size = 2.15*look.w*still*(1.-gone)*(1.-smoothstep(.15,.8,pushed))*(1.-hush);
-  else size = max(.5,look.z)*(.72+.42*rand.x*rand.x)*grain*mix(1.,.86+.5*step(.93,rand.z),m)*g*mix(1.,.24+.3*rand.y*rand.y,gone*min(1.,far*4.))*mix(1.,.5,rim)*(1.-.2*pushed)*(1.-hush);
+  if (base>.5) size = 2.6*look.w*still*(1.-gone)*(1.-rim)*(1.-smoothstep(.15,.8,pushed))*(1.-hush);
+  else size = max(.5,look.z)*(.72+.42*rand.x*rand.x)*grain*mix(1.,.86+.5*step(.93,rand.z),m)*g*mix(1.,.4+.35*rand.y*rand.y,gone*min(1.,far*4.))*mix(1.,.5,rim)*(1.-.2*pushed)*(1.-hush);
   size *= wide*dpr*near*sqrt(float(stride)/(base>.5?3.:1.));
   color = vec4(c*(1.+noise), min(1.,size*size));
-  gl_PointSize = max(1.,size);
+  gl_PointSize = width = max(1.,size);
   if (-e.z<.08||size<.05) gl_Position = vec4(2.,2.,2.,1.);
 }`;
 
 const FRAGMENT = `#version 300 es
 precision mediump float;
-in vec4 color; out vec4 o;
-void main() { vec2 d = gl_PointCoord-.5; if (dot(d,d)>.26) discard; o = vec4(color.rgb,1.); }`;
+in vec4 color; in float width; uniform float solid; out vec4 o;
+void main() {
+  // Smooth edges, and a grain smaller than a pixel fades instead of staying a hard dot.
+  float a = color.a*clamp((.5-length(gl_PointCoord-.5))*width+.5,0.,1.);
+  if (a<mix(.04,.5,solid)) discard;
+  // The base has no soft edge, or the page would shine through between two grains.
+  a = max(a,solid);
+  o = vec4(color.rgb*a,a);
+}`;
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 
@@ -240,7 +245,6 @@ export class SceneRenderer {
     angle,
     time,
     palette,
-    grain = GRAIN,
     stride = 1,
     sharpness = 3,
     place,
@@ -251,7 +255,8 @@ export class SceneRenderer {
     const { gl, canvas } = this;
     const [a, b] = [this.clouds.get(from), this.clouds.get(to)];
     if (!a || !b) return false;
-    const dpr = Math.min(devicePixelRatio || 1, sharpness);
+    // A plain screen shows two drawn pixels as one, or fine grain would turn into coarse dots.
+    const dpr = Math.min(Math.max(devicePixelRatio || 1, 2), sharpness);
     const w = Math.round(canvas.clientWidth * dpr);
     const h = Math.round(canvas.clientHeight * dpr);
     if (!w || !h || place?.width === 0 || place?.height === 0) return false;
@@ -274,6 +279,8 @@ export class SceneRenderer {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(this.program);
     gl.uniform4f(this.at('view'), yaw, mixed('pitch'), mixed('distance'), mixed('lift'));
     gl.uniform3f(this.at('frame'), fx, fx * aspect, 0);
@@ -296,7 +303,7 @@ export class SceneRenderer {
     gl.uniform1f(this.at('ground'), floor);
     gl.uniform1f(this.at('spill'), place ? 1 : 0);
     gl.uniform1f(this.at('parting'), field?.busy ? field.reach : 0);
-    const values = { morph: f, time, gathered, dpr, grain, wide: clamp(scale, 0.35, 2.2) };
+    const values = { morph: f, time, gathered, dpr, grain: GRAIN, wide: clamp(scale, 0.35, 2.2) };
     for (const [name, value] of Object.entries(values)) gl.uniform1f(this.at(name), value);
     for (const [name, hex] of Object.entries(palette)) gl.uniform3fv(this.at(name), rgb(hex));
     const textures = { posA: a.position, posB: b.position, lookA: a.look, lookB: b.look };
@@ -326,6 +333,7 @@ export class SceneRenderer {
       [0, stride],
     ] as const) {
       gl.uniform1f(this.at('base'), base);
+      gl.uniform1f(this.at('solid'), base);
       gl.uniform1i(this.at('stride'), every);
       gl.drawArrays(gl.POINTS, 0, Math.floor(a.count / every));
     }
