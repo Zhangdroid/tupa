@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.tsx",
     "./renderer": "./src/renderer.ts",
-    "./cloud": "./src/cloud.ts"
+    "./cloud": "./src/cloud.ts",
+    "./covers": "./src/covers.ts"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",

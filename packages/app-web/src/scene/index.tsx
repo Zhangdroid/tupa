@@ -29,6 +29,8 @@ interface Layer {
   current: Claim | undefined;
   shown: SceneName | undefined;
 }
+export { coverOf } from '@tupa/scenes/covers';
+
 const Context = createContext<Layer | null>(null);
 
 /** Records keep the scene as text. An unknown one, from a newer version, becomes the arch. */

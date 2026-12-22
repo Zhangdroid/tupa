@@ -5,7 +5,7 @@ import { Degrees, Living, skyOf } from '@tupa/app-web/moment';
 import { Faces } from '@tupa/app-web/parts';
 import { photoAddress, preparePhoto } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
-import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
+import { coverOf, sceneOf } from '@tupa/app-web/scene';
 import { useMemo, useState } from 'react';
 import { useNow } from '../app/clock';
 import { useFormats } from '../app/format';
@@ -15,7 +15,7 @@ import { deviceZone } from '../core/time';
 import { useTripWeather } from '../trip/greeting';
 import { useShared } from '../trip/shared';
 
-/** A trip as its photo. The one under way, or the nearest, is large and says what comes next. */
+/** A trip as its photo, or as a still picture of its scene. The one under way, or the nearest, is large and says what comes next. */
 export function Poster({ trip, feature = false }: { trip: TripSummary; feature?: boolean }) {
   const t = useTranslations();
   const formats = useFormats();
@@ -29,8 +29,7 @@ export function Poster({ trip, feature = false }: { trip: TripSummary; feature?:
     <article
       className="poster"
       data-feature={feature || undefined}
-      data-drawn={(feature && !shown) || undefined}
-      {...(!(feature && !shown) && { 'data-theme': 'dark' })}
+      data-theme="dark"
       ref={shared.ref}
       onPointerDown={() => photo && preparePhoto(photo)}
       onPointerEnter={() => photo && preparePhoto(photo)}
@@ -44,7 +43,11 @@ export function Poster({ trip, feature = false }: { trip: TripSummary; feature?:
           onError={() => setFailed(true)}
         />
       ) : (
-        feature && <SceneSlot scene={sceneOf(scene)} className="poster-scene" />
+        <img
+          className="poster-photo"
+          src={coverOf(sceneOf(scene), feature ? 'tall' : 'wide')}
+          alt=""
+        />
       )}
       <Link
         className="poster-link"

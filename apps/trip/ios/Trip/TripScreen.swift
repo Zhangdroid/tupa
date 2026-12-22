@@ -331,9 +331,11 @@ private struct DayTimeline: View {
 
   private func until(_ stop: Stop) -> String? {
     guard let end = stop.end else { return nil }
+    // It moves to the next line as a whole.
     return t(
       stop.endDay == stop.day ? "trip.until" : "trip.nextDay",
-      ["time": formats.clock(end.clock(in: stop.endTimeZone))])
+      ["time": formats.clock(end.clock(in: stop.endTimeZone))]
+    ).replacingOccurrences(of: " ", with: "\u{a0}")
   }
 }
 

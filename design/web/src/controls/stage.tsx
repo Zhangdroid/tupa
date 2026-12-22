@@ -18,6 +18,9 @@ export interface StageProps {
 
 /** How long one photo takes to become another, in milliseconds. */
 const PHOTO_FADE = 520;
+const changingPage = () =>
+  CSS.supports('selector(:active-view-transition)') &&
+  document.documentElement.matches(':active-view-transition');
 
 /**
  * Draws all glass on the page. Put one around the routes of an app, directly inside the body, and
@@ -47,7 +50,8 @@ export const Stage = ({ children, dock, photo = null, shade, className = '' }: S
     if (frame.lastChild === photo) return;
     const before = frame.childElementCount > 0;
     frame.append(photo);
-    if (!before) return;
+    // A page change brings its first photo along. One that loads later fades in.
+    if (!before && changingPage()) return;
     const fade = photo.animate([{ opacity: 0 }, { opacity: 1 }], calm() ? 1 : PHOTO_FADE);
     fade.onfinish = () => {
       while (frame.firstChild && frame.lastChild === photo && frame.firstChild !== photo)

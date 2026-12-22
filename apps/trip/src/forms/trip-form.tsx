@@ -99,7 +99,7 @@ export function TripForm({
 
   // Undefined follows the first place.
   const [chosenPhoto, setPhoto] = useState<WorldPhoto | null | undefined>(
-    trip ? (trip.record.payload.photo ?? null) : undefined,
+    trip?.record.payload.photo ?? (trip?.record.payload.drawn ? null : undefined),
   );
   const [chosenScene, setScene] = useState<SceneName | undefined>(
     trip && sceneOf(trip.record.payload.scene),
@@ -155,7 +155,8 @@ export function TripForm({
     const input = {
       title: title.trim() || suggested,
       scene,
-      photo,
+      // No answer yet is not a choice of the drawing.
+      photo: photo ?? chosenPhoto,
       details: {
         destination: inWords(first),
         destinations: all,

@@ -44,6 +44,8 @@
 }
 html {
   overflow-x: clip;
+  /* No elastic bounce: it moves the words, but not the glass and scenes on the canvas. */
+  overscroll-behavior-y: none;
   scroll-behavior: smooth;
   background: var(--t-page);
 }
@@ -123,6 +125,12 @@ svg.t-icon {
   inset: 0;
   overflow: clip;
   pointer-events: none;
+  animation: t-shade-in 0.3s ease-out;
+}
+@keyframes t-shade-in {
+  from {
+    opacity: 0;
+  }
 }
 .t-photo-shade > :first-child {
   position: absolute;
@@ -1111,10 +1119,10 @@ html:not(.t-gl) .t-droplet {
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
   backdrop-filter: blur(22px) saturate(1.5);
   box-shadow: 0 10px 34px rgb(0 0 0/0.18);
-  overscroll-behavior: contain;
 }
 .t-popup[data-ready] {
   overflow-y: auto;
+  overscroll-behavior: none;
   scrollbar-width: none;
 }
 /* Nothing reacts to the pointer while it is still opening. */
@@ -1687,7 +1695,7 @@ div.t-option[aria-selected='true'] {
 /* The body reaches the edges of the sheet, so nothing in it is cut off at the sides. */
 .t-sheet-body {
   overflow: hidden auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   margin: -6px -24px;
   padding: 6px 24px;
 }

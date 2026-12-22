@@ -4,7 +4,7 @@ import { useTranslations } from '@tupa/app-web/i18n';
 import { SyncNote } from '@tupa/app-web/parts';
 import { photoAddress } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
-import { SceneSlot } from '@tupa/app-web/scene';
+import { coverOf, sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import { Avatar } from '@tupa/app-web/settings';
 import { useMemo, useState } from 'react';
 import { useFormats } from '../app/format';
@@ -93,7 +93,7 @@ export function Home() {
 /** A finished trip steps back to one line with its photo. */
 function Past({ trip }: { trip: TripSummary }) {
   const formats = useFormats();
-  const { photo } = trip.record.payload;
+  const { photo, scene } = trip.record.payload;
   const [failed, setFailed] = useState(false);
   return (
     <Link to="/$tripId" params={{ tripId: trip.record.id }} search={{ view: 'plan' }}>
@@ -106,7 +106,7 @@ function Past({ trip }: { trip: TripSummary }) {
             onError={() => setFailed(true)}
           />
         ) : (
-          <Icon name="suitcase" />
+          <img src={coverOf(sceneOf(scene), 'wide')} alt="" loading="lazy" data-drawn />
         )}
       </span>
       <span>

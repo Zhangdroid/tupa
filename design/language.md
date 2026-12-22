@@ -67,7 +67,9 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 
 - **Owner.** Trip uses real photos as backgrounds. Another app may do so when its content is a real place or thing. Tupa's own pages keep the grain picture.
 - Show the person's own photo first, then one from a photo service, then the grain picture. The page is complete with each of them, also offline.
-- A photo or the grain picture, never both on one screen.
+- A photo or the living grain picture, never both on one screen.
+- The shade under the words comes in together with the photo. It never appears after the photo is in place.
+- In a row of photo cards, one without a photo shows a still picture of its scene, from `coverOf`. It has the same frame, shade and light words as the others, so it never looks unfinished.
 - A photo fills the whole page behind the content, or a band from edge to edge. No frame, tint, blur or collage. It shows the place itself, not a mood.
 - Words on it are light in both schemes. They stand at the bottom on a shade of the dark page color that fades out upwards, and a weaker shade lies behind the toolbar. Put `data-theme="dark"` on these parts. Cards and glass over the photo keep the scheme of the person.
 - Every word reaches 4.5:1 at the brightest spot behind it. Check with a pale photo, such as snow or a midday sky.
@@ -135,6 +137,16 @@ One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy
 - Choose the main words again in each language. Do not mark the translation of the English ones by habit.
 - Put the main words between asterisks in the text, and use `<Headline of>` or `<Words of>`.
 
+### Nothing cut off
+
+**Owner.** Text on a card, tile, button or poster is never cut off with “…”. Someone should not have to open a card to read it.
+
+- Write our own words short enough for the narrowest card, in every language. “None yet” fits where “Keep the maybes here” does not. If a hint needs a sentence, it belongs on the page behind the card.
+- Let words that a person wrote wrap to another line, and let the card grow. Leave a line out before you cut it.
+- Shorten a number by its form, such as €1.1K, never by cutting it.
+- Three places may cut: a toolbar title whose full text stands on the same page, a long text that opens in full with one tap, and what someone types in a field of one line.
+- Before you show a card, fill it with the longest real text at 390 and 1280 pixels in English and Chinese, and also empty.
+
 ## Motion
 
 - **Owner.** Moving between pages is a natural transition, never a hard cut. What both pages share, such as the logo, the ground and the toolbar, stays where it is. The old words fade out in 0.14 s. The new ones fade in over 0.3 s and glide 28 pixels without a bounce: from the right when going deeper, from the left when going back, and not at all between pages of the same depth.
@@ -144,6 +156,7 @@ One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy
 - Things that people use all day move the least. Save the surprise for one moment on a page, see [small details](#small-details).
 - **Owner.** Everything that switches uses the shared controls with their motion. A switch that jumps is unfinished.
 - **Owner.** Whatever changes the height of a sheet or a card, its edge moves smoothly, what lies below glides along and what is new fades in. `Sheet`, `Card` and `Grow` do this by themselves, so never build your own panel and never fix a height to hide a jump.
+- **Owner.** Everything on a page moves as one. Words never leave their card and a picture never leaves its ground, also at the edge of a scroll. On the web the page, sheets and every other scrolling part stop at the edge without an elastic bounce: `overscroll-behavior: none`. The shared controls do this for the page and for sheets. An app sets it on each scrolling part of its own.
 - **Owner.** Models that show an idea move a little, to show what they mean. They must run smoothly, without flicker or stray shadows, also under the pointer.
 - **Owner.** Inputs and checkboxes have no directional wipes. Nothing reacts to the pointer while it is still opening.
 - With reduced motion, everything still works. Pages change with a fade of 0.12 s and nothing glides.
