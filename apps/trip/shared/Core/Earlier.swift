@@ -13,14 +13,21 @@ public struct EarlierLibrary: Sendable {
   public private(set) var unreadable = 0
   /// What the person called themselves, to find them among the travelers.
   public private(set) var name = ""
+  /// The currency to settle in, for trips that do not say.
+  private(set) var settleCurrency: String?
 
   private static let profile = "00000000-0000-7000-8000-000000000001"
 
   init(_ documents: [String: Data]) {
-    struct Profile: Decodable { var name: String? }
+    struct Profile: Decodable {
+      var name: String?
+      var settleCurrency: String?
+    }
     for (id, data) in documents.sorted(by: { $0.key < $1.key }) {
       if id == Self.profile {
-        name = (try? JSONDecoder().decode(Profile.self, from: data))?.name ?? ""
+        let profile = try? JSONDecoder().decode(Profile.self, from: data)
+        name = profile?.name ?? ""
+        settleCurrency = profile?.settleCurrency
       } else if let trip = try? JSONDecoder().decode(EarlierTrip.self, from: data) {
         trips.append(trip)
       } else {
@@ -67,6 +74,12 @@ public struct EarlierTrip: Decodable, Sendable, Identifiable {
   struct Traveler: Decodable, Sendable {
     let id: UUID
     let name: String
+    let emoji: String?
+  }
+  /// What one unit of a currency was worth on a day. Keys look like `JPY-USD-2027-03-27`.
+  struct Rate: Decodable, Sendable {
+    let rate: Decimal
+    let source: String
   }
   struct Destination: Decodable, Sendable {
     let name: String
@@ -126,6 +139,8 @@ public struct EarlierTrip: Decodable, Sendable, Identifiable {
   let currency: String?
   let scene: String?
   let undated: Bool?
+  let settleCurrency: String?
+  let rates: [String: Rate]?
   let destinations: [Destination]?
 }
 
@@ -163,8 +178,8 @@ extension EarlierTrip.Stop {
     default: .activity
     }
   }
-  /// What has no field of its own any more goes at the end of the notes.
-  fileprivate var allNotes: String? {
+  /// An idea has no fields for a booking, so its details go at the end of the notes.
+  fileprivate var ideaNotes: String? {
     let cost = price.map { "\(priceCurrency ?? "") \($0)" }
     let rest = [carrier, provider, room, cost].compactMap { text($0) }.joined(separator: " · ")
     return text([notes, rest].compactMap { text($0, max: 8192) }.joined(separator: "\n"), max: 8192)
@@ -203,11 +218,19 @@ extension EarlierTrip {
   }
 
   /// Everything in the trip. The header comes first.
-  fileprivate func records(me name: String) -> [NewRecord] {
+  fileprivate func records(me name: String, settleIn fallback: String?) -> [NewRecord] {
     var header = TripInput(
       title: text(title) ?? text(city) ?? "Trip", details: details,
       scene: scene.flatMap(SceneChoice.init) ?? .arch
     ).payload()
+    // An empty currency means that this trip settles in the original ones.
+    if let target = code(settleCurrency ?? fallback, length: 3) {
+      var details = header["tripV1"]?.object ?? [:]
+      details["settleCurrency"] = .string(target)
+      let typed = typedRates(to: target)
+      details["rates"] = typed.isEmpty ? nil : .object(typed)
+      header["tripV1"] = .object(details)
+    }
     header["earlierId"] = .string(id.uuidString.lowercased())
     var records = [NewRecord(type: "tupa.trip", payload: header)]
 
@@ -217,16 +240,16 @@ extension EarlierTrip {
         == .orderedSame
     }
     var people: [UUID: String] = [:]
-    func add(_ id: UUID, _ name: String?) {
+    func add(_ id: UUID, _ name: String?, _ emoji: String? = nil) {
       guard people[id] == nil else { return }
       let record = uuid7()
       people[id] = record
-      records.append(
-        NewRecord(
-          type: "tupa.participant", payload: ["name": .string(text(name) ?? "?")], id: record))
+      var payload: Payload = ["name": .string(text(name) ?? "?")]
+      payload["emoji"] = emoji.flatMap { $0.count == 1 ? .string($0) : nil }
+      records.append(NewRecord(type: "tupa.participant", payload: payload, id: record))
     }
-    if let own { add(own.id, own.name) }
-    for traveler in travelers ?? [] { add(traveler.id, traveler.name) }
+    if let own { add(own.id, own.name, own.emoji) }
+    for traveler in travelers ?? [] { add(traveler.id, traveler.name, traveler.emoji) }
     let costs = (expenses ?? []).filter {
       code($0.currency, length: 3) != nil && minor($0.amount, $0.currency) > 0
     }.sorted { $0.date < $1.date }
@@ -235,6 +258,21 @@ extension EarlierTrip {
     records += (items ?? []).map { stop($0, people) }
     records += (ideas ?? []).map(idea)
     return records + money(costs, people)
+  }
+
+  /// Rates that were looked up can be looked up again. The first Trip kept one for each day, and the
+  /// latest one stays.
+  private func typedRates(to target: String) -> Payload {
+    var result: Payload = [:]
+    for (key, rate) in (rates ?? [:]).sorted(by: { $0.key < $1.key })
+    where rate.source == "Manual" && rate.rate > 0 {
+      let parts = key.split(separator: "-", maxSplits: 2).map(String.init)
+      guard parts.count == 3, parts[1] == target, let from = code(parts[0], length: 3) else {
+        continue
+      }
+      result[from] = .double(NSDecimalNumber(decimal: rate.rate).doubleValue)
+    }
+    return result
   }
 
   private func stop(_ stop: Stop, _ people: [UUID: String]) -> NewRecord {
@@ -258,7 +296,15 @@ extension EarlierTrip {
     itinerary["kind"] = .string(kind.rawValue)
     itinerary["timeZone"] = .string(zone.identifier)
     itinerary["place"] = text(stop.location).map(JSON.string)
-    itinerary["notes"] = stop.allNotes.map(JSON.string)
+    itinerary["notes"] = text(stop.notes, max: 8192).map(JSON.string)
+    itinerary["carrier"] = text(stop.carrier).map(JSON.string)
+    itinerary["provider"] = text(stop.provider).map(JSON.string)
+    itinerary["room"] = text(stop.room).map(JSON.string)
+    if let price = stop.price, let currency = code(stop.priceCurrency ?? currency, length: 3),
+      case let minor = minor(price, currency), minor > 0
+    {
+      itinerary["price"] = ["minor": .int(minor), "currency": .string(currency)]
+    }
     var payload: Payload = [
       "title": .string(text(stop.title) ?? text(stop.location) ?? "?"),
       "start": .string(stop.date.instant), "itineraryV1": .object(itinerary),
@@ -274,7 +320,7 @@ extension EarlierTrip {
       "kind": .string(stop.newKind.rawValue),
     ]
     payload["notes"] = text(
-      [text(stop.location), stop.allNotes].compactMap(\.self).joined(separator: "\n"), max: 8192
+      [text(stop.location), stop.ideaNotes].compactMap(\.self).joined(separator: "\n"), max: 8192
     ).map(JSON.string)
     if let position = position(stop.latitude, stop.longitude) {
       payload["location"] = ["lat": .double(position.0), "lng": .double(position.1)]
@@ -358,7 +404,7 @@ extension RecordStore {
   public func bring(_ library: EarlierLibrary) throws -> Int {
     let trips = missing(from: library)
     for trip in trips {
-      let records = trip.records(me: library.name)
+      let records = trip.records(me: library.name, settleIn: library.settleCurrency)
       try createZone("Trip", header: records[0], more: Array(records.dropFirst()))
     }
     return trips.count
