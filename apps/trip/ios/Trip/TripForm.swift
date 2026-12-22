@@ -120,7 +120,7 @@ struct TripForm: View {
     }
     .presentationDetents(
       // With a larger size on offer, the sheet would take it as soon as the keyboard opens.
-      plan != nil ? [.large] : typingPlace ? [Self.small] : [Self.medium, .large],
+      plan != nil ? [.large] : detent == Self.small ? [Self.small] : [Self.medium, .large],
       selection: $detent
     )
     .onChange(of: typingPlace) {
