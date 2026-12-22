@@ -41,6 +41,7 @@ struct TripForm: View {
   /// The place that the name of the trip spoke of. It follows the name until someone chooses one.
   @State private var guessed: TripDestination?
   @State private var pinned = false
+  @State private var scrolled = false
   @State private var searchesPhotos = false
   @State private var photoQuery = ""
   @State private var foundNone = false
@@ -134,6 +135,11 @@ struct TripForm: View {
         .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
         .ignoresSafeArea(edges: .top)
         .onScrollGeometryChange(for: Bool.self) {
+          $0.contentOffset.y + $0.contentInsets.top > 20
+        } action: { _, now in
+          withAnimation(reduceMotion ? nil : .smooth(duration: 0.24)) { scrolled = now }
+        }
+        .onScrollGeometryChange(for: Bool.self) {
           $0.contentOffset.y + $0.contentInsets.top > 110
         } action: { _, now in
           withAnimation(reduceMotion ? nil : .smooth(duration: 0.24)) { pinned = now }
@@ -185,7 +191,8 @@ struct TripForm: View {
     }
     .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 12)
     .background {
-      if pinned {
+      // The photo moves under the title as soon as it scrolls.
+      if scrolled {
         Rectangle().fill(.ultraThinMaterial)
           .mask {
             LinearGradient(

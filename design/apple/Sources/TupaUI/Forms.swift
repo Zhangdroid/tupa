@@ -35,6 +35,7 @@
     public var body: some View {
       NavigationStack {
         content
+          .scrollEdgeEffectStyle(.soft, for: .top)
           .toolbarTitleDisplayMode(.inline)
           .toolbar {
             ToolbarItem(placement: .principal) {
@@ -99,6 +100,7 @@
         .font(tupaFont(17))
         .foregroundStyle(.ink)
         .scrollContentBackground(.hidden)
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .scrollDismissesKeyboard(.interactively)
         // Above the keyboard it is always in view, and it moves nothing in the form.
         .safeAreaInset(edge: .bottom, spacing: 0) {

@@ -41,6 +41,20 @@
       }
     }
 
+    /// The same for buttons below something that scrolls.
+    public func scrolls<Bar: View>(above bar: Bar) -> some View {
+      VStack(spacing: 0) {
+        mask {
+          VStack(spacing: 0) {
+            Color.black.ignoresSafeArea(edges: .top)
+            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+              .frame(height: 20)
+          }
+        }
+        bar
+      }
+    }
+
     /// The parts of a screen that has just opened come in one after another.
     public func arrives(_ order: Int) -> some View { modifier(Arrival(order: order)) }
   }
