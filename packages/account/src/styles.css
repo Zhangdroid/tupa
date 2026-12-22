@@ -2,36 +2,98 @@
   min-height: 100vh;
   min-height: 100svh;
   display: grid;
+}
+.ta-side {
+  display: grid;
   align-content: center;
   justify-items: center;
-  gap: 32px;
   padding: 32px 24px;
 }
+/* A night scene in both color schemes, so the light in the picture glows. */
 .ta-artwork {
-  width: min(100%, 520px);
+  position: relative;
+  overflow: clip;
+  margin: 10px 10px 0;
+  height: clamp(200px, 36svh, 340px);
+  border-radius: 34px;
+  background: #0a1022;
+}
+.ta-page[data-artwork] {
+  grid-template-rows: auto 1fr;
+}
+.ta-page[data-artwork] .ta-side {
+  align-content: start;
+}
+@media (min-width: 900px) {
+  .ta-page[data-artwork] {
+    grid-template: 1fr / minmax(0, 1.2fr) minmax(440px, 1fr);
+  }
+  .ta-page[data-artwork] .ta-side {
+    align-content: center;
+    padding: 48px;
+  }
+  .ta-artwork {
+    margin: 16px 0 16px 16px;
+    height: auto;
+    border-radius: 40px;
+  }
 }
 .ta-form {
   width: min(100%, 380px);
+}
+.ta-form,
+.ta-form form {
   display: grid;
   gap: 4px;
 }
+/* The parts of a step arrive one after the other. */
+.ta-form > *,
+.ta-form form > * {
+  animation: ta-arrive 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.ta-form form {
+  animation: none;
+}
+.ta-form > :nth-child(2),
+.ta-form form > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+.ta-form > :nth-child(3),
+.ta-form form > :nth-child(3) {
+  animation-delay: 0.12s;
+}
+.ta-form > :nth-child(n + 4),
+.ta-form form > :nth-child(n + 4) {
+  animation-delay: 0.18s;
+}
+@keyframes ta-arrive {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ta-form > *,
+  .ta-form form > * {
+    animation: none;
+  }
+}
 .ta-form header {
   display: grid;
-  gap: 8px;
-  margin-bottom: 20px;
+  gap: 10px;
+  margin-bottom: 24px;
 }
 .ta-form h1 {
-  font-size: clamp(28px, 7vw, 34px);
+  font-size: clamp(30px, 8vw, 40px);
   font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 .ta-form header p,
 .ta-server,
 .ta-sign-out p {
   color: var(--t-muted);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
   text-wrap: pretty;
 }

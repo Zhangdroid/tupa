@@ -209,6 +209,9 @@ importers:
       '@tupa/controls':
         specifier: workspace:*
         version: link:../../design/web
+      '@tupa/scenes':
+        specifier: workspace:*
+        version: link:../../design/scenes
       '@tupa/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas

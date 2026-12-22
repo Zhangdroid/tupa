@@ -6,9 +6,6 @@
   grid-template-columns: 100%;
   gap: 28px;
 }
-.a-settings .t-card {
-  grid-column: auto;
-}
 .a-settings h1 {
   font-size: 34px;
   font-weight: 720;

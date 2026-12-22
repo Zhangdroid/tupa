@@ -15,7 +15,7 @@ object TupaTokens {
     val Ink = Pair(light = Color(0xFF16211E), dark = Color(0xFFF3F1E9))
     val OnInk = Pair(light = Color(0xFFFBF9F3), dark = Color(0xFF17201D))
     val Muted = Pair(light = Color(0xFF434E4A), dark = Color(0xFFC3C8C1))
-    val Page = Pair(light = Color(0xFFDCDFDA), dark = Color(0xFF111615))
+    val Page = Pair(light = Color(0xFFEBECE7), dark = Color(0xFF0F1312))
     val Accent = Pair(light = Color(0xFF16211E), dark = Color(0xFFF3F1E9))
     val OnAccent = Pair(light = Color(0xFFFBF9F3), dark = Color(0xFF17201D))
     val AccentText = Pair(light = Color(0xFF16211E), dark = Color(0xFFF3F1E9))

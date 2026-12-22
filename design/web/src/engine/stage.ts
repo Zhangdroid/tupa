@@ -6,10 +6,11 @@ import {
   isDark,
   type Material,
   materials,
+  rgb,
   setDark,
   type Shape,
 } from './materials';
-import { calm, clamp, onSpringStart, Spring, stepSprings } from './motion';
+import { clamp, onSpringStart, Spring, stepSprings } from './motion';
 
 /*
  * The stage owns the frame loop. Controls register functions that describe their glass for the
@@ -17,7 +18,6 @@ import { calm, clamp, onSpringStart, Spring, stepSprings } from './motion';
  * one stage per document. Nothing here touches the DOM until it starts, so the server can load it.
  */
 
-export type BackdropName = keyof typeof tokens.backdrop;
 export type Scheme = 'light' | 'dark' | 'system';
 /** Glass inside a modal sheet is drawn separately, on top of the page. */
 export type Layer = 'page' | 'sheet';
@@ -61,12 +61,8 @@ let inFrame = false;
 let awakeUntil = 0;
 let last = 0;
 let time = 8;
-let drift = 0;
-let lastUse = 0;
-let lastScroll = -1;
 let slow = 0;
 let fast = 0;
-let backdrop: BackdropName = 'mist';
 let photo: HTMLCanvasElement | ImageBitmap | null = null;
 
 export const wake = (ms = 120) => {
@@ -80,10 +76,7 @@ export const wake = (ms = 120) => {
 };
 onSpringStart(() => wake());
 
-const used = () => {
-  lastUse = performance.now();
-  wake(650);
-};
+const used = () => wake(650);
 
 const register = <T>(set: Set<T>, value: T): Remove => {
   set.add(value);
@@ -197,21 +190,19 @@ const collectElements = (layer: Layer, wanted: (kind: GlassKind) => boolean) =>
     .map(([element, { kind }]) => cutOff(element, elementGlass(element, kind)))
     .filter(isItem);
 
-const describe = (root: HTMLElement, rippling: boolean): Frame => {
+const describe = (root: HTMLElement): Frame => {
   const angle = -2.16 + (pointer.x / innerWidth - 0.5) * 0.9;
   const menu = [...menus].find((item) => item.isLive());
   const menuGlass = [...menus].map((item) => item.glass()).find((items) => items.length) ?? [];
   const sheet = [...sheets].find((item) => item.element.open);
   const hasSize = (item: GlassItem) => item.s[0]![2] > 0;
   return {
-    t: time,
     dark: isDark(),
     scroll: scrollY,
     px: pointer.x,
     py: pointer.y,
     lx: Math.cos(angle),
     ly: Math.sin(angle),
-    backDirty: drift > 0 || rippling || scrollY !== lastScroll,
     main: root,
     dockRoot: dock?.root,
     panels: [
@@ -255,25 +246,20 @@ function frame(timestamp: number) {
   const dt = clamp(elapsed / 1000, 0.001, 0.1);
   last = timestamp;
   const moving = stepSprings(dt);
-  const drifting = !calm() && timestamp - lastUse < 4500 && scrollY < innerHeight * 3;
-  drift = calm() ? 0 : drift + ((drifting ? 1 : 0) - drift) * Math.min(1, dt * 1.4);
-  if (drift < 0.02) drift = 0;
-  time += dt * drift * 0.55;
-  const rippling = Glass.tick(dt);
+  time += dt * 0.55;
   setDark(prefersDark());
   for (const callback of frameCallbacks) callback(dt);
   const animating = document.getAnimations().some((animation) => animation.playState === 'running');
   if (Glass.ok) {
-    Glass.render(describe(main, rippling));
-    lastScroll = scrollY;
+    Glass.render(describe(main));
   } else {
     // Without WebGL these two still position their elements.
     dock?.glass();
     for (const menu of menus) menu.glass();
   }
-  if (moving || rippling) watchSpeed(elapsed);
+  if (moving) watchSpeed(elapsed);
   inFrame = false;
-  if (moving || rippling || animating || drift > 0 || performance.now() < awakeUntil) {
+  if (moving || animating || performance.now() < awakeUntil) {
     request = requestAnimationFrame(frame);
   }
 }
@@ -288,7 +274,7 @@ export const prefersDark = () => {
 const applyScheme = () => {
   setDark(prefersDark());
   if (Glass.ok) {
-    paintBackdrop();
+    paintBehind();
     Glass.size();
   }
   for (const listener of schemeListeners) listener();
@@ -309,18 +295,17 @@ export const onSchemeChange = (listener: () => void): Remove => {
   };
 };
 
-/* Backdrop */
-const paintBackdrop = () => {
+/* What is behind the page */
+const paintBehind = () => {
   document.documentElement.toggleAttribute('data-photo', Boolean(photo));
   if (!Glass.ok) return;
   if (photo) Glass.photo(photo);
-  else Glass.palette(tokens.backdrop[backdrop][prefersDark() ? 'dark' : 'light']);
+  else Glass.page(rgb(tokens.color.page[prefersDark() ? 'dark' : 'light']));
 };
-/** Shows a backdrop from tokens.json, or a photo in its place. */
-export const setBackdrop = (name: BackdropName, image: typeof photo = null) => {
-  backdrop = name;
+/** Shows a photo behind the page instead of the plain page color. */
+export const setPhoto = (image: typeof photo) => {
   photo = image;
-  paintBackdrop();
+  paintBehind();
   wake();
 };
 
@@ -346,13 +331,6 @@ const listen = (root: HTMLElement, signal: AbortSignal) => {
         addEventListener('pointerup', release);
         addEventListener('pointercancel', release);
       }
-      const onBackdrop = !target.closest(
-        'button,a,input,textarea,label,.t-card,.t-segmented,.t-dock,dialog',
-      );
-      if (onBackdrop && !calm()) {
-        Glass.ripple(event.clientX, event.clientY + scrollY);
-        wake(1700);
-      }
     },
     { capture: true, signal },
   );
@@ -371,7 +349,6 @@ const listen = (root: HTMLElement, signal: AbortSignal) => {
   addEventListener(
     'scroll',
     () => {
-      lastUse = performance.now();
       wake(160);
     },
     // Captured, because a scrolling element inside the page does not bubble its event.
@@ -396,8 +373,6 @@ export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
   const html = document.documentElement;
   const controller = new AbortController();
   pointer.x = innerWidth * 0.3;
-  lastUse = performance.now();
-  lastScroll = -1;
   listen(root, controller.signal);
   if (Glass.init(canvases)) html.classList.add('t-gl');
   applyScheme();

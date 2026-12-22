@@ -1,47 +1,13 @@
-.th-doorway {
-  display: block;
-  width: 128px;
-  overflow: visible;
+.th-scene {
+  position: absolute;
+  inset: 0;
 }
-.th-light,
-.th-glow,
-.th-path {
-  transition:
-    transform 1.1s cubic-bezier(0.3, 1, 0.4, 1),
-    opacity 1.1s ease-out;
+/* Larger than its panel, so the wall and the sea run past the edges. */
+.ta-artwork .th-scene {
+  inset: -18% -26% -20%;
 }
-/* The light widens from the middle, like a pair of doors. */
-.th-light {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-  transform: scaleX(var(--open));
-}
-.th-path {
-  transform-origin: 50px 69px;
-  transform: scaleX(var(--open));
-  opacity: calc(0.4 + var(--open) * 0.6);
-}
-.th-glow {
-  opacity: var(--open);
-}
-.th-setup h1:focus {
+.ta-form h1:focus {
   outline: none;
-}
-/* The mark is narrow, so everything above the form is centered under it. */
-.ta-page .ta-form header {
-  text-align: center;
-  justify-items: center;
-}
-.ta-page .ta-form header p {
-  text-wrap: balance;
-}
-.ta-page .ta-artwork {
-  display: grid;
-  justify-items: center;
-}
-.th-form {
-  display: grid;
-  gap: 4px;
 }
 .th-hint,
 .th-pairing p {
@@ -50,7 +16,7 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
-.th-form .t-checkbox {
+.ta-form form .t-checkbox {
   margin-bottom: 4px;
 }
 .th-start {
@@ -72,25 +38,12 @@
   background: var(--t-recess);
   overflow-wrap: anywhere;
 }
-.th-link {
-  justify-self: center;
-  display: grid;
-  place-items: center;
-  min-height: 50px;
-  padding: 0 28px;
-  border-radius: 25px;
-  background: var(--t-ink);
-  color: var(--t-on-ink);
-  font-weight: 600;
-  text-decoration: none;
-}
 
 .th-pairing {
   display: grid;
-  justify-items: center;
+  justify-items: start;
   gap: 14px;
-  padding: 14px 0 18px;
-  text-align: center;
+  padding: 4px 0 18px;
 }
 /* Always light, because many scanners do not read an inverted code. */
 .th-code {
@@ -120,16 +73,32 @@
 .th-home {
   width: min(100%, 560px);
   margin: 0 auto;
-  padding: max(56px, 9vh) 20px 64px;
+  padding: 20px 16px 64px;
   display: grid;
   gap: 20px;
 }
 .th-home > * {
   grid-column: 1;
 }
+/* The greeting has its own side, because grain behind text is hard to read. */
+.th-home header {
+  position: relative;
+  overflow: clip;
+  min-height: 210px;
+  padding: 28px;
+  display: grid;
+  align-content: end;
+  border-radius: 34px;
+  background: #0a1022;
+  color: #f3f1e9;
+}
+.th-home header .th-scene {
+  inset: -14% -6% -14% 42%;
+}
 .th-home h1 {
-  font-size: clamp(30px, 8vw, 38px);
-  line-height: 1.2;
+  width: 46%;
+  font-size: clamp(26px, 7vw, 36px);
+  line-height: 1.15;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
@@ -169,10 +138,6 @@
   padding: 12px 0 20px;
   text-align: center;
 }
-.th-empty .th-doorway {
-  width: 92px;
-  margin-bottom: 14px;
-}
 .th-empty h2 {
   font-size: 19px;
 }
@@ -181,10 +146,12 @@
   color: var(--t-muted);
 }
 @media (prefers-reduced-motion: reduce) {
-  .th-light,
-  .th-glow,
-  .th-path,
   .th-apps a {
     transition: none;
   }
+}
+.t-sheet .th-pairing {
+  justify-items: center;
+  padding-top: 14px;
+  text-align: center;
 }

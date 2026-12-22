@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { WelcomePage } from '@tupa/account/react';
 import { useEffect } from 'react';
-import { Doorway } from '../doorway';
 import { useMessages } from '../messages';
+import { Picture } from '../picture';
 
 export const Route = createFileRoute('/pair')({ component: Pair });
 
@@ -13,14 +14,11 @@ function Pair() {
     history.replaceState(history.state, '', '/pair');
   }, []);
   return (
-    <div className="ta-page th-setup">
-      <Doorway open={0.35} />
-      <div className="ta-form">
-        <header>
-          <h1>{text.pairTitle}</h1>
-          <p>{text.pairIntro}</p>
-        </header>
-      </div>
-    </div>
+    <WelcomePage artwork={<Picture scene="arch" />}>
+      <header>
+        <h1>{text.pairTitle}</h1>
+        <p>{text.pairIntro}</p>
+      </header>
+    </WelcomePage>
   );
 }
