@@ -57,9 +57,9 @@ struct SightView: View {
     VStack(alignment: .leading, spacing: 10) {
       if let sight, sight.photo != nil || sight.summary != nil {
         if let photo = sight.photo {
-          ZoomPhoto(
-            photo.url, size: CGSize(width: photo.width, height: photo.height), ratio: 16 / 9,
-            radius: 18, label: stop.title, close: t("common.close"), credit: credit(sight))
+          WebPicture(photo.url).aspectRatio(16 / 9, contentMode: .fit)
+            .background(.field)
+            .clipShape(.rect(cornerRadius: 18, style: .continuous))
         }
         if let summary = sight.summary {
           Text(summary.text).font(tupaFont(15, relativeTo: .subheadline)).lineLimit(4)
