@@ -107,7 +107,8 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - **Owner.** A bar of pages is only for parts of an app that people switch between all the time. Without them, `Dock` shows only the plus.
 - **Owner.** Nothing jumps. Loading, choosing or an error never moves the neighbors, and a card that changes height does it smoothly.
 - Deleting for good and signing out need a long press. Everything else that removes something offers undo.
-- Check 390, 1280 × 640 and 1440 pixels.
+- **Owner.** Every screen fits every size people have: a phone, a MacBook and a very large screen. Look at each one, not only the first. `pnpm check:screens` opens them all from 360 × 640 to 2560 × 1300.
+- A part that stands still while the page scrolls is never taller than the window. Its text and actions come first, and the picture takes what is left.
 
 ## Text
 
@@ -174,7 +175,7 @@ One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy
 1. Cover the logo. Could this only be Tupa?
 2. Where is the light, and what does it mean?
 3. Does every line, shape and color come from this guide?
-4. Is it finished in light, dark, on a phone and in Chinese?
+4. Is every screen finished on a phone, a MacBook and a very large screen, in light and dark, in English and Chinese, with a photo and without one?
 5. Does moving in and out of it feel natural, and still work with reduced motion?
 6. Which small detail would make someone smile, and is it true?
 7. Read only the strong words. Do they carry the message?

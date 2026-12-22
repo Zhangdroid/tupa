@@ -18,12 +18,14 @@
     "cloud:roundtrip": "node scripts/verify/roundtrip.mjs",
     "build": "node scripts/build.mjs",
     "build:web": "node scripts/build-web.mjs",
+    "check:screens": "node scripts/verify/screens.mjs",
     "new-app": "node scripts/new-app/create.mjs",
     "design:tokens": "node design/tokens/build.ts",
     "design:preview": "pnpm --filter @tupa/controls-preview dev"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "playwright-core": "1.63.0",
     "typescript": "^7.1.2",
     "vite-plus": "^1.11.1"
   },

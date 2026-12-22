@@ -1,0 +1,182 @@
+// These functions run inside the page, so each one stands alone.
+
+/**
+ * Finds words that do not fit. `end` says that the page is scrolled to its end, where nothing may
+ * stay hidden under what floats.
+ */
+export function findProblems({ end = false } = {}) {
+  const problems = [];
+  const add = (rule, element, detail) => {
+    const text = (element.innerText || element.textContent || '').trim().replaceAll(/\s+/g, ' ');
+    problems.push({ rule, text: text.slice(0, 60), detail });
+  };
+  const styles = new Map();
+  const style = (element) => {
+    if (!styles.has(element)) styles.set(element, getComputedStyle(element));
+    return styles.get(element);
+  };
+  const parents = (element) => {
+    const list = [];
+    for (let at = element; at && at !== document.documentElement; at = at.parentElement) list.push(at);
+    return list;
+  };
+  // A sheet covers the page, so only the sheet counts.
+  const scope = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
+  const [width, height] = [innerWidth, innerHeight];
+
+  if (document.documentElement.scrollWidth > width + 1)
+    problems.push({
+      rule: 'Wider than the screen',
+      text: document.title,
+      detail: `${document.documentElement.scrollWidth - width} pixels too wide`,
+    });
+
+  const words = [];
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const element = node.parentElement;
+    if (!node.data.trim() || /^(SCRIPT|STYLE|TITLE)$/.test(element.tagName)) continue;
+    if (element.closest('svg, [inert], details:not([open]) > :not(summary)')) continue;
+    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const boxes = [...range.getClientRects()].filter((box) => box.width > 1 && box.height > 1);
+    if (!boxes.length) continue;
+    const up = parents(element);
+    // For screen readers only.
+    if (up.some((one) => one.offsetWidth <= 1 && one.offsetHeight <= 1)) continue;
+    words.push({ node, element, boxes, up });
+  }
+
+  const pinned = (up) => up.find((one) => /fixed|sticky/.test(style(one).position));
+  const titles = [...document.querySelectorAll('h1')].map((title) => title.textContent);
+  for (const { node, element, boxes, up } of words) {
+    // A toolbar may shorten the title that stands in full on the page.
+    const mayCut =
+      element.closest('[data-may-cut], input, textarea') ||
+      (pinned(up) && titles.some((title) => title.includes(node.data.trim())));
+    for (const parent of up) {
+      const { overflowX, overflowY, textOverflow, webkitLineClamp } = style(parent);
+      if (overflowX === 'visible' && overflowY === 'visible') continue;
+      const box = parent.getBoundingClientRect();
+      const scrollsX = /auto|scroll/.test(overflowX);
+      const scrollsY = /auto|scroll/.test(overflowY);
+      const isShort =
+        (textOverflow === 'ellipsis' && parent.scrollWidth > parent.clientWidth + 1) ||
+        (webkitLineClamp !== 'none' && parent.scrollHeight > parent.clientHeight + 2);
+      const isCut = boxes.some(
+        (word) =>
+          (!scrollsX && (word.right > box.right + 1.5 || word.left < box.left - 1.5)) ||
+          (!scrollsY && word.bottom > box.bottom + word.height * 0.3),
+      );
+      if ((isShort || isCut) && !mayCut) {
+        add('Cut off', element);
+        break;
+      }
+      if (scrollsX || scrollsY) break;
+    }
+  }
+
+  // Something pinned that is taller than the screen never shows its end.
+  const tall = new Set();
+  for (const { up } of words) {
+    const one = pinned(up);
+    if (!one || tall.has(one) || one.closest('dialog')) continue;
+    tall.add(one);
+    const { position, top, overflowY } = style(one);
+    if (/auto|scroll/.test(overflowY)) continue;
+    const from = position === 'sticky' ? parseFloat(top) || 0 : one.getBoundingClientRect().top;
+    if (position === 'sticky' && top === 'auto') continue;
+    const over = Math.round(from + one.offsetHeight - height);
+    if (over > 1) add('Stands still but does not fit', one, `${over} pixels too tall`);
+  }
+
+  if (!end) return problems;
+
+  // At the end of the page everything in view can be read.
+  for (const { element, boxes, up } of words) {
+    if (pinned(up)) continue;
+    for (const box of boxes) {
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      // What lies under the toolbar comes out again on the way up.
+      if (x < 0 || y < height / 2 || x > width || y > height) continue;
+      const over = document.elementFromPoint(x, y);
+      if (!over || over.contains(element) || element.contains(over)) continue;
+      const cover = pinned(parents(over));
+      if (cover && !cover.contains(element)) {
+        add('Hidden under what floats, at the end of the page', element);
+        break;
+      }
+    }
+  }
+  // Two texts on each other.
+  const flat = words.filter(({ up }) => !pinned(up));
+  for (let i = 0; i < flat.length; i++)
+    for (let j = i + 1; j < flat.length; j++) {
+      const overlaps = flat[i].boxes.some((a) =>
+        flat[j].boxes.some((b) => {
+          const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          return across > 4 && down > Math.min(a.height, b.height) * 0.5;
+        }),
+      );
+      if (overlaps) add('Lies on other words', flat[j].element, `“${flat[i].node.data.trim().slice(0, 40)}”`);
+    }
+  return problems;
+}
+
+/** Every text that can be seen now, with its color and place. */
+export function readableText() {
+  const scope = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body;
+  const canvas = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+  const result = [];
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const element = node.parentElement;
+    // Emoji bring their own colors.
+    if (!/[\p{L}\p{N}]/u.test(node.data) || /^(SCRIPT|STYLE)$/.test(element.tagName)) continue;
+    if (element.closest('svg, :disabled, [inert], [aria-hidden="true"], [aria-disabled="true"]')) continue;
+    if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const box = range.getClientRects()[0];
+    if (!box || box.width < 3 || box.height < 3) continue;
+    const own = getComputedStyle(element);
+    // A button that fills while it is held draws its words itself.
+    if (own.backgroundClip === 'text' || own.webkitTextFillColor === 'rgba(0, 0, 0, 0)') continue;
+    // What scrolls fades out at the edges, under the toolbar and behind the plus.
+    let isAtEdge = false;
+    for (let at = element; at; at = at.parentElement) {
+      const { position, overflowY } = getComputedStyle(at);
+      const isPage = at === document.documentElement;
+      if (!isPage && /fixed|sticky/.test(position) && at.tagName !== 'DIALOG') break;
+      if (!isPage && !/auto|scroll/.test(overflowY)) continue;
+      const edge = isPage ? { top: 0, bottom: innerHeight } : at.getBoundingClientRect();
+      const [above, below] = isPage ? [90, 150] : [40, 90];
+      isAtEdge = box.y < edge.top + above || box.bottom > edge.bottom - below;
+      break;
+    }
+    if (isAtEdge) continue;
+    // Something else covers it, or it is outside of the view.
+    const isSeen = [0.05, 0.5, 0.95].every((part) => {
+      const top = document.elementFromPoint(box.x + box.width * part, box.y + box.height / 2);
+      return top && (top.contains(element) || element.contains(top) || top.parentElement.contains(element));
+    });
+    if (!isSeen) continue;
+    canvas.clearRect(0, 0, 1, 1);
+    canvas.fillStyle = own.color;
+    canvas.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
+    let alpha = a / 255;
+    for (let at = element; at; at = at.parentElement) alpha *= Number(getComputedStyle(at).opacity);
+    result.push({
+      text: node.data.trim().replaceAll(/\s+/g, ' ').slice(0, 60),
+      color: [r, g, b],
+      alpha,
+      box: { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height) },
+    });
+  }
+  return result;
+}

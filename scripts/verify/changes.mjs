@@ -7,6 +7,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { findBrowser } from './browser.mjs';
 
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)));
 const [major, minor] = process.versions.node.split('.').map(Number);
@@ -34,6 +35,9 @@ const shared = [
   'vite.config.ts',
   '.nvmrc',
   'scripts/verify/changes.mjs',
+  'scripts/verify/browser.mjs',
+  'scripts/verify/screens.mjs',
+  'scripts/verify/screen-rules.mjs',
 ];
 const affectsFrontend = (path) =>
   /^(design|apps|packages|scripts\/new-app)\//.test(path) ||
@@ -196,8 +200,14 @@ vp test design/ apps/ scripts/new-app/ ${frontendPackages.map((name) => `package
           name: 'Build the web apps and website',
           run: `node scripts/build-web.mjs
 node scripts/build-web.mjs --demo
-(cd scripts/new-app/template && node ../../../node_modules/vite/bin/vite.js build)
+(cd scripts/new-app/template && VITE_TUPA_DEMO=1 node ../../../node_modules/vite/bin/vite.js build)
 pnpm --filter @tupa/site build`,
+          // It opens what was just built.
+          then: {
+            name: 'Every screen in every size',
+            needs: () => (findBrowser() ? '' : 'install Chrome'),
+            run: 'node scripts/verify/screens.mjs $(node -p "JSON.parse(fs.readFileSync(\'dist/demo/apps.json\')).map((app) => app.path).join(\' \')") sample',
+          },
         },
       ]
     : []),
@@ -206,7 +216,7 @@ pnpm --filter @tupa/site build`,
 const logs = mkdtempSync(join(tmpdir(), 'tupa-verify-'));
 const failed = [];
 const skipped = [];
-async function runStep({ name, run, needs, env }) {
+async function runStep({ name, run, needs, env, then }) {
   const missing = (await needs?.()) || '';
   if (missing) {
     // CI prepares everything, so a missing tool there is a mistake.
@@ -233,7 +243,7 @@ async function runStep({ name, run, needs, env }) {
   });
   closeSync(log);
   console.log(`${status === 0 ? '✓' : '✗'} ${name} ${Math.round((Date.now() - started) / 1000)}s`);
-  if (status === 0) return;
+  if (status === 0) return then && runStep(then);
   failed.push(name);
   const lines = readFileSync(path, 'utf8').trimEnd().split('\n');
   console.log(

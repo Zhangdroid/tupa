@@ -1,0 +1,354 @@
+// Opens every screen of the built web apps, at the sizes people have, and says what a person would
+// see at once: words that are cut off, do not fit, lie on each other or cannot be read.
+//
+//   pnpm check:screens            all apps
+//   pnpm check:screens trip       one of them
+//   pnpm check:screens trip --pictures /tmp/trip
+//   pnpm check:screens sample     the template of a new app, once it is built
+//
+// It follows the links from the first screen of the public demo (`node scripts/build-web.mjs
+// --demo`), so the examples of an app decide what it sees. Give them long names, missing facts and
+// an entry without a photo. docs/build/new-app.md says what still needs eyes.
+import {
+  createReadStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { chromium } from 'playwright-core';
+import { findBrowser } from './browser.mjs';
+import { findProblems, readableText } from './screen-rules.mjs';
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    pictures: { type: 'string' },
+    root: { type: 'string', default: 'dist/demo' },
+  },
+});
+
+const sizes = [
+  { name: 'small phone', width: 360, height: 640 },
+  { name: 'phone', width: 390, height: 844 },
+  { name: 'tablet', width: 820, height: 1100 },
+  { name: 'low laptop', width: 1280, height: 640 },
+  { name: 'MacBook Air', width: 1440, height: 789 },
+  { name: 'very large screen', width: 2560, height: 1300 },
+];
+// Reading every color takes a picture, so a phone and a laptop stand for the others.
+const colorSizes = new Set(['phone', 'MacBook Air']);
+
+const root = resolve(values.root);
+const types = {
+  css: 'text/css',
+  html: 'text/html',
+  js: 'text/javascript',
+  json: 'application/json',
+  svg: 'image/svg+xml',
+  wasm: 'application/wasm',
+};
+const installed = JSON.parse(readFileSync(join(root, 'apps.json'), 'utf8')).map(({ path }) => path);
+const folders = new Map(installed.map((path) => [path, join(root, path)]));
+// The template is no app, so it is never among those of the demo.
+folders.set('sample', resolve('scripts/new-app/template/dist/client'));
+const apps = positionals.length ? positionals : installed;
+for (const app of apps) if (!existsSync(folders.get(app) ?? '')) throw Error(`${app} is not built.`);
+
+const server = createServer((request, response) => {
+  const { pathname } = new URL(request.url, 'http://localhost');
+  // An URL has no .. left in its path.
+  const [, app, ...rest] = decodeURIComponent(pathname).split('/');
+  const folder = folders.get(app) ?? root;
+  let file = folder === root ? join(root, app, ...rest) : join(folder, ...rest);
+  if (!file.startsWith(folder)) return response.writeHead(404).end();
+  if (!existsSync(file) || statSync(file).isDirectory()) {
+    if (extname(file)) return response.writeHead(404).end();
+    file = join(folder, 'index.html');
+  }
+  const type = types[extname(file).slice(1)] ?? 'application/octet-stream';
+  response.writeHead(200, { 'Content-Type': type });
+  createReadStream(file).pipe(response);
+});
+await new Promise((done) => server.listen(0, '127.0.0.1', done));
+const origin = `http://127.0.0.1:${server.address().port}`;
+
+const executablePath = findBrowser();
+if (!executablePath) throw Error('Install Chrome, or set TUPA_BROWSER to its path.');
+const browser = await chromium.launch({
+  executablePath,
+  // The surfaces are drawn with WebGL, also where there is no graphics card.
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
+
+/** What was found, with every place it was seen. */
+const found = new Map();
+const report = (where, size, problems) => {
+  for (const { rule, text, detail } of problems) {
+    const key = `${rule}: ${text}`;
+    const entry = found.get(key) ?? { rule, text, detail, places: new Set() };
+    entry.places.add(`${where}, ${size}`);
+    found.set(key, entry);
+  }
+};
+
+/** A photo so pale that words on it need their shade. */
+const pale = Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"><rect width="1600" height="1200" fill="#f4f6f8"/></svg>',
+);
+const seen = new Set();
+
+async function look({ app, locale, photos, colors }) {
+  const context = await browser.newContext({ locale, viewport: sizes[1], reducedMotion: 'reduce' });
+  // Nothing depends on the network: each photo is pale, or missing as it is without a connection.
+  await context.route(
+    (url) => url.origin !== origin && url.protocol.startsWith('http'),
+    (route) =>
+      photos && route.request().resourceType() !== 'fetch'
+        ? route.fulfill({ contentType: 'image/svg+xml', body: pale, headers: { 'Access-Control-Allow-Origin': '*' } })
+        : route.abort(),
+  );
+  const page = await context.newPage();
+  page.on('pageerror', (error) =>
+    report(`${app} ${locale}`, 'any size', [{ rule: 'The page failed', text: error.message }]),
+  );
+  await page.addInitScript((colors) => {
+    // Words take the same place without the drawn surfaces, and much less time.
+    const context = HTMLCanvasElement.prototype.getContext;
+    if (!colors)
+      HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+        return kind.startsWith('webgl') ? null : context.call(this, kind, ...args);
+      };
+    // Counts the page changes that a person sees as one.
+    window.pageChanges = 0;
+    const start = document.startViewTransition?.bind(document);
+    if (start)
+      document.startViewTransition = (...args) => {
+        window.pageChanges++;
+        return start(...args);
+      };
+  }, colors);
+  /** Waits until nothing moves or changes its size any more. */
+  const settle = () =>
+    page.evaluate(async () => {
+      let last = '';
+      for (let turn = 0, same = 0; turn < 25 && same < 2; turn++) {
+        await new Promise((done) => setTimeout(done, 80));
+        const now = [...document.querySelectorAll('body *')]
+          .map((element) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return [x, y, width, height].map(Math.round).join();
+          })
+          .join(';');
+        same = now === last ? same + 1 : 0;
+        last = now;
+      }
+    });
+  const variant = `${locale}${photos ? '' : ', without photos'}`;
+
+  const checkWords = async (where) => {
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await settle();
+      const problems = await lasting(() => page.evaluate(findProblems));
+      // The page may still grow on the way to its end.
+      for (let turn = 0; turn < 2; turn++) {
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await settle();
+      }
+      problems.push(...(await lasting(() => page.evaluate(findProblems, { end: true }))));
+      await page.evaluate(() => scrollTo(0, 0));
+      report(where, size.name, problems);
+    }
+  };
+  const checkColors = async (where) => {
+    for (const size of sizes.filter(({ name }) => colorSizes.has(name))) {
+      await page.setViewportSize(size);
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+        await settle();
+        await page.waitForTimeout(400);
+        if (values.pictures) {
+          const file = `${where} ${size.name} ${colorScheme}.png`.replaceAll(/[/?&=:]/g, '-');
+          mkdirSync(values.pictures, { recursive: true });
+          await page.screenshot({ path: join(values.pictures, file) });
+        }
+        report(where, `${size.name}, ${colorScheme}`, await lasting(() => readColors(page)));
+      }
+    }
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+  };
+  const check = async (name) => {
+    seen.add(name);
+    await (colors ? checkColors : checkWords)(`${name} (${variant})`);
+    await page.setViewportSize(sizes[1]);
+  };
+
+  const start = `/${app}/`;
+  const kindOf = ({ pathname, searchParams }) =>
+    pathname.slice(start.length).split('/').filter(Boolean).length + (searchParams.get('view') ?? '');
+  // Two trips have the same screens but not the same facts, so the words of each have to fit. Their
+  // colors are the same.
+  const [known, waiting, visited, moved] = [new Set([start]), [start], new Set(), new Set()];
+  while (waiting.length) {
+    const address = waiting.shift();
+    const open = async () => {
+      await page.goto(origin + address);
+      await page.waitForFunction(() => document.querySelector('[data-page], main, h1'));
+      await page.waitForTimeout(300);
+      await settle();
+    };
+    await open();
+    const kind = kindOf(new URL(origin + address));
+    const title = await page.evaluate(() => document.querySelector('h1')?.innerText ?? '');
+    const name = `${app}: ${title.replaceAll('\n', ' ')} ${new URL(origin + address).search}`.trim();
+    if (!colors || !visited.has(kind)) await check(name);
+    visited.add(kind);
+
+    const links = await page.$$eval('a[href]', (links) => links.map(({ href }) => href));
+    for (const href of links) {
+      const next = new URL(href);
+      if (next.origin !== origin || !next.pathname.startsWith(start)) continue;
+      const way = `${kind} to ${kindOf(next)}`;
+      if (!colors && !moved.has(way) && kind !== kindOf(next)) {
+        moved.add(way);
+        const clicked = await page.evaluate((href) => {
+          const link = [...document.querySelectorAll('a[href]')].find((link) => link.href === href);
+          link?.click();
+          return !!link;
+        }, href);
+        await settle();
+        if (clicked && !(await page.evaluate(() => window.pageChanges)))
+          report(name, 'any size', [{ rule: 'Changes without a transition', text: next.search || next.pathname }]);
+        await open();
+      }
+      // Another day of one timeline is the same screen.
+      const key = next.pathname + (next.search && `?view=${next.searchParams.get('view') ?? ''}`);
+      if (known.has(key)) continue;
+      known.add(key);
+      waiting.push(next.pathname + next.search);
+    }
+    if (address !== start) continue;
+
+    // What opens over the first screen: the settings, and each thing that can be added.
+    await page.locator('.t-avatar-button').first().click();
+    await settle();
+    await check(`${app}: settings`);
+    for (let item = 0; ; item++) {
+      await open();
+      await page.locator('.t-add-toggle').click();
+      await settle();
+      if (await page.locator('dialog[open]').count()) {
+        await check(`${app}: the form of the plus`);
+        break;
+      }
+      const items = page.locator('.t-add button:not(.t-add-toggle):visible');
+      if (item >= (await items.count())) break;
+      const label = await items.nth(item).innerText();
+      await items.nth(item).click();
+      await settle();
+      await check(`${app}: ${label}`);
+    }
+  }
+  await context.close();
+}
+
+/** A slow computer is still moving things into place. Only what is there twice is a problem. */
+async function lasting(find) {
+  const first = await find();
+  if (!first.length) return first;
+  await new Promise((done) => setTimeout(done, 1200));
+  const keys = new Set((await find()).map(({ rule, text }) => rule + text));
+  return first.filter(({ rule, text }) => keys.has(rule + text));
+}
+
+/** Measures every word against what is really behind it. */
+async function readColors(page) {
+  const still = await page.addStyleTag({
+    content: '*,*::before,*::after{transition:none!important}',
+  });
+  const texts = await page.evaluate(readableText);
+  const style = await page.addStyleTag({
+    content:
+      '*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}',
+  });
+  await page.waitForTimeout(80);
+  const behind = (await page.screenshot()).toString('base64');
+  for (const added of [style, still]) await added.evaluate((element) => element.remove());
+  return await page.evaluate(
+    async ([texts, behind]) => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + behind;
+      await image.decode();
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0);
+      const linear = (value) =>
+        value <= 0.04045 * 255 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4;
+      const light = ([r, g, b]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+      const problems = [];
+      for (const { text, color, alpha, box } of texts) {
+        const [x, y] = [Math.max(0, box.x), Math.max(0, box.y)];
+        const width = Math.min(image.width - x, box.width);
+        const height = Math.min(image.height - y, box.height);
+        if (width < 2 || height < 2) continue;
+        const { data } = context.getImageData(x, y, width, height);
+        const ratios = [];
+        for (let i = 0; i < data.length; i += 4 * 7) {
+          const back = [data[i], data[i + 1], data[i + 2]];
+          const [a, b] = [
+            light(color.map((part, at) => part * alpha + back[at] * (1 - alpha))),
+            light(back),
+          ];
+          ratios.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+        }
+        ratios.sort((a, b) => a - b);
+        // A few grains of a picture may touch a word.
+        const ratio = ratios[Math.floor(ratios.length * 0.2)];
+        // Pictures round their colors.
+        if (ratio < 4.35)
+          problems.push({
+            rule: 'Hard to read',
+            text,
+            detail: `${ratio.toFixed(1)}:1 instead of 4.5:1`,
+          });
+      }
+      return problems;
+    },
+    [texts, behind],
+  );
+}
+
+const began = performance.now();
+// The second round is the one that nobody looks at by hand.
+const rounds = apps.flatMap((app) =>
+  [true, false].flatMap((colors) => [
+    { app, locale: 'en-US', photos: true, colors },
+    { app, locale: 'zh-CN', photos: false, colors },
+  ]),
+);
+await Promise.all(
+  Array.from({ length: 4 }, async () => {
+    while (rounds.length) {
+      await look(rounds.shift());
+    }
+  }),
+);
+await browser.close();
+server.close();
+
+const seconds = Math.round((performance.now() - began) / 1000);
+console.log(`Looked at ${seen.size} screens in ${sizes.length} sizes, ${seconds} s.`);
+for (const { rule, text, detail, places } of found.values()) {
+  const [first, ...rest] = places;
+  console.log(`\n${rule}: “${text}”${detail ? `, ${detail}` : ''}`);
+  console.log(`  ${first}${rest.length ? ` and ${rest.length} more` : ''}`);
+}
+if (found.size) {
+  console.log(`\n${found.size} things to fix. The rules are in design/language.md.`);
+  process.exitCode = 1;
+}

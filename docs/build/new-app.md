@@ -34,13 +34,18 @@ This writes `apps/reading`, a small app for the web and for iPhone that works at
 
 ## Steps
 
-1. **Choose the records.** Look for a built-in type in [packages/schemas](../../packages/schemas) first. A type of the app's own is named `app.reading.item`, and needs no change on the server. List it in `types` in `src/core/model.ts` with the field that is its title, so that search and the assistant can find it.
-2. **Choose the zones.** One zone holds one thing that people may share later, such as a trip, and its first record is the header. An app with a single list for each person uses `homeZone`, as the template does.
-3. **Write the logic without screens** in `src/core`: read records into what a screen shows, and one function for each change. Test it with `memoryStore()`, and with `serverStore()` from `@tupa/app-web/records/testing`, which runs the real server code. The server is stricter.
-4. **Write samples** in both languages. They fill the first look, the tests, the screenshots and the [public demo](../operate/demo.md). Replace the icon in `public/icon.svg` and the sentence in the `tupa` part of `package.json`.
-5. **Plan the small surprises** before the screens, see [below](#small-surprises).
-6. **Build the screens**, then the iPhone app. Keep texts, samples and tables in `shared/`, which is both a web folder and a Swift package. The Swift logic has the same tests as the web.
-7. **Check it** with the list below.
+Do them in this order. Each ends with something to look at, so a mistake shows before the next step builds on it.
+
+1. **Write down what the app is for.** One sentence for the person, the main screens, and the one thing that matters on each. List what every screen shows in its five states: full, empty, a fact or photo missing, very long words, and no connection. Look at the best apps for the same task, and at an earlier version if there is one. Its details must not get lost.
+2. **Choose the records.** Look for a built-in type in [packages/schemas](../../packages/schemas) first. A type of the app's own is named `app.reading.item`, and needs no change on the server. List it in `types` in `src/core/model.ts` with the field that is its title, so that search and the assistant can find it.
+3. **Choose the zones.** One zone holds one thing that people may share later, such as a trip, and its first record is the header. An app with a single list for each person uses `homeZone`, as the template does.
+4. **Write the logic without screens** in `src/core`: read records into what a screen shows, and one function for each change. Test it with `memoryStore()`, and with `serverStore()` from `@tupa/app-web/records/testing`, which runs the real server code. The server is stricter.
+5. **Write samples** in both languages. They fill the first look, the tests, the screenshots, the [public demo](../operate/demo.md) and the check of the screens, so what is not in the samples is never looked at. Include every state of step 1: an entry without a photo, one without dates, one in the past, a long name. Replace the icon in `public/icon.svg` and the sentence in the `tupa` part of `package.json`.
+6. **Plan the small surprises** before the screens, see [below](#small-surprises).
+7. **Build the screens**, one at a time. Finish each on a phone, a MacBook and a very large screen before the next one starts, and run `pnpm check:screens reading` after each.
+8. **Build the iPhone app.** Keep texts, samples and tables in `shared/`, which is both a web folder and a Swift package. The Swift logic has the same tests as the web.
+9. **Check it** as described [below](#before-you-show-it), fix what you find and check again.
+10. **Leave the next app better off.** Move what a second app needs into the shared packages, add a new mistake to a check or, if no check can see it, to the lists here.
 
 The iPhone app has the same parts: `ios` holds the screens and `shared/Core` the logic. Its icon is `icon.png` in `ios/Reading/Assets.xcassets/AppIcon.appiconset`, 1024 pixels wide and without transparency. Make it from `public/icon.svg`. Swift logic can be tested on Linux with `docker run -v "$PWD:/repo" -w /repo/apps/reading/shared swift:6.2 swift test`. Screens need a Mac.
 
@@ -83,10 +88,29 @@ Follow the [design language](../../design/language.md). It is the only place for
 
 ## Before you show it
 
-Go through the [checklist of the design language](../../design/language.md#before-you-show-it). Then look at a built app, with real sign-in on a disposable server:
+First let the computer look. It opens every screen of the built app in six sizes, light and dark, in English with a very pale photo and in Chinese without photos:
+
+```sh
+node scripts/build-web.mjs --demo
+pnpm check:screens reading --pictures /tmp/reading
+```
+
+It finds words that are cut off, too pale, on top of each other or under the plus, pages wider than the screen, a pinned part taller than the window, and a page that changes without a transition. `pnpm verify` runs it for every app and for the template. Text that may be cut on purpose, such as a preview of a long note, carries `data-may-cut` with a comment that says why.
+
+Then look through the pictures it saved, all of them, and go through the [checklist of the design language](../../design/language.md#before-you-show-it). A computer does not see that a screen is empty, dull or crooked.
+
+What moves needs hands. In a built app, on every main screen:
+
+- Scroll slowly, fast and against both ends. Words, cards and shades stay together, and nothing appears late.
+- Open and close each page, sheet and menu. Nothing jumps, and a panel that changes its height glides.
+- Reload with a slow connection. The shade comes with its photo, and nothing moves when the rest arrives.
+
+Last, with real sign-in on a disposable server:
 
 - Dark chosen on a light system, and the other way round
 - Without a connection: edit, reload, connect again
 - Two tabs and a second device
 - Keyboard only, and with reduced motion
 - Delete something, undo it, and check that the settings still say Synced
+
+On iPhone look at every screen on the smallest and the largest phone, in light and dark, in both languages, and with the largest text size. Say in the pull request what you looked at and what nobody has seen yet.
