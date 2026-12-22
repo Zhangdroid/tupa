@@ -367,7 +367,8 @@
     "listen": "Hablar",
     "stop": "Dejar de escuchar",
     "listening": "Escuchando. El audio no sale de este dispositivo.",
-    "unheard": "No se oyó nada. Inténtalo de nuevo o escríbelo."
+    "unheard": "No se oyó nada. Inténtalo de nuevo o escríbelo.",
+    "refused": "Para hablar aquí, permite el micrófono y el reconocimiento de voz en Ajustes."
   },
   "who": {
     "title": "¿Quién eres?",

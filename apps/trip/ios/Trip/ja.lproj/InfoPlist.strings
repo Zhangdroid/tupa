@@ -1,1 +1,3 @@
 NSCameraUsageDescription = "パソコンに表示したコードをスキャンしてログインします。";
+NSMicrophoneUsageDescription = "予定や支出を、入力せずに声で追加できます。";
+NSSpeechRecognitionUsageDescription = "話した内容はこのiPhoneの中で文字になります。どこにも送信されません。";

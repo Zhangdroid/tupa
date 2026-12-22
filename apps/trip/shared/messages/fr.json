@@ -367,7 +367,8 @@
     "listen": "Parler",
     "stop": "Arrêter l’écoute",
     "listening": "J’écoute. Le son reste sur cet appareil.",
-    "unheard": "Je n’ai rien entendu. Réessayez ou écrivez-le."
+    "unheard": "Je n’ai rien entendu. Réessayez ou écrivez-le.",
+    "refused": "Pour parler ici, autorisez le micro et la reconnaissance vocale dans Réglages."
   },
   "who": {
     "title": "Qui êtes-vous ?",
