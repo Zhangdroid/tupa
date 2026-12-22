@@ -20,5 +20,5 @@ const unpack = async ({ id, sheet, at, columns, count }: Order) => {
   (self as unknown as Worker).postMessage({ id, frames }, frames);
 };
 self.onmessage = ({ data }: MessageEvent<Order>) => {
-  line = line.then(() => unpack(data)).catch(() => {});
+  line = line.then(() => unpack(data)).catch(() => postMessage({ id: data.id }));
 };

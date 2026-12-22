@@ -10,24 +10,48 @@ export interface Strip {
 }
 
 let worker: Worker | undefined;
+let refused = false;
 let asked = 0;
-const waiting = new Map<number, (frames: ImageBitmap[]) => void>();
-/** Without workers or bitmaps nothing moves, and the still picture stays. */
-const unpack = async ({ src, at, columns, count }: Strip) => {
+const waiting = new Map<number, { done: (frames: ImageBitmap[]) => void; fail: () => void }>();
+const start = () => {
+  const own = new FilmWorker();
+  own.onmessage = ({ data }: MessageEvent<{ id: number; frames?: ImageBitmap[] }>) => {
+    const film = waiting.get(data.id);
+    waiting.delete(data.id);
+    if (data.frames) film?.done(data.frames);
+    else film?.fail();
+  };
+  own.onerror = () => {
+    refused = true;
+    for (const { fail } of waiting.values()) fail();
+    waiting.clear();
+  };
+  return own;
+};
+const unpackAway = async ({ src, at, columns, count }: Strip) => {
   const sheet = await (await fetch(src)).blob();
-  if (!worker) {
-    worker = new FilmWorker();
-    worker.onmessage = ({ data }: MessageEvent<{ id: number; frames: ImageBitmap[] }>) => {
-      waiting.get(data.id)?.(data.frames);
-      waiting.delete(data.id);
-    };
-  }
+  if (refused) throw new Error('This page may not start a worker');
+  worker ??= start();
   const id = asked++;
-  return new Promise<ImageBitmap[]>((done) => {
-    waiting.set(id, done);
+  return new Promise<ImageBitmap[]>((done, fail) => {
+    waiting.set(id, { done, fail });
     worker!.postMessage({ id, sheet, at, columns, count });
   });
 };
+/** For pages that may not start a worker. One frame at a time, so the page can move in between. */
+const unpackHere = async ({ src, at, columns, count }: Strip) => {
+  const [, , w = 0, h = 0] = at;
+  const sheet = Object.assign(new Image(), { src });
+  await sheet.decode();
+  const frames: ImageBitmap[] = [];
+  for (let i = 0; i < count; i++) {
+    const [x, y] = [(i % columns) * w, Math.floor(i / columns) * h];
+    frames.push(await createImageBitmap(sheet, x, y, w, h));
+    await new Promise((next) => setTimeout(next));
+  }
+  return frames;
+};
+const unpack = (strip: Strip) => unpackAway(strip).catch(() => unpackHere(strip));
 
 /** Shows any moment between two frames of a strip. */
 export class Film {
