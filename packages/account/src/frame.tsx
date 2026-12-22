@@ -13,15 +13,26 @@ import { usePreferences } from './use-preferences';
 
 /**
  * The Tupa mark and name, which lead to the start page of the server. An app adds its own name.
- * Children sit at the end.
+ * A note, such as the day, stands below the name. Children sit at the end.
  */
-export const Brand = ({ app, children }: { app?: string; children?: ReactNode }) => {
+export const Brand = ({
+  app,
+  note,
+  children,
+}: {
+  app?: string;
+  note?: ReactNode;
+  children?: ReactNode;
+}) => {
   const dark = usePrefersDark();
   return (
     <div className="ta-brand">
       <a href="/" aria-label={app ? `Tupa ${app}` : 'Tupa'}>
         <img src={dark ? '/icon-dark.svg' : '/icon.svg'} alt="" width="40" height="40" />
-        <span>Tupa{app && <span> {app}</span>}</span>
+        <span>
+          Tupa{app && <span> {app}</span>}
+          {note && <small>{note}</small>}
+        </span>
       </a>
       {children}
     </div>

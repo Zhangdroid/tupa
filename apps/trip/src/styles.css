@@ -181,7 +181,7 @@ h1 {
   background: linear-gradient(color-mix(in srgb, var(--t-shade) 34%, transparent), transparent 32%);
 }
 .poster[data-feature] {
-  min-height: min(560px, calc(100svh - 248px));
+  min-height: min(560px, calc(100svh - 200px));
 }
 .poster:active {
   scale: 0.985;
@@ -402,7 +402,7 @@ details[open] > :nth-child(n + 2) {
   }
   .poster[data-feature] {
     grid-column: 1 / -1;
-    min-height: min(480px, calc(100svh - 248px));
+    min-height: min(480px, calc(100svh - 200px));
   }
 }
 @media (min-width: 720px) and (max-width: 959px) {
@@ -414,7 +414,7 @@ details[open] > :nth-child(n + 2) {
    three are in full view, also in a low window. */
 @media (min-width: 960px) {
   .posters {
-    --row: clamp(196px, 50svh - 128px, 380px);
+    --row: clamp(196px, 50svh - 62px, 380px);
     grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-auto-rows: minmax(var(--row), auto);
   }
@@ -431,13 +431,13 @@ details[open] > :nth-child(n + 2) {
   }
   /* The next row looks in from below, far enough to be seen as one. */
   .posters:has(> :nth-child(5)) {
-    --row: clamp(190px, 50svh - 152px, 380px);
+    --row: clamp(190px, 50svh - 88px, 380px);
   }
   /* Four trips fit a window as one wide card over three equal ones. */
   .posters:has(> :nth-child(4):last-child) {
     --low: clamp(186px, 27svh, 380px);
     grid-template-rows:
-      minmax(clamp(264px, 100svh - 194px - var(--low), 660px), auto)
+      minmax(clamp(264px, 100svh - 124px - var(--low), 660px), auto)
       minmax(var(--low), auto);
     > .poster[data-feature] {
       grid-area: 1 / 1 / 2 / -1;

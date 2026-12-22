@@ -7,7 +7,7 @@ import { Avatar } from '../settings';
 import { today } from '../time';
 
 /**
- * The first screen of an app: the mark of Tupa and the person above, the ground it stands on below.
+ * The first screen of an app: the mark of Tupa, the day and the person above, the ground it stands on below.
  * Everything between them stands on the same two edges. The server is named in the settings only.
  */
 export function HomePage({
@@ -16,7 +16,10 @@ export function HomePage({
   onSettings,
   children,
 }: {
-  /** Left out while nothing is there yet, because then the words of the page are the title. */
+  /**
+   * Only read aloud, because the mark above already names the app. Left out while nothing is there
+   * yet, because then the words of the page are the title.
+   */
   title?: string | undefined;
   /** Whether the picture is a doorway, whose light falls on the ground. */
   door?: boolean;
@@ -27,16 +30,11 @@ export function HomePage({
   const language = useLocale() as Language;
   return (
     <div className="a-home" data-door={door || undefined}>
-      <Brand app={useAppName()}>
+      <Brand app={useAppName()} note={days.long(today())}>
         <Avatar onClick={onSettings} />
       </Brand>
       <main data-page>
-        {title && (
-          <header>
-            <h1 className="t-title">{title}</h1>
-            <p>{days.long(today())}</p>
-          </header>
-        )}
+        {title && <h1 className="a-unseen">{title}</h1>}
         {children}
         <SyncNote />
       </main>

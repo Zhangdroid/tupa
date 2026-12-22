@@ -172,9 +172,9 @@ export const useSegments = (
     };
   }, [inDock, latest, left, lifted, moveTo, opening, ref, right]);
 
-  /** Selects from a click, unless the click ended a drag. */
-  return (next: number) => {
-    if (!moved.current && next !== index) onSelect(next);
+  /** Selects from a click, unless the click ended a drag. `again` also selects what is selected. */
+  return (next: number, again = false) => {
+    if (!moved.current && (again || next !== index)) onSelect(next);
   };
 };
 
