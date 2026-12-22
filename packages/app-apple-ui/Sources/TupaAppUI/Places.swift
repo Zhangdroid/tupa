@@ -100,6 +100,15 @@
         timeZone: found.timeZone?.identifier)
     }
 
+    /// Where a place is that someone only wrote down, such as "Kyoto, Japan".
+    public static func position(of words: String) async -> (latitude: Double, longitude: Double)? {
+      let request = MKLocalSearch.Request()
+      request.naturalLanguageQuery = words
+      request.resultTypes = .address
+      let found = try? await MKLocalSearch(request: request).start().mapItems.first
+      return found.map { ($0.location.coordinate.latitude, $0.location.coordinate.longitude) }
+    }
+
     /// Where something with this name is, at most a day trip away from a point.
     public static func spot(_ name: String, latitude: Double, longitude: Double) async
       -> (latitude: Double, longitude: Double)?

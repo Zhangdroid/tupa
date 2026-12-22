@@ -885,11 +885,21 @@ summary.day-head::-webkit-details-marker {
 .forecast {
   position: relative;
   flex: none;
+  text-align: right;
+}
+.forecast > span {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
   font-size: 17px;
   font-weight: 650;
+}
+/* What the time of the year brings is no forecast, so it says so. */
+.forecast em {
+  display: block;
+  font-size: 13px;
+  font-style: normal;
+  color: var(--t-muted);
 }
 /* The sky steps back behind its own numbers. */
 .forecast::before {

@@ -109,7 +109,9 @@
     "gone": "“{title}”已不再与你共享",
     "noDates": "还没有日期",
     "nothingYet": "这里还什么都没有",
-    "stayingOn": "住在{title}"
+    "stayingOn": "住在{title}",
+    "usual": "往年同期",
+    "usualNote": "两周以后的日子显示的是过去五年同期的天气，不是预报。"
   },
   "ideas": {
     "empty": "想去的，先放这里",

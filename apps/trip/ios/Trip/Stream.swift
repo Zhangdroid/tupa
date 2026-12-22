@@ -153,8 +153,7 @@ private struct DayCard: View {
     // During a trip, the days that are over fold up. They open with one tap.
     let over = if case .now = plan.phase { day < Date.now.day(in: plan.timeZone) } else { false }
     let open = !over || reading.unfolded.contains(day)
-    WithWeather(trip: plan.trip, here: plan.whereabouts()) { weather in
-      let forecast = weather?.days.first { $0.day == day }
+    WithDayWeather(plan: plan, day: day) { weather in
       VStack(alignment: .leading, spacing: 0) {
         if over {
           Button {
@@ -164,7 +163,7 @@ private struct DayCard: View {
             }
           } label: {
             HStack(spacing: 14) {
-              head(forecast)
+              head(weather)
               TupaIconView(.down).frame(width: 20, height: 20)
                 .rotationEffect(.degrees(open ? 0 : -90))
             }
@@ -172,7 +171,7 @@ private struct DayCard: View {
           .buttonStyle(RowButton())
           .accessibilityHint(t("trip.fold"))
         } else {
-          head(forecast)
+          head(weather)
         }
         // The edge of the opening moves over the plans. They never cross the name of the day.
         VStack(alignment: .leading, spacing: 0) {
@@ -189,7 +188,7 @@ private struct DayCard: View {
       .padding(.vertical, 18).padding(.horizontal, 20)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(alignment: .top) {
-        if let forecast { DaySky(forecast.condition, seed: day) }
+        if let weather { DaySky(weather.condition, seed: day) }
       }
       // What folds away goes up behind the edge of the card.
       .clipShape(.rect(cornerRadius: TupaTokens.Radius.card, style: .continuous))
@@ -198,7 +197,7 @@ private struct DayCard: View {
     .accessibilityElement(children: .contain)
   }
 
-  private func head(_ forecast: WorldWeather.Day?) -> some View {
+  private func head(_ weather: WorldWeatherDays.Day?) -> some View {
     let day = item.day
     let start = plan.details.startDay
     let last = plan.details.endDay ?? start ?? ""
@@ -221,14 +220,20 @@ private struct DayCard: View {
       }
       .multilineTextAlignment(.leading)
       Spacer(minLength: 0)
-      if let forecast {
-        let (emoji, move) = skyOf(forecast.condition, daylight: true)
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-          Living(emoji, move, size: 17)
-          Degrees(forecast.high, size: 17)
-          Text(degreesText(forecast.low, fahrenheit: preferences.usesFahrenheit))
-            .font(tupaFont(14, relativeTo: .footnote))
-            .foregroundStyle(.muted).monospacedDigit()
+      if let weather {
+        let (emoji, move) = skyOf(weather.condition, daylight: true)
+        VStack(alignment: .trailing, spacing: 1) {
+          HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Living(emoji, move, size: 17)
+            Degrees(weather.high, size: 17)
+            Text(degreesText(weather.low, fahrenheit: preferences.usesFahrenheit))
+              .font(tupaFont(14, relativeTo: .footnote))
+              .foregroundStyle(.muted).monospacedDigit()
+          }
+          // What the time of the year brings is no forecast, so it says so.
+          if weather.kind == .usual {
+            Text(t("trip.usual")).font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted)
+          }
         }
         .fixedSize()
       }

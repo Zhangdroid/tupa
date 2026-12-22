@@ -109,7 +109,9 @@
     "gone": "« {title} » n’est plus partagé avec vous",
     "noDates": "Sans dates",
     "nothingYet": "Rien pour l’instant",
-    "stayingOn": "Hébergement : {title}"
+    "stayingOn": "Hébergement : {title}",
+    "usual": "Moyenne de saison",
+    "usualNote": "Au-delà de deux semaines, les jours montrent la météo des cinq dernières années, pas une prévision."
   },
   "ideas": {
     "empty": "Gardez vos envies ici",

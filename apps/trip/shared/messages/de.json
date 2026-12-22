@@ -109,7 +109,9 @@
     "gone": "„{title}“ wird nicht mehr mit dir geteilt",
     "noDates": "Noch ohne Datum",
     "nothingYet": "Noch nichts hier",
-    "stayingOn": "Unterkunft: {title}"
+    "stayingOn": "Unterkunft: {title}",
+    "usual": "Üblich zu dieser Zeit",
+    "usualNote": "Tage, die mehr als zwei Wochen entfernt sind, zeigen das Wetter der letzten fünf Jahre, keine Vorhersage."
   },
   "ideas": {
     "empty": "Hier ist Platz für Vielleichts",

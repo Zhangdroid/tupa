@@ -1,13 +1,13 @@
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Degrees, Living, skyOf } from '@tupa/app-web/moment';
 import { useSession } from '@tupa/app-web/session';
-import { useWeather } from '@tupa/app-web/world';
+import { useDayWeather, useWeather, type DayWeather } from '@tupa/app-web/world';
 import { useMemo, useState } from 'react';
 import { useNow } from '../app/clock';
 import { useFormats } from '../app/format';
 import { brief, whereabouts } from '../core/brief';
 import type { Stop, TripSummary, TripView } from '../core/model';
-import { sampleWeather } from '../core/samples';
+import { sampleDay, sampleWeather } from '../core/samples';
 import { deviceZone, today } from '../core/time';
 
 /** The weather where this trip is about to be, or where the person is during it. */
@@ -18,6 +18,23 @@ export function useTripWeather(trip: TripSummary | TripView) {
   const found = useWeather(here);
   // Samples look nothing up. Their weather is made up, like the rest of them.
   return demo ? sampleWeather(here?.country, new Date(now)) : found;
+}
+
+/** The weather of a day: the forecast, how it was, or what is usual when no forecast reaches it. */
+export function useTripDayWeather(trip: TripView, day: string): DayWeather | undefined {
+  const { demo } = useSession();
+  const now = new Date(useNow());
+  const here = whereabouts(trip, now) || trip.destinations[0];
+  const days = trip.days.map((item) => item.day);
+  const found = useDayWeather(here, day, days);
+  return demo ? sampleDay(here?.country, day, now) : found;
+}
+
+/** Says that the weather of far days is no forecast. The last day is the one furthest away. */
+export function UsualNote({ trip }: { trip: TripView }) {
+  const t = useTranslations('trip');
+  const last = trip.days.at(-1)?.day ?? '';
+  return useTripDayWeather(trip, last)?.kind === 'usual' && <p>{t('usualNote')}</p>;
 }
 
 /** Sentences come in one after another the first time in a day. After that they are just there. */

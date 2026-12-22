@@ -5,39 +5,121 @@ import TupaTokens
 import TupaUI
 import TupaWorld
 
-/// Reads the weather where the trip is about to be, or where the person is during it, and keeps it
-/// fresh while the screen shows.
+/// Where a trip goes, on the map. A link from an assistant and typed words bring only a name, and
+/// the phone looks that up once.
+@MainActor @Observable private final class Positions {
+  static let shared = Positions()
+  struct Point: Hashable { let latitude, longitude: Double }
+  private var found: [String: Point] = [:]
+  @ObservationIgnored private var asked: Set<String> = []
+
+  private func words(_ place: TripDestination) -> String {
+    [place.name, place.detail].compactMap(\.self).joined(separator: ", ")
+  }
+  func point(of place: TripDestination?) -> Point? {
+    guard let place else { return nil }
+    if let latitude = place.latitude, let longitude = place.longitude {
+      return Point(latitude: latitude, longitude: longitude)
+    }
+    return found[words(place)]
+  }
+  func find(_ place: TripDestination?) async {
+    guard let place, point(of: place) == nil else { return }
+    let words = words(place)
+    guard !words.isEmpty, asked.insert(words).inserted else { return }
+    if let position = await PlaceSearch.position(of: words) {
+      found[words] = Point(latitude: position.latitude, longitude: position.longitude)
+    } else {
+      // Perhaps there was no connection.
+      asked.remove(words)
+    }
+  }
+}
+
+/// Keeps something about a place fresh while the screen shows. After a failure it asks again soon.
+private struct Fresh: ViewModifier {
+  let place: TripDestination?
+  let update: (Positions.Point) async -> Bool
+  @Environment(Session.self) private var session
+  @Environment(\.scenePhase) private var phase
+
+  private struct Question: Hashable {
+    let place: TripDestination?
+    let active: Bool
+  }
+  func body(content: Content) -> some View {
+    content.task(id: Question(place: place, active: phase == .active)) {
+      guard place != nil, phase == .active, !session.isDemo else { return }
+      while !Task.isCancelled {
+        await Positions.shared.find(place)
+        let point = Positions.shared.point(of: place)
+        let done = if let point { await update(point) } else { false }
+        try? await Task.sleep(for: .seconds(done ? 30 * 60 + 5 : 60))
+      }
+    }
+  }
+}
+
+/// Reads the weather where the trip is about to be, or where the person is during it.
 struct WithWeather<Content: View>: View {
   let trip: Trip
   /// Where the person is, when the plans of the trip say so.
   var here: TripDestination?
   @ViewBuilder let content: (WorldWeather?) -> Content
   @Environment(Session.self) private var session
-  @Environment(\.scenePhase) private var phase
 
-  private struct Point: Hashable {
-    let latitude, longitude: Double
-    let active: Bool
-  }
   var body: some View {
     let here = here ?? trip.destinations.first
-    let point = here.flatMap { here in
-      here.latitude.flatMap { latitude in
-        here.longitude.map {
-          Point(latitude: latitude, longitude: $0, active: phase == .active)
-        }
-      }
-    }
     // Samples look nothing up. Their weather is made up, like the rest of them.
     let weather =
       session.isDemo
       ? sampleWeather(country: here?.country)
-      : point.flatMap { session.world.weather(latitude: $0.latitude, longitude: $0.longitude) }
-    content(weather).task(id: point) {
-      guard let point, point.active else { return }
-      while !Task.isCancelled {
-        await session.world.updateWeather(latitude: point.latitude, longitude: point.longitude)
-        try? await Task.sleep(for: .seconds(30 * 60 + 5))
+      : Positions.shared.point(of: here).flatMap {
+        session.world.weather(latitude: $0.latitude, longitude: $0.longitude)
+      }
+    content(weather).modifier(
+      Fresh(place: here) {
+        await session.world.updateWeather(latitude: $0.latitude, longitude: $0.longitude)
+      })
+  }
+}
+
+/// The weather of one day: the forecast, how it was, or what is usual when no forecast reaches it.
+struct WithDayWeather<Content: View>: View {
+  let plan: TripPlan
+  let day: Day
+  @ViewBuilder let content: (WorldWeatherDays.Day?) -> Content
+  @Environment(Session.self) private var session
+
+  var body: some View {
+    let here = plan.whereabouts() ?? plan.destinations.first
+    let days = plan.days.map(\.day)
+    let weather =
+      session.isDemo
+      ? sampleDay(day, country: here?.country)
+      : Positions.shared.point(of: here).flatMap {
+        session.world.weather(on: day, of: days, latitude: $0.latitude, longitude: $0.longitude)
+      }
+    content(weather).modifier(
+      Fresh(place: here) { point in
+        let near = await session.world.updateWeather(
+          latitude: point.latitude, longitude: point.longitude)
+        let far = await session.world.updateWeather(
+          on: day, of: days, latitude: point.latitude, longitude: point.longitude)
+        return near && far
+      })
+  }
+}
+
+/// Says that the weather of far days is no forecast. The last day is the one furthest away.
+struct UsualNote: View {
+  let plan: TripPlan
+  var body: some View {
+    if let last = plan.days.last?.day {
+      WithDayWeather(plan: plan, day: last) { weather in
+        // The note is there before the answer, so that the question is asked.
+        Text(weather?.kind == .usual ? t("trip.usualNote") : "")
+          .font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted)
       }
     }
   }

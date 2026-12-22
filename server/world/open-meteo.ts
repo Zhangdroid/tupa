@@ -82,7 +82,8 @@ export function openMeteo(transport: typeof fetch = fetch): WeatherSource {
       const measured =
         from <= known ? await archive(latitude, longitude, from, Math.min(to, known)) : [];
       const first = Math.max(from, known + DAY);
-      if (first > to) return { days: measured.map((sky) => ({ ...sky, kind: 'measured' as const })), ...credit };
+      if (first > to)
+        return { days: measured.map((sky) => ({ ...sky, kind: 'measured' as const })), ...credit };
       // The same days in the last years that are complete.
       const before = (years: number) => {
         const day = new Date(first);
@@ -100,7 +101,10 @@ export function openMeteo(transport: typeof fetch = fetch): WeatherSource {
             begin - AROUND * DAY,
             begin + length + AROUND * DAY,
           );
-          return seen.map((sky) => ({ ...sky, at: Math.round((Date.parse(sky.day) - begin) / DAY) }));
+          return seen.map((sky) => ({
+            ...sky,
+            at: Math.round((Date.parse(sky.day) - begin) / DAY),
+          }));
         }),
       );
       const all = years.flat();

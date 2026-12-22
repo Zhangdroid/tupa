@@ -24,7 +24,7 @@ import { Ideas } from '../ideas/ideas';
 import { List } from '../list/list';
 import { Money } from '../money/money';
 import { Stream } from '../plan/stream';
-import { Greeting } from './greeting';
+import { Greeting, UsualNote } from './greeting';
 import { Head } from './head';
 import { NextCard } from './next-card';
 import { Tiles } from './tiles';
@@ -168,6 +168,7 @@ export function Trip() {
   const foot = (
     <footer className="trip-foot">
       <SyncNote />
+      <UsualNote trip={trip} />
       {onPhoto && photo && <PhotoCredit photo={photo} />}
     </footer>
   );

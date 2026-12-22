@@ -109,7 +109,9 @@
     "gone": "“{title}” ya no se comparte contigo",
     "noDates": "Sin fechas",
     "nothingYet": "Nada por aquí todavía",
-    "stayingOn": "Alojamiento: {title}"
+    "stayingOn": "Alojamiento: {title}",
+    "usual": "Media de la época",
+    "usualNote": "A más de dos semanas, los días muestran el tiempo de los últimos cinco años, no una previsión."
   },
   "ideas": {
     "empty": "Guarda aquí los quizás",
