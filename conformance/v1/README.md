@@ -45,9 +45,9 @@ This checks observable behavior. Some capabilities depend on the adapter. A host
 
 ## Check older clients
 
-CI tests the current suite on both hosts, then replays pinned historical suites against separate, empty standalone instances of the candidate. The [history runner](../../scripts/verify/contract-history.py) verifies each suite fingerprint before execution and checks every original case passed. A full Git history is required for this repository check. From the repository root, run `pnpm build` followed by `python3 -I -B scripts/verify/contract-history.py`. Add a baseline only after verifying a release, and keep earlier pins.
+`pnpm verify --backend` tests the current suite on both hosts, then replays pinned historical suites against separate, empty standalone instances of the candidate. The [history runner](../../scripts/verify/contract-history.py) verifies each suite fingerprint before execution and checks every original case passed. A full Git history is required for this repository check. From the repository root, run `pnpm build` followed by `python3 -I -B scripts/verify/contract-history.py`. Add a baseline only after verifying a release, and keep earlier pins.
 
-Successful pushes to main also save a `tupa-v1-<commit>` Actions artifact containing the portable ZIP. Keep a separate copy with a release before the artifact expires. A replacement implementation needs only the extracted suite, a Python interpreter and a disposable instance.
+Keep the portable ZIP from [Freeze a verified release](#freeze-a-verified-release) with each release. A replacement implementation needs only the extracted suite, a Python interpreter and a disposable instance.
 
 ## Coverage
 

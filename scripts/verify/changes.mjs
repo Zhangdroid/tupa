@@ -1,0 +1,250 @@
+// Runs the checks that match a change: pnpm verify [--all | --backend | --frontend]
+// Without an option it compares the working tree with origin/main. CI runs this same file.
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { availableParallelism, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+process.chdir(fileURLToPath(new URL('../..', import.meta.url)));
+const [major, minor] = process.versions.node.split('.').map(Number);
+if (major < 24 || (major === 24 && minor < 11)) {
+  console.error('Needs Node.js 24.11 or later. Try: npx -y -p node@24 -c "pnpm verify"');
+  process.exit(1);
+}
+const { values } = parseArgs({
+  options: {
+    all: { type: 'boolean' },
+    backend: { type: 'boolean' },
+    frontend: { type: 'boolean' },
+  },
+});
+
+// Add a package here when only the frontend uses it.
+const frontendPackages = ['account', 'account-apple', 'assistant'];
+const isFrontendPackage = (path) =>
+  frontendPackages.some((name) => path.startsWith(`packages/${name}/`));
+const shared = [
+  'package.json',
+  'pnpm-lock.yaml',
+  'pnpm-workspace.yaml',
+  'tsconfig.base.json',
+  'vite.config.ts',
+  '.nvmrc',
+  'scripts/verify/changes.mjs',
+];
+const affectsFrontend = (path) =>
+  /^(design|apps|packages)\//.test(path) || shared.includes(path) || path.includes('build-web');
+// Anything unknown counts as backend, so a new folder is tested by default.
+const affectsBackend = (path) =>
+  path.startsWith('conformance/') ||
+  !(/^(design|apps|docs|\.github)\//.test(path) || path.endsWith('.md') || isFrontendPackage(path));
+
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+function changed() {
+  const base = git('merge-base', 'origin/main', 'HEAD');
+  return [
+    git('diff', '--name-only', '--no-renames', base),
+    git('ls-files', '--others', '--exclude-standard'),
+  ]
+    .flatMap((list) => list.split('\n'))
+    .filter(Boolean);
+}
+
+let { all = false, backend = all, frontend = all } = values;
+if (!backend && !frontend) {
+  let files;
+  try {
+    files = changed();
+  } catch {
+    console.error('Cannot compare with origin/main. Fetch it, or pass --all.');
+    process.exit(1);
+  }
+  backend = files.some(affectsBackend);
+  frontend = files.some(affectsFrontend);
+  console.log(`${files.length} changed files compared with origin/main.`);
+}
+console.log(
+  `Checking: ${['format, lint and types', backend && 'backend', frontend && 'frontend'].filter(Boolean).join(', ')}.`,
+);
+
+const works = (name, ...args) => spawnSync(name, args, { stdio: 'ignore' }).status === 0;
+const portIsFree = (port) =>
+  new Promise((done) => {
+    const server = createServer()
+      .once('error', () => done(false))
+      .listen(port, '127.0.0.1', () => server.close(() => done(true)));
+  });
+const tools = () =>
+  !works('restic', 'version')
+    ? 'install restic'
+    : !works('pdftoppm', '-v')
+      ? 'install poppler-utils'
+      : '';
+const history = () =>
+  git('rev-parse', '--is-shallow-repository') === 'true' ? 'run git fetch --unshallow' : '';
+// The container gets its own project and volume. It would read the settings in .env.
+const container = async () =>
+  !works('docker', 'info')
+    ? 'start Docker'
+    : existsSync('.env')
+      ? '.env holds the settings of a real installation'
+      : !(await portIsFree(8787))
+        ? 'port 8787 is in use'
+        : '';
+
+const python = 'python3 -I -B';
+const packages = readdirSync('packages')
+  .map((name) => `packages/${name}/`)
+  .filter((path) => !isFrontendPackage(path));
+const first = [
+  { name: 'Format, lint and types', run: 'vp check' },
+  backend && { name: 'Build the server', run: 'node scripts/build.mjs' },
+].filter(Boolean);
+// Longest first. These run side by side, so none may write to a path that another one reads.
+const steps = [
+  ...(backend
+    ? [
+        {
+          name: 'Contract on Workers with S3 files',
+          run: 'node scripts/verify/roundtrip.mjs --conformance --s3',
+        },
+        {
+          name: 'Contract on Node.js and Workers',
+          run: 'node scripts/verify/roundtrip.mjs --conformance',
+        },
+        { name: 'Backend tests', run: `vp test server/ ${packages.join(' ')}` },
+        {
+          name: 'Container',
+          needs: container,
+          env: { COMPOSE_PROJECT_NAME: 'tupa-verify' },
+          run: `trap 'docker compose down --volumes' EXIT
+node scripts/start.mjs nas --apply
+node scripts/start.mjs nas --check
+TUPA_DISPOSABLE=1 TUPA_BOOTSTRAP="$(docker compose exec -T cloud cat /data/bootstrap)" node scripts/verify/smoke.mjs`,
+        },
+        {
+          name: 'Older contract releases',
+          needs: history,
+          run: `${python} scripts/verify/contract-history.py`,
+        },
+        { name: 'Move from Workers to Node.js', run: 'node scripts/verify/roundtrip.mjs' },
+        { name: 'Recover D1 and R2', run: 'node scripts/verify/roundtrip.mjs --recovery' },
+        { name: 'Move from Workers with S3 files', run: 'node scripts/verify/roundtrip.mjs --s3' },
+        {
+          name: 'Recover and upgrade an older server',
+          needs: history,
+          run: `${python} scripts/verify/recovery-smoke.py --previous`,
+        },
+        {
+          name: 'Operator tools',
+          run: `node --test ${['start', 'ops', 'verify']
+            .flatMap((folder) =>
+              readdirSync(join('scripts', folder)).map((file) => `scripts/${folder}/${file}`),
+            )
+            .filter((path) => path.endsWith('.test.mjs') && !path.endsWith('vault.test.mjs'))
+            .join(' ')}`,
+        },
+        {
+          name: 'Encrypted backups and PDF text',
+          needs: tools,
+          run: `node --test scripts/ops/vault.test.mjs
+node scripts/verify/memory-smoke.mjs --pdf`,
+        },
+        {
+          name: 'Install the last commit from scratch',
+          run: `${python} scripts/verify/install-smoke.py`,
+        },
+        {
+          name: 'Adapters and small runners',
+          run: `${python} conformance/adapters/test_runner.py
+for host in node workers; do
+  for suite in sqlite objects; do
+    ${python} conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/verify/adapter-bridge.mjs" "$host"
+  done
+done
+for suite in tasks vectors; do
+  ${python} conformance/adapters/run.py --suite "$suite" -- node "$PWD/scripts/verify/retrieval-bridge.mjs"
+done
+${python} conformance/minimal-server/check.py
+${python} conformance/test_matrix.py
+${python} conformance/test_benchmark.py`,
+        },
+        {
+          name: 'Edits from an older SDK',
+          needs: history,
+          run: 'node scripts/verify/mixed-sdk.mjs',
+        },
+      ]
+    : []),
+  ...(frontend
+    ? [
+        {
+          name: 'Frontend tests',
+          run: `vp test design/ apps/ ${frontendPackages.map((name) => `packages/${name}/`).join(' ')}`,
+        },
+        {
+          name: 'Build the web apps and website',
+          run: `node scripts/build-web.mjs
+pnpm --filter @tupa/site build`,
+        },
+      ]
+    : []),
+];
+
+const logs = mkdtempSync(join(tmpdir(), 'tupa-verify-'));
+const failed = [];
+const skipped = [];
+async function runStep({ name, run, needs, env }) {
+  const missing = (await needs?.()) || '';
+  if (missing) {
+    // CI prepares everything, so a missing tool there is a mistake.
+    if (process.env.CI) failed.push(name);
+    else skipped.push(`${name} (${missing})`);
+    console.log(`- ${name}: not run, ${missing}`);
+    return;
+  }
+  const started = Date.now();
+  const path = join(logs, name.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-') + '.log');
+  const log = openSync(path, 'w');
+  const status = await new Promise((done) => {
+    spawn('bash', ['-e', '-o', 'pipefail', '-c', run], {
+      stdio: ['ignore', log, log],
+      env: {
+        ...process.env,
+        PATH: `${join(process.cwd(), 'node_modules/.bin')}:${process.env.PATH}`,
+        TUPA_BUILT: '1',
+        ...env,
+      },
+    })
+      .once('error', () => done(1))
+      .once('close', done);
+  });
+  closeSync(log);
+  console.log(`${status === 0 ? '✓' : '✗'} ${name} ${Math.round((Date.now() - started) / 1000)}s`);
+  if (status === 0) return;
+  failed.push(name);
+  const lines = readFileSync(path, 'utf8').trimEnd().split('\n');
+  console.log(
+    lines
+      .slice(-60)
+      .map((line) => `    ${line}`)
+      .join('\n') + `\n    Full output: ${path}`,
+  );
+}
+
+for (const step of first) await runStep(step);
+if (!failed.length) {
+  const queue = [...steps];
+  const lanes = Math.max(2, availableParallelism() - 1);
+  await Promise.all(
+    Array.from({ length: lanes }, async () => {
+      while (queue.length) await runStep(queue.shift());
+    }),
+  );
+}
+if (skipped.length) console.log(`Not run here: ${skipped.join('; ')}`);
+console.log(failed.length ? `Failed: ${failed.join(', ')}` : 'Passed.');
+process.exitCode = failed.length ? 1 : 0;

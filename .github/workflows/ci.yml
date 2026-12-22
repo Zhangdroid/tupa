@@ -1,10 +1,16 @@
-# Runs on every change. Backend and frontend tests live in their own workflows.
+# Runs only on demand, because Actions minutes are limited. Run `pnpm verify` before each push.
+# Start this for a release, or for a check that your machine cannot run:
+# Actions > CI > Run workflow, then choose the branch.
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: Which checks to run
+        type: choice
+        options: [changed, all, backend, frontend]
+        default: changed
 
 permissions:
   contents: read
@@ -14,16 +20,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
-    name: Format, lint and types
+  # One job, because GitHub rounds every job up to a full minute and each one repeats the setup.
+  verify:
+    name: Verify
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: voidzero-dev/setup-vp@5ef9acc4995a418c8dec961f84c08261e79c1012 # v1.23.1
         with:
           node-version-file: .nvmrc
           cache: true
-      - run: vp check
+      - name: Install the backup and PDF tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y restic poppler-utils
+      - run: pnpm verify ${{ inputs.scope != 'changed' && format('--{0}', inputs.scope) || '' }}

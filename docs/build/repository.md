@@ -50,6 +50,21 @@ The `compose*.yaml` files and the `Dockerfile` run the service in a container. [
 | [web](../../server/web)                 | Serves the built web apps next to the API                                   |
 | [runtime](../../server/runtime)         | Entry points for Node.js and Cloudflare Workers, and command-line tools     |
 
+## Check a change
+
+Run this before every push. GitHub Actions minutes are limited, so nothing runs there on its own.
+
+```sh
+pnpm verify                  # the checks that match the change
+pnpm verify --all            # everything, before a release
+```
+
+It compares the working tree with `origin/main`, so fetch first. Every change gets the format, lint and type check. Changes in `design`, `apps` or `packages` add the frontend tests and builds. Any other change adds the backend checks, except guides. Packages that only the frontend uses are listed in [changes.mjs](../../scripts/verify/changes.mjs) and skip the backend. `--backend` and `--frontend` choose a side.
+
+The last lines name the checks that could not run, with the reason. They need Docker, `restic`, `poppler-utils` or the full Git history. The installer check uses the last commit, so commit before the final run.
+
+[CI](../../.github/workflows/ci.yml) runs the same command when someone starts it: Actions, CI, Run workflow. Use it for a release, or when a check that matters could not run locally.
+
 ## Develop and deploy
 
 ```sh
@@ -59,18 +74,6 @@ pnpm test                    # unit and integration tests
 pnpm test:contract           # protocol tests on Node.js and Workers
 pnpm build                   # bundle the server into dist/
 ```
-
-Before a release, also run:
-
-```sh
-node --test scripts/start/*.test.mjs scripts/ops/*.test.mjs scripts/verify/*.test.mjs
-python3 -I -B scripts/verify/recovery-smoke.py
-pnpm cloud:roundtrip
-```
-
-The vault tests need `restic`, and [backend CI](../../.github/workflows/backend.yml) runs the full set.
-
-Every change gets the format, lint and type check. Backend tests skip changes that touch only `design`, `apps` or guides. [Frontend tests](../../.github/workflows/frontend.yml) run for `design`, `apps`, `packages` and shared root configuration.
 
 Deploying to a remote host is a separate [operator action](../operate/setup.md#cloudflare).
 

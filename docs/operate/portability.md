@@ -33,4 +33,4 @@ Changing stores does not move existing files. Back up and verify the [archive](c
 - `pnpm check` and `pnpm test` check types, adapter contracts, authorization and indexing.
 - `node scripts/build.mjs` then `node scripts/verify/memory-smoke.mjs` starts an isolated Node service and recognizes a generated text card offline. Add `--video` with FFmpeg available to exercise frame decoding.
 - `pnpm cloud:roundtrip` exercises local Workers, D1 and R2 and restores into Node. `node scripts/verify/roundtrip.mjs --s3` uses the same Worker with an isolated HTTP bucket fixture, checking signed requests, read, write and deletion. It does not validate real AWS permissions.
-- [Backend CI](../../.github/workflows/backend.yml) runs Node OCR, container and Worker checks on Linux.
+- [`pnpm verify --all`](../build/repository.md#check-a-change) runs all of these with the Node OCR, container and Worker checks.
