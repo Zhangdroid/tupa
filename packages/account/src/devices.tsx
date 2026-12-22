@@ -1,7 +1,8 @@
-import { Button, Card, HoldButton } from '@tupa/controls';
-import { useEffect, useRef, useState } from 'react';
+import { Button, HoldButton } from '@tupa/controls';
+import { useEffect, useState } from 'react';
 import { useAccount, useAccountContext, useLastSignedIn } from './context';
 import type { Account } from './index';
+import { Fold } from './fold';
 import { accountMessages } from './messages';
 import { Row } from './row';
 import { useRegion } from './use-preferences';
@@ -10,7 +11,7 @@ type Login = Awaited<ReturnType<Account['client']['loginSessions']>>['items'][nu
 /** A long list hides what matters. The current device always comes first. */
 const few = 4;
 
-/** Where the person is signed in, with a way to sign out a lost phone. Put it on a settings page. */
+/** Where the person is signed in, with a way to sign out a lost phone. Part of `AccountDetails`. */
 export const DevicesSection = () => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
@@ -19,14 +20,6 @@ export const DevicesSection = () => {
   const [logins, setLogins] = useState<Login[] | null>(null);
   const [all, setAll] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [signOutFailed, setSignOutFailed] = useState(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   const online = state.status === 'signed-in' && !state.offline;
   useEffect(() => {
     if (!account || !online) return;
@@ -62,13 +55,15 @@ export const DevicesSection = () => {
   const others = logins?.filter((login) => !login.current) ?? [];
   const here = logins?.find((login) => login.current)?.label ?? text.thisDevice;
   return (
-    <Card as="section" className="ta-devices">
-      <header>
-        <h2 className="t-heading">{text.devices}</h2>
-        <p role="status">
-          {failed ? text.failed : signOutFailed ? text.signOutFailed : text.devicesHint}
-        </p>
-      </header>
+    <Fold
+      icon={isPhone(here) ? 'phone' : 'computer'}
+      lit
+      title={text.devices}
+      summary={logins && logins.length > 1 ? text.deviceCount(logins.length) : here}
+    >
+      <p className="ta-hint" role="status">
+        {failed ? text.failed : text.devicesHint}
+      </p>
       <ul>
         <li>
           <Row
@@ -97,16 +92,6 @@ export const DevicesSection = () => {
           {text.showDevices(others.length - few + 1)}
         </Button>
       )}
-      <HoldButton
-        className="ta-sign-out"
-        icon="close"
-        onConfirm={() => {
-          setSignOutFailed(false);
-          account.signOut().catch(() => mounted.current && setSignOutFailed(true));
-        }}
-      >
-        {text.signOut}
-      </HoldButton>
-    </Card>
+    </Fold>
   );
 };

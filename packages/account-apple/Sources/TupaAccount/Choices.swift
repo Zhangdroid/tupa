@@ -19,7 +19,6 @@
           account.user == nil
             ? accountText("Sign in to use them in every Tupa app.")
             : accountText("For every Tupa app, on all your devices."))
-        Sample()
         // iOS keeps the language of each app in its own settings.
         SettingRow(Text(accountText("Language"))) {
           Button {
@@ -34,20 +33,26 @@
         segments(
           .colors, accountText("Colors"),
           [("light", accountText("Light")), ("dark", accountText("Dark"))])
-        segments(.temperature, accountText("Temperature"), [("celsius", "°C"), ("fahrenheit", "°F")])
-        segments(.clock, accountText("Time"), [("24", "14:00"), ("12", accountText("2:00 PM"))])
-        menu(
-          .weekStart, accountText("Week starts on"),
-          [
-            ("monday", accountText("Monday")), ("saturday", accountText("Saturday")),
-            ("sunday", accountText("Sunday")),
-          ])
+        Tiles()
         menu(
           .currency, accountText("Currency"),
           Preferences.currencies.map { ($0, "\(locale.localizedString(forCurrencyCode: $0) ?? $0)") })
+        if Self.byDevice.contains(where: { preferences[$0] != nil }) {
+          Button {
+            for key in Self.byDevice { preferences[key] = nil }
+          } label: {
+            Text(accountText("Go by this device again")).frame(maxWidth: .infinity)
+          }
+          .buttonStyle(SoftButton())
+          .transition(.opacity)
+        }
       }
       .card()
+      .animation(TupaTokens.Motion.morph, value: Self.byDevice.map { preferences[$0] })
     }
+
+    /// These have no choice "Auto" of their own.
+    private static let byDevice: [Preferences.Key] = [.weekStart, .clock, .temperature]
 
     private typealias Options = [(value: String, label: LocalizedStringResource)]
 
@@ -91,46 +96,78 @@
     }
   }
 
-  /// Shows what the choices below it do: the week, the time, a temperature and an amount.
-  private struct Sample: View {
+  /// How this person reads a week, a time and a temperature. A tap on one writes it the other way, so
+  /// what they see is the choice.
+  private struct Tiles: View {
     @Environment(Preferences.self) private var preferences
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// What lunch costs somewhere that pays with this. It is only here to show how money looks.
-    private static let lunch: [String: Int] = [
-      "BRL": 45, "CNY": 38, "HKD": 65, "INR": 280, "JPY": 1200, "KRW": 11000, "MXN": 160, "SEK": 135,
-      "THB": 120, "TWD": 160,
+    /// The days that a week starts on somewhere, in the order in which a tap goes through them.
+    private static let starts: [(key: String, day: Int, name: LocalizedStringResource)] = [
+      ("sunday", 0, accountText("Sunday")), ("monday", 1, accountText("Monday")),
+      ("saturday", 6, accountText("Saturday")),
     ]
 
-    /// Days from 0 for Sunday, in the order of the week.
-    private var week: [Int] {
-      let first =
-        switch locale.firstDayOfWeek {
-        case .monday: 1
-        case .tuesday: 2
-        case .wednesday: 3
-        case .thursday: 4
-        case .friday: 5
-        case .saturday: 6
-        default: 0
-        }
-      return (0..<7).map { ($0 + first) % 7 }
+    /// The first day of the week, from 0 for Sunday.
+    private var first: Int {
+      switch locale.firstDayOfWeek {
+      case .monday: 1
+      case .tuesday: 2
+      case .wednesday: 3
+      case .thursday: 4
+      case .friday: 5
+      case .saturday: 6
+      default: 0
+      }
     }
     private var letters: [String] {
       var calendar = Calendar(identifier: .gregorian)
       calendar.locale = locale
       return calendar.veryShortStandaloneWeekdaySymbols
     }
+    private var usesHalfDays: Bool {
+      locale.hourCycle == .oneToTwelve || locale.hourCycle == .zeroToEleven
+    }
 
     var body: some View {
-      let currency = preferences.homeCurrency
       TimelineView(.everyMinute) { clock in
-        VStack(spacing: 12) {
-          let today = Calendar.current.component(.weekday, from: clock.date) - 1
+        VStack(spacing: 10) {
+          week(today: Calendar.current.component(.weekday, from: clock.date) - 1)
+          HStack(spacing: 10) {
+            tile(
+              accountText("Time"), time(clock.date), [accountText("12 h"), accountText("24 h")],
+              chosen: usesHalfDays ? 0 : 1
+            ) { preferences[.clock] = usesHalfDays ? "24" : "12" }
+            tile(
+              accountText("Temperature"), AttributedString(preferences.usesFahrenheit ? "70°" : "21°"),
+              ["°F", "°C"], chosen: preferences.usesFahrenheit ? 0 : 1
+            ) { preferences[.temperature] = preferences.usesFahrenheit ? "celsius" : "fahrenheit" }
+          }
+        }
+      }
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      .animation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.14), value: locale)
+      .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: preferences.usesFahrenheit)
+      .sensoryFeedback(.selection, trigger: [preferences[.weekStart], preferences[.clock]])
+      .sensoryFeedback(.selection, trigger: preferences[.temperature])
+    }
+
+    private func week(today: Int) -> some View {
+      let index = Self.starts.firstIndex { $0.day == first }
+      let next = Self.starts[((index ?? -1) + 1) % Self.starts.count].key
+      return Button { preferences[.weekStart] = next } label: {
+        VStack(spacing: 8) {
+          HStack(alignment: .firstTextBaseline) {
+            Text(accountText("Week starts on")).font(tupaFont(14, relativeTo: .footnote))
+              .foregroundStyle(.muted)
+            Spacer(minLength: 8)
+            Text(index.map { Self.starts[$0].name } ?? "\(letters[first])")
+              .font(tupaFont(17, .bold)).contentTransition(.numericText())
+          }
           HStack(spacing: 0) {
             // Every day keeps its identity, so it glides when the week starts on another one.
-            ForEach(week, id: \.self) { day in
+            ForEach((0..<7).map { ($0 + first) % 7 }, id: \.self) { day in
               Text(verbatim: letters[day])
                 .font(tupaFont(14, .semibold, relativeTo: .footnote))
                 .foregroundStyle(day == today ? .onInk : .muted)
@@ -139,34 +176,57 @@
                 .frame(maxWidth: .infinity)
             }
           }
-          HStack(alignment: .firstTextBaseline, spacing: 6) {
-            value(
-              clock.date.formatted(.dateTime.hour().minute().locale(locale)), accountText("right now"))
-            value(preferences.usesFahrenheit ? "70°" : "21°", accountText("a mild day"))
-            value(
-              (Self.lunch[currency] ?? 14).formatted(
-                .currency(code: currency).precision(.fractionLength(0)).presentation(.narrow)
-                  .locale(locale)), accountText("a lunch"))
-          }
+          .padding(.horizontal, -8)
+          .accessibilityHidden(true)
         }
+        .modifier(TileShape())
       }
-      .padding(.vertical, 14).padding(.horizontal, 8)
-      .background(.field, in: .rect(cornerRadius: TupaTokens.Radius.field, style: .continuous))
-      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-      .animation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.14), value: locale)
-      .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: preferences.usesFahrenheit)
-      .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: currency)
-      .accessibilityHidden(true)
+      .buttonStyle(CardButton())
     }
 
-    private func value(_ text: String, _ caption: LocalizedStringResource) -> some View {
-      VStack(spacing: 1) {
-        Text(verbatim: text).font(tupaFont(20, .bold, relativeTo: .title3)).monospacedDigit()
-          .contentTransition(.numericText())
-        Text(caption).font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted)
+    private func tile(
+      _ label: LocalizedStringResource, _ value: AttributedString, _ ways: [LocalizedStringResource],
+      chosen: Int, action: @escaping () -> Void
+    ) -> some View {
+      Button(action: action) {
+        VStack(alignment: .leading, spacing: 1) {
+          Text(label).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+          Text(value).font(tupaFont(24, .bold, relativeTo: .title2)).monospacedDigit()
+            .contentTransition(.numericText())
+          HStack(spacing: 10) {
+            ForEach(ways.indices, id: \.self) { index in
+              Text(ways[index])
+                .font(tupaFont(14, index == chosen ? .bold : .medium, relativeTo: .footnote))
+                .foregroundStyle(index == chosen ? .ink : .muted)
+            }
+          }
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(TileShape())
       }
-      .lineLimit(1).minimumScaleFactor(0.7)
-      .frame(maxWidth: .infinity)
+      .buttonStyle(CardButton())
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(label))
+      .accessibilityValue(Text(ways[chosen]))
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction(.default, action)
+    }
+
+    /// AM and PM are smaller than the time.
+    private func time(_ date: Date) -> AttributedString {
+      var text = date.formatted(.dateTime.hour().minute().locale(locale).attributed)
+      for run in text.runs where run.dateField == .amPM {
+        text[run.range].font = tupaFont(15, .bold, relativeTo: .subheadline)
+      }
+      return text
+    }
+  }
+
+  private struct TileShape: ViewModifier {
+    func body(content: Content) -> some View {
+      content.padding(.horizontal, 16).padding(.vertical, 12)
+        .background(.field, in: .rect(cornerRadius: TupaTokens.Radius.field, style: .continuous))
     }
   }
 #endif

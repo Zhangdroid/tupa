@@ -10,7 +10,7 @@
     public var body: some View {
       SettingRow(
         Text(accountText("Delete account")),
-        detail: Text(accountText("Erases everything here, for good.")), icon: .trash, lit: false
+        detail: Text(accountText("Erases everything here, for good."))
       ) {
         Button { isOpen = true } label: { Text(accountText("Delete")) }
           .buttonStyle(SoftButton())

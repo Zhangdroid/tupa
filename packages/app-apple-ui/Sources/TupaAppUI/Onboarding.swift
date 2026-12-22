@@ -64,7 +64,7 @@
     /// Where the words are between the pages. They all follow this one number, so turning back in the
     /// middle needs no second animation.
     private var position: CGFloat { isHere ? CGFloat(index) : -0.8 }
-    private var travel: Animation { reduceMotion ? .easeOut(duration: 0.12) : .linear(duration: 1) }
+    private var travel: Animation { reduceMotion ? .easeOut(duration: 0.12) : .linear(duration: 0.7) }
 
     private var signIn: some View {
       SignInView(app: app) {

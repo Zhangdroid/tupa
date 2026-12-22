@@ -204,38 +204,88 @@
   justify-self: auto;
 }
 
-/* What the choices do, in the numbers of an ordinary day. */
-.ta-sample {
+/* How a week, a time and a temperature are written. A tap on one writes it the other way. */
+.ta-tiles {
   display: grid;
-  /* A time such as 12:45 PM is the widest. */
-  grid-template-columns: 1.35fr 1fr 1fr;
-  gap: 14px 4px;
-  padding: 14px 10px 14px;
-  border-radius: 22px;
-  background: var(--t-recess);
-  text-align: center;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
-.ta-sample ol {
+.ta-tile {
+  display: grid;
+  justify-items: start;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--t-recess);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+  transition: scale 0.3s var(--t-ease-out);
+}
+.ta-tile:active {
+  scale: 0.97;
+}
+.ta-tile:focus-visible {
+  outline: 2px solid currentColor;
+}
+.ta-tile small {
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ta-tile .ta-roll small {
+  color: inherit;
+  font-size: 0.62em;
+}
+.ta-ways {
+  display: flex;
+  white-space: nowrap;
+  gap: 10px;
+}
+.ta-ways span {
+  opacity: 0.72;
+  transition:
+    color 0.3s,
+    opacity 0.3s;
+}
+.ta-ways [data-on] {
+  opacity: 1;
+  color: var(--t-ink);
+  font-weight: 700;
+}
+.ta-week {
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+}
+.ta-week > .ta-roll {
+  font-size: 17px;
+}
+.ta-week > span {
   position: relative;
   grid-column: 1 / -1;
+  justify-self: stretch;
   height: 32px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  margin: 8px -10px 0;
+  isolation: isolate;
 }
-.ta-sample li {
+.ta-week i {
   position: absolute;
   width: calc(100% / 7);
   color: var(--t-muted);
   font-size: 14px;
+  font-style: normal;
   font-weight: 620;
   line-height: 32px;
+  text-align: center;
   transition: left 0.6s var(--t-ease-out);
 }
-.ta-sample li[data-today] {
+.ta-week [data-today] {
   color: var(--t-on-ink);
 }
-.ta-sample li[data-today]::before {
+.ta-week [data-today]::before {
   content: '';
   position: absolute;
   inset: 0 calc(50% - 16px);
@@ -243,21 +293,9 @@
   border-radius: 50%;
   background: var(--t-ink);
 }
-.ta-sample ol {
-  isolation: isolate;
-}
-.ta-sample p {
-  display: grid;
-  min-width: 0;
-}
-.ta-sample small {
-  color: var(--t-muted);
-  font-size: 13px;
-  line-height: 1.4;
-}
 .ta-roll {
   overflow-y: clip;
-  font-size: clamp(15px, 4.4vw, 19px);
+  font-size: 24px;
   font-weight: 720;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
@@ -277,7 +315,8 @@
   .ta-roll > span {
     animation: none;
   }
-  .ta-sample li {
+  .ta-week i,
+  .ta-tile {
     transition: none;
   }
 }
@@ -315,8 +354,7 @@
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
-.ta-choices > header p,
-.ta-devices > header p {
+.ta-choices > header p {
   margin-top: 2px;
   color: var(--t-muted);
   font-size: 15px;
@@ -365,12 +403,10 @@
   flex: none;
   width: 178px;
 }
-.ta-devices .ta-row > .t-button,
-.ta-access .ta-row > .t-button,
-.ta-data .ta-row > .t-button {
+.ta-details .ta-row > .t-button {
   padding: 0 16px;
 }
-.ta-devices ul {
+.ta-details ul {
   display: grid;
   gap: 10px;
   margin: 0;
@@ -575,4 +611,56 @@
 /* Every page shares it, so it stays when the page changes. */
 .ta-page > .ta-brand {
   view-transition-name: ta-brand;
+}
+
+/* Rare things, one line each. */
+.ta-details {
+  gap: 4px;
+}
+.ta-fold h2 {
+  margin: 0;
+  font: inherit;
+}
+.ta-fold h2 > button {
+  width: 100%;
+  min-height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ta-fold h2 > button:focus-visible {
+  outline: 2px solid currentColor;
+}
+.ta-fold h2 > button > .t-icon:last-child {
+  width: 20px;
+  height: 20px;
+  color: var(--t-muted);
+  transition: rotate 0.42s var(--t-ease-out);
+}
+.ta-fold h2 > [aria-expanded='true'] > .t-icon:last-child {
+  rotate: 180deg;
+}
+/* In line with the words above it. */
+.ta-fold-body {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 18px 40px;
+}
+.ta-hint {
+  color: var(--t-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ta-sign-out {
+  margin-top: 10px;
+}
+@media (max-width: 480px) {
+  .ta-fold-body {
+    padding-inline-start: 0;
+  }
 }

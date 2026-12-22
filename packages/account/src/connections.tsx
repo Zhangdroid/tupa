@@ -1,7 +1,8 @@
-import { Card, HoldButton } from '@tupa/controls';
+import { HoldButton } from '@tupa/controls';
 import type { Authorizations } from '@tupa/schemas/authorizations';
 import { useEffect, useState } from 'react';
 import { useAccount, useAccountContext, useLastSignedIn } from './context';
+import { Fold } from './fold';
 import { accountMessages } from './messages';
 import { Row } from './row';
 
@@ -63,13 +64,15 @@ export const ConnectionsSection = () => {
     }
   };
   return (
-    <Card as="section" className="ta-devices">
-      <header>
-        <h2 className="t-heading">{text.connections}</h2>
-        <p role="status">
-          {failed ? text.failed : connections.length ? text.connectionsHint : text.connectionsEnded}
-        </p>
-      </header>
+    <Fold
+      icon="assistant"
+      lit={connections.length > 0}
+      title={text.connections}
+      summary={connections.map((one) => one.name).join(', ') || text.connectionsEnded}
+    >
+      <p className="ta-hint" role="status">
+        {failed ? text.failed : connections.length ? text.connectionsHint : text.connectionsEnded}
+      </p>
       {connections.length > 0 && (
         <ul>
           {connections.map((one) => (
@@ -91,6 +94,6 @@ export const ConnectionsSection = () => {
           ))}
         </ul>
       )}
-    </Card>
+    </Fold>
   );
 };

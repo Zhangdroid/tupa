@@ -36,7 +36,7 @@
     }
   }
 
-  /// Where the person is signed in, with a way to sign out a lost phone and this one.
+  /// Where the person is signed in, with a way to sign out a lost phone. Put it in a card.
   public struct DevicesSection: View {
     @Environment(AccountStore.self) private var account
     @Environment(\.locale) private var locale
@@ -46,16 +46,20 @@
 
     public var body: some View {
       if account.user != nil {
-        VStack(alignment: .leading, spacing: 12) {
-          CardTitle(
-            accountText("Your devices"),
-            problem ?? accountText("Signing out a device ends every Tupa app on it."),
-            isProblem: problem != nil)
-          // This device is known at once and without a connection. The others follow.
-          let here = devices.first(where: \.current)?.label
+        // This device is known at once and without a connection. The others follow.
+        let here = devices.first(where: \.current)?.label
+        let hereTitle = here.map { "\($0)" } ?? accountText("This device")
+        Fold(
+          Text(accountText("Your devices")),
+          summary: Text(devices.count > 1 ? accountText("\(devices.count) signed in") : hereTitle),
+          icon: .phone
+        ) {
+          Text(problem ?? accountText("Signing out a device ends every Tupa app on it."))
+            .font(tupaFont(15, relativeTo: .subheadline))
+            .foregroundStyle(problem == nil ? .muted : .danger).contentTransition(.opacity)
+            .fixedSize(horizontal: false, vertical: true)
           SettingRow(
-            Text(here.map { "\($0)" } ?? accountText("This device")),
-            detail: here == nil ? nil : Text(accountText("This device")), icon: .phone)
+            Text(hereTitle), detail: here == nil ? nil : Text(accountText("This device")), icon: .phone)
           ForEach(devices.filter { !$0.current }) { device in
             SettingRow(
               Text(device.label.map { "\($0)" } ?? accountText("Unnamed device")),
@@ -67,14 +71,7 @@
             }
             .transition(.opacity.combined(with: .scale(scale: 0.96)))
           }
-          HoldButton(String(localized: accountText("Hold to sign out"))) {
-            problem = nil
-            Task {
-              do { try await account.signOut() } catch { problem = explain(error) }
-            }
-          }
         }
-        .card()
         .animation(TupaTokens.Motion.morph, value: devices.map(\.id))
         .task(id: account.user?.id) {
           do {
@@ -99,6 +96,31 @@
           try await account.signOut(device)
           devices.removeAll { $0.id == device.id }
         } catch { problem = explain(error) }
+      }
+    }
+  }
+
+  /// Signs this device out after a long press. Put it last in the card of the account.
+  public struct SignOutButton: View {
+    @Environment(AccountStore.self) private var account
+    @State private var problem: LocalizedStringResource?
+    public init() {}
+
+    public var body: some View {
+      if account.user != nil {
+        VStack(alignment: .leading, spacing: 8) {
+          HoldButton(String(localized: accountText("Hold to sign out"))) {
+            problem = nil
+            Task {
+              do { try await account.signOut() } catch { problem = explain(error) }
+            }
+          }
+          if let problem {
+            Text(problem).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.danger)
+              .transition(.opacity)
+          }
+        }
+        .animation(TupaTokens.Motion.morph, value: problem == nil)
       }
     }
   }

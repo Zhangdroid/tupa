@@ -143,6 +143,52 @@
     }
   }
 
+  /// Something that people rarely need. One line says how it stands, and a tap opens the rest.
+  public struct Fold<Content: View>: View {
+    let icon: TupaIcon
+    let lit: Bool
+    let title: Text
+    let summary: Text
+    let content: Content
+    @State private var isOpen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public init(
+      _ title: Text, summary: Text, icon: TupaIcon, lit: Bool = true,
+      @ViewBuilder content: () -> Content
+    ) {
+      (self.title, self.summary, self.icon, self.lit) = (title, summary, icon, lit)
+      self.content = content()
+    }
+
+    public var body: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        Button {
+          withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { isOpen.toggle() }
+        } label: {
+          SettingRow(title, detail: summary, icon: icon, lit: lit) {
+            TupaIconView(.down).frame(width: 20, height: 20).foregroundStyle(.muted)
+              .rotationEffect(.degrees(isOpen ? 180 : 0))
+          }
+          .padding(.vertical, 6)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
+        if isOpen {
+          VStack(alignment: .leading, spacing: 12) { content }
+            .padding(.top, 4).padding(.bottom, 16)
+            // It waits until what glides away has left its place.
+            .transition(
+              .asymmetric(
+                insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.14)),
+                removal: .opacity.animation(.easeOut(duration: 0.1))))
+        }
+      }
+      .sensoryFeedback(.selection, trigger: isOpen)
+    }
+  }
+
   /// A small action at the end of a row.
   public struct SoftButton: ButtonStyle {
     @Environment(\.isEnabled) private var enabled

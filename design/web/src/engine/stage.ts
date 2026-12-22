@@ -99,6 +99,8 @@ const register = <T>(set: Set<T>, value: T): Remove => {
 };
 
 export const now = () => time;
+/** Whether the frame loop can run at all. Without it, let the browser play an animation. */
+export const hasStage = () => Boolean(main);
 export const onFrame = (callback: (dt: number) => void) => register(frameCallbacks, callback);
 /** Registers glass drawn under the text of an element. */
 export const draw = (element: HTMLElement, callback: Draw) =>

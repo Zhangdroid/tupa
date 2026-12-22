@@ -59,6 +59,8 @@
       }
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: step)
       .sensoryFeedback(.error, trigger: problem == nil) { _, isFine in !isFine }
+      // It is about what was typed before.
+      .onChange(of: [address, email, password]) { if work == nil { problem = nil } }
       .onDisappear { work?.cancel() }
       .fullScreenCover(isPresented: $scanning) {
         CodeScanner { link in

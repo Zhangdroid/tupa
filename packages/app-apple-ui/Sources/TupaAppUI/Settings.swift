@@ -37,8 +37,13 @@
           PreferencesSection()
           if leaveSamples == nil {
             SyncSection(t: t)
-            DataSection(t: t)
-            DevicesSection()
+            // What people need once in a while takes one line each. Signing out is always in view.
+            VStack(alignment: .leading, spacing: 2) {
+              DataSection(t: t)
+              DevicesSection()
+              SignOutButton().padding(.top, 10)
+            }
+            .card()
           }
         }
         .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, TupaTokens.Space.lg)
@@ -85,10 +90,10 @@
     @State private var failed = false
 
     var body: some View {
-      SettingsCard(t("data.title")) {
+      Fold(Text(t("data.title")), summary: Text(t("data.summary")), icon: .parcel) {
         if let session {
           SettingRow(
-            Text(t("data.copy")), detail: Text(t(failed ? "data.failed" : "data.hint")), icon: .parcel,
+            Text(t("data.copy")), detail: Text(t(failed ? "data.failed" : "data.hint")),
             isProblem: failed
           ) {
             Button { prepare(session) } label: {
