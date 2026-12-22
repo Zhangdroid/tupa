@@ -312,13 +312,9 @@ private struct StopRow: View {
         .fixedSize(horizontal: false, vertical: true)
       }
       .buttonStyle(RowButton())
-      if stop.place != nil || stop.details.latitude != nil {
-        Button { openURL(MapLinks(stop, plan: plan).google) } label: {
-          IconLabel(t("stop.directions", ["title": stop.title]), .directions, size: 22)
-            .foregroundStyle(.muted).frame(width: 44, height: 44).contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .padding(.top, 2).padding(.trailing, -10)
+      if stop.hasPlace {
+        Directions(stop: stop, near: plan.destinations.first?.name)
+          .padding(.top, 2).padding(.trailing, -10)
       }
     }
   }
