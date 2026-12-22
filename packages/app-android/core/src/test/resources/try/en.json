@@ -1,0 +1,9 @@
+{
+  "test": {
+    "days": "{days, plural, =0 {Today} =1 {Tomorrow} other {In # days}}",
+    "of": "Day {day} of {of}",
+    "one": "{n, plural, one {# item} other {# items}}",
+    "sky": "It’s <b>{time}</b> with {sky, select, rain {rain} other {calm}} <sky></sky>",
+    "count": "{n, plural, one {<b># item</b> today} other {<b># items</b> today}}"
+  }
+}

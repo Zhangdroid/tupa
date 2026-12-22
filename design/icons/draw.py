@@ -535,7 +535,7 @@ struct IconShape: Shape {
 """
 
 KOTLIN = """// %s
-package app.tupa.design
+package one.tupa.design
 
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.PathParser
