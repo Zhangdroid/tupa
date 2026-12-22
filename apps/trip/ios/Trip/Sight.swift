@@ -131,7 +131,8 @@ struct SightsSection: View {
           get: { preferences[.sights] == nil },
           set: { preferences[.sights] = $0 ? nil : "hidden" })
       )
-      .labelsHidden()
+      // The knob is always white, so in dark mode it would vanish on the color of the ink.
+      .labelsHidden().tint(.stone)
     }
     .card()
   }
