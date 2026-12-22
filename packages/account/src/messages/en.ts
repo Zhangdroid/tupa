@@ -108,10 +108,13 @@ const en = {
     count === 1
       ? 'They share one thing with others, such as a trip. It is gone for those people too.'
       : `They share ${count} things with others, such as trips. Those are gone for those people too.`,
-  removeStays: (titles: string) =>
-    `They leave ${titles}. What they added there stays. Earlier links to join there stop working for everyone.`,
+  removeStays: (titles: string) => `They leave ${titles}. What they added there stays.`,
   quoted: (title: string) => `“${title}”`,
   yourThings: 'what you share with them',
+  removeLinks:
+    'All invitation links you sent before stop working, so that they can’t come back through one.',
+  removeBlocked:
+    'They have no access any more, but a file of theirs is still on its way. Hold again in a while to finish.',
   removeFirst: 'If they want to keep anything, ask them to download a copy first.',
   removeHold: 'Hold to remove for good',
   removing: 'Removing',

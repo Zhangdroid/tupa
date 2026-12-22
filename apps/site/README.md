@@ -15,6 +15,7 @@ pnpm --filter @tupa/site build   # writes dist/, which runs at any address
 - Import links that the connector gave out must always open. `src/pages/link.test.ts` has one of each version.
 - `vp build --mode preview` makes a copy whose links work from any folder. Deploy only the plain build.
 - `src/scene` draws, and `src/sections` holds the page. Every scene lowers its detail on slow devices and stands still with `prefers-reduced-motion`.
+- `/setup.md` is [the guide for AI agents](../../docs/operate/agent-setup.md), copied when the site is built. Deploy the site after you change it.
 - The names in the wall of windows are ideas, except Trip. Do not show an app as finished before it is.
 
 ## Put it on tupa.one
@@ -32,4 +33,4 @@ wrangler deployments list
 wrangler deploy src/site-worker.mjs --keep-vars
 ```
 
-Afterwards open the home page, `/docs`, `/privacy`, `/terms`, `/support`, an import link and an address that does not exist. To go back, run `wrangler rollback <version>`.
+Afterwards open the home page, `/setup.md`, `/docs`, `/privacy`, `/terms`, `/support`, an import link and an address that does not exist. To go back, run `wrangler rollback <version>`.

@@ -32,7 +32,7 @@ The demo has no server, so what depends on one, such as uploads, needs `tags: [s
 
 ## Commands
 
-The browser knows `launchApp`, `tapOn`, `inputText`, `pressKey`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
+The browser knows `launchApp`, `tapOn`, `longPressOn`, `inputText`, `pressKey`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
 
 ## Play it on the iPhone simulator
 

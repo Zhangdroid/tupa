@@ -112,10 +112,13 @@ const messages: AccountMessages = {
     count === 1
       ? 'Cette personne partage un élément, comme un voyage. Il disparaîtra aussi pour les autres.'
       : `Cette personne partage ${count} éléments, comme des voyages. Ils disparaîtront aussi pour les autres.`,
-  removeStays: (titles) =>
-    `Cette personne quittera ${titles}. Ce qu’elle y a ajouté reste. Les anciens liens d’invitation ne marcheront plus pour personne.`,
+  removeStays: (titles) => `Cette personne quittera ${titles}. Ce qu’elle y a ajouté reste.`,
   quoted: (title) => `« ${title} »`,
   yourThings: 'ce que vous partagez avec elle',
+  removeLinks:
+    'Tous les liens d’invitation déjà envoyés cesseront de fonctionner, pour qu’elle ne puisse pas revenir par l’un d’eux.',
+  removeBlocked:
+    'Cette personne n’a plus accès, mais un de ses fichiers est encore en route. Maintenez à nouveau dans un moment pour terminer.',
   removeFirst: 'Si elle veut garder quelque chose, demandez-lui d’abord de télécharger une copie.',
   removeHold: 'Maintenir pour retirer',
   removing: 'Retrait en cours',

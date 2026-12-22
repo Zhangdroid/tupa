@@ -7,6 +7,7 @@ from wire import Case
 
 DATA = "me/data"
 RECORDS = DATA + "/records"
+BIN = DATA + "/bin"
 
 
 class Inventory(Case):
@@ -129,3 +130,61 @@ class Inventory(Case):
         user.call("PUT", path + "/thumbnail", first, 204)
         user.delete(path)
         user.get(path + "/thumbnail", 404)
+
+    def test_bin_brings_back_and_erases(self):
+        user, home = self.account("bin")
+        mine = user.in_zone(home)
+        original = b"a ticket " * 100
+        path = "assets/" + hashlib.sha256(original).hexdigest()
+        mine.call("PUT", path, original, 201)
+        ticket = mine.create("tupa.file", {
+            "title": "Secret ticket", "assetId": path[7:], "mime": "application/pdf",
+        })
+        trip = user.post("zones", {"name": "Lisbon"}, 201)["id"]
+        header = user.in_zone(trip).create("tupa.trip", {"title": "Lisbon"})
+        event = user.in_zone(trip).create("tupa.event", {
+            "title": "Flight", "start": "2026-05-01T10:00:00Z",
+        })
+
+        def ids(**query):
+            page = user.post(BIN, query)
+            return [item["record"]["id"] for item in page["items"]]
+
+        def erase(client, zone, record, status=200):
+            return client.post(DATA + "/erase", {"zoneId": zone, "id": record["id"]}, status)
+
+        # Only what is deleted can be erased, so nothing is lost in one step.
+        self.assertEqual(ids(), [])
+        erase(user, home, ticket, 404)
+        user.in_zone(trip).delete("records/" + event["id"], 200)
+        self.assertEqual(ids(), [])
+        user.in_zone(trip).delete("records/" + header["id"], 200)
+        mine.delete("records/" + ticket["id"], 200)
+        self.assertEqual(ids(), [ticket["id"], header["id"]])
+        self.assertEqual(ids(zoneId=trip), [header["id"], event["id"]])
+        zone = next(zone for zone in user.get(DATA)["zones"] if zone["id"] == trip)
+        self.assertEqual((zone["header"], zone["types"]), (None, []))
+
+        # Nobody else reaches it, with any kind of key.
+        other, _ = self.account("bin-other")
+        self.assertEqual(other.post(BIN, {})["items"], [])
+        erase(other, home, ticket, 404)
+        script = self.public.as_token(
+            user.post("me/tokens", {"scope": "write", "label": "Script"}, 201)["token"])
+        script.post(BIN, {}, 403)
+        erase(script, home, ticket, 403)
+
+        while not erase(user, home, ticket)["done"]:
+            pass
+        self.assertEqual(ids(), [header["id"]])
+        erase(user, home, ticket, 404)
+        mine.get(path, 404)
+        feed = mine.get("sync?cursor=0&limit=100")
+        self.assertNotIn("Secret ticket", str(feed))
+        last = [item["record"] for item in feed["items"] if item["record"]["id"] == ticket["id"]]
+        self.assertEqual([(one["deleted"], one["payload"]) for one in last], [(True, {})])
+
+        while not erase(user, trip, header)["done"]:
+            pass
+        self.assertEqual(ids(), [])
+        self.assertNotIn("Flight", str(user.in_zone(trip).get("sync?cursor=0&limit=100")))

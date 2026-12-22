@@ -5,6 +5,8 @@ import type { Models } from '../ai/service';
 import type { RecordCatalog } from '@tupa/schemas/catalog';
 import type { World } from '../world/contracts';
 import type { DB, Storage } from '../storage/contracts';
+/** Ids sort in the order they were made, so the first record of a zone stays the first. */
+export { uuid7 as id } from '@tupa/sdk/uuid';
 export type { DB, Storage, Arg, Statement } from '../storage/contracts';
 export interface Platform {
   initialQuotaBytes?: number;
@@ -49,18 +51,6 @@ export function hex(bytes: ArrayBuffer | Uint8Array) {
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 export const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
-export function id() {
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  let now = Date.now();
-  for (let i = 5; i >= 0; i--) {
-    b[i] = now % 256;
-    now = Math.floor(now / 256);
-  }
-  b[6] = 112 | (b[6]! & 15);
-  b[8] = 128 | (b[8]! & 63);
-  const v = hex(b);
-  return [v.slice(0, 8), v.slice(8, 12), v.slice(12, 16), v.slice(16, 20), v.slice(20)].join('-');
-}
 export const bytes = (s: string) => new TextEncoder().encode(s);
 export const digest = async (data: string | ArrayBuffer) =>
   hex(await crypto.subtle.digest('SHA-256', typeof data === 'string' ? bytes(data) : data));

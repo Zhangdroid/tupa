@@ -58,6 +58,7 @@
     let busy: LocalizedStringResource
     /// Shown to someone who has only a passkey, which the app cannot use yet.
     let passkeyOnly: LocalizedStringResource
+    var uploading = accountText("A file is still on its way. Try again in a while.")
     let erase: @MainActor (_ password: String) async throws -> Void
     @ViewBuilder let words: Words
     @State private var password = ""
@@ -136,7 +137,7 @@
       case .wrongPassword: accountText("The password is not correct.")
       case .passkeyRequired: passkeyOnly
       case .rejected(503, _): accountText("Not everything is gone yet. Hold again to finish.")
-      case .rejected(409, _): accountText("A file is still on its way. Try again in a while.")
+      case .rejected(409, _): uploading
       default: TupaAccount.explain(error)
       }
     }

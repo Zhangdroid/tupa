@@ -112,10 +112,13 @@ const messages: AccountMessages = {
     count === 1
       ? 'Esta persona comparte algo con otros, como un viaje. También desaparecerá para ellos.'
       : `Esta persona comparte ${count} cosas con otros, como viajes. También desaparecerán para ellos.`,
-  removeStays: (titles) =>
-    `Esta persona saldrá de ${titles}. Lo que añadió allí se queda. Los enlaces de invitación anteriores dejarán de funcionar para todos.`,
+  removeStays: (titles) => `Esta persona saldrá de ${titles}. Lo que añadió allí se queda.`,
   quoted: (title) => `«${title}»`,
   yourThings: 'lo que compartes con esta persona',
+  removeLinks:
+    'Todos los enlaces de invitación que enviaste antes dejarán de funcionar, para que no pueda volver con uno de ellos.',
+  removeBlocked:
+    'Esta persona ya no tiene acceso, pero uno de sus archivos aún está en camino. Mantén pulsado otra vez dentro de un rato para terminar.',
   removeFirst: 'Si quiere conservar algo, pídele que descargue antes una copia.',
   removeHold: 'Mantén pulsado para quitar',
   removing: 'Quitando',

@@ -124,7 +124,16 @@ it('removes an account with all it owns, and the links it came through', async (
   expect(await within(owner, zone).get(note.id)).toMatchObject({ id: note.id, deleted: false });
 });
 
-it('waits for an upload that is still running', async () => {
+it('leaves no way back through a link of a trip that they had left', async () => {
+  const { owner, zone, link, register } = await household();
+  const secret = await link();
+  const lin = await register('lin', secret);
+  await lin.client.removeMember(zone, lin.id);
+  await owner.removePerson(lin.id, password);
+  expect(await failure(register('lin', secret))).toBe('404 invalid_invite');
+});
+
+it('ends all access at once, and erases when a running upload is over', async () => {
   const { owner, link, register, platform } = await household();
   const secret = await link();
   const lin = await register('lin', secret);
@@ -134,8 +143,14 @@ it('waits for an upload that is still running', async () => {
     Date.now() + 60_000,
     lin.id,
   );
-  expect(await failure(owner.removePerson(lin.id, password))).toBe('409 deletion_blocked');
-  // Nothing has changed, not even the link.
-  expect((await owner.people()).items[1]).toMatchObject({ leaving: false });
-  await register('sam', secret);
+  for (let again = 0; again < 2; again++)
+    expect(await failure(owner.removePerson(lin.id, password))).toBe('409 deletion_blocked');
+  expect((await owner.people()).items[1]).toMatchObject({ id: lin.id, leaving: true });
+  expect(await failure(lin.client.account())).toMatch(/^401 /);
+  expect(await failure(lin.client.login('lin@example.test', password))).toMatch(/^401 /);
+  expect(await failure(register('sam', secret))).toBe('404 invalid_invite');
+
+  await platform.db.run("DELETE FROM asset_objects WHERE key='k'");
+  await owner.removePerson(lin.id, password);
+  expect((await owner.people()).items).toHaveLength(1);
 });

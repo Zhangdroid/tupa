@@ -75,7 +75,10 @@ export function peopleRoutes(me: CloudApp, platform: Platform) {
     return photoResponse(c, photo);
   });
 
-  /** Erases an account and everything it owns, as if the person had deleted it. */
+  /**
+   * Erases an account and everything it owns, as if the person had deleted it. They lose access at
+   * once, also when a running upload or the storage makes the caller come back to finish.
+   */
   me.delete('/people/:id', async (c) => {
     const p = c.get('principal');
     const user = c.req.param('id');
@@ -87,31 +90,42 @@ export function peopleRoutes(me: CloudApp, platform: Platform) {
     );
     requireThat(person, 404, 'person_not_found');
     requireThat(!person.admin, 403, 'administrator_stays');
-    const now = Date.now();
+    const leaving = 'EXISTS(SELECT 1 FROM users WHERE id=? AND deleting=1)';
     await db.batch([
       [
         `UPDATE users SET deleting=1 WHERE id=? AND admin=0
          AND EXISTS(SELECT 1 FROM sessions a JOIN users o ON o.id=a.user
-           WHERE a.token=? AND a.until_ms>? AND o.admin=1 AND o.deleting=0)
-         AND NOT EXISTS(SELECT 1 FROM asset_objects a JOIN zones z ON z.id=a.zone
-           WHERE z.space=? AND a.pending=1 AND a.expires>?)`,
+           WHERE a.token=? AND a.until_ms>? AND o.admin=1 AND o.deleting=0)`,
         user,
         p.token,
-        now,
-        person.space,
-        now,
+        Date.now(),
       ],
-      // A link they still have would let them make a new account at once.
+      [`DELETE FROM sessions WHERE user=? AND ${leaving}`, user, user],
+      // Any link of an administrator makes accounts, and they may still have one of a zone they left.
       [
-        `DELETE FROM zone_invites WHERE zone IN(
-           SELECT m.zone FROM zone_members m JOIN zones z ON z.id=m.zone
-           JOIN users u ON u.id=m.user WHERE m.user=? AND z.space=? AND u.deleting=1)`,
+        `DELETE FROM zone_invites WHERE ${leaving} AND zone IN(
+           SELECT z.id FROM zones z JOIN spaces s ON s.id=z.space
+           JOIN users o ON o.id=s.owner WHERE o.admin=1)`,
         user,
-        p.space,
+      ],
+      // So does an invitation to their address.
+      [
+        `DELETE FROM codes WHERE ${leaving} AND email=(SELECT email FROM users WHERE id=?)`,
+        user,
+        user,
       ],
     ]);
-    const [marked] = await db.all('SELECT 1 FROM users WHERE id=? AND deleting=1', user);
-    requireThat(marked, 409, 'deletion_blocked');
+    const [state] = await db.all<{ uploading: number }>(
+      `SELECT EXISTS(SELECT 1 FROM asset_objects a JOIN zones z ON z.id=a.zone
+         WHERE z.space=? AND a.pending=1 AND a.expires>?) AS uploading
+       FROM users WHERE id=? AND deleting=1`,
+      person.space,
+      Date.now(),
+      user,
+    );
+    requireThat(state, 401, 'invalid_token');
+    // What is written after the files are erased would stay behind.
+    requireThat(!state.uploading, 409, 'deletion_blocked');
     await eraseFiles(platform, person.space);
     await db.run('DELETE FROM users WHERE id=? AND deleting=1', user);
     await audit(platform, p.user, 'person_removed', p.device);

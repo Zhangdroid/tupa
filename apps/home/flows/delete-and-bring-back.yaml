@@ -1,0 +1,86 @@
+appId: one.tupa.home
+name: Delete something, and get it back
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa on your own server
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- addMedia:
+    files:
+      - media/Evening in Uji.HEIC
+      - media/Morning walk.jpg
+      - media/Train ticket.pdf
+    label: Have two photos and a ticket at hand
+- tapOn:
+    text: Add photos and files
+    label: Put them in
+- assertVisible:
+    text: 3 things.*
+    label: All three are here
+- tapOn:
+    text: Morning walk.*
+    label: Open a photo
+- assertVisible:
+    text: .*You can bring it back from the bin at any time.*
+    label: Read what deleting would do
+- tapOn:
+    text: Move to the bin
+    label: Delete it
+- assertVisible:
+    text: 2 things.*
+    label: Two are left
+- tapOn:
+    text: Undo
+    label: That was the wrong one, so undo it
+- assertVisible:
+    text: 3 things.*
+    label: It is back at once
+- tapOn:
+    text: Train ticket.*
+    label: Open the ticket instead
+- tapOn:
+    text: Move to the bin
+    label: Delete the ticket
+- tapOn:
+    text: Bin
+    label: Look into the bin
+- tapOn:
+    text: Train ticket.*
+    label: The ticket waits here. Open it
+- tapOn:
+    text: Bring it back
+    label: Bring it back after all
+- assertVisible:
+    text: The bin is empty
+    label: The bin is empty again
+- tapOn:
+    text: Show everything again
+    label: Go back to everything
+- tapOn:
+    text: Train ticket.*
+    label: The ticket is there. Open it
+- tapOn:
+    text: Move to the bin
+    label: Delete it once more
+- tapOn:
+    text: Bin
+    label: Open the bin
+- tapOn:
+    text: Train ticket.*
+    label: Open the ticket in the bin
+- tapOn:
+    text: Hold to erase for good
+    label: A short touch does nothing, so nobody erases by accident
+- assertVisible:
+    text: Bring it back
+    label: It is still there
+- longPressOn:
+    text: Hold to erase for good
+    label: Hold the button until it is full
+- assertVisible:
+    text: The bin is empty
+    label: Now it is gone from the server, with its file

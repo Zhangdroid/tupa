@@ -1,6 +1,14 @@
 import { useAccount } from '@tupa/account/react';
 import { showable } from '@tupa/app-web/photo/readable';
-import { AsyncButton, Button, Icon, type IconName, Segmented } from '@tupa/controls';
+import {
+  AsyncButton,
+  Button,
+  HoldButton,
+  Icon,
+  type IconName,
+  Segmented,
+  toast,
+} from '@tupa/controls';
 import type { AssistantState } from '@tupa/schemas/assistant';
 import type { InventoryItem, InventoryZone } from '@tupa/schemas/inventory';
 import { useEffect, useState } from 'react';
@@ -83,16 +91,50 @@ const icons = {
   token: 'key',
 } as const satisfies Record<Reader['kind'], IconName>;
 
+/** What a person's end takes along, so that it is said before and not after. */
+const takesAlong = (
+  { via }: Reader,
+  readers: readonly Reader[],
+  { endsLinks, endsEverywhere }: Words['text'],
+) => {
+  if (via === 'member') return readers.some((one) => one.via === 'link') && endsLinks;
+  return !via && endsEverywhere;
+};
+
 const Readers = ({
+  zoneId,
   readers,
   assistant,
+  onEnded,
   words,
 }: {
+  zoneId: string;
+  onEnded: () => void;
   readers: readonly Reader[];
   assistant: AssistantState['settings'] | undefined;
   words: Words;
 }) => {
   const { text } = words;
+  const { account } = useAccount();
+  const [ending, setEnding] = useState<Reader>();
+  const end = async (reader: Reader) => {
+    const { client } = account!;
+    const { via, kind, id } = reader;
+    setEnding(reader);
+    try {
+      if (via === 'member') await client.removeMember(zoneId, id);
+      else if (via === 'link') await client.revokeInvite(zoneId, id);
+      else if (via === 'guest') await client.revoke(id, zoneId);
+      else if (kind === 'token') await client.revokePersonalToken(id);
+      else await client.revokeApplication(id);
+      toast(via === 'link' ? text.endedLink : text.ended(words.reader(reader)));
+      onEnded();
+    } catch {
+      toast(text.notEnded);
+    } finally {
+      setEnding(undefined);
+    }
+  };
   return (
     <section>
       <h3 className="t-heading">{text.who}</h3>
@@ -110,8 +152,19 @@ const Readers = ({
                     ? text.only(reader.fields.map(words.word).join(', '))
                     : text.can[reader.can]}
                 {reader.until && ` · ${text.until(words.date(reader.until))}`}
+                {takesAlong(reader, readers, text) && (
+                  <span>{takesAlong(reader, readers, text)}</span>
+                )}
               </small>
             </span>
+            <HoldButton
+              icon={false}
+              disabled={ending !== undefined}
+              aria-label={`${text.holdToEnd}: ${words.reader(reader)}`}
+              onConfirm={() => void end(reader)}
+            >
+              {text.holdToEnd}
+            </HoldButton>
           </li>
         ))}
         {assistant && (
@@ -136,6 +189,12 @@ export interface DetailProps {
   /** The kinds inside, when this stands for a whole zone. */
   inside: readonly Kind[] | undefined;
   onInside: () => void;
+  /** After someone lost their access. */
+  onEnded: () => void;
+  /** Missing for what is deleted in its own app, such as a plan inside a trip. */
+  onDelete: (() => void) | undefined;
+  /** It is in the bin, so nobody opens it now. */
+  isDeleted?: boolean;
   words: Words;
 }
 
@@ -162,7 +221,18 @@ export const Detail = (props: DetailProps) => {
   );
 };
 
-const Readable = ({ item, readers, assistant, inside, onInside, words }: DetailProps) => {
+const Readable = ({
+  item,
+  zone,
+  readers,
+  assistant,
+  inside,
+  onInside,
+  onEnded,
+  onDelete,
+  isDeleted,
+  words,
+}: DetailProps) => {
   const { text } = words;
   const { record } = item;
   const { has, isPhoto, small, file, load } = useFile(item);
@@ -255,17 +325,41 @@ const Readable = ({ item, readers, assistant, inside, onInside, words }: DetailP
           <Button onClick={onInside}>{text.showInside}</Button>
         </section>
       )}
-      <Readers readers={readers} assistant={assistant} words={words} />
+      {!isDeleted && (
+        <Readers
+          zoneId={zone.id}
+          readers={readers}
+          assistant={assistant}
+          onEnded={onEnded}
+          words={words}
+        />
+      )}
       <section>
         <h3 className="t-heading">{text.state}</h3>
         <dl className="thd-facts">
           <Line label={text.where}>{location.host}</Line>
           <Line label={text.added}>{words.moment(record.createdAt)}</Line>
-          <Line label={text.changed}>{words.moment(Number(record.updatedAt.slice(0, 13)))}</Line>
+          <Line label={isDeleted ? text.deletedOn : text.changed}>
+            {words.moment(Number(record.updatedAt.slice(0, 13)))}
+          </Line>
           <Line label={text.versions}>{versions ? text.versionCount(versions) : '\u00a0'}</Line>
           {item.bytes !== null && <Line label={text.size}>{words.bytes(item.bytes)}</Line>}
         </dl>
       </section>
+      {onDelete && (
+        <section>
+          <p className="th-hint">
+            {text.binHint(inside !== undefined, words.list(readers.map(words.reader)))}
+          </p>
+          <div className="thd-actions">
+            <Button onClick={onDelete}>
+              <Icon name="trash" />
+              {text.toBin}
+            </Button>
+          </div>
+        </section>
+      )}
+      {isDeleted && <p className="th-hint">{text.eraseHint(!zone.personal)}</p>}
     </>
   );
 };

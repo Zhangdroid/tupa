@@ -1,6 +1,7 @@
 {
   "name": "tupa-example-vercel",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@ai-sdk/openai-compatible": "3.0.109",

@@ -201,3 +201,106 @@ it('keeps one small copy beside a photo, and lists those that have none', async 
   });
   expect(answer.status).toBe(403);
 });
+
+it('keeps deleted things in the bin, a trip as one, and brings a trip back whole', async () => {
+  const { client, personal, trip, header, flight, note } = await filled();
+  const bin = async (query: Parameters<typeof client.bin>[0] = {}) =>
+    (await client.bin(query)).items.map(({ record }) => record.id);
+  const [gone] = await bin();
+  expect(await bin()).toHaveLength(1);
+  const entries = async () =>
+    (await client.inventoryRecords({ view: 'entries', within: [{ zoneId: trip.id }] })).items.map(
+      ({ record }) => record,
+    );
+
+  // A plan deleted inside a trip belongs to its app, not to this bin.
+  expect(await client.setDeleted(trip.id, [flight], true)).toEqual([]);
+  expect(await bin()).toEqual([gone]);
+  await client.setDeleted(
+    trip.id,
+    (await client.zoneRecords(trip.id, { deleted: '1' })).items,
+    false,
+  );
+  const inside = (await entries()).filter(({ type }) => type !== 'tupa.relation');
+  const order = inside.toSorted((a, b) => Number(a.id === header.id) - Number(b.id === header.id));
+  expect(await client.setDeleted(trip.id, order, true)).toEqual([]);
+
+  expect(await bin()).toEqual([header.id, gone]);
+  expect(await bin({ limit: 1 })).toEqual([header.id]);
+  const { next } = await client.bin({ limit: 1 });
+  expect(await bin({ limit: 1, after: next! })).toEqual([gone]);
+  expect(await entries()).toEqual([]);
+  const { zones } = await client.inventory();
+  expect(zones.find(({ id }) => id === trip.id)).toMatchObject({ header: null, types: [] });
+
+  const { items } = await client.bin({ zoneId: trip.id });
+  expect(items.map(({ record }) => record.id)).toEqual([header.id, flight.id]);
+  await client.setDeleted(
+    trip.id,
+    items.map(({ record }) => record),
+    false,
+  );
+  expect(await entries()).toHaveLength(3);
+  expect(await bin()).toEqual([gone]);
+
+  // Something that changed since it was read stays.
+  await client.setDeleted(personal, [note], true);
+  expect((await client.setDeleted(personal, [note], false)).map(({ id }) => id)).toEqual([note.id]);
+});
+
+it('erases a thing with its versions and its file, and never something that is still kept', async () => {
+  const { client, platform, personal, pdf, note } = await filled();
+  const thing = { zoneId: personal, id: pdf.id };
+  await expect(client.erase(thing)).rejects.toMatchObject({ status: 404 });
+  const assetId = pdf.payload.assetId as string;
+  // A second record of the same file keeps the file.
+  const twin = await client.create('tupa.file', { ...pdf.payload, title: 'Twin.pdf' });
+  await client.setDeleted(personal, [pdf], true);
+  const cursor = (await client.pull()).cursor;
+  await client.erase(thing);
+  await expect(client.erase(thing)).rejects.toMatchObject({ status: 404 });
+  expect(new Uint8Array(await client.zoneFile(personal, assetId))).toEqual(file);
+  await client.setDeleted(personal, [twin], true);
+  await client.erase({ zoneId: personal, id: twin.id });
+  await expect(client.zoneFile(personal, assetId)).rejects.toMatchObject({ status: 404 });
+  expect((await client.inventory()).zones[0]).toMatchObject({ files: 0, bytes: 0 });
+
+  // Nothing of it is left in any table, and other devices learn that it is gone.
+  for (const table of ['records', 'changes'])
+    expect(JSON.stringify(await platform.db.all(`SELECT * FROM ${table}`))).not.toMatch(
+      /Booking|Twin/,
+    );
+  const { items } = await client.pull(cursor);
+  expect(items.map(({ record }) => record)).toMatchObject([
+    { id: pdf.id, deleted: true, payload: {} },
+    { id: twin.id, deleted: true, payload: {} },
+  ]);
+  // A device that was offline sends its edit. It is dropped without an error that blocks the rest.
+  await client.setDeleted(
+    personal,
+    items.map(({ record }) => record),
+    false,
+  );
+  expect((await client.bin()).items.map(({ record }) => record.payload.title)).toEqual(['Gone']);
+  expect((await client.inventoryRecords({ q: 'umbrella' })).items[0]?.record.id).toBe(note.id);
+});
+
+it('erases a large trip in steps and ends every way into it', async () => {
+  const { client, transport, trip, header } = await filled();
+  const mia = new TupaClient('https://example.test', undefined, transport);
+  await mia.register('mia@example.test', 'only a disposable fixture');
+  const invited = { label: 'Lisbon', app: 'trip', recordId: header.id };
+  await mia.join((await client.invite(trip.id, invited)).link.split('#')[1]!);
+  client.credentials.zoneId = trip.id;
+  for (let i = 0; i < 23; i++)
+    await client.create('tupa.note', { title: `Idea ${i}`, content: '' });
+  const thing = { zoneId: trip.id, id: header.id };
+  await expect(mia.erase(thing)).rejects.toMatchObject({ status: 404 });
+  await client.setDeleted(trip.id, [header], true);
+  await expect(mia.erase(thing)).rejects.toMatchObject({ status: 404 });
+  await client.erase(thing);
+  expect((await client.bin()).items.map(({ record }) => record.id)).not.toContain(header.id);
+  const { items } = await client.zoneRecords(trip.id);
+  expect(items).toEqual([]);
+  await expect(mia.zoneRecords(trip.id)).rejects.toMatchObject({ status: 404 });
+});
