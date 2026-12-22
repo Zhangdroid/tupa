@@ -1,0 +1,33 @@
+appId: one.tupa.home
+name: See exactly what the server keeps
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa on your own server
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- addMedia:
+    files:
+      - media/Morning walk.jpg
+    label: Have a photo at hand
+- tapOn:
+    text: Add photos and files
+    label: Put it in
+- tapOn:
+    text: Morning walk.*
+    label: Open the photo
+- tapOn:
+    text: Original
+    label: Look at the original record
+- assertVisible:
+    text: This is exactly what your server keeps\.
+    label: It says that nothing is left out
+- tapOn:
+    text: Copy
+    label: Copy it
+- assertVisible:
+    text: Copied
+    label: It says that it is copied

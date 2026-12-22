@@ -1,0 +1,36 @@
+appId: one.tupa.trip
+name: Speak although the browser never gets ready
+tags:
+  - web
+---
+- launchApp:
+    permissions:
+      microphone: allow
+    arguments:
+      speech: stuck
+      hear: Dinner with Mia tomorrow at 7
+    label: Open Trip with the examples
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: Speak
+    label: Touch the microphone
+- assertVisible:
+    text: Getting this browser ready.*
+    label: It says what it waits for
+- assertNotVisible:
+    text: Listening.*
+    label: It does not claim to listen
+- tapOn:
+    text: Speak through .*
+    label: Do not wait, and let the maker of the browser listen
+- assertVisible:
+    text: Listening. .* turns your voice into text.
+    label: Now it listens, and says who hears it
+- assertVisible:
+    text: Place
+    label: It heard the dinner with Mia

@@ -1,0 +1,32 @@
+appId: one.tupa.trip
+name: Send a friend a copy of a trip
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: People
+    label: Open the people of the trip
+- tapOn:
+    text: Invite with a link
+    label: Go to the links
+- tapOn:
+    text: Send a copy
+    label: Send a copy to someone who only wants the plans

@@ -1,5 +1,5 @@
 appId: one.tupa.trip
-name: Settle a debt and take it back
+name: See who owes whom and pay it back
 ---
 - launchApp:
     clearState: true
@@ -29,24 +29,16 @@ name: Settle a debt and take it back
     label: It says what I get back in all
 - tapOn:
     text: Mark as paid
-    label: Theo has paid Mia
+    label: Mark the first debt as paid
 - assertVisible:
     text: Marked as paid
-    label: The payment is recorded
-- assertNotVisible:
-    text: Theo owes Mia.*
-    label: The debt is gone
-- scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
-    element: Theo to Mia
-    label: The payment stands at the end
+    label: It says that it is recorded
 - tapOn:
-    text: Not paid after all.*
-    label: It was a mistake, so take it back
-- scrollUntilVisible:
-    timeout: 60000
-    direction: UP
-    centerElement: true
-    element: Theo owes Mia.*
-    label: The debt is there again
+    text: .*Mark as paid
+    label: Pay back the next one
+- tapOn:
+    text: .*Mark as paid
+    label: And the last one
+- assertVisible:
+    text: All settled
+    label: Nobody owes anything

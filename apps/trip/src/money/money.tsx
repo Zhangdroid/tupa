@@ -124,7 +124,7 @@ export function Money({
   const left = budget === undefined ? 0 : budget - main.spent;
   const pay = async (transfer: Transfer) => {
     // The next line moves up to where the finger still is.
-    if (Date.now() - paid.current < 700) return;
+    if (Date.now() - paid.current < 350) return;
     paid.current = Date.now();
     try {
       const payments = await settle(store, trip.zoneId, transfer, now);
