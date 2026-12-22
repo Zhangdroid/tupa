@@ -4,6 +4,7 @@ import {
   AccountDetails,
   AccountSection,
   PreferencesSection,
+  ServerSection,
   SettingLine,
 } from '@tupa/account/react';
 import { AssistantButton, AssistantSection } from '@tupa/assistant';
@@ -74,9 +75,13 @@ function Settings({ children }: { children?: ReactNode }) {
       {!demo && (
         <>
           {!isDemo && <AssistantSection />}
-          <SettingsSection>
-            <SyncRow />
-          </SettingsSection>
+          {isDemo ? (
+            <SettingsSection>
+              <SyncRow icon="server" />
+            </SettingsSection>
+          ) : (
+            <Server />
+          )}
           <AccountDetails />
           <Examples />
         </>
@@ -172,14 +177,22 @@ export function SettingsRow(row: {
   );
 }
 
-function SyncRow() {
+function Server() {
+  const { sync, pending } = useSnapshot();
+  return (
+    <ServerSection lit={sync === 'synced' && pending === 0}>
+      <SyncRow />
+    </ServerSection>
+  );
+}
+
+function SyncRow({ icon }: { icon?: IconName }) {
   const t = useTranslations('sync');
   const store = useRecords();
   const { sync, pending } = useSnapshot();
   return (
     <SettingsRow
-      icon="server"
-      // The house is lit while everything has arrived there.
+      {...(icon && { icon })}
       lit={sync === 'synced' && pending === 0}
       label={t(sync)}
       detail={pending > 0 && t('pending', { count: pending })}

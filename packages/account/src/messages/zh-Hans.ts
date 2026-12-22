@@ -45,6 +45,8 @@ const messages: AccountMessages = {
   account: '账号',
   server: '服务器',
   offline: '离线中，修改会先保存在这台设备上。',
+  keptHere: '你的数据存在这里',
+  keptHereHint: '你在 Tupa 应用里的内容，都存在这台服务器上。',
   signOut: '按住退出登录',
   signOutFailed: '退出登录需要连接服务器。',
   preferences: '偏好',
