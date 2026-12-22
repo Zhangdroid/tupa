@@ -367,7 +367,8 @@
     "listen": "Speak",
     "stop": "Stop listening",
     "listening": "Listening. It stays on this device.",
-    "unheard": "Nothing was heard. Please try again, or type it."
+    "unheard": "Nothing was heard. Please try again, or type it.",
+    "refused": "Allow the microphone and speech recognition in Settings to speak here."
   },
   "who": {
     "title": "Which one are you?",

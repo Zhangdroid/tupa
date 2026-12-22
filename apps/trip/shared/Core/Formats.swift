@@ -6,7 +6,7 @@ public struct Formats: Sendable {
   public let t: Messages
   public let locale: Locale
   /// Knows the region and whether this person reads 24 hours.
-  private var clocks: Locale
+  public private(set) var clocks: Locale
 
   public init(language: String) throws {
     t = try Messages(

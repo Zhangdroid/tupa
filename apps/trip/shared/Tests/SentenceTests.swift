@@ -1,0 +1,67 @@
+import Foundation
+import Testing
+import TupaRecords
+
+@testable import TripCore
+
+/// `sentences.json` holds what the web app understands too.
+private struct Given: Decodable {
+  let today, startDay, endDay, currency: String
+  let people: [String]
+  let cases: [[JSON]]
+  static let all: Given = {
+    let file = URL(filePath: #filePath).deletingLastPathComponent().appending(
+      path: "sentences.json")
+    return try! JSONDecoder().decode(Given.self, from: Data(contentsOf: file))
+  }()
+}
+
+struct SentenceTests {
+  @Test(arguments: Given.all.cases) func reads(_ item: [JSON]) throws {
+    let given = Given.all
+    let context = SentenceContext(
+      today: given.today, startDay: given.startDay, endDay: given.endDay, currency: given.currency,
+      people: given.people.map { .init(id: $0, name: $0) }, monthFirst: true)
+    let text = try #require(item[0].string)
+    let wanted: [String: JSON] = try #require(item[1].decoded())
+    #expect(readSentence(text, context).map(fields) == wanted, "\(text)")
+  }
+
+  @Test func nothingInAnEmptyLine() {
+    let context = SentenceContext(
+      today: "2027-04-06", currency: "JPY", people: [], monthFirst: false)
+    #expect(readSentence("  ", context) == nil)
+    guard case .stop(let draft) = readSentence("4/5 Museum", context) else {
+      Issue.record("no plan")
+      return
+    }
+    #expect(draft.day == "2027-05-04")
+  }
+
+  /// The draft with the names of the web app.
+  private func fields(_ draft: Draft) -> [String: JSON] {
+    func text(_ value: String?) -> JSON? { value.map { .string($0) } }
+    func price(_ price: Price?) -> JSON? {
+      price.map { .object(["minor": .int($0.minor), "currency": .string($0.currency)]) }
+    }
+    func list(_ people: [String]?) -> JSON? { people.map { .array($0.map { .string($0) }) } }
+    var found: [String: JSON?]
+    switch draft {
+    case .expense(let expense):
+      found = [
+        "form": .string("expense"), "title": .string(expense.title), "price": price(expense.price),
+        "day": text(expense.day), "payer": text(expense.payer), "sharedBy": list(expense.sharedBy),
+      ]
+    case .stop(let stop), .idea(let stop):
+      found = [
+        "form": .string("stop"), "title": .string(stop.title), "kind": .string(stop.kind.rawValue),
+        "day": text(stop.day), "time": text(stop.time), "endTime": text(stop.endTime),
+        "nights": stop.nights.map { .int($0) }, "place": text(stop.place),
+        "number": text(stop.number), "price": price(stop.price), "people": list(stop.people),
+        "status": text(stop.status?.rawValue),
+      ]
+      if case .idea = draft { found["form"] = .string("idea") }
+    }
+    return found.compactMapValues(\.self)
+  }
+}

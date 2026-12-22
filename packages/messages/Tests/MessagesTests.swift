@@ -25,7 +25,9 @@ struct MessagesTests {
 
   @Test func fillsInValuesAndPlurals() throws {
     let days = "{days, plural, =0 {Today} =1 {Tomorrow} other {In # days}}"
-    let en = try messages("en", ["days": days, "of": "Day {day} of {of}", "one": "{n, plural, one {# item} other {# items}}"])
+    let en = try messages(
+      "en",
+      ["days": days, "of": "Day {day} of {of}", "one": "{n, plural, one {# item} other {# items}}"])
     #expect(en("test.days", ["days": 0]) == "Today")
     #expect(en("test.days", ["days": 1]) == "Tomorrow")
     #expect(en("test.days", ["days": 38]) == "In 38 days")
@@ -70,4 +72,17 @@ struct MessagesTests {
     #expect(ja.map(\.breaks) == [false, true, true, false, true])
     #expect(Messages.words([.text("교토 여행")]).map(\.text) == ["교토", "여행"])
   }
+}
+
+@Test(arguments: [
+  ("en_GB", "en-GB"), ("en_CN", "en-US"), ("zh-Hans_US", "zh-CN"), ("zh-Hant_US", "zh-TW"),
+  ("zh-Hant_HK", "zh-HK"), ("de_CH", "de-CH"), ("fr_US", "fr-FR"), ("ja", "ja-JP"),
+])
+func listensInTheClosestLocale(reads: String, speaks: String) {
+  let known = [
+    "de-AT", "de-CH", "de-DE", "en-AU", "en-GB", "en-US", "fr-CA", "fr-FR", "ja-JP", "zh-CN",
+    "zh-HK", "zh-TW",
+  ].map(Locale.init(identifier:))
+  #expect(spokenLocale(Locale(identifier: reads), among: known)?.identifier(.bcp47) == speaks)
+  #expect(spokenLocale(Locale(identifier: "ko"), among: known) == nil)
 }

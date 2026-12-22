@@ -8,6 +8,6 @@ let package = Package(
   targets: [
     .target(
       name: "TupaMessages", path: ".", exclude: ["package.json", "Tests"],
-      sources: ["Messages.swift", "Words.swift"], resources: ["en", "zh-Hans", "zh-Hant", "ja", "ko", "fr", "de", "es"].map { .copy($0 + ".json") }),
+      sources: ["Messages.swift", "Words.swift", "Spoken.swift"], resources: ["en", "zh-Hans", "zh-Hant", "ja", "ko", "fr", "de", "es"].map { .copy($0 + ".json") }),
     .testTarget(name: "TupaMessagesTests", dependencies: ["TupaMessages"], path: "Tests"),
   ])

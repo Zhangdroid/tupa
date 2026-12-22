@@ -31,6 +31,10 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>Scan the code on your computer to sign in.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Say a plan or an expense instead of typing it.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>What you say becomes text on this iPhone. It is not sent anywhere.</string>
 	<key>TupaKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)one.tupa.shared</string>
 	<key>UILaunchScreen</key>

@@ -8,6 +8,8 @@ import TupaUI
 struct ExpenseForm: View {
   let plan: TripPlan
   let expense: Expense?
+  /// It is filled from a sentence, so nothing asks for the keyboard.
+  private let isRead: Bool
   @Environment(RecordStore.self) private var store
   @Environment(Toasts.self) private var toasts
   @State private var amount: String
@@ -18,22 +20,27 @@ struct ExpenseForm: View {
   @State private var sharedBy: Set<String>
   @FocusState private var typing: Bool
 
-  init(plan: TripPlan, expense: Expense?, about: Stop?) {
+  init(plan: TripPlan, expense: Expense?, about: Stop?, draft: ExpenseDraft? = nil) {
+    isRead = draft != nil
     self.plan = plan
     self.expense = expense
     let known = expense?.purchase
-    let price = about?.details.price
+    let price = about?.details.price ?? draft?.price
     _amount = State(
       initialValue: known.map { amountText($0.totalMinor, $0.currency) }
         ?? price.map { amountText($0.minor, $0.currency) } ?? "")
     _currency = State(
       initialValue: known?.currency ?? price?.currency ?? plan.details.currency
         ?? preferences.homeCurrency)
-    _title = State(initialValue: known?.title ?? about?.title ?? "")
-    _day = State(initialValue: (known?.day ?? about?.day ?? Date.now.day(in: plan.timeZone)).date)
-    _payer = State(initialValue: known?.payer ?? plan.me?.id ?? plan.people.first?.id ?? "")
+    _title = State(initialValue: known?.title ?? about?.title ?? draft?.title ?? "")
+    _day = State(
+      initialValue: (known?.day ?? about?.day ?? draft?.day ?? Date.now.day(in: plan.timeZone)).date
+    )
+    _payer = State(
+      initialValue: known?.payer ?? draft?.payer ?? plan.me?.id ?? plan.people.first?.id ?? "")
     _sharedBy = State(
-      initialValue: Set(known?.shares.map(\.participant) ?? plan.people.map(\.id)))
+      initialValue: Set(
+        known?.shares.map(\.participant) ?? draft?.sharedBy ?? plan.people.map(\.id)))
   }
 
   private var minor: Int? { parseAmount(amount, currency) }
@@ -45,7 +52,7 @@ struct ExpenseForm: View {
       labels: formLabels, locked: locked ? t("form.settledExpense") : nil,
       ready: minor != nil && !sharedBy.isEmpty
         && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-      keyboard: expense == nil ? .decimalPad : nil, save: save,
+      keyboard: expense == nil && !isRead ? .decimalPad : nil, save: save,
       delete: (expense?.id).map { id in { remove(id) } }
     ) {
       Section {
@@ -97,7 +104,7 @@ struct ExpenseForm: View {
         }
       }
     }
-    .onAppear { if expense == nil { typing = true } }
+    .onAppear { if expense == nil, !isRead { typing = true } }
   }
 
   private func payer(_ person: Person, _ index: Int) -> some View {
