@@ -1,7 +1,6 @@
 """People who join a zone of someone else with their own account on the same server."""
 
 import secrets
-import uuid
 
 from wire import Case
 
@@ -80,7 +79,7 @@ class Members(Case):
         answers = [shared.get("records/" + gone["id"]),
                    shared.call("DELETE", "records/" + gone["id"]),
                    shared.post("sync", {"operations": [
-                       {"id": gone["id"], "op": str(uuid.uuid4()), "deleted": False}]})]
+                       {"id": gone["id"], "op": "01900000-0000-7000-8000-000000000001", "deleted": False}]})]
         self.assertNotIn("words", str(answers))
         self.assertTrue(self.api.get("records/" + gone["id"])["deleted"])
 
