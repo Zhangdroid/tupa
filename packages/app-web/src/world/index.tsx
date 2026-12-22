@@ -172,6 +172,19 @@ export function useLandmark(
   return found.value ?? undefined;
 }
 
+/** Looks up a flight by its number, once someone asks for it. Missing when the server cannot. */
+export function useFlights() {
+  const client = useClient();
+  const able = useLookup<boolean>(
+    client ? 'flights' : undefined,
+    async () => !!client && (await capabilities(client)).flights,
+    false,
+  );
+  return client && able.value
+    ? (number: string, day: string) => client.flights(number, day)
+    : undefined;
+}
+
 const HALF_HOUR = 30 * 60_000;
 /** Survives moving between pages, so that going back does not bring the weather in again. */
 const lastWeather = new Map<string, { value: WorldWeather; at: number }>();

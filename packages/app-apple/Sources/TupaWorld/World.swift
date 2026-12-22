@@ -87,6 +87,35 @@ public struct WorldWeather: Hashable, Codable, Sendable {
   public init(now: Now, days: [Day] = []) { (self.now, self.days) = (now, days) }
 }
 
+/// One leg of a flight. Days and times are those of each airport.
+public struct WorldFlight: Hashable, Codable, Sendable {
+  public struct End: Hashable, Codable, Sendable {
+    public let airport: String
+    /// Such as `HND`.
+    public let code: String?
+    public let city: String?
+    public let latitude: Double?
+    public let longitude: Double?
+    public let timeZone: String
+    public let day: String
+    public let time: String
+    public let terminal: String?
+  }
+  public let number: String
+  public let airline: String?
+  public let from: End
+  public let to: End
+}
+/// Several legs when one number has several that day. None when there is no such flight.
+public struct WorldFlights: Hashable, Codable, Sendable {
+  public let items: [WorldFlight]
+  public let source: String
+  public let sourceUrl: URL
+  public init(items: [WorldFlight], source: String, sourceUrl: URL) {
+    (self.items, self.source, self.sourceUrl) = (items, source, sourceUrl)
+  }
+}
+
 /// A currency to know in another one, for the days from `start` to `end`.
 public struct WorldRateNeed: Hashable, Sendable {
   public let from: String
@@ -110,6 +139,7 @@ public struct WorldRateNeed: Hashable, Sendable {
     /// Older servers do not know it.
     let landmarks: Bool?
     let rates: Bool?
+    let flights: Bool?
   }
   private struct Sight: Decodable { let item: WorldLandmark? }
   private struct Found: Decodable { let items: [WorldPhoto] }
@@ -166,6 +196,20 @@ public struct WorldRateNeed: Hashable, Sendable {
       let data = try? await request("world/photos?" + Self.query(["q": place]), "GET", nil)
     else { return [] }
     return (try? JSONDecoder().decode(Found.self, from: data))?.items ?? []
+  }
+
+  /// Whether this server can look up flights.
+  public func offersFlights() async -> Bool {
+    guard let request else { return false }
+    if services == nil { _ = try? await offers(\.photos, request) }
+    return services?.flights == true
+  }
+  /// The legs of a flight, such as `NH 106`, that leave on this day.
+  public func flights(_ number: String, day: String) async throws -> WorldFlights {
+    guard let request else { throw URLError(.notConnectedToInternet) }
+    let data = try await request(
+      "world/flights?" + Self.query(["number": number, "day": day]), "GET", nil)
+    return try JSONDecoder().decode(WorldFlights.self, from: data)
   }
 
   /// Tells the source of the photo that someone kept it.

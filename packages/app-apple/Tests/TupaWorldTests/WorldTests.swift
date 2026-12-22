@@ -86,6 +86,23 @@ import Testing
     #expect(await old.landmark("X", latitude: 1, longitude: 2, language: "en") == nil)
   }
 
+  @Test func findsAFlight() async throws {
+    let (world, server) = world([
+      "world": #"{"photos":false,"places":false,"weather":false,"flights":true}"#,
+      "world/flights": #"""
+        {"source":"S","sourceUrl":"https://x.org","items":[{"number":"NH 106",
+        "from":{"airport":"Haneda","timeZone":"Asia/Tokyo","day":"2026-12-22","time":"22:55"},
+        "to":{"airport":"LAX","timeZone":"America/Los_Angeles","day":"2026-12-22","time":"15:50"}}]}
+        """#,
+    ])
+    #expect(await world.offersFlights())
+    let found = try await world.flights("NH 106", day: "2026-12-22")
+    #expect(found.items.first?.to.time == "15:50" && found.items.first?.airline == nil)
+    #expect(await server.paths.last == "world/flights?day=2026-12-22&number=NH%20106")
+    let (old, _) = self.world(["world": #"{"photos":true,"places":false,"weather":true}"#])
+    #expect(await old.offersFlights() == false)
+  }
+
   @Test func escapesWhatAPersonTyped() async {
     let (world, server) = world([
       "world": #"{"photos":true,"places":false,"weather":false}"#,

@@ -4,6 +4,7 @@ import TupaAppUI
 import TupaRecords
 import TupaTokens
 import TupaUI
+import TupaWorld
 
 /// One form for plans and ideas. An idea is a plan whose day is still open.
 struct StopForm: View {
@@ -30,6 +31,8 @@ struct StopForm: View {
   @State private var price: String
   @State private var currency: String
   @State private var more: Bool
+  /// What the airports say about themselves. It is kept until the flight is another one.
+  @State private var flown: WorldFlight?
   @FocusState private var typingPlace: Bool
   @FocusState private var typing: Bool
 
@@ -109,7 +112,11 @@ struct StopForm: View {
           field("form.number", \.number, example: "form.numberExample")
             .textInputAutocapitalization(.characters)
           field("form.seat", \.seat).textInputAutocapitalization(.characters)
+          if kind == .flight, let day, !(details.number ?? "").isEmpty {
+            FlightLookup(number: details.number ?? "", day: day, pick: fly)
+          }
         }
+        .onChange(of: details.number) { flown = nil }
       }
       if !plan.days.isEmpty {
         Section {
@@ -162,6 +169,20 @@ struct StopForm: View {
     .onAppear { if stop == nil, idea == nil, !isRead { typing = true } }
     .animation(TupaTokens.Motion.morph, value: day == nil)
     .animation(TupaTokens.Motion.morph, value: kind)
+  }
+
+  private func fly(_ flight: WorldFlight) {
+    let (from, to) = (flight.from, flight.to)
+    if title.trimmingCharacters(in: .whitespaces).isEmpty {
+      title = [from, to].map { $0.city ?? $0.airport }.joined(separator: " → ")
+    }
+    (time, endTime) = (Self.date(from.time), Self.date(to.time))
+    if let airline = flight.airline { details.carrier = airline }
+    typingPlace = false
+    place = from.airport
+    details.address = from.terminal.map { t("form.terminal", ["name": $0]) }
+    (details.latitude, details.longitude) = (from.latitude, from.longitude)
+    flown = flight
   }
 
   private var journey: Bool { kind == .flight || kind == .train }
@@ -294,16 +315,23 @@ struct StopForm: View {
     details.people = some ? plan.people.map(\.id).filter(going.contains) : nil
     // A plan that lasts longer than a day keeps its length. A shorter one ends on the next time the
     // clock shows its end, which `saveStop` works out.
-    let long = stop.flatMap { stop in stop.endDay.map { stop.day.days(until: $0) > 1 } } ?? false
     let stay = kind == .stay
+    let known = stop.flatMap { stop in stop.endDay.map { stop.day.days(until: $0) } } ?? 0
+    // A flight may land on the day before, on the other side of the Pacific.
+    let flown = kind == .flight ? self.flown : nil
+    let over =
+      flown.map { $0.from.day.days(until: $0.to.day) }
+      ?? (stay ? nights : known > 1 || known < 0 ? known : nil)
+    var input = StopInput(
+      title: title, kind: kind, day: day,
+      time: time?.clock(in: .gmt) ?? (stay && day != nil ? "15:00" : nil),
+      endTime: endTime?.clock(in: .gmt) ?? (stay && day != nil ? "11:00" : nil),
+      endDay: over.flatMap { day?.adding($0) }, place: place, notes: notes,
+      details: details)
+    input.timeZone = flown.flatMap { TimeZone(identifier: $0.from.timeZone) }
+    input.endTimeZone = flown.flatMap { TimeZone(identifier: $0.to.timeZone) }
     let added = try store.saveStop(
-      StopInput(
-        title: title, kind: kind, day: day,
-        time: time?.clock(in: .gmt) ?? (stay && day != nil ? "15:00" : nil),
-        endTime: endTime?.clock(in: .gmt) ?? (stay && day != nil ? "11:00" : nil),
-        endDay: stay || long ? day?.adding(nights) : nil, place: place, notes: notes,
-        details: details),
-      in: plan.trip, stop: stop, idea: idea)
+      input, in: plan.trip, stop: stop, idea: idea)
     router.show(added, of: plan)
     return nil
   }

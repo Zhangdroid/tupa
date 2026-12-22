@@ -39,6 +39,10 @@ h1 {
   font-size: 14px;
   color: var(--t-muted);
 }
+.flight-lookup {
+  display: grid;
+  gap: 10px;
+}
 
 /* The name of a trip and the greeting. On a photo they stand at the bottom of it. */
 .head {
@@ -103,8 +107,9 @@ h1 {
     opacity: 0;
   }
 }
+/* Text shows through a card, so it is gone by the time a card covers it. */
 @keyframes stay-behind {
-  50% {
+  16% {
     opacity: 0;
   }
   to {
