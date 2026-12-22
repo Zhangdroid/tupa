@@ -15,12 +15,13 @@ struct Welcome: View {
   var body: some View {
     ZStack {
       if signingIn {
-        SignInView(app: "Trip") { SceneSlot(.tower) }
-          // The grains keep out of the form, which takes up the lower part.
-          .background(alignment: .bottom) {
-            Color.clear.containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
-              .quietForScene()
+        SignInView(app: "Trip") {
+          // The grains keep out of the form, which is everything below the picture.
+          SceneSlot(.tower).overlay(alignment: .bottom) {
+            Color.clear.frame(height: 800).quietForScene().offset(y: 800)
+              .allowsHitTesting(false)
           }
+        }
           .overlay(alignment: .topLeading) {
             Button(t("common.back"), systemImage: "chevron.backward") { signingIn = false }
               .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)

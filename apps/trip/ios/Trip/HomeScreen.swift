@@ -45,6 +45,7 @@ struct HomeScreen: View {
 
   private func title(_ text: String) -> some View {
     Text(text).font(tupaFont(42, .bold, relativeTo: .largeTitle)).tracking(-0.8)
+      .lineHeight(.multiple(factor: 1.1))
       .multilineTextAlignment(.leading).accessibilityAddTraits(.isHeader)
   }
 
