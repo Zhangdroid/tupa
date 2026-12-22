@@ -144,3 +144,66 @@ export function transfersIn(
     )
     .sort((x, y) => y.minor - x.minor);
 }
+
+/**
+ * What one person's part of the expenses comes to, in one currency. Undefined while a rate is
+ * missing, or without a rate when something was paid in another currency.
+ */
+export function shareIn(
+  purchases: readonly Purchase[],
+  person: string,
+  currency: string,
+  rateOf: RateOf = () => undefined,
+): number | undefined {
+  let total = 0;
+  for (const { currency: from, day, shares } of purchases) {
+    const minor = shares.find(({ participant }) => participant === person)?.minor ?? 0;
+    const rate = from === currency ? 1 : rateOf(from, day);
+    if (!minor) continue;
+    if (rate === undefined) return undefined;
+    total += convert(minor, from, currency, rate);
+  }
+  return total;
+}
+
+/** What someone gets back in all, or owes when it is negative. One amount for each currency. */
+export function standing(owed: readonly Transfer[], person: string) {
+  const net = new Map<string, number>();
+  for (const { from, to, currency, minor } of owed) {
+    const change = to === person ? minor : from === person ? -minor : 0;
+    if (change) net.set(currency, (net.get(currency) ?? 0) + change);
+  }
+  return [...net].filter(([, minor]) => minor);
+}
+
+/** Money that went from one person to another on a day, with every payment behind it. */
+export interface Repaid<R> {
+  key: string;
+  from: string;
+  to: string;
+  currency: string;
+  minor: number;
+  day: string;
+  records: R[];
+}
+
+/** One line for what two people settled on one day. Debts in both directions cancel out. */
+export function repaid<R extends { payload: { repayment: Repayment } }>(
+  repayments: readonly R[],
+): Repaid<R>[] {
+  const groups = Map.groupBy(repayments, ({ payload: { repayment } }) =>
+    [repayment.day, repayment.currency, ...[repayment.from, repayment.to].sort()].join('|'),
+  );
+  return [...groups]
+    .map(([key, records]) => {
+      const [day, currency, a, b] = key.split('|') as [string, string, string, string];
+      const net = records.reduce(
+        (sum, { payload: { repayment } }) =>
+          sum + (repayment.from === a ? repayment.minor : -repayment.minor),
+        0,
+      );
+      const [from, to] = net < 0 ? [b, a] : [a, b];
+      return { key, from, to, currency, minor: Math.abs(net), day, records };
+    })
+    .sort((x, y) => y.day.localeCompare(x.day) || y.minor - x.minor);
+}

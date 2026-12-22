@@ -33,7 +33,7 @@
     "demo": "Beispieldaten. Änderungen werden nicht behalten",
     "pending": "{count, plural, one {# Änderung wartet} other {# Änderungen warten}}",
     "now": "Aktualisieren",
-    "demoSite": "Eine Demo. Deine Änderungen bleiben in diesem Browser"
+    "demoSite": "Demo. Änderungen bleiben in diesem Browser"
   },
   "settings": {
     "title": "Einstellungen",
