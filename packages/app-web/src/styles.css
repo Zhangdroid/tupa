@@ -507,6 +507,11 @@
   padding-top: 18px;
   padding-bottom: calc(100px + env(safe-area-inset-bottom));
 }
+/* Without the address, its two parts stand on the two edges of the page. */
+.a-home > footer nav {
+  flex: 1;
+  justify-content: space-between;
+}
 /* Only a doorway lets light fall on the ground. */
 .a-home:not([data-door]) .ta-ground i {
   visibility: hidden;
