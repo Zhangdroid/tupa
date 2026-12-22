@@ -76,8 +76,9 @@ struct TripScreen: View {
           .ignoresSafeArea()
           .animation(.easeOut(duration: 0.2), value: scrolled)
         }
+        // Only the room for the buttons. Inside the scroll view, a tap on them can get lost.
         .safeAreaInset(edge: .top, spacing: 0) {
-          buttons(main: main).environment(\.colorScheme, onPhoto ? .dark : scheme)
+          Color.clear.frame(height: 52).allowsHitTesting(false)
         }
         .overlay(alignment: .bottomLeading) {
           if main, plan.days.count > 1 {
@@ -102,9 +103,12 @@ struct TripScreen: View {
         }
       }
     }
+    .overlay(alignment: .leading) { BackSwipe(back: back) }
+    .overlay(alignment: .top) {
+      buttons(main: main).environment(\.colorScheme, onPhoto ? .dark : scheme)
+    }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.tripPage)
     .onChange(of: reading.day) { router.day = reading.day }
-    .overlay(alignment: .leading) { BackSwipe(back: back) }
   }
 
   private func back() {

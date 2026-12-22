@@ -16,6 +16,11 @@
 	<string>Scan the code on your computer to sign in.</string>
 	<key>TupaKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)one.tupa.shared</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchPage</string>
+	</dict>
 	<key>UIAppFonts</key>
 	<array>
 		<string>TupaRounded.ttf</string>
