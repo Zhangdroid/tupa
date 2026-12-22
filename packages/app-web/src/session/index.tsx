@@ -1,5 +1,5 @@
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
-import { demoStorage, isDemo } from '@tupa/account/demo';
+import { demoBuild, demoStorage, isDemo } from '@tupa/account/demo';
 import { AccountProvider, useAccount } from '@tupa/account/react';
 import { AssistantProvider } from '@tupa/assistant';
 import { type Language, useLocale } from '../i18n';
@@ -100,7 +100,7 @@ function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
       let own: RecordStore | undefined;
       void demoStore({
         name: demoStorage + app.path,
-        made: `${new Date().toDateString()} ${locale}`,
+        made: `${new Date().toDateString()} ${locale} ${demoBuild}`,
         addSamples: (store) => app.addSamples(store, locale),
       }).then((store) => {
         own = store;
