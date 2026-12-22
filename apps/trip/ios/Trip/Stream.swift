@@ -307,7 +307,7 @@ private struct StopRow: View {
       if stop.place != nil || stop.details.latitude != nil {
         Button { openURL(MapLinks(stop, near: near).google) } label: {
           IconLabel(t("stop.directions", ["title": stop.title]), .directions, size: 22)
-            .foregroundStyle(.muted).frame(width: 44, height: 44).contentShape(.circle)
+            .foregroundStyle(.muted).frame(width: 44, height: 44).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .padding(.top, 2).padding(.trailing, -10)

@@ -76,7 +76,7 @@ struct TripScreen: View {
           .ignoresSafeArea()
           .animation(.easeOut(duration: 0.2), value: scrolled)
         }
-        // Only the room for the buttons. Inside the scroll view, a tap on them can get lost.
+        // Only the room for the buttons, which lie over the page.
         .safeAreaInset(edge: .top, spacing: 0) {
           Color.clear.frame(height: 52).allowsHitTesting(false)
         }
@@ -173,7 +173,7 @@ struct TripScreen: View {
   }
   private func round(_ label: String, _ icon: TupaIcon, action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      IconLabel(label, icon, size: 24).frame(width: 44, height: 44).contentShape(.circle)
+      IconLabel(label, icon, size: 24).frame(width: 44, height: 44).contentShape(.rect)
     }
     .buttonStyle(.plain)
     .glassEffect(.regular.interactive(), in: .circle)

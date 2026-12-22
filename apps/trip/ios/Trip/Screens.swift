@@ -109,7 +109,7 @@ struct AvatarButton: View {
           Text(letter.uppercased()).font(tupaFont(17, .bold))
         }
       }
-      .frame(width: 44, height: 44).contentShape(.circle)
+      .frame(width: 44, height: 44).contentShape(.rect)
     }
     .buttonStyle(.plain)
     .glassEffect(.regular.interactive(), in: .circle)
