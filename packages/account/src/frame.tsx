@@ -1,4 +1,11 @@
-import { Icon, type Scheme, setScheme, usePrefersDark } from '@tupa/controls';
+import {
+  arrivalScript,
+  Ground,
+  Icon,
+  type Scheme,
+  setScheme,
+  usePrefersDark,
+} from '@tupa/controls';
 import { type ReactNode, useEffect, useState } from 'react';
 import { accountMessages } from './messages';
 
@@ -34,6 +41,11 @@ const chooseScheme = (value: Scheme) => {
     // Private browsing can refuse storage. The choice applies until the page closes.
   }
 };
+/**
+ * For the head of every app, where it runs before the first frame. It applies the chosen colors, so
+ * the page never flashes, and lets the app that the person comes from fade into this one.
+ */
+export const pageScript = `try{var s=localStorage.getItem('${schemeKey}');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}catch(e){}${arrivalScript}`;
 /** Applies the colors that the person chose in any Tupa app on this server. */
 export const useSavedScheme = () =>
   useEffect(() => {
@@ -64,12 +76,13 @@ export interface PageFooterProps {
   note?: ReactNode;
 }
 
-/** Which server this is, and what a visitor may want to change before signing in. */
+/** The ground that the page stands on, and which server this is. */
 export const PageFooter = ({ language, online, note }: PageFooterProps) => {
   const text = accountMessages(language);
   const dark = usePrefersDark();
   return (
     <footer className="ta-footer">
+      <Ground stones light="var(--ta-door)" className="ta-ground" />
       <p>
         <i data-online={online ? '' : undefined} aria-hidden="true" />
         <span>{typeof location === 'undefined' ? '\u00a0' : location.host}</span>
@@ -88,6 +101,3 @@ export const PageFooter = ({ language, online, note }: PageFooterProps) => {
     </footer>
   );
 };
-
-/** Fine lines that carry the page, like those on a drawing. Rules cross them in the styles. */
-export const PageLines = () => <div className="ta-lines" aria-hidden="true" />;

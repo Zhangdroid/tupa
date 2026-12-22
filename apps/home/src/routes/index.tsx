@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Brand, PageLines, SignInScreen, useAccount } from '@tupa/account/react';
-import { AsyncButton, Button, Card, Icon, Sheet } from '@tupa/controls';
+import { Brand, SignInScreen, useAccount } from '@tupa/account/react';
+import { AsyncButton, Button, Card, Ground, Icon, PageSwitch, Sheet } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
 import { useEffect, useState } from 'react';
 import { Footer } from '../frame';
@@ -30,18 +30,21 @@ function Home() {
   useEffect(() => {
     if (waiting) void navigate({ to: '/setup', replace: true });
   }, [navigate, waiting]);
-  if (state.status === 'signed-in') return <Apps name={state.user.name} />;
   // `null` is a server that did not answer. Signing in explains why.
-  if (signedOut && (server === null || server?.open === false))
-    return (
-      <SignInScreen
-        app="Tupa"
-        header={<Brand />}
-        footer={<Footer />}
-        artwork={<Picture scene="coast" />}
-      />
-    );
-  return null;
+  const signIn = signedOut && (server === null || server?.open === false);
+  return (
+    <PageSwitch id={state.status === 'signed-in' ? 'apps' : signIn ? 'sign-in' : null}>
+      {state.status === 'signed-in' && <Apps name={state.user.name} />}
+      {signIn && (
+        <SignInScreen
+          app="Tupa"
+          header={<Brand />}
+          footer={<Footer />}
+          artwork={<Picture scene="coast" />}
+        />
+      )}
+    </PageSwitch>
+  );
 }
 
 /** The picture and the greeting follow the time of day. */
@@ -67,10 +70,13 @@ const useAssistants = () => {
   return ready;
 };
 
+/** Kept for the next visit to this page, so its cards are there from the first frame. */
+let lastApps: InstalledApp[] | null = null;
+
 const Apps = ({ name }: { name: string }) => {
   const text = useMessages();
   const language = useLanguage();
-  const [apps, setApps] = useState<InstalledApp[] | null>(null);
+  const [apps, setApps] = useState(lastApps);
   const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
   const [now] = useState(() => new Date());
   const { greeting, scene } = partOfDay(now.getHours());
@@ -78,11 +84,13 @@ const Apps = ({ name }: { name: string }) => {
   useEffect(() => {
     fetch('/apps.json')
       .then((response) => (response.ok ? (response.json() as Promise<InstalledApp[]>) : []))
-      .then(setApps, () => setApps([]));
+      .then(
+        (installed) => setApps((lastApps = installed)),
+        () => setApps([]),
+      );
   }, []);
   return (
     <div className="ta-page th-home">
-      <PageLines />
       <Brand>
         <Link to="/settings" className="th-me" aria-label={text.settings}>
           {String.fromCodePoint(name.codePointAt(0) ?? 0x2022).toUpperCase()}
@@ -90,22 +98,23 @@ const Apps = ({ name }: { name: string }) => {
       </Brand>
       <main>
         <header className="th-hero">
-          <div>
+          <div data-page>
             <p>
               {now.toLocaleDateString(language, { weekday: 'long', month: 'long', day: 'numeric' })}
             </p>
-            <h1>{text.greetings[greeting](name)}</h1>
+            <h1 className="t-display">{text.greetings[greeting](name)}</h1>
           </div>
           <div className="th-hero-scene" aria-hidden="true">
             <Picture scene={scene} />
           </div>
+          <Ground light="var(--th-door)" />
         </header>
-        <section aria-label={text.apps} className="th-apps">
+        <section aria-label={text.apps} className="th-apps" data-page>
           {apps?.map((app) => (
             <a key={app.path} href={`/${app.path}/`}>
               <Card>
                 <img src={`/${app.path}/icon.svg`} alt="" width="72" height="72" />
-                <h2>{app.names?.[language] ?? app.name}</h2>
+                <h2 className="t-heading">{app.names?.[language] ?? app.name}</h2>
                 <p>{app.about?.[language] ?? app.about?.en}</p>
                 <Icon name="down" />
               </Card>
@@ -113,13 +122,13 @@ const Apps = ({ name }: { name: string }) => {
           ))}
           {apps?.length === 0 && (
             <div className="th-empty">
-              <h2>{text.noApps}</h2>
+              <h2 className="t-heading">{text.noApps}</h2>
               <p>{text.noAppsHint}</p>
             </div>
           )}
         </section>
       </main>
-      <section className="th-tools ta-ruled" aria-label={text.tools}>
+      <section className="th-tools" aria-label={text.tools} data-page>
         <Tool
           title={text.phone}
           hint={text.phoneHint}
@@ -179,7 +188,7 @@ const Tool = ({
 }) => (
   <div>
     <div>
-      <h2>{title}</h2>
+      <h2 className="t-heading">{title}</h2>
       <p>{hint}</p>
     </div>
     <Button onClick={onOpen}>{action}</Button>

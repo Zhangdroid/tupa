@@ -6,7 +6,7 @@ import { useMemo } from 'react';
 import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
 import { sceneOf, SceneSlot, useSceneSwipe } from '@tupa/app-web/scene';
-import { SyncNote } from '@tupa/app-web/parts';
+import { SyncNote, useArrival } from '@tupa/app-web/parts';
 import { kindOf, readTrip, readTrips, type TripSummary } from '../core/model';
 import { localClock } from '../core/time';
 import { useForms } from '../forms/sheets';
@@ -35,12 +35,13 @@ export function Home() {
     });
   const scenes = useMemo(() => trips.map((one) => sceneOf(one.record.payload.scene)), [trips]);
   const swipe = useSceneSwipe(scenes, index, show);
+  const arrival = useArrival(trip?.record.id);
 
   if (!trip)
     return (
       <div className="home">
         <SceneSlot scene="arch" className="home-scene" />
-        <div className="home-text arrive" data-quiet>
+        <div className="home-text" data-quiet data-page>
           <h1 className="t-display">{t('home.empty')}</h1>
           <p className="facts">{t('home.emptyBody')}</p>
           <Button variant="primary" onClick={() => open({ kind: 'trip' })}>
@@ -53,12 +54,12 @@ export function Home() {
   return (
     <div className="home">
       <SceneSlot scene={scenes[index]!} className="home-scene" {...swipe} />
-      <div className="home-text" data-quiet>
+      <div className="home-text" data-quiet data-page>
         <Link
           to="/$tripId"
           params={{ tripId: trip.record.id }}
           search={{ view: 'plan' }}
-          className="home-trip arrive"
+          className={`home-trip ${arrival}`}
           key={trip.record.id}
         >
           <span className="phase">{formats.phase(trip.phase)}</span>
@@ -69,7 +70,9 @@ export function Home() {
             ))}
           </span>
         </Link>
-        {trip.phase.kind === 'now' && <Next key={`next${trip.record.id}`} trip={trip} />}
+        {trip.phase.kind === 'now' && (
+          <Next key={`next${trip.record.id}`} trip={trip} arrival={arrival} />
+        )}
         {trips.length > 1 && (
           <nav className="trips" aria-label={t('home.all')}>
             {trips.map((one, position) => (
@@ -101,7 +104,7 @@ export function Home() {
 }
 
 /** During a trip, what comes next answers most questions without opening it. */
-function Next({ trip }: { trip: TripSummary }) {
+function Next({ trip, arrival }: { trip: TripSummary; arrival: string }) {
   const t = useTranslations('home');
   const formats = useFormats();
   const { records } = useSnapshot();
@@ -115,7 +118,7 @@ function Next({ trip }: { trip: TripSummary }) {
       to="/$tripId"
       params={{ tripId: trip.record.id }}
       search={{ view: 'plan', day: next.day }}
-      className="next arrive"
+      className={`next ${arrival}`}
     >
       <span className="stop-mark">
         <KindIcon kind={kindOf(payload.itineraryV1.kind)} />

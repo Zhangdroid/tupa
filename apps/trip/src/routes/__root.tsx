@@ -1,4 +1,5 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
+import { pageScript } from '@tupa/account/react';
 import account from '@tupa/account/styles.css?url';
 import shared from '@tupa/app-web/styles.css?url';
 import controls from '@tupa/controls/styles.css?url';
@@ -13,6 +14,7 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { title: 'Trip' },
     ],
+    scripts: [{ children: pageScript }],
     links: [
       ...[controls, account, shared, own].map((href) => ({ rel: 'stylesheet', href })),
       { rel: 'icon', type: 'image/svg+xml', href: '/trip/icon.svg' },

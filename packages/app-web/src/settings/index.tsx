@@ -11,7 +11,7 @@ export function SettingsPage({ children }: { children?: ReactNode }) {
   const t = useTranslations();
   const { demo, setDemo } = useSession();
   return (
-    <div className="a-settings">
+    <div className="a-settings" data-page>
       <h1 className="t-title">{t('settings.title')}</h1>
       {children}
       {demo ? (

@@ -11,6 +11,7 @@ import {
   type Shape,
 } from './materials';
 import { clamp, onSpringStart, Spring, stepSprings } from './motion';
+import { pageChanged, placePages } from './pages';
 
 /*
  * The stage owns the frame loop. Controls register functions that describe their glass for the
@@ -249,6 +250,7 @@ function frame(timestamp: number) {
   const dt = clamp(elapsed / 1000, 0.001, 0.1);
   last = timestamp;
   const moving = stepSprings(dt);
+  placePages();
   // The pointer can come back to the glass far from where it left, so the light glides there.
   light += (pointer.x - light) * (1 - Math.exp(-14 * dt));
   const lighting = Math.abs(pointer.x - light) > 1;
@@ -407,12 +409,18 @@ export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
   const theme = new MutationObserver(applyScheme);
   theme.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
   // Data can arrive without any input, and new text has to be painted into the glass.
-  const content = new MutationObserver(() => wake(300));
+  const content = new MutationObserver((changes) => {
+    pageChanged(root, changes);
+    wake(300);
+  });
   content.observe(document.body, { childList: true, characterData: true, subtree: true });
   const resize = new ResizeObserver(() => {
     radii = new WeakMap();
     if (Glass.ok) Glass.size();
     wake(300);
+    // A new size empties the canvases, so draw before the browser shows them.
+    cancelAnimationFrame(request);
+    frame(performance.now());
   });
   resize.observe(html);
   wake(900);

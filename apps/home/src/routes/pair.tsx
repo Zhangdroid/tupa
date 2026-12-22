@@ -17,7 +17,7 @@ function Pair() {
   return (
     <WelcomePage header={<Brand />} footer={<Footer />} artwork={<Picture scene="arch" />}>
       <header>
-        <h1>{text.pairTitle}</h1>
+        <h1 className="t-title">{text.pairTitle}</h1>
         <p>{text.pairIntro}</p>
       </header>
     </WelcomePage>
