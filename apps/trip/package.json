@@ -14,6 +14,7 @@
     "@tupa/account": "workspace:*",
     "@tupa/app-web": "workspace:*",
     "@tupa/controls": "workspace:*",
+    "@tupa/messages": "workspace:*",
     "@tupa/scenes": "workspace:*",
     "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*",

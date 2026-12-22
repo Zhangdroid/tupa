@@ -258,6 +258,9 @@ importers:
       '@tupa/controls':
         specifier: workspace:*
         version: link:../../design/web
+      '@tupa/messages':
+        specifier: workspace:*
+        version: link:../../packages/messages
       '@tupa/scenes':
         specifier: workspace:*
         version: link:../../design/scenes
@@ -403,6 +406,8 @@ importers:
       react:
         specifier: ^19.3.1
         version: 19.3.1
+
+  packages/messages: {}
 
   packages/schemas:
     dependencies:

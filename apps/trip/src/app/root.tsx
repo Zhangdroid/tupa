@@ -16,9 +16,8 @@ const both = async (shared: Module, own: Module) => ({
   ...(await own).default,
 });
 const messages: MessageLoaders = {
-  'zh-Hans': () =>
-    both(import('@tupa/app-web/messages/zh-Hans'), import('../../messages/zh-Hans.json')),
-  en: () => both(import('@tupa/app-web/messages/en'), import('../../messages/en.json')),
+  'zh-Hans': () => both(import('@tupa/messages/zh-Hans'), import('../../messages/zh-Hans.json')),
+  en: () => both(import('@tupa/messages/en'), import('../../messages/en.json')),
 };
 
 export function App({ children }: { children: ReactNode }) {

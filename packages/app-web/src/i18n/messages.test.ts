@@ -5,7 +5,7 @@ import { languages, matchLanguage } from './languages';
 
 const root = new URL('../../../../', import.meta.url);
 const folders = [
-  'packages/app-web/messages',
+  'packages/messages',
   ...readdirSync(new URL('apps', root))
     .map((app) => `apps/${app}/messages`)
     .filter((folder) => existsSync(new URL(folder, root))),

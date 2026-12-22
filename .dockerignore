@@ -12,7 +12,7 @@
 !server/storage/migrations/*.sql
 !packages/*/package.json
 !packages/*/src/
-!packages/*/messages/
+!packages/messages/*.json
 !design/*/package.json
 !design/web/src/
 !design/scenes/src/

@@ -8,7 +8,6 @@
     "./records/browser": "./src/records/browser.ts",
     "./records/replica": "./src/records/replica.ts",
     "./i18n": "./src/i18n/index.tsx",
-    "./messages/*": "./messages/*.json",
     "./form": "./src/form/index.tsx",
     "./settings": "./src/settings/index.tsx",
     "./styles.css": "./src/styles.css"
