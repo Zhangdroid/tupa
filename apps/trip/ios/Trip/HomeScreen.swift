@@ -280,6 +280,8 @@ private struct Poster: View {
           }
         }
         .fixedSize(horizontal: false, vertical: true)
+        // A tap on the words is a tap on the card behind them.
+        .allowsHitTesting(false)
         Spacer(minLength: 24)
         Group {
           Text(formats.caption(trip)).font(tupaFont(14, .semibold, relativeTo: .footnote))
@@ -290,6 +292,7 @@ private struct Poster: View {
         // They begin where the words of the label above and of the plan below begin.
         .padding(.horizontal, 14)
         .fixedSize(horizontal: false, vertical: true)
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
         if feature { next }
       }
