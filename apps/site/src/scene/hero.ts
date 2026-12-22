@@ -140,7 +140,7 @@ export class Hero implements Scene {
     const late = new Promise((done) => setTimeout(done, 2500));
     const sample = this.lang === 'zh' ? '登机牌' : 'Boarding pass';
     const fonts = [500, 600, 700].map((weight) =>
-      document.fonts.load(`${weight} 40px "WenYuan Rounded SC"`, sample),
+      document.fonts.load(`${weight} 40px "Tupa Rounded"`, sample),
     );
     await Promise.race([Promise.all(fonts).catch(() => undefined), late]);
     this.arch = await new Promise<ArchData>((done) => {
@@ -362,8 +362,7 @@ export class Hero implements Scene {
     canvas.height = height;
     const c = canvas.getContext('2d', { willReadFrequently: true })!;
     let size = 370;
-    const font = () =>
-      `700 ${size}px "WenYuan Rounded SC", "PingFang SC", "Noto Sans SC", sans-serif`;
+    const font = () => `700 ${size}px "Tupa Rounded", "PingFang SC", "Noto Sans SC", sans-serif`;
     c.font = font();
     size *= Math.min(1, (width - 60) / c.measureText(text).width);
     c.font = font();

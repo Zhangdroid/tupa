@@ -2,6 +2,9 @@
 
     pip install fonttools brotli
     python3 design/fonts/subset.py path/to/WenYuanRoundedSCVF.ttf
+
+The license keeps the name WenYuan Rounded for the original. A file with fewer characters counts as a
+modified font, so these files are called Tupa Rounded, inside and in the style sheet.
 """
 
 import re
@@ -28,6 +31,20 @@ def css_range(codes):
     return ", ".join(out)
 
 
+def rename(font):
+    names = font["name"]
+    names.names = [name for name in names.names if name.nameID not in (16, 17, 21, 22, 25)]
+    for record in names.names:
+        if record.nameID in (1, 4):
+            record.string = "Tupa Rounded"
+        elif record.nameID == 3:
+            record.string = "1.110;TUPA;TupaRounded"
+        elif record.nameID == 6:
+            record.string = "TupaRounded"
+        elif record.toUnicode().startswith("WenYuanRoundedSCVF-"):
+            record.string = record.toUnicode().replace("WenYuanRoundedSCVF", "TupaRounded")
+
+
 # When ranges overlap the browser uses the last face, so the rarest set comes first.
 parts = {
     "more": gb2312(0xD8, 0xF7),
@@ -43,18 +60,19 @@ for name, codes in parts.items():
     subsetter = subset.Subsetter(options)
     subsetter.populate(unicodes=codes)
     subsetter.subset(font)
+    rename(font)
     font.flavor = "woff2"
-    font.save(HERE / f"wenyuan-rounded-{name}.woff2")
+    font.save(HERE / f"tupa-rounded-{name}.woff2")
     css.append(
         "@font-face {\n"
-        "  font-family: 'WenYuan Rounded SC';\n"
-        f"  src: url('wenyuan-rounded-{name}.woff2') format('woff2');\n"
+        "  font-family: 'Tupa Rounded';\n"
+        f"  src: url('tupa-rounded-{name}.woff2') format('woff2');\n"
         "  font-weight: 100 900;\n"
         "  font-display: swap;\n"
         f"  unicode-range: {css_range(present)};\n"
         "}"
     )
 # The Latin letters alone, for languages whose other characters come from the system.
-latin_face = css[-1].replace("'WenYuan Rounded SC'", "'WenYuan Rounded Latin'")
+latin_face = css[-1].replace("'Tupa Rounded'", "'Tupa Rounded Latin'")
 css.append(re.sub(r"\n  unicode-range: [^;]*;", "", latin_face))
 (HERE / "fonts.css").write_text("\n".join(css) + "\n")

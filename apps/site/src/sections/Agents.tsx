@@ -25,9 +25,7 @@ const Memory = ({ index, lang }: { index: number; lang: Lang }) => {
       if (!closed) drawMemory(canvas.current!, index, lang);
     };
     paint();
-    void document.fonts
-      .load('700 40px "WenYuan Rounded SC"', lang === 'zh' ? '3川' : '3')
-      .then(paint);
+    void document.fonts.load('700 40px "Tupa Rounded"', lang === 'zh' ? '3川' : '3').then(paint);
     return () => {
       closed = true;
     };
