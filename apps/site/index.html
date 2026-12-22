@@ -22,9 +22,72 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0a1412" />
     <link rel="icon" href="./tupa.svg" />
+    <link rel="preload" href="/src/fonts/latin.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      /* The lit door of the logo, until the first picture is there. It needs no other file. */
+      html {
+        background: #0a1412;
+      }
+      .wait {
+        position: fixed;
+        inset: 0;
+        z-index: 30;
+        display: grid;
+        place-items: center;
+        background: #0a1412;
+        transition:
+          opacity 0.7s,
+          visibility 0s 0.7s;
+      }
+      .wait svg {
+        width: 132px;
+        overflow: visible;
+      }
+      .wait g {
+        animation: wait 1.8s ease-in-out infinite alternate;
+      }
+      [data-drawn] .wait {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      @keyframes wait {
+        from {
+          opacity: 0.55;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .wait g {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div class="wait" role="status" aria-label="Loading">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <radialGradient id="glow">
+            <stop stop-color="#ffdfa0" stop-opacity="0.34" />
+            <stop offset="1" stop-color="#ffdfa0" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="door" x2="0" y2="1">
+            <stop stop-color="#fff8ea" />
+            <stop offset="1" stop-color="#ffe3ae" />
+          </linearGradient>
+          <linearGradient id="path" x2="0" y2="1">
+            <stop stop-color="#ffe3ae" stop-opacity="0.6" />
+            <stop offset="1" stop-color="#ffe3ae" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <g>
+          <circle cx="50" cy="52" r="62" fill="url(#glow)" />
+          <path d="M40.5 69H59.5L69 83H31Z" fill="url(#path)" />
+          <path d="M40.5 69V52.5a9.5 9.5 0 0 1 19 0V69Z" fill="url(#door)" />
+        </g>
+      </svg>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

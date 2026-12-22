@@ -75,6 +75,8 @@ html:not([data-night]) :is(.t-dock, .logo) {
   initial-value: 0;
 }
 html {
+  /* What the bars of a phone's browser cover until they slide away. */
+  --bars: calc(100lvh - 100svh);
   --nav: 316px;
   --berth: 50px;
   transition: --join 0.85s var(--quick);
@@ -135,12 +137,13 @@ html[data-inside] {
 
 /* ---------- first screen ---------- */
 .hero {
-  height: 365svh;
+  /* On a phone the picture is as tall as the screen gets once the bars of the browser are gone. */
+  height: calc(265svh + 100lvh);
 }
 .pin {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: 100lvh;
   min-height: 560px;
   overflow: clip;
 }
@@ -170,7 +173,7 @@ html[data-inside] {
   pointer-events: auto;
 }
 .words {
-  top: 50%;
+  top: max(50svh, 280px);
   width: min(43%, 640px);
   pointer-events: none;
 }
@@ -233,7 +236,7 @@ html[data-inside] {
 .caption {
   left: auto;
   right: var(--side);
-  bottom: 30px;
+  bottom: calc(var(--bars) + 30px);
   width: min(460px, 46%);
 }
 .caption > div {
@@ -267,7 +270,7 @@ html[data-inside] {
 #home {
   position: relative;
   z-index: 1;
-  margin-top: -118svh;
+  margin-top: calc(-18svh - 100lvh);
   padding-top: 112px;
   opacity: var(--rise, 1);
   color-scheme: only light;
@@ -695,20 +698,12 @@ html[data-inside] {
   .logo {
     top: calc(
       (1 - var(--join)) * 23px + var(--join) *
-        (100vh - max(14px, env(safe-area-inset-bottom)) - 25px - var(--size) / 2)
+        (100% - max(14px, env(safe-area-inset-bottom)) - 25px - var(--size) / 2)
     );
     left: calc(
       (1 - var(--join)) * var(--side) + var(--join) *
         (50vw - (var(--nav) + var(--berth) - 12px) / 2 + 9px)
     );
-  }
-  @supports (height: 100dvh) {
-    .logo {
-      top: calc(
-        (1 - var(--join)) * 23px + var(--join) *
-          (100dvh - max(14px, env(safe-area-inset-bottom)) - 25px - var(--size) / 2)
-      );
-    }
   }
   .hosts,
   .agents,
@@ -756,7 +751,7 @@ html[data-inside] {
 @media (max-aspect-ratio: 1/1) {
   .words {
     top: auto;
-    bottom: 96px;
+    bottom: calc(var(--bars) + 96px);
     width: auto;
     right: var(--side);
   }
@@ -790,7 +785,7 @@ html[data-inside] {
   .caption {
     left: 14px;
     right: 14px;
-    bottom: 92px;
+    bottom: calc(var(--bars) + 92px);
     width: auto;
     z-index: 1;
   }

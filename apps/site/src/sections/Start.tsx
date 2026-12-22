@@ -6,6 +6,7 @@ import { expose } from '../scene/expose';
 import { onArrival } from '../scene/film';
 import { HostStage } from '../scene/host-stage';
 import { Lines } from './Lines';
+import { useStill } from './useStill';
 
 const STEPS = ['letter', 'talk', 'arch', 'key'] as const;
 const LETTER = 5;
@@ -86,6 +87,7 @@ export const Start = ({
   const prompt = useRef<HTMLParagraphElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HostStage | null>(null);
+  useStill(canvas, still);
   useEffect(() => {
     try {
       stage.current = new HostStage(canvas.current!, LETTER, -0.3);
@@ -125,7 +127,6 @@ export const Start = ({
           </div>
           <canvas
             ref={canvas}
-            style={{ backgroundImage: `url(${still})` }}
             role="img"
             aria-label={start.picture}
             onPointerMove={(e) => {

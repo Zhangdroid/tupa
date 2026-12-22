@@ -4,11 +4,16 @@
   src: url('./fonts/common.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
+  /*
+   * Nothing that an English page uses, or it would fetch this file too. That leaves out the curly
+   * quotes, which are as wide as a Chinese character in this font.
+   */
+  unicode-range: U+250-200F, U+2028-10FFFF;
 }
 @font-face {
   font-family: 'WenYuan Rounded SC';
   src: url('./fonts/latin.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
-  unicode-range: U+20-24F;
+  unicode-range: U+0-24F;
 }
