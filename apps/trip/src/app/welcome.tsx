@@ -1,8 +1,8 @@
-import { SignInScreen } from '@tupa/account/react';
+import { PageFooter, SignInScreen } from '@tupa/account/react';
 import { Button } from '@tupa/controls';
-import { useTranslations } from '@tupa/app-web/i18n';
+import { useLanguageChoice, useLocale, useTranslations, type Language } from '@tupa/app-web/i18n';
 import type { SceneName } from '@tupa/scenes';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { SceneSlot, useSceneSwipe } from './scene-layer';
 import { useSession } from './session';
 
@@ -21,39 +21,64 @@ export function Welcome() {
   const page = pages[index]!;
   if (signingIn)
     return (
-      <div className="signing-in">
-        <SceneSlot scene="tower" className="signing-in-scene" />
-        <SignInScreen app="Trip" />
-        <Button variant="ghost" className="signing-in-back" onClick={() => setSigningIn(false)}>
-          {tSession('back')}
-        </Button>
-      </div>
+      <Frame
+        action={
+          <Button variant="ghost" onClick={() => setSigningIn(false)}>
+            {tSession('back')}
+          </Button>
+        }
+      >
+        <div className="signing-in">
+          <SceneSlot scene="tower" className="signing-in-scene" />
+          <SignInScreen app="Trip" />
+        </div>
+      </Frame>
     );
   return (
-    <div className="welcome">
-      <SceneSlot scene={scenes[index]!} className="welcome-scene" {...swipe} />
-      <div className="welcome-text" data-quiet>
-        <div key={page} className="arrive">
-          <h1>{t(`${page}.title`)}</h1>
-          <p>{t(`${page}.body`)}</p>
-        </div>
-        <div className="dots" aria-hidden="true">
-          {pages.map((name) => (
-            <i key={name} data-on={name === page || undefined} />
-          ))}
-        </div>
-        <div className="welcome-actions">
-          <Button
-            variant="primary"
-            onClick={() => (last ? setSigningIn(true) : setIndex(index + 1))}
-          >
-            {last ? t('start') : t('next')}
-          </Button>
-          <Button variant="ghost" onClick={() => setDemo(true)}>
-            {t('samples')}
-          </Button>
+    <Frame>
+      <div className="welcome">
+        <SceneSlot scene={scenes[index]!} className="welcome-scene" {...swipe} />
+        <div className="welcome-text" data-quiet>
+          <div key={page} className="arrive">
+            <h1>{t(`${page}.title`)}</h1>
+            <p>{t(`${page}.body`)}</p>
+          </div>
+          <div className="dots" aria-hidden="true">
+            {pages.map((name) => (
+              <i key={name} data-on={name === page || undefined} />
+            ))}
+          </div>
+          <div className="welcome-actions">
+            <Button
+              variant="primary"
+              onClick={() => (last ? setSigningIn(true) : setIndex(index + 1))}
+            >
+              {last ? t('start') : t('next')}
+            </Button>
+            <Button variant="ghost" onClick={() => setDemo(true)}>
+              {t('samples')}
+            </Button>
+          </div>
         </div>
       </div>
+    </Frame>
+  );
+}
+
+/** The name of the app above, and which server this is below. */
+function Frame({ action, children }: { action?: ReactNode; children: ReactNode }) {
+  const { choose } = useLanguageChoice();
+  return (
+    <div className="front">
+      <header className="ta-brand">
+        <a href={import.meta.env.BASE_URL}>
+          <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="40" height="40" />
+          <span>Trip</span>
+        </a>
+        {action}
+      </header>
+      {children}
+      <PageFooter language={useLocale() as Language} onLanguageChange={choose} online />
     </div>
   );
 }

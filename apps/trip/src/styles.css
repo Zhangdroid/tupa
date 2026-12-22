@@ -632,14 +632,6 @@ h1 {
   display: grid;
   gap: 4px;
 }
-.signing-in {
-  position: relative;
-}
-.signing-in-back {
-  position: absolute;
-  top: calc(10px + env(safe-area-inset-top));
-  left: 0;
-}
 .signing-in-scene {
   height: clamp(160px, 32svh, 300px);
 }
@@ -647,7 +639,40 @@ h1 {
   min-height: 0;
 }
 
+/* The pages before someone has a trip. */
+.front {
+  min-height: 100svh;
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr);
+}
+.front > div {
+  width: 100%;
+  min-height: 0;
+  padding-block: 0;
+}
+.front > header {
+  justify-content: space-between;
+}
+
+/* The server and the options stay on one line. */
+.front > footer {
+  flex-wrap: nowrap;
+  gap: 12px;
+  white-space: nowrap;
+}
+.front > footer p {
+  min-width: 0;
+}
+.front > footer p span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 @media (min-width: 960px) {
+  .front > :is(header, footer) {
+    max-width: 1320px;
+    padding-inline: 48px;
+  }
   .home,
   .welcome,
   .signing-in {
