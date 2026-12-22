@@ -278,7 +278,7 @@ h1 {
   overflow-wrap: anywhere;
 }
 .next small {
-  color: color-mix(in srgb, var(--t-ink) 84%, transparent);
+  color: var(--t-ink);
   font-size: 13px;
   line-height: 1.35;
 }
