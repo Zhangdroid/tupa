@@ -1,18 +1,17 @@
 import { getRouteApi, Link, Navigate, useLocation, useNavigate } from '@tanstack/react-router';
 import { Button, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
-import { Empty, SyncNote } from '@tupa/app-web/parts';
+import { HomePage } from '@tupa/app-web/home';
+import { Empty } from '@tupa/app-web/parts';
 import { photoAddress } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
 import { coverOf, sceneOf, SceneSlot } from '@tupa/app-web/scene';
-import { Avatar } from '@tupa/app-web/settings';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useFormats } from '../app/format';
 import { useTripPhoto } from '../app/photo';
 import { useTrips } from '../app/trips';
 import { isLink } from '../core/link';
 import type { TripSummary } from '../core/model';
-import { deviceZone, today } from '../core/time';
 import { useForms } from '../forms/sheets';
 import { Poster } from './poster';
 
@@ -48,7 +47,6 @@ function Joining({ zoneId }: { zoneId: string }) {
 
 function Trips() {
   const t = useTranslations();
-  const formats = useFormats();
   const open = useForms();
   const trips = useTrips();
   const { ready } = useSnapshot();
@@ -61,53 +59,56 @@ function Trips() {
     void navigate({ to: '/', replace: true });
   }, [ready, hash, open, navigate]);
   const past = trips.filter((trip) => trip.phase.kind === 'past');
-  const [first, ...ahead] = trips.filter((trip) => trip.phase.kind !== 'past');
+  const ahead = trips.filter((trip) => trip.phase.kind !== 'past');
+  const isNew = trips.length === 0;
 
   return (
-    <div className="home">
-      <header className="mast" data-page>
-        <div>
-          <p>{formats.longDay(today(deviceZone()))}</p>
-          <h1 className="t-title">{t('home.title')}</h1>
+    <HomePage
+      title={ahead.length ? t('home.title') : undefined}
+      door={isNew}
+      onSettings={() => open({ kind: 'settings' })}
+    >
+      {ahead.length > 0 ? (
+        <div className="posters">
+          {ahead.map((trip, index) => (
+            <Poster key={trip.record.id} trip={trip} feature={index === 0} />
+          ))}
         </div>
-        <Avatar onClick={() => open({ kind: 'settings' })} />
-      </header>
-      {!trips.length && (
+      ) : (
         <div className="home-empty">
-          <SceneSlot scene="arch" className="home-scene" />
-          <div data-quiet data-page>
-            <h2 className="t-title">{t('home.empty')}</h2>
-            <p className="facts">{t('home.emptyBody')}</p>
+          {isNew && <SceneSlot scene="arch" className="home-scene" />}
+          <div data-quiet>
+            <h1 className="t-display">{t('home.empty')}</h1>
+            <p className="t-lead">{t('home.emptyBody')}</p>
             <Button variant="primary" onClick={() => open({ kind: 'trip' })}>
               {t('home.new')}
             </Button>
           </div>
         </div>
       )}
-      <div className="posters" data-page>
-        {first && <Poster trip={first} feature />}
-        {ahead.length + past.length > 0 && (
+      {past.length > 0 && !ahead.length && (
+        <section className="memories">
+          <h2 className="t-heading">{t('home.past')}</h2>
+          {past.map((trip) => (
+            <Poster key={trip.record.id} trip={trip} />
+          ))}
+        </section>
+      )}
+      {past.length > 0 && ahead.length > 0 && (
+        <details className="past">
+          <summary className="t-heading">
+            {t('home.past')}
+            <small className="t-num">{past.length}</small>
+            <Icon name="down" />
+          </summary>
           <div>
-            {ahead.length > 0 && <h2 className="t-heading">{t('home.upcoming')}</h2>}
-            {ahead.map((trip) => (
-              <Poster key={trip.record.id} trip={trip} />
+            {past.map((trip) => (
+              <Past key={trip.record.id} trip={trip} />
             ))}
-            {past.length > 0 && (
-              <details className="past" open={!first || undefined}>
-                <summary className="t-heading">
-                  {t('home.past')}
-                  <Icon name="down" />
-                </summary>
-                {past.map((trip) => (
-                  <Past key={trip.record.id} trip={trip} />
-                ))}
-              </details>
-            )}
           </div>
-        )}
-      </div>
-      <SyncNote />
-    </div>
+        </details>
+      )}
+    </HomePage>
   );
 }
 
@@ -133,7 +134,14 @@ function Past({ trip }: { trip: TripSummary }) {
       </span>
       <span>
         <b>{trip.title}</b>
-        <small>{formats.facts(trip).join('　')}</small>
+        <small>
+          {formats.facts(trip).map((fact, index) => (
+            <Fragment key={fact}>
+              {index > 0 && ' · '}
+              <span>{fact}</span>
+            </Fragment>
+          ))}
+        </small>
       </span>
       <Icon name="right" />
     </Link>

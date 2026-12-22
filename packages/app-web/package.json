@@ -8,6 +8,7 @@
     "./app": "./src/app/index.tsx",
     "./form": "./src/form/index.tsx",
     "./front": "./src/front/index.tsx",
+    "./home": "./src/home/index.tsx",
     "./i18n": "./src/i18n/index.tsx",
     "./moment": "./src/moment/index.tsx",
     "./moment.css": "./src/moment/moment.css",

@@ -29,7 +29,7 @@ struct HomeScreen: View {
       ZStack(alignment: .top) {
         ScrollView {
           VStack(alignment: .leading, spacing: 16) {
-            mast
+            Mast(showsTitle: !ahead.isEmpty)
             EarlierCard()
             if trips.isEmpty {
               // The card already says what to do first, so the picture alone follows it.
@@ -52,16 +52,26 @@ struct HomeScreen: View {
                 trip: first, space: space,
                 height: min(520, max(408, (area.size.height + 90) * 0.49)))
             }
-            if ahead.count > 1 {
-              heading(t("home.upcoming")).padding(.top, 16)
-              ForEach(ahead.dropFirst()) { Poster(trip: $0, space: space) }
+            ForEach(ahead.dropFirst()) { Poster(trip: $0, space: space) }
+            if !past.isEmpty, ahead.isEmpty {
+              // With nothing ahead, the places that people have been are the page.
+              empty
+              heading(t("home.past")).padding(.top, 16)
+              ForEach(past) { Poster(trip: $0, space: space) }
+            } else if !past.isEmpty {
+              finished(past, open: showsPast)
             }
-            if !past.isEmpty { finished(past, open: showsPast || ahead.isEmpty) }
-            SyncNote(t).multilineTextAlignment(.center)
-              .frame(maxWidth: .infinity).padding(.horizontal, 32).padding(.top, 12)
+            // It stands beside the plus, so it keeps clear of it.
+            VStack(alignment: .leading, spacing: 4) {
+              SyncNote(t)
+              ServerNote(online: store.state == .synced || store.state == .syncing)
+            }
+            .padding(.trailing, 84).padding(.top, 12)
+            .frame(minHeight: 64)
           }
-          .padding(.horizontal, 16)
-          .padding(.top, 8).padding(.bottom, 88)
+          // Everything stands on the same two edges.
+          .padding(.horizontal, 20)
+          .padding(.top, 8).padding(.bottom, 12)
           .frame(minHeight: trips.isEmpty ? area.size.height : nil, alignment: .top)
           .animation(TupaTokens.Motion.morph, value: trips.count)
           .animation(TupaTokens.Motion.morph, value: offersEarlier)
@@ -77,25 +87,9 @@ struct HomeScreen: View {
     }
   }
 
-  private var mast: some View {
-    HStack(alignment: .center) {
-      VStack(alignment: .leading, spacing: 0) {
-        TimelineView(.everyMinute) { clock in
-          Text(formats.longDay(clock.date.day(in: .current)))
-            .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
-        }
-        Text(t("home.title")).font(tupaFont(38, .bold, relativeTo: .largeTitle)).tracking(-0.8)
-          .accessibilityAddTraits(.isHeader)
-      }
-      Spacer()
-      AccountAvatarButton(t("settings.title")) { router.showsSettings = true }
-    }
-    .padding(.horizontal, 6)
-  }
-
   private func heading(_ text: String) -> some View {
     Text(text).font(tupaFont(20, .semibold, relativeTo: .title3))
-      .accessibilityAddTraits(.isHeader).padding(.horizontal, 6)
+      .accessibilityAddTraits(.isHeader)
   }
 
   private var empty: some View {
@@ -106,7 +100,6 @@ struct HomeScreen: View {
       Button(t("home.new")) { router.form = .trip(nil) }.buttonStyle(PrimaryButton())
         .padding(.top, 18)
     }
-    .padding(.horizontal, 6)
     .quietForScene()
   }
 
@@ -123,7 +116,7 @@ struct HomeScreen: View {
           Spacer()
           Text(String(past.count)).foregroundStyle(.muted).monospacedDigit()
           TupaIconView(.down).frame(width: 20, height: 20)
-            .rotationEffect(.degrees(open ? 180 : 0)).padding(.trailing, 6)
+            .rotationEffect(.degrees(open ? 180 : 0))
         }
         .frame(minHeight: 48)
       }
@@ -136,6 +129,48 @@ struct HomeScreen: View {
     }
     .clipped()
     .padding(.top, 8)
+  }
+}
+
+/// The mark of Tupa and the person above, what the page is and the day below. Both rows end where the
+/// cards end.
+private struct Mast: View {
+  let showsTitle: Bool
+  @Environment(Router.self) private var router
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack {
+        Brand("Trip")
+        Spacer()
+        AccountAvatarButton(t("settings.title")) { router.showsSettings = true }
+      }
+      if showsTitle {
+        // Large text takes a line for each.
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .firstTextBaseline, spacing: 16) {
+            title.fixedSize()
+            Spacer(minLength: 0)
+            day.fixedSize()
+          }
+          VStack(alignment: .leading, spacing: 2) {
+            title
+            day
+          }
+        }
+      }
+    }
+  }
+
+  private var title: some View {
+    Text(t("home.title")).font(tupaFont(34, .bold, relativeTo: .largeTitle)).tracking(-0.8)
+      .accessibilityAddTraits(.isHeader)
+  }
+  private var day: some View {
+    TimelineView(.everyMinute) { clock in
+      Text(formats.longDay(clock.date.day(in: .current)))
+        .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+    }
   }
 }
 
@@ -207,14 +242,14 @@ private struct PastRow: View {
         }
         VStack(alignment: .leading, spacing: 1) {
           Text(trip.title).font(tupaFont(17, .semibold))
-          Text(formats.facts(trip).joined(separator: "   "))
+          Text(formats.facts(trip).joined(separator: " · "))
             .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         }
         .multilineTextAlignment(.leading)
         Spacer(minLength: 0)
         TupaIconView(.right).frame(width: 20, height: 20).foregroundStyle(.muted)
       }
-      .padding(.vertical, 7).padding(.horizontal, 6)
+      .padding(.vertical, 7)
     }
     .buttonStyle(RowButton())
     .modifier(TripMenu(trip: trip, radius: 18))

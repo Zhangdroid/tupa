@@ -458,6 +458,79 @@
   mask: linear-gradient(#000 55%, transparent);
 }
 
+/* The first screen of an app. The mark, the title, the content and the footer share two edges. */
+.a-home {
+  --a-width: 1120px;
+  --a-side: max(20px, env(safe-area-inset-left));
+  /* Where the doorway is, whose light falls on the ground. */
+  --ta-door: 50%;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.a-home > :is(.ta-brand, main, footer) {
+  width: 100%;
+  max-width: var(--a-width);
+  margin-inline: auto;
+  padding-inline: var(--a-side);
+}
+.a-home > .ta-brand {
+  justify-content: space-between;
+  padding-block: calc(14px + env(safe-area-inset-top)) 10px;
+}
+.a-home > .ta-brand a {
+  min-height: 44px;
+}
+.a-home > main {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 40px;
+}
+.a-home > main > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 20px;
+  padding: 6px 0 18px;
+}
+.a-home > main > header p {
+  color: var(--t-muted);
+}
+.a-home .a-sync-note {
+  margin-top: 24px;
+}
+/* The plus stands over the end of the page, so the footer ends above it. */
+.a-home > footer {
+  padding-top: 18px;
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+}
+/* Only a doorway lets light fall on the ground. */
+.a-home:not([data-door]) .ta-ground i {
+  visibility: hidden;
+}
+@media (min-width: 720px) {
+  .a-home {
+    --a-side: 24px;
+  }
+  .a-home > .ta-brand {
+    padding-block: 18px 12px;
+  }
+}
+/* The plus stands beside the footer. */
+@media (min-width: 1280px) {
+  .a-home > footer {
+    padding-bottom: 18px;
+  }
+}
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .a-home {
+    --a-width: 1520px;
+  }
+}
+
 /* The top right corner of every app: ask, and settings. */
 .a-corner {
   flex: none;

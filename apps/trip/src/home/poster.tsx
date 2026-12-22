@@ -36,21 +36,23 @@ export function Poster({ trip, feature = false }: { trip: TripSummary; feature?:
       onPointerDown={() => photo && preparePhoto(photo)}
       onPointerEnter={() => photo && preparePhoto(photo)}
     >
-      {shown ? (
+      {/* The large one stands upright on a phone and lies in a wider window. */}
+      <picture>
+        {feature && (
+          <source
+            media="(max-width: 719px)"
+            srcSet={shown ? photoAddress(shown, 1000, 0.72) : coverOf(sceneOf(scene), 'tall')}
+          />
+        )}
         <img
           className="poster-photo"
-          src={feature ? photoAddress(shown, 1000, 0.72) : photoAddress(shown, 1000)}
+          src={shown ? photoAddress(shown, feature ? 1800 : 1200) : coverOf(sceneOf(scene), 'wide')}
           alt=""
-          style={{ background: shown.color }}
-          onError={() => setFailed(true)}
+          data-drawn={shown ? undefined : ''}
+          style={{ background: shown?.color }}
+          onError={() => shown && setFailed(true)}
         />
-      ) : (
-        <img
-          className="poster-photo"
-          src={coverOf(sceneOf(scene), feature ? 'tall' : 'wide')}
-          alt=""
-        />
-      )}
+      </picture>
       <Link
         className="poster-link"
         to="/$tripId"
