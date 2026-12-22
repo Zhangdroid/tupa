@@ -8,7 +8,16 @@ name: Plan a tea stop and split the bill
     when:
       platform: iOS
     commands:
-      - tapOn: Look at samples first
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
@@ -26,6 +35,8 @@ name: Plan a tea stop and split the bill
     text: Save
     label: Save the plan
 - scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
     element: .*Tea in Uji.*
     label: The day now shows the plan
 - tapOn:
@@ -38,9 +49,21 @@ name: Plan a tea stop and split the bill
     text: Amount
     label: Three people pay 1,200 yen
 - inputText: '1200'
-- tapOn:
-    text: What for
-    label: Say what it was for
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: What for
+          label: Say what it was for
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The field has no name of its own on iPhone yet, only its example.
+      - tapOn:
+          text: Dinner at Nishiki
+          label: Say what it was for
 - inputText: Matcha for three
 - assertVisible:
     text: .*400 each.*
@@ -48,9 +71,20 @@ name: Plan a tea stop and split the bill
 - tapOn:
     text: Save
     label: Save the expense
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: Money.*
+          direction: UP
+          timeout: 60000
+          label: Go back to the top of the trip
 - tapOn:
     text: Money.*
     label: Open the money of the trip
 - scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
     element: .*Matcha for three.*
     label: The expense is in the list

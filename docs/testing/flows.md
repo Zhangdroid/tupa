@@ -26,6 +26,18 @@ Write it before the feature. Whoever builds the feature may not soften the flow 
 
 The browser knows `launchApp`, `tapOn`, `inputText`, `pressKey`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
 
+## Play it on the iPhone simulator
+
+Needs a Mac with Xcode, Java 17 or later and [Maestro](https://docs.maestro.dev). Build the app for a simulator, install it, and play a flow:
+
+```sh
+export MAESTRO_CLI_NO_ANALYTICS=1
+xcrun simctl io <udid> recordVideo raw.mp4 &   # stop it with kill -INT
+maestro --device <udid> test apps/trip/flows/new-trip.yaml
+```
+
+Run one simulator at a time. A flow takes one to four minutes, because Maestro waits for the screen to stand still after each step. Maestro cannot play on an iPhone itself, so touch, speed and signing in with a real account still need a hand.
+
 ## Look at the film
 
 A flow only checks what it names. A button without its word still passes, so look at `sheet.jpg` after every run, and at single frames of what moves. Say what you saw, step by step, and what no flow covers.

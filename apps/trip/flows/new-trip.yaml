@@ -8,7 +8,16 @@ name: Start a trip with nothing but a place
     when:
       platform: iOS
     commands:
-      - tapOn: Look at samples first
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
 - tapOn:
     text: Add
     label: Press the plus
@@ -25,9 +34,21 @@ name: Start a trip with nothing but a place
       - assertVisible:
           text: Name a place you want to go
           label: The form says what is missing
-- tapOn:
-    text: Where to
-    label: Name a place
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: Where to
+          label: Name a place
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The field has no name of its own on iPhone yet, only its example.
+      - tapOn:
+          text: Kyoto, Nara, Osaka
+          label: Name a place
 - inputText: Lisbon
 - tapOn:
     text: Create trip|Save

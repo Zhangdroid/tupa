@@ -8,7 +8,16 @@ name: Add the first thing of today
     when:
       platform: iOS
     commands:
-      - tapOn: Look at samples first
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
 - tapOn:
     text: New item
     label: Press the plus
