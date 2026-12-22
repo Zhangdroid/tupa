@@ -33,7 +33,10 @@ export interface DockProps<T extends string> {
   pages?: readonly Choice<T>[];
   value?: T | undefined;
   onValueChange?: (value: T) => void;
-  /** The add button and its panel. Leave it out where nothing can be added. */
+  /**
+   * The add button and its panel. With one item there is nothing to choose, so the button adds it at
+   * once. Leave it out where nothing can be added.
+   */
   add?: { title: ReactNode; items: readonly AddItem[]; onSelect: (id: string) => void };
   /** Sits in front of the pages, on the same glass. The app sets its size and may animate it. */
   brand?: ReactNode;
@@ -112,6 +115,7 @@ export const Dock = <T extends string>({
   const expanded = useSpring(0, 'morph');
   const hasAdd = add !== undefined;
   const hasPages = Boolean(pages?.length);
+  const only = add?.items.length === 1 ? add.items[0] : undefined;
 
   /* Add panel */
   // The panel opens under the pointer. Hover starts only after it is open and the mouse has moved,
@@ -395,9 +399,10 @@ export const Dock = <T extends string>({
               ref={toggleRef}
               type="button"
               className="t-add-toggle"
-              aria-label={open ? labels.close : labels.add}
-              aria-expanded={open}
+              aria-label={open ? labels.close : (only?.label ?? labels.add)}
+              aria-expanded={only && !open ? undefined : open}
               onClick={(event) => {
+                if (only && !open) return add.onSelect(only.id);
                 openedAt.current = [event.clientX, event.clientY];
                 canHover.current = false;
                 setOpen(!open);

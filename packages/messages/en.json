@@ -20,6 +20,10 @@
     "yesterday": "Yesterday",
     "saving": "Saving"
   },
+  "nav": {
+    "label": "Main",
+    "add": "Add"
+  },
   "sync": {
     "synced": "Synced",
     "syncing": "Syncing",
@@ -56,7 +60,7 @@
   },
   "session": {
     "demo": "You’re looking at samples",
-    "demoBody": "Sign in to keep trips on your own server.",
+    "demoBody": "Sign in to keep what you add on your own server.",
     "leaveDemo": "Sign in",
     "storage": "This browser can’t keep data on this device",
     "storageBody": "It may be a private window or an old version. Try another window.",
