@@ -181,10 +181,45 @@ html:not(.t-gl) .t-droplet {
   box-sizing: border-box;
   overflow: clip;
 }
+/* While its height changes, what does not fit yet stays inside. */
+.t-card[data-grows] {
+  overflow: clip;
+}
+.t-sheet[data-grows] .t-sheet-body {
+  scrollbar-width: none;
+}
 .t-card h2 {
   font-size: 17px;
   font-weight: 680;
   line-height: 1.3;
+}
+
+.t-avatar-button {
+  flex: none;
+  display: block;
+  border-radius: 50%;
+  transition: scale 0.3s var(--t-ease-out);
+}
+.t-avatar-button:active {
+  scale: 0.94;
+}
+.t-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--t-stone);
+  color: #fbf9f3;
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 640;
+}
+.t-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .t-button {
@@ -1439,19 +1474,10 @@ div.t-option[aria-selected='true'] {
   pointer-events: none;
   height: 64px;
 }
-/* The page fades out behind the dock, so no half lines show around the glass. The engine
-   draws the same fade under the glass, see `fade` in `engine/glass.ts`. */
-.t-dock::before {
-  content: '';
-  position: fixed;
-  inset: auto 0 0;
-  height: 128px;
-  z-index: -1;
-  background: linear-gradient(transparent, var(--t-page) 62%);
-}
-/* Over a photo the page ends in the dark color in both schemes. */
-html[data-photo] .t-dock::before {
-  background: linear-gradient(transparent, #0f1312 62%);
+/* Only the add button, in the corner. */
+.t-dock[data-corner] {
+  justify-content: flex-end;
+  right: max(20px, env(safe-area-inset-right));
 }
 .t-dock > * {
   pointer-events: auto;

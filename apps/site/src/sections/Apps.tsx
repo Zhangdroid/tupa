@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 import { useCopy } from '../content';
 import { expose } from '../scene/expose';
 import { WindowWall } from '../scene/windows';
-import { Lines } from './Lines';
+import { Headline } from './Headline';
+import { Words } from './Lines';
 
 export const Apps = () => {
   const { apps } = useCopy();
@@ -95,10 +96,10 @@ export const Apps = () => {
   return (
     <section className="apps" id="apps" ref={panel}>
       <div className="apps-head">
-        <h2 className="t-title">
-          <Lines of={apps.title} />
-        </h2>
-        <p className="t-lead">{apps.lead}</p>
+        <Headline of={apps.title} />
+        <p className="t-lead">
+          <Words of={apps.lead} />
+        </p>
       </div>
       {/* The canvas draws the windows and their names. The list is for screen readers. */}
       <div className="wall" ref={wall} role="group" aria-label={apps.wall} tabIndex={0}>

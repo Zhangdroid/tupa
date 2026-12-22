@@ -1,9 +1,8 @@
 import { AccessSection, AccountSection, useAccount } from '@tupa/account/react';
-import { Button, Card, Menu, Segmented, setScheme, Sheet, type Scheme } from '@tupa/controls';
+import { AvatarButton, Button, Card, Menu, Segmented, setScheme, Sheet, type Scheme } from '@tupa/controls';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 import { languageNames, languages, useLanguageChoice, type Language } from '../i18n';
-import { Face } from '../parts';
 import { useRecords, useSnapshot } from '../records';
 import { useSession } from '../session';
 
@@ -13,9 +12,7 @@ export function Avatar({ onClick }: { onClick: () => void }) {
   const { state } = useAccount();
   const user = state.status === 'signed-in' ? state.user : undefined;
   return (
-    <button type="button" className="a-avatar" aria-label={t('title')} onClick={onClick}>
-      <Face name={user?.name || user?.email || t('me')} />
-    </button>
+    <AvatarButton name={user?.name || t('me')} label={t('title')} onClick={onClick} />
   );
 }
 

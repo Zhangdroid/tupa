@@ -223,7 +223,7 @@ const elementGlass = (element: HTMLElement, kind: GlassKind): GlassItem | null =
 const isItem = (item: GlassItem | null): item is GlassItem => item !== null;
 /** The browser cuts off content that scrolls or grows into view, so its glass must be too. */
 const cutOff = (element: HTMLElement, item: GlassItem | null): GlassItem | null => {
-  const body = item && element.closest('.t-sheet-body,.t-grow');
+  const body = item && element.parentElement?.closest('.t-sheet-body,.t-grow,[data-grows]');
   return body ? { ...item, clip: shapeOf(body) } : item;
 };
 const collect = (from: Set<Drawing>, layer: Drawing['layer']) =>

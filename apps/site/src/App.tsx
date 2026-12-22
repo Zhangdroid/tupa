@@ -1,17 +1,14 @@
 import { calm, Dock, Stage } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
-import { COPY, LangContext, type Lang } from './content';
+import { COPY, LangContext } from './content';
+import { LOGO } from './address';
+import { useSpoken } from './language';
 import { Agents } from './sections/Agents';
 import { Apps } from './sections/Apps';
+import { Footer } from './sections/Footer';
 import { HeroSection } from './sections/HeroSection';
 import { Hosts } from './sections/Hosts';
 import { Start } from './sections/Start';
-
-/** English, unless the browser asks for Chinese first. */
-const spoken = (): Lang => {
-  const known = navigator.languages.map((tag) => tag.slice(0, 2).toLowerCase());
-  return known.find((tag) => tag === 'en' || tag === 'zh') === 'zh' ? 'zh' : 'en';
-};
 
 const PAGES = ['home', 'agents', 'apps', 'start'] as const;
 type Page = (typeof PAGES)[number];
@@ -32,6 +29,11 @@ const usePage = () => {
     addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);
   }, []);
+  // The other pages link to a part of this one. It was not there yet when the browser looked for it.
+  useEffect(() => {
+    const part = PAGES.find((id) => location.hash === `#${id}`);
+    if (part) document.getElementById(part)?.scrollIntoView({ behavior: 'instant' });
+  }, []);
   const open = (next: Page | 'top') => {
     ignoreUntil.current = performance.now() + 1000;
     setPage(next === 'top' ? undefined : next);
@@ -41,17 +43,9 @@ const usePage = () => {
 };
 
 export const App = () => {
-  const [lang, setLang] = useState<Lang>(spoken);
+  const lang = useSpoken();
   const [page, open] = usePage();
   const { nav, hero } = COPY[lang];
-  useEffect(() => {
-    document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
-  }, [lang]);
-  useEffect(() => {
-    const onChange = () => setLang(spoken());
-    addEventListener('languagechange', onChange);
-    return () => removeEventListener('languagechange', onChange);
-  }, []);
   const labels = { home: nav.home, agents: nav.agents, apps: nav.apps, start: nav.install };
   return (
     <LangContext value={lang}>
@@ -67,7 +61,7 @@ export const App = () => {
             />
             {/* It starts in the corner and moves into the navigation when the scroll goes inside. */}
             <button className="logo" type="button" onClick={() => open('top')}>
-              <img src="./tupa.svg" alt="" width="40" height="40" />
+              <img src={LOGO} alt="" width="40" height="40" />
               <span>Tupa</span>
             </button>
           </>
@@ -77,7 +71,8 @@ export const App = () => {
         <Hosts />
         <Agents />
         <Apps />
-        <Start onOpen={open} />
+        <Start />
+        <Footer onOpen={open} />
       </Stage>
     </LangContext>
   );

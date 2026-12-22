@@ -572,6 +572,7 @@ summary.day-head::-webkit-details-marker {
   height: 64px;
   border-radius: 32px;
   overflow: hidden;
+  box-shadow: 0 8px 24px -8px rgb(15 28 24 / 0.32);
   opacity: 0;
   translate: 0 20px;
   scale: 0.96;
@@ -632,26 +633,16 @@ summary.day-head::-webkit-details-marker {
   left: 0;
   top: 5px;
   bottom: 5px;
-  width: var(--w);
+  width: var(--span);
   border-radius: 27px;
   background: var(--t-ink);
-  transform: translateX(var(--x));
+  transform: translateX(var(--at));
   transition: transform 0.45s var(--t-ease-pop);
 }
 /* The panel of the add button opens over the days. */
 :root:has(.t-add-toggle[aria-expanded='true']) .day-rail {
   opacity: 0;
   pointer-events: none;
-}
-.t-dock .t-dock-nav:empty {
-  display: none;
-}
-.t-dock {
-  justify-content: flex-end;
-  padding-right: 20px;
-}
-.t-dock.t-dock::before {
-  display: none;
 }
 
 /* Timeline: a line runs through the marks, and free time takes up room on it. */
@@ -843,6 +834,7 @@ summary.day-head::-webkit-details-marker {
   text-wrap: balance;
 }
 .journey-way time {
+  white-space: nowrap;
   font-weight: 600;
 }
 .journey-arc {
@@ -1103,7 +1095,9 @@ summary.day-head::-webkit-details-marker {
     align-items: start;
   }
   .trip-bar {
-    padding: 20px 32px;
+    left: max(0px, 50vw - 660px);
+    right: max(652px, 50vw - 8px);
+    padding: 24px 0 24px 48px;
   }
   .trip-head {
     position: sticky;
@@ -1126,11 +1120,11 @@ summary.day-head::-webkit-details-marker {
   }
   .trip-body,
   .trip[data-inner] .trip-body {
-    margin-top: 88px;
+    margin-top: 24px;
   }
   .day.t-card {
     padding: 22px 26px;
-    scroll-margin-top: 88px;
+    scroll-margin-top: 24px;
   }
   .day-rail {
     left: auto;

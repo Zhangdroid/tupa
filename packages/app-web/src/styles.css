@@ -423,15 +423,3 @@
 .a-faces .a-face + .a-face {
   margin-left: -8px;
 }
-.a-avatar {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-}
-.a-avatar .a-face {
-  width: 44px;
-  height: 44px;
-  font-size: 18px;
-}

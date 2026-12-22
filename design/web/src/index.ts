@@ -12,6 +12,7 @@ export {
 } from './engine/pages';
 export type { PhotoShade } from './engine/glass';
 export { Icon, type IconName, icons } from './icon';
+export { Avatar, AvatarButton, type AvatarButtonProps, type AvatarProps } from './controls/avatar';
 export {
   AsyncButton,
   type AsyncButtonProps,

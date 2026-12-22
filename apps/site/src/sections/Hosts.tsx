@@ -4,7 +4,8 @@ import { useCopy } from '../content';
 import still from '../models/house.webp';
 import { expose } from '../scene/expose';
 import { HostStage } from '../scene/host-stage';
-import { Lines } from './Lines';
+import { Headline } from './Headline';
+import { Words } from './Lines';
 import { FilmThing, Suitcase } from './Things';
 import { useStill } from './useStill';
 
@@ -35,10 +36,10 @@ export const Hosts = () => {
     <section className="wide" id="home">
       <div className="hosts">
         <div>
-          <h2 className="t-title">
-            <Lines of={hosts.title} />
-          </h2>
-          <p className="t-lead">{hosts.lead}</p>
+          <Headline of={hosts.title} />
+          <p className="t-lead">
+            <Words of={hosts.lead} />
+          </p>
           <div
             className="places"
             role="radiogroup"

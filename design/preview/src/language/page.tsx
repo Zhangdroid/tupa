@@ -1,15 +1,21 @@
 import {
+  AvatarButton,
   Button,
   Card,
+  Dock,
   Ground,
+  Grow,
   Headline,
   Icon,
   type IconName,
   Niche,
   Segmented,
   setScheme,
+  Sheet,
   Stage,
+  SwitchRow,
   TextField,
+  toast,
   Trail,
   usePrefersDark,
   Words as Emphasis,
@@ -26,7 +32,7 @@ import type { Words } from './words';
 
 /** Every rule of design/language.md as something to look at. Change the rule and this page together. */
 export const LanguagePage = ({ t, controls }: { t: Words; controls?: ReactNode }) => (
-  <Stage className="l-page">
+  <Stage className="l-page" dock={<Corner t={t} />}>
     <Top controls={controls} />
     <Opening t={t} />
     <Setup t={t} />
@@ -37,6 +43,8 @@ export const LanguagePage = ({ t, controls }: { t: Words; controls?: ReactNode }
     <Photo t={t} />
     <Details t={t} />
     <Moving t={t} />
+    <Growing t={t} />
+    <Frame t={t} />
     <Plainly t={t} />
     <Type t={t} />
     <Strong t={t} />
@@ -481,6 +489,109 @@ const Rooms = ({ t, cut = false }: { t: Words; cut?: boolean }) => {
 const Moving = ({ t }: { t: Words }) => (
   <Rule t={t} rule={t.rules.motion} yes={<Rooms t={t} />} no={<Rooms t={t} cut />} />
 );
+
+const kinds = ['activity', 'stay', 'flight'] as const;
+const Fields = ({ t, cut = false }: { t: Words; cut?: boolean }) => {
+  const g = t.rules.grow;
+  const [kind, setKind] = useState<(typeof kinds)[number]>('activity');
+  const Box = cut ? 'div' : Grow;
+  return (
+    <div className="l-fields">
+      <Segmented
+        aria-label={g.title}
+        value={kind}
+        onValueChange={setKind}
+        items={kinds.map((value) => ({ value, label: g.kinds[value] }))}
+      />
+      <Box>
+        <div>
+          {kind === 'flight' && <TextField label={g.number} autoComplete="off" />}
+          {kind !== 'stay' && <TextField label={g.starts} autoComplete="off" />}
+          <TextField label={g.place} autoComplete="off" />
+          {kind === 'flight' && <TextField label={g.leave} autoComplete="off" />}
+        </div>
+      </Box>
+      <Ground />
+    </div>
+  );
+};
+const Growing = ({ t }: { t: Words }) => (
+  <Rule t={t} rule={t.rules.grow} yes={<Fields t={t} />} no={<Fields t={t} cut />} />
+);
+
+/** The plus of this page is the real one. */
+const Corner = ({ t }: { t: Words }) => {
+  const f = t.rules.frame;
+  const icons = ['ticket', 'idea', 'receipt'] as const;
+  return (
+    <Dock
+      add={{
+        title: f.add,
+        items: icons.map((icon, i) => ({ id: icon, icon, label: f.items[i]! })),
+        onSelect: () => toast(f.added),
+      }}
+      labels={{ navigation: t.title, add: f.add, close: f.close, undo: f.undo }}
+    />
+  );
+};
+
+const Frame = ({ t }: { t: Words }) => {
+  const f = t.rules.frame;
+  const [open, setOpen] = useState(false);
+  const dark = usePrefersDark();
+  const words = (
+    <div>
+      <h3 className="t-heading">{t.rules.motion.trips}</h3>
+      <p className="t-small">{t.rules.motion.dates}</p>
+    </div>
+  );
+  return (
+    <>
+      <Rule
+        t={t}
+        rule={f}
+        yes={
+          <div className="l-frame">
+            <header>
+              <Mark />
+              <AvatarButton name={f.person} label={f.settings} onClick={() => setOpen(true)} />
+            </header>
+            {words}
+            <span className="l-plus" aria-hidden="true">
+              <Icon name="plus" />
+            </span>
+          </div>
+        }
+        no={
+          <div className="l-frame">
+            <header>
+              <Mark />
+            </header>
+            {words}
+            <p className="l-tabs" aria-hidden="true">
+              <span>{t.rules.motion.trips}</span>
+              <span>{f.settings}</span>
+            </p>
+          </div>
+        }
+      />
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title={f.settings}
+        footer={
+          <Button variant="primary" onClick={() => setOpen(false)}>
+            {f.done}
+          </Button>
+        }
+      >
+        <SwitchRow checked={dark} onCheckedChange={(on) => setScheme(on ? 'dark' : 'light')}>
+          {f.dark}
+        </SwitchRow>
+      </Sheet>
+    </>
+  );
+};
 
 const Plainly = ({ t }: { t: Words }) => {
   const rule = t.rules.words;

@@ -69,9 +69,9 @@ export function DayRail({ trip }: { trip: TripView }) {
     const box = row.current!;
     const chosen = box.querySelector<HTMLElement>('[aria-current]');
     if (!chosen) return;
-    const first = !box.style.getPropertyValue('--w');
-    box.style.setProperty('--x', `${chosen.offsetLeft}px`);
-    box.style.setProperty('--w', `${chosen.offsetWidth}px`);
+    const first = !box.style.getPropertyValue('--span');
+    box.style.setProperty('--at', `${chosen.offsetLeft}px`);
+    box.style.setProperty('--span', `${chosen.offsetWidth}px`);
     const left = chosen.offsetLeft - (box.clientWidth - chosen.offsetWidth) / 2;
     box.scrollTo({ left, behavior: first || calm() ? 'instant' : 'smooth' });
   }, [marked, key]);

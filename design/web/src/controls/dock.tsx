@@ -1,6 +1,6 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 import { type GlassItem, grow, materials, scheme, type Shape } from '../engine/materials';
-import { calm, clamp, mix, smooth } from '../engine/motion';
+import { calm, clamp, mix, smooth, type Spring } from '../engine/motion';
 import { drawLens, setDock, shapeOf, wake } from '../engine/stage';
 import { useLatest, useSpring } from '../hooks';
 import { Icon, type IconName } from '../icon';
@@ -26,15 +26,63 @@ export interface AddItem {
 }
 
 export interface DockProps<T extends string> {
-  pages: readonly Choice<T>[];
-  value: T | undefined;
-  onValueChange: (value: T) => void;
+  /**
+   * The parts of the app to switch between. Without them only the add button is there, in the bottom
+   * right corner.
+   */
+  pages?: readonly Choice<T>[];
+  value?: T | undefined;
+  onValueChange?: (value: T) => void;
   /** The add button and its panel. Leave it out where nothing can be added. */
   add?: { title: ReactNode; items: readonly AddItem[]; onSelect: (id: string) => void };
   /** Sits in front of the pages, on the same glass. The app sets its size and may animate it. */
   brand?: ReactNode;
   labels: { navigation: string; add: string; close: string; undo: string };
 }
+
+/** The pages in the toolbar. Their selection fades while the add panel is open. */
+const DockPages = <T extends string>({
+  ref,
+  pages,
+  value,
+  onValueChange,
+  expanded,
+  label,
+  inert,
+}: {
+  ref: RefObject<HTMLElement | null>;
+  pages: readonly Choice<T>[];
+  value: T | undefined;
+  onValueChange: ((value: T) => void) | undefined;
+  expanded: Spring;
+  label: string;
+  inert: boolean;
+}) => {
+  const index = pages.findIndex((page) => page.value === value);
+  const click = useSegments(ref, {
+    count: pages.length,
+    index,
+    onSelect: (next) => {
+      const page = pages[next];
+      if (page) onValueChange?.(page.value);
+    },
+    dockOpen: () => expanded.x,
+  });
+  return (
+    <nav ref={ref} className="t-segmented t-dock-nav" aria-label={label} inert={inert}>
+      {pages.map((page, position) => (
+        <button
+          key={page.value}
+          type="button"
+          aria-current={position === index ? 'page' : undefined}
+          onClick={() => click(position)}
+        >
+          {page.label}
+        </button>
+      ))}
+    </nav>
+  );
+};
 
 /**
  * The bottom toolbar, its add panel and the toast are one body of glass. The panel grows out of the
@@ -63,16 +111,7 @@ export const Dock = <T extends string>({
   const isOpen = useLatest(open);
   const expanded = useSpring(0, 'morph');
   const hasAdd = add !== undefined;
-  const index = pages.findIndex((page) => page.value === value);
-  const click = useSegments(navRef, {
-    count: pages.length,
-    index,
-    onSelect: (next) => {
-      const page = pages[next];
-      if (page) onValueChange(page.value);
-    },
-    dockOpen: () => expanded.x,
-  });
+  const hasPages = Boolean(pages?.length);
 
   /* Add panel */
   // The panel opens under the pointer. Hover starts only after it is open and the mouse has moved,
@@ -230,17 +269,22 @@ export const Dock = <T extends string>({
       element.style.height = `${height}px`;
     };
     const glass = (): GlassItem => {
-      const nav = navRef.current!;
+      const nav = navRef.current;
       const amount = expanded.x;
       const isExpanded = clamp(amount);
       const grown = clamp(amount, 0, 1.08);
-      const navShape = shapeOf(nav);
-      const brandWidth = brandRef.current?.offsetWidth ?? 0;
-      navShape[0] -= brandWidth;
-      navShape[2] += brandWidth;
+      const navShape = nav && shapeOf(nav);
       const shapes: Shape[] = [];
-      let toolbarTop = navShape[1];
-      nav.style.opacity = String(1 - smooth(0, 0.45, amount));
+      let toolbarTop = navShape ? navShape[1] : innerHeight;
+      /** Where the toast ends up, and where it comes from. */
+      let toastRight: number | undefined;
+      let toastFrom = innerWidth / 2;
+      if (navShape) {
+        const brandWidth = brandRef.current?.offsetWidth ?? 0;
+        navShape[0] -= brandWidth;
+        navShape[2] += brandWidth;
+        nav.style.opacity = String(1 - smooth(0, 0.45, amount));
+      }
 
       const [box, panel, slot] = [addRef.current, panelRef.current, slotRef.current];
       if (box && panel && slot) {
@@ -250,7 +294,11 @@ export const Dock = <T extends string>({
         const width = mix(SIZE, panelWidth, grown);
         const height = mix(SIZE, panelHeight, clamp(amount * 1.04, 0, 1.08));
         const addShape: Shape = [
-          mix(anchor.left, (innerWidth - panelWidth) / 2, grown),
+          mix(
+            anchor.left,
+            navShape ? (innerWidth - panelWidth) / 2 : anchor.right - panelWidth,
+            grown,
+          ),
           anchor.bottom - height,
           width,
           height,
@@ -262,19 +310,23 @@ export const Dock = <T extends string>({
         panel.style.width = `${panelWidth}px`;
         const cross = toggleRef.current?.querySelector('svg');
         if (cross) cross.style.transform = `rotate(${amount * 135}deg)`;
-        // While the panel is open the toolbar hides inside it.
-        shapes.push(
-          [
+        if (navShape) {
+          // While the panel is open the toolbar hides inside it.
+          shapes.push([
             mix(navShape[0], (innerWidth - panelWidth * 0.7) / 2, isExpanded),
             mix(navShape[1], anchor.bottom - SIZE, isExpanded),
             mix(navShape[2], panelWidth * 0.7, isExpanded),
             SIZE,
             SIZE / 2,
-          ],
-          addShape,
-        );
-        toolbarTop = mix(navShape[1], anchor.bottom - panelHeight, isExpanded);
-      } else shapes.push([navShape[0], navShape[1], navShape[2], navShape[3], navShape[3] / 2]);
+          ]);
+        } else {
+          toastRight = anchor.right;
+          toastFrom = anchor.left + SIZE / 2;
+        }
+        shapes.push(addShape);
+        toolbarTop = mix(anchor.bottom - SIZE, anchor.bottom - panelHeight, isExpanded);
+      } else if (navShape)
+        shapes.push([navShape[0], navShape[1], navShape[2], navShape[3], navShape[3] / 2]);
 
       let blend = 16 + 44 * Math.sin(Math.PI * isExpanded);
       const message = toastRef.current!;
@@ -284,16 +336,20 @@ export const Dock = <T extends string>({
         const progress = clamp(shown.x, 0, 1.1);
         const y = mix(toolbarTop + 6, toolbarTop - 66 + pulled.x, progress);
         const blob = mix(70, toastWidth.current, smooth(0.25, 1, progress));
-        shapes.push([(innerWidth - blob) / 2, y, blob, 54, 27]);
+        const { current: full } = toastWidth;
+        const left = toastRight === undefined ? (innerWidth - full) / 2 : toastRight - full;
+        const middle = mix(toastFrom, left + full / 2, smooth(0, 1, progress));
+        shapes.push([middle - blob / 2, y, blob, 54, 27]);
         blend = Math.max(
           blend,
           16 + 44 * (1 - smooth(0.6, 1, progress)),
           16 + 30 * smooth(6, 40, pulled.x),
         );
-        const { current: full } = toastWidth;
-        place(message, [(innerWidth - full) / 2, y, full, 54, 0]);
+        place(message, [left, y, full, 54, 0]);
         message.style.opacity = String(smooth(0.55, 1, progress));
       }
+      // Without a toolbar there is only the toast, which rises from below the screen.
+      if (!shapes.length) shapes.push([innerWidth / 2, innerHeight + SIZE, 1, 1, 0]);
       return {
         ...materials.bar(),
         s: shapes,
@@ -316,29 +372,21 @@ export const Dock = <T extends string>({
   }, [expanded, pulled, shown]);
 
   return (
-    <div ref={rootRef} className="t-dock">
+    <div ref={rootRef} className="t-dock" data-corner={hasPages ? undefined : ''}>
       {brand && (
         <div ref={brandRef} className="t-dock-brand">
           {brand}
         </div>
       )}
-      <nav
-        ref={navRef}
-        className="t-segmented t-dock-nav"
-        aria-label={labels.navigation}
-        inert={open}
-      >
-        {pages.map((page, position) => (
-          <button
-            key={page.value}
-            type="button"
-            aria-current={position === index ? 'page' : undefined}
-            onClick={() => click(position)}
-          >
-            {page.label}
-          </button>
-        ))}
-      </nav>
+      {hasPages && (
+        <DockPages
+          ref={navRef}
+          pages={pages!}
+          {...{ value, onValueChange, expanded }}
+          label={labels.navigation}
+          inert={open}
+        />
+      )}
       {add && (
         <>
           <span ref={slotRef} className="t-dock-slot" />

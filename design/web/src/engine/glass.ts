@@ -16,7 +16,6 @@ type Uniform =
   | 'uDimA'
   | 'uDir'
   | 'uFrost'
-  | 'uFade'
   | 'uGlow'
   | 'uH'
   | 'uHasTx'
@@ -147,15 +146,11 @@ void main(){o=vec4(mix(side(uWas,uWasS,uStrength.y),side(uImg,uImgS,uStrength.x)
   /** How long one photo takes to become another, in milliseconds. */
   const PHOTO_FADE = 520;
 
-  /** How far up from the bottom the page fades out behind the dock, in CSS pixels. */
-  const DOCK_FADE = 128;
-
   const COPY =
     HEAD +
-    `uniform sampler2D uA,uM;uniform float uMode,uDimA;uniform vec3 uPage;uniform vec2 uFade;out vec4 o;
+    `uniform sampler2D uA,uM;uniform float uMode,uDimA;out vec4 o;
 void main(){vec2 u=gl_FragCoord.xy/uRes;vec4 c=texture(uA,u);
- if(uMode<.5)o=vec4(c.rgb,1);else if(uMode<1.5)o=c;else if(uMode<2.5){float m=texture(uM,u).r;o=vec4(c.rgb*m,m);}else if(uMode<3.5)o=vec4(0,0,0,uDimA);
- else{float a=clamp((px().y-uFade.x)/uFade.y,0.,1.);o=vec4(uPage*a,a);}}`;
+ if(uMode<.5)o=vec4(c.rgb,1);else if(uMode<1.5)o=c;else if(uMode<2.5){float m=texture(uM,u).r;o=vec4(c.rgb*m,m);}else o=vec4(0,0,0,uDimA);}`;
   const BLUR =
     HEAD +
     `uniform sampler2D uA;uniform vec2 uDir;out vec4 o;
@@ -825,25 +820,6 @@ void main(){
       );
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
   }
-  /*
-   * The same fade as `.t-dock::before`, for the part of the page that shows through the dock. It
-   * stays inside the boxes that get their own picture back, or the page would fade twice.
-   */
-  function fade(boxes: Box[]) {
-    if (!tex) return;
-    const u = use(P.copy, tex.acc);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    bind(0, texT, u.uA);
-    bind(1, texT, u.uM);
-    gl.uniform1f(u.uMode, 4);
-    gl.uniform3fv(u.uPage, img ? night : page);
-    const top = (H - DOCK_FADE + OV) * D;
-    gl.uniform2f(u.uFade, top, DOCK_FADE * 0.62 * D);
-    for (const [x, y, X, Y] of boxes) quad(u, x, Math.max(y, top), X, Y);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
-  }
   const boxOf = (its: GlassItem[], m = 70) =>
     its
       .map((g): Box => {
@@ -1013,7 +989,6 @@ void main(){
       lift(c1, [...boxOf(L, 34), ...boxOf(M, 60)], false);
     }
     if (K.length) {
-      fade(around(boxOf(K, REACH)));
       clearMask();
       layer(K, f);
       blit(tex.acc, tex.src, around(boxOf(K, REACH)));
