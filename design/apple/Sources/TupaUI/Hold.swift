@@ -39,7 +39,7 @@
         .clipShape(.capsule)
         .contentShape(.capsule)
         .onLongPressGesture(minimumDuration: seconds) {
-          holding = false
+          withAnimation(TupaTokens.Motion.lead) { holding = false }
           done += 1
           action()
         } onPressingChanged: { pressing in

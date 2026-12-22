@@ -58,6 +58,7 @@
             .font(tupaFont(15, relativeTo: .subheadline))
             .foregroundStyle(problem == nil ? .muted : .danger).contentTransition(.opacity)
             .fixedSize(horizontal: false, vertical: true)
+            .besideIcon()
           SettingRow(
             Text(hereTitle), detail: here == nil ? nil : Text(accountText("This device")), icon: .phone)
           ForEach(devices.filter { !$0.current }) { device in
@@ -112,6 +113,7 @@
           HoldButton(String(localized: accountText("Hold to sign out"))) {
             problem = nil
             Task {
+              await closeSheets()
               do { try await account.signOut() } catch { problem = explain(error) }
             }
           }

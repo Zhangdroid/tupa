@@ -75,13 +75,26 @@
     let style: UIUserInterfaceStyle
 
     final class Probe: UIView {
+      private weak var veil: UIView?
       var style = UIUserInterfaceStyle.unspecified {
         didSet {
           guard let window, style != oldValue else { return }
-          // The old colors melt into the new ones instead of a hard cut.
-          UIView.transition(
-            with: window, duration: 0.45, options: [.transitionCrossDissolve, .allowUserInteraction]
-          ) { window.overrideUserInterfaceStyle = self.style }
+          // The old colors melt into the new ones instead of a hard cut. A picture of the screen
+          // fades out above it, because a transition of the window leaves glass out: that would
+          // turn dark at once, under words that are still light.
+          let old = window.snapshotView(afterScreenUpdates: false)
+          veil?.removeFromSuperview()
+          window.overrideUserInterfaceStyle = style
+          guard let old else { return }
+          old.isUserInteractionEnabled = false
+          old.accessibilityElementsHidden = true
+          window.addSubview(old)
+          veil = old
+          UIView.animate(withDuration: 0.45, delay: 0.05, options: [.curveEaseInOut]) {
+            old.alpha = 0
+          } completion: { _ in
+            old.removeFromSuperview()
+          }
         }
       }
       /// Before the first frame, so a launch never flashes in the other colors.

@@ -103,6 +103,9 @@
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// Where the week starts on the endless strip of days.
+    @State private var start: Int?
+
     /// The days that a week starts on somewhere, in the order in which a tap goes through them.
     private static let starts: [(key: String, day: Int, name: LocalizedStringResource)] = [
       ("sunday", 0, accountText("Sunday")), ("monday", 1, accountText("Monday")),
@@ -166,14 +169,28 @@
               .font(tupaFont(17, .bold)).contentTransition(.numericText())
           }
           HStack(spacing: 0) {
-            // Every day keeps its identity, so it glides when the week starts on another one.
-            ForEach((0..<7).map { ($0 + first) % 7 }, id: \.self) { day in
+            // The days are a strip without an end, and the week a window on it. When it moves, days
+            // glide the short way and fade at the edges. None runs through the others.
+            ForEach((start ?? first)..<(start ?? first) + 7, id: \.self) { place in
+              let day = (place % 7 + 7) % 7
               Text(verbatim: letters[day])
                 .font(tupaFont(14, .semibold, relativeTo: .footnote))
                 .foregroundStyle(day == today ? .onInk : .muted)
                 .frame(width: 32, height: 32)
                 .background { if day == today { Circle().fill(.ink) } }
                 .frame(maxWidth: .infinity)
+                // The letter and its circle travel as one.
+                .geometryGroup()
+                .transition(
+                  .asymmetric(
+                    insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.14)),
+                    removal: .opacity.animation(.easeOut(duration: 0.12))))
+            }
+          }
+          .onChange(of: first, initial: true) { _, next in
+            let now = start ?? next
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.6, bounce: 0.14)) {
+              start = now + ((next - now + 3) % 7 + 7) % 7 - 3
             }
           }
           .padding(.horizontal, -8)
@@ -215,7 +232,7 @@
 
     /// AM and PM are smaller than the time.
     private func time(_ date: Date) -> AttributedString {
-      var text = date.formatted(.dateTime.hour().minute().locale(locale).attributed)
+      var text = date.formatted(.dateTime.hour().minute().locale(locale).attributedStyle)
       for run in text.runs where run.dateField == .amPM {
         text[run.range].font = tupaFont(15, .bold, relativeTo: .subheadline)
       }
