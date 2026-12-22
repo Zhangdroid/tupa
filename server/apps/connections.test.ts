@@ -322,7 +322,10 @@ it('rotates refresh tokens and ends the connection on later reuse', async () => 
 });
 
 it('lasts a year or until the owner ends it, and forgets old refresh tokens', async () => {
-  const { approve, exchange, refresh, rpc, platform } = await setup();
+  const { approve, exchange, refresh, rpc, platform, server } = await setup();
+  await expect(
+    approve({ expiresInDays: null, assetTypes: ['app.garden.photo'] }),
+  ).rejects.toMatchObject({ status: 400 });
   const year = (await exchange((await approve({ expiresInDays: 365 })).code)).body;
   expect((await rpc(year.access_token)).status).toBe(200);
   await expect(approve({ expiresInDays: 367 })).rejects.toMatchObject({ status: 400 });
@@ -331,6 +334,17 @@ it('lasts a year or until the owner ends it, and forgets old refresh tokens', as
   advance(3 * 366 * 24 * 60 * minutes);
   live = (await refresh(live.refresh_token)).body;
   expect((await rpc(live.access_token)).status).toBe(200);
+  // Renewal extends the MCP lifetime without adding direct file or view access.
+  for (const path of [
+    '/v1/assets/' + '0'.repeat(64),
+    '/v1/projections',
+    '/v1/me/projection-grants',
+  ]) {
+    const direct = await server.request(path, {
+      headers: { Authorization: 'Bearer ' + live.access_token },
+    });
+    expect([401, 403], path).toContain(direct.status);
+  }
   const [spent] = await platform.db.all<{ expires: number }>(
     "SELECT max(expires) AS expires FROM connection_tokens WHERE kind='refresh'",
   );
