@@ -290,17 +290,16 @@
 }
 
 .a-front {
+  /* The light of the picture falls over the ground below it. */
+  --ta-door: 50%;
   min-height: 100svh;
   display: grid;
-  grid-template: auto 1fr auto auto / minmax(0, 1fr);
+  grid-template: auto 1fr auto / minmax(0, 1fr);
 }
 .a-front > div {
   width: 100%;
   min-height: 0;
   padding-block: 0;
-}
-.a-front > .t-ground {
-  view-transition-name: t-ground;
 }
 .a-front > header a {
   view-transition-name: a-brand;
@@ -327,6 +326,9 @@
 }
 
 @media (min-width: 960px) {
+  .a-front {
+    --ta-door: 27%;
+  }
   .a-front > :is(header, footer) {
     max-width: 1320px;
     padding-inline: 48px;

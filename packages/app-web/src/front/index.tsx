@@ -1,5 +1,5 @@
 import { PageFooter, SignInScreen } from '@tupa/account/react';
-import { Button, changePage, Ground } from '@tupa/controls';
+import { Button, changePage } from '@tupa/controls';
 import { useLocale, useTranslations, type Language } from '../i18n';
 import type { SceneName } from '@tupa/scenes';
 import { useState, type ReactNode } from 'react';
@@ -99,7 +99,6 @@ function Frame({ action, children }: { action?: ReactNode; children: ReactNode }
         {action}
       </header>
       {children}
-      <Ground stones className="a-front-ground" />
       <PageFooter language={useLocale() as Language} online />
     </div>
   );
