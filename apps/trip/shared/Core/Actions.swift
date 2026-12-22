@@ -23,7 +23,7 @@ public struct TripInput: Sendable {
     self.scene = scene
     self.photo = photo
   }
-  fileprivate func payload(over known: Payload = [:]) -> Payload {
+  func payload(over known: Payload = [:]) -> Payload {
     let details = known.merging(details.payload.compactMapValues(\.self)) { $1 }
       .filter { key, _ in self.details.payload[key].map { $0 != nil } ?? true }
     var payload: Payload = [

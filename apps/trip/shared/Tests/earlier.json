@@ -1,0 +1,571 @@
+{
+  "00000000-0000-7000-8000-000000000001" : {
+    "emoji" : "🐧",
+    "maps" : "ask",
+    "name" : "alex",
+    "onboarded" : true
+  },
+  "01A29C46-4DB5-7415-A2C4-32741CD5850B" : {
+    "city" : "東京と京都",
+    "cover" : "AQID",
+    "currency" : "JPY",
+    "end" : 828197940,
+    "expenses" : [
+      {
+        "amount" : 3960,
+        "currency" : "JPY",
+        "date" : 827926800,
+        "id" : "01A29C46-4DB5-79F5-85EA-AFFBEABB3745",
+        "participants" : [
+          "01A29C46-4DB4-7C2C-97DF-F77052A46FFF",
+          "01A29C46-4DB4-7F6B-8CE2-ED45D1A578E8",
+          "01A29C46-4DB4-720A-BAEA-39501E5F27E6"
+        ],
+        "payer" : "01A29C46-4DB4-7C2C-97DF-F77052A46FFF",
+        "title" : "Ichiran ramen"
+      },
+      {
+        "amount" : 11400,
+        "currency" : "JPY",
+        "date" : 827905800,
+        "id" : "01A29C46-4DB5-7CD8-9ABF-B47D836E4741",
+        "participants" : [
+          "01A29C46-4DB4-7C2C-97DF-F77052A46FFF",
+          "01A29C46-4DB4-7F6B-8CE2-ED45D1A578E8",
+          "01A29C46-4DB4-720A-BAEA-39501E5F27E6"
+        ],
+        "payer" : "01A29C46-4DB4-7F6B-8CE2-ED45D1A578E8",
+        "title" : "teamLab Planets tickets"
+      },
+      {
+        "amount" : 54000,
+        "currency" : "JPY",
+        "date" : 828009000,
+        "id" : "01A29C46-4DB6-709D-BC49-BB6A7D214691",
+        "participants" : [
+          "01A29C46-4DB4-7C2C-97DF-F77052A46FFF",
+          "01A29C46-4DB4-7F6B-8CE2-ED45D1A578E8",
+          "01A29C46-4DB4-720A-BAEA-39501E5F27E6"
+        ],
+        "payer" : "01A29C46-4DB4-720A-BAEA-39501E5F27E6",
+        "title" : "Kaiseki dinner"
+      },
+      {
+        "amount" : 2640,
+        "currency" : "JPY",
+        "date" : 828065400,
+        "id" : "01A29C46-4DB6-7EA2-AD7E-E7A8DC286E7F",
+        "participants" : [
+          "01A29C46-4DB4-7C2C-97DF-F77052A46FFF",
+          "01A29C46-4DB4-7F6B-8CE2-ED45D1A578E8"
+        ],
+        "payer" : "01A29C46-4DB4-7C2C-97DF-F77052A46FFF",
+        "title" : "Matcha and wagashi"
+      },
+      {
+        "amount" : 1320,
+        "currency" : "JPY",
+        "date" : 828065400,
+        "id" : "01A29C46-4DB6-725F-A737-59DD9FE5E1E8",
+        "participants" : [
+          "01A29C46-4DB4-7C2C-97DF-F77052A46FFF"
+        ],
+        "payer" : "01A29C46-4DB4-7F6B-8CE2-ED45D1A578E8",
+        "settlement" : true,
+        "title" : "Settlement"
+      },
+      {
+        "amount" : 20000,
+        "currency" : "JPY",
+        "date" : 828065400,
+        "id" : "01A29C46-4DB6-740B-A553-BA966149F8F3",
+        "participants" : [
+          "01A29C46-4DB4-720A-BAEA-39501E5F27E6"
+        ],
+        "payer" : "01A29C46-4DB4-7C2C-97DF-F77052A46FFF",
+        "settlement" : true,
+        "title" : "Settlement"
+      },
+      {
+        "amount" : 10.01,
+        "currency" : "USD",
+        "date" : 828065400,
+        "id" : "01A29C46-4DB6-718F-9B97-A15D9B7A9AF1",
+        "participants" : [
+          "01A29C46-4DB4-7C2C-97DF-F77052A46FFF",
+          "01A29C46-4DB4-7F6B-8CE2-ED45D1A578E8",
+          "01A29C46-4DB4-720A-BAEA-39501E5F27E6"
+        ],
+        "payer" : "01A29C46-4DB4-7C2C-97DF-F77052A46FFF",
+        "shares" : {
+          "01A29C46-4DB4-7C2C-97DF-F77052A46FFF" : 5,
+          "01A29C46-4DB4-7F6B-8CE2-ED45D1A578E8" : 3.005,
+          "01A29C46-4DB4-720A-BAEA-39501E5F27E6" : 2.005
+        },
+        "title" : "Taxi"
+      },
+      {
+        "amount" : 7,
+        "currency" : "EUR",
+        "date" : 828065400,
+        "id" : "01A29C46-4DB6-7F50-B806-604EEFD87F8B",
+        "participants" : [
+          "01A29C46-4DB4-720A-BAEA-39501E5F27E6"
+        ],
+        "payer" : "01A29C46-4DB4-7F6B-8CE2-ED45D1A578E8",
+        "settlement" : true,
+        "title" : "Gift"
+      }
+    ],
+    "id" : "01A29C46-4DB5-7415-A2C4-32741CD5850B",
+    "ideas" : [
+      {
+        "date" : 827798400,
+        "id" : "01A29C46-4DB5-7EAF-A5B1-B9D644716BC4",
+        "kind" : "Activity",
+        "latitude" : 34.9949,
+        "location" : "",
+        "longitude" : 135.785,
+        "notes" : "Go at opening time for the view without the crowds.",
+        "status" : "Planned",
+        "title" : "Kiyomizu-dera"
+      },
+      {
+        "date" : 827798400,
+        "id" : "01A29C46-4DB5-759C-B8C6-F3B70EA51A2D",
+        "kind" : "Restaurant",
+        "latitude" : 35.005,
+        "location" : "",
+        "longitude" : 135.7649,
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Nishiki Market"
+      },
+      {
+        "date" : 827798400,
+        "id" : "01A29C46-4DB5-731B-865E-84B26ADCF16B",
+        "kind" : "Activity",
+        "latitude" : 35.6962,
+        "location" : "",
+        "longitude" : 139.5704,
+        "notes" : "Book tickets two weeks ahead.",
+        "status" : "Planned",
+        "title" : "Ghibli Museum"
+      },
+      {
+        "date" : 827798400,
+        "id" : "01A29C46-4DB5-754A-AEBC-D12CAB4D85AD",
+        "kind" : "Activity",
+        "latitude" : 35.6585,
+        "location" : "",
+        "longitude" : 139.7022,
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Shibuya Sky at sunset"
+      }
+    ],
+    "items" : [
+      {
+        "carrier" : "ANA",
+        "confirmation" : "K7Q2XZ",
+        "date" : 827800800,
+        "end" : 827814900,
+        "id" : "01A29C46-4DB5-7B62-AE7A-4D0AF2DE2349",
+        "kind" : "Flight",
+        "location" : "PVG → HND",
+        "notes" : "",
+        "number" : "NH 920",
+        "price" : 2380,
+        "priceCurrency" : "CNY",
+        "seat" : "23A",
+        "status" : "Booked",
+        "title" : "Shanghai to Tokyo",
+        "who" : [
+          "01A29C46-4DB4-7C2C-97DF-F77052A46FFF"
+        ]
+      },
+      {
+        "date" : 827818200,
+        "end" : 827819400,
+        "id" : "01A29C46-4DB5-78D1-A2DA-8078B9546D52",
+        "kind" : "Transport",
+        "location" : "Haneda Airport Terminal 3 → Shinagawa",
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Keikyu to Shinagawa"
+      },
+      {
+        "confirmation" : "4021 885 117",
+        "date" : 827820000,
+        "end" : 827978400,
+        "id" : "01A29C46-4DB5-7273-8020-9514D3EB5A45",
+        "kind" : "Lodging",
+        "latitude" : 35.6948,
+        "location" : "東京都新宿区歌舞伎町1-19-1",
+        "longitude" : 139.7016,
+        "notes" : "",
+        "room" : "Standard Twin",
+        "status" : "Booked",
+        "title" : "Hotel Gracery Shinjuku"
+      },
+      {
+        "date" : 827834400,
+        "id" : "01A29C46-4DB5-70AC-A10E-2B3F6D11D53B",
+        "kind" : "Restaurant",
+        "location" : "思い出横丁",
+        "notes" : "Cash only at most stalls. 🍢",
+        "status" : "Planned",
+        "title" : "Dinner at Omoide Yokocho"
+      },
+      {
+        "date" : 827884800,
+        "end" : 827890200,
+        "id" : "01A29C46-4DB5-79DE-9D31-76AF9ED9F0FC",
+        "kind" : "Activity",
+        "latitude" : 35.6764,
+        "location" : "東京都渋谷区代々木神園町1-1",
+        "longitude" : 139.6993,
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Meiji Jingu"
+      },
+      {
+        "date" : 827890200,
+        "end" : 827897400,
+        "id" : "01A29C46-4DB5-7117-A27F-F1241801A176",
+        "kind" : "Activity",
+        "location" : "",
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Walk Takeshita Street and Omotesando"
+      },
+      {
+        "confirmation" : "TLP-88213",
+        "date" : 827906400,
+        "end" : 827913600,
+        "id" : "01A29C46-4DB5-7BEC-BB50-78A54072C58F",
+        "kind" : "Activity",
+        "latitude" : 35.649,
+        "location" : "東京都江東区豊洲6-1-16",
+        "longitude" : 139.789,
+        "notes" : "Wear shorts: you walk through water. 裸足で歩きます。",
+        "status" : "Booked",
+        "title" : "teamLab Planets"
+      },
+      {
+        "date" : 827922600,
+        "id" : "01A29C46-4DB5-72A7-86A9-F88302359076",
+        "kind" : "Restaurant",
+        "location" : "",
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Ichiran Shibuya"
+      },
+      {
+        "carrier" : "JR Central",
+        "confirmation" : "EX-55190",
+        "date" : 827981460,
+        "end" : 827989560,
+        "id" : "01A29C46-4DB5-725D-8BC9-E266EB7F64D5",
+        "kind" : "Transport",
+        "location" : "Shinagawa → Kyoto",
+        "notes" : "",
+        "number" : "Nozomi 33",
+        "seat" : "Car 7, 12E",
+        "status" : "Booked",
+        "title" : "Nozomi to Kyoto"
+      },
+      {
+        "confirmation" : "YCH-2027-0329",
+        "date" : 827992800,
+        "end" : 828147600,
+        "id" : "01A29C46-4DB5-748E-A9E4-9AEA33BF9FC9",
+        "kind" : "Lodging",
+        "latitude" : 35.013,
+        "location" : "京都市左京区南禅寺福地町34",
+        "longitude" : 135.788,
+        "notes" : "Kaiseki dinner included on the first night.",
+        "status" : "Booked",
+        "title" : "Ryokan Yachiyo"
+      },
+      {
+        "date" : 828005400,
+        "id" : "01A29C46-4DB5-7ED6-A30A-0AD603BFAA9B",
+        "kind" : "Activity",
+        "location" : "祇園 花見小路",
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Evening walk in Gion"
+      },
+      {
+        "date" : 828052200,
+        "end" : 828057600,
+        "id" : "01A29C46-4DB5-7D43-B0E6-818DC8E269DF",
+        "kind" : "Activity",
+        "latitude" : 35.017,
+        "location" : "",
+        "longitude" : 135.671,
+        "notes" : "Go early to avoid the crowds.",
+        "status" : "Planned",
+        "title" : "Arashiyama Bamboo Grove"
+      },
+      {
+        "date" : 828057600,
+        "end" : 828063000,
+        "id" : "01A29C46-4DB5-77F4-9F8D-AFDBA0220B0C",
+        "kind" : "Activity",
+        "location" : "",
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Tenryu-ji"
+      },
+      {
+        "date" : 828057600,
+        "id" : "01A29C46-4DB5-7C6A-BD33-5199453FE424",
+        "kind" : "Note",
+        "location" : "",
+        "notes" : "桜の見頃です。",
+        "status" : "Planned",
+        "title" : "Cherry blossoms peak around now 🌸"
+      },
+      {
+        "date" : 828079200,
+        "end" : 828088200,
+        "id" : "01A29C46-4DB5-7355-85A8-3AB8BC522D98",
+        "kind" : "Activity",
+        "latitude" : 34.967,
+        "location" : "伏見稲荷大社",
+        "longitude" : 135.772,
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Fushimi Inari Taisha"
+      },
+      {
+        "date" : 828152100,
+        "end" : 828156780,
+        "id" : "01A29C46-4DB5-7FF3-8422-ACBF024E1B5B",
+        "kind" : "Transport",
+        "location" : "Kyoto → KIX",
+        "notes" : "JR West · Haruka 17",
+        "status" : "Planned",
+        "title" : "Haruka to Kansai Airport"
+      },
+      {
+        "carrier" : "China Eastern",
+        "confirmation" : "K7Q2XZ",
+        "date" : 828165900,
+        "end" : 828172500,
+        "id" : "01A29C46-4DB5-7E23-B465-8744AD46F0FE",
+        "kind" : "Flight",
+        "location" : "KIX → PVG",
+        "notes" : "",
+        "number" : "MU 516",
+        "status" : "Booked",
+        "title" : "Osaka to Shanghai"
+      }
+    ],
+    "latitude" : 35.68,
+    "longitude" : 139.69,
+    "scene" : "city",
+    "start" : 827766000,
+    "timeZone" : "Asia\/Tokyo",
+    "title" : "春の日本 🌸 Tokyo & Kyoto",
+    "travelers" : [
+      {
+        "emoji" : "🐧",
+        "id" : "01A29C46-4DB4-7C2C-97DF-F77052A46FFF",
+        "name" : "Sam"
+      },
+      {
+        "emoji" : "🦊",
+        "id" : "01A29C46-4DB4-7F6B-8CE2-ED45D1A578E8",
+        "name" : "Alex"
+      },
+      {
+        "emoji" : "🐳",
+        "id" : "01A29C46-4DB4-720A-BAEA-39501E5F27E6",
+        "name" : "小林 さくら"
+      }
+    ]
+  },
+  "01A29C46-4DB9-7BCF-A6C4-5DA0755D888F" : {
+    "city" : "Marrakesh",
+    "currency" : "USD",
+    "end" : 819610982.8418403,
+    "expenses" : [
+
+    ],
+    "id" : "01A29C46-4DB9-7BCF-A6C4-5DA0755D888F",
+    "ideas" : [
+
+    ],
+    "items" : [
+
+    ],
+    "start" : 819610982.8418399,
+    "timeZone" : "Africa\/Casablanca",
+    "title" : "",
+    "travelers" : [
+
+    ],
+    "undated" : true
+  },
+  "01A29C46-4DB9-7C7B-B8A0-29891ECFAE6C" : {
+    "city" : "San Diego",
+    "currency" : "USD",
+    "end" : 828255540,
+    "expenses" : [
+      {
+        "amount" : 86.4,
+        "currency" : "USD",
+        "date" : 827894520,
+        "id" : "01A29C46-4DB9-7E3E-B1ED-9B9BCEB8E394",
+        "participants" : [
+          "01A29C46-4DB9-71A6-BF4F-F2CF25D55045",
+          "01A29C46-4DB9-7A6D-B428-7948228850AE"
+        ],
+        "payer" : "01A29C46-4DB9-71A6-BF4F-F2CF25D55045",
+        "title" : "Dinner at Hodad’s"
+      },
+      {
+        "amount" : 207,
+        "currency" : "USD",
+        "date" : 827946000,
+        "id" : "01A29C46-4DB9-75B0-8E5A-2AF068588047",
+        "participants" : [
+          "01A29C46-4DB9-71A6-BF4F-F2CF25D55045",
+          "01A29C46-4DB9-7A6D-B428-7948228850AE"
+        ],
+        "payer" : "01A29C46-4DB9-7A6D-B428-7948228850AE",
+        "shares" : {
+          "01A29C46-4DB9-7A6D-B428-7948228850AE" : 138,
+          "01A29C46-4DB9-71A6-BF4F-F2CF25D55045" : 69
+        },
+        "title" : "Zoo tickets"
+      },
+      {
+        "amount" : 12.37,
+        "currency" : "USD",
+        "date" : 827956800,
+        "id" : "01A29C46-4DB9-736A-AB3F-8E0E8D35EBA4",
+        "participants" : [
+          "01A29C46-4DB9-71A6-BF4F-F2CF25D55045",
+          "01A29C46-4DB9-7A6D-B428-7948228850AE",
+          "01A29C46-4DB9-7D08-BB36-81E0DB9282A7"
+        ],
+        "payer" : "01A29C46-4DB9-7D08-BB36-81E0DB9282A7",
+        "title" : "7-Eleven snacks"
+      }
+    ],
+    "id" : "01A29C46-4DB9-7C7B-B8A0-29891ECFAE6C",
+    "ideas" : [
+      {
+        "date" : 827856000,
+        "id" : "01A29C46-4DB9-7DA8-9DAB-3F9E3DA86140",
+        "kind" : "Activity",
+        "location" : "",
+        "notes" : "Gray whale season runs December to April. Book a morning boat; it is calmer.",
+        "status" : "Planned",
+        "title" : "Whale watching 🐋"
+      },
+      {
+        "date" : 827856000,
+        "id" : "01A29C46-4DB9-7B51-A353-0D12EFA0C4E8",
+        "kind" : "Activity",
+        "location" : "",
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Balboa Park museums"
+      },
+      {
+        "date" : 827856000,
+        "id" : "01A29C46-4DB9-7181-916A-6F4A33B49713",
+        "kind" : "Restaurant",
+        "location" : "",
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Fish tacos at Oscar’s Mexican Seafood"
+      },
+      {
+        "date" : 827856000,
+        "id" : "01A29C46-4DB9-7BA8-8BBF-CAD2DB14B88E",
+        "kind" : "Note",
+        "location" : "",
+        "notes" : "",
+        "status" : "Planned",
+        "title" : "Tide pools at Cabrillo need a low tide; check the table."
+      }
+    ],
+    "items" : [
+      {
+        "confirmation" : "HJQ8LM",
+        "date" : 827856900,
+        "end" : 827866740,
+        "id" : "01A29C46-4DB9-7678-AF57-3189310111C1",
+        "kind" : "Flight",
+        "location" : "SEA → SAN",
+        "notes" : "Alaska · AS 1290",
+        "status" : "booked",
+        "title" : "Seattle to San Diego"
+      },
+      {
+        "confirmation" : "88213-HDC",
+        "date" : 827881200,
+        "end" : 828208800,
+        "id" : "01A29C46-4DB9-79E8-B61B-60736DD08F7F",
+        "kind" : "Lodging",
+        "latitude" : 32.6809,
+        "location" : "1500 Orange Ave, Coronado, CA 92118",
+        "longitude" : -117.1784,
+        "notes" : "",
+        "status" : "booked",
+        "title" : "Hotel del Coronado"
+      },
+      {
+        "date" : 827888400,
+        "id" : "01A29C46-4DB9-7D4C-9C02-499913157B32",
+        "kind" : "Activity",
+        "latitude" : 32.681,
+        "location" : "",
+        "longitude" : -117.185,
+        "notes" : "",
+        "status" : "planned",
+        "title" : "Coronado Beach"
+      },
+      {
+        "date" : 828028800,
+        "id" : "01A29C46-4DB9-73D7-BBFA-68544A624637",
+        "kind" : "Activity",
+        "latitude" : 32.7353,
+        "location" : "2920 Zoo Dr, San Diego, CA 92101",
+        "longitude" : -117.149,
+        "notes" : "",
+        "status" : "maybe",
+        "title" : "San Diego Zoo"
+      }
+    ],
+    "latitude" : 32.7157,
+    "longitude" : -117.1611,
+    "scene" : "coast",
+    "start" : 827823600,
+    "timeZone" : "America\/Los_Angeles",
+    "title" : "San Diego with the kids",
+    "travelers" : [
+      {
+        "emoji" : "🐧",
+        "id" : "01A29C46-4DB9-71A6-BF4F-F2CF25D55045",
+        "name" : "Sam"
+      },
+      {
+        "emoji" : "🦊",
+        "id" : "01A29C46-4DB9-7A6D-B428-7948228850AE",
+        "name" : "Riley"
+      },
+      {
+        "emoji" : "🐳",
+        "id" : "01A29C46-4DB9-7D08-BB36-81E0DB9282A7",
+        "name" : "Noa"
+      }
+    ]
+  }
+}
