@@ -37,16 +37,22 @@ import TupaWorld
     tops[day] = top
     follow()
   }
-  fileprivate func forget(_ day: Day) { tops[day] = nil }
+  fileprivate func forget(_ day: Day) {
+    tops[day] = nil
+    follow()
+  }
   private func follow() {
     // Folded days have no place.
     guard let (days, height, rest) = page, let first = days.lazy.compactMap({ self.tops[$0] }).first
     else { return }
     // Towards the end of the page the line moves down, so that the last days get their turn.
     let line = max(height * 0.36, height - 120 - max(0, rest))
-    let at = chosen ?? days.last { (tops[$0] ?? .infinity) <= line }
-    if at != day { day = at }
     let near = first < height - 130
+    // Before the first day reaches the line, it is still the one that shows.
+    let at =
+      chosen ?? days.last { (tops[$0] ?? .infinity) <= line }
+      ?? (near ? days.first { tops[$0] != nil } : nil)
+    if at != day { day = at }
     if near != shown { shown = near }
   }
 }
@@ -265,8 +271,9 @@ private struct DayTimeline: View {
   var body: some View {
     let isToday = now.day(in: zone) == day
     let timed = stops.filter { !$0.anytime }
-    // The current time is drawn above the first plan that has not begun.
-    let nowBefore = isToday ? timed.firstIndex { $0.start > now } : nil
+    // The current time is drawn above the first plan that has not begun. A plan that is on shows it.
+    let isOn = timed.contains { $0.start <= now && ($0.end ?? $0.start) > now }
+    let nowBefore = isToday && !isOn ? timed.firstIndex { $0.start > now } : nil
     // What is on now, or comes next today, gets the room of a card.
     let focus = isToday ? timed.first { ($0.end ?? $0.start) > now }?.id : nil
     VStack(alignment: .leading, spacing: 0) {
@@ -314,7 +321,8 @@ private struct DayTimeline: View {
       Color.clear.frame(width: Board.time, height: 1)
       ZStack {
         if lined {
-          Capsule().fill(begun ? AnyShapeStyle(.ink.opacity(0.62)) : AnyShapeStyle(.line))
+          // Its square ends meet the line of the plan above.
+          Rectangle().fill(begun ? AnyShapeStyle(.ink.opacity(0.62)) : AnyShapeStyle(.line))
             .frame(width: 2).padding(.bottom, 3)
         }
         if isNow { NowLight() }
@@ -375,7 +383,7 @@ private struct StopRow: View {
         VStack(spacing: 3) {
           StopMark(stop: stop, side: Board.mark)
           if lined {
-            Capsule().fill(over ? AnyShapeStyle(.ink.opacity(0.62)) : AnyShapeStyle(.line))
+            Rectangle().fill(over ? AnyShapeStyle(.ink.opacity(0.62)) : AnyShapeStyle(.line))
               .frame(width: 2).frame(maxHeight: .infinity)
           }
         }

@@ -158,7 +158,7 @@ struct MoneyView: View {
     let detail = [
       purchase.payer.map { t("money.paidBy", ["name": plan.trip.name(of: $0)]) },
       plan.people.count > 1 ? t("money.split", ["count": purchase.shares.count]) : nil,
-    ].compactMap(\.self).joined(separator: "   ")
+    ].compactMap(\.self)
     return Button {
       router.form = .expense(plan, expense)
     } label: {
@@ -166,7 +166,12 @@ struct MoneyView: View {
         if plan.people.count > 1, let payer = purchase.payer { face(payer) }
         VStack(alignment: .leading, spacing: 1) {
           Text(purchase.title ?? "").font(tupaFont(17, .semibold))
-          Text(detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+          // What does not fit beside the first goes below it.
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { ForEach(detail, id: \.self) { Text($0) } }
+            VStack(alignment: .leading, spacing: 1) { ForEach(detail, id: \.self) { Text($0) } }
+          }
+          .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         }
         .multilineTextAlignment(.leading)
         Spacer()
