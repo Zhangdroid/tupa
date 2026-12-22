@@ -447,3 +447,31 @@
   align-items: center;
   gap: 8px;
 }
+
+/* The plus floats over the page. On a narrow screen the page fades out below its upper edge, so a
+   line is either whole or on its way out, and never loses its end behind the plus. At the end of the
+   page there is room for the plus, and the band goes. */
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 959px) {
+    body:has(.t-dock[data-corner])::after {
+      content: '';
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 10;
+      height: calc(max(18px, env(safe-area-inset-bottom)) + 112px);
+      pointer-events: none;
+      background: color-mix(in srgb, var(--t-page) 62%, transparent);
+      backdrop-filter: blur(18px);
+      mask: linear-gradient(transparent, #000 40px);
+      opacity: 0;
+      animation: a-edge linear both;
+      animation-timeline: scroll(root);
+      animation-range: calc(100% - 48px) 100%;
+    }
+  }
+}
+@keyframes a-edge {
+  from {
+    opacity: 1;
+  }
+}

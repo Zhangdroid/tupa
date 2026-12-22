@@ -114,6 +114,7 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - **Owner.** Every app has the same frame. The person's avatar stands at the top right and opens the settings, so settings are never a tab. One plus button in the bottom right corner adds things. Use `AvatarButton` and `Dock`.
 - **Owner.** The avatar is a quiet part of the page: 44 px, the face or photo of the person, and nothing around it. Behind a face lies a soft, pale color that fits it. Never a dark circle, a ring or a letter in place of someone we know. The face looks in from below once for each visit, and tilts its head when the pointer reaches it.
 - **Owner.** A bar of pages is only for parts of an app that people switch between all the time. Without them, `Dock` shows only the plus.
+- A line is whole or on its way out, and never loses its end behind the plus. On a narrow screen the page fades out below the upper edge of the plus. At the end of the page there is room for it, and the fade goes. The web does this by itself with `Dock`.
 - **Owner.** Nothing jumps. Loading, choosing or an error never moves the neighbors, and a card that changes height does it smoothly.
 - Deleting for good and signing out need a long press. Everything else that removes something offers undo.
 - **Owner.** Every screen fits the window it is in. The title and the main things to open, such as the cards of a home page, are in full view without scrolling on a MacBook. A picture scales with the height of the window and gives way to them, with and without a photo.
