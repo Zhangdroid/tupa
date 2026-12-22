@@ -30,9 +30,11 @@ The demo has no server, so what depends on one, such as uploads, needs `tags: [s
 
 `addMedia` puts files at hand, with paths beside the flow. A phone puts them into its photo library. In a browser the next choice of files takes them.
 
+A flow with two people starts as Dana. `clearState` then hands over to someone with a phone of their own and no account, and `openLink: ${maestro.copiedText}` opens what Dana copied, as in [invite.yaml](../../apps/trip/flows/invite.yaml).
+
 ## Commands
 
-The browser knows `launchApp`, `tapOn`, `longPressOn`, `inputText`, `pressKey`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
+The browser knows `launchApp`, `tapOn`, `longPressOn`, `inputText`, `pressKey`, `addMedia`, `clearState`, `openLink`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
 
 ## Play it on the iPhone simulator
 
