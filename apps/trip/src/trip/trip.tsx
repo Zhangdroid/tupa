@@ -1,0 +1,195 @@
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { Button, Icon, Segmented } from '@tupa/controls';
+import { useTranslations } from '@tupa/app-web/i18n';
+import { useSnapshot } from '@tupa/app-web/records';
+import { useEffect, useMemo } from 'react';
+import { Empty } from '@tupa/app-web/parts';
+import { useFormats } from '../app/format';
+import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
+import { openingDay, readTrip, type TripView } from '../core/model';
+import { useForms } from '../forms/sheets';
+import { Ideas } from '../ideas/ideas';
+import { List } from '../list/list';
+import { Money } from '../money/money';
+import { DayStrip } from '../plan/day-strip';
+import { Timeline } from '../plan/timeline';
+
+const route = getRouteApi('/$tripId');
+
+export function Trip() {
+  const t = useTranslations();
+  const formats = useFormats();
+  const open = useForms();
+  const { records } = useSnapshot();
+  const { tripId } = route.useParams();
+  const { view, day, add } = route.useSearch();
+  const navigate = useNavigate();
+  const trip = useMemo(() => readTrip(records, tripId), [records, tripId]);
+
+  useEffect(() => {
+    if (trip) document.title = trip.title;
+    return () => {
+      document.title = 'Trip';
+    };
+  }, [trip]);
+
+  if (!trip)
+    return (
+      <div className="page">
+        <Empty
+          title={t('trip.notFound')}
+          body={t('trip.notFoundBody')}
+          action={t('trip.back')}
+          onAction={() => void navigate({ to: '/' })}
+        />
+      </div>
+    );
+
+  return (
+    <div className="trip">
+      <header className="trip-head">
+        <div className="trip-bar">
+          <Link to="/" search={{ at: tripId }} className="back" aria-label={t('trip.back')}>
+            <Icon name="down" />
+          </Link>
+          <Button variant="ghost" onClick={() => open({ kind: 'trip', trip })}>
+            {t('common.edit')}
+          </Button>
+        </div>
+        <SceneSlot scene={sceneOf(trip.record.payload.scene)} className="trip-scene" />
+      </header>
+      <div data-quiet>
+        <div className="trip-title">
+          <span className="phase">{formats.phase(trip.phase)}</span>
+          <h1>{trip.title}</h1>
+          <span className="facts">
+            {formats.facts(trip).map((fact) => (
+              <span key={fact}>{fact}</span>
+            ))}
+          </span>
+        </div>
+        <div className="trip-view arrive" key={view}>
+          {view === 'plan' && <Plan trip={trip} day={day} />}
+          {view === 'ideas' && (
+            <Ideas
+              trip={trip}
+              onOpen={(idea) => open({ kind: 'stop', trip, idea })}
+              onSchedule={(idea) => open({ kind: 'stop', trip, idea, day: openingDay(trip) })}
+              onAdd={() => open({ kind: 'stop', trip })}
+            />
+          )}
+          {view === 'money' && (
+            <Money
+              trip={trip}
+              onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
+              onAdd={() => open({ kind: 'expense', trip })}
+            />
+          )}
+          {view === 'list' && <List trip={trip} focus={add ?? false} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Plan({ trip, day: asked }: { trip: TripView; day: string | undefined }) {
+  const t = useTranslations('trip');
+  const formats = useFormats();
+  const open = useForms();
+  const navigate = useNavigate();
+  const day = trip.days.some((item) => item.day === asked) ? asked : openingDay(trip);
+  const choose = (next: string) =>
+    void navigate({
+      to: '/$tripId',
+      params: { tripId: trip.record.id },
+      search: { view: 'plan', day: next },
+      replace: true,
+      resetScroll: false,
+    });
+
+  if (!day)
+    return (
+      <Empty
+        title={t('undated')}
+        body={t('undatedBody')}
+        action={t('setDates')}
+        onAction={() => open({ kind: 'trip', trip })}
+      />
+    );
+  const { stops } = trip.days.find((item) => item.day === day)!;
+  const { startDay, endDay } = trip.details;
+  const outside = !startDay || day < startDay || day > (endDay ?? startDay);
+  const position = trip.days.findIndex((item) => item.day === day) + 1;
+  const stays = trip.days
+    .flatMap((item) => item.stops)
+    .filter(
+      (stop) =>
+        stop.record.payload.itineraryV1.kind === 'stay' && stop.day < day && stop.endDay! >= day,
+    );
+
+  return (
+    <>
+      {trip.days.length > 1 &&
+        (trip.days.length <= 7 ? (
+          <Segmented
+            size="large"
+            surface="bar"
+            aria-label={t('days')}
+            value={day}
+            onValueChange={choose}
+            items={trip.days.map((item) => ({
+              value: item.day,
+              label: (
+                <>
+                  <small>{formats.weekday(item.day)}</small>
+                  <span className="t-num">{Number(item.day.slice(8))}</span>
+                </>
+              ),
+            }))}
+          />
+        ) : (
+          <DayStrip trip={trip} day={day} label={t('days')} onChange={choose} />
+        ))}
+      <section key={day} className="day arrive">
+        <header>
+          <h2>{formats.longDay(day)}</h2>
+          <p>
+            {outside ? t('outside') : t('day', { day: position })}
+            {stays.map((stop) => (
+              <span key={stop.record.id}>
+                {t(stop.endDay === day ? 'leaving' : 'staying', {
+                  title: stop.record.payload.itineraryV1.place ?? stop.record.payload.title,
+                })}
+              </span>
+            ))}
+          </p>
+        </header>
+        {stops.length ? (
+          <Timeline
+            stops={stops}
+            day={day}
+            timeZone={trip.timeZone}
+            onOpen={(stop) => open({ kind: 'stop', trip, stop: stop.record, day })}
+          />
+        ) : (
+          <Empty
+            title={t('emptyDay')}
+            body={t('emptyDayBody')}
+            {...(trip.ideas.length
+              ? {
+                  action: t('ideas'),
+                  onAction: () =>
+                    void navigate({
+                      to: '/$tripId',
+                      params: { tripId: trip.record.id },
+                      search: { view: 'ideas', day },
+                      replace: true,
+                    }),
+                }
+              : {})}
+          />
+        )}
+      </section>
+    </>
+  );
+}

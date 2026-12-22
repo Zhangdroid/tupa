@@ -1,0 +1,13 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+let package = Package(
+  name: "TupaMessages",
+  platforms: [.iOS(.v26), .macOS(.v26)],
+  products: [.library(name: "TupaMessages", targets: ["TupaMessages"])],
+  targets: [
+    .target(
+      name: "TupaMessages", path: ".", exclude: ["package.json", "Tests"],
+      sources: ["Messages.swift"], resources: [.copy("en.json"), .copy("zh-Hans.json")]),
+    .testTarget(name: "TupaMessagesTests", dependencies: ["TupaMessages"], path: "Tests"),
+  ])

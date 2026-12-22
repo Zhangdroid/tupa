@@ -1,0 +1,94 @@
+import SwiftUI
+import TripCore
+import TupaRecords
+import TupaTokens
+import TupaUI
+
+/// The first screen, settings, and one open trip on top of them.
+struct Screens: View {
+  @Environment(RecordStore.self) private var store
+  @Environment(Router.self) private var router
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    @Bindable var router = router
+    let trips = Trip.all(in: store.records)
+    let plan = router.open.flatMap { TripPlan($0, in: store.records) }
+    ZStack {
+      if let plan {
+        TripScreen(plan: plan)
+          .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 26)))
+      } else if router.page == .settings {
+        SettingsScreen().transition(.opacity)
+      } else {
+        HomeScreen(trips: trips).transition(.opacity)
+      }
+    }
+    .safeAreaInset(edge: .bottom) {
+      if let plan {
+        Dock(
+          TripPage.allCases.map { ($0, t("trip.\($0.rawValue)")) }, selection: $router.tripPage,
+          addLabel: t("nav.add")
+        ) { additions(to: plan, inside: true) }
+      } else {
+        Dock(
+          [(HomePage.trips, t("home.title")), (.settings, t("settings.title"))],
+          selection: $router.page, addLabel: t("nav.add")
+        ) {
+          // On the first screen, adding goes to the trip that is under way.
+          if let now = trips.first, case .now = now.phase,
+            let plan = TripPlan(now.id, in: store.records)
+          {
+            Section(t("nav.addTo", ["title": now.title])) { additions(to: plan, inside: false) }
+          }
+          Button(t("nav.trip"), systemImage: "airplane") { router.form = .trip(nil) }
+        }
+      }
+    }
+    .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.open)
+    .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.page)
+    .sheet(item: $router.form) { form in
+      switch form {
+      case .trip(let plan): TripForm(plan: plan)
+      case .stop(let plan, let day, let stop, let idea):
+        StopForm(plan: plan, day: day, stop: stop, idea: idea)
+      case .expense(let plan, let expense): ExpenseForm(plan: plan, expense: expense)
+      }
+    }
+  }
+
+  @ViewBuilder private func additions(to plan: TripPlan, inside: Bool) -> some View {
+    Button(t("nav.stop"), systemImage: "mappin.and.ellipse") {
+      let day = plan.days.contains { $0.day == router.day } && inside ? router.day : nil
+      router.form = .stop(plan, day: day ?? plan.openingDay())
+    }
+    Button(t("nav.expense"), systemImage: "receipt") { router.form = .expense(plan) }
+    if inside {
+      Button(t("nav.idea"), systemImage: "star") { router.form = .stop(plan) }
+      Button(t("nav.task"), systemImage: "checkmark.circle") {
+        router.tripPage = .list
+        router.addingTask = true
+      }
+    }
+  }
+}
+
+/// Destination, dates and company in one line.
+struct Facts: View {
+  let trip: Trip
+  var body: some View {
+    Text(formats.facts(trip).joined(separator: "  ·  "))
+      .font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
+  }
+}
+
+/// Quiet while all is well. Says so when changes are waiting or the records are samples.
+struct SyncNote: View {
+  @Environment(RecordStore.self) private var store
+  var body: some View {
+    if store.state != .synced, store.state != .syncing {
+      Text(t("sync.\(store.state.rawValue)"))
+        .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+    }
+  }
+}

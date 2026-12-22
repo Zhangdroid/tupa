@@ -1,0 +1,278 @@
+[
+  {
+    "title": "京都，七天",
+    "destination": "日本京都",
+    "scene": "tower",
+    "timeZone": "Asia/Tokyo",
+    "currency": "JPY",
+    "budgetMinor": 480000,
+    "starts": -1,
+    "length": 7,
+    "people": ["我", "小满", "阿哲"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "14:20",
+        "endTime": "15:40",
+        "kind": "train",
+        "title": "关西机场到京都",
+        "place": "特急 Haruka",
+        "notes": "指定席在 4 号车厢"
+      },
+      {
+        "day": 0,
+        "time": "16:30",
+        "kind": "stay",
+        "title": "入住町屋",
+        "place": "东山区，祇园附近",
+        "notes": "自助入住，密码在邮件里"
+      },
+      {
+        "day": 0,
+        "time": "19:00",
+        "endTime": "20:30",
+        "kind": "meal",
+        "title": "锦市场边上吃晚饭",
+        "place": "锦市场"
+      },
+      {
+        "day": 1,
+        "time": "06:30",
+        "endTime": "09:00",
+        "kind": "activity",
+        "title": "伏见稻荷大社",
+        "place": "伏见区深草",
+        "notes": "清晨人最少，走到四辻就能看到全城"
+      },
+      {
+        "day": 1,
+        "time": "10:00",
+        "endTime": "11:00",
+        "kind": "meal",
+        "title": "鸭川边喝咖啡",
+        "place": "三条大桥附近"
+      },
+      {
+        "day": 1,
+        "time": "14:00",
+        "endTime": "16:00",
+        "kind": "activity",
+        "title": "清水寺",
+        "place": "东山区清水"
+      },
+      {
+        "day": 1,
+        "time": "18:30",
+        "endTime": "20:00",
+        "kind": "meal",
+        "title": "先斗町晚饭",
+        "place": "先斗町"
+      },
+      {
+        "day": 1,
+        "kind": "activity",
+        "title": "给家里挑伴手礼",
+        "place": "四条通"
+      },
+      {
+        "day": 2,
+        "time": "08:00",
+        "endTime": "09:30",
+        "kind": "activity",
+        "title": "岚山竹林",
+        "place": "右京区嵯峨"
+      },
+      {
+        "day": 2,
+        "time": "10:30",
+        "endTime": "12:00",
+        "kind": "activity",
+        "title": "天龙寺庭园",
+        "place": "右京区嵯峨"
+      },
+      {
+        "day": 2,
+        "time": "12:30",
+        "endTime": "13:30",
+        "kind": "meal",
+        "title": "汤豆腐",
+        "place": "嵯峨野"
+      },
+      {
+        "day": 3,
+        "time": "09:30",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "金阁寺",
+        "place": "北区金阁寺町"
+      },
+      {
+        "day": 3,
+        "time": "13:00",
+        "endTime": "14:30",
+        "kind": "activity",
+        "title": "龙安寺石庭",
+        "place": "右京区龙安寺"
+      },
+      {
+        "day": 4,
+        "time": "09:15",
+        "endTime": "10:00",
+        "kind": "train",
+        "title": "去奈良",
+        "place": "近铁京都站"
+      },
+      {
+        "day": 4,
+        "time": "10:30",
+        "endTime": "13:00",
+        "kind": "activity",
+        "title": "奈良公园和东大寺",
+        "place": "奈良市杂司町"
+      },
+      {
+        "day": 6,
+        "time": "11:00",
+        "kind": "stay",
+        "title": "退房",
+        "place": "东山区，祇园附近"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "哲学之道散步",
+        "notes": "从银阁寺往南走"
+      },
+      {
+        "kind": "meal",
+        "name": "一保堂喝茶"
+      },
+      {
+        "kind": "activity",
+        "name": "贵船神社",
+        "notes": "傍晚点灯以后更好看"
+      },
+      {
+        "kind": "activity",
+        "name": "泡一次钱汤"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "买交通卡",
+        "done": true
+      },
+      {
+        "title": "预约西芳寺",
+        "done": false
+      },
+      {
+        "title": "带转换插头",
+        "done": false
+      }
+    ],
+    "purchases": [
+      {
+        "day": 0,
+        "title": "Haruka 车票",
+        "minor": 6600,
+        "payer": 0,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 0,
+        "title": "锦市场晚饭",
+        "minor": 9840,
+        "payer": 1,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 1,
+        "title": "鸭川咖啡",
+        "minor": 2150,
+        "payer": 2,
+        "sharedBy": [0, 2]
+      }
+    ]
+  },
+  {
+    "title": "里斯本的春天",
+    "destination": "葡萄牙里斯本",
+    "scene": "bridge",
+    "timeZone": "Europe/Lisbon",
+    "currency": "EUR",
+    "budgetMinor": 240000,
+    "starts": 38,
+    "length": 6,
+    "people": ["我", "小满"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "15:00",
+        "kind": "stay",
+        "title": "入住阿尔法玛",
+        "place": "阿尔法玛老城"
+      },
+      {
+        "day": 1,
+        "time": "10:00",
+        "endTime": "11:30",
+        "kind": "activity",
+        "title": "坐 28 路电车",
+        "place": "马丁莫尼斯广场"
+      },
+      {
+        "day": 1,
+        "time": "16:00",
+        "endTime": "18:00",
+        "kind": "activity",
+        "title": "贝伦塔",
+        "place": "贝伦区"
+      },
+      {
+        "day": 2,
+        "time": "09:30",
+        "endTime": "17:00",
+        "kind": "activity",
+        "title": "辛特拉一日",
+        "place": "辛特拉"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "罗卡角看日落"
+      },
+      {
+        "kind": "meal",
+        "name": "贝伦蛋挞"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "订辛特拉门票",
+        "done": false
+      }
+    ]
+  },
+  {
+    "title": "马拉喀什",
+    "destination": "摩洛哥",
+    "scene": "arch",
+    "timeZone": "Africa/Casablanca",
+    "currency": "MAD",
+    "people": ["我"],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "马若雷勒花园",
+        "notes": "提前在网上订票"
+      },
+      {
+        "kind": "stay",
+        "name": "住一晚老城的庭院旅馆"
+      }
+    ]
+  }
+]

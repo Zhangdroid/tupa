@@ -1,0 +1,599 @@
+/* Screens of Trip. Controls, settings and forms bring their own styles. */
+:root {
+  --side: max(20px, env(safe-area-inset-left));
+  --dock-room: calc(118px + env(safe-area-inset-bottom));
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+b {
+  font-weight: 660;
+}
+h1 {
+  font-weight: 740;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.home-scene {
+  position: relative;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.home-scene:active {
+  cursor: grabbing;
+}
+
+.phase {
+  font-size: 15px;
+  font-weight: 620;
+  color: var(--t-muted);
+}
+.facts {
+  color: var(--t-muted);
+}
+.facts > span + span::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 10px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+.hint {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+
+/* Home */
+.home {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 var(--side) var(--dock-room);
+}
+.home-scene {
+  height: min(54svh, 520px);
+  margin: 0 calc(-1 * var(--side));
+}
+.home-text {
+  display: grid;
+  gap: 26px;
+  justify-items: start;
+}
+.home-trip {
+  display: grid;
+  gap: 8px;
+}
+.home-text h1 {
+  font-size: clamp(38px, 11vw, 60px);
+}
+.next {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  border-block: 1px solid var(--t-line);
+}
+.next > span:nth-child(2) {
+  display: grid;
+}
+.next time {
+  font-size: 22px;
+  font-weight: 660;
+}
+.trips {
+  width: 100%;
+  display: grid;
+}
+.trips a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 0;
+  font-size: 18px;
+  color: var(--t-muted);
+  transition: color 0.25s;
+}
+.trips a[data-current] {
+  color: var(--t-ink);
+}
+.trips b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trips small {
+  flex: none;
+}
+
+/* On a phone the trip above is not listed again. */
+@media (max-width: 959px) {
+  .trips a[data-current] {
+    display: none;
+  }
+}
+
+/* Trip */
+.trip {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 0 var(--side) var(--dock-room);
+}
+.trip-head {
+  position: relative;
+}
+.trip-bar {
+  position: absolute;
+  z-index: 1;
+  top: calc(10px + env(safe-area-inset-top));
+  left: -8px;
+  right: -8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.back {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.back svg {
+  width: 26px;
+  height: 26px;
+  rotate: 90deg;
+}
+.trip-scene {
+  height: clamp(200px, 30svh, 280px);
+  margin: 0 calc(-1 * var(--side));
+}
+.trip-title {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 26px;
+}
+.trip-title h1 {
+  font-size: clamp(32px, 9vw, 44px);
+}
+.trip-view {
+  display: grid;
+  gap: 26px;
+}
+.day {
+  display: grid;
+  gap: 18px;
+}
+.day h2,
+.purchases h2,
+.list h2 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.day header p {
+  font-size: 15px;
+  color: var(--t-muted);
+}
+.day header p span::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 10px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+/* Days of a long trip */
+.day-strip {
+  position: relative;
+  display: flex;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  margin: 0 calc(-1 * var(--side));
+  padding: 0 var(--side);
+}
+.day-strip button {
+  position: relative;
+  flex: 0 0 54px;
+  height: 72px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: 27px;
+}
+.day-strip small {
+  font-size: 13px;
+}
+.day-strip b {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.day-strip [data-empty]:not([aria-checked='true']) b {
+  color: var(--t-muted);
+  font-weight: 500;
+}
+.day-strip [aria-checked='true'],
+.day-strip [aria-checked='true'] small {
+  color: var(--t-on-ink);
+}
+.day-strip button,
+.day-strip small {
+  transition: color 0.2s;
+}
+.day-strip [data-today]::after {
+  content: '';
+  position: absolute;
+  bottom: 7px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.day-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  height: 72px;
+  border-radius: 27px;
+  background: var(--t-ink);
+  transform: translateX(var(--x));
+  transition: transform 0.45s var(--t-ease-pop);
+}
+
+/* Timeline: a line runs through the marks, and free time takes up room on it. */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  --clock: 58px;
+  --mark: 40px;
+}
+.stop {
+  width: 100%;
+  display: grid;
+  grid-template-columns: var(--clock) var(--mark) 1fr;
+  gap: 14px;
+  text-align: left;
+}
+.stop time {
+  padding-top: 8px;
+  font-weight: 640;
+}
+.stop-mark {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--t-surface-soft);
+}
+.stop-text {
+  display: grid;
+  gap: 2px;
+  padding: 6px 0;
+}
+.stop-text b {
+  font-size: 17px;
+}
+.stop-text small:empty {
+  display: none;
+}
+.stop-text em {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.timeline li {
+  position: relative;
+}
+/* The line runs between the marks, not behind them. */
+.stop {
+  position: relative;
+}
+.timeline li:has(+ li:not([data-open])) .stop::after,
+.timeline-gap::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--clock) + 14px + var(--mark) / 2 - 1px);
+  bottom: 0;
+  width: 2px;
+  background: var(--t-line);
+}
+.timeline .stop::after {
+  top: 40px;
+}
+.timeline-gap::before {
+  top: 0;
+}
+.timeline-gap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-left: calc(var(--clock) + var(--mark) + 28px);
+  font-size: 13px;
+  color: var(--t-muted);
+}
+.timeline-now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-ink);
+}
+.timeline-now::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--t-ink);
+}
+/* What is over steps back, and can still be read. */
+.timeline [data-past] {
+  opacity: 0.68;
+}
+.timeline [data-during] .stop-mark {
+  background: var(--t-ink);
+  color: var(--t-on-ink);
+}
+.timeline [data-open] {
+  margin-top: 18px;
+}
+.timeline [data-open] time {
+  font-weight: 500;
+  color: var(--t-muted);
+}
+
+/* Ideas */
+.ideas,
+.list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.ideas li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.idea {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: start;
+  padding: 14px 0;
+  text-align: left;
+}
+.idea svg {
+  margin-top: 2px;
+  width: 22px;
+  height: 22px;
+}
+.idea span {
+  display: grid;
+}
+.idea b {
+  font-size: 17px;
+}
+.idea small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+/* Money */
+.money {
+  display: grid;
+  gap: 30px;
+}
+.spent {
+  color: var(--t-muted);
+}
+.spent strong {
+  display: block;
+  font-size: clamp(42px, 13vw, 64px);
+  font-weight: 740;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--t-ink);
+}
+.budget {
+  height: 8px;
+  margin: 14px 0 10px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--t-recess);
+}
+.budget i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--t-ink);
+  transition: width 0.7s var(--t-ease-out);
+}
+.budget[data-over] i {
+  background: var(--t-danger);
+}
+.budget-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.owed {
+  display: grid;
+  gap: 10px;
+  padding: 16px 0;
+  border-block: 1px solid var(--t-line);
+}
+.owed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.owed-row > span {
+  display: grid;
+}
+.owed-row b {
+  font-size: 20px;
+}
+.line {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  text-align: left;
+}
+.line > span:first-child {
+  display: grid;
+}
+.line > span:last-child {
+  flex: none;
+  font-weight: 640;
+}
+
+/* To-do list */
+.list {
+  display: grid;
+  gap: 16px;
+}
+.list header p {
+  color: var(--t-muted);
+}
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+}
+.quiet {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  color: var(--t-muted);
+}
+.list form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.page {
+  padding: calc(56px + env(safe-area-inset-top)) var(--side) var(--dock-room);
+}
+
+/* Forms */
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: var(--t-surface-soft);
+  font-weight: 600;
+  font-size: 15px;
+}
+.person i {
+  font-style: normal;
+  color: var(--t-muted);
+}
+.a-choices .t-field {
+  flex: 1 0 100%;
+}
+.more-toggle {
+  justify-self: start;
+  margin-left: -22px;
+}
+.amount {
+  display: grid;
+  grid-template-columns: 1fr 120px;
+  align-items: start;
+  gap: 12px;
+}
+
+@media (min-width: 960px) {
+  .home {
+    min-height: 100svh;
+    max-width: 1320px;
+    margin: 0 auto;
+    display: grid;
+    grid-template: none / 1fr 1fr;
+    align-items: center;
+    gap: 48px;
+    padding: 48px 48px 110px;
+  }
+  /* A picture beside the text, not a poster: the grains around it reach over the page. */
+  .home-scene {
+    height: min(58svh, 560px);
+    margin: 0;
+  }
+  .home-text h1 {
+    font-size: clamp(38px, 7svh, 60px);
+  }
+  .trip {
+    max-width: 1240px;
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 600px);
+    gap: 64px;
+    padding-inline: 48px;
+  }
+  .trip-head {
+    position: sticky;
+    top: 0;
+    height: calc(100svh - 90px);
+    display: grid;
+    align-content: center;
+  }
+  .trip-scene {
+    height: min(46svh, 440px);
+    margin: 0;
+  }
+  .trip-title h1 {
+    font-size: clamp(36px, 6.5svh, 52px);
+  }
+  .trip > [data-quiet] {
+    padding-top: 64px;
+  }
+  .trip-view {
+    align-content: start;
+  }
+}
+
+/* Four pages and the add button have to fit on a phone. */
+@media (max-width: 430px) {
+  .t-dock-nav button {
+    padding-inline: 0;
+    font-size: 15px;
+  }
+}

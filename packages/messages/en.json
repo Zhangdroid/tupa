@@ -1,0 +1,58 @@
+{
+  "common": {
+    "save": "Save",
+    "done": "Done",
+    "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteHold": "Hold to delete",
+    "undo": "Undo",
+    "add": "Add",
+    "more": "More",
+    "optional": "Optional",
+    "deleted": "Deleted",
+    "saved": "Saved",
+    "saveFailed": "That didn’t save. Your entries are still here, so please try again.",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday",
+    "saving": "Saving"
+  },
+  "sync": {
+    "synced": "Synced",
+    "syncing": "Syncing",
+    "offline": "Offline. Changes are saved on this device",
+    "blocked": "Some changes couldn’t sync. They are kept on this device",
+    "signed-out": "Sign in again to sync. Changes are kept on this device",
+    "demo": "Sample data. Changes here aren’t kept",
+    "pending": "{count, plural, one {# change} other {# changes}} waiting to sync",
+    "now": "Sync now"
+  },
+  "settings": {
+    "title": "Settings",
+    "account": "Account",
+    "general": "General",
+    "language": "Language",
+    "appearance": "Appearance",
+    "system": "Auto",
+    "light": "Light",
+    "dark": "Dark",
+    "sync": "Sync"
+  },
+  "front": {
+    "next": "Continue",
+    "start": "Start",
+    "samples": "Look at samples first"
+  },
+  "session": {
+    "demo": "You’re looking at samples",
+    "demoBody": "Sign in to keep trips on your own server.",
+    "leaveDemo": "Sign in",
+    "storage": "This browser can’t keep data on this device",
+    "storageBody": "It may be a private window or an old version. Try another window.",
+    "reload": "Reload",
+    "back": "Back"
+  }
+}

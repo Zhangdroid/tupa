@@ -2,8 +2,8 @@
 import SwiftUI
 
 public enum TupaTokens {
-  /// Family name inside the original font file, which an app has to bundle.
-  public static let fontFamily = "WenYuan Rounded SC VF"
+  /// Family name inside design/fonts/TupaRounded.ttf, which an app has to bundle.
+  public static let fontFamily = "Tupa Rounded"
 
   /// Colors as AARRGGBB, one value for light mode and one for dark mode.
   public struct Pair: Sendable {

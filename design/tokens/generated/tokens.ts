@@ -60,7 +60,7 @@ export const tokens = {
   },
   "font": {
     "family": "WenYuan Rounded SC",
-    "file": "WenYuan Rounded SC VF",
+    "native": "Tupa Rounded",
     "fallback": [
       "PingFang SC",
       "Noto Sans SC",

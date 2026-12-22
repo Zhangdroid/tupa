@@ -1,0 +1,98 @@
+import { PageFooter, SignInScreen } from '@tupa/account/react';
+import { Button } from '@tupa/controls';
+import { useLanguageChoice, useLocale, useTranslations, type Language } from '../i18n';
+import type { SceneName } from '@tupa/scenes';
+import { useState, type ReactNode } from 'react';
+import { SceneSlot, useSceneSwipe } from '../scene';
+import { useSession } from '../session';
+
+export interface WelcomePage {
+  scene: SceneName;
+  title: string;
+  body: string;
+}
+
+/** What the app is for, then the sign-in. One picture changes shape between the pages. */
+export function Welcome({
+  pages,
+  signInScene,
+}: {
+  pages: readonly WelcomePage[];
+  signInScene: SceneName;
+}) {
+  const t = useTranslations('front');
+  const tSession = useTranslations('session');
+  const { app, setDemo } = useSession();
+  const scenes = pages.map((one) => one.scene);
+  const [index, setIndex] = useState(0);
+  const [signingIn, setSigningIn] = useState(false);
+  const swipe = useSceneSwipe(scenes, index, setIndex);
+  const last = index === pages.length - 1;
+  const page = pages[index]!;
+  if (signingIn)
+    return (
+      <Frame
+        action={
+          <Button variant="ghost" onClick={() => setSigningIn(false)}>
+            {tSession('back')}
+          </Button>
+        }
+      >
+        <div className="a-sign-in">
+          <SceneSlot scene={signInScene} className="a-sign-in-scene" />
+          <SignInScreen app={app.name} />
+        </div>
+      </Frame>
+    );
+  return (
+    <Frame>
+      <div className="a-welcome">
+        <SceneSlot scene={page.scene} className="a-welcome-scene" {...swipe} />
+        <div className="a-welcome-text" data-quiet>
+          <div key={index} className="arrive">
+            <h1>{page.title}</h1>
+            <p>{page.body}</p>
+          </div>
+          <div className="a-dots" aria-hidden="true">
+            {pages.map((one) => (
+              <i key={one.scene} data-on={one === page || undefined} />
+            ))}
+          </div>
+          <div className="a-welcome-actions">
+            <Button
+              variant="primary"
+              onClick={() => (last ? setSigningIn(true) : setIndex(index + 1))}
+            >
+              {last ? t('start') : t('next')}
+            </Button>
+            <Button variant="ghost" onClick={() => setDemo(true)}>
+              {t('samples')}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/** Where this app is served. Its icon is in `public/icon.svg`. */
+const base = import.meta.env.BASE_URL;
+
+/** The name of the app above, and which server this is below. */
+function Frame({ action, children }: { action?: ReactNode; children: ReactNode }) {
+  const { choose } = useLanguageChoice();
+  const { app } = useSession();
+  return (
+    <div className="a-front">
+      <header className="ta-brand">
+        <a href={base}>
+          <img src={`${base}icon.svg`} alt="" width="40" height="40" />
+          <span>{app.name}</span>
+        </a>
+        {action}
+      </header>
+      {children}
+      <PageFooter language={useLocale() as Language} onLanguageChange={choose} online />
+    </div>
+  );
+}

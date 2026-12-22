@@ -22,7 +22,8 @@
     @State private var scanning = false
     @FocusState private var focus: Field?
 
-    /// `guide` explains how to set up a server, for people who have none.
+    /// `guide` explains how to set up a server, for people who have none. The view has no background,
+    /// so artwork can also stand behind it.
     public init(
       app: String,
       guide: URL = URL(string: "https://github.com/Zhangdroid/tupa#run-it")!,
@@ -55,7 +56,6 @@
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
       }
-      .background(Color(TupaTokens.ColorValue.page).ignoresSafeArea())
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: step)
       .onDisappear { work?.cancel() }
       .fullScreenCover(isPresented: $scanning) {

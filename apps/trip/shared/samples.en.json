@@ -1,0 +1,278 @@
+[
+  {
+    "title": "Seven days in Kyoto",
+    "destination": "Kyoto, Japan",
+    "scene": "tower",
+    "timeZone": "Asia/Tokyo",
+    "currency": "JPY",
+    "budgetMinor": 480000,
+    "starts": -1,
+    "length": 7,
+    "people": ["Me", "Mia", "Theo"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "14:20",
+        "endTime": "15:40",
+        "kind": "train",
+        "title": "Kansai Airport to Kyoto",
+        "place": "Haruka Express",
+        "notes": "Reserved seats, car 4"
+      },
+      {
+        "day": 0,
+        "time": "16:30",
+        "kind": "stay",
+        "title": "Check in at the townhouse",
+        "place": "Higashiyama, near Gion",
+        "notes": "Self check-in. The code is in the email."
+      },
+      {
+        "day": 0,
+        "time": "19:00",
+        "endTime": "20:30",
+        "kind": "meal",
+        "title": "Dinner by Nishiki Market",
+        "place": "Nishiki Market"
+      },
+      {
+        "day": 1,
+        "time": "06:30",
+        "endTime": "09:00",
+        "kind": "activity",
+        "title": "Fushimi Inari",
+        "place": "Fukakusa, Fushimi",
+        "notes": "Quietest at dawn. The city opens up at Yotsutsuji."
+      },
+      {
+        "day": 1,
+        "time": "10:00",
+        "endTime": "11:00",
+        "kind": "meal",
+        "title": "Coffee by the Kamo River",
+        "place": "Near Sanjo Bridge"
+      },
+      {
+        "day": 1,
+        "time": "14:00",
+        "endTime": "16:00",
+        "kind": "activity",
+        "title": "Kiyomizu-dera",
+        "place": "Higashiyama"
+      },
+      {
+        "day": 1,
+        "time": "18:30",
+        "endTime": "20:00",
+        "kind": "meal",
+        "title": "Dinner in Pontocho",
+        "place": "Pontocho Alley"
+      },
+      {
+        "day": 1,
+        "kind": "activity",
+        "title": "Pick gifts for home",
+        "place": "Shijo Street"
+      },
+      {
+        "day": 2,
+        "time": "08:00",
+        "endTime": "09:30",
+        "kind": "activity",
+        "title": "Arashiyama bamboo grove",
+        "place": "Saga, Ukyo"
+      },
+      {
+        "day": 2,
+        "time": "10:30",
+        "endTime": "12:00",
+        "kind": "activity",
+        "title": "Tenryu-ji garden",
+        "place": "Saga, Ukyo"
+      },
+      {
+        "day": 2,
+        "time": "12:30",
+        "endTime": "13:30",
+        "kind": "meal",
+        "title": "Yudofu lunch",
+        "place": "Sagano"
+      },
+      {
+        "day": 3,
+        "time": "09:30",
+        "endTime": "11:00",
+        "kind": "activity",
+        "title": "Kinkaku-ji",
+        "place": "Kita"
+      },
+      {
+        "day": 3,
+        "time": "13:00",
+        "endTime": "14:30",
+        "kind": "activity",
+        "title": "Ryoan-ji rock garden",
+        "place": "Ukyo"
+      },
+      {
+        "day": 4,
+        "time": "09:15",
+        "endTime": "10:00",
+        "kind": "train",
+        "title": "To Nara",
+        "place": "Kintetsu Kyoto Station"
+      },
+      {
+        "day": 4,
+        "time": "10:30",
+        "endTime": "13:00",
+        "kind": "activity",
+        "title": "Nara Park and Todai-ji",
+        "place": "Nara"
+      },
+      {
+        "day": 6,
+        "time": "11:00",
+        "kind": "stay",
+        "title": "Check out",
+        "place": "Higashiyama, near Gion"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "Walk the Philosopher’s Path",
+        "notes": "Head south from Ginkaku-ji"
+      },
+      {
+        "kind": "meal",
+        "name": "Tea at Ippodo"
+      },
+      {
+        "kind": "activity",
+        "name": "Kifune Shrine",
+        "notes": "Best once the lanterns are lit"
+      },
+      {
+        "kind": "activity",
+        "name": "Try a public bath"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Buy transit cards",
+        "done": true
+      },
+      {
+        "title": "Reserve Saiho-ji",
+        "done": false
+      },
+      {
+        "title": "Pack a plug adapter",
+        "done": false
+      }
+    ],
+    "purchases": [
+      {
+        "day": 0,
+        "title": "Haruka tickets",
+        "minor": 6600,
+        "payer": 0,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 0,
+        "title": "Nishiki dinner",
+        "minor": 9840,
+        "payer": 1,
+        "sharedBy": [0, 1, 2]
+      },
+      {
+        "day": 1,
+        "title": "Kamo River coffee",
+        "minor": 2150,
+        "payer": 2,
+        "sharedBy": [0, 2]
+      }
+    ]
+  },
+  {
+    "title": "Spring in Lisbon",
+    "destination": "Lisbon, Portugal",
+    "scene": "bridge",
+    "timeZone": "Europe/Lisbon",
+    "currency": "EUR",
+    "budgetMinor": 240000,
+    "starts": 38,
+    "length": 6,
+    "people": ["Me", "Mia"],
+    "plans": [
+      {
+        "day": 0,
+        "time": "15:00",
+        "kind": "stay",
+        "title": "Check in at Alfama",
+        "place": "Alfama"
+      },
+      {
+        "day": 1,
+        "time": "10:00",
+        "endTime": "11:30",
+        "kind": "activity",
+        "title": "Ride tram 28",
+        "place": "Martim Moniz"
+      },
+      {
+        "day": 1,
+        "time": "16:00",
+        "endTime": "18:00",
+        "kind": "activity",
+        "title": "Belém Tower",
+        "place": "Belém"
+      },
+      {
+        "day": 2,
+        "time": "09:30",
+        "endTime": "17:00",
+        "kind": "activity",
+        "title": "A day in Sintra",
+        "place": "Sintra"
+      }
+    ],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "Sunset at Cabo da Roca"
+      },
+      {
+        "kind": "meal",
+        "name": "Pastéis de Belém"
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Book Sintra tickets",
+        "done": false
+      }
+    ]
+  },
+  {
+    "title": "Marrakesh",
+    "destination": "Morocco",
+    "scene": "arch",
+    "timeZone": "Africa/Casablanca",
+    "currency": "MAD",
+    "people": ["Me"],
+    "ideas": [
+      {
+        "kind": "activity",
+        "name": "Majorelle Garden",
+        "notes": "Book online in advance"
+      },
+      {
+        "kind": "stay",
+        "name": "One night in a riad in the medina"
+      }
+    ]
+  }
+]

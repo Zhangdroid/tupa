@@ -1,0 +1,249 @@
+import type { Payload } from '@tupa/schemas';
+import { contributions, equalShares } from '@tupa/schemas/finance';
+import type { ItineraryDetails, TripDetails } from '@tupa/schemas/trip';
+import type { RecordStore } from '@tupa/app-web/records';
+import type { IdeaRecord, PurchaseRecord, StopKind, StopRecord, TripView } from './model';
+import type { Transfer } from './money';
+import { addDays, daysBetween, localClock, toInstant } from './time';
+
+const booked = new Set<StopKind>(['stay', 'flight', 'train']);
+/** `undefined` fields are not valid JSON, so leave them out. */
+const compact = <T extends object>(value: T) =>
+  Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined && v !== '')) as {
+    [K in keyof T]: Exclude<T[K], undefined>;
+  };
+
+export interface TripInput {
+  title: string;
+  details: { [K in keyof TripDetails]?: TripDetails[K] | undefined };
+  scene: string;
+  people: string[];
+}
+
+export async function createTrip(store: RecordStore, input: TripInput) {
+  return store.createZone(
+    'Trip',
+    {
+      type: 'tupa.trip',
+      payload: { title: input.title.trim(), scene: input.scene, tripV1: compact(input.details) },
+    },
+    input.people.map((name) => ({ type: 'tupa.participant', payload: { name: name.trim() } })),
+  );
+}
+
+/**
+ * Edit the trip itself. Moving the start moves every plan with it, because people shift a whole
+ * trip far more often than they shorten its beginning.
+ */
+export async function updateTrip(
+  store: RecordStore,
+  trip: TripView,
+  input: Pick<TripInput, 'title' | 'details' | 'scene'>,
+  { movePlans = true } = {},
+) {
+  const details = compact({ ...trip.details, ...input.details });
+  const from = trip.details.startDay;
+  const shift = movePlans && from && details.startDay ? daysBetween(from, details.startDay) : 0;
+  await store.write(trip.zoneId, [
+    {
+      kind: 'update',
+      id: trip.record.id,
+      patch: { title: input.title.trim(), scene: input.scene, tripV1: details },
+    },
+    ...(shift
+      ? trip.days.flatMap(({ stops }) =>
+          stops.map(({ record }) => ({
+            kind: 'update' as const,
+            id: record.id,
+            patch: shiftStop(record, shift),
+          })),
+        )
+      : []),
+  ]);
+}
+
+/** Keep the wall clock, not the elapsed hours, when a plan crosses a clock change. */
+function shiftStop({ payload }: StopRecord, days: number) {
+  const move = (instant: string, timeZone: string) => {
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(instant));
+    return toInstant(addDays(day, days), localClock(instant, timeZone), timeZone);
+  };
+  const { timeZone, endTimeZone } = payload.itineraryV1;
+  return compact({
+    start: move(payload.start, timeZone),
+    end: payload.end && move(payload.end, endTimeZone ?? timeZone),
+  });
+}
+
+/**
+ * Removes the trip. Returns how to bring it all back. Money keeps its history: the server refuses
+ * to delete a payment, the expense it settled, or a person in that expense. Those stay behind
+ * unseen, because nothing shows them without the trip.
+ */
+export async function removeTrip(store: RecordStore, trip: TripView) {
+  const kept = trip.purchases.filter((purchase) => purchase.locked);
+  const needed = new Set(
+    kept.flatMap(({ payload: { purchase } }) =>
+      [...contributions(purchase), ...purchase.shares].map((row) => row.participant),
+    ),
+  );
+  // Expenses go before the people in them. The trip itself goes last, so an interruption leaves
+  // something to delete again.
+  const ids = [
+    ...trip.purchases.filter((purchase) => !purchase.locked),
+    ...trip.days.flatMap(({ stops }) => stops.map((stop) => stop.record)),
+    ...trip.ideas,
+    ...trip.tasks,
+    ...trip.people.filter((person) => !needed.has(person.id)),
+    trip.record,
+  ].map((record) => record.id);
+  await store.write(
+    trip.zoneId,
+    ids.map((id) => ({ kind: 'remove', id })),
+  );
+  return () =>
+    store.write(
+      trip.zoneId,
+      ids.toReversed().map((id) => ({ kind: 'restore', id })),
+    );
+}
+
+export interface StopInput {
+  title: string;
+  kind: StopKind;
+  /** No day keeps it as an idea. */
+  day: string | undefined;
+  /** No time means some time that day. */
+  time: string | undefined;
+  endTime?: string | undefined;
+  /** For a stay or an overnight journey. */
+  endDay?: string | undefined;
+  place?: string | undefined;
+  notes?: string | undefined;
+}
+
+type Previous = { idea?: IdeaRecord; stop?: StopRecord };
+
+function stopPayload(input: StopInput & { day: string }, timeZone: string, before?: StopRecord) {
+  const itineraryV1 = compact({
+    ...before?.payload.itineraryV1,
+    kind: input.kind,
+    timeZone: before?.payload.itineraryV1.timeZone ?? timeZone,
+    place: input.place?.trim(),
+    notes: input.notes?.trim(),
+  }) as ItineraryDetails;
+  const start = toInstant(input.day, input.time ?? '12:00', itineraryV1.timeZone);
+  let end: string | undefined;
+  if (input.time && input.endTime) {
+    const endZone = itineraryV1.endTimeZone ?? itineraryV1.timeZone;
+    end = toInstant(input.endDay ?? input.day, input.endTime, endZone);
+    // Dinner from 22:00 to 00:30 ends the next day.
+    if (Date.parse(end) < Date.parse(start) && !input.endDay)
+      end = toInstant(addDays(input.day, 1), input.endTime, endZone);
+  }
+  return compact({
+    title: input.title.trim(),
+    start,
+    end,
+    itineraryV1,
+    anytime: input.time ? undefined : true,
+  }) as Payload;
+}
+
+/** Save a plan or an idea. Giving an idea a day turns it into a plan, and the other way round. */
+export async function saveStop(
+  store: RecordStore,
+  trip: Pick<TripView, 'zoneId' | 'timeZone'>,
+  input: StopInput,
+  { idea, stop }: Previous = {},
+) {
+  const { day } = input;
+  if (day === undefined) {
+    const payload = compact({
+      name: input.title.trim(),
+      kind: input.kind,
+      notes: [input.place, input.notes].filter(Boolean).join('\n'),
+    });
+    await store.write(
+      trip.zoneId,
+      idea
+        ? [
+            {
+              kind: 'update',
+              id: idea.id,
+              patch: payload,
+              ...(payload.notes || !idea.payload.notes ? {} : { unset: ['notes'] }),
+            },
+          ]
+        : [
+            { kind: 'create', type: 'tupa.place', payload },
+            ...(stop ? [{ kind: 'remove' as const, id: stop.id }] : []),
+          ],
+    );
+    return;
+  }
+  const payload = stopPayload({ ...input, day }, trip.timeZone, stop);
+  if (stop) {
+    const unset = (['end', 'anytime'] as const).filter(
+      (key) => stop.payload[key] !== undefined && payload[key] === undefined,
+    );
+    await store.write(trip.zoneId, [{ kind: 'update', id: stop.id, patch: payload, unset }]);
+    return;
+  }
+  await store.write(trip.zoneId, [
+    { kind: 'create', type: booked.has(input.kind) ? 'tupa.booking' : 'tupa.event', payload },
+    ...(idea ? [{ kind: 'remove' as const, id: idea.id }] : []),
+  ]);
+}
+
+export interface PurchaseInput {
+  title: string;
+  minor: number;
+  currency: string;
+  day: string;
+  payer: string;
+  sharedBy: string[];
+}
+
+export async function savePurchase(
+  store: RecordStore,
+  zoneId: string,
+  input: PurchaseInput,
+  before?: PurchaseRecord,
+) {
+  const known = before?.payload.purchase;
+  // The form offers equal shares only. Another app may have split it differently, so keep its split
+  // unless something that affects it changed.
+  const sameSplit =
+    known?.totalMinor === input.minor &&
+    (known.payers || known.payer === input.payer) &&
+    known.shares.length === input.sharedBy.length &&
+    known.shares.every((share) => input.sharedBy.includes(share.participant));
+  const purchase = compact({
+    title: input.title.trim(),
+    day: input.day,
+    currency: input.currency,
+    totalMinor: input.minor,
+    ...(sameSplit
+      ? { payer: known.payer, payers: known.payers, shares: known.shares }
+      : { payer: input.payer, shares: equalShares(input.minor, input.sharedBy) }),
+  });
+  await store.write(
+    zoneId,
+    before
+      ? [{ kind: 'update', id: before.id, patch: { purchase } }]
+      : [{ kind: 'create', type: 'tupa.purchase', payload: { purchase } }],
+  );
+}
+
+/** Record a transfer that has already happened. */
+export async function settle(store: RecordStore, zoneId: string, transfer: Transfer, day: string) {
+  await store.write(
+    zoneId,
+    transfer.repayments.map((repayment) => ({
+      kind: 'create',
+      type: 'tupa.repayment',
+      payload: { repayment: { ...repayment, day } },
+    })),
+  );
+}

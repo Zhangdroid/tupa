@@ -1,0 +1,119 @@
+import { DatabaseSync } from 'node:sqlite';
+import { describe, expect, it } from 'vite-plus/test';
+import { TupaClient } from '@tupa/sdk';
+import { sqliteDriver } from '@tupa/sdk/offline';
+import { fixture } from '../../../../server/runtime/test-installation';
+import { memoryStore } from './memory';
+import { replicaStore } from './replica';
+import type { RecordStore } from './types';
+
+const header = { type: 'tupa.trip', payload: { title: 'Kyoto' } };
+const titles = (store: RecordStore) =>
+  store
+    .getSnapshot()
+    .records.map((r) => (typeof r.payload.title === 'string' ? r.payload.title : ''))
+    .sort((a, b) => a.localeCompare(b));
+
+async function replica() {
+  const { platform, client, transport } = await fixture();
+  let online = true;
+  const flaky: typeof fetch = (url, init) =>
+    online ? transport(url, init) : Promise.reject(new TypeError('Failed to fetch'));
+  const account = { origin: platform.origin, accountId: (await client.account()).id };
+  const device = (db = sqliteDriver(new DatabaseSync(':memory:'))) =>
+    replicaStore({
+      db,
+      client: new TupaClient(platform.origin, client.credentials, flaky),
+      account,
+      directory: 'tupa.trip',
+      interval: 0,
+    });
+  return { device, connect: (value: boolean) => (online = value) };
+}
+
+describe.each([
+  ['memory', async () => memoryStore()],
+  ['replica', async () => (await replica()).device()],
+])('%s store', (_name, open) => {
+  it('creates, edits, deletes and restores', async () => {
+    const store = await open();
+    let changes = 0;
+    store.subscribe(() => changes++);
+    const { zoneId, id } = await store.createZone('Trip', header, [
+      { type: 'tupa.participant', payload: { name: 'Lin' } },
+    ]);
+    const [task] = await store.write(zoneId, [
+      { kind: 'create', type: 'tupa.task', payload: { title: 'Pack', done: false } },
+      { kind: 'update', id, patch: { title: 'Kyoto in spring' } },
+    ]);
+    expect(titles(store)).toEqual(['', 'Kyoto in spring', 'Pack']);
+    await store.write(zoneId, [{ kind: 'remove', id: task! }]);
+    expect(titles(store)).toEqual(['', 'Kyoto in spring']);
+    await store.write(zoneId, [{ kind: 'restore', id: task! }]);
+    expect(titles(store)).toContain('Pack');
+    expect(changes).toBeGreaterThanOrEqual(4);
+    await store.close();
+  });
+
+  it('rejects an invalid record and keeps the last good state', async () => {
+    const store = await open();
+    const { zoneId } = await store.createZone('Trip', header);
+    await expect(
+      store.write(zoneId, [{ kind: 'create', type: 'tupa.task', payload: { title: '' } }]),
+    ).rejects.toThrow();
+    expect(titles(store)).toEqual(['Kyoto']);
+    await store.close();
+  });
+});
+
+describe('replica store', () => {
+  it('keeps edits made offline and delivers them to another device', async () => {
+    const { device, connect } = await replica();
+    const phone = device();
+    const laptop = device();
+    connect(false);
+    const { zoneId } = await phone.createZone('Trip', header);
+    await phone.sync();
+    expect(phone.getSnapshot()).toMatchObject({ sync: 'offline' });
+    expect(phone.getSnapshot().pending).toBeGreaterThan(0);
+
+    connect(true);
+    await phone.sync();
+    expect(phone.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
+    await laptop.sync();
+    expect(titles(laptop)).toEqual(['Kyoto']);
+
+    await laptop.write(zoneId, [{ kind: 'create', type: 'tupa.task', payload: { title: 'Pack' } }]);
+    await laptop.sync();
+    await phone.sync();
+    expect(titles(phone)).toEqual(['Kyoto', 'Pack']);
+    await Promise.all([phone.close(), laptop.close()]);
+  });
+
+  it('reopens unsent edits after a restart', async () => {
+    const { device, connect } = await replica();
+    const db = sqliteDriver(new DatabaseSync(':memory:'));
+    connect(false);
+    const first = device(db);
+    await first.createZone('Trip', header);
+    await first.close();
+    const second = device(db);
+    expect(titles(second)).toEqual(['Kyoto']);
+    expect(second.getSnapshot().pending).toBeGreaterThan(0);
+    await second.close();
+  });
+
+  it('does not notify screens when a poll finds nothing new', async () => {
+    const { device } = await replica();
+    const store = device();
+    await store.createZone('Trip', header);
+    await store.sync();
+    let changes = 0;
+    store.subscribe(() => changes++);
+    const before = store.getSnapshot();
+    await store.sync();
+    expect(changes).toBe(0);
+    expect(store.getSnapshot()).toBe(before);
+    await store.close();
+  });
+});

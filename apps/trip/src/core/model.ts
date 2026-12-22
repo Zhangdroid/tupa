@@ -1,0 +1,175 @@
+import type { CloudRecord } from '@tupa/schemas';
+import type { Purchase, Repayment, Reversal } from '@tupa/schemas/finance';
+import { localDay, type ItineraryDetails, type TripDetails } from '@tupa/schemas/trip';
+import { dayRange, daysBetween, deviceZone, today } from './time';
+
+type Typed<P> = Omit<CloudRecord, 'payload'> & { payload: P };
+
+export const stopKinds = ['activity', 'meal', 'stay', 'flight', 'train', 'transport'] as const;
+export type StopKind = (typeof stopKinds)[number];
+
+export type TripRecord = Typed<{ title: string; tripV1?: TripDetails; scene?: string }>;
+export type StopRecord = Typed<{
+  title: string;
+  start: string;
+  end?: string;
+  itineraryV1: ItineraryDetails;
+  /** The day is decided and the time is not. `start` then holds noon. */
+  anytime?: boolean;
+}>;
+/** Somewhere to go or something to do without a day yet. */
+export type IdeaRecord = Typed<{ name: string; kind?: string; notes?: string }>;
+export type PersonRecord = Typed<{ name: string }>;
+export type TaskRecord = Typed<{ title: string; done?: boolean }>;
+/** `locked` once a payment for it was recorded. The server then refuses any change to it. */
+export type PurchaseRecord = Typed<{ purchase: Purchase }> & { locked: boolean };
+
+export type Phase =
+  | { kind: 'undated' }
+  | { kind: 'upcoming'; days: number }
+  | { kind: 'now'; day: number; of: number }
+  | { kind: 'past' };
+
+export interface TripSummary {
+  record: TripRecord;
+  zoneId: string;
+  title: string;
+  details: TripDetails;
+  timeZone: string;
+  phase: Phase;
+  people: PersonRecord[];
+}
+
+export interface Stop {
+  record: StopRecord;
+  day: string;
+  endDay: string | undefined;
+}
+
+export interface TripView extends TripSummary {
+  /** Every day of the trip, plus any day outside its dates that has something on it. */
+  days: { day: string; stops: Stop[] }[];
+  ideas: IdeaRecord[];
+  tasks: TaskRecord[];
+  purchases: PurchaseRecord[];
+  repayments: (Typed<{ repayment: Repayment }> & { reversed: boolean })[];
+  next: Stop | undefined;
+}
+
+export const kindOf = (kind: string | undefined): StopKind =>
+  stopKinds.find((known) => known === kind) ?? 'activity';
+
+function phaseOf({ startDay, endDay }: TripDetails, now: string): Phase {
+  if (!startDay) return { kind: 'undated' };
+  const last = endDay ?? startDay;
+  if (now < startDay) return { kind: 'upcoming', days: daysBetween(now, startDay) };
+  if (now > last) return { kind: 'past' };
+  return { kind: 'now', day: daysBetween(startDay, now) + 1, of: daysBetween(startDay, last) + 1 };
+}
+
+const byCreation = (a: CloudRecord, b: CloudRecord) =>
+  a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
+
+function summarize(record: TripRecord, zone: readonly CloudRecord[], now: Date): TripSummary {
+  const details = record.payload.tripV1 ?? {};
+  const timeZone = details.timeZone ?? deviceZone();
+  return {
+    record,
+    zoneId: record.zoneId,
+    title: record.payload.title,
+    details,
+    timeZone,
+    phase: phaseOf(details, today(timeZone, now)),
+    // The first one made the trip.
+    people: zone
+      .filter((r) => r.type === 'tupa.participant')
+      .sort(byCreation) as unknown as PersonRecord[],
+  };
+}
+
+function byZone(records: readonly CloudRecord[]) {
+  return Map.groupBy(records, (record) => record.zoneId);
+}
+
+const rank = { now: 0, upcoming: 1, undated: 2, past: 3 };
+
+/** Current trip first, then the nearest one ahead, then those without dates, then the most recent. */
+export function readTrips(records: readonly CloudRecord[], now = new Date()): TripSummary[] {
+  const zones = byZone(records);
+  return records
+    .filter((record) => record.type === 'tupa.trip')
+    .map((record) => summarize(record as unknown as TripRecord, zones.get(record.zoneId)!, now))
+    .sort((a, b) => {
+      if (a.phase.kind !== b.phase.kind) return rank[a.phase.kind] - rank[b.phase.kind];
+      const [x, y] = [a.details.startDay ?? '', b.details.startDay ?? ''];
+      return (
+        (a.phase.kind === 'past' ? y.localeCompare(x) : x.localeCompare(y)) ||
+        byCreation(a.record as unknown as CloudRecord, b.record as unknown as CloudRecord)
+      );
+    });
+}
+
+export function readTrip(
+  records: readonly CloudRecord[],
+  tripId: string,
+  now = new Date(),
+): TripView | undefined {
+  const header = records.find((record) => record.id === tripId && record.type === 'tupa.trip');
+  if (!header) return undefined;
+  const zone = records.filter((record) => record.zoneId === header.zoneId);
+  const of = <T>(type: string) =>
+    zone.filter((record) => record.type === type).sort(byCreation) as unknown as T[];
+  const summary = summarize(header as unknown as TripRecord, zone, now);
+
+  const stops = [...of<StopRecord>('tupa.event'), ...of<StopRecord>('tupa.booking')]
+    .filter((record) => record.payload.start && record.payload.itineraryV1)
+    .map((record): Stop => {
+      const { start, end, itineraryV1 } = record.payload;
+      return {
+        record,
+        day: localDay(start, itineraryV1.timeZone),
+        endDay: end ? localDay(end, itineraryV1.endTimeZone ?? itineraryV1.timeZone) : undefined,
+      };
+    })
+    .sort((a, b) => Date.parse(a.record.payload.start) - Date.parse(b.record.payload.start));
+
+  const { startDay, endDay } = summary.details;
+  const days = new Set(startDay ? dayRange(startDay, endDay ?? startDay) : []);
+  for (const stop of stops) days.add(stop.day);
+
+  const reversed = new Set(
+    of<Typed<{ reversal: Reversal }>>('tupa.repaymentReversal').map(
+      (record) => record.payload.reversal.repaymentId,
+    ),
+  );
+  const repayments = of<Typed<{ repayment: Repayment }>>('tupa.repayment');
+  const settled = new Set(repayments.map((record) => record.payload.repayment.purchaseId));
+  return {
+    ...summary,
+    days: [...days]
+      .sort()
+      .map((day) => ({ day, stops: stops.filter((stop) => stop.day === day).sort(anytimeLast) })),
+    ideas: of('tupa.place'),
+    tasks: of('tupa.task'),
+    purchases: of<Typed<{ purchase: Purchase }>>('tupa.purchase')
+      .sort((a, b) => b.payload.purchase.day.localeCompare(a.payload.purchase.day))
+      .map((record) => ({ ...record, locked: settled.has(record.id) })),
+    repayments: repayments.map((record) => ({
+      ...record,
+      reversed: reversed.has(record.id),
+    })),
+    next: stops.find(
+      ({ record: { payload } }) =>
+        !payload.anytime && Date.parse(payload.end ?? payload.start) >= now.getTime(),
+    ),
+  };
+}
+
+const anytimeLast = (a: Stop, b: Stop) =>
+  Number(a.record.payload.anytime ?? false) - Number(b.record.payload.anytime ?? false);
+
+/** The day to show when a trip opens: today during the trip, otherwise its first day. */
+export function openingDay(trip: TripView, now = new Date()) {
+  const current = today(trip.timeZone, now);
+  return trip.days.find(({ day }) => day === current)?.day ?? trip.days[0]?.day;
+}

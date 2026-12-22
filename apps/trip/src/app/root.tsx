@@ -1,0 +1,82 @@
+import { Stage } from '@tupa/controls';
+import { LanguageProvider, useTranslations, type MessageLoaders } from '@tupa/app-web/i18n';
+import { useSnapshot } from '@tupa/app-web/records';
+import { useAppearance } from '@tupa/app-web/settings';
+import { palettes } from '@tupa/scenes';
+import type { ReactNode } from 'react';
+import { addSamples } from '../core/samples';
+import { FormsProvider } from '../forms/sheets';
+import { AppDock } from './dock';
+import { Empty } from '@tupa/app-web/parts';
+import { SceneCanvas, SceneProvider } from '@tupa/app-web/scene';
+import { type AppInfo, SessionProvider, useSession } from '@tupa/app-web/session';
+import { Welcome } from '@tupa/app-web/front';
+
+type Module = Promise<{ default: Record<string, unknown> }>;
+const both = async (shared: Module, own: Module) => ({
+  ...(await shared).default,
+  ...(await own).default,
+});
+const messages: MessageLoaders = {
+  'zh-Hans': () =>
+    both(import('@tupa/messages/zh-Hans'), import('../../shared/messages/zh-Hans.json')),
+  en: () => both(import('@tupa/messages/en'), import('../../shared/messages/en.json')),
+};
+
+const app: AppInfo = { name: 'Trip', directory: 'tupa.trip', addSamples };
+
+export function App({ children }: { children: ReactNode }) {
+  useAppearance();
+  return (
+    <LanguageProvider loaders={messages}>
+      <SessionProvider app={app}>
+        <SceneProvider>
+          <FormsProvider>
+            <Frame>{children}</Frame>
+          </FormsProvider>
+        </SceneProvider>
+      </SessionProvider>
+    </LanguageProvider>
+  );
+}
+
+function Frame({ children }: { children: ReactNode }) {
+  const { phase } = useSession();
+  return (
+    <Stage dock={phase === 'open' && <AppDock />}>
+      <SceneCanvas palette={palettes.dusk} />
+      {phase === 'welcome' && <Intro />}
+      {phase === 'open' && <WhenReady>{children}</WhenReady>}
+    </Stage>
+  );
+}
+
+function Intro() {
+  const t = useTranslations('intro');
+  return (
+    <Welcome
+      signInScene="tower"
+      pages={[
+        { scene: 'arch', title: t('one.title'), body: t('one.body') },
+        { scene: 'bridge', title: t('two.title'), body: t('two.body') },
+        { scene: 'mountain', title: t('three.title'), body: t('three.body') },
+      ]}
+    />
+  );
+}
+
+/** Screens show only once the first read has finished, so an empty list is never a false one. */
+function WhenReady({ children }: { children: ReactNode }) {
+  const { ready, failed } = useSnapshot();
+  const t = useTranslations('session');
+  if (failed)
+    return (
+      <Empty
+        title={t('storage')}
+        body={t('storageBody')}
+        action={t('reload')}
+        onAction={() => location.reload()}
+      />
+    );
+  return ready ? children : null;
+}

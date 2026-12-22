@@ -1,0 +1,260 @@
+import Foundation
+import TupaRecords
+
+public enum StopKind: String, CaseIterable, Codable, Sendable {
+  case activity, meal, stay, flight, train, transport
+  /// Another app may have written a kind that Trip does not know.
+  init(known: String?) { self = known.flatMap(Self.init) ?? .activity }
+}
+
+public enum SceneChoice: String, CaseIterable, Codable, Sendable {
+  case arch, tower, bridge, mountain, coast, city
+}
+
+public enum Phase: Hashable, Sendable {
+  case now(day: Int, of: Int)
+  case upcoming(days: Int)
+  case undated
+  case past
+  var rank: Int {
+    switch self {
+    case .now: 0
+    case .upcoming: 1
+    case .undated: 2
+    case .past: 3
+    }
+  }
+}
+
+public struct Person: Hashable, Sendable, Identifiable {
+  public let id: String
+  public let name: String
+}
+
+public struct TripDetails: Hashable, Sendable {
+  public var destination: String?
+  public var startDay: Day?
+  public var endDay: Day?
+  public var timeZone: String?
+  public var currency: String?
+  public var budgetMinor: Int?
+
+  public init() {}
+  init(_ payload: Payload) {
+    destination = payload["destination"]?.string
+    startDay = payload["startDay"]?.string
+    endDay = payload["endDay"]?.string
+    timeZone = payload["timeZone"]?.string
+    currency = payload["currency"]?.string
+    budgetMinor = payload["budgetMinor"]?.int
+  }
+  var payload: [String: JSON?] {
+    [
+      "destination": destination.map(JSON.string), "startDay": startDay.map(JSON.string),
+      "endDay": endDay.map(JSON.string), "timeZone": timeZone.map(JSON.string),
+      "currency": currency.map(JSON.string), "budgetMinor": budgetMinor.map(JSON.int),
+    ]
+  }
+}
+
+/// A trip without what is planned in it.
+public struct Trip: Hashable, Sendable, Identifiable {
+  public let record: Record
+  public var id: String { record.id }
+  public var zoneId: String { record.zoneId }
+  public let title: String
+  public let details: TripDetails
+  public let scene: SceneChoice
+  public let timeZone: TimeZone
+  public let phase: Phase
+  /// The first one made the trip.
+  public let people: [Person]
+
+  public func name(of person: String) -> String {
+    people.first { $0.id == person }?.name ?? "?"
+  }
+}
+
+public struct Stop: Hashable, Sendable, Identifiable {
+  public let record: Record
+  public var id: String { record.id }
+  public let title: String
+  public let kind: StopKind
+  public let start: Date
+  public let end: Date?
+  public let timeZone: TimeZone
+  public let endTimeZone: TimeZone
+  public let place: String?
+  public let notes: String?
+  /// The day is decided and the time is not. `start` then holds noon.
+  public let anytime: Bool
+  public let day: Day
+  public let endDay: Day?
+
+  init?(_ record: Record) {
+    guard let start = record.payload["start"]?.string.flatMap(Date.init(instant:)),
+      let details = record.payload["itineraryV1"]?.object,
+      let zone = details["timeZone"]?.string.flatMap(TimeZone.init(identifier:))
+    else { return nil }
+    self.record = record
+    self.start = start
+    title = record.payload["title"]?.string ?? ""
+    kind = StopKind(known: details["kind"]?.string)
+    end = record.payload["end"]?.string.flatMap(Date.init(instant:))
+    timeZone = zone
+    endTimeZone = details["endTimeZone"]?.string.flatMap(TimeZone.init(identifier:)) ?? zone
+    place = details["place"]?.string
+    notes = details["notes"]?.string
+    anytime = record.payload["anytime"]?.bool ?? false
+    day = start.day(in: zone)
+    endDay = end?.day(in: endTimeZone)
+  }
+}
+
+/// Somewhere to go or something to do without a day yet.
+public struct Idea: Hashable, Sendable, Identifiable {
+  public let id: String
+  public let name: String
+  public let kind: StopKind
+  public let notes: String?
+}
+
+public struct TripTask: Hashable, Sendable, Identifiable {
+  public let id: String
+  public let title: String
+  public let done: Bool
+}
+
+public struct Expense: Hashable, Sendable, Identifiable {
+  public let id: String
+  public let purchase: Purchase
+  /// A payment for it was recorded. The server then refuses any change to it.
+  public let locked: Bool
+}
+
+/// Everything in one trip.
+@dynamicMemberLookup public struct TripPlan: Hashable, Sendable {
+  public struct Date: Hashable, Sendable, Identifiable {
+    public let day: Day
+    public let stops: [Stop]
+    public var id: Day { day }
+  }
+  public let trip: Trip
+  /// Every day of the trip, plus any day outside its dates that has something on it.
+  public let days: [Date]
+  public let ideas: [Idea]
+  public let tasks: [TripTask]
+  /// The latest day first.
+  public let expenses: [Expense]
+  /// Payments that were not taken back.
+  public let repayments: [Repayment]
+  public let next: Stop?
+
+  public subscript<Value>(dynamicMember key: KeyPath<Trip, Value>) -> Value { trip[keyPath: key] }
+
+  /// The day to show when a trip opens: today during the trip, otherwise its first day.
+  public func openingDay(_ now: Foundation.Date = .now) -> Day? {
+    let today = now.day(in: trip.timeZone)
+    return days.contains { $0.day == today } ? today : days.first?.day
+  }
+  public var owed: [Transfer] {
+    transfers(expenses.map { ($0.id, $0.purchase) }, repayments)
+  }
+  /// What was spent in each currency, the currency of the trip first.
+  public var spent: [(currency: String, minor: Int)] {
+    let totals = Dictionary(grouping: expenses, by: \.purchase.currency)
+      .mapValues { $0.reduce(0) { $0 + $1.purchase.totalMinor } }
+    let own = trip.details.currency
+    return totals.sorted { ($0.key == own ? 0 : 1, $0.key) < ($1.key == own ? 0 : 1, $1.key) }
+      .map { ($0.key, $0.value) }
+  }
+}
+
+private func byCreation(_ a: Record, _ b: Record) -> Bool {
+  (a.createdAt, a.id) < (b.createdAt, b.id)
+}
+
+extension Trip {
+  init(_ record: Record, zone: [Record], now: Date) {
+    self.record = record
+    title = record.payload["title"]?.string ?? ""
+    details = TripDetails(record.payload["tripV1"]?.object ?? [:])
+    scene = record.payload["scene"]?.string.flatMap(SceneChoice.init) ?? .arch
+    timeZone = details.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current
+    phase = Self.phase(details, today: now.day(in: timeZone))
+    people = zone.filter { $0.type == "tupa.participant" }.sorted(by: byCreation)
+      .map { Person(id: $0.id, name: $0.payload["name"]?.string ?? "") }
+  }
+
+  private static func phase(_ details: TripDetails, today: Day) -> Phase {
+    guard let start = details.startDay else { return .undated }
+    let last = details.endDay ?? start
+    if today < start { return .upcoming(days: today.days(until: start)) }
+    if today > last { return .past }
+    return .now(day: start.days(until: today) + 1, of: start.days(until: last) + 1)
+  }
+
+  /// Current trip first, then the nearest one ahead, then those without dates, then the most recent.
+  public static func all(in records: [Record], now: Date = .now) -> [Trip] {
+    let zones = Dictionary(grouping: records, by: \.zoneId)
+    return records.filter { $0.type == "tupa.trip" }
+      .map { Trip($0, zone: zones[$0.zoneId]!, now: now) }
+      .sorted { a, b in
+        if a.phase.rank != b.phase.rank { return a.phase.rank < b.phase.rank }
+        let (x, y) = (a.details.startDay ?? "", b.details.startDay ?? "")
+        if x != y { return a.phase == .past ? x > y : x < y }
+        return byCreation(a.record, b.record)
+      }
+  }
+}
+
+extension TripPlan {
+  public init?(_ id: String, in records: [Record], now: Foundation.Date = .now) {
+    guard let header = records.first(where: { $0.id == id && $0.type == "tupa.trip" }) else {
+      return nil
+    }
+    let zone = records.filter { $0.zoneId == header.zoneId }
+    let types = Dictionary(grouping: zone, by: \.type).mapValues { $0.sorted(by: byCreation) }
+    func of(_ type: String) -> [Record] { types[type] ?? [] }
+    trip = Trip(header, zone: zone, now: now)
+
+    let stops = (of("tupa.event") + of("tupa.booking")).compactMap(Stop.init).enumerated()
+      .sorted { ($0.element.start, $0.offset) < ($1.element.start, $1.offset) }.map(\.element)
+    var dates = Set(stops.map(\.day))
+    if let first = trip.details.startDay {
+      dates.formUnion(first.through(trip.details.endDay ?? first))
+    }
+    days = dates.sorted().map { day in
+      let own = stops.filter { $0.day == day }
+      return Date(day: day, stops: own.filter { !$0.anytime } + own.filter(\.anytime))
+    }
+    next = stops.first { !$0.anytime && ($0.end ?? $0.start) >= now }
+
+    ideas = of("tupa.place").map {
+      Idea(
+        id: $0.id, name: $0.payload["name"]?.string ?? "",
+        kind: StopKind(known: $0.payload["kind"]?.string), notes: $0.payload["notes"]?.string)
+    }
+    tasks = of("tupa.task").map {
+      TripTask(
+        id: $0.id, title: $0.payload["title"]?.string ?? "",
+        done: $0.payload["done"]?.bool ?? false)
+    }
+
+    let reversed = Set(
+      of("tupa.repaymentReversal").compactMap { $0.payload["reversal"]?["repaymentId"]?.string })
+    let payments = of("tupa.repayment").compactMap { record in
+      record.payload["repayment"]?.decoded(as: Repayment.self).map { (record.id, $0) }
+    }
+    repayments = payments.filter { !reversed.contains($0.0) }.map(\.1)
+    let settled = Set(payments.map(\.1.purchaseId))
+    expenses = of("tupa.purchase").compactMap { record in
+      record.payload["purchase"]?.decoded(as: Purchase.self).map {
+        Expense(id: record.id, purchase: $0, locked: settled.contains(record.id))
+      }
+    }.enumerated().sorted {
+      $0.element.purchase.day == $1.element.purchase.day
+        ? $0.offset < $1.offset : $0.element.purchase.day > $1.element.purchase.day
+    }.map(\.element)
+  }
+}
