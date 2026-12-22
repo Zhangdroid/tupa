@@ -70,21 +70,16 @@ class Formats(val days: Days) {
   val comma = if (t.language.startsWith("zh") || t.language == "ja") "、" else ", "
 
   /** Dates and places for a picture that already shows the name. */
-  fun caption(trip: Trip): String {
-    val places =
-      trip.destinations.mapNotNull {
-        if (trip.destinations.size > 1 || it.name !in trip.title) it.name else it.detail
-      }
-    return listOfNotNull(range(trip), places.joinToString(comma).ifEmpty { null })
+  fun caption(trip: Trip): String =
+    listOfNotNull(range(trip), places(trip) ?: trip.destinations.singleOrNull()?.detail)
       .joinToString(" · ")
-  }
 
-  /** Nothing when the name of the trip already says it. */
-  private fun places(trip: Trip): String? {
-    val names = trip.destinations.map { it.name }
-    val said = names.isEmpty() || names.size == 1 && names[0] in trip.title
-    return if (said) null else names.joinToString(comma)
-  }
+  /** Nothing when the name of the trip already says them. */
+  private fun places(trip: Trip): String? =
+    trip.destinations
+      .map { it.name }
+      .takeUnless { names -> names.all { it in trip.title } }
+      ?.joinToString(comma)
 
   /** Destination, dates and company. */
   fun facts(trip: Trip, people: Boolean = true): List<String> =
