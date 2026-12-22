@@ -220,7 +220,7 @@ h1 {
   white-space: nowrap;
   border-radius: 17px;
   font-size: 14px;
-  background: color-mix(in srgb, var(--t-shade) 34%, transparent);
+  background: color-mix(in srgb, var(--t-shade) 58%, transparent);
   backdrop-filter: blur(14px) saturate(1.4);
   pointer-events: auto;
 }
@@ -1275,6 +1275,7 @@ summary.day-head::-webkit-details-marker {
 
 /* A button without a surface lines its text up with the edge of the page. */
 .owed-row > .t-button {
+  margin-left: auto;
   margin-right: -22px;
 }
 
@@ -1339,6 +1340,8 @@ summary.day-head::-webkit-details-marker {
 }
 .owed-row {
   display: flex;
+  /* A long amount sends the button to the next line. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
