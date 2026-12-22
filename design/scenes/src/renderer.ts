@@ -49,6 +49,8 @@ export interface View {
   place?: Place;
   /** Holds text, so grains stay out of it. */
   quiet?: Place | undefined;
+  /** The height of the ground, from the top of the canvas. No grain lies below it. */
+  floor?: number | undefined;
   /** Moves grains aside, for example around the pointer. */
   field?: Field | undefined;
 }
@@ -66,7 +68,7 @@ uniform vec3 deep, mid, pale, ember, glow;
 uniform sampler2D posA, posB, lookA, lookB;
 uniform int cols, stride;
 uniform sampler2D field; uniform float parting;
-uniform vec4 place; uniform vec2 page; uniform vec4 quiet; uniform float spill;
+uniform vec4 place; uniform vec2 page; uniform vec4 quiet; uniform float spill, ground;
 out vec4 color;
 vec3 flow(vec3 q) {
   return vec3(sin(q.y*2.7+q.z*1.9+time*.35), sin(q.z*2.3+q.x*3.1-time*.28), sin(q.x*2.9+q.y*2.1+time*.31));
@@ -131,6 +133,9 @@ void main() {
     shift = shift*(.3+1.2*rand.x*rand.x)+vec2(cos(turn),sin(turn))*far*.45*rand.y;
     gl_Position.xy += shift/page*vec2(2.,-2.)*gl_Position.w;
   }
+  // The picture stands on the ground, so its lowest grains end there.
+  float low = (.5-.5*gl_Position.y/gl_Position.w)*page.y;
+  hush = max(hush, step(ground, low+rand.x*rand.x*9.));
   float spark = step(.975,rand.y)*(1.-look.y);
   vec3 c = shade(clamp(look.x+spark*.22,0.,1.), look.y);
   float noise = base>.5 ? 0. : (rand.y-.5)*mix(.2,.11,smoothstep(.1,.6,look.y));
@@ -240,6 +245,7 @@ export class SceneRenderer {
     sharpness = 3,
     place,
     quiet,
+    floor = 1e6,
     field,
   }: View) {
     const { gl, canvas } = this;
@@ -287,6 +293,7 @@ export class SceneRenderer {
       quiet?.width ?? 0,
       quiet?.height ?? 0,
     );
+    gl.uniform1f(this.at('ground'), floor);
     gl.uniform1f(this.at('spill'), place ? 1 : 0);
     gl.uniform1f(this.at('parting'), field?.busy ? field.reach : 0);
     const values = { morph: f, time, gathered, dpr, grain, wide: clamp(scale, 0.35, 2.2) };
