@@ -5,6 +5,7 @@ import {
   AccountSection,
   Brand,
   PreferencesSection,
+  ServerSection,
   useAccount,
 } from '@tupa/account/react';
 import { AssistantSection } from '@tupa/assistant';
@@ -44,6 +45,7 @@ function Settings() {
               <Demo />
             ) : (
               <>
+                <ServerSection />
                 <AccountDetails />
               </>
             )}

@@ -45,6 +45,8 @@ const messages: AccountMessages = {
   account: 'Cuenta',
   server: 'Servidor',
   offline: 'Sin conexión. Los cambios se guardan en este dispositivo.',
+  keptHere: 'Tus datos están aquí',
+  keptHereHint: 'Todo lo de tus apps de Tupa está en este servidor.',
   signOut: 'Mantén pulsado para cerrar sesión',
   signOutFailed: 'Para cerrar sesión hace falta conexión con el servidor.',
   preferences: 'Tus preferencias',
