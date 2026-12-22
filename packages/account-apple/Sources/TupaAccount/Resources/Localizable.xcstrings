@@ -12,12 +12,32 @@
         }
       }
     },
-    "2:00 PM": {
+    "%lld signed in": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "下午 2:00"
+            "value": "%lld 台已登录"
+          }
+        }
+      }
+    },
+    "12 h": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 小时"
+          }
+        }
+      }
+    },
+    "24 h": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 小时"
           }
         }
       }
@@ -28,26 +48,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "还有文件正在上传，请过一会儿再试。"
-          }
-        }
-      }
-    },
-    "a lunch": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一顿午饭"
-          }
-        }
-      }
-    },
-    "a mild day": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "舒服的一天"
           }
         }
       }
@@ -272,6 +272,16 @@
         }
       }
     },
+    "Go by this device again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新跟随这台设备"
+          }
+        }
+      }
+    },
     "Hold to delete for good": {
       "localizations": {
         "zh-Hans": {
@@ -428,16 +438,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "密码"
-          }
-        }
-      }
-    },
-    "right now": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "现在"
           }
         }
       }

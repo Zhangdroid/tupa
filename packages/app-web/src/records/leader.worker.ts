@@ -1,3 +1,4 @@
+import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { TupaClient } from '@tupa/sdk';
 import type { OfflineSQLite } from '@tupa/sdk/offline';
 import sqlite3InitModule, { type OpfsSAHPoolDatabase } from '@sqlite.org/sqlite-wasm';
@@ -21,6 +22,7 @@ export type Reply =
 interface Start {
   name: string;
   directory: string;
+  types?: AppDeclarationInput['types'];
   user: { id: string; zoneId: string };
 }
 
@@ -45,7 +47,7 @@ async function openDatabase(name: string): Promise<OfflineSQLite> {
   };
 }
 
-async function lead({ name, directory, user }: Start, channel: BroadcastChannel) {
+async function lead({ name, directory, types, user }: Start, channel: BroadcastChannel) {
   const leader = crypto.randomUUID();
   // The sign-in is a cookie shared by every Tupa app on this server.
   const client: TupaClient = new TupaClient(
@@ -64,6 +66,7 @@ async function lead({ name, directory, user }: Start, channel: BroadcastChannel)
     client,
     account: { origin: location.origin, accountId: user.id },
     directory,
+    types,
   });
   const reply = (message: Reply) => channel.postMessage(message);
   const publish = () => reply({ kind: 'snapshot', leader, snapshot: store.getSnapshot() });

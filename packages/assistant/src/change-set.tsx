@@ -67,6 +67,8 @@ export const ChangeSetCard = ({ id }: { id: string }) => {
 
   if (!set) return <p className="ts-quiet">{problem || text.loading}</p>;
   const { items, status, title } = set;
+  // The server calls a generated app `app.herbs`. Its address is /herbs/.
+  const path = set.app.replace(/^app\./, '');
   const shown = all || items.length <= few + 1 ? items : items.slice(0, few);
   // One word in front of every line only matters when the lines do different things.
   const mixed = items.some(({ action }) => action !== 'create');
@@ -117,7 +119,7 @@ export const ChangeSetCard = ({ id }: { id: string }) => {
           >
             {text.undo}
           </AsyncButton>
-          {app !== set.app && <OpenApp path={set.app} />}
+          {app !== path && <OpenApp path={path} />}
         </div>
       )}
     </Card>

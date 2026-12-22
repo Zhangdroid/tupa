@@ -14,7 +14,7 @@ export {
 export { enterPart, leavePart } from './engine/parts';
 export type { PhotoShade } from './engine/glass';
 export { Icon, type IconName, icons } from './icon';
-export { weekStart } from './controls/dates';
+export { usesHalfDays, weekStart } from './controls/dates';
 export { Avatar, AvatarButton, type AvatarButtonProps, type AvatarProps } from './controls/avatar';
 export {
   AsyncButton,

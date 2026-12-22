@@ -6,7 +6,13 @@ An assistant can plan a trip with someone and then put it into Trip. It never wr
 propose_trip  →  change set, proposed  →  the person agrees  →  applied  →  undone
 ```
 
-The same tools serve Claude and ChatGPT over [MCP](cloud-mcp.md) and assistants inside the apps.
+Trip tools serve Claude and ChatGPT over [MCP](cloud-mcp.md) and assistants inside the apps.
+
+For a new single-list app, the signed-in assistant also supports
+[creation templates](../build/app-data.md#let-the-assistant-propose-a-new-record).
+It uses `list_record_templates` to discover the eligible fields and
+`propose_app_record` to make a reviewable draft. These two tools are private
+to the signed-in assistant. They give external connections no additional access.
 
 ## Connect Claude or ChatGPT
 

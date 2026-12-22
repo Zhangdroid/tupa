@@ -19,7 +19,9 @@ def exercise(node, inputs):
     with tempfile.TemporaryDirectory(prefix="tupa-app-test-") as folder:
         root = Path(folder)
         shutil.copytree(ROOT / "server/storage/migrations", root / "server/storage/migrations")
-        for source, name in (("scripts/app-kit/app-contract.py", "test_app.py"),
+        contract = ("scripts/app-kit/declared-contract.py" if inputs["manifest"]["version"] == 2
+                    else "scripts/app-kit/app-contract.py")
+        for source, name in ((contract, "test_app.py"),
                              ("scripts/app-kit/tupa_client.py", "tupa_client.py"),
                              ("conformance/v1/wire.py", "wire.py")):
             shutil.copyfile(ROOT / source, root / name)

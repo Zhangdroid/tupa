@@ -1,4 +1,4 @@
-import { AsyncButton, Button, Card, Sheet, TextField, useField } from '@tupa/controls';
+import { AsyncButton, Button, Sheet, TextField, useField } from '@tupa/controls';
 import { CloudError } from '@tupa/sdk';
 import { useEffect, useState } from 'react';
 import {
@@ -11,6 +11,7 @@ import {
 } from './context';
 import type { Account } from './index';
 import { type AccountMessages, accountMessages } from './messages';
+import { Fold } from './fold';
 import { Row } from './row';
 import { RecoveryCodes } from './recovery-codes';
 
@@ -18,7 +19,7 @@ type Access = Awaited<ReturnType<Account['client']['passkeys']>>;
 
 type Task = 'passkey' | 'password' | 'codes';
 
-/** Adds passkeys, changes the password and makes recovery codes. Put it on a settings page. */
+/** Adds passkeys, changes the password and makes recovery codes. Part of `AccountDetails`. */
 export const AccessSection = () => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
@@ -45,11 +46,17 @@ export const AccessSection = () => {
     setOpen(true);
   };
   return (
-    <Card as="section" className="ta-access">
-      <h2 className="t-heading">{text.access}</h2>
+    <Fold
+      icon="key"
+      lit
+      title={text.access}
+      summary={
+        access
+          ? text.accessSummary(access.hasPassword, access.keys.length, access.recoveryCodes)
+          : text.checking
+      }
+    >
       <Row
-        icon="key"
-        lit={!!access?.keys.length}
         label={text.passkeys}
         detail={access ? text.passkeyCount(access.keys.length) : text.checking}
       >
@@ -58,8 +65,6 @@ export const AccessSection = () => {
         </Button>
       </Row>
       <Row
-        icon="lock"
-        lit={!!access?.hasPassword}
         label={text.password}
         detail={access ? (access.hasPassword ? text.isSet : text.notSet) : text.checking}
       >
@@ -72,8 +77,6 @@ export const AccessSection = () => {
         </Button>
       </Row>
       <Row
-        icon="ticket"
-        lit={!!access?.recoveryCodes}
         label={text.recoveryCodes}
         detail={
           access
@@ -101,7 +104,7 @@ export const AccessSection = () => {
           />
         )}
       </Sheet>
-    </Card>
+    </Fold>
   );
 };
 

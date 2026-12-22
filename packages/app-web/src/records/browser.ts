@@ -1,3 +1,4 @@
+import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import type { Reply, Request } from './leader.worker';
 import { emptySnapshot, type RecordStore, type Snapshot } from './types';
 
@@ -11,6 +12,8 @@ export function browserStore(options: {
   user: { id: string; zoneId: string };
   /** The record type of a zone header, such as `tupa.trip`. It finds the zones of this app. */
   directory: string;
+  /** What the app declared, to check edits before they are kept. */
+  types?: AppDeclarationInput['types'] | undefined;
 }): RecordStore {
   const name = `tupa.${options.directory}.${options.user.id}`;
   const tab = crypto.randomUUID();

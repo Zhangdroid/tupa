@@ -106,6 +106,22 @@ class Apps(Case):
     def personal_zone(self):
         return self.issuer.get("me")["zoneId"]
 
+    def test_creation_templates_are_explicit_and_dont_grant_assistant_access(self):
+        directory = "example.piano.list"
+        template = {"label": "Practice", "directory": directory, "fields": ["piece", "minutes"]}
+        spec = {"title": "piece", "fields": {"piece": {"type": "text", "required": True},
+                                              "minutes": {"type": "integer"}}, "creates": template}
+        for change in ({"directory": WORKOUT}, {"directory": PRACTICE},
+                       {"fields": ["minutes"]}, {"fields": ["piece", "extra"]}):
+            invalid = {**spec, "creates": {**template, **change}}
+            self.install({**PIANO, "types": {directory: {}, PRACTICE: invalid}}, 400)
+        installed = self.install({**PIANO, "types": {directory: {}, PRACTICE: spec}})
+        self.assertEqual(installed["manifest"]["types"][PRACTICE]["creates"], template)
+        app, _ = self.connect(PIANO["appId"])
+        app.get("change-sets", 403)
+        app.post("assistant/questions", {"text": "Save"}, 403)
+        self.assertEqual(app.get("sync")["items"], [])
+
     def test_optional_fields_apply_after_merge_without_rewriting_history(self):
         app, _ = self.connect(PIANO["appId"])
         old = app.create(PRACTICE, {"minutes": "unknown", "extra": {"edition": 3}})

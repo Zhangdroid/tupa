@@ -29,11 +29,14 @@
     /// Someone who has seen the pages and signs out only wants to sign in again.
     @AppStorage("tupa.onboarded") private var isKnown = false
     @State private var index = 0
+    /// How far a finger has dragged the picture towards the next page.
+    @State private var turning: CGFloat = 0
     @State private var signingIn: Bool?
     /// Everything comes in when the app opens.
     @State private var isHere = false
     /// The first showing has nothing to come back from.
     @State private var returning = false
+    @State private var scroll = ScrollPosition()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -63,8 +66,14 @@
 
     /// Where the words are between the pages. They all follow this one number, so turning back in the
     /// middle needs no second animation.
-    private var position: CGFloat { isHere ? CGFloat(index) : -0.8 }
-    private var travel: Animation { reduceMotion ? .easeOut(duration: 0.12) : .linear(duration: 1) }
+    private var position: CGFloat { isHere ? CGFloat(index) + turning : -0.8 }
+    /// The words follow the finger at once, and go on by themselves when it lets go.
+    private var held: Binding<CGFloat> {
+      Binding { turning } set: { next in
+        withAnimation(next == 0 ? travel : nil) { turning = next }
+      }
+    }
+    private var travel: Animation { reduceMotion ? .easeOut(duration: 0.12) : .linear(duration: 0.7) }
 
     private var signIn: some View {
       SignInView(app: app) {
@@ -72,6 +81,7 @@
         SceneSlot(pages.last!.scene).overlay(alignment: .bottom) {
           Color.clear.frame(height: 800).quietForScene().offset(y: 800).allowsHitTesting(false)
         }
+        .overlay(alignment: .bottom) { Ground() }
       }
       // A bar blurs what scrolls behind it, so its words stay readable.
       .safeAreaBar(edge: .top, spacing: 0) {
@@ -96,8 +106,18 @@
         ScrollView { page.frame(minHeight: area.size.height) }
           .scrollBounceBehavior(.basedOnSize)
           .scrollIndicators(.hidden)
+          .scrollPosition($scroll)
+          // The button is at the end of a long page, and the next one starts with its title.
+          .onChange(of: index) {
+            withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { scroll.scrollTo(edge: .top) }
+          }
       }
-      .onAppear { withAnimation(travel) { isHere = true } }
+      .task {
+        // The first drawing of the picture can hold up the screen. The words wait until it stands,
+        // or they would jump in.
+        if !isHere { try? await Task.sleep(for: .milliseconds(150)) }
+        withAnimation(travel) { isHere = true }
+      }
     }
 
     private var page: some View {
@@ -111,7 +131,9 @@
             .opacity(last ? 0 : 1).accessibilityHidden(last)
         }
         // Down on the ground, where its lowest grains end.
-        SceneSlot(pages.map(\.scene), index: $index).frame(minHeight: 60).padding(.top, 8)
+        SceneSlot(pages.map(\.scene), index: $index, turning: held)
+          // Large text scrolls anyway, and a smaller picture would be only a sliver.
+          .frame(minHeight: typeSize.isAccessibilitySize ? 180 : 60).padding(.top, 8)
           .offset(y: 36)
           .overlay { examples }
         Ground().padding(.bottom, 24)
@@ -149,14 +171,23 @@
                     .modifier(Nudge(position: position, distance: reduceMotion ? 0 : 7))
                     .animation(travel, value: index)
                 }
+                // Moves as one when the button makes room, or the same word would show twice.
+                .geometryGroup()
               }
               .buttonStyle(PrimaryButton())
               // Two lines on the last page would push the picture up. With large text the page
               // scrolls, and nothing is cut off.
               .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             }
+            // As tall as the back button, also before it is there, so nothing above it moves.
+            .frame(minHeight: 58)
             if let samples {
-              Button(t("front.samples"), action: samples).buttonStyle(QuietButton())
+              Button(t("front.samples")) {
+                // Whoever leaves the samples has seen these pages and wants to sign in.
+                (signingIn, isKnown) = (false, true)
+                samples()
+              }
+              .buttonStyle(QuietButton())
             }
           }
           .multilineTextAlignment(.center)
@@ -186,7 +217,9 @@
       ZStack {
         ForEach(pages.indices, id: \.self) { page in
           if let example = pages[page].example {
-            example.quietForScene()
+            // Glass over the grains, which stay whole around it. It is part of the picture, so its text
+            // grows only as far as it fits there.
+            example.dynamicTypeSize(...DynamicTypeSize.xxLarge)
               .modifier(
                 Entrance(
                   position: position, page: CGFloat(page), order: 1, lift: 30, calm: reduceMotion)

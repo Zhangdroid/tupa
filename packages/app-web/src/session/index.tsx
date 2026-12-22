@@ -113,7 +113,11 @@ function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
       };
     }
     if (id && zoneId) {
-      const store = browserStore({ user: { id, zoneId }, directory: app.directory });
+      const store = browserStore({
+        user: { id, zoneId },
+        directory: app.directory,
+        types: app.types,
+      });
       setOpened({ key: id, store });
       return () => void store.close();
     }

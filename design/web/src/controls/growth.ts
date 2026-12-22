@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { calm } from '../engine/motion';
-import { wake } from '../engine/stage';
+import { hasStage, onFrame, wake } from '../engine/stage';
 import { useBrowserLayoutEffect } from '../hooks';
 
 const MS = 420;
@@ -8,10 +8,13 @@ const EASING = 'cubic-bezier(0.3, 0.9, 0.25, 1)';
 /** Something inside that already animates its own height is followed, not animated twice. */
 const RESIZES = ['height', 'gridTemplateRows', 'maxHeight', 'blockSize'];
 
+/** A paused one is moved by the frame loop, see below. */
+const isGoing = ({ playState }: Animation) => playState === 'running' || playState === 'paused';
+
 const hasOwnMotion = (animation: Animation) => {
   const { effect } = animation;
   return (
-    animation.playState === 'running' &&
+    isGoing(animation) &&
     effect instanceof KeyframeEffect &&
     effect.getKeyframes().some((frame) => RESIZES.some((name) => name in frame))
   );
@@ -43,6 +46,28 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
     let places = new Map<Element, number>();
     const glides = new Map<Element, Animation>();
 
+    /**
+     * The browser may show words at a later place than the glass that was drawn for them. So the
+     * loop that draws the glass also moves the words, and on a slow device both are late together.
+     */
+    let elapsed = 0;
+    let leave = () => {};
+    const start = (element: HTMLElement, frames: Keyframe[]) => {
+      const animation = element.animate(frames, { duration: MS, easing: EASING });
+      if (hasStage()) animation.pause();
+      return animation;
+    };
+    const step = (dt: number) => {
+      elapsed += dt * 1000;
+      for (const animation of [growing, ...glides.values()]) {
+        if (!animation || !isGoing(animation)) continue;
+        if (elapsed < MS) animation.currentTime = elapsed;
+        else animation.finish();
+      }
+      if (elapsed < MS) wake();
+      else leave();
+    };
+
     /** Goes through the elements in it. One that grows by itself takes care of its own content. */
     const eachBlock = (visit: (element: HTMLElement, parent: Element) => boolean) => {
       const walk = (parent: Element, depth: number) => {
@@ -68,7 +93,6 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
 
     /** Compares every element with where it was and lets it move on from there. */
     const glide = (before: Map<Element, number>, shifts: Map<Element, number>) => {
-      const options = { duration: MS, easing: EASING };
       const moves: [HTMLElement, number | null][] = [];
       eachBlock((element, parent) => {
         const old = before.get(element);
@@ -85,23 +109,25 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       for (const [element, by] of moves) {
         if (by === null) {
           element.setAttribute('data-fades', ''); // Its glass fades along with it.
-          const arrival = element.animate(
-            [{ opacity: 0 }, { opacity: 0, offset: 0.15 }, { opacity: 1 }],
-            options,
-          );
+          // It waits until what glides away has left its place.
+          const arrival = start(element, [
+            { opacity: 0 },
+            { opacity: 0, offset: 0.7 },
+            { opacity: 1 },
+          ]);
           arrival.onfinish = arrival.oncancel = () => element.removeAttribute('data-fades');
           glides.set(element, arrival);
         } else {
           const move = [{ translate: `0 ${by}px` }, { translate: '0 0' }];
-          glides.set(element, element.animate(move, options));
+          glides.set(element, start(element, move));
         }
       }
     };
 
     const follow = () => {
-      const moving = growing?.playState === 'running' ? growing : undefined;
+      const moving = growing && isGoing(growing) ? growing : undefined;
       const from = moving ? box.offsetHeight : height;
-      const start = moving?.startTime ?? null;
+      const began = moving?.startTime ?? null;
       const at = moving?.currentTime ?? null;
       moving?.cancel();
       const to = box.offsetHeight;
@@ -109,10 +135,11 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       const nextContent = scrolls?.scrollHeight ?? 0;
       if (Math.abs(to - height) < 1 && nextWidth === width && Math.abs(nextContent - content) < 1) {
         if (moving) {
-          moving.play();
           // The same start keeps it on time, however often this happens.
-          if (start === null) moving.currentTime = at;
-          else moving.startTime = start;
+          if (hasStage()) moving.pause();
+          else moving.play();
+          if (began === null) moving.currentTime = at;
+          else moving.startTime = began;
         } else if (!glides.size) remember();
         return;
       }
@@ -132,10 +159,7 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       box.toggleAttribute('data-grows', !isStill);
       remember();
       if (isStill) return;
-      const next = box.animate([{ height: `${from}px` }, { height: `${to}px` }], {
-        duration: MS,
-        easing: EASING,
-      });
+      const next = start(box, [{ height: `${from}px` }, { height: `${to}px` }]);
       growing = next;
       next.onfinish = () => {
         box.removeAttribute('data-grows');
@@ -144,7 +168,14 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       };
       // With the old height in place, only what really moved is off.
       glide(before, shifts);
-      wake(MS);
+      leave();
+      if (!hasStage()) return;
+      elapsed = 0;
+      const remove = onFrame(step);
+      leave = () => {
+        leave = () => {};
+        remove();
+      };
     };
     growers.set(box, follow);
 
@@ -179,6 +210,7 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       growers.delete(box);
       changes.disconnect();
       size.disconnect();
+      leave();
       stop();
       growing?.cancel();
       box.removeAttribute('data-grows');
