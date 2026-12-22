@@ -4,6 +4,7 @@ import { Button, Card, enterPart, Icon, leavePart, toast } from '@tupa/controls'
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Faces, SyncNote } from '@tupa/app-web/parts';
 import { PhotoCredit, usePhotoPage } from '@tupa/app-web/photo';
+import { useRecords, useSnapshot } from '@tupa/app-web/records';
 import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import {
   Activity,
@@ -66,12 +67,27 @@ export function Trip() {
   }, [trip, t, navigate]);
 
   // Someone who has just joined is asked once who they are.
-  const asks = !!trip && !trip.me && !trip.readOnly && !asked.has(tripId);
+  const lost = !!trip && !trip.me && !trip.readOnly && !asked.has(tripId);
+  // A trip that came from elsewhere may have nobody in it yet. Its owner needs no question then.
+  const alone = lost && !trip.owner && trip.people.length === 0;
+  const asks = lost && !alone;
   useEffect(() => {
     if (!asks) return;
     asked.add(tripId);
     open({ kind: 'who', tripId });
   }, [asks, open, tripId]);
+  const store = useRecords();
+  const zoneId = trip?.zoneId;
+  // Before everything has arrived, an empty trip may only be a trip that is still on its way.
+  const adds = useSnapshot().sync === 'synced' && alone && zoneId;
+  useEffect(() => {
+    if (!adds) return;
+    asked.add(tripId);
+    const payload = { name: t('form.me') };
+    store
+      .write(adds, [{ kind: 'create', type: 'tupa.participant', payload }])
+      .catch(() => asked.delete(tripId));
+  }, [adds, store, t, tripId]);
 
   const photo = useTripPhoto(trip?.record);
   const onPhoto = usePhotoPage(photo);
