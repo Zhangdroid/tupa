@@ -164,7 +164,7 @@ const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
         of={
           count
             ? text.openTo(
-                names.length > 2 ? text.andMore(names[0]!, names.length - 1) : text.names(names),
+                names.length > 2 ? text.andMore(names[0]!, names.length - 1) : words.list(names),
                 count,
               )
             : text.onlyYou

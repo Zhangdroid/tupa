@@ -2,10 +2,9 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Brand, useAccount } from '@tupa/account/react';
 import { PageSwitch } from '@tupa/controls';
 import { useEffect } from 'react';
-import { dataMessages } from '../data/messages';
+import { useDataMessages } from '../data/messages';
 import { DataPage, type Filter } from '../data/page';
 import { Footer } from '../frame';
-import { useLanguage } from '../preferences';
 
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
@@ -24,7 +23,7 @@ export const Route = createFileRoute('/data')({
 });
 
 function Data() {
-  const { back } = dataMessages(useLanguage());
+  const { back } = useDataMessages();
   const { state } = useAccount();
   const navigate = useNavigate();
   const filter = Route.useSearch();
