@@ -24,6 +24,7 @@ export function Money({
   onSettleIn: () => void;
 }) {
   const t = useTranslations('money');
+  const all = useTranslations();
   const formats = useFormats();
   const store = useRecords();
   const { currency, budgetMinor, settleCurrency } = trip.details;
@@ -77,7 +78,11 @@ export function Money({
   if (!main)
     return (
       <Card>
-        <Empty title={t('empty')} body={t('emptyBody')} action={t('add')} onAction={onAdd} />
+        {trip.readOnly ? (
+          <Empty title={all('trip.nothingYet')} />
+        ) : (
+          <Empty title={t('empty')} body={t('emptyBody')} action={t('add')} onAction={onAdd} />
+        )}
       </Card>
     );
 

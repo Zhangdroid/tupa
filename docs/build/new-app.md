@@ -113,6 +113,8 @@ It finds words that are cut off, too pale, on top of each other or under the plu
 Then look through the pictures it saved, all of them, and go through the [checklist of the design language](../../design/language.md#before-you-show-it). A computer does not see that a screen is empty, dull or crooked. Look for these:
 
 - The title and the main cards in full view on a MacBook, without scrolling
+- Room: the picture on an empty page stands clear of the words, and every label has the same room at both ends. On the web the check finds both, and it also opens the app with nothing in it. On iPhone look yourself, also with the weather or a photo missing
+- Motion: watch each moving emoji through one whole turn. It never stops, jumps or shivers on the way
 - Every state: first pages, sign-in, empty, one item, many items, the longest real text, each form
 - On a very large screen, lines short enough to read, and content that does not drift apart
 

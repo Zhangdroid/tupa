@@ -25,14 +25,15 @@ export function Empty({
   onAction,
 }: {
   title: string;
-  body: string;
+  /** Left out where the reader can only look. */
+  body?: string;
   action?: string;
   onAction?: () => void;
 }) {
   return (
     <div className="a-empty">
       <h2 className="t-heading">{title}</h2>
-      <p>{body}</p>
+      {body && <p>{body}</p>}
       {action && onAction && <Button onClick={onAction}>{action}</Button>}
     </div>
   );

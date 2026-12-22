@@ -17,6 +17,10 @@ public struct TripInput: Sendable {
   public var scene: SceneChoice
   /// Nil takes the photo away.
   public var photo: WorldPhoto?
+  /// A new picture of the person's own. It takes the place of `photo`.
+  public var own: (file: Data, cover: TripCover)?
+  /// The own picture that the trip already has stays.
+  public var keepsOwn = false
   /// The person wants the drawing. Without it, a trip that has no photo gets one later.
   public var drawn: Bool
   /// Marks an example, so that it can be taken out again.
@@ -35,10 +39,15 @@ public struct TripInput: Sendable {
     let details = known.merging(details.payload.compactMapValues(\.self)) { $1 }
       .filter { key, _ in self.details.payload[key].map { $0 != nil } ?? true }
     var payload: Payload = [
-      "title": .string(trimmed(title)), "scene": .string(scene.rawValue), "tripV1": .object(details),
+      "title": .string(trimmed(title)), "scene": .string(scene.rawValue),
+      "tripV1": .object(details),
     ]
-    payload["photo"] = photo.flatMap { try? JSON(encoding: $0) }
-    if drawn { payload["drawn"] = true }
+    if let own {
+      payload["cover"] = try? JSON(encoding: own.cover)
+    } else if !keepsOwn {
+      payload["photo"] = photo.flatMap { try? JSON(encoding: $0) }
+      if drawn { payload["drawn"] = true }
+    }
     if sample { payload["sample"] = true }
     return payload
   }
@@ -98,15 +107,33 @@ public struct ExpenseInput: Sendable {
   }
 }
 
+/// What a trip should know about the person who uses the app.
+public struct OwnLook: Sendable {
+  public var member: String
+  public var name: String
+  public var face: String
+  /// It comes before the face.
+  public var photo: Data?
+  public init(member: String, name: String, face: String, photo: Data? = nil) {
+    (self.member, self.name, self.face, self.photo) = (member, name, face, photo)
+  }
+}
+
 public enum TripError: Error { case invalidTime }
 
 /// The changes that screens make. Each one is saved completely or not at all.
 extension RecordStore {
+  /// Every trip of the person, their own and those they were invited to.
+  public var trips: [Trip] { Trip.all(in: records, viewer: viewer) }
+  public func plan(_ id: String) -> TripPlan? { TripPlan(id, in: records, viewer: viewer) }
+  private var viewer: Viewer { Viewer(me: account, joined: joined) }
+
   @discardableResult
-  public func createTrip(_ input: TripInput, people: [String]) throws -> (zoneId: String, id: String)
-  {
+  public func createTrip(_ input: TripInput, people: [String]) throws -> (
+    zoneId: String, id: String
+  ) {
     try createZone(
-      "Trip", header: NewRecord(type: "tupa.trip", payload: input.payload()),
+      "Trip", header: NewRecord(type: "tupa.trip", payload: input.payload(), file: input.own?.file),
       more: people.map {
         NewRecord(type: "tupa.participant", payload: ["name": .string(trimmed($0))])
       })
@@ -115,11 +142,14 @@ extension RecordStore {
   /// Moving the start moves every plan with it, because people shift a whole trip far more often
   /// than they shorten its beginning.
   public func updateTrip(_ plan: TripPlan, _ input: TripInput) throws {
+    let payload = input.payload(over: plan.record.payload["tripV1"]?.object ?? [:])
+    // Only one of them stands behind a trip.
+    let looks = input.keepsOwn ? ["photo", "drawn"] : ["photo", "drawn", "cover", "assetId"]
     var writes: [Write] = [
       .update(
-        id: plan.id, input.payload(over: plan.record.payload["tripV1"]?.object ?? [:]),
-        unset: (input.photo == nil && plan.photo != nil ? ["photo"] : [])
-          + (!input.drawn && plan.drawn ? ["drawn"] : []))
+        id: plan.id, payload,
+        unset: looks.filter { plan.record.payload[$0] != nil && payload[$0] == nil },
+        file: input.own?.file)
     ]
     if let from = plan.details.startDay, let to = input.details.startDay, from != to {
       let shift = from.days(until: to)
@@ -239,7 +269,8 @@ extension RecordStore {
   }
 
   /// Moves a plan to another day at the same time on the clock. Returns how to move it back.
-  public func move(_ stop: Stop, to day: Day, in trip: Trip) throws -> @MainActor () throws -> Void {
+  public func move(_ stop: Stop, to day: Day, in trip: Trip) throws -> @MainActor () throws -> Void
+  {
     let shift = stop.day.days(until: day)
     func moved(_ date: Date, _ zone: TimeZone) throws -> JSON {
       guard
@@ -258,6 +289,39 @@ extension RecordStore {
     let (zone, old) = (trip.zoneId, before)
     try write(zone, [.update(id: stop.id, patch)])
     return { try self.write(zone, [.update(id: stop.id, old)]) }
+  }
+
+  /// How someone looks: a face, or a picture of their own.
+  public func dress(_ person: Person, emoji: String? = nil, file: Data? = nil, in trip: Trip) throws
+  {
+    var patch: Payload = [:]
+    patch["emoji"] = emoji.map(JSON.string)
+    try write(
+      trip.zoneId,
+      [
+        .update(
+          id: person.id, patch,
+          unset: file == nil
+            ? (person.assetId == nil ? [] : ["assetId"]) : (person.emoji == nil ? [] : ["emoji"]),
+          file: file)
+      ])
+  }
+
+  /// Says that `person` is the one who uses the app, or adds them when nobody in the list is.
+  /// The name that the others know them by stays, except where it only says "Me".
+  public func claim(_ person: Person?, as own: OwnLook, naming: Bool = false, in trip: Trip) throws
+  {
+    let dressed = person?.emoji != nil || person?.assetId != nil
+    var payload: Payload = ["member": .string(own.member)]
+    if person == nil || naming, let name = filled(own.name) { payload["name"] = name }
+    let file = dressed ? nil : own.photo
+    if !dressed && file == nil { payload["emoji"] = .string(own.face) }
+    try write(
+      trip.zoneId,
+      [
+        person.map { .update(id: $0.id, payload, file: file) }
+          ?? .create(type: "tupa.participant", payload, file: file)
+      ])
   }
 
   public func rename(_ person: Person, to name: String, in trip: Trip) throws {

@@ -17,6 +17,10 @@ public enum AccountError: Error, Equatable, Sendable {
   case notPairingCode
   /// The sign-in code was used before or is too old.
   case pairingCodeExpired
+  /// The link of an invitation is too old, was withdrawn or never existed.
+  case invitationEnded
+  /// Someone has an account with this email already.
+  case emailTaken
   case signedOut
   /// Another app signed in as someone else while this request was running.
   case accountChanged

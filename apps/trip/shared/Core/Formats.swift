@@ -9,7 +9,8 @@ public struct Formats: Sendable {
   private var clocks: Locale
 
   public init(language: String) throws {
-    t = try Messages(language: language, app: Bundle.module.url(forResource: "messages", withExtension: nil))
+    t = try Messages(
+      language: language, app: Bundle.module.url(forResource: "messages", withExtension: nil))
     locale = Locale(identifier: t.language)
     let own = Locale.current
     clocks = own.language.languageCode == locale.language.languageCode ? own : locale

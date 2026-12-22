@@ -45,9 +45,14 @@
   color: var(--t-muted);
   white-space: pre-line;
 }
+.none {
+  display: flow-root;
+  margin-bottom: 32px;
+}
+/* The picture stands between the title and the words, with the same room above and below. */
 .none > :first-child {
-  height: min(50svh, 480px);
-  margin: 0 calc(-1 * max(20px, env(safe-area-inset-left)));
+  height: min(46svh, 480px);
+  margin: 28px calc(-1 * max(20px, env(safe-area-inset-left)));
 }
 .none > :last-child {
   display: grid;

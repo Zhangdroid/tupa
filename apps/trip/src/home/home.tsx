@@ -52,11 +52,6 @@ function Trips() {
   const trips = useTrips();
   const past = trips.filter((trip) => trip.phase.kind === 'past');
   const [first, ...ahead] = trips.filter((trip) => trip.phase.kind !== 'past');
-  const authors = new Map(
-    trips.flatMap(({ record: { payload } }) =>
-      payload.photo ? [[payload.photo.author, payload.photo.authorUrl]] : [],
-    ),
-  );
 
   return (
     <div className="home">
@@ -102,21 +97,6 @@ function Trips() {
         )}
       </div>
       <SyncNote />
-      {authors.size > 0 && (
-        <p className="a-credit">
-          {t.rich('photo.credits', {
-            authors: () =>
-              [...authors].map(([author, url], index) => (
-                <span key={url}>
-                  {index > 0 && ', '}
-                  <a href={url} target="_blank" rel="noreferrer">
-                    {author}
-                  </a>
-                </span>
-              )),
-          })}
-        </p>
-      )}
     </div>
   );
 }

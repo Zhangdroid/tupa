@@ -19,7 +19,6 @@ struct HomeScreen: View {
   @AppStorage("earlier.hidden") private var hidesEarlier = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var showsPast = false
-  @State private var mastHeight: CGFloat = 74
 
   var body: some View {
     let past = trips.filter { $0.phase == .past }
@@ -28,18 +27,18 @@ struct HomeScreen: View {
     GeometryReader { area in
       let picture = min(area.size.height * 0.46, 420)
       ZStack(alignment: .top) {
-        if trips.isEmpty, !offersEarlier {
-          // Below the title, also when its letters are large.
-          SceneSlot(.arch).frame(height: picture).padding(.top, 30 + mastHeight)
-        }
         ScrollView {
           VStack(alignment: .leading, spacing: 16) {
-            mast.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { mastHeight = $0 }
+            mast
             EarlierCard()
             if trips.isEmpty {
               // The card already says what to do first, so the picture alone follows it.
               if !offersEarlier {
-                empty.padding(.top, picture + 12)
+                // The words stand at the bottom, where the thumb is. The picture has the middle, with
+                // the same room above and below it.
+                SceneSlot(.arch).frame(minHeight: 220, maxHeight: 420).frame(maxHeight: .infinity)
+                  .padding(.vertical, 28)
+                empty
               } else {
                 SceneSlot(.arch).frame(height: picture)
               }
@@ -54,22 +53,20 @@ struct HomeScreen: View {
               ForEach(ahead.dropFirst()) { Poster(trip: $0, space: space) }
             }
             if !past.isEmpty { finished(past, open: showsPast || ahead.isEmpty) }
-            VStack(spacing: 6) {
-              SyncNote(t).multilineTextAlignment(.center)
-              let photos = trips.compactMap(\.photo)
-              if !photos.isEmpty { PhotoCredits(photos, t) }
-            }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity).padding(.horizontal, 32).padding(.top, 12)
+            SyncNote(t).multilineTextAlignment(.center)
+              .frame(maxWidth: .infinity).padding(.horizontal, 32).padding(.top, 12)
           }
           .padding(.horizontal, 16)
           .padding(.top, 8).padding(.bottom, 88)
+          .frame(minHeight: trips.isEmpty ? area.size.height : nil, alignment: .top)
           .animation(TupaTokens.Motion.morph, value: trips.count)
           .animation(TupaTokens.Motion.morph, value: offersEarlier)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: {
+        .onScrollGeometryChange(for: CGFloat.self) {
+          $0.contentOffset.y
+        } action: {
           Tilt.shared.scroll($1 - $0)
         }
       }
@@ -151,10 +148,18 @@ private struct TripMenu: ViewModifier {
     content
       .contentShape(.contextMenuPreview, .rect(cornerRadius: radius, style: .continuous))
       .contextMenu {
-        if let plan = TripPlan(trip.id, in: store.records) {
-          Button { router.form = .trip(plan) } label: { MenuLabel(t("common.edit"), .edit, scheme) }
-          Button(role: .destructive) { remove(plan) } label: {
-            MenuLabel(t("common.delete"), .trash, scheme)
+        if !trip.readOnly, let plan = store.plan(trip.id) {
+          Button {
+            router.form = .trip(plan)
+          } label: {
+            MenuLabel(t("common.edit"), .edit, scheme)
+          }
+          if trip.owner == nil {
+            Button(role: .destructive) {
+              remove(plan)
+            } label: {
+              MenuLabel(t("common.delete"), .trash, scheme)
+            }
           }
         }
       }
@@ -176,7 +181,9 @@ private struct PastRow: View {
   @Environment(PhotoHost.self) private var photos
 
   var body: some View {
-    Button { router.enter(trip.id) } label: {
+    Button {
+      router.enter(trip.id)
+    } label: {
       HStack(spacing: 14) {
         Group {
           if let photo = trip.photo, photos.canShow(photo) {
@@ -219,7 +226,9 @@ private struct Poster: View {
     let feature = height != nil
     let shape = RoundedRectangle(cornerRadius: TupaTokens.Radius.card, style: .continuous)
     ZStack {
-      Button { router.enter(trip.id) } label: {
+      Button {
+        router.enter(trip.id)
+      } label: {
         PhotoPicture(trip.photo) { SceneCover(trip.scene.rawValue, feature ? .tall : .wide) }
           .overlay { shade }
           .contentShape(.rect)
@@ -232,7 +241,7 @@ private struct Poster: View {
           chip
           Spacer(minLength: 10)
           if trip.people.count > 1 {
-            Faces(trip.people.map(\.name), label: t("trip.people", ["count": trip.people.count]))
+            Faces(trip.looks, label: t("trip.people", ["count": trip.people.count]))
           }
         }
         Spacer(minLength: 24)
@@ -279,7 +288,7 @@ private struct Poster: View {
 
   /// How far along the trip is, and what the clock and the sky say there.
   private var chip: some View {
-    HStack(spacing: 10) {
+    Line(spacing: 10) {
       Text(trip.phase == .upcoming(days: 0) ? t("common.today") : formats.phase(trip.phase))
         .fontWeight(.bold)
       if height != nil {
@@ -309,9 +318,11 @@ private struct Poster: View {
 
   /// What comes next answers most questions without opening the trip.
   @ViewBuilder private var next: some View {
-    if let stop = TripPlan(trip.id, in: store.records)?.next {
+    if let stop = store.plan(trip.id)?.next {
       HStack(spacing: 4) {
-        Button { router.enter(trip.id, day: stop.day) } label: {
+        Button {
+          router.enter(trip.id, day: stop.day)
+        } label: {
           HStack(spacing: 12) {
             TupaIconView(stop.kind.icon).frame(width: 26, height: 26).padding(.leading, 2)
             VStack(alignment: .leading, spacing: 0) {
@@ -331,7 +342,8 @@ private struct Poster: View {
       }
       .padding(.trailing, 12)
       .glassEffect(
-        .clear.tint(.shade.opacity(0.3)), in: .rect(cornerRadius: 22, style: .continuous))
+        .clear.tint(.shade.opacity(0.3)), in: .rect(cornerRadius: 22, style: .continuous)
+      )
       .padding(.top, 14)
     }
   }

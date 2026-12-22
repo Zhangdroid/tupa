@@ -115,7 +115,9 @@
     "lookOnly": "You can look at this trip, not change it.",
     "opening": "Opening the trip",
     "openingBody": "It comes from the server and is here in a moment.",
-    "gone": "“{title}” is no longer shared with you"
+    "gone": "“{title}” is no longer shared with you",
+    "noDates": "No dates yet",
+    "nothingYet": "Nothing here yet"
   },
   "ideas": {
     "empty": "Keep the maybes here",
@@ -395,26 +397,6 @@
     "stop": "Stop listening",
     "listening": "Listening. It stays on this device.",
     "unheard": "Nothing was heard. Please try again, or type it."
-  },
-  "invite": {
-    "title": "Invite people",
-    "body": "Whoever opens this link joins “{label}”. They can make an account on your server right there, and see only this trip.",
-    "code": "The invitation as a QR code",
-    "role": "What they may do",
-    "edit": "Can edit",
-    "view": "Can look",
-    "copy": "Copy link",
-    "copied": "Link copied",
-    "send": "Send link",
-    "message": "Join “{label}”",
-    "until": "Works until {day}.",
-    "end": "Turn it off",
-    "off": "The link no longer works. Whoever joined stays.",
-    "failed": "That didn’t work. Check the connection to your server and try again.",
-    "retry": "Try again",
-    "another": "Make a new link",
-    "demo": "This is a demo, so there is nowhere to invite people to. On your own server, one link brings them into the trip.",
-    "noServer": "Sign in to your server first. Then one link brings people into the trip."
   },
   "who": {
     "title": "Which one are you?",

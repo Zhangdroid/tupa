@@ -40,7 +40,8 @@ public protocol RecordServer: Sendable {
   @ObservationIgnored private var views: [String: [Record]] = [:]
   /// Files of samples, by their SHA-256.
   @ObservationIgnored private var memory: [String: Data] = [:]
-  @ObservationIgnored private let account: String
+  /// Whose records these are.
+  @ObservationIgnored public let account: String
   @ObservationIgnored private let device: String
   @ObservationIgnored private let files: ZoneFiles?
   @ObservationIgnored private let server: (any RecordServer)?

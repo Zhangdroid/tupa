@@ -54,7 +54,7 @@ export function List({ trip, focus }: { trip: TripView; focus: boolean }) {
             </>
           )}
         </h2>
-        {!trip.tasks.length && <p>{t('list.emptyBody')}</p>}
+        {!trip.tasks.length && <p>{t(trip.readOnly ? 'trip.nothingYet' : 'list.emptyBody')}</p>}
       </header>
       <ul>
         {tasks.map((task) => (

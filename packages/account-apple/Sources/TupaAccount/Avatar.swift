@@ -56,6 +56,14 @@
     }
   }
 
+  extension AccountStore {
+    /// How others should see the signed-in person: as in the corner of the app.
+    public func look(_ preferences: Preferences) -> (face: String, photo: Data?) {
+      let chosen = preferences[.face]
+      return (chosen ?? PersonFace.first(for: user?.id ?? ""), chosen == nil ? photo : nil)
+    }
+  }
+
   extension Color {
     // design: the soft colors behind a face, the same in both schemes, as behind a sticker.
     fileprivate static func behind(_ face: String) -> Color {

@@ -66,11 +66,12 @@
   /// Says what belongs in an empty place, and offers to add it.
   public struct EmptyNote: View {
     let title: String
-    let detail: String
+    let detail: String?
     let action: String?
     let perform: () -> Void
     public init(
-      _ title: String, detail: String, action: String? = nil, perform: @escaping () -> Void = {}
+      _ title: String, detail: String? = nil, action: String? = nil,
+      perform: @escaping () -> Void = {}
     ) {
       self.title = title
       self.detail = detail
@@ -80,7 +81,9 @@
     public var body: some View {
       VStack(alignment: .leading, spacing: 6) {
         Text(title).font(tupaFont(20, .semibold, relativeTo: .title3))
-        Text(detail).font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
+        if let detail {
+          Text(detail).font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
+        }
         if let action {
           Button(action, action: perform)
             .buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.large)
@@ -157,7 +160,8 @@
       .background {
         LinearGradient(
           stops: [
-            .init(color: .page.opacity(0), location: 0), .init(color: .page.opacity(0.96), location: 0.3),
+            .init(color: .page.opacity(0), location: 0),
+            .init(color: .page.opacity(0.96), location: 0.3),
             .init(color: .page, location: 1),
           ], startPoint: .top, endPoint: .bottom
         )
@@ -190,7 +194,8 @@
       .menuOrder(.fixed)
       .tint(.ink)
       .glassEffect(
-        (onPhoto ? Glass.overPhoto : .regular).interactive(), in: .circle)
+        (onPhoto ? Glass.overPhoto : .regular).interactive(), in: .circle
+      )
       .accessibilityLabel(label)
     }
   }
@@ -276,7 +281,8 @@
           .glassEffect(
             // It lies over other words, so little of them may show.
             .regular.tint(onPhoto ? .shade.opacity(0.72) : .page.opacity(0.8)).interactive(),
-            in: .capsule)
+            in: .capsule
+          )
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: toast.id) {
             try? await Task.sleep(for: .seconds(6))

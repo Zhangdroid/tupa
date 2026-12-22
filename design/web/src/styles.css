@@ -1745,14 +1745,18 @@ div.t-option[aria-selected='true'] {
   position: fixed;
   left: 0;
   top: 0;
-  height: 54px;
+  box-sizing: border-box;
+  min-height: 54px;
+  max-width: calc(100vw - 40px);
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 6px 0 22px;
+  padding: 8px 6px 8px 22px;
   border-radius: 27px;
   font-weight: 620;
-  white-space: nowrap;
+  /* A long message takes a second line. */
+  line-height: 1.3;
+  text-wrap: balance;
   visibility: hidden;
   touch-action: none;
   cursor: grab;

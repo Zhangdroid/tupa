@@ -182,7 +182,8 @@ extension EarlierTrip.Stop {
   fileprivate var ideaNotes: String? {
     let cost = price.map { "\(priceCurrency ?? "") \($0)" }
     let rest = [carrier, provider, room, cost].compactMap { text($0) }.joined(separator: " · ")
-    return text([notes, rest].compactMap { text($0, max: 8192) }.joined(separator: "\n"), max: 8192)
+    return text(
+      [notes, rest].compactMap { text($0, max: 8192) }.joined(separator: "\n"), max: 8192)
   }
 }
 

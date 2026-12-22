@@ -265,3 +265,19 @@ describe('one currency', () => {
     ).toBeUndefined();
   });
 });
+
+describe('a trip of someone else', () => {
+  it('knows who reads it and what they may do', async () => {
+    const { store, read } = await kyoto();
+    const { record, zoneId, people, me, owner, readOnly } = read();
+    expect([me?.payload.name, owner, readOnly]).toEqual(['Lin', undefined, false]);
+    const zones = { [zoneId]: { role: 'view' as const, owner: { name: 'Lin' } } };
+    const asMia = () =>
+      readTrip(store.getSnapshot().records, record.id, now, { me: 'account-mia', zones })!;
+    expect(asMia()).toMatchObject({ me: undefined, owner: 'Lin', readOnly: true });
+    await store.write(zoneId, [
+      { kind: 'update', id: people[1]!.id, patch: { member: 'account-mia' } },
+    ]);
+    expect(asMia().me?.payload.name).toBe('Mia');
+  });
+});

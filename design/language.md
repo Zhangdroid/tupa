@@ -78,7 +78,7 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - **Owner.** On a phone the greeting stays behind, and the cards slide over it.
 - Every word reaches 4.5:1 at the brightest spot behind it. Check with a pale photo, such as snow or a midday sky.
 - Only a few words lie on the photo itself: the name and the greeting. Everything to read or fill in is on a card.
-- **Owner.** Name the photographer and the source in small text at the very end of the page, with links.
+- **Owner.** Name the photographer and the source in small text, with links, at the very end of the page that the photo belongs to. A home page with a card for each of them names nobody.
 - The place of a photo is reserved before it loads, and it fades in. **Owner.** It shifts a few pixels when the person tilts the phone, and stays still with reduced motion.
 
 ## Small details
@@ -90,7 +90,7 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - **Owner.** Settings are no exception to care: every card moves by our rules. Where a choice changes how something looks, what people see is the control: the week, the time and the temperature stand in the preferences as they are written now, and a tap on one writes it the other way. What people need once in a while, such as devices and ways to sign in, takes one line that says how it stands and opens in place.
 - Write it as one sentence that a friend would say: “Kyoto is 12 days away. It’s 7:40 PM there, 9°C and clear 🌙.”
 - System emoji are welcome in these sentences, at most one for each fact. They are not interface icons, so none on buttons, in menus, on tabs or in titles.
-- An emoji moves as the thing does: a hand waves, the sun turns, snow falls, a plane hops. It plays once for about a second, and again when it is touched, when the pointer reaches it, or when the phone is tilted. **Owner.** On iPhone, one in view may play again about every seven seconds. It never loops without that rest.
+- An emoji moves as the thing does: a hand waves, the sun turns, snow falls, a plane floats. **Owner.** The way is one slow, smooth curve that starts and ends at rest where it began. It never stops between two poses, jumps back or steps from pixel to pixel. Use `Living`, whose moves are tested for this. It plays once, and again when it is touched, when the pointer reaches it, or when the phone is tilted. **Owner.** On iPhone, one in view may play again after a rest of five seconds. It never loops without that rest.
 - Color carries the value. A temperature is `cool` below 18°C, `warm` from 26°C, and plain ink in between. The number is always there, so color is never the only sign.
 - When a fact is missing, such as the weather while offline, the sentence is shorter. No gap, placeholder or guess.
 - With reduced motion everything stands still and says the same.
@@ -111,6 +111,8 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - **Owner.** What is on now, or comes next, is the one line that opens into a card. It has the light, says how long is left in words, and holds the one thing to do there. In Trip that is the way to it. Say this fact once on a screen.
 - **Owner.** An empty part offers what fits it. Two free hours in a day are a button that adds a plan at that time.
 - **Owner.** What is finished folds together, so that people arrive at today. In a list to tick off, a line stays where it is while the list is open, and finished lines stand at the end the next time.
+- **Owner.** A page with nothing in it yet is laid out like any other. The words and the button stand at the bottom, where the thumb is, and the picture has the middle, with the same room above and below it, at least 28 pixels. Grains fly a little beyond the place of a picture.
+- **Owner.** A label or a button has the same room at both ends, whatever it holds. Something that may be missing, such as the weather, leaves no gap: on iPhone use `Line` instead of an `HStack`.
 - Three equal cards with an icon, a title and a line are not a design. Show the thing itself.
 - **Owner.** Every app has the same frame. The person's avatar stands at the top right and opens the settings, so settings are never a tab. One plus button in the bottom right corner adds things. Use `AvatarButton` and `Dock`.
 - **Owner.** The avatar is a quiet part of the page: 44 px, the face or photo of the person, and nothing around it. Behind a face lies a soft, pale color that fits it. Never a dark circle, a ring or a letter in place of someone we know. The face looks in from below once for each visit, and tilts its head when the pointer reaches it.

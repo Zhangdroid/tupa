@@ -79,7 +79,11 @@ struct Stream: View {
 
   var body: some View {
     if plan.days.isEmpty {
-      EmptyNote(t("trip.undated"), detail: t("trip.undatedBody"), action: t("trip.setDates")) {
+      EmptyNote(
+        t(plan.readOnly ? "trip.noDates" : "trip.undated"),
+        detail: plan.readOnly ? nil : t("trip.undatedBody"),
+        action: plan.readOnly ? nil : t("trip.setDates")
+      ) {
         router.form = .trip(plan)
       }
       .padding(.horizontal, 20).pageCard().revealed(shown, 3)
@@ -93,7 +97,9 @@ struct Stream: View {
         if folds { behind(over, open: open).revealed(shown, 3) }
         ForEach(Array(days.enumerated()), id: \.element.id) { index, item in
           DayCard(plan: plan, item: item, reading: reading)
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
+            .onGeometryChange(for: CGFloat.self) {
+              $0.frame(in: .global).minY
+            } action: {
               reading.place(item.day, at: $0)
             }
             .onDisappear { reading.forget(item.day) }
@@ -235,17 +241,21 @@ private struct DayCard: View {
     .accessibilityAddTraits(.isHeader)
   }
 
-  private func add(short: Bool) -> some View {
-    Button { router.form = .stop(plan, day: item.day) } label: {
-      HStack(spacing: 6) {
-        TupaIconView(.plus).frame(width: 20, height: 20)
-        if !short { Text(t("trip.addPlan")) }
+  @ViewBuilder private func add(short: Bool) -> some View {
+    if !plan.readOnly {
+      Button {
+        router.form = .stop(plan, day: item.day)
+      } label: {
+        HStack(spacing: 6) {
+          TupaIconView(.plus).frame(width: 20, height: 20)
+          if !short { Text(t("trip.addPlan")) }
+        }
+        .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+        .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(.rect)
       }
-      .font(tupaFont(15, .semibold, relativeTo: .subheadline))
-      .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(.rect)
+      .buttonStyle(.plain)
+      .accessibilityLabel(t("trip.addPlan"))
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel(t("trip.addPlan"))
   }
 
   @ViewBuilder private var plans: some View {
@@ -258,7 +268,9 @@ private struct DayCard: View {
       }
     }
     ForEach(plan.nights(on: item.day)) { stay in
-      Button { router.form = .view(plan, stay) } label: {
+      Button {
+        router.form = .view(plan, stay)
+      } label: {
         HStack(spacing: Board.gap) {
           Color.clear.frame(width: Board.time, height: 1)
           TupaIconView(.bed).frame(width: 22, height: 22).frame(width: Board.mark)
@@ -339,7 +351,7 @@ private struct DayTimeline: View {
     let end = previous.map { $0.end ?? $0.start }
     let free = end.map { Int(stop.start.timeIntervalSince($0) / 60) } ?? 0
     // Free time that has passed is of no use to anyone.
-    let offers = free >= 90 && !begun && !isNow
+    let offers = free >= 90 && !begun && !isNow && !plan.readOnly
     // The scale flattens out: a free afternoon should feel open without needing a long scroll.
     let room = (8 + 7 * log2(1 + Double(max(0, free)) / 30)).rounded()
     return HStack(spacing: Board.gap) {
@@ -432,12 +444,14 @@ private struct StopRow: View {
       Text(t("trip.anytime")).font(tupaFont(12, .semibold, relativeTo: .caption2))
         .foregroundStyle(.muted).lineLimit(1).minimumScaleFactor(0.8).padding(.top, 3)
     } else {
-      let parts = formats.clock(stop.start.clock(in: stop.timeZone)).split(whereSeparator: \.isWhitespace)
+      let parts = formats.clock(stop.start.clock(in: stop.timeZone)).split(
+        whereSeparator: \.isWhitespace)
       VStack(alignment: .leading, spacing: 0) {
         Text(parts.first ?? "").font(tupaFont(16, .bold, relativeTo: .callout)).monospacedDigit()
           .tracking(-0.3)
         if parts.count > 1 {
-          Text(parts[1]).font(tupaFont(12, .semibold, relativeTo: .caption2)).foregroundStyle(.muted)
+          Text(parts[1]).font(tupaFont(12, .semibold, relativeTo: .caption2)).foregroundStyle(
+            .muted)
         }
       }
       .fixedSize()
@@ -569,17 +583,22 @@ private struct StopActions: ViewModifier {
 
   func body(content: Content) -> some View {
     content.contextMenu {
-      Button { router.form = .stop(plan, day: stop.day, stop: stop) } label: {
-        MenuLabel(t("common.edit"), .edit, scheme)
+      if !plan.readOnly {
+        Button {
+          router.form = .stop(plan, day: stop.day, stop: stop)
+        } label: {
+          MenuLabel(t("common.edit"), .edit, scheme)
+        }
+        StopMoves(plan: plan, stop: stop) { $0.apply(to: stop, in: plan, store, toasts) }
       }
-      StopMoves(plan: plan, stop: stop) { $0.apply(to: stop, in: plan, store, toasts) }
     }
   }
 }
 
 /// Another day, no day at all, or away with it.
 enum StopChange {
-  case day(Day), idea, gone
+  case day(Day)
+  case idea, gone
 
   @MainActor func apply(
     to stop: Stop, in plan: TripPlan, _ store: RecordStore, _ toasts: Toasts
@@ -590,7 +609,8 @@ enum StopChange {
         case .day(let day):
           let undo = try store.move(stop, to: day, in: plan.trip)
           toasts.show(
-            t("stop.moved", ["day": formats.day(day)]), undoLabel: t("common.undo")) { try? undo() }
+            t("stop.moved", ["day": formats.day(day)]), undoLabel: t("common.undo")
+          ) { try? undo() }
         case .idea:
           try store.saveStop(
             StopInput(title: stop.title, kind: stop.kind, place: stop.place, notes: stop.notes),
@@ -621,8 +641,14 @@ struct StopMoves: View {
         MenuLabel(t("stop.move"), .calendar, scheme)
       }
     }
-    Button { choose(.idea) } label: { MenuLabel(t("stop.toIdeas"), .idea, scheme) }
-    Button(role: .destructive) { choose(.gone) } label: {
+    Button {
+      choose(.idea)
+    } label: {
+      MenuLabel(t("stop.toIdeas"), .idea, scheme)
+    }
+    Button(role: .destructive) {
+      choose(.gone)
+    } label: {
       MenuLabel(t("common.delete"), .trash, scheme)
     }
   }
@@ -657,7 +683,11 @@ struct DayRail: View {
     ScrollViewReader { reader in
       ScrollView(.horizontal) {
         cells(lit: false)
-          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { row = $0 }
+          .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+          } action: {
+            row = $0
+          }
           .overlay {
             // The light has its own dark letters. While it moves, every number stays readable.
             ZStack {
@@ -677,11 +707,16 @@ struct DayRail: View {
       .scrollIndicators(.hidden)
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
       .softEnds(16)
-      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        width = $0
+      }
       .clipShape(.capsule)
       // More shade than on other glass: whole cards with words pass under it.
       .glassEffect(
-        onPhoto ? .regular.tint(.shade.opacity(0.5)) : .regular, in: .capsule)
+        onPhoto ? .regular.tint(.shade.opacity(0.5)) : .regular, in: .capsule
+      )
       .onChange(of: day, initial: true) {
         withAnimation(TupaTokens.Motion.morph) { reader.scrollTo(day, anchor: .center) }
       }
@@ -696,7 +731,9 @@ struct DayRail: View {
     let today = Date.now.day(in: plan.timeZone)
     return HStack(spacing: 0) {
       ForEach(plan.days) { item in
-        Button { choose(item.day) } label: {
+        Button {
+          choose(item.day)
+        } label: {
           VStack(spacing: 0) {
             Text(formats.weekday(item.day))
               .font(tupaFont(12, relativeTo: .caption2)).foregroundStyle(lit ? .onInk : .muted)

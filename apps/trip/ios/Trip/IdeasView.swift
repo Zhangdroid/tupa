@@ -16,7 +16,11 @@ struct IdeasView: View {
 
   var body: some View {
     if plan.ideas.isEmpty {
-      EmptyNote(t("ideas.empty"), detail: t("ideas.emptyBody"), action: t("ideas.add")) {
+      EmptyNote(
+        t(plan.readOnly ? "trip.nothingYet" : "ideas.empty"),
+        detail: plan.readOnly ? nil : t("ideas.emptyBody"),
+        action: plan.readOnly ? nil : t("ideas.add")
+      ) {
         router.form = .stop(plan)
       }
       .padding(.horizontal, 20).pageCard(radius: 24)
@@ -56,15 +60,19 @@ private struct IdeaCard: View {
       VStack(alignment: .leading, spacing: 14) {
         if open {
           VStack(alignment: .leading, spacing: 14) {
-            if !openDays.isEmpty { days }
+            if !openDays.isEmpty, !plan.readOnly { days }
             if let summary = sight?.summary { Introduction(text: summary.text) }
             if let sight { SightCredit(sight: sight) }
             HStack(spacing: 8) {
               if idea.kind != .flight, idea.kind != .train { map }
-              Button { router.form = .stop(plan, idea: idea) } label: {
-                action(.edit, t("common.edit"))
+              if !plan.readOnly {
+                Button {
+                  router.form = .stop(plan, idea: idea)
+                } label: {
+                  action(.edit, t("common.edit"))
+                }
+                .buttonStyle(.glass).buttonBorderShape(.capsule)
               }
-              .buttonStyle(.glass).buttonBorderShape(.capsule)
             }
           }
           .padding(.horizontal, 16).padding(.vertical, 14)
@@ -75,10 +83,14 @@ private struct IdeaCard: View {
     .clipShape(.rect(cornerRadius: 24, style: .continuous))
     .pageCard(radius: 24)
     .contextMenu {
-      Button { router.form = .stop(plan, idea: idea) } label: {
-        MenuLabel(t("common.edit"), .edit, scheme)
+      if !plan.readOnly {
+        Button {
+          router.form = .stop(plan, idea: idea)
+        } label: {
+          MenuLabel(t("common.edit"), .edit, scheme)
+        }
+        Button(role: .destructive, action: remove) { MenuLabel(t("common.delete"), .trash, scheme) }
       }
-      Button(role: .destructive, action: remove) { MenuLabel(t("common.delete"), .trash, scheme) }
     }
     .onScrollVisibilityChange(threshold: 0.05) { if $0 { seen = true } }
     .task(id: seen ? idea.name : nil) {
@@ -161,7 +173,9 @@ private struct IdeaCard: View {
       HStack(spacing: 6) {
         ForEach(openDays) { item in
           let count = item.stops.count
-          Button { place(item.day) } label: {
+          Button {
+            place(item.day)
+          } label: {
             VStack(spacing: 1) {
               Text(formats.weekday(item.day)).font(tupaFont(12, .semibold, relativeTo: .caption2))
                 .foregroundStyle(.muted)
@@ -258,16 +272,25 @@ struct Introduction: View {
             // Both heights are measured, also while the other one shows.
             ZStack(alignment: .top) {
               words.fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { whole = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                  $0.size.height
+                } action: {
+                  whole = $0
+                }
               words.lineLimit(4)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { short = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                  $0.size.height
+                } action: {
+                  short = $0
+                }
             }
             .hidden().accessibilityHidden(true)
           }
         if long {
           HStack(spacing: 4) {
             Text(t(open ? "ideas.less" : "common.more"))
-            TupaIconView(.down).frame(width: 14, height: 14).rotationEffect(.degrees(open ? 180 : 0))
+            TupaIconView(.down).frame(width: 14, height: 14).rotationEffect(
+              .degrees(open ? 180 : 0))
           }
           .font(tupaFont(14, .semibold, relativeTo: .footnote)).foregroundStyle(.muted)
         }

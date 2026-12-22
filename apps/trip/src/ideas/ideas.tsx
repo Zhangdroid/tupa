@@ -24,11 +24,16 @@ export function Ideas({
   onAdd: () => void;
 }) {
   const t = useTranslations('ideas');
+  const all = useTranslations();
   const [opened, setOpened] = useState<string>();
   if (!trip.ideas.length)
     return (
       <Card>
-        <Empty title={t('empty')} body={t('emptyBody')} action={t('add')} onAction={onAdd} />
+        {trip.readOnly ? (
+          <Empty title={all('trip.nothingYet')} />
+        ) : (
+          <Empty title={t('empty')} body={t('emptyBody')} action={t('add')} onAction={onAdd} />
+        )}
       </Card>
     );
   return trip.ideas.map((idea) => (

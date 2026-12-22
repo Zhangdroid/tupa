@@ -92,7 +92,10 @@ function Join() {
     ? text.joinIntro(known.inviter.name.trim() || text.joinSomeone, known.role === 'view')
     : '';
   const inApp = known && isPhone() && (
-    <Button variant="ghost" onClick={() => location.assign(appAddress(account!.origin, secret!))}>
+    <Button
+      variant="ghost"
+      onClick={() => location.assign(appAddress(known.app, account!.origin, secret!))}
+    >
       {text.joinInApp}
     </Button>
   );
@@ -226,5 +229,6 @@ const JoinButton = ({ action }: { action: () => Promise<void> }) => {
 const plain = (label: string) => label.replaceAll('*', '');
 
 const isPhone = () => /iPhone|iPod/.test(navigator.userAgent);
-const appAddress = (server: string, secret: string) =>
-  `tupa://join?${new URLSearchParams({ server, secret })}`;
+/** Each app has its own scheme, so that the phone opens the one that the invitation is for. */
+const appAddress = (app: string, server: string, secret: string) =>
+  `tupa-${app}://join?${new URLSearchParams({ server, secret })}`;

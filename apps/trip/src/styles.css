@@ -130,9 +130,17 @@ h1 {
   font-weight: 600;
   color: var(--t-muted);
 }
+/* The words stand at the bottom. The picture has the middle, with the same room above and below. */
+.home-empty {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - 102px - env(safe-area-inset-top) - var(--dock-room));
+}
 .home-scene {
-  height: min(50svh, 480px);
-  margin: 0 calc(-1 * var(--side));
+  flex: 1;
+  min-height: 200px;
+  max-height: 520px;
+  margin: 28px calc(-1 * var(--side));
 }
 .home-empty > div:last-child {
   display: grid;
@@ -1919,8 +1927,11 @@ summary.day-head::-webkit-details-marker {
     height: min(640px, calc(100svh - 190px));
     min-height: 0;
   }
+  .home-empty {
+    min-height: calc(100svh - 270px);
+  }
   .home-scene {
-    margin: 0;
+    margin: 28px 0;
   }
   /* The photo and what matters now stay on the left while the days go by on the right. */
   .trip {

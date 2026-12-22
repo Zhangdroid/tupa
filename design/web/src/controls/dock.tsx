@@ -192,6 +192,7 @@ export const Dock = <T extends string>({
   const shown = useSpring(0, 'morph');
   const pulled = useSpring(0, 'morph');
   const toastWidth = useRef(0);
+  const toastHeight = useRef(54);
   const undo = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     const box = toastRef.current!;
@@ -210,7 +211,9 @@ export const Dock = <T extends string>({
       action.hidden = !onUndo;
       box.style.paddingRight = onUndo ? '6px' : '22px';
       box.style.width = 'max-content';
-      toastWidth.current = Math.min(box.offsetWidth, innerWidth - 32);
+      box.style.height = 'auto';
+      toastWidth.current = box.offsetWidth;
+      toastHeight.current = box.offsetHeight;
       if (shown.target === 1) shown.kick(3);
       pulled.set(0);
       shown.to(1);
@@ -338,18 +341,19 @@ export const Dock = <T extends string>({
       message.style.visibility = visible ? 'visible' : 'hidden';
       if (visible) {
         const progress = clamp(shown.x, 0, 1.1);
-        const y = mix(toolbarTop + 6, toolbarTop - 66 + pulled.x, progress);
+        const { current: tall } = toastHeight;
+        const y = mix(toolbarTop + 6, toolbarTop - 12 - tall + pulled.x, progress);
         const blob = mix(70, toastWidth.current, smooth(0.25, 1, progress));
         const { current: full } = toastWidth;
         const left = toastRight === undefined ? (innerWidth - full) / 2 : toastRight - full;
         const middle = mix(toastFrom, left + full / 2, smooth(0, 1, progress));
-        shapes.push([middle - blob / 2, y, blob, 54, 27]);
+        shapes.push([middle - blob / 2, y, blob, tall, 27]);
         blend = Math.max(
           blend,
           16 + 44 * (1 - smooth(0.6, 1, progress)),
           16 + 30 * smooth(6, 40, pulled.x),
         );
-        place(message, [left, y, full, 54, 0]);
+        place(message, [left, y, full, tall, 0]);
         message.style.opacity = String(smooth(0.55, 1, progress));
       }
       // Without a toolbar there is only the toast, which rises from below the screen.

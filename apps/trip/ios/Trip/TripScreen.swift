@@ -40,7 +40,8 @@ struct TripScreen: View {
         .animation(
           reduceMotion
             ? .linear(duration: 0.15)
-            : main ? .smooth(duration: 0.38).delay(0.15) : .easeOut(duration: 0.15), value: main)
+            : main ? .smooth(duration: 0.38).delay(0.15) : .easeOut(duration: 0.15), value: main
+        )
         .opacity(present ? 1 : 0)
       if !main {
         panel.id(router.tripPage).transition(panelChange).zIndex(1).opacity(present ? 1 : 0)
@@ -116,7 +117,11 @@ struct TripScreen: View {
             NextCard(plan: plan).revealed(entrance.cards, 0)
             Tiles(plan: plan).revealed(entrance.cards, 1)
           }
-          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { opening = $0 }
+          .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+          } action: {
+            opening = $0
+          }
           .padding(.top, words(area.size.height))
           // During a trip, today matters more than the whole way.
           if case .now = plan.phase {
@@ -151,7 +156,8 @@ struct TripScreen: View {
       }
       .onChange(of: words(area.size.height), initial: true) { _, words in
         let around = area.safeAreaInsets
-        place.words = (around.top + words) / max(1, around.top + area.size.height + around.bottom) + 0.02
+        place.words =
+          (around.top + words) / max(1, around.top + area.size.height + around.bottom) + 0.02
       }
       .overlay(alignment: .bottomLeading) {
         if plan.days.count > 1 {
@@ -253,7 +259,10 @@ struct TripScreen: View {
 
   /// iOS shrinks a picture of the page, so the words go before it is taken.
   private func leave() {
-    if reduceMotion { return router.open = nil }
+    if reduceMotion {
+      router.open = nil
+      return
+    }
     let trip = router.open
     withAnimation(.easeOut(duration: 0.09)) { present = false }
     Task {
@@ -272,14 +281,20 @@ struct TripScreen: View {
       }
       .buttonStyle(.glass).buttonBorderShape(.circle)
       Spacer(minLength: 0)
-      Button { router.form = .trip(plan) } label: {
-        IconLabel(t("trip.edit"), .edit, size: 23).frame(width: 30, height: 30)
+      if !plan.readOnly {
+        Button {
+          router.form = .trip(plan)
+        } label: {
+          IconLabel(t("trip.edit"), .edit, size: 23).frame(width: 30, height: 30)
+        }
+        .buttonStyle(.glass).buttonBorderShape(.circle)
       }
-      .buttonStyle(.glass).buttonBorderShape(.circle)
-      Button { router.form = .people(plan) } label: {
+      Button {
+        router.form = .people(plan)
+      } label: {
         if plan.people.count > 1 {
           Faces(
-            plan.people.map(\.name), label: t("trip.people", ["count": plan.people.count]),
+            plan.trip.looks, label: t("trip.people", ["count": plan.people.count]),
             side: 42)
         } else {
           IconLabel(t("form.people"), .personAdd, size: 24).frame(width: 44, height: 44)
@@ -446,7 +461,9 @@ private struct Tiles: View {
   private func tile(
     _ page: TripPage, _ icon: TupaIcon, _ value: String?, @ViewBuilder more: () -> some View
   ) -> some View {
-    Button { router.tripPage = page } label: {
+    Button {
+      router.tripPage = page
+    } label: {
       VStack(alignment: .leading, spacing: 5) {
         HStack(spacing: 6) {
           TupaIconView(icon).frame(width: 20, height: 20).foregroundStyle(.ink)
