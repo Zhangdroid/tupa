@@ -23,11 +23,11 @@ Behind it stands a real photo of the place, if your server has [an Unsplash key]
 
 What comes next always stands out, with the way to it in Apple Maps or Google Maps.
 
-## Say it in one line {#say}
+## Add anything with the plus {#say}
 
-![A sentence about a dinner, and below it the plan that Trip understood](beside:trip-say)
+![A sentence about a dinner, and below it the fields that it filled in](beside:trip-say)
 
-Type or say a plan the way you would tell a friend. Trip fills in the form, and you can change it before you save.
+Plans, ideas, expenses and to-dos all start here. Type or say it the way you would tell a friend, and the day, the time and the price move into their fields. You can also fill them in by hand.
 
 > Hotel in Kyoto for three nights
 
@@ -57,4 +57,4 @@ Open a trip once, and it stays on that device. The settings say whether everythi
 
 ## Let an AI fill it {#ai}
 
-An assistant that you [connect to your server](docs:ai) can write a trip that you talked about into Trip. The older [Trip connector](docs:trip-connector) makes links instead. To add such a link, paste it where you would say a plan in one line.
+An assistant that you [connect to your server](docs:ai) can write a trip that you talked about into Trip. The older [Trip connector](docs:trip-connector) makes links instead. To add such a link, press the plus and paste it into the first field.

@@ -301,6 +301,7 @@ const GROUPS = {
     const plus = async (item) => {
       await button(page, trip.nav.add ?? shared.nav.add).click();
       await settle(page);
+      if (!item) return;
       await byText(page, item).last().click();
       await settle(page);
     };
@@ -330,11 +331,11 @@ const GROUPS = {
         await take(`trip-${view}`);
       }
       await page.goto(at('plan'));
-      await plus(trip.say.title);
+      await plus();
       await page.keyboard.type(
         lang === 'zh' ? '明晚七点和小满吃寿司' : 'Dinner with Mia tomorrow at 7',
       );
-      await take('trip-say', { marks: [page.locator('.understood')] });
+      await take('trip-say', { marks: [page.locator('.add-line .t-field-box')] });
       // The one trip without a photo.
       await page.goto(home);
       await page

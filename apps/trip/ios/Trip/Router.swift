@@ -10,12 +10,11 @@ enum FormRequest: Identifiable {
   case trip(TripPlan?)
   /// Without a day it is an idea. `time` is when a free stretch of the day begins, such as "14:00".
   case stop(
-    TripPlan, day: Day? = nil, stop: Stop? = nil, idea: Idea? = nil, time: String? = nil,
-    draft: StopDraft? = nil)
+    TripPlan, day: Day? = nil, stop: Stop? = nil, idea: Idea? = nil, time: String? = nil)
   /// `about` is the plan that cost something.
-  case expense(TripPlan, Expense? = nil, about: Stop? = nil, draft: ExpenseDraft? = nil)
-  /// One line for any of them. The day is where a plan without one goes.
-  case say(TripPlan, day: Day?)
+  case expense(TripPlan, Expense? = nil, about: Stop? = nil)
+  /// Anything new. The day is where a plan without one goes.
+  case add(TripPlan, day: Day?, as: AddKind? = nil, isHome: Bool = false)
   /// Everything about one plan, to read.
   case view(TripPlan, Stop)
   case people(TripPlan)
@@ -26,9 +25,9 @@ enum FormRequest: Identifiable {
   var id: String {
     switch self {
     case .trip(let plan): "trip" + (plan?.id ?? "")
-    case .stop(_, let day, let stop, let idea, _, _): "stop" + (stop?.id ?? idea?.id ?? day ?? "")
-    case .expense(_, let expense, _, _): "expense" + (expense?.id ?? "")
-    case .say(let plan, _): "say" + plan.id
+    case .stop(_, let day, let stop, let idea, _): "stop" + (stop?.id ?? idea?.id ?? day ?? "")
+    case .expense(_, let expense, _): "expense" + (expense?.id ?? "")
+    case .add(let plan, _, _, _): "add" + plan.id
     case .view(_, let stop): "view" + stop.id
     case .people(let plan): "people" + plan.id
     case .settle(let plan): "settle" + plan.id
