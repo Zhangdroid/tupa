@@ -14,9 +14,11 @@
       let title: String
       let detail: String
       let scene: SceneName
-      /// `title` has its main words between asterisks.
-      public init(_ title: String, detail: String, scene: SceneName) {
-        (self.title, self.detail, self.scene) = (title, detail, scene)
+      let example: AnyView?
+      /// `title` has its main words between asterisks. `example` is one real card of the app that
+      /// people can try. It stands in the picture.
+      public init(_ title: String, detail: String, scene: SceneName, example: AnyView? = nil) {
+        (self.title, self.detail, self.scene, self.example) = (title, detail, scene, example)
       }
     }
 
@@ -28,6 +30,8 @@
     @AppStorage("tupa.onboarded") private var isKnown = false
     @State private var index = 0
     @State private var signingIn: Bool?
+    /// Everything comes in when the app opens.
+    @State private var isHere = false
     /// The first showing has nothing to come back from.
     @State private var returning = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -56,6 +60,11 @@
       }
       .animation(TupaTokens.Motion.morph, value: signingIn ?? isKnown)
     }
+
+    /// Where the words are between the pages. They all follow this one number, so turning back in the
+    /// middle needs no second animation.
+    private var position: CGFloat { isHere ? CGFloat(index) : -0.8 }
+    private var travel: Animation { reduceMotion ? .easeOut(duration: 0.12) : .linear(duration: 1) }
 
     private var signIn: some View {
       SignInView(app: app) {
@@ -88,6 +97,7 @@
           .scrollBounceBehavior(.basedOnSize)
           .scrollIndicators(.hidden)
       }
+      .onAppear { withAnimation(travel) { isHere = true } }
     }
 
     private var page: some View {
@@ -103,23 +113,16 @@
         // Down on the ground, where its lowest grains end.
         SceneSlot(pages.map(\.scene), index: $index).frame(minHeight: 60).padding(.top, 8)
           .offset(y: 36)
+          .overlay { examples }
         Ground().padding(.bottom, 24)
         VStack(alignment: .leading, spacing: 24) {
           // The tallest page sets the height, so the picture and the buttons stay in place.
           ZStack(alignment: .topLeading) {
             ForEach(pages.indices, id: \.self) { page in
-              words(pages[page])
-                .opacity(page == index ? 1 : 0)
-                // The old words are gone before the new ones can be read, so they never overlap.
-                .animation(
-                  reduceMotion
-                    ? .easeOut(duration: 0.12)
-                    : page == index ? .easeOut(duration: 0.3).delay(0.1) : .easeOut(duration: 0.14),
-                  value: index
-                )
-                .accessibilityHidden(page != index)
+              words(pages[page], at: CGFloat(page)).accessibilityHidden(page != index)
             }
           }
+          .animation(travel, value: index)
           .contentShape(.rect)
           .gesture(turn)
           HStack(spacing: 7) {
@@ -130,19 +133,35 @@
           }
           .accessibilityHidden(true)
           VStack(spacing: 6) {
-            Button(t(last ? "front.connect" : "front.next")) {
-              if last { signingIn = true } else { index += 1 }
+            HStack(spacing: 10) {
+              if index > 0 {
+                Button { index -= 1 } label: { IconLabel.back(t("common.back")) }
+                  .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.extraLarge)
+                  .transition(reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
+              }
+              Button {
+                if last { signingIn = true } else { index += 1 }
+              } label: {
+                HStack(spacing: 10) {
+                  Text(t(last ? "front.connect" : "front.next")).contentTransition(.opacity)
+                  // It leans forward on the way to the next page.
+                  TupaIconView(.down).frame(width: 20, height: 20).rotationEffect(.degrees(-90))
+                    .modifier(Nudge(position: position, distance: reduceMotion ? 0 : 7))
+                    .animation(travel, value: index)
+                }
+              }
+              .buttonStyle(PrimaryButton())
+              // Two lines on the last page would push the picture up. With large text the page
+              // scrolls, and nothing is cut off.
+              .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             }
-            .buttonStyle(PrimaryButton())
-            // Two lines on the last page would push the picture up. With large text the page
-            // scrolls, and nothing is cut off.
-            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             if let samples {
               Button(t("front.samples"), action: samples).buttonStyle(QuietButton())
             }
           }
           .multilineTextAlignment(.center)
           .frame(maxWidth: .infinity)
+          .modifier(Entrance(position: isHere ? 0 : -0.8, page: 0, order: 2, calm: reduceMotion))
         }
         .quietForScene()
       }
@@ -152,13 +171,32 @@
       .sensoryFeedback(.selection, trigger: index)
     }
 
-    private func words(_ page: Page) -> some View {
+    private func words(_ page: Page, at place: CGFloat) -> some View {
       VStack(alignment: .leading, spacing: 12) {
         Headline(page.title)
+          .modifier(Entrance(position: position, page: place, order: 0, lift: 24, calm: reduceMotion))
         Text(page.detail).font(tupaFont(18)).foregroundStyle(.muted)
+          .modifier(Entrance(position: position, page: place, order: 1.4, calm: reduceMotion))
       }
       .fixedSize(horizontal: false, vertical: true)
       .minimumScaleFactor(0.8)
+    }
+
+    private var examples: some View {
+      ZStack {
+        ForEach(pages.indices, id: \.self) { page in
+          if let example = pages[page].example {
+            example.quietForScene()
+              .modifier(
+                Entrance(
+                  position: position, page: CGFloat(page), order: 1, lift: 30, calm: reduceMotion)
+              )
+              .allowsHitTesting(page == index).accessibilityHidden(page != index)
+          }
+        }
+      }
+      .animation(travel, value: index)
+      .frame(maxHeight: .infinity, alignment: .bottom)
     }
 
     /// The picture turns the page while a finger drags it. A swipe over the words does it at the end.
@@ -168,6 +206,42 @@
         guard abs(move.width) > 40, abs(move.width) > abs(move.height) else { return }
         index = min(pages.count - 1, max(0, index + (move.width < 0 ? 1 : -1)))
       }
+    }
+  }
+
+  /// A part of a page comes in as `position` nears `page`, and leaves again beyond it. Parts with a
+  /// higher `order` come later and leave first. Nothing is left of the old page when the new one can
+  /// be read.
+  private struct Entrance: ViewModifier, Animatable {
+    var position: CGFloat
+    let page: CGFloat
+    let order: CGFloat
+    var lift: CGFloat = 16
+    let calm: Bool
+    nonisolated var animatableData: CGFloat {
+      get { position }
+      set { position = newValue }
+    }
+    func body(content: Content) -> some View {
+      let away = min(1, abs(position - page) / (0.56 - order * 0.07))
+      let hidden = away * away * (3 - 2 * away)
+      content
+        .blur(radius: calm || hidden == 1 ? 0 : 3.5 * hidden)
+        .opacity(1 - hidden)
+        .offset(y: calm ? 0 : lift * hidden)
+    }
+  }
+
+  /// Leans to the right between two pages.
+  private struct Nudge: ViewModifier, Animatable {
+    var position: CGFloat
+    let distance: CGFloat
+    nonisolated var animatableData: CGFloat {
+      get { position }
+      set { position = newValue }
+    }
+    func body(content: Content) -> some View {
+      content.offset(x: pow(sin(position * .pi), 2) * distance)
     }
   }
 #endif

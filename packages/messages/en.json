@@ -98,9 +98,10 @@
   },
   "data": {
     "title": "Your data",
-    "save": "Save a copy",
+    "copy": "A copy of everything",
+    "save": "Save",
     "preparing": "Preparing",
-    "hint": "Everything from every Tupa app on your server, with your original files. The copy is not encrypted, so keep it in a private place.",
+    "hint": "With your original files, not encrypted.",
     "failed": "The copy could not be saved. Check your connection and try again."
   }
 }

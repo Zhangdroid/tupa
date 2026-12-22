@@ -76,7 +76,13 @@
 
     final class Probe: UIView {
       var style = UIUserInterfaceStyle.unspecified {
-        didSet { window?.overrideUserInterfaceStyle = style }
+        didSet {
+          guard let window, style != oldValue else { return }
+          // The old colors melt into the new ones instead of a hard cut.
+          UIView.transition(
+            with: window, duration: 0.45, options: [.transitionCrossDissolve, .allowUserInteraction]
+          ) { window.overrideUserInterfaceStyle = self.style }
+        }
       }
       /// Before the first frame, so a launch never flashes in the other colors.
       override func didMoveToWindow() {

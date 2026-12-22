@@ -32,12 +32,32 @@
         }
       }
     },
-    "Add a photo": {
+    "a lunch": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "添加头像"
+            "value": "一顿午饭"
+          }
+        }
+      }
+    },
+    "a mild day": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "舒服的一天"
+          }
+        }
+      }
+    },
+    "About you": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关于你"
           }
         }
       }
@@ -68,26 +88,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消"
-          }
-        }
-      }
-    },
-    "Change name": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "修改名字"
-          }
-        }
-      }
-    },
-    "Change photo": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "更换头像"
           }
         }
       }
@@ -172,6 +172,16 @@
         }
       }
     },
+    "Delete": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
+          }
+        }
+      }
+    },
     "Delete account": {
       "localizations": {
         "zh-Hans": {
@@ -222,12 +232,32 @@
         }
       }
     },
+    "Enter your name.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入名字。"
+          }
+        }
+      }
+    },
     "Enter your password.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "请输入密码。"
+          }
+        }
+      }
+    },
+    "Erases everything here, for good.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "彻底抹掉这里的全部内容。"
           }
         }
       }
@@ -342,6 +372,16 @@
         }
       }
     },
+    "Offline": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线"
+          }
+        }
+      }
+    },
     "On a signed-in computer, open Tupa and choose Show the code.": {
       "localizations": {
         "zh-Hans": {
@@ -362,6 +402,16 @@
         }
       }
     },
+    "Open": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开"
+          }
+        }
+      }
+    },
     "Open Settings": {
       "localizations": {
         "zh-Hans": {
@@ -378,6 +428,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "密码"
+          }
+        }
+      }
+    },
+    "right now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现在"
           }
         }
       }
@@ -458,16 +518,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出一台设备，会退出上面的所有 Tupa 应用。"
-          }
-        }
-      }
-    },
-    "Signs out every Tupa app on this device.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会退出这台设备上的所有 Tupa 应用。"
           }
         }
       }
@@ -662,6 +712,16 @@
         }
       }
     },
+    "Use my photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用我的照片"
+          }
+        }
+      }
+    },
     "Week starts on": {
       "localizations": {
         "zh-Hans": {
@@ -698,6 +758,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的设备"
+          }
+        }
+      }
+    },
+    "Your face": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "头像"
           }
         }
       }

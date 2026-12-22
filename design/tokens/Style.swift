@@ -32,6 +32,8 @@ extension ShapeStyle where Self == Color {
   public static var lit: Color { Color(TupaTokens.ColorValue.lit) }
   public static var line: Color { Color(TupaTokens.ColorValue.line) }
   public static var recess: Color { Color(TupaTokens.ColorValue.recess) }
+  /// The chosen one in a row of choices, which lies on `field`.
+  public static var raised: Color { Color(TupaTokens.ColorValue.raised) }
   /// What can be filled in or belongs together, on the page itself. In dark mode it is lighter than
   /// the page, where `recess` would vanish.
   public static var field: Color { Color(TupaTokens.ColorValue.surfaceSoft) }

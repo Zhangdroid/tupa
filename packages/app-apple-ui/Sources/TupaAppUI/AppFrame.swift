@@ -66,8 +66,8 @@
     }
   }
 
-  /// The person at the top right of every screen. It opens the settings. `more` holds sections of
-  /// this app alone.
+  /// The person at the top right of every screen. It opens the settings. `more` holds a
+  /// `SettingsCard` for each thing of this app alone.
   public struct SettingsButton<More: View>: View {
     let t: Messages
     let more: More
@@ -81,19 +81,7 @@
     public var body: some View {
       AccountAvatarButton(t("settings.title")) { isOpen = true }
         .sheet(isPresented: $isOpen) {
-          NavigationStack {
-            SettingsScreen(
-              messages: t, leaveSamples: session.isDemo ? { session.close() } : nil
-            ) { more }
-            .toolbar {
-              ToolbarItem(placement: .cancellationAction) {
-                Button { isOpen = false } label: { IconLabel(t("common.close"), .close, size: 26) }
-              }
-            }
-          }
-          .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
-          .presentationBackground(.page)
-          .presentationCornerRadius(TupaTokens.Radius.sheet)
+          SettingsSheet(t, leaveSamples: session.isDemo ? { session.close() } : nil) { more }
         }
     }
   }

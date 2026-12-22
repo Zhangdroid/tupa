@@ -445,20 +445,24 @@ public enum TupaIcon: String, CaseIterable, Sendable {
 public struct TupaIconView: View {
   @Environment(\\.colorScheme) private var scheme
   private let icon: TupaIcon
+  private let lit: Bool
 
-  public init(_ icon: TupaIcon) {
+  /// Without `lit` the light in the thing is off, for something that is not in use.
+  public init(_ icon: TupaIcon, lit: Bool = true) {
     self.icon = icon
+    self.lit = lit
   }
 
   public var body: some View {
     let paths = icon.paths
-    let lit = TupaTokens.ColorValue.lit
+    let light = lit ? TupaTokens.ColorValue.lit : TupaTokens.ColorValue.page
     GeometryReader { proxy in
       let unit = min(proxy.size.width, proxy.size.height) / 24
       ZStack {
         if let solid = paths.solid { IconShape(data: solid) }
-        if let light = paths.lit {
-          IconShape(data: light).fill(Self.color(scheme == .dark ? lit.dark : lit.light))
+        if let window = paths.lit {
+          IconShape(data: window).fill(Self.color(scheme == .dark ? light.dark : light.light))
+            .opacity(lit ? 1 : 0.32)
         }
         if let line = paths.line {
           IconShape(data: line)
