@@ -10,11 +10,19 @@ import type { Stop, TripSummary, TripView } from '../core/model';
 import { sampleDay, sampleWeather } from '../core/samples';
 import { deviceZone, today } from '../core/time';
 
+/** Where someone is on this trip, or its first destination, which lies in the time zone of the trip. */
+function destinationNow(trip: TripSummary | TripView, now: Date) {
+  const first = trip.destinations[0];
+  const here = 'days' in trip ? whereabouts(trip, now) : undefined;
+  if (here && here !== first) return here;
+  return first && { ...first, timeZone: first.timeZone ?? trip.timeZone };
+}
+
 /** The weather where this trip is about to be, or where the person is during it. */
 export function useTripWeather(trip: TripSummary | TripView) {
   const { demo } = useSession();
   const now = useNow();
-  const here = ('days' in trip && whereabouts(trip, new Date(now))) || trip.destinations[0];
+  const here = destinationNow(trip, new Date(now));
   const found = useWeather(here);
   // Samples look nothing up. Their weather is made up, like the rest of them.
   return demo ? sampleWeather(here?.country, new Date(now)) : found;
@@ -24,7 +32,7 @@ export function useTripWeather(trip: TripSummary | TripView) {
 export function useTripDayWeather(trip: TripView, day: string): DayWeather | undefined {
   const { demo } = useSession();
   const now = new Date(useNow());
-  const here = whereabouts(trip, now) || trip.destinations[0];
+  const here = destinationNow(trip, now);
   const days = trip.days.map((item) => item.day);
   const found = useDayWeather(here, day, days);
   return demo ? sampleDay(here?.country, day, now) : found;
