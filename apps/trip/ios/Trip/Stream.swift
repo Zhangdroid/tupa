@@ -22,11 +22,21 @@ import TupaWorld
   @ObservationIgnored private var page: (days: [Day], height: CGFloat, rest: CGFloat)?
 
   /// The days that are over share one line until someone opens it.
-  var behind = false
+  private(set) var behind = false
+  /// Days on their way out still move, but no longer count.
+  @ObservationIgnored private var folded: Set<Day> = []
 
   func choose(_ day: Day) {
     (chosen, self.day) = (day, day)
+    folded = []
     unfolded.insert(day)
+  }
+  fileprivate func unfold() { (behind, folded) = (true, []) }
+  fileprivate func fold(_ over: [Day]) {
+    (behind, folded) = (false, Set(over))
+    unfolded.subtract(over)
+    for day in over { tops[day] = nil }
+    follow()
   }
   func read(_ days: [Day], height: CGFloat, rest: CGFloat) {
     page = (days, height, rest)
@@ -34,6 +44,7 @@ import TupaWorld
   }
   /// A card may tell its place after the page has told how far it scrolled, so both are read.
   fileprivate func place(_ day: Day, at top: CGFloat) {
+    guard !folded.contains(day) else { return }
     tops[day] = top
     follow()
   }
@@ -103,8 +114,7 @@ struct Stream: View {
   private func behind(_ over: [Day], open: Bool) -> some View {
     Button {
       withAnimation(reduceMotion ? nil : .smooth(duration: open ? 0.36 : 0.58)) {
-        reading.behind = !open
-        if open { reading.unfolded.subtract(over) }
+        if open { reading.fold(over) } else { reading.unfold() }
       }
     } label: {
       HStack {
