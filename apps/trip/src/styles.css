@@ -339,25 +339,7 @@ details[open] > summary > svg:last-child {
 ::view-transition-old(trip-words) {
   animation-duration: 0.14s;
 }
-/* The buttons at the top are on every page of a trip, so they stay. */
-.trip-bar {
-  view-transition-name: trip-bar;
-}
-::view-transition-old(trip-bar):not(:only-child),
-::view-transition-old(trip-head):not(:only-child) {
-  display: none;
-}
-::view-transition-new(trip-bar):not(:only-child),
-::view-transition-new(trip-head):not(:only-child) {
-  animation: none;
-}
-/* Between two pages of a trip the old ones leave first, as everywhere. */
-::view-transition-new(trip-words) {
-  animation-delay: 0.1s;
-}
 /* The words wait until the photo is almost in place. */
-:root:has(.trip[data-photo])::view-transition-new(trip-head):only-child,
-:root:has(.trip[data-photo])::view-transition-new(trip-bar):only-child,
 ::view-transition-new(trip-words):only-child {
   animation-delay: 0.22s;
 }
@@ -370,7 +352,19 @@ details[open] > summary > svg:last-child {
 }
 ::view-transition-image-pair(trip-photo) {
   overflow: clip;
-  border-radius: 24px;
+  /* The corners of the card are gone once it fills the page. */
+  animation: trip-photo-corners 0.5s var(--t-ease-out) both;
+}
+:root:not(:has(.trip[data-photo]))::view-transition-image-pair(trip-photo) {
+  animation-direction: reverse;
+}
+@keyframes trip-photo-corners {
+  from {
+    border-radius: 24px;
+  }
+  to {
+    border-radius: 0;
+  }
 }
 ::view-transition-old(trip-photo),
 ::view-transition-new(trip-photo) {
@@ -580,6 +574,10 @@ details[open] > summary > svg:last-child {
 }
 .tile a[aria-current] span {
   color: var(--t-ink);
+}
+.trip-part {
+  display: grid;
+  gap: 18px;
 }
 .trip-page {
   margin: 0;
@@ -1261,7 +1259,6 @@ summary.day-head::-webkit-details-marker {
   }
   /* It is as high as the window and ends with the page, so it never moves. The picture gives way. */
   .trip-head {
-    view-transition-name: trip-head;
     position: sticky;
     top: 0;
     display: flex;

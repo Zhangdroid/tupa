@@ -9,9 +9,9 @@ export {
   changePage,
   type Direction,
   pageTransition,
-  pageTransitionBy,
   pageTransitionTo,
 } from './engine/pages';
+export { enterPart, leavePart } from './engine/parts';
 export type { PhotoShade } from './engine/glass';
 export { Icon, type IconName, icons } from './icon';
 export { Avatar, AvatarButton, type AvatarButtonProps, type AvatarProps } from './controls/avatar';

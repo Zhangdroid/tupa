@@ -134,7 +134,8 @@ head: () => ({ scripts: [{ children: pageScript }] }); // from @tupa/account/rea
 <main data-page>…</main>; // the words that glide
 ```
 
-- The direction follows the address: a longer path comes from the right, a shorter one from the left. When a part of the query chooses a page, use `pageTransitionBy` to write the address as a path, as Trip does. For a single change that keeps the path, pass `viewTransition: pageTransitionTo('forward')` to `navigate`.
+- The direction follows the address: a longer path comes from the right, a shorter one from the left. For a change that keeps the path, such as between tabs, pass `viewTransition: pageTransitionTo('forward')` to `navigate`.
+- When only a part of the page changes, use `leavePart` before and `enterPart` after the change, as the trip page does. A view transition takes a picture of the whole page, which drops frames over a photo. A card that both pages have stays, and only its content changes.
 - Put `data-page` on words and cards, never around a particle scene. A moving parent cuts off its grains.
 - When a page follows from state and not from the address, such as after signing in, put it in `PageSwitch`.
 - A plain link to another app on the server also fades. The old page stays on screen until the new app has something to show, for two seconds at most.

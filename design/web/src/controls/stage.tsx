@@ -63,8 +63,14 @@ export const Stage = ({ children, dock, photo = null, shade, className = '' }: S
   const shaded = Boolean(tone);
   useBrowserLayoutEffect(() => {
     if (!shaded) return;
+    let before = dusk(scrollY, innerHeight, still);
     const darken = () => {
-      veil.current!.style.opacity = String(dusk(scrollY, innerHeight, still));
+      const now = dusk(scrollY, innerHeight, still);
+      const { style } = veil.current!;
+      // Another page starts at its top at once, which a finger never does.
+      if (Math.abs(now - before) > 0.4 && !calm())
+        veil.current!.animate([{ opacity: before }, { opacity: now }], 300);
+      style.opacity = String((before = now));
     };
     darken();
     addEventListener('scroll', darken, { passive: true });

@@ -1,5 +1,9 @@
 {
   "intro": {
+    "earlier": {
+      "title": "Your trips\n*are still here*",
+      "body": "They wait on this iPhone. Connect your server, then bring them over."
+    },
     "one": {
       "title": "Where to\n*next?*",
       "body": "Save the places first. The dates can wait."
@@ -27,6 +31,16 @@
     "page": "Trip {at} of {of}",
     "upcoming": "Coming up",
     "there": "{time} there"
+  },
+  "earlier": {
+    "section": "From the earlier Trip",
+    "title": "{count, plural, one {# trip from before} other {# trips from before}}",
+    "body": "The earlier Trip kept them on this iPhone only. Bring them over to have them on your other devices too.",
+    "bring": "Bring them over",
+    "later": "Not now",
+    "done": "{count, plural, one {# trip is here} other {# trips are here}}",
+    "unreadable": "{count, plural, one {# trip could not be read. It is still on this iPhone.} other {# trips could not be read. They are still on this iPhone.}}",
+    "failed": "The trips from the earlier Trip could not be read. They are still on this iPhone."
   },
   "phase": {
     "undated": "No dates yet",

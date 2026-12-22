@@ -34,6 +34,8 @@ struct TripScreen: View {
               }
             }
             words(onPhoto: onPhoto, main: main, bar: bar)
+              .onPhoto(onPhoto, page: "page", top: bar - 4)
+              .quietForScene()
             Group {
               if main {
                 Tiles(plan: plan)
@@ -47,7 +49,9 @@ struct TripScreen: View {
           }
           .padding(.horizontal, 16)
           .padding(.top, 8).padding(.bottom, 88)
+          .coordinateSpace(.named("page"))
         } moved: { top, rest in
+          photos.scrolled = max(0, top)
           guard main else { return }
           reading.left = top
           reading.read(plan.days.map(\.day), height: area.size.height, rest: rest)
@@ -56,12 +60,12 @@ struct TripScreen: View {
         }
         .id(router.tripPage)
         .transition(.page(router.step, reduceMotion: reduceMotion))
-        // What reaches the buttons fades out below them.
+        // What reaches the buttons fades out below them, also when it moves fast.
         .mask {
           VStack(spacing: 0) {
             LinearGradient(
               stops: [
-                .init(color: .black.opacity(scrolled ? 0 : 1), location: 1 - 10 / (bar - 2)),
+                .init(color: .clear, location: 1 - 10 / (bar - 2)),
                 .init(color: .black, location: 1),
               ], startPoint: .top, endPoint: .bottom
             )
@@ -69,7 +73,6 @@ struct TripScreen: View {
             Color.black
           }
           .ignoresSafeArea()
-          .animation(.easeOut(duration: 0.2), value: scrolled)
         }
         // Only the room for the buttons, which lie over the page.
         .safeAreaInset(edge: .top, spacing: 0) {
@@ -104,6 +107,9 @@ struct TripScreen: View {
     }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.tripPage)
     .onChange(of: reading.day) { router.day = reading.day }
+    .onChange(of: router.tripPage, initial: true) {
+      photos.scrolled = router.tripPage == .plan ? reading.left : 0
+    }
   }
 
   private func back() {
@@ -138,8 +144,6 @@ struct TripScreen: View {
     }
     .padding(.horizontal, 6)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .onPhoto(onPhoto)
-    .quietForScene()
   }
 
   @ViewBuilder private var inner: some View {

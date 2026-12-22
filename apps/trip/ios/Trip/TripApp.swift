@@ -74,7 +74,10 @@ struct RootView: View {
         Onboarding(
           app: "Trip",
           pages: [
-            .init(t("intro.one.title"), detail: t("intro.one.body"), scene: .arch),
+            // People who update look for their trips first.
+            session.earlier.isHere
+              ? .init(t("intro.earlier.title"), detail: t("intro.earlier.body"), scene: .arch)
+              : .init(t("intro.one.title"), detail: t("intro.one.body"), scene: .arch),
             .init(t("intro.two.title"), detail: t("intro.two.body"), scene: .bridge),
             .init(t("intro.three.title"), detail: t("intro.three.body"), scene: .mountain),
           ],
