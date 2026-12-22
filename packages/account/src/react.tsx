@@ -12,6 +12,15 @@ import {
 import { Account, type AccountState } from './index';
 import { type AccountMessages, accountMessages } from './messages';
 
+export {
+  Arches,
+  Brand,
+  PageFooter,
+  type PageFooterProps,
+  type PageLanguage,
+  useSavedScheme,
+} from './frame';
+
 interface AccountContext {
   account: Account | null;
   language: string;
@@ -78,22 +87,39 @@ export interface WelcomePageProps {
   artwork?: ReactNode;
   /** A new value plays the entrance again, for the next step of the same page. */
   step?: string;
+  /** The brand, above the page. */
+  header?: ReactNode;
+  /** A line about the product, below the form and the picture. */
+  about?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 }
 
 /** The layout of the pages before the app opens, such as signing in and the first setup. */
-export const WelcomePage = ({ artwork, step, children }: WelcomePageProps) => (
+export const WelcomePage = ({
+  artwork,
+  step,
+  header,
+  about,
+  footer,
+  children,
+}: WelcomePageProps) => (
   <div className="ta-page" data-artwork={artwork ? '' : undefined}>
-    {artwork && (
-      <div className="ta-artwork" aria-hidden="true">
-        {artwork}
-      </div>
-    )}
-    <div className="ta-side">
-      <div key={step} className="ta-form">
-        {children}
+    {header}
+    <div className="ta-middle">
+      {artwork && (
+        <div className="ta-artwork" aria-hidden="true">
+          {artwork}
+        </div>
+      )}
+      <div className="ta-side">
+        <Card key={step} className="ta-form">
+          {children}
+        </Card>
       </div>
     </div>
+    {about}
+    {footer}
   </div>
 );
 
@@ -102,10 +128,12 @@ export interface SignInScreenProps {
   app: string;
   /** The app's illustration. */
   artwork?: ReactNode;
+  header?: ReactNode;
+  footer?: ReactNode;
 }
 
 /** The whole page for someone who is signed out. Put it inside the app's `Stage`. */
-export const SignInScreen = ({ app, artwork }: SignInScreenProps) => {
+export const SignInScreen = ({ app, artwork, header, footer }: SignInScreenProps) => {
   const { account, language } = useAccountContext();
   const text = accountMessages(language);
   const email = useField('', (value) =>
@@ -130,12 +158,12 @@ export const SignInScreen = ({ app, artwork }: SignInScreenProps) => {
   };
   if (recovering)
     return (
-      <WelcomePage artwork={artwork} step="recover">
+      <WelcomePage header={header} footer={footer} artwork={artwork} step="recover">
         <Recover initialEmail={email.value} onBack={() => setRecovering(false)} />
       </WelcomePage>
     );
   return (
-    <WelcomePage artwork={artwork} step="sign-in">
+    <WelcomePage header={header} footer={footer} artwork={artwork} step="sign-in">
       <form noValidate onSubmit={(event) => event.preventDefault()}>
         <header>
           <h1>{text.title(app)}</h1>

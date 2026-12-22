@@ -2,6 +2,7 @@ import type { Cloud } from './cloud';
 import type { SceneName } from './names';
 import { clamp, lerp, step } from './geometry';
 import type { Palette } from './palettes';
+import { COLUMNS as FIELD_COLUMNS, type Field, ROWS as FIELD_ROWS } from './field';
 
 interface Camera {
   yaw: number;
@@ -19,13 +20,6 @@ const cameras: Record<SceneName, Camera> = {
   city: { yaw: -0.14, pitch: 0.24, distance: 4.4, lift: -0.26, zoom: 1 },
 };
 
-/** Pushes grains away from a point on the canvas, in CSS pixels. */
-export interface Push {
-  x: number;
-  y: number;
-  radius: number;
-  strength: number;
-}
 /** A part of the page, in CSS pixels. */
 export interface Place {
   x: number;
@@ -33,7 +27,6 @@ export interface Place {
   width: number;
   height: number;
 }
-export const MAX_PUSHES = 12;
 
 export interface View {
   from: SceneName;
@@ -56,7 +49,8 @@ export interface View {
   place?: Place;
   /** Holds text, so grains stay out of it. */
   quiet?: Place | undefined;
-  pushes?: Push[];
+  /** Moves grains aside, for example around the pointer. */
+  field?: Field | undefined;
 }
 
 /** Chosen by the project owner: large enough to cover, so surfaces look smooth and detailed. */
@@ -70,8 +64,9 @@ uniform vec4 view; uniform vec3 frame;
 uniform float morph, time, gathered, wide, dpr, base, grain;
 uniform vec3 deep, mid, pale, ember, glow;
 uniform sampler2D posA, posB, lookA, lookB;
-uniform int cols, stride, pushes;
-uniform vec4 place, push[12]; uniform vec2 page; uniform vec4 quiet; uniform float spill;
+uniform int cols, stride;
+uniform sampler2D field; uniform float parting;
+uniform vec4 place; uniform vec2 page; uniform vec4 quiet; uniform float spill;
 out vec4 color;
 vec3 flow(vec3 q) {
   return vec3(sin(q.y*2.7+q.z*1.9+time*.35), sin(q.z*2.3+q.x*3.1-time*.28), sin(q.x*2.9+q.y*2.1+time*.31));
@@ -126,28 +121,22 @@ void main() {
   if (quiet.z>0.) {
     vec2 px = (gl_Position.xy/gl_Position.w*vec2(.5,-.5)+.5)*page;
     vec2 apart = max(max(quiet.xy-px, px-quiet.xy-quiet.zw), 0.);
-    hush = step(length(apart)/70., rand.x*.9+.1);
+    hush = step(length(apart)/150., rand.y*.9+.1);
   }
-  if (pushes>0) {
-    vec2 px = (gl_Position.xy/gl_Position.w*vec2(.5,-.5)+.5)*page, shift = vec2(0.);
-    float turn = rand.z*6.283;
-    vec2 wander = vec2(cos(turn),sin(turn));
-    for (int i=0;i<pushes;i++) {
-      vec2 d = px-push[i].xy;
-      float l = length(d)/push[i].z, f = push[i].w*exp(-l*l*1.6);
-      pushed += f;
-      shift += f*push[i].z*(d/(length(d)+6.)*(.12+1.35*rand.x*rand.x)+wander*(.1+.6*rand.y*rand.y));
-    }
-    shift /= max(1.,pushed);
-    pushed = min(1.,pushed);
+  // One lookup for each grain, however long the pointer has been moving.
+  if (parting>0.) {
+    vec2 shift = textureLod(field, gl_Position.xy/gl_Position.w*vec2(.5,-.5)+.5, 0.).xy;
+    float far = length(shift), turn = rand.z*6.283;
+    pushed = min(1., far/parting);
+    shift = shift*(.3+1.2*rand.x*rand.x)+vec2(cos(turn),sin(turn))*far*.45*rand.y;
     gl_Position.xy += shift/page*vec2(2.,-2.)*gl_Position.w;
   }
   float spark = step(.975,rand.y)*(1.-look.y);
   vec3 c = shade(clamp(look.x+spark*.22,0.,1.), look.y);
   float noise = base>.5 ? 0. : (rand.y-.5)*mix(.2,.11,smoothstep(.1,.6,look.y));
   float near = 4.4/max(.3,-e.z), size;
-  if (base>.5) size = 2.15*look.w*still*(1.-gone)*(1.-smoothstep(.02,.25,pushed))*(1.-hush);
-  else size = max(.5,look.z)*(.72+.42*rand.x*rand.x)*grain*mix(1.,.86+.5*step(.93,rand.z),m)*g*mix(1.,.24+.3*rand.y*rand.y,gone*min(1.,far*4.))*mix(1.,.5,rim)*(1.-.35*pushed)*(1.-hush);
+  if (base>.5) size = 2.15*look.w*still*(1.-gone)*(1.-smoothstep(.15,.8,pushed))*(1.-hush);
+  else size = max(.5,look.z)*(.72+.42*rand.x*rand.x)*grain*mix(1.,.86+.5*step(.93,rand.z),m)*g*mix(1.,.24+.3*rand.y*rand.y,gone*min(1.,far*4.))*mix(1.,.5,rim)*(1.-.2*pushed)*(1.-hush);
   size *= wide*dpr*near*sqrt(float(stride)/(base>.5?3.:1.));
   color = vec4(c*(1.+noise), min(1.,size*size));
   gl_PointSize = max(1.,size);
@@ -165,6 +154,7 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 export class SceneRenderer {
   private readonly gl: WebGL2RenderingContext;
   private readonly program: WebGLProgram;
+  private readonly field: WebGLTexture;
   private readonly uniforms = new Map<string, WebGLUniformLocation | null>();
   private readonly clouds = new Map<
     SceneName,
@@ -172,7 +162,8 @@ export class SceneRenderer {
   >();
 
   constructor(private readonly canvas: HTMLCanvasElement) {
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: true });
+    // Grains are round by themselves. Smoothing them again would cost most of the time of a frame.
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: true });
     if (!gl) throw Error('webgl2_unavailable');
     this.gl = gl;
     this.program = gl.createProgram();
@@ -189,6 +180,16 @@ export class SceneRenderer {
     }
     gl.linkProgram(this.program);
     gl.bindVertexArray(gl.createVertexArray());
+    this.field = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.field);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RG16F, FIELD_COLUMNS, FIELD_ROWS);
+    for (const [name, value] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+    ] as const)
+      gl.texParameteri(gl.TEXTURE_2D, name, value);
   }
 
   private at(name: string) {
@@ -239,7 +240,7 @@ export class SceneRenderer {
     sharpness = 3,
     place,
     quiet,
-    pushes = [],
+    field,
   }: View) {
     const { gl, canvas } = this;
     const [a, b] = [this.clouds.get(from), this.clouds.get(to)];
@@ -287,13 +288,7 @@ export class SceneRenderer {
       quiet?.height ?? 0,
     );
     gl.uniform1f(this.at('spill'), place ? 1 : 0);
-    const active = pushes.slice(-MAX_PUSHES);
-    gl.uniform1i(this.at('pushes'), active.length);
-    if (active.length)
-      gl.uniform4fv(
-        this.at('push'),
-        active.flatMap(({ x, y, radius, strength }) => [x, y, radius, strength]),
-      );
+    gl.uniform1f(this.at('parting'), field?.busy ? field.reach : 0);
     const values = { morph: f, time, gathered, dpr, grain, wide: clamp(scale, 0.35, 2.2) };
     for (const [name, value] of Object.entries(values)) gl.uniform1f(this.at(name), value);
     for (const [name, hex] of Object.entries(palette)) gl.uniform3fv(this.at(name), rgb(hex));
@@ -303,6 +298,21 @@ export class SceneRenderer {
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.uniform1i(this.at(name), unit);
     });
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, this.field);
+    if (field?.busy)
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        0,
+        FIELD_COLUMNS,
+        FIELD_ROWS,
+        gl.RG,
+        gl.FLOAT,
+        field.shift,
+      );
+    gl.uniform1i(this.at('field'), 4);
     gl.uniform1i(this.at('cols'), COLUMNS);
     for (const [base, every] of [
       [1, 3 * stride],
