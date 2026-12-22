@@ -15,6 +15,8 @@ struct TripScreen: View {
   @State private var reading = Reading()
   @State private var place = PagePlace()
   @State private var entrance = Entrance()
+  /// How tall the greeting, the next plan and the tiles are together.
+  @State private var opening: CGFloat = 0
 
   var body: some View {
     let main = router.tripPage == .plan
@@ -35,13 +37,16 @@ struct TripScreen: View {
       GeometryReader { area in
         MovingTitle(
           plan: plan, place: place, entrance: entrance, compact: !main, width: area.size.width,
-          from: Self.words(area.size.height) - 84)
+          from: words(area.size.height) - 84)
       }
       .allowsHitTesting(false)
     }
     .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.32), value: router.tripPage)
     .safeAreaBar(edge: .top, spacing: 0) { bar(main) }
     .toolbar(.hidden, for: .navigationBar)
+    // Another page of the trip lies inside it. A pull or a swipe there never closes the whole trip.
+    .background { PopGestures(on: main) }
+    .simultaneousGesture(edgeBack, isEnabled: !main)
     // Light words and dark glass, because it all lies on a photo.
     .foregroundStyle(.ink).tint(.ink)
     .environment(\.colorScheme, .dark).environment(\.standsOnPhoto, true)
@@ -49,18 +54,24 @@ struct TripScreen: View {
     .onChange(of: reading.day) { router.day = reading.day }
   }
 
-  /// Where the greeting begins. Above it the place itself can be seen.
-  private static func words(_ height: CGFloat) -> CGFloat { max(190, height * 0.45) }
+  /// Where the greeting begins. Above it the place itself can be seen. A long greeting begins higher,
+  /// so that the tiles end above the plus instead of under it.
+  private func words(_ height: CGFloat) -> CGFloat {
+    min(max(190, height * 0.45), max(150, height - opening - 76))
+  }
 
   private func itinerary(_ area: GeometryProxy) -> some View {
     ScrollViewReader { reader in
       ScrollView {
         VStack(alignment: .leading, spacing: 16) {
-          Greeting(plan: plan, entrance: entrance, place: place) { router.form = .view(plan, $0) }
-            .padding(.horizontal, 16).padding(.bottom, 6)
-            .padding(.top, Self.words(area.size.height))
-          NextCard(plan: plan).revealed(entrance.cards, 0)
-          Tiles(plan: plan).revealed(entrance.cards, 1)
+          VStack(alignment: .leading, spacing: 16) {
+            Greeting(plan: plan, entrance: entrance, place: place) { router.form = .view(plan, $0) }
+              .padding(.horizontal, 16).padding(.bottom, 6)
+            NextCard(plan: plan).revealed(entrance.cards, 0)
+            Tiles(plan: plan).revealed(entrance.cards, 1)
+          }
+          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { opening = $0 }
+          .padding(.top, words(area.size.height))
           TripMap(plan: plan).revealed(entrance.cards, 2)
           Stream(plan: plan, reading: reading, shown: entrance.cards)
           foot.revealed(entrance.cards, 6)
@@ -117,6 +128,17 @@ struct TripScreen: View {
     }
     .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity).padding(.horizontal, 32).padding(.top, 12)
+  }
+
+  /// A finger from the edge goes from another page back to the plan, as it does everywhere on iOS.
+  private var edgeBack: some Gesture {
+    DragGesture(minimumDistance: 12, coordinateSpace: .global)
+      .onEnded { move in
+        guard move.startLocation.x < 24, move.predictedEndTranslation.width > 110,
+          abs(move.translation.height) < move.translation.width
+        else { return }
+        router.tripPage = .plan
+      }
   }
 
   private var panel: some View {
@@ -182,6 +204,34 @@ struct TripScreen: View {
     .padding(.horizontal, 16).frame(height: 56)
     .foregroundStyle(.ink).environment(\.colorScheme, .dark)
   }
+}
+
+/// Turns the swipes that close the whole trip on or off. SwiftUI has no way to do that.
+private struct PopGestures: UIViewControllerRepresentable {
+  let on: Bool
+
+  final class Finder: UIViewController {
+    var on = true { didSet { apply() } }
+    override func viewDidAppear(_ animated: Bool) {
+      super.viewDidAppear(animated)
+      apply()
+    }
+    func apply() {
+      navigationController?.interactivePopGestureRecognizer?.isEnabled = on
+      navigationController?.interactiveContentPopGestureRecognizer?.isEnabled = on
+      // The zoom out of the card brings its own swipe, pull and pinch, on a view around this one.
+      var around = viewIfLoaded
+      while let here = around {
+        for gesture in here.gestureRecognizers ?? []
+        where gesture.name?.contains("ZoomInteractiveDismiss") == true { gesture.isEnabled = on }
+        around = here.superview
+      }
+    }
+  }
+
+  func makeUIViewController(context: Context) -> Finder { Finder() }
+  func updateUIViewController(_ finder: Finder, context: Context) { finder.on = on }
+  static func dismantleUIViewController(_ finder: Finder, coordinator: ()) { finder.on = true }
 }
 
 extension TripPage {
