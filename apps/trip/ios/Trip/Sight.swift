@@ -124,7 +124,7 @@ struct SightCredit: View {
 /// Turns the photos of sights off. The server looks them up elsewhere, by where someone goes.
 struct SightsSection: View {
   var body: some View {
-    SettingRow(Text(t("sights.label")), detail: Text(t("sights.detail"))) {
+    SettingRow(Text(t("sights.label")), detail: Text(t("sights.detail")), icon: .photo) {
       Toggle(
         t("sights.label"),
         isOn: Binding(

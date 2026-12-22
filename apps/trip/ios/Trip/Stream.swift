@@ -174,7 +174,8 @@ private struct DayCard: View {
         } else {
           HStack(spacing: 14) {
             head(forecast)
-            if item.stops.isEmpty { add(short: forecast != nil) }
+            // The name of the day is short, so the words of the button keep to one line.
+            if item.stops.isEmpty { add(short: forecast != nil).layoutPriority(1) }
           }
         }
         // The edge of the opening moves over the plans. They never cross the name of the day.
@@ -444,7 +445,7 @@ private struct StopRow: View {
   @ViewBuilder private var time: some View {
     if stop.anytime {
       Text(t("trip.anytime")).font(tupaFont(12, .semibold, relativeTo: .caption2))
-        .foregroundStyle(.muted).lineLimit(1).minimumScaleFactor(0.8).padding(.top, 3)
+        .foregroundStyle(.muted).lineLimit(2).minimumScaleFactor(0.8).padding(.top, 3)
     } else {
       let parts = formats.clock(stop.start.clock(in: stop.timeZone)).split(
         whereSeparator: \.isWhitespace)

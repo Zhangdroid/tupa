@@ -130,7 +130,8 @@
           .padding(3).drawingGroup().padding(-3)
           .brightness(pose.light)
           .rotationEffect(.degrees(pose.angle), anchor: move.anchor)
-          .offset(x: pose.x * size, y: pose.y * size)
+          // An offset lands on whole pixels, and a slow move would tick along them.
+          .transformEffect(.init(translationX: pose.x * size, y: pose.y * size))
           .overlay {
             if move == .rain || move == .snow {
               Specks(count: 3, seconds: seconds, size: size, color: .cool, tall: move == .rain)
