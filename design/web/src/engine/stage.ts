@@ -257,6 +257,8 @@ function frame(timestamp: number) {
   time += dt * 0.55;
   setDark(prefersDark());
   for (const callback of frameCallbacks) callback(dt);
+  // A new resolution empties the canvases, so change it before drawing and never after.
+  if (moving) watchSpeed(elapsed);
   const animating = document.getAnimations().some((animation) => animation.playState === 'running');
   if (Glass.ok) {
     Glass.render(describe(main));
@@ -265,7 +267,6 @@ function frame(timestamp: number) {
     dock?.glass();
     for (const menu of menus) menu.glass();
   }
-  if (moving) watchSpeed(elapsed);
   inFrame = false;
   if (moving || lighting || animating || performance.now() < awakeUntil) {
     request = requestAnimationFrame(frame);
