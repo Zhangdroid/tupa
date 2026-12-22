@@ -8,6 +8,8 @@ import TupaUI
 struct JourneyCard: View {
   let stop: Stop
   let now: Date
+  /// It is on now or comes next, so it has the light and says how long it takes.
+  var focus = false
   let open: () -> Void
 
   var body: some View {
@@ -19,6 +21,7 @@ struct JourneyCard: View {
     ].compactMap(\.self)
     Button(action: open) {
       VStack(spacing: 0) {
+        if focus { FocusLine(stop: stop, now: now).padding([.horizontal, .top], 18) }
         HStack(spacing: 10) {
           end(
             from, stop.anytime ? t("trip.anytime") : clock(stop.start, stop.timeZone),

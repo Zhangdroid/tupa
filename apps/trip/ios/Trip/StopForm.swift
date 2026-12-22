@@ -71,7 +71,9 @@ struct StopForm: View {
 
   var body: some View {
     FormSheet(
-      heading, labels: formLabels, save: save,
+      heading, labels: formLabels,
+      ready: !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+      keyboard: stop == nil && idea == nil ? .default : nil, save: save,
       delete: (stop?.id ?? idea?.id).map { id in { remove(id) } }
     ) {
       Section {
@@ -221,7 +223,7 @@ struct StopForm: View {
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.touch)
             .foregroundStyle(on ? .onInk : .ink)
-            .background(on ? .ink : .field, in: .capsule)
+            .background(on ? AnyShapeStyle(.ink) : AnyShapeStyle(.formField), in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

@@ -21,7 +21,7 @@ let package = Package(
       path: ".", exclude: ["Tests"], sources: ["Core"],
       resources: [
         .copy("messages"), .copy("places.json"), .copy("samples.en.json"),
-        .copy("samples.zh-Hans.json"),
+        .copy("samples.zh-Hans.json"), .copy("sights.en.json"), .copy("sights.zh-Hans.json"),
       ]),
     .testTarget(
       name: "TripCoreTests", dependencies: ["TripCore"], path: "Tests", exclude: ["earlier.json"]),

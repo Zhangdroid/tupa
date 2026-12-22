@@ -43,14 +43,23 @@ struct ExpenseForm: View {
     let locked = expense?.locked ?? false
     FormSheet(
       t(expense == nil ? "form.newExpense" : locked ? "nav.expense" : "form.editExpense"),
-      labels: formLabels, locked: locked ? t("form.settledExpense") : nil, save: save,
+      labels: formLabels, locked: locked ? t("form.settledExpense") : nil,
+      ready: minor != nil && !sharedBy.isEmpty
+        && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+      keyboard: expense == nil ? .decimalPad : nil, save: save,
       delete: (expense?.id).map { id in { remove(id) } }
     ) {
       Section {
         HStack {
-          TextField(t("form.amount"), text: $amount, prompt: Text(verbatim: "0").foregroundStyle(Color.muted))
+          TextField("", text: $amount).accessibilityLabel(t("form.amount"))
             .font(tupaFont(46, .bold, relativeTo: .largeTitle)).monospacedDigit()
             .keyboardType(.decimalPad).focused($typing)
+            .background(alignment: .leading) {
+              // Beside the cursor, not under it.
+              Text(verbatim: "0").font(tupaFont(46, .bold, relativeTo: .largeTitle))
+                .foregroundStyle(.muted).opacity(amount.isEmpty ? 0.6 : 0)
+                .padding(.leading, 7).accessibilityHidden(true)
+            }
           Picker(t("form.money"), selection: $currency) {
             ForEach(currencies, id: \.self) { Text($0).tag($0) }
           }
@@ -71,7 +80,7 @@ struct ExpenseForm: View {
             }
             .padding(.vertical, 6)
           }
-          .scrollIndicators(.hidden)
+          .scrollIndicators(.hidden).softEnds()
           .sensoryFeedback(.selection, trigger: payer)
         }
         Section {

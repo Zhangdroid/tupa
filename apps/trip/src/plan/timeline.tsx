@@ -92,7 +92,12 @@ export function Timeline({
               </div>
             )}
             {isJourney(stop) ? (
-              <Journey stop={stop} now={now} onOpen={() => onOpen(stop)} />
+              <Journey
+                stop={stop}
+                now={now}
+                focus={stop.record.id === focus?.record.id}
+                onOpen={() => onOpen(stop)}
+              />
             ) : stop.record.id === focus?.record.id ? (
               <Focus stop={stop} now={now} near={near} onOpen={() => onOpen(stop)} />
             ) : (

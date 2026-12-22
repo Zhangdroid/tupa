@@ -35,6 +35,7 @@
     public var body: some View {
       NavigationStack {
         content
+          .scrollEdgeEffectStyle(.soft, for: .top)
           .toolbarTitleDisplayMode(.inline)
           .toolbar {
             ToolbarItem(placement: .principal) {
@@ -58,6 +59,11 @@
     let labels: FormLabels
     /// Why nothing can be changed, or nil if it can.
     let locked: String?
+    /// Everything that is needed is there. Until then the main button is dim. It still says what is
+    /// missing.
+    let ready: Bool
+    /// The keyboard that comes up together with the sheet, or nil if nothing is typed at first.
+    let keyboard: UIKeyboardType?
     let save: () throws -> String?
     let delete: (() -> Void)?
     let content: Content
@@ -67,12 +73,14 @@
     @State private var told = 0
 
     public init(
-      _ title: String, labels: FormLabels, locked: String? = nil, save: @escaping () throws -> String?,
+      _ title: String, labels: FormLabels, locked: String? = nil, ready: Bool = true,
+      keyboard: UIKeyboardType? = nil, save: @escaping () throws -> String?,
       delete: (() -> Void)? = nil, @ViewBuilder content: () -> Content
     ) {
       self.title = title
       self.labels = labels
       self.locked = locked
+      (self.ready, self.keyboard) = (ready, keyboard)
       self.save = save
       self.delete = delete
       self.content = content()
@@ -84,7 +92,7 @@
           if let locked {
             Section { Text(locked).foregroundStyle(.muted) }.listRowBackground(Color.clear)
           }
-          Group { content }.disabled(locked != nil).listRowBackground(Color.field)
+          Group { content }.disabled(locked != nil).listRowBackground(Rectangle().fill(.formField))
           if let delete, locked == nil {
             Section {
               Button(labels.delete, role: .destructive) {
@@ -93,12 +101,13 @@
               }
               .foregroundStyle(.danger)
             }
-            .listRowBackground(Color.field)
+            .listRowBackground(Rectangle().fill(.formField))
           }
         }
         .font(tupaFont(17))
         .foregroundStyle(.ink)
         .scrollContentBackground(.hidden)
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .scrollDismissesKeyboard(.interactively)
         // Above the keyboard it is always in view, and it moves nothing in the form.
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -119,12 +128,14 @@
                 IconLabel(labels.save, .check, size: 26).foregroundStyle(.onInk)
               }
               .buttonStyle(.glassProminent)
+              .waits(!ready)
             }
           }
         }
       }
       .tint(.ink)
-      .glassSheet()
+      .background { if let keyboard { KeyboardFirst(type: keyboard).frame(width: 0, height: 0) } }
+      .glassSheet(calm: true)
     }
 
     private func submit() {
@@ -137,6 +148,38 @@
       AccessibilityNotification.Announcement(problem!).post()
       told += 1
     }
+  }
+
+  extension View {
+    /// Dims the main button of a form while something is missing.
+    public func waits(_ waits: Bool) -> some View {
+      tint(.ink.opacity(waits ? 0.3 : 1)).animation(TupaTokens.Motion.lift, value: waits)
+    }
+    /// Brings up the keyboard together with the sheet. The first field takes it over as it appears.
+    public func keyboardFirst(_ type: UIKeyboardType = .default) -> some View {
+      background { KeyboardFirst(type: type).frame(width: 0, height: 0) }
+    }
+  }
+
+  /// SwiftUI gives a field the keyboard only after its sheet has come to rest, which makes two
+  /// movements out of one.
+  private struct KeyboardFirst: UIViewRepresentable {
+    let type: UIKeyboardType
+    final class First: UITextField {
+      private var asked = false
+      override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil, !asked { asked = becomeFirstResponder() }
+      }
+    }
+    func makeUIView(context: Context) -> First {
+      let field = First()
+      field.keyboardType = type
+      field.isAccessibilityElement = false
+      field.alpha = 0.02
+      return field
+    }
+    func updateUIView(_ field: First, context: Context) {}
   }
 
   /// Says for a while what is wrong, on a piece of glass above the keyboard.

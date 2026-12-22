@@ -16,17 +16,21 @@ struct TripMap: View {
     let stops = plan.places
     if !stops.isEmpty {
       Button { opens = true } label: {
-        Color.clear.aspectRatio(1 / 0.59, contentMode: .fit)
+        Color.clear.aspectRatio(1 / 0.62, contentMode: .fit)
           .overlay { StillMap(stops: stops) }
-          .overlay(alignment: .bottomLeading) {
+          // The places stay below it, and the mark of Apple lies at the bottom.
+          .overlay(alignment: .topLeading) {
             HStack(spacing: 6) {
               TupaIconView(.pin).frame(width: 17, height: 17)
               Text(t("trip.places", ["count": stops.count]))
             }
             .font(tupaFont(14, .semibold, relativeTo: .footnote))
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .glassEffect(.regular, in: .capsule).padding(14)
+            .background(.page.opacity(0.86), in: .capsule).padding(14)
           }
+          .foregroundStyle(.ink)
+          // Paper, also between dark cards. It is quiet and its names are easy to read.
+          .environment(\.colorScheme, .light)
           .clipShape(.rect(cornerRadius: TupaTokens.Radius.card, style: .continuous))
       }
       .buttonStyle(PressButton())
@@ -54,12 +58,17 @@ extension Stop {
   }
 }
 
+/// The plans that a map shows at first. A flight from another continent would make it a map of the
+/// world.
+private func close(_ stops: [Stop]) -> [CLLocationCoordinate2D] {
+  let points = stops.compactMap(\.point)
+  let center = points.sorted { $0.latitude < $1.latitude }[points.count / 2]
+  return points.filter { MKMapPoint($0).distance(to: MKMapPoint(center)) < 400_000 }
+}
+
 /// The part of the world that holds all of them, with room for their signs.
 private func region(of stops: [Stop]) -> MKCoordinateRegion {
-  let points = stops.compactMap(\.point)
-  // A flight from another continent would make the map a map of the world.
-  let center = points.sorted { $0.latitude < $1.latitude }[points.count / 2]
-  let close = points.filter { MKMapPoint($0).distance(to: MKMapPoint(center)) < 400_000 }
+  let close = close(stops)
   let (south, north) = (close.map(\.latitude).min() ?? 0, close.map(\.latitude).max() ?? 0)
   let (west, east) = (close.map(\.longitude).min() ?? 0, close.map(\.longitude).max() ?? 0)
   return MKCoordinateRegion(
@@ -69,54 +78,100 @@ private func region(of stops: [Stop]) -> MKCoordinateRegion {
       longitudeDelta: max(0.012, (east - west) * 1.3)))
 }
 
+/// The same for a small picture. The signs stay below its label and above the mark of Apple.
+private func part(of stops: [Stop], in size: CGSize) -> MKMapRect {
+  let points = close(stops).map { MKMapPoint($0) }
+  let (west, east) = (points.map(\.x).min() ?? 0, points.map(\.x).max() ?? 0)
+  let (north, south) = (points.map(\.y).min() ?? 0, points.map(\.y).max() ?? 0)
+  let room = CGRect(x: 40, y: 84, width: size.width - 80, height: size.height - 84 - 34)
+  // A single place shows its part of the town.
+  let least = MKMapPointsPerMeterAtLatitude(points.first?.coordinate.latitude ?? 0) * 1500
+  let scale = max(max(east - west, least) / room.width, (south - north) / room.height)
+  return MKMapRect(
+    x: (west + east) / 2 - room.midX * scale, y: (north + south) / 2 - room.midY * scale,
+    width: size.width * scale, height: size.height * scale)
+}
+
+/// Plans that lie too close together for a sign each.
+private struct Spot: Identifiable {
+  var stops: [Stop]
+  var at: CGPoint
+  var id: String { stops[0].id }
+
+  /// The first plan of a spot gives it its place. The rest join in the order of the trip.
+  static func gather(_ points: [(stop: Stop, at: CGPoint)]) -> [Spot] {
+    points.reduce(into: []) { spots, next in
+      let near = spots.firstIndex { hypot($0.at.x - next.at.x, $0.at.y - next.at.y) < 34 }
+      if let near { spots[near].stops.append(next.stop) } else {
+        spots.append(Spot(stops: [next.stop], at: next.at))
+      }
+    }
+  }
+}
+
+/// The way from spot to spot, without the short steps inside one.
+private func way(_ stops: [Stop], through spots: [Spot]) -> [Spot] {
+  stops.reduce(into: []) { way, stop in
+    guard let spot = spots.first(where: { $0.stops.contains { $0.id == stop.id } }),
+      way.last?.id != spot.id
+    else { return }
+    way.append(spot)
+  }
+}
+
 /// One picture instead of a live map, so the page scrolls as smoothly as without it.
 private struct StillMap: View {
   let stops: [Stop]
-  private struct Picture {
+  private final class Picture {
     let image: UIImage
-    let points: [(stop: Stop, at: CGPoint)]
+    let spots: [Spot]
+    let way: [CGPoint]
+    init(image: UIImage, spots: [Spot], way: [CGPoint]) {
+      (self.image, self.spots, self.way) = (image, spots, way)
+    }
   }
+  /// A trip that opens again has its map at once.
+  private static let drawn = NSCache<NSString, Picture>()
   @State private var picture: Picture?
-  @State private var drawn = false
+  @State private var walked = false
   @State private var size = CGSize.zero
   @Environment(\.displayScale) private var scale
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  private struct Wanted: Hashable {
-    let stops: [String]
-    let size: CGSize
-  }
   var body: some View {
+    let key =
+      stops.map { "\($0.id)\($0.kind)\($0.details.latitude ?? 0),\($0.details.longitude ?? 0)" }
+      .joined() + "\(size)"
     ZStack {
-      Rectangle().fill(.field)
+      // As light as the map, so that the map only gains its lines.
+      Rectangle().fill(.page)
       if let picture {
-        Image(uiImage: picture.image).resizable()
-        Way(points: picture.points.map(\.at)).trim(to: drawn || reduceMotion ? 1 : 0)
-          .stroke(.ink.opacity(0.7), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
-        ForEach(picture.points, id: \.stop.id) { item in
-          MapSign(kind: item.stop.kind).position(item.at)
+        ZStack {
+          Image(uiImage: picture.image).resizable().saturation(0.42).opacity(0.9)
+          Way(points: picture.way).trim(to: walked || reduceMotion ? 1 : 0)
+            .stroke(
+              .ink.opacity(0.62), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [1, 5]))
+          ForEach(picture.spots) { MapSign(spot: $0).position(x: $0.at.x, y: $0.at.y - MapSign.rise) }
         }
+        .transition(.opacity)
       }
     }
     .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
     .onScrollVisibilityChange(threshold: 0.5) { seen in
-      if seen { withAnimation(.easeInOut(duration: 1.4)) { drawn = true } }
+      if seen { withAnimation(.easeInOut(duration: 1.4)) { walked = true } }
     }
     .animation(.easeOut(duration: 0.3), value: picture == nil)
-    .task(
-      id: Wanted(
-        stops: stops.map { "\($0.id)\($0.details.latitude ?? 0)\($0.details.longitude ?? 0)" },
-        size: size)
-    ) { await draw() }
+    .task(id: key) { await draw(key as NSString) }
   }
 
-  private func draw() async {
+  private func draw(_ key: NSString) async {
     guard size.width > 60, size.height > 60 else { return }
+    if let known = Self.drawn.object(forKey: key) { return picture = known }
     let options = MKMapSnapshotter.Options()
-    options.region = region(of: stops)
+    options.mapRect = part(of: stops, in: size)
     options.size = size
     options.traitCollection = UITraitCollection {
-      $0.userInterfaceStyle = .dark
+      $0.userInterfaceStyle = .light
       $0.displayScale = scale
     }
     let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
@@ -124,12 +179,13 @@ private struct StillMap: View {
     options.preferredConfiguration = look
     guard let shot = try? await MKMapSnapshotter(options: options).start(), !Task.isCancelled
     else { return }
-    let frame = CGRect(origin: .zero, size: size).insetBy(dx: -20, dy: -20)
-    picture = Picture(
-      image: shot.image,
-      points: stops.compactMap { stop in
-        stop.point.map { (stop, shot.point(for: $0)) }
-      }.filter { frame.contains($0.at) })
+    let frame = CGRect(origin: .zero, size: size)
+    let spots = Spot.gather(
+      stops.compactMap { stop in stop.point.map { (stop, shot.point(for: $0)) } }
+        .filter { frame.contains($0.1) })
+    let picture = Picture(image: shot.image, spots: spots, way: way(stops, through: spots).map(\.at))
+    Self.drawn.setObject(picture, forKey: key)
+    self.picture = picture
   }
 }
 
@@ -142,18 +198,34 @@ private nonisolated struct Way: Shape {
   }
 }
 
-/// What kind of plan is there, on a small piece of glass.
+/// What kind of plan is there, or how many. It stands above its point, so that the name of the town
+/// stays readable.
 private struct MapSign: View {
-  let kind: StopKind
+  let spot: Spot
   var chosen = false
+  /// How far its middle lies above its point.
+  static let rise: CGFloat = 17
   var body: some View {
-    TupaIconView(kind.icon).frame(width: 19, height: 19)
+    VStack(spacing: 4) {
+      Group {
+        if spot.stops.count == 1 {
+          TupaIconView(spot.stops[0].kind.icon).frame(width: 18, height: 18)
+        } else {
+          Text(String(spot.stops.count)).font(tupaFont(14, .bold, relativeTo: .footnote))
+            .monospacedDigit()
+        }
+      }
       .foregroundStyle(chosen ? .onInk : .ink)
-      .frame(width: 32, height: 32)
-      .background(chosen ? Color.ink : .page.opacity(0.78), in: .circle)
-      .overlay { Circle().strokeBorder(.ink.opacity(0.22), lineWidth: 1) }
-      .scaleEffect(chosen ? 1.2 : 1)
-      .animation(TupaTokens.Motion.lift, value: chosen)
+      .frame(width: 30, height: 30)
+      .background(chosen ? Color.ink : .page, in: .circle)
+      .overlay { Circle().strokeBorder(.ink.opacity(0.16), lineWidth: 1) }
+      .shadow(color: .shade.opacity(0.18), radius: 4, y: 2)
+      .scaleEffect(chosen ? 1.2 : 1, anchor: .bottom)
+      Circle().fill(.ink).frame(width: 7, height: 7)
+        .background { Circle().fill(.page).padding(-1.5) }
+    }
+    .animation(TupaTokens.Motion.lift, value: chosen)
+    .dynamicTypeSize(...DynamicTypeSize.large)
   }
 }
 
@@ -161,22 +233,45 @@ private struct WholeMap: View {
   let plan: TripPlan
   let stops: [Stop]
   @State private var chosen: String?
+  @State private var spots: [Spot] = []
+  @State private var camera: MapCameraPosition
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  init(plan: TripPlan, stops: [Stop]) {
+    (self.plan, self.stops) = (plan, stops)
+    _camera = State(initialValue: .region(region(of: stops)))
+  }
+
   var body: some View {
     let stop = stops.first { $0.id == chosen }
-    Map(initialPosition: .region(region(of: stops)), selection: $chosen) {
-      MapPolyline(coordinates: stops.compactMap(\.point))
-        .stroke(.ink.opacity(0.6), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 6]))
-      ForEach(stops) { stop in
-        if let point = stop.point {
-          Annotation(stop.title, coordinate: point) {
-            MapSign(kind: stop.kind, chosen: chosen == stop.id)
-          }
-          .tag(stop.id)
+    MapReader { map in
+      Map(position: $camera, selection: $chosen) {
+        MapPolyline(coordinates: way(stops, through: spots).compactMap { $0.stops[0].point })
+          .stroke(.ink.opacity(0.6), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [1, 6]))
+        ForEach(spots) { spot in
+          Annotation(
+            spot.stops[0].title, coordinate: spot.stops[0].point ?? .init(), anchor: .bottom
+          ) { sign(spot) }
+          .tag(spot.id)
           .annotationTitles(.hidden)
         }
+      }
+      .onMapCameraChange(frequency: .onEnd) { _ in
+        spots = Spot.gather(
+          stops.compactMap { stop in
+            stop.point.flatMap { map.convert($0, to: .local) }.map { (stop, $0) }
+          })
+      }
+    }
+    .onChange(of: chosen) {
+      // Several plans come apart first. When they share one address, the first one speaks for them.
+      guard let spot = spots.first(where: { $0.id == chosen }), spot.stops.count > 1 else { return }
+      let points = spot.stops.compactMap(\.point).map { MKMapPoint($0) }
+      guard points.contains(where: { $0.distance(to: points[0]) > 40 }) else { return }
+      chosen = nil
+      withAnimation(reduceMotion ? nil : .smooth(duration: 0.6)) {
+        camera = .region(region(of: spot.stops))
       }
     }
     .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
@@ -198,7 +293,7 @@ private struct WholeMap: View {
           Directions(stop: stop, near: plan.destinations.first?.name)
         }
         .padding(14)
-        .glassEffect(.overPhoto, in: .rect(cornerRadius: 26, style: .continuous))
+        .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
         .padding(.horizontal, 16).padding(.bottom, 8)
         .id(stop.id)
         .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 12)))
@@ -212,7 +307,16 @@ private struct WholeMap: View {
       .buttonStyle(.glass).buttonBorderShape(.circle).padding(.leading, 16).padding(.top, 6)
     }
     .foregroundStyle(.ink).tint(.ink)
-    .environment(\.colorScheme, .dark)
+    .environment(\.colorScheme, .light).environment(\.standsOnPhoto, false)
     .font(tupaFont(17))
+  }
+
+  private func sign(_ spot: Spot) -> some View {
+    let label =
+      spot.stops.count == 1
+      ? spot.stops[0].title : t("trip.places", ["count": spot.stops.count])
+    return MapSign(spot: spot, chosen: chosen == spot.id)
+      .padding(.horizontal, 7).padding(.top, 4).contentShape(.rect)
+      .accessibilityElement(children: .ignore).accessibilityLabel(label)
   }
 }
