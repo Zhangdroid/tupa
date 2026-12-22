@@ -4,10 +4,6 @@ These guides are for people who run or change Tupa. To learn how to use it, read
 
 New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.md).
 
-![Mail, bookings, photos and receipts flow as threads of light into an arch with a lit door: one private memory, on a server you own. Out of it comes an answer. When can I check in? From 3 PM, found in your hotel’s email.](tupa.svg)
-
-_The picture shows the product idea._
-
 ## Run and maintain: [operate](operate)
 
 - [Run Tupa](operate/setup.md) on a computer, NAS or Cloudflare
