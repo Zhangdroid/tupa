@@ -117,3 +117,15 @@ it('reports a wrong password and stays signed out', async () => {
   await expect(trip.signIn({ email, password: 'wrong' })).rejects.toThrow('invalid_credentials');
   expect(status(trip)).toBe('signed-out');
 });
+
+it('signs in again before a change that needs a recent login', async () => {
+  const { open, platform } = await browser();
+  const [account, lost] = [open(), open()];
+  await account.signIn({ email, password });
+  await platform.db.run('UPDATE sessions SET created=created-11*60*1000');
+  const [code] = await account.createRecoveryCodes(password);
+  await expect(account.createRecoveryCodes('wrong')).rejects.toMatchObject({ status: 401 });
+  await lost.recover({ email, code: code! });
+  expect(lost.state).toMatchObject({ status: 'signed-in', user: { email } });
+  await expect(lost.recover({ email, code: code! })).rejects.toMatchObject({ status: 401 });
+});

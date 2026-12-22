@@ -15,7 +15,15 @@ import { day, digest, id, random, requireThat } from '../core/platform';
 import type { Platform, Principal } from '../core/platform';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
-import { audit, hashPassword, rateLimit, sessionPrincipal, verifyPassword } from './credentials';
+import {
+  audit,
+  hashPassword,
+  passkeyOnly,
+  rateLimit,
+  recentLogin,
+  sessionPrincipal,
+  verifyPassword,
+} from './credentials';
 import { displayName, input, newPassword, passwordInput } from './validation';
 import type { CloudApp } from '../api/types';
 
@@ -40,17 +48,31 @@ async function profile(platform: Platform, principal: Principal) {
   };
 }
 
-export async function checkPassword(platform: Platform, principal: Principal, password: string) {
+/**
+ * Confirms that the owner is present before a change that locks others out or
+ * deletes data. An account without a password needs a recent login instead.
+ */
+export async function confirmOwner(platform: Platform, principal: Principal, password?: string) {
   await rateLimit(platform, 'confirm-password', principal.user, 10);
-  const [user] = await platform.db.all<{ pass: string }>(
-    'SELECT pass FROM users WHERE id=?',
+  const [user] = await platform.db.all<{ pass: string; deleting: number; created: number }>(
+    'SELECT u.pass,u.deleting,t.created FROM users u JOIN sessions t ON t.user=u.id WHERE u.id=? AND t.token=?',
     principal.user,
+    principal.token,
   );
-  requireThat(
-    (await verifyPassword(platform, password, user?.pass)) && user,
-    401,
-    'invalid_credentials',
-  );
+  requireThat(user, 401, 'invalid_token');
+  if (user.pass === passkeyOnly)
+    // An interrupted deletion was already confirmed, and a new login is no longer possible.
+    requireThat(
+      user.deleting || user.created > Date.now() - recentLogin,
+      403,
+      'recent_login_required',
+    );
+  else
+    requireThat(
+      await verifyPassword(platform, password ?? '', user.pass),
+      401,
+      'invalid_credentials',
+    );
   return user.pass;
 }
 
@@ -143,10 +165,10 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
   me.post('/password', async (c) => {
     const principal = c.get('principal');
     const { currentPassword, password } = input(
-      z.object({ currentPassword: passwordInput, password: newPassword }),
+      z.object({ currentPassword: passwordInput.optional(), password: newPassword }),
       await c.req.json().catch(() => null),
     );
-    const oldPass = await checkPassword(platform, principal, currentPassword);
+    const oldPass = await confirmOwner(platform, principal, currentPassword);
     const pass = await hashPassword(platform, password);
     const changed = await platform.db.run(
       `UPDATE users SET pass=? WHERE id=? AND pass=? AND deleting=0
@@ -272,10 +294,10 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
   me.delete('/', async (c) => {
     const principal = c.get('principal');
     const { password } = input(
-      z.object({ password: passwordInput }),
+      z.object({ password: passwordInput.optional() }),
       await c.req.json().catch(() => null),
     );
-    const pass = await checkPassword(platform, principal, password);
+    const pass = await confirmOwner(platform, principal, password);
     const now = Date.now();
     const marked = await platform.db.run(
       `UPDATE users SET deleting=1 WHERE id=? AND pass=?

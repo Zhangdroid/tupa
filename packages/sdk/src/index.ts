@@ -176,6 +176,14 @@ export interface PasskeyStep {
   transaction: string;
   options: PublicKeyCredentialRequestOptionsJSON;
 }
+/** Who wants an account. A new server needs `bootstrap`, and later people need `invite`. */
+export interface Applicant {
+  email: string;
+  name?: string;
+  invite?: string;
+  bootstrap?: string;
+  device?: string;
+}
 export interface SharedZone {
   zoneId: string;
   name: string;
@@ -481,7 +489,8 @@ export class TupaClient implements SyncProvider {
     });
     return this.credentials;
   }
-  enroll(password: string) {
+  /** Leave out the password for an account that has none. Both need a recent login. */
+  enroll(password?: string) {
     return this.json<{ transaction: string; options: PublicKeyCredentialCreationOptionsJSON }>(
       'auth/passkeys/register/options',
       'POST',
@@ -494,6 +503,44 @@ export class TupaClient implements SyncProvider {
       response,
       label,
     });
+  }
+  /** Starts an account that has a passkey and no password. */
+  passkeySignup(applicant: Applicant) {
+    return this.json<{ transaction: string; options: PublicKeyCredentialCreationOptionsJSON }>(
+      'auth/passkeys/signup/options',
+      'POST',
+      applicant,
+    );
+  }
+  /** Show the recovery codes to the person. The server cannot show them again. */
+  async finishPasskeySignup(
+    applicant: Applicant,
+    transaction: string,
+    response: RegistrationResponseJSON,
+    label?: string,
+  ) {
+    const { recoveryCodes, ...credentials } = await this.json<
+      Credentials & { recoveryCodes: string[] }
+    >('auth/passkeys/signup/verify', 'POST', { ...applicant, transaction, response, label });
+    this.credentials = credentials;
+    return { recoveryCodes };
+  }
+  passkeys() {
+    return this.json<{
+      keys: Array<{ id: string; label: string; created: number }>;
+      requireBoth: boolean;
+      hasPassword: boolean;
+      recoveryCodes: number;
+    }>('auth/passkeys');
+  }
+  /** Replaces every earlier recovery code. */
+  createRecoveryCodes(password?: string) {
+    return this.json<{ recoveryCodes: string[] }>('auth/recovery-codes', 'POST', { password });
+  }
+  /** Signs in once with a recovery code. */
+  async signInWithRecoveryCode(email: string, code: string) {
+    this.credentials = await this.json<Credentials>('auth/recover', 'POST', { email, code });
+    return this.credentials;
   }
   async setTwoStep(password: string, requireBoth: boolean) {
     const result = await this.json<{ recoveryCodes: string[] }>('auth/passkeys/policy', 'POST', {

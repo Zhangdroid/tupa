@@ -19,6 +19,22 @@ const cameras: Record<SceneName, Camera> = {
   city: { yaw: -0.14, pitch: 0.24, distance: 4.4, lift: -0.26, zoom: 1 },
 };
 
+/** Pushes grains away from a point on the canvas, in CSS pixels. */
+export interface Push {
+  x: number;
+  y: number;
+  radius: number;
+  strength: number;
+}
+/** A part of the page, in CSS pixels. */
+export interface Place {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+export const MAX_PUSHES = 12;
+
 export interface View {
   from: SceneName;
   to: SceneName;
@@ -33,8 +49,14 @@ export interface View {
   palette: Palette;
   /** Grain size. The project's setting is `GRAIN`. */
   grain?: number;
+  /** The most device pixels for each CSS pixel. */
+  sharpness?: number;
   /** Draw every nth grain, larger. For slow devices and small sizes. */
   stride?: number;
+  place?: Place;
+  /** Holds text, so grains stay out of it. */
+  quiet?: Place | undefined;
+  pushes?: Push[];
 }
 
 /** Chosen by the project owner: large enough to cover, so surfaces look smooth and detailed. */
@@ -48,7 +70,8 @@ uniform vec4 view; uniform vec3 frame;
 uniform float morph, time, gathered, wide, dpr, base, grain;
 uniform vec3 deep, mid, pale, ember, glow;
 uniform sampler2D posA, posB, lookA, lookB;
-uniform int cols, stride;
+uniform int cols, stride, pushes;
+uniform vec4 place, push[12]; uniform vec2 page; uniform vec4 quiet; uniform float spill;
 out vec4 color;
 vec3 flow(vec3 q) {
   return vec3(sin(q.y*2.7+q.z*1.9+time*.35), sin(q.z*2.3+q.x*3.1-time*.28), sin(q.x*2.9+q.y*2.1+time*.31));
@@ -86,17 +109,45 @@ void main() {
   vec4 look = t>.2+.6*rand.z ? lb : la;
   float loose = look.z>1.02 ? 1. : 0.;
   p += n*(.002+.007*loose*(1.-look.w));
+  // In a larger canvas the edge crumbles, and its grains drift out over the page.
+  float reach = length(vec3(p.x,p.y*.86,max(0.,p.z)*.8)), rim = spill*smoothstep(.62,1.3,reach);
+  float dust = spill*step(.93,rand.z)*step(.7,reach), far = rand.x*rand.x*mix(.2+.8*rand.y,rand.x,dust);
+  float gone = max(dust, step(rand.y, rim*.92));
+  vec3 away = normalize(vec3(p.x*1.1,p.y*.9,-.25)+(rand.yzx-.5)*vec3(1.1,1.1,.5));
+  p += gone*(away*far*(dust>.5?2.6:1.5)+n*(.02+.1*far));
   vec3 e = seen(p);
   float still = (1.-smoothstep(0.,.22,m))*smoothstep(.93,1.,g);
   // A soft, slightly recessed base under solid surfaces hides the page between grains.
   if (base>.5) e.z -= .022;
   gl_Position = project(e);
+  gl_Position.xy = gl_Position.xy*place.zw+place.xy*gl_Position.w;
+  float pushed = 0., hush = 0.;
+  // Text stays readable: grains thin out towards the quiet part of the page.
+  if (quiet.z>0.) {
+    vec2 px = (gl_Position.xy/gl_Position.w*vec2(.5,-.5)+.5)*page;
+    vec2 apart = max(max(quiet.xy-px, px-quiet.xy-quiet.zw), 0.);
+    hush = step(length(apart)/70., rand.x*.9+.1);
+  }
+  if (pushes>0) {
+    vec2 px = (gl_Position.xy/gl_Position.w*vec2(.5,-.5)+.5)*page, shift = vec2(0.);
+    float turn = rand.z*6.283;
+    vec2 wander = vec2(cos(turn),sin(turn));
+    for (int i=0;i<pushes;i++) {
+      vec2 d = px-push[i].xy;
+      float l = length(d)/push[i].z, f = push[i].w*exp(-l*l*1.6);
+      pushed += f;
+      shift += f*push[i].z*(d/(length(d)+6.)*(.12+1.35*rand.x*rand.x)+wander*(.1+.6*rand.y*rand.y));
+    }
+    shift /= max(1.,pushed);
+    pushed = min(1.,pushed);
+    gl_Position.xy += shift/page*vec2(2.,-2.)*gl_Position.w;
+  }
   float spark = step(.975,rand.y)*(1.-look.y);
   vec3 c = shade(clamp(look.x+spark*.22,0.,1.), look.y);
   float noise = base>.5 ? 0. : (rand.y-.5)*mix(.2,.11,smoothstep(.1,.6,look.y));
   float near = 4.4/max(.3,-e.z), size;
-  if (base>.5) size = 2.15*look.w*still;
-  else size = max(.5,look.z)*(.72+.42*rand.x*rand.x)*grain*mix(1.,.86+.5*step(.93,rand.z),m)*g;
+  if (base>.5) size = 2.15*look.w*still*(1.-gone)*(1.-smoothstep(.02,.25,pushed))*(1.-hush);
+  else size = max(.5,look.z)*(.72+.42*rand.x*rand.x)*grain*mix(1.,.86+.5*step(.93,rand.z),m)*g*mix(1.,.24+.3*rand.y*rand.y,gone*min(1.,far*4.))*mix(1.,.5,rim)*(1.-.35*pushed)*(1.-hush);
   size *= wide*dpr*near*sqrt(float(stride)/(base>.5?3.:1.));
   color = vec4(c*(1.+noise), min(1.,size*size));
   gl_PointSize = max(1.,size);
@@ -175,14 +226,28 @@ export class SceneRenderer {
   }
 
   /** Returns false while a scene is still missing. */
-  draw({ from, to, morph, gathered, angle, time, palette, grain = GRAIN, stride = 1 }: View) {
+  draw({
+    from,
+    to,
+    morph,
+    gathered,
+    angle,
+    time,
+    palette,
+    grain = GRAIN,
+    stride = 1,
+    sharpness = 3,
+    place,
+    quiet,
+    pushes = [],
+  }: View) {
     const { gl, canvas } = this;
     const [a, b] = [this.clouds.get(from), this.clouds.get(to)];
     if (!a || !b) return false;
-    const dpr = Math.min(devicePixelRatio || 1, stride > 1 ? 2 : 3);
+    const dpr = Math.min(devicePixelRatio || 1, sharpness);
     const w = Math.round(canvas.clientWidth * dpr);
     const h = Math.round(canvas.clientHeight * dpr);
-    if (!w || !h) return false;
+    if (!w || !h || place?.width === 0 || place?.height === 0) return false;
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
@@ -191,8 +256,10 @@ export class SceneRenderer {
     const eased = step(0, 1, f);
     const mixed = (key: keyof Camera) => lerp(cameras[from][key], cameras[to][key], eased);
     const yaw = mixed('yaw') + angle + 0.45 * Math.sin(f * Math.PI);
+    const page = { width: canvas.clientWidth, height: canvas.clientHeight };
+    const box = place ?? { x: 0, y: 0, ...page };
     // Fit the scene into the shorter side.
-    const aspect = w / h;
+    const aspect = box.width / box.height;
     const fit = aspect < 1.08 ? 1 : 1.08 / aspect;
     const fx = 2.8 * mixed('zoom') * Math.min(1, 0.9 + 0.1 * aspect) * fit;
 
@@ -203,7 +270,30 @@ export class SceneRenderer {
     gl.useProgram(this.program);
     gl.uniform4f(this.at('view'), yaw, mixed('pitch'), mixed('distance'), mixed('lift'));
     gl.uniform3f(this.at('frame'), fx, fx * aspect, 0);
-    const scale = (canvas.clientWidth * fit) / 390;
+    const scale = (box.width * fit) / 390;
+    gl.uniform2f(this.at('page'), page.width, page.height);
+    gl.uniform4f(
+      this.at('place'),
+      ((box.x + box.width / 2) / page.width) * 2 - 1,
+      1 - ((box.y + box.height / 2) / page.height) * 2,
+      box.width / page.width,
+      box.height / page.height,
+    );
+    gl.uniform4f(
+      this.at('quiet'),
+      quiet?.x ?? 0,
+      quiet?.y ?? 0,
+      quiet?.width ?? 0,
+      quiet?.height ?? 0,
+    );
+    gl.uniform1f(this.at('spill'), place ? 1 : 0);
+    const active = pushes.slice(-MAX_PUSHES);
+    gl.uniform1i(this.at('pushes'), active.length);
+    if (active.length)
+      gl.uniform4fv(
+        this.at('push'),
+        active.flatMap(({ x, y, radius, strength }) => [x, y, radius, strength]),
+      );
     const values = { morph: f, time, gathered, dpr, grain, wide: clamp(scale, 0.35, 2.2) };
     for (const [name, value] of Object.entries(values)) gl.uniform1f(this.at(name), value);
     for (const [name, hex] of Object.entries(palette)) gl.uniform3fv(this.at(name), rgb(hex));

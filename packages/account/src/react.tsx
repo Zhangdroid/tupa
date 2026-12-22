@@ -1,5 +1,5 @@
 import { CloudError } from '@tupa/sdk';
-import { AsyncButton, Card, HoldButton, TextField, useField } from '@tupa/controls';
+import { AsyncButton, Button, Card, HoldButton, Sheet, TextField, useField } from '@tupa/controls';
 import {
   createContext,
   type ReactNode,
@@ -113,6 +113,7 @@ export const SignInScreen = ({ app, artwork }: SignInScreenProps) => {
   );
   const password = useField('', (value) => (value ? null : text.needPassword));
   const [problem, setProblem] = useState<string | null>(null);
+  const [recovering, setRecovering] = useState(false);
 
   const signIn = async () => {
     setProblem(null);
@@ -127,8 +128,14 @@ export const SignInScreen = ({ app, artwork }: SignInScreenProps) => {
       password.setError(text.wrong);
     else setProblem(explain(error, text));
   };
+  if (recovering)
+    return (
+      <WelcomePage artwork={artwork} step="recover">
+        <Recover initialEmail={email.value} onBack={() => setRecovering(false)} />
+      </WelcomePage>
+    );
   return (
-    <WelcomePage artwork={artwork}>
+    <WelcomePage artwork={artwork} step="sign-in">
       <form noValidate onSubmit={(event) => event.preventDefault()}>
         <header>
           <h1>{text.title(app)}</h1>
@@ -174,6 +181,9 @@ export const SignInScreen = ({ app, artwork }: SignInScreenProps) => {
         >
           {text.passkey}
         </AsyncButton>
+        <button type="button" className="ta-link" onClick={() => setRecovering(true)}>
+          {text.lost}
+        </button>
         <p className="ta-problem" role="alert">
           {problem}
         </p>
@@ -183,6 +193,248 @@ export const SignInScreen = ({ app, artwork }: SignInScreenProps) => {
   );
 };
 class Unfinished extends Error {}
+
+const Recover = ({ initialEmail, onBack }: { initialEmail: string; onBack: () => void }) => {
+  const { account, language } = useAccountContext();
+  const text = accountMessages(language);
+  const email = useField(initialEmail, (value) =>
+    /^\S+@\S+\.\S+$/.test(value.trim()) ? null : text.needEmail,
+  );
+  const code = useField('', (value) =>
+    /^[0-9a-f]{20}$/i.test(value.replace(/[\s-]/g, '')) ? null : text.needCode,
+  );
+  const [problem, setProblem] = useState<string | null>(null);
+  return (
+    <form noValidate onSubmit={(event) => event.preventDefault()}>
+      <header>
+        <h1>{text.recoverTitle}</h1>
+        <p>{text.recoverIntro}</p>
+      </header>
+      <TextField
+        label={text.email}
+        type="email"
+        name="email"
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
+        {...email.props}
+      />
+      <TextField
+        label={text.code}
+        name="code"
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        {...code.props}
+      />
+      <AsyncButton
+        type="submit"
+        variant="primary"
+        action={async () => {
+          setProblem(null);
+          const codeReady = code.check();
+          if (!email.check() || !codeReady) throw new Unfinished();
+          await account?.recover({ email: email.value.trim(), code: code.value });
+        }}
+        onError={(error) => {
+          if (error instanceof Unfinished) return;
+          if (error instanceof CloudError && error.message === 'invalid_code')
+            code.setError(text.wrongCode);
+          else setProblem(explain(error, text));
+        }}
+        busy={text.busy}
+        done={text.done}
+      >
+        {text.signIn}
+      </AsyncButton>
+      <Button variant="ghost" onClick={onBack}>
+        {text.back}
+      </Button>
+      <p className="ta-problem" role="alert">
+        {problem}
+      </p>
+    </form>
+  );
+};
+
+/** Shows new recovery codes. The person cannot see them again. */
+export const RecoveryCodes = ({ codes, onSaved }: { codes: string[]; onSaved: () => void }) => {
+  const { account, language } = useAccountContext();
+  const text = accountMessages(language);
+  const [copied, setCopied] = useState(false);
+  const download = () => {
+    const host = new URL(account!.origin).host;
+    const url = URL.createObjectURL(
+      new Blob([`Tupa, ${host}\n${text.codesHint}\n\n${codes.join('\n')}\n`], {
+        type: 'text/plain',
+      }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `tupa-recovery-codes-${host.replace(/[^a-z0-9.-]/gi, '-')}.txt`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <div className="ta-codes">
+      <ul>
+        {codes.map((code) => (
+          <li key={code}>{code}</li>
+        ))}
+      </ul>
+      <div>
+        <Button
+          onClick={() => {
+            navigator.clipboard.writeText(codes.join('\n')).then(
+              () => setCopied(true),
+              () => setCopied(false),
+            );
+          }}
+        >
+          {copied ? text.copied : text.copy}
+        </Button>
+        <Button onClick={download}>{text.download}</Button>
+      </div>
+      <Button variant="primary" onClick={onSaved}>
+        {text.saved}
+      </Button>
+    </div>
+  );
+};
+
+type Access = Awaited<ReturnType<Account['client']['passkeys']>>;
+
+/** Adds passkeys and makes recovery codes. Put it on a settings page. */
+export const AccessSection = () => {
+  const { account, state } = useAccount();
+  const text = accountMessages(useAccountContext().language);
+  const [access, setAccess] = useState<Access | null>(null);
+  const [task, setTask] = useState<'passkey' | 'codes'>('passkey');
+  const [open, setOpen] = useState(false);
+  const [changes, setChanges] = useState(0);
+  const online = state.status === 'signed-in' && !state.offline;
+  useEffect(() => {
+    if (!account || !online) return;
+    let current = true;
+    account.client.passkeys().then(
+      (value) => current && setAccess(value),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [account, online, changes]);
+  if (!account || state.status !== 'signed-in') return null;
+  const start = (next: typeof task) => {
+    setTask(next);
+    setOpen(true);
+  };
+  return (
+    <Card as="section" className="ta-access">
+      <h2>{text.access}</h2>
+      <p>
+        {access ? text.accessState(access.keys.length, access.recoveryCodes) : text.accessLoading}
+      </p>
+      {access?.recoveryCodes === 0 && <p>{text.noWayBack}</p>}
+      <div>
+        <Button disabled={!access} onClick={() => start('passkey')}>
+          {text.addPasskey}
+        </Button>
+        <Button disabled={!access} onClick={() => start('codes')}>
+          {text.newCodes}
+        </Button>
+      </div>
+      <Sheet
+        open={open}
+        onOpenChange={setOpen}
+        title={task === 'passkey' ? text.addPasskey : text.newCodes}
+      >
+        {open && access && (
+          <AccessTask
+            task={task}
+            hasPassword={access.hasPassword}
+            onChanged={() => setChanges((count) => count + 1)}
+            onClose={() => setOpen(false)}
+          />
+        )}
+      </Sheet>
+    </Card>
+  );
+};
+
+const AccessTask = ({
+  task,
+  hasPassword,
+  onChanged,
+  onClose,
+}: {
+  task: 'passkey' | 'codes';
+  hasPassword: boolean;
+  onChanged: () => void;
+  onClose: () => void;
+}) => {
+  const { account, language } = useAccountContext();
+  const text = accountMessages(language);
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const password = useField('', (value) => (value ? null : text.needPassword));
+  const adding = task === 'passkey';
+  const run = async () => {
+    setProblem(null);
+    if (hasPassword && !password.check()) throw new Unfinished();
+    const proof = hasPassword ? password.value : undefined;
+    if (adding) {
+      await account!.addPasskey(proof);
+      setTimeout(onClose, 1100);
+    } else {
+      const made = await account!.createRecoveryCodes(proof);
+      setTimeout(() => setCodes(made), 700);
+    }
+    onChanged();
+  };
+  if (codes)
+    return (
+      <div className="ta-task">
+        <p>{text.codesHint}</p>
+        <RecoveryCodes codes={codes} onSaved={onClose} />
+      </div>
+    );
+  return (
+    <form className="ta-task" noValidate onSubmit={(event) => event.preventDefault()}>
+      <p>{adding ? text.addPasskeyHint : text.newCodesHint}</p>
+      {hasPassword && (
+        <TextField
+          label={text.confirmPassword}
+          type="password"
+          name="password"
+          autoComplete="current-password"
+          {...password.props}
+        />
+      )}
+      <AsyncButton
+        type="submit"
+        variant="primary"
+        action={run}
+        onError={(error) => {
+          if (error instanceof Unfinished || dismissed(error)) return;
+          if (error instanceof CloudError && error.message === 'invalid_credentials')
+            password.setError(text.wrongPassword);
+          // The browser found one of the passkeys that the server listed.
+          else if (error instanceof DOMException && error.name === 'InvalidStateError')
+            setProblem(text.hasPasskey);
+          else setProblem(explain(error, text));
+        }}
+        busy={adding ? text.addingPasskey : text.makingCodes}
+        done={adding ? text.addedPasskey : text.madeCodes}
+      >
+        {adding ? text.addPasskey : text.newCodes}
+      </AsyncButton>
+      <p className="ta-problem" role="alert">
+        {problem}
+      </p>
+    </form>
+  );
+};
 
 /** The account part of a settings page. */
 export const AccountSection = () => {
