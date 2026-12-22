@@ -494,7 +494,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0 20px;
-  padding: 6px 0 18px;
+  padding: 12px 0 22px;
 }
 .a-home > main > header p {
   color: var(--t-muted);
@@ -558,6 +558,12 @@
       animation: a-edge linear both;
       animation-timeline: scroll(root);
       animation-range: calc(100% - 48px) 100%;
+    }
+    /* Photos smear when they are blurred, so the first screen fades into the page instead. */
+    body:has(.a-home):has(.t-dock[data-corner])::after {
+      background: linear-gradient(transparent, var(--t-page) 78%);
+      backdrop-filter: none;
+      mask: none;
     }
   }
 }

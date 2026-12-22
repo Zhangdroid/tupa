@@ -75,24 +75,25 @@ function Trips() {
           ))}
         </div>
       ) : (
-        <div className="home-empty">
+        <div className="home-empty" data-after={past.length > 0 || undefined}>
           {isNew && <SceneSlot scene="arch" className="home-scene" />}
           <div data-quiet>
-            <h1 className="t-display">{t('home.empty')}</h1>
+            <h1 className={isNew ? 't-display' : 't-title'}>{t('home.empty')}</h1>
             <p className="t-lead">{t('home.emptyBody')}</p>
             <Button variant="primary" onClick={() => open({ kind: 'trip' })}>
               {t('home.new')}
             </Button>
           </div>
+          {/* With nothing ahead, the places that people have been are the page. */}
+          {past[0] && <Poster trip={past[0]} />}
         </div>
       )}
-      {past.length > 0 && !ahead.length && (
-        <section className="memories">
-          <h2 className="t-heading">{t('home.past')}</h2>
-          {past.map((trip) => (
+      {past.length > 1 && !ahead.length && (
+        <div className="memories">
+          {past.slice(1).map((trip) => (
             <Poster key={trip.record.id} trip={trip} />
           ))}
-        </section>
+        </div>
       )}
       {past.length > 0 && ahead.length > 0 && (
         <details className="past">

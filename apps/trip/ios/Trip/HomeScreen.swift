@@ -295,7 +295,8 @@ private struct Poster: View {
             .font(tupaFont(feature ? 40 : 30, .bold, relativeTo: .largeTitle)).tracking(-0.8)
             .lineHeight(.multiple(factor: 1.05))
         }
-        .padding(.horizontal, 6)
+        // They begin where the words of the label above and of the plan below begin.
+        .padding(.horizontal, 14)
         .accessibilityHidden(true)
         if feature { next }
       }
@@ -320,7 +321,7 @@ private struct Poster: View {
         stops: [
           .init(color: .shade.opacity(0), location: 0.32),
           .init(color: .shade.opacity(0.62), location: 0.66),
-          .init(color: .shade.opacity(0.86), location: 1),
+          .init(color: .shade.opacity(0.76), location: 1),
         ], startPoint: .top, endPoint: .bottom)
       LinearGradient(
         stops: [
@@ -368,7 +369,7 @@ private struct Poster: View {
           router.enter(trip.id, day: stop.day)
         } label: {
           HStack(spacing: 12) {
-            TupaIconView(stop.kind.icon).frame(width: 26, height: 26).padding(.leading, 2)
+            TupaIconView(stop.kind.icon).frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 0) {
               TimelineView(.everyMinute) { clock in
                 small(t(stop.start <= clock.date ? "trip.nowOn" : waits) + " · " + when(stop))
@@ -379,7 +380,7 @@ private struct Poster: View {
             Spacer(minLength: 0)
             if !stop.hasPlace { TupaIconView(.right).frame(width: 20, height: 20) }
           }
-          .padding(.vertical, 11).padding(.leading, 12)
+          .padding(.vertical, 11).padding(.leading, 14)
         }
         .buttonStyle(RowButton())
         if stop.hasPlace { Directions(stop: stop, near: trip.destinations.first?.name) }

@@ -128,11 +128,12 @@ h1 {
 }
 .home-scene {
   flex: 1;
-  min-height: 200px;
+  /* It gives way first, so that the button stays clear of the edge. */
+  min-height: min(200px, 22svh);
   max-height: 520px;
   margin: 28px calc(-1 * var(--a-side));
 }
-.home-empty > div:last-child {
+.home-empty > [data-quiet] {
   display: grid;
   gap: 12px;
   justify-items: start;
@@ -151,6 +152,7 @@ h1 {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 24px;
   min-height: 230px;
   padding: 16px;
   overflow: hidden;
@@ -169,7 +171,7 @@ h1 {
   background: linear-gradient(color-mix(in srgb, var(--t-shade) 34%, transparent), transparent 32%);
 }
 .poster[data-feature] {
-  min-height: min(560px, calc(100svh - 236px));
+  min-height: min(560px, calc(100svh - 248px));
 }
 .poster:active {
   scale: 0.985;
@@ -223,7 +225,7 @@ h1 {
   position: relative;
   display: grid;
   gap: 2px;
-  padding: 0 6px 4px;
+  padding: 0 14px 4px;
   pointer-events: none;
 }
 /* The shade grows with the words, so that a white photo never reaches them. */
@@ -235,7 +237,7 @@ h1 {
   background: linear-gradient(
     transparent,
     color-mix(in srgb, var(--t-shade) 62%, transparent) 90px,
-    color-mix(in srgb, var(--t-shade) 86%, transparent)
+    color-mix(in srgb, var(--t-shade) 74%, transparent)
   );
 }
 .poster-words p {
@@ -243,7 +245,7 @@ h1 {
   font-weight: 600;
 }
 .poster-words h2 {
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 740;
   line-height: 1.15;
   letter-spacing: -0.025em;
@@ -257,8 +259,8 @@ h1 {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
-  margin: 14px -6px -4px;
-  padding: 11px 14px 11px 11px;
+  margin: 14px -14px -4px;
+  padding: 11px 14px;
   border-radius: 22px;
   background: color-mix(in srgb, var(--t-ink) 11%, transparent);
   backdrop-filter: blur(20px) saturate(1.4);
@@ -327,15 +329,15 @@ details[open] > :nth-child(n + 2) {
     animation: none;
   }
 }
-/* With nothing ahead, the places that people have been are the page. */
+.home-empty[data-after] {
+  gap: 32px;
+  padding-top: 14px;
+}
 .memories {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 16px;
-}
-.memories h2:first-child {
-  grid-column: 1 / -1;
-  margin-top: 32px;
+  margin-top: 16px;
 }
 .past small > span {
   white-space: nowrap;
@@ -389,7 +391,7 @@ details[open] > :nth-child(n + 2) {
   }
   .poster[data-feature] {
     grid-column: 1 / -1;
-    min-height: min(480px, calc(100svh - 236px));
+    min-height: min(480px, calc(100svh - 248px));
   }
 }
 @media (min-width: 720px) and (max-width: 959px) {
@@ -401,7 +403,7 @@ details[open] > :nth-child(n + 2) {
    three are in full view, also in a low window. */
 @media (min-width: 960px) {
   .posters {
-    --row: clamp(196px, 50svh - 122px, 380px);
+    --row: clamp(196px, 50svh - 128px, 380px);
     grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-auto-rows: minmax(var(--row), auto);
   }
@@ -413,13 +415,33 @@ details[open] > :nth-child(n + 2) {
     grid-area: span 2 / span 4;
     min-height: 0;
   }
-  .poster[data-feature]:only-child,
-  .poster:nth-child(4):last-child {
+  .poster[data-feature]:only-child {
     grid-column: 1 / -1;
   }
-  /* Low and wide, a photo shows what stands a little above its middle. */
-  .poster:nth-child(4):last-child .poster-photo {
-    object-position: 50% 36%;
+  /* The next row looks in from below, far enough to be seen as one. */
+  .posters:has(> :nth-child(5)) {
+    --row: clamp(190px, 50svh - 152px, 380px);
+  }
+  /* Four trips fit a window as one wide card over three equal ones. */
+  .posters:has(> :nth-child(4):last-child) {
+    --low: clamp(186px, 27svh, 380px);
+    grid-template-rows:
+      minmax(clamp(264px, 100svh - 194px - var(--low), 660px), auto)
+      minmax(var(--low), auto);
+    > .poster[data-feature] {
+      grid-area: 1 / 1 / 2 / -1;
+    }
+  }
+  /* A card as wide as the page has room for what comes next beside its name. */
+  :is(.poster[data-feature]:only-child, .posters:has(> :nth-child(4):last-child) > [data-feature])
+    .poster-words {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    align-items: end;
+    column-gap: 32px;
+    > .next {
+      grid-area: 1 / 2 / 3 / 3;
+      margin-top: 0;
+    }
   }
   .poster:nth-child(2):last-child {
     grid-row: span 2;
@@ -428,12 +450,12 @@ details[open] > :nth-child(n + 2) {
   .posters:has(> :nth-child(3n + 5):last-child) > :nth-last-child(-n + 2) {
     grid-column: span 3;
   }
-  .poster:not([data-feature]) h2 {
-    font-size: 28px;
-  }
   .memories .poster {
     grid-column: auto;
     min-height: 230px;
+  }
+  .home-empty[data-after] > .poster {
+    min-height: clamp(260px, 100svh - 390px, 640px);
   }
   /* The words stand beside the picture, and both on the ground of the page. */
   .home-empty:has(.home-scene) {
@@ -1529,7 +1551,7 @@ summary.day-head::-webkit-details-marker {
   background: linear-gradient(
     transparent,
     color-mix(in srgb, var(--t-shade) 66%, transparent) 60px,
-    color-mix(in srgb, var(--t-shade) 86%, transparent)
+    color-mix(in srgb, var(--t-shade) 74%, transparent)
   );
 }
 .idea[data-pictured] .idea-words > .t-icon {
