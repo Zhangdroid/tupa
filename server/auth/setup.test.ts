@@ -24,6 +24,22 @@ async function server(options: Partial<Platform>) {
   return { platform, owner: signedIn, open, post };
 }
 
+it('keeps a setup link open for as long as the operator asks, up to a day', async () => {
+  const { platform, post } = await server({});
+  await platform.db.batch([['DELETE FROM users'], ['DELETE FROM installation']]);
+  const minutesLeft = async (body: object) => {
+    const response = await post('setup', { bootstrap, ...body });
+    expect(response.status).toBe(201);
+    return Math.round(
+      (((await response.json()) as { expires: number }).expires - Date.now()) / 6e4,
+    );
+  };
+  expect(await minutesLeft({})).toBe(10);
+  expect(await minutesLeft({ minutes: 1440 })).toBe(1440);
+  expect((await post('setup', { bootstrap, minutes: 1441 })).status).toBe(400);
+  expect((await post('setup', { bootstrap: 'wrong', minutes: 1440 })).status).toBe(403);
+});
+
 it('erases a sandbox and starts its setup again', async () => {
   const { platform, owner, open } = await server({ sandbox: true });
   expect(await open().setupState()).toEqual({ open: false, sandbox: true });
