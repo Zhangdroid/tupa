@@ -17,6 +17,7 @@ import {
 import { join, resolve } from 'node:path';
 
 const demo = process.argv.includes('--demo');
+const build = String(Date.now());
 const output = resolve(demo ? 'dist/demo' : 'dist/web');
 const apps = readdirSync('apps', { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && existsSync(join('apps', entry.name, 'vite.config.ts')))
@@ -39,7 +40,7 @@ for (const { folder, path = '' } of apps) {
     {
       cwd: folder,
       stdio: 'inherit',
-      env: { ...process.env, VITE_TUPA_DEMO: demo ? '1' : '' },
+      env: { ...process.env, VITE_TUPA_DEMO: demo ? build : '' },
     },
   );
   if (status !== 0) throw Error(`Could not build ${folder}.`);
