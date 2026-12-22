@@ -153,7 +153,7 @@ h1 {
   initial-value: transparent;
 }
 .a-home {
-  --poster-line: light-dark(transparent, rgb(255 255 255 / 0.15));
+  --poster-line: light-dark(transparent, var(--t-line));
 }
 
 /* A trip is its photo. The words lie on a shade of the dark page color. */

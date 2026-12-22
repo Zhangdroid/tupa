@@ -123,7 +123,7 @@
     "offlineBody": "この iPhone に保存してあり、つながると自動で続きます。",
     "full": "サーバーが<b>いっぱい</b>です",
     "fullBody": "{count, plural, other {空きができるまで、# 件をこの iPhone に残しておきます。}}",
-    "signedOut": "続けるにはもう一度サインインしてください",
+    "signedOut": "続けるにはもう一度ログインしてください",
     "done": "{count, plural, other {# 件を追加しました}}",
     "doneKnown": "{added} 件を追加しました。{known} 件はすでにありました",
     "known": "{count, plural, other {すでにここにあります}}",

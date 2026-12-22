@@ -1,0 +1,208 @@
+import Foundation
+import Observation
+import TupaRecords
+
+/// What the pages show, besides the list itself.
+public struct Overview: Hashable, Sendable {
+  public var inventory: Inventory
+  public var doors: [Door]
+  /// Where the assistant inside the apps sends what it reads. Nothing while it is off.
+  public var assistant: String?
+
+  public var zones: [Inventory.Zone] { inventory.zones }
+  public var things: Int { zones.reduce(0) { $0 + $1.things } }
+  public var bytes: Int { zones.reduce(0) { $0 + $1.bytes } }
+  public func zone(of record: Record) -> Inventory.Zone? { zones.first { $0.id == record.zoneId } }
+  /// Who else can open this one thing. The record that stands for a trip opens all of it.
+  public func readers(of record: Record) -> [Reader] {
+    guard let zone = zone(of: record) else { return [] }
+    return HomeCore.readers(
+      of: zone, doors: doors, record: zone.header?.id == record.id ? nil : record)
+  }
+}
+
+/// Everything of one person, as the server last told it.
+@MainActor @Observable public final class Library {
+  public private(set) var overview: Overview?
+  /// Nothing can be shown, not even from the last visit.
+  public private(set) var failed = false
+  /// Grows when something may have changed. Pages read again then.
+  public private(set) var version = 0
+  public let server: DataServer
+  let memory: DataServer
+  @ObservationIgnored private var soon: Task<Void, Never>?
+
+  /// `folder` keeps the last answers, so the pages are there at once and without a connection.
+  public init(server: DataServer, folder: URL) {
+    self.server = server.remembering(in: folder)
+    memory = .remembered(in: folder)
+  }
+
+  public func load() async {
+    if overview == nil { overview = try? await Self.read(memory) }
+    do {
+      let next = try await Self.read(server)
+      if Task.isCancelled { return }
+      (overview, failed) = (next, false)
+    } catch {
+      if !Task.isCancelled { failed = overview == nil }
+    }
+  }
+  public func changed() { version += 1 }
+  /// The same for something that happens often, such as each file of many.
+  public func changedOften() {
+    guard soon == nil else { return }
+    soon = Task { [weak self] in
+      try? await Task.sleep(for: .seconds(2.5))
+      self?.soon = nil
+      self?.changed()
+    }
+  }
+
+  private static func read(_ server: DataServer) async throws -> Overview {
+    // Who can open what must be right, so a failure there fails the page.
+    async let inventory = server.inventory()
+    async let doors = server.doors()
+    async let assistant = try? server.assistant()
+    return try await Overview(inventory: inventory, doors: doors, assistant: assistant ?? nil)
+  }
+}
+
+/// The question behind a list.
+public enum Question: Hashable, Sendable {
+  case bin
+  case things(Query)
+}
+
+public enum Who: String, CaseIterable, Sendable { case all, people, apps }
+
+extension Question {
+  /// `inside` looks into a trip, and `kind` lists single records.
+  public static func list(
+    of overview: Overview, kind: Kind?, who: Who, search: String, inside: Inventory.Zone? = nil
+  ) -> Question {
+    var query = Query(view: kind == nil && inside == nil ? .things : .entries)
+    query.types = kind?.types
+    let search = search.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !search.isEmpty { query.q = String(search.prefix(256)) }
+    if who == .people { query.shared = true }
+    if who == .apps {
+      query.within = appScopes(
+        inside.map { [$0] } ?? overview.zones, doors: overview.doors, view: query.view)
+    } else if let inside {
+      query.within = [.init(zoneId: inside.id)]
+    }
+    return .things(query)
+  }
+}
+
+/// One list that grows while it is read.
+@MainActor @Observable public final class Listing {
+  /// Nothing until the first answer.
+  public private(set) var items: [Item]?
+  /// What the items answer, which stays while the next question is on its way.
+  public private(set) var question: Question?
+  public private(set) var failed = false
+  public private(set) var hasMore = false
+  @ObservationIgnored private var next: Page.Cursor?
+  @ObservationIgnored private var asked: Question?
+  @ObservationIgnored private var isLoading = false
+  private let library: Library
+  public init(_ library: Library) { self.library = library }
+
+  private static func page(_ server: DataServer, _ question: Question, _ after: Page.Cursor?)
+    async throws -> Page
+  {
+    switch question {
+    case .bin: return try await server.bin(after: after)
+    case .things(var query):
+      query.after = after
+      return try await server.records(query)
+    }
+  }
+  private func take(_ question: Question, _ items: [Item], _ next: Page.Cursor?) {
+    (self.question, self.items, self.next, failed) = (question, items, next, false)
+    hasMore = next != nil
+  }
+
+  /// Asks again when the question is the same, for as much as was read before.
+  public func show(_ question: Question) async {
+    asked = question
+    let isSame = question == self.question
+    if !isSame, let page = try? await Self.page(library.memory, question, nil), asked == question {
+      take(question, page.items, page.next)
+    }
+    do {
+      var items: [Item] = []
+      var next: Page.Cursor?
+      let count = isSame ? self.items?.count ?? 0 : 0
+      repeat {
+        let page = try await Self.page(library.server, question, next)
+        let known = Set(items.map(\.id))
+        items += page.items.filter { !known.contains($0.id) }
+        next = page.next
+      } while next != nil && items.count < count
+      if asked == question, !Task.isCancelled { take(question, items, next) }
+    } catch {
+      if asked == question, !Task.isCancelled { failed = self.question != question }
+    }
+  }
+
+  public func more() async {
+    guard let question, question == asked, let from = next, !isLoading else { return }
+    isLoading = true
+    defer { isLoading = false }
+    guard let page = try? await Self.page(library.server, question, from), next == from,
+      self.question == question
+    else { return }
+    let known = Set((items ?? []).map(\.id))
+    take(question, (items ?? []) + page.items.filter { !known.contains($0.id) }, page.next)
+  }
+}
+
+extension DataServer {
+  /// The address of the provider that the assistant uses.
+  func assistant() async throws -> String? {
+    let data = try await send("assistant", "GET", nil, nil)
+    return try? JSONDecoder().decode(JSON.self, from: data)["settings"]?["host"]?.string
+  }
+
+  /// The name under which an answer is kept, for those that only read.
+  private static func name(_ path: String, _ method: String, _ zone: String?, _ body: Data?)
+    -> String?
+  {
+    let isRead =
+      method == "GET"
+      ? path.hasPrefix("me/") || path == "assistant" || path.hasSuffix("/thumbnail")
+      : method == "POST" && ["me/data/records", "me/data/bin"].contains(path)
+    return isRead
+      ? sha256(Data([path, zone ?? ""].joined(separator: "\n").utf8) + (body ?? Data())) : nil
+  }
+  /// Keeps the last answer to every question, and gives it while there is no connection.
+  public func remembering(in folder: URL) -> DataServer {
+    let send = send
+    return DataServer { path, method, zone, body in
+      guard let name = Self.name(path, method, zone, body) else {
+        return try await send(path, method, zone, body)
+      }
+      let file = folder.appending(path: name)
+      do {
+        let data = try await send(path, method, zone, body)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? data.write(to: file, options: .atomic)
+        return data
+      } catch DataFailure.offline {
+        guard let data = try? Data(contentsOf: file) else { throw DataFailure.offline }
+        return data
+      }
+    }
+  }
+  static func remembered(in folder: URL) -> DataServer {
+    DataServer { path, method, zone, body in
+      guard let name = Self.name(path, method, zone, body),
+        let data = try? Data(contentsOf: folder.appending(path: name))
+      else { throw DataFailure.offline }
+      return data
+    }
+  }
+}

@@ -1,0 +1,419 @@
+import Foundation
+import Synchronization
+import Testing
+import TupaMessages
+import TupaRecords
+
+@testable import HomeCore
+
+func record(_ type: String, _ payload: Payload = [:], id: String = uuid7(), zone: String = "home")
+  -> Record
+{
+  let fields: JSON = [
+    "id": .string(id), "zoneId": .string(zone), "type": .string(type), "payload": .object(payload),
+    "schemaVersion": 1, "clocks": [:], "deleted": false, "updatedBy": "test",
+    "createdAt": "2026-12-20T10:00:00.000Z", "updatedAt": "1797847200000-0000-test",
+  ]
+  return fields.decoded()!
+}
+
+/// The same cases as the web app's, so both show the same thing.
+struct ReadingTests {
+  @Test func groupsTypesIntoKinds() {
+    let found = kinds(in: [
+      .init(type: "tupa.photo", count: 3), .init(type: "tupa.video", count: 1),
+      .init(type: "tupa.trip", count: 1), .init(type: "app.herbs.item", count: 2),
+      .init(type: "tupa.novelty", count: 1), .init(type: "tupa.relation", count: 9),
+    ])
+    #expect(found.map(\.id) == ["trips", "photos", "app:app.herbs", "other"])
+    #expect(found[1].count == 4 && found[1].types == ["tupa.photo", "tupa.video"])
+  }
+
+  @Test func readsAnyRecord() {
+    let one = record(
+      "app.herbs.item",
+      [
+        "title": " Thyme ", "assetId": "abc", "tags": ["green", "dry"], "empty": "",
+        "zoneRef": .string(uuid7()), "potV1": ["size": 3, "place": "Window"], "isDry": true,
+      ])
+    #expect(title(of: one) == "Thyme")
+    #expect(
+      facts(of: one.payload).map { $0.path.joined(separator: ".") } == [
+        "title", "isDry", "potV1.place", "potV1.size", "tags",
+      ])
+    #expect(facts(of: one.payload).last?.value == "green, dry")
+    #expect(title(of: record("tupa.note", ["content": "First line\nSecond"])) == "First line")
+    #expect(title(of: record("tupa.visit")) == nil)
+    #expect(readable("startDay") == "Start day" && readable("itineraryV1") == "Itinerary")
+  }
+
+  @Test(arguments: [
+    ("%PDF-1.7", "application/pdf"), ("GIF89a", "image/gif"), ("....ftypheic", "image/heic"),
+    ("....ftypqt  ", "video/quicktime"), ("....ftypisom", "video/mp4"),
+    ("....ftypM4A ", "audio/mp4"),
+    ("RIFF1234WEBP", "image/webp"),
+  ]) func tellsFilesByTheirBytes(head: String, mime: String) {
+    #expect(sniff(Data(head.utf8)) == mime)
+    #expect(sniff(Data("hello".utf8)) == nil)
+  }
+
+  @Test func readsTheClockOfTheCamera() {
+    let taken = "2026:10:04 17:12:00"
+    let home = TimeZone(identifier: "America/Los_Angeles")!
+    #expect(CameraNotes.takenAt(taken, offset: "+09:00", home: home) == "2026-10-04T17:12:00+09:00")
+    #expect(
+      CameraNotes.takenAt(taken, offset: nil, satellites: "2026-10-04T08:12:03Z", home: home)
+        == "2026-10-04T17:12:00+09:00")
+    #expect(CameraNotes.takenAt(taken, offset: nil, home: home) == "2026-10-04T17:12:00-07:00")
+    #expect(CameraNotes.takenAt("0000:00:00 00:00:00", offset: nil, home: home) == nil)
+    #expect(CameraNotes.location(0, 0) == nil && CameraNotes.location(35, 135) != nil)
+  }
+}
+
+struct ReaderTests {
+  func zone(_ id: String, personal: Bool, _ types: [String: Int], _ people: [Inventory.Person] = [])
+    -> Inventory.Zone
+  {
+    Inventory.Zone(
+      id: id, name: id, personal: personal, header: personal ? nil : record("tupa.trip", zone: id),
+      types: types.sorted { $0.key < $1.key }.map { .init(type: $0.key, count: $0.value) },
+      files: 0, bytes: 0, changedAt: nil, people: people)
+  }
+
+  @Test func findsEveryoneWhoCanOpenAThing() {
+    let home = zone("home", personal: true, ["tupa.photo": 3, "tupa.note": 2, "tupa.relation": 4])
+    let trip = zone(
+      "trip", personal: false, ["tupa.trip": 1, "tupa.event": 5],
+      [.init(id: "mia", via: .member, name: "Mia", role: .edit, state: .active, expiresAt: nil)])
+    let known: JSON = [
+      "personalTokens": [["id": "t1", "scope": "read", "zoneId": .null, "expiresAt": .null]],
+      "apps": [
+        [
+          "appId": "gpt",
+          "grants": [
+            [
+              "kind": "app", "zoneId": .null, "expiresAt": 1_800_000_000_000, "types": [],
+              "connection": ["clientName": "ChatGPT"], "access": [],
+              "apps": [["app": "trip", "mode": "write"]],
+            ],
+            [
+              "kind": "evidence", "id": "g", "zoneId": "home", "expiresAt": 1_800_000_000_000,
+              "connection": ["clientName": "ChatGPT"], "access": ["selectionCount": 1],
+            ],
+          ],
+        ]
+      ],
+    ]
+    let doors = doors(of: known, selections: ["g": ["photo-1"]])
+    #expect(readers(of: trip, doors: doors).map(\.id) == ["mia", "t1", "gpt"])
+    #expect(readers(of: trip, doors: doors).last?.can == .edit)
+    let photo = record("tupa.photo", id: "photo-1")
+    #expect(readers(of: home, doors: doors, record: photo).map(\.can) == [.view, .fields])
+    #expect(readers(of: home, doors: doors, record: record("tupa.photo")).map(\.id) == ["t1"])
+
+    let apps = doors.filter { $0.reader.sort == .app }
+    let open = openThings([home, trip], doors: apps)
+    #expect(open.count == 2)
+    #expect(open.readers.map { $0.name ?? $0.id } == ["ChatGPT", "Mia"])
+    #expect(
+      appScopes([home, trip], doors: apps, view: .things) == [
+        .init(zoneId: "home", ids: ["photo-1"]), .init(zoneId: "trip"),
+      ])
+    #expect(
+      home.things == 5 && trip.things == 1 && trip.contents == [.init(type: "tupa.event", count: 5)]
+    )
+  }
+}
+
+struct WordTests {
+  func words(_ language: String) throws -> Words {
+    Words(
+      try messages(language: language), locale: Locale(identifier: language),
+      home: TimeZone(identifier: "America/Los_Angeles")!)
+  }
+  @Test func writesValuesInTheLanguage() throws {
+    let (en, zh) = (try words("en"), try words("zh-Hans"))
+    let taken = Fact(path: ["takenAt"], value: "2026-10-04T17:12:00+09:00")
+    // The clock of the place, not of the reader.
+    #expect(en.value(taken).contains("5:12"))
+    #expect(zh.value(taken).contains("10月4日"))
+    #expect(en.value(Fact(path: ["mime"], value: "application/pdf")) == "PDF")
+    #expect(en.value(Fact(path: ["amountMinor"], value: 1250), currency: "EUR").contains("12.50"))
+    #expect(en.value(Fact(path: ["amountMinor"], value: 1250), currency: "JPY").contains("1,250"))
+    #expect(zh.list(["Mia", "ChatGPT", "Mia"]) == "Mia 和 ChatGPT")
+    #expect(en.word("shelfMark") == "Shelf mark")
+  }
+  @Test func namesEveryKindInEveryLanguage() throws {
+    let all = [
+      "trips", "photos", "files", "notes", "plans", "books", "people", "places", "money", "letters",
+      "fitness", "other",
+    ]
+    for language in Messages.languages {
+      let words = try words(language)
+      for id in all {
+        #expect(words.kind(Kind(id: id, icon: "", types: [], count: 1)) != "kind." + id)
+      }
+    }
+  }
+}
+
+/// A server in memory that answers what the app asks for.
+final class FakeServer: Sendable {
+  struct State {
+    var records: [String: JSON] = [:]
+    var files: Set<String> = []
+    var calls: [String] = []
+    var failure: DataFailure?
+    var refuses: Set<String> = []
+  }
+  let state = Mutex(State())
+  var api: DataServer { DataServer { try self.answer($0, $1, $3) } }
+  func fail(_ failure: DataFailure?) { state.withLock { $0.failure = failure } }
+
+  func answer(_ path: String, _ method: String, _ body: Data?) throws -> Data {
+    try state.withLock { state in
+      if let failure = state.failure { throw failure }
+      state.calls.append(method + " " + path)
+      if path == "assets/capabilities" { return Data(#"{"directMaxBytes":1000}"#.utf8) }
+      if path.hasPrefix("assets/") {
+        state.files.insert(String(path.dropFirst(7)))
+        return Data("{}".utf8)
+      }
+      if path.hasPrefix("records?") {
+        let query = URLComponents(string: "/" + path)!.queryItems!
+        func value(_ name: String) -> String? { query.first { $0.name == name }?.value }
+        let found = state.records.values.filter {
+          $0["source"]?.string == value("source")
+            && $0["deleted"]?.bool == (value("deleted") == "1")
+        }
+        return try JSONEncoder().encode(["items": found])
+      }
+      let input = try JSONDecoder().decode(JSON.self, from: body ?? Data("{}".utf8))
+      let operations = input["operations"]?.array ?? []
+      if operations.contains(where: { state.refuses.contains($0["id"]!.string!) }) {
+        throw DataFailure.refused(status: 409, code: "in_use")
+      }
+      for one in operations {
+        let id = one["id"]!.string!
+        var fields = state.records[id]?.object ?? record(one["type"]?.string ?? "", id: id).fields
+        if let source = one["source"] { fields["source"] = source }
+        if let patch = one["patch"] { fields["payload"] = patch }
+        if let deleted = one["deleted"] { fields["deleted"] = deleted }
+        state.records[id] = .object(fields)
+      }
+      return Data("{}".utf8)
+    }
+  }
+}
+extension Record { fileprivate var fields: Payload { (try? JSON(encoding: self).object) ?? [:] } }
+
+@MainActor struct UploadTests {
+  let server = FakeServer()
+  let folder = URL.temporaryDirectory.appending(path: uuid7())
+  func uploads() throws -> Uploads {
+    try Uploads(folder: folder, zone: "home", server: server.api, pauses: [.milliseconds(20)]) {
+      _ in
+      .init(
+        payload: ["takenAt": "2026-10-04T17:12:00+09:00", "title": "never"], thumbnail: Data([1]))
+    }
+  }
+  func file(_ text: String) throws -> URL {
+    let url = URL.temporaryDirectory.appending(path: uuid7())
+    try Data(text.utf8).write(to: url)
+    return url
+  }
+  func settle(_ uploads: Uploads, until isDone: () -> Bool) async throws {
+    for _ in 0..<500 where !isDone() { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(isDone())
+  }
+  func left() throws -> Int {
+    try FileManager.default.contentsOfDirectory(atPath: folder.path).count
+  }
+
+  @Test func keepsAPhotoAndAFile() async throws {
+    let uploads = try uploads()
+    try uploads.add(file("GIF89a"), name: "Evening.gif")
+    try uploads.add(file("%PDF-1"), name: "Ticket.pdf")
+    try await settle(uploads) { uploads.waiting == 0 }
+    #expect(uploads.added == 2 && uploads.failures.isEmpty)
+    let records = server.state.withLock { $0.records.values.map { $0 } }
+    #expect(Set(records.compactMap { $0["type"]?.string }) == ["tupa.photo", "tupa.file"])
+    let photo = records.first { $0["type"]?.string == "tupa.photo" }?["payload"]
+    #expect(photo?["title"]?.string == "Evening.gif" && photo?["takenAt"] != nil)
+    #expect(photo?["mime"]?.string == "image/gif")
+    #expect(server.state.withLock { $0.files.contains { $0.hasSuffix("/thumbnail") } })
+    #expect(try left() == 0)
+
+    // Again the same: nothing is kept twice.
+    uploads.begin()
+    try uploads.add(file("%PDF-1"), name: "Copy.pdf")
+    try await settle(uploads) { uploads.waiting == 0 }
+    #expect(uploads.added == 0 && uploads.known == 1)
+    #expect(server.state.withLock { $0.records.count } == 2)
+  }
+
+  /// The library of the phone can be slower than the server.
+  @Test func countsEverythingThatWasChosenTogether() async throws {
+    let uploads = try uploads()
+    uploads.begin()
+    for text in ["a", "b"] {
+      try uploads.add(file(text), name: "\(text).txt")
+      try await settle(uploads) { uploads.waiting == 0 }
+    }
+    #expect(uploads.added == 2)
+    uploads.begin()
+    #expect(uploads.added == 0)
+  }
+
+  @Test func bringsADeletedFileBack() async throws {
+    let uploads = try uploads()
+    try uploads.add(file("%PDF-1"), name: "Ticket.pdf")
+    try await settle(uploads) { uploads.waiting == 0 }
+    server.state.withLock { state in
+      for (id, one) in state.records {
+        var fields = one.object!
+        fields["deleted"] = true
+        state.records[id] = .object(fields)
+      }
+    }
+    uploads.begin()
+    try uploads.add(file("%PDF-1"), name: "Ticket.pdf")
+    try await settle(uploads) { uploads.waiting == 0 }
+    #expect(uploads.added == 1)
+    #expect(server.state.withLock { $0.records.values.map { $0["deleted"]?.bool } } == [false])
+  }
+
+  @Test func waitsForAConnectionAlsoAfterARestart() async throws {
+    server.fail(.offline)
+    let first = try uploads()
+    try first.add(file("%PDF-1"), name: "Ticket.pdf")
+    try await settle(first) { first.stopped == .offline }
+    #expect(first.waiting == 1)
+    first.close()
+
+    let second = try uploads()
+    #expect(second.waiting == 1)
+    server.fail(nil)
+    second.resume()
+    try await settle(second) { second.waiting == 0 }
+    #expect(second.added == 1 && second.stopped == nil)
+    #expect(try left() == 0)
+  }
+
+  @Test func stopsWhenTheServerIsFull() async throws {
+    server.fail(.refused(status: 413, code: "quota_exceeded"))
+    let uploads = try uploads()
+    try uploads.add(file("%PDF-1"), name: "Ticket.pdf")
+    try await settle(uploads) { uploads.stopped == .full }
+    #expect(uploads.waiting == 1 && uploads.failures.isEmpty)
+    uploads.close()
+  }
+
+  @Test func namesWhatCannotBeAddedAndTriesAgain() async throws {
+    let uploads = try uploads()
+    try uploads.add(file(String(repeating: "a", count: 2000)), name: "Film.txt")
+    try await settle(uploads) { uploads.waiting == 0 }
+    #expect(uploads.failures.map(\.reason) == [.large])
+    #expect(try left() == 0)
+
+    server.fail(.refused(status: 422, code: "invalid"))
+    try uploads.add(file("b"), name: "B.txt")
+    try await settle(uploads) { uploads.failures.count == 2 }
+    // It is still here after a restart, until someone decides.
+    let again = try self.uploads()
+    #expect(again.failures.map(\.name) == ["B.txt"] && again.waiting == 0)
+    server.fail(nil)
+    again.retry()
+    try await settle(again) { again.added == 1 }
+    #expect(try left() == 0 && again.failures.isEmpty)
+  }
+}
+
+struct BinTests {
+  @Test func deletesPaymentsBeforePeopleAndTheTripLast() {
+    let trip = record("tupa.trip", id: "trip")
+    let records = [trip, record("tupa.participant"), record("tupa.event"), record("tupa.purchase")]
+    #expect(
+      inOrder(records, header: "trip").map(\.type) == [
+        "tupa.purchase", "tupa.event", "tupa.participant", "tupa.trip",
+      ])
+  }
+}
+
+@MainActor struct LibraryTests {
+  let folder = URL.temporaryDirectory.appending(path: uuid7())
+  /// Answers with one zone and two pages of notes.
+  final class Notes: Sendable {
+    let isOffline = Mutex(false)
+    let notes = (0..<3).map { record("tupa.note", ["title": .string("Note \($0)")]) }
+    var api: DataServer {
+      DataServer { path, _, _, body in
+        if self.isOffline.withLock({ $0 }) { throw DataFailure.offline }
+        switch path {
+        case "me/data":
+          return try JSONEncoder().encode(
+            Inventory(
+              zones: [
+                .init(
+                  id: "home", name: "Personal", personal: true, header: nil,
+                  types: [.init(type: "tupa.note", count: 3)], files: 0, bytes: 9, changedAt: 1,
+                  people: [])
+              ], quota: 10))
+        case "me/data/records":
+          let isFirst = try JSONDecoder().decode(JSON.self, from: body!)["after"] == nil
+          let items = (isFirst ? self.notes.prefix(2) : self.notes.suffix(2))
+            .map { Item(record: $0, bytes: nil, thumbnail: false, occurred: $0.createdAt) }
+          let last = Page.Cursor(occurred: "x", id: "y", zoneId: "home")
+          return try JSONEncoder().encode(Page(items: Array(items), next: isFirst ? last : nil))
+        case "assistant": return Data(#"{"settings":{"host":"api.example.test"}}"#.utf8)
+        default: return Data("{}".utf8)
+        }
+      }
+    }
+  }
+
+  @Test func readsOnAndIsStillThereWithoutAConnection() async throws {
+    let notes = Notes()
+    let library = Library(server: notes.api, folder: folder)
+    await library.load()
+    #expect(library.overview?.things == 3 && library.overview?.assistant == "api.example.test")
+    let question = Question.list(of: library.overview!, kind: nil, who: .all, search: " ")
+    let listing = Listing(library)
+    await listing.show(question)
+    #expect(listing.items?.count == 2 && listing.hasMore)
+    await listing.more()
+    // One of them stood on both pages.
+    #expect(listing.items?.map(\.id) == notes.notes.map(\.id) && !listing.hasMore)
+    await listing.show(question)
+    #expect(listing.items?.count == 3)
+
+    notes.isOffline.withLock { $0 = true }
+    let later = Library(server: notes.api, folder: folder)
+    await later.load()
+    #expect(later.overview == library.overview && !later.failed)
+    let list = Listing(later)
+    await list.show(question)
+    #expect(list.items?.count == 2 && !list.failed)
+    await list.show(.bin)
+    #expect(list.failed)
+  }
+
+  @Test func asksForWhatIsChosen() {
+    let zone = Inventory.Zone(
+      id: "trip", name: "Trip", personal: false, header: record("tupa.trip", zone: "trip"),
+      types: [],
+      files: 0, bytes: 0, changedAt: nil, people: [])
+    let overview = Overview(
+      inventory: Inventory(zones: [zone], quota: 1), doors: [], assistant: nil)
+    guard
+      case .things(let inside) = Question.list(
+        of: overview, kind: nil, who: .people, search: "tea ", inside: zone)
+    else { return }
+    #expect(inside.view == .entries && inside.q == "tea" && inside.shared == true)
+    #expect(inside.within == [.init(zoneId: "trip")])
+    guard case .things(let apps) = Question.list(of: overview, kind: nil, who: .apps, search: "")
+    else { return }
+    // No app opens anything, so the list is empty and not everything.
+    #expect(apps.view == .things && apps.within == [])
+  }
+}

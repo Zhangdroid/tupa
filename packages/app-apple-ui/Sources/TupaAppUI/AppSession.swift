@@ -34,8 +34,8 @@
     public private(set) var isDemo = false
     @ObservationIgnored private let app: AppInfo
     @ObservationIgnored private var opened: String?
-    /// Where the records of this person are.
-    @ObservationIgnored private var folder: URL?
+    /// Where everything of this person is kept on the device. It goes with their account.
+    public private(set) var folder: URL?
 
     public init(_ app: AppInfo) {
       self.app = app
