@@ -237,15 +237,14 @@ const en: Copy = {
   start: {
     title: ['Hand this to', '*your AI.*'],
     lead: 'It asks *a few simple questions*, then *sets everything up*. Keep your keys out of the chat, and create the first account yourself.',
-    prompt:
-      'Set up Tupa for me. Read AGENTS.md, ask where I want it to run and whether I want local AI, hosted AI or neither. Tell me which permissions and secret names are needed. Show me the setup plan. Verify the service and leave the first account for me to create.',
+    prompt: 'Set up Tupa for me. Follow https://tupa.one/setup.md',
     copy: 'Copy',
     copied: 'Copied',
     to: 'To my AI',
     picture: 'A letter on its way into a lit door',
     steps: [
       { title: 'Give it the letter', text: 'Paste it into any AI that can use your computer.' },
-      { title: 'Answer its questions', text: 'Where Tupa should live, and which AI may help.' },
+      { title: 'Answer its questions', text: 'Where Tupa should live, and what it needs there.' },
       {
         title: 'Watch it build',
         text: 'It shows a plan first, then sets up and checks the server.',
@@ -380,15 +379,14 @@ const zh: Copy = {
   start: {
     title: ['把这段话交给', '*你的 AI。*'],
     lead: '它会问你*几个简单的问题*，然后*替你装好*。密钥不要发在聊天里，第一个账号由你自己创建。',
-    prompt:
-      '帮我安装 Tupa。先读 AGENTS.md，问我想装在哪里，要用本地 AI、云端 AI 还是都不用。告诉我需要哪些权限和密钥名称，给我看安装计划，等我同意再动手。装好后验证服务，第一个账号留给我自己创建。',
+    prompt: '帮我安装 Tupa，照着 https://tupa.one/setup.md 做。',
     copy: '复制',
     copied: '已复制',
     to: '写给我的 AI',
     picture: '一封信正要送进亮着灯的门',
     steps: [
       { title: '把信交给它', text: '贴给任何能操作你电脑的 AI。' },
-      { title: '回答几个问题', text: 'Tupa 住在哪里，让哪个 AI 帮忙。' },
+      { title: '回答几个问题', text: 'Tupa 住在哪里，那里还需要什么。' },
       { title: '看它动工', text: '先给你看计划，再装好服务器并检查一遍。' },
       { title: '搬进去', text: '第一个账号由你自己创建，钥匙只在你手里。' },
     ],

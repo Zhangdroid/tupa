@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin, runnerImport } from 'vite-plus';
 import type { PageName } from './src/address';
@@ -37,6 +38,12 @@ const written = (): Plugin => {
         const lost = bundle['404.html'];
         if (mode !== 'preview' && lost?.type === 'asset')
           lost.source = String(lost.source).replaceAll('"./', '"/');
+        // What a person hands to their AI. The guide in the repository is the only copy.
+        this.emitFile({
+          type: 'asset',
+          fileName: 'setup.md',
+          source: readFileSync(file('../../docs/operate/agent-setup.md')),
+        });
       },
     },
   };
