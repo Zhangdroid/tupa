@@ -25,6 +25,7 @@ export async function serverStore({
     client: new TupaClient(platform.origin, client.credentials, transport),
     account: { origin: platform.origin, accountId: (await client.account()).id },
     directory,
+    types,
     interval: 0,
   });
 }
