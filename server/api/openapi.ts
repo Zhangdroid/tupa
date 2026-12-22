@@ -17,6 +17,8 @@ import {
 } from '@tupa/schemas/connections';
 import {
   appCredentialInput,
+  appMigrationInput,
+  appMigrationPage,
   appDeclaration,
   appIdentity,
   appMemoryPage,
@@ -143,6 +145,7 @@ const confirmation = z.object({ password: passwordInput.optional() });
 const seq = z.int().nonnegative();
 const bodies: Record<string, z.ZodType> = {
   'PUT /v1/me/apps/{appId}': appDeclaration,
+  'POST /v1/me/apps/{appId}/migrate': appMigrationInput,
   'POST /v1/me/apps/{appId}/credentials': appCredentialInput,
   'POST /v1/me/connections/preview': connectionPreviewInput,
   'POST /v1/me/connections': connectionApproval,
@@ -326,6 +329,7 @@ const responses: Record<string, z.ZodType> = {
   'PUT /v1/me/photo': z.object({ photo: z.string() }),
   'GET /v1/me/apps': installedApps,
   'PUT /v1/me/apps/{appId}': installedApp,
+  'POST /v1/me/apps/{appId}/migrate': appMigrationPage,
   'POST /v1/me/apps/{appId}/credentials': issuedAppCredential,
   'POST /v1/me/connections/preview': connectionPreview,
   'POST /v1/me/connections': connectionApproved,

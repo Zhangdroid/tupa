@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { uuid } from './index';
 import { evidencePolicy, revokeAppGrantsInput } from './evidence';
-import { purpose } from './projections';
+import { projectionPurpose as purpose } from './projections';
 import { proposalGrant } from './proposals';
 import { appCredential } from './apps';
 
@@ -29,6 +29,7 @@ const namedGrant = z.discriminatedUnion('kind', [
     kind: z.literal('app'),
     zoneId: uuid,
     types: appCredential.shape.types,
+    assetTypes: appCredential.shape.assetTypes,
     access: appCredential.shape.access,
     allowMemory: z.boolean(),
     allowMcp: z.boolean(),

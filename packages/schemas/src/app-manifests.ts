@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { kind } from './index';
 import { evidencePolicy, revokeAppGrantsInput } from './evidence';
-import { purpose } from './projections';
+import { projectionPurpose as purpose } from './projections';
 
 const request = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('projection'), purpose }),

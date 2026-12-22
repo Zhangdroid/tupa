@@ -403,3 +403,6 @@ export class LocalRuleBook {
     }
   }
 }
+
+export { ProjectionAutomation, type ProjectionTaskPreview } from './projection-automation';
+export type { ProjectionAutomationAccess } from '@tupa/schemas/automation';

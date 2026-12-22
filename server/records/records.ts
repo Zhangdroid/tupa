@@ -1,4 +1,5 @@
-import { invalidAppFields } from '@tupa/schemas/apps';
+import { selectedRecord } from '@tupa/schemas/app-projections';
+import { invalidAppFields, type RecordTypeDeclaration } from '@tupa/schemas/apps';
 import { writeDeclaration } from '../apps/declarations';
 import { proposalGrant } from '@tupa/schemas/proposals';
 import { commitProposal, type ProposalReview } from './proposal-write';
@@ -31,11 +32,29 @@ export function orderedJson(data: unknown) {
     );
   });
 }
+// Initial values sort below any normal edit, including an earlier offline
+// edit that has not reached the server. An unset field still has a clock.
+export function applyInitial(record: CloudRecord, spec: RecordTypeDeclaration) {
+  let changed = false;
+  for (const [name, { initial }] of Object.entries(spec.fields ?? {})) {
+    if (
+      initial === undefined ||
+      Object.hasOwn(record.payload, name) ||
+      Object.hasOwn(record.clocks, 'p:' + name)
+    )
+      continue;
+    record.payload[name] = initial;
+    record.clocks['p:' + name] = '0000000000000-000000-00000000-0000-0000-0000-000000000000';
+    changed = true;
+  }
+  return changed;
+}
+
 function guarded(type: string) {
   return isFinancial(type) || !!linkedFact(type);
 }
 
-function tick(previous: string | undefined, writer: string) {
+export function tick(previous: string | undefined, writer: string) {
   const [ms = '0', counter = '0'] = previous?.split('-') ?? [];
   const now = Math.max(Number(ms), Date.now());
   const next = now === Number(ms) ? Number(counter) + 1 : 0;
@@ -135,6 +154,15 @@ export class Records {
     proposal?: ProposalReview,
   ) {
     requireThat(!this.who.app || this.who.app.write.includes(r.type), 403, 'type_forbidden');
+    // A staged change may create the zone in the same transaction.
+    const snapshot = await writeDeclaration(
+      this.db,
+      this.zone,
+      r.type,
+      this.staging ? this.who.user : undefined,
+    );
+    const declared = snapshot?.declaration;
+    if (declared && !prev && action !== 'restore' && !r.deleted) applyInitial(r, declared);
     const doc = JSON.stringify(r);
     requireThat(bytes(doc).length <= 128 * 1024, 413, 'record_too_large');
     this.catalog.validate(r.type, r.payload);
@@ -170,14 +198,6 @@ export class Records {
         'invalid_entity_endpoints',
       );
     }
-    // A staged change may create the zone in the same transaction.
-    const snapshot = await writeDeclaration(
-      this.db,
-      this.zone,
-      r.type,
-      this.staging ? this.who.user : undefined,
-    );
-    const declared = snapshot?.declaration;
     if (declared?.fields && action !== 'restore')
       requireThat(
         !invalidAppFields(declared, r.payload, prev?.payload).length,
@@ -209,6 +229,30 @@ export class Records {
       permitted = `EXISTS(SELECT 1 FROM sessions a WHERE a.token=? AND a.scope='app'
        AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`;
       auth.push(this.who.token);
+      // A digest seen in shared fields is not proof of possession. Check on
+      // direct writes, sync and restore, including built-in write grants.
+      const hash = r.payload.assetId;
+      if (
+        typeof hash === 'string' &&
+        (prev?.payload.assetId !== hash || (prev.deleted && !r.deleted))
+      ) {
+        const { credential } = this.who.app;
+        requireThat(
+          declared?.attachments && credential.assetTypes?.includes(r.type),
+          403,
+          'asset_forbidden',
+        );
+        const proof =
+          'EXISTS(SELECT 1 FROM app_asset_uploads WHERE owner=? AND app=? AND zone=? AND hash=? AND type=?)';
+        const args = [this.who.user, credential.appId, this.zone, hash, r.type];
+        requireThat(
+          (await this.db.all('SELECT 1 WHERE ' + proof, ...args)).length,
+          403,
+          'asset_forbidden',
+        );
+        permitted += ' AND ' + proof;
+        auth.push(...args);
+      }
     }
     if (snapshot) {
       if (this.staging)
@@ -325,7 +369,12 @@ export class Records {
     for (let attempt = 0; attempt < 4; attempt++) {
       const prior = await this.replay(m.op, m.id);
       if (prior) {
-        if (m.expected !== undefined || guarded(prior.type) || (m.type && guarded(m.type))) {
+        if (
+          m.expected !== undefined ||
+          guarded(prior.type) ||
+          selectedRecord(prior.type, prior.payload, m.patch) ||
+          (m.type && guarded(m.type))
+        ) {
           requireThat(
             (!m.type || m.type === prior.type) &&
               (!m.clock || m.clock === prior.updatedAt) &&
@@ -360,7 +409,11 @@ export class Records {
       // A racing review may have applied the same decision before this retry.
       if (review && old && protectedDuplicate(old) && old.deleted === m.deleted) return old;
       const stamp = m.clock ?? tick(old?.updatedAt, this.who.user);
-      if (guarded(type) || m.expected !== undefined) {
+      if (
+        guarded(type) ||
+        selectedRecord(type, old?.payload, m.patch) ||
+        m.expected !== undefined
+      ) {
         if (old) {
           requireThat(
             m.expected === old.updatedAt && stamp > old.updatedAt,

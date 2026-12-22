@@ -3,8 +3,8 @@ import type { Context } from 'hono';
 import { json } from '../api/request';
 import { deltaReader, visibleSnapshot } from './delta';
 import { audited } from '../auth/access-audit';
-import { definitions, type Projection } from './catalog';
-import { pageInput } from '@tupa/schemas/projections';
+import { definitionFor, type Projection } from './catalog';
+import { pageInput, projectionAuditPurpose } from '@tupa/schemas/projections';
 import type { CloudApp } from '../api/types';
 import { digest, requireThat, type DB } from '../core/platform';
 import { access, describe, type Access } from './access';
@@ -70,11 +70,11 @@ export function projectionReader(app: CloudApp, db: DB) {
   // Separate credential surface. A projection token never resolves to an
   // account or guest principal and cannot select a source zone.
   const load = async (viewer: Access) => {
-    const definition = definitions[viewer.purpose];
+    const definition = definitionFor(viewer.purpose);
     return render(definition, await sources(db, viewer, definition), viewer);
   };
   const index = projectionIndex(db, async (viewer, ids) => {
-    const definition = definitions[viewer.purpose];
+    const definition = definitionFor(viewer.purpose);
     const values = [];
     for (const row of await sources(db, viewer, definition, ids)) {
       const [item] = await render(definition, [row], viewer);
@@ -96,7 +96,7 @@ export function projectionReader(app: CloudApp, db: DB) {
         source: 'http',
         appId: viewer.appId,
         grantId: viewer.id,
-        purpose: viewer.purpose,
+        purpose: projectionAuditPurpose(viewer.purpose),
       },
       async () => {
         requireThat(c.req.header('x-zone-id') === undefined, 403, 'zone_forbidden');

@@ -75,6 +75,59 @@ The original remains available via `correctedEdits(id)`. For a confirmed
 record, inspect pending edits and the current server revision before
 `replaceReviewed`. Never clear the outbox on rejection.
 
+## Upgrade a declaration
+
+`version: 2` describes the declaration format. Opt into a separate positive
+integer `revision` for one installed app. After that, each changed declaration
+requires a larger revision. Equivalent retries in any object-key order are safe.
+An older revision, missing revision or different content at the same revision
+returns HTTP 409. Unversioned apps keep their existing update behavior until
+they opt in. Uninstalling ends the revision history and leaves the records.
+
+```ts
+await owner.installApp({
+  appId: 'app.seeds',
+  version: 2,
+  revision: 3,
+  types: {
+    'app.seeds.item': {
+      fields: { archived: { type: 'boolean', required: true, initial: false } },
+    },
+  },
+});
+
+// After reviewing the revision, its initial values and the zone's readers.
+const { scanned, changed } = await owner.migrateApp('app.seeds', {
+  revision: 3,
+  zoneId,
+  confirm: true,
+});
+```
+
+Keep previous types, typed fields, field types and initial values. Give new
+required fields on an existing type an `initial` value. Incompatible upgrades
+return HTTP 422. Publish a new key or type for conversions. Initial values
+must match the declared scalar type, are limited to required fields, and
+exclude UUIDs, the capture source and reserved payload keys such as
+`assetId`. Never put secrets or inferred personal facts in an initial value.
+The server fills missing keys on new writes, including older offline clients.
+Installing a declaration never rewrites historical records.
+
+For historical data, the SDK runs bounded atomic pages through
+`POST /v1/me/apps/{appId}/migrate` with the owner's session. To control
+progress call `migrateAppPage` and pass `next` as `after`. Each changed
+record enters the normal sync feed and search. A backfill preserves existing
+personal memory claims and never queues old records for new AI capture.
+Existing values, explicitly unset fields and tombstones remain untouched.
+Defaults have the lowest field clock so pending offline values win. A racing
+edit aborts its page with HTTP 409. Verify the revision and resume, or replay
+from the start. Replays skip completed records.
+
+Send `revision` at the top level on every installing client. For the
+`test-types` command set `tupa.revision` in package.json to the same number.
+Clients still sending only `shared/types.json` in an unversioned manifest
+can continue using their existing permissions but cannot replace the upgrade.
+
 ## Let the assistant propose a new record
 
 Add `creates` only to a type that can be created from simple scalar values.
@@ -149,9 +202,52 @@ There are two kinds of access to other types:
 - `mode: 'read'` or `mode: 'write'` covers whole records of a built-in type such as `tupa.task`.
 - `fields: [...]` covers only those fields. This is the only choice for another app's type.
 
-The app can use these routes, always limited to the types above: `records`, `records/{id}` with its history and restore, `search`, `timeline`, `sync`, `sync/watch`, `app`, `app/shared`, and the memory routes when allowed. Every other route returns HTTP 403. A record of another type returns HTTP 404, the same as a missing one. The credential works with `OfflineReplica`; use `client.appIdentity()` (`GET /v1/app`) to obtain its account and zone.
+The app can use these routes, always limited to the types above: `records`, `records/{id}` with its history and restore, `search`, `timeline`, `sync`, `sync/watch`, `app`, `app/shared`, and the memory or direct attachment routes when allowed. Every other route returns HTTP 403. A record of another type returns HTTP 404, the same as a missing one. The credential works with `OfflineReplica`; use `client.appIdentity()` (`GET /v1/app`) to obtain its account and zone.
 
-Types with their own approval rules stay out of reach: relations, participants, purchases, repayments, selected visits and highlights, and private view notes. Files are also unavailable to app credentials.
+Types with their own approval rules stay out of reach: relations, participants, purchases, repayments, selected visits and highlights, and private view notes.
+
+## Attach a photo, recording or document
+
+An attachment belongs to a record in one zone. Use one file per record.
+For a collection, give each file a record and store its parent ID in the
+payload. Declare attachment support for the file type, then ask the owner
+to approve those specific types in the credential.
+
+```ts
+const type = 'example.album.file';
+await owner.installApp({
+  version: 2,
+  appId: 'example.album',
+  types: { [type]: { attachments: true, title: 'name' } },
+});
+const grant = await owner.createAppCredential('example.album', {
+  zoneId,
+  assetTypes: [type],
+});
+
+// Use an OfflineReplica scoped to the approved app credential.
+const photo = await replica.createWithAsset(type, { name: 'Lake', mime: 'image/jpeg' }, jpeg);
+await replica.createWithAsset(type, { name: 'Birds', mime: 'audio/mpeg' }, audio);
+await replica.createWithAsset(type, { name: 'Map', mime: 'application/pdf' }, pdf);
+await replica.sync();
+const bytes = await app.download(String(photo.payload.assetId));
+```
+
+The replica persists each file and pending edit together. On sync it uploads
+the bytes before publishing the record. Direct clients can also use
+`PUT /v1/assets/{sha256}` with up to 32 MiB, then write the lowercase digest
+in `payload.assetId`. The server checks the full bytes even for duplicates.
+Treat `mime` and `name` as untrusted metadata. Files on custom records
+are opaque. Uploading grants no AI extraction or memory permission.
+
+`GET /v1/assets/{sha256}` needs three things at once. The current credential
+and declaration must permit the record type, this installation must have
+uploaded the bytes for that type in this zone, and a live record of that
+type must reference them. An owner upload or a shared digest alone gives
+no access. An app cannot list the zone's files, use multipart or public links,
+or delete stored bytes. Removing `attachments` or uninstalling discards
+upload proofs. Existing records and bytes stay with the owner. A fresh
+installation has to supply the bytes again.
 
 ## Allow memory search or an AI agent
 

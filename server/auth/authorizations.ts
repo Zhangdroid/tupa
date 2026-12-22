@@ -73,9 +73,8 @@ function summarize(rows: Row[]) {
         fields: grant.fields,
       });
     } else if (kind === 'app') {
-      const { appId, types, access, allowMemory, allowMcp, apps, connection } = appCredential.parse(
-        JSON.parse(config),
-      );
+      const { appId, types, assetTypes, access, allowMemory, allowMcp, apps, connection } =
+        appCredential.parse(JSON.parse(config));
       requireThat(zoneId, 500, 'invalid_grant');
       add(appId, {
         kind,
@@ -85,6 +84,7 @@ function summarize(rows: Row[]) {
         types,
         access,
         allowMemory,
+        assetTypes,
         allowMcp,
         ...(apps ? { apps } : {}),
         ...(connection

@@ -1,3 +1,6 @@
+import { appPurpose } from './app-projections';
+import { appId, fieldName } from './apps';
+import { hash, uuid } from './index';
 import { z } from 'zod';
 
 const base = z.strictObject({
@@ -24,3 +27,22 @@ export const automationAccess = z.strictObject({
 });
 export type AutomationAccess = z.infer<typeof automationAccess>;
 export type AutomationRule = z.infer<typeof automationRule>;
+
+// A trusted host separately authorizes reading one projected entry to suggest
+// a specific personal task. The view bearer alone grants no write authority.
+export const projectionAutomationAccess = automationAccess
+  .omit({ recordId: true, rule: true })
+  .extend({
+    appId,
+    purpose: appPurpose,
+    scope: hash,
+    key: hash,
+    rule: z.strictObject({
+      id: uuid,
+      field: fieldName,
+      equals: z.union([z.string().max(1024), z.boolean(), z.number()]),
+      target: z.literal('tupa.task'),
+      title: base.shape.title,
+    }),
+  });
+export type ProjectionAutomationAccess = z.infer<typeof projectionAutomationAccess>;

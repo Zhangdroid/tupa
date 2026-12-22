@@ -13,7 +13,14 @@ export interface Owner {
 export type Write =
   | { kind: 'create'; id: string; type: string; payload: Payload; declaration?: string }
   // `base` is the operation that last changed the record when the edit was planned.
-  | { kind: 'update'; id: string; base: string; patch: Payload; unset: string[] }
+  | {
+      kind: 'update';
+      id: string;
+      base: string;
+      patch: Payload;
+      unset: string[];
+      declaration?: string;
+    }
   | { kind: 'remove'; id: string; base: string };
 
 export interface Plan {

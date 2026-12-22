@@ -1,6 +1,7 @@
 import { day, digest, id, random, requireThat, type Platform } from '../core/platform';
 import { z } from 'zod';
 import type { CloudApp } from '../api/types';
+import { appAttachment } from '../apps/attachments';
 import { maxBytes, streamLimit, partSize } from './limits';
 
 const pageSize = 100;
@@ -455,18 +456,35 @@ export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
     return c.body(null, 204);
   });
 
-  app.get('/v1/assets/:hash', (c) =>
-    readAsset(c.get('principal').zoneId, parseHash(c.req.param('hash')), c.req.raw),
-  );
+  app.get('/v1/assets/:hash', async (c) => {
+    const p = c.get('principal');
+    const hash = parseHash(c.req.param('hash'));
+    const receipt = p.app && appAttachment(db, p, hash);
+    await receipt?.readable();
+    const response = await readAsset(p.zoneId, hash, c.req.raw);
+    try {
+      await receipt?.readable();
+      return response;
+    } catch (error) {
+      await response.body?.cancel();
+      throw error;
+    }
+  });
 
   app.put('/v1/assets/:hash', async (c) => {
-    const zone = c.get('principal').zoneId;
+    const p = c.get('principal');
+    const zone = p.zoneId;
     const hash = parseHash(c.req.param('hash'));
+    const receipt = p.app && appAttachment(db, p, hash);
+    await receipt?.check();
     const body = await readBytes(c.req.raw, maxBytes);
     requireThat((await digest(body)) === hash, 422, 'hash_mismatch');
-    await cleanup(zone);
+    if (!receipt) await cleanup(zone);
     const asset = await findAsset(zone, hash);
-    if (asset) return c.json({ hash, size: asset.size });
+    if (asset) {
+      await receipt?.remember();
+      return c.json({ hash, size: asset.size }, receipt ? 201 : 200);
+    }
     const [available] = await db.all<{ id: string }>(
       `SELECT zones.id ${owner} ${withinQuota}`,
       zone,
@@ -485,6 +503,7 @@ export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
           `INSERT INTO blobs(zone, hash, size, created, storage_key)
          SELECT zones.id, ?, ?, ?, ? ${owner} ${withinQuota}
            AND EXISTS (SELECT 1 FROM asset_objects WHERE key = ? AND expires > ?)
+           AND ${receipt?.guard ?? '1'}
          ON CONFLICT(zone, hash) DO NOTHING`,
           hash,
           body.byteLength,
@@ -496,12 +515,15 @@ export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
           hash,
           key,
           now,
+          ...(receipt?.args ?? []),
         );
+        await receipt?.check();
         requireThat(await findAsset(zone, hash), 413, 'quota_exceeded');
-        await db.run('DELETE FROM asset_uploads WHERE zone = ? AND hash = ?', zone, hash);
+        if (receipt) await receipt.remember();
+        else await db.run('DELETE FROM asset_uploads WHERE zone = ? AND hash = ?', zone, hash);
       },
     );
-    await cleanup(zone);
+    if (!receipt) await cleanup(zone);
     return c.json({ hash, size: body.byteLength }, 201);
   });
 
