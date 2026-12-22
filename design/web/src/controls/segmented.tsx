@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import { lens } from '../engine/materials';
-import { calm, clamp, smooth } from '../engine/motion';
+import { calm, clamp, mix, smooth } from '../engine/motion';
 import { drawLens, shapeOf } from '../engine/stage';
 import { useControlled, useGlass, useLatest, useSpring } from '../hooks';
 
@@ -10,6 +10,26 @@ export interface Choice<T extends string> {
   value: T;
   label: ReactNode;
 }
+
+/** Turns a position, where 1.5 is the middle of the second segment, into pixels. */
+export const toPixels = (edges: readonly number[], position: number) => {
+  const segment = clamp(Math.floor(position), 0, edges.length - 2);
+  return mix(edges[segment]!, edges[segment + 1]!, position - segment);
+};
+
+/** The other way around. */
+export const toPosition = (edges: readonly number[], pixels: number) => {
+  let segment = 0;
+  while (segment < edges.length - 2 && pixels >= edges[segment + 1]!) segment++;
+  const from = edges[segment]!;
+  return segment + (pixels - from) / (edges[segment + 1]! - from || 1);
+};
+
+/** Segments are as wide as their labels need, so their edges come from the page. */
+const edgesOf = (element: HTMLElement) => {
+  const boxes = [...element.children].map((child) => child.getBoundingClientRect());
+  return [...boxes.map(({ left }) => left), boxes.at(-1)?.right ?? 0];
+};
 
 interface SegmentsOptions {
   count: number;
@@ -62,10 +82,7 @@ export const useSegments = (
     const element = ref.current!;
     const controller = new AbortController();
     const { signal } = controller;
-    const positionOf = (event: PointerEvent) => {
-      const box = element.getBoundingClientRect();
-      return ((event.clientX - box.left) / box.width) * latest.current.count;
-    };
+    const positionOf = (event: PointerEvent) => toPosition(edgesOf(element), event.clientX);
     element.addEventListener(
       'pointerdown',
       (event) => {
@@ -120,22 +137,28 @@ export const useSegments = (
     addEventListener('pointercancel', release, { signal });
 
     const stop = drawLens(element, () => {
-      const { count: total, index: current } = latest.current;
-      if (current < 0) return null;
-      const [x, y, width, height] = shapeOf(element);
-      const cell = width / total;
-      let from = x + left.x * cell + PADDING;
-      let to = x + right.x * cell - PADDING;
+      if (latest.current.index < 0) return null;
+      const [, y, , height, radius] = shapeOf(element);
+      const edges = edgesOf(element);
+      const at = (position: number) => toPixels(edges, position);
+      let from = at(left.x) + PADDING;
+      let to = at(right.x) - PADDING;
       if (to - from < 20) {
         const middle = (from + to) / 2;
         from = middle - 10;
         to = middle + 10;
       }
       // A stretched selection gets slightly thinner, like a pulled drop.
-      const stretch = clamp((to - from) / (cell - 2 * PADDING), 0.5, 2);
+      const stretch = clamp(
+        (to - from) / (at(right.target) - at(left.target) - 2 * PADDING),
+        0.5,
+        2,
+      );
       const thickness = (height - 2 * PADDING) * (1 - 0.1 * clamp(stretch - 1));
+      // Inside a tall control with smaller corners, round ends would cut into the label.
+      const round = Math.min(thickness / 2, radius - PADDING);
       const item = lens(
-        [from, y + height / 2 - thickness / 2, to - from, thickness, thickness / 2],
+        [from, y + height / 2 - thickness / 2, to - from, thickness, round],
         lifted.x,
         inDock ? { out: 4, opacity: 0.9 } : {},
       );
