@@ -15,7 +15,7 @@
         .foregroundStyle(.onInk)
         .minimumScaleFactor(0.7)
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 26)
+        .padding(.horizontal, 26).padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)
         .background(.ink, in: .capsule)
         .opacity(enabled ? 1 : 0.35)

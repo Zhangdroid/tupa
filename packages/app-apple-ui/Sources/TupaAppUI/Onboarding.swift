@@ -31,6 +31,7 @@
     /// The first showing has nothing to come back from.
     @State private var returning = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// `home` stands on the last page and stays for signing in. `samples` opens the app with
     /// examples.
@@ -63,7 +64,8 @@
           Color.clear.frame(height: 800).quietForScene().offset(y: 800).allowsHitTesting(false)
         }
       }
-      .safeAreaInset(edge: .top, spacing: 0) {
+      // A bar blurs what scrolls behind it, so its words stay readable.
+      .safeAreaBar(edge: .top, spacing: 0) {
         HStack {
           Button {
             (returning, signingIn, index) = (true, false, pages.count - 1)
@@ -132,12 +134,14 @@
               if last { signingIn = true } else { index += 1 }
             }
             .buttonStyle(PrimaryButton())
-            // Two lines on the last page would push the picture up.
-            .lineLimit(1)
+            // Two lines on the last page would push the picture up. With large text the page
+            // scrolls, and nothing is cut off.
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             if let samples {
               Button(t("front.samples"), action: samples).buttonStyle(QuietButton())
             }
           }
+          .multilineTextAlignment(.center)
           .frame(maxWidth: .infinity)
         }
         .quietForScene()
