@@ -191,7 +191,12 @@ function Understood({
     company && t('say.with', { names: company }),
   ].filter(Boolean);
   return (
-    <button type="button" className="understood" onClick={onPress} aria-label={t('say.change')}>
+    <button
+      type="button"
+      className="understood"
+      onClick={onPress}
+      aria-description={t('say.change')}
+    >
       <span className="understood-kind">
         <Icon name={draft.form === 'expense' ? 'receipt' : kindIcons[draft.kind]} />
       </span>

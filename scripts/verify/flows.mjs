@@ -95,7 +95,7 @@ const commands = {
     await page.keyboard.type(String(value?.text ?? value), { delay: 45 });
   },
   async pressKey({ page }, value) {
-    await page.keyboard.press(textOf(value));
+    await page.keyboard.press(value.key ?? value);
   },
   async assertVisible({ page }, value) {
     await (await find(page, textOf(value))).scrollIntoViewIfNeeded({ timeout: patience });
