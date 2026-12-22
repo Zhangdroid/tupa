@@ -26,4 +26,8 @@ Or ask a coding agent:
 
 The [setup guide](docs/operate/setup.md) covers the first account, a NAS, Docker and Cloudflare. This repository holds the backend, the shared design base and the apps. Tupa is young: Trip is the first app, and more are being built.
 
-[All guides](docs/README.md) · [Build an app](docs/build/app-kit.md) · [Work in this repository](docs/build/repository.md) · [Report a weakness](SECURITY.md) · [Work by others](THIRD_PARTY.md)
+[All guides](docs/README.md) · [Build an app](docs/build/app-kit.md) · [Work in this repository](docs/build/repository.md) · [Report a weakness](SECURITY.md)
+
+## License
+
+Tupa is free software under the [GNU AGPL 3.0](LICENSE). If you change it and let others use it over a network, share your changes with them. The parts for building your own app are under the MIT license, so your app can have any license: the [SDK](packages/sdk), the [record types](packages/schemas), the [compatibility tests](conformance) and the [examples](examples). [Work by others](THIRD_PARTY.md) keeps its own licenses. The name Tupa and its icons are not part of the license.
