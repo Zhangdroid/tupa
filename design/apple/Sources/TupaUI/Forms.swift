@@ -125,7 +125,7 @@
           if locked == nil {
             ToolbarItem(placement: .confirmationAction) {
               Button(action: submit) {
-                IconLabel(labels.save, .check, size: 26).foregroundStyle(.onInk)
+                IconLabel(labels.save, .check, size: 26).foregroundStyle(ready ? .onInk : .muted)
               }
               .buttonStyle(.glassProminent)
               .waits(!ready)
@@ -151,9 +151,9 @@
   }
 
   extension View {
-    /// Dims the main button of a form while something is missing.
+    /// Dims the main button of a form while something is missing. Give its sign the muted color then.
     public func waits(_ waits: Bool) -> some View {
-      tint(.ink.opacity(waits ? 0.3 : 1)).animation(TupaTokens.Motion.lift, value: waits)
+      tint(.ink.opacity(waits ? 0.1 : 1)).animation(TupaTokens.Motion.lift, value: waits)
     }
     /// Brings up the keyboard together with the sheet. The first field takes it over as it appears.
     public func keyboardFirst(_ type: UIKeyboardType = .default) -> some View {

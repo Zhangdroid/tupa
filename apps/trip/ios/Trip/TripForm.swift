@@ -186,7 +186,7 @@ struct TripForm: View {
         .contentTransition(.opacity).frame(maxWidth: .infinity)
         .accessibilityAddTraits(.isHeader)
       Button(action: submit) {
-        IconLabel(t("common.save"), .check, size: 24).foregroundStyle(.onInk)
+        IconLabel(t("common.save"), .check, size: 24).foregroundStyle(first == nil ? .muted : .onInk)
           .frame(width: 30, height: 30)
       }
       .buttonStyle(.glassProminent).buttonBorderShape(.circle).waits(first == nil)
