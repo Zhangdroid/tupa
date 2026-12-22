@@ -105,7 +105,7 @@ void main() {
   float loose = look.z>1.02 ? 1. : 0.;
   p += n*(.002+.007*loose*(1.-look.w));
   // In a larger canvas the edge crumbles, and its grains drift out over the page.
-  float reach = length(vec3(p.x,p.y*.86,max(0.,p.z)*.8)), rim = spill*smoothstep(.62,1.3,reach);
+  float reach = length(vec3(p.x,p.y*.74,max(0.,p.z)*.8)), rim = spill*smoothstep(.62,1.3,reach);
   float dust = spill*step(.93,rand.z)*step(.7,reach), far = rand.x*rand.x*mix(.2+.8*rand.y,rand.x,dust);
   float gone = max(dust, step(rand.y, rim*.92));
   vec3 away = normalize(vec3(p.x*1.1,p.y*.9,-.25)+(rand.yzx-.5)*vec3(1.1,1.1,.5));

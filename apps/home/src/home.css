@@ -132,6 +132,12 @@
   display: grid;
   gap: 20px;
 }
+.th-home .ta-brand {
+  padding: 0 8px;
+}
+.th-home .ta-footer {
+  padding: 12px 8px 0;
+}
 .th-home > * {
   grid-column: 1;
   position: relative;
