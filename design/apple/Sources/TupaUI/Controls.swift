@@ -13,6 +13,8 @@
       configuration.label
         .font(tupaFont(17, .semibold))
         .foregroundStyle(.onInk)
+        .minimumScaleFactor(0.7)
+        .multilineTextAlignment(.center)
         .padding(.horizontal, 26)
         .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)
         .background(.ink, in: .capsule)

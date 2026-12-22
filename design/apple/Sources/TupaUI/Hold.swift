@@ -23,10 +23,8 @@
             .foregroundStyle(Color(TupaTokens.ColorValue.onPhoto))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(TupaTokens.ColorValue.dangerFill))
-            .mask(alignment: .leading) {
-              GeometryReader { area in
-                Rectangle().frame(width: holding ? area.size.width : 0)
-              }
+            .mask {
+              Rectangle().scaleEffect(x: holding ? 1 : 0, anchor: .leading)
             }
             .accessibilityHidden(true)
         }
@@ -34,13 +32,15 @@
         .background(.field, in: .capsule)
         .clipShape(.capsule)
         .contentShape(.capsule)
-        .animation(holding ? .linear(duration: seconds) : TupaTokens.Motion.lead, value: holding)
         .onLongPressGesture(minimumDuration: seconds) {
           holding = false
           done += 1
           action()
-        } onPressingChanged: {
-          holding = $0
+        } onPressingChanged: { pressing in
+          // A gesture turns off animations that only watch a value.
+          withAnimation(pressing ? .linear(duration: seconds) : TupaTokens.Motion.lead) {
+            holding = pressing
+          }
         }
         .sensoryFeedback(.warning, trigger: done)
         .accessibilityElement(children: .ignore)

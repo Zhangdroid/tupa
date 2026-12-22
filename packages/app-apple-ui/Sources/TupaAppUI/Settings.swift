@@ -55,6 +55,8 @@
       .foregroundStyle(.ink)
       .scrollContentBackground(.hidden)
       .contentMargins(.top, 8, for: .scrollContent)
+      // The last words end above the shade of the dock.
+      .contentMargins(.bottom, TupaTokens.Space.lg, for: .scrollContent)
     }
   }
 
