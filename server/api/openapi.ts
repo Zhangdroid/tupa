@@ -580,6 +580,7 @@ export function openapi(app: CloudApp) {
         name: 'X-Zone-Id',
         schema: { type: 'string', format: 'uuid' },
       });
+    const thumbnail = op === 'GET /v1/assets/{hash}/thumbnail';
     const download = op === 'GET /v1/assets/{hash}' || op === 'GET /download/{token}';
     if (download)
       for (const name of ['Range', 'If-Range'])
@@ -632,7 +633,16 @@ export function openapi(app: CloudApp) {
                   'application/octet-stream': { schema: { type: 'string', format: 'binary' } },
                 },
               }
-            : {}),
+            : thumbnail
+              ? {
+                  content: Object.fromEntries(
+                    ['image/jpeg', 'image/png', 'image/webp'].map((type) => [
+                      type,
+                      { schema: { type: 'string', format: 'binary' } },
+                    ]),
+                  ),
+                }
+              : {}),
           description: 'Success',
           ...(op === 'GET /v1/me/records'
             ? {

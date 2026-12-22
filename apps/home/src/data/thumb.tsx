@@ -11,7 +11,8 @@ export const Thumb = ({ item, icon }: { item: InventoryItem; icon: IconName }) =
   const [url, setUrl] = useState<string>();
   const { zoneId, type, payload } = item.record;
   const hash = type === 'tupa.photo' ? (payload.assetId as string) : undefined;
-  const { bytes } = item;
+  const latest = useRef(item);
+  latest.current = item;
   useEffect(() => {
     if (!account || !hash) return;
     let current = true;
@@ -19,9 +20,7 @@ export const Thumb = ({ item, icon }: { item: InventoryItem; icon: IconName }) =
       (entries) => {
         if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
         seen.disconnect();
-        void thumbnail(account.client, zoneId, hash, bytes).then(
-          (made) => current && setUrl(made?.url),
-        );
+        void thumbnail(account.client, latest.current).then((made) => current && setUrl(made?.url));
       },
       { rootMargin: '300px' },
     );
@@ -30,7 +29,7 @@ export const Thumb = ({ item, icon }: { item: InventoryItem; icon: IconName }) =
       current = false;
       seen.disconnect();
     };
-  }, [account, bytes, hash, zoneId]);
+  }, [account, hash, zoneId]);
   return (
     <span ref={ref} className="thd-thumb">
       {url ? <img src={url} alt="" /> : <Icon name={icon} />}

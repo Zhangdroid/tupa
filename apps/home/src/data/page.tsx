@@ -11,7 +11,9 @@ import {
 } from '@tupa/controls';
 import type { InventoryItem, InventoryQuery, InventoryZone } from '@tupa/schemas/inventory';
 import { type KeyboardEvent, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useAccount } from '@tupa/account/react';
 import { Detail } from './detail';
+import { fillThumbnails } from './files';
 import { contentsOf, describeType, kindsIn, thingsIn, type Kind } from './kinds';
 import { appScopes, openThings, readersOf, type Reader } from './readers';
 import { Thumb } from './thumb';
@@ -40,6 +42,22 @@ export const DataPage = ({
   const { overview, failed, retry } = useOverview(user);
   const words = useWords(overview?.apps ?? noApps);
   const { text } = words;
+  const { account } = useAccount();
+  const hasPhotos = overview?.inventory.zones.some(({ types }) =>
+    types.some(({ type }) => type === 'tupa.photo'),
+  );
+  useEffect(() => {
+    if (!account || !hasPhotos) return;
+    const stop = new AbortController();
+    // What the person looks at loads first.
+    const start = setTimeout(() => {
+      fillThumbnails(account.client, stop.signal).catch(() => {});
+    }, 3000);
+    return () => {
+      clearTimeout(start);
+      stop.abort();
+    };
+  }, [account, hasPhotos]);
   const isEmpty = overview?.inventory.zones.every(({ types }) => !types.length);
   return (
     <main className="thd" data-page>

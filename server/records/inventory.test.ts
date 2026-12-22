@@ -153,3 +153,51 @@ it('names members and open invitation links until they end', async () => {
   expect(await people()).toEqual([]);
   expect(await shared()).toEqual([]);
 });
+
+it('keeps one small copy beside a photo, and lists those that have none', async () => {
+  const { client, app, post, transport, personal, trip } = await filled();
+  const photo = new Uint8Array(100_000).fill(7);
+  const assetId = await hash(photo);
+  await client.upload(assetId, photo.buffer);
+  const { id } = await client.create('tupa.photo', { title: 'Tram', assetId, mime: 'image/jpeg' });
+  const missing = async () =>
+    (await client.inventoryRecords({ view: 'entries', thumbnail: false })).items.map(
+      ({ record }) => record.id,
+    );
+  expect(await missing()).toEqual([id]);
+  await expect(client.zoneThumbnail(personal, assetId)).rejects.toMatchObject({ status: 404 });
+
+  const small = new Uint8Array([0xff, 0xd8, 0xff, 1]);
+  await client.putThumbnail(personal, assetId, new Blob([small]));
+  await client.putThumbnail(personal, assetId, new Blob([new Uint8Array([0xff, 0xd8, 0xff, 2])]));
+  const kept = await client.zoneThumbnail(personal, assetId);
+  expect(kept.type).toBe('image/jpeg');
+  expect(new Uint8Array(await kept.arrayBuffer())).toEqual(small);
+  expect(new Uint8Array(await client.download(assetId))).toEqual(photo);
+  expect(await missing()).toEqual([]);
+  const { items } = await client.inventoryRecords({ view: 'things', types: ['tupa.photo'] });
+  expect(items[0]).toMatchObject({ bytes: photo.length, thumbnail: true });
+
+  // No picture, one that is larger than a thumbnail, one without an original, another zone.
+  const put = (zone: string, asset: string, data: Uint8Array<ArrayBuffer>) =>
+    client.putThumbnail(zone, asset, new Blob([data]));
+  const jpeg = (size: number) => {
+    const data = new Uint8Array(size);
+    data.set(small);
+    return data;
+  };
+  await expect(put(personal, assetId, new Uint8Array(9))).rejects.toMatchObject({ status: 415 });
+  await expect(put(personal, assetId, jpeg(65_537))).rejects.toMatchObject({ status: 413 });
+  await expect(put(personal, await hash(file), jpeg(60))).rejects.toMatchObject({ status: 422 });
+  await expect(put(trip.id, assetId, small)).rejects.toMatchObject({ status: 404 });
+  const mia = new TupaClient('https://example.test', undefined, transport);
+  await mia.register('mia@example.test', 'only a disposable fixture');
+  await expect(mia.zoneThumbnail(personal, assetId)).rejects.toMatchObject({ status: 404 });
+  const reader = await post('me/tokens', { scope: 'read', label: 'Reader' });
+  const answer = await app.request(`/v1/assets/${assetId}/thumbnail`, {
+    method: 'PUT',
+    headers: { Authorization: 'Bearer ' + reader.token, 'X-Zone-Id': personal },
+    body: small,
+  });
+  expect(answer.status).toBe(403);
+});
