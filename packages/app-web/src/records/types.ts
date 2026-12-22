@@ -1,4 +1,5 @@
 import type { CloudRecord, Payload } from '@tupa/schemas';
+import type { JoinedZones } from '@tupa/schemas/members';
 
 export interface NewRecord {
   type: string;
@@ -11,6 +12,11 @@ export type SyncState = 'synced' | 'syncing' | 'offline' | 'blocked' | 'signed-o
 export interface Snapshot {
   /** Live records of every open zone, including edits that are not uploaded yet. */
   records: readonly CloudRecord[];
+  /**
+   * Zones of other people that this person joined, by the ID of the zone. A zone that is not here
+   * belongs to this person. One that they left or were removed from is gone, with its records.
+   */
+  zones: Readonly<JoinedZones>;
   pending: number;
   sync: SyncState;
   /** False until the first read from the device has finished. */
@@ -46,4 +52,10 @@ export interface RecordStore {
   close(): Promise<void>;
 }
 
-export const emptySnapshot: Snapshot = { records: [], pending: 0, sync: 'syncing', ready: false };
+export const emptySnapshot: Snapshot = {
+  records: [],
+  zones: {},
+  pending: 0,
+  sync: 'syncing',
+  ready: false,
+};

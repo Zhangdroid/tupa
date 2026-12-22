@@ -6,7 +6,7 @@ import type { NewRecord, RecordStore, Snapshot, Write } from './types';
 export function memoryStore(start: readonly CloudRecord[] = []): RecordStore {
   const records = new Map(start.map((record) => [record.id, record]));
   const listeners = new Set<() => void>();
-  let snapshot: Snapshot = { records: start, pending: 0, sync: 'demo', ready: true };
+  let snapshot: Snapshot = { records: start, zones: {}, pending: 0, sync: 'demo', ready: true };
   let counter = 0;
 
   const publish = () => {
