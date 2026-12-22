@@ -1,5 +1,6 @@
 import Foundation
 import TupaRecords
+import TupaWorld
 
 private struct Sample: Decodable {
   struct Plan: Decodable {
@@ -30,6 +31,9 @@ private struct Sample: Decodable {
   let title: String
   let destination: String
   let scene: SceneChoice
+  let photo: WorldPhoto?
+  /// The rest of the destination, which a person would pick from the suggestions.
+  let place: TripDestination?
   let timeZone: String
   let currency: String
   let budgetMinor: Int?
@@ -52,13 +56,18 @@ extension RecordStore {
       let first = sample.starts.map { now.day(in: zone).adding($0) }
       var details = TripDetails()
       details.destination = sample.destination
+      details.destinations = sample.place.map {
+        var place = $0
+        (place.timeZone, place.currency) = (sample.timeZone, sample.currency)
+        return [place]
+      }
       details.timeZone = sample.timeZone
       details.currency = sample.currency
       details.budgetMinor = sample.budgetMinor
       details.startDay = first
       details.endDay = first?.adding((sample.length ?? 1) - 1)
       let (_, id) = try createTrip(
-        TripInput(title: sample.title, details: details, scene: sample.scene),
+        TripInput(title: sample.title, details: details, scene: sample.scene, photo: sample.photo),
         people: sample.people)
       let trip = TripPlan(id, in: records, now: now)!.trip
       if let first {
@@ -86,4 +95,17 @@ extension RecordStore {
       }
     }
   }
+}
+
+/// Made-up weather, so that the samples show what a signed-in trip would.
+public func sampleWeather(country: String?, now: Date = .now) -> WorldWeather? {
+  let climates: [String: (Double, WeatherCondition, String)] = [
+    "JP": (9, .partlyCloudy, "Asia/Tokyo"), "PT": (16, .clear, "Europe/Lisbon"),
+    "MA": (27, .clear, "Africa/Casablanca"),
+  ]
+  guard let (temperature, condition, zone) = country.flatMap({ climates[$0] }),
+    let hour = TimeZone(identifier: zone).flatMap({ Int(now.clock(in: $0).prefix(2)) })
+  else { return nil }
+  return WorldWeather(
+    now: .init(temperature: temperature, condition: condition, daylight: (7..<18).contains(hour)))
 }

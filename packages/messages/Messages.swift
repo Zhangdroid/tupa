@@ -1,7 +1,8 @@
 import Foundation
 
 /// The texts of an app in one language. The web app reads the same files, so a text is written and
-/// translated once. A text can hold `{name}` and `{count, plural, =1 {…} one {…} other {…}}`.
+/// translated once. A text can hold `{name}`, `{count, plural, =1 {…} one {…} other {…}}` and
+/// `{word, select, rain {…} other {…}}`. `pieces` also reads tags, such as `<b>…</b>`.
 public struct Messages: Sendable {
   public static let languages = ["en", "zh-Hans"]
   public let language: String
@@ -44,14 +45,39 @@ public struct Messages: Sendable {
     return text.contains("{") ? format(text[...], values, number: nil) : text
   }
 
+  /// A part of a text. A tag says what to show there, and may hold words of its own.
+  public enum Piece: Hashable, Sendable {
+    case text(String)
+    case tag(String, String)
+  }
+  /// The same text with its tags. Only the text itself has tags, never the values in it.
+  public func pieces(_ key: String, _ values: [String: any CustomStringConvertible] = [:])
+    -> [Piece]
+  {
+    var rest = (texts[key] ?? key)[...]
+    var result: [Piece] = []
+    while let start = rest.firstIndex(of: "<"), let end = rest[start...].firstIndex(of: ">") {
+      let name = String(rest[rest.index(after: start)..<end])
+      let inside = rest[rest.index(after: end)...]
+      guard let close = inside.range(of: "</\(name)>") else { break }
+      if start > rest.startIndex {
+        result.append(.text(format(rest[..<start], values, number: nil)))
+      }
+      result.append(.tag(name, format(inside[..<close.lowerBound], values, number: nil)))
+      rest = inside[close.upperBound...]
+    }
+    if !rest.isEmpty { result.append(.text(format(rest, values, number: nil))) }
+    return result
+  }
+
   private func format(
-    _ text: Substring, _ values: [String: any CustomStringConvertible], number: Int?
+    _ text: Substring, _ values: [String: any CustomStringConvertible], number: String?
   ) -> String {
     var result = ""
     var rest = text
     while let next = rest.first {
       if next == "#", let number {
-        result += String(number)
+        result += number
         rest.removeFirst()
       } else if next == "{", let end = Self.close(rest) {
         let parts = rest[rest.index(after: rest.startIndex)..<end]
@@ -59,8 +85,14 @@ public struct Messages: Sendable {
         rest = rest[rest.index(after: end)...]
         let name = String(parts.first ?? "").trimmingCharacters(in: .whitespaces)
         if parts.count == 3, parts[1].hasPrefix("plural") {
-          let count = values[name] as? Int ?? 0
-          result += format(choose(parts[2], count), values, number: count)
+          let count = values[name].flatMap { Double($0.description) } ?? 0
+          // Half an hour between two clocks is not a whole number.
+          let written = count == count.rounded() ? String(Int(count)) : String(count)
+          result += format(choose(parts[2], written), values, number: written)
+        } else if parts.count == 3, parts[1].hasPrefix("select") {
+          let options = Self.options(parts[2])
+          let chosen = options[values[name]?.description ?? ""] ?? options["other"] ?? ""
+          result += format(chosen, values, number: number)
         } else {
           result += values[name]?.description ?? "{\(name)}"
         }
@@ -83,16 +115,21 @@ public struct Messages: Sendable {
     return nil
   }
 
-  private func choose(_ options: Substring, _ count: Int) -> Substring {
+  private static func options(_ text: Substring) -> [String: Substring] {
     var found: [String: Substring] = [:]
-    var rest = options
-    while let start = rest.firstIndex(of: "{"), let end = Self.close(rest[start...]) {
+    var rest = text
+    while let start = rest.firstIndex(of: "{"), let end = close(rest[start...]) {
       let name = rest[..<start].trimmingCharacters(in: .whitespacesAndNewlines)
       found[name] = rest[rest.index(after: start)..<end]
       rest = rest[rest.index(after: end)...]
     }
+    return found
+  }
+
+  private func choose(_ options: Substring, _ count: String) -> Substring {
+    let found = Self.options(options)
     // English has one and other. Chinese has only other. Add the rules of a new language here.
-    let category = language == "en" && count == 1 ? "one" : "other"
+    let category = language == "en" && count == "1" ? "one" : "other"
     return found["=\(count)"] ?? found[category] ?? found["other"] ?? ""
   }
 }

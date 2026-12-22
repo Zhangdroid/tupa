@@ -5,10 +5,14 @@ import TupaMessages
 public struct Formats: Sendable {
   public let t: Messages
   public let locale: Locale
+  /// Knows the region and whether this person reads 24 hours.
+  private let clocks: Locale
 
   public init(language: String) throws {
     t = try Messages(language: language, app: Bundle.module.url(forResource: "messages", withExtension: nil))
     locale = Locale(identifier: t.language)
+    let own = Locale.current
+    clocks = own.language.languageCode == locale.language.languageCode ? own : locale
   }
 
   private func text(_ day: Day, _ style: Date.FormatStyle) -> String {
@@ -60,6 +64,28 @@ public struct Formats: Sendable {
     }
   }
 
+  /// Hours and minutes the way this region writes them.
+  public func clock(_ clock: String) -> String {
+    guard let date = Date(day: "2000-01-01", clock: clock, in: .gmt) else { return clock }
+    var style = Date.FormatStyle(date: .omitted, time: .shortened).locale(clocks)
+    style.timeZone = .gmt
+    return date.formatted(style)
+  }
+
+  /// A sentence of the greeting with its tags.
+  public func pieces(_ line: BriefLine) -> [Messages.Piece] {
+    t.pieces(
+      "brief." + line.text,
+      line.values.mapValues { value -> any CustomStringConvertible in
+        switch value {
+        case .text(let text): text
+        case .number(let number): number
+        case .clock(let time): clock(time)
+        case .day(let day): self.day(day)
+        }
+      })
+  }
+
   public func duration(minutes: Int) -> String {
     let (hours, rest) = minutes.quotientAndRemainder(dividingBy: 60)
     if hours == 0 { return t("trip.minutes", ["minutes": rest]) }
@@ -76,10 +102,17 @@ public struct Formats: Sendable {
         .precision(.fractionLength(whole ? 0 : digits)))
   }
 
+  /// Nothing when the name of the trip already says it.
+  private func places(_ trip: Trip) -> String? {
+    let names = trip.destinations.map(\.name)
+    if names.isEmpty || names.count == 1 && trip.title.contains(names[0]) { return nil }
+    return names.joined(separator: isChinese ? "、" : ", ")
+  }
+
   /// Destination, dates and company.
   public func facts(_ trip: Trip) -> [String] {
     [
-      trip.details.destination.flatMap { $0 == trip.title ? nil : $0 },
+      places(trip),
       trip.details.startDay.map { range($0, trip.details.endDay ?? $0) },
       trip.people.count > 1 ? t("trip.people", ["count": trip.people.count]) : nil,
     ].compactMap(\.self)

@@ -1,5 +1,6 @@
 import Foundation
 import TupaRecords
+import TupaWorld
 
 public enum StopKind: String, CaseIterable, Codable, Sendable {
   case activity, meal, stay, flight, train, transport
@@ -31,8 +32,33 @@ public struct Person: Hashable, Sendable, Identifiable {
   public let name: String
 }
 
+/// Somewhere a trip goes. Only the name is certain, because a person may have written it.
+public struct TripDestination: Hashable, Codable, Sendable {
+  public var name: String
+  public var detail: String?
+  public var country: String?
+  public var timeZone: String?
+  public var currency: String?
+  public var latitude: Double?
+  public var longitude: Double?
+  public init(
+    name: String, detail: String? = nil, country: String? = nil, timeZone: String? = nil,
+    currency: String? = nil, latitude: Double? = nil, longitude: Double? = nil
+  ) {
+    self.name = name
+    self.detail = detail
+    self.country = country
+    self.timeZone = timeZone
+    self.currency = currency
+    self.latitude = latitude
+    self.longitude = longitude
+  }
+}
+
 public struct TripDetails: Hashable, Sendable {
+  /// The first destination in words, for readers that know only one.
   public var destination: String?
+  public var destinations: [TripDestination]?
   public var startDay: Day?
   public var endDay: Day?
   public var timeZone: String?
@@ -42,6 +68,7 @@ public struct TripDetails: Hashable, Sendable {
   public init() {}
   init(_ payload: Payload) {
     destination = payload["destination"]?.string
+    destinations = payload["destinations"]?.decoded()
     startDay = payload["startDay"]?.string
     endDay = payload["endDay"]?.string
     timeZone = payload["timeZone"]?.string
@@ -50,7 +77,9 @@ public struct TripDetails: Hashable, Sendable {
   }
   var payload: [String: JSON?] {
     [
-      "destination": destination.map(JSON.string), "startDay": startDay.map(JSON.string),
+      "destination": destination.map(JSON.string),
+      "destinations": destinations.flatMap { try? JSON(encoding: $0) },
+      "startDay": startDay.map(JSON.string),
       "endDay": endDay.map(JSON.string), "timeZone": timeZone.map(JSON.string),
       "currency": currency.map(JSON.string), "budgetMinor": budgetMinor.map(JSON.int),
     ]
@@ -64,7 +93,10 @@ public struct Trip: Hashable, Sendable, Identifiable {
   public var zoneId: String { record.zoneId }
   public let title: String
   public let details: TripDetails
+  public let destinations: [TripDestination]
+  /// The particle picture. It stands in when there is no photo, or no connection to load it.
   public let scene: SceneChoice
+  public let photo: WorldPhoto?
   public let timeZone: TimeZone
   public let phase: Phase
   /// The first one made the trip.
@@ -72,6 +104,49 @@ public struct Trip: Hashable, Sendable, Identifiable {
 
   public func name(of person: String) -> String {
     people.first { $0.id == person }?.name ?? "?"
+  }
+}
+
+public enum StopStatus: String, CaseIterable, Codable, Sendable { case planned, booked, maybe }
+
+/// The booking and everything else about a plan that is not needed at first.
+public struct StopDetails: Hashable, Sendable {
+  public var address: String?
+  public var latitude: Double?
+  public var longitude: Double?
+  /// Nothing said means planned.
+  public var status: StopStatus?
+  public var confirmation: String?
+  public var link: String?
+  /// The number of a flight or train, and the seat on it.
+  public var number: String?
+  public var seat: String?
+  /// Who takes part. Nothing said means everyone.
+  public var people: [String]?
+
+  public init() {}
+  init(_ payload: Payload) {
+    address = payload["address"]?.string
+    latitude = payload["latitude"]?.double
+    longitude = payload["longitude"]?.double
+    status = payload["status"]?.string.flatMap(StopStatus.init)
+    confirmation = payload["confirmation"]?.string
+    link = payload["link"]?.string
+    number = payload["number"]?.string
+    seat = payload["seat"]?.string
+    people = payload["people"]?.array?.compactMap(\.string)
+  }
+  var payload: [String: JSON?] {
+    func text(_ value: String?) -> JSON? {
+      let value = (value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+      return value.isEmpty ? nil : .string(value)
+    }
+    return [
+      "address": text(address), "latitude": latitude.map(JSON.double),
+      "longitude": longitude.map(JSON.double), "status": text(status?.rawValue),
+      "confirmation": text(confirmation), "link": text(link), "number": text(number),
+      "seat": text(seat), "people": people.map { .array($0.map(JSON.string)) },
+    ]
   }
 }
 
@@ -86,6 +161,7 @@ public struct Stop: Hashable, Sendable, Identifiable {
   public let endTimeZone: TimeZone
   public let place: String?
   public let notes: String?
+  public let details: StopDetails
   /// The day is decided and the time is not. `start` then holds noon.
   public let anytime: Bool
   public let day: Day
@@ -105,6 +181,7 @@ public struct Stop: Hashable, Sendable, Identifiable {
     endTimeZone = details["endTimeZone"]?.string.flatMap(TimeZone.init(identifier:)) ?? zone
     place = details["place"]?.string
     notes = details["notes"]?.string
+    self.details = StopDetails(details)
     anytime = record.payload["anytime"]?.bool ?? false
     day = start.day(in: zone)
     endDay = end?.day(in: endTimeZone)
@@ -179,11 +256,26 @@ extension Trip {
     self.record = record
     title = record.payload["title"]?.string ?? ""
     details = TripDetails(record.payload["tripV1"]?.object ?? [:])
+    destinations = Self.destinations(details)
+    photo = record.payload["photo"]?.decoded()
     scene = record.payload["scene"]?.string.flatMap(SceneChoice.init) ?? .arch
     timeZone = details.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current
     phase = Self.phase(details, today: now.day(in: timeZone))
     people = zone.filter { $0.type == "tupa.participant" }.sorted(by: byCreation)
       .map { Person(id: $0.id, name: $0.payload["name"]?.string ?? "") }
+  }
+
+  /// Older trips have one destination in words.
+  private static func destinations(_ details: TripDetails) -> [TripDestination] {
+    if let known = details.destinations, !known.isEmpty { return known }
+    guard let words = details.destination, !words.isEmpty else { return [] }
+    let parts = words.split { ",，".contains($0) }.map { $0.trimmingCharacters(in: .whitespaces) }
+    return [
+      TripDestination(
+        name: parts.first ?? words,
+        detail: parts.count > 1 ? parts.dropFirst().joined(separator: ", ") : nil,
+        timeZone: details.timeZone ?? PlaceGuess(words)?.timeZone)
+    ]
   }
 
   private static func phase(_ details: TripDetails, today: Day) -> Phase {

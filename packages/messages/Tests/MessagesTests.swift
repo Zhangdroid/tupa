@@ -30,4 +30,20 @@ struct MessagesTests {
     let zh = try messages("zh-Hans", ["n": "{n, plural, one {wrong} other {# 项}}"])
     #expect(zh("test.n", ["n": 1]) == "1 项")
   }
+
+  @Test func readsTagsAndChoices() throws {
+    let en = try messages(
+      "en",
+      [
+        "sky": "It’s <b>{time}</b> with {sky, select, rain {rain} other {calm}} <sky></sky>",
+        "ahead": "{hours, plural, one {# hour} other {# hours}} ahead",
+      ])
+    #expect(
+      en.pieces("test.sky", ["time": "<b>9</b>", "sky": "rain"]) == [
+        .text("It’s "), .tag("b", "<b>9</b>"), .text(" with rain "), .tag("sky", ""),
+      ])
+    #expect(en.pieces("test.sky", ["sky": "?"])[2] == .text(" with calm "))
+    #expect(en("test.ahead", ["hours": 5.5]) == "5.5 hours ahead")
+    #expect(en("test.ahead", ["hours": 1.0]) == "1 hour ahead")
+  }
 }

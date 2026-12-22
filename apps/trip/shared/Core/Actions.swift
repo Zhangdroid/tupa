@@ -1,5 +1,6 @@
 import Foundation
 import TupaRecords
+import TupaWorld
 
 private func trimmed(_ text: String?) -> String {
   (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -14,17 +15,22 @@ public struct TripInput: Sendable {
   public var title: String
   public var details: TripDetails
   public var scene: SceneChoice
-  public init(title: String, details: TripDetails, scene: SceneChoice) {
+  /// Nil takes the photo away.
+  public var photo: WorldPhoto?
+  public init(title: String, details: TripDetails, scene: SceneChoice, photo: WorldPhoto? = nil) {
     self.title = title
     self.details = details
     self.scene = scene
+    self.photo = photo
   }
   fileprivate func payload(over known: Payload = [:]) -> Payload {
     let details = known.merging(details.payload.compactMapValues(\.self)) { $1 }
       .filter { key, _ in self.details.payload[key].map { $0 != nil } ?? true }
-    return [
+    var payload: Payload = [
       "title": .string(trimmed(title)), "scene": .string(scene.rawValue), "tripV1": .object(details),
     ]
+    payload["photo"] = photo.flatMap { try? JSON(encoding: $0) }
+    return payload
   }
 }
 
@@ -40,9 +46,12 @@ public struct StopInput: Sendable {
   public var endDay: Day?
   public var place: String?
   public var notes: String?
+  /// Nil keeps what was saved before.
+  public var details: StopDetails?
   public init(
     title: String, kind: StopKind, day: Day? = nil, time: String? = nil, endTime: String? = nil,
-    endDay: Day? = nil, place: String? = nil, notes: String? = nil
+    endDay: Day? = nil, place: String? = nil, notes: String? = nil,
+    details: StopDetails? = nil
   ) {
     self.title = title
     self.kind = kind
@@ -52,6 +61,7 @@ public struct StopInput: Sendable {
     self.endDay = endDay
     self.place = place
     self.notes = notes
+    self.details = details
   }
 }
 
@@ -92,7 +102,9 @@ extension RecordStore {
   /// than they shorten its beginning.
   public func updateTrip(_ plan: TripPlan, _ input: TripInput) throws {
     var writes: [Write] = [
-      .update(id: plan.id, input.payload(over: plan.record.payload["tripV1"]?.object ?? [:]))
+      .update(
+        id: plan.id, input.payload(over: plan.record.payload["tripV1"]?.object ?? [:]),
+        unset: input.photo == nil && plan.photo != nil ? ["photo"] : [])
     ]
     if let from = plan.details.startDay, let to = input.details.startDay, from != to {
       let shift = from.days(until: to)
@@ -183,6 +195,7 @@ extension RecordStore {
     details["timeZone"] = details["timeZone"] ?? .string(zone.identifier)
     details["place"] = filled(input.place)
     details["notes"] = filled(input.notes)
+    for (key, value) in input.details?.payload ?? [:] { details[key] = value }
     guard let start = Date(day: day, clock: input.time ?? "12:00", in: zone) else {
       throw TripError.invalidTime
     }

@@ -15,6 +15,10 @@ public typealias Payload = [String: JSON]
 extension JSON {
   public var string: String? { if case .string(let value) = self { value } else { nil } }
   public var int: Int? { if case .int(let value) = self { value } else { nil } }
+  /// Any number. A whole one, such as a latitude of 35, is read as an integer.
+  public var double: Double? {
+    if case .double(let value) = self { value } else { int.map(Double.init) }
+  }
   public var bool: Bool? { if case .bool(let value) = self { value } else { nil } }
   public var array: [JSON]? { if case .array(let value) = self { value } else { nil } }
   public var object: Payload? { if case .object(let value) = self { value } else { nil } }

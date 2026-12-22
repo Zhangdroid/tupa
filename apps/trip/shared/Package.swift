@@ -13,7 +13,10 @@ let package = Package(
   targets: [
     .target(
       name: "TripCore",
-      dependencies: [.product(name: "TupaRecords", package: "TupaApp"), "TupaMessages"],
+      dependencies: [
+        .product(name: "TupaRecords", package: "TupaApp"),
+        .product(name: "TupaWorld", package: "TupaApp"), "TupaMessages",
+      ],
       path: ".", exclude: ["Tests"], sources: ["Core"],
       resources: [
         .copy("messages"), .copy("places.json"), .copy("samples.en.json"),
