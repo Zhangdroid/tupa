@@ -25,14 +25,20 @@ name: Plan a tea stop and split the bill
     text: Add
     label: Press the plus
 - tapOn:
-    text: Plan
-    label: Choose a plan
+    text: Add
+    label: Try to add nothing
+- assertVisible:
+    text: Say what you want to add
+    label: The sheet says what is missing
 - tapOn:
-    text: What
+    text: Activity
+    label: Choose an activity by hand
+- tapOn:
+    text: What would you like to add.*
     label: Give the plan a name
 - inputText: Tea in Uji
 - tapOn:
-    text: Save
+    text: Add
     label: Save the plan
 - scrollUntilVisible:
     timeout: 60000
@@ -57,7 +63,7 @@ name: Plan a tea stop and split the bill
     text: .*400 each.*
     label: Each person owes 400 yen
 - tapOn:
-    text: Save
+    text: Add
     label: Save the expense
 - runFlow:
     when:

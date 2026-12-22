@@ -50,6 +50,12 @@ if (!chosen.length) throw Error('No such flow.');
 /** Maestro compares the whole text and ignores its case. */
 const pattern = (text) => new RegExp(`^(?:${text})$`, 'is');
 
+/** Nobody can touch what lies behind an open sheet. */
+const inFront = (node) =>
+  [...document.querySelectorAll('dialog[open]')].every(
+    (sheet) => sheet.contains(node) || !sheet.matches(':modal'),
+  );
+
 /** What a person would call by this name: a control first, then words on the page. */
 async function find(page, text, wait = patience) {
   const name = pattern(text);
@@ -63,7 +69,8 @@ async function find(page, text, wait = patience) {
   const end = Date.now() + wait;
   do {
     for (const kind of kinds)
-      for (const one of await kind.all()) if (await one.isVisible().catch(() => false)) return one;
+      for (const one of await kind.all())
+        if ((await one.isVisible().catch(() => false)) && (await one.evaluate(inFront))) return one;
     await page.waitForTimeout(60);
   } while (Date.now() < end);
   throw Error(`“${text}” is not on the screen.`);
