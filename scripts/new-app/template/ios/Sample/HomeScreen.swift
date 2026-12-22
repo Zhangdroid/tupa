@@ -82,7 +82,8 @@ struct HomeScreen: View {
 
   @ViewBuilder private func empty(picture: CGFloat) -> some View {
     // It gives way on a small phone, so that the button stays in full view.
-    SceneSlot(.arch).frame(minHeight: 140, maxHeight: picture)
+    // It stands in the middle of what the title and the words leave.
+    SceneSlot(.arch).frame(minHeight: 140, maxHeight: picture).frame(maxHeight: .infinity)
     VStack(alignment: .leading, spacing: 12) {
       Text(t("home.empty")).font(tupaFont(34, .bold, relativeTo: .largeTitle)).tracking(-0.6)
         .accessibilityAddTraits(.isHeader)

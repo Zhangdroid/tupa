@@ -28,6 +28,23 @@ struct ZoneFiles: Sendable {
     return zones
   }
 
+  func remove(_ id: String) {
+    try? FileManager.default.removeItem(at: folder.appending(path: id + ".json"))
+    try? FileManager.default.removeItem(at: place(id))
+  }
+
+  /// Files of records stay on the device once they were seen, so a photo is there offline.
+  private func place(_ zone: String) -> URL {
+    folder.appending(path: "files/" + zone, directoryHint: .isDirectory)
+  }
+  func file(_ hash: String, zone: String) -> Data? {
+    try? Data(contentsOf: place(zone).appending(path: hash))
+  }
+  func keep(_ file: Data, as hash: String, zone: String) throws {
+    try FileManager.default.createDirectory(at: place(zone), withIntermediateDirectories: true)
+    try file.write(to: place(zone).appending(path: hash), options: .atomic)
+  }
+
   func save(_ zone: Zone, id: String) throws {
     try JSONEncoder().encode(zone).write(
       to: folder.appending(path: id + ".json"), options: .atomic)

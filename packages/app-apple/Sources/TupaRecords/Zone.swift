@@ -28,6 +28,10 @@ struct Zone: Codable, Sendable {
   var name: String?
   var cursor = 0
   var clock = ""
+  /// Set in a zone of someone else. Files of this struct from older versions lack it.
+  var joined: JoinedZone?
+  /// Files that the server does not have yet, by their SHA-256.
+  var uploads: [String]?
 
   /// Live records, with the waiting edits applied.
   func records(_ zoneId: String, account: String) -> [String: Record] {
@@ -73,12 +77,12 @@ struct Zone: Codable, Sendable {
       var change = Edit(
         op: uuid7(), id: "", patch: [:], unset: [], clock: Self.tick(next.clock, device))
       switch write {
-      case .create(let type, let payload, let id):
+      case .create(let type, let payload, let id, _):
         change.id = id ?? uuid7()
         change.type = type
         change.patch = payload
         created.append(change.id)
-      case .update(let id, let patch, let unset):
+      case .update(let id, let patch, let unset, _):
         change.id = id
         change.patch = patch
         change.unset = unset

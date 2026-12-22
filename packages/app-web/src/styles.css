@@ -121,6 +121,24 @@
   opacity: 1;
   scale: 1;
 }
+/* The way to an own picture. Its icon is a sign, not a check mark. */
+.a-photos .a-photo-own {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+.a-photos .a-photo-own svg {
+  position: static;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  opacity: 1;
+  scale: 1;
+}
 .a-photos .a-credit {
   margin-top: 8px;
 }
@@ -446,4 +464,98 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* The plus floats over the page. On a narrow screen the page fades out below its upper edge, so a
+   line is either whole or on its way out, and never loses its end behind the plus. At the end of the
+   page there is room for the plus, and the band goes. */
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 959px) {
+    body:has(.t-dock[data-corner])::after {
+      content: '';
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 10;
+      height: calc(max(18px, env(safe-area-inset-bottom)) + 112px);
+      pointer-events: none;
+      background: color-mix(in srgb, var(--t-page) 62%, transparent);
+      backdrop-filter: blur(18px);
+      mask: linear-gradient(transparent, #000 40px);
+      opacity: 0;
+      animation: a-edge linear both;
+      animation-timeline: scroll(root);
+      animation-range: calc(100% - 48px) 100%;
+    }
+  }
+}
+@keyframes a-edge {
+  from {
+    opacity: 1;
+  }
+}
+
+/* An invitation: the code to scan, what people may do, and sending the link. */
+.a-invite {
+  display: grid;
+  gap: 18px;
+  padding-bottom: 8px;
+}
+.a-invite > p {
+  color: var(--t-muted);
+}
+.a-invite-none {
+  padding-bottom: 20px;
+  color: var(--t-muted);
+}
+.a-invite-code {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 232px;
+  height: 232px;
+  padding: 20px;
+  border-radius: 32px;
+  background: #fff; /* design: cameras expect a code on white, also in the dark */
+  color: #16211e; /* design: the ink of the code */
+}
+.a-invite-code > * {
+  grid-area: 1 / 1;
+}
+.a-invite-code > svg {
+  width: 100%;
+  fill: currentColor;
+  transition:
+    opacity 0.3s,
+    filter 0.3s;
+}
+.a-invite-code:not([data-state='ready']) > svg {
+  opacity: 0.12;
+  filter: blur(3px);
+}
+.a-invite-code:is([data-state='off'], [data-state='failed']) {
+  background: var(--t-surface-soft);
+  color: var(--t-text);
+}
+.a-invite-code > div {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  font-size: 15px;
+  text-align: center;
+}
+.a-invite-actions {
+  display: flex;
+  gap: 10px;
+}
+.a-invite-actions > * {
+  flex: 1;
+}
+.a-invite-note {
+  font-size: 14px;
+  text-align: center;
+}
+.a-invite-note button {
+  padding: 12px 4px;
+  font-weight: 600;
+  color: var(--t-text);
 }

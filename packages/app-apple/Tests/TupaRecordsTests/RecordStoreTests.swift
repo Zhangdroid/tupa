@@ -7,14 +7,23 @@ import Testing
 private actor FakeServer: RecordServer {
   private var zones: [String: [Record]] = [:]
   private var failure: ServerFailure?
+  private(set) var assets: [String: Data] = [:]
+  /// Zones that belong to someone else.
+  private var joined: [String: JoinedZone] = [:]
   func fail(_ failure: ServerFailure?) { self.failure = failure }
+  func join(_ zone: String, _ access: JoinedZone?) { joined[zone] = access }
+  func take(_ zone: String) { zones[zone] = nil }
 
   func send(_ path: String, method: String, zone: String?, body: Data?) async throws -> Data {
     if let failure { throw failure }
     let encoder = JSONEncoder()
     if path.hasPrefix("me/records") {
       let ids = zones.filter { $0.value.contains { $0.type == "tupa.trip" } }.keys.sorted()
-      return try encoder.encode(["items": JSON.array(ids.map { .object(["zoneId": .string($0)]) })])
+      return try encoder.encode(
+        JSON.object([
+          "items": .array(ids.map { .object(["zoneId": .string($0)]) }),
+          "zones": try JSON(encoding: joined),
+        ]))
     }
     if path.hasPrefix("zones/") {
       let id = String(path.dropFirst(6))
@@ -22,6 +31,12 @@ private actor FakeServer: RecordServer {
       return try encoder.encode(["id": id])
     }
     let zone = zone!
+    if path.hasPrefix("assets/") {
+      let hash = String(path.dropFirst(7))
+      if method == "PUT" { assets[hash] = body! }
+      guard let file = assets[hash] else { throw ServerFailure.refused(status: 404) }
+      return method == "PUT" ? Data() : file
+    }
     guard let log = zones[zone] else { throw ServerFailure.refused(status: 404) }
     if method == "GET" {
       let cursor = Int(path.split(separator: "=")[1].prefix { $0.isNumber })!
@@ -37,6 +52,9 @@ private actor FakeServer: RecordServer {
     var state = Zone()
     for record in log { state.base[record.id] = record }
     for change in sent {
+      if let file = change.patch["assetId"]?.string, assets[file] == nil {
+        throw ServerFailure.refused(status: 409)
+      }
       state.queue = [change]
       let record = state.records(zone, account: "a")[change.id]!
       state.base[change.id] = record
@@ -135,6 +153,47 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     await store.sync()
     #expect(store.state == .blocked && store.pending == 1)
     #expect(await titles(store) == ["Kyoto", "Pack"])
+  }
+
+  @Test func keepsTheFileOfARecord() async throws {
+    let fixture = Fixture()
+    let (phone, laptop) = (try fixture.open(), try fixture.open("laptop"))
+    #expect(
+      sha256(Data("abc".utf8))
+        == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    let photo = Data("a photo".utf8)
+    let (zone, id) = try phone.createZone("Trip", header: header)
+    try phone.write(zone, [.update(id: id, [:], unset: ["photo", "assetId"], file: photo)])
+    let hash = try #require(phone.records.first?.payload["assetId"]?.string)
+    // It is there before the server has it, and after a restart.
+    #expect(await phone.file(hash, in: zone) == photo)
+    #expect(await (try fixture.open()).file(hash, in: zone) == photo)
+    await phone.sync()
+    #expect(phone.state == .synced)
+    await laptop.sync()
+    #expect(await laptop.file(hash, in: zone) == photo)
+    // Once seen, it needs no connection.
+    await fixture.server.fail(.unreachable)
+    #expect(await laptop.file(hash, in: zone) == photo)
+  }
+
+  @Test func followsTheZonesOfOthers() async throws {
+    let fixture = Fixture()
+    let (owner, guest) = (try fixture.open(), try fixture.open("guest"))
+    let (zone, _) = try owner.createZone("Trip", header: header)
+    await owner.sync()
+    let access = JoinedZone(role: .edit, owner: "Zoe")
+    await fixture.server.join(zone, access)
+    await guest.sync()
+    #expect(guest.joined == [zone: access])
+    #expect(try fixture.open("guest").joined == [zone: access])
+    var lost: [Record] = []
+    guest.onLost = { lost = $0 }
+    await fixture.server.join(zone, nil)
+    await fixture.server.take(zone)
+    await guest.sync()
+    #expect(guest.records.isEmpty && guest.joined.isEmpty && lost.map(\.type) == ["tupa.trip"])
+    #expect(try fixture.open("guest").records.isEmpty)
   }
 
   @Test func makesIdsInOrder() {

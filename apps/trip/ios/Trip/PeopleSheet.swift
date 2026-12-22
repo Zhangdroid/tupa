@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAccount
 import TupaAppUI
 import TupaRecords
 import TupaTokens
@@ -15,6 +16,11 @@ struct PeopleSheet: View {
   @State private var name = ""
   @State private var added = ""
   @FocusState private var adding: Bool
+  @Environment(AccountStore.self) private var account
+  @Environment(Router.self) private var router
+  /// Everyone with access. Nobody while only the owner has it, or without a connection.
+  @State private var members: [ZoneMember] = []
+  @State private var inviting = false
 
   private var motion: Animation? { reduceMotion ? nil : .smooth(duration: 0.38) }
 
@@ -26,27 +32,20 @@ struct PeopleSheet: View {
             cover
             VStack(spacing: 0) {
               ForEach(Array(plan.people.enumerated()), id: \.element.id) { index, person in
-                if index > 0 { Rectangle().fill(.line).frame(height: 1).padding(.leading, 60) }
+                if index > 0 { separator }
                 row(person, index).id(person.id)
+              }
+              ForEach(strangers) { member in
+                separator
+                stranger(member)
               }
             }
             .padding(.horizontal, 14)
             .background(.field, in: .rect(cornerRadius: 24, style: .continuous))
-            HStack(spacing: 12) {
-              Face(added.isEmpty ? "+" : added, index: plan.people.count, side: 44)
-              TextField(t("form.addPerson"), text: $added, prompt: hint("form.addPerson"))
-                .focused($adding).submitLabel(.done).onSubmit(add)
-              if !blank {
-                Button(action: add) {
-                  IconLabel(t("common.add"), .check, size: 20).foregroundStyle(.onInk)
-                    .frame(width: 34, height: 34).background(.ink, in: .circle)
-                }
-                .transition(.scale(scale: 0.6).combined(with: .opacity))
-              }
+            if !plan.readOnly { entry }
+            if plan.owner != nil, let me = members.first(where: { $0.id == account.user?.id }) {
+              HoldButton(t("people.leave")) { leave(as: me) }.frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, 14).frame(minHeight: 68)
-            .background(.field, in: .rect(cornerRadius: 24, style: .continuous))
-            .animation(TupaTokens.Motion.lift, value: blank)
           }
           .padding(.horizontal, 20).padding(.bottom, 24)
         }
@@ -54,10 +53,125 @@ struct PeopleSheet: View {
         .onChange(of: opened) { _, person in
           if let person { withAnimation(motion) { reader.scrollTo(person, anchor: .center) } }
         }
+        .scrolls(above: invite)
       }
     }
     .animation(motion, value: plan.people)
+    .animation(motion, value: members)
+    .task { await load() }
+    .sheet(isPresented: $inviting, onDismiss: { Task { await load() } }) {
+      InviteSheet(trip: plan.trip).preferredColorScheme(router.open == nil ? nil : .dark)
+    }
     .presentationDetents([.fraction(0.72), .large])
+  }
+
+  private var entry: some View {
+    HStack(spacing: 12) {
+      Face(added.isEmpty ? "+" : added, index: plan.people.count, side: 44)
+      TextField(t("form.addPerson"), text: $added, prompt: hint("form.addPerson"))
+        .focused($adding).submitLabel(.done).onSubmit(add)
+      if !blank {
+        Button(action: add) {
+          IconLabel(t("common.add"), .check, size: 20).foregroundStyle(.onInk)
+            .frame(width: 34, height: 34).background(.ink, in: .circle)
+        }
+        .transition(.scale(scale: 0.6).combined(with: .opacity))
+      }
+    }
+    .padding(.horizontal, 14).frame(minHeight: 68)
+    .background(.field, in: .rect(cornerRadius: 24, style: .continuous))
+    .animation(TupaTokens.Motion.lift, value: blank)
+  }
+  private var separator: some View {
+    Rectangle().fill(.line).frame(height: 1).padding(.leading, 60)
+  }
+
+  /// Only the owner of a trip invites people into it.
+  @ViewBuilder private var invite: some View {
+    if plan.owner == nil {
+      Button {
+        inviting = true
+      } label: {
+        HStack(spacing: 8) {
+          TupaIconView(.personAdd).frame(width: 22, height: 22)
+          Text(t("people.invite"))
+        }
+      }
+      .buttonStyle(PrimaryButton())
+      .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 8)
+    }
+  }
+
+  /// They joined, but did not say yet which of the people they are.
+  private var strangers: [ZoneMember] {
+    members.filter { member in
+      member.access != nil && !plan.people.contains { $0.member == member.id }
+    }
+  }
+  private func stranger(_ member: ZoneMember) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      HStack(spacing: 14) {
+        Face(member.name, index: plan.people.count, side: 46)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(member.name).font(tupaFont(17, .semibold))
+          Text(t("people.waiting"))
+            .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+        }
+        Spacer(minLength: 0)
+      }
+      .padding(.vertical, 11)
+      if plan.owner == nil { access(member).padding(.bottom, 14) }
+    }
+  }
+
+  /// What someone who joined may do. Only the owner of the trip decides it.
+  @ViewBuilder private func access(_ member: ZoneMember) -> some View {
+    if let role = member.access {
+      VStack(alignment: .leading, spacing: 10) {
+        Segments(
+          t("people.access", ["name": member.name]),
+          selection: Binding(
+            get: { role },
+            set: { next in
+              change { try await account.setRole(next, of: member.id, in: plan.zoneId) }
+            }),
+          items: [(.edit, t("invite.edit")), (.view, t("invite.view"))])
+        Button(t("people.takeOut")) {
+          change {
+            try await account.remove(member.id, from: plan.zoneId)
+            toasts.show(t("people.takenOut", ["name": member.name]))
+          }
+        }
+        .buttonStyle(QuietButton()).foregroundStyle(.danger)
+      }
+    }
+  }
+  private func change(_ action: @escaping () async throws -> Void) {
+    Task {
+      do { try await action() } catch { toasts.show(t("common.saveFailed")) }
+      await load()
+    }
+  }
+  private func load() async {
+    guard store.state != .demo, account.user != nil else { return }
+    // Without a connection the people of the trip still show.
+    guard let all = try? await account.members(of: plan.zoneId) else { return }
+    members = all.count > 1 ? all : []
+  }
+  private func leave(as me: ZoneMember) {
+    Task {
+      do {
+        try await account.remove(me.id, from: plan.zoneId)
+        router.leaving = plan.id
+        await closeSheets()
+        router.form = nil
+        router.open = nil
+        await store.sync()
+        toasts.show(t("people.left", ["title": plan.title]))
+      } catch {
+        toasts.show(t("common.saveFailed"))
+      }
+    }
   }
 
   private var cover: some View {
@@ -80,6 +194,7 @@ struct PeopleSheet: View {
   private func row(_ person: Person, _ index: Int) -> some View {
     let open = opened == person.id
     let count = plan.expenses.count { $0.purchase.involves(person.id) }
+    let member = members.first { $0.id == person.member }
     return VStack(alignment: .leading, spacing: 0) {
       Button {
         // What was typed counts without another tap.
@@ -90,19 +205,21 @@ struct PeopleSheet: View {
         }
       } label: {
         HStack(spacing: 14) {
-          Face(person.name, index: index, side: 46)
+          Face(plan.trip.look(person), index: index, side: 46)
           VStack(alignment: .leading, spacing: 1) {
             Text(person.name).font(tupaFont(17, .semibold))
-            Text(t("people.expenses", ["count": count]))
+            Text(member.map(standing) ?? t("people.expenses", ["count": count]))
               .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
           }
           Spacer(minLength: 0)
-          TupaIconView(.down).frame(width: 18, height: 18).foregroundStyle(.muted)
-            .rotationEffect(.degrees(open ? 180 : 0))
+          if !plan.readOnly {
+            TupaIconView(.down).frame(width: 18, height: 18).foregroundStyle(.muted)
+              .rotationEffect(.degrees(open ? 180 : 0))
+          }
         }
         .padding(.vertical, 11)
       }
-      .buttonStyle(RowButton())
+      .buttonStyle(RowButton()).disabled(plan.readOnly)
       if open {
         VStack(alignment: .leading, spacing: 10) {
           TextField(t("people.name"), text: $name, prompt: hint("people.name"))
@@ -110,7 +227,10 @@ struct PeopleSheet: View {
             .padding(.horizontal, 16).frame(minHeight: 50)
             .background(.ink.opacity(0.06), in: .rect(cornerRadius: 16, style: .continuous))
             .onSubmit { rename(person) }
-          if plan.people.count > 1 {
+          faces(person)
+          if let member, member.access != nil {
+            if plan.owner == nil { access(member) }
+          } else if member == nil, plan.people.count > 1 {
             if count > 0 {
               Text(t("people.kept")).font(tupaFont(14, relativeTo: .footnote))
                 .foregroundStyle(.muted)
@@ -125,6 +245,37 @@ struct PeopleSheet: View {
       }
     }
     .clipped()
+  }
+
+  private func standing(_ member: ZoneMember) -> String {
+    switch member.access {
+    case .edit: t("people.joined")
+    case .view: t("people.joinedView")
+    case nil: t("people.owner")
+    }
+  }
+
+  /// The faces that people choose from everywhere in Tupa.
+  private func faces(_ person: Person) -> some View {
+    ScrollView(.horizontal) {
+      HStack(spacing: 4) {
+        ForEach(PersonFace.all, id: \.self) { face in
+          let on = person.emoji == face
+          Button {
+            attempt { try store.dress(person, emoji: face, in: plan.trip) }
+          } label: {
+            Text(verbatim: face).font(.system(size: 26)).frame(width: 46, height: 46)
+              .background(.ink.opacity(on ? 0.14 : 0), in: .circle)
+          }
+          .buttonStyle(PressButton())
+          .accessibilityAddTraits(on ? .isSelected : [])
+        }
+      }
+      .padding(.horizontal, 14)
+    }
+    .scrollIndicators(.hidden).softEnds(14).padding(.horizontal, -14)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(t("people.face", ["name": person.name]))
   }
 
   private var blank: Bool { added.trimmingCharacters(in: .whitespaces).isEmpty }

@@ -36,7 +36,11 @@ struct ServerClient: Sendable {
     var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
     request.httpMethod = method
     request.httpBody = body
-    if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+    if body != nil {
+      let file = path.hasPrefix("/v1/assets/")
+      request.setValue(
+        file ? "application/octet-stream" : "application/json", forHTTPHeaderField: "Content-Type")
+    }
     if let token { request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization") }
     if let zone { request.setValue(zone, forHTTPHeaderField: "X-Zone-Id") }
     let (data, status): (Data, Int)

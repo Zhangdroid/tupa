@@ -195,7 +195,7 @@ export function SceneSlot({
   const slot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => claim({ slot: slot.current!, scene }), [claim, scene]);
   return (
-    <div ref={slot} className={className} {...events}>
+    <div ref={slot} data-scene={scene} className={className} {...events}>
       {children}
     </div>
   );

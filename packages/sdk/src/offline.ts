@@ -720,6 +720,19 @@ export class OfflineReplica {
     return this.enqueue(id, { patch, unset });
   }
 
+  /** An update that names a new file. The file is uploaded before the record. */
+  async updateWithAsset(id: string, patch: Payload, bytes: ArrayBuffer, unset: string[] = []) {
+    if (!this.provider.upload) throw Error('asset_upload_unsupported');
+    if (bytes.byteLength > 32 * 1024 * 1024) throw Error('asset_too_large');
+    const body = bytes.slice(0);
+    const assetId = await assetHash(body);
+    return this.enqueue(
+      id,
+      { patch: { ...patch, assetId }, unset: unset.filter((key) => key !== 'assetId') },
+      { file: { hash: assetId, body: new Uint8Array(body) } },
+    );
+  }
+
   delete(id: string) {
     return this.enqueue(id, { deleted: true });
   }

@@ -64,7 +64,15 @@ export const builtins = Object.fromEntries(
 Object.assign(builtins, financialRecords, {
   'tupa.visit': visitRecord,
   'tupa.highlight': highlightRecord,
-  'tupa.participant': z.strictObject({ name: text }),
+  'tupa.participant': z.strictObject({
+    name: text,
+    /** The face of someone, when they chose one. */
+    emoji: z.string().trim().min(1).max(32).optional(),
+    /** Their own photo. */
+    assetId: hash.optional(),
+    /** The account of this person on the server, once they joined through an invitation. */
+    member: z.string().min(1).max(64).optional(),
+  }),
   'tupa.projectionNote': projectionNote,
 });
 export const kinds = Object.keys(builtins);

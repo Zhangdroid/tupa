@@ -3,6 +3,7 @@ import type { Purchase, Repayment, Reversal } from '@tupa/schemas/finance';
 import {
   localDay,
   type ItineraryDetails,
+  type TripCover,
   type TripDestination,
   type TripDetails,
 } from '@tupa/schemas/trip';
@@ -21,6 +22,9 @@ export type TripRecord = Typed<{
   /** The particle picture. It stands in when there is no photo, or no connection to load it. */
   scene?: string;
   photo?: WorldPhoto;
+  /** An own picture instead: `assetId` names the file, `cover` says what it is like. */
+  assetId?: string;
+  cover?: TripCover;
   /** The person chose the drawing, so no photo follows. */
   drawn?: boolean;
   /** One of the examples. */
@@ -36,7 +40,25 @@ export type StopRecord = Typed<{
 }>;
 /** Somewhere to go or something to do without a day yet. */
 export type IdeaRecord = Typed<{ name: string; kind?: string; notes?: string }>;
-export type PersonRecord = Typed<{ name: string }>;
+export type PersonRecord = Typed<{
+  name: string;
+  emoji?: string;
+  assetId?: string;
+  /** Their account, once they joined through an invitation. */
+  member?: string;
+}>;
+/** Who reads, and which zones belong to someone else. */
+export interface Viewer {
+  me?: string | undefined;
+  zones?: Readonly<Record<string, { role: 'edit' | 'view'; owner: { name: string } }>> | undefined;
+}
+/** What a face needs to know about someone. */
+export const faceOf = ({ zoneId, payload: { name, emoji, assetId } }: PersonRecord) => ({
+  name,
+  emoji,
+  zoneId,
+  assetId,
+});
 export type TaskRecord = Typed<{ title: string; done?: boolean }>;
 /** `locked` once a payment for it was recorded. The server then refuses any change to it. */
 export type PurchaseRecord = Typed<{ purchase: Purchase }> & { locked: boolean };
@@ -56,6 +78,11 @@ export interface TripSummary {
   destinations: TripDestination[];
   phase: Phase;
   people: PersonRecord[];
+  /** The person who uses the app. Missing right after they joined the trip of someone else. */
+  me: PersonRecord | undefined;
+  /** Who owns the trip, when it is someone else. */
+  owner: string | undefined;
+  readOnly: boolean;
 }
 
 export interface Stop {
@@ -103,7 +130,19 @@ function destinationsOf({ destinations, destination, timeZone }: TripDetails): T
   ];
 }
 
-function summarize(record: TripRecord, zone: readonly CloudRecord[], now: Date): TripSummary {
+function summarize(
+  record: TripRecord,
+  zone: readonly CloudRecord[],
+  now: Date,
+  viewer: Viewer,
+): TripSummary {
+  const people = zone
+    .filter((r) => r.type === 'tupa.participant')
+    .sort(byCreation) as unknown as PersonRecord[];
+  const access = viewer.zones?.[record.zoneId];
+  const linked = viewer.me && people.find(({ payload }) => payload.member === viewer.me);
+  // The first one made the trip.
+  const me = linked || (access ? undefined : people[0]);
   const details = record.payload.tripV1 ?? {};
   const timeZone = details.timeZone ?? deviceZone();
   return {
@@ -114,10 +153,10 @@ function summarize(record: TripRecord, zone: readonly CloudRecord[], now: Date):
     details,
     timeZone,
     phase: phaseOf(details, today(timeZone, now)),
-    // The first one made the trip.
-    people: zone
-      .filter((r) => r.type === 'tupa.participant')
-      .sort(byCreation) as unknown as PersonRecord[],
+    people,
+    me,
+    owner: access?.owner.name,
+    readOnly: access?.role === 'view',
   };
 }
 
@@ -139,11 +178,17 @@ export function endsOf({ title, itineraryV1: { place } }: StopRecord['payload'])
 const rank = { now: 0, upcoming: 1, undated: 2, past: 3 };
 
 /** Current trip first, then the nearest one ahead, then those without dates, then the most recent. */
-export function readTrips(records: readonly CloudRecord[], now = new Date()): TripSummary[] {
+export function readTrips(
+  records: readonly CloudRecord[],
+  now = new Date(),
+  viewer: Viewer = {},
+): TripSummary[] {
   const zones = byZone(records);
   return records
     .filter((record) => record.type === 'tupa.trip')
-    .map((record) => summarize(record as unknown as TripRecord, zones.get(record.zoneId)!, now))
+    .map((record) =>
+      summarize(record as unknown as TripRecord, zones.get(record.zoneId)!, now, viewer),
+    )
     .sort((a, b) => {
       if (a.phase.kind !== b.phase.kind) return rank[a.phase.kind] - rank[b.phase.kind];
       const [x, y] = [a.details.startDay ?? '', b.details.startDay ?? ''];
@@ -158,13 +203,14 @@ export function readTrip(
   records: readonly CloudRecord[],
   tripId: string,
   now = new Date(),
+  viewer: Viewer = {},
 ): TripView | undefined {
   const header = records.find((record) => record.id === tripId && record.type === 'tupa.trip');
   if (!header) return undefined;
   const zone = records.filter((record) => record.zoneId === header.zoneId);
   const of = <T>(type: string) =>
     zone.filter((record) => record.type === type).sort(byCreation) as unknown as T[];
-  const summary = summarize(header as unknown as TripRecord, zone, now);
+  const summary = summarize(header as unknown as TripRecord, zone, now, viewer);
 
   const stops = [...of<StopRecord>('tupa.event'), ...of<StopRecord>('tupa.booking')]
     .filter((record) => record.payload.start && record.payload.itineraryV1)

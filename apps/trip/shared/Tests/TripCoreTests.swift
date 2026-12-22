@@ -277,4 +277,61 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(chosen.clock("15:05") == "15:05" && !chosen.halfDays)
     #expect(en.following(Locale(identifier: "en_US")).halfDays)
   }
+
+  @Test func knowsWhoReads() throws {
+    let store = RecordStore()
+    let input = TripInput(title: "T", details: Self.details("2027-04-05", "2027-04-06"), scene: .arch)
+    let (zone, id) = try store.createTrip(input, people: ["Me", "Ken"])
+    let own = TripPlan(id, in: store.records)!
+    #expect(own.me?.name == "Me" && own.owner == nil && !own.readOnly)
+    let viewer = Viewer(me: "ken", joined: [zone: .init(role: .view, owner: .init("Zoe"))])
+    let new = TripPlan(id, in: store.records, viewer: viewer)!
+    #expect(new.me == nil && new.owner == "Zoe" && new.readOnly)
+    let look = OwnLook(member: "ken", name: "Ken Mori", face: "🐨")
+    try store.claim(new.people[1], as: look, in: new.trip)
+    let known = TripPlan(id, in: store.records, viewer: viewer)!
+    #expect(known.me?.name == "Ken" && known.me?.emoji == "🐨" && known.people.count == 2)
+    try store.dress(known.people[1], file: Data("face".utf8), in: known.trip)
+    let dressed = TripPlan(id, in: store.records)!.people[1]
+    #expect(dressed.emoji == nil && dressed.assetId?.count == 64)
+  }
+
+  @Test func keepsOneLook() throws {
+    let store = RecordStore()
+    var input = TripInput(title: "T", details: TripDetails(), scene: .arch, drawn: true)
+    let (_, id) = try store.createTrip(input, people: [])
+    let cover = TripCover(width: 4, height: 3, color: "#204060")
+    input.own = (Data("sea".utf8), cover)
+    try store.updateTrip(TripPlan(id, in: store.records)!, input)
+    let own = TripPlan(id, in: store.records)!
+    #expect(own.cover == cover && own.assetId != nil && !own.drawn)
+    (input.own, input.keepsOwn) = (nil, true)
+    try store.updateTrip(own, input)
+    #expect(TripPlan(id, in: store.records)!.assetId == own.assetId)
+    input.keepsOwn = false
+    try store.updateTrip(own, input)
+    let drawn = TripPlan(id, in: store.records)!
+    #expect(drawn.assetId == nil && drawn.cover == nil && drawn.drawn)
+  }
+
+  @Test func settlesInOneCurrency() {
+    func bill(_ currency: String, _ minor: Int, _ payer: String, _ day: Day) -> Purchase {
+      Purchase(
+        day: day, title: nil, currency: currency, totalMinor: minor, payer: payer, payers: nil,
+        shares: equalShares(minor, among: ["a", "b"]))
+    }
+    let bills = [
+      (id: "1", purchase: bill("EUR", 6000, "a", "2027-04-05")),
+      (id: "2", purchase: bill("JPY", 6400, "b", "2027-04-06")),
+    ]
+    let rate: RateOf = { currency, day in
+      currency == "JPY" && day == "2027-04-06" ? 0.00625 : nil
+    }
+    #expect(total(bills.map(\.purchase), in: "EUR", rate) == 10_000)
+    let owed = transfers(bills, [])
+    let lines = transfers(owed, of: bills, in: "EUR", rate)!
+    #expect(lines.count == 1 && lines[0].from == "b" && lines[0].minor == 1000)
+    #expect(transfers(bills, lines[0].repayments).isEmpty)
+    #expect(transfers(owed, of: bills, in: "USD", rate) == nil)
+  }
 }

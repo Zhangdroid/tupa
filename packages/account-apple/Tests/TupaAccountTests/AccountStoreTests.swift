@@ -19,6 +19,7 @@ private actor FakeServer {
   private(set) var opened = 0
   var connected = true
   var twoStep = false
+  let invitation = String(repeating: "ab", count: 32)
   private var photos: [String: Data] = [:]
   private var names: [String: String] = [:]
 
@@ -64,6 +65,12 @@ private actor FakeServer {
       opened += 1
       tokens["access\(count)"] = person
       return try reply(["accessToken": "access\(count)"])
+    case "/v1/auth/register":
+      guard body["join"] == invitation else { return try reply(["error": "invalid_invite"], 400) }
+      if keys.values.contains(body["email"]!) { return try reply(["error": "email_taken"], 409) }
+      tokens["new\(count)"] = body["email"]
+      names[body["email"]!] = body["name"]
+      return try reply(["accessToken": "new\(count)"], 201)
     default: break
     }
     guard let person else { return try reply(["error": "invalid_token"], 401) }
@@ -90,6 +97,9 @@ private actor FakeServer {
         return (Data(), 204)
       default: return (photos[person]!, 200)
       }
+    case "/v1/join":
+      guard body["secret"] == invitation else { return try reply(["error": "invalid_invite"], 404) }
+      return try reply(["zoneId": "trip"])
     case "/v1/auth/device":
       keys["device\(count)"] = person
       return try reply(["deviceKey": "device\(count)"], 201)
@@ -117,6 +127,39 @@ private actor FakeServer {
   }
   private func person(_ app: AccountStore) async throws -> String? {
     try JSONDecoder().decode([String: String].self, from: await app.data("anything"))["person"]
+  }
+
+  @Test func readsInvitations() throws {
+    let secret = server.invitation
+    let web = try JoinLink("https://my.example.com/join#\(secret)")
+    #expect(web.server == address)
+    #expect(web.web.absoluteString == "https://my.example.com/join#\(secret)")
+    let app = try JoinLink("tupa-trip://join?server=https%3A%2F%2Fmy.example.com&secret=\(secret)")
+    #expect(app == web)
+    for text in [
+      "https://my.example.com/join", "https://my.example.com/other#\(secret)",
+      "tupa-trip://join?server=http%3A%2F%2Fmy.example.com&secret=\(secret)",
+      "other://join?server=https%3A%2F%2Fmy.example.com&secret=\(secret)",
+    ] {
+      #expect(throws: AccountError.self) { try JoinLink(text) }
+    }
+  }
+
+  @Test func joinsWithANewAccount() async throws {
+    let store = app()
+    let link = try JoinLink("https://my.example.com/join#\(server.invitation)")
+    try await store.register(with: link, name: "Ken", email: "ken", password: "long enough")
+    #expect(store.user?.name == "Ken")
+    #expect(try await store.join(link) == "trip")
+
+    let ended = try JoinLink("https://my.example.com/join#" + String(repeating: "0", count: 64))
+    await #expect(throws: AccountError.invitationEnded) { try await store.join(ended) }
+    let another = try JoinLink("https://other.example.com/join#\(server.invitation)")
+    await #expect(throws: AccountError.accountChanged) { try await store.join(another) }
+    try await store.signOut()
+    await #expect(throws: AccountError.invitationEnded) {
+      try await store.register(with: ended, name: "Ken", email: "ken", password: "long enough")
+    }
   }
 
   @Test func otherAppsAreSignedInToo() async throws {

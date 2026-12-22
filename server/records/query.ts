@@ -25,6 +25,7 @@ const query = z.object({
 });
 export async function list(records: Records, filter: unknown) {
   const f = query.parse(filter);
+  requireThat(!records.who.member || f.deleted === '0', 403, 'owner_required');
   const where = ['zone=?', 'deleted=?'];
   const params: Arg[] = [records.zone, Number(f.deleted)];
   const add = (condition: string, ...values: Arg[]) => {

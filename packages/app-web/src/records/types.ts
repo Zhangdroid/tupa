@@ -1,8 +1,11 @@
 import type { CloudRecord, Payload } from '@tupa/schemas';
+import type { JoinedZones } from '@tupa/schemas/members';
 
 export interface NewRecord {
   type: string;
   payload: Payload;
+  /** A small file of this record, such as a photo. The record names it in `assetId`. */
+  file?: Blob;
 }
 
 /** `blocked` means the server refused an edit. The edit stays on the device. */
@@ -11,6 +14,11 @@ export type SyncState = 'synced' | 'syncing' | 'offline' | 'blocked' | 'signed-o
 export interface Snapshot {
   /** Live records of every open zone, including edits that are not uploaded yet. */
   records: readonly CloudRecord[];
+  /**
+   * Zones of other people that this person joined, by the ID of the zone. A zone that is not here
+   * belongs to this person. One that they left or were removed from is gone, with its records.
+   */
+  zones: Readonly<JoinedZones>;
   pending: number;
   sync: SyncState;
   /** False until the first read from the device has finished. */
@@ -20,8 +28,8 @@ export interface Snapshot {
 }
 
 export type Write =
-  | { kind: 'create'; type: string; payload: Payload }
-  | { kind: 'update'; id: string; patch: Payload; unset?: string[] }
+  | { kind: 'create'; type: string; payload: Payload; file?: Blob }
+  | { kind: 'update'; id: string; patch: Payload; unset?: string[]; file?: Blob }
   | { kind: 'remove' | 'restore'; id: string };
 
 /**
@@ -42,8 +50,16 @@ export interface RecordStore {
    * types, create the new record first: an interruption then leaves a copy instead of losing it.
    */
   write(zoneId: string, writes: readonly Write[]): Promise<string[]>;
+  /** The file that a record of this zone names in `assetId`. Nothing when it cannot be reached. */
+  file(zoneId: string, assetId: string): Promise<Blob | undefined>;
   sync(): Promise<void>;
   close(): Promise<void>;
 }
 
-export const emptySnapshot: Snapshot = { records: [], pending: 0, sync: 'syncing', ready: false };
+export const emptySnapshot: Snapshot = {
+  records: [],
+  zones: {},
+  pending: 0,
+  sync: 'syncing',
+  ready: false,
+};
