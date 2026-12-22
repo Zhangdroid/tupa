@@ -103,7 +103,7 @@ class Inventory(Case):
         small = path + "/thumbnail"
         first, second = b"\xff\xd8\xff\x01", b"\xff\xd8\xff\x02"
         user.call("PUT", small, first, 404)
-        user.call("PUT", path, original)
+        user.call("PUT", path, original, 201)
         photo = user.create("tupa.photo", {"assetId": path[7:], "mime": "image/jpeg"})
 
         def item():
@@ -125,7 +125,7 @@ class Inventory(Case):
 
         loose = b"unreferenced " * 1000
         path = "assets/" + hashlib.sha256(loose).hexdigest()
-        user.call("PUT", path, loose)
+        user.call("PUT", path, loose, 201)
         user.call("PUT", path + "/thumbnail", first, 204)
         user.delete(path)
         user.get(path + "/thumbnail", 404)
