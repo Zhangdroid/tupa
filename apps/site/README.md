@@ -18,6 +18,17 @@ pnpm --filter @tupa/site build   # writes dist/, which runs at any address
 - `/setup.md` is [the guide for AI agents](../../docs/operate/agent-setup.md), copied when the site is built. Deploy the site after you change it.
 - The names in the wall of windows are ideas, except Trip. Do not show an app as finished before it is.
 
+## The navigation
+
+Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Docs. It only marks where someone is. On a phone it is at the bottom.
+
+- Keep it at five places at most, each one that many people look for. GitHub becomes the fifth once the repository is public.
+- A new app goes under Apps, first as a window of the home page and later as a page of its own at `/apps/<name>`. It never gets a place in the navigation.
+- News, such as a blog and a list of changes, shares one page and starts in the footer.
+- Support and the policies are in the footer only. Their addresses stay, because stores and connector listings point to them.
+- The contents of the docs stand at the left of a page, and fold away above the text on a phone.
+- Between two pages the navigation stays where it is. `public/arrive.js` keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most.
+
 ## The docs
 
 https://tupa.one/docs explains Tupa to the people who use it. The [guides in this repository](../../docs/README.md) are for those who run or change the code, and the docs link to them.

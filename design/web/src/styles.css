@@ -491,7 +491,7 @@ html:not(.t-gl) .t-droplet {
   user-select: none;
   -webkit-user-select: none;
 }
-.t-segmented button {
+.t-segmented > :is(button, a) {
   min-width: 0;
   height: 100%;
   border-radius: 25px;
@@ -1705,8 +1705,14 @@ div.t-option[aria-selected='true'] {
   height: 64px;
   border-radius: 32px;
 }
-.t-dock-nav button {
+.t-dock-nav > :is(button, a) {
   border-radius: 32px;
+}
+.t-dock-nav > a {
+  display: grid;
+  place-items: center;
+  color: inherit;
+  text-decoration: none;
 }
 .t-dock-brand {
   margin-right: -12px;

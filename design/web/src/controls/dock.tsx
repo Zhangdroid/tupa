@@ -15,12 +15,17 @@ export interface AddItem {
   icon: IconName;
 }
 
+/** With `href` it is a link, so it can open in a new tab and works before the scripts do. */
+export interface DockPage<T extends string> extends Choice<T> {
+  href?: string;
+}
+
 export interface DockProps<T extends string> {
   /**
    * The parts of the app to switch between. Without them only the add button is there, in the bottom
    * right corner.
    */
-  pages?: readonly Choice<T>[];
+  pages?: readonly DockPage<T>[];
   value?: T | undefined;
   onValueChange?: (value: T) => void;
   /**
@@ -44,7 +49,7 @@ const DockPages = <T extends string>({
   inert,
 }: {
   ref: RefObject<HTMLElement | null>;
-  pages: readonly Choice<T>[];
+  pages: readonly DockPage<T>[];
   value: T | undefined;
   onValueChange: ((value: T) => void) | undefined;
   expanded: Spring;
@@ -63,16 +68,36 @@ const DockPages = <T extends string>({
   });
   return (
     <nav ref={ref} className="t-segmented t-dock-nav" aria-label={label} inert={inert}>
-      {pages.map((page, position) => (
-        <button
-          key={page.value}
-          type="button"
-          aria-current={position === index ? 'page' : undefined}
-          onClick={() => click(position)}
-        >
-          {page.label}
-        </button>
-      ))}
+      {pages.map((page, position) => {
+        const current = position === index ? 'page' : undefined;
+        if (page.href === undefined)
+          return (
+            <button
+              key={page.value}
+              type="button"
+              aria-current={current}
+              onClick={() => click(position)}
+            >
+              {page.label}
+            </button>
+          );
+        return (
+          <a
+            key={page.value}
+            href={page.href}
+            draggable={false}
+            aria-current={current}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              // The page that is open may be further in, so its own link leads somewhere too.
+              click(position, true);
+            }}
+          >
+            {page.label}
+          </a>
+        );
+      })}
     </nav>
   );
 };
