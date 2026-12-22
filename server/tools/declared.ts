@@ -66,7 +66,8 @@ export async function checkCreation(
   requireThat(!header || header === directory, 409, 'changed_since');
   const condition = `EXISTS(SELECT 1 FROM apps WHERE owner=? AND app=? AND manifest=?)
     AND (${destination}) IS ?
-    AND NOT EXISTS(SELECT 1 FROM grants WHERE zone=? AND expires>unixepoch('subsec')*1000)`;
+    AND NOT EXISTS(SELECT 1 FROM grants WHERE zone=? AND expires>unixepoch('subsec')*1000)
+    AND NOT EXISTS(SELECT 1 FROM zone_members WHERE zone=?)`;
   const params = [
     p.user,
     app,
@@ -75,6 +76,7 @@ export async function checkCreation(
     directory,
     directory,
     header ? null : zone,
+    zone,
     zone,
   ];
   const [row] = await platform.db.all<{ valid: number }>(

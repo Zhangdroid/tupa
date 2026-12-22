@@ -57,10 +57,21 @@ export interface SignInScreenProps {
   artwork?: ReactNode;
   header?: ReactNode;
   footer?: ReactNode;
+  /** Why the person is here, instead of the usual line under the title. */
+  notice?: string;
+  /** Another way on, below the form. */
+  action?: ReactNode;
 }
 
 /** The whole page for someone who is signed out. Put it inside the app's `Stage`. */
-export const SignInScreen = ({ app, artwork, header, footer }: SignInScreenProps) => {
+export const SignInScreen = ({
+  app,
+  artwork,
+  header,
+  footer,
+  notice,
+  action,
+}: SignInScreenProps) => {
   const { account, language } = useAccountContext();
   const text = accountMessages(language);
   const email = useField('', (value) =>
@@ -94,7 +105,7 @@ export const SignInScreen = ({ app, artwork, header, footer }: SignInScreenProps
       <form noValidate onSubmit={(event) => event.preventDefault()}>
         <header>
           <h1 className="t-title">{text.title(app)}</h1>
-          <p>{text.intro}</p>
+          <p>{notice || text.intro}</p>
         </header>
         <TextField
           label={text.email}
@@ -139,6 +150,7 @@ export const SignInScreen = ({ app, artwork, header, footer }: SignInScreenProps
         <button type="button" className="ta-link" onClick={() => setRecovering(true)}>
           {text.lost}
         </button>
+        {action}
         <p className="ta-problem" role="alert">
           {problem}
         </p>

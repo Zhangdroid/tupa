@@ -114,6 +114,17 @@ import {
 } from '@tupa/schemas/entity-graph';
 import { referenceInput, referencePage, referenceQuery } from '@tupa/schemas/references';
 import { duplicateConfirmation, duplicateCandidate } from '@tupa/schemas/entities';
+import {
+  createdZoneInvite,
+  joined,
+  joinedZones,
+  joinInput,
+  joinPreview,
+  memberRoleInput,
+  zoneInviteInput,
+  zoneInvites,
+  zoneMembers,
+} from '@tupa/schemas/members';
 import { zoneInput } from '../sharing/zones';
 import { projectionBodies } from '../projections/access';
 import { appGrantInput, appGrantPreviewInput, revokeAppGrantsInput } from '@tupa/schemas/evidence';
@@ -197,6 +208,7 @@ const bodies: Record<string, z.ZodType> = {
     name: displayName.optional(),
     bootstrap: z.string().optional(),
     invite: tokenInput.optional(),
+    join: tokenInput.optional(),
   }),
   'POST /v1/auth/device': deviceSignInInput,
   'POST /v1/auth/device/session': deviceSessionInput,
@@ -224,6 +236,10 @@ const bodies: Record<string, z.ZodType> = {
     zoneId: uuid.optional(),
     expiresInDays: z.int().min(1).max(90).default(30),
   }),
+  'POST /v1/join/preview': joinInput,
+  'POST /v1/join': joinInput,
+  'POST /v1/zones/{id}/invites': zoneInviteInput,
+  'PATCH /v1/zones/{id}/members/{user}': memberRoleInput,
   'POST /v1/zones': zoneInput,
   'PUT /v1/zones/{id}': zoneInput,
   'POST /v1/records': z.object({
@@ -266,6 +282,7 @@ const bodies: Record<string, z.ZodType> = {
 const publicRoutes = new Set([
   '/health',
   '/v1/shares/claim',
+  '/v1/join/preview',
   '/v1/auth/passkeys/login/options',
   '/v1/auth/passkeys/login/verify',
   '/v1/auth/passkeys/recover',
@@ -314,6 +331,11 @@ const graphQueries: Record<string, z.ZodObject> = {
 };
 
 const responses: Record<string, z.ZodType> = {
+  'POST /v1/join/preview': joinPreview,
+  'POST /v1/join': joined,
+  'POST /v1/zones/{id}/invites': createdZoneInvite,
+  'GET /v1/zones/{id}/invites': zoneInvites,
+  'GET /v1/zones/{id}/members': zoneMembers,
   'GET /v1/world': worldCapabilities,
   'GET /v1/world/landmark': worldLandmarks,
   'GET /v1/world/photos': worldPhotos,
@@ -397,7 +419,7 @@ const queries: Record<string, string[]> = {
   '/v1/sync': ['cursor', 'limit'],
   '/v1/projections': ['limit', 'after', 'snapshot'],
   '/v1/assets': ['after'],
-  '/v1/me/records': ['type', 'limit', 'after'],
+  '/v1/me/records': ['type', 'limit', 'after', 'shared'],
   '/v1/me/audit': ['before'],
 };
 function schema(value: z.ZodType) {
@@ -614,6 +636,7 @@ export function openapi(app: CloudApp) {
                       properties: {
                         items: { type: 'array', items: record },
                         next: { type: ['string', 'null'] },
+                        zones: schema(joinedZones),
                       },
                     },
                   },

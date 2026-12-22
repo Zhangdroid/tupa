@@ -4,7 +4,7 @@ The ChatGPT and Claude apps connect to an [MCP server](cloud-mcp.md) through OAu
 
 ## Turn it on
 
-OAuth is off until you name the approval page. `scripts/sandbox.mjs` names it for you.
+OAuth is off until you name the approval page. `scripts/sandbox.mjs` names it for you. `scripts/deploy.mjs` takes it from the environment.
 
 ```sh
 TUPA_ORIGIN=https://tupa.example.com

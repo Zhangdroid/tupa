@@ -6,6 +6,8 @@ import { count } from './query';
 
 const query = z.strictObject({
   type: kind,
+  /** Also zones of other people that this person has joined. */
+  shared: z.literal('1').optional(),
   limit: count,
   after: z
     .string()
@@ -14,17 +16,23 @@ const query = z.strictObject({
     .optional(),
 });
 
+const joinedZone = `SELECT m.zone FROM zone_members m JOIN zones z ON z.id=m.zone
+  JOIN spaces s ON s.id=z.space JOIN users o ON o.id=s.owner WHERE m.user=? AND o.deleting=0`;
+
 // This route is mounted only behind the account session gate. The cursor
 // includes both IDs because restoring a zone preserves the original record IDs.
 export function ownerDirectory(me: CloudApp, db: DB) {
   me.get('/records', async (c) => {
     requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
-    const { type, limit, after } = query.parse(c.req.query());
+    const { type, limit, after, shared } = query.parse(c.req.query());
+    const { space, user } = c.get('principal');
     const rows = await db.all<{ doc: string }>(
       `SELECT r.doc FROM zones z JOIN records r ON r.zone=z.id
-       WHERE z.space=? AND r.type=? AND r.deleted=0 AND (r.zone,r.id)>(?,?)
+       WHERE (z.space=? OR (?=1 AND z.id IN (${joinedZone}))) AND r.type=? AND r.deleted=0 AND (r.zone,r.id)>(?,?)
        ORDER BY r.zone,r.id LIMIT ?`,
-      c.get('principal').space,
+      space,
+      Number(shared === '1'),
+      user,
       type,
       after?.[0] ?? '',
       after?.[1] ?? '',
@@ -32,7 +40,21 @@ export function ownerDirectory(me: CloudApp, db: DB) {
     );
     const items = rows.slice(0, limit).map((row) => upgrade(JSON.parse(row.doc) as CloudRecord));
     const last = items.at(-1);
+    let zones: Record<string, unknown> | undefined;
+    if (shared) {
+      const joined = await db.all<{ zone: string; role: string; name: string }>(
+        `SELECT m.zone,m.role,o.name FROM zone_members m JOIN zones z ON z.id=m.zone
+         JOIN spaces s ON s.id=z.space JOIN users o ON o.id=s.owner
+         WHERE m.user=? AND m.zone IN (SELECT value FROM json_each(?))`,
+        user,
+        JSON.stringify(items.map(({ zoneId }) => zoneId)),
+      );
+      zones = Object.fromEntries(
+        joined.map(({ zone, role, name }) => [zone, { role, owner: { name } }]),
+      );
+    }
     return c.json({
+      ...(zones ? { zones } : {}),
       items,
       next: rows.length > limit && last ? last.zoneId + '.' + last.id : null,
     });

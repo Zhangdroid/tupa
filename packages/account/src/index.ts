@@ -33,6 +33,11 @@ export interface AccountOptions {
   /** Signs this person in without asking a server, which the public demo does not have. */
   demo?: AccountUser;
 }
+/** Lets someone create an account: the link of a new server, or an invitation from its owner. */
+export type AccountInvitation = { ticket: string } | { join: string };
+const proofOf = (from: AccountInvitation) =>
+  'join' in from ? { join: from.join } : { bootstrap: 'setup_' + from.ticket };
+
 const storageKey = 'tupa.account';
 
 const refused = (error: unknown) => error instanceof CloudError && error.status === 401;
@@ -122,24 +127,24 @@ export class Account {
     await this.keep(generation);
   }
 
-  /** Creates the first account of a new server and signs in. The setup link carries the ticket. */
-  async setUp(input: { ticket: string; name: string; email: string; password: string }) {
+  /** Creates an account and signs in. */
+  async setUp(input: AccountInvitation & { name: string; email: string; password: string }) {
     const generation = ++this.generation;
     await this.client.register(input.email, input.password, {
       name: input.name,
-      bootstrap: 'setup_' + input.ticket,
+      ...proofOf(input),
     });
     await this.keep(generation);
   }
 
   /**
-   * Creates the first account with a passkey and no password. Show the returned
+   * Creates an account with a passkey and no password. Show the returned
    * recovery codes to the person, because the server cannot show them again.
    */
-  async setUpWithPasskey(input: { ticket: string; name: string; email: string }) {
+  async setUpWithPasskey(input: AccountInvitation & { name: string; email: string }) {
     const generation = ++this.generation;
     const { name, email } = input;
-    const applicant = { name, email, bootstrap: 'setup_' + input.ticket };
+    const applicant = { name, email, ...proofOf(input) };
     const { transaction, options } = await this.client.passkeySignup(applicant);
     const response = await createPasskey(options);
     const { recoveryCodes } = await this.client.finishPasskeySignup(

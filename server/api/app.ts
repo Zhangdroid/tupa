@@ -5,8 +5,9 @@ import { projectionReader } from '../projections/reader';
 import { storedGrant } from '@tupa/schemas/evidence';
 import { memoryRoutes } from '../memory/routes';
 import { sharingRoutes, guestPrincipal } from '../sharing/routes';
+import { joinPreviewRoute, memberPrincipal, memberRoutes } from '../sharing/members';
 import { openapi } from './openapi';
-import { Hono } from 'hono';
+import { Hono, type HonoRequest } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
@@ -64,8 +65,21 @@ export function createApp(platform: Platform) {
   connectionRoutes(app, platform);
   proposalSubmission(app, platform);
   sharingRoutes(app, platform);
+  joinPreviewRoute(app, platform);
   projectionReader(app, platform.db);
   bindingProof(app, platform);
+  /** A session reaches its own zones first, then those it was invited to. */
+  const signedIn = async (token: string, request: HonoRequest) => {
+    const zone = request.header('x-zone-id');
+    try {
+      return await authenticate(platform, token, zone);
+    } catch (error) {
+      if (!zone || !(error instanceof Failure) || error.message !== 'zone_not_found') throw error;
+      const member = await memberPrincipal(platform, token, zone, request.method, request.path);
+      if (!member) throw error;
+      return member;
+    }
+  };
   app.use('*', async (c, next) => {
     if (c.req.path.startsWith('/download/')) return next();
     const auth = c.req.header('authorization')?.match(/^Bearer (\S+)$/i);
@@ -81,7 +95,7 @@ export function createApp(platform: Platform) {
             c.req.path,
             internal.has(c.req.raw),
           )
-        : await authenticate(platform, auth[1], c.req.header('x-zone-id'));
+        : await signedIn(auth[1], c.req);
     if (p.scope === 'evidence') {
       requireThat(p.appGrant, 403, 'app_forbidden');
       const grant = storedGrant.parse(JSON.parse(p.appGrant));
@@ -110,6 +124,7 @@ export function createApp(platform: Platform) {
   appRoutes(app, platform);
   storageUsageRoutes(app, platform);
   zoneRoutes(app, platform);
+  memberRoutes(app, platform);
   recordRoutes(app, platform);
   syncRoutes(app, platform);
   aiRoutes(app, platform);
