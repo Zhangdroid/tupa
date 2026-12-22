@@ -11,6 +11,7 @@ struct ListView: View {
   @Environment(RecordStore.self) private var store
   @Environment(Router.self) private var router
   @Environment(Toasts.self) private var toasts
+  @Environment(\.colorScheme) private var scheme
   @State private var text = ""
   /// What was done when the list opened. It goes to the end, and no line moves under the finger.
   @State private var done: Set<String>
@@ -72,7 +73,8 @@ struct ListView: View {
           }
           .frame(width: 24, height: 24)
           .animation(.spring(duration: 0.34, bounce: 0.42), value: task.done)
-          Text(task.title).strikethrough(task.done).multilineTextAlignment(.leading)
+          Text(task.title)
+            .strikethrough(task.done, color: .muted.opacity(0.5)).multilineTextAlignment(.leading)
         }
         .foregroundStyle(task.done ? .muted : .ink)
         .frame(minHeight: 52)
@@ -80,16 +82,34 @@ struct ListView: View {
       .buttonStyle(RowButton())
       .accessibilityAddTraits(task.done ? .isSelected : [])
       .sensoryFeedback(.success, trigger: task.done) { !$0 && $1 }
-      Button {
-        attempt {
-          let undo = try store.remove(task.id, from: plan.trip)
-          toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
+      Spacer(minLength: 0)
+      if !Self.swipes {
+        Button { remove(task) } label: {
+          IconLabel(t("list.remove", ["title": task.title]), .close, size: 18)
+            .frame(width: 44, height: 44).contentShape(.rect)
         }
-      } label: {
-        IconLabel(t("list.remove", ["title": task.title]), .close, size: 22)
-          .frame(width: 44, height: 44).contentShape(.rect)
+        .foregroundStyle(.muted)
       }
-      .foregroundStyle(.muted)
+    }
+    .contentShape(.rect)
+    .contextMenu {
+      Button(role: .destructive) { remove(task) } label: {
+        MenuLabel(t("common.delete"), .trash, scheme)
+      }
+    }
+    .swipeActions {
+      Button(role: .destructive) { remove(task) } label: { IconLabel(t("common.delete"), .trash, size: 22) }
+    }
+    .accessibilityAction(named: Text(t("common.delete"))) { remove(task) }
+  }
+
+  /// Since iOS 27 a row can be swiped away here too. Before, each one needs its button.
+  private static var swipes: Bool { if #available(iOS 27, *) { true } else { false } }
+
+  private func remove(_ task: TripTask) {
+    attempt {
+      let undo = try store.remove(task.id, from: plan.trip)
+      toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
     }
   }
 

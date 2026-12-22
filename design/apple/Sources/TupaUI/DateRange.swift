@@ -11,10 +11,14 @@
     /// The first day of the month that shows.
     @State private var month: Date
     @State private var step = 1
-    @State private var ending = false
+    /// The next tap chooses the last day.
+    @Binding var ending: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(start: Binding<Date?>, end: Binding<Date?>, locale: Locale) {
+    public init(
+      start: Binding<Date?>, end: Binding<Date?>, ending: Binding<Bool>, locale: Locale
+    ) {
+      _ending = ending
       (_start, _end, self.locale) = (start, end, locale)
       let day = start.wrappedValue ?? Self.today
       _month = State(initialValue: Self.calendar(locale).dateInterval(of: .month, for: day)!.start)
@@ -73,8 +77,8 @@
             if let day { cell(day) } else { Color.clear.frame(height: 42) }
           }
         }
-        // Six weeks always fit, so nothing below jumps from one month to the next.
-        .frame(height: 262, alignment: .top)
+        // What lies below glides along when a month has a week more.
+        .frame(height: CGFloat((days.count + 6) / 7) * 44 - 2, alignment: .top)
         .id(month)
         .transition(
           reduceMotion
@@ -115,7 +119,9 @@
       return Button { choose(day) } label: {
         Text(String(calendar.component(.day, from: day)))
           .font(tupaFont(17, isEnd ? .bold : .medium)).monospacedDigit()
-          .foregroundStyle(isEnd ? .onInk : .ink)
+          // Days that are over can still be chosen, for a trip that is written down later.
+          .foregroundStyle(isEnd ? .onInk : day < Self.today && !within ? .muted : .ink)
+          .opacity(day < Self.today && !within ? 0.62 : 1)
           .frame(maxWidth: .infinity, minHeight: 42)
           .background {
             if isEnd { Circle().fill(.ink).frame(width: 40, height: 40) }

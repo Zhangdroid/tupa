@@ -10,15 +10,13 @@
         .background { CardSurface() }
     }
 
-    /// The glass that every sheet is made of. The page shows through.
-    public func glassSheet() -> some View {
+    /// The glass that every sheet is made of. The page shows through. A sheet to fill in is `calm`: in
+    /// the light hardly anything shows behind its fields.
+    public func glassSheet(calm: Bool = false) -> some View {
       presentationDragIndicator(.visible)
         .presentationCornerRadius(TupaTokens.Radius.sheet)
         .presentationBackground {
-          Color.clear
-            .glassEffect(
-              .regular.tint(.page.opacity(0.45)), in: .rect(cornerRadius: TupaTokens.Radius.sheet)
-            )
+          SheetGlass(calm: calm)
             .background(ClearBehind())
             .ignoresSafeArea()
             .allowsHitTesting(false)
@@ -57,6 +55,65 @@
 
     /// The parts of a screen that has just opened come in one after another.
     public func arrives(_ order: Int) -> some View { modifier(Arrival(order: order)) }
+  }
+
+  private struct SheetGlass: View {
+    let calm: Bool
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+      Color.clear
+        .glassEffect(
+          .regular.tint(.page.opacity(calm && scheme == .light ? 0.9 : 0.45)),
+          in: .rect(cornerRadius: TupaTokens.Radius.sheet))
+    }
+  }
+
+  /// What a field of a form lies on: the surface of the settings in the light, a brighter piece of
+  /// the sheet in the dark.
+  public struct FormFill: ShapeStyle {
+    public func resolve(in environment: EnvironmentValues) -> Color {
+      environment.colorScheme == .dark ? .field : .surface
+    }
+  }
+  extension ShapeStyle where Self == FormFill {
+    public static var formField: FormFill { FormFill() }
+  }
+
+  extension View {
+    /// A row that goes on past its edge fades there, so nothing looks cut. Give the row its margins
+    /// with `contentMargins`, and let it reach the edge of the sheet.
+    public func softEnds(_ width: CGFloat = 22) -> some View { modifier(SoftEnds(width: width)) }
+  }
+
+  private struct SoftEnds: ViewModifier {
+    let width: CGFloat
+    @State private var hidden = [false, false]
+    func body(content: Content) -> some View {
+      content
+        .onScrollGeometryChange(for: [Bool].self) {
+          let left = $0.contentOffset.x + $0.contentInsets.leading
+          let room = $0.contentSize.width + $0.contentInsets.leading + $0.contentInsets.trailing
+          return [left > 2, room - left - $0.containerSize.width > 2]
+        } action: { _, now in
+          hidden = now
+        }
+        .mask {
+          HStack(spacing: 0) {
+            end(hidden[0], .leading, .trailing)
+            Color.black
+            end(hidden[1], .trailing, .leading)
+          }
+          // What rises above the row, such as a ring or a shadow, stays whole.
+          .padding(.vertical, -12)
+        }
+        .animation(.easeOut(duration: 0.18), value: hidden)
+    }
+    private func end(_ fades: Bool, _ from: UnitPoint, _ to: UnitPoint) -> some View {
+      LinearGradient(
+        colors: [.black.opacity(fades ? 0 : 1), .black], startPoint: from, endPoint: to
+      )
+      .frame(width: width)
+    }
   }
 
   /// In the dark a shadow says nothing, so a little brightness lifts the card off its sheet.

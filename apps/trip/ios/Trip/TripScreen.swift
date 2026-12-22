@@ -18,8 +18,12 @@ struct TripScreen: View {
   @State private var entrance = Entrance()
   /// How tall the greeting, the next plan and the tiles are together.
   @State private var opening: CGFloat = 0
-  /// Something lies under the toolbar.
+  /// Something lies under the toolbar, or under the plus.
   @State private var scrolled = false
+  @State private var goesOn = false
+  /// The words are here. They wait until the card has given its own away, and they leave before the
+  /// page shrinks back into it, so that no name ever stands there twice.
+  @State private var present = false
 
   var body: some View {
     let main = router.tripPage == .plan
@@ -33,19 +37,29 @@ struct TripScreen: View {
         .animation(
           reduceMotion
             ? .linear(duration: 0.15)
-            : main ? .smooth(duration: 0.42).delay(0.14) : .easeInOut(duration: 0.26), value: main)
-      if !main { panel.id(router.tripPage).transition(panelChange).zIndex(1) }
+            : main ? .smooth(duration: 0.38).delay(0.15) : .easeOut(duration: 0.15), value: main)
+        .opacity(present ? 1 : 0)
+      if !main {
+        panel.id(router.tripPage).transition(panelChange).zIndex(1).opacity(present ? 1 : 0)
+      }
+    }
+    .overlay(alignment: .bottom) {
+      // The plus floats over a page. What passes below it is out of the way of its words.
+      EdgeBand(edge: .bottom).frame(height: 104).opacity(!main && goesOn && present ? 1 : 0)
+        .ignoresSafeArea()
+        .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: goesOn)
+        .allowsHitTesting(false)
     }
     .overlay(alignment: .top) {
       GeometryReader { area in
         EdgeBand(edge: .top).frame(height: area.safeAreaInsets.top + 16)
-          .opacity(scrolled ? 1 : 0).ignoresSafeArea()
+          .opacity(scrolled && present ? 1 : 0).ignoresSafeArea()
       }
       .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: scrolled)
       .allowsHitTesting(false)
     }
     .onChange(of: router.tripPage) {
-      scrolled = false
+      (scrolled, goesOn) = (false, false)
       // What was said about one page would lie over the next.
       toasts.hide()
     }
@@ -55,13 +69,24 @@ struct TripScreen: View {
           plan: plan, place: place, entrance: entrance, compact: !main, width: area.size.width,
           from: words(area.size.height) - 84)
       }
+      .opacity(present ? 1 : 0)
       .allowsHitTesting(false)
     }
     .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.32), value: router.tripPage)
-    .safeAreaBar(edge: .top, spacing: 0) { bar(main) }
+    .safeAreaBar(edge: .top, spacing: 0) { bar(main).opacity(present ? 1 : 0) }
     .toolbar(.hidden, for: .navigationBar)
     // Another page of the trip lies inside it. A pull or a swipe there never closes the whole trip.
-    .background { PopGestures(on: main) }
+    .background {
+      PopGestures(on: main) { leaves in
+        withAnimation(leaves ? .easeOut(duration: 0.1) : .easeOut(duration: 0.2)) {
+          present = !leaves
+        }
+      }
+    }
+    .task {
+      if !reduceMotion { try? await Task.sleep(for: .milliseconds(150)) }
+      withAnimation(.easeOut(duration: 0.24)) { present = true }
+    }
     .simultaneousGesture(edgeBack, isEnabled: !main)
     // Light words and dark glass, because it all lies on a photo.
     .foregroundStyle(.ink).tint(.ink)
@@ -187,12 +212,17 @@ struct TripScreen: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 16).padding(.bottom, 96)
     }
+    .modifier(SwipesRows())
     .scrollIndicators(.hidden)
     .scrollEdgeEffectStyle(.soft, for: .top)
-    .onScrollGeometryChange(for: Bool.self) {
-      $0.contentOffset.y + $0.contentInsets.top > 4
+    .onScrollGeometryChange(for: [Bool].self) {
+      [
+        $0.contentOffset.y + $0.contentInsets.top > 4,
+        // The room at the end of the page is not worth a band.
+        $0.contentSize.height - $0.contentOffset.y - $0.containerSize.height > 40,
+      ]
     } action: { _, now in
-      if router.tripPage == page { scrolled = now }
+      if router.tripPage == page { (scrolled, goesOn) = (now[0], now[1]) }
     }
     .scrollDismissesKeyboard(.interactively)
   }
@@ -202,14 +232,25 @@ struct TripScreen: View {
       ? .opacity
       : .asymmetric(
         insertion: .opacity.combined(with: .offset(y: 14))
-          .animation(.smooth(duration: 0.46).delay(0.15)),
-        removal: .opacity.combined(with: .offset(y: 10)).animation(.easeInOut(duration: 0.25)))
+          .animation(.smooth(duration: 0.4).delay(0.15)),
+        removal: .opacity.combined(with: .offset(y: 10)).animation(.easeOut(duration: 0.15)))
+  }
+
+  /// iOS shrinks a picture of the page, so the words go before it is taken.
+  private func leave() {
+    if reduceMotion { return router.open = nil }
+    let trip = router.open
+    withAnimation(.easeOut(duration: 0.09)) { present = false }
+    Task {
+      try? await Task.sleep(for: .milliseconds(90))
+      if router.open == trip { router.open = nil }
+    }
   }
 
   private func bar(_ main: Bool) -> some View {
     HStack(spacing: 10) {
       Button {
-        if main { router.open = nil } else { router.tripPage = .plan }
+        if main { leave() } else { router.tripPage = .plan }
       } label: {
         IconLabel(t(main ? "trip.back" : "trip.backToPlan"), .left, size: 24)
           .frame(width: 30, height: 30)
@@ -237,6 +278,12 @@ struct TripScreen: View {
   }
 }
 
+private struct SwipesRows: ViewModifier {
+  func body(content: Content) -> some View {
+    if #available(iOS 27, *) { content.swipeActionsContainer() } else { content }
+  }
+}
+
 /// Frosts what scrolls under the toolbar or the days, so that no words ever lie on others. It ends
 /// softly.
 private struct EdgeBand: View {
@@ -256,11 +303,23 @@ private struct EdgeBand: View {
 /// Turns the swipes that close the whole trip on or off. SwiftUI has no way to do that.
 private struct PopGestures: UIViewControllerRepresentable {
   let on: Bool
+  /// The page begins to go back into its card, or stays after all.
+  let leaves: (Bool) -> Void
 
   final class Finder: UIViewController {
+    var leaves: (Bool) -> Void = { _ in }
+    override func viewWillDisappear(_ animated: Bool) {
+      super.viewWillDisappear(animated)
+      // A map or a sheet on top of the page is no way out.
+      guard let stack = navigationController, let top = stack.topViewController,
+        !sequence(first: self as UIViewController, next: \.parent).contains(where: { $0 === top })
+      else { return }
+      leaves(true)
+    }
     var on = true { didSet { apply() } }
     override func viewDidAppear(_ animated: Bool) {
       super.viewDidAppear(animated)
+      leaves(false)
       apply()
     }
     func apply() {
@@ -277,7 +336,9 @@ private struct PopGestures: UIViewControllerRepresentable {
   }
 
   func makeUIViewController(context: Context) -> Finder { Finder() }
-  func updateUIViewController(_ finder: Finder, context: Context) { finder.on = on }
+  func updateUIViewController(_ finder: Finder, context: Context) {
+    (finder.on, finder.leaves) = (on, leaves)
+  }
   static func dismantleUIViewController(_ finder: Finder, coordinator: ()) { finder.on = true }
 }
 

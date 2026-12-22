@@ -100,7 +100,13 @@ struct Stream: View {
             .id(item.day)
             .revealed(shown, min(6, index + 3))
             // Less than the gap above, so no day crosses the bar that they fold into.
-            .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -14)))
+            .transition(
+              reduceMotion
+                ? .opacity
+                : .asymmetric(
+                  insertion: .opacity.combined(with: .offset(y: -14)),
+                  // Gone before the days below come up through them.
+                  removal: .opacity.animation(.easeOut(duration: 0.13))))
         }
       }
     }
@@ -630,49 +636,36 @@ struct DayRail: View {
   let plan: TripPlan
   let day: Day?
   let choose: (Day) -> Void
-  @Namespace private var space
   @Environment(\.standsOnPhoto) private var onPhoto
   @State private var width: CGFloat = 0
+  @State private var row: CGFloat = 0
 
   var body: some View {
-    let today = Date.now.day(in: plan.timeZone)
+    let count = CGFloat(max(1, plan.days.count))
+    let index = CGFloat(plan.days.firstIndex { $0.day == day } ?? 0)
     ScrollViewReader { reader in
       ScrollView(.horizontal) {
-        HStack(spacing: 0) {
-          ForEach(plan.days) { item in
-            let on = item.day == day
-            Button { choose(item.day) } label: {
-              VStack(spacing: 0) {
-                Text(formats.weekday(item.day))
-                  .font(tupaFont(12, relativeTo: .caption2)).foregroundStyle(on ? .onInk : .muted)
-                Text(String(Int(item.day.suffix(2)) ?? 0))
-                  .font(tupaFont(18, item.stops.isEmpty ? .medium : .bold)).monospacedDigit()
-              }
-              .foregroundStyle(on ? .onInk : .ink)
-              .frame(minWidth: 41, minHeight: 50)
-              .frame(maxWidth: .infinity)
-              .overlay(alignment: .bottom) {
-                if item.day == today {
-                  Circle().fill(on ? .onInk : .ink).frame(width: 4, height: 4).padding(.bottom, 1)
-                }
-              }
-              .background {
-                if on { Capsule().fill(.ink).matchedGeometryEffect(id: "day", in: space) }
-              }
-              .contentShape(.capsule)
+        cells(lit: false)
+          .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { row = $0 }
+          .overlay {
+            // The light has its own dark letters. While it moves, every number stays readable.
+            ZStack {
+              Rectangle().fill(.ink)
+              cells(lit: true)
             }
-            .buttonStyle(.plain)
-            .id(item.day)
-            .accessibilityLabel(formats.longDay(item.day))
-            .accessibilityAddTraits(on ? .isSelected : [])
+            .mask(alignment: .leading) {
+              Capsule().frame(width: row / count).offset(x: row / count * index)
+                .opacity(day == nil ? 0 : 1)
+            }
+            .allowsHitTesting(false).accessibilityHidden(true)
           }
-        }
-        .padding(5)
-        .frame(minWidth: max(0, width))
-        .animation(TupaTokens.Motion.morph, value: day)
+          .padding(5)
+          .frame(minWidth: max(0, width))
+          .animation(TupaTokens.Motion.morph, value: day)
       }
       .scrollIndicators(.hidden)
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+      .softEnds(16)
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
       .clipShape(.capsule)
       // More shade than on other glass: whole cards with words pass under it.
@@ -686,5 +679,33 @@ struct DayRail: View {
     .dynamicTypeSize(...DynamicTypeSize.xLarge)
     .sensoryFeedback(.selection, trigger: day)
     .accessibilityElement(children: .contain).accessibilityLabel(t("trip.days"))
+  }
+
+  private func cells(lit: Bool) -> some View {
+    let today = Date.now.day(in: plan.timeZone)
+    return HStack(spacing: 0) {
+      ForEach(plan.days) { item in
+        Button { choose(item.day) } label: {
+          VStack(spacing: 0) {
+            Text(formats.weekday(item.day))
+              .font(tupaFont(12, relativeTo: .caption2)).foregroundStyle(lit ? .onInk : .muted)
+            Text(String(Int(item.day.suffix(2)) ?? 0))
+              .font(tupaFont(18, item.stops.isEmpty ? .medium : .bold)).monospacedDigit()
+          }
+          .foregroundStyle(lit ? .onInk : .ink)
+          .frame(minWidth: 41, maxWidth: .infinity, minHeight: 50)
+          .overlay(alignment: .bottom) {
+            if item.day == today {
+              Circle().fill(lit ? .onInk : .ink).frame(width: 4, height: 4).padding(.bottom, 1)
+            }
+          }
+          .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .id(item.day)
+        .accessibilityLabel(formats.longDay(item.day))
+        .accessibilityAddTraits(item.day == day ? .isSelected : [])
+      }
+    }
   }
 }
