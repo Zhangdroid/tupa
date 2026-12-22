@@ -198,3 +198,42 @@ it('pins custom capture to a declared text field and a separate owner decision',
   expect((await client.memoryRules()).items).toEqual([]);
   expect((await client.get(record.id)).payload.reflection).toBe('Still green tea.');
 });
+
+it('backfills app defaults without enrolling old records or reprocessing saved memories', async () => {
+  const { client, policy, run, platform } = await setup();
+  const appId = 'example.migration';
+  const type = appId + '.entry';
+  const memory = 'reflection';
+  await client.installApp({ version: 2, appId, types: { [type]: { memory } } });
+  const field = { reflection: 'I like green tea.' };
+  const old = await client.create(type, field);
+  const { id: ruleId } = await client.enablePersonalMemory({
+    ...policy,
+    type,
+    field: memory,
+    includeExisting: false,
+  });
+  const saved = await client.create(type, field);
+  await client.processMemory();
+  const claims = async () => (await client.personalMemories({ ruleId })).items;
+  const original = await claims();
+  expect(original).toMatchObject([{ recordId: saved.id, ...fact }]);
+  await client.installApp({
+    version: 2,
+    revision: 1,
+    appId,
+    types: {
+      [type]: { memory, fields: { count: { type: 'integer', required: true, initial: 0 } } },
+    },
+  });
+  await client.migrateApp(appId, { zoneId: policy.zoneId, revision: 1, confirm: true });
+  expect((await client.get(old.id)).payload.count).toBe(0);
+  expect(await platform.db.all('SELECT * FROM app_default_writes')).toEqual([]);
+  expect(await claims()).toEqual(original);
+  await client.processMemory();
+  expect(run).toHaveBeenCalledTimes(1);
+  await client.update(saved.id, { reflection: 'Still green tea.' });
+  expect(await claims()).toEqual([]);
+  await client.processMemory();
+  expect(run).toHaveBeenCalledTimes(2);
+});

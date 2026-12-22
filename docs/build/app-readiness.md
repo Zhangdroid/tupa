@@ -33,9 +33,9 @@ the rest of the object is private.
   same transaction. Search can return fewer hits until indexing catches up.
 - **Write consistency.** Online edits, sync and accepted drafts pass through
   the record writer. A concurrent declaration change causes a recheck.
-  Keep one canonical declaration across versions. A manifest upload replaces
-  the prior one. In particular, an older client removing a memory field will
-  revoke its rules. Plan a coordinated rollout before changing a live manifest.
+  Use [revisioned declarations](app-data.md#upgrade-a-declaration) to
+  protect shared contracts from older clients. On unversioned installations
+  an older client removing a memory field will revoke its rules.
 - **AI.** The signed-in assistant and automatic capture are distinct. The
   assistant can read across the owner's library through its tools. Review the
   chosen provider before using it. An automatic rule is local and bound to

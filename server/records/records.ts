@@ -1,4 +1,4 @@
-import { invalidAppFields } from '@tupa/schemas/apps';
+import { invalidAppFields, type RecordTypeDeclaration } from '@tupa/schemas/apps';
 import { writeDeclaration } from '../apps/declarations';
 import { proposalGrant } from '@tupa/schemas/proposals';
 import { commitProposal, type ProposalReview } from './proposal-write';
@@ -31,11 +31,29 @@ export function orderedJson(data: unknown) {
     );
   });
 }
+// Initial values sort below any normal edit, including an earlier offline
+// edit that has not reached the server. An unset field still has a clock.
+export function applyInitial(record: CloudRecord, spec: RecordTypeDeclaration) {
+  let changed = false;
+  for (const [name, { initial }] of Object.entries(spec.fields ?? {})) {
+    if (
+      initial === undefined ||
+      Object.hasOwn(record.payload, name) ||
+      Object.hasOwn(record.clocks, 'p:' + name)
+    )
+      continue;
+    record.payload[name] = initial;
+    record.clocks['p:' + name] = '0000000000000-000000-00000000-0000-0000-0000-000000000000';
+    changed = true;
+  }
+  return changed;
+}
+
 function guarded(type: string) {
   return isFinancial(type) || !!linkedFact(type);
 }
 
-function tick(previous: string | undefined, writer: string) {
+export function tick(previous: string | undefined, writer: string) {
   const [ms = '0', counter = '0'] = previous?.split('-') ?? [];
   const now = Math.max(Number(ms), Date.now());
   const next = now === Number(ms) ? Number(counter) + 1 : 0;
@@ -135,6 +153,15 @@ export class Records {
     proposal?: ProposalReview,
   ) {
     requireThat(!this.who.app || this.who.app.write.includes(r.type), 403, 'type_forbidden');
+    // A staged change may create the zone in the same transaction.
+    const snapshot = await writeDeclaration(
+      this.db,
+      this.zone,
+      r.type,
+      this.staging ? this.who.user : undefined,
+    );
+    const declared = snapshot?.declaration;
+    if (declared && !prev && action !== 'restore' && !r.deleted) applyInitial(r, declared);
     const doc = JSON.stringify(r);
     requireThat(bytes(doc).length <= 128 * 1024, 413, 'record_too_large');
     this.catalog.validate(r.type, r.payload);
@@ -170,14 +197,6 @@ export class Records {
         'invalid_entity_endpoints',
       );
     }
-    // A staged change may create the zone in the same transaction.
-    const snapshot = await writeDeclaration(
-      this.db,
-      this.zone,
-      r.type,
-      this.staging ? this.who.user : undefined,
-    );
-    const declared = snapshot?.declaration;
     if (declared?.fields && action !== 'restore')
       requireThat(
         !invalidAppFields(declared, r.payload, prev?.payload).length,

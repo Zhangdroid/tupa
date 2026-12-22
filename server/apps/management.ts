@@ -1,6 +1,7 @@
 import {
   appCredential,
   appCredentialInput,
+  appMigrationInput,
   appDeclaration,
   appId as appIdSchema,
   includesAccess,
@@ -11,6 +12,7 @@ import { json } from '../api/request';
 import type { CloudApp } from '../api/types';
 import { audit, rateLimit, recheckPrincipal } from '../auth/credentials';
 import { day, digest, id, random, requireThat, type Platform } from '../core/platform';
+import { migrate, validateUpgrade } from './migration';
 import { installedManifest, reindexTypes } from './declarations';
 
 const liveSession = `EXISTS(SELECT 1 FROM sessions a JOIN users u ON u.id=a.user
@@ -53,7 +55,7 @@ export function appManagement(me: CloudApp, platform: Platform) {
     const { appId } = manifest;
     requireThat(appId === c.req.param('appId'), 400, 'app_id_mismatch');
     const previous = await installedManifest(db, p.user, appId);
-    const raw = JSON.stringify(manifest);
+    const raw = validateUpgrade(previous, manifest);
     if (previous?.raw !== raw) {
       const now = Date.now();
       // An ID inside another app's namespace would let two publishers claim one type.
@@ -100,7 +102,14 @@ export function appManagement(me: CloudApp, platform: Platform) {
     );
     await recheckPrincipal(platform, p);
     requireThat(row, 404, 'app_not_installed');
+    requireThat(row.manifest === raw, 409, 'app_changed');
     return c.json(view(row));
+  });
+
+  me.post('/apps/:appId/migrate', async (c) => {
+    const p = c.get('principal');
+    const app = appIdSchema.parse(c.req.param('appId'));
+    return c.json(await migrate(platform, p, app, appMigrationInput.parse(await json(c))));
   });
 
   // Records stay with the owner. Only the declaration and its credentials go.

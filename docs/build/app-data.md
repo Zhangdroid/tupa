@@ -75,6 +75,59 @@ The original remains available via `correctedEdits(id)`. For a confirmed
 record, inspect pending edits and the current server revision before
 `replaceReviewed`. Never clear the outbox on rejection.
 
+## Upgrade a declaration
+
+`version: 2` describes the declaration format. Opt into a separate positive
+integer `revision` for one installed app. After that, each changed declaration
+requires a larger revision. Equivalent retries in any object-key order are safe.
+An older revision, missing revision or different content at the same revision
+returns HTTP 409. Unversioned apps keep their existing update behavior until
+they opt in. Uninstalling ends the revision history and leaves the records.
+
+```ts
+await owner.installApp({
+  appId: 'app.seeds',
+  version: 2,
+  revision: 3,
+  types: {
+    'app.seeds.item': {
+      fields: { archived: { type: 'boolean', required: true, initial: false } },
+    },
+  },
+});
+
+// After reviewing the revision, its initial values and the zone's readers.
+const { scanned, changed } = await owner.migrateApp('app.seeds', {
+  revision: 3,
+  zoneId,
+  confirm: true,
+});
+```
+
+Keep previous types, typed fields, field types and initial values. Give new
+required fields on an existing type an `initial` value. Incompatible upgrades
+return HTTP 422. Publish a new key or type for conversions. Initial values
+must match the declared scalar type, are limited to required fields, and
+exclude UUIDs, the capture source and reserved payload keys such as
+`assetId`. Never put secrets or inferred personal facts in an initial value.
+The server fills missing keys on new writes, including older offline clients.
+Installing a declaration never rewrites historical records.
+
+For historical data, the SDK runs bounded atomic pages through
+`POST /v1/me/apps/{appId}/migrate` with the owner's session. To control
+progress call `migrateAppPage` and pass `next` as `after`. Each changed
+record enters the normal sync feed and search. A backfill preserves existing
+personal memory claims and never queues old records for new AI capture.
+Existing values, explicitly unset fields and tombstones remain untouched.
+Defaults have the lowest field clock so pending offline values win. A racing
+edit aborts its page with HTTP 409. Verify the revision and resume, or replay
+from the start. Replays skip completed records.
+
+Send `revision` at the top level on every installing client. For the
+`test-types` command set `tupa.revision` in package.json to the same number.
+Clients still sending only `shared/types.json` in an unversioned manifest
+can continue using their existing permissions but cannot replace the upgrade.
+
 ## Let the assistant propose a new record
 
 Add `creates` only to a type that can be created from simple scalar values.

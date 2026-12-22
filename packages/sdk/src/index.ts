@@ -26,6 +26,8 @@ import {
 import {
   appIdentity,
   appMemoryPage,
+  appMigrationPage,
+  type AppMigrationInput,
   installedApp,
   installedApps,
   sharedPage,
@@ -35,6 +37,7 @@ import {
 } from '@tupa/schemas/apps';
 export type {
   AppAccess,
+  AppMigrationInput,
   AppCredential,
   AppCredentialInput,
   AppDeclaration,
@@ -1064,6 +1067,31 @@ export class TupaClient implements SyncProvider {
   }
   async apps() {
     return installedApps.parse(await this.json('me/apps'));
+  }
+  async migrateAppPage(appId: string, input: AppMigrationInput) {
+    const page = appMigrationPage.parse(
+      await this.json('me/apps/' + encodeURIComponent(appId) + '/migrate', 'POST', input),
+    );
+    if (
+      page.zoneId !== input.zoneId ||
+      page.revision !== input.revision ||
+      (page.next && page.next <= (input.after ?? ''))
+    )
+      throw Error('invalid_migration_page');
+    return page;
+  }
+  /** Apply the reviewed revision to one zone. Replaying completed pages is safe. */
+  async migrateApp(appId: string, input: AppMigrationInput) {
+    const request = { ...input };
+    let scanned = 0,
+      changed = 0;
+    for (;;) {
+      const page = await this.migrateAppPage(appId, request);
+      scanned += page.scanned;
+      changed += page.changed;
+      if (!page.next) return { scanned, changed };
+      request.after = page.next;
+    }
   }
   async uninstallApp(appId: string) {
     await this.send('me/apps/' + encodeURIComponent(appId), 'DELETE');
