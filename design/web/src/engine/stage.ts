@@ -56,6 +56,9 @@ let dock: DockGlass | undefined;
 let main: HTMLElement | undefined;
 
 const pointer = { x: 0, y: 100 };
+/** Follows the pointer from side to side. The light on the glass comes from there. */
+let light = 0;
+let near = false;
 let request = 0;
 let inFrame = false;
 let awakeUntil = 0;
@@ -191,7 +194,7 @@ const collectElements = (layer: Layer, wanted: (kind: GlassKind) => boolean) =>
     .filter(isItem);
 
 const describe = (root: HTMLElement): Frame => {
-  const angle = -2.16 + (pointer.x / innerWidth - 0.5) * 0.9;
+  const angle = -2.16 + (light / innerWidth - 0.5) * 0.9;
   const menu = [...menus].find((item) => item.isLive());
   const menuGlass = [...menus].map((item) => item.glass()).find((items) => items.length) ?? [];
   const sheet = [...sheets].find((item) => item.element.open);
@@ -246,6 +249,9 @@ function frame(timestamp: number) {
   const dt = clamp(elapsed / 1000, 0.001, 0.1);
   last = timestamp;
   const moving = stepSprings(dt);
+  // The pointer can come back to the glass far from where it left, so the light glides there.
+  light += (pointer.x - light) * (1 - Math.exp(-14 * dt));
+  const lighting = Math.abs(pointer.x - light) > 1;
   time += dt * 0.55;
   setDark(prefersDark());
   for (const callback of frameCallbacks) callback(dt);
@@ -259,10 +265,24 @@ function frame(timestamp: number) {
   }
   if (moving) watchSpeed(elapsed);
   inFrame = false;
-  if (moving || animating || performance.now() < awakeUntil) {
+  if (moving || lighting || animating || performance.now() < awakeUntil) {
     request = requestAnimationFrame(frame);
   }
 }
+
+/** How far from its edge glass still shows the pointer, in pixels. */
+const REACH = 96;
+const reaches = (element: Element, x: number, y: number) => {
+  const r = element.getBoundingClientRect();
+  return x > r.left - REACH && x < r.right + REACH && y > r.top - REACH && y < r.bottom + REACH;
+};
+/** Glass far from the pointer looks the same after a move, so nothing has to be drawn. */
+const isNearGlass = (x: number, y: number) =>
+  Boolean(dock && reaches(dock.root, x, y)) ||
+  [...menus].some((menu) => menu.isLive()) ||
+  [...sheets].some((sheet) => sheet.element.open) ||
+  [...elements.keys()].some((element) => reaches(element, x, y)) ||
+  [...drawings, ...lenses].some(({ element }) => reaches(element, x, y));
 
 /* Color scheme */
 const schemeListeners = new Set<() => void>();
@@ -337,9 +357,16 @@ const listen = (root: HTMLElement, signal: AbortSignal) => {
   addEventListener(
     'pointermove',
     (event) => {
-      pointer.x = event.clientX;
-      pointer.y = event.clientY;
-      if (event.pointerType === 'mouse') wake(80);
+      const { clientX: x, clientY: y, pointerType } = event;
+      if (pointerType === 'mouse') {
+        const wasNear = near;
+        near = isNearGlass(x, y);
+        // One more frame after it leaves, which removes its glow.
+        if (!near && !wasNear) return;
+        wake(80);
+      }
+      pointer.x = x;
+      pointer.y = y;
     },
     { passive: true, signal },
   );
@@ -372,7 +399,7 @@ export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
   main = root;
   const html = document.documentElement;
   const controller = new AbortController();
-  pointer.x = innerWidth * 0.3;
+  light = pointer.x = innerWidth * 0.3;
   listen(root, controller.signal);
   if (Glass.init(canvases)) html.classList.add('t-gl');
   applyScheme();
