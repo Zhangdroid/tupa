@@ -1,10 +1,10 @@
 # Let ChatGPT or Claude sign in
 
-The ChatGPT and Claude apps connect to an [MCP server](cloud-mcp.md) through OAuth. The owner enters the server's address in the app, approves what it may read on a page, and never copies a token. The server side is ready. The approval page belongs to the frontend, because this repository contains no web pages.
+The ChatGPT and Claude apps connect to an [MCP server](cloud-mcp.md) through OAuth. The owner enters the server's address in the app, approves what it may read on a page, and never copies a token. The page is `/connect` of the web apps that `node scripts/build-web.mjs` builds.
 
 ## Turn it on
 
-OAuth is off until you name the approval page:
+OAuth is off until you name the approval page. `scripts/sandbox.mjs` names it for you.
 
 ```sh
 TUPA_ORIGIN=https://tupa.example.com
@@ -13,9 +13,9 @@ TUPA_CONNECT_PAGE=https://tupa.example.com/connect
 
 `TUPA_CONNECT_PAGE` must be an HTTPS address without a query, or an HTTP address on `localhost`. `TUPA_ORIGIN` must be the public address. ChatGPT and Claude connect from their own servers, so they cannot reach a server that is only on a home network. In the app, add a custom connector with the address `https://tupa.example.com/mcp`.
 
-## Build the approval page
+## Build another approval page
 
-The app opens the page with the OAuth request in its query. The page runs in the frontend with the owner's login session.
+The source of `/connect` is `apps/home/src/routes/connect.tsx`. You can replace it with your own page. The app opens the page with the OAuth request in its query. The page needs the owner's login session.
 
 ```ts
 const request = Object.fromEntries(new URLSearchParams(location.search)) as ConnectionRequest;

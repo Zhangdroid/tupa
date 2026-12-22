@@ -212,6 +212,16 @@
         }
       }
     },
+    "The camera is not available. Sign in with your password.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相机现在用不了，请用密码登录。"
+          }
+        }
+      }
+    },
     "The email or password is not correct.": {
       "localizations": {
         "zh-Hans": {

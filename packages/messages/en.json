@@ -40,5 +40,19 @@
     "light": "Light",
     "dark": "Dark",
     "sync": "Sync"
+  },
+  "front": {
+    "next": "Continue",
+    "start": "Start",
+    "samples": "Look at samples first"
+  },
+  "session": {
+    "demo": "You’re looking at samples",
+    "demoBody": "Sign in to keep trips on your own server.",
+    "leaveDemo": "Sign in",
+    "storage": "This browser can’t keep data on this device",
+    "storageBody": "It may be a private window or an old version. Try another window.",
+    "reload": "Reload",
+    "back": "Back"
   }
 }

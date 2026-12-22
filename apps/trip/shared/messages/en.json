@@ -11,11 +11,7 @@
     "three": {
       "title": "Better with\ncompany",
       "body": "Collect ideas together and see who owes whom without doing the math."
-    },
-    "next": "Continue",
-    "start": "Start",
-    "samples": "Look at samples first",
-    "skip": "Skip"
+    }
   },
   "home": {
     "title": "Trips",
@@ -185,14 +181,5 @@
     "expense": "Expense",
     "task": "To-do",
     "trip": "New trip"
-  },
-  "session": {
-    "demo": "You’re looking at samples",
-    "demoBody": "Sign in to keep trips on your own server.",
-    "leaveDemo": "Sign in",
-    "storage": "This browser can’t keep data on this device",
-    "storageBody": "It may be a private window or an old version. Try another window.",
-    "reload": "Reload",
-    "back": "Back"
   }
 }

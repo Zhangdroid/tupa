@@ -10,21 +10,25 @@
     @Environment(\.dismiss) private var dismiss
     @State private var allowed: Bool?
     @State private var foreign = false
+    @State private var broken = false
 
     static var supported: Bool { DataScannerViewController.isSupported }
 
     var body: some View {
       ZStack {
         Color.black.ignoresSafeArea()
-        if allowed == true {
-          Camera { text in
-            guard let link = try? PairingLink(text) else {
-              foreign = true
-              return false
-            }
-            onFound(link)
-            return true
-          }
+        if allowed == true, !broken {
+          Camera(
+            onText: { text in
+              guard let link = try? PairingLink(text) else {
+                foreign = true
+                return false
+              }
+              onFound(link)
+              return true
+            },
+            onFailure: { broken = true }
+          )
           .ignoresSafeArea()
         }
         VStack(spacing: TupaTokens.Space.sm) {
@@ -56,6 +60,7 @@
 
     private var message: LocalizedStringResource {
       if allowed == false { return accountText("Allow the camera in Settings to scan a code.") }
+      if broken { return accountText("The camera is not available. Sign in with your password.") }
       return foreign
         ? accountText("This is not a Tupa sign-in code.")
         : accountText("On a signed-in computer, open Tupa and choose Show the code.")
@@ -65,8 +70,9 @@
   private struct Camera: UIViewControllerRepresentable {
     /// Returns whether the text was the code, which ends the scan.
     let onText: (String) -> Bool
+    let onFailure: () -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(onText: onText) }
+    func makeCoordinator() -> Coordinator { Coordinator(onText: onText, onFailure: onFailure) }
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
       let scanner = DataScannerViewController(
@@ -76,7 +82,12 @@
     }
 
     func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
-      if !context.coordinator.finished, !scanner.isScanning { try? scanner.startScanning() }
+      guard !context.coordinator.finished, !scanner.isScanning else { return }
+      do {
+        try scanner.startScanning()
+      } catch {
+        context.coordinator.fail()
+      }
     }
 
     static func dismantleUIViewController(
@@ -86,7 +97,24 @@
     @MainActor final class Coordinator: NSObject, DataScannerViewControllerDelegate {
       private let onText: (String) -> Bool
       private(set) var finished = false
-      init(onText: @escaping (String) -> Bool) { self.onText = onText }
+      private let onFailure: () -> Void
+
+      init(onText: @escaping (String) -> Bool, onFailure: @escaping () -> Void) {
+        self.onText = onText
+        self.onFailure = onFailure
+      }
+
+      /// Reports after the current view update, which must not change state.
+      func fail() {
+        guard !finished else { return }
+        finished = true
+        Task { onFailure() }
+      }
+
+      func dataScanner(
+        _ scanner: DataScannerViewController,
+        becameUnavailableWithError error: DataScannerViewController.ScanningUnavailable
+      ) { fail() }
 
       func dataScanner(
         _ scanner: DataScannerViewController, didAdd added: [RecognizedItem],

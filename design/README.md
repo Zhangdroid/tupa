@@ -6,20 +6,21 @@ Shared tokens and basic controls for Tupa apps. Every platform is written native
 tokens/
   tokens.json   The only file to edit: colors, sizes, radii and springs
   build.ts      Writes tokens/generated for CSS, TypeScript, Swift and Kotlin
-fonts/          WenYuan Rounded SC as web files, its license and the script that makes them
+fonts/          WenYuan Rounded SC as web files, Tupa Rounded for native apps, the license and the scripts
 brand/          App icons: Tupa (light and dark) and Trip
-scenes/         Grain illustrations: six scenes, the WebGL renderer and a React component
+scenes/         Grain illustrations: six scenes for the web, and the same in C and Metal in scenes/native
 web/            The package @tupa/controls: React controls and the WebGL glass renderer
+apple/          The Swift package TupaUI: buttons, dock, forms and the place of a scene
 preview/        A TanStack Start app that shows every control in English, with a Chinese translation
 ```
 
 | Platform | Tokens    | Controls    |
 | -------- | --------- | ----------- |
 | Web      | Ready     | Ready       |
-| iOS      | Generated | Not started |
+| iOS      | Ready     | First ones  |
 | Android  | Generated | Not started |
 
-The Swift and Kotlin files have not been compiled in an app yet.
+The Kotlin file has not been compiled in an app yet.
 
 ## Run the preview
 
@@ -57,7 +58,7 @@ Made by the project owner on 2026-12-21.
 [WenYuan Rounded SC](https://github.com/takushun-wu/wenyuanfonts) (文渊圆体) is free for commercial use under the [SIL Open Font License 1.1](fonts/LICENSE.md). It is one variable font with weights from 100 to 900 and real italics for Latin on the `ital` axis. Use the class `t-italic` on the web, because `font-style: italic` slants Chinese too.
 
 - **Web:** `fonts/fonts.css` splits the font into three files (4.8 MB in total), and a browser downloads only the files whose characters are on the page. Together they cover Latin, Greek, Cyrillic, Japanese kana and the 6,763 characters of GB 2312. Other characters use the system font.
-- **iOS and Android:** bundle the original `vf/WenYuanRoundedSCVF.otf` (28 MB) or `.ttf` (47 MB). The author allows a smaller file to keep the name only as a web font, so a smaller file inside an app has to be renamed.
+- **iOS and Android:** bundle `fonts/TupaRounded.ttf` (10 MB). The license lets a smaller file keep the original name only on the web, so this one is called Tupa Rounded. [native.py](fonts/native.py) makes it.
 - **Korean, Arabic, Hebrew, Thai and Hindi** are not in the font and use the system font.
 
 The files come from revision `3e2abb7`. Run [`fonts/subset.py`](fonts/subset.py) to make them again. Do not offer them as fonts to install.

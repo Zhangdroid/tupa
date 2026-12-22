@@ -1,6 +1,6 @@
 # Work in this repository
 
-The repository holds the backend (the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it) the shared [design base](../../design/README.md), and the apps in [apps](../../apps). Trip is the first one, on the web. Earlier app prototypes are on the [archive branch](https://github.com/Zhangdroid/tupa/tree/archive).
+The repository holds the backend (the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it), the shared [design base](../../design/README.md), and the apps in [apps](../../apps). Trip is the first one, on the web and iPhone. Earlier app prototypes are on the [archive branch](https://github.com/Zhangdroid/tupa/tree/archive).
 
 ![Apps connect through the HTTP API or SDK, AI agents through MCP and guests by invitation. Tupa checks every request before it reaches records, files, search and sync. On the other side are the database (SQLite or D1), file storage (disk, R2 or S3) and optional AI models.](../architecture.svg)
 
@@ -11,7 +11,9 @@ server/         The service: HTTP API, sync, permissions, search, AI, storage
 packages/
   schemas/      Record types and validation shared by the server and every client
   sdk/          TypeScript client, including the offline SQLite replica
-  app-web/      What every web app needs: offline records, languages, settings and forms
+  app-web/      What every web app needs: offline records, sign-in, languages, settings and forms
+  app-apple/    Offline records and sync for iPhone apps, as a Swift package
+  messages/     Texts that every app shares, read by the web and by iPhone apps
   account/      The sign-in that every web app shares
   account-apple/  The same for iPhone and iPad, as a Swift package
 scripts/        Commands to set up, run, back up and verify an installation
@@ -68,6 +70,7 @@ Every change gets the format, lint and type check. Backend tests skip changes th
 
 Deploying to a remote host is a separate [operator action](../operate/setup.md#cloudflare).
 
+- Make an app with screens: [new app guide](new-app.md)
 - Add a record type, storage service, AI model or host: [extension guide](extensions.md)
 - Build a client: [app starter](app-kit.md) and [Trip example](trip.md)
 - Decisions and working rules for contributors and agents: [AGENTS.md](../../AGENTS.md)
