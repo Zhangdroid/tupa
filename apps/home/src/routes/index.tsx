@@ -1,10 +1,11 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { isDemo } from '@tupa/account/demo';
 import { AccountAvatar, Brand, SignInScreen, useAccount } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
-import { AsyncButton, Button, Card, Ground, Icon, PageSwitch, Sheet } from '@tupa/controls';
+import { AsyncButton, Button, Card, Ground, Icon, Niche, PageSwitch, Sheet } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
 import { useEffect, useState } from 'react';
+import { dataMessages } from '../data/messages';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
 import { PairingCode } from '../pairing';
@@ -79,6 +80,7 @@ let lastApps: InstalledApp[] | null = null;
 const Apps = ({ name }: { name: string }) => {
   const text = useMessages();
   const language = useLanguage();
+  const data = dataMessages(language);
   const navigate = useNavigate();
   const [apps, setApps] = useState(lastApps);
   const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
@@ -134,6 +136,17 @@ const Apps = ({ name }: { name: string }) => {
               <h2 className="t-heading">{text.noApps}</h2>
               <p>{text.noAppsHint}</p>
             </div>
+          )}
+          {/* The demo has no server that could answer. */}
+          {apps && !isDemo && (
+            <Link to="/data">
+              <Card>
+                <Niche icon="arch" lit className="th-data-door" />
+                <h2 className="t-heading">{data.entrance}</h2>
+                <p>{data.entranceHint}</p>
+                <Icon name="down" />
+              </Card>
+            </Link>
           )}
         </section>
       </main>

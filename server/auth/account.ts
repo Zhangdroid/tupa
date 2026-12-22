@@ -8,6 +8,7 @@ import { authorizationRoutes } from './authorizations';
 import { proposalManagement } from './proposals';
 import { privateReferences } from './references';
 import { ownerDirectory } from '../records/directory';
+import { inventoryRoutes } from '../records/inventory';
 import { projectionManagement } from '../projections/access';
 import { accessAuditRoutes } from './access-audit';
 import { appGrantRoutes } from './app-grants';
@@ -136,6 +137,7 @@ export function accountRoutes(app: CloudApp, platform: Platform) {
   me.use('*', (c, next) => (c.req.path === '/v1/me/photo' ? photoBodyLimit : smallBody)(c, next));
 
   ownerDirectory(me, platform.db);
+  inventoryRoutes(me, platform);
   me.get('/app-manifests', (c) => c.json(builtinAppManifests()));
   appManagement(me, platform);
   connectionApprovals(me, platform);

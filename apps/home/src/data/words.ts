@@ -1,0 +1,120 @@
+import { useLanguage } from '../preferences';
+import { useRegion } from '@tupa/account/react';
+import type { CloudRecord } from '@tupa/schemas';
+import { dateFormat, numberFormat } from '@tupa/schemas/formats';
+import { useMemo } from 'react';
+import { readable, titleOf, type Fact } from './facts';
+import type { Kind } from './kinds';
+import { dataMessages, wordsFor } from './messages';
+import type { Reader } from './readers';
+
+export interface InstalledApp {
+  path: string;
+  name: string;
+  names?: Record<string, string>;
+}
+
+const day = 24 * 60 * 60 * 1000;
+const steps = [
+  ['minute', 60_000, 60],
+  ['hour', 60 * 60_000, 24],
+  ['day', day, 30],
+] as const;
+
+/** Everything on these pages that is written: names, days, sizes and amounts. */
+export function useWords(apps: readonly InstalledApp[]) {
+  const language = useLanguage();
+  const region = useRegion(language);
+  return useMemo(() => {
+    const text = dataMessages(language);
+    const common = wordsFor(language);
+    const word = (name: string) => common[name] ?? readable(name);
+    const month = language.startsWith('zh') ? 'long' : 'short';
+    const appName = (id: string) => {
+      const app = apps.find(({ path }) => `app.${path}` === id || `tupa.${path}` === id);
+      return app ? (app.names?.[language] ?? app.name) : readable(id.split('.').at(-1)!);
+    };
+    const date = (at: string | number) => {
+      const value = new Date(at);
+      const thisYear = value.getFullYear() === new Date().getFullYear();
+      return dateFormat(region, {
+        month,
+        day: 'numeric',
+        ...(thisYear ? {} : { year: 'numeric' }),
+      }).format(value);
+    };
+    const moment = (at: string | number) =>
+      dateFormat(region, {
+        year: 'numeric',
+        month,
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      }).format(new Date(at));
+    const typeName = (type: string) => word(type.split('.').at(-1)!);
+    const plainDay = (value: string) =>
+      dateFormat(region, { year: 'numeric', month, day: 'numeric', timeZone: 'UTC' }).format(
+        new Date(value),
+      );
+    return {
+      text,
+      language,
+      word,
+      date,
+      moment,
+      appName,
+      typeName,
+      kind: ({ id }: Pick<Kind, 'id'>) =>
+        id.startsWith('app:') ? appName(id.slice(4)) : text.kind[id as keyof typeof text.kind],
+      /** What a person calls it, or what it is when it has no name. */
+      title: (record: CloudRecord) => titleOf(record) ?? typeName(record.type),
+      ago(at: number) {
+        const passed = Math.max(0, Date.now() - at);
+        if (passed < 60_000) return text.justNow;
+        const relative = new Intl.RelativeTimeFormat(region, { numeric: 'auto' });
+        const step = steps.find(([, size, count]) => passed < size * count);
+        return step ? relative.format(-Math.floor(passed / step[1]), step[0]) : plainDate(at);
+      },
+      bytes(count: number) {
+        const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
+        const step = count < 1000 ? 0 : Math.min(4, Math.floor(Math.log10(count) / 3));
+        const value = count / 1000 ** step;
+        return numberFormat(region, {
+          style: 'unit',
+          unit: units[step]!,
+          unitDisplay: step ? 'short' : 'long',
+          maximumFractionDigits: value < 10 && step ? 1 : 0,
+        }).format(value);
+      },
+      reader: ({ name, kind, id }: Reader) =>
+        kind === 'token'
+          ? text.token
+          : kind === 'link'
+            ? text.link
+            : name === undefined || name === id
+              ? appName(id)
+              : name,
+      /** `Itinerary, place` for a field inside another. Wrappers for a version say nothing. */
+      field: ({ path }: Fact) => word(path.at(-1)!),
+      value({ path, value }: Fact, currency?: string) {
+        if (typeof value === 'boolean') return value ? text.yes : text.no;
+        if (typeof value === 'number') {
+          if (/minor$/i.test(path.at(-1)!) && currency) {
+            const format = numberFormat(region, { style: 'currency', currency });
+            const { maximumFractionDigits = 2 } = format.resolvedOptions();
+            return format.format(value / 10 ** maximumFractionDigits);
+          }
+          return numberFormat(region, { maximumFractionDigits: 6 }).format(value);
+        }
+        if (path.at(-1) === 'mime') return value.split('/').at(-1)!.toUpperCase();
+        if (/^\d{4}-\d\d-\d\d$/.test(value)) return plainDay(value);
+        if (/^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$/.test(value)) return moment(value);
+        return value;
+      },
+    };
+    function plainDate(at: number) {
+      return dateFormat(region, { year: 'numeric', month, day: 'numeric' }).format(new Date(at));
+    }
+  }, [apps, language, region]);
+}
+export type Words = ReturnType<typeof useWords>;
