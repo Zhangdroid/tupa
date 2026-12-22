@@ -1,14 +1,16 @@
-import { Icon } from '@tupa/controls';
+import { Niche } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
 import { useCopy } from '../content';
 import { HostStage } from '../scene/host-stage';
-import offline from '../models/phone.webp';
-import open from '../models/padlock.webp';
-import packed from '../models/suitcase.webp';
 import { Lines } from './Lines';
+import { FilmThing, Suitcase } from './Things';
 
 const ICONS = ['computer', 'nas', 'server', 'cloud'] as const;
-const PICTURES = [packed, offline, open];
+const THINGS = [
+  <Suitcase key="suitcase" />,
+  <FilmThing key="phone" name="phone" />,
+  <FilmThing key="padlock" name="padlock" />,
+];
 
 export const Hosts = () => {
   const { hosts } = useCopy();
@@ -29,10 +31,10 @@ export const Hosts = () => {
     <section className="wide" id="home">
       <div className="hosts">
         <div>
-          <h2>
+          <h2 className="t-title">
             <Lines of={hosts.title} />
           </h2>
-          <p className="lead">{hosts.lead}</p>
+          <p className="t-lead">{hosts.lead}</p>
           <div className="places" role="radiogroup" aria-label={hosts.label}>
             {hosts.places.map(({ name, note }, i) => (
               <label key={name} data-on={i === host || undefined}>
@@ -45,7 +47,7 @@ export const Hosts = () => {
                     stage.current?.show(i);
                   }}
                 />
-                <Icon name={ICONS[i]!} />
+                <Niche icon={ICONS[i]!} lit={i === host} />
                 <span>
                   <b>{name}</b>
                   <span className="fold">
@@ -77,8 +79,8 @@ export const Hosts = () => {
       <ul className="facts">
         {hosts.facts.map(({ title, text }, i) => (
           <li key={title}>
-            <img src={PICTURES[i]} alt="" width="880" height="720" loading="lazy" />
-            <h3>{title}</h3>
+            {THINGS[i]}
+            <h3 className="t-heading">{title}</h3>
             <p>{text}</p>
           </li>
         ))}

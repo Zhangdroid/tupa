@@ -1,4 +1,4 @@
-import { addScene, AsyncButton, Icon, type Scene } from '@tupa/controls';
+import { addScene, AsyncButton, Icon, Niche, type Scene, Trail } from '@tupa/controls';
 import { useEffect, useRef } from 'react';
 import { useCopy } from '../content';
 import { HostStage } from '../scene/host-stage';
@@ -52,10 +52,10 @@ export const Start = ({
       <section className="wide" id="start">
         <div className="start">
           <div>
-            <h2>
+            <h2 className="t-title">
               <Lines of={start.title} />
             </h2>
-            <p className="lead">{start.lead}</p>
+            <p className="t-lead">{start.lead}</p>
             <article className="letter">
               <header>
                 <span>{start.to}</span>
@@ -84,15 +84,16 @@ export const Start = ({
             onPointerLeave={() => stage.current?.lean(0)}
           />
         </div>
-        <ol className="steps">
+        <Trail className="steps">
           {start.steps.map(({ title, text }, i) => (
             <li key={title}>
-              <Icon name={STEPS[i]!} />
-              <h3>{title}</h3>
+              {/* The light is on where you begin. */}
+              <Niche icon={STEPS[i]!} lit={i === 0} />
+              <h3 className="t-heading">{title}</h3>
               <p>{text}</p>
             </li>
           ))}
-        </ol>
+        </Trail>
       </section>
       <footer ref={ground}>
         <div className="wide">

@@ -94,10 +94,10 @@ export const Apps = () => {
   return (
     <section className="apps" id="apps" ref={panel}>
       <div className="apps-head">
-        <h2>
+        <h2 className="t-title">
           <Lines of={apps.title} />
         </h2>
-        <p className="lead">{apps.lead}</p>
+        <p className="t-lead">{apps.lead}</p>
       </div>
       {/* The canvas draws the windows and their names. The list is for screen readers. */}
       <div className="wall" ref={wall} role="group" aria-label={apps.wall} tabIndex={0}>

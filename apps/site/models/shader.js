@@ -184,7 +184,7 @@ void main(){
   if(part==1){ o=vec4(0.); return; }
   if(floorAt>50.){ o=vec4(0.); return; }
   vec3 p=ro+rd*floorAt; p.y+=.003; if(model==3) own=p.x>0.?3.:2.; float edge=smoothstep(2.0,.8,length(p.xz*vec2(.86,1.05))); vec2 side=1.-abs(at*2.-1.); edge*=smoothstep(0.,.16,side.x)*smoothstep(0.,.08,side.y); if(edge<=0.){ o=vec4(0.); return; }
-  float sh=shadow(p,l,.16), ao=open(p,vec3(0.,1.,0.),.42), dark=(1.-sh)*.34+(1.-ao)*.42, beam=0.;
+  float sh=shadow(p,l,.16); if(model==3) own=-2.; float ao=open(p,vec3(0.,1.,0.),.42), dark=(1.-sh)*.34+(1.-ao)*.42, beam=0.;
   vec4 d=model==0?vec4(0.,.29,.185,.9):model==2?vec4(0.,.225,.135,.8):vec4(-.24,.07,.24,.40); if(model<3){ float z=p.z-d.y, wide=d.z*(.92+max(z,0.)*1.15); beam=d.w*smoothstep(-.06,.05,z)*exp(-max(z,0.)*2.7)*smoothstep(wide*1.35,wide*.45,abs(p.x-d.x)); }
   beam*=lamp_()*(1.-2.2*lift); dark=clamp(dark*edge,0.,.8)*(1.-.75*min(beam,1.)); float warm=clamp(beam*.78*edge,0.,1.); o=vec4(vec3(.040,.040,.032)*dark+vec3(1.,.55,.20)*1.05*warm,dark+warm*(1.-dark));
 }`;

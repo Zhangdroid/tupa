@@ -64,6 +64,12 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
         setScheme(night ? 'dark' : 'light');
       }
     };
+    /* This page is night above and day below for everyone. A frame around it may set its own theme. */
+    const guard = new MutationObserver(() => {
+      const wanted = night ? 'dark' : 'light';
+      if (document.documentElement.dataset.theme !== wanted) setScheme(wanted);
+    });
+    guard.observe(document.documentElement, { attributeFilter: ['data-theme'] });
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onScroll);
@@ -74,6 +80,7 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
     };
     addEventListener('keydown', onKey);
     return () => {
+      guard.disconnect();
       removeEventListener('scroll', onScroll);
       removeEventListener('resize', onScroll);
       removeEventListener('keydown', onKey);
@@ -116,7 +123,7 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
           </p>
           {phase === 1 && (
             <div className="after">
-              <h1>
+              <h1 className="t-display">
                 <Lines of={words.title} />
               </h1>
               <p>{words.lead}</p>
