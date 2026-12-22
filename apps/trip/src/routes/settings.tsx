@@ -3,7 +3,7 @@ import { SettingsPage } from '@tupa/app-web/settings';
 
 export const Route = createFileRoute('/settings')({
   component: () => (
-    <div className="page arrive">
+    <div className="page">
       <SettingsPage />
     </div>
   ),

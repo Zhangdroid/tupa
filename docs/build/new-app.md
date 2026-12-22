@@ -33,6 +33,7 @@ Follow the [design language](../../design/language.md). It is the only place for
 - Mark the text next to a picture with `data-quiet`, so that grains stay away from it.
 - Decoration comes from `Ground`, `Niche` and `Trail` in `@tupa/controls`. Text sizes come from the classes `t-display` to `t-small`.
 - A form asks for as little as possible and guesses the rest. Guesses can be changed.
+- Pages change as described under [Change pages](../../design/README.md#change-pages). Put `data-page` on the words of each screen, and use `useArrival` for content that changes inside one. The picture keeps moving by itself.
 - An empty screen says what belongs there and offers to add it.
 - What scrolls fades out behind the dock. `Dock` does this on both platforms.
 

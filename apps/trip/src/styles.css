@@ -157,9 +157,14 @@ h1 {
   margin: 0 calc(-1 * var(--side));
 }
 .trip-title {
+  /* Stays while the tabs below it change. */
+  view-transition-name: trip-title;
   display: grid;
   gap: 6px;
   margin-bottom: 26px;
+}
+.trip-bar {
+  view-transition-name: trip-bar;
 }
 .trip-view {
   display: grid;

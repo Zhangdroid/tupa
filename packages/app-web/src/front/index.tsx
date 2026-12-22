@@ -1,8 +1,9 @@
 import { PageFooter, SignInScreen } from '@tupa/account/react';
-import { Button, Ground } from '@tupa/controls';
+import { Button, changePage, Ground } from '@tupa/controls';
 import { useLocale, useTranslations, type Language } from '../i18n';
 import type { SceneName } from '@tupa/scenes';
 import { useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { SceneSlot, useSceneSwipe } from '../scene';
 import { useSession } from '../session';
 
@@ -24,8 +25,11 @@ export function Welcome({
   const tSession = useTranslations('session');
   const { app, setDemo } = useSession();
   const scenes = pages.map((one) => one.scene);
-  const [index, setIndex] = useState(0);
-  const [signingIn, setSigningIn] = useState(false);
+  const [{ index, before }, setStep] = useState<{ index: number; before?: number }>({ index: 0 });
+  const setIndex = (next: number) => setStep({ index: next, before: index });
+  const [signingIn, setOwnSigningIn] = useState(false);
+  const setSigningIn = (next: boolean) =>
+    changePage(() => flushSync(() => setOwnSigningIn(next)), next ? 'forward' : 'back');
   const swipe = useSceneSwipe(scenes, index, setIndex);
   const last = index === pages.length - 1;
   const page = pages[index]!;
@@ -48,8 +52,12 @@ export function Welcome({
     <Frame>
       <div className="a-welcome">
         <SceneSlot scene={page.scene} className="a-welcome-scene" {...swipe} />
-        <div className="a-welcome-text" data-quiet>
-          <div key={index} className="arrive">
+        <div className="a-welcome-text" data-quiet data-page>
+          <div
+            key={index}
+            className={before === undefined ? undefined : 'glide'}
+            data-back={before !== undefined && before > index ? '' : undefined}
+          >
             <h1 className="t-display">{page.title}</h1>
             <p>{page.body}</p>
           </div>

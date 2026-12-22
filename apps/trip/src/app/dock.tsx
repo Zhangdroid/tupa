@@ -1,5 +1,5 @@
 import { useMatch, useNavigate, useRouterState } from '@tanstack/react-router';
-import { Dock, type AddItem } from '@tupa/controls';
+import { Dock, pageTransitionTo, type AddItem } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useSnapshot } from '@tupa/app-web/records';
 import { useForms } from '../forms/sheets';
@@ -50,7 +50,13 @@ export function AppDock() {
       if (id === 'idea') open({ kind: 'stop', trip });
       if (id === 'expense') open({ kind: 'expense', trip });
       if (id === 'task')
-        void navigate({ to: '/$tripId', params, search: { view: 'list', add: true } });
+        void navigate({
+          to: '/$tripId',
+          params,
+          search: { view: 'list', add: true },
+          ...(match &&
+            match.search.view !== 'list' && { viewTransition: pageTransitionTo('forward') }),
+        });
     },
   };
 
@@ -66,6 +72,9 @@ export function AppDock() {
             params: match.params,
             search: (before) => ({ day: before.day, view }),
             replace: true,
+            viewTransition: pageTransitionTo(
+              tripViews.indexOf(view) > tripViews.indexOf(match.search.view) ? 'forward' : 'back',
+            ),
           })
         }
         {...(inside ? { add } : {})}
@@ -80,7 +89,9 @@ export function AppDock() {
         { value: '/settings', label: t('settings.title') },
       ]}
       value={path.endsWith('/settings') ? '/settings' : '/'}
-      onValueChange={(to: '/' | '/settings') => void navigate({ to })}
+      onValueChange={(to: '/' | '/settings') =>
+        void navigate({ to, viewTransition: pageTransitionTo('none') })
+      }
       add={add}
       labels={labels}
     />

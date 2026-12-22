@@ -1,9 +1,9 @@
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { Button, Icon, Segmented } from '@tupa/controls';
+import { Button, Icon, pageTransitionTo, Segmented } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useSnapshot } from '@tupa/app-web/records';
 import { useEffect, useMemo } from 'react';
-import { Empty } from '@tupa/app-web/parts';
+import { Empty, useArrival } from '@tupa/app-web/parts';
 import { useFormats } from '../app/format';
 import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import { openingDay, readTrip, type TripView } from '../core/model';
@@ -25,6 +25,9 @@ export function Trip() {
   const { view, day, add } = route.useSearch();
   const navigate = useNavigate();
   const trip = useMemo(() => readTrip(records, tripId), [records, tripId]);
+
+  // Only the page below the title moves from one tab to another.
+  const changedTab = useArrival(view) !== '';
 
   useEffect(() => {
     if (trip) document.title = trip.title;
@@ -59,7 +62,7 @@ export function Trip() {
         <SceneSlot scene={sceneOf(trip.record.payload.scene)} className="trip-scene" />
       </header>
       <div data-quiet>
-        <div className="trip-title">
+        <div className="trip-title" data-page={changedTab ? undefined : ''}>
           <span className="phase">{formats.phase(trip.phase)}</span>
           <h1 className="t-title">{trip.title}</h1>
           <span className="facts">
@@ -68,7 +71,7 @@ export function Trip() {
             ))}
           </span>
         </div>
-        <div className="trip-view arrive" key={view}>
+        <div className="trip-view" key={view} data-page>
           {view === 'plan' && <Plan trip={trip} day={day} />}
           {view === 'ideas' && (
             <Ideas
@@ -98,6 +101,7 @@ function Plan({ trip, day: asked }: { trip: TripView; day: string | undefined })
   const open = useForms();
   const navigate = useNavigate();
   const day = trip.days.some((item) => item.day === asked) ? asked : openingDay(trip);
+  const arrival = useArrival(day);
   const choose = (next: string) =>
     void navigate({
       to: '/$tripId',
@@ -150,7 +154,7 @@ function Plan({ trip, day: asked }: { trip: TripView; day: string | undefined })
         ) : (
           <DayStrip trip={trip} day={day} label={t('days')} onChange={choose} />
         ))}
-      <section key={day} className="day arrive">
+      <section key={day} className={`day ${arrival}`}>
         <header>
           <h2 className="t-heading">{formats.longDay(day)}</h2>
           <p>
@@ -184,6 +188,7 @@ function Plan({ trip, day: asked }: { trip: TripView; day: string | undefined })
                       params: { tripId: trip.record.id },
                       search: { view: 'ideas', day },
                       replace: true,
+                      viewTransition: pageTransitionTo('forward'),
                     }),
                 }
               : {})}

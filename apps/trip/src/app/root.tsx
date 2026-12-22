@@ -1,4 +1,4 @@
-import { Stage } from '@tupa/controls';
+import { PageSwitch, Stage } from '@tupa/controls';
 import { LanguageProvider, useTranslations, type MessageLoaders } from '@tupa/app-web/i18n';
 import { useSnapshot } from '@tupa/app-web/records';
 import { useAppearance } from '@tupa/app-web/settings';
@@ -42,11 +42,17 @@ export function App({ children }: { children: ReactNode }) {
 
 function Frame({ children }: { children: ReactNode }) {
   const { phase } = useSession();
+  const { ready, failed } = useSnapshot();
+  // Screens show only once the first read has finished, so an empty list is never a false one.
+  const page = phase === 'open' ? (failed ? 'failed' : ready ? 'open' : null) : phase;
   return (
     <Stage dock={phase === 'open' && <AppDock />}>
       <SceneCanvas palette={palettes.dusk} />
-      {phase === 'welcome' && <Intro />}
-      {phase === 'open' && <WhenReady>{children}</WhenReady>}
+      <PageSwitch id={page === 'loading' ? null : page}>
+        {page === 'welcome' && <Intro />}
+        {page === 'failed' && <Failed />}
+        {page === 'open' && children}
+      </PageSwitch>
     </Stage>
   );
 }
@@ -65,18 +71,14 @@ function Intro() {
   );
 }
 
-/** Screens show only once the first read has finished, so an empty list is never a false one. */
-function WhenReady({ children }: { children: ReactNode }) {
-  const { ready, failed } = useSnapshot();
+function Failed() {
   const t = useTranslations('session');
-  if (failed)
-    return (
-      <Empty
-        title={t('storage')}
-        body={t('storageBody')}
-        action={t('reload')}
-        onAction={() => location.reload()}
-      />
-    );
-  return ready ? children : null;
+  return (
+    <Empty
+      title={t('storage')}
+      body={t('storageBody')}
+      action={t('reload')}
+      onAction={() => location.reload()}
+    />
+  );
 }
