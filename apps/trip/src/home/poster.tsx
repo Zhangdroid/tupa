@@ -1,0 +1,156 @@
+import { Link } from '@tanstack/react-router';
+import { Icon } from '@tupa/controls';
+import { useTranslations } from '@tupa/app-web/i18n';
+import { Degrees, Living, skyOf } from '@tupa/app-web/moment';
+import { Faces } from '@tupa/app-web/parts';
+import { photoAddress, preparePhoto } from '@tupa/app-web/photo';
+import { useSnapshot } from '@tupa/app-web/records';
+import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
+import { useMemo, useState } from 'react';
+import { useNow } from '../app/clock';
+import { useFormats } from '../app/format';
+import { KindIcon } from '../app/kinds';
+import { kindOf, readTrip, type TripSummary, type TripView } from '../core/model';
+import { deviceZone } from '../core/time';
+import { useTripWeather } from '../trip/greeting';
+import { useShared } from '../trip/shared';
+
+/** A trip as its photo. The one under way, or the nearest, is large and says what comes next. */
+export function Poster({ trip, feature = false }: { trip: TripSummary; feature?: boolean }) {
+  const t = useTranslations();
+  const formats = useFormats();
+  const { photo, scene } = trip.record.payload;
+  const [failed, setFailed] = useState(false);
+  const shown = photo && !failed ? photo : undefined;
+  const shared = useShared(trip.record.id);
+  const names = trip.people.map((person) => person.payload.name);
+  const { startDay, endDay } = trip.details;
+  return (
+    <article
+      className="poster"
+      data-feature={feature || undefined}
+      data-drawn={(feature && !shown) || undefined}
+      {...(!(feature && !shown) && { 'data-theme': 'dark' })}
+      ref={shared.ref}
+      onPointerDown={() => photo && preparePhoto(photo)}
+      onPointerEnter={() => photo && preparePhoto(photo)}
+    >
+      {shown ? (
+        <img
+          className="poster-photo"
+          src={photoAddress(shown, feature ? 1400 : 1000)}
+          alt=""
+          style={{ background: shown.color }}
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        feature && <SceneSlot scene={sceneOf(scene)} className="poster-scene" />
+      )}
+      <Link
+        className="poster-link"
+        to="/$tripId"
+        params={{ tripId: trip.record.id }}
+        search={{ view: 'plan' }}
+        aria-label={trip.title}
+        onClick={shared.onOpen}
+      />
+      <div className="poster-top">
+        <span className="chip">
+          {feature ? (
+            <Moment trip={trip} />
+          ) : (
+            <b>
+              {trip.phase.kind === 'upcoming' && trip.phase.days < 1
+                ? t('common.today')
+                : formats.phase(trip.phase)}
+            </b>
+          )}
+        </span>
+        {names.length > 1 && (
+          <Faces names={names} label={t('trip.people', { count: names.length })} />
+        )}
+      </div>
+      <div className="poster-words">
+        <p>
+          {[
+            startDay && formats.range(startDay, endDay ?? startDay),
+            trip.destinations
+              .map(({ name, detail }) =>
+                trip.destinations.length > 1 || !trip.title.includes(name) ? name : detail,
+              )
+              .filter(Boolean)
+              .join(formats.comma),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        <h2 className={feature ? 't-title' : ''}>{trip.title}</h2>
+        {feature && <Next id={trip.record.id} />}
+      </div>
+    </article>
+  );
+}
+
+/** How far along the trip is, and what the clock and the sky say there. */
+function Moment({ trip }: { trip: TripSummary }) {
+  const formats = useFormats();
+  const now = useNow();
+  const weather = useTripWeather(trip);
+  return (
+    <>
+      <b>{formats.phase(trip.phase)}</b>
+      {trip.timeZone !== deviceZone() && (
+        <span className="t-num">{formats.clock(new Date(now).toISOString(), trip.timeZone)}</span>
+      )}
+      {weather && (
+        <span>
+          <Degrees celsius={weather.now.temperature} />{' '}
+          <Living {...skyOf(weather.now.condition, weather.now.daylight)} />
+        </span>
+      )}
+    </>
+  );
+}
+
+/** What comes next answers most questions without opening the trip. */
+function Next({ id }: { id: string }) {
+  const { records } = useSnapshot();
+  const trip = useMemo(() => readTrip(records, id), [records, id]);
+  if (!trip?.next) return null;
+  return <NextPlan trip={trip} />;
+}
+
+export function NextPlan({ trip }: { trip: TripView }) {
+  const t = useTranslations('trip');
+  const formats = useFormats();
+  const now = useNow();
+  const next = trip.next!;
+  const { payload } = next.record;
+  const on = Date.parse(payload.start) <= now;
+  const day = formats.relativeDay(next.day, trip.timeZone);
+  return (
+    <Link
+      to="/$tripId"
+      params={{ tripId: trip.record.id }}
+      search={{ view: 'plan', day: next.day }}
+      className="next"
+    >
+      <span className="stop-mark">
+        <KindIcon kind={kindOf(payload.itineraryV1.kind)} />
+      </span>
+      <span>
+        <small>
+          {on ? t('nowOn') : t(trip.phase.kind === 'upcoming' ? 'firstPlan' : 'upNext')}
+        </small>
+        <b>{payload.title}</b>
+      </span>
+      <span>
+        {(day || trip.phase.kind !== 'now') && <small>{day ?? formats.day(next.day)}</small>}
+        <time className="t-num" dateTime={payload.start}>
+          {formats.start(next.record)}
+        </time>
+      </span>
+      <Icon name="right" />
+    </Link>
+  );
+}

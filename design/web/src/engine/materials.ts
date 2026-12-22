@@ -101,7 +101,7 @@ export const materials = {
   /** Cards: matte, no edge line, separated by a soft shadow. */
   panel: (): Material => ({
     tint: onPhoto
-      ? scheme([0.972, 0.968, 0.948, 0.8], [0.1, 0.125, 0.118, 0.8])
+      ? scheme([0.972, 0.968, 0.948, 0.92], [0.1, 0.125, 0.118, 0.84])
       : scheme([0.972, 0.968, 0.948, 0.68], [1, 1, 1, 0.06]),
     frost: 3,
     bz: 10,

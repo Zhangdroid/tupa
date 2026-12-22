@@ -1,4 +1,6 @@
 import { createContext, use, useCallback, useState, type ReactNode } from 'react';
+import { SettingsSheet } from '@tupa/app-web/settings';
+import { WorldCredits } from '@tupa/app-web/world';
 import type { IdeaRecord, PurchaseRecord, Stop, StopRecord, TripView } from '../core/model';
 import { ExpenseForm } from './expense-form';
 import { StopForm } from './stop-form';
@@ -6,6 +8,7 @@ import { StopSheet } from './stop-sheet';
 import { TripForm } from './trip-form';
 
 export type FormRequest =
+  | { kind: 'settings' }
   | { kind: 'trip'; trip?: TripView }
   | { kind: 'stop'; trip: TripView; day?: string | undefined; stop?: StopRecord; idea?: IdeaRecord }
   | { kind: 'view'; trip: TripView; view: Stop }
@@ -27,6 +30,11 @@ export function FormsProvider({ children }: { children: ReactNode }) {
   return (
     <Context value={show}>
       {children}
+      {sheet && current.request.kind === 'settings' && (
+        <SettingsSheet {...sheet}>
+          <WorldCredits />
+        </SettingsSheet>
+      )}
       {sheet && current.request.kind === 'trip' && (
         <TripForm key={current.key} {...sheet} {...current.request} />
       )}

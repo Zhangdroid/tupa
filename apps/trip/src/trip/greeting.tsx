@@ -6,15 +6,15 @@ import { useMemo, useState } from 'react';
 import { useNow } from '../app/clock';
 import { useFormats } from '../app/format';
 import { brief, whereabouts } from '../core/brief';
-import type { Stop, TripView } from '../core/model';
+import type { Stop, TripSummary, TripView } from '../core/model';
 import { sampleWeather } from '../core/samples';
 import { deviceZone, today } from '../core/time';
 
 /** The weather where this trip is about to be, or where the person is during it. */
-export function useTripWeather(trip: TripView) {
+export function useTripWeather(trip: TripSummary | TripView) {
   const { demo } = useSession();
   const now = useNow();
-  const here = whereabouts(trip, new Date(now)) ?? trip.destinations[0];
+  const here = ('days' in trip && whereabouts(trip, new Date(now))) || trip.destinations[0];
   const found = useWeather(here);
   // Samples look nothing up. Their weather is made up, like the rest of them.
   return demo ? sampleWeather(here?.country, new Date(now)) : found;

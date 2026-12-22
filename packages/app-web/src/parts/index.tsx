@@ -46,3 +46,27 @@ export function SyncNote() {
     </p>
   );
 }
+
+/** One person, by the first letter of their name. The tint tells people apart. */
+export function Face({ name, index = 0 }: { name: string; index?: number }) {
+  return (
+    <span className="a-face" data-tint={index % 5} aria-hidden="true">
+      {Array.from(name.trim())[0]?.toLocaleUpperCase() ?? '?'}
+    </span>
+  );
+}
+
+/** The people of something, overlapping in one row. The label says it to a screen reader. */
+export function Faces({ names, label }: { names: readonly string[]; label: string }) {
+  const shown = names.length > 4 ? names.slice(0, 3) : names;
+  return (
+    <span className="a-faces" role="img" aria-label={label}>
+      {shown.map((name, index) => (
+        <Face key={index} name={name} index={index} />
+      ))}
+      {names.length > shown.length && (
+        <span className="a-face">+{names.length - shown.length}</span>
+      )}
+    </span>
+  );
+}

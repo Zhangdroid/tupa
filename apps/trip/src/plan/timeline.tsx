@@ -6,12 +6,16 @@ import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
 import { kindOf, type Stop } from '../core/model';
 import { today } from '../core/time';
+import { Journey } from './journey';
 
 /**
  * A free hour takes up visible room, so the rhythm of a day can be read without reading the times.
  * The scale flattens out: a free afternoon should feel open without needing a long scroll.
  */
-const roomFor = (minutes: number) => Math.round(10 + 11 * Math.log2(1 + Math.max(0, minutes) / 15));
+const roomFor = (minutes: number) => Math.round(8 + 7 * Math.log2(1 + Math.max(0, minutes) / 30));
+
+const isJourney = (stop: Stop) =>
+  ['flight', 'train'].includes(kindOf(stop.record.payload.itineraryV1.kind));
 
 export function Timeline({
   stops,
@@ -37,7 +41,7 @@ export function Timeline({
   const nowBefore = isToday ? timed.findIndex((stop) => startOf(stop) > now) : -1;
 
   return (
-    <ol className="timeline" data-wide={formats.halfDays || undefined}>
+    <ol className="timeline">
       {timed.map((stop, index) => {
         const { record } = stop;
         const { payload } = record;
@@ -49,7 +53,12 @@ export function Timeline({
         return (
           <li key={record.id} data-past={past || undefined} data-during={during || undefined}>
             {(previous || nowBefore === index) && (
-              <div className="timeline-gap" style={{ height: roomFor(free) }}>
+              <div
+                className="timeline-gap"
+                style={{
+                  height: Math.max(roomFor(free), nowBefore === index ? 34 : free >= 90 ? 32 : 0),
+                }}
+              >
                 {nowBefore === index ? (
                   <span className="timeline-now">
                     {formats.clock(new Date(now).toISOString(), timeZone)}
@@ -59,42 +68,39 @@ export function Timeline({
                 )}
               </div>
             )}
-            <button type="button" className="stop" onClick={() => onOpen(stop)}>
-              <time className="t-num" dateTime={payload.start}>
-                {formats.start(record)}
-              </time>
-              <span className="stop-mark">
-                <KindIcon kind={kindOf(payload.itineraryV1.kind)} />
-              </span>
-              <span className="stop-text">
-                <b>{payload.title}</b>
-                <small>
-                  {[
-                    payload.itineraryV1.number,
-                    payload.itineraryV1.place,
-                    end &&
-                      (stop.endDay && stop.endDay !== stop.day
-                        ? t('nextDay', { time: end })
-                        : t('until', { time: end })),
-                  ]
-                    .filter(Boolean)
-                    .join('　')}
-                </small>
-                <Status of={payload.itineraryV1.status} />
-                {payload.itineraryV1.notes && <em>{payload.itineraryV1.notes}</em>}
-              </span>
-            </button>
+            {isJourney(stop) ? (
+              <Journey stop={stop} onOpen={() => onOpen(stop)} />
+            ) : (
+              <button type="button" className="stop" onClick={() => onOpen(stop)}>
+                <span className="stop-mark">
+                  <KindIcon kind={kindOf(payload.itineraryV1.kind)} />
+                </span>
+                <span className="stop-text">
+                  <small className="stop-time t-num">
+                    {end && stop.endDay === stop.day
+                      ? `${formats.start(record)} – ${end}`
+                      : formats.start(record)}
+                    <Status of={payload.itineraryV1.status} />
+                  </small>
+                  <b>{payload.title}</b>
+                  {payload.itineraryV1.place && payload.itineraryV1.place !== payload.title && (
+                    <small>{payload.itineraryV1.place}</small>
+                  )}
+                  {payload.itineraryV1.notes && <em>{payload.itineraryV1.notes}</em>}
+                </span>
+              </button>
+            )}
           </li>
         );
       })}
       {open.map((stop) => (
         <li key={stop.record.id} data-open>
           <button type="button" className="stop" onClick={() => onOpen(stop)}>
-            <time>{t('anytime')}</time>
             <span className="stop-mark">
               <KindIcon kind={kindOf(stop.record.payload.itineraryV1.kind)} />
             </span>
             <span className="stop-text">
+              <small className="stop-time">{t('anytime')}</small>
               <b>{stop.record.payload.title}</b>
               <small>{stop.record.payload.itineraryV1.place}</small>
             </span>

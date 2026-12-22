@@ -1,18 +1,48 @@
-import { AccessSection, AccountSection } from '@tupa/account/react';
-import { Button, Card, Menu, Segmented, setScheme, type Scheme } from '@tupa/controls';
+import { AccessSection, AccountSection, useAccount } from '@tupa/account/react';
+import { Button, Card, Menu, Segmented, setScheme, Sheet, type Scheme } from '@tupa/controls';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 import { languageNames, languages, useLanguageChoice, type Language } from '../i18n';
+import { Face } from '../parts';
 import { useRecords, useSnapshot } from '../records';
 import { useSession } from '../session';
 
-/** The settings screen every app shares: account, language, colors and sync. Children come first. */
-export function SettingsPage({ children }: { children?: ReactNode }) {
+/** The person, at the top right of the first screen of every app. It opens the settings. */
+export function Avatar({ onClick }: { onClick: () => void }) {
+  const t = useTranslations('settings');
+  const { state } = useAccount();
+  const user = state.status === 'signed-in' ? state.user : undefined;
+  return (
+    <button type="button" className="a-avatar" aria-label={t('title')} onClick={onClick}>
+      <Face name={user?.name || user?.email || t('me')} />
+    </button>
+  );
+}
+
+/** Settings open over the screen a person is on, so there is nothing to find the way back from. */
+export function SettingsSheet({
+  open,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  children?: ReactNode;
+}) {
+  const t = useTranslations('settings');
+  return (
+    <Sheet open={open} onOpenChange={(next) => !next && onClose()} title={t('title')}>
+      <Settings>{children}</Settings>
+    </Sheet>
+  );
+}
+
+/** What every app has settings for: account, language, colors and sync. Children come first. */
+function Settings({ children }: { children?: ReactNode }) {
   const t = useTranslations();
   const { demo, setDemo } = useSession();
   return (
-    <div className="a-settings" data-page>
-      <h1 className="t-title">{t('settings.title')}</h1>
+    <div className="a-settings">
       {children}
       {demo ? (
         <SettingsSection>

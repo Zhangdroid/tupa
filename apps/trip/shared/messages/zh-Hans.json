@@ -24,7 +24,9 @@
     "now": "正在进行",
     "nothingNext": "今天没有别的安排了",
     "open": "打开旅程",
-    "page": "第 {at} 段，共 {of} 段"
+    "page": "第 {at} 段，共 {of} 段",
+    "upcoming": "接下来",
+    "there": "当地 {time}"
   },
   "phase": {
     "undated": "日期待定",
@@ -59,7 +61,20 @@
     "edit": "编辑旅程",
     "staying": "今晚住 {title}",
     "leaving": "今天离开 {title}",
-    "days": "哪一天"
+    "days": "哪一天",
+    "upNext": "下一站",
+    "nowOn": "正在进行",
+    "firstPlan": "第一站",
+    "addPlan": "添加计划",
+    "todayDay": "今天，第 {day} 天",
+    "spent": "已花 {amount}",
+    "noExpenses": "还没有花费",
+    "noIdeas": "把想去的先放这里",
+    "noTasks": "出发前要办的事",
+    "tasksDone": "都办好了",
+    "booked": "已订",
+    "seat": "座位 {seat}",
+    "backToPlan": "回到行程"
   },
   "ideas": {
     "empty": "想去的，先放这里",

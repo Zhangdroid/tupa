@@ -39,7 +39,8 @@
     "system": "Auto",
     "light": "Light",
     "dark": "Dark",
-    "sync": "Sync"
+    "sync": "Sync",
+    "me": "Me"
   },
   "front": {
     "next": "Continue",
@@ -58,7 +59,8 @@
   "photo": {
     "credit": "Photo by <person>{author}</person> on <site>{source}</site>",
     "number": "Photo {number}",
-    "drawing": "Drawing"
+    "drawing": "Drawing",
+    "credits": "Photos by <authors></authors> on Unsplash"
   },
   "world": {
     "credit": "Cities from <places>GeoNames</places> and weather from <weather>Open-Meteo</weather>, both under <license>CC BY 4.0</license>."

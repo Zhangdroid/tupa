@@ -15,6 +15,8 @@ export function useFormats() {
     const month = locale.startsWith('zh') ? 'long' : 'short';
     const short = dates({ month, day: 'numeric' });
     const long = dates({ month: 'long', day: 'numeric', weekday: 'long' });
+    const weekdayLong = dates({ weekday: 'long' });
+    const monthOnly = dates({ month: 'long' });
     const weekday = dates({ weekday: 'short' });
     const at = (day: string) => new Date(day);
     const clocks = new Map<string, Intl.DateTimeFormat>();
@@ -36,6 +38,8 @@ export function useFormats() {
     return {
       day: (day: string) => short.format(at(day)),
       longDay: (day: string) => long.format(at(day)),
+      weekdayLong: (day: string) => weekdayLong.format(at(day)),
+      month: (day: string) => monthOnly.format(at(day)),
       weekday: (day: string) => weekday.format(at(day)),
       /** Leaves the year out while it is this one. */
       range(from: string, to: string) {
@@ -68,10 +72,9 @@ export function useFormats() {
         return t('trip.hoursMinutes', { hours, minutes: rest });
       },
       clock,
+      comma: locale.startsWith('zh') ? '、' : ', ',
       /** A time of a day without a place, such as '14:00'. */
       time: (time: string) => clock(`2000-01-01T${time}:00Z`, 'UTC'),
-      /** 2:30 PM needs more room in a column than 14:30. */
-      halfDays: /[^\d:. ]/.test(clock('2000-01-01T14:00:00Z', 'UTC')),
       start: ({ payload }: StopRecord) => clock(payload.start, payload.itineraryV1.timeZone),
       end: ({ payload }: StopRecord) =>
         payload.end &&
@@ -84,7 +87,7 @@ export function useFormats() {
         // The name of the trip often says it already.
         const told = names.length === 1 && trip.title.includes(names[0]!);
         return [
-          !told && names.join(locale.startsWith('zh') ? '、' : ', '),
+          !told && names.join(this.comma),
           startDay && this.range(startDay, endDay ?? startDay),
           trip.people.length > 1 && t('trip.people', { count: trip.people.length }),
         ].filter((fact): fact is string => Boolean(fact));

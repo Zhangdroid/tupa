@@ -75,6 +75,26 @@ interface Shown {
 }
 const loaded = new Map<string, Shown>();
 
+const coming = new Map<string, Promise<Shown>>();
+/** Loads the photo of a page that someone is about to open, or takes the one that is ready. */
+function shownPhoto(photo: WorldPhoto) {
+  const known = loaded.get(photo.id);
+  if (known) return Promise.resolve(known);
+  const running = coming.get(photo.id);
+  if (running) return running;
+  const next = load(photo).then((picture) => {
+    const shown = { photo, picture, strength: shadeStrength(brightness(picture)) };
+    loaded.set(photo.id, shown);
+    // Each one takes a few megabytes.
+    if (loaded.size > 6) loaded.delete(loaded.keys().next().value!);
+    return shown;
+  });
+  coming.set(photo.id, next);
+  void next.catch(() => {}).finally(() => coming.delete(photo.id));
+  return next;
+}
+export const preparePhoto = (photo: WorldPhoto) => void shownPhoto(photo).catch(() => {});
+
 /** Keeps the photo behind the page. Put it around the `Stage`. */
 export function PhotoProvider({ children }: { children: ReactNode }) {
   const [claims, setClaims] = useState<Claim[]>([]);
@@ -89,18 +109,11 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
   const wanted = photo && !missing.has(photo.id) ? photo : undefined;
 
   useEffect(() => {
-    if (!wanted) return;
-    const known = loaded.get(wanted.id);
-    if (known) return setShown(known);
+    // Another page starts with its own photo, not with the one of the page before.
+    if (!wanted) return setShown(undefined);
     let current = true;
-    load(wanted).then(
-      (picture) => {
-        const next = { photo: wanted, picture, strength: shadeStrength(brightness(picture)) };
-        loaded.set(wanted.id, next);
-        // Each one takes a few megabytes.
-        if (loaded.size > 6) loaded.delete(loaded.keys().next().value!);
-        if (current) setShown(next);
-      },
+    shownPhoto(wanted).then(
+      (next) => current && setShown(next),
       () => current && setMissing((all) => new Set(all).add(wanted.id)),
     );
     return () => {
@@ -140,13 +153,14 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
   }, [covered, claims]);
 
   const value = useMemo<Photos>(() => ({ claim, missing }), [claim, missing]);
+  // A photo that is ready shows in the first frame. While another one loads, the last one stays.
+  const current = wanted && (loaded.get(wanted.id) ?? shown);
   const stage = useMemo(
     () => ({
-      // While another photo loads, the last one stays.
-      photo: (wanted && shown?.picture) ?? null,
-      shade: shown && { from, strength: shown.strength },
+      photo: current?.picture ?? null,
+      shade: current && { from, strength: current.strength },
     }),
-    [wanted, shown, from],
+    [current, from],
   );
   return (
     <Context value={value}>

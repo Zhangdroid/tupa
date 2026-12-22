@@ -24,7 +24,9 @@
     "now": "Now",
     "nothingNext": "Nothing else planned today",
     "open": "Open trip",
-    "page": "Trip {at} of {of}"
+    "page": "Trip {at} of {of}",
+    "upcoming": "Coming up",
+    "there": "{time} there"
   },
   "phase": {
     "undated": "No dates yet",
@@ -59,7 +61,20 @@
     "edit": "Edit trip",
     "staying": "Tonight at {title}",
     "leaving": "Checking out of {title}",
-    "days": "Day"
+    "days": "Day",
+    "upNext": "Up next",
+    "nowOn": "On now",
+    "firstPlan": "First up",
+    "addPlan": "Add a plan",
+    "todayDay": "Today, day {day}",
+    "spent": "{amount} spent",
+    "noExpenses": "Nothing spent yet",
+    "noIdeas": "Keep the maybes here",
+    "noTasks": "What to do before you go",
+    "tasksDone": "All done",
+    "booked": "Booked",
+    "seat": "Seat {seat}",
+    "backToPlan": "Back to the plan"
   },
   "ideas": {
     "empty": "Keep the maybes here",

@@ -121,6 +121,17 @@ function byZone(records: readonly CloudRecord[]) {
   return Map.groupBy(records, (record) => record.zoneId);
 }
 
+/** "Kyoto to Nara" or "PVG → HND" names both ends of a journey, in the title or in the place. */
+export function endsOf({ title, itineraryV1: { place } }: StopRecord['payload']) {
+  for (const text of [place, title]) {
+    const ends = text?.split(/\s*[→➔]\s*|\s+to\s+|\s*(?:到|至|开往|飞往)\s*/) ?? [];
+    if (ends.length === 2 && ends[0] && ends[1]) return [ends[0], ends[1]] as const;
+  }
+  // "To Nara" from a station says as much.
+  const to = /^(?:to\s+|去|到|往)(.+)/i.exec(title)?.[1];
+  return place && to ? ([place, to] as const) : ([title] as const);
+}
+
 const rank = { now: 0, upcoming: 1, undated: 2, past: 3 };
 
 /** Current trip first, then the nearest one ahead, then those without dates, then the most recent. */

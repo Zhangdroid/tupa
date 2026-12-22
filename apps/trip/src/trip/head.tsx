@@ -6,22 +6,20 @@ import type { ReactNode } from 'react';
 export function Head({
   photo,
   title,
-  className = '',
+  credit = true,
   children,
 }: {
   photo: WorldPhoto | undefined;
   title: ReactNode;
-  className?: string;
+  /** Whether the photographer is named here. */
+  credit?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <div
-      className={`head ${className}`}
-      {...(photo && { 'data-theme': 'dark', 'data-on-photo': '' })}
-    >
+    <div className="head" {...(photo && { 'data-theme': 'dark', 'data-on-photo': '' })}>
       {title}
       {children}
-      {photo && <PhotoCredit photo={photo} />}
+      {credit && photo && <PhotoCredit photo={photo} />}
     </div>
   );
 }

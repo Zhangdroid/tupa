@@ -21,20 +21,6 @@ h1 {
   text-wrap: balance;
 }
 
-.home-scene {
-  position: relative;
-  touch-action: pan-y;
-  cursor: grab;
-}
-.home-scene:active {
-  cursor: grabbing;
-}
-
-.phase {
-  font-size: 15px;
-  font-weight: 620;
-  color: var(--t-muted);
-}
 .facts {
   color: var(--t-muted);
 }
@@ -96,72 +82,228 @@ h1 {
 
 /* Home */
 .home {
-  max-width: 1240px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 0 var(--side) var(--dock-room);
+  padding: calc(22px + env(safe-area-inset-top)) var(--side) var(--dock-room);
 }
-.home[data-photo] {
-  touch-action: pan-y;
+.mast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
 }
-/* The words end where the first screen does, with the first trips just in sight. */
-.home[data-photo] .home-text {
-  min-height: calc(100svh - 236px);
-  align-content: end;
+.mast p {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--t-muted);
 }
 .home-scene {
   height: min(50svh, 480px);
   margin: 0 calc(-1 * var(--side));
 }
-.home-text {
+.home-empty > div:last-child {
   display: grid;
-  gap: 26px;
+  gap: 12px;
   justify-items: start;
 }
-.home-card {
-  margin-top: 28px;
+.home-empty .t-button {
+  margin-top: 14px;
+}
+.posters,
+.posters > div {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.posters > div > h2 {
+  margin-top: 16px;
+}
+.home > :is(.a-sync-note, .a-credit) {
+  margin-top: 22px;
+}
+
+/* A trip is its photo. The words lie on a shade of the dark page color. */
+.poster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 230px;
+  padding: 16px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--t-radius-card);
+  color: var(--t-ink);
+  background: #22302f;
+  box-shadow: 0 10px 28px -12px rgb(15 28 24 / 0.35);
+  transition: scale 0.35s var(--t-ease-out);
+}
+.poster:not([data-drawn])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(transparent 32%, rgb(15 19 18 / 0.62) 66%, rgb(15 19 18 / 0.86)),
+    linear-gradient(rgb(15 19 18 / 0.34), transparent 32%);
+}
+.poster[data-feature] {
+  min-height: min(560px, calc(100svh - 210px));
+}
+.poster[data-drawn] {
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.poster:active {
+  scale: 0.985;
+}
+.poster-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 1.2s var(--t-ease-out);
+}
+@media (hover: hover) {
+  .poster:hover .poster-photo {
+    scale: 1.035;
+  }
+}
+.poster-scene {
+  position: absolute;
+  inset: 0 0 34%;
+}
+.poster-link {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.poster-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 14px;
+  white-space: nowrap;
+  border-radius: 17px;
+  font-size: 14px;
+  background: rgb(15 19 18 / 0.5);
+  backdrop-filter: blur(14px) saturate(1.4);
+  pointer-events: auto;
+}
+.poster[data-drawn] .chip {
+  background: var(--t-surface-soft);
+}
+.poster-words {
+  display: grid;
+  gap: 2px;
+  padding: 0 6px 4px;
+  pointer-events: none;
+}
+.poster-words p {
+  font-size: 14px;
+  font-weight: 600;
+}
+.poster-words h2 {
+  font-size: 32px;
+  font-weight: 740;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.poster[data-feature] h2 {
+  font-size: clamp(38px, 3vw + 14px, 54px);
 }
 .next {
-  width: 100%;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 14px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--t-line);
+  gap: 12px;
+  margin: 14px -6px -4px;
+  padding: 11px 14px 11px 11px;
+  border-radius: 22px;
+  background: rgb(15 19 18 / 0.46);
+  backdrop-filter: blur(20px) saturate(1.4);
+  pointer-events: auto;
 }
-.next > span:nth-child(2) {
+.poster[data-drawn] .next {
+  background: var(--t-surface-soft);
+}
+.next > span:not(.stop-mark) {
   display: grid;
 }
-.next time {
-  font-size: 22px;
-  font-weight: 660;
+.next > span:nth-child(3) {
+  justify-items: end;
 }
-.trips {
-  width: 100%;
-  display: grid;
-}
-.trips a {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 14px;
-  padding: 9px 0;
-}
-.trips a > span:nth-child(2) {
-  display: grid;
-  min-width: 0;
-}
-.trips :is(b, a > span small) {
+.next b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.next small {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.next time {
+  font-weight: 660;
+}
+.next > svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Finished trips */
+.past summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-top: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+.past summary::-webkit-details-marker {
+  display: none;
+}
+summary > svg:last-child {
+  width: 20px;
+  height: 20px;
+  transition: rotate 0.3s var(--t-ease-out);
+}
+details[open] > summary > svg:last-child {
+  rotate: 180deg;
+}
+.past a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 0;
+}
+.past a > span:nth-child(2) {
+  display: grid;
+}
+.past a > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--t-muted);
+}
 .thumb {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
   overflow: hidden;
   background: var(--t-surface-soft);
 }
@@ -169,175 +311,347 @@ h1 {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: scale 0.5s var(--t-ease-out);
-}
-.trips a[data-current] .thumb img {
-  scale: 1.12;
-}
-.trips summary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  font-size: 15px;
-  color: var(--t-muted);
-  cursor: pointer;
-  list-style: none;
-}
-.trips summary::-webkit-details-marker {
-  display: none;
-}
-.trips summary svg {
-  width: 18px;
-  height: 18px;
-  transition: rotate 0.3s var(--t-ease-out);
-}
-.trips [open] summary svg {
-  rotate: 180deg;
 }
 
-/* Trip */
+/* Trip. Its photo grows out of the poster on the first screen. */
+:root:has(.trip[data-photo]) .t-glass-under {
+  view-transition-name: trip-photo;
+}
+::view-transition-group(trip-photo) {
+  z-index: -1;
+  animation-duration: 0.5s;
+  animation-timing-function: var(--t-ease-out);
+}
+::view-transition-image-pair(trip-photo) {
+  overflow: clip;
+  border-radius: 24px;
+}
+::view-transition-old(trip-photo),
+::view-transition-new(trip-photo) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
 .trip {
   max-width: 720px;
   margin: 0 auto;
   padding: 0 var(--side) var(--dock-room);
 }
-.trip-head {
-  position: relative;
-}
 .trip-bar {
-  view-transition-name: trip-bar;
-  position: absolute;
-  z-index: 1;
-  top: calc(10px + env(safe-area-inset-top));
-  left: -8px;
-  right: -8px;
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  right: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  color: var(--t-ink);
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  pointer-events: none;
 }
-.back {
+/* What scrolls below fades out before it reaches the top. */
+.trip-bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -24px;
+  z-index: -1;
+  background: linear-gradient(var(--t-page) 30%, transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.trip[data-photo] .trip-bar::before {
+  background: linear-gradient(rgb(15 19 18 / 0.86) 20%, transparent);
+}
+.trip-bar[data-scrolled]::before {
+  opacity: 1;
+}
+.trip-bar > * {
+  pointer-events: auto;
+}
+.trip-bar > b {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 0.2s,
+    translate 0.35s var(--t-ease-out);
+}
+.trip-bar > b > span {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0 18px;
+  border-radius: 22px;
+  line-height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trip-bar[data-scrolled] > b {
+  opacity: 1;
+  translate: 0;
+}
+.round {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
+  flex: none;
   border-radius: 50%;
 }
-.back svg {
-  width: 26px;
-  height: 26px;
+.round svg {
+  width: 22px;
+  height: 22px;
+}
+/* Frosted like the toolbar, because the page moves below it. */
+.round,
+.trip-bar > b > span,
+.day-rail {
+  background: light-dark(rgb(243 244 240 / 0.72), rgb(38 41 42 / 0.66));
+  backdrop-filter: blur(22px) saturate(1.5);
 }
 .trip-scene {
   height: clamp(200px, 30svh, 280px);
   margin: 0 calc(-1 * var(--side));
 }
-.trip-title {
-  /* Stays while the tabs below it change. */
-  view-transition-name: trip-title;
+.trip-facts {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--t-ink);
+  margin-bottom: -8px;
 }
-.trip[data-photo] .trip-head {
-  min-height: 62svh;
+.trip-head {
+  display: grid;
+  align-content: end;
+  gap: 24px;
+  padding-top: calc(76px + env(safe-area-inset-top));
+}
+.trip[data-photo]:not([data-inner]) .trip-title {
+  min-height: calc(74svh - 76px);
   display: grid;
   align-content: end;
 }
-.trip-card {
-  margin-top: 28px;
+.trip[data-inner] .trip-title {
+  padding-top: 32px;
 }
-.trip-card > .facts {
-  font-size: 15px;
-}
-.trip-view {
+.trip-body {
   display: grid;
-  gap: 26px;
+  gap: 14px;
+  margin-top: 14px;
 }
-.day {
+.trip[data-inner] .trip-body {
+  margin-top: 24px;
+}
+.trip[data-photo] .trip-body > .a-sync-note {
+  color: #fff;
+  text-align: center;
+}
+
+/* What else is in the trip */
+.tiles {
   display: grid;
-  gap: 18px;
+  grid-template-columns: 1.3fr 1fr 1fr;
+  gap: 10px;
 }
-.day h2 {
+.tile.t-card {
+  padding: 0;
+  border-radius: 26px;
+}
+.tile a {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  height: 100%;
+  padding: 13px 16px;
+}
+.tile span {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--t-muted);
+}
+.tile span svg {
+  width: 20px;
+  height: 20px;
+  color: var(--t-ink);
+}
+.tile :is(b, em) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile b {
+  font-size: 19px;
+}
+.tile em {
+  display: none;
+  font-style: normal;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.tile .budget {
+  height: 5px;
+  margin: 2px 0 0;
+}
+
+/* Days, one after another */
+.stream {
+  display: grid;
+  gap: 14px;
+}
+.day.t-card {
+  padding: 18px 20px;
+  gap: 16px;
+  scroll-margin-top: calc(72px + env(safe-area-inset-top));
+}
+.day-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.day details {
+  display: grid;
+  gap: 0;
+}
+.day details > :nth-child(n + 2) {
+  margin-top: 16px;
+}
+summary.day-head {
+  cursor: pointer;
+  list-style: none;
+}
+summary.day-head::-webkit-details-marker {
+  display: none;
+}
+.day-number {
+  min-width: 44px;
+  font-size: 38px;
+  font-weight: 740;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.day-head > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  line-height: 1.3;
 }
 .forecast {
   display: inline-flex;
   gap: 6px;
+  font-size: 17px;
 }
-.day header p {
+.night {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: -8px;
   font-size: 15px;
+  text-align: left;
   color: var(--t-muted);
 }
-.day header p span::before {
-  content: '';
-  display: inline-block;
-  width: 3px;
-  height: 3px;
-  margin: 0 10px;
-  border-radius: 50%;
-  background: currentColor;
-  vertical-align: middle;
+.night svg {
+  width: 22px;
+  height: 22px;
+  margin: 0 9px;
 }
 
-/* Days of a long trip */
-.day-strip {
+/* The days in short, floating beside the add button */
+.day-rail {
+  position: fixed;
+  z-index: 13;
+  left: 16px;
+  right: 96px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  height: 64px;
+  border-radius: 32px;
+  overflow: hidden;
+  opacity: 0;
+  translate: 0 20px;
+  scale: 0.96;
+  transition:
+    opacity 0.25s,
+    translate 0.5s var(--t-ease-out),
+    scale 0.5s var(--t-ease-out);
+}
+.day-rail[data-shown] {
+  opacity: 1;
+  translate: 0;
+  scale: 1;
+}
+.day-rail > div {
   position: relative;
   display: flex;
+  flex: 1;
   overflow: auto hidden;
   scrollbar-width: none;
-  /* It runs out to the edges of its card. */
-  margin: 0 -24px;
-  padding: 0 24px;
-  mask: linear-gradient(90deg, transparent, #000 24px calc(100% - 24px), transparent);
+  padding: 5px;
 }
-.day-strip button {
+.day-rail button {
   position: relative;
-  flex: 0 0 54px;
-  height: 72px;
+  flex: 1 0 44px;
   display: grid;
   align-content: center;
   justify-items: center;
   border-radius: 27px;
-}
-.day-strip small {
-  font-size: 13px;
-}
-.day-strip b {
-  font-size: 21px;
-  line-height: 1.2;
-}
-.day-strip [data-empty]:not([aria-checked='true']) b {
-  color: var(--t-muted);
-  font-weight: 500;
-}
-.day-strip [aria-checked='true'],
-.day-strip [aria-checked='true'] small {
-  color: var(--t-on-ink);
-}
-.day-strip button,
-.day-strip small {
   transition: color 0.2s;
 }
-.day-strip [data-today]::after {
+.day-rail small {
+  font-size: 12px;
+  line-height: 1.2;
+  transition: color 0.2s;
+}
+.day-rail b {
+  font-size: 18px;
+  line-height: 1.2;
+}
+.day-rail [data-empty] b {
+  font-weight: 500;
+}
+.day-rail [aria-current],
+.day-rail [aria-current] small {
+  color: var(--t-on-ink);
+}
+.day-rail [data-today]::after {
   content: '';
   position: absolute;
-  bottom: 7px;
+  bottom: 3px;
   width: 4px;
   height: 4px;
   border-radius: 50%;
   background: currentColor;
 }
-.day-marker {
+.day-rail i {
   position: absolute;
   left: 0;
-  top: 0;
+  top: 5px;
+  bottom: 5px;
   width: var(--w);
-  height: 72px;
   border-radius: 27px;
   background: var(--t-ink);
   transform: translateX(var(--x));
   transition: transform 0.45s var(--t-ease-pop);
+}
+/* The panel of the add button opens over the days. */
+:root:has(.t-add-toggle[aria-expanded='true']) .day-rail {
+  opacity: 0;
+  pointer-events: none;
+}
+.t-dock .t-dock-nav:empty {
+  display: none;
+}
+.t-dock {
+  justify-content: flex-end;
+  padding-right: 20px;
+}
+.t-dock.t-dock::before {
+  display: none;
 }
 
 /* Timeline: a line runs through the marks, and free time takes up room on it. */
@@ -345,23 +659,15 @@ h1 {
   list-style: none;
   margin: 0;
   padding: 0;
-  --clock: 58px;
   --mark: 40px;
 }
-.timeline[data-wide] {
-  --clock: 78px;
-}
 .stop {
+  position: relative;
   width: 100%;
   display: grid;
-  grid-template-columns: var(--clock) var(--mark) 1fr;
+  grid-template-columns: var(--mark) 1fr;
   gap: 14px;
   text-align: left;
-}
-.stop time {
-  white-space: nowrap;
-  padding-top: 8px;
-  font-weight: 640;
 }
 .stop-mark {
   position: relative;
@@ -374,32 +680,38 @@ h1 {
 }
 .stop-text {
   display: grid;
-  gap: 2px;
-  padding: 6px 0;
+  gap: 1px;
+  padding-bottom: 6px;
+}
+.stop-time {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 600;
 }
 .stop-text b {
   font-size: 17px;
+  line-height: 1.35;
 }
 .stop-text small:empty {
   display: none;
 }
 .stop-text em {
+  margin-top: 4px;
   font-style: normal;
   font-size: 14px;
+  line-height: 1.45;
   color: var(--t-muted);
 }
 .timeline li {
   position: relative;
 }
 /* The line runs between the marks, not behind them. */
-.stop {
-  position: relative;
-}
-.timeline li:has(+ li:not([data-open])) .stop::after,
+.timeline li:has(+ li:not([data-open]) .stop) .stop::after,
 .timeline-gap::before {
   content: '';
   position: absolute;
-  left: calc(var(--clock) + 14px + var(--mark) / 2 - 1px);
+  left: calc(var(--mark) / 2 - 1px);
   bottom: 0;
   width: 2px;
   background: var(--t-line);
@@ -410,11 +722,15 @@ h1 {
 .timeline-gap::before {
   top: 0;
 }
+.timeline-gap:has(+ .journey)::before,
+.timeline li:has(.journey) + li .timeline-gap::before {
+  display: none;
+}
 .timeline-gap {
   position: relative;
   display: flex;
   align-items: center;
-  padding-left: calc(var(--clock) + var(--mark) + 28px);
+  padding-left: calc(var(--mark) + 14px);
   font-size: 13px;
   color: var(--t-muted);
 }
@@ -424,7 +740,7 @@ h1 {
   right: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   font-size: 13px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -450,11 +766,122 @@ h1 {
   color: var(--t-on-ink);
 }
 .timeline [data-open] {
-  margin-top: 18px;
+  margin-top: 14px;
 }
-.timeline [data-open] time {
-  font-weight: 500;
-  color: var(--t-muted);
+
+/* A flight or a train. The colors are those of the sky at both ends of it, so they are outside the
+   tokens. Every sky is dark enough for white words. */
+.journey {
+  --night: #15254b, #223a66;
+  --dawn: #4a4a78, #a25f62;
+  --day: #245584, #37719f;
+  --dusk: #472d65, #a24c58;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 24px;
+  color: #fff;
+  text-align: left;
+  background: linear-gradient(var(--from));
+}
+.journey::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(var(--to));
+  mask: linear-gradient(90deg, transparent 20%, #000 80%);
+}
+.journey[data-from='night'] {
+  --from: var(--night);
+}
+.journey[data-from='dawn'] {
+  --from: var(--dawn);
+}
+.journey[data-from='day'] {
+  --from: var(--day);
+}
+.journey[data-from='dusk'] {
+  --from: var(--dusk);
+}
+.journey[data-to='night'] {
+  --to: var(--night);
+}
+.journey[data-to='dawn'] {
+  --to: var(--dawn);
+}
+.journey[data-to='day'] {
+  --to: var(--day);
+}
+.journey[data-to='dusk'] {
+  --to: var(--dusk);
+}
+.journey small,
+.journey .status {
+  color: inherit;
+}
+.journey-way {
+  display: grid;
+  grid-template-columns: 1fr 96px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+}
+.journey-way > span {
+  display: grid;
+  gap: 4px;
+}
+.journey-way > span:last-child {
+  justify-items: end;
+  text-align: right;
+}
+.journey-way b {
+  font-size: 19px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.journey-way time {
+  font-weight: 600;
+}
+.journey-arc {
+  position: relative;
+  justify-items: center;
+}
+.journey-arc > svg:first-child {
+  width: 96px;
+  overflow: visible;
+  fill: #fff;
+}
+.journey-arc path {
+  stroke: rgb(255 255 255 / 0.7);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1 4;
+  fill: none;
+}
+.journey-arc > .t-icon {
+  position: absolute;
+  top: -6px;
+  width: 26px;
+  height: 26px;
+  color: #fff;
+}
+.journey-arc .t-icon path {
+  stroke: none;
+  fill: currentColor;
+}
+.journey-arc .t-icon .t-lit {
+  fill: var(--t-lit);
+}
+.journey-more {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  font-size: 14px;
+  background: rgb(0 0 0 / 0.2);
 }
 
 /* Ideas */
@@ -641,67 +1068,74 @@ h1 {
 }
 
 @media (min-width: 960px) {
-  .home,
-  .trip {
-    max-width: 1320px;
-    min-height: 100svh;
-    display: grid;
-    grid-template-columns: 1fr minmax(0, 460px);
-    column-gap: 64px;
+  .home {
     padding: 48px 48px 110px;
   }
-  .home {
-    grid-template-rows: 1fr auto;
-    align-items: end;
+  .mast {
+    margin-bottom: 26px;
   }
-  .home[data-photo] {
-    grid-template-rows: none;
+  .posters {
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
+    gap: 24px;
   }
-  .home[data-photo] .home-text {
-    min-height: 0;
+  .posters > :only-child {
+    grid-column: 1 / -1;
   }
-  .home-card {
-    grid-area: 1 / 2 / -1 / 3;
-    align-self: end;
-    margin-top: 0;
-  }
-  .home:not([data-photo]) .home-card {
-    grid-row: 1 / 3;
-    align-self: center;
-  }
-  /* A picture beside the text, not a poster: the grains around it reach over the page. */
-  .home-scene {
-    height: min(50svh, 480px);
+  .posters > div > h2:first-child {
     margin: 0;
   }
+  .poster[data-feature] {
+    position: sticky;
+    top: 24px;
+    height: min(640px, calc(100svh - 190px));
+    min-height: 0;
+  }
+  .home-scene {
+    margin: 0;
+  }
+  /* The photo and what matters now stay on the left while the days go by on the right. */
   .trip {
-    grid-template-columns: 1fr minmax(0, 600px);
-    padding-block: 0 110px;
+    max-width: 1320px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+    column-gap: 64px;
+    padding: 0 48px 120px;
     align-items: start;
   }
-  .trip-head,
-  .trip[data-photo] .trip-head {
+  .trip-bar {
+    padding: 20px 32px;
+  }
+  .trip-head {
     position: sticky;
     top: 0;
     min-height: 100svh;
-    padding-bottom: 110px;
-    display: grid;
-    align-content: end;
+    padding: 96px 0 40px;
+  }
+  .trip[data-photo]:not([data-inner]) .trip-title {
+    min-height: 0;
   }
   .trip-scene {
-    height: min(46svh, 440px);
+    height: min(40svh, 400px);
     margin: 0;
   }
-  .trip-card {
+  .tile em {
+    display: block;
+  }
+  .tile .budget {
+    margin-top: 8px;
+  }
+  .trip-body,
+  .trip[data-inner] .trip-body {
     margin-top: 88px;
   }
-}
-
-/* Four pages and the add button have to fit on a phone. */
-@media (max-width: 430px) {
-  .t-dock-nav button {
-    padding-inline: 0;
-    font-size: 15px;
+  .day.t-card {
+    padding: 22px 26px;
+    scroll-margin-top: 88px;
+  }
+  .day-rail {
+    left: auto;
+    right: 108px;
+    width: min(420px, 40vw);
   }
 }
 

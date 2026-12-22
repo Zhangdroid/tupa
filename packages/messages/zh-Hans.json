@@ -39,7 +39,8 @@
     "system": "跟随系统",
     "light": "浅色",
     "dark": "深色",
-    "sync": "同步"
+    "sync": "同步",
+    "me": "我"
   },
   "front": {
     "next": "继续",
@@ -58,7 +59,8 @@
   "photo": {
     "credit": "照片：<person>{author}</person>，来自 <site>{source}</site>",
     "number": "第 {number} 张照片",
-    "drawing": "插画"
+    "drawing": "插画",
+    "credits": "照片来自 Unsplash，作者 <authors></authors>"
   },
   "world": {
     "credit": "城市数据来自 <places>GeoNames</places>，天气来自 <weather>Open-Meteo</weather>，均采用 <license>CC BY 4.0</license> 许可。"
