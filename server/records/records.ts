@@ -1,5 +1,6 @@
 import { invalidAppFields } from '@tupa/schemas/apps';
 import { writeDeclaration } from '../apps/declarations';
+import { mayDelete, memberGuard } from '../sharing/members';
 import { proposalGrant } from '@tupa/schemas/proposals';
 import { commitProposal, type ProposalReview } from './proposal-write';
 import { protectedDuplicate, validateDuplicateWrite, type DuplicateAction } from './duplicates';
@@ -15,6 +16,7 @@ import {
   id,
   requireThat,
   Failure,
+  type Arg,
   type DB,
   type Principal,
   type Statement,
@@ -135,6 +137,8 @@ export class Records {
     proposal?: ProposalReview,
   ) {
     requireThat(!this.who.app || this.who.app.write.includes(r.type), 403, 'type_forbidden');
+    if (this.who.member && r.deleted)
+      requireThat(await mayDelete({ db: this.db }, this.who, r.id), 403, 'owner_required');
     const doc = JSON.stringify(r);
     requireThat(bytes(doc).length <= 128 * 1024, 413, 'record_too_large');
     this.catalog.validate(r.type, r.payload);
@@ -197,14 +201,19 @@ export class Records {
       this.zone,
       r.id,
     ] as const;
-    let permitted = this.who.guest
-      ? `EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
+    const member = this.who.member ? memberGuard(this.who) : undefined;
+    let permitted = member
+      ? member[0]
+      : this.who.guest
+        ? `EXISTS(SELECT 1 FROM grants g JOIN contacts c ON c.id=g.contact
        WHERE c.id=? AND g.zone=? AND c.secret=? AND g.role='edit' AND c.state='active'
        AND min(g.expires,c.expires)>unixepoch('subsec')*1000)`
-      : '1';
-    const auth: (string | number | null)[] = this.who.guest
-      ? [this.who.user, this.zone, this.who.token]
-      : [];
+        : '1';
+    const auth: Arg[] = member
+      ? member.slice(1)
+      : this.who.guest
+        ? [this.who.user, this.zone, this.who.token]
+        : [];
     if (this.who.app) {
       permitted = `EXISTS(SELECT 1 FROM sessions a WHERE a.token=? AND a.scope='app'
        AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`;

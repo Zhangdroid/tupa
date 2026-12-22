@@ -1,5 +1,6 @@
 import { bodyLimit } from 'hono/body-limit';
 import { photoLimit, userSettingsChange } from '@tupa/schemas/profile';
+import type { Context } from 'hono';
 import type { CloudApp } from '../api/types';
 import { digest, requireThat, type Platform, type Statement } from '../core/platform';
 import { input } from './validation';
@@ -22,6 +23,15 @@ function encode(data: Uint8Array) {
   for (let at = 0; at < data.length; at += 8192)
     text += String.fromCharCode(...data.subarray(at, at + 8192));
   return btoa(text);
+}
+
+export function photoResponse(c: Context, photo: { id: string; type: string; data: string }) {
+  const data = Uint8Array.from(atob(photo.data), (letter) => letter.charCodeAt(0));
+  return c.body(data, 200, {
+    'Content-Type': photo.type,
+    'X-Content-Type-Options': 'nosniff',
+    ETag: `"${photo.id}"`,
+  });
 }
 
 /** The photo and the choices that a person takes to every app and device. */
@@ -77,12 +87,7 @@ export function profileRoutes(me: CloudApp, platform: Platform) {
       c.get('principal').user,
     );
     requireThat(photo, 404, 'not_found');
-    const data = Uint8Array.from(atob(photo.data), (letter) => letter.charCodeAt(0));
-    return c.body(data, 200, {
-      'Content-Type': photo.type,
-      'X-Content-Type-Options': 'nosniff',
-      ETag: `"${photo.id}"`,
-    });
+    return photoResponse(c, photo);
   });
 
   me.put('/photo', async (c) => {
