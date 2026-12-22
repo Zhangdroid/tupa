@@ -27,6 +27,11 @@ export function Poster({ trip, feature = false }: { trip: TripSummary; feature?:
   const shared = useShared(trip.record.id);
   const people = trip.people.map(faceOf);
   const { startDay, endDay } = trip.details;
+  // The name of the trip often says its places already.
+  const names = trip.destinations.map(({ name }) => name);
+  const places = names.every((name) => trip.title.includes(name))
+    ? names.length === 1 && trip.destinations[0]!.detail
+    : names.join(formats.comma);
   return (
     <article
       className="poster"
@@ -36,21 +41,23 @@ export function Poster({ trip, feature = false }: { trip: TripSummary; feature?:
       onPointerDown={() => photo && preparePhoto(photo)}
       onPointerEnter={() => photo && preparePhoto(photo)}
     >
-      {shown ? (
+      {/* The large one stands upright on a phone and lies in a wider window. */}
+      <picture>
+        {feature && (
+          <source
+            media="(max-width: 719px)"
+            srcSet={shown ? photoAddress(shown, 1000, 0.72) : coverOf(sceneOf(scene), 'tall')}
+          />
+        )}
         <img
           className="poster-photo"
-          src={feature ? photoAddress(shown, 1000, 0.72) : photoAddress(shown, 1000)}
+          src={shown ? photoAddress(shown, feature ? 1800 : 1200) : coverOf(sceneOf(scene), 'wide')}
           alt=""
-          style={{ background: shown.color }}
-          onError={() => setFailed(true)}
+          data-drawn={shown ? undefined : ''}
+          style={{ background: shown?.color }}
+          onError={() => shown && setFailed(true)}
         />
-      ) : (
-        <img
-          className="poster-photo"
-          src={coverOf(sceneOf(scene), feature ? 'tall' : 'wide')}
-          alt=""
-        />
-      )}
+      </picture>
       <Link
         className="poster-link"
         to="/$tripId"
@@ -79,12 +86,7 @@ export function Poster({ trip, feature = false }: { trip: TripSummary; feature?:
         <p>
           {[
             startDay && formats.range(startDay, endDay ?? startDay),
-            trip.destinations
-              .map(({ name, detail }) =>
-                trip.destinations.length > 1 || !trip.title.includes(name) ? name : detail,
-              )
-              .filter(Boolean)
-              .join(formats.comma),
+            places,
             trip.owner && t('trip.by', { name: trip.owner }),
           ]
             .filter(Boolean)

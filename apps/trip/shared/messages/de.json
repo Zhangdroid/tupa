@@ -30,8 +30,7 @@
     "new": "Neue Reise",
     "empty": "Wohin als Nächstes?",
     "emptyBody": "Beginne mit einem Ort. Die Daten haben Zeit.",
-    "past": "Schon besucht",
-    "upcoming": "Demnächst"
+    "past": "Schon besucht"
   },
   "earlier": {
     "section": "Aus dem früheren Trip",

@@ -2076,7 +2076,9 @@ html:not(:has(dialog[open])) .t-glass-top {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
+    /* Not a very short time: even that starts a transition, and an element that was just placed would
+       still be measured in its old place. The icon of the plus was missing for that reason. */
+    transition-duration: 0s !important;
     transition-delay: 0s !important;
     animation-duration: 0.01ms !important;
   }

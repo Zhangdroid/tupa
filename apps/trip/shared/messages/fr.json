@@ -30,8 +30,7 @@
     "new": "Nouveau voyage",
     "empty": "Prochaine destination ?",
     "emptyBody": "Commencez par un lieu. Les dates peuvent attendre.",
-    "past": "Déjà visités",
-    "upcoming": "À venir"
+    "past": "Déjà visités"
   },
   "earlier": {
     "section": "De l’ancien Trip",

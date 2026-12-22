@@ -30,8 +30,7 @@
     "new": "New trip",
     "empty": "Where to next?",
     "emptyBody": "Start with a place. The dates can wait.",
-    "past": "Places you’ve been",
-    "upcoming": "Coming up"
+    "past": "Places you’ve been"
   },
   "earlier": {
     "section": "From the earlier Trip",
