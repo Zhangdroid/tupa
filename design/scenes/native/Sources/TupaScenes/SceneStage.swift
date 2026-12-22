@@ -26,9 +26,10 @@
     private var last = 0.0
     private var loading: Set<SceneName> = []
     private var parting = Field()
-    private var flight: (from: CGRect, start: Double)?
+    private var flight: (from: CGRect, quiet: CGRect?, start: Double)?
     private var place = CGRect.zero
     private var shown = CGRect.zero
+    private var shownQuiet: CGRect?
     private var stride: Int32 = 1
     private var slow = 0
 
@@ -53,6 +54,9 @@
 
     /// The part of the page that holds text. Grains keep out of it.
     public var quiet: CGRect? { didSet { if quiet != oldValue { wake() } } }
+
+    /// The height of the line that the scene stands on. No grain lies below it.
+    public var ground: CGFloat? { didSet { if ground != oldValue { wake() } } }
 
     private func need(_ scene: SceneName) {
       guard let renderer, !renderer.has(scene), loading.insert(scene).inserted else { return }
@@ -124,7 +128,7 @@
     public func move(to place: CGRect, flying: Bool) {
       if place == self.place { return }
       if flying, shown.width > 0, !UIAccessibility.isReduceMotionEnabled {
-        flight = (shown, CACurrentMediaTime())
+        flight = (shown, shownQuiet, CACurrentMediaTime())
       }
       self.place = place
       wake()
@@ -154,15 +158,21 @@
       if let queued, morph == target { show(queued) }
     }
 
-    private func currentPlace(_ now: Double) -> CGRect {
-      guard let flight else { return place }
+    /// Where the scene and the text stand now. Both fly together, so the text never cuts into a scene
+    /// that is still on its way.
+    private func current(_ now: Double) -> (place: CGRect, quiet: CGRect?) {
+      guard let flight else { return (place, quiet) }
       let progress = min(1, (now - flight.start) / 0.62)
       if progress == 1 { self.flight = nil }
       let t = 1 - pow(1 - progress, 4)
-      func mix(_ key: KeyPath<CGRect, CGFloat>) -> CGFloat {
-        flight.from[keyPath: key] * (1 - t) + place[keyPath: key] * t
+      func mix(_ from: CGRect, _ to: CGRect) -> CGRect {
+        func part(_ key: KeyPath<CGRect, CGFloat>) -> CGFloat {
+          from[keyPath: key] * (1 - t) + to[keyPath: key] * t
+        }
+        return CGRect(
+          x: part(\.minX), y: part(\.minY), width: part(\.width), height: part(\.height))
       }
-      return CGRect(x: mix(\.minX), y: mix(\.minY), width: mix(\.width), height: mix(\.height))
+      return (mix(flight.from, place), quiet.map { mix(flight.quiet ?? $0, $0) })
     }
 
     /// Fewer, larger grains when the device cannot keep up for a while. Rare on current phones.
@@ -192,14 +202,14 @@
         if !still { time += dt * min(1, max(0, (restAt - now) / 3)) }
         angle += (angleTarget - angle) * min(1, dt * 6)
       }
-      shown = currentPlace(now)
+      (shown, shownQuiet) = current(now)
       parting.step(dt, page: view.bounds.size, radius: Float(min(70, max(36, shown.width * 0.13))))
       renderer.draw(
         SceneView(
           from: from, to: to, morph: Float(morph), gathered: Float(gathered),
           angle: Float(angle + (still ? 0 : sin(time * 0.42) * 0.05)), time: Float(time),
           dark: view.traitCollection.userInterfaceStyle == .dark, palette: palette, stride: stride,
-          place: shown, quiet: quiet, field: parting), in: view)
+          place: shown, quiet: shownQuiet, ground: ground, field: parting), in: view)
       let moving = morph != target || abs(angle - angleTarget) > 0.002 || flight != nil
       if !ready || (!moving && !parting.isBusy && gathered == 1 && (still || now > restAt)) {
         canvas.isPaused = true

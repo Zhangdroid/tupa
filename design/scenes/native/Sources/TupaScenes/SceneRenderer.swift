@@ -23,6 +23,8 @@
     var place: CGRect
     /// Holds text, so grains stay out of it.
     var quiet: CGRect?
+    /// The height of the ground, from the top of the page. No grain lies below it.
+    var ground: CGFloat?
     /// Moves grains aside, for example around a finger.
     var field: Field
   }
@@ -67,6 +69,7 @@
     var scale: Float = 0
     var grain = grainSize
     var parting: Float = 0
+    var ground: Float = 0
     var columns = Int32(Field.columns)
     var rows = Int32(Field.rows)
   }
@@ -172,6 +175,7 @@
       u.ember = rgb(colors.ember)
       u.glow = rgb(colors.glow)
       u.parting = scene.field.isBusy ? scene.field.reach : 0
+      u.ground = scene.ground.map { Float($0) } ?? 1e6
       u.page = [Float(page.width), Float(page.height)]
       u.morph = morph
       u.time = scene.time

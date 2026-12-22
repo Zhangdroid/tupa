@@ -7,6 +7,7 @@ import TupaUI
 struct TripScreen: View {
   let plan: TripPlan
   @Environment(Router.self) private var router
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var scrolled = false
 
   var body: some View {
@@ -30,11 +31,12 @@ struct TripScreen: View {
               case .list: ListView(plan: plan)
               }
             }
-            .transition(.opacity)
+            .transition(.page(.beside, reduceMotion: reduceMotion))
           }
           .padding(.horizontal, 24)
           .padding(.bottom, 24)
           .quietForScene()
+          .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.tripPage)
         }
       }
       .scrollIndicators(.hidden)
@@ -89,6 +91,7 @@ private struct BackSwipe: View {
 private struct PlanView: View {
   let plan: TripPlan
   @Environment(Router.self) private var router
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     if let day = plan.days.first(where: { $0.day == router.day })?.day ?? plan.openingDay() {
@@ -96,7 +99,7 @@ private struct PlanView: View {
         if plan.days.count > 1 {
           DayStrip(plan: plan, day: day) { router.day = $0 }
         }
-        content(day).id(day).transition(.opacity)
+        content(day).id(day).transition(.page(.beside, reduceMotion: reduceMotion))
       }
       .animation(TupaTokens.Motion.morph, value: day)
     } else {

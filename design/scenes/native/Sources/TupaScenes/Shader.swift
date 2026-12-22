@@ -9,7 +9,7 @@ let shaderSource = """
     float4 deep, mid, pale, ember, glow;
     float2 page;
     float morph, time, gathered, wide, scale, grain;
-    float parting;
+    float parting, ground;
     int columns, rows;
   };
   struct Pass { int stride; float base; };
@@ -84,6 +84,9 @@ let shaderSource = """
       shift = shift*(.3+1.2*rand.x*rand.x)+float2(cos(turn),sin(turn))*distance*.45*rand.y;
       at.xy += shift/u.page*float2(2.,-2.)*at.w;
     }
+    // The picture stands on the ground, so its lowest grains end there.
+    float low = (.5-.5*at.y/at.w)*u.page.y;
+    hush = max(hush, step(u.ground, low+rand.x*rand.x*9.));
     float spark = step(.975,rand.y)*(1.-look.y);
     float tone = clamp(look.x+spark*.22,0.,1.), warm = look.y;
     float3 cool = tone<.5 ? mix(u.deep.rgb,u.mid.rgb,smoothstep(0.,.5,tone))

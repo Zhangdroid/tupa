@@ -87,11 +87,14 @@
             Text(title).font(tupaFont(17, .semibold)).accessibilityAddTraits(.isHeader)
           }
           ToolbarItem(placement: .cancellationAction) {
-            Button(action: { dismiss() }) { IconLabel(labels.cancel, .close) }
+            Button(action: { dismiss() }) { IconLabel(labels.cancel, .close, size: 26) }
           }
           if locked == nil {
             ToolbarItem(placement: .confirmationAction) {
-              Button(action: submit) { IconLabel(labels.save, .check) }
+              Button(action: submit) {
+                IconLabel(labels.save, .check, size: 26).foregroundStyle(.onInk)
+              }
+              .buttonStyle(.glassProminent)
             }
           }
         }
@@ -147,7 +150,7 @@
           )
           .labelsHidden()
           .environment(\.timeZone, .gmt)
-          Button { date = nil } label: { IconLabel(clear, .close, size: 16) }
+          Button { date = nil } label: { IconLabel(clear, .close, size: 22) }
             .buttonStyle(.borderless).foregroundStyle(.muted)
         } else {
           Button(empty) { date = max(suggestion, range.lowerBound) }

@@ -16,7 +16,7 @@
     }
     /// The arrow that leads back.
     public static func back(_ title: String) -> IconLabel {
-      IconLabel(title, .down, size: 22, angle: .degrees(90))
+      IconLabel(title, .down, size: 28, angle: .degrees(90))
     }
     public var body: some View {
       TupaIconView(icon).frame(width: size, height: size).rotationEffect(angle)

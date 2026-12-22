@@ -70,7 +70,7 @@ struct ListView: View {
           toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
         }
       } label: {
-        IconLabel(t("list.remove", ["title": task.title]), .close, size: 16)
+        IconLabel(t("list.remove", ["title": task.title]), .close, size: 22)
           .frame(width: 44, height: 44).contentShape(.rect)
       }
       .foregroundStyle(.muted)

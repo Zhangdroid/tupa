@@ -65,7 +65,8 @@ struct RootView: View {
   var body: some View {
     ZStack {
       Color.page.ignoresSafeArea()
-      SceneBackdrop()
+      SceneBackdrop(
+        leaving: session.store != nil && router.open == nil && router.page == .settings)
       if let store = session.store {
         Screens().environment(store).transition(.opacity)
       } else {

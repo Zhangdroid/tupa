@@ -31,7 +31,7 @@ struct FieldShape: ViewModifier {
       .tint(Color(TupaTokens.ColorValue.ink))
       .padding(.horizontal, 20)
       .frame(minHeight: TupaTokens.Size.field)
-      .background(Color(TupaTokens.ColorValue.recess), in: shape)
+      .background(.field, in: shape)
       .overlay {
         shape.strokeBorder(Color(TupaTokens.ColorValue.outline), lineWidth: 1.5)
           .opacity(focused ? 1 : 0)

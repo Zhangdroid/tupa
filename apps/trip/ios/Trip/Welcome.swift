@@ -41,7 +41,8 @@ struct Welcome: View {
   private var intro: some View {
     let last = index == pages.count - 1
     return VStack(alignment: .leading, spacing: 0) {
-      SceneSlot(scenes, index: $index).padding(.top, 24)
+      // Down on the ground, where its lowest grains end.
+      SceneSlot(scenes, index: $index).padding(.top, 24).offset(y: 36)
       Ground().padding(.bottom, 24)
       VStack(alignment: .leading, spacing: 24) {
         VStack(alignment: .leading, spacing: 12) {

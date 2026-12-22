@@ -1,5 +1,6 @@
 #if os(iOS)
   import SwiftUI
+  import TupaIcons
   import TupaTokens
 
   /// Asks for the server first, then for the account on it.
@@ -87,7 +88,7 @@
 
     private var serverForm: some View {
       VStack(spacing: TupaTokens.Space.sm) {
-        TextField(text: $address, prompt: Text(verbatim: "my.example.com")) {
+        TextField(text: $address, prompt: hint(Text(verbatim: "my.example.com"))) {
           Text(accountText("Server address"))
         }
         .keyboardType(.URL).textContentType(.URL).submitLabel(.continue)
@@ -104,11 +105,7 @@
             focus = nil
             scanning = true
           } label: {
-            Label {
-              Text(accountText("Scan a code"))
-            } icon: {
-              Image(systemName: "qrcode.viewfinder")
-            }
+            Text(accountText("Scan a code"))
           }
           .modifier(QuietAction())
           .disabled(work != nil)
@@ -121,12 +118,12 @@
 
     private var accountForm: some View {
       VStack(spacing: TupaTokens.Space.sm) {
-        TextField(text: $email, prompt: Text(accountText("Email"))) { Text(accountText("Email")) }
+        TextField(text: $email, prompt: hint(Text(accountText("Email")))) { Text(accountText("Email")) }
           .keyboardType(.emailAddress).textContentType(.username).submitLabel(.next)
           .focused($focus, equals: .email)
           .modifier(FieldShape(focused: focus == .email))
           .onSubmit { focus = .password }
-        SecureField(text: $password, prompt: Text(accountText("Password"))) { Text(accountText("Password")) }
+        SecureField(text: $password, prompt: hint(Text(accountText("Password")))) { Text(accountText("Password")) }
           .textContentType(.password).submitLabel(.go)
           .focused($focus, equals: .password)
           .modifier(FieldShape(focused: focus == .password))
@@ -139,10 +136,9 @@
           problem = nil
           step = .server
         } label: {
-          Label {
+          HStack(spacing: 6) {
+            TupaIconView(.down).frame(width: 20).rotationEffect(.degrees(90))
             Text(verbatim: server?.display ?? "")
-          } icon: {
-            Image(systemName: "chevron.backward")
           }
         }
         .accessibilityLabel(Text(accountText("Change server, \(server?.display ?? "")")))
@@ -279,6 +275,11 @@
         .foregroundStyle(Color(TupaTokens.ColorValue.muted))
         .frame(minHeight: TupaTokens.Size.touch)
     }
+  }
+
+  /// An example in an empty field. The color of the system is too faint to read.
+  private func hint(_ text: Text) -> Text {
+    text.foregroundStyle(Color(TupaTokens.ColorValue.muted))
   }
 
   func accountText(_ key: String.LocalizationValue) -> LocalizedStringResource {

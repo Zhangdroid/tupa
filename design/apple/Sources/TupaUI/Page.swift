@@ -2,8 +2,10 @@
   import SwiftUI
   import TupaTokens
 
-  /// The line that a picture stands on. It fades at both ends.
+  /// The line that a picture stands on. It fades at both ends, and no grain lies below it.
   public struct Ground: View {
+    @Environment(SceneHost.self) private var host: SceneHost?
+    @State private var id = UUID()
     public init() {}
     public var body: some View {
       Rectangle().fill(.ink).opacity(0.2).frame(height: 1)
@@ -14,6 +16,10 @@
               .init(color: .black, location: 0.88), .init(color: .clear, location: 1),
             ], startPoint: .leading, endPoint: .trailing)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
+          host?.ground($0, of: id)
+        }
+        .onDisappear { host?.ground(nil, of: id) }
         .accessibilityHidden(true)
     }
   }

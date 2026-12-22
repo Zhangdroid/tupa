@@ -95,7 +95,7 @@ struct TripForm: View {
             Button {
               names.remove(at: index)
             } label: {
-              IconLabel(t("form.remove", ["name": name]), .close, size: 16)
+              IconLabel(t("form.remove", ["name": name]), .close, size: 22)
             }
             .buttonStyle(.borderless).foregroundStyle(.muted)
           }

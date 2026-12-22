@@ -10,6 +10,7 @@
     @ObservationIgnored private var slots: [(id: UUID, frame: CGRect)] = []
     @ObservationIgnored private var wanted: SceneName
     @ObservationIgnored private var texts: [(id: UUID, frame: CGRect)] = []
+    @ObservationIgnored private var grounds: [(id: UUID, height: CGFloat)] = []
     /// A form shows its choice here before it is saved.
     @ObservationIgnored public var preview: SceneName? {
       didSet { stage.show(preview ?? wanted) }
@@ -50,16 +51,25 @@
       }
       stage.quiet = texts.last?.frame
     }
+    func ground(_ height: CGFloat?, of id: UUID) {
+      grounds.removeAll { $0.id == id }
+      if let height { grounds.append((id, height)) }
+      stage.ground = grounds.last?.height
+    }
   }
 
   /// The page-wide canvas. Put it behind all screens.
   public struct SceneBackdrop: View {
     @Environment(SceneHost.self) private var host
-    public init() {}
+    let leaving: Bool
+    /// `leaving` says that the page on its way in has no slot. The scene then goes with the old
+    /// words, before the new ones stand in its place.
+    public init(leaving: Bool = false) { self.leaving = leaving }
     public var body: some View {
+      let shown = host.isShown && !leaving
       SceneCanvas(host.stage).ignoresSafeArea()
-        .opacity(host.isShown ? 1 : 0)
-        .animation(.easeOut(duration: 0.35), value: host.isShown)
+        .opacity(shown ? 1 : 0)
+        .animation(.easeOut(duration: shown ? 0.35 : 0.14), value: shown)
         .allowsHitTesting(false).accessibilityHidden(true)
     }
   }
