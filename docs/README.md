@@ -2,9 +2,9 @@
 
 New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.md).
 
-![Product concept showing one hotel booking across Mail, Calendar, Trips and Photos, connected by a private memory that can answer a question from the original email.](vision.svg)
+![Mail, bookings, photos and receipts flow as threads of light into an arch with a lit door: one private memory, on a server you own. Out of it comes an answer. When can I check in? From 3 PM, found in your hotel’s email.](tupa.svg)
 
-_The picture shows the product idea. The apps in it are not part of this repository._
+_The picture shows the product idea._
 
 ## Run and maintain: [operate](operate)
 
@@ -65,6 +65,7 @@ _The picture shows the product idea. The apps in it are not part of this reposit
 
 ## Build on Tupa: [build](build)
 
+- [Find your way around this repository](build/repository.md), test and release it
 - [Start an app](build/app-kit.md)
 - [Give an app its own record types](build/app-data.md)
 - [Declare what an app needs](build/app-manifests.md)
