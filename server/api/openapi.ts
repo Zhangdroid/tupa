@@ -1,5 +1,14 @@
 import { changeSetPage, changeSetQuery, changeSetResult } from '@tupa/schemas/change-sets';
 import {
+  assistantConversation,
+  assistantConversations,
+  assistantModels,
+  assistantQuestion,
+  assistantSettings,
+  assistantSettingsInput,
+  assistantState,
+} from '@tupa/schemas/assistant';
+import {
   connectionApproval,
   connectionApproved,
   connectionPreview,
@@ -221,6 +230,8 @@ const bodies: Record<string, z.ZodType> = {
   }),
   'POST /v1/ai/invoke': invocation,
   'POST /v1/ai/plan': planInput,
+  'PUT /v1/assistant/settings': assistantSettingsInput,
+  'POST /v1/assistant/questions': assistantQuestion,
   'POST /v1/timeline/history': multiZoneHistoryQuery,
   'POST /v1/entities/duplicates/preview': duplicatePreviewInput,
   'POST /v1/memory/reindex/jobs/{id}/resume': resumeReindex,
@@ -332,6 +343,11 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/me/proposals/review': proposalReview,
   'POST /v1/ai/proposals': proposalReceipt,
   'POST /v1/ai/plan': inferencePlan,
+  'GET /v1/assistant': assistantState,
+  'PUT /v1/assistant/settings': assistantSettings,
+  'GET /v1/assistant/models': assistantModels,
+  'GET /v1/assistant/conversations': assistantConversations,
+  'GET /v1/assistant/conversations/{id}': assistantConversation,
   'GET /v1/me/proposal-grants': z.object({ items: z.array(proposalGrant) }),
   'POST /v1/me/proposal-grants': proposalGrant.extend({ token: z.string() }),
   'GET /v1/me/proposals': proposalPage,
@@ -489,6 +505,7 @@ export function openapi(app: CloudApp) {
       !publicRoutes.has(key) &&
       !key.startsWith('/v1/auth/') &&
       !key.startsWith('/v1/change-sets') &&
+      !key.startsWith('/v1/assistant') &&
       !key.startsWith('/v1/me')
     )
       parameters.push({

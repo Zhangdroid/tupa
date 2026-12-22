@@ -175,7 +175,10 @@ function providerObject(text: string): JsonObject {
   throw new AIError('invalid_provider_response');
 }
 
-async function* frames(body: ReadableStream<Uint8Array>, sse: boolean): AsyncGenerator<string> {
+export async function* frames(
+  body: ReadableStream<Uint8Array>,
+  sse: boolean,
+): AsyncGenerator<string> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';

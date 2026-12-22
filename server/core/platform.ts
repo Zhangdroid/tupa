@@ -17,6 +17,8 @@ export interface Platform {
   connectPage?: string | undefined;
   passwordIterations?: number;
   pepper?: string | undefined;
+  /** Reaches the provider that a person chose for the assistant. Tests replace it. */
+  assistantFetch?: typeof fetch;
   db: DB;
   storage: Storage;
   registration: 'closed' | 'invite' | 'open';
