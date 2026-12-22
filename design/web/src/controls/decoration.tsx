@@ -1,4 +1,5 @@
-import type { ComponentPropsWithRef, CSSProperties } from 'react';
+import { useEffect, useRef, type ComponentPropsWithRef, type CSSProperties } from 'react';
+import { leanTo } from '../engine/lean';
 import { Icon, type IconName } from '../icon';
 
 /** Joints of a stone wall. Some are missing, so it reads as a drawing and not as a grid. */
@@ -16,6 +17,13 @@ const joints = (() => {
   }
   return path;
 })();
+
+/** The light on the ground. It leans towards a mouse that comes near. */
+const Light = () => {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => leanTo(ref.current!), []);
+  return <i ref={ref} />;
+};
 
 export interface GroundProps {
   /** Where the light of the picture falls, such as `28%`. Without it the ground stays dark. */
@@ -37,7 +45,7 @@ export const Ground = ({ light, stones = false, className = '' }: GroundProps) =
         <path d={joints} />
       </svg>
     )}
-    {light && <i />}
+    {light && <Light />}
   </div>
 );
 

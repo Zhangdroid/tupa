@@ -582,6 +582,15 @@ html:not(.t-gl) .t-droplet {
   padding: 19px 0 0;
   caret-color: var(--t-accent-text);
 }
+.t-field input:autofill {
+  /*
+   * The browser forces its own background and text color here. So its background shows only through
+   * the letters, and the letters have their own fill. While Chrome previews a suggestion it also
+   * forces its own font, which a page cannot change.
+   */
+  background-clip: text;
+  -webkit-text-fill-color: var(--t-ink);
+}
 .t-field input::placeholder {
   color: var(--t-muted);
 }
@@ -643,7 +652,8 @@ html:not(.t-gl) .t-droplet {
     color 0.18s;
 }
 .t-field :is(input, textarea):focus ~ .t-field-label,
-.t-field :is(input, textarea):not(:placeholder-shown) ~ .t-field-label {
+.t-field :is(input, textarea):not(:placeholder-shown) ~ .t-field-label,
+.t-field input:autofill ~ .t-field-label {
   transform: translateY(-10px) scale(0.84);
 }
 .t-field :is(input, textarea):focus ~ .t-field-label {
@@ -1193,12 +1203,14 @@ html:not(:has(dialog[open])) .t-glass-top {
   top: 0;
   left: var(--t-light-at);
   width: 420px;
-  height: 96px;
+  height: 76px;
   translate: -50% 0;
+  transform-origin: 50% 0;
+  opacity: 0.78;
   background: conic-gradient(
     from 128deg at 50% -58px,
     #0000,
-    color-mix(in srgb, var(--t-lit) 46%, transparent) 14deg 90deg,
+    color-mix(in srgb, var(--t-lit) 59%, transparent) 14deg 90deg,
     #0000 104deg
   );
   mask-image: linear-gradient(#000, #0000);

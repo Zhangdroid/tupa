@@ -100,6 +100,8 @@ export class SceneStage {
   private restAt = 0;
   private last = 0;
   private request = 0;
+  /** Where the last frame put the picture. */
+  private drawn: Place | undefined;
   private visible = true;
   private readonly quality = new Quality();
   private readonly returned = () => {
@@ -119,6 +121,8 @@ export class SceneStage {
     private frame?: HTMLElement | Place,
     /** Selects the text that grains keep away from. */
     private readonly quiet?: string,
+    /** Selects the ground that the picture stands on. The first one in sight counts. */
+    private readonly ground?: string,
   ) {
     this.renderer = new SceneRenderer(canvas);
     this.from = this.to = scene;
@@ -130,7 +134,13 @@ export class SceneStage {
     intersection.observe(canvas);
     const size = new ResizeObserver(() => this.wake());
     size.observe(canvas);
-    if (frame instanceof HTMLElement) size.observe(frame);
+    if (frame instanceof HTMLElement) {
+      size.observe(frame);
+      // The page can grow and move the picture without changing its size.
+      const page = new ResizeObserver(() => this.follow());
+      page.observe(document.body);
+      this.watchers.push(page);
+    }
     const theme = new MutationObserver(() => this.wake());
     theme.observe(document.documentElement, { attributes: true });
     this.watchers.push(intersection, size, theme);
@@ -206,6 +216,29 @@ export class SceneStage {
     this.wake();
   }
 
+  /** Draws before the browser shows the new place, so the picture keeps pace with the page. */
+  private follow() {
+    if (!this.drawn || !(this.frame instanceof HTMLElement)) return this.wake();
+    const { x, y } = this.onCanvas(windowPlace(this.frame));
+    if (x !== this.drawn.x || y !== this.drawn.y) {
+      cancelAnimationFrame(this.request);
+      const now = performance.now();
+      this.quality.pause(now);
+      this.tick(now);
+    }
+    this.wake();
+  }
+
+  /** The height of the ground on the canvas. */
+  private floor() {
+    if (!this.ground) return undefined;
+    for (const element of document.querySelectorAll(this.ground)) {
+      const place = windowPlace(element);
+      if (place.width) return this.onCanvas(place).y;
+    }
+    return undefined;
+  }
+
   /** From the window to the canvas. Both may have moved since the last frame. */
   private onCanvas({ x, y, width, height }: Place): Place {
     const { left, top } = this.canvas.getBoundingClientRect();
@@ -261,6 +294,7 @@ export class SceneStage {
       this.angle += (this.angleTarget - this.angle) * Math.min(1, dt * 6);
     }
     const place = this.frame && this.onCanvas(windowPlace(this.frame));
+    this.drawn = place;
     const text = this.quiet ? document.querySelector(this.quiet) : null;
     const width = place?.width ?? this.canvas.clientWidth;
     const { clientWidth, clientHeight } = this.canvas;
@@ -277,6 +311,7 @@ export class SceneStage {
       stride: Math.max(this.quality.current.stride, strideFor(width)),
       ...(place ? { place } : {}),
       quiet: text ? this.onCanvas(windowPlace(text)) : undefined,
+      floor: this.floor(),
       field: this.parting,
       ...(place ? { grain: SPILL_GRAIN } : {}),
     });
