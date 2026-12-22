@@ -332,7 +332,25 @@ details[open] > summary > svg:last-child {
 ::view-transition-old(trip-words) {
   animation-duration: 0.14s;
 }
+/* The buttons at the top are on every page of a trip, so they stay. */
+.trip-bar {
+  view-transition-name: trip-bar;
+}
+::view-transition-old(trip-bar):not(:only-child),
+::view-transition-old(trip-head):not(:only-child) {
+  display: none;
+}
+::view-transition-new(trip-bar):not(:only-child),
+::view-transition-new(trip-head):not(:only-child) {
+  animation: none;
+}
+/* Between two pages of a trip the old ones leave first, as everywhere. */
+::view-transition-new(trip-words) {
+  animation-delay: 0.1s;
+}
 /* The words wait until the photo is almost in place. */
+:root:has(.trip[data-photo])::view-transition-new(trip-head):only-child,
+:root:has(.trip[data-photo])::view-transition-new(trip-bar):only-child,
 ::view-transition-new(trip-words):only-child {
   animation-delay: 0.22s;
 }
@@ -547,6 +565,20 @@ details[open] > summary > svg:last-child {
 .tile .budget {
   height: 5px;
   margin: 2px 0 0;
+}
+
+/* Of a group with a choice, only the open one is lit. */
+.tiles[data-chosen] a:not([aria-current]) .t-lit {
+  fill: var(--t-page);
+}
+.tile a[aria-current] span {
+  color: var(--t-ink);
+}
+.trip-page {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 720;
+  letter-spacing: -0.02em;
 }
 
 /* Days, one after another */
@@ -1206,7 +1238,7 @@ summary.day-head::-webkit-details-marker {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
     column-gap: 64px;
-    padding: 0 48px 120px;
+    padding: 0 48px;
     align-items: start;
   }
   .trip-bar {
@@ -1214,17 +1246,27 @@ summary.day-head::-webkit-details-marker {
     right: max(652px, 50vw - 8px);
     padding: 24px 0 24px 48px;
   }
+  /* It is as high as the window and ends with the page, so it never moves. The picture gives way. */
   .trip-head {
+    view-transition-name: trip-head;
     position: sticky;
     top: 0;
-    min-height: 100svh;
-    padding: 96px 0 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100svh;
+    padding: 84px 0 36px;
+  }
+  .trip-body {
+    padding-bottom: 120px;
   }
   .trip[data-photo]:not([data-inner]) .trip-title {
     min-height: 0;
   }
   .trip-scene {
-    height: min(40svh, 400px);
+    flex: 0 1 400px;
+    height: auto;
+    min-height: 0;
     margin: 0;
   }
   .tile em {
@@ -1245,6 +1287,29 @@ summary.day-head::-webkit-details-marker {
     left: auto;
     right: 108px;
     width: min(420px, 40vw);
+  }
+}
+
+/* A tablet on its side */
+@media (min-width: 960px) and (max-width: 1240px) {
+  .trip {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 40px;
+  }
+  .trip-bar {
+    right: calc(50vw + 8px);
+  }
+}
+@media (min-width: 960px) and (max-width: 1240px) and (max-height: 740px) {
+  .trip-head {
+    gap: 14px;
+    padding: 72px 0 24px;
+  }
+  .trip-title .t-title {
+    font-size: 36px;
+  }
+  .tile em {
+    display: none;
   }
 }
 

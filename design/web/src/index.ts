@@ -9,6 +9,7 @@ export {
   changePage,
   type Direction,
   pageTransition,
+  pageTransitionBy,
   pageTransitionTo,
 } from './engine/pages';
 export type { PhotoShade } from './engine/glass';

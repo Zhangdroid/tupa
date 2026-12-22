@@ -153,7 +153,10 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     let store = RecordStore()
     try store.addSamples(language: language, now: now)
     let trips = Trip.all(in: store.records, now: now)
-    #expect(trips.map(\.phase) == [.now(day: 2, of: 7), .upcoming(days: 38), .undated, .past])
+    #expect(
+      trips.map(\.phase) == [
+        .now(day: 2, of: 7), .upcoming(days: 38), .upcoming(days: 150), .undated, .past,
+      ])
     let plan = try #require(TripPlan(trips[0].id, in: store.records, now: now))
     #expect(plan.days.count == 7 && !plan.ideas.isEmpty && !plan.tasks.isEmpty)
     #expect(!plan.owed.isEmpty)
