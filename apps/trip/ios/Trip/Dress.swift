@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAppUI
 import TupaRecords
 import TupaWorld
 

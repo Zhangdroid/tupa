@@ -75,7 +75,15 @@ struct StopSheet: View {
           Button(t("common.edit")) { router.form = .stop(plan, day: stop.day, stop: stop) }
             .buttonStyle(PrimaryButton())
         }
-        .padding(.horizontal, 24).padding(.bottom, 8)
+        .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 8)
+        // What scrolls below the buttons fades out before it reaches them.
+        .background {
+          Color.page.ignoresSafeArea()
+            .overlay(alignment: .top) {
+              LinearGradient(colors: [.page.opacity(0), .page], startPoint: .top, endPoint: .bottom)
+                .frame(height: 20).offset(y: -20)
+            }
+        }
       }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

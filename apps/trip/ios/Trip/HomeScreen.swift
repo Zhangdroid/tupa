@@ -42,7 +42,7 @@ struct HomeScreen: View {
             if !past.isEmpty { finished(past, open: showsPast || ahead.isEmpty) }
             SyncNote()
             let photos = trips.compactMap(\.photo)
-            if !photos.isEmpty { PhotoCredits(photos, t) }
+            if !photos.isEmpty { PhotoCredits(photos, t).padding(.horizontal, 6) }
           }
           .padding(.horizontal, 16)
           .padding(.top, 8).padding(.bottom, 88)

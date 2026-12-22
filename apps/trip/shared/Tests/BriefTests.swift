@@ -68,6 +68,19 @@ private let tokyo = TripDestination(
     #expect(evening[0].values["place"] == .text("Tokyo"))
   }
 
+  @Test func writesWholeNumbersWithoutADot() throws {
+    let formats = try Formats(language: "en")
+    let words = say("2027-03-24T00:00:00Z").map { line in
+      formats.pieces(line).map {
+        switch $0 {
+        case .text(let text), .tag(_, let text): text
+        }
+      }.joined()
+    }
+    #expect(words[0] == "Kyoto is 12 days away.")
+    #expect(words[2] == "That’s 16 hours ahead of you.")
+  }
+
   @Test func doesNotGuessBetweenTwoPlaces() {
     #expect(say("2027-04-06T00:00:00Z").map(\.text) == ["hello.plain", "timeNow"])
   }

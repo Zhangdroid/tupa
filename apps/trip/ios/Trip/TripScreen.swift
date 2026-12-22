@@ -66,11 +66,11 @@ struct TripScreen: View {
           VStack(spacing: 0) {
             LinearGradient(
               stops: [
-                .init(color: .black.opacity(scrolled ? 0 : 1), location: 0.6),
+                .init(color: .black.opacity(scrolled ? 0 : 1), location: 1 - 10 / (bar - 2)),
                 .init(color: .black, location: 1),
               ], startPoint: .top, endPoint: .bottom
             )
-            .frame(height: bar + 14)
+            .frame(height: bar - 2)
             Color.black
           }
           .ignoresSafeArea()
@@ -114,8 +114,10 @@ struct TripScreen: View {
   private func words(onPhoto: Bool, main: Bool, bar: CGFloat) -> some View {
     VStack(alignment: .leading, spacing: 8) {
       Text(
+        // The faces below already say how many people there are.
         main
-          ? ([formats.phase(plan.phase)] + formats.facts(plan.trip)).joined(separator: " · ")
+          ? ([formats.phase(plan.phase)] + formats.facts(plan.trip, people: false))
+            .joined(separator: " · ")
           : plan.title
       )
       .font(tupaFont(15, .semibold, relativeTo: .subheadline)).padding(.bottom, -6)

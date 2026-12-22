@@ -15,14 +15,24 @@ import TupaWorld
   var unfolded: Set<Day> = []
   /// A chosen day stays marked until the person scrolls.
   @ObservationIgnored var chosen: Day?
-  @ObservationIgnored fileprivate var tops: [Day: CGFloat] = [:]
+  @ObservationIgnored private var tops: [Day: CGFloat] = [:]
+  @ObservationIgnored private var page: (days: [Day], height: CGFloat, rest: CGFloat)?
 
   func choose(_ day: Day) {
     (chosen, self.day) = (day, day)
     unfolded.insert(day)
   }
   func read(_ days: [Day], height: CGFloat, rest: CGFloat) {
-    guard let first = days.first.flatMap({ tops[$0] }) else { return }
+    page = (days, height, rest)
+    follow()
+  }
+  /// A card may tell its place after the page has told how far it scrolled, so both are read.
+  fileprivate func place(_ day: Day, at top: CGFloat) {
+    tops[day] = top
+    follow()
+  }
+  private func follow() {
+    guard let (days, height, rest) = page, let first = days.first.flatMap({ tops[$0] }) else { return }
     // Towards the end of the page the line moves down, so that the last days get their turn.
     let line = max(height * 0.36, height - 120 - max(0, rest))
     let at = chosen ?? days.last { (tops[$0] ?? .infinity) <= line }
@@ -49,7 +59,7 @@ struct Stream: View {
         ForEach(plan.days) { item in
           DayCard(plan: plan, item: item, reading: reading)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
-              reading.tops[item.day] = $0
+              reading.place(item.day, at: $0)
             }
             .id(item.day)
         }
@@ -120,10 +130,12 @@ private struct DayCard: View {
       VStack(alignment: .leading, spacing: 1) {
         Text(formats.relativeDay(day, in: plan.timeZone) ?? formats.weekdayLong(day))
           .font(tupaFont(18, .semibold))
-        Text(
-          formats.month(day) + " · "
-            + (position.map { t("trip.day", ["day": $0]) } ?? t("trip.outside"))
-        )
+        let place = position.map { t("trip.day", ["day": $0]) } ?? t("trip.outside")
+        // Beside the weather and the plus there is not always room for the month.
+        ViewThatFits(in: .horizontal) {
+          Text(formats.month(day) + " · " + place)
+          Text(place)
+        }
         .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
       }
       .multilineTextAlignment(.leading)

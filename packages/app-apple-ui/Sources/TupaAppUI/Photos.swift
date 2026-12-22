@@ -130,18 +130,17 @@
         ZStack {
           if let shown = host.shown {
             let origin = host.origin.flatMap { $0.photo == shown.id && !reduceMotion ? $0 : nil }
-            Growing(
-              progress: open ? 1 : 0, origin: origin, size: area.size,
+            Unfolding(
+              open: open, origin: origin, size: area.size,
               picture: Image(uiImage: shown.image).resizable(),
               shade: shade(area.size.height, shown.strength)
             )
-            .id(shown.id).transition(.opacity)
+            .id(shown.id)
+            .transition(
+              .asymmetric(insertion: origin == nil ? .opacity : .identity, removal: .opacity))
           }
         }
         .animation(.easeInOut(duration: 0.5), value: host.shown?.id)
-        .animation(
-          host.origin?.photo == host.shown?.id && !reduceMotion
-            ? TupaTokens.Motion.trail : .easeInOut(duration: 0.35), value: open)
         .task(id: host.wanted?.id) { await host.load() }
       }
       .ignoresSafeArea()
@@ -166,6 +165,31 @@
     }
   }
 
+  /// Starts a new photo in its card. It would be there in full size at once if the page itself
+  /// decided how far it is.
+  private struct Unfolding<Shade: View>: View {
+    let open: Bool
+    let origin: PhotoHost.Origin?
+    let size: CGSize
+    let picture: Image
+    let shade: Shade
+    @State private var grown: Bool
+    init(open: Bool, origin: PhotoHost.Origin?, size: CGSize, picture: Image, shade: Shade) {
+      (self.open, self.origin, self.size) = (open, origin, size)
+      (self.picture, self.shade) = (picture, shade)
+      _grown = State(initialValue: open && origin == nil)
+    }
+    var body: some View {
+      Growing(progress: grown ? 1 : 0, origin: origin, size: size, picture: picture, shade: shade)
+        .onChange(of: open, initial: true) {
+          if grown == open { return }
+          withAnimation(origin == nil ? .easeInOut(duration: 0.35) : TupaTokens.Motion.trail) {
+            grown = open
+          }
+        }
+    }
+  }
+
   /// A photo on its way between a card and the whole screen. Without a card it fades.
   private struct Growing<Shade: View>: View, Animatable {
     var progress: Double
@@ -173,7 +197,7 @@
     let size: CGSize
     let picture: Image
     let shade: Shade
-    var animatableData: Double {
+    nonisolated var animatableData: Double {
       get { progress }
       set { progress = newValue }
     }
