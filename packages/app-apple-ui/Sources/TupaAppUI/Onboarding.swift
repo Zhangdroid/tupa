@@ -218,8 +218,8 @@
         ForEach(pages.indices, id: \.self) { page in
           if let example = pages[page].example {
             // Glass over the grains, which stay whole around it. It is part of the picture, so its text
-            // grows only as far as it fits there.
-            example.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            // does not grow: on a small phone it would be cut off.
+            example.dynamicTypeSize(...DynamicTypeSize.large)
               .modifier(
                 Entrance(
                   position: position, page: CGFloat(page), order: 1, lift: 30, calm: reduceMotion)
