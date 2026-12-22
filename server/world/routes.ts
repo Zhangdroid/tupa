@@ -1,0 +1,120 @@
+import {
+  type WorldPhoto,
+  worldPhotoQuery,
+  worldPhotoUse,
+  type WorldPlace,
+  worldPlaceQuery,
+  type WorldWeather,
+  worldWeatherQuery,
+} from '@tupa/schemas/world';
+import { json } from '../api/request';
+import type { CloudApp } from '../api/types';
+import { rateLimit } from '../auth/credentials';
+import { Failure, requireThat, type Platform } from '../core/platform';
+import { SourceError } from './contracts';
+
+const MINUTE = 60_000;
+
+/** Remembers answers in memory for a while, and shares one request between simultaneous callers. */
+class Recent<T> {
+  private readonly items = new Map<string, { value: Promise<T>; until: number }>();
+  constructor(
+    private readonly keep: number,
+    private readonly size = 500,
+  ) {}
+  get(key: string, read: () => Promise<T>) {
+    const now = Date.now();
+    const known = this.items.get(key);
+    if (known && known.until > now) return known.value;
+    const value = read();
+    this.items.delete(key);
+    this.items.set(key, { value, until: now + this.keep });
+    if (this.items.size > this.size) this.items.delete(this.items.keys().next().value!);
+    // A failure is not an answer.
+    value.catch(() => this.items.get(key)?.value === value && this.items.delete(key));
+    return value;
+  }
+}
+
+/** Says that a source had no answer without saying what was asked. */
+async function answer<T>(source: string, read: Promise<T>) {
+  try {
+    return await read;
+  } catch (error) {
+    const status = error instanceof SourceError ? error.status : undefined;
+    console.error(JSON.stringify({ event: 'world_source_failed', source, status }));
+    throw new Failure(503, 'world_source_unavailable');
+  }
+}
+
+/**
+ * Photos, places and weather for apps. The server asks for them, so a key never reaches a client
+ * and the source never learns who asked.
+ */
+export function worldRoutes(app: CloudApp, platform: Platform) {
+  const { photos, places, weather } = platform.world ?? {};
+  const photosFor = new Recent<WorldPhoto[]>(24 * 60 * MINUTE);
+  const placesFor = new Recent<WorldPlace[]>(10 * MINUTE);
+  const weatherAt = new Recent<WorldWeather>(30 * MINUTE);
+
+  app.get('/v1/world', (c) => c.json({ photos: !!photos, places: !!places, weather: !!weather }));
+  app.get('/v1/world/photos', async (c) => {
+    requireThat(photos, 404, 'world_source_missing');
+    const { q } = worldPhotoQuery.parse(c.req.query());
+    await rateLimit(platform, 'world-photos', c.get('principal').user, 60);
+    const key = q.toLowerCase();
+    return c.json({
+      items: await answer(
+        'photos',
+        photosFor.get(key, () => photos.search(q)),
+      ),
+    });
+  });
+  app.post('/v1/world/photos/used', async (c) => {
+    requireThat(photos, 404, 'world_source_missing');
+    const { id } = worldPhotoUse.parse(await json(c));
+    await rateLimit(platform, 'world-photos', c.get('principal').user, 60);
+    if (photos.used) await answer('photos', photos.used(id));
+    return c.json({ ok: true });
+  });
+  app.get('/v1/world/places', async (c) => {
+    requireThat(places, 404, 'world_source_missing');
+    const asked = worldPlaceQuery.parse(c.req.query());
+    await rateLimit(platform, 'world-places', c.get('principal').user, 400);
+    const round = (value: number | undefined) =>
+      value === undefined ? undefined : Math.round(value * 10) / 10;
+    const query = {
+      ...asked,
+      latitude: round(asked.latitude),
+      longitude: round(asked.longitude),
+    };
+    const key = JSON.stringify([
+      query.q.toLowerCase(),
+      query.language,
+      query.latitude,
+      query.longitude,
+    ]);
+    return c.json({
+      items: await answer(
+        'places',
+        placesFor.get(key, () => places.search(query)),
+      ),
+    });
+  });
+  app.get('/v1/world/weather', async (c) => {
+    requireThat(weather, 404, 'world_source_missing');
+    const asked = worldWeatherQuery.parse(c.req.query());
+    await rateLimit(platform, 'world-weather', c.get('principal').user, 240);
+    // About ten kilometres. Enough for the weather, and too coarse to point at a hotel.
+    const [latitude, longitude] = [asked.latitude, asked.longitude].map(
+      (value) => Math.round(value * 10) / 10,
+    ) as [number, number];
+    const key = `${latitude},${longitude}`;
+    return c.json(
+      await answer(
+        'weather',
+        weatherAt.get(key, () => weather.at(latitude, longitude)),
+      ),
+    );
+  });
+}

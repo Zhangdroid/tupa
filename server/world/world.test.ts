@@ -1,0 +1,149 @@
+import { expect, it, vi } from 'vite-plus/test';
+import { fixture } from '../runtime/test-installation';
+import { appleMaps } from './apple-maps';
+import { worldFromEnvironment } from './config';
+import { openMeteo } from './open-meteo';
+import { unsplash } from './unsplash';
+
+type Reply = { status?: number; body: unknown };
+/** Answers like the real service and remembers what it was asked. */
+function stand(reply: (url: URL, headers: Headers) => Reply) {
+  const calls: { url: URL; headers: Headers }[] = [];
+  const transport: typeof fetch = async (input, init) => {
+    const call = { url: new URL(input as URL), headers: new Headers(init?.headers) };
+    calls.push(call);
+    const { status = 200, body } = reply(call.url, call.headers);
+    return Response.json(body, { status });
+  };
+  return { calls, transport };
+}
+
+const photo = {
+  id: 'kyoto-1',
+  width: 6000,
+  height: 4000,
+  color: '#26404c',
+  alt_description: 'a pagoda at dusk',
+  urls: { raw: 'https://images.unsplash.com/photo-1?ixid=abc' },
+  links: { html: 'https://unsplash.com/photos/kyoto-1' },
+  user: { name: 'Aiko', links: { html: 'https://unsplash.com/@aiko' } },
+};
+
+it('searches photos once for everyone and credits the photographer', async () => {
+  const { calls, transport } = stand(() => ({ body: { results: [photo] } }));
+  const { client } = await fixture({
+    version: 1,
+    world: { photos: unsplash('secret-key', transport) },
+  });
+  const [found] = await client.photos('Kyoto');
+  await client.photos('kyoto');
+  expect(calls).toHaveLength(1);
+  expect(calls[0]!.headers.get('authorization')).toBe('Client-ID secret-key');
+  // The parameters in the address count views for the photographer.
+  expect(found!.url).toBe(photo.urls.raw);
+  expect(found!.authorUrl).toBe('https://unsplash.com/@aiko?utm_source=tupa&utm_medium=referral');
+  await client.usePhoto('kyoto-1');
+  expect(calls[1]!.url.pathname).toBe('/photos/kyoto-1/download');
+});
+
+it('signs in to Apple Maps, renews a refused token and skips suggested searches', async () => {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+    'sign',
+    'verify',
+  ]);
+  const der = Buffer.from(await crypto.subtle.exportKey('pkcs8', pair.privateKey));
+  const secret = `-----BEGIN PRIVATE KEY-----\\n${der.toString('base64')}\\n-----END PRIVATE KEY-----`;
+  let tokens = 0;
+  const { calls, transport } = stand((url, headers) => {
+    if (url.pathname === '/v1/token')
+      return { body: { accessToken: `token-${++tokens}`, expiresInSeconds: 1800 } };
+    if (headers.get('authorization') === 'Bearer token-1') return { status: 401, body: {} };
+    return {
+      body: {
+        results: [
+          { displayLines: ['Hotels', 'Search Nearby'], completionUrl: '/v1/search?q=Hotels' },
+          {
+            displayLines: ['Hotel Granvia', 'Shimogyo Ward, Kyoto, Japan'],
+            location: { lat: 34.9858, lng: 135.7588 },
+          },
+        ],
+      },
+    };
+  });
+  const places = appleMaps({ team: 'TEAM', id: 'KEY', secret }, transport);
+  const { client } = await fixture({ version: 1, world: { places } });
+  expect(
+    await client.places({
+      q: 'hotel',
+      language: 'zh-Hans',
+      latitude: 35.0116,
+      longitude: 135.7681,
+    }),
+  ).toEqual([
+    {
+      name: 'Hotel Granvia',
+      detail: 'Shimogyo Ward, Kyoto, Japan',
+      latitude: 34.9858,
+      longitude: 135.7588,
+    },
+  ]);
+  const [head, body, signature] = calls[0]!.headers.get('authorization')!.slice(7).split('.');
+  const read = (part: string) => JSON.parse(Buffer.from(part, 'base64url').toString());
+  expect(read(head!)).toEqual({ alg: 'ES256', kid: 'KEY', typ: 'JWT' });
+  expect(read(body!)).toMatchObject({ iss: 'TEAM', scope: 'server_api' });
+  expect(
+    await crypto.subtle.verify(
+      { name: 'ECDSA', hash: 'SHA-256' },
+      pair.publicKey,
+      Buffer.from(signature!, 'base64url'),
+      Buffer.from(`${head}.${body}`),
+    ),
+  ).toBe(true);
+  const asked = calls.at(-1)!.url.searchParams;
+  expect(asked.get('lang')).toBe('zh-Hans');
+  expect(asked.get('searchLocation')).toBe('35,135.8');
+  expect(tokens).toBe(2);
+});
+
+it('asks for the weather of an area, not of an address', async () => {
+  const { calls, transport } = stand(() => ({
+    body: {
+      current: { temperature_2m: 3.4, weather_code: 71, is_day: 0 },
+      daily: {
+        time: ['2026-12-22', '2026-12-23'],
+        weather_code: [2, null],
+        temperature_2m_max: [8.1, null],
+        temperature_2m_min: [-1, null],
+      },
+    },
+  }));
+  const { client } = await fixture({ version: 1, world: { weather: openMeteo(transport) } });
+  expect(await client.weather(35.01163, 135.76814)).toMatchObject({
+    now: { temperature: 3.4, condition: 'snow', daylight: false },
+    days: [{ day: '2026-12-22', high: 8.1, low: -1, condition: 'partly-cloudy' }],
+  });
+  await client.weather(35.04, 135.79);
+  expect(calls).toHaveLength(1);
+  expect(calls[0]!.url.searchParams.get('latitude')).toBe('35');
+});
+
+it('works without sources and does not log what was asked', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { transport } = stand(() => ({ status: 403, body: { errors: ['Rate Limit Exceeded'] } }));
+  const { client, app } = await fixture(
+    { version: 1, world: { photos: unsplash('secret-key', transport) } },
+    { TUPA_WEATHER: 'off' },
+  );
+  expect(await client.world()).toEqual({ photos: true, places: false, weather: false });
+  await expect(client.places({ q: 'Kyoto' })).rejects.toMatchObject({ status: 404 });
+  await expect(client.photos('Kyoto')).rejects.toMatchObject({ status: 503 });
+  expect(log.mock.calls.flat().join()).not.toMatch(/Kyoto|secret-key/);
+  expect((await app.request('/v1/world')).status).toBe(401);
+  log.mockRestore();
+});
+
+it('refuses half a key', () => {
+  expect(() => worldFromEnvironment({ TUPA_APPLE_TEAM_ID: 'TEAM' })).toThrow(
+    'incomplete_apple_maps_key',
+  );
+});

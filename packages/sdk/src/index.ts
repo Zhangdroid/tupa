@@ -1,3 +1,4 @@
+import { worldCapabilities, worldPhotos, worldPlaces, worldWeather } from '@tupa/schemas/world';
 import {
   connectionApproved,
   connectionPreview,
@@ -362,6 +363,32 @@ export class TupaClient implements SyncProvider {
     return this.json<{ type: string; schemaVersion: number; payload: unknown }>(
       'schemas/' + encodeURIComponent(type),
     );
+  }
+  /** What this server can look up outside the records. */
+  async world() {
+    return worldCapabilities.parse(await this.json('world'));
+  }
+  async photos(q: string) {
+    return worldPhotos.parse(await this.json('world/photos?' + new URLSearchParams({ q }))).items;
+  }
+  /** Call it once when a person keeps a photo. Its source counts how often that happens. */
+  async usePhoto(id: string) {
+    await this.json('world/photos/used', 'POST', { id });
+  }
+  async places(query: { q: string; language?: string; latitude?: number; longitude?: number }) {
+    const search = new URLSearchParams(
+      Object.entries(query).flatMap(([key, value]) =>
+        value === undefined ? [] : [[key, String(value)]],
+      ),
+    );
+    return worldPlaces.parse(await this.json('world/places?' + search)).items;
+  }
+  async weather(latitude: number, longitude: number) {
+    const search = new URLSearchParams({
+      latitude: String(latitude),
+      longitude: String(longitude),
+    });
+    return worldWeather.parse(await this.json('world/weather?' + search));
   }
   models() {
     return this.json<{

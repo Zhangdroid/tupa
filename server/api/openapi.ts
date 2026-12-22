@@ -79,6 +79,16 @@ import {
   proposalDecision,
   proposalRejection,
 } from '@tupa/schemas/proposals';
+import {
+  worldCapabilities,
+  worldPhotoQuery,
+  worldPhotos,
+  worldPhotoUse,
+  worldPlaceQuery,
+  worldPlaces,
+  worldWeather,
+  worldWeatherQuery,
+} from '@tupa/schemas/world';
 import { projectionDeltaInput, projectionDeltaPage } from '@tupa/schemas/projection-delta';
 import { accessAuditPage, accessAuditQuery } from '@tupa/schemas/access-audit';
 import {
@@ -123,6 +133,7 @@ const bodies: Record<string, z.ZodType> = {
   'POST /v1/me/apps/{appId}/credentials': appCredentialInput,
   'POST /v1/me/connections/preview': connectionPreviewInput,
   'POST /v1/me/connections': connectionApproval,
+  'POST /v1/world/photos/used': worldPhotoUse,
   'POST /v1/me/people/graph': personGraphInput,
   'POST /v1/me/people/isolation': isolatePerson,
   'POST /v1/me/memory-rules': memoryRuleInput,
@@ -271,6 +282,11 @@ const filters = [
   'lng',
   'km',
 ];
+const worldQueries: Record<string, z.ZodObject> = {
+  '/v1/world/photos': worldPhotoQuery,
+  '/v1/world/places': worldPlaceQuery,
+  '/v1/world/weather': worldWeatherQuery,
+};
 const graphQueries: Record<string, z.ZodObject> = {
   '/v1/entities/{id}/identity': entityIdentityQuery,
   '/v1/entities/{id}/relations': entityRelationsQuery,
@@ -278,6 +294,10 @@ const graphQueries: Record<string, z.ZodObject> = {
 };
 
 const responses: Record<string, z.ZodType> = {
+  'GET /v1/world': worldCapabilities,
+  'GET /v1/world/photos': worldPhotos,
+  'GET /v1/world/places': worldPlaces,
+  'GET /v1/world/weather': worldWeather,
   'GET /v1/me/apps': installedApps,
   'PUT /v1/me/apps/{appId}': installedApp,
   'POST /v1/me/apps/{appId}/credentials': issuedAppCredential,
@@ -388,6 +408,10 @@ export function openapi(app: CloudApp) {
     const graph = method === 'GET' ? graphQueries[key] : undefined;
     if (graph)
       for (const [name, field] of Object.entries(graph.shape))
+        parameters.push({ name, in: 'query', schema: schema(field as z.ZodType) });
+    const world = method === 'GET' ? worldQueries[key] : undefined;
+    if (world)
+      for (const [name, field] of Object.entries(world.shape))
         parameters.push({ name, in: 'query', schema: schema(field as z.ZodType) });
     if (op === 'GET /v1/memory/index/records')
       for (const [name, field] of Object.entries(indexRecordQuery.shape))

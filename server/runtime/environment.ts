@@ -1,4 +1,5 @@
 import { s3Keys, type StorageEnv } from '../storage/config.ts';
+import { worldKeys, type WorldEnv } from '../world/config.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 import { shortcuts, type ModelEnv } from '../ai/config.ts';
@@ -34,11 +35,12 @@ export function environment(file = '.env', shell: NodeJS.ProcessEnv = process.en
     'TUPA_MEMORY_REMOTE',
     'TUPA_MEMORY_TERMS',
     'TUPA_MEMORY_REGIONS',
+    ...worldKeys,
     'TUPA_MODELS',
     'TUPA_MODEL_CREDENTIALS',
     ...shortcuts.flatMap((s) => ('key' in s ? [s.key] : [])),
   ];
-  const result: NodeJS.ProcessEnv & ModelEnv & StorageEnv = {};
+  const result: NodeJS.ProcessEnv & ModelEnv & StorageEnv & WorldEnv = {};
   for (const k of keys) {
     const value = shell[k] ?? values[k];
     if (value !== undefined) result[k] = value;

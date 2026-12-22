@@ -6,6 +6,8 @@ import { memoryConfig, type MemoryEnv, type MediaReader } from '../memory/engine
 import type { ModelProfile } from '@tupa/schemas/inference';
 import { capabilityTask } from '../ai/capabilities';
 import type { ModelEnv } from '../ai/config';
+import { worldFromEnvironment, type WorldEnv } from '../world/config';
+import type { World } from '../world/contracts';
 import { z } from 'zod';
 import { createCatalog } from '@tupa/schemas/catalog';
 import { chatTask, defineTask, type ModelAdapter } from '../ai/contracts';
@@ -22,13 +24,15 @@ export interface Extensions {
   media?: MediaReader;
   vectorLookup?: VectorLookup;
   regionCatalog?: RegionCatalog;
+  /** Replaces the source of photos, places or weather. */
+  world?: World;
   metadata?: () => MetadataAdapter;
   objects?: () => ObjectAdapter;
 }
 export const extensionAPI = { z, defineTask, chatTask, capabilityTask } as const;
 export type ExtensionFactory = (api: typeof extensionAPI) => Extensions;
 export function services(
-  env: ModelEnv & MemoryEnv & StorageEnv,
+  env: ModelEnv & MemoryEnv & StorageEnv & WorldEnv,
   defaults: { metadata: () => MetadataAdapter; objects: () => ObjectAdapter; media?: MediaReader },
   extensions: Extensions = { version: 1 },
 ) {
@@ -52,6 +56,7 @@ export function services(
     extensions.media ?? defaults.media,
     extensions.regionCatalog,
   );
+  const world = worldFromEnvironment(env, extensions.world);
   const metadata = (extensions.metadata ?? defaults.metadata)();
   try {
     if (env.TUPA_OBJECTS && !['default', 's3'].includes(env.TUPA_OBJECTS))
@@ -66,6 +71,7 @@ export function services(
         models,
         catalog,
         memory,
+        world,
         ...(extensions.vectorLookup ? { vectorLookup: extensions.vectorLookup } : {}),
       };
     } catch (e) {

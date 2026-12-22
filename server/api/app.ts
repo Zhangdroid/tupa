@@ -21,6 +21,7 @@ import { proposalSubmission } from '../auth/proposals';
 import { authRoutes, authenticate } from '../auth/routes';
 import { assetRoutes } from '../assets/routes';
 import { mcpRoutes } from '../mcp/routes';
+import { worldRoutes } from '../world/routes';
 import type { CloudApp } from './types';
 
 export function createApp(platform: Platform) {
@@ -112,6 +113,7 @@ export function createApp(platform: Platform) {
   aiRoutes(app, platform);
   memoryRoutes(app, platform);
   assetRoutes(app, platform);
+  worldRoutes(app, platform);
   mcpRoutes(app, platform, (path, init) => {
     const request = new Request(new URL(path, 'http://internal'), init);
     internal.add(request);
