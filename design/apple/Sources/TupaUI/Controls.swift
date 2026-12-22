@@ -174,6 +174,24 @@
     }
   }
 
+  /// The one plus of an app, at the bottom right, over a page that scrolls behind it.
+  public struct PlusButton: View {
+    let label: String
+    let action: () -> Void
+    @Environment(\.standsOnPhoto) private var onPhoto
+    public init(_ label: String, action: @escaping () -> Void) {
+      (self.label, self.action) = (label, action)
+    }
+    public var body: some View {
+      Button(action: action) {
+        TupaIconView(.plus).frame(width: 26).frame(width: 60, height: 60).contentShape(.circle)
+      }
+      .buttonStyle(.plain)
+      .glassEffect((onPhoto ? Glass.overPhoto : .regular).interactive(), in: .circle)
+      .accessibilityLabel(label)
+    }
+  }
+
   /// The one plus of an app, at the bottom right. It opens what can be added.
   public struct PlusMenu<Items: View>: View {
     let label: String

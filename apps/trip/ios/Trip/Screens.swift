@@ -40,26 +40,9 @@ struct Screens: View {
     }
     .overlay(alignment: .bottomTrailing) {
       if !typing, plan?.readOnly != true {
-        PlusMenu(t("nav.add")) {
-          if let plan {
-            additions(to: plan, inside: true)
-          } else {
-            // On the first screen, adding goes to the trip that is under way.
-            if let now = trips.first, case .now = now.phase,
-              !now.readOnly, let plan = store.plan(now.id)
-            {
-              Section(t("nav.addTo", ["title": now.title])) { additions(to: plan, inside: false) }
-            }
-            Button {
-              router.form = .trip(nil)
-            } label: {
-              MenuLabel(t("nav.trip"), .suitcase, scheme)
-            }
-          }
-        }
+        PlusButton(t("nav.add")) { router.form = addition(to: plan, among: trips) }
         .environment(\.colorScheme, plan == nil ? scheme : .dark)
         .environment(\.standsOnPhoto, plan != nil)
-        // It ends where the cards of the page end.
         .padding(.trailing, plan == nil ? 20 : 16).padding(.bottom, 4)
         .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
       }
@@ -81,11 +64,16 @@ struct Screens: View {
       Group {
         switch form {
         case .trip(let plan): TripForm(plan: plan)
-        case .stop(let plan, let day, let stop, let idea, let time, let draft):
-          StopForm(plan: plan, day: day, stop: stop, idea: idea, time: time, draft: draft)
-        case .expense(let plan, let expense, let about, let draft):
-          ExpenseForm(plan: plan, expense: expense, about: about, draft: draft)
-        case .say(let plan, let day): SaySheet(plan: plan, day: day)
+        // A plan or an expense that is not there yet is added in the one sheet for that.
+        case .stop(let plan, let day, nil, nil, let time):
+          AddSheet(plan: plan, day: day, time: time)
+        case .stop(let plan, let day, let stop, let idea, _):
+          StopForm(plan: plan, day: day, stop: stop, idea: idea)
+        case .expense(let plan, nil, nil): AddSheet(plan: plan, day: nil, as: .expense)
+        case .expense(let plan, let expense, let about):
+          ExpenseForm(plan: plan, expense: expense, about: about)
+        case .add(let plan, let day, let kind, let isHome):
+          AddSheet(plan: plan, day: day, as: kind, isHome: isHome)
         case .view(let plan, let stop): StopSheet(plan: plan, stop: stop)
         // It changes the trip while it is open.
         case .people(let plan): PeopleSheet(plan: store.plan(plan.id) ?? plan)
@@ -98,36 +86,23 @@ struct Screens: View {
     }
   }
 
-  @ViewBuilder private func additions(to plan: TripPlan, inside: Bool) -> some View {
-    let read = plan.days.contains { $0.day == router.day } && inside ? router.day : nil
+  /// One sheet adds everything, so there is nothing to choose before it opens.
+  private func addition(to plan: TripPlan?, among trips: [Trip]) -> FormRequest {
+    guard let plan else {
+      // On the first screen, adding goes to the trip that is under way.
+      guard let now = trips.first, case .now = now.phase, !now.readOnly,
+        let plan = store.plan(now.id)
+      else { return .trip(nil) }
+      return .add(plan, day: plan.openingDay(), isHome: true)
+    }
+    let read = plan.days.contains { $0.day == router.day } ? router.day : nil
     let day = read ?? plan.openingDay()
-    Button {
-      router.form = .say(plan, day: day)
-    } label: {
-      MenuLabel(t("say.title"), .chat, scheme)
-    }
-    Button {
-      router.form = .stop(plan, day: day)
-    } label: {
-      MenuLabel(t("nav.stop"), .calendar, scheme)
-    }
-    Button {
-      router.form = .expense(plan)
-    } label: {
-      MenuLabel(t("nav.expense"), .receipt, scheme)
-    }
-    if inside {
-      Button {
-        router.form = .stop(plan)
-      } label: {
-        MenuLabel(t("nav.idea"), .idea, scheme)
-      }
-      Button {
-        router.tripPage = .list
-        router.addingTask = true
-      } label: {
-        MenuLabel(t("nav.task"), .list, scheme)
-      }
+    // Whoever looks at the ideas or at the money adds to them.
+    return switch router.tripPage {
+    case .plan: .add(plan, day: day)
+    case .ideas: .add(plan, day: nil)
+    case .money: .add(plan, day: day, as: .expense)
+    case .list: .add(plan, day: day, as: .task)
     }
   }
 }

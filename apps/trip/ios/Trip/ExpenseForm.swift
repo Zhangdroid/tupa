@@ -5,76 +5,101 @@ import TupaRecords
 import TupaTokens
 import TupaUI
 
+/// Changes an expense, or adds what a plan has cost. Other new ones come from `AddSheet`.
 struct ExpenseForm: View {
   let plan: TripPlan
   let expense: Expense?
-  /// It is filled from a sentence, so nothing asks for the keyboard.
-  private let isRead: Bool
   @Environment(RecordStore.self) private var store
   @Environment(Toasts.self) private var toasts
-  @State private var amount: String
-  @State private var currency: String
   @State private var title: String
-  @State private var day: Date
-  @State private var payer: String
-  @State private var sharedBy: Set<String>
-  @FocusState private var typing: Bool
+  @State private var form: Layers<ExpenseValues>
 
-  init(plan: TripPlan, expense: Expense?, about: Stop?, draft: ExpenseDraft? = nil) {
-    isRead = draft != nil
-    self.plan = plan
-    self.expense = expense
-    let known = expense?.purchase
-    let price = about?.details.price ?? draft?.price
-    _amount = State(
-      initialValue: known.map { amountText($0.totalMinor, $0.currency) }
-        ?? price.map { amountText($0.minor, $0.currency) } ?? "")
-    _currency = State(
-      initialValue: known?.currency ?? price?.currency ?? plan.details.currency
-        ?? preferences.homeCurrency)
-    _title = State(initialValue: known?.title ?? about?.title ?? draft?.title ?? "")
-    _day = State(
-      initialValue: (known?.day ?? about?.day ?? draft?.day ?? Date.now.day(in: plan.timeZone)).date
-    )
-    _payer = State(
-      initialValue: known?.payer ?? draft?.payer ?? plan.me?.id ?? plan.people.first?.id ?? "")
-    _sharedBy = State(
-      initialValue: Set(
-        known?.shares.map(\.participant) ?? draft?.sharedBy ?? plan.people.map(\.id)))
+  init(plan: TripPlan, expense: Expense?, about: Stop?) {
+    (self.plan, self.expense) = (plan, expense)
+    _title = State(initialValue: expense?.purchase.title ?? about?.title ?? "")
+    _form = State(initialValue: Layers(ExpenseValues(plan, expense: expense, about: about)))
   }
-
-  private var minor: Int? { parseAmount(amount, currency) }
 
   var body: some View {
     let locked = expense?.locked ?? false
     FormSheet(
       t(expense == nil ? "form.newExpense" : locked ? "nav.expense" : "form.editExpense"),
       labels: formLabels, locked: locked ? t("form.settledExpense") : nil,
-      ready: minor != nil && !sharedBy.isEmpty
+      ready: form.values.isReady
         && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-      keyboard: expense == nil && !isRead ? .decimalPad : nil, save: save,
+      keyboard: expense == nil ? .decimalPad : nil, save: save,
       delete: (expense?.id).map { id in { remove(id) } }
     ) {
+      ExpenseFields(plan: plan, form: $form, title: $title, asks: expense == nil)
+    }
+  }
+
+  private func save() throws -> String? {
+    switch form.values.input(title: title) {
+    case .failure(let problem): return problem.text
+    case .success(let input):
+      try store.saveExpense(input, in: plan.trip, before: expense)
+      return nil
+    }
+  }
+
+  private func remove(_ id: String) {
+    do {
+      let undo = try store.remove(id, from: plan.trip)
+      toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
+    } catch {
+      toasts.show(t("common.saveFailed"))
+    }
+  }
+}
+
+/// Everything about an expense. Its name is only here when it has no other place.
+struct ExpenseFields: View {
+  let plan: TripPlan
+  @Binding var form: Layers<ExpenseValues>
+  let title: Binding<String>?
+  /// The amount takes the keyboard at once.
+  let asks: Bool
+  @FocusState private var typing: Bool
+
+  init(
+    plan: TripPlan, form: Binding<Layers<ExpenseValues>>, title: Binding<String>? = nil,
+    asks: Bool = false
+  ) {
+    (self.plan, _form, self.title, self.asks) = (plan, form, title, asks)
+  }
+
+  private var minor: Int? { parseAmount(form[\.price], form[\.currency]) }
+
+  var body: some View {
+    Group {
       Section {
         HStack {
-          TextField("", text: $amount).accessibilityLabel(t("form.amount"))
+          TextField("", text: $form[\.price]).accessibilityLabel(t("form.amount"))
             .font(tupaFont(46, .bold, relativeTo: .largeTitle)).monospacedDigit()
             .keyboardType(.decimalPad).focused($typing)
             .background(alignment: .leading) {
               // Beside the cursor, not under it.
               Text(verbatim: "0").font(tupaFont(46, .bold, relativeTo: .largeTitle))
-                .foregroundStyle(.muted).opacity(amount.isEmpty ? 0.6 : 0)
+                .foregroundStyle(.muted).opacity(form[\.price].isEmpty ? 0.6 : 0)
                 .padding(.leading, 7).accessibilityHidden(true)
             }
           CurrencyMenu(
-            selection: $currency,
+            selection: $form[\.currency],
             likely: [plan.details.currency] + plan.expenses.map(\.purchase.currency))
         }
-        TextField(t("form.expenseTitle"), text: $title, prompt: hint("form.expenseExample"))
-          .accessibilityLabel(t("form.expenseTitle"))
-          .submitLabel(.done)
-        DatePicker(t("form.when"), selection: $day, displayedComponents: .date)
-          .environment(\.timeZone, .gmt)
+        if let title {
+          TextField(t("form.expenseTitle"), text: title, prompt: hint("form.expenseExample"))
+            .accessibilityLabel(t("form.expenseTitle"))
+            .submitLabel(.done)
+        }
+        DatePicker(
+          t("form.when"),
+          selection: Binding(get: { form[\.day].date }, set: { form[\.day] = Day(utc: $0) }),
+          displayedComponents: .date
+        )
+        .environment(\.timeZone, .gmt)
+        .modifier(Took(on: form.isRead(\.day)))
       }
       if plan.people.count > 1 {
         Section(t("form.payer")) {
@@ -87,7 +112,7 @@ struct ExpenseForm: View {
             .padding(.vertical, 6)
           }
           .scrollIndicators(.hidden).softEnds()
-          .sensoryFeedback(.selection, trigger: payer)
+          .sensoryFeedback(.selection, trigger: form[\.payer])
         }
         Section {
           ForEach(Array(plan.people.enumerated()), id: \.element.id) { index, person in
@@ -96,21 +121,21 @@ struct ExpenseForm: View {
         } header: {
           Text(t("form.sharedBy"))
         } footer: {
-          if let minor, !sharedBy.isEmpty {
-            Text(t("form.each", ["amount": formats.money(minor / sharedBy.count, currency)]))
+          if let minor, !form[\.sharedBy].isEmpty {
+            Text(t("form.each", ["amount": formats.money(minor / form[\.sharedBy].count, form[\.currency])]))
               .contentTransition(.numericText())
-              .animation(TupaTokens.Motion.lead, value: sharedBy.count)
+              .animation(TupaTokens.Motion.lead, value: form[\.sharedBy].count)
           }
         }
       }
     }
-    .onAppear { if expense == nil, !isRead { typing = true } }
+    .onAppear { if asks { typing = true } }
   }
 
   private func payer(_ person: Person, _ index: Int) -> some View {
-    let on = payer == person.id
+    let on = form[\.payer] == person.id
     return Button {
-      payer = person.id
+      form[\.payer] = person.id
     } label: {
       VStack(spacing: 7) {
         Face(plan.trip.look(person), index: index, side: 48)
@@ -126,9 +151,9 @@ struct ExpenseForm: View {
   }
 
   private func share(_ person: Person, _ index: Int) -> some View {
-    let on = sharedBy.contains(person.id)
+    let on = form[\.sharedBy].contains(person.id)
     return Button {
-      if on { sharedBy.remove(person.id) } else { sharedBy.insert(person.id) }
+      if on { form[\.sharedBy].remove(person.id) } else { form[\.sharedBy].insert(person.id) }
     } label: {
       HStack(spacing: 12) {
         Face(plan.trip.look(person), index: index, side: 34).opacity(on ? 1 : 0.55)
@@ -146,25 +171,37 @@ struct ExpenseForm: View {
     .buttonStyle(RowButton()).accessibilityAddTraits(on ? .isSelected : [])
     .sensoryFeedback(.selection, trigger: on)
   }
+}
 
-  private func save() throws -> String? {
-    guard let minor else { return t("error.amount", ["example": "1280"]) }
-    if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return t("error.expense") }
-    if sharedBy.isEmpty { return t("error.sharedBy") }
-    try store.saveExpense(
-      ExpenseInput(
-        title: title, minor: minor, currency: currency, day: Day(utc: day), payer: payer,
-        sharedBy: Array(sharedBy)),
-      in: plan.trip, before: expense)
-    return nil
+extension ExpenseValues {
+  @MainActor init(_ plan: TripPlan, expense: Expense? = nil, about: Stop? = nil) {
+    let known = expense?.purchase
+    let price = about?.details.price
+    self.init(
+      price: known.map { amountText($0.totalMinor, $0.currency) }
+        ?? price.map { amountText($0.minor, $0.currency) } ?? "",
+      currency: known?.currency ?? price?.currency ?? plan.details.currency
+        ?? preferences.homeCurrency,
+      day: known?.day ?? about?.day ?? Date.now.day(in: plan.timeZone),
+      payer: known?.payer ?? plan.me?.id ?? plan.people.first?.id ?? "",
+      sharedBy: Set(
+        known?.shares.map(\.participant) ?? about?.details.people ?? plan.people.map(\.id)))
   }
 
-  private func remove(_ id: String) {
-    do {
-      let undo = try store.remove(id, from: plan.trip)
-      toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
-    } catch {
-      toasts.show(t("common.saveFailed"))
+  var isReady: Bool { parseAmount(price, currency) != nil && !sharedBy.isEmpty }
+
+  /// What to save, or what is wrong.
+  @MainActor func input(title: String) -> Result<ExpenseInput, FormMistake> {
+    guard let minor = parseAmount(price, currency) else {
+      return .failure(FormMistake(text: t("error.amount", ["example": "1280"])))
     }
+    if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      return .failure(FormMistake(text: t("error.expense")))
+    }
+    if sharedBy.isEmpty { return .failure(FormMistake(text: t("error.sharedBy"))) }
+    return .success(
+      ExpenseInput(
+        title: title, minor: minor, currency: currency, day: day, payer: payer,
+        sharedBy: Array(sharedBy)))
   }
 }

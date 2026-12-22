@@ -10,7 +10,7 @@ about: Links from Claude, ChatGPT or Gemini, without a server
 Ask your assistant to add something to Trip. It sends the details to the connector, which checks them and returns a link. Open the link and look at what is in it. Nothing is saved before you agree.
 
 - **With [Trip from the App Store](https://apps.apple.com/app/id6849414581)**, the link opens the app on your iPhone.
-- **With Trip on your own server**, open the link in a browser, enter the address of your server and choose **Open on my server**. You can also paste the link where you [say a plan in one line](docs:trip#say).
+- **With Trip on your own server**, open the link in a browser, enter the address of your server and choose **Open on my server**. You can also press [the plus](docs:trip#say) and paste the link into the first field.
 - **Without either**, [this website](page:i) shows what is in the link. Everything in it stays on your device.
 
 The connector has nothing to do with your own Tupa server and can’t reach it. If you have a server, [connect your assistant to it](docs:ai) instead. Then it can also read your trips and change them.
