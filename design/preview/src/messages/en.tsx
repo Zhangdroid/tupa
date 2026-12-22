@@ -42,12 +42,9 @@ export const en = {
       { date: '11', weekday: 'Sun', place: 'Fly home', note: 'Nishiki Market in the morning' },
     ],
   },
-  backdrop: {
-    label: 'Background',
-    choose: (name: string) => `Background: ${name}`,
-    mist: 'mist',
-    sand: 'sand',
-    lake: 'lake',
+  page: {
+    label: 'Page options',
+    noPhoto: 'Remove the photo',
     photo: 'Use your own photo as the background',
     photoHint: 'Use your own photo. It stays on this device',
     photoFailed: 'Could not open this image. Try another one',

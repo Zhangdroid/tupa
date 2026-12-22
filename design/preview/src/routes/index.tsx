@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import {
   AsyncButton,
-  type BackdropName,
   Bar,
   Button,
   calm,
@@ -46,17 +45,14 @@ const additions = [
   { id: 'place', icon: 'pin' },
   { id: 'cost', icon: 'receipt' },
 ] as const;
-const backdrops: BackdropName[] = ['mist', 'sand', 'lake'];
 
 function Preview() {
   const t = useMessages();
-  const [backdrop, setBackdrop] = useState<BackdropName>('mist');
   const [photo, setPhoto] = useState<HTMLCanvasElement | null>(null);
   const [page, setPage] = useCurrentPage();
   return (
     <Stage
       className="page"
-      backdrop={backdrop}
       photo={photo}
       dock={
         <Dock
@@ -78,14 +74,7 @@ function Preview() {
       }
     >
       <Trip>
-        <BackdropPicker
-          chosen={photo ? null : backdrop}
-          onChoose={(name) => {
-            setPhoto(null);
-            setBackdrop(name);
-          }}
-          onPhoto={setPhoto}
-        />
+        <PageOptions photo={photo} onPhoto={setPhoto} />
       </Trip>
       <Controls />
       <Notes />
@@ -172,46 +161,39 @@ const readPhoto = async (file: File) => {
   return canvas;
 };
 
-const BackdropPicker = ({
-  chosen,
-  onChoose,
+const PageOptions = ({
+  photo,
   onPhoto,
 }: {
-  chosen: BackdropName | null;
-  onChoose: (name: BackdropName) => void;
-  onPhoto: (photo: HTMLCanvasElement) => void;
+  photo: HTMLCanvasElement | null;
+  onPhoto: (photo: HTMLCanvasElement | null) => void;
 }) => {
   const t = useMessages();
   const chinese = useLanguage() === 'zh-Hans';
   const dark = usePrefersDark();
   return (
-    <Bar className="bgs" role="group" aria-label={t.backdrop.label}>
-      {backdrops.map((name) => (
-        <button
-          key={name}
-          type="button"
-          data-bg={name}
-          aria-label={t.backdrop.choose(t.backdrop[name])}
-          aria-pressed={name === chosen}
-          onClick={() => onChoose(name)}
-        />
-      ))}
-      <label className="ph" title={t.backdrop.photoHint}>
+    <Bar className="bgs" role="group" aria-label={t.page.label}>
+      <label className="ph" title={t.page.photoHint}>
         <Icon name="photo" />
         <input
           type="file"
           accept="image/*"
-          aria-label={t.backdrop.photo}
+          aria-label={t.page.photo}
           onChange={({ target }) => {
             const file = target.files?.[0];
-            if (file) readPhoto(file).then(onPhoto, () => toast(t.backdrop.photoFailed));
+            if (file) readPhoto(file).then(onPhoto, () => toast(t.page.photoFailed));
             target.value = '';
           }}
         />
       </label>
+      {photo && (
+        <button type="button" aria-label={t.page.noPhoto} onClick={() => onPhoto(null)}>
+          <Icon name="close" />
+        </button>
+      )}
       <button
         type="button"
-        aria-label={t.backdrop.scheme}
+        aria-label={t.page.scheme}
         onClick={() => setScheme(dark ? 'light' : 'dark')}
       >
         <Icon name={dark ? 'sun' : 'moon'} />

@@ -163,7 +163,7 @@ export interface SegmentedProps<T extends string> {
   'aria-label': string;
   /** `large` has room for two lines in each segment. */
   size?: 'medium' | 'large';
-  /** `track` sits on a card, `bar` directly on the backdrop. */
+  /** `track` sits on a card, `bar` directly on the page. */
   surface?: 'track' | 'bar';
   id?: string;
 }

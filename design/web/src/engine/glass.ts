@@ -1,4 +1,4 @@
-import { type GlassItem, rgb } from './materials';
+import type { GlassItem, Rgb } from './materials';
 
 type Box = [left: number, top: number, right: number, bottom: number];
 type Uniform =
@@ -10,7 +10,6 @@ type Uniform =
   | 'uBase'
   | 'uBox'
   | 'uBz'
-  | 'uC'
   | 'uCh'
   | 'uD'
   | 'uDark'
@@ -33,19 +32,16 @@ type Uniform =
   | 'uMode'
   | 'uN'
   | 'uOp'
+  | 'uPage'
   | 'uPhoto'
   | 'uPtr'
   | 'uRd'
   | 'uRes'
   | 'uRim'
-  | 'uRip'
   | 'uS'
   | 'uSat'
-  | 'uScroll'
   | 'uSh'
   | 'uShB'
-  | 'uSoft'
-  | 'uT'
   | 'uTint'
   | 'uTx'
   | 'uVH';
@@ -69,14 +65,12 @@ export interface Canvases {
 }
 /** Everything the renderer needs for one frame. */
 export interface Frame {
-  t: number;
   dark: boolean;
   scroll: number;
   px: number;
   py: number;
   lx: number;
   ly: number;
-  backDirty: boolean;
   main: HTMLElement;
   dockRoot: HTMLElement | undefined;
   panels: GlassItem[];
@@ -109,29 +103,12 @@ vec2 px(){return vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);}`;
   const BACK =
     HEAD +
     `
-uniform float uT,uD,uScroll,uVH,uDim,uPhoto,uSoft;uniform vec3 uC[6];uniform vec4 uRip[4];uniform sampler2D uImg;uniform vec2 uImgS;out vec4 o;
-float edge(float x,float i){return (i-.15)*.25+.105*sin(x*1.55+i*2.1+uT*(.16+.03*i))+.045*sin(x*3.7-i*1.3-uT*.23)+.012*sin(x*9.+i*4.+uT*.4);}
-vec3 pal(float i){return uC[int(mod(i,6.))];}
+uniform float uPhoto,uDim;uniform vec3 uPage;uniform sampler2D uImg;uniform vec2 uImgS;out vec4 o;
 void main(){
-  vec2 q=px()/uD;float glow=0.;
-  for(int k=0;k<4;k++){vec4 r=uRip[k];if(r.w<=0.)continue;vec2 v=q-r.xy;float l=length(v)+.001,w=(l-r.z*430.)/46.;float a=exp(-w*w)*r.w;q-=v/l*a*sin(w*2.6)*14.;glow+=a*.025*cos(w*2.6);}
-  vec3 c;
-  if(uPhoto>.5){vec2 u=vec2(q.x/(uRes.x/uD),(q.y)/(uRes.y/uD));float A=uRes.x/uRes.y,B=uImgS.x/uImgS.y;u-=.5;if(A>B)u.y*=B/A;else u.x*=A/B;c=texture(uImg,vec2(u.x+.5,.5-u.y)).rgb;}
-  else{
-    float x=q.x/uVH*1.0,y=q.y/uVH+uScroll;
-    float s=floor(y/.25)-3.;c=pal(max(s,0.));
-    float aa=1./uVH;
-    for(int k=0;k<8;k++){float i=s+float(k);if(i<0.)continue;
-      float e=y-edge(x,i);
-      c*=1.-uSoft*exp(min(e,0.)*13.)*step(e,0.);
-      if(e>-aa){vec3 A=pal(i),B=pal(i+1.);float g=smoothstep(0.,.34,e);
-        vec3 s2=mix(A,B,g*.8);
-        s2+=.022*exp(-e*10.);s2*=1.-uSoft*.22*smoothstep(-.2,.9,sin(x*2.3+i*1.7+e*3.));
-        c=mix(c,s2,smoothstep(-aa,aa,e));}
-    }
-  }
-  c=c*uDim+glow+(fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
-  o=vec4(c,1);
+  if(uPhoto<.5){o=vec4(uPage,1);return;}
+  vec2 u=px()/uRes-.5;float A=uRes.x/uRes.y,B=uImgS.x/uImgS.y;
+  if(A>B)u.y*=B/A;else u.x*=A/B;
+  o=vec4(texture(uImg,vec2(u.x+.5,.5-u.y)).rgb*uDim,1);
 }`;
 
   const COPY =
@@ -235,9 +212,7 @@ void main(){
     ok = false;
   let img: (TexImageSource & { width: number; height: number }) | null = null;
   let photo = false;
-  let colors = new Float32Array(18);
-  const rip = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, t: 9 }));
-  let ri = 0;
+  let page: Rgb = [1, 1, 1];
 
   const prog = (f: string): Program => {
     const p = gl.createProgram();
@@ -764,27 +739,14 @@ void main(){
   function render(f: Frame) {
     if (!ok || !tex) return;
     mainRoot = f.main;
-    if (dirtyBack || f.backDirty) {
+    if (dirtyBack) {
       const u = use(P.back, tex.back);
       gl.disable(gl.BLEND);
-      gl.uniform1f(u.uT, f.t);
-      gl.uniform1f(u.uD, D);
-      gl.uniform1f(u.uVH, Math.max(H, W * 0.62));
-      gl.uniform1f(u.uScroll, (f.scroll * 0.3 - OV) / Math.max(H, W * 0.62));
-      gl.uniform1f(u.uDim, photo && f.dark ? 0.6 : 1);
-      gl.uniform1f(u.uSoft, f.dark ? 0.38 : 0.085);
-      gl.uniform3fv(u.uC, colors);
+      gl.uniform1f(u.uDim, f.dark ? 0.6 : 1);
+      gl.uniform3fv(u.uPage, page);
       gl.uniform1f(u.uPhoto, photo ? 1 : 0);
       bind(0, imgT, u.uImg);
       if (img) gl.uniform2f(u.uImgS, img.width, img.height);
-      const R = new Float32Array(16);
-      rip.forEach((r, i) =>
-        R.set(
-          [r.x, r.y - f.scroll + OV, r.t, Math.max(0, 1 - r.t / 1.5) * (r.t < 1.5 ? 1 : 0)],
-          i * 4,
-        ),
-      );
-      gl.uniform4fv(u.uRip, R);
       quad(u, 0, 0, cw, ch);
       dirtyBack = false;
     }
@@ -856,24 +818,8 @@ void main(){
     size,
     render,
     OV,
-    ripple(x: number, y: number) {
-      const r = rip[ri++ % 4]!;
-      r.x = x;
-      r.y = y;
-      r.t = 0;
-    },
-    tick(dt: number) {
-      let a = false;
-      rip.forEach((r) => {
-        if (r.t < 1.5) {
-          r.t += dt;
-          a = true;
-        }
-      });
-      return a;
-    },
-    palette(h: readonly string[]) {
-      colors = new Float32Array(h.flatMap(rgb));
+    page(color: Rgb) {
+      page = color;
       photo = false;
       dirtyBack = true;
     },
