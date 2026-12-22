@@ -75,6 +75,7 @@ const en = {
   off: 'Ask questions about everything you keep in Tupa, and let it prepare plans for you. It uses a model that you choose, with your own key.',
   on: (model: string, host: string) =>
     `Uses ${model}. Your questions and the records they need go to ${host}.`,
+  where: ' You find it at the top right, next to your picture.',
   setUp: 'Set up',
   change: 'Change',
   setUpIntro:
@@ -179,6 +180,7 @@ const zh: AssistantMessages = {
   assistant: '助手',
   off: '可以问它你存在 Tupa 里的任何内容，也可以让它帮你准备计划。模型由你选择，用你自己的密钥。',
   on: (model, host) => `正在使用 ${model}。你的问题和回答所需的记录会发给 ${host}。`,
+  where: '点右上角头像旁边的它就能提问。',
   setUp: '开始设置',
   change: '更改',
   setUpIntro: '选择由谁来回答。用的是你自己在那里的账号，Tupa 不从中收费。',
