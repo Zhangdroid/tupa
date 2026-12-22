@@ -1,4 +1,5 @@
 import { AccessSection, AccountSection, useAccount } from '@tupa/account/react';
+import { AssistantButton, AssistantSection } from '@tupa/assistant';
 import {
   AsyncButton,
   AvatarButton,
@@ -23,7 +24,12 @@ export function Avatar({ onClick }: { onClick: () => void }) {
   const t = useTranslations('settings');
   const { state } = useAccount();
   const user = state.status === 'signed-in' ? state.user : undefined;
-  return <AvatarButton name={user?.name || t('me')} label={t('title')} onClick={onClick} />;
+  return (
+    <div className="a-corner">
+      <AssistantButton />
+      <AvatarButton name={user?.name || t('me')} label={t('title')} onClick={onClick} />
+    </div>
+  );
 }
 
 /** Settings open over the screen a person is on, so there is nothing to find the way back from. */
@@ -64,6 +70,7 @@ function Settings() {
         <>
           <Examples />
           <AccountSection />
+          <AssistantSection />
           <AccessSection />
         </>
       )}

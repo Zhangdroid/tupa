@@ -1,5 +1,7 @@
 # Optional AI
 
+This guide is about models that the operator of a server sets up. For the assistant that people talk to inside the apps, with their own key, see [the assistant](assistant.md).
+
 A new installation works without a model. Agents can already use the authorized MCP tools. Model inference is independent and only runs on explicit input from an owner session. The retrieval preview never sends records to a model.
 
 For background processing see [memory](search.md). OCR, image interpretation, embedding, transcription and speech are separate [task contracts](../../server/ai/capabilities.ts). Connecting chat alone never authorizes library analysis.

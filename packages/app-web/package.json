@@ -23,6 +23,7 @@
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@tupa/account": "workspace:*",
+    "@tupa/assistant": "workspace:*",
     "@tupa/controls": "workspace:*",
     "@tupa/scenes": "workspace:*",
     "@tupa/schemas": "workspace:*",

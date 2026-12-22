@@ -100,9 +100,14 @@
   flex: 1;
   padding-bottom: 40px;
 }
-.th-me,
+.th-corner,
 .th-back {
   margin-left: auto;
+}
+.th-corner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .ta-brand .th-me {
   display: grid;

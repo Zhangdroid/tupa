@@ -15,6 +15,7 @@ import { recordRoutes } from '../records/routes';
 import { syncRoutes } from '../records/sync';
 import { zoneRoutes } from '../sharing/zones';
 import { aiRoutes } from '../ai/routes';
+import { assistantRoutes } from '../assistant/routes';
 import { storageUsageRoutes } from '../assets/usage';
 import { evidenceAccess, recordAccess } from '../auth/access-audit';
 import { proposalSubmission } from '../auth/proposals';
@@ -112,6 +113,7 @@ export function createApp(platform: Platform) {
   recordRoutes(app, platform);
   syncRoutes(app, platform);
   aiRoutes(app, platform);
+  assistantRoutes(app, platform);
   memoryRoutes(app, platform);
   assetRoutes(app, platform);
   worldRoutes(app, platform);

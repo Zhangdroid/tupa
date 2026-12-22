@@ -311,7 +311,8 @@ html:not(.t-gl) .t-droplet {
   position: relative;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  /* Every label gets the same room beside it, so a long one is not tight in the selection. */
+  grid-auto-columns: auto;
   height: 50px;
   border-radius: 25px;
   touch-action: pan-y;
@@ -319,6 +320,7 @@ html:not(.t-gl) .t-droplet {
   -webkit-user-select: none;
 }
 .t-segmented button {
+  min-width: 0;
   height: 100%;
   border-radius: 25px;
   font-weight: 620;

@@ -16,6 +16,7 @@ packages/
   app-apple-ui/ Photos, living details and place suggestions for iPhone apps, as a Swift package
   messages/     Texts that every app shares, read by the web and by iPhone apps
   account/      The sign-in that every web app shares
+  assistant/    The AI assistant that every web app shares
   account-apple/  The same for iPhone and iPad, as a Swift package
 scripts/        Commands to set up, run, back up and verify an installation
 conformance/    Black-box tests that any implementation of the protocol must pass
@@ -41,6 +42,8 @@ The `compose*.yaml` files and the `Dockerfile` run the service in a container. [
 | [finance](../../server/finance)         | Rules for purchases, splits and repayments                                  |
 | [memory](../../server/memory)           | Search, text extraction, cited evidence and place lookup                    |
 | [ai](../../server/ai)                   | Model providers and task routing                                            |
+| [assistant](../../server/assistant)     | The assistant inside the apps: keys, conversations and answers              |
+| [tools](../../server/tools)             | What an AI may do with records, shared by the assistant and MCP             |
 | [mcp](../../server/mcp)                 | The MCP endpoint for AI agents                                              |
 | [jobs](../../server/jobs)               | Durable background queue and indexing                                       |
 | [storage](../../server/storage)         | SQLite and disk, Cloudflare D1 and R2, S3, and the SQL migrations           |

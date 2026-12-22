@@ -4,19 +4,21 @@
 
 ## What you get
 
-| Need                                                        | Web                                                                           | iPhone                                                                 |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Offline records, sync between devices, samples in memory    | `@tupa/app-web/records`                                                       | `TupaRecords` in [app-apple](../../packages/app-apple)                 |
-| Sign-in for all Tupa apps                                   | `@tupa/app-web/session`                                                       | `TupaAccount` in [account-apple](../../packages/account-apple)         |
-| First pages, sign-in page, footer                           | `Welcome` in `@tupa/app-web/front`                                            | `SignInView`, and `Welcome.swift` in Trip                              |
-| Settings                                                    | `SettingsPage` in `@tupa/app-web/settings`                                    | `AccountSection`, and `SettingsScreen.swift` in Trip                   |
-| Forms                                                       | `FormSheet` in `@tupa/app-web/form`                                           | `FormSheet` in [TupaUI](../../design/apple)                            |
-| Languages and shared texts                                  | `@tupa/app-web/i18n`                                                          | `TupaMessages`. Both read [messages](../../packages/messages)          |
-| Controls, dock, colors, font                                | [@tupa/controls](../../design/web)                                            | [TupaUI](../../design/apple) and [TupaTokens](../../design/tokens)     |
-| Photos of real places behind a page                         | `PhotoProvider`, `usePhotoPage`, `PhotoChoice` in `@tupa/app-web/photo`       | Not shared yet                                                         |
-| Small living details: emoji that move, degrees with a color | `Living`, `Degrees` in `@tupa/app-web/moment`                                 | Not shared yet                                                         |
-| Cities while typing, places, photo search, weather          | `@tupa/app-web/world`, see [sources](extensions.md#places-photos-and-weather) | Not shared yet                                                         |
-| Grain illustrations                                         | `@tupa/app-web/scene`                                                         | `SceneSlot` in TupaUI. The scenes are in [scenes](../../design/scenes) |
+| Need                                                                              | Web                                                                                     | iPhone                                                                 |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Offline records, sync between devices, samples in memory                          | `@tupa/app-web/records`                                                                 | `TupaRecords` in [app-apple](../../packages/app-apple)                 |
+| Sign-in for all Tupa apps                                                         | `@tupa/app-web/session`                                                                 | `TupaAccount` in [account-apple](../../packages/account-apple)         |
+| First pages, sign-in page, footer                                                 | `Welcome` in `@tupa/app-web/front`                                                      | `SignInView`, and `Welcome.swift` in Trip                              |
+| Settings                                                                          | `Avatar` opens `SettingsSheet`, in `@tupa/app-web/settings`                             | `AccountSection`, and `SettingsScreen.swift` in Trip                   |
+| Forms                                                                             | `FormSheet` in `@tupa/app-web/form`                                                     | `FormSheet` in [TupaUI](../../design/apple)                            |
+| Languages and shared texts                                                        | `@tupa/app-web/i18n`                                                                    | `TupaMessages`. Both read [messages](../../packages/messages)          |
+| Controls, dock, colors, font                                                      | [@tupa/controls](../../design/web)                                                      | [TupaUI](../../design/apple) and [TupaTokens](../../design/tokens)     |
+| Examples on a test server                                                         | `hasSamples` and `removeSamples` of `AppInfo`. The settings show the card by themselves | Not shared yet                                                         |
+| People as small faces                                                             | `Faces` in `@tupa/app-web/parts`                                                        | Not shared yet                                                         |
+| Photos of real places behind a page                                               | `PhotoProvider`, `usePhotoPage`, `PhotoChoice` in `@tupa/app-web/photo`                 | Not shared yet                                                         |
+| Small living details: emoji that move, degrees with a color, the weather of a day | `Living`, `Degrees`, `DaySky` in `@tupa/app-web/moment`                                 | Not shared yet                                                         |
+| Cities while typing, places, photo search, weather, what a sight looks like       | `@tupa/app-web/world`, see [sources](extensions.md#places-photos-and-weather)           | Not shared yet                                                         |
+| Grain illustrations                                                               | `@tupa/app-web/scene`                                                                   | `SceneSlot` in TupaUI. The scenes are in [scenes](../../design/scenes) |
 
 ## Steps
 
@@ -56,6 +58,8 @@ Follow the [design language](../../design/language.md). It is the only place for
 
 - A photo behind a page can be white. Test with a pale one, in light and dark. Words lie on it only inside `data-on-photo`, everything else on a `Card`.
 - A time in a sentence and a time in a field must look the same. Use `withRegion(locale)`, which knows 12 and 24 hours.
+- Write many records in one `store.write`. Each write is stored and sent on its own, so twenty of them take seconds.
+- A sheet may open another one. The lower one hides until it closes, without help from the app.
 - `[data-move]` and `[data-photo]` are used by shared code. Give styles of an app a class as well.
 
 - An expense is frozen once a payment for it exists. The server refuses to change or delete it, and to delete the people in it. One refused edit stops the sync of its zone, so do not offer such an edit.

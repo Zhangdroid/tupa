@@ -747,10 +747,14 @@ html[data-inside] {
 
 @media (max-width: 1180px) {
   .chat .t-segmented button {
-    font-size: 14.5px;
+    font-size: 14px;
   }
   .agent {
     gap: 6px;
+  }
+  .agent .t-icon {
+    width: 19px;
+    height: 19px;
   }
   .it {
     flex-direction: column;
@@ -905,6 +909,18 @@ html[data-inside] {
     flex-direction: column;
     gap: 5px;
     line-height: 1.2;
+  }
+  .agent .t-icon {
+    width: 21px;
+    height: 21px;
+  }
+}
+@media (max-width: 360px) {
+  .chat {
+    padding-inline: 10px;
+  }
+  .chat .t-segmented button {
+    font-size: 11.5px;
   }
 }
 @media (max-width: 700px) {

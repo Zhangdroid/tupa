@@ -433,6 +433,7 @@ details[open] > summary > svg:last-child {
 /* Frosted like the toolbar, because the page moves below it. */
 .round,
 .trip-bar > b > span,
+.trip-bar .a-corner .t-icon-only,
 .day-rail {
   background: color-mix(in srgb, var(--t-page) 70%, transparent);
   backdrop-filter: blur(22px) saturate(1.5);
@@ -733,14 +734,14 @@ summary.day-head::-webkit-details-marker {
 .stop-mark svg.t-icon {
   transition: opacity 0.4s;
 }
-.stop-mark[data-photo] img {
+.stop-mark[data-pictured] img {
   opacity: 1;
   transform: none;
 }
-.stop-mark[data-photo] svg.t-icon {
+.stop-mark[data-pictured] svg.t-icon {
   opacity: 0;
 }
-.stop:has(.stop-mark[data-photo]) {
+.stop:has(.stop-mark[data-pictured]) {
   min-height: 60px;
 }
 .stop-mark svg.t-icon {
@@ -808,7 +809,7 @@ summary.day-head::-webkit-details-marker {
 .timeline .stop-row::after {
   top: 38px;
 }
-.timeline .stop-row:has([data-photo])::after {
+.timeline .stop-row:has([data-pictured])::after {
   top: 54px;
 }
 .timeline-gap::before {

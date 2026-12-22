@@ -27,6 +27,7 @@ const messages: MessageLoaders = {
 
 const app: AppInfo = {
   name: 'Trip',
+  path: 'trip',
   directory: 'tupa.trip',
   addSamples,
   hasSamples,

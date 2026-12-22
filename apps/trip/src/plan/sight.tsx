@@ -33,7 +33,7 @@ export function StopMark({ stop }: { stop: Stop }) {
   }, []);
   const photo = useSight(stop, near)?.photo;
   return (
-    <span ref={mark} className="stop-mark" data-photo={(photo && shown) || undefined}>
+    <span ref={mark} className="stop-mark" data-pictured={(photo && shown) || undefined}>
       <KindIcon kind={kindOf(stop.record.payload.itineraryV1.kind)} />
       {photo && (
         <img

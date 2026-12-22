@@ -1,4 +1,5 @@
 import { AccountProvider, useAccount } from '@tupa/account/react';
+import { AssistantProvider } from '@tupa/assistant';
 import { useLocale } from '../i18n';
 import { memoryStore, RecordsProvider, type RecordStore } from '../records';
 import { browserStore } from '../records/browser';
@@ -26,6 +27,8 @@ export const useSession = () => use(Context)!;
 export interface AppInfo {
   /** The name that people see. */
   name: string;
+  /** The path on the server, such as `trip`. */
+  path: string;
   /** The record type of a zone header, such as `tupa.trip`. It finds the zones of this app. */
   directory: string;
   /** Adds examples in this language. */
@@ -96,7 +99,11 @@ function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
   );
   return (
     <Context value={value}>
-      <RecordsProvider store={store ?? nothing}>{children}</RecordsProvider>
+      <RecordsProvider store={store ?? nothing}>
+        <AssistantProvider app={app.path} onSaved={() => void store?.sync()}>
+          {children}
+        </AssistantProvider>
+      </RecordsProvider>
     </Context>
   );
 }

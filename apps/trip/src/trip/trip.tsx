@@ -1,4 +1,5 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { useOpenRecord } from '@tupa/assistant';
 import { Card, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty, Faces, SyncNote } from '@tupa/app-web/parts';
@@ -29,6 +30,8 @@ export function Trip() {
   const { view, day, add } = route.useSearch();
   const navigate = useNavigate();
   const trip = useMemo(() => readTrip(records, tripId), [records, tripId]);
+
+  useOpenRecord(trip && { type: 'tupa.trip', id: trip.record.id, title: trip.title });
 
   const photo = trip?.record.payload.photo;
   const onPhoto = usePhotoPage(photo);

@@ -423,3 +423,11 @@
   height: 150px;
   mask: linear-gradient(#000 55%, transparent);
 }
+
+/* The top right corner of every app: ask, and settings. */
+.a-corner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
