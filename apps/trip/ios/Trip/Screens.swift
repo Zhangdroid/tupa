@@ -75,6 +75,7 @@ struct Screens: View {
       _ in typing = false
     }
     .sheet(isPresented: $router.showsSettings) { TripSettings() }
+    .sheet(item: $router.opened) { ImportSheet(link: $0) }
     .sheet(item: $router.form) { form in
       Group {
         switch form {

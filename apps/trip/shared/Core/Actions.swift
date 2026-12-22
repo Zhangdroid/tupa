@@ -228,11 +228,36 @@ extension RecordStore {
       try write(trip.zoneId, [.update(id: stop.id, payload, unset: unset)])
       return
     }
-    let booked = [StopKind.stay, .flight, .train].contains(input.kind)
     try write(
       trip.zoneId,
-      [.create(type: booked ? "tupa.booking" : "tupa.event", payload)]
-        + (idea.map { [.remove(id: $0.id)] } ?? []))
+      [Self.creation(input.kind, payload)] + (idea.map { [.remove(id: $0.id)] } ?? []))
+  }
+
+  private static func creation(_ kind: StopKind, _ payload: Payload) -> Write {
+    let booked = [StopKind.stay, .flight, .train].contains(kind)
+    return .create(type: booked ? "tupa.booking" : "tupa.event", payload)
+  }
+  /// The write that adds a plan or an idea, for adding many at once.
+  func creation(_ input: StopInput, _ zone: TimeZone) throws -> Write {
+    guard let day = input.day else {
+      var payload: Payload = [
+        "name": .string(trimmed(input.title)), "kind": .string(input.kind.rawValue),
+      ]
+      payload["notes"] = filled(
+        [input.place, input.notes].map(trimmed).filter { !$0.isEmpty }.joined(separator: "\n"))
+      return .create(type: "tupa.place", payload)
+    }
+    var plain = input
+    (plain.endDay, plain.endTime) = (nil, nil)
+    if let payload = try? Self.payload(input, day: day, zone, before: nil) {
+      if let start = payload["start"]?.string, let end = payload["end"]?.string, end < start {
+        return Self.creation(input.kind, try Self.payload(plain, day: day, zone, before: nil))
+      }
+      return Self.creation(input.kind, payload)
+    }
+    // The clocks skip this hour on that day. The plan still belongs there.
+    plain.time = nil
+    return Self.creation(input.kind, try Self.payload(plain, day: day, zone, before: nil))
   }
 
   private static func payload(

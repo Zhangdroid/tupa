@@ -44,6 +44,8 @@ enum FormRequest: Identifiable {
   var form: FormRequest?
   /// An invitation that someone opened. It stays while they sign in.
   var joining: JoinLink?
+  /// A link of an assistant. It waits until someone is signed in.
+  var opened: OpenedLink?
   /// The trip that the person is leaving by themselves.
   var leaving: String?
   /// Trips whose new companion was asked who they are. Once is enough.

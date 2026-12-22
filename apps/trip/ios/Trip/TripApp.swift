@@ -97,11 +97,13 @@ struct RootView: View {
     }
     .onChange(of: session.store == nil) { router.reset() }
     .onOpenURL { address in
-      guard let link = try? JoinLink(address.absoluteString) else { return }
+      let text = address.absoluteString
+      let joining = try? JoinLink(text)
+      guard joining != nil || LinkContent.isLink(text) else { return }
       Task {
         await closeSheets()
         (router.form, router.showsSettings) = (nil, false)
-        router.joining = link
+        if let joining { router.joining = joining } else { router.opened = OpenedLink(text) }
       }
     }
     // Above everything, because signing in replaces the screens.
