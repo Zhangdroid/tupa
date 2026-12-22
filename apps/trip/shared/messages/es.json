@@ -398,6 +398,7 @@
     "examples": "Cena mañana a las 7|Museo a las 10|Taxi al hotel, 25 €|UA 837 el 12 de junio|Hotel, tres noches",
     "listen": "Hablar",
     "stop": "Dejar de escuchar",
+    "asking": "Permite el micrófono y el reconocimiento de voz para hablar aquí.",
     "listening": "Escuchando. El audio no sale de este dispositivo.",
     "unheard": "No se oyó nada. Inténtalo de nuevo o escríbelo.",
     "refused": "Para hablar aquí, permite el micrófono y el reconocimiento de voz en Ajustes.",

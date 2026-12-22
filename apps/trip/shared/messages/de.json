@@ -398,6 +398,7 @@
     "examples": "Morgen 19 Uhr Essen|Museum um 10 Uhr|Taxi zum Hotel, 25 €|UA 837 am 12. Juni|Hotel für drei Nächte",
     "listen": "Sprechen",
     "stop": "Zuhören beenden",
+    "asking": "Erlaube Mikrofon und Spracherkennung, um hier zu sprechen.",
     "listening": "Ich höre zu. Der Ton bleibt auf diesem Gerät.",
     "unheard": "Ich habe nichts gehört. Versuch es noch mal oder tippe es ein.",
     "refused": "Um hier zu sprechen, erlaube Mikrofon und Spracherkennung in den Einstellungen.",

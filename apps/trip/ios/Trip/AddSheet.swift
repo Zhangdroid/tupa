@@ -133,13 +133,14 @@ struct AddSheet: View {
 
   // MARK: The sheet
 
-  private var listening: Bool { voice.phase == .listening }
+  private var listening: Bool { voice.phase == .asking || voice.phase == .listening }
 
   var body: some View {
     let kind = kind
     let filled = filled
     FormSheet(
-      isHome ? t("nav.addTo", ["title": plan.title]) : t("add.title"),
+      // The bar has one line. The question below says what this is for.
+      isHome ? plan.title : t("add.title"),
       labels: FormLabels(
         cancel: t("common.cancel"), save: t("common.add"), delete: t("common.delete"),
         failed: t("common.saveFailed")),
@@ -150,7 +151,7 @@ struct AddSheet: View {
       } footer: {
         if let status {
           HStack(spacing: 8) {
-            if listening {
+            if voice.phase == .listening {
               Image(systemName: "waveform")
                 .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion)
                 .accessibilityHidden(true)
@@ -219,6 +220,8 @@ struct AddSheet: View {
     // A to-do keeps all its words. Once it becomes a plan, they go to their fields.
     .onChange(of: kind) { if !typing, !listening { settle() } }
     .onChange(of: kind != .task && (chosen != nil || filled.speaks)) { _, has in if has { open() } }
+    // A to-do has no form, so nothing needs the whole screen.
+    .onChange(of: kind == .task) { _, isTask in if isTask { height = .medium } }
     // Someone who pauses has written something worth a form.
     .task(id: text) {
       guard !shown, !text.isEmpty, !listening else { return }
@@ -240,7 +243,7 @@ struct AddSheet: View {
   }
 
   private var prompt: String {
-    if listening { return t("add.speak") }
+    if voice.phase == .listening { return t("add.speak") }
     switch chosen {
     case .expense: return t("form.expenseExample")
     case .task: return t("add.taskExample")
@@ -330,6 +333,7 @@ struct AddSheet: View {
   private var status: String? {
     switch voice.phase {
     case .idle: text.isEmpty && !shown ? t(voice.able ? "add.hint" : "add.hintTyped") : nil
+    case .asking: t("say.asking")
     case .listening: t("say.listening")
     case .failed: t("say.unheard")
     case .refused: t("say.refused")

@@ -247,7 +247,7 @@ struct KindGrid: View {
           let line = columns > 3
             ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 6))
           line {
-            TupaIconView(one.icon).frame(width: columns > 3 ? 26 : 20)
+            TupaIconView(one.icon, lit: on).frame(width: columns > 3 ? 26 : 20)
             Text(one.name)
           }
           .font(tupaFont(columns > 3 ? 13 : 15, .semibold, relativeTo: .subheadline))
