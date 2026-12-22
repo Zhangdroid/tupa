@@ -45,14 +45,13 @@ struct TripScreen: View {
     }
     // Text that reaches the buttons fades out below them.
     .overlay(alignment: .top) {
-      LinearGradient(
-        stops: [
-          .init(color: .page, location: 0), .init(color: .page.opacity(0.9), location: 0.6),
-          .init(color: .page.opacity(0), location: 1),
-        ], startPoint: .top, endPoint: .bottom
-      )
-      .frame(height: 76)
-      .ignoresSafeArea(edges: .top)
+      VStack(spacing: 0) {
+        Color.clear.frame(height: 48).background(.page, ignoresSafeAreaEdges: .top)
+        LinearGradient(
+          colors: [.page, .page.opacity(0)], startPoint: .top, endPoint: .bottom
+        )
+        .frame(height: 32)
+      }
       .opacity(scrolled ? 1 : 0)
       .animation(.easeOut(duration: 0.2), value: scrolled)
       .allowsHitTesting(false)

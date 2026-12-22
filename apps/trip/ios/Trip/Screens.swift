@@ -28,7 +28,8 @@ struct Screens: View {
     }
     .safeAreaInset(edge: .bottom) {
       if typing {
-        EmptyView()
+        // Keeps the whole field above the keyboard, not only its text.
+        Color.clear.frame(height: 28)
       } else if let plan {
         Dock(
           TripPage.allCases.map { ($0, t("trip.\($0.rawValue)")) }, selection: $router.tripPage,

@@ -148,11 +148,11 @@
       .background {
         LinearGradient(
           stops: [
-            .init(color: .page.opacity(0), location: 0), .init(color: .page.opacity(0.92), location: 0.45),
+            .init(color: .page.opacity(0), location: 0), .init(color: .page.opacity(0.96), location: 0.3),
             .init(color: .page, location: 1),
           ], startPoint: .top, endPoint: .bottom
         )
-        .padding(.top, -36)
+        .padding(.top, -44)
         .ignoresSafeArea(edges: .bottom)
         .allowsHitTesting(false)
       }

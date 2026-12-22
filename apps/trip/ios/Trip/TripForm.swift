@@ -33,7 +33,7 @@ struct TripForm: View {
   @State private var detent: PresentationDetent
 
   // Above the keyboard only the place shows, so the picture stays in view while it changes.
-  private static let small = PresentationDetent.height(190)
+  private static let small = PresentationDetent.height(172)
   private static let medium = PresentationDetent.fraction(0.64)
 
   init(plan: TripPlan?) {
@@ -119,7 +119,9 @@ struct TripForm: View {
       }
     }
     .presentationDetents(
-      plan == nil ? [Self.small, Self.medium, .large] : [.large], selection: $detent
+      // With a larger size on offer, the sheet would take it as soon as the keyboard opens.
+      plan != nil ? [.large] : detent == Self.small ? [Self.small] : [Self.medium, .large],
+      selection: $detent
     )
     .onChange(of: typingPlace) {
       if plan == nil { detent = typingPlace ? Self.small : Self.medium }
