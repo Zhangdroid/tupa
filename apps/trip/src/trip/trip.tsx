@@ -57,6 +57,8 @@ export function Trip() {
           </Button>
         </div>
         <SceneSlot scene={sceneOf(trip.record.payload.scene)} className="trip-scene" />
+      </header>
+      <div data-quiet>
         <div className="trip-title">
           <span className="phase">{formats.phase(trip.phase)}</span>
           <h1>{trip.title}</h1>
@@ -66,25 +68,25 @@ export function Trip() {
             ))}
           </span>
         </div>
-      </header>
-      <div className="trip-view arrive" key={view}>
-        {view === 'plan' && <Plan trip={trip} day={day} />}
-        {view === 'ideas' && (
-          <Ideas
-            trip={trip}
-            onOpen={(idea) => open({ kind: 'stop', trip, idea })}
-            onSchedule={(idea) => open({ kind: 'stop', trip, idea, day: openingDay(trip) })}
-            onAdd={() => open({ kind: 'stop', trip })}
-          />
-        )}
-        {view === 'money' && (
-          <Money
-            trip={trip}
-            onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
-            onAdd={() => open({ kind: 'expense', trip })}
-          />
-        )}
-        {view === 'list' && <List trip={trip} focus={add ?? false} />}
+        <div className="trip-view arrive" key={view}>
+          {view === 'plan' && <Plan trip={trip} day={day} />}
+          {view === 'ideas' && (
+            <Ideas
+              trip={trip}
+              onOpen={(idea) => open({ kind: 'stop', trip, idea })}
+              onSchedule={(idea) => open({ kind: 'stop', trip, idea, day: openingDay(trip) })}
+              onAdd={() => open({ kind: 'stop', trip })}
+            />
+          )}
+          {view === 'money' && (
+            <Money
+              trip={trip}
+              onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
+              onAdd={() => open({ kind: 'expense', trip })}
+            />
+          )}
+          {view === 'list' && <List trip={trip} focus={add ?? false} />}
+        </div>
       </div>
     </div>
   );

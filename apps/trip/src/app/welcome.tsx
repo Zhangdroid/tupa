@@ -32,7 +32,7 @@ export function Welcome() {
   return (
     <div className="welcome">
       <SceneSlot scene={scenes[index]!} className="welcome-scene" {...swipe} />
-      <div className="welcome-text">
+      <div className="welcome-text" data-quiet>
         <div key={page} className="arrive">
           <h1>{t(`${page}.title`)}</h1>
           <p>{t(`${page}.body`)}</p>

@@ -40,7 +40,7 @@ export function Home() {
     return (
       <div className="home">
         <SceneSlot scene="arch" className="home-scene" />
-        <div className="home-text arrive">
+        <div className="home-text arrive" data-quiet>
           <h1>{t('home.empty')}</h1>
           <p className="facts">{t('home.emptyBody')}</p>
           <Button variant="primary" onClick={() => open({ kind: 'trip' })}>
@@ -52,10 +52,8 @@ export function Home() {
 
   return (
     <div className="home">
-      <SceneSlot scene={scenes[index]!} className="home-scene" {...swipe}>
-        <SyncNote />
-      </SceneSlot>
-      <div className="home-text">
+      <SceneSlot scene={scenes[index]!} className="home-scene" {...swipe} />
+      <div className="home-text" data-quiet>
         <Link
           to="/$tripId"
           params={{ tripId: trip.record.id }}
@@ -96,6 +94,7 @@ export function Home() {
             ))}
           </nav>
         )}
+        <SyncNote />
       </div>
     </div>
   );

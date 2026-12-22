@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { AccountSection } from '@tupa/account/react';
+import { AccessSection, AccountSection } from '@tupa/account/react';
 import { Button } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import {
@@ -29,7 +29,10 @@ function Settings() {
             </SettingsRow>
           </SettingsSection>
         ) : (
-          <AccountSection />
+          <>
+            <AccountSection />
+            <AccessSection />
+          </>
         )}
         <SettingsSection title={t('settings.general')}>
           <LanguageRow />

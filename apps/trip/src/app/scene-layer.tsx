@@ -9,7 +9,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { palettes, Scene, sceneNames, type SceneName, type SceneStage } from '@tupa/scenes';
+import {
+  palettes,
+  type Place,
+  Scene,
+  sceneNames,
+  type SceneName,
+  type SceneStage,
+} from '@tupa/scenes';
 
 interface Claim {
   slot: HTMLElement;
@@ -28,18 +35,6 @@ const Context = createContext<Layer | null>(null);
 export const sceneOf = (name: string | undefined): SceneName =>
   sceneNames.find((known) => known === name) ?? 'arch';
 
-interface Box {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-/** Where the slot sits in the page, so the picture scrolls with it. */
-const boxOf = (slot: HTMLElement): Box => {
-  const { left, top, width, height } = slot.getBoundingClientRect();
-  return { left: left + scrollX, top: top + scrollY, width, height };
-};
-
 /** Knows which screen is showing the illustration. `SceneCanvas` draws it. */
 export function SceneProvider({ children }: { children: ReactNode }) {
   const [claims, setClaims] = useState<Claim[]>([]);
@@ -55,53 +50,69 @@ export function SceneProvider({ children }: { children: ReactNode }) {
   return <Context value={value}>{children}</Context>;
 }
 
+const FLIGHT = 620;
+const easeOut = (t: number) => 1 - (1 - t) ** 4;
+
 /**
- * One illustration for the whole app. A screen marks where it belongs with `SceneSlot`. Moving to
- * another screen flies the same picture to its new place, and morphs it if the trip changed.
+ * One illustration for the whole app, drawn on the page itself. A screen marks where it belongs
+ * with `SceneSlot`. Moving to another screen flies the same picture to its new place, and morphs it
+ * if the trip changed. Its loose grains keep away from the text marked with `data-quiet`.
  */
 export function SceneCanvas() {
   const { current, shown, stage } = use(Context)!;
-  const layer = useRef<HTMLDivElement>(null);
-  const box = useRef<Box>(undefined);
+  const place = useRef<Place>(undefined);
   const slot = current?.slot;
   // The last scene stays while no screen shows one, so it is ready when the next screen does.
   const [last, setLast] = useState<SceneName>();
   if (shown && shown !== last) setLast(shown);
   const ready = last !== undefined;
 
-  useLayoutEffect(() => {
-    const element = layer.current;
-    if (!element || !slot) return;
-    const place = (animate: boolean) => {
-      const from = box.current;
-      const to = boxOf(slot);
-      box.current = to;
-      Object.assign(element.style, {
-        left: `${to.left}px`,
-        top: `${to.top}px`,
-        width: `${to.width}px`,
-        height: `${to.height}px`,
-      });
-      if (!animate || !from || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const scale = Math.min(from.width / to.width, from.height / to.height);
-      const x = from.left + from.width / 2 - to.left - to.width / 2;
-      const y = from.top + from.height / 2 - to.top - to.height / 2;
-      element.animate(
-        [{ transform: `translate(${x}px, ${y}px) scale(${scale})` }, { transform: 'none' }],
-        { duration: 620, easing: 'cubic-bezier(0.22, 1, 0.3, 1)' },
-      );
+  // The canvas exists only after the effects of `Scene`, so this cannot be a layout effect.
+  useEffect(() => {
+    if (!slot || !ready) return;
+    const from = place.current;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const started = performance.now();
+    let frame = 0;
+    const put = () => {
+      cancelAnimationFrame(frame);
+      const { x, y, width, height } = slot.getBoundingClientRect();
+      const t = from && !calm ? Math.min(1, (performance.now() - started) / FLIGHT) : 1;
+      const at = (a: number, b: number) => a + (b - a) * easeOut(t);
+      place.current =
+        from && t < 1
+          ? {
+              x: at(from.x, x),
+              y: at(from.y, y),
+              width: at(from.width, width),
+              height: at(from.height, height),
+            }
+          : { x, y, width, height };
+      stage.current?.moveTo(place.current);
+      if (t < 1) frame = requestAnimationFrame(put);
     };
-    place(true);
-    const observer = new ResizeObserver(() => place(false));
+    put();
+    const observer = new ResizeObserver(put);
     observer.observe(slot);
     observer.observe(document.body);
-    return () => observer.disconnect();
-  }, [slot, ready]);
+    addEventListener('scroll', put, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      removeEventListener('scroll', put);
+    };
+  }, [slot, ready, stage]);
 
   return (
     last && (
-      <div ref={layer} className="scene-layer" data-hidden={!current || undefined}>
-        <Scene scene={last} palette={palettes.dusk} className="scene" stage={stage} />
+      <div className="scene-layer" data-hidden={!current || undefined}>
+        <Scene
+          scene={last}
+          palette={palettes.dusk}
+          stage={stage}
+          spill
+          quiet="[data-quiet], .ta-form"
+        />
       </div>
     )
   );
