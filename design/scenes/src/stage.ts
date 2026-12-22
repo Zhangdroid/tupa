@@ -167,7 +167,7 @@ export class SceneStage {
     this.request = 0;
     if (!this.visible || document.hidden) return;
     const elapsed = now - this.last;
-    const dt = clamp(elapsed / 1000, 0.001, 0.034);
+    const dt = clamp(elapsed / 1000, 0.001, 0.1);
     this.last = now;
     const still = this.calm.matches;
     const ready = this.renderer.has(this.from) && this.renderer.has(this.to);
