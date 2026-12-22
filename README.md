@@ -10,16 +10,20 @@ Tupa is a family of personal apps that share what they know. You decide which pe
 
 ## Run your own
 
-You need Node.js 24.11+ and pnpm 12.30.1. AI is optional and off by default.
+You need Git, Node.js 24.11+ and pnpm 12.30.1 (`npm install --global pnpm@12.30.1`). AI is optional and off by default.
 
 ```sh
+git clone https://github.com/Zhangdroid/tupa.git
+cd tupa
 node scripts/start.mjs local --apply
 ```
+
+When it says that Tupa is verified, leave that terminal open. In a second one, run `node scripts/setup.mjs --link` in the same folder and open the link it prints to create your account. Tupa then runs at [localhost:8787](http://localhost:8787), with Trip as its first app.
 
 Or ask a coding agent:
 
 > Set up Tupa for me. Read AGENTS.md, show me the plan first, and leave the first account for me to create.
 
-The [setup guide](docs/operate/setup.md) covers the first account, a NAS, Docker and Cloudflare. This repository holds the backend and the shared design base. The apps are still being built.
+The [setup guide](docs/operate/setup.md) covers the first account, a NAS, Docker and Cloudflare. This repository holds the backend, the shared design base and the apps. Tupa is young: Trip is the first app, and more are being built.
 
-[All guides](docs/README.md) · [Build an app](docs/build/app-kit.md) · [Work in this repository](docs/build/repository.md)
+[All guides](docs/README.md) · [Build an app](docs/build/app-kit.md) · [Work in this repository](docs/build/repository.md) · [Report a weakness](SECURITY.md) · [Work by others](THIRD_PARTY.md)
