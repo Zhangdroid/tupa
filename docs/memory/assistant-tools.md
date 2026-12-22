@@ -23,6 +23,11 @@ app can allow `title` and `pots` on creation and only `pots` on edits.
 Use `list_record_templates` to see `editableFields`. No external MCP tool
 receives this capability.
 
+The review for a new record includes the app's initial values. For edits,
+the previous value must still satisfy the current field rule so undo can
+restore it. If a required value is missing, complete the
+[app upgrade](../build/app-data.md#upgrade-a-declaration) first.
+
 1. Read each record with `find_records` or `get_record` and keep the returned
    `id` and `revision` together. The revision is the operation ID.
 2. Supply `appId`, `type` and an `edits` array with those two keys and

@@ -46,7 +46,7 @@ async function setup() {
       .changeSet;
   const current = async () =>
     Promise.all([a, b].map(async (r) => (await client.get(r.id)).payload));
-  return { client, platform, install, zoneId, a, b, edits, plan, current, call };
+  return { client, platform, install, spec, zoneId, a, b, edits, plan, current, call };
 }
 it('reviews, applies and undoes a whole batch exactly once with previous values restored', async () => {
   const { client, call, plan, current, a, b } = await setup();
@@ -124,4 +124,38 @@ it('keeps every applied change if undo would overwrite a later edit', async () =
     { title: 'Mint', secret: 'hidden', pots: 17 },
     { title: 'Basil', pots: 3 },
   ]);
+});
+
+it('shows new defaults and refuses irreversible edits to legacy fields until backfill', async () => {
+  const { client, plan, edits, call, zoneId, spec, b } = await setup();
+  const pending = await plan();
+  const next = {
+    ...spec,
+    suggests: ['pots'],
+    fields: { ...spec.fields, pots: { type: 'integer' as const, required: true, initial: 0 } },
+  };
+  await client.installApp({
+    version: 2,
+    appId,
+    revision: 1,
+    types: { [type]: next, [directory]: {} },
+  });
+  await expect(client.applyChangeSet(pending.id)).rejects.toMatchObject({ status: 409 });
+  await expect(plan([edits[1]!])).rejects.toMatchObject({ status: 422 });
+  const { changeSet } = (await call('propose_app_record', {
+    appId,
+    type,
+    values: { title: 'Thyme' },
+  })) as { changeSet: ChangeSet };
+  expect(changeSet.items[0]?.detail).toBe('pots = 0');
+  await client.applyChangeSet(changeSet.id);
+  expect(await client.migrateApp(appId, { revision: 1, zoneId, confirm: true })).toMatchObject({
+    changed: 1,
+  });
+  const { revision } = (await call('get_record', { id: b.id })) as { revision: string };
+  const draft = await plan([{ ...edits[1]!, revision }]);
+  await client.applyChangeSet(draft.id);
+  expect((await client.get(b.id)).payload.pots).toBe(3);
+  await client.undoChangeSet(draft.id);
+  expect((await client.get(b.id)).payload.pots).toBe(0);
 });

@@ -1,5 +1,5 @@
 import { kind, uuid, type Payload, type CloudRecord } from '@tupa/schemas';
-import { appId, fieldName, recordTypeDeclaration } from '@tupa/schemas/apps';
+import { appId, fieldName, invalidAppFields, recordTypeDeclaration } from '@tupa/schemas/apps';
 import { z } from 'zod';
 import { installedManifest } from '../apps/declarations';
 import { id, requireThat, type Platform, type Principal } from '../core/platform';
@@ -101,6 +101,9 @@ export function appCreationTools(platform: Platform, p: Principal) {
             422,
             'title_required',
           );
+          // An older record may predate a required field or have a legacy
+          // scalar type. Only offer edits that can restore the original value.
+          const invalid = invalidAppFields(spec, payload);
           const patch: Payload = {};
           const unset: string[] = [];
           const detail = [];
@@ -108,7 +111,10 @@ export function appCreationTools(platform: Platform, p: Principal) {
             const before = payload[key];
             if (before === value || (value === null && before === undefined)) continue;
             requireThat(
-              before === undefined || scalar.safeParse(before).success,
+              !invalid.includes(key) &&
+                (before === undefined
+                  ? !spec.fields?.[key]?.required
+                  : scalar.safeParse(before).success),
               422,
               'invalid_app_fields',
             );
@@ -153,7 +159,14 @@ export function appCreationTools(platform: Platform, p: Principal) {
         const directory = spec.creates.directory;
         const zoneId = await home(platform, p, directory);
         const header = !zoneId && directory ? directory : undefined;
-        const detail = Object.entries(values)
+        // Show every initial value in the review, but let Records apply it
+        // with its low clock so a pending offline value can still win.
+        const reviewed = { ...values };
+        for (const key of spec.creates.fields) {
+          const initial = spec.fields?.[key]?.initial;
+          if (initial !== undefined) reviewed[key] ??= initial;
+        }
+        const detail = Object.entries(reviewed)
           .filter(([key]) => key !== spec.title)
           .map(([key, value]) => key + ' = ' + JSON.stringify(value))
           .join(' · ');
