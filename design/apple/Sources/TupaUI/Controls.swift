@@ -13,13 +13,13 @@
     public func makeBody(configuration: Configuration) -> some View {
       configuration.label
         .font(tupaFont(17, .semibold))
-        .foregroundStyle(.onInk)
+        .foregroundStyle(enabled ? .onInk : .muted)
         .minimumScaleFactor(0.7)
         .multilineTextAlignment(.center)
         .padding(.horizontal, 26).padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)
-        .background(.ink, in: .capsule)
-        .opacity(enabled ? 1 : 0.35)
+        // Its words can be read before it can be used.
+        .background(.ink.opacity(enabled ? 1 : 0.1), in: .capsule)
         .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
         .animation(TupaTokens.Motion.lift, value: configuration.isPressed)
     }

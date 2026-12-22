@@ -164,12 +164,21 @@
               Button {
                 if last { signingIn = true } else { index += 1 }
               } label: {
-                HStack(spacing: 10) {
-                  Text(t(last ? "front.connect" : "front.next")).contentTransition(.opacity)
-                  // It leans forward on the way to the next page.
-                  TupaIconView(.down).frame(width: 20, height: 20).rotationEffect(.degrees(-90))
-                    .modifier(Nudge(position: position, distance: reduceMotion ? 0 : 7))
-                    .animation(travel, value: index)
+                ZStack {
+                  HStack(spacing: 10) {
+                    Text(t(last ? "front.connect" : "front.next"))
+                    // It leans forward on the way to the next page.
+                    TupaIconView(.down).frame(width: 20, height: 20).rotationEffect(.degrees(-90))
+                      .modifier(Nudge(position: position, distance: reduceMotion ? 0 : 7))
+                      .animation(travel, value: index)
+                  }
+                  // The words and the arrow leave together before the others come.
+                  .id(last)
+                  .transition(
+                    .asymmetric(
+                      insertion: .opacity.animation(
+                        .easeOut(duration: reduceMotion ? 0.12 : 0.22).delay(0.1)),
+                      removal: .opacity.animation(.easeOut(duration: 0.1))))
                 }
                 // Moves as one when the button makes room, or the same word would show twice.
                 .geometryGroup()
@@ -181,6 +190,7 @@
             }
             // As tall as the back button, also before it is there, so nothing above it moves.
             .frame(minHeight: 58)
+            // Only on the last page, where a server is asked for. Until then one button leads on.
             if let samples {
               Button(t("front.samples")) {
                 // Whoever leaves the samples has seen these pages and wants to sign in.
@@ -188,6 +198,7 @@
                 samples()
               }
               .buttonStyle(QuietButton())
+              .opacity(last ? 1 : 0).accessibilityHidden(!last)
             }
           }
           .multilineTextAlignment(.center)
