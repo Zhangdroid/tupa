@@ -1,6 +1,6 @@
 import { PageFooter, SignInScreen } from '@tupa/account/react';
 import { Button } from '@tupa/controls';
-import { useLanguageChoice, useLocale, useTranslations, type Language } from '../i18n';
+import { useLocale, useTranslations, type Language } from '../i18n';
 import type { SceneName } from '@tupa/scenes';
 import { useState, type ReactNode } from 'react';
 import { SceneSlot, useSceneSwipe } from '../scene';
@@ -80,7 +80,6 @@ const base = import.meta.env.BASE_URL;
 
 /** The name of the app above, and which server this is below. */
 function Frame({ action, children }: { action?: ReactNode; children: ReactNode }) {
-  const { choose } = useLanguageChoice();
   const { app } = useSession();
   return (
     <div className="a-front">
@@ -92,7 +91,7 @@ function Frame({ action, children }: { action?: ReactNode; children: ReactNode }
         {action}
       </header>
       {children}
-      <PageFooter language={useLocale() as Language} onLanguageChange={choose} online />
+      <PageFooter language={useLocale() as Language} online />
     </div>
   );
 }

@@ -352,6 +352,10 @@ h1 {
 .timeline [data-past] {
   opacity: 0.82;
 }
+.stop-mark svg.t-icon {
+  width: 24px;
+  height: 24px;
+}
 .timeline [data-during] .stop-mark {
   background: var(--t-ink);
   color: var(--t-on-ink);
