@@ -47,7 +47,8 @@ const Tile = ({
   </button>
 );
 
-const week = [0, 1, 2, 3, 4, 5, 6];
+/** The week, and three days on each side that wait to glide in. */
+const places = [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 /** The days that a week starts on somewhere, in the order in which a tap goes through them. */
 const starts = ['sunday', 'monday', 'saturday'] as const;
 const dayOf = { sunday: 0, monday: 1, saturday: 6 };
@@ -63,6 +64,11 @@ export const Tiles = (): ReactNode => {
     return () => clearInterval(timer);
   }, []);
   const first = weekStart(region);
+  // The days are a strip without an end, and the week is a window on it that moves the short way. So
+  // days glide in and out at the edges, and none runs through the others.
+  const [at, setAt] = useState(first);
+  const by = ((((first - at + 3) % 7) + 7) % 7) - 3;
+  if (by) setAt(at + by);
   const start = starts.findIndex((day) => dayOf[day] === first);
   const next = starts[(start + 1) % starts.length]!;
   const letter = new Intl.DateTimeFormat(language, { weekday: 'narrow', timeZone: 'UTC' });
@@ -78,18 +84,21 @@ export const Tiles = (): ReactNode => {
       >
         <small>{text.weekStart}</small>
         <Roll>{text[starts[start] ?? 'monday']}</Roll>
-        {/* Every day keeps its element, so that it glides when the week starts on another one. */}
         <span aria-hidden="true">
-          {week.map((day) => (
-            <i
-              key={day}
-              data-today={day === now.getDay() ? '' : undefined}
-              style={{ left: `${(((day - first + 7) % 7) * 100) / 7}%` }}
-            >
-              {/* 2 January 2028 is a Sunday. */}
-              {letter.format(Date.UTC(2028, 0, 2 + day))}
-            </i>
-          ))}
+          {places.map((place) => {
+            const day = (((at + place) % 7) + 7) % 7;
+            return (
+              <i
+                key={at + place}
+                data-today={day === now.getDay() ? '' : undefined}
+                data-away={place < 0 || place > 6 ? '' : undefined}
+                style={{ left: `${(place * 100) / 7}%` }}
+              >
+                {/* 2 January 2028 is a Sunday. */}
+                {letter.format(Date.UTC(2028, 0, 2 + day))}
+              </i>
+            );
+          })}
         </span>
       </button>
       <Tile
