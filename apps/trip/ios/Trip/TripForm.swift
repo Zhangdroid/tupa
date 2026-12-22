@@ -483,7 +483,8 @@ struct TripForm: View {
     let parts = item.title.split { ",，".contains($0) }
       .map { $0.trimmingCharacters(in: .whitespaces) }
     let rest = parts.dropFirst().joined(separator: ", ")
-    let detail = item.detail.isEmpty ? rest : item.detail
+    // Many places share a name, so the state stays with it: "ME, United States".
+    let detail = [rest, item.detail].filter { !$0.isEmpty }.joined(separator: ", ")
     var place = TripDestination(
       name: parts.first ?? item.title, detail: detail.isEmpty ? nil : detail)
     let before = place

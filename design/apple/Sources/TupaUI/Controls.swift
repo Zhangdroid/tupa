@@ -248,6 +248,8 @@
       current = Toast(text: text, undoLabel: undoLabel, undo: undo)
       AccessibilityNotification.Announcement(text).post()
     }
+    /// The page that the message is about has gone.
+    public func hide() { current = nil }
   }
 
   public struct ToastView: View {
