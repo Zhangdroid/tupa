@@ -1,3 +1,4 @@
+import { readPicture, showable } from '@tupa/app-web/photo/readable';
 import type { InventoryItem, InventoryPage } from '@tupa/schemas/inventory';
 import { thumbnailLimit } from '@tupa/schemas/thumbnails';
 import type { TupaClient } from '@tupa/sdk';
@@ -42,11 +43,19 @@ async function load(client: TupaClient, { record, bytes, thumbnail }: InventoryI
   const data = await client.zoneFile(zoneId, hash);
   const type = sniff(new Uint8Array(data));
   const original = new Blob([data], type ? { type } : {});
-  if (data.byteLength <= thumbnailLimit) return type?.startsWith('image/') ? original : undefined;
-  const { file } = await browserThumbnail(original);
+  if (data.byteLength <= thumbnailLimit)
+    return type?.startsWith('image/') ? showable(original) : undefined;
+  const { file } = await browserThumbnail(await readPicture(original));
   // Only the next visit gains from it, so a failure here must not cost the picture now.
   await client.putThumbnail(zoneId, hash, file).catch(() => {});
   return file;
+}
+
+/** Makes the small copy of a photo that was just sent, while the original is still at hand. */
+export async function sendThumbnail(client: TupaClient, zoneId: string, hash: string, photo: Blob) {
+  if (photo.size <= thumbnailLimit) return;
+  const { file } = await browserThumbnail(await readPicture(photo));
+  await client.putThumbnail(zoneId, hash, file);
 }
 
 /** A small picture of a photo. Nothing when this browser cannot show it. */
@@ -79,7 +88,7 @@ export function thumbnail(client: TupaClient, item: InventoryItem) {
 
 /** How much one visit loads to make small copies ahead of time. */
 const budget = 300_000_000;
-/** Photos that this browser cannot read, such as HEIC outside Safari. Another browser may. */
+/** Photos that this browser cannot read, such as a broken one. Another browser may. */
 const unreadable = 'tupa-data-unreadable';
 const skipped = () => {
   try {
@@ -112,7 +121,9 @@ export async function fillThumbnails(client: TupaClient, signal: AbortSignal) {
       if (bytes === null || bytes > largest || skip.has(hash)) continue;
       if (signal.aborted || document.hidden || (left -= bytes) < 0) return;
       const data = await client.zoneFile(record.zoneId, hash);
-      const made = await browserThumbnail(new Blob([data])).catch(() => undefined);
+      const made = await readPicture(new Blob([data]))
+        .then(browserThumbnail)
+        .catch(() => undefined);
       if (made) await client.putThumbnail(record.zoneId, hash, made.file);
       else {
         skip.add(hash);

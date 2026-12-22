@@ -1,0 +1,55 @@
+appId: one.tupa.home
+name: Keep photos and papers, all at once
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa on your own server
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- assertVisible:
+    text: Nothing here yet
+    label: There is nothing in it yet
+- addMedia:
+    files:
+      - media/Evening in Uji.HEIC
+      - media/Morning walk.jpg
+      - media/Train ticket.pdf
+    label: Have two photos and a ticket at hand, one photo from an iPhone
+- tapOn:
+    text: Add photos and files
+    label: Choose all three together
+- assertVisible:
+    text: 3 added
+    label: It says that three were added
+- assertVisible:
+    text: 3 things.*
+    label: The page counts them
+- tapOn:
+    text: Photos.*
+    label: Look only at the photos
+- tapOn:
+    text: Evening in Uji.*
+    label: Open the photo from the iPhone
+- assertVisible:
+    text: Oct 4, 2026, 5:12.PM
+    label: It knows when the photo was taken
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - pressKey:
+          text: Escape
+          label: Close it
+- addMedia:
+    files:
+      - media/Morning walk.jpg
+    label: Take a photo that is there already
+- tapOn:
+    text: Add photos and files
+    label: Add it a second time by mistake
+- assertVisible:
+    text: It was here already
+    label: It is not kept twice

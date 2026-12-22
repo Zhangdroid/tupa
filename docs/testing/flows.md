@@ -24,7 +24,15 @@ Write it before the feature. Whoever builds the feature may not soften the flow 
 - A step for one platform goes into `runFlow` with `when: platform: Web`, `iOS` or `Android`.
 - Keep a flow under 20 steps. Ten good flows for an app are better than fifty. Rules with many cases belong into unit tests.
 
-The browser knows `launchApp`, `tapOn`, `inputText`, `pressKey`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
+## A flow that needs a server
+
+The demo has no server, so what depends on one, such as uploads, needs `tags: [server]` in the head of the flow. The player then starts a new Tupa server for this flow, with one account and nothing in it, and signs in before the film begins. Build it first with `pnpm build` and `pnpm build:web`.
+
+`addMedia` puts files at hand, with paths beside the flow. A phone puts them into its photo library. In a browser the next choice of files takes them.
+
+## Commands
+
+The browser knows `launchApp`, `tapOn`, `inputText`, `pressKey`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
 
 ## Play it on the iPhone simulator
 

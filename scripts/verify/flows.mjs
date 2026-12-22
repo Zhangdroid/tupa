@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { parseAllDocuments } from 'yaml';
 import { findBrowser } from './browser.mjs';
-import { serveApps } from './serve.mjs';
+import { serveApps, startServer } from './serve.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -32,7 +32,14 @@ const flows = [...places].flatMap(([app, place]) => {
       const [head, steps] = parseAllDocuments(readFileSync(join(folder, file), 'utf8')).map(
         (part) => part.toJS(),
       );
-      return { app, id: `${app}/${file.slice(0, -5)}`, name: head.name, steps };
+      return {
+        app,
+        id: `${app}/${file.slice(0, -5)}`,
+        name: head.name,
+        steps,
+        folder,
+        needsServer: head.tags?.includes('server'),
+      };
     });
 });
 const chosen = positionals.length
@@ -65,7 +72,8 @@ const textOf = (value) => (typeof value === 'string' ? value : value.text);
 
 const commands = {
   async launchApp({ page, origin, app }) {
-    await page.goto(`${origin}/${app}/`);
+    // The home page of a server is at its root.
+    await page.goto(app === 'home' ? origin : `${origin}/${app}/`);
     await page.locator('h1').first().waitFor({ timeout: 20_000 });
   },
   async tapOn({ page }, value) {
@@ -73,6 +81,11 @@ const commands = {
     // Touching the words above a field reaches the field.
     const field = found.locator('xpath=ancestor-or-self::label').locator('input, textarea').first();
     await ((await field.count()) ? field : found).click({ timeout: patience });
+  },
+  /** On a phone these land in the photo library. Here the next choice of files takes them. */
+  async addMedia({ page, folder }, value) {
+    const files = (value.files ?? value).map((file) => join(folder, file));
+    page.once('filechooser', (chooser) => void chooser.setFiles(files));
   },
   async inputText({ page }, value) {
     await page.keyboard.type(String(value?.text ?? value), { delay: 45 });
@@ -105,10 +118,7 @@ const flatten = (steps) =>
 
 const executablePath = findBrowser();
 if (!executablePath) throw Error('Install Chrome, or set TUPA_BROWSER to its path.');
-const { origin, close } = await serveApps(
-  values.root,
-  new Map([['sample', resolve(template, 'dist/client')]]),
-);
+const demo = await serveApps(values.root, new Map([['sample', resolve(template, 'dist/client')]]));
 const browser = await chromium.launch({
   executablePath,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -130,9 +140,21 @@ function showTouches() {
     true,
   );
 }
+/** Signs in before the film starts, because every flow of this kind would begin with the same form. */
+async function signIn(context, origin, { email, password }) {
+  const page = await context.newPage();
+  await page.goto(origin);
+  await page.locator('input[name=email]').fill(email);
+  await page.locator('input[name=password]').fill(password);
+  await page.locator('input[name=password]').press('Enter');
+  await page.locator('.th-home').waitFor({ timeout: 20_000 });
+  await page.close();
+}
 const folderOf = (id) => values.film && join(values.film, id.replace('/', '-'));
 let failed = 0;
-async function play({ app, id, name, steps }) {
+async function play({ app, id, name, steps, folder: from, needsServer }) {
+  const server = needsServer ? await startServer() : demo;
+  const { origin } = server;
   const context = await browser.newContext({
     locale: 'en-US',
     viewport: { width: 390, height: 844 },
@@ -146,6 +168,7 @@ async function play({ app, id, name, steps }) {
     (url) => url.origin !== origin && url.protocol.startsWith('http'),
     (route) => route.abort(),
   );
+  if (server.person) await signIn(context, origin, server.person);
   const page = await context.newPage();
   const problems = [];
   page.on('pageerror', (error) => problems.push(`The page failed: ${error.message}`));
@@ -171,7 +194,7 @@ async function play({ app, id, name, steps }) {
     report.steps.push(step);
     try {
       if (!commands[command]) throw Error(`The browser cannot play “${command}”.`);
-      await commands[command]({ page, origin, app }, value);
+      await commands[command]({ page, origin, app, folder: from }, value);
     } catch (error) {
       step.error = error.message.split('\n')[0];
       problems.push(`${label ?? command}: ${step.error}`);
@@ -187,6 +210,7 @@ async function play({ app, id, name, steps }) {
     writeFileSync(join(folder, 'report.json'), JSON.stringify(report, null, 1));
   }
   await context.close();
+  if (needsServer) server.close();
   if (problems.length) failed++;
   console.log(`${problems.length ? '✗' : '✓'} ${id}: ${name}`);
   for (const problem of problems) console.log(`    ${problem}`);
@@ -199,5 +223,5 @@ await Promise.all(
   }),
 );
 await browser.close();
-close();
+demo.close();
 process.exitCode = failed ? 1 : 0;

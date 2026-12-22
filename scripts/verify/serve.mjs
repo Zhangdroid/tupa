@@ -1,6 +1,9 @@
 // Serves built web apps for the checks that open them in a browser.
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 
 const types = {
@@ -35,4 +38,56 @@ export async function serveApps(from, folders = new Map()) {
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   const origin = `http://127.0.0.1:${server.address().port}`;
   return { origin, close: () => server.close() };
+}
+
+const freePort = () =>
+  new Promise((done) => {
+    const server = createServer().listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => done(port));
+    });
+  });
+
+/**
+ * A new Tupa server with one account and nothing in it, for what the demo cannot show. It keeps
+ * everything in a temporary folder and leaves nothing behind.
+ */
+export async function startServer(name = 'Dana') {
+  if (!existsSync('dist/server.mjs') || !existsSync('dist/web'))
+    throw Error('Run node scripts/build.mjs and node scripts/build-web.mjs first.');
+  const data = mkdtempSync(join(tmpdir(), 'tupa-flow-'));
+  const port = await freePort();
+  const origin = `http://localhost:${port}`;
+  const bootstrap = randomUUID();
+  // No setting of a real installation reaches it.
+  const { PATH, HOME } = process.env;
+  const child = spawn(process.execPath, [resolve('dist/server.mjs')], {
+    env: {
+      ...{ PATH, HOME, PORT: String(port), TUPA_DATA: data, TUPA_ORIGIN: origin },
+      ...{ TUPA_BOOTSTRAP: bootstrap, TUPA_AI: 'off' },
+    },
+    stdio: 'ignore',
+  });
+  const close = () => {
+    child.once('exit', () => rmSync(data, { recursive: true, force: true }));
+    child.kill();
+  };
+  const person = { email: 'dana@example.test', password: `flow ${randomUUID()}` };
+  try {
+    for (let attempt = 0; ; attempt++) {
+      const response = await fetch(`${origin}/v1/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...person, name, bootstrap }),
+      }).catch(() => undefined);
+      if (response?.ok) break;
+      if (response || attempt > 100 || child.exitCode !== null)
+        throw Error(`The server did not start (${response?.status ?? 'no answer'}).`);
+      await new Promise((done) => setTimeout(done, 100));
+    }
+  } catch (error) {
+    close();
+    throw error;
+  }
+  return { origin, person, close };
 }
