@@ -44,7 +44,7 @@ const CELL = { w: 640, h: 400 };
 const SCALE = 1.6;
 type Ctx = CanvasRenderingContext2D;
 const { w: W, h: H } = CELL;
-const FONT = '"WenYuan Rounded SC", "PingFang SC", "Noto Sans SC", sans-serif';
+const FONT = '"Tupa Rounded", "PingFang SC", "Noto Sans SC", sans-serif';
 
 const fill = (c: Ctx, color: string | CanvasGradient, x = 0, y = 0, w = W, h = H) => {
   c.fillStyle = color;

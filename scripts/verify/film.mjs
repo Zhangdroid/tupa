@@ -36,8 +36,8 @@ const lengthOf = ({ from, to, error }) =>
 const width = 1280;
 const height = 900;
 const screen = { x: 70, y: 40, width: 379, height: 820 };
-const font = readFileSync('design/fonts/wenyuan-rounded-common.woff2', 'base64');
-const latin = readFileSync('design/fonts/wenyuan-rounded-latin.woff2', 'base64');
+const font = readFileSync('design/fonts/tupa-rounded-common.woff2', 'base64');
+const latin = readFileSync('design/fonts/tupa-rounded-latin.woff2', 'base64');
 const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 const page = (now) => `<!doctype html><meta charset="utf-8"><style>
 @font-face { font-family: Latin; src: url(data:font/woff2;base64,${latin}) }

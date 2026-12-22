@@ -1,6 +1,6 @@
 /* The controls bring the whole font. This page needs a few hundred characters of it. */
 @font-face {
-  font-family: 'WenYuan Rounded SC';
+  font-family: 'Tupa Rounded';
   src: url('./fonts/common.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;
@@ -11,7 +11,7 @@
   unicode-range: U+250-200F, U+2028-10FFFF;
 }
 @font-face {
-  font-family: 'WenYuan Rounded SC';
+  font-family: 'Tupa Rounded';
   src: url('./fonts/latin.woff2') format('woff2');
   font-weight: 100 900;
   font-display: swap;

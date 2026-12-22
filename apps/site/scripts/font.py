@@ -1,4 +1,4 @@
-"""Writes one small WenYuan Rounded SC file with only the characters this site uses.
+"""Writes one small Tupa Rounded file with only the characters this site uses.
 
     pip install fonttools brotli
     python3 scripts/font.py
@@ -17,7 +17,7 @@ text = {ord(c) for path in HERE.glob("src/**/*.ts*") for c in path.read_text()}
 text |= set(range(0x20, 0x7F)) | {0xA5}
 
 for name in ("latin", "common"):
-    font = TTFont(FONTS / f"wenyuan-rounded-{name}.woff2")
+    font = TTFont(FONTS / f"tupa-rounded-{name}.woff2")
     keep = {c for c in text if c in font.getBestCmap() and (name == "latin" or c > 0x24F)}
     subsetter = subset.Subsetter(subset.Options(layout_features=["kern", "mark", "ccmp"]))
     subsetter.populate(unicodes=keep)
