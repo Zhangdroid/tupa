@@ -30,6 +30,8 @@ const SWARM = 288;
 const PIXELS = { cards: 3e6, stone: 1.9e6 };
 /** Grains leave in this many groups, in the order of their start. */
 const GROUPS = 512;
+/** The arch stands by now, so the new words come, and the door behind it lights up. */
+const TOGETHER = 0.62;
 /** How long a grain waits for its turn, as in `prog` in shaders.ts. */
 const TURN = { order: 0.6, lag: 0.23, way: 0.17 };
 const DOOR = { x: 0, y: -0.72 };
@@ -662,12 +664,12 @@ export class Hero implements Scene {
     this.build += (wanted - this.build) * Math.min(1, dt * 7);
     if (Math.abs(wanted - this.build) < 0.0008) this.build = wanted;
     if (!this.busy) this.lamp.to = this.build > 0.004 ? 1 : 0;
-    this.setPhase(this.build > 0.56 ? 1 : 0);
+    this.setPhase(this.build > TOGETHER ? 1 : 0);
     const drift = Math.min(1, dt * 3);
     this.look.x += ((this.pointer.inside ? this.pointer.x : 0) - this.look.x) * drift;
     this.look.y += ((this.pointer.inside ? this.pointer.y : 0) - this.look.y) * drift;
     this.go = Math.min(1, this.go + (this.still ? 1 : dt / 1.9));
-    spring(this.lamp, dt, 2.4);
+    spring(this.lamp, dt, 6);
     spring(this.dim, dt, 5);
     if (this.go > 0.62 || this.spelled.to === 0) spring(this.spelled, dt, this.spelled.to ? 4 : 9);
     this.measure();
@@ -719,7 +721,8 @@ export class Hero implements Scene {
     const lens = this.lens!;
     lens.open(w, h);
     const n = this.bricks.length;
-    const lamp = clamp(this.lamp.x, 0, 1.2);
+    // The light comes on as the arch closes, and goes out with it on the way back.
+    const lamp = clamp(this.lamp.x, 0, 1.2) * step(0.5, 0.84, this.build);
     const [left, right] = this.edges();
     const appear = this.still ? 1 : step(0, 1.5, this.hold);
     const dim = clamp(this.dim.x);
@@ -876,7 +879,7 @@ export class Hero implements Scene {
     this.frozen = true;
     this.hold = 1.6;
     this.build = this.wanted = build;
-    this.setPhase(build > 0.56 ? 1 : 0);
+    this.setPhase(build > TOGETHER ? 1 : 0);
     if (build > 0) this.lamp.to = 1;
     this.scroll = options.scroll ?? 0;
     if (options.x !== undefined) {

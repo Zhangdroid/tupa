@@ -135,7 +135,7 @@ void main(){
   f=normalize(f+(vec3(hash(vec2(id,2.)),hash(vec2(id,5.)),.5)-.5)*.10*(1.-passage)+bump(p.xy+p.zz,40.,.16));
   vec3 c=lit(p,f,albedo,.18,smoothstep(.34,.05,p.z))*mix(.35,1.,line)*m.z;
   c*=1.-.70*dim*smoothstep(-.2,.34,p.z)-.35*dim;
-  float order=mix((p.y+1.)/2.9,.25*smoothstep(BACK,WALL,p.z),p.z<0.?.7:.1), made=smoothstep(.62,1.,prog(order,.85)); made=smoothstep(0.,1.,made*1.5-.5*soft(p.xy*30.+p.z*21.));
+  float order=mix((p.y+1.)/2.9,.62-.2*smoothstep(BACK,WALL,p.z),p.z<0.?.7:.1), made=smoothstep(.62,1.,prog(order,.85)); made=smoothstep(0.,1.,made*1.5-.5*soft(p.xy*30.+p.z*21.));
   o=vec4(c*made,made);
 }`;
 
@@ -147,7 +147,7 @@ void main(){
   vec3 wall=vec3(1.,.36,.085)*(.72*exp(-max(d,0.)*5.4)+.035)*(.86+.28*soft(p*34.))*lamp;
   wall*=mix(.45,1.,smoothstep(.018-w,.018+w,d)); wall+=vec3(1.,.55,.2)*.9*smoothstep(.030+w,.020,d)*smoothstep(.016,.020,d)*lamp;
   vec3 beyond=mix(vec3(1.15,.62,.25)*1.5,vec3(2.3,1.72,1.02)*1.25,exp(-dot(p-vec2(0.,-.80),p-vec2(0.,-.80))*9.))*lamp;
-  float made=smoothstep(.02,.22,build); vec3 c=mix(wall*made,beyond*mix(.7,1.,made),inside); c*=1.-.62*dim; float a=max(inside*smoothstep(0.,.3,lamp),made); o=vec4(c*mix(1.,a,inside),a);
+  float made=smoothstep(.52,.74,build); if(made<=0.) discard; vec3 c=mix(wall*made,beyond*mix(.7,1.,made),inside); c*=1.-.62*dim; float a=made; o=vec4(c*mix(1.,a,inside),a);
 }`;
 
 /* ---------- the ground, polished enough to hold the door ---------- */
@@ -168,7 +168,7 @@ void main(){
   float z=p.z-.32, wide=.46+max(z,0.)*.46, beam=smoothstep(wide*1.35,wide*.2,abs(p.x))*smoothstep(3.1,-.6,z)*smoothstep(-2.,.2,z); vec3 sand=dot(albedo,vec3(.36))*vec3(1.30,1.,.84); c*=mix(.62,1.,beam); c+=sand*GOLD*beam*beam*8.5*lamp*mix(.5,1.,line);
   float keep=smoothstep(3.3,.6,p.z)*smoothstep(edge.x,edge.x+1.8,p.x)*smoothstep(edge.y,edge.y-1.6,p.x); keep=max(keep,beam*.9*smoothstep(3.6,2.,p.z));
   c*=(1.-.55*dim)*(1.-.55*exp(-abs(p.z-.36)*16.)*step(.62,abs(p.x)));
-  float made=smoothstep(.10,.55,build); o=vec4(mix(night(),c,keep)*made,made);
+  float made=smoothstep(.20,.62,build); o=vec4(mix(night(),c,keep)*made,made);
 }`;
 
 /* ---------- a memory: afloat, or opened in front of the wall ---------- */

@@ -27,7 +27,7 @@ If a screen needs something that is not here, first try to do without it. If it 
 
 - **Owner.** Black and white, each with a little color. No theme color in the controls, and no red as an accent.
 - **Owner.** One plain page color on every screen. No waves, layers, gradients or patterns behind content. The one exception is a real [photo](#photos).
-- **Owner.** Cards are matte with a faint shadow and no edge line. Glass is only for what floats over content, and for a selection in motion. Buttons have no bright edge.
+- **Owner.** Cards are matte with a faint shadow and no edge line. Glass is only for what floats over content, and for a selection in motion. Buttons have no bright edge. The toolbar is frosted glass without a shadow.
 - **Owner.** Text that stays in place while the page scrolls, such as the logo and toolbar, is readable over every section it crosses.
 - **Owner.** Light mode is a warm gray page, not white.
 - Materials are page, ink, stone and light. Use the tokens. `cool` and `warm` are only for a value that is cold or hot, see [small details](#small-details). A color outside them needs a reason written next to it.
