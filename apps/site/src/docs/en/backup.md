@@ -3,15 +3,17 @@ name: Back up, update and move
 short: Backup and updates
 title: Keep it *safe*, | keep it *current*
 lead: Nobody else has a copy. So make *a backup*, *test it* once, and update with an easy mind.
+thing: nas
 about: Backups, new versions and another host
 ---
 
 ## Two kinds of copies {#kinds}
 
-- **Your own copy.** In the settings, **Your data** saves everything of one person as a ZIP file. Good for keeping, and for moving to another server.
-- **A backup of the server.** Everything of everyone, with accounts and sign-ins. Good for the day when a disk breaks.
+![One person saves everything as a ZIP file. The server is backed up to another disk](draw:copies)
 
-Both are not encrypted. Keep them on another disk or in another place, and keep more than one.
+You save your own copy in the settings, under **Your data**. For the server, use the commands below.
+
+Neither is encrypted. Keep them on another disk or in another place, and keep more than one.
 
 ## Back up your computer {#computer}
 
@@ -61,6 +63,8 @@ pnpm exec wrangler deploy --config server/wrangler.generated.json --keep-vars --
 An older version may not read what a newer one wrote. To go back, use the backup from before the update.
 
 ## Move to another place {#move}
+
+![Everything leaves the old place as one ZIP file and is unpacked in the new one](draw:move)
 
 Install Tupa at the new place and create your account there. Unpack your ZIP file, and each folder in `zones` is one part of your data. The [archive guide](repo:docs/operate/cloud-archive.md) shows how to check them and bring them in, one at a time.
 

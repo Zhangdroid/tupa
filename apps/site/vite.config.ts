@@ -24,7 +24,9 @@ const writeDocs = (
       .replaceAll('Docs · Tupa', text(tab))
       .replace(/(<meta\s+name="description"\s+content=")[^"]*/, (_, before) => before + text(about))
       .replaceAll('https://tupa.one/docs"', `https://tupa.one/docs${start ? '' : `/${name}`}"`)
-      .replace('<!--page-->', () => html);
+      .replace('<!--page-->', () =>
+        start ? html : html.replaceAll('="./assets/', '="../assets/'),
+      );
     if (start) shell.source = page;
     else emit(`docs/${name}.html`, page);
   }
@@ -66,7 +68,21 @@ const written = (): Plugin => {
         const lost = bundle['404.html'];
         if (mode !== 'preview' && lost?.type === 'asset')
           lost.source = String(lost.source).replaceAll('"./', '"/');
-        writeDocs(bundle, writer.writeDocs(), (fileName, source) =>
+        // Written before the pictures got their names in the build.
+        const names = new Map<string, string>(
+          Object.values(bundle).flatMap((built) =>
+            built.type === 'asset'
+              ? built.originalFileNames.map((from) => [`/${from}`, `./${built.fileName}`] as const)
+              : [],
+          ),
+        );
+        const named = (html: string) =>
+          html.replace(/(?<=(?:src|srcSet|href)=")\/src\/[^"]+/g, (from) => {
+            const name = names.get(from);
+            if (!name) throw Error(`${from} is not in the build.`);
+            return name;
+          });
+        writeDocs(bundle, writer.writeDocs(named), (fileName, source) =>
           this.emitFile({ type: 'asset', fileName, source }),
         );
         // What a person hands to their AI. The guide in the repository is the only copy.

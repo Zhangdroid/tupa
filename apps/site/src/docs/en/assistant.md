@@ -2,19 +2,15 @@
 name: Ask inside the apps
 title: Ask *Tupa* | about *your own life*
 lead: An assistant that knows *what you keep*. You choose the model, and it writes *nothing* before you agree.
+thing: computer
 about: The assistant in every web app, with your own key
 ---
 
 ## Turn it on {#on}
 
-In the settings of any web app, open **Assistant** and choose who answers:
+![The assistant in the settings, with a choice of provider and a field for the key](beside:assistant-setup)
 
-| Choice   | What it needs                                 |
-| -------- | --------------------------------------------- |
-| Claude   | An API key from Anthropic                     |
-| OpenAI   | An API key                                    |
-| DeepSeek | An API key                                    |
-| Your own | The address of a model, for example in Ollama |
+In the settings of any web app, open **Assistant** and choose who answers. Claude, OpenAI and DeepSeek need **an API key**. A model of your own needs its address.
 
 Then it appears at the top right, next to your picture. Until then no app shows it. The iPhone app doesn’t have it yet.
 
@@ -28,6 +24,8 @@ With a model on your own computer, nothing you ask leaves it. Small models are s
 
 ## Ask {#ask}
 
+![An answer of the assistant with two changes. Save all is marked](beside:assistant)
+
 > What comes next on my trip?
 
 > What did we spend so far?
@@ -37,5 +35,7 @@ With a model on your own computer, nothing you ask leaves it. Small models are s
 It reads what it needs from everything you keep. When it wants to change a trip, it shows you a list. Nothing is saved until you choose **Save all**, and **Undo all** takes it back. For now it can write only into Trip.
 
 ## Who sees your questions {#private}
+
+![A question goes through your server to the provider you chose. With your own model it stays at home](draw:question)
 
 Your questions, and the records needed to answer them, go to the provider that you chose. Tupa gets nothing. The key is encrypted on your server and is never shown again. Your conversations stay on your server until you delete them, and nobody else there can read them.
