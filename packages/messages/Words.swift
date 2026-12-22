@@ -39,9 +39,9 @@ extension Messages {
         if character == " " || character == "\n" {
           end()
           close(space: true)
-        } else if character.isHan {
+        } else if character.standsAlone {
           end()
-          // Chinese has no spaces. A line can end anywhere but before a mark.
+          // Chinese and Japanese have no spaces. A line can end anywhere but before a mark.
           if let last = words.indices.last, !words[last].space { words[last].breaks = true }
           words.append(Word(text: String(character), tag: tag))
         } else if character.isWideMark {
@@ -59,12 +59,18 @@ extension Messages {
 }
 
 extension Character {
-  fileprivate var isHan: Bool {
-    unicodeScalars.contains { (0x3400...0x9FFF).contains($0.value) }
+  /// A Chinese character or a full kana. Korean has spaces, so its words stay whole.
+  fileprivate var standsAlone: Bool {
+    !isWideMark
+      && unicodeScalars.contains {
+        (0x3400...0x9FFF).contains($0.value) || (0x3041...0x30FF).contains($0.value)
+      }
   }
-  /// A mark that is as wide as a Chinese character, such as `，`.
+  /// A mark that is as wide as a Chinese character, such as `，`. A line does not begin with it, and
+  /// not with a small kana either.
   fileprivate var isWideMark: Bool {
-    unicodeScalars.contains {
+    if "ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶー・".contains(self) { return true }
+    return unicodeScalars.contains {
       (0x3001...0x303F).contains($0.value) || (0xFF01...0xFF20).contains($0.value)
     }
   }

@@ -14,7 +14,7 @@ let sampleMark = "sample"
       let day: Int
       let notes: String?
     }
-    let file = language.hasPrefix("zh") ? "samples.zh-Hans.json" : "samples.en.json"
+    let file = language == "zh-Hans" ? "samples.zh-Hans.json" : "samples.en.json"
     let examples = try JSONDecoder().decode([Example].self, from: contents(file))
     try write(
       homeZone(directory),

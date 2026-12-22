@@ -127,7 +127,7 @@ public struct Formats: Sendable {
   }
 
   /// Joins names in a row.
-  public var comma: String { isChinese ? "、" : ", " }
+  public var comma: String { isChinese || t.language == "ja" ? "、" : ", " }
 
   /// Dates and places for a picture that already shows the name.
   public func caption(_ trip: Trip) -> String {

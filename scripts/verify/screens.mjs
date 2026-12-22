@@ -4,6 +4,7 @@
 //   pnpm check:screens            all apps
 //   pnpm check:screens trip       one of them
 //   pnpm check:screens trip --pictures /tmp/trip
+//   pnpm check:screens trip --language de --language ja
 //   pnpm check:screens sample     the template of a new app, once it is built
 //
 // It follows the links from the first screen of the public demo (`node scripts/build-web.mjs
@@ -29,6 +30,7 @@ const { values, positionals } = parseArgs({
   options: {
     pictures: { type: 'string' },
     root: { type: 'string', default: 'dist/demo' },
+    language: { type: 'string', multiple: true },
   },
 });
 
@@ -354,8 +356,12 @@ const began = performance.now();
 // The second round is the one that nobody looks at by hand.
 const rounds = apps.flatMap((app) =>
   [true, false].flatMap((colors) => [
-    { app, locale: 'en-US', photos: true, colors },
-    { app, locale: 'zh-CN', photos: false, colors },
+    ...(values.language ?? ['en-US', 'zh-CN']).map((locale, index) => ({
+      app,
+      locale,
+      photos: index === 0,
+      colors,
+    })),
   ]),
 );
 await Promise.all(

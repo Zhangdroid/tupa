@@ -23,6 +23,8 @@ struct ItemForm: View {
     ) {
       Section {
         TextField(t("form.title"), text: $input.title, prompt: example("form.titleExample"))
+          // VoiceOver would read the example as the name of the field.
+          .accessibilityLabel(t("form.title"))
           .submitLabel(.done)
         DatePicker(
           t("form.day"),
@@ -36,6 +38,7 @@ struct ItemForm: View {
         TextField(
           t("form.notes"), text: $input.notes, prompt: example("form.notesExample"), axis: .vertical
         )
+        .accessibilityLabel(t("form.notes"))
         .lineLimit(3...)
       }
     }

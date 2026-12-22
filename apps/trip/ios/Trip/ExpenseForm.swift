@@ -64,6 +64,7 @@ struct ExpenseForm: View {
             likely: [plan.details.currency] + plan.expenses.map(\.purchase.currency))
         }
         TextField(t("form.expenseTitle"), text: $title, prompt: hint("form.expenseExample"))
+          .accessibilityLabel(t("form.expenseTitle"))
           .submitLabel(.done)
         DatePicker(t("form.when"), selection: $day, displayedComponents: .date)
           .environment(\.timeZone, .gmt)

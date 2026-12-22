@@ -12,7 +12,7 @@ import { createTrip, newPurchase, newStop, type StopDetails, type StopInput } fr
 import { kindOf as kindFrom, type Stop, type StopKind, type TripView } from './model';
 import { fractionDigits } from './money';
 import { guessPlace, isCurrency, isZone } from './places';
-import { addDays, deviceZone, localClock, today, toInstant } from './time';
+import { deviceZone, localClock, today, toInstant } from './time';
 
 const VERSION = 3;
 const MAX_LENGTH = 200_000;

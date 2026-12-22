@@ -246,6 +246,7 @@ struct TripForm: View {
         prompt: Text(shown.isEmpty ? t("form.nameTrip") : shown).foregroundStyle(Color.onPhoto),
         axis: .vertical
       )
+      .accessibilityLabel(t("form.tripTitle"))
       .font(tupaFont(shown.count > 16 ? 30 : 36, .bold, relativeTo: .largeTitle)).tracking(-0.6)
       .lineLimit(1...3).focused($focus, equals: .title).submitLabel(.done).tint(.onPhoto)
       .onChange(of: title) {
@@ -407,6 +408,7 @@ struct TripForm: View {
             t("form.destination"), text: $query,
             prompt: places.isEmpty ? hint("form.destinationExample") : hint("common.add")
           )
+          .accessibilityLabel(t("form.destination"))
           .focused($focus, equals: .place).submitLabel(.done).autocorrectionDisabled()
           .onSubmit {
             if !typed.isEmpty { places.append(.init(name: typed)) }
@@ -683,6 +685,7 @@ struct TripForm: View {
         TupaIconView(.receipt).frame(width: 22)
         Text(t("form.budget"))
         TextField(t("form.budget"), text: $budget, prompt: hint("common.optional"))
+          .accessibilityLabel(t("form.budget"))
           .focused($focus, equals: .budget)
           .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
       }

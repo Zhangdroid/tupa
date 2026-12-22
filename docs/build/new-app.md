@@ -45,7 +45,7 @@ Do them in this order. Each ends with something to look at, so a mistake shows b
 2. **Choose the records.** Look for a built-in type in [packages/schemas](../../packages/schemas) first. A type of the app's own is named `app.reading.item`, and needs no change on the server. List it in `types` in `src/core/model.ts` with the field that is its title, so that search and the assistant can find it.
 3. **Choose the zones.** One zone holds one thing that people may share later, such as a trip, and its first record is the header. Then [a link brings people in](../access/zone-members.md). An app with a single list for each person uses `homeZone`, as the template does.
 4. **Write the logic without screens** in `src/core`: read records into what a screen shows, and one function for each change. Test it with `memoryStore()`, and with `serverStore()` from `@tupa/app-web/records/testing`, which runs the real server code. The server is stricter.
-5. **Write samples** in both languages. They fill the first look, the tests, the screenshots, the [public demo](../operate/demo.md) and the check of the screens, so what is not in the samples is never looked at. Include every state of step 1: an entry without a photo, one without dates, one in the past, a long name. Replace the icon in `public/icon.svg` and the sentence in the `tupa` part of `package.json`.
+5. **Write samples** in English and Simplified Chinese. The other languages show the English ones. They fill the first look, the tests, the screenshots, the [public demo](../operate/demo.md) and the check of the screens, so what is not in the samples is never looked at. Include every state of step 1: an entry without a photo, one without dates, one in the past, a long name. Replace the icon in `public/icon.svg` and the sentence in the `tupa` part of `package.json`.
 6. **Plan the small surprises** before the screens, see [below](#small-surprises).
 7. **Build the screens**, one at a time. Finish each on a phone, a MacBook and a very large screen before the next one starts, and run `pnpm check:screens reading` after each.
 8. **Build the iPhone app.** Keep texts, samples and tables in `shared/`, which is both a web folder and a Swift package. The Swift logic has the same tests as the web.
@@ -137,4 +137,6 @@ Last, with real sign-in on a disposable server:
 
 If an earlier version of the app exists, record both and put the frames next to each other. The new one may be different, never worse. List what the old one did on each screen, from its code, before you start, because details that nobody lists get lost.
 
-On iPhone look at every screen on the smallest and the largest phone, in light and dark, in both languages, and with the text size XXL of accessibility. Say in the pull request what you looked at and what nobody has seen yet.
+The app speaks every language of [languages.ts](../../packages/account/src/languages.ts), so write each text in all of them. A test names what is missing. `pnpm check:screens <path> --language de --language ja` looks for words that do not fit.
+
+On iPhone look at every screen on the smallest and the largest phone, in light and dark, in the longest languages (German, French), and with the text size XXL of accessibility. Say in the pull request what you looked at and what nobody has seen yet.

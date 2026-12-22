@@ -1,0 +1,2 @@
+CFBundleDisplayName = "Sample";
+NSCameraUsageDescription = "パソコンに表示したコードをスキャンしてログインします。";

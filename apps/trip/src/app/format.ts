@@ -74,7 +74,7 @@ export function useFormats() {
         return t('trip.hoursMinutes', { hours, minutes: rest });
       },
       clock,
-      comma: locale.startsWith('zh') ? '、' : ', ',
+      comma: /^(zh|ja)/.test(locale) ? '、' : ', ',
       /** A time of a day without a place, such as '14:00'. */
       time: (time: string) => clock(`2000-01-01T${time}:00Z`, 'UTC'),
       start: ({ payload }: StopRecord) => clock(payload.start, payload.itineraryV1.timeZone),

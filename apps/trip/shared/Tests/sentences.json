@@ -20,7 +20,10 @@
       {
         "form": "expense",
         "title": "Dinner",
-        "price": { "minor": 8500, "currency": "USD" },
+        "price": {
+          "minor": 8500,
+          "currency": "USD"
+        },
         "sharedBy": ["Lin", "Mia"]
       }
     ],
@@ -46,7 +49,13 @@
     ],
     [
       "Hotel in Kyoto for three nights",
-      { "form": "stop", "title": "Hotel in Kyoto", "kind": "stay", "nights": 3, "place": "Kyoto" }
+      {
+        "form": "stop",
+        "title": "Hotel in Kyoto",
+        "kind": "stay",
+        "nights": 3,
+        "place": "Kyoto"
+      }
     ],
     [
       "Lunch at Nishiki on Friday from 12:30 to 14:00",
@@ -60,18 +69,42 @@
         "place": "Nishiki"
       }
     ],
-    ["Whale watching", { "form": "idea", "title": "Whale watching", "kind": "activity" }],
-    ["Maybe the zoo", { "form": "idea", "title": "The zoo", "kind": "activity" }],
+    [
+      "Whale watching",
+      {
+        "form": "idea",
+        "title": "Whale watching",
+        "kind": "activity"
+      }
+    ],
+    [
+      "Maybe the zoo",
+      {
+        "form": "idea",
+        "title": "The zoo",
+        "kind": "activity"
+      }
+    ],
     [
       "paid 3200 for ramen",
-      { "form": "expense", "title": "Ramen", "price": { "minor": 3200, "currency": "JPY" } }
+      {
+        "form": "expense",
+        "title": "Ramen",
+        "price": {
+          "minor": 3200,
+          "currency": "JPY"
+        }
+      }
     ],
     [
       "Mia paid 45 euros for tickets",
       {
         "form": "expense",
         "title": "Tickets",
-        "price": { "minor": 4500, "currency": "EUR" },
+        "price": {
+          "minor": 4500,
+          "currency": "EUR"
+        },
         "payer": "Mia"
       }
     ],
@@ -84,13 +117,30 @@
         "day": "2027-04-07",
         "time": "14:00",
         "endTime": "16:00",
-        "price": { "minor": 3000, "currency": "JPY" }
+        "price": {
+          "minor": 3000,
+          "currency": "JPY"
+        }
       }
     ],
-    ["Drinks tonight", { "form": "stop", "title": "Drinks", "kind": "meal", "day": "2027-04-06" }],
+    [
+      "Drinks tonight",
+      {
+        "form": "stop",
+        "title": "Drinks",
+        "kind": "meal",
+        "day": "2027-04-06"
+      }
+    ],
     [
       "Breakfast on the 8th at 8:15",
-      { "form": "stop", "title": "Breakfast", "kind": "meal", "day": "2027-04-08", "time": "08:15" }
+      {
+        "form": "stop",
+        "title": "Breakfast",
+        "kind": "meal",
+        "day": "2027-04-08",
+        "time": "08:15"
+      }
     ],
     [
       "明天晚上七点半和小米吃寿司",
@@ -115,11 +165,25 @@
     ],
     [
       "午饭花了3200日元",
-      { "form": "expense", "title": "午饭", "price": { "minor": 3200, "currency": "JPY" } }
+      {
+        "form": "expense",
+        "title": "午饭",
+        "price": {
+          "minor": 3200,
+          "currency": "JPY"
+        }
+      }
     ],
     [
       "打车 85 元",
-      { "form": "expense", "title": "打车", "price": { "minor": 8500, "currency": "CNY" } }
+      {
+        "form": "expense",
+        "title": "打车",
+        "price": {
+          "minor": 8500,
+          "currency": "CNY"
+        }
+      }
     ],
     [
       "周五下午两点到四点茶道体验",
@@ -132,8 +196,23 @@
         "endTime": "16:00"
       }
     ],
-    ["酒店住三晚", { "form": "stop", "title": "酒店住", "kind": "stay", "nights": 3 }],
-    ["想去奈良喂鹿", { "form": "idea", "title": "奈良喂鹿", "kind": "activity" }],
+    [
+      "酒店住三晚",
+      {
+        "form": "stop",
+        "title": "酒店",
+        "kind": "stay",
+        "nights": 3
+      }
+    ],
+    [
+      "想去奈良喂鹿",
+      {
+        "form": "idea",
+        "title": "奈良喂鹿",
+        "kind": "activity"
+      }
+    ],
     [
       "G1234次 4月9日 9:05",
       {
@@ -147,11 +226,24 @@
     ],
     [
       "明日19時に居酒屋",
-      { "form": "stop", "title": "居酒屋", "kind": "meal", "day": "2027-04-07", "time": "19:00" }
+      {
+        "form": "stop",
+        "title": "居酒屋",
+        "kind": "meal",
+        "day": "2027-04-07",
+        "time": "19:00"
+      }
     ],
     [
       "ランチ 1.5万円",
-      { "form": "expense", "title": "ランチ", "price": { "minor": 15000, "currency": "JPY" } }
+      {
+        "form": "expense",
+        "title": "ランチ",
+        "price": {
+          "minor": 15000,
+          "currency": "JPY"
+        }
+      }
     ],
     [
       "내일 오후 3시 경복궁",
@@ -175,15 +267,123 @@
     ],
     [
       "Musée demain à 14h30",
-      { "form": "stop", "title": "Musée", "kind": "activity", "day": "2027-04-07", "time": "14:30" }
+      {
+        "form": "stop",
+        "title": "Musée",
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": "14:30"
+      }
     ],
     [
       "Cena mañana a las 9",
-      { "form": "stop", "title": "Cena", "kind": "meal", "day": "2027-04-07", "time": "21:00" }
+      {
+        "form": "stop",
+        "title": "Cena",
+        "kind": "meal",
+        "day": "2027-04-07",
+        "time": "21:00"
+      }
     ],
     [
       "Taxi 25 €",
-      { "form": "expense", "title": "Taxi", "price": { "minor": 2500, "currency": "EUR" } }
+      {
+        "form": "expense",
+        "title": "Taxi",
+        "price": {
+          "minor": 2500,
+          "currency": "EUR"
+        }
+      }
+    ],
+    [
+      "明晚七点和小米吃寿司",
+      {
+        "form": "stop",
+        "title": "吃寿司",
+        "kind": "meal",
+        "day": "2027-04-07",
+        "time": "19:00",
+        "people": ["Lin", "小米"]
+      }
+    ],
+    [
+      "明晚七點和小米吃壽司",
+      {
+        "form": "stop",
+        "title": "吃壽司",
+        "kind": "meal",
+        "day": "2027-04-07",
+        "time": "19:00",
+        "people": ["Lin", "小米"]
+      }
+    ],
+    [
+      "京都飯店住三晚",
+      {
+        "form": "stop",
+        "title": "京都飯店",
+        "kind": "stay",
+        "nights": 3
+      }
+    ],
+    [
+      "今早九点吃早餐",
+      {
+        "form": "stop",
+        "title": "吃早餐",
+        "kind": "meal",
+        "day": "2027-04-06",
+        "time": "09:00"
+      }
+    ],
+    [
+      "京都のホテル 三泊",
+      {
+        "form": "stop",
+        "title": "京都のホテル",
+        "kind": "stay",
+        "nights": 3
+      }
+    ],
+    [
+      "교토 호텔 3박",
+      {
+        "form": "stop",
+        "title": "교토 호텔",
+        "kind": "stay",
+        "nights": 3
+      }
+    ],
+    [
+      "UA 837 nach Tokio am 12. Juni",
+      {
+        "form": "stop",
+        "title": "Tokio",
+        "kind": "flight",
+        "day": "2027-06-12",
+        "number": "UA 837"
+      }
+    ],
+    [
+      "UA 837 a Tokio el 12 de junio",
+      {
+        "form": "stop",
+        "title": "Tokio",
+        "kind": "flight",
+        "day": "2027-06-12",
+        "number": "UA 837"
+      }
+    ],
+    [
+      "Hôtel à Kyoto trois nuits",
+      {
+        "form": "stop",
+        "title": "Hôtel à Kyoto",
+        "kind": "stay",
+        "nights": 3,
+        "place": "Kyoto"
+      }
     ]
   ]
 }

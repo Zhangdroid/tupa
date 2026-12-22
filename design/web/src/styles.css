@@ -52,6 +52,21 @@ html {
   scroll-behavior: smooth;
   background: var(--t-page);
 }
+/* Our font has the characters of Simplified Chinese. These would mix it with the system font inside
+   one word, so there it writes only the Latin letters and numbers. */
+:lang(zh-Hant) {
+  --t-font:
+    'WenYuan Rounded Latin', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+}
+:lang(ja) {
+  --t-font:
+    'WenYuan Rounded Latin', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI',
+    'Noto Sans JP', sans-serif;
+}
+:lang(ko) {
+  --t-font:
+    'WenYuan Rounded Latin', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+}
 body {
   margin: 0;
   /* The backdrop is as tall as the body. */
@@ -427,7 +442,15 @@ html:not(.t-gl) .t-droplet {
 .t-button:focus-visible {
   outline-color: var(--t-ink);
 }
+/* What to do and why takes more words in some languages, so this one may take two lines. */
 .t-hold {
+  height: auto;
+  min-height: 50px;
+  max-width: 100%;
+  padding-block: 8px;
+  line-height: 1.25;
+  text-wrap: balance;
+  white-space: normal;
   color: var(--t-danger);
 }
 .t-gl .t-hold-text {
@@ -2276,7 +2299,7 @@ html:not(:has(dialog[open])) .t-glass-top {
     --near: 0;
   }
 }
-:lang(zh) :is(.t-display, .t-title) {
+:is(:lang(zh), :lang(ja), :lang(ko)) :is(.t-display, .t-title) {
   line-height: 1.2;
   letter-spacing: -0.01em;
 }

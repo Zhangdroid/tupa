@@ -5,6 +5,7 @@ import { dismissed, explain, Unfinished, useAccountContext } from './context';
 import { accountMessages } from './messages';
 
 export { AccountProvider, type AccountProviderProps, useAccount } from './context';
+export { loadAccountMessages } from './messages';
 export { RecoveryCodes } from './recovery-codes';
 export { AccountAvatar, AccountSection, useOwnLook } from './profile';
 export { faces } from './faces';

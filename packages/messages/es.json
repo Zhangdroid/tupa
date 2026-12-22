@@ -1,0 +1,159 @@
+{
+  "common": {
+    "save": "Guardar",
+    "done": "Listo",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "back": "Atrás",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "deleteHold": "Mantén pulsado para eliminar",
+    "undo": "Deshacer",
+    "add": "Añadir",
+    "more": "Más",
+    "optional": "Opcional",
+    "deleted": "Eliminado",
+    "saved": "Guardado",
+    "saveFailed": "No se guardó. Lo que escribiste sigue aquí, inténtalo de nuevo.",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "yesterday": "Ayer",
+    "saving": "Guardando"
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Añadir"
+  },
+  "sync": {
+    "synced": "Sincronizado",
+    "syncing": "Sincronizando",
+    "offline": "Sin conexión. Los cambios se guardan en este dispositivo",
+    "blocked": "Algunos cambios no se pudieron sincronizar. Siguen en este dispositivo",
+    "signed-out": "Inicia sesión otra vez para sincronizar. Los cambios siguen en este dispositivo",
+    "demo": "Datos de ejemplo. Los cambios no se guardan",
+    "pending": "{count, plural, one {# cambio} other {# cambios}} por sincronizar",
+    "now": "Sincronizar ahora",
+    "demoSite": "Una demo. Lo que cambies se queda en este navegador"
+  },
+  "settings": {
+    "title": "Ajustes",
+    "account": "Cuenta",
+    "language": "Idioma",
+    "appearance": "Apariencia",
+    "system": "Auto",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "sync": "Sincronización",
+    "me": "Yo"
+  },
+  "front": {
+    "signIn": "Iniciar sesión",
+    "connect": "Conecta tu servidor",
+    "own": {
+      "title": "Guardado en\n*tu propio servidor*",
+      "body": "Lo que guardas aquí es tuyo. Inicia sesión una vez y todas las apps de Tupa en este iPhone te reconocen."
+    },
+    "next": "Continuar",
+    "start": "Empezar",
+    "samples": "Ver ejemplos primero"
+  },
+  "session": {
+    "demo": "Estás viendo ejemplos",
+    "demoBody": "Inicia sesión para guardar lo que añadas en tu propio servidor.",
+    "leaveDemo": "Iniciar sesión",
+    "storage": "Este navegador no puede guardar datos en este dispositivo",
+    "storageBody": "Puede ser una ventana privada o una versión antigua. Prueba en otra ventana.",
+    "reload": "Recargar",
+    "back": "Atrás"
+  },
+  "photo": {
+    "credit": "Foto de <person>{author}</person> en <site>{source}</site>",
+    "number": "Foto {number}",
+    "drawing": "Dibujo",
+    "own": "Mi foto",
+    "unreadable": "No se puede abrir esta imagen. Prueba con un JPEG o PNG."
+  },
+  "world": {
+    "credit": "Ciudades de <places>GeoNames</places> y tiempo de <weather>Open-Meteo</weather>, ambos con licencia <license>CC BY 4.0</license>."
+  },
+  "examples": {
+    "title": "Servidor de pruebas",
+    "label": "Ejemplos",
+    "addBody": "Unos cuantos ejemplos completos para curiosear. Lo que creaste no cambia.",
+    "removeBody": "Quita solo los ejemplos. Lo que creaste se queda.",
+    "add": "Añadir",
+    "remove": "Quitar",
+    "added": "Ejemplos añadidos",
+    "removed": "Ejemplos quitados",
+    "adding": "Añadiendo…",
+    "removing": "Quitando…"
+  },
+  "demoSite": {
+    "label": "Estás viendo una demo",
+    "body": "Todo esto es inventado. Lo que cambies se queda en este navegador.",
+    "getOwn": "Consigue el tuyo",
+    "again": "Empezar de nuevo",
+    "againBody": "Quita lo que cambiaste y recupera los ejemplos.",
+    "hold": "Mantén pulsado para empezar de nuevo"
+  },
+  "data": {
+    "title": "Tus datos",
+    "summary": "Guardar una copia o borrarlo todo",
+    "copy": "Una copia de todo",
+    "save": "Guardar",
+    "preparing": "Preparando",
+    "hint": "Con tus archivos originales, sin cifrar.",
+    "failed": "No se pudo guardar la copia. Revisa la conexión e inténtalo de nuevo."
+  },
+  "invite": {
+    "title": "Invitar a gente",
+    "body": "Quien abra este enlace se une a “{label}”. Ahí mismo puede crear una cuenta en tu servidor, sin ver nada más tuyo.",
+    "code": "La invitación como código QR",
+    "role": "Qué pueden hacer",
+    "edit": "Editar",
+    "view": "Ver",
+    "copy": "Copiar enlace",
+    "copied": "Enlace copiado",
+    "send": "Enviar enlace",
+    "message": "Únete a “{label}”",
+    "until": "Vale hasta el {day}.",
+    "end": "Desactivar",
+    "off": "El enlace ya no funciona. Quien ya se unió se queda.",
+    "failed": "No ha funcionado. Revisa la conexión con tu servidor e inténtalo de nuevo.",
+    "retry": "Intentar de nuevo",
+    "another": "Crear otro enlace",
+    "demo": "Esto es una demo y no hay adónde invitar. En tu propio servidor basta con un enlace.",
+    "noServer": "Inicia sesión primero en tu servidor. Luego basta con un enlace para invitar."
+  },
+  "join": {
+    "title": "Únete a *{label}*",
+    "edit": "{name} te invita a planear en compañía. Los mismos planes para los dos, y cualquiera puede cambiarlos.",
+    "view": "{name} te invita a seguirlo. Puedes ver, pero no cambiar nada.",
+    "someone": "Alguien",
+    "account": "Una cuenta en {server} guarda lo que añadas. Se tarda un minuto.",
+    "as": "Has iniciado sesión como {name}.",
+    "join": "Unirme",
+    "create": "Crear cuenta y unirme",
+    "signIn": "Iniciar sesión y unirme",
+    "haveAccount": "Ya tengo una cuenta aquí",
+    "newHere": "No tengo cuenta aquí",
+    "signInOnly": "Esta invitación es para quienes tienen una cuenta en {server}.",
+    "name": "Tu nombre",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "newPassword": "Contraseña (8 caracteres o más)",
+    "taken": "Ese correo ya tiene una cuenta aquí. Inicia sesión para unirte.",
+    "wrong": "El correo o la contraseña no son correctos.",
+    "tooMany": "Demasiados intentos. Espera unos minutos.",
+    "passkey": "Esta cuenta usa una llave de acceso. Abre la invitación en el navegador.",
+    "unreachable": "No se puede conectar con el servidor. Revisa la conexión e inténtalo de nuevo.",
+    "failed": "No ha funcionado. Inténtalo de nuevo.",
+    "ended": "Esta invitación ha terminado",
+    "endedBody": "Puede que haya caducado o la hayan retirado. Pide un enlace nuevo.",
+    "elsewhere": "Has iniciado sesión en {server}",
+    "elsewhereBody": "“{label}” está en otro servidor y esta app muestra uno a la vez. En el navegador puedes usar los dos.",
+    "browser": "Abrir en el navegador",
+    "retry": "Intentar de nuevo",
+    "welcome": "Ya estás en “{label}”"
+  }
+}

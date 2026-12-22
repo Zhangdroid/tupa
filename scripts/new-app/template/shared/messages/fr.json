@@ -1,0 +1,35 @@
+{
+  "intro": {
+    "one": {
+      "title": "*Une seule liste*\npour ce que vous gardez",
+      "body": "Dites en une ou deux phrases à quoi sert cette app."
+    },
+    "two": {
+      "title": "*À vous*\nsur chaque appareil",
+      "body": "Fonctionne sans connexion et se met à jour plus tard."
+    }
+  },
+  "nav": {
+    "label": "Principal",
+    "add": "Ajouter",
+    "item": "Nouvel élément"
+  },
+  "home": {
+    "title": "Sample",
+    "empty": "Rien pour l’instant",
+    "emptyBody": "Ajoutez le premier élément, il apparaîtra ici.",
+    "count": "{count, plural, =0 {Rien aujourd’hui.} one {<b># élément</b> aujourd’hui.} other {<b># éléments</b> aujourd’hui.}}"
+  },
+  "form": {
+    "new": "Nouvel élément",
+    "edit": "Modifier l’élément",
+    "title": "Titre",
+    "titleExample": "Promenade du matin",
+    "day": "Jour",
+    "notes": "Notes",
+    "notesExample": "Comment c’était"
+  },
+  "error": {
+    "title": "Donnez un titre"
+  }
+}

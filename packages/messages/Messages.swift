@@ -4,7 +4,7 @@ import Foundation
 /// translated once. A text can hold `{name}`, `{count, plural, =1 {…} one {…} other {…}}` and
 /// `{word, select, rain {…} other {…}}`. `pieces` also reads tags, such as `<b>…</b>`.
 public struct Messages: Sendable {
-  public static let languages = ["en", "zh-Hans"]
+  public static let languages = ["en", "zh-Hans", "zh-Hant", "ja", "ko", "fr", "de", "es"]
   public let language: String
   private var texts: [String: String] = [:]
 
@@ -131,8 +131,15 @@ public struct Messages: Sendable {
 
   private func choose(_ options: Substring, _ count: String) -> Substring {
     let found = Self.options(options)
-    // English has one and other. Chinese has only other. Add the rules of a new language here.
-    let category = language == "en" && count == "1" ? "one" : "other"
+    let one =
+      switch language {
+      case "en", "de", "es": count == "1"
+      // In French, one and a half is still one.
+      case "fr": (Double(count) ?? 2) < 2
+      // Chinese, Japanese and Korean have a single form. Add the rule of a new language here.
+      default: false
+      }
+    let category = one ? "one" : "other"
     return found["=\(count)"] ?? found[category] ?? found["other"] ?? ""
   }
 }
