@@ -41,3 +41,5 @@ jobs:
       - run: vp test design/
       - name: Build the web apps
         run: pnpm build:web
+      - name: Build the website
+        run: pnpm --filter @tupa/site build

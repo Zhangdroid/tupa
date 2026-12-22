@@ -1,4 +1,4 @@
-import FilmWorker from './film.worker?worker&inline';
+import FilmWorker from './film.worker?worker';
 
 /** A part of a picture that moves, as frames side by side on one sheet. */
 export interface Strip {

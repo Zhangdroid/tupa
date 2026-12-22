@@ -1,6 +1,7 @@
 import { addScene } from '@tupa/controls';
 import { useEffect, useRef } from 'react';
 import { useCopy } from '../content';
+import { expose } from '../scene/expose';
 import { WindowWall } from '../scene/windows';
 import { Lines } from './Lines';
 
@@ -14,7 +15,7 @@ export const Apps = () => {
     const area = wall.current!;
     const view = new WindowWall(panel.current!, area, names.current);
     scene.current = view;
-    Object.assign(window, { __wall: view });
+    expose('__wall', view);
     const remove = addScene(panel.current!, view, view.isLive);
     const controller = new AbortController();
     const { signal } = controller;

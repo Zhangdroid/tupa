@@ -2,6 +2,7 @@ import { addScene, Bar, Button, Chip, IconButton, setScheme } from '@tupa/contro
 import { useEffect, useRef, useState } from 'react';
 import { GROUPS, SOURCES, useCopy, useLang } from '../content';
 import { Lines } from './Lines';
+import { expose } from '../scene/expose';
 import { Hero } from '../scene/hero';
 import { clamp, step } from '../scene/math';
 
@@ -45,7 +46,7 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
     const scene = new Hero(pin.current!, lang, { onPhase: setPhase });
     hero.current = scene;
     const remove = addScene(pin.current!, scene, scene.isLive);
-    Object.assign(window, { __hero: scene });
+    expose('__hero', scene);
     let night: boolean | undefined;
     const onScroll = () => {
       const screens = Math.max(0, -section.current!.getBoundingClientRect().top / innerHeight);

@@ -2,6 +2,7 @@ import { addScene, AsyncButton, Ground, Icon, Niche, type Scene, Trail } from '@
 import { useEffect, useRef, useState } from 'react';
 import { useCopy } from '../content';
 import still from '../models/letter.webp';
+import { expose } from '../scene/expose';
 import { onArrival } from '../scene/film';
 import { HostStage } from '../scene/host-stage';
 import { Lines } from './Lines';
@@ -88,7 +89,7 @@ export const Start = ({
   useEffect(() => {
     try {
       stage.current = new HostStage(canvas.current!, LETTER, -0.3);
-      Object.assign(window, { __letter: stage.current });
+      expose('__letter', stage.current);
     } catch {
       return;
     }
@@ -155,7 +156,10 @@ export const Start = ({
             </nav>
             <nav aria-label={footer.more}>
               <h3>{footer.more}</h3>
+              <a href="https://tupa.one/docs">{footer.guide}</a>
+              <a href="https://tupa.one/support">{footer.support}</a>
               <a href="https://tupa.one/privacy">{footer.privacy}</a>
+              <a href="https://tupa.one/terms">{footer.terms}</a>
             </nav>
           </div>
           <div className="base">

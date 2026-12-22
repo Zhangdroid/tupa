@@ -2,6 +2,7 @@ import { Niche } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
 import { useCopy } from '../content';
 import still from '../models/house.webp';
+import { expose } from '../scene/expose';
 import { HostStage } from '../scene/host-stage';
 import { Lines } from './Lines';
 import { FilmThing, Suitcase } from './Things';
@@ -21,7 +22,7 @@ export const Hosts = () => {
   useEffect(() => {
     try {
       stage.current = new HostStage(canvas.current!);
-      Object.assign(window, { __hosts: stage.current });
+      expose('__hosts', stage.current);
     } catch {
       return;
     }

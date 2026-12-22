@@ -13,7 +13,7 @@ import {
   wallBricks,
   type ArchData,
 } from './arch';
-import ArchWorker from './arch.worker?worker&inline';
+import ArchWorker from './arch.worker?worker';
 import { drawAtlas } from './atlas';
 import type { Lang } from '../content';
 import { bind, createProgram, dataTexture, noiseTile, type Program } from './gl';

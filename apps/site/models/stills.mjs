@@ -1,6 +1,6 @@
 /*
- * Takes the pictures that stand in for the live models until someone touches them. Run it after a
- * build: node models/stills.mjs, and build again.
+ * Takes the pictures that stand in for the live models until someone touches them. Run it after
+ * a build that shows its scenes: vp build --mode stills, then node models/stills.mjs, and build again.
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';

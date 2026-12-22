@@ -84,7 +84,10 @@ export type Copy = {
     source: string;
     explore: string;
     more: string;
+    guide: string;
+    support: string;
     privacy: string;
+    terms: string;
     top: string;
   };
 };
@@ -236,7 +239,10 @@ const en: Copy = {
     source: 'The source is being prepared for release. You can install Tupa once it is open.',
     explore: 'Explore',
     more: 'More',
+    guide: 'Trip connector',
+    support: 'Support',
     privacy: 'Privacy',
+    terms: 'Terms',
     top: 'Back to the door',
   },
 };
@@ -368,7 +374,10 @@ const zh: Copy = {
     source: '代码正在为开源做准备，开放后就可以安装 Tupa。',
     explore: '看看',
     more: '更多',
+    guide: 'Trip 连接器',
+    support: '支持',
     privacy: '隐私',
+    terms: '条款',
     top: '回到门口',
   },
 };
