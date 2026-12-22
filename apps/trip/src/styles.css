@@ -722,6 +722,7 @@ details[open] > :nth-child(n + 2) {
   text-align: center;
 }
 .trip-people {
+  min-height: 44px;
   border-radius: 24px;
   transition: scale 0.3s var(--t-ease-out);
 }
@@ -1170,6 +1171,7 @@ summary.day-head::-webkit-details-marker {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  position: relative;
   min-height: 32px;
   margin-left: -12px;
   padding: 0 12px;
@@ -1177,6 +1179,12 @@ summary.day-head::-webkit-details-marker {
   transition:
     background 0.2s,
     color 0.2s;
+}
+/* A finger gets more room than the eye sees. */
+.timeline-gap button::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
 }
 .timeline-gap button svg {
   width: 15px;
@@ -2624,4 +2632,11 @@ input.task-words {
   .quiet:hover {
     color: var(--t-ink);
   }
+}
+/* Its text lines up with the names of the plans. */
+.day-line > :last-child:not(svg) {
+  margin-left: 2px;
+}
+.trip-title h1:focus {
+  outline: none;
 }

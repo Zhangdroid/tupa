@@ -1,4 +1,11 @@
-import { arrivalScript, Ground, Icon, setScheme, usePrefersDark } from '@tupa/controls';
+import {
+  arrivalScript,
+  Ground,
+  Icon,
+  nightScript,
+  setScheme,
+  usePrefersDark,
+} from '@tupa/controls';
 import { type ReactNode, useEffect } from 'react';
 import { accountMessages } from './messages';
 import { colorsKey, preferences } from './preferences';
@@ -25,7 +32,7 @@ export const Brand = ({ app, children }: { app?: string; children?: ReactNode })
  * For the head of every app, where it runs before the first frame. It applies the chosen colors, so
  * the page never flashes, and lets the app that the person comes from fade into this one.
  */
-export const pageScript = `try{var s=localStorage.getItem('${colorsKey}');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}catch(e){}${arrivalScript}`;
+export const pageScript = `try{var s=localStorage.getItem('${colorsKey}');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}catch(e){}${nightScript}${arrivalScript}`;
 /** Applies the colors that the person chose in any Tupa app. Call it once near the root. */
 export const useSavedScheme = () => {
   const { colors } = usePreferences();

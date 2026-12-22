@@ -53,7 +53,7 @@ After a failure the player names a picture of the screen at that moment.
 
 ## Commands
 
-The browser knows `launchApp`, `tapOn`, `longPressOn`, `inputText`, `eraseText`, `pressKey`, `setAirplaneMode`, `clearState`, `openLink`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. `launchApp` with `clearState` later in a flow is another phone of the same person, `clearState` alone is the phone of someone else. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
+The browser knows `launchApp`, `tapOn`, `longPressOn`, `inputText`, `eraseText`, `pressKey`, `back`, `setAirplaneMode`, `clearState`, `openLink`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. `launchApp` with `clearState` later in a flow is another phone of the same person, `clearState` alone is the phone of someone else. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
 
 ## Play it on the iPhone simulator
 

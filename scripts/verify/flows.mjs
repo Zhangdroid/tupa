@@ -191,6 +191,11 @@ const commands = {
   async setAirplaneMode({ context }, value) {
     await context.setOffline(value.toLowerCase() === 'enabled');
   },
+  /** The back button of the browser. */
+  async back({ page }) {
+    // A page that stays, because something closed instead, never reports that it has loaded.
+    await page.evaluate(() => history.back());
+  },
   async eraseText({ page }, value) {
     await page.keyboard.press('End');
     const count = value?.charactersToErase ?? 50;

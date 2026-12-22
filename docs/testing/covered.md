@@ -16,6 +16,7 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 | The microphone is refused                                    | say-refused         |
 | The browser never gets ready to listen                       | say-stuck           |
 | Rename a plan, copy a booking number                         | change-a-plan       |
+| Close a form by mistake and get the changes back             | keep-an-edit        |
 | Put an idea on a day, use the list, undo                     | ideas-and-list      |
 | Pay back what is owed                                        | settle-up           |
 | Take back a payment that was recorded by mistake             | take-back-a-payment |
