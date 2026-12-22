@@ -188,6 +188,7 @@ ${python} conformance/test_benchmark.py`,
         {
           name: 'Build the web apps and website',
           run: `node scripts/build-web.mjs
+node scripts/build-web.mjs --demo
 pnpm --filter @tupa/site build`,
         },
       ]

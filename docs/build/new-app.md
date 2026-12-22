@@ -24,7 +24,7 @@
 
 1. **Choose the records.** Look for a built-in type in [packages/schemas](../../packages/schemas) first. A new type starts with the app's own name. One zone holds one thing that people may share later, such as a trip. Its first record is the header.
 2. **Write the logic without screens.** Put it in `src/core`: read records into what a screen shows, and one function for each change. Test it with `memoryStore()`, and once against the real server code, as [server.test.ts](../../apps/trip/src/core/server.test.ts) does. The server is stricter than the memory store.
-3. **Write samples** in both languages. They fill the first look, the tests and the screenshots.
+3. **Write samples** in both languages. They fill the first look, the tests, the screenshots and the [public demo](../operate/demo.md), where the app shows up by itself.
 4. **Copy the shell of Trip**: `vite.config.ts`, `src/routes/__root.tsx`, `src/app/root.tsx`, `src/app/dock.tsx` and the `tupa` part of `package.json`, which sets the path and the name. Put the icon in `public/icon.svg`.
 5. **Plan the small surprises** before the screens, see [below](#small-surprises).
 6. **Build the screens**, then the iPhone app. Keep texts, samples and tables in `shared/`, which is both a web folder and a Swift package. The Swift logic has the same tests as the web.

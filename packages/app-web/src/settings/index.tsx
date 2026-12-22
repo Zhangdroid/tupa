@@ -1,3 +1,4 @@
+import { forgetDemo, isDemo } from '@tupa/account/demo';
 import { AccessSection, AccountSection, useAccount } from '@tupa/account/react';
 import { AssistantButton, AssistantSection } from '@tupa/assistant';
 import {
@@ -5,6 +6,7 @@ import {
   AvatarButton,
   Button,
   Card,
+  HoldButton,
   Menu,
   Segmented,
   setScheme,
@@ -58,7 +60,9 @@ function Settings() {
   const { demo, setDemo } = useSession();
   return (
     <div className="a-settings">
-      {demo ? (
+      {isDemo ? (
+        <DemoSite />
+      ) : demo ? (
         <SettingsSection>
           <SettingsRow label={t('session.demo')} detail={t('session.demoBody')}>
             <Button variant="primary" onClick={() => setDemo(false)}>
@@ -84,6 +88,30 @@ function Settings() {
         </SettingsSection>
       )}
     </div>
+  );
+}
+
+/** On the public demo only: what it is, and a way back to how it was. */
+function DemoSite() {
+  const t = useTranslations('demoSite');
+  return (
+    <SettingsSection>
+      <SettingsRow label={t('label')} detail={t('body')}>
+        <Button variant="primary" onClick={() => location.assign('https://tupa.one')}>
+          {t('getOwn')}
+        </Button>
+      </SettingsRow>
+      <SettingsRow label={t('again')} detail={t('againBody')}>
+        <HoldButton
+          onConfirm={() => {
+            forgetDemo();
+            location.assign(import.meta.env.BASE_URL);
+          }}
+        >
+          {t('hold')}
+        </HoldButton>
+      </SettingsRow>
+    </SettingsSection>
   );
 }
 

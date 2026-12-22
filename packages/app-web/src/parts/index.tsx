@@ -1,3 +1,4 @@
+import { isDemo } from '@tupa/account/demo';
 import { Button } from '@tupa/controls';
 import { useState } from 'react';
 import { useTranslations } from '../i18n';
@@ -42,7 +43,7 @@ export function SyncNote() {
   if (sync === 'synced' || sync === 'syncing') return null;
   return (
     <p className="a-sync-note" role="status">
-      {t(sync)}
+      {t(isDemo ? 'demoSite' : sync)}
     </p>
   );
 }

@@ -9,6 +9,7 @@ Run these from the repository root. Most have a shorter `pnpm` alias in [package
 | `build.mjs`        | Bundle the server into `dist/`                                                  |
 | `build-web.mjs`    | Build the web apps for the server to host                                       |
 | `deploy.mjs`       | Update the development Worker                                                   |
+| `demo.mjs`         | Run or deploy the public demo, which has no server                              |
 | `sandbox.mjs`      | Deploy or erase a separate test server                                          |
 | `tupa.mjs`         | Reach the operator tools from one command. Run it with `--help`.                |
 | [ops](ops)         | Look after an installation: backup, recovery, export, diagnostics and upgrades  |

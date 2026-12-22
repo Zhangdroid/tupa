@@ -1,3 +1,4 @@
+import { isDemo } from '@tupa/account/demo';
 import { PageFooter } from '@tupa/account/react';
 import { useMessages } from './messages';
 import { useLanguage } from './preferences';
@@ -9,8 +10,8 @@ export const Footer = () => {
   return (
     <PageFooter
       language={useLanguage()}
-      online={Boolean(server)}
-      note={server?.sandbox && text.sandbox}
+      online={isDemo || Boolean(server)}
+      note={isDemo ? text.demo : server?.sandbox && text.sandbox}
     />
   );
 };

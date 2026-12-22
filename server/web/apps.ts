@@ -28,6 +28,19 @@ export function webApps(files: WebFiles) {
   };
 }
 
+/** Files that were deployed with a Worker. */
+export const workerFiles =
+  (files: {
+    fetch(url: string, init: { method: string; headers: Record<string, string> }): Promise<unknown>;
+  }): WebFiles =>
+  async (path, request) => {
+    const file = (await files.fetch(new URL(path, request.url).href, {
+      method: request.method,
+      headers: { 'If-None-Match': request.headers.get('If-None-Match') ?? '' },
+    })) as Response;
+    return file.status === 200 || file.status === 304 ? file : undefined;
+  };
+
 function respond(file: Response | undefined, path: string) {
   if (!file) return;
   const headers = new Headers(file.headers);

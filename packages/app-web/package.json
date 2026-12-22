@@ -13,6 +13,7 @@
     "./photo": "./src/photo/index.tsx",
     "./records": "./src/records/index.ts",
     "./records/browser": "./src/records/browser.ts",
+    "./records/demo": "./src/records/demo.ts",
     "./records/replica": "./src/records/replica.ts",
     "./scene": "./src/scene/index.tsx",
     "./session": "./src/session/index.tsx",
