@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
 import { onSchemeChange, prefersDark, setPhoto, shadeOf, startStage } from '../engine/stage';
-import type { PhotoShade } from '../engine/glass';
+import { dusk, type PhotoShade } from '../engine/glass';
 import { calm } from '../engine/motion';
 import { useBrowserLayoutEffect } from '../hooks';
 
@@ -33,15 +33,16 @@ export const Stage = ({ children, dock, photo = null, shade, className = '' }: S
   const top = useRef<HTMLCanvasElement>(null);
   const behind = useRef<HTMLDivElement>(null);
   usePrefersDark();
-  const { from, strength } = shade ?? {};
+  const veil = useRef<HTMLElement>(null);
+  const { from, strength, still } = shade ?? {};
   const tone = photo && shadeOf(shade);
   useBrowserLayoutEffect(
     () =>
       setPhoto(
         photo,
-        from === undefined || strength === undefined ? undefined : { from, strength },
+        from === undefined || strength === undefined ? undefined : { from, strength, still },
       ),
-    [photo, from, strength],
+    [photo, from, strength, still],
   );
   // The photo stays on the screen by itself, so the page can scroll without a new frame from us.
   useBrowserLayoutEffect(() => {
@@ -58,6 +59,17 @@ export const Stage = ({ children, dock, photo = null, shade, className = '' }: S
         frame.firstChild.remove();
     };
   }, [photo]);
+  // Only a layer of its own changes, so a frame too late cannot be seen.
+  const shaded = Boolean(tone);
+  useBrowserLayoutEffect(() => {
+    if (!shaded) return;
+    const darken = () => {
+      veil.current!.style.opacity = String(dusk(scrollY, innerHeight, still));
+    };
+    darken();
+    addEventListener('scroll', darken, { passive: true });
+    return () => removeEventListener('scroll', darken);
+  }, [shaded, still]);
   useEffect(
     () =>
       startStage(main.current!, {
@@ -78,6 +90,7 @@ export const Stage = ({ children, dock, photo = null, shade, className = '' }: S
         >
           <i />
           <i />
+          <i ref={veil} />
         </div>
       )}
       <div className="t-glass-under" aria-hidden="true">

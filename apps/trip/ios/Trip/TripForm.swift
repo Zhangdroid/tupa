@@ -20,6 +20,7 @@ struct TripForm: View {
   @Environment(Router.self) private var router
   @Environment(SceneHost.self) private var scenes
   @Environment(Toasts.self) private var toasts
+  @Environment(\.locale) private var locale
   @State private var places: [TripDestination]
   @State private var query = ""
   @State private var search = PlaceSearch(.destination)
@@ -57,7 +58,9 @@ struct TripForm: View {
     _title = State(initialValue: plan.map { $0.title == automatic ? "" : $0.title } ?? "")
     _start = State(initialValue: known?.startDay?.date)
     _end = State(initialValue: (known?.endDay ?? known?.startDay)?.date)
-    _chosenPhoto = State(initialValue: plan.map(\.photo))
+    // Nothing was chosen for a trip that only waits for its photo.
+    _chosenPhoto = State(
+      initialValue: plan.flatMap { $0.photo == nil && !$0.drawn ? nil : .some($0.photo) })
     _chosenScene = State(initialValue: plan?.scene)
     let amount = known?.budgetMinor.flatMap { minor in
       known?.currency.map { amountText(minor, $0) }
@@ -81,9 +84,9 @@ struct TripForm: View {
   }
   private var currency: String {
     chosenCurrency ?? kept?.currency ?? first?.currency ?? guess?.currency
-      ?? plan?.details.currency ?? Locale.current.currency?.identifier ?? "USD"
+      ?? plan?.details.currency ?? preferences.homeCurrency
   }
-  private var photo: WorldPhoto? { chosenPhoto ?? offered.first }
+  private var photo: WorldPhoto? { chosenPhoto ?? offered.widest }
   private var photos: [WorldPhoto] {
     guard let own = plan?.photo else { return offered }
     return [own] + offered.filter { $0.id != own.id }
@@ -236,11 +239,7 @@ struct TripForm: View {
 
   private func findPhotos() async {
     guard let place = places.first else { return offered = [] }
-    var words = place.name
-    if let latitude = place.latitude, let longitude = place.longitude {
-      words = await PlaceSearch.englishName(latitude: latitude, longitude: longitude) ?? words
-    }
-    let found = await session.world.photos(of: words)
+    let found = await session.world.photos(of: place.searchName)
     if !Task.isCancelled { offered = found }
   }
 
@@ -266,7 +265,7 @@ struct TripForm: View {
       .buttonStyle(RowButton())
       if showsCalendar {
         DateRangeCalendar(
-          start: $start, end: $end, locale: formats.locale)
+          start: $start, end: $end, locale: locale)
         if start != nil {
           Button(t("form.noDates")) { (start, end) = (nil, nil) }.foregroundStyle(.muted)
         }
@@ -333,7 +332,8 @@ struct TripForm: View {
     details.budgetMinor = budgetMinor
     let own = title.trimmingCharacters(in: .whitespacesAndNewlines)
     let input = TripInput(
-      title: own.isEmpty ? suggested : own, details: details, scene: scene, photo: photo)
+      title: own.isEmpty ? suggested : own, details: details, scene: scene, photo: photo,
+      drawn: chosenPhoto == .some(nil))
     if let photo, photo.id != plan?.photo?.id { session.world.use(photo) }
     // A name still in the field counts: people expect the main button to include it.
     let last = name.trimmingCharacters(in: .whitespaces)

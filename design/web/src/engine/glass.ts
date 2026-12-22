@@ -33,6 +33,7 @@ type Uniform =
   | 'uOp'
   | 'uPage'
   | 'uShade'
+  | 'uDusk'
   | 'uNight'
   | 'uStrength'
   | 'uPtr'
@@ -112,11 +113,22 @@ export interface Frame {
 
 /** Darkens a photo towards the page color, so that words on it can be read. */
 export interface PhotoShade {
-  /** Where the words begin, in pixels from the top of the page. */
+  /** Where the words begin before the page scrolls, in pixels from its top. */
   from: number;
   /** From 0 to 1. A bright photo needs more. */
   strength: number;
+  /** The words stay in place while the page scrolls, such as in a column of their own. */
+  still?: boolean | undefined;
 }
+
+/**
+ * The shade holds still like the photo. In its place the whole photo gets darker, from 0 to 1, while
+ * the page scrolls. Words that scroll leave the shade soon. For still ones it is only an effect.
+ */
+export const dusk = (scroll: number, height: number, still = false) => {
+  const way = Math.min(1, Math.max(0, scroll / (height * (still ? 0.9 : 0.16))));
+  return still ? 0.5 * way * way * (3 - 2 * way) : way;
+};
 
 /**
  * Glass renderer. One WebGL2 context draws every surface. The DOM keeps layout, text, focus and
@@ -134,13 +146,14 @@ vec2 px(){return vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);}`;
   const BACK =
     HEAD +
     `
-uniform float uStrength;uniform vec3 uPage,uNight,uShade;uniform vec2 uImgS;uniform sampler2D uImg;out vec4 o;
+uniform float uStrength,uDusk;uniform vec3 uPage,uNight,uShade;uniform vec2 uImgS;uniform sampler2D uImg;out vec4 o;
 void main(){
   if(uImgS.x<1.){o=vec4(uPage,1);return;}
   vec2 u=px()/uRes-.5;float A=uRes.x/uRes.y,B=uImgS.x/uImgS.y;
   if(A>B)u.y*=B/A;else u.x*=A/B;
   float y=px().y,a=smoothstep(uShade.x-uShade.y,uShade.x,y);
   a=max(a,.8*(1.-smoothstep(uShade.z,uShade.z+uShade.y*.6,y)));
+  a=1.-(1.-a)*(1.-uDusk);
   o=vec4(mix(texture(uImg,vec2(u.x+.5,.5-u.y)).rgb,uNight,a*uStrength),1);}`;
   /** Glass blurs what is behind it, so it needs only a small copy of a photo, this wide. */
   const PHOTO_WIDTH = 1024;
@@ -964,8 +977,8 @@ void main(){
       gl.uniform3fv(u.uPage, page);
       bind(0, imgT, u.uImg);
       gl.uniform3fv(u.uNight, night);
-      // The shade begins where the words do, and moves up with them.
-      gl.uniform3f(u.uShade, (shade.from - f.scroll + OV) * D, H * 0.3 * D, OV * D);
+      gl.uniform1f(u.uDusk, dusk(f.scroll, innerHeight, shade.still));
+      gl.uniform3f(u.uShade, (shade.from + OV) * D, H * 0.3 * D, OV * D);
       gl.uniform1f(u.uStrength, shade.strength);
       shadedAt = f.scroll;
       gl.uniform2f(u.uImgS, img?.width ?? 0, img?.height ?? 0);
@@ -991,7 +1004,18 @@ void main(){
       quad(u, 0, 0, cw, ch);
     }
     const all = [...boxOf(L), ...boxOf(M), ...boxOf(K), ...boxOf(f.sheet)];
+    lagged =
+      f.calm && !L.length && !M.length && !f.sheet.length && !f.scrim && lagged < LAG
+        ? lagged + 1
+        : 0;
+    if (lagged) return present(f, glass);
+    c1.clearRect(0, 0, cw, ch);
+    c2.clearRect(0, 0, cw, top2.height);
+    // Raised glass goes to the canvases above the text. The one below gets its own picture back.
+    const kept = f.scrim > 0 ? undefined : around(raised);
+    blit(tex.acc, tex.base, kept);
     // The canvas has no picture of a card that the page draws, so it gets one below raised glass.
+    // The page shows the picture from before, or the shadow of the card would double around the glass.
     layer(
       f.plain.flatMap((item) => {
         const [x, y, width, height] = item.s[0]!;
@@ -1007,16 +1031,6 @@ void main(){
       }),
       f,
     );
-    lagged =
-      f.calm && !L.length && !M.length && !f.sheet.length && !f.scrim && lagged < LAG
-        ? lagged + 1
-        : 0;
-    if (lagged) return present(f, glass);
-    c1.clearRect(0, 0, cw, ch);
-    c2.clearRect(0, 0, cw, top2.height);
-    // Raised glass goes to the canvases above the text. The one below gets its own picture back.
-    const kept = f.scrim > 0 ? undefined : around(raised);
-    blit(tex.acc, tex.base, kept);
     if (L.length) blit(tex.acc, tex.src, around(boxOf(L, REACH)));
     if (all.length) text(f.main, merge(all), 'main');
     if (L.length || M.length) {

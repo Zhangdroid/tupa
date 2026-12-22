@@ -19,6 +19,7 @@ struct StopSheet: View {
         VStack(alignment: .leading, spacing: 22) {
           Text(stop.title).font(tupaFont(28, .bold, relativeTo: .title)).tracking(-0.4)
             .accessibilityAddTraits(.isHeader)
+          SightView(stop: stop)
           fact(.clock, t("form.time")) {
             Text(
               formats.longDay(stop.day) + "   "
@@ -74,7 +75,15 @@ struct StopSheet: View {
           Button(t("common.edit")) { router.form = .stop(plan, day: stop.day, stop: stop) }
             .buttonStyle(PrimaryButton())
         }
-        .padding(.horizontal, 24).padding(.bottom, 8)
+        .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 8)
+        // What scrolls below the buttons fades out before it reaches them.
+        .background {
+          Color.page.ignoresSafeArea()
+            .overlay(alignment: .top) {
+              LinearGradient(colors: [.page.opacity(0), .page], startPoint: .top, endPoint: .bottom)
+                .frame(height: 20).offset(y: -20)
+            }
+        }
       }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -110,24 +119,20 @@ struct StopSheet: View {
     }
   }
 
-  /// A position is exact, a name is what the person wrote.
   private var links: some View {
-    let details = stop.details
-    let words = [stop.place ?? stop.title, details.address ?? plan.destinations.first?.name]
-      .compactMap(\.self).joined(separator: ", ")
-    let point = details.latitude.flatMap { a in details.longitude.map { "\(a),\($0)" } }
-    func address(_ base: String, _ query: [String: String]) -> URL {
-      URL(string: base)!.appending(
-        queryItems: query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) })
-    }
-    var apple = ["daddr": point ?? words]
-    if point != nil { apple["q"] = words }
+    let maps = MapLinks(stop, near: plan.destinations.first?.name)
+    let rides = MapLinks.rides(to: stop.kind)
+      ? [("Uber", maps.uber), ("Lyft", maps.lyft)].compactMap { name, address in
+        // Only an app that is on this phone can call a car.
+        address.flatMap { UIApplication.shared.canOpenURL($0) ? (name: name, address: $0) : nil }
+      } : []
     return VStack(spacing: 0) {
-      link(t("stop.apple"), .directions, address("https://maps.apple.com/", apple))
-      link(
-        t("stop.google"), .directions,
-        address("https://www.google.com/maps/dir/", ["api": "1", "destination": point ?? words]))
-      if let booking = details.link.flatMap(URL.init(string:)) {
+      link(t("stop.google"), .directions, maps.google)
+      link(t("stop.apple"), .directions, maps.apple)
+      ForEach(rides, id: \.name) { ride in
+        link(t("stop.ride", ["app": ride.name]), .car, ride.address)
+      }
+      if let booking = stop.details.link.flatMap(URL.init(string:)) {
         link(t("stop.openLink"), .ticket, booking)
       }
     }

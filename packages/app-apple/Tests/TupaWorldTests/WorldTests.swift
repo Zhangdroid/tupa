@@ -46,6 +46,22 @@ import Testing
     #expect(await World().photos(of: "Kyoto").isEmpty)
   }
 
+  @Test func looksUpASightOnce() async {
+    let item =
+      #"{"item":{"summary":{"text":"A shrine.","url":"https://en.wikipedia.org/wiki/X"}}}"#
+    let (world, server) = world([
+      "world": #"{"photos":false,"places":false,"weather":false,"landmarks":true}"#,
+      "world/landmark": item,
+    ])
+    for _ in 0..<2 {
+      let sight = await world.landmark("X", latitude: 1, longitude: 2, language: "en")
+      #expect(sight?.summary?.text == "A shrine." && sight?.photo == nil)
+    }
+    #expect(await server.paths.count == 2)
+    let (old, _) = self.world(["world": #"{"photos":true,"places":false,"weather":true}"#])
+    #expect(await old.landmark("X", latitude: 1, longitude: 2, language: "en") == nil)
+  }
+
   @Test func escapesWhatAPersonTyped() async {
     let (world, server) = world([
       "world": #"{"photos":true,"places":false,"weather":false}"#,
@@ -67,7 +83,8 @@ import Testing
 
   @Test func feelsWarmAndCold() {
     #expect(warmth(17.9) < 0 && warmth(18) == 0 && warmth(25.9) == 0 && warmth(26) > 0)
-    #expect(degreesText(9, region: "JP") == "9°" && degreesText(9, region: "US") == "48°")
-    #expect(degreesText(-0.3, region: "JP") == "0°" && degreesText(-4, region: "JP") == "−4°")
+    #expect(degreesText(9, fahrenheit: false) == "9°" && degreesText(9, fahrenheit: true) == "48°")
+    #expect(degreesText(-0.3, fahrenheit: false) == "0°")
+    #expect(degreesText(-4, fahrenheit: false) == "−4°")
   }
 }

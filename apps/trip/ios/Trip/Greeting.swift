@@ -7,8 +7,10 @@ import TupaWorld
 
 /// Reads the weather where the trip is about to be, or where the person is during it, and keeps it
 /// fresh while the screen shows.
-private struct WithWeather<Content: View>: View {
-  let plan: TripPlan
+struct WithWeather<Content: View>: View {
+  let trip: Trip
+  /// Where the person is, when the plans of the trip say so.
+  var here: TripDestination?
   @ViewBuilder let content: (WorldWeather?) -> Content
   @Environment(Session.self) private var session
   @Environment(\.scenePhase) private var phase
@@ -18,7 +20,7 @@ private struct WithWeather<Content: View>: View {
     let active: Bool
   }
   var body: some View {
-    let here = plan.whereabouts() ?? plan.destinations.first
+    let here = here ?? trip.destinations.first
     let point = here.flatMap { here in
       here.latitude.flatMap { latitude in
         here.longitude.map {
@@ -52,7 +54,7 @@ struct Greeting: View {
   private static let size: CGFloat = 18
 
   var body: some View {
-    WithWeather(plan: plan) { weather in
+    WithWeather(trip: plan.trip, here: plan.whereabouts()) { weather in
       TimelineView(.everyMinute) { clock in
         let brief = plan.brief(now: clock.date, weather: weather).prefix(lines)
         VStack(alignment: .leading, spacing: 5) {
@@ -78,7 +80,10 @@ struct Greeting: View {
   @ViewBuilder private func sentence(_ line: BriefLine) -> some View {
     let words = Sentence(
       formats.pieces(line),
-      spoken: { $0 == "temp" ? line.celsius.map { degreesText($0) } ?? "" : "" }
+      spoken: { tag in
+        guard tag == "temp", let celsius = line.celsius else { return "" }
+        return degreesText(celsius, fahrenheit: preferences.usesFahrenheit)
+      }
     ) { tag in
       switch tag {
       case "temp": if let celsius = line.celsius { Degrees(celsius, size: Self.size) }
@@ -108,24 +113,5 @@ struct Greeting: View {
     if seen.contains(mark) { return true }
     UserDefaults.standard.set(Array(([mark] + seen).prefix(20)), forKey: key)
     return false
-  }
-}
-
-/// What the day will be like, when it is known.
-struct Forecast: View {
-  let plan: TripPlan
-  let day: Day
-  var body: some View {
-    WithWeather(plan: plan) { weather in
-      if let known = weather?.days.first(where: { $0.day == day }) {
-        let (emoji, move) = skyOf(known.condition, daylight: true)
-        HStack(spacing: 5) {
-          Living(emoji, move, size: 16)
-          Degrees(known.high, size: 16)
-        }
-        .font(tupaFont(16, .semibold, relativeTo: .callout))
-        .id(day)
-      }
-    }
   }
 }

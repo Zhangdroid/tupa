@@ -39,7 +39,8 @@
     public var body: some View {
       Button(action: action) {
         AccountAvatar().frame(width: TupaTokens.Size.touch, height: TupaTokens.Size.touch)
-          .contentShape(.circle)
+          // The corners answer too, so that a tap beside the round picture is not lost.
+          .contentShape(.rect)
       }
       .buttonStyle(Pressed())
       .accessibilityLabel(label)

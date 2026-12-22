@@ -108,6 +108,7 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState<Shown>();
   const [missing, setMissing] = useState<ReadonlySet<string>>(new Set());
   const [from, setFrom] = useState(0);
+  const [still, setStill] = useState(false);
   const claim = useCallback((next: Claim) => {
     setClaims((all) => [...all, next]);
     return () => setClaims((all) => all.filter((item) => item !== next));
@@ -135,14 +136,19 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
 
   const covered = Boolean(wanted);
 
-  // The shade starts a little above the first words and follows them. It knows its place before the
+  // The shade starts a little above the first words. It knows its place before the
   // page is painted, because a picture of the page is taken for the change to it.
   useLayoutEffect(() => {
     if (!covered) return;
     let frame = 0;
     const place = () => {
       const words = document.querySelector('[data-on-photo]');
-      if (words) setFrom(Math.max(0, Math.round(words.getBoundingClientRect().top + scrollY - 12)));
+      if (!words) return;
+      const column = words.closest('[data-still]');
+      const still = Boolean(column && getComputedStyle(column).position === 'sticky');
+      setStill(still);
+      const top = words.getBoundingClientRect().top + (still ? 0 : scrollY);
+      setFrom(Math.max(0, Math.round(top - 12)));
     };
     const measure = () => {
       cancelAnimationFrame(frame);
@@ -165,9 +171,9 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
   const stage = useMemo(
     () => ({
       photo: current?.picture ?? null,
-      shade: current && { from, strength: current.strength },
+      shade: current && { from, strength: current.strength, still },
     }),
-    [current, from],
+    [current, from, still],
   );
   return (
     <Context value={value}>

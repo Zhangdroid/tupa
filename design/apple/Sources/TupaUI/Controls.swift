@@ -2,6 +2,7 @@
   import SwiftUI
   // An app that uses these controls draws the same icons.
   @_exported import TupaIcons
+  @_exported import TupaCovers
   import TupaTokens
 
   /// The one main action of a screen.
@@ -132,17 +133,7 @@
           .padding(6)
           // Interactive glass would take taps from the open menu, which lies on top of it.
           .glassEffect(glass, in: .capsule)
-          Menu {
-            addItems
-          } label: {
-            TupaIconView(.plus).frame(width: 26)
-              .frame(width: 60, height: 60)
-              .contentShape(.circle)
-          }
-          .menuOrder(.fixed)
-          .tint(.ink)
-          .glassEffect(glass.interactive(), in: .circle)
-          .accessibilityLabel(addLabel)
+          PlusMenu(addLabel) { addItems }
         }
       }
       .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -163,6 +154,51 @@
         .ignoresSafeArea(edges: .bottom)
         .allowsHitTesting(false)
       }
+    }
+  }
+
+  /// The one plus of an app, at the bottom right. It opens what can be added.
+  public struct PlusMenu<Items: View>: View {
+    let label: String
+    let items: Items
+    @Environment(\.standsOnPhoto) private var onPhoto
+    public init(_ label: String, @ViewBuilder items: () -> Items) {
+      self.label = label
+      self.items = items()
+    }
+    public var body: some View {
+      Menu {
+        items
+      } label: {
+        TupaIconView(.plus).frame(width: 26)
+          .frame(width: 60, height: 60)
+          .contentShape(.circle)
+      }
+      .menuOrder(.fixed)
+      .tint(.ink)
+      .glassEffect(
+        (onPhoto ? Glass.regular.tint(.page.opacity(0.8)) : .regular).interactive(), in: .circle)
+      .accessibilityLabel(label)
+    }
+  }
+
+  /// A still picture of a scene, for a card in a row of photos.
+  public struct SceneCover: View {
+    let scene: String
+    let shape: CoverShape
+    @State private var image: UIImage?
+    public init(_ scene: String, _ shape: CoverShape) { (self.scene, self.shape) = (scene, shape) }
+    public var body: some View {
+      Color.stone
+        .overlay {
+          if let image { Image(uiImage: image).resizable().scaledToFill() }
+        }
+        .clipped()
+        .task(id: scene) {
+          let file = coverAddress(scene, shape)
+          image = await file.flatMap { UIImage(contentsOfFile: $0.path) }?.byPreparingForDisplay()
+        }
+        .accessibilityHidden(true)
     }
   }
 
