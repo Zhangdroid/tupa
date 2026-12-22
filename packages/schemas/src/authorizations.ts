@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { uuid } from './index';
 import { evidencePolicy, revokeAppGrantsInput } from './evidence';
-import { purpose } from './projections';
+import { projectionPurpose as purpose } from './projections';
 import { proposalGrant } from './proposals';
 import { appCredential } from './apps';
 

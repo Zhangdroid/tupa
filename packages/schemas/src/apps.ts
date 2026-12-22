@@ -16,7 +16,7 @@ const names = (max: number) =>
     .max(max)
     .refine((values) => new Set(values).size === values.length);
 
-const scalars = {
+export const scalars = {
   text: z.string(),
   number: z.number(),
   integer: z.int(),
@@ -59,6 +59,8 @@ export const recordTypeDeclaration = z
       .optional(),
     // Fields other apps may ask the owner for, and fields AI may suggest editing.
     shares: names(32).default([]),
+    // Scalar fields for an explicitly selected participant, with a separate grant.
+    projects: names(8).min(1).optional(),
     suggests: names(8).default([]),
   })
   .refine(({ fields, memory }) =>
@@ -67,6 +69,18 @@ export const recordTypeDeclaration = z
         rule.initial === undefined ||
         (key !== memory && !['assetId', 'location', 'tags', 'occurredAt'].includes(key)),
     ),
+  )
+  .refine(
+    ({ projects, fields, shares, suggests }) =>
+      !projects ||
+      (!!fields &&
+        !fields.personalSelectionV1 &&
+        !shares.includes('personalSelectionV1') &&
+        !suggests.includes('personalSelectionV1') &&
+        projects.every(
+          (key) => fields[key] && fields[key].type !== 'uuid' && fields[key].initial === undefined,
+        )),
+    { path: ['projects'] },
   )
   .refine(
     ({ creates, fields, title }) =>

@@ -1,3 +1,4 @@
+import { appPurpose, appProjectionFields, validProjectionItems } from './app-projections';
 import { visitView, highlightView } from './selected';
 import { z } from 'zod';
 import { activity } from './finance';
@@ -16,10 +17,18 @@ export const acceptance = z.strictObject({
   participantId: z.uuidv7(),
 });
 export const purpose = z.enum(['finance.activity.v1', 'places.visits.v1', 'books.highlights.v1']);
-export const policyInput = z.strictObject({ zoneId: z.uuidv7(), purpose, enabled: z.boolean() });
+export const projectionPurpose = z.union([purpose, appPurpose]);
+export function projectionAuditPurpose(name: string) {
+  return purpose.safeParse(name).data ?? 'app.selected.v1';
+}
+export const policyInput = z.strictObject({
+  zoneId: z.uuidv7(),
+  purpose: projectionPurpose,
+  enabled: z.boolean(),
+});
 export const projectionInput = z.strictObject({
   bindingId: z.uuidv7(),
-  purpose,
+  purpose: projectionPurpose,
   appId: z
     .string()
     .max(128)
@@ -58,7 +67,14 @@ export const highlightPage = pageHeader.extend({
   purpose: z.literal('books.highlights.v1'),
   items: z.array(highlightView.extend(entryHeader.shape)),
 });
+export const appProjectionPage = pageHeader
+  .extend({
+    purpose: appPurpose,
+    items: z.array(appProjectionFields.extend(entryHeader.shape)),
+  })
+  .refine(validProjectionItems);
 export type ProjectionPage =
+  | z.infer<typeof appProjectionPage>
   | FinancialPage
   | z.infer<typeof visitPage>
   | z.infer<typeof highlightPage>;
@@ -67,7 +83,7 @@ export type ProjectionGrant = {
   id: string;
   bindingId: string;
   appId: string;
-  purpose: z.infer<typeof purpose>;
+  purpose: z.infer<typeof projectionPurpose>;
   expiresAt: number;
   scope: string;
 };

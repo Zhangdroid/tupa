@@ -1,6 +1,6 @@
 import { requireThat, type DB, type Statement } from '../core/platform';
 import type { Access } from './access';
-import { definitions } from './catalog';
+import { definitionFor } from './catalog';
 
 type Header = { key: string; revision: string; source?: string };
 type Row = Header & { source: string };
@@ -8,7 +8,7 @@ type Load = (viewer: Access, ids: string[]) => Promise<{ source: string; item: H
 
 async function affected(db: DB, viewer: Access, since: number) {
   const { zone, purpose } = viewer;
-  const { types, link } = definitions[purpose];
+  const { types, link } = definitionFor(purpose);
   if (since === 0)
     return db.all<{ id: string }>(
       'SELECT id FROM records WHERE zone=? AND deleted=0 AND type IN (SELECT value FROM json_each(?))',

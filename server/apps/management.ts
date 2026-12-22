@@ -1,3 +1,5 @@
+import { appProjectionPurpose } from '@tupa/schemas/app-projections';
+import type { Statement } from '../core/platform';
 import {
   appCredential,
   appCredentialInput,
@@ -26,6 +28,36 @@ function changedRoles(before?: AppDeclaration, after?: AppDeclaration) {
   return [
     ...new Set([...Object.keys(before?.types ?? {}), ...Object.keys(after?.types ?? {})]),
   ].filter((type) => roles(before, type) !== roles(after, type));
+}
+
+// Invalidate policies and their grants in the same transaction as a
+// declaration change. Reinstalling a publisher cannot revive old access.
+function withdrawProjections(
+  owner: string,
+  expected: string | null,
+  before?: AppDeclaration,
+  after?: AppDeclaration,
+): Statement[] {
+  if (!before) return [];
+  const removed = Object.entries(before.types).flatMap(([type, spec]) => {
+    if (!spec.projects) return [];
+    const name = appProjectionPurpose(type, spec);
+    const next = after?.types[type];
+    return next?.projects && appProjectionPurpose(type, next) === name ? [] : [name];
+  });
+  if (!removed.length) return [];
+  return [
+    [
+      `DELETE FROM projection_policies WHERE purpose IN (SELECT value FROM json_each(?))
+    AND zone IN (SELECT z.id FROM zones z JOIN spaces s ON z.space=s.id WHERE s.owner=?)
+    AND (SELECT manifest FROM apps WHERE owner=? AND app=?) IS ?`,
+      JSON.stringify(removed),
+      owner,
+      owner,
+      before.appId,
+      expected,
+    ],
+  ];
 }
 
 // Mounted under the login-session-only account router. A declaration is data:
@@ -86,6 +118,7 @@ export function appManagement(me: CloudApp, platform: Platform) {
           appId,
           previous?.raw ?? null,
         ],
+        ...withdrawProjections(p.user, raw, previous?.manifest, manifest),
         ...reindexTypes(p.user, appId, raw, changedRoles(previous?.manifest, manifest)),
       ]);
       requireThat(
@@ -135,6 +168,7 @@ export function appManagement(me: CloudApp, platform: Platform) {
         ],
         ['DELETE' + credentials, p.user, appId, ...actor],
         ['DELETE FROM apps WHERE owner=? AND app=? AND manifest=? AND ' + liveSession, ...actor],
+        ...withdrawProjections(p.user, null, previous.manifest),
         ...reindexTypes(p.user, appId, null, changedRoles(previous.manifest)),
       ]);
       await recheckPrincipal(platform, p);

@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { entryHeader, financialPage, highlightPage, visitPage } from './projections';
+import {
+  entryHeader,
+  appProjectionPage,
+  financialPage,
+  highlightPage,
+  visitPage,
+} from './projections';
 
 const opaque = entryHeader.shape.key;
 export const projectionDeltaInput = z
@@ -22,7 +28,8 @@ export const projectionDeltaInput = z
 
 const changes = { removed: z.array(opaque).max(100) };
 export const projectionDeltaPage = z
-  .discriminatedUnion('purpose', [
+  .union([
+    appProjectionPage.safeExtend(changes),
     financialPage.extend(changes),
     visitPage.extend(changes),
     highlightPage.extend(changes),

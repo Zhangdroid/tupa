@@ -340,3 +340,47 @@ balances use safe integer minor units like `settlementPreview`.
 All previews are hypothetical. They never change stored facts, post entries
 or move money. Rebuild the preview on any relevant sync change. A merchant
 return does not imply that an earlier transfer was recorded incorrectly.
+
+## Let another app read selected custom records
+
+Use this when a new app needs to release a few scalar values to a single participant. For example, a community garden can send a member's harvest to a cooking app. The garden's private notes and the other members' harvests stay out of the view. No server plugin is required.
+
+The zone owner installs a version 2 declaration. List up to eight typed top-level fields in `projects`. Text, numbers, integers, booleans, dates and datetimes are supported. UUIDs, nested objects, inferred defaults and paths are excluded. This is independent of `shares`, which would make fields available for a separate zone-wide approval. Keep personal fields out of `shares`. Review actual text content before releasing it. Text can contain names or identifiers.
+
+```ts
+import { appProjectionPurpose } from '@tupa/schemas/app-projections';
+import { appProjectionPage } from '@tupa/schemas/projections';
+
+const type = 'example.garden.harvest';
+const declaration = {
+  fields: { crop: { type: 'text' as const }, count: { type: 'integer' as const } },
+  projects: ['crop', 'count'],
+};
+await owner.installApp({
+  version: 2,
+  appId: 'example.garden',
+  types: { [type]: declaration },
+});
+const purpose = appProjectionPurpose(type, declaration);
+// app.selected.v1:example.garden.harvest:count=integer,crop=text
+await owner.setProjectionPolicy(zoneId, purpose, true);
+const personalSelectionV1 = { participantId, purpose, selected: true };
+const harvest = await garden.create(type, {
+  crop: 'Peas',
+  count: 3,
+  privateNote: 'Only for the garden',
+  personalSelectionV1,
+});
+
+// The participant chooses the receiving app after accepting their binding.
+const grant = await member.createProjectionGrant({ bindingId, appId: 'example.cook', purpose });
+// Give the reader only the view bearer. Keep login credentials in the trusted host.
+const page = appProjectionPage.parse(await reader.projectionPage());
+// page.items[0].values is { count: 3, crop: 'Peas' }
+```
+
+The purpose is the literal prefix `app.selected.v1:`, the custom type, a colon, and the comma-separated `name=type` pairs sorted by ASCII field name. Both the policy and selection must match exactly. Fields must all be present and valid to release an entry. A selection covers subsequent edits to the public fields. Save the whole selection as one field. The server checks the participant against the live binding. No selection grants access by itself. Keep all writers to this shared zone trusted to select appropriate recipients.
+
+Use `garden.revise(harvest, { patch: { personalSelectionV1: { ...personalSelectionV1, selected: false } } })` to withdraw. Send the expected revision on every edit, deletion or restoration of a selected record, including edits to the selection itself. The offline replica supplies it automatically. Resolve conflicts before retrying. Deleting or withdrawing produces an opaque removal on the next delta. Reuse `ProjectionCache` with `appProjectionPage` for offline reads.
+
+Changing the projected fields or their types, removing the role or uninstalling the publisher revokes the old policies and grants. Returning to a previous declaration requires fresh policy and grant approval. Previously selected records matching that exact purpose can then be visible again. Disable the policy to revoke all grants in one zone. Audit events store the fixed category `app.selected.v1`.

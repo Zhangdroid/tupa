@@ -1,3 +1,4 @@
+import { selectedRecord } from '@tupa/schemas/app-projections';
 import { activeGeneration, lockSchema, scopeKey } from './access-lock';
 import { invalidAppFields, type AppDeclarationInput } from '@tupa/schemas/apps';
 import { uuid7 } from './uuid';
@@ -780,7 +781,12 @@ export class OfflineReplica {
       )
         throw Error('invalid_patch');
       const current = correction ? undefined : this.get(id);
-      if (current && (isFinancial(current.type) || linkedFact(current.type))) {
+      if (
+        current &&
+        (isFinancial(current.type) ||
+          linkedFact(current.type) ||
+          selectedRecord(current.type, current.payload, change.patch))
+      ) {
         if (isFinancial(current.type) && current.type !== 'tupa.purchase')
           throw Error('immutable_repayment');
         change.expected = current.updatedAt;

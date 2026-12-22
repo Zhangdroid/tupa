@@ -1,3 +1,4 @@
+import { selectedRecord } from '@tupa/schemas/app-projections';
 import { invalidAppFields, type RecordTypeDeclaration } from '@tupa/schemas/apps';
 import { writeDeclaration } from '../apps/declarations';
 import { proposalGrant } from '@tupa/schemas/proposals';
@@ -344,7 +345,12 @@ export class Records {
     for (let attempt = 0; attempt < 4; attempt++) {
       const prior = await this.replay(m.op, m.id);
       if (prior) {
-        if (m.expected !== undefined || guarded(prior.type) || (m.type && guarded(m.type))) {
+        if (
+          m.expected !== undefined ||
+          guarded(prior.type) ||
+          selectedRecord(prior.type, prior.payload, m.patch) ||
+          (m.type && guarded(m.type))
+        ) {
           requireThat(
             (!m.type || m.type === prior.type) &&
               (!m.clock || m.clock === prior.updatedAt) &&
@@ -379,7 +385,11 @@ export class Records {
       // A racing review may have applied the same decision before this retry.
       if (review && old && protectedDuplicate(old) && old.deleted === m.deleted) return old;
       const stamp = m.clock ?? tick(old?.updatedAt, this.who.user);
-      if (guarded(type) || m.expected !== undefined) {
+      if (
+        guarded(type) ||
+        selectedRecord(type, old?.payload, m.patch) ||
+        m.expected !== undefined
+      ) {
         if (old) {
           requireThat(
             m.expected === old.updatedAt && stamp > old.updatedAt,
