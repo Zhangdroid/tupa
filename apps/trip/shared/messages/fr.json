@@ -43,6 +43,10 @@
     "unreadable": "{count, plural, one {# voyage n’a pas pu être lu. Il est toujours sur cet iPhone.} other {# voyages n’ont pas pu être lus. Ils sont toujours sur cet iPhone.}}",
     "failed": "Les voyages de l’ancien Trip n’ont pas pu être lus. Ils sont toujours sur cet iPhone."
   },
+  "sights": {
+    "label": "Photos des lieux",
+    "detail": "Vos activités montrent le lieu à voir. Votre serveur le cherche sur Wikipédia par son nom et sa position."
+  },
   "phase": {
     "undated": "Sans dates",
     "upcoming": "{days, plural, =1 {Demain} other {Dans # jours}}",

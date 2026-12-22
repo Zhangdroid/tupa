@@ -1,5 +1,6 @@
 import { createContext, use, useCallback, useState, type ReactNode } from 'react';
 import { SettingsSheet } from '@tupa/app-web/settings';
+import { SightsSetting } from '../plan/sight';
 import { WorldCredits } from '@tupa/app-web/world';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { toast } from '@tupa/controls';
@@ -70,6 +71,7 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       {children}
       {sheet && current.request.kind === 'settings' && (
         <SettingsSheet {...sheet}>
+          <SightsSetting />
           <WorldCredits />
         </SettingsSheet>
       )}

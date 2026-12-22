@@ -46,14 +46,13 @@ export function SettingsSheet({
   }, [isOver, onClose]);
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()} title={t('title')}>
-      <Settings />
-      {children}
+      <Settings>{children}</Settings>
     </Sheet>
   );
 }
 
 /** What every app has settings for: the person, their preferences, sync and signing in. */
-function Settings() {
+function Settings({ children }: { children?: ReactNode }) {
   const t = useTranslations();
   const { demo, setDemo } = useSession();
   return (
@@ -82,6 +81,7 @@ function Settings() {
           <Examples />
         </>
       )}
+      {children}
     </div>
   );
 }

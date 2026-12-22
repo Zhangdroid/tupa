@@ -43,6 +43,10 @@
     "unreadable": "有 {count} 個行程讀不出來，它們仍在這台 iPhone 上。",
     "failed": "舊版的行程讀不出來，它們仍在這台 iPhone 上。"
   },
+  "sights": {
+    "label": "景點照片",
+    "detail": "行程會顯示要去的景點。你的伺服器按名稱和位置在維基百科上查找。"
+  },
   "phase": {
     "undated": "日期待定",
     "upcoming": "{days, plural, =1 {明天出發} other {還有 # 天}}",
