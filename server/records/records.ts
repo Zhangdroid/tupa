@@ -52,6 +52,10 @@ export function applyInitial(record: CloudRecord, spec: RecordTypeDeclaration) {
   return changed;
 }
 
+/** What an erased record leaves behind. Nothing can bring it back or write to it again. */
+export const isErased = ({ deleted, payload }: CloudRecord) =>
+  deleted && !Object.keys(payload).length;
+
 function guarded(type: string) {
   return isFinancial(type) || !!linkedFact(type);
 }
@@ -421,7 +425,7 @@ export class Records {
       if (mode === 'edit' || mode === 'revoke') requireThat(old, 404, 'record_not_found');
       // Even deleting it again would make it look like a record that this member knew. An answer
       // instead of an error lets an offline copy drop its edit and go on.
-      if (old && goneBefore(this.who, old)) return old;
+      if (old && (isErased(old) || goneBefore(this.who, old))) return old;
       const type = old?.type ?? m.type;
       requireThat(type && (!m.type || m.type === type), 422, 'invalid_type');
       requireThat(!old || !m.source || old.source === m.source, 409, 'immutable_source');

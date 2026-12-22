@@ -74,9 +74,9 @@ export function useWords(apps: readonly InstalledApp[]) {
       gap: language.startsWith('zh') ? '' : ' ',
       word,
       date,
-      /** The day of a thing. A photo has the one of the place where it was taken. */
+      /** The day of a thing, or when it was deleted. A photo has the day of the place it shows. */
       dayOf({ record, occurred }: InventoryItem) {
-        const there = wallClock(record.payload.takenAt);
+        const there = record.deleted ? undefined : wallClock(record.payload.takenAt);
         return there ? date(there, 'UTC') : date(occurred);
       },
       moment,
@@ -104,6 +104,11 @@ export function useWords(apps: readonly InstalledApp[]) {
           maximumFractionDigits: value < 10 && step ? 1 : 0,
         }).format(value);
       },
+      list: (names: readonly string[]) =>
+        new Intl.ListFormat(region, { type: 'conjunction' })
+          .formatToParts(new Set(names))
+          .map(({ value }) => (value === '和' ? ' 和 ' : value))
+          .join(''),
       reader: ({ name, kind, id }: Reader) =>
         kind === 'token'
           ? text.token

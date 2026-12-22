@@ -2,16 +2,28 @@ import {
   Button,
   Ground,
   Headline,
+  HoldButton,
   Icon,
+  IconButton,
   Niche,
   SearchField,
   Segmented,
   Sheet,
+  toast,
   Words as Emphasis,
 } from '@tupa/controls';
 import type { InventoryItem, InventoryQuery, InventoryZone } from '@tupa/schemas/inventory';
-import { type KeyboardEvent, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type KeyboardEvent,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useAccount } from '@tupa/account/react';
+import { emptyBin, moveToBin, takeOut } from './bin';
 import { Detail } from './detail';
 import { fillThumbnails } from './files';
 import { contentsOf, describeType, kindsIn, thingsIn, type Kind } from './kinds';
@@ -29,6 +41,8 @@ export interface Filter {
   who?: Who | undefined;
   /** The ID of a zone, to look inside a trip. */
   inside?: string | undefined;
+  /** Show what was deleted instead. */
+  bin?: true | undefined;
 }
 
 const noApps: never[] = [];
@@ -43,7 +57,9 @@ export const DataPage = ({
   onFilter: (next: Filter) => void;
 }) => {
   const { queue, uploads } = useUploads();
-  const version = useSteady(uploads.changes, 2500);
+  const [edits, setEdits] = useState(0);
+  const version = useSteady(uploads.changes, 2500) + edits;
+  const onChange = useCallback(() => setEdits((count) => count + 1), []);
   const { overview, failed, retry } = useOverview(user, version);
   const words = useWords(overview?.apps ?? noApps);
   const { text } = words;
@@ -73,12 +89,21 @@ export const DataPage = ({
         </p>
       </header>
       <UploadPanel words={words} />
-      {overview && isEmpty ? (
+      {overview && filter.bin ? (
+        <Bin
+          overview={overview}
+          version={version}
+          words={words}
+          onChange={onChange}
+          onLeave={() => onFilter({})}
+        />
+      ) : overview && isEmpty ? (
         !uploads.waiting && (
           <Nothing title={text.empty} hint={text.emptyHint}>
             <Button variant="primary" onClick={() => pickFiles((files) => void queue?.add(files))}>
               {text.add}
             </Button>
+            <Button onClick={() => onFilter({ bin: true })}>{text.bin}</Button>
           </Nothing>
         )
       ) : overview ? (
@@ -88,6 +113,7 @@ export const DataPage = ({
           words={words}
           filter={filter}
           onFilter={onFilter}
+          onChange={onChange}
         />
       ) : (
         failed && (
@@ -229,14 +255,18 @@ const Shelf = ({
   words,
   filter,
   onFilter,
+  onChange,
 }: {
   overview: Overview;
   version: number;
   words: Words;
   filter: Filter;
   onFilter: (next: Filter) => void;
+  /** After something was deleted or an access ended. */
+  onChange: () => void;
 }) => {
   const { text } = words;
+  const { account } = useAccount();
   const [search, setSearch] = useState('');
   const q = useDeferredValue(search.trim());
   const zones = useMemo(() => new Map(inventory.zones.map((zone) => [zone.id, zone])), [inventory]);
@@ -284,6 +314,23 @@ const Shelf = ({
   const zone = open && zones.get(open.record.zoneId);
   const standsForAll = Boolean(open && zone?.header?.id === open.record.id);
   const app = open && appFor(open, zone, apps);
+  // What is inside a trip is deleted in its app, which knows what else hangs on it.
+  const canDelete =
+    zone && (zone.personal ? open?.record.type !== 'tupa.relation' : standsForAll) && account;
+  const remove = async ({ record }: InventoryItem) => {
+    const { client } = account!;
+    const name = words.title(record);
+    setIsOpen(false);
+    try {
+      await moveToBin(client, record, standsForAll);
+      const onUndo = () => void takeOut(client, record).then(onChange, () => toast(text.notBack));
+      toast(text.movedToBin(name), { onUndo });
+      if (filter.inside === record.zoneId) onFilter({ who: filter.who });
+    } catch {
+      toast(text.notMoved);
+    }
+    onChange();
+  };
 
   return (
     <>
@@ -306,12 +353,15 @@ const Shelf = ({
             { value: 'apps', label: text.apps },
           ]}
         />
-        <SearchField
-          label={text.search}
-          clearLabel={text.clear}
-          value={search}
-          onValueChange={setSearch}
-        />
+        <div className="thd-find">
+          <SearchField
+            label={text.search}
+            clearLabel={text.clear}
+            value={search}
+            onValueChange={setSearch}
+          />
+          <IconButton icon="trash" label={text.bin} onClick={() => onFilter({ bin: true })} />
+        </div>
       </div>
       {place && (
         <div className="thd-place">
@@ -375,6 +425,145 @@ const Shelf = ({
               onFilter({ inside: zone.id });
               scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onEnded={onChange}
+            onDelete={canDelete ? () => void remove(open) : undefined}
+            words={words}
+          />
+        )}
+      </Sheet>
+    </>
+  );
+};
+
+/** What was deleted, until it is brought back or erased. */
+const Bin = ({
+  overview: { inventory },
+  version,
+  words,
+  onChange,
+  onLeave,
+}: {
+  overview: Overview;
+  version: number;
+  words: Words;
+  onChange: () => void;
+  onLeave: () => void;
+}) => {
+  const { text } = words;
+  const { account } = useAccount();
+  const zones = useMemo(() => new Map(inventory.zones.map((zone) => [zone.id, zone])), [inventory]);
+  const { list, failed, more, retry } = useList('bin', version);
+  const [open, setOpen] = useState<InventoryItem>();
+  const [isOpen, setIsOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const zone = open && zones.get(open.record.zoneId);
+  const run = async (work: () => Promise<void>, done: string, problem: string) => {
+    setBusy(true);
+    try {
+      await work();
+      setIsOpen(false);
+      toast(done);
+    } catch {
+      toast(problem);
+    } finally {
+      setBusy(false);
+      onChange();
+    }
+  };
+  const client = account?.client;
+  return (
+    <>
+      <div className="thd-place">
+        <h2 className="t-heading">{text.bin}</h2>
+        <Button onClick={onLeave}>{text.leave}</Button>
+      </div>
+      {list ? (
+        <section className="thd-arrive" aria-live="polite">
+          {list.items.length ? (
+            <>
+              <div className="thd-place">
+                <p className="th-hint">{text.binLead}</p>
+                <HoldButton
+                  disabled={busy || !client}
+                  onConfirm={() => void run(() => emptyBin(client!), text.erased, text.notErased)}
+                >
+                  {busy ? text.erasing : text.holdToEmpty}
+                </HoldButton>
+              </div>
+              <Items
+                items={list.items}
+                asWall={false}
+                zones={zones}
+                inside={undefined}
+                readersFor={undefined}
+                onOpen={(item) => {
+                  setOpen(item);
+                  setIsOpen(true);
+                }}
+                words={words}
+              />
+            </>
+          ) : (
+            <Nothing title={text.binEmpty} hint={text.binEmptyHint} />
+          )}
+          {list.next && <More onSeen={more} />}
+        </section>
+      ) : (
+        failed && (
+          <Nothing title={text.failed} hint={text.failedHint}>
+            <Button onClick={retry}>{text.retry}</Button>
+          </Nothing>
+        )
+      )}
+      <Sheet
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        title={open ? words.title(open.record) : ''}
+        footer={
+          open &&
+          client && (
+            <div className="thd-foot">
+              <HoldButton
+                disabled={busy}
+                onConfirm={() =>
+                  void run(
+                    () => client.erase({ zoneId: open.record.zoneId, id: open.record.id }),
+                    text.erased,
+                    text.notErased,
+                  )
+                }
+              >
+                {text.holdToErase}
+              </HoldButton>
+              <Button
+                variant="primary"
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    () => takeOut(client, open.record),
+                    text.isBack(words.title(open.record)),
+                    text.notBack,
+                  )
+                }
+              >
+                {text.bringBack}
+              </Button>
+            </div>
+          )
+        }
+      >
+        {open && zone && (
+          <Detail
+            key={open.record.id}
+            item={open}
+            zone={zone}
+            readers={[]}
+            assistant={undefined}
+            inside={undefined}
+            onInside={() => {}}
+            onEnded={onChange}
+            onDelete={undefined}
+            isDeleted
             words={words}
           />
         )}
@@ -423,7 +612,8 @@ const Items = ({
   asWall: boolean;
   zones: ReadonlyMap<string, InventoryZone>;
   inside: string | undefined;
-  readersFor: (item: InventoryItem) => Reader[];
+  /** Missing in the bin, where nobody opens anything. */
+  readersFor: ((item: InventoryItem) => Reader[]) | undefined;
   onOpen: (item: InventoryItem) => void;
   words: Words;
 }) => {
@@ -432,7 +622,7 @@ const Items = ({
     return (
       <ul className="thd-photos">
         {items.map((item) => {
-          const readers = readersFor(item);
+          const readers = readersFor?.(item) ?? [];
           const name = `${words.title(item.record)}, ${words.dayOf(item)}`;
           return (
             <li key={item.record.zoneId + item.record.id}>
@@ -454,7 +644,7 @@ const Items = ({
         const { record, occurred, bytes } = item;
         const zone = zones.get(record.zoneId);
         const isWhole = zone?.header?.id === record.id;
-        const readers = readersFor(item);
+        const readers = readersFor?.(item) ?? [];
         const names = [...new Set(readers.map(words.reader))];
         const title = words.title(record);
         const typeName = words.typeName(record.type);
@@ -462,7 +652,7 @@ const Items = ({
           typeName !== title && typeName,
           isWhole && zone
             ? text.entries(contentsOf(zone).types.reduce((sum, { count }) => sum + count, 0))
-            : zone && !zone.personal && zone.id !== inside && nameOf(zone, words),
+            : readersFor && zone && !zone.personal && zone.id !== inside && nameOf(zone, words),
           bytes !== null && words.bytes(bytes),
         ].filter(Boolean);
         return (
@@ -480,12 +670,15 @@ const Items = ({
                   </span>
                 </small>
               </span>
-              <span className="thd-who" data-open={names.length ? '' : undefined}>
-                <Icon name="arch" />
-                {names.length
-                  ? names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2}` : '')
-                  : text.you}
-              </span>
+              {readersFor && (
+                <span className="thd-who" data-open={names.length ? '' : undefined}>
+                  <Icon name="arch" />
+                  {names.length
+                    ? names.slice(0, 2).join(', ') +
+                      (names.length > 2 ? ` +${names.length - 2}` : '')
+                    : text.you}
+                </span>
+              )}
             </button>
           </li>
         );

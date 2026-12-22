@@ -17,6 +17,7 @@ export const Route = createFileRoute('/data')({
       kind: text(search.kind),
       who: who === 'people' || who === 'apps' ? who : undefined,
       inside: text(search.inside),
+      bin: search.bin === true || undefined,
     };
   },
   component: Data,
@@ -47,8 +48,8 @@ function Data() {
               void navigate({
                 to: '/data',
                 search,
-                // Choosing a kind is no step to go back through. Looking inside a trip is one.
-                replace: search.inside === filter.inside,
+                // Choosing a kind is no step to go back through. Looking inside a trip or the bin is.
+                replace: search.inside === filter.inside && search.bin === filter.bin,
                 resetScroll: false,
                 viewTransition: false,
               })

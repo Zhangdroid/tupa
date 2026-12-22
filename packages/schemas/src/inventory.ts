@@ -3,6 +3,9 @@ import { kind, recordEnvelope, uuid } from './index';
 
 /** Someone else who can open a zone, or who has an invitation that still works. */
 const reader = z.strictObject({
+  /** For the call that ends it: of a guest's contact, a member's account or the link itself. */
+  id: z.string(),
+  via: z.enum(['guest', 'member', 'link']),
   name: z.string(),
   role: z.enum(['view', 'edit']),
   /** A `link` lets in anyone who holds it. Its name is what they read before they join. */
@@ -74,3 +77,15 @@ export const inventoryPage = z.strictObject({
   next: cursor.nullable(),
 });
 export type InventoryPage = z.infer<typeof inventoryPage>;
+
+/** Deleted things, the last one first. A trip that was deleted is one thing. */
+export const binQuery = inventoryQuery.pick({ after: true, limit: true }).extend({
+  /** What went with this deleted trip, to bring it back whole. The trip itself is the first one. */
+  zoneId: uuid.optional(),
+});
+export type BinQuery = z.input<typeof binQuery>;
+/** One thing in the bin, to erase it with its earlier versions and its file. */
+export const eraseInput = z.strictObject({ zoneId: uuid, id: uuid });
+export type EraseInput = z.infer<typeof eraseInput>;
+/** A large trip takes several calls. It stays in the bin until it is `done`. */
+export const eraseResult = z.strictObject({ done: z.boolean() });

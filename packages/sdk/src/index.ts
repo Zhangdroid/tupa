@@ -1,3 +1,4 @@
+import { uuid7 } from './uuid';
 import {
   createdZoneInvite,
   joined,
@@ -30,7 +31,14 @@ import {
   type AssistantSettingsInput,
   assistantState,
 } from '@tupa/schemas/assistant';
-import { inventory, inventoryPage, type InventoryQuery } from '@tupa/schemas/inventory';
+import {
+  eraseResult,
+  inventory,
+  inventoryPage,
+  type BinQuery,
+  type EraseInput,
+  type InventoryQuery,
+} from '@tupa/schemas/inventory';
 import {
   connectionApproved,
   connectionPreview,
@@ -544,6 +552,45 @@ export class TupaClient implements SyncProvider {
   /** One page of what this account keeps, over all of its zones. */
   async inventoryRecords(query: InventoryQuery = {}) {
     return inventoryPage.parse(await this.json('me/data/records', 'POST', query));
+  }
+  /** Deleted things that can still come back, the last one first. */
+  async bin(query: BinQuery = {}) {
+    return inventoryPage.parse(await this.json('me/data/bin', 'POST', query));
+  }
+  /** Erases one thing in the bin with its earlier versions and its file. Nothing brings it back. */
+  async erase(thing: EraseInput) {
+    for (;;) {
+      const { done } = eraseResult.parse(await this.json('me/data/erase', 'POST', thing));
+      if (done) return;
+    }
+  }
+  /**
+   * Deletes records of one zone or brings them back, in this order, unless they changed since they
+   * were read. Answers with the ones that the server refused, such as a payment that is settled.
+   */
+  async setDeleted(zoneId: string, records: readonly CloudRecord[], deleted: boolean) {
+    const refused: CloudRecord[] = [];
+    const session = this.session();
+    for (let at = 0; at < records.length;) {
+      const batch = records.slice(at, at + 10);
+      const operations: Mutation[] = batch.map(({ id, updatedAt }) => ({
+        op: uuid7(),
+        id,
+        deleted,
+        expected: updatedAt,
+      }));
+      try {
+        await this.send('sync', 'POST', { operations }, true, session, zoneId);
+        at += batch.length;
+      } catch (error) {
+        const index = error instanceof CloudError ? error.failedOperation?.index : undefined;
+        if (index === undefined) throw error;
+        // The ones before it are done, and the ones after it were not tried.
+        refused.push(batch[index]!);
+        at += index + 1;
+      }
+    }
+    return refused;
   }
   async zoneRecords(zoneId: string, filter: Record<string, string> = {}) {
     if (!zoneId) throw Error('zone_required');

@@ -1,5 +1,7 @@
 import { upgrade, type CloudRecord } from '@tupa/schemas';
 import {
+  binQuery,
+  eraseInput,
   inventoryQuery,
   type Inventory,
   type InventoryPage,
@@ -11,12 +13,21 @@ import type { CloudApp } from '../api/types';
 import { recheckPrincipal } from '../auth/credentials';
 import { requireThat, type Arg, type Platform } from '../core/platform';
 import { peoplePerLink } from '../sharing/members';
+import { erase } from './erase';
 import { normalize } from './records';
 
 // The first record of a zone is its header, and record IDs sort by creation.
 // A relation only joins two records, so it never stands for the whole.
 const header = `(SELECT min(h.id) FROM records h
   WHERE h.zone=z.id AND h.deleted=0 AND h.type<>'tupa.relation')`;
+
+const first = `(SELECT min(h.id) FROM records h WHERE h.zone=z.id AND h.type<>'tupa.relation')`;
+// A zone that is one thing is deleted with that thing, whatever is left in it. `z` is the zone.
+const binned = `(z.name<>'Personal' AND EXISTS(SELECT 1 FROM records f WHERE f.zone=z.id AND f.deleted=1
+  AND f.id=${first}
+  AND NOT EXISTS(SELECT 1 FROM records l WHERE l.zone=z.id AND l.type=f.type AND l.deleted=0)))`;
+/** When it was deleted. Nothing changes a record in the bin after that. */
+const deletedAt = `strftime('%Y-%m-%dT%H:%M:%fZ',CAST(substr(r.stamp,1,13) AS INTEGER)/1000.0,'unixepoch')`;
 
 // Someone can still open the zone, or accept an invitation to it.
 const readable = "g.expires>? AND c.expires>? AND (c.state='active' OR c.redeem_by>?)";
@@ -25,6 +36,48 @@ const liveLink = `i.expires>? AND i.joined<${peoplePerLink}`;
 /** What the owner keeps here, in every zone. Mounted under the login-session-only router. */
 export function inventoryRoutes(me: CloudApp, platform: Platform) {
   const { db } = platform;
+
+  /** One page. `time` is what it is sorted by. */
+  async function list(
+    where: readonly string[],
+    params: readonly Arg[],
+    time: string,
+    limit: number,
+  ): Promise<InventoryPage> {
+    // Order the narrow rows first, and read the documents of one page only.
+    const rows = await db.all<{
+      doc: string;
+      occurred: string;
+      bytes: number | null;
+      thumbnail: number;
+    }>(
+      `WITH page AS MATERIALIZED (
+         SELECT r.rowid AS row FROM zones z JOIN records r ON r.zone=z.id
+         WHERE ${where.join(' AND ')} ORDER BY ${time} DESC,r.id DESC,r.zone DESC LIMIT ?
+       )
+       SELECT r.doc,${time} AS occurred,b.size AS bytes,
+         EXISTS(SELECT 1 FROM thumbnails t WHERE t.zone=b.zone AND t.hash=b.hash) AS thumbnail
+       FROM page JOIN records r ON r.rowid=page.row
+       LEFT JOIN blobs b ON b.zone=r.zone AND b.hash=json_extract(r.doc,'$.payload.assetId')
+       ORDER BY ${time} DESC,r.id DESC,r.zone DESC`,
+      ...params,
+      limit + 1,
+    );
+    const items = rows.slice(0, limit).map(({ doc, occurred, bytes, thumbnail }) => ({
+      record: upgrade(JSON.parse(doc) as CloudRecord),
+      occurred,
+      bytes,
+      thumbnail: thumbnail === 1,
+    }));
+    const last = items.at(-1);
+    return {
+      items,
+      next:
+        rows.length > limit && last
+          ? { occurred: last.occurred, id: last.record.id, zoneId: last.record.zoneId }
+          : null,
+    };
+  }
 
   me.get('/data', async (c) => {
     const p = c.get('principal');
@@ -35,7 +88,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
     };
     const [zones, types, people, [user]] = await Promise.all([
       db.all<Row>(
-        `SELECT z.id,z.name,CASE WHEN z.name='Personal' THEN NULL ELSE
+        `SELECT z.id,z.name,CASE WHEN z.name='Personal' OR ${binned} THEN NULL ELSE
             (SELECT doc FROM records WHERE zone=z.id AND id=${header}) END AS header,
           (SELECT count(*) FROM blobs WHERE zone=z.id) AS files,
           (SELECT coalesce(sum(size),0) FROM blobs WHERE zone=z.id) AS bytes,
@@ -46,20 +99,20 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       ),
       db.all<{ zone: string; type: string; count: number }>(
         `SELECT zone,type,count(*) AS count FROM records
-         WHERE zone IN (SELECT id FROM zones WHERE space=?) AND deleted=0
+         WHERE zone IN (SELECT id FROM zones z WHERE space=? AND NOT ${binned}) AND deleted=0
          GROUP BY zone,type ORDER BY zone,type`,
         p.space,
       ),
       db.all<{ zone: string } & InventoryZone['people'][number]>(
-        `SELECT * FROM (SELECT g.zone,coalesce(c.guest_name,c.label) AS name,g.role,c.state,
+        `SELECT * FROM (SELECT g.zone,c.id,'guest' AS via,coalesce(c.guest_name,c.label) AS name,g.role,c.state,
            min(g.expires,CASE c.state WHEN 'active' THEN c.expires ELSE c.redeem_by END) AS expiresAt
          FROM grants g JOIN contacts c ON c.id=g.contact
          WHERE c.owner=? AND ${readable}
          UNION ALL
-         SELECT m.zone,u.name,m.role,'active',NULL FROM zone_members m
+         SELECT m.zone,u.id,'member',u.name,m.role,'active',NULL FROM zone_members m
          JOIN zones z ON z.id=m.zone JOIN users u ON u.id=m.user WHERE z.space=? AND u.deleting=0
          UNION ALL
-         SELECT i.zone,i.label,i.role,'link',i.expires FROM zone_invites i
+         SELECT i.zone,i.id,'link',i.label,i.role,'link',i.expires FROM zone_invites i
          JOIN zones z ON z.id=i.zone WHERE z.space=? AND ${liveLink}
          ) ORDER BY zone,state='link',name`,
         p.user,
@@ -94,7 +147,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
     const { view, types, within, shared, thumbnail, q, after, limit } = inventoryQuery.parse(
       await json(c),
     );
-    const where = ['z.space=?', 'r.deleted=0'];
+    const where = ['z.space=?', 'r.deleted=0', `NOT ${binned}`];
     const params: Arg[] = [p.space];
     const add = (condition: string, ...values: Arg[]) => {
       where.push(condition);
@@ -135,40 +188,58 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       );
     if (q) add('instr(r.search,?)>0', normalize(q));
     if (after) add('(r.occurred,r.id,r.zone)<(?,?,?)', after.occurred, after.id, after.zoneId);
-    // Order the narrow rows first, and read the documents of one page only.
-    const rows = await db.all<{
-      doc: string;
-      occurred: string;
-      bytes: number | null;
-      thumbnail: number;
-    }>(
-      `WITH page AS MATERIALIZED (
-         SELECT r.rowid AS row FROM zones z JOIN records r ON r.zone=z.id
-         WHERE ${where.join(' AND ')} ORDER BY r.occurred DESC,r.id DESC,r.zone DESC LIMIT ?
-       )
-       SELECT r.doc,r.occurred,b.size AS bytes,
-         EXISTS(SELECT 1 FROM thumbnails t WHERE t.zone=b.zone AND t.hash=b.hash) AS thumbnail
-       FROM page JOIN records r ON r.rowid=page.row
-       LEFT JOIN blobs b ON b.zone=r.zone AND b.hash=json_extract(r.doc,'$.payload.assetId')
-       ORDER BY r.occurred DESC,r.id DESC,r.zone DESC`,
-      ...params,
-      limit + 1,
-    );
-    const items = rows.slice(0, limit).map(({ doc, occurred, bytes, thumbnail }) => ({
-      record: upgrade(JSON.parse(doc) as CloudRecord),
-      occurred,
-      bytes,
-      thumbnail: thumbnail === 1,
-    }));
-    const last = items.at(-1);
-    const page: InventoryPage = {
-      items,
-      next:
-        rows.length > limit && last
-          ? { occurred: last.occurred, id: last.record.id, zoneId: last.record.zoneId }
-          : null,
-    };
+    const page = await list(where, params, 'r.occurred', limit);
     await recheckPrincipal(platform, p);
     return c.json(page);
+  });
+
+  // What the owner deleted and has not erased yet. An erased record keeps no payload.
+  const inBin = [
+    'z.space=?',
+    'r.deleted=1',
+    "json_extract(r.doc,'$.payload')<>'{}'",
+    `CASE WHEN z.name='Personal' THEN r.type<>'tupa.relation' ELSE r.id=${first} AND ${binned} END`,
+  ];
+
+  // Apps delete what is inside first, and the trip last. What went long before was not part of it.
+  const wentAlong = [
+    'z.space=?',
+    'z.id=?',
+    'r.deleted=1',
+    "r.type<>'tupa.relation'",
+    "json_extract(r.doc,'$.payload')<>'{}'",
+    binned,
+    `CAST(substr(r.stamp,1,13) AS INTEGER)>=(
+       SELECT CAST(substr(f.stamp,1,13) AS INTEGER)-600000 FROM records f WHERE f.zone=z.id AND f.id=${first})`,
+  ];
+
+  me.post('/data/bin', async (c) => {
+    const p = c.get('principal');
+    const { zoneId, after, limit } = binQuery.parse(await json(c));
+    const where = zoneId ? [...wentAlong] : [...inBin];
+    const params = zoneId ? [p.space, zoneId] : [p.space];
+    if (after) {
+      where.push(`(${deletedAt},r.id,r.zone)<(?,?,?)`);
+      params.push(after.occurred, after.id, after.zoneId);
+    }
+    const page = await list(where, params, deletedAt, limit);
+    await recheckPrincipal(platform, p);
+    return c.json(page);
+  });
+
+  me.post('/data/erase', async (c) => {
+    const p = c.get('principal');
+    const { zoneId, id } = eraseInput.parse(await json(c));
+    const [thing] = await db.all<{ personal: number }>(
+      `SELECT z.name='Personal' AS personal FROM zones z JOIN records r ON r.zone=z.id
+       WHERE z.id=? AND r.id=? AND ${inBin.join(' AND ')}`,
+      zoneId,
+      id,
+      p.space,
+    );
+    // Also after it is erased, so that a repeated call knows that nothing is left to do.
+    requireThat(thing, 404, 'not_in_bin');
+    await recheckPrincipal(platform, p);
+    return c.json({ done: await erase(platform, p, zoneId, thing.personal ? id : undefined) });
   });
 }
