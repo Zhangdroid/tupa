@@ -158,7 +158,14 @@
           Text(problem ?? accountText("Signing out a device ends every Tupa app on it."))
             .foregroundStyle(problem == nil ? .muted : .danger)
         }
-        .task(id: account.user?.id) { devices = (try? await account.devices()) ?? devices }
+        .task(id: account.user?.id) {
+          do {
+            devices = try await account.devices()
+          } catch where devices.isEmpty && !Task.isCancelled {
+            // Without a connection the list would be empty for no reason.
+            problem = explain(error)
+          } catch {}
+        }
       }
     }
 
