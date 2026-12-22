@@ -2,9 +2,9 @@
 
 New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.md).
 
-![A hotel email, a flight and photos lead into an arch with a lit door, labeled One private memory, on a server you own. Out of it come a trip plan and an AI assistant that answers When can I check in? with From 3 PM and names the hotel email as its source.](tupa.svg)
+![Mail, bookings, photos and receipts flow as threads of light into an arch with a lit door: one private memory, on a server you own. Out of it comes an answer. When can I check in? From 3 PM, found in your hotel’s email.](tupa.svg)
 
-_The picture shows the product idea. The apps in it are not part of this repository._
+_The picture shows the product idea._
 
 ## Run and maintain: [operate](operate)
 
