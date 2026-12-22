@@ -14,7 +14,7 @@ const en = {
   assistantHint: 'It gets only what you choose, and nothing else.',
   showAddress: 'Show address',
   assistantSteps:
-    'In the settings of ChatGPT or Claude, add a custom connector with this address. It brings you back here to choose what it may do.',
+    'In ChatGPT, open Plugins, press + and add a custom MCP server. In Claude, open Connectors and add a custom connector. Paste this address there. It brings you back here to choose what it may do.',
   copy: 'Copy',
   copied: 'Copied',
   apps: 'Your apps',
@@ -91,6 +91,26 @@ const en = {
   ownedIntro: 'Setup is finished. Sign in to continue.',
   signIn: 'Sign in',
 
+  joinTitle: (label: string) => `Join *${label}*`,
+  joinIntro: (name: string, view: boolean) =>
+    view
+      ? `${name} invites you to follow along. You can look, but not change anything.`
+      : `${name} invites you to plan together. You see the same plans, and both of you can change them.`,
+  joinSomeone: 'Someone',
+  joinAccount:
+    ' Create an account to join. It keeps what you add, and opens the other apps on this server.',
+  joinAs: (name: string) => `You are signed in as ${name}.`,
+  joinButton: 'Join',
+  joining: 'Joining',
+  joined: 'You’re in',
+  joinHaveAccount: 'I have an account here',
+  joinNewAccount: 'I am new here',
+  joinSignInOnly: 'This invitation is for people who have an account on this server.',
+  joinTaken: 'That email has an account here. Sign in to join.',
+  joinInApp: 'Open in the app',
+  joinInvalid: 'This invitation has ended',
+  joinInvalidHint: 'It may have expired or been withdrawn. Ask for a new link.',
+
   pairTitle: 'Scan this inside Tupa',
   pairIntro: 'Open a Tupa app on this phone, tap Scan a code, and point it at the code again.',
 
@@ -150,7 +170,7 @@ const zh: Messages = {
   assistantHint: '它只能用到你选的内容。',
   showAddress: '显示地址',
   assistantSteps:
-    '在 ChatGPT 或 Claude 的设置里添加自定义连接器，填入这个地址。它会带你回到这里，选择它可以做什么。',
+    '在 ChatGPT 里打开“插件”，点 +，添加自定义 MCP 服务器。在 Claude 里打开“连接器”，添加自定义连接器。填入这个地址后，它会带你回到这里，选择它可以做什么。',
   copy: '复制',
   copied: '已复制',
   apps: '你的应用',
@@ -223,6 +243,25 @@ const zh: Messages = {
   ownedTitle: '这台服务器已经有主人了',
   ownedIntro: '设置已经完成，登录后就能使用。',
   signIn: '登录',
+
+  joinTitle: (label) => `加入*${label}*`,
+  joinIntro: (name, view) =>
+    view
+      ? `${name} 邀请你来看看。你能看到全部安排，但不能修改。`
+      : `${name} 邀请你一起安排。你们看到的内容相同，都可以修改。`,
+  joinSomeone: '有人',
+  joinAccount: '创建一个账号就能加入。你添加的内容会保存下来，也能用这台服务器上的其他应用。',
+  joinAs: (name) => `你现在登录的是 ${name}。`,
+  joinButton: '加入',
+  joining: '正在加入',
+  joined: '已加入',
+  joinHaveAccount: '我在这里有账号',
+  joinNewAccount: '我是第一次来',
+  joinSignInOnly: '这个邀请只给在这台服务器上有账号的人。',
+  joinTaken: '这个邮箱在这里已经有账号了，登录后就能加入。',
+  joinInApp: '在应用里打开',
+  joinInvalid: '这个邀请已经失效',
+  joinInvalidHint: '它可能过期了，或者被收回了。请对方再发一个链接。',
 
   pairTitle: '请在 Tupa 里扫码',
   pairIntro: '在这台手机上打开 Tupa 应用，点“扫码登录”，再对准二维码。',
