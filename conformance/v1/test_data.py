@@ -50,6 +50,21 @@ class Records(Case):
             self.assertEqual(self.api.get("search?q=" + quote(query))["items"], [item])
         self.assertEqual(self.api.get("search?type=tupa.trip")["items"], [])
 
+    def test_literal_search_across_scripts_and_revisions(self):
+        item = self.note("Cafe", "A+B")
+
+        def hits(text):
+            return self.api.get("search?q=" + quote(text))["items"]
+
+        self.assertEqual(hits("Ａ＋Ｂ"), [item])
+        self.assertEqual(hits("旅行"), [])
+        path = "records/" + item["id"]
+        revised = self.api.call("PATCH", path, {"patch": {"content": "夜间旅行记 🏕️"}})
+        self.assertEqual(hits("旅行"), [revised])
+        self.assertEqual(hits("行记 🏕"), [revised])
+        self.api.call("PATCH", path, {"patch": {"content": "Camping"}})
+        self.assertEqual(hits("旅行"), [])
+
     def test_relation_is_zone_local_and_hidden_after_delete(self):
         a, b = self.note(), self.note()
         link = {"from": a["id"], "to": b["id"], "kind": "reference", "origin": "manual"}

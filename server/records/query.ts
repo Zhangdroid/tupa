@@ -49,7 +49,12 @@ export async function list(records: Records, filter: unknown) {
         .split(/ +/)
         .map((t) => '"' + t + '"*')
         .join(' AND ');
-    else add('instr(search,?)>0', term);
+    else {
+      // Check after normalization: a full-width query can become ASCII.
+      // A literal containing a multibyte character cannot match ASCII-only text.
+      if (/[^\p{ASCII}]/u.test(term)) where.push('length(CAST(search AS BLOB)) > length(search)');
+      add('instr(search,?)>0', term);
+    }
   }
   if (f.lat !== undefined || f.lng !== undefined || f.km !== undefined) {
     requireThat(f.lat !== undefined && f.lng !== undefined && f.km !== undefined);

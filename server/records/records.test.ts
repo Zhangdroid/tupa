@@ -200,6 +200,13 @@ describe('record page plans', () => {
     const root = mkdtempSync(join(tmpdir(), 'record-pages-'));
     const store = local(root, migrations);
     try {
+      const unicode = await store.db.all<{ detail: string }>(
+        `EXPLAIN QUERY PLAN SELECT doc FROM records WHERE zone='z' AND deleted=0
+        AND length(CAST(search AS BLOB)) > length(search) AND instr(search,?)>0
+        ORDER BY occurred DESC,id DESC LIMIT 31`,
+        '旅行',
+      );
+      expect(unicode.some(({ detail }) => detail.includes('unicode_timeline'))).toBe(true);
       for (const type of ['', "AND type='app.test.item'"]) {
         const plan = await store.db.all<{ detail: string }>(
           `EXPLAIN QUERY PLAN SELECT doc FROM records WHERE zone='z' AND deleted=0
