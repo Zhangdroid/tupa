@@ -54,7 +54,7 @@ export const Footer = ({ onOpen }: { onOpen?: (part: Part | 'top') => void }) =>
           </nav>
           <nav aria-label={footer.more}>
             <h3>{footer.more}</h3>
-            <a href={pageHref('docs')}>{footer.guide}</a>
+            <a href={pageHref('docs')}>{nav.docs}</a>
             <a href={pageHref('support')}>{footer.support}</a>
             <a href={pageHref('privacy')}>{footer.privacy}</a>
             <a href={pageHref('terms')}>{footer.terms}</a>

@@ -1,6 +1,6 @@
 import { AsyncButton, Niche, Trail } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
-import { LOGO } from '../address';
+import { docHref, logoHref } from '../address';
 import { useCopy } from '../content';
 import still from '../models/letter.webp';
 import { expose } from '../scene/expose';
@@ -86,7 +86,7 @@ export const Start = () => {
           <article className="letter">
             <header>
               <span>{start.to}</span>
-              <img src={LOGO} alt="" width="46" height="46" />
+              <img src={logoHref()} alt="" width="46" height="46" />
             </header>
             <p ref={prompt}>{start.prompt}</p>
             <AsyncButton
@@ -99,6 +99,9 @@ export const Start = () => {
               {start.copy}
             </AsyncButton>
           </article>
+          <p className="self">
+            <a href={docHref('install')}>{start.self}</a>
+          </p>
         </div>
         <canvas
           ref={canvas}

@@ -1,7 +1,7 @@
 import { Button, Card, TextField } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../content';
-import { homeHref, pageHref } from '../address';
+import { docHref, homeHref } from '../address';
 import { Lines, Words } from '../sections/Lines';
 import { type Link, type Preview, readLink, type Row } from './link';
 
@@ -268,7 +268,7 @@ export const Import = ({ lang }: { lang: Lang }) => {
           </h1>
           <p className="t-lead">{link ? words.problems[link.problem] : words.emptyText}</p>
           <p>
-            <a href={pageHref('docs')}>{words.guide}</a>
+            <a href={docHref('trip-connector')}>{words.guide}</a>
           </p>
         </>
       )}

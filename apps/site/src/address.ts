@@ -1,14 +1,27 @@
+import type { DocName } from './docs/names';
+
 export type PageName = 'docs' | 'support' | 'privacy' | 'terms' | 'i' | '404';
 
 /** The preview is a folder of files at any address. On tupa.one the pages have no ending. */
 const loose = import.meta.env.MODE === 'preview';
+/** From a page of the docs, which is one folder further in, back to the others. */
+let up = './';
+export const standIn = (doc: DocName | undefined) => {
+  up = doc && doc !== 'index' ? '../' : './';
+};
 
-export const pageHref = (page: PageName) => (loose ? `./${page}.html` : `/${page}`);
-export const homeHref = (part = '') => `${loose ? './index.html' : '/'}${part && `#${part}`}`;
-export const LOGO = loose ? './tupa.svg' : '/tupa.svg';
+export const pageHref = (page: PageName) => (loose ? `${up}${page}.html` : `/${page}`);
+export const docHref = (doc: DocName) => {
+  if (doc === 'index') return pageHref('docs');
+  return loose ? `${up}docs/${doc}.html` : `/docs/${doc}`;
+};
+export const homeHref = (part = '') => `${loose ? `${up}index.html` : '/'}${part && `#${part}`}`;
+export const logoHref = () => (loose ? `${up}tupa.svg` : '/tupa.svg');
 
 export const MAIL = 'support@tupa.one';
 export const CONNECTOR = 'https://mcp.tupa.one/mcp';
-
 /** Trip in the App Store. */
 export const TRIP = 'https://apps.apple.com/app/id6849414581';
+/** Turn it on once anyone can open the source. Until then the docs name its guides without a link. */
+export const SOURCE_IS_OPEN = false;
+export const SOURCE = 'https://github.com/Zhangdroid/tupa';
