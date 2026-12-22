@@ -53,6 +53,7 @@ export {
   type FieldState,
   SearchField,
   type SearchFieldProps,
+  shake,
   TextArea,
   type TextAreaProps,
   TextField,

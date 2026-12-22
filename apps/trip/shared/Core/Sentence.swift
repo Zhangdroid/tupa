@@ -64,8 +64,12 @@ public struct SentenceContext: Sendable {
 public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   let short = Pattern("([今明后後昨])([早晚])(?!上|餐|饭|飯)")
   // 明晚 is short for 明天晚上, and 今早 for 今天早上.
-  let line = short.replace(in: text.precomposedStringWithCanonicalMapping) {
+  let whole = short.replace(in: text.precomposedStringWithCanonicalMapping) {
     $0[0] == "今晚" ? "今晚" : "\($0[1]!)天\($0[2]!)上"
+  }
+  // 周五晚 is not five nights.
+  let line = Pattern("(?:[周週]|星期|[礼禮]拜)[一二三四五六日天][早晚](?!上|餐|饭|飯)").replace(in: whole) {
+    $0[0]! + "上"
   }
   .split(whereSeparator: \.isWhitespace).joined(separator: " ")
   guard !line.isEmpty else { return nil }
@@ -73,21 +77,30 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   let paid = reader.has(words.paid)
   var kind = readKind(line)
   let number: (kind: StopKind, text: String)? =
-    reader.take("(?<![\\p{L}\\p{N}])([A-Z][A-Z\\d]|\\d[A-Z])\\s?(\\d{1,4})(?![\\p{L}\\p{N}:])") {
-      // The search ignores case, but a flight number is written in capitals.
-      let carrier = $0[1]!
-      return carrier == carrier.uppercased()
-        && !["AM", "PM", "ON", "AT", "IN", "TO"].contains(carrier)
-        ? (.flight, "\(carrier) \($0[2]!)") : nil
+    // Chinese leaves no space around it.
+    reader.take(
+      "(?<![\\p{Script=Latin}\\p{N}])([A-Z][A-Z\\d]|\\d[A-Z])(\\s?)(\\d{1,4})(?![\\p{Script=Latin}\\p{N}:次])"
+    ) {
+      let (carrier, digits) = ($0[1]!, $0[3]!)
+      let name = carrier.uppercased()
+      // The search ignores case. Small letters are only a flight when nothing else looks like it.
+      let small = $0[2]!.isEmpty && digits.count > 2 && carrier.allSatisfy(\.isLowercase)
+      return (name == carrier || small)
+        && !["AM", "PM", "ON", "AT", "IN", "TO", "NO", "US", "RM", "HK", "NT"].contains(name)
+        ? (.flight, "\(name) \(digits)") : nil
     }
     ?? reader.take("(?<![\\p{L}\\p{N}])([GDCZTK]\\d{1,4})(?=次|[^\\p{L}\\p{N}]|$)次?") {
       $0[1]!.first!.isUppercase ? (.train, $0[1]!) : nil
     }
   if let number, kind != .train { kind = number.kind }
-  let price = readPrice(reader, context, paid)
+  var price = readPrice(reader, context, paid)
   let who = readPeople(reader, context)
+  if let one = price, reader.drop(anyOf(words.each)) {
+    let people = who.people?.count ?? context.people.count
+    price = Price(minor: one.minor * people, currency: one.currency)
+  }
   let nights: Int? = reader.take(
-    "住?(\(anyOf(Array(words.numbers.keys)))|[\(han)\\d]{1,3})\\s*(?:个|個)?\(anyOf(words.nights))"
+    "住?(\(anyOf(Array(words.numbers.keys)))|[\(han)\\d]{1,3})\\s*(?:个|個)?\(anyOf(words.nights))(?!上)"
   ) { count($0[1]!).flatMap { (1..<100).contains($0) ? $0 : nil } }
   if nights != nil, kind != .flight { kind = .stay }
   let (time, endTime) = readTime(reader, late: reader.has(words.late))
@@ -108,7 +121,7 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   (draft.day, draft.time, draft.endTime, draft.nights) = (day, time, endTime, nights)
   (draft.place, draft.number, draft.price) = (place(in: title), number?.text, price)
   if let people = who.people, people.count < context.people.count { draft.people = people }
-  draft.status = booked ? .booked : maybe && day != nil ? .maybe : nil
+  draft.status = booked ? .booked : maybe ? .maybe : nil
   let isPlan = day != nil || time != nil || nights != nil || number != nil
   return isPlan ? .stop(draft) : .idea(draft)
 }
@@ -119,9 +132,9 @@ private struct Words: Decodable {
   let today, tonight, tomorrow, dayAfter, yesterday: [String]
   let weekdays, months: [[String]]
   let morning, afternoon, evening, noon, midnight, nights: [String]
-  let numbers: [String: Int]
+  let numbers, minutes: [String: Int]
   let kinds: [String: [String]]
-  let late, paid, maybe, booked, with, and, at, filler, loose, leading: [String]
+  let late, paid, maybe, booked, each, with, and, at, filler, loose, leading: [String]
   let currencies: [String: [String]]
 }
 private let words: Words = decodeResource("words")
@@ -345,7 +358,59 @@ private func readTime(_ reader: Reader, late: Bool) -> (time: String?, endTime: 
       else { return nil }
       return (start, end)
     }
+  let named = anyOf(Array(words.numbers.keys))
+  let hour = "(\\d{1,2}|\(named))"
+  // What may follow an hour in words. "Dinner at Four Seasons" names no time.
+  let days = words.today + words.tomorrow + words.dayAfter + words.tonight
+  let parts = words.morning + words.afternoon + words.evening
+  let next = ["on", "for", "am", "le", "el"] + days + parts + words.with
+  let after = "(?=\\s*(?:$|[\(gap),.;]|\(anyOf(next + words.weekdays.flatMap(\.self)))))"
+  /// Minutes before or after a full hour.
+  func around(_ hours: String, _ minutes: Int, _ half: String? = nil) -> String? {
+    guard let hours = count(hours) else { return nil }
+    let total = hours * 60 + minutes
+    return at(total / 60 == 0 ? 12 : total / 60, (total + 60) % 60, half)
+  }
   func single() -> String? {
+    // Half past seven, viertel nach acht
+    if let time: String = reader.take(
+      "(\(anyOf(Array(words.minutes.keys))))\\s+\(hour)(?:\\s*\(half))?",
+      { found in
+        words.minutes[found[1]!.lowercased()].flatMap { around(found[2]!, $0, found[3]) }
+      })
+    {
+      return time
+    }
+    // Sept heures et demie, las siete y media
+    if let time: String = reader.take(
+      "(?:\(hour)\\s*heures?|(?<!\\p{L})(?:a\\s+las?|las)\\s+\(hour))"
+        + "(?:\\s+(et demie|y media)|\\s+(et quart|y cuarto)|\\s+(moins le quart|menos cuarto)|\\s*(\\d{2})(?!\\d))?\(after)",
+      {
+        around(
+          ($0[1] ?? $0[2])!,
+          $0[3] != nil ? 30 : $0[4] != nil ? 15 : $0[5] != nil ? -15 : Int($0[6] ?? "0")!)
+      })
+    {
+      return time
+    }
+    // Ten o'clock, neun Uhr
+    if let time: String = reader.take(
+      "\(hour)\\s*(?:o['’]clock(?:\\s*\(half))?|uhr(?!\\p{L})(?:\\s*(\\d{2})(?![\\d.,%]|\\s*[$€£¥\\p{L}]))?)",
+      { around($0[1]!, Int($0[3] ?? "0")!, $0[2]) })
+    {
+      return time
+    }
+    if let time: String = reader.take(
+      "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\\s+\(half)",
+      { around($0[1]!, 0, $0[2]) })
+    {
+      return time
+    }
+    if let time: String = reader.take(
+      "(?<!\\p{L})(?:at|um)\\s+(?!once?\\b)(\(named))\(after)", { around($0[1]!, 0) })
+    {
+      return time
+    }
     if let time = reader.take(
       "(?<!\\d)\(clock)(?:\\s*\(half)|\\s*uhr(?!\\p{L}))?(?!\\d)",
       { at(number($0[1]), number($0[2]), $0[3]) })
@@ -498,5 +563,5 @@ private func clean(_ text: String) -> String {
 /// "Dinner at Nishiki" names its place. The words after "at" begin with a capital letter.
 private func place(in title: String) -> String? {
   Pattern("\(anyOf(words.at))\\s+(\\p{Lu}.*)$", exact: true).first(in: title)?.groups[1]
-    ?? Pattern("在(.{2,}?)(?:吃|喝|看|逛|玩|见|集合|$)", exact: true).first(in: title)?.groups[1]
+    ?? Pattern("在(.{2,}?)(?:吃|喝|看|逛|玩|见|走|住|买|拍照|散步|集合|$)", exact: true).first(in: title)?.groups[1]
 }
