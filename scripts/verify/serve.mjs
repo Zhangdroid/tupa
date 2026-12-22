@@ -1,39 +1,34 @@
-// Serves built web apps for the checks that open them in a browser.
+// Serves built web apps for the checks that open them in a browser, with the headers of a real server.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { extname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { Readable } from 'node:stream';
+import { localWebFiles } from '../../server/runtime/web-files.ts';
+import { webApps } from '../../server/web/apps.ts';
 
-const types = {
-  css: 'text/css',
-  html: 'text/html',
-  js: 'text/javascript',
-  json: 'application/json',
-  svg: 'image/svg+xml',
-  wasm: 'application/wasm',
-};
-
-/** Every app under its path. `folders` holds those that lie somewhere else. */
+/** Every app under its path, answered by the code of the server. `folders` holds those that lie somewhere else. */
 export async function serveApps(from, folders = new Map()) {
   const root = resolve(from);
   if (!existsSync(root)) throw Error(`${from} is not built.`);
-  const server = createServer((request, response) => {
-    const { pathname } = new URL(request.url, 'http://localhost');
-    // An URL has no .. left in its path.
-    const [, app, ...rest] = decodeURIComponent(pathname).split('/');
-    const own = join(root, app, 'index.html');
-    const folder = folders.get(app) ?? (app && existsSync(own) ? join(root, app) : root);
-    let file = folder === root ? join(root, app, ...rest) : join(folder, ...rest);
-    if (!file.startsWith(folder)) return response.writeHead(404).end();
-    if (!existsSync(file) || statSync(file).isDirectory()) {
-      if (extname(file)) return response.writeHead(404).end();
-      file = join(folder, 'index.html');
-    }
-    const type = types[extname(file).slice(1)] ?? 'application/octet-stream';
-    response.writeHead(200, { 'Content-Type': type });
-    createReadStream(file).pipe(response);
+  const own = localWebFiles(root);
+  const others = new Map([...folders].map(([app, folder]) => [app, localWebFiles(folder)]));
+  const answer = webApps((path, request) => {
+    const [, app, ...rest] = path.split('/');
+    const other = others.get(app);
+    return other ? other(`/${rest.join('/')}`, request) : own(path, request);
+  });
+  const server = createServer(async (request, response) => {
+    const { method, url, headers } = request;
+    const page = await answer(
+      new Request(new URL(url, 'http://localhost'), { method, headers: { ...headers } }),
+    ).catch(() => undefined);
+    if (!page) return response.writeHead(404).end();
+    response.writeHead(page.status, Object.fromEntries(page.headers));
+    if (page.body) Readable.fromWeb(page.body).pipe(response);
+    else response.end();
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   const origin = `http://127.0.0.1:${server.address().port}`;

@@ -1,0 +1,239 @@
+// Presses every button of the built web apps once and says which ones do nothing or fail.
+//
+//   pnpm check:buttons            all apps
+//   pnpm check:buttons trip       one of them
+//
+// It starts at every kind of page of the public demo (`node scripts/build-web.mjs --demo`) and goes
+// three presses deep, such as the plus, a kind and a button of its form. It cannot know what a button should do. That is what a flow is for.
+import { existsSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { chromium } from 'playwright-core';
+import { notice, standIns, withoutDrawing } from './abilities.mjs';
+import { findBrowser } from './browser.mjs';
+import { serveApps } from './serve.mjs';
+
+const root = resolve('dist/demo');
+const template = resolve('scripts/new-app/template/dist/client');
+const apps = process.argv.slice(2);
+if (!apps.length) {
+  apps.push(...JSON.parse(readFileSync(join(root, 'apps.json'), 'utf8')).map(({ path }) => path));
+  if (existsSync(template)) apps.push('sample');
+}
+const executablePath = findBrowser();
+if (!executablePath) throw Error('Install Chrome, or set TUPA_BROWSER to its path.');
+const { origin, close } = await serveApps(root, new Map([['sample', template]]));
+const browser = await chromium.launch({ executablePath });
+
+const openMenu = '.t-add-toggle[aria-expanded=true]';
+const found = [];
+/** Buttons that did nothing the first time. */
+const doubts = [];
+const pressed = new Set();
+/** Each entry is a page and the buttons that lead to what is tried next. */
+const waiting = apps.map((app) => ({ app, address: `/${app}/`, way: [] }));
+const seen = new Set(waiting.map(({ address }) => address));
+
+/** Runs in the page. Hidden ones do not count, because a page may build more of them at any time. */
+function setUp() {
+  const all = 'button, [role=button], summary, input[type=file]';
+  const nameOf = (node) =>
+    (node.getAttribute('aria-label') ?? node.innerText ?? '').replace(/\s+/g, ' ').trim();
+  const visible = () =>
+    [...document.querySelectorAll(all)].filter((node) =>
+      node.checkVisibility({ visibilityProperty: true }),
+    );
+  window.tupaButtons = {
+    /** Those that can be pressed now, each with its place in the page. A choice already made stays. */
+    list() {
+      const sheet = [...document.querySelectorAll('dialog:modal')].at(-1);
+      return visible()
+        .map((node, at) => ({ node, at }))
+        .filter(
+          ({ node }) =>
+            (!sheet || sheet.contains(node)) &&
+            !node.disabled &&
+            // A touch does nothing on purpose where a button has to be held.
+            !node.matches('.t-hold') &&
+            !node.closest('[inert], [aria-hidden=true]') &&
+            !['aria-checked', 'aria-selected', 'aria-current', 'aria-pressed'].some((name) =>
+              ['true', 'page', 'date'].includes(node.getAttribute(name)),
+            ),
+        )
+        .map(({ node, at }) => ({
+          at,
+          name: nameOf(node),
+          // Ten days or trips in a row are one kind of button.
+          kind: `${node.className} ${node.closest('[class]:not(button)')?.className}`,
+        }));
+    },
+    press({ at, name }) {
+      const now = visible();
+      // The time in a name may have moved on.
+      (now[at] && nameOf(now[at]) === name
+        ? now[at]
+        : (now.find((node) => nameOf(node) === name) ?? now[at])
+      )?.click();
+    },
+  };
+}
+const buttons = (page) => page.evaluate(() => window.tupaButtons.list());
+const press = (page, button) => page.evaluate((button) => window.tupaButtons.press(button), button);
+
+/** The examples of each app, because the address of one is another one each time they are made. */
+const examples = new Map();
+async function open({ app, address, way }) {
+  const context = await browser.newContext({
+    storageState: examples.get(app),
+    locale: 'en-US',
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
+    hasTouch: true,
+    isMobile: true,
+  });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+  await context.route(
+    (url) => url.origin !== origin && url.protocol.startsWith('http'),
+    (route) => route.abort(),
+  );
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', ({ message }) => errors.push(message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource'))
+      errors.push(message.text());
+  });
+  // Keeps the file dialog closed.
+  page.on('filechooser', () => {});
+  await page.addInitScript(standIns);
+  await page.addInitScript(withoutDrawing);
+  await page.addInitScript(setUp);
+  await page.goto(origin + address);
+  await page.locator('h1').first().waitFor();
+  await settled(page);
+  if (!examples.has(app)) examples.set(app, await context.storageState({ indexedDB: true }));
+  for (const step of way) {
+    await press(page, step);
+    await page.locator(step.opens).first().waitFor();
+    await settled(page);
+  }
+  return { page, errors, context };
+}
+/** A page that still fills would get other buttons a moment later. */
+async function settled(page) {
+  const end = Date.now() + 5000;
+  // Between a menu that closes and the sheet that follows, nothing changes for a moment.
+  for (let last, same = 0; same < 3 && Date.now() < end;) {
+    const now = await notice(page);
+    same = now === last ? same + 1 : 0;
+    last = now;
+    await page.waitForTimeout(60);
+  }
+}
+
+const pageKind = (address) => {
+  const { pathname, searchParams } = new URL(address, origin);
+  return `${pathname.split('/').length} ${pathname.split('/')[1]} ${searchParams.get('view') ?? ''}`;
+};
+
+const sheets = new Set();
+/** Presses one button. A page that looks the same again afterwards serves for the next one too. */
+async function tryButton(place, button, at) {
+  at.now ??= await open(place);
+  const { page, errors, context } = at.now;
+  const before = await notice(page);
+  await press(page, button);
+  const end = Date.now() + 2500;
+  let changed = false;
+  while (!changed && Date.now() < end) {
+    await page.waitForTimeout(100);
+    changed = (await notice(page)) !== before;
+  }
+  await settled(page);
+  const sheet = await page.evaluate(() => {
+    const top = [...document.querySelectorAll('dialog:modal')].at(-1);
+    const named = top?.getAttribute('aria-label') || top?.querySelector('h1, h2')?.innerText;
+    return named || (top && [...top.querySelectorAll('button')].map((one) => one.innerText).join());
+  });
+  const menu = !sheet && (await page.locator(openMenu).count()) > 0;
+  const said = errors.splice(0);
+  if (changed && (sheet || menu)) {
+    await page.keyboard.press('Escape');
+    await settled(page);
+  }
+  if (!changed || said.length || (await notice(page)) !== before) {
+    await context.close();
+    at.now = undefined;
+  }
+  return { changed, sheet, menu, errors: said };
+}
+
+async function visit(place) {
+  const { app, address, way, name: from = '' } = place;
+  const first = await open(place);
+  const all = await buttons(first.page);
+  if (!way.length)
+    for (const href of await first.page.$$eval('a[href]', (all) => all.map(({ href }) => href))) {
+      const next = new URL(href);
+      const key = pageKind(href);
+      if (next.origin !== origin || next.pathname.split('/')[1] !== app || seen.has(key)) continue;
+      seen.add(key);
+      waiting.push({ app, address: next.pathname + next.search, way: [] });
+    }
+  const at = { now: first };
+  for (const button of all) {
+    const { name, kind } = button;
+    // The same sheet opens from several pages.
+    const family = `${app}|${place.menu ? 'menu' : (place.sheet ?? pageKind(address))}|${kind}`;
+    const key = `${family}|${name.replace(/\d+/g, '0')}`;
+    const relatives = [...pressed].filter((other) => other.startsWith(`${family}|`)).length;
+    if (pressed.has(key) || relatives >= (place.menu ? 9 : 3)) continue;
+    pressed.add(key);
+    const where = `${address}${from && `, ${from}`}: “${name || 'without a name'}”`;
+    const { changed, sheet, menu, errors } = await tryButton(place, button, at);
+    if (!changed) doubts.push({ place, button, where });
+    for (const error of new Set(errors)) found.push(`${where} fails: ${error}`);
+    if (menu && way.length < 3 && !sheets.has(`${pageKind(address)} ${name}`)) {
+      sheets.add(`${pageKind(address)} ${name}`);
+      waiting.push({ app, address, way: [...way, { ...button, opens: openMenu }], name, menu });
+    }
+    if (sheet && way.length < 3 && !sheets.has(`${app} ${sheet}`)) {
+      sheets.add(`${app} ${sheet}`);
+      waiting.push({
+        app,
+        address,
+        way: [...way, { ...button, opens: 'dialog:modal' }],
+        name,
+        sheet,
+      });
+    }
+  }
+  await at.now?.context.close();
+}
+
+let busy = 0;
+await Promise.all(
+  Array.from({ length: 6 }, async () => {
+    while (waiting.length || busy) {
+      const place = waiting.shift();
+      if (!place) {
+        await new Promise((done) => setTimeout(done, 200));
+        continue;
+      }
+      busy++;
+      await visit(place).catch((error) => found.push(`${place.address}: ${error.message}`));
+      busy--;
+    }
+  }),
+);
+// A busy computer may only have been late, so they get a second chance one by one.
+for (const { place, button, where } of doubts) {
+  const at = {};
+  const { changed } = await tryButton(place, button, at);
+  await at.now?.context.close();
+  if (!changed) found.push(`${where} does nothing.`);
+}
+await browser.close();
+close();
+for (const problem of found) console.log(`✗ ${problem}`);
+console.log(`${pressed.size} buttons pressed, ${found.length} problems.`);
+process.exitCode = found.length ? 1 : 0;
