@@ -21,6 +21,8 @@ CUT = 1.5
 """Width of the details inside it."""
 GAP = 0.45
 """Dark shapes keep this distance from the light."""
+SCALE = 8
+"""The shapes are combined this much larger, because Skia rounds curves to about a quarter unit."""
 
 
 def dot(x, y, r):
@@ -316,12 +318,12 @@ def number(value):
 def path(d):
     shape = pathops.Path()
     parse_path(d, shape.getPen(glyphSet=None))
-    return shape
+    return shape.transform(SCALE, 0, 0, SCALE, 0, 0)
 
 
 def outline(d, width):
     shape = path(d)
-    shape.stroke(width, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+    shape.stroke(width * SCALE, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
     shape.convertConicsToQuads()
     return shape
 
@@ -339,7 +341,6 @@ def without(shape, *holes):
 
 def data(shape):
     """Absolute M, L, Q, C and Z only, so every platform can read it with little code."""
-    shape.convertConicsToQuads()
     letters = {
         pathops.PathVerb.MOVE: "M",
         pathops.PathVerb.LINE: "L",
@@ -348,7 +349,7 @@ def data(shape):
         pathops.PathVerb.CLOSE: "Z",
     }
     return "".join(
-        letters[verb] + " ".join(number(v) for point in points for v in point)
+        letters[verb] + " ".join(number(v / SCALE) for point in points for v in point)
         for verb, points in shape
     )
 
