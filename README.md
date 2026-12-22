@@ -7,18 +7,17 @@
 
 # Tupa
 
-**Personal apps that share one private memory, on a server you own.**
+**Your personal cloud. One private memory for all your apps and your AI, on a server you own.**
 
 [Website](https://tupa.one) · [Docs](https://tupa.one/docs) · [Demo](https://demo.tupa.one)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/tupa-dark.webp">
-  <img src="docs/tupa-light.webp" alt="Trip, the first Tupa app, in a browser and on a phone, with sample trips. A suitcase with a small lit door stands beside it." width="100%">
-</picture>
+<img src="docs/tupa.webp" alt="Photos, a boarding pass, a hotel email, a receipt and a bill flow as threads of light through a stone arch with a lit door: one private memory, on a server you own. On the other side are windows, one for each app. Trip is lit, and Photos, Mail and Money are still dark. An AI is asked: When can I check in? From 3 PM, found in your hotel’s email." width="100%">
+
+<br>
 
 </div>
 
-Your trips, photos, mail and receipts sit in a dozen accounts that don’t talk to each other. Tupa keeps them together in a place that is yours. Every app builds on the same memory, and you decide which people and which AI can see what.
+Your life is spread over dozens of services. Each keeps its own piece, on its own server, for its own subscription, and none of them knows the others. Tupa turns that around. What you keep goes into one memory that belongs to you, and apps and AI come to it.
 
 ## Install it with your agent
 
@@ -49,30 +48,26 @@ For a NAS, Docker or Cloudflare, follow the [install page](https://tupa.one/docs
 
 </details>
 
-## What you get
+## The idea
 
-- **Your data stays yours.** One page shows everything you keep and who can open it. Take a full copy with you at any time.
-- **Your AI works with it.** Claude or ChatGPT can read what you choose and write into Trip. AI is off until you turn it on.
-- **Works offline.** Apps keep a copy on your device and catch up when you are back.
-- **Share one thing at a time.** A link brings a friend into one trip and shows nothing else.
-- **No subscription.** No license check, no tracking, and no feature behind a payment.
+- **One memory.** Plans, photos, mail and receipts are records in one place, connected with each other and searchable together.
+- **Many apps.** Each does one thing well and starts with what the others already know. The first is Trip. A new one takes one command to begin.
+- **Any AI.** Connect Claude or ChatGPT, or use a model of your own. It sees only what you allow, and none is on until you say so.
+- **Your server.** It runs where you like and can move. Apps also work offline, and you can take a full copy at any time.
+- **Your people.** Share one trip with a link, and nothing else.
 
-## Where it runs
+There is no subscription, no tracking and no feature behind a payment.
 
-| Your server is                   | Records and files are in | Status          |
-| -------------------------------- | ------------------------ | --------------- |
-| Your computer, Mac or Linux      | SQLite and a folder      | **Works today** |
-| A NAS or any machine with Docker | SQLite and a volume      | **Works today** |
-| Cloudflare                       | D1 and R2                | **Works today** |
-| AWS                              |                          | Planned         |
-| Other clouds                     |                          | Planned         |
+## Today and next
 
-Files can also be in Amazon S3, wherever the server runs. You can [move](https://tupa.one/docs/backup#move) from one place to another later.
+Tupa is young, and the foundation comes first.
 
-Tupa is young, so here is the rest of it as it stands:
-
-- **Apps:** Trip works on the web and on iPhone, where you build it from the source for now. Mail, photos and money are planned, and so are Android apps.
-- **AI:** Claude, ChatGPT and other MCP clients can connect. The assistant inside the web apps uses Anthropic, OpenAI or DeepSeek with your own key, or a model on your own computer.
+|             | Works today                                                                                                              | Planned                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| **Server**  | Your computer (Mac or Linux)<br>A NAS or any machine with Docker<br>Cloudflare                                           | AWS<br>Other clouds                         |
+| **Apps**    | Trip, for travel<br>Your data, to see and manage everything                                                              | Photos, mail, money, calendar and many more |
+| **Devices** | Any browser<br>iPhone, built from the source                                                                             | iPhone from the App Store<br>Android        |
+| **AI**      | Claude, ChatGPT and other MCP clients<br>An assistant in the web apps, with Anthropic, OpenAI, DeepSeek or a local model | The assistant on iPhone                     |
 
 ## Build on it
 
