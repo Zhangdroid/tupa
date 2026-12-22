@@ -22,6 +22,7 @@
     "./settings": "./src/settings/index.tsx",
     "./styles.css": "./src/styles.css",
     "./time": "./src/time/index.ts",
+    "./voice": "./src/voice/index.tsx",
     "./world": "./src/world/index.tsx"
   },
   "dependencies": {

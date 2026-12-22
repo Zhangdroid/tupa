@@ -1595,6 +1595,43 @@ summary.day-head::-webkit-details-marker {
 .owed.t-card {
   gap: 14px;
 }
+.settle-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0 -8px -8px;
+  padding: 0 8px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+.settle-in > svg:last-child {
+  width: 18px;
+  margin-left: auto;
+  color: var(--t-muted);
+}
+.need-rate {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.rate {
+  display: grid;
+}
+.converter {
+  display: grid;
+  gap: 14px;
+}
+.converted {
+  min-height: 34px;
+  font-size: 17px;
+  color: var(--t-muted);
+}
+.converted b {
+  font-size: 24px;
+  color: var(--t-ink);
+}
 .owed-row {
   display: flex;
   /* A long amount sends the button to the next line. */
@@ -1810,6 +1847,22 @@ summary.day-head::-webkit-details-marker {
   width: 44px;
   height: 44px;
   font-size: 18px;
+}
+.people-face {
+  border-radius: 50%;
+  transition: scale 0.2s var(--t-ease-out);
+}
+.people-face:active {
+  scale: 0.92;
+}
+.people > .people-look {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 2px 0 10px;
+}
+.people-look > :first-child {
+  width: 100%;
 }
 .people .quiet {
   margin-right: 0;
@@ -2061,4 +2114,71 @@ summary.day-head::-webkit-details-marker {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* Adding by one line. */
+.say {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+.say > .t-field {
+  flex: 1;
+}
+.say [aria-pressed='true'] svg {
+  animation: listening 1.4s ease-in-out infinite;
+}
+@keyframes listening {
+  50% {
+    transform: scale(1.18);
+  }
+}
+.say-voice {
+  min-height: 20px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.understood {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 24px;
+  background: var(--t-surface-soft);
+  text-align: left;
+}
+.understood-kind {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--t-surface);
+}
+.understood > svg {
+  width: 18px;
+  color: var(--t-muted);
+}
+.understood strong {
+  display: block;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.understood [data-unnamed] {
+  color: var(--t-muted);
+}
+.understood-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .say [aria-pressed='true'] svg {
+    animation: none;
+  }
 }

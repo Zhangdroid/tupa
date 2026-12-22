@@ -149,7 +149,11 @@
     "settled": "All settled",
     "settle": "Mark as paid",
     "settledNow": "Payment recorded",
-    "otherCurrency": "Plus {amounts}"
+    "otherCurrency": "Plus {amounts}",
+    "settleIn": "Settling in {currency}",
+    "settleOwn": "Settling in each currency",
+    "needRate": "The rate for {currencies} is missing, so amounts stay in their own currency.",
+    "converted": "Converted at the rate of each day"
   },
   "form": {
     "newTrip": "New trip",
@@ -228,7 +232,13 @@
     "noPhotos": "No photos found",
     "firstPlace": "Make first stop",
     "placeMenu": "Options for {name}",
-    "drawingOf": "Drawing, {scene}"
+    "drawingOf": "Drawing, {scene}",
+    "price": "Price",
+    "carrier": "Airline or railway",
+    "carrierExample": "Japan Airlines",
+    "room": "Room",
+    "provider": "Booked with",
+    "providerExample": "Booking.com"
   },
   "error": {
     "tripTitle": "Give this trip a name",
@@ -321,7 +331,8 @@
     "more": "More",
     "whichMap": "Which map?",
     "isIdea": "Moved to ideas",
-    "moved": "Moved to {day}"
+    "moved": "Moved to {day}",
+    "addPrice": "Add to expenses"
   },
   "example": {
     "activity": "Fushimi Inari at dawn",
@@ -334,6 +345,40 @@
   "people": {
     "expenses": "{count, plural, =0 {No expenses yet} one {In # expense} other {In # expenses}}",
     "name": "Name",
-    "kept": "Has expenses, so can’t be removed."
+    "kept": "Has expenses, so can’t be removed.",
+    "face": "Choose a face for {name}"
+  },
+  "settle": {
+    "title": "Settle up",
+    "original": "Each currency",
+    "one": "One currency",
+    "originalHint": "Yen debts are paid in yen, euro debts in euros.",
+    "oneHint": "Each expense counts at the rate of its day.",
+    "in": "Settle in",
+    "rate": "1 {from} in {to}",
+    "typed": "Your rate, for every day",
+    "found": "The bank rate of the last expense. Type to use your own",
+    "missing": "No rate found. Type one here",
+    "wrong": "Enter a number, such as 0.0062",
+    "convert": "What is that at home?",
+    "amount": "Amount",
+    "from": "From",
+    "to": "To",
+    "noRate": "No rate found for these two right now."
+  },
+  "say": {
+    "title": "Say it in one line",
+    "label": "What’s the plan?",
+    "examples": "Dinner with Mia tomorrow at 7|Museum visit at 10 AM|Taxi to the hotel, $25|UA 837 to Tokyo on June 12|Hotel in Kyoto for three nights",
+    "change": "Change the details",
+    "nights": "{nights, plural, one {# night} other {# nights}}",
+    "with": "with {names}",
+    "paidBy": "{name} paid",
+    "idea": "No day yet",
+    "unnamed": "What is it?",
+    "listen": "Speak",
+    "stop": "Stop listening",
+    "listening": "Listening. It stays on this device.",
+    "unheard": "Nothing was heard. Please try again, or type it."
   }
 }

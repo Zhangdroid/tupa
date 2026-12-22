@@ -2,7 +2,7 @@ import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import type { Reply, Request } from './leader.worker';
 import { emptySnapshot, type RecordStore, type Snapshot } from './types';
 
-type Call = 'createZone' | 'write' | 'sync';
+type Call = 'createZone' | 'write' | 'file' | 'sync';
 
 /**
  * Records kept in this browser's private file system. Several tabs can be open: one of them holds
@@ -75,6 +75,7 @@ export function browserStore(options: {
     getSnapshot: () => snapshot,
     createZone: (...args) => call('createZone', ...args),
     write: (...args) => call('write', ...args),
+    file: (...args) => call('file', ...args),
     sync: () => call('sync'),
     async close() {
       removeEventListener('online', poke);

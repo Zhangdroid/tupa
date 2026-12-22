@@ -13,6 +13,7 @@ export const worldCapabilities = z.object({
   weather: z.boolean(),
   /** Older servers do not know it. */
   landmarks: z.boolean().default(false),
+  rates: z.boolean().default(false),
 });
 
 /**
@@ -113,6 +114,22 @@ export const worldLandmark = z.object({
 /** Nothing when no sight nearby has exactly this name. */
 export const worldLandmarks = z.object({ item: worldLandmark.nullable() });
 
+const currency = z.string().regex(/^[A-Z]{3}$/);
+/** Exchange rates of one currency against another on some days. */
+export const worldRateQuery = z
+  .object({ from: currency, to: currency, start: z.iso.date(), end: z.iso.date() })
+  .refine(({ from, to, start, end }) => from !== to && start <= end)
+  // Two years, so that one question stays small.
+  .refine(({ start, end }) => Date.parse(end) - Date.parse(start) <= 731 * 86_400_000);
+export const worldRates = z.object({
+  /** How much one unit of `from` is in `to`. In order, without days on which banks set none. */
+  days: z.array(z.object({ day: z.iso.date(), rate: z.number().positive() })),
+  source: name,
+  sourceUrl: web,
+});
+
+export type WorldRateQuery = z.infer<typeof worldRateQuery>;
+export type WorldRates = z.infer<typeof worldRates>;
 export type WorldCapabilities = z.infer<typeof worldCapabilities>;
 export type WorldPhoto = z.infer<typeof worldPhoto>;
 export type WorldPlace = z.infer<typeof worldPlace>;

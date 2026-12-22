@@ -16,7 +16,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { useFormats } from '../app/format';
-import { readTrip } from '../core/model';
+import { useTripPhoto } from '../app/photo';
+import { faceOf, readTrip } from '../core/model';
 import { useForms } from '../forms/sheets';
 import { Ideas } from '../ideas/ideas';
 import { List } from '../list/list';
@@ -54,7 +55,7 @@ export function Trip() {
 
   useOpenRecord(trip && { type: 'tupa.trip', id: trip.record.id, title: trip.title });
 
-  const photo = trip?.record.payload.photo;
+  const photo = useTripPhoto(trip?.record);
   const onPhoto = usePhotoPage(photo);
 
   // In two columns only the right one changes. The trip itself stays on the left.
@@ -115,7 +116,7 @@ export function Trip() {
 
   const plan = view === 'plan';
   const back = () => void (plan ? navigate({ to: '/' }) : turn('plan'));
-  const names = trip.people.map((person) => person.payload.name);
+  const people = trip.people.map(faceOf);
   const main = plan || beside;
   /** Whom to thank, at the very end. */
   const foot = (
@@ -147,8 +148,8 @@ export function Trip() {
           aria-label={t('form.people')}
           onClick={() => open({ kind: 'people', tripId: trip.record.id })}
         >
-          {names.length > 1 ? (
-            <Faces names={names} label={t('trip.people', { count: names.length })} />
+          {people.length > 1 ? (
+            <Faces people={people} label={t('trip.people', { count: people.length })} />
           ) : (
             <span className="round">
               <Icon name="person-add" />
@@ -217,6 +218,7 @@ export function Trip() {
               trip={trip}
               onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
               onAdd={() => open({ kind: 'expense', trip })}
+              onSettleIn={() => open({ kind: 'settle', tripId })}
             />
           )}
           {view === 'list' && (

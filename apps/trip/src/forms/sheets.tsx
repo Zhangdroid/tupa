@@ -3,9 +3,12 @@ import { SettingsSheet } from '@tupa/app-web/settings';
 import { WorldCredits } from '@tupa/app-web/world';
 import { useSnapshot } from '@tupa/app-web/records';
 import { readTrip } from '../core/model';
+import type { ExpenseDraft, StopDraft } from '../core/sentence';
 import type { IdeaRecord, PurchaseRecord, Stop, StopRecord, TripView } from '../core/model';
+import { SettleSheet } from '../money/settle-sheet';
 import { ExpenseForm } from './expense-form';
 import { PeopleSheet } from './people-sheet';
+import { SaySheet } from './say-sheet';
 import { StopForm } from './stop-form';
 import { StopSheet } from './stop-sheet';
 import { TripForm } from './trip-form';
@@ -13,7 +16,8 @@ import { TripForm } from './trip-form';
 export type FormRequest =
   | { kind: 'settings' }
   | { kind: 'trip'; trip?: TripView }
-  | { kind: 'people'; tripId: string }
+  | { kind: 'say'; trip: TripView; day?: string | undefined }
+  | { kind: 'people' | 'settle'; tripId: string }
   | {
       kind: 'stop';
       trip: TripView;
@@ -21,9 +25,16 @@ export type FormRequest =
       time?: string;
       stop?: StopRecord;
       idea?: IdeaRecord;
+      draft?: StopDraft;
     }
   | { kind: 'view'; trip: TripView; view: Stop }
-  | { kind: 'expense'; trip: TripView; purchase?: PurchaseRecord; about?: Stop };
+  | {
+      kind: 'expense';
+      trip: TripView;
+      purchase?: PurchaseRecord;
+      about?: Stop;
+      draft?: ExpenseDraft;
+    };
 
 const Context = createContext<(request: FormRequest) => void>(() => {});
 export const useForms = () => use(Context);
@@ -39,8 +50,8 @@ export function FormsProvider({ children }: { children: ReactNode }) {
   const close = useCallback(() => setCurrent((before) => before && { ...before, open: false }), []);
   // It changes the trip while it is open, so it follows the records.
   const { records } = useSnapshot();
-  const people =
-    current?.request.kind === 'people' ? readTrip(records, current.request.tripId) : undefined;
+  const followed =
+    current && 'tripId' in current.request ? readTrip(records, current.request.tripId) : undefined;
   const sheet = current && { open: current.open, onClose: close };
   return (
     <Context value={show}>
@@ -53,7 +64,15 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       {sheet && current.request.kind === 'trip' && (
         <TripForm key={current.key} {...sheet} {...current.request} />
       )}
-      {sheet && people && <PeopleSheet key={current.key} {...sheet} trip={people} />}
+      {sheet && followed && current.request.kind === 'people' && (
+        <PeopleSheet key={current.key} {...sheet} trip={followed} />
+      )}
+      {sheet && followed && current.request.kind === 'settle' && (
+        <SettleSheet key={current.key} {...sheet} trip={followed} />
+      )}
+      {sheet && current.request.kind === 'say' && (
+        <SaySheet key={current.key} {...sheet} {...current.request} onChange={show} />
+      )}
       {sheet && current.request.kind === 'stop' && (
         <StopForm key={current.key} {...sheet} {...current.request} />
       )}

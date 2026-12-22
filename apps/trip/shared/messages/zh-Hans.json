@@ -149,7 +149,11 @@
     "settled": "都结清了",
     "settle": "已经给了",
     "settledNow": "已记下这笔转账",
-    "otherCurrency": "另有 {amounts}"
+    "otherCurrency": "另有 {amounts}",
+    "settleIn": "用 {currency} 结算",
+    "settleOwn": "每种货币分开结算",
+    "needRate": "还缺 {currencies} 的汇率，先按原货币显示。",
+    "converted": "按每天的汇率换算"
   },
   "form": {
     "newTrip": "新建旅程",
@@ -228,7 +232,13 @@
     "noPhotos": "没有找到照片",
     "firstPlace": "设为第一站",
     "placeMenu": "{name}的选项",
-    "drawingOf": "插画，{scene}"
+    "drawingOf": "插画，{scene}",
+    "price": "价格",
+    "carrier": "航空公司或铁路公司",
+    "carrierExample": "日本航空",
+    "room": "房间",
+    "provider": "在哪里订的",
+    "providerExample": "携程"
   },
   "error": {
     "tripTitle": "给这段旅程起个名字",
@@ -321,7 +331,8 @@
     "more": "更多",
     "whichMap": "用哪个地图？",
     "isIdea": "已放回灵感",
-    "moved": "已移到{day}"
+    "moved": "已移到{day}",
+    "addPrice": "记入花费"
   },
   "example": {
     "activity": "清晨去伏见稻荷",
@@ -334,6 +345,40 @@
   "people": {
     "expenses": "{count, plural, =0 {还没有花费} other {参与了 # 笔花费}}",
     "name": "名字",
-    "kept": "有花费记录，所以不能移除。"
+    "kept": "有花费记录，所以不能移除。",
+    "face": "给{name}选头像"
+  },
+  "settle": {
+    "title": "结算方式",
+    "original": "各算各的",
+    "one": "换成一种货币",
+    "originalHint": "日元的账用日元还，欧元的账用欧元还。",
+    "oneHint": "每笔花费按当天的汇率换算。",
+    "in": "结算货币",
+    "rate": "1 {from} 等于多少 {to}",
+    "typed": "用你填的汇率，每天都一样",
+    "found": "最近一笔花费当天的银行汇率，可以改成你自己的",
+    "missing": "没查到汇率，请在这里填",
+    "wrong": "请填一个数字，比如 0.048",
+    "convert": "换算一下",
+    "amount": "金额",
+    "from": "原货币",
+    "to": "换成",
+    "noRate": "现在查不到这两种货币的汇率。"
+  },
+  "say": {
+    "title": "一句话添加",
+    "label": "想加什么？",
+    "examples": "明晚七点和小米吃寿司|上午十点去博物馆|打车去酒店 85 元|6月12日 UA 837 飞东京|京都酒店住三晚",
+    "change": "修改细节",
+    "nights": "{nights} 晚",
+    "with": "和{names}",
+    "paidBy": "{name} 付的",
+    "idea": "还没定日期",
+    "unnamed": "还差个名字",
+    "listen": "说话",
+    "stop": "停止",
+    "listening": "正在听，声音不会离开这台设备。",
+    "unheard": "没有听清，请再说一次，或者直接打字。"
   }
 }

@@ -63,9 +63,9 @@ A task defines its input and output. An adapter implements one or more tasks. An
 
 The [host compatibility guide](../operate/portability.md) describes the S3 adapter, portable OCR and supported runtime combinations.
 
-## Places, photos and weather
+## Places, photos, weather and exchange rates
 
-`/v1/world` answers what an app wants to know about the world: suggestions while typing a place, photos of it, its weather, and what a sight looks like. [contracts.ts](../../server/world/contracts.ts) describes a source. `GET /v1/world` says which ones this server has, and apps work without any of them. A signed-in account is required. The keys stay on the server, and searches are never logged.
+`/v1/world` answers what an app wants to know about the world: suggestions while typing a place, photos of it, its weather, what a sight looks like, and exchange rates. [contracts.ts](../../server/world/contracts.ts) describes a source. `GET /v1/world` says which ones this server has, and apps work without any of them. A signed-in account is required. The keys stay on the server, and searches are never logged.
 
 | Source  | Set                                                                   | Notes                                                                                                                                                                                        |
 | ------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -74,8 +74,9 @@ The [host compatibility guide](../operate/portability.md) describes the S3 adapt
 | Photos  | `TUPA_UNSPLASH_KEY`                                                   | Pictures load from Unsplash itself, and the photographer is named with links. A new key allows 50 searches an hour                                                                           |
 | Weather | Nothing, or `TUPA_WEATHER=off`                                        | Open-Meteo, free for uses that are not commercial. The server rounds positions to 0.1 degrees before it asks. CC BY 4.0                                                                      |
 | Sights  | Nothing, or `TUPA_LANDMARKS=off`                                      | Wikipedia and Wikimedia Commons. Only when exactly one article within reach has the name of the plan. The server rounds positions to 0.01 degrees. Each picture keeps its author and license |
+| Rates   | Nothing, or `TUPA_RATES=off`                                          | Daily rates of central banks through Frankfurter. Only two currencies and a range of days are sent, never an amount                                                                          |
 
-To use another source, return `world: { photos, places, weather, landmarks }` from an [extension](#install-an-extension). Each one replaces the built-in source of that kind.
+To use another source, return `world: { photos, places, weather, landmarks, rates }` from an [extension](#install-an-extension). Each one replaces the built-in source of that kind.
 
 ## Deployment
 

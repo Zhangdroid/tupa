@@ -2,7 +2,13 @@ import type { CloudRecord } from '@tupa/schemas';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { CloudError, type TupaClient } from '@tupa/sdk';
 import { OfflineReplica, type OfflineSQLite } from '@tupa/sdk/offline';
-import { emptySnapshot, type RecordStore, type Snapshot, type SyncState } from './types';
+import {
+  emptySnapshot,
+  type NewRecord,
+  type RecordStore,
+  type Snapshot,
+  type SyncState,
+} from './types';
 
 export interface ReplicaOptions {
   db: OfflineSQLite;
@@ -54,6 +60,32 @@ export function replicaStore({
     }
     return records;
   };
+  // Files stay on the device once they were seen, so that a photo is there without a connection.
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS tupa_app_files_v1 (zone TEXT NOT NULL, hash TEXT NOT NULL, body BLOB NOT NULL, PRIMARY KEY (zone, hash))',
+  );
+  const keep = (zoneId: string, hash: string, bytes: ArrayBuffer) =>
+    db.run(
+      'INSERT OR IGNORE INTO tupa_app_files_v1(zone,hash,body) VALUES(?,?,?)',
+      zoneId,
+      hash,
+      new Uint8Array(bytes),
+    );
+  /** Writes the record that names the file and keeps the file with it. */
+  const withFile = async (
+    zoneId: string,
+    file: Blob,
+    write: (bytes: ArrayBuffer) => Promise<CloudRecord>,
+  ) => {
+    const bytes = await file.arrayBuffer();
+    const record = await write(bytes);
+    keep(zoneId, record.payload.assetId as string, bytes);
+    return record;
+  };
+  const add = (replica: OfflineReplica, zoneId: string, { type, payload, file }: NewRecord) =>
+    file
+      ? withFile(zoneId, file, (bytes) => replica.createWithAsset(type, payload, bytes))
+      : replica.create(type, payload);
   let mark = '';
   const publish = (sync: SyncState) => {
     if (closed) return;
@@ -154,7 +186,12 @@ export function replicaStore({
         types,
       );
       zones.set(scope.zoneId, replica);
-      for (const { type, payload } of more) replica.create(type, payload);
+      const { file } = header;
+      if (file)
+        await withFile(scope.zoneId, file, (bytes) =>
+          replica.updateWithAsset(record.id, {}, bytes),
+        );
+      for (const one of more) await add(replica, scope.zoneId, one);
       saved();
       return { zoneId: scope.zoneId, id: record.id };
     },
@@ -164,15 +201,36 @@ export function replicaStore({
       const created: string[] = [];
       try {
         for (const write of writes) {
-          if (write.kind === 'create') created.push(replica.create(write.type, write.payload).id);
-          else if (write.kind === 'update') replica.update(write.id, write.patch, write.unset);
-          else if (write.kind === 'remove') replica.delete(write.id);
+          if (write.kind === 'create') created.push((await add(replica, zoneId, write)).id);
+          else if (write.kind === 'update') {
+            const { id, patch, unset, file } = write;
+            if (file)
+              await withFile(zoneId, file, (bytes) =>
+                replica.updateWithAsset(id, patch, bytes, unset),
+              );
+            else replica.update(id, patch, unset);
+          } else if (write.kind === 'remove') replica.delete(write.id);
           else replica.restore(write.id);
         }
       } finally {
         saved();
       }
       return created;
+    },
+    async file(zoneId, assetId) {
+      const [kept] = db.all(
+        'SELECT body FROM tupa_app_files_v1 WHERE zone=? AND hash=?',
+        zoneId,
+        assetId,
+      );
+      if (kept) return new Blob([new Uint8Array(kept.body as Uint8Array)]);
+      try {
+        const bytes = await client.zoneReader(zoneId).download(assetId);
+        keep(zoneId, assetId, bytes);
+        return new Blob([bytes]);
+      } catch {
+        return undefined;
+      }
     },
     sync,
     async close() {

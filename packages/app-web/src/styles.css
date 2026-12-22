@@ -121,6 +121,24 @@
   opacity: 1;
   scale: 1;
 }
+/* The way to an own picture. Its icon is a sign, not a check mark. */
+.a-photos .a-photo-own {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+.a-photos .a-photo-own svg {
+  position: static;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  opacity: 1;
+  scale: 1;
+}
 .a-photos .a-credit {
   margin-top: 8px;
 }

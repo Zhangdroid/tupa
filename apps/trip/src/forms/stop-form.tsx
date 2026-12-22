@@ -10,15 +10,19 @@ import {
   toast,
   useField,
 } from '@tupa/controls';
+import { homeCurrency } from '@tupa/account/preferences';
 import { Choices, FieldPair, FormSheet } from '@tupa/app-web/form';
 import { useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { usePlaces } from '@tupa/app-web/world';
 import type { ItineraryDetails } from '@tupa/schemas/trip';
 import { useState } from 'react';
+import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
 import { saveStop } from '../core/actions';
+import { amountText, parseAmount } from '../core/money';
+import type { StopDraft } from '../core/sentence';
 import { kindOf, stopKinds, type IdeaRecord, type StopRecord, type TripView } from '../core/model';
 import { addDays, daysBetween, localClock } from '../core/time';
 
@@ -34,6 +38,7 @@ export function StopForm({
   time: free = '',
   stop,
   idea,
+  draft,
 }: {
   open: boolean;
   onClose: () => void;
@@ -43,6 +48,8 @@ export function StopForm({
   time?: string;
   stop?: StopRecord;
   idea?: IdeaRecord;
+  /** What was understood from a sentence. */
+  draft?: StopDraft;
 }) {
   const t = useTranslations();
   const region = useRegion();
@@ -53,19 +60,23 @@ export function StopForm({
   const placed =
     stop && trip.days.flatMap(({ stops }) => stops).find((s) => s.record.id === stop.id);
 
-  const what = useField(before?.title ?? idea?.payload.name ?? '', (value) =>
+  const what = useField(before?.title ?? idea?.payload.name ?? draft?.title ?? '', (value) =>
     value.trim() ? null : t('error.what'),
   );
-  const [kind, setKind] = useState(kindOf(known?.kind ?? idea?.payload.kind));
+  const [kind, setKind] = useState(kindOf(known?.kind ?? idea?.payload.kind ?? draft?.kind));
   const [day, setDay] = useState(placed?.day ?? suggested ?? '');
-  const [time, setTime] = useState(stop && !before?.anytime ? clockOf(stop, 'start') : free);
-  const [endTime, setEndTime] = useState(stop?.payload.end ? clockOf(stop, 'end') : '');
+  const [time, setTime] = useState(
+    stop && !before?.anytime ? clockOf(stop, 'start') : (draft?.time ?? free),
+  );
+  const [endTime, setEndTime] = useState(
+    stop?.payload.end ? clockOf(stop, 'end') : (draft?.endTime ?? ''),
+  );
   const [nights, setNights] = useState(
-    placed?.endDay ? Math.max(1, daysBetween(placed.day, placed.endDay)) : 1,
+    placed?.endDay ? Math.max(1, daysBetween(placed.day, placed.endDay)) : (draft?.nights ?? 1),
   );
   // Typing another place forgets where the last one was.
   const [spot, setSpot] = useState<Spot>({
-    place: known?.place ?? '',
+    place: known?.place ?? draft?.place ?? '',
     ...(known?.address && { address: known.address }),
     ...(known?.latitude !== undefined && { latitude: known.latitude }),
     ...(known?.longitude !== undefined && { longitude: known.longitude }),
@@ -75,17 +86,39 @@ export function StopForm({
   const found = usePlaces(looking ? (spot.place ?? '') : '', near);
   const [notes, setNotes] = useState(known?.notes ?? idea?.payload.notes ?? '');
 
-  const [status, setStatus] = useState(known?.status ?? 'planned');
+  const [status, setStatus] = useState(known?.status ?? draft?.status ?? 'planned');
   const [confirmation, setConfirmation] = useState(known?.confirmation ?? '');
   const link = useField(known?.link ?? '', (value) =>
     !value.trim() || URL.canParse(webAddress(value)) ? null : t('error.link'),
   );
-  const [number, setNumber] = useState(known?.number ?? '');
+  const [number, setNumber] = useState(known?.number ?? draft?.number ?? '');
+  const [carrier, setCarrier] = useState(known?.carrier ?? '');
+  const [provider, setProvider] = useState(known?.provider ?? '');
+  const [room, setRoom] = useState(known?.room ?? '');
+  const [currency, setCurrency] = useState(
+    known?.price?.currency ?? draft?.price?.currency ?? trip.details.currency ?? homeCurrency(),
+  );
+  const paid = known?.price ?? draft?.price;
+  const price = useField(paid ? amountText(paid.minor, paid.currency) : '', (value) =>
+    !value.trim() || parseAmount(value, currency) ? null : t('error.amount', { example: '1280' }),
+  );
+  const currencies = useCurrencies([currency, trip.details.currency, homeCurrency()]);
   const [seat, setSeat] = useState(known?.seat ?? '');
   const everyone = trip.people.map((person) => person.id);
-  const [people, setPeople] = useState<string[]>(known?.people ?? everyone);
+  const [people, setPeople] = useState<string[]>(known?.people ?? draft?.people ?? everyone);
   const [more, setMore] = useState(
-    Boolean(known?.confirmation || known?.link || known?.people || known?.status),
+    [
+      known?.confirmation,
+      known?.link,
+      known?.people,
+      known?.status,
+      known?.carrier,
+      known?.provider,
+      known?.room,
+      paid,
+      draft?.people,
+      draft?.status,
+    ].some(Boolean),
   );
 
   const days = trip.days.map((item) => item.day);
@@ -107,10 +140,12 @@ export function StopForm({
     : [];
 
   const save = async () => {
-    if (!link.check()) {
+    // Both are checked, so that both say what is wrong.
+    if ([link.check(), price.check()].includes(false)) {
       setMore(true);
       return false;
     }
+    const minor = parseAmount(price.value, currency);
     if (!what.check()) return false;
     // A plan that lasts longer than a day keeps its length. A shorter one ends on the next time the
     // clock shows its end, which `saveStop` works out.
@@ -136,6 +171,10 @@ export function StopForm({
           link: link.value.trim() ? webAddress(link.value) : undefined,
           number: journey ? number.trim() : undefined,
           seat: journey ? seat.trim() : undefined,
+          carrier: journey ? carrier.trim() : undefined,
+          provider: provider.trim(),
+          room: stay ? room.trim() : undefined,
+          price: minor ? { minor, currency } : undefined,
           people: people.length && people.length < everyone.length ? people : undefined,
         },
       },
@@ -299,6 +338,47 @@ export function StopForm({
               ))}
             </Choices>
           )}
+          <div className="amount">
+            <TextField
+              label={t('form.price')}
+              inputMode="decimal"
+              autoComplete="off"
+              {...price.props}
+            />
+            <SelectField
+              label={t('form.money')}
+              value={currency}
+              onValueChange={setCurrency}
+              items={currencies}
+            />
+          </div>
+          {journey && (
+            <TextField
+              label={t('form.carrier')}
+              example={t('form.carrierExample')}
+              autoComplete="off"
+              maxLength={120}
+              value={carrier}
+              onChange={(event) => setCarrier(event.target.value)}
+            />
+          )}
+          {stay && (
+            <TextField
+              label={t('form.room')}
+              autoComplete="off"
+              maxLength={120}
+              value={room}
+              onChange={(event) => setRoom(event.target.value)}
+            />
+          )}
+          <TextField
+            label={t('form.provider')}
+            example={t('form.providerExample')}
+            autoComplete="off"
+            maxLength={120}
+            value={provider}
+            onChange={(event) => setProvider(event.target.value)}
+          />
           <TextField
             label={t('form.confirmation')}
             icon="ticket"

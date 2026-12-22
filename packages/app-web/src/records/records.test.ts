@@ -38,6 +38,27 @@ describe.each([
   ['memory', async () => memoryStore()],
   ['replica', async () => (await replica()).device()],
 ])('%s store', (_name, open) => {
+  it('keeps the file that a record names', async () => {
+    const store = await open();
+    const { zoneId, id } = await store.createZone('Trip', { ...header, file: new Blob(['sea']) });
+    const nameOf = (one: string) =>
+      store.getSnapshot().records.find((r) => r.id === one)?.payload.assetId as string;
+    expect(await (await store.file(zoneId, nameOf(id)))?.text()).toBe('sea');
+    const [person] = await store.write(zoneId, [
+      { kind: 'update', id, patch: {}, file: new Blob(['snow']) },
+      {
+        kind: 'create',
+        type: 'tupa.participant',
+        payload: { name: 'Lin' },
+        file: new Blob(['me']),
+      },
+    ]);
+    expect(await (await store.file(zoneId, nameOf(id)))?.text()).toBe('snow');
+    expect(await (await store.file(zoneId, nameOf(person!)))?.text()).toBe('me');
+    expect(await store.file(zoneId, '0'.repeat(64))).toBeUndefined();
+    await store.close();
+  });
+
   it('creates, edits, deletes and restores', async () => {
     const store = await open();
     let changes = 0;
@@ -159,4 +180,22 @@ it('keeps one zone for quick edits, and the oldest one of two devices', async ()
   await store.createZone('Books', { type: 'app.books.list', payload: {} });
   await store.createZone('Films', { type: 'app.films.list', payload: {} });
   expect(await homeZone(store, 'app.books.list')).toBe(first);
+});
+
+it('brings a file to another device, also when it was added without a connection', async () => {
+  const { device, connect } = await replica();
+  connect(false);
+  const [first, second] = [device(), device()];
+  const { zoneId, id } = await first.createZone('Trip', { ...header, file: new Blob(['sea']) });
+  await first.sync();
+  expect(first.getSnapshot().pending).toBeGreaterThan(0);
+  connect(true);
+  await first.sync();
+  expect(first.getSnapshot()).toMatchObject({ pending: 0, sync: 'synced' });
+  await second.sync();
+  const { assetId } = second.getSnapshot().records.find((r) => r.id === id)!.payload;
+  expect(await (await second.file(zoneId, assetId as string))?.text()).toBe('sea');
+  // Seen once, it stays.
+  connect(false);
+  expect(await (await second.file(zoneId, assetId as string))?.text()).toBe('sea');
 });

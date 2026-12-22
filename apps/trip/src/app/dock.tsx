@@ -30,6 +30,7 @@ export function AppDock() {
     inside ?? (under?.phase.kind === 'now' ? readTrip(records, under.record.id) : undefined);
   const quick: AddItem[] = trip
     ? [
+        { id: 'say', label: t('say.title'), icon: 'chat' },
         { id: 'stop', label: t('nav.stop'), icon: 'pin' },
         { id: 'expense', label: t('nav.expense'), icon: 'receipt' },
         { id: 'idea', label: t('nav.idea'), icon: 'idea' },
@@ -40,12 +41,13 @@ export function AppDock() {
     title: trip ? t('nav.addTo', { title: trip.title }) : t('nav.add'),
     items: inside
       ? quick
-      : [...quick.slice(0, 2), { id: 'trip', label: t('nav.trip'), icon: 'plane' as const }],
+      : [...quick.slice(0, 3), { id: 'trip', label: t('nav.trip'), icon: 'plane' as const }],
     onSelect(id: string) {
       if (id === 'trip') open({ kind: 'trip' });
       if (!trip) return;
       const params = { tripId: trip.record.id };
       const day = inside ? dayInView(inside) : openingDay(trip);
+      if (id === 'say') open({ kind: 'say', trip, day });
       if (id === 'stop') open({ kind: 'stop', trip, day });
       if (id === 'idea') open({ kind: 'stop', trip });
       if (id === 'expense') open({ kind: 'expense', trip });

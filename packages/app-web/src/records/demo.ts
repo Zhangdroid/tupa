@@ -1,5 +1,5 @@
 import { validate, type CloudRecord } from '@tupa/schemas';
-import { memoryStore } from './memory';
+import { memoryStore, type FileShelf } from './memory';
 import type { RecordStore } from './types';
 
 interface Saved {
@@ -8,6 +8,20 @@ interface Saved {
   made: string;
   /** Whether the visitor changed anything. */
   changed: boolean;
+}
+
+/** Photos a visitor adds, in the cache of this browser. */
+function browserFiles(name: string): FileShelf | undefined {
+  if (!globalThis.caches) return;
+  const at = (hash: string) => `/${name}/${hash}`;
+  return {
+    async get(hash) {
+      return (await (await caches.open(name)).match(at(hash)))?.blob();
+    },
+    async put(hash, file) {
+      await (await caches.open(name)).put(at(hash), new Response(file));
+    },
+  };
 }
 
 /**
@@ -60,12 +74,13 @@ export async function demoStore({
     save(records, false);
   }
 
+  const files = browserFiles(name);
   const listeners = new Set<() => void>();
   const tell = () => {
     for (const listener of listeners) listener();
   };
   const open = (records: readonly CloudRecord[]) => {
-    const store = memoryStore(records);
+    const store = memoryStore(records, files);
     store.subscribe(() => {
       save(store.getSnapshot().records, true);
       tell();
@@ -90,6 +105,7 @@ export async function demoStore({
     getSnapshot: () => store.getSnapshot(),
     createZone: (...args) => store.createZone(...args),
     write: (...args) => store.write(...args),
+    file: (...args) => store.file(...args),
     async sync() {},
     async close() {
       globalThis.removeEventListener?.('storage', follow);
