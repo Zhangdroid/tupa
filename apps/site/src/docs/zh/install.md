@@ -7,13 +7,9 @@ about: 装在电脑、NAS 或 Cloudflare 上
 
 ## 选一个地方 {#where}
 
-| 地方             | 适合                                  | 谁能连上                         |
-| ---------------- | ------------------------------------- | -------------------------------- |
-| 自己的电脑       | 先试一试，或者一台一直开着的 Mac mini | 只有这台电脑，除非你另外设置     |
-| NAS 或家用服务器 | 长期使用，机器是你自己的              | 只有这台机器，除非你另外设置     |
-| Cloudflare       | 不想管机器，在外面也想用手机连        | 登录页谁都能打开，但只有你能登录 |
+![Tupa 可以装在自己的电脑、家里的 NAS 或 Cloudflare 上](draw:places)
 
-以后可以搬家。想在手机上用，或者想连接 Claude 和 ChatGPT，服务器需要一个 HTTPS 地址。Cloudflare 自带地址，另外两种请看[从外面连接](#outside)。
+以后可以搬家。三个地方运行的都是同一个 Tupa。
 
 ## 让 AI 来安装 {#ai}
 
@@ -23,9 +19,25 @@ about: 装在电脑、NAS 或 Cloudflare 上
 帮我安装 Tupa，按 https://tupa.one/setup.md 的说明来做
 ```
 
-它会问你 Tupa 住在哪里，先给你看计划，等你同意再动手。最后你会拿到一个链接，用来创建账号。
+接下来大概是这样：
 
-密码和密钥不要发在聊天里，第一个账号也请自己创建。
+![一段对话：助手问 Tupa 住在哪里，给出计划，等你同意，最后交给你一个链接](draw:talk)
+
+密码和密钥不要发在聊天里。
+
+## 创建第一个账号 {#account}
+
+![新服务器的第一个页面，填名字和邮箱](beside:setup)
+
+打开链接，[创建你的账号](docs:first-steps)。谁先打开，谁就是服务器的主人，所以不要发给别人。链接十分钟内有效。
+
+自己动手安装的话，另开一个终端，在同一个文件夹里生成链接：
+
+```sh
+node scripts/setup.mjs --link
+```
+
+用 Docker 时加上 `--nas`，用 Cloudflare 时加上 `--worker`。NAS 没有接屏幕的话，请看[这份指南](repo:docs/operate/setup.md#nas-or-docker)。
 
 ## 装在电脑上 {#computer}
 
@@ -38,7 +50,10 @@ cd tupa
 node scripts/start.mjs local --apply
 ```
 
-不要关掉这个终端窗口。Tupa 会在 `http://localhost:8787` 运行，按 Ctrl+C 停止，再运行最后一条命令就能重新启动。记录和文件都在 `.tupa-cloud` 文件夹里。
+不要关掉这个终端窗口，然后打开 `http://localhost:8787`。
+
+- **停止**：按 Ctrl+C。再运行最后一条命令就能重新启动。
+- **你的数据**：都在 `.tupa-cloud` 文件夹里。
 
 ## 装在 NAS 或家用服务器上 {#nas}
 
@@ -48,7 +63,9 @@ node scripts/start.mjs local --apply
 docker compose up -d --build --wait
 ```
 
-机器重启后，它会自己启动。记录和文件都在 Docker 卷 `cloud-data` 里。`docker compose down` 会停止 Tupa，数据还在。千万不要加 `-v`，那会把数据一起删掉。
+- **停止**：运行 `docker compose down`。千万不要加 `-v`，那会删掉你的数据。
+- **机器重启后**，它会自己启动。
+- **你的数据**：都在 Docker 卷 `cloud-data` 里。
 
 ## 装在 Cloudflare 上 {#cloudflare}
 
@@ -67,24 +84,15 @@ TUPA_CONNECT_PAGE=https://tupa.YOURS.workers.dev/connect node scripts/start.mjs 
 
 装好以后，请私下保存一份 `server/.wrangler/install-secrets.json`。没有它，搬家或修复之后就没人能用密码登录了。
 
-## 创建第一个账号 {#account}
-
-另开一个终端，在同一个文件夹里生成设置链接：
-
-```sh
-node scripts/setup.mjs --link
-```
-
-用 Docker 时加上 `--nas`，用 Cloudflare 时加上 `--worker`。打开链接，[创建你的账号](docs:first-steps)。链接十分钟内有效，谁先打开谁就能成为服务器的主人，所以不要发给别人。
-
-如果 NAS 没有接屏幕，请看[没有屏幕的 NAS](repo:docs/operate/setup.md#nas-or-docker)。
-
 ## 从外面连接 {#outside}
 
-家里的服务器只接受本机的连接。不要在路由器上开放端口，下面两种方法更安全：
+家里的服务器只接受本机的连接。想在手机上用，或者连接 Claude 和 ChatGPT，它需要一个 HTTPS 地址。
+
+![手机通过 Tailscale 连到家里的服务器。Claude 和 ChatGPT 需要公开的地址，比如 Cloudflare 的](draw:outside)
 
 - **只给自己的设备用**：[Tailscale](https://tailscale.com) 会给服务器一个私有的 HTTPS 地址，命令写在 [NAS 指南](repo:docs/operate/cloud-nas.md)里。
 - **给 Claude 和 ChatGPT 用**：地址必须是公开的，因为它们从自己的服务器连过来。用 Cloudflare 最简单。
+- **不要**在路由器上开放端口。
 
 把新地址写进服务器上的 `.env` 文件，格式是 `TUPA_ORIGIN=https://…`，然后重启 Tupa。如果装在电脑上，以后请用 `pnpm cloud:dev` 启动。
 

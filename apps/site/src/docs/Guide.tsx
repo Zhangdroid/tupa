@@ -1,4 +1,4 @@
-import { AsyncButton, Card, Icon } from '@tupa/controls';
+import { AsyncButton, Card, Ground, Icon, type IconName } from '@tupa/controls';
 import { type MouseEvent, useRef } from 'react';
 import {
   CONNECTOR,
@@ -12,9 +12,11 @@ import {
 import { COPY, type Lang } from '../content';
 import { Lines, Words } from '../sections/Lines';
 import { ChatGPT, Claude } from '../sections/Logos';
-import type { Doc, DocPart } from './markdown';
+import { Drawing } from './drawings';
+import type { Doc, DocPart, DocPiece } from './markdown';
 import { DOC_NAMES, type DocName, GROUPS } from './names';
 import { docOf } from './pages';
+import { Shot } from './Shot';
 
 const WORDS = {
   en: {
@@ -36,6 +38,21 @@ const WORDS = {
 /** Other companies show their own logo next to the steps for their product. */
 const LOGOS: Record<string, typeof Claude> = { claude: Claude, chatgpt: ChatGPT };
 
+const ICONS: Record<Exclude<DocName, 'index'>, IconName> = {
+  install: 'computer',
+  'first-steps': 'key',
+  trip: 'suitcase',
+  data: 'arch',
+  sharing: 'letter',
+  ai: 'assistant',
+  assistant: 'talk',
+  'trip-connector': 'share',
+  backup: 'nas',
+  problems: 'clock',
+  build: 'idea',
+  developers: 'server',
+};
+
 const target = (kind: string, to: string) => {
   const [name = '', part] = to.split('#');
   const hash = part ? `#${part}` : '';
@@ -56,11 +73,13 @@ const linked = (html: string) =>
 const needsSource = ({ parts }: Doc) =>
   parts.some(({ body }) =>
     body.some((piece) =>
-      'html' in piece ? piece.html.includes('"repo:') : piece.code.includes('git clone'),
+      'html' in piece
+        ? piece.html.includes('"repo:')
+        : 'code' in piece && piece.code.includes('git clone'),
     ),
   );
 
-/** Something to paste somewhere else. */
+/** Something to paste somewhere else. A word such as --plan is broken only if it is very long. */
 const Copyable = ({ of, label, lang }: { of: string; label?: string; lang: Lang }) => {
   const { copy, copied } = COPY[lang].start;
   const code = useRef<HTMLElement>(null);
@@ -69,7 +88,11 @@ const Copyable = ({ of, label, lang }: { of: string; label?: string; lang: Lang 
       <div>
         {label && <p className="t-small">{label}</p>}
         <pre tabIndex={0}>
-          <code ref={code}>{of}</code>
+          <code ref={code}>
+            {of
+              .split(/(\s+)/)
+              .map((word, i) => (/^\S{1,31}$/.test(word) ? <span key={i}>{word}</span> : word))}
+          </code>
         </pre>
       </div>
       <AsyncButton
@@ -84,20 +107,50 @@ const Copyable = ({ of, label, lang }: { of: string; label?: string; lang: Lang 
   );
 };
 
-const Part = ({ of: { id, title, body }, lang }: { of: DocPart; lang: Lang }) => {
-  const Logo = LOGOS[id];
+const Html = ({ of }: { of: string }) => (
+  <div className="prose" dangerouslySetInnerHTML={{ __html: linked(of) }} />
+);
+
+const Piece = ({ of, lang }: { of: DocPiece; lang: Lang }) => {
+  if ('code' in of) return <Copyable of={of.code} lang={lang} />;
+  if ('shot' in of) return <Shot {...of.shot} lang={lang} />;
+  if ('draw' in of) return <Drawing {...of.draw} lang={lang} />;
+  if ('html' in of) return <Html of={of.html} />;
+  const List = of.ordered ? 'ol' : 'ul';
   return (
-    <section id={id}>
+    <List className="steps">
+      {of.steps.map(({ html, ...picture }) => (
+        <li key={picture.name}>
+          <Shot {...picture} lang={lang} />
+          <Html of={html} />
+        </li>
+      ))}
+    </List>
+  );
+};
+
+const Part = ({ of: { id, title, beside, body }, lang }: { of: DocPart; lang: Lang }) => {
+  const Logo = LOGOS[id];
+  const words = (
+    <>
       <h2 className="t-heading">
         {Logo && <Logo />}
         {title}
       </h2>
-      {body.map((piece, i) =>
-        'code' in piece ? (
-          <Copyable key={i} of={piece.code} lang={lang} />
-        ) : (
-          <div key={i} className="prose" dangerouslySetInnerHTML={{ __html: linked(piece.html) }} />
-        ),
+      {body.map((piece, i) => (
+        <Piece key={i} of={piece} lang={lang} />
+      ))}
+    </>
+  );
+  return (
+    <section id={id} data-beside={beside ? '' : undefined}>
+      {beside ? (
+        <>
+          <div>{words}</div>
+          <Shot {...beside} lang={lang} />
+        </>
+      ) : (
+        words
       )}
     </section>
   );
@@ -115,6 +168,7 @@ const Board = ({ lang }: { lang: Lang }) => (
             return (
               <li key={name}>
                 <a href={docHref(name)}>
+                  <Icon name={ICONS[name]} />
                   <b>{doc.name}</b>
                   <span>{doc.about}</span>
                 </a>
@@ -183,7 +237,7 @@ export const Guide = ({ name, lang }: { name: DocName; lang: Lang }) => {
   const following = DOC_NAMES[DOC_NAMES.indexOf(name) + 1];
   const start = name === 'index';
   return (
-    <article className="wide text guide" data-start={start || undefined}>
+    <article className="wide text guide" data-start={start || undefined} data-thing={doc.thing}>
       <header>
         <h1 className="t-title">
           <Lines of={doc.title} />
@@ -192,6 +246,7 @@ export const Guide = ({ name, lang }: { name: DocName; lang: Lang }) => {
           <Words of={doc.lead} />
         </p>
       </header>
+      {start && <Drawing name="front" alt="" lang={lang} />}
       {start ? (
         <Board lang={lang} />
       ) : (
@@ -212,6 +267,7 @@ export const Guide = ({ name, lang }: { name: DocName; lang: Lang }) => {
         {doc.parts.map((part) => (
           <Part key={part.id} of={part} lang={lang} />
         ))}
+        {following && !start && <Ground light="22%" />}
         {following && !start && (
           <a className="next" href={docHref(following)}>
             <span className="t-small">{words.next}</span>

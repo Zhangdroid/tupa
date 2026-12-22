@@ -3,6 +3,7 @@ name: 遇到问题时
 short: 解决问题
 title: 有什么 | *不对劲？*
 lead: 从*你看到的现象*找起，多数问题只有*一个原因*。
+thing: cloud
 about: 常见问题和解决办法
 ---
 
@@ -26,6 +27,8 @@ node scripts/tupa.mjs doctor --agent --origin http://localhost:8787
 
 ## 手机连不上服务器 {#phone}
 
+![手机上的 localhost 是手机自己，要一个真正的地址才能找到服务器](draw:localhost)
+
 `localhost` 永远指设备自己，所以手机会在手机上找服务器。请给服务器[一个在外面也能用的地址](docs:install#outside)，再从那个地址扫一次新的二维码。
 
 ## 登录不了 {#sign-in}
@@ -47,6 +50,8 @@ node scripts/tupa.mjs doctor --agent --origin http://localhost:8787
 - 连接可能到了你选的期限，自动结束了。重新连接一次就好。
 
 ## 行程没有照片 {#photo}
+
+![没有照片的行程，背后是插画](beside:trip-drawn)
 
 照片需要在服务器上设置 [Unsplash 密钥](docs:install#extras)。没有密钥时，Trip 会显示插画。
 

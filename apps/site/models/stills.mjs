@@ -1,6 +1,6 @@
 /*
  * Takes the pictures that stand in for the live models until someone touches them. Run it after
- * a build that shows its scenes: vp build --mode stills, then node models/stills.mjs, and build again.
+ * a build that shows its scenes: vp build --mode stills, then node models/stills.mjs [name …], and build again.
  */
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
@@ -25,17 +25,25 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 await page.goto(`http://127.0.0.1:${server.address().port}`);
-for (const [name, stage, model] of [
+const wanted = process.argv.slice(2);
+for (const [name, stage, model, width] of [
   ['house', '__hosts', 0],
   ['letter', '__letter', 5],
+  /* The other places, for the docs. */
+  ['nas', '__hosts', 1, 440],
+  ['server', '__hosts', 2, 440],
+  ['cloud', '__hosts', 3, 440],
 ]) {
+  if (wanted.length && !wanted.includes(name)) continue;
   const url = await page.evaluate(
-    ([stage, model]) => {
+    ([stage, model, width]) => {
+      const { style } = window[stage].canvas;
+      if (width) Object.assign(style, { width: `${width}px`, height: `${width / 1.12}px` });
       Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true });
       window[stage].still_(model, model, 1, 32);
       return window[stage].canvas.toDataURL('image/webp', 0.9);
     },
-    [stage, model],
+    [stage, model, width],
   );
   const data = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
   await writeFile(new URL(`../src/models/${name}.webp`, import.meta.url), data);
