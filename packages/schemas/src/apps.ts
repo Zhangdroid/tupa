@@ -53,6 +53,19 @@ const accessList = z
   .max(32)
   .refine((list) => new Set(list.map(({ type }) => type)).size === list.length);
 
+// Tools of an app, such as Trip, for an assistant. They reach every space of that
+// app and nothing else. With write, the assistant may also save what it proposed.
+export const appTools = z
+  .array(
+    z.strictObject({
+      app: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
+      mode: z.enum(['read', 'write']),
+    }),
+  )
+  .max(32)
+  .refine((list) => new Set(list.map(({ app }) => app)).size === list.length);
+export type AppTools = z.infer<typeof appTools>;
+
 export const appId = revokeAppGrantsInput.shape.appId;
 export const appDeclaration = z
   .strictObject({
@@ -106,6 +119,8 @@ export const appCredential = z.strictObject({
   // Credentials issued before these switches existed have neither.
   allowMemory: z.boolean().default(false),
   allowMcp: z.boolean().default(false),
+  // Only an AI client that connected through OAuth can have these.
+  apps: appTools.optional(),
   // Present when an AI client connected through OAuth. Works only over MCP.
   connection: z
     .strictObject({ clientId: z.string(), clientName: z.string(), redirectHost: z.string() })

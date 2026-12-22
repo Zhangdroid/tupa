@@ -1,7 +1,7 @@
 import type { AppAccess } from '@tupa/schemas/apps';
 
 /**
- * What an assistant may read, in the words of a person. The page names every
+ * What an assistant may read outside an app with its own tools, in the words of a person. The page names every
  * record type of a topic, because the approval covers all of them. Purchases
  * and links between records follow stricter rules and cannot be shared here.
  */

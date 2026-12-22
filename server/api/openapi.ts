@@ -1,3 +1,4 @@
+import { changeSetPage, changeSetQuery, changeSetResult } from '@tupa/schemas/change-sets';
 import {
   connectionApproval,
   connectionApproved,
@@ -278,6 +279,11 @@ const graphQueries: Record<string, z.ZodObject> = {
 };
 
 const responses: Record<string, z.ZodType> = {
+  'GET /v1/change-sets': changeSetPage,
+  'GET /v1/change-sets/{id}': changeSetResult,
+  'POST /v1/change-sets/{id}/apply': changeSetResult,
+  'POST /v1/change-sets/{id}/dismiss': changeSetResult,
+  'POST /v1/change-sets/{id}/undo': changeSetResult,
   'GET /v1/me/apps': installedApps,
   'PUT /v1/me/apps/{appId}': installedApp,
   'POST /v1/me/apps/{appId}/credentials': issuedAppCredential,
@@ -389,6 +395,9 @@ export function openapi(app: CloudApp) {
     if (graph)
       for (const [name, field] of Object.entries(graph.shape))
         parameters.push({ name, in: 'query', schema: schema(field as z.ZodType) });
+    if (op === 'GET /v1/change-sets')
+      for (const [name, field] of Object.entries(changeSetQuery.shape))
+        parameters.push({ name, in: 'query', schema: schema(field) });
     if (op === 'GET /v1/memory/index/records')
       for (const [name, field] of Object.entries(indexRecordQuery.shape))
         parameters.push({ name, in: 'query', schema: schema(field) });
@@ -479,6 +488,7 @@ export function openapi(app: CloudApp) {
       key !== '/v1/projections' &&
       !publicRoutes.has(key) &&
       !key.startsWith('/v1/auth/') &&
+      !key.startsWith('/v1/change-sets') &&
       !key.startsWith('/v1/me')
     )
       parameters.push({

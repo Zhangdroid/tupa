@@ -35,6 +35,10 @@ const tools = z.enum([
   'update_record',
   'create_relation',
   'create_note',
+  'read_app',
+  'propose_changes',
+  'apply_changes',
+  'undo_changes',
 ]);
 export type AuditedTool = z.infer<typeof tools>;
 export const accessAuditEvent = z.strictObject({

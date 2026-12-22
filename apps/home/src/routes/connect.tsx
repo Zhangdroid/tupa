@@ -14,7 +14,7 @@ export const Route = createFileRoute('/connect')({ component: Connect });
 
 const artwork = <Picture scene="bridge" />;
 
-/** Where ChatGPT or Claude sends the owner to approve what it may read. */
+/** Where ChatGPT or Claude sends the owner to approve what it may do. */
 function Connect() {
   const { account, state } = useAccount();
   // The request stays in the address, so it survives the sign-in.
@@ -87,6 +87,7 @@ const Request = ({ client, user }: { client: TupaClient; user: AccountUser }) =>
   );
 };
 
+const tripModes = ['none', 'read', 'write'] as const;
 const durations = ['7', '30', '90'] as const;
 
 const Approval = ({
@@ -102,6 +103,7 @@ const Approval = ({
 }) => {
   const text = useMessages();
   const [chosen, setChosen] = useState<ReadonlySet<Topic>>(new Set());
+  const [trip, setTrip] = useState<(typeof tripModes)[number]>('none');
   const [memory, setMemory] = useState(false);
   const [days, setDays] = useState<(typeof durations)[number]>('30');
   const [started, setStarted] = useState(!at.local);
@@ -110,12 +112,13 @@ const Approval = ({
   const approve = async () => {
     setProblem('');
     if (!started) return refuse(text.connectConfirmStart);
-    if (!chosen.size) return refuse(text.connectChoose);
+    if (!chosen.size && trip === 'none') return refuse(text.connectChoose);
     try {
       const { redirectUrl } = await client.approveConnection({
         request,
         zoneId: user.zoneId,
         access: accessFor(chosen),
+        apps: trip === 'none' ? [] : [{ app: 'trip', mode: trip }],
         allowMemory: memory,
         expiresInDays: Number(days),
       });
@@ -147,6 +150,19 @@ const Approval = ({
           {text.connectStarted}
         </Checkbox>
       )}
+      <div className="th-duration">
+        <span>{text.connectTrip}</span>
+        <Segmented
+          aria-label={text.connectTrip}
+          value={trip}
+          onValueChange={(value) => {
+            setTrip(value);
+            setProblem('');
+          }}
+          items={tripModes.map((value) => ({ value, label: text.connectTripModes[value] }))}
+        />
+        <small>{text.connectTripHint}</small>
+      </div>
       <fieldset className="th-topics">
         <legend>{text.connectMayRead}</legend>
         {(Object.keys(topics) as Topic[]).map((topic) => (

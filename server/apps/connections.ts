@@ -12,6 +12,7 @@ import {
 } from '@tupa/schemas/connections';
 import { json } from '../api/request';
 import type { CloudApp } from '../api/types';
+import { appToolSets } from '../tools';
 import { audit, rateLimit, recheckPrincipal } from '../auth/credentials';
 import { bytes, day, digest, id, random, requireThat, type Platform } from '../core/platform';
 
@@ -137,8 +138,13 @@ export function connectionApprovals(me: CloudApp, platform: Platform) {
 
   me.post('/connections', async (c) => {
     const p = c.get('principal');
-    const { request, zoneId, access, allowMemory, expiresInDays } = connectionApproval.parse(
+    const { request, zoneId, access, apps, allowMemory, expiresInDays } = connectionApproval.parse(
       await json(c),
+    );
+    requireThat(
+      apps.every(({ app }) => appToolSets.some((set) => set.app === app)),
+      400,
+      'unknown_app',
     );
     const connection = check(at, request);
     await rateLimit(platform, 'connection', p.user, 60);
@@ -149,6 +155,7 @@ export function connectionApprovals(me: CloudApp, platform: Platform) {
       zoneId,
       types: [],
       access,
+      ...(apps.length ? { apps } : {}),
       allowMemory,
       allowMcp: true,
       connection,

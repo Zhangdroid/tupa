@@ -38,7 +38,7 @@ Both switches are off by default. `allowMcp` opens `POST /mcp`. `allowMemory` ad
 | `search`, `list_records`, `get_timeline`, `get_record` | Whole records of the approved types                                            |
 | `read_shared_fields`                                   | Approved fields of another app's type                                          |
 
-All of these tools are read-only, even if the credential can write records over HTTP. Every call except `describe_access` appears in the [access history](../access/access-audit.md) under the assistant's app ID. Call `client.revokeApplication(appId)` to stop access at once. An assistant keeps what it has already read, and its provider may store it.
+All of these tools are read-only, even if the credential can write records over HTTP. An assistant that signed in through OAuth can also get the [tools of an app](assistant-tools.md), which can write. Every call except `describe_access` appears in the [access history](../access/access-audit.md) under the assistant's app ID. Call `client.revokeApplication(appId)` to stop access at once. An assistant keeps what it has already read, and its provider may store it.
 
 When only some fields are approved, search matches only text in those fields. It leaves out the record's title and date unless those fields are approved too. Dated answers for built-in types need `mode: 'read'`. Lists and nested values inside an approved field are readable through `read_shared_fields` but are not searched. Facts appear only for types approved with `mode: 'read'`.
 
@@ -61,4 +61,4 @@ Tupa serves Streamable HTTP at `POST /mcp`. The public Trip connector is separat
 
 Read tools are `search`, `list_records`, `get_record`, `get_related`, `get_timeline`, `find_people`, `find_places`, `list_files` and `get_file`. File tools return metadata only. Use the authenticated HTTP API for bytes.
 
-Only a token explicitly issued with write scope exposes `create_record`, `update_record`, `create_note` and `create_relation`. A regular login session has read-only tools. No model runs in the MCP handler. A connected agent can send results to its own model provider. Treat imported content as untrusted and review any proposed writes.
+Only a token explicitly issued with write scope exposes `create_record`, `update_record`, `create_note` and `create_relation`. If the token is not bound to one zone, it also has the [tools of the apps](assistant-tools.md). Prefer those, because they show a list before they save and can undo it. A regular login session has read-only tools. No model runs in the MCP handler. A connected agent can send results to its own model provider. Treat imported content as untrusted and review any proposed writes.
