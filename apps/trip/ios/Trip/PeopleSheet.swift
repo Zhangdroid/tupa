@@ -67,7 +67,9 @@ struct PeopleSheet: View {
 
   private var entry: some View {
     HStack(spacing: 12) {
-      Face(added.isEmpty ? "+" : added, index: plan.people.count, side: 44)
+      TupaIconView(.personAdd).frame(width: 24, height: 24).foregroundStyle(.muted)
+        .frame(width: 46, height: 46).background(.ink.opacity(0.08), in: .circle)
+        .accessibilityHidden(true)
       TextField(t("form.addPerson"), text: $added, prompt: hint("form.addPerson"))
         .focused($adding).submitLabel(.done).onSubmit(add)
       if !blank {
@@ -208,7 +210,7 @@ struct PeopleSheet: View {
           Face(plan.trip.look(person), index: index, side: 46)
           VStack(alignment: .leading, spacing: 1) {
             Text(person.name).font(tupaFont(17, .semibold))
-            Text(member.map(standing) ?? t("people.expenses", ["count": count]))
+            Text(standing(person, member))
               .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
           }
           Spacer(minLength: 0)
@@ -231,10 +233,10 @@ struct PeopleSheet: View {
           if let member, member.access != nil {
             if plan.owner == nil { access(member) }
           } else if member == nil, plan.people.count > 1 {
-            if count > 0 {
+            if count > 0, person.id != plan.me?.id {
               Text(t("people.kept")).font(tupaFont(14, relativeTo: .footnote))
                 .foregroundStyle(.muted)
-            } else {
+            } else if count == 0 {
               Button(t("form.remove", ["name": person.name])) { remove(person) }
                 .buttonStyle(QuietButton()).foregroundStyle(.danger)
             }
@@ -247,8 +249,10 @@ struct PeopleSheet: View {
     .clipped()
   }
 
-  private func standing(_ member: ZoneMember) -> String {
-    switch member.access {
+  private func standing(_ person: Person, _ member: ZoneMember?) -> String {
+    if person.id == plan.me?.id { return t(plan.owner == nil ? "people.owner" : "people.you") }
+    guard let member else { return t("people.notJoined") }
+    return switch member.access {
     case .edit: t("people.joined")
     case .view: t("people.joinedView")
     case nil: t("people.owner")

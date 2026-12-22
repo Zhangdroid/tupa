@@ -9,7 +9,7 @@ import TupaUI
 extension Trip {
   /// How the list shows someone.
   func look(_ person: Person) -> PersonLook {
-    PersonLook(name: person.name, emoji: person.emoji, assetId: person.assetId, zone: zoneId)
+    PersonLook(name: person.name, emoji: person.face ?? person.emoji, assetId: person.assetId, zone: zoneId)
   }
   var looks: [PersonLook] { people.map(look) }
 }
