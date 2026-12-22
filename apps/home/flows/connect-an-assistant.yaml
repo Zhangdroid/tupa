@@ -1,0 +1,51 @@
+appId: one.tupa.home
+name: Let an assistant into Trip only, and end it again
+tags:
+  - server
+---
+- launchApp:
+    label: Open Tupa on your own server
+- tapOn:
+    text: Show address
+    label: See how to connect an assistant
+- tapOn:
+    text: Copy
+    label: Copy the address for it
+- openLink:
+    link: ${CONNECT_LINK}
+    label: The assistant asks for access
+- assertVisible:
+    text: assistant\.example
+    label: It says where the access goes
+- tapOn:
+    text: Allow
+    label: Allow it without a choice
+- assertVisible:
+    text: Choose what it may do in Trip.*
+    label: Nothing is shared by accident
+- tapOn:
+    text: Read
+    label: It may read Trip, and nothing else
+- tapOn:
+    text: Allow
+    label: Allow that
+- assertVisible:
+    text: 'It can use: .*'
+    label: The assistant is in
+- launchApp:
+    label: Go back to Tupa
+- tapOn:
+    text: .*Settings.*
+    label: Open the settings
+- tapOn:
+    text: Connected assistants.*
+    label: See who is connected
+- assertVisible:
+    text: .*Can read
+    label: It can read, not edit
+- longPressOn:
+    text: Hold to end
+    label: End it
+- assertVisible:
+    text: None is connected any more\.
+    label: It is out

@@ -48,3 +48,15 @@ name: Change a plan, copy its booking and delete it
 - assertVisible:
     text: Copied
     label: It says so
+- tapOn:
+    text: Edit
+    label: Change this one too
+- longPressOn:
+    text: Hold to delete
+    label: Hold to delete it
+- assertVisible:
+    text: Undo
+    label: It is gone, and could come back
+- assertNotVisible:
+    text: .*Tonight at Higashiyama.*
+    label: The day has no place to sleep any more

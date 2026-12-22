@@ -66,7 +66,8 @@ export async function startServer({
   const child = spawn(process.execPath, [resolve('dist/server.mjs')], {
     env: {
       ...{ PATH, HOME, PORT: String(port), TUPA_DATA: data, TUPA_ORIGIN: origin },
-      ...{ TUPA_BOOTSTRAP: bootstrap, TUPA_AI: 'off', ...settings },
+      ...{ TUPA_BOOTSTRAP: bootstrap, TUPA_AI: 'off', TUPA_CONNECT_PAGE: `${origin}/connect` },
+      ...settings,
     },
     stdio: 'ignore',
   });
