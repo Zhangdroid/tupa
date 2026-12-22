@@ -253,6 +253,7 @@
     "directions": "去{title}的路线",
     "apple": "Apple 地图",
     "google": "Google 地图",
+    "ride": "用 {app} 叫车",
     "copy": "复制 {text}",
     "copied": "已复制",
     "openLink": "打开预订页面",

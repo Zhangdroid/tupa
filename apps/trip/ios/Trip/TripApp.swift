@@ -73,8 +73,7 @@ struct RootView: View {
       PhotoBackdrop()
       SceneBackdrop(
         // A photo or the grain picture, never both.
-        leaving: photos.isCovered
-          || session.store != nil && router.open == nil && router.page == .settings)
+        leaving: photos.isCovered)
       if let store = session.store {
         Screens().environment(store).transition(.opacity)
       } else {

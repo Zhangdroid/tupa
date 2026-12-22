@@ -1,0 +1,99 @@
+import SwiftUI
+import TripCore
+import TupaAppUI
+import TupaTokens
+import TupaUI
+import TupaWorld
+
+extension Session {
+  /// Only things to see. A dinner is not the temple beside it, even when it has its name.
+  func sight(of stop: Stop) async -> WorldLandmark? {
+    guard stop.kind == .activity, let latitude = stop.details.latitude,
+      let longitude = stop.details.longitude
+    else { return nil }
+    return await world.landmark(
+      stop.title, latitude: latitude, longitude: longitude, language: t.language)
+  }
+}
+
+/// The sign of a plan: a photo of the sight when there is one, or the icon of its kind.
+struct StopMark: View {
+  let stop: Stop
+  static let side: CGFloat = 48
+  @Environment(Session.self) private var session
+  // A long trip looks up only the days someone reads.
+  @State private var seen = false
+  @State private var photo: WorldLandmark.Photo?
+
+  var body: some View {
+    ZStack(alignment: .top) {
+      TupaIconView(stop.kind.icon).frame(width: 26, height: 26).padding(.top, 4)
+        .opacity(photo == nil ? 1 : 0)
+      if let photo {
+        WebPicture(photo.smallUrl).frame(width: Self.side, height: Self.side)
+          .background(.field)
+          .clipShape(.rect(cornerRadius: 14, style: .continuous))
+          .transition(.scale(scale: 0.9).combined(with: .opacity))
+      }
+    }
+    .frame(width: Self.side)
+    .animation(.easeOut(duration: 0.4), value: photo)
+    .onScrollVisibilityChange(threshold: 0.01) { if $0 { seen = true } }
+    .task(id: seen ? stop.title : nil) {
+      if seen { photo = await session.sight(of: stop)?.photo }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(t("kind.\(stop.kind.rawValue)"))
+  }
+}
+
+/// The sight a plan goes to: its photo, a few lines about it, and whom to thank for both.
+struct SightView: View {
+  let stop: Stop
+  @Environment(Session.self) private var session
+  @State private var sight: WorldLandmark?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      if let sight, sight.photo != nil || sight.summary != nil {
+        if let photo = sight.photo {
+          WebPicture(photo.url).aspectRatio(16 / 9, contentMode: .fit)
+            .background(.field)
+            .clipShape(.rect(cornerRadius: 18, style: .continuous))
+        }
+        if let summary = sight.summary {
+          Text(summary.text).font(tupaFont(15, relativeTo: .subheadline)).lineLimit(4)
+        }
+        Text(credit(sight)).font(tupaFont(13, relativeTo: .caption))
+          .foregroundStyle(.muted).tint(.muted)
+      }
+    }
+    .animation(TupaTokens.Motion.morph, value: sight)
+    .task(id: stop.title) { sight = await session.sight(of: stop) }
+  }
+
+  private func credit(_ sight: WorldLandmark) -> AttributedString {
+    func link(_ text: String, _ address: URL) -> AttributedString {
+      var part = AttributedString(text)
+      part.link = address
+      part.underlineStyle = .single
+      return part
+    }
+    var line = AttributedString()
+    if let photo = sight.photo {
+      for piece in t.pieces("stop.photoCredit", ["author": photo.author, "license": photo.license])
+      {
+        switch piece {
+        case .text(let text): line += AttributedString(text)
+        case .tag(let name, let text):
+          line += link(text, name == "person" ? photo.sourceUrl : photo.licenseUrl)
+        }
+      }
+    }
+    if let summary = sight.summary {
+      if sight.photo != nil { line += AttributedString(" · ") }
+      line += link(t("stop.wikipedia"), summary.url)
+    }
+    return line
+  }
+}

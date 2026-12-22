@@ -253,6 +253,7 @@
     "directions": "Directions to {title}",
     "apple": "Apple Maps",
     "google": "Google Maps",
+    "ride": "Ride with {app}",
     "copy": "Copy {text}",
     "copied": "Copied",
     "openLink": "Open booking",

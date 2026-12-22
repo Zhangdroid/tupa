@@ -28,6 +28,8 @@ public struct Formats: Sendable {
   public func longDay(_ day: Day) -> String {
     text(day, .dateTime.month(.wide).day().weekday(.wide))
   }
+  public func month(_ day: Day) -> String { text(day, .dateTime.month(.wide)) }
+  public func weekdayLong(_ day: Day) -> String { text(day, .dateTime.weekday(.wide)) }
   public func weekday(_ day: Day) -> String { text(day, .dateTime.weekday(.abbreviated)) }
 
   /// Leaves the year out while it is this one.
@@ -105,11 +107,33 @@ public struct Formats: Sendable {
         .precision(.fractionLength(whole ? 0 : digits)))
   }
 
+  /// For little room: a long amount is rounded, such as ¥308K.
+  public func sum(_ minor: Int, _ currency: String) -> String {
+    let exact = money(minor, currency)
+    if exact.count <= 8 { return exact }
+    let value = Decimal(minor) / pow(10, fractionDigits(currency))
+    return value.formatted(
+      .currency(code: currency).presentation(.narrow).locale(locale).notation(.compactName)
+        .precision(.significantDigits(1...3)))
+  }
+
+  /// Joins names in a row.
+  public var comma: String { isChinese ? "、" : ", " }
+
+  /// Dates and places for a picture that already shows the name.
+  public func caption(_ trip: Trip) -> String {
+    let dates = trip.details.startDay.map { range($0, trip.details.endDay ?? $0) }
+    let places = trip.destinations.compactMap {
+      trip.destinations.count > 1 || !trip.title.contains($0.name) ? $0.name : $0.detail
+    }.joined(separator: comma)
+    return [dates, places.isEmpty ? nil : places].compactMap(\.self).joined(separator: " · ")
+  }
+
   /// Nothing when the name of the trip already says it.
   private func places(_ trip: Trip) -> String? {
     let names = trip.destinations.map(\.name)
     if names.isEmpty || names.count == 1 && trip.title.contains(names[0]) { return nil }
-    return names.joined(separator: isChinese ? "、" : ", ")
+    return names.joined(separator: comma)
   }
 
   /// Destination, dates and company.

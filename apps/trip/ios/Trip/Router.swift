@@ -3,7 +3,6 @@ import TripCore
 import TupaScenes
 import TupaUI
 
-enum HomePage: Hashable { case trips, settings }
 enum TripPage: String, CaseIterable { case plan, ideas, money, list }
 
 enum FormRequest: Identifiable {
@@ -26,11 +25,7 @@ enum FormRequest: Identifiable {
 
 /// Where the person is.
 @MainActor @Observable final class Router {
-  var page = HomePage.trips {
-    didSet { step = .beside }
-  }
-  /// The trip shown on the first screen.
-  var shown: String?
+  var showsSettings = false
   /// The trip that is open.
   var open: String? {
     didSet {
@@ -39,17 +34,22 @@ enum FormRequest: Identifiable {
   }
   /// Which way the last change of page went.
   private(set) var step = PageStep.beside
-  var tripPage = TripPage.plan
+  var tripPage = TripPage.plan {
+    didSet { if tripPage != oldValue { step = tripPage == .plan ? .back : .deeper } }
+  }
+  /// The day that is being read. A new plan goes there.
   var day: Day?
+  /// The day someone came for.
+  var asked: Day?
   var form: FormRequest?
   /// Asks the list to take the keyboard.
   var addingTask = false
 
   func enter(_ trip: String, page: TripPage = .plan, day: Day? = nil) {
-    (shown, open, tripPage, self.day) = (trip, trip, page, day)
+    (open, tripPage, self.day, asked) = (trip, page, day, day)
   }
   func reset() {
-    (page, shown, open, tripPage, day, form) = (.trips, nil, nil, .plan, nil, nil)
+    (showsSettings, open, tripPage, day, asked, form) = (false, nil, .plan, nil, nil, nil)
   }
 }
 

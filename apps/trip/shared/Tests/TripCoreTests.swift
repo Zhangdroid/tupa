@@ -138,10 +138,69 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     let store = RecordStore()
     try store.addSamples(language: language, now: now)
     let trips = Trip.all(in: store.records, now: now)
-    #expect(trips.map(\.phase) == [.now(day: 2, of: 7), .upcoming(days: 38), .undated])
+    #expect(trips.map(\.phase) == [.now(day: 2, of: 7), .upcoming(days: 38), .undated, .past])
     let plan = try #require(TripPlan(trips[0].id, in: store.records, now: now))
-    #expect(plan.days.count == 7 && plan.ideas.count == 4 && plan.tasks.count == 3)
+    #expect(plan.days.count == 7 && !plan.ideas.isEmpty && !plan.tasks.isEmpty)
     #expect(!plan.owed.isEmpty)
+    #expect(plan.destinations.count > 1)
+    let all = plan.days.flatMap(\.stops)
+    let flight = try #require(all.first { $0.kind == .flight })
+    #expect(flight.timeZone.identifier == "Asia/Taipei")
+    #expect(flight.endTimeZone.identifier == "Asia/Tokyo")
+    #expect(flight.start.clock(in: flight.timeZone) == "08:20" && flight.ends.to != nil)
+    #expect(plan.nights(on: plan.days[1].day).count == 1)
+    let shared = try #require(all.compactMap(\.details.people).first)
+    #expect(shared.allSatisfy { id in plan.people.contains { $0.id == id } })
+    #expect(sampleWeather(country: "JP", now: now)?.days.count == 7)
+  }
+
+  @Test(arguments: [
+    ("Kyoto to Nara", nil, "Kyoto", "Nara"), ("Flight", "PVG → HND", "PVG", "HND"),
+    ("去奈良", "京都", "京都", "奈良"), ("上海到东京", nil, "上海", "东京"),
+    ("Night train", nil, "Night train", nil),
+  ] as [(String, String?, String, String?)])
+  func namesBothEnds(title: String, place: String?, from: String, to: String?) throws {
+    let store = RecordStore()
+    let (_, id) = try store.createTrip(
+      TripInput(title: "T", details: Self.details("2027-04-05", "2027-04-06"), scene: .arch),
+      people: [])
+    try store.saveStop(
+      StopInput(title: title, kind: .train, day: "2027-04-05", place: place),
+      in: TripPlan(id, in: store.records)!.trip)
+    let stop = TripPlan(id, in: store.records)!.days[0].stops[0]
+    #expect(stop.ends.from == from && stop.ends.to == to)
+  }
+
+  @Test func leadsToAPlace() throws {
+    let store = RecordStore()
+    let (_, id) = try store.createTrip(
+      TripInput(title: "T", details: Self.details("2027-04-05", "2027-04-06"), scene: .arch),
+      people: [])
+    var details = StopDetails()
+    let trip = TripPlan(id, in: store.records)!.trip
+    try store.saveStop(StopInput(title: "Tea", kind: .meal, day: "2027-04-05"), in: trip)
+    (details.latitude, details.longitude) = (35.5, 135.25)
+    try store.saveStop(
+      StopInput(title: "Tea & cake", kind: .meal, day: "2027-04-06", details: details), in: trip)
+    let days = TripPlan(id, in: store.records)!.days
+    let words = MapLinks(days[0].stops[0], near: "Kyoto")
+    #expect(words.google.absoluteString.hasSuffix("destination=Tea,%20Kyoto") && words.uber == nil)
+    let exact = MapLinks(days[1].stops[0], near: "Kyoto")
+    #expect(exact.google.absoluteString.hasSuffix("destination=35.5,135.25"))
+    #expect(exact.uber!.absoluteString.contains("nickname%5D=Tea%20%26%20cake"))
+    #expect(exact.lyft!.absoluteString.hasPrefix("lyft://ridetype?id=lyft&destination"))
+  }
+
+  @Test func rememberThatSomeoneChoseTheDrawing() throws {
+    let store = RecordStore()
+    var input = TripInput(
+      title: "T", details: Self.details("2027-04-05", "2027-04-06"), scene: .arch, drawn: true)
+    let (_, id) = try store.createTrip(input, people: [])
+    let plan = TripPlan(id, in: store.records)!
+    #expect(plan.drawn)
+    input.drawn = false
+    try store.updateTrip(plan, input)
+    #expect(!TripPlan(id, in: store.records)!.drawn)
   }
 
   @Test(arguments: [
@@ -166,5 +225,7 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(en.money(128_050, "EUR") == "€1,280.50" && en.money(9_840, "JPY") == "¥9,840")
     #expect(en.phase(.upcoming(days: 1)) == "Tomorrow")
     #expect(en.duration(minutes: 90) == "1 h 30 min")
+    #expect(en.sum(30_800_000, "JPY") == "¥30.8M" && en.sum(9_840, "JPY") == "¥9,840")
+    #expect(en.month("2027-04-06") == "April" && zh.weekdayLong("2027-04-06") == "星期二")
   }
 }

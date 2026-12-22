@@ -97,6 +97,8 @@ public struct Trip: Hashable, Sendable, Identifiable {
   /// The particle picture. It stands in when there is no photo, or no connection to load it.
   public let scene: SceneChoice
   public let photo: WorldPhoto?
+  /// The person chose the drawing, so nothing else puts a photo there.
+  public let drawn: Bool
   public let timeZone: TimeZone
   public let phase: Phase
   /// The first one made the trip.
@@ -188,6 +190,26 @@ public struct Stop: Hashable, Sendable, Identifiable {
   }
 }
 
+extension Stop {
+  /// Both ends of a journey, which the title or the place names: "Kyoto to Nara" or "PVG → HND".
+  public var ends: (from: String, to: String?) {
+    let between = /\s*[→➔]\s*|\s+to\s+|\s*(?:到|至|开往|飞往)\s*/
+    for text in [place, title].compactMap(\.self) {
+      let ends = text.split(separator: between, omittingEmptySubsequences: false)
+      if ends.count == 2, !ends[0].isEmpty, !ends[1].isEmpty {
+        return (String(ends[0]), String(ends[1]))
+      }
+    }
+    // "To Nara" from a station says as much.
+    if let place, let to = title.prefixMatch(of: /(?i:to\s+)|去|到|往/)?.range.upperBound,
+      to < title.endIndex
+    {
+      return (place, String(title[to...]))
+    }
+    return (title, nil)
+  }
+}
+
 /// Somewhere to go or something to do without a day yet.
 public struct Idea: Hashable, Sendable, Identifiable {
   public let id: String
@@ -229,6 +251,11 @@ public struct Expense: Hashable, Sendable, Identifiable {
 
   public subscript<Value>(dynamicMember key: KeyPath<Trip, Value>) -> Value { trip[keyPath: key] }
 
+  /// Where the night of this day is spent, unless its own plans say so.
+  public func nights(on day: Day) -> [Stop] {
+    days.flatMap(\.stops).filter { $0.kind == .stay && $0.day < day && ($0.endDay ?? "") > day }
+  }
+
   /// The day to show when a trip opens: today during the trip, otherwise its first day.
   public func openingDay(_ now: Foundation.Date = .now) -> Day? {
     let today = now.day(in: trip.timeZone)
@@ -258,6 +285,7 @@ extension Trip {
     details = TripDetails(record.payload["tripV1"]?.object ?? [:])
     destinations = Self.destinations(details)
     photo = record.payload["photo"]?.decoded()
+    drawn = record.payload["drawn"]?.bool ?? false
     scene = record.payload["scene"]?.string.flatMap(SceneChoice.init) ?? .arch
     timeZone = details.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current
     phase = Self.phase(details, today: now.day(in: timeZone))
