@@ -106,7 +106,14 @@ export function SceneCanvas({ palette }: { palette: PalettePair }) {
   return (
     last && (
       <div className="a-scene" data-hidden={!current || undefined}>
-        <Scene scene={last} palette={palette} stage={stage} spill quiet="[data-quiet], .ta-form" />
+        <Scene
+          scene={last}
+          palette={palette}
+          stage={stage}
+          spill
+          quiet="[data-quiet], .ta-form"
+          ground=".ta-ground"
+        />
       </div>
     )
   );

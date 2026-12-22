@@ -353,10 +353,9 @@
   /* Only a doorway lets light fall on the floor. */
   .a-front .ta-ground i {
     display: block;
-    opacity: 0;
-    transition: opacity 0.35s;
+    visibility: hidden;
   }
   .a-front[data-door] .ta-ground i {
-    opacity: 1;
+    visibility: visible;
   }
 }
