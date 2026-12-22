@@ -83,7 +83,8 @@
       _ key: Preferences.Key, _ label: LocalizedStringResource, _ icon: TupaIcon,
       auto: LocalizedStringResource, _ options: Options
     ) -> some View {
-      SettingRow(Text(label), icon: icon) {
+      let chosen = Text(options.first { $0.value == preferences[key] }?.label ?? auto)
+      return SettingRow(Text(label), icon: icon) {
         Menu {
           Picker(selection: choice(key)) {
             Text(accountText("Auto")).tag(String?.none)
@@ -93,13 +94,14 @@
           }
         } label: {
           HStack(spacing: 6) {
-            Text(options.first { $0.value == preferences[key] }?.label ?? auto)
+            chosen
               .multilineTextAlignment(.trailing)
             TupaIconView(.down).frame(width: 18, height: 18)
           }
         }
         .buttonStyle(SoftButton())
         .accessibilityLabel(Text(label))
+        .accessibilityValue(chosen)
       }
     }
   }

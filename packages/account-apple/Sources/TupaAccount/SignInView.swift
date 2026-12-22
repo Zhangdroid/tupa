@@ -84,7 +84,12 @@
                 }
                 .padding(.top, TupaTokens.Space.lg)
               }
-              .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { form = $0 }
+              .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { new in
+                // The picture gives way to a taller step or a longer error with motion.
+                withAnimation(form == 0 || reduceMotion ? nil : TupaTokens.Motion.morph) {
+                  form = new
+                }
+              }
               .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: tight)
               // The title, the fields and the button move up and down as one.
               .geometryGroup()
@@ -137,10 +142,11 @@
 
     /// Whether the keyboard of a small phone leaves too little for the title, the fields and the whole
     /// button. The line below the title gives way then. It counts also while it is away, or it would
-    /// come and go.
+    /// come and go. So does the bar for passwords, which some keyboards show for one field only.
     private func isTight(in height: CGFloat) -> Bool {
-      step == .account && !typeSize.isAccessibilitySize
-        && title + detail + TupaTokens.Space.lg + fields > height
+      let bar: CGFloat = 44
+      return step == .account && !typeSize.isAccessibilitySize
+        && title + detail + TupaTokens.Space.lg + fields + bar > height
     }
 
     private func heading(
@@ -243,13 +249,24 @@
 
     /// Always takes up one line, which holds nearly every error. For a longer one the form makes room.
     private var message: some View {
-      Text(problem ?? " ")
-        .font(tupaFont(14, relativeTo: .footnote))
-        .foregroundStyle(Color(TupaTokens.ColorValue.danger))
-        .lineLimit(2)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .padding(.horizontal, 20)
-        .accessibilityHidden(problem == nil)
+      ZStack(alignment: .topLeading) {
+        Text(verbatim: " ").accessibilityHidden(true)
+        if let problem {
+          // The words appear once the button has moved out of their way, and are gone before it is back.
+          Text(problem)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .transition(
+              .asymmetric(
+                insertion: .opacity.animation(
+                  .easeOut(duration: 0.2).delay(reduceMotion ? 0 : 0.14)),
+                removal: .opacity.animation(.easeOut(duration: 0.08))))
+        }
+      }
+      .font(tupaFont(14, relativeTo: .footnote))
+      .foregroundStyle(Color(TupaTokens.ColorValue.danger))
+      .frame(maxWidth: .infinity, alignment: .topLeading)
+      .padding(.horizontal, 20)
     }
 
     private func connect() {
