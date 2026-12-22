@@ -336,7 +336,7 @@
     "copyShort": "Copiar"
   },
   "example": {
-    "activity": "Fushimi Inari al amanecer",
+    "activity": "Alba en Fushimi Inari",
     "meal": "Cena en Nishiki",
     "stay": "Ryokan en Gion",
     "flight": "Vuelo a Osaka",
@@ -395,7 +395,7 @@
   },
   "say": {
     "label": "¿Qué quieres añadir?",
-    "examples": "Cena con Mia mañana a las 7|Museo a las 10|Taxi al hotel, 25 €|UA 837 a Tokio el 12 de junio|Hotel en Kioto tres noches",
+    "examples": "Cena mañana a las 7|Museo a las 10|Taxi al hotel, 25 €|UA 837 el 12 de junio|Hotel, tres noches",
     "listen": "Hablar",
     "stop": "Dejar de escuchar",
     "listening": "Escuchando. El audio no sale de este dispositivo.",

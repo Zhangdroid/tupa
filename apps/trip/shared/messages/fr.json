@@ -340,7 +340,7 @@
     "meal": "Dîner à Nishiki",
     "stay": "Ryokan à Gion",
     "flight": "Vol pour Osaka",
-    "train": "Shinkansen pour Tokyo",
+    "train": "Shinkansen à Tokyo",
     "transport": "Taxi jusqu’à la gare"
   },
   "people": {
@@ -395,7 +395,7 @@
   },
   "say": {
     "label": "Que voulez-vous ajouter ?",
-    "examples": "Dîner avec Mia demain à 19 h|Musée à 10 h|Taxi pour l’hôtel, 25 €|UA 837 pour Tokyo le 12 juin|Hôtel à Kyoto trois nuits",
+    "examples": "Dîner demain à 19 h|Musée à 10 h|Taxi pour l’hôtel, 25 €|UA 837 le 12 juin|Hôtel, trois nuits",
     "listen": "Parler",
     "stop": "Arrêter l’écoute",
     "listening": "J’écoute. Le son reste sur cet appareil.",

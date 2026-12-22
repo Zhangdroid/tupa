@@ -395,7 +395,7 @@
   },
   "say": {
     "label": "What would you like to add?",
-    "examples": "Dinner with Mia tomorrow at 7|Museum visit at 10 AM|Taxi to the hotel, $25|UA 837 to Tokyo on June 12|Hotel in Kyoto for three nights",
+    "examples": "Dinner tomorrow at 7|Museum visit at 10 AM|Taxi to the hotel, $25|UA 837 on June 12|Lunch with Mia at 12|Hotel for three nights",
     "listen": "Speak",
     "stop": "Stop listening",
     "listening": "Listening. It stays on this device.",
