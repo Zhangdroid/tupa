@@ -27,6 +27,16 @@ Every person, link, app and token that can open a thing has a button to hold. It
 - A member loses it too, together with all open links of the trip, so that they can't come back through an old one.
 - An app, an assistant or a personal token loses everything it could open, not only this thing.
 
+## On iPhone
+
+The Tupa app for iPhone is this page as an app of its own, in [apps/home/ios](../../apps/home/ios), with its logic in `apps/home/shared`. It needs iOS 26 and the address of your server, and shares its sign-in with the other Tupa apps.
+
+- It shows the same kinds, readers, bin and originals, and opens any file with the viewer of iOS, which can also share or save it.
+- The plus adds photos and videos from the library as they were taken, with their time and place, and files from the Files app. Each is copied first and waits on the phone until the server has it, also after the app was closed or lost its connection.
+- What was shown last is still there without a connection. Deleting and ending an access need one.
+
+To work on it, open `apps/home/ios/Tupa.xcodeproj` in Xcode. `swift test` in `apps/home/shared` checks the logic, on Linux too.
+
 ## API
 
 These calls need a login session. Personal tokens, apps and guests get HTTP 403.

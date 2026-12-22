@@ -33,7 +33,7 @@
     "demo": "Datos de ejemplo. Los cambios no se guardan",
     "pending": "{count, plural, one {# cambio} other {# cambios}} por sincronizar",
     "now": "Sincronizar",
-    "demoSite": "Una demo. Lo que cambies se queda en este navegador"
+    "demoSite": "Demo. Los cambios se quedan en este navegador"
   },
   "settings": {
     "title": "Ajustes",

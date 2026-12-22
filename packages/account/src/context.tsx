@@ -10,6 +10,7 @@ import {
 import { demoUser, isDemo } from './demo';
 import { Account, type AccountState } from './index';
 import type { AccountMessages } from './messages';
+import { keepPages } from './offline';
 import { preferences } from './preferences';
 
 interface AccountContext {
@@ -49,6 +50,7 @@ export const AccountProvider = ({ children, language, account: given }: AccountP
       if (!given) current.close();
     };
   }, [given]);
+  useEffect(keepPages, []);
   usePreferenceSync(account);
   return <Context value={{ account, language }}>{children}</Context>;
 };

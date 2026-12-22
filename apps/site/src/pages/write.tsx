@@ -12,13 +12,13 @@ export const write = (page: PageName) => {
 };
 
 /** The same for each page of the docs, with what a search engine shows of it. */
-export const writeDocs = () =>
+export const writeDocs = (named: (html: string) => string) =>
   DOC_NAMES.map((name: DocName) => {
     const doc = docs(name);
     return {
       name,
       tab: doc.tab('en'),
       about: docOf('en', name).lead.replaceAll('*', ''),
-      html: renderToString(<Page page="docs" docs={doc} first={() => 'en'} />),
+      html: named(renderToString(<Page page="docs" docs={doc} first={() => 'en'} />)),
     };
   });

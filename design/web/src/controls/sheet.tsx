@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { materials, scheme } from '../engine/materials';
 import { clamp } from '../engine/motion';
-import { addSheet, onFrame, shapeOf } from '../engine/stage';
+import { addSheet, onFrame, shapeOf, wake } from '../engine/stage';
 import { useLatest, useSpring } from '../hooks';
 import { useGrowth } from './growth';
 import { addSheetToast, TOAST_MS, type ToastOptions } from './toast';
@@ -33,6 +33,8 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
   const grabberRef = useRef<HTMLDivElement>(null);
   const progress = useSpring(0, 'morph');
   const offset = useSpring(0, 'drag');
+  /** How much of the page the keyboard of a phone covers. The sheet stands on it. */
+  const covered = useSpring(0, 'morph');
   useGrowth(surfaceRef, '.t-sheet-body');
   const [note, setNote] = useState<
     { message: string; at: number; undoLabel: string } & ToastOptions
@@ -97,7 +99,7 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
     const place = () => {
       trail();
       const hidden = (1 - progress.x) * (surface.offsetHeight + 30);
-      surface.style.transform = `translateY(${hidden + offset.x}px)`;
+      surface.style.transform = `translateY(${hidden + offset.x - covered.x}px)`;
     };
     const stopFrame = onFrame(() => {
       if (!dialog.open) return;
@@ -116,6 +118,20 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
         h: 14,
       }),
     });
+
+    const view = visualViewport;
+    const makeRoom = () => {
+      // Someone who has zoomed in sees less of the page too, but there is no keyboard.
+      const free = view && view.scale === 1 ? view.height + view.offsetTop : innerHeight;
+      const height = innerHeight - free > 80 ? innerHeight - free : 0;
+      if (height === covered.target) return;
+      covered.to(height);
+      surface.style.setProperty('--covered', `${height}px`);
+      wake();
+    };
+    makeRoom();
+    view?.addEventListener('resize', makeRoom, { signal });
+    view?.addEventListener('scroll', makeRoom, { signal });
 
     let drag: { start: number; y: number; time: number; speed: number } | null = null;
     grabber.addEventListener(
@@ -155,7 +171,7 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
       stopSheet();
       if (dialog.open) dialog.close();
     };
-  }, [offset, progress, requestClose]);
+  }, [covered, offset, progress, requestClose]);
 
   return (
     <dialog

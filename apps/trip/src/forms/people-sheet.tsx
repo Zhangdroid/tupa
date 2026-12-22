@@ -3,6 +3,7 @@ import {
   Button,
   HoldButton,
   Icon,
+  IconButton,
   IconChoice,
   SelectField,
   Sheet,
@@ -19,7 +20,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { faceOf, type PersonRecord, type TripView } from '../core/model';
 
-/** Who comes along. A name can be changed in place. */
+/** Who comes along, and who has joined. One tap on someone opens their name and face. */
 export function PeopleSheet({
   open,
   onClose,
@@ -119,7 +120,9 @@ export function PeopleSheet({
               void add();
             }}
           >
-            <Face name={name || '+'} index={trip.people.length} />
+            <span className="people-new" aria-hidden="true">
+              <Icon name="person-add" />
+            </span>
             <TextField
               label={t('form.addPerson')}
               value={name}
@@ -128,9 +131,7 @@ export function PeopleSheet({
               enterKeyHint="done"
               onChange={(event) => setName(event.target.value)}
             />
-            <Button type="submit" disabled={!name.trim()}>
-              {t('common.add')}
-            </Button>
+            <IconButton type="submit" icon="plus" label={t('common.add')} disabled={!name.trim()} />
           </form>
         )}
         {trip.owner && access.own && (
@@ -179,7 +180,7 @@ function Person({
   const t = useTranslations();
   const store = useRecords();
   const [name, setName] = useState(person.payload.name);
-  const [dressing, setDressing] = useState(false);
+  const [open, setOpen] = useState(false);
   const files = useRef<HTMLInputElement>(null);
   const expenses = trip.purchases.filter(({ payload: { purchase } }) =>
     [purchase.payer, ...(purchase.payers ?? []), ...purchase.shares].some(
@@ -215,60 +216,54 @@ function Person({
     const photo = await prepareFace(file).catch(() => toast(t('photo.unreadable')));
     if (photo) await look({ patch: {}, file: photo, ...(emoji ? { unset: ['emoji'] } : {}) });
   };
+  const mine = person.id === trip.me?.id;
+  const standing = mine
+    ? t(trip.owner ? 'people.you' : 'people.owner')
+    : member
+      ? t(
+          member.role === 'owner'
+            ? 'people.owner'
+            : member.role === 'edit'
+              ? 'people.joined'
+              : 'people.joinedView',
+        )
+      : t('people.notJoined');
+  const words = (
+    <>
+      <Face {...faceOf(person)} index={index} />
+      <span>
+        <b>{person.payload.name}</b>
+        <small>{standing}</small>
+      </span>
+    </>
+  );
+  if (trip.readOnly) return <div className="people-one">{words}</div>;
   return (
     <>
-      <div className="people-one">
-        <button
-          type="button"
-          className="people-face"
-          aria-label={t('people.face', { name })}
-          aria-expanded={dressing}
-          disabled={trip.readOnly}
-          onClick={() => setDressing(!dressing)}
-        >
-          <Face {...faceOf(person)} index={index} />
-        </button>
-        <TextField
-          label={
-            member
-              ? t(
-                  member.role === 'owner'
-                    ? 'people.owner'
-                    : member.role === 'edit'
-                      ? 'people.joined'
-                      : 'people.joinedView',
-                )
-              : t('people.expenses', { count: expenses })
-          }
-          readOnly={trip.readOnly}
-          aria-label={t('people.name')}
-          value={name}
-          maxLength={80}
-          autoComplete="off"
-          enterKeyHint="done"
-          onChange={(event) => setName(event.target.value)}
-          onBlur={() => void rename()}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
-          }}
-        />
-        {/* An expense needs its people, and a trip needs one. */}
-        {!member && !expenses && !trip.readOnly && trip.people.length > 1 && (
-          <button
-            type="button"
-            className="quiet"
-            aria-label={t('form.remove', { name })}
-            onClick={() => void remove()}
-          >
-            <Icon name="close" />
-          </button>
-        )}
-      </div>
-      {member && member.role !== 'owner' && onAccess && (
-        <Access member={member} onChange={onAccess} />
-      )}
-      {dressing && (
+      <button
+        type="button"
+        className="people-one"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {words}
+        <Icon name="down" />
+      </button>
+      {open && (
         <div className="people-look arrive">
+          <TextField
+            label={t('people.name')}
+            value={name}
+            maxLength={80}
+            autoComplete="off"
+            enterKeyHint="done"
+            onChange={(event) => setName(event.target.value)}
+            onBlur={() => void rename()}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+                event.currentTarget.blur();
+            }}
+          />
           <IconChoice<string>
             aria-label={t('people.face', { name })}
             items={faces.map((value) => ({ value, emoji: value, label: value }))}
@@ -277,10 +272,20 @@ function Person({
               void look({ patch: { emoji: value }, ...(assetId ? { unset: ['assetId'] } : {}) })
             }
           />
-          <Button onClick={() => files.current?.click()}>
-            <Icon name="photo" />
-            {t('photo.own')}
-          </Button>
+          {member && member.role !== 'owner' && onAccess && (
+            <Access member={member} onChange={onAccess} />
+          )}
+          <div className="people-actions">
+            <Button onClick={() => files.current?.click()}>
+              <Icon name="photo" />
+              {t('photo.own')}
+            </Button>
+            {/* An expense needs its people, and a trip needs one. */}
+            {!member && !expenses && trip.people.length > 1 && (
+              <Button onClick={() => void remove()}>{t('form.remove', { name })}</Button>
+            )}
+          </div>
+          {!member && expenses > 0 && !mine && <p className="hint">{t('people.kept')}</p>}
           <input
             ref={files}
             type="file"

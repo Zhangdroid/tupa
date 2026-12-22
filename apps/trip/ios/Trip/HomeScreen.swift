@@ -265,6 +265,8 @@ private struct Poster: View {
   @Environment(RecordStore.self) private var store
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var textSize
+  /// The scheme of the page. The card itself is dark in both.
+  @Environment(\.colorScheme) private var scheme
   @State private var pressed = false
 
   var body: some View {
@@ -314,6 +316,11 @@ private struct Poster: View {
     .foregroundStyle(.ink)
     .environment(\.colorScheme, .dark)
     .clipShape(shape)
+    // A dark photo or drawing ends in the color of a dark page, so a thin line keeps its edge.
+    .overlay {
+      shape.strokeBorder(.white.opacity(scheme == .dark ? 0.15 : 0), lineWidth: 1)
+        .allowsHitTesting(false)
+    }
     .modifier(TripMenu(trip: trip, radius: TupaTokens.Radius.card))
     .matchedTransitionSource(id: trip.id, in: space) { $0.clipShape(shape) }
     .shadow(color: .shade.opacity(0.22), radius: 12, y: 8)

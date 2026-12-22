@@ -33,7 +33,7 @@
     "demo": "Sample data. Changes here aren’t kept",
     "pending": "{count, plural, one {# change} other {# changes}} waiting to sync",
     "now": "Sync now",
-    "demoSite": "A demo. What you change stays in this browser"
+    "demoSite": "Demo. Changes stay in this browser"
   },
   "settings": {
     "title": "Settings",
@@ -122,7 +122,7 @@
     "failed": "That didn’t work. Check the connection to your server and try again.",
     "retry": "Try again",
     "another": "Make a new link",
-    "demo": "This is a demo, so there is nowhere to invite people to. On your own server, one link brings them in.",
+    "demo": "Invitations don’t work in the demo. On your own server, you can invite people with a link.",
     "noServer": "Sign in to your server first. Then one link brings people in."
   },
   "join": {

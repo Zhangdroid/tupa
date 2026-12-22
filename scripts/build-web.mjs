@@ -5,6 +5,7 @@
 // With --demo it builds the public demo into dist/demo instead: the same apps on examples, without a
 // server. See docs/operate/demo.md.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -12,9 +13,10 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 
 const demo = process.argv.includes('--demo');
 const build = String(Date.now());
@@ -53,3 +55,35 @@ const installed = apps
   .filter(({ path }) => path)
   .map(({ path, name, names, about }) => ({ path, name, names, about }));
 writeFileSync(join(output, 'apps.json'), JSON.stringify(installed));
+
+// What the browser keeps, so the apps open without a connection.
+if (!demo) {
+  const all = readdirSync(output, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(output, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    .toSorted();
+  const lists = { apps: {}, large: {} };
+  for (const path of paths) {
+    const own = all.filter((file) =>
+      path
+        ? file.startsWith(`${path}/`)
+        : !paths.some((other) => other && file.startsWith(`${other}/`)),
+    );
+    const files = own.filter((file) => file !== (path ? `${path}/index.html` : 'index.html'));
+    const isLarge = (file) => statSync(join(output, file)).size > 1_200_000;
+    lists.apps[path] = files.filter((file) => !isLarge(file)).map((file) => `/${file}`);
+    lists.large[path] = files.filter(isLarge).map((file) => `/${file}`);
+  }
+  let worker = readFileSync('packages/account/src/offline/worker.js', 'utf8');
+  for (const [name, list] of Object.entries(lists)) {
+    if (!worker.includes(`const ${name} = {};`)) throw Error(`The worker has no list ${name}.`);
+    worker = worker.replace(
+      `const ${name} = {};`,
+      () => `const ${name} = ${JSON.stringify(list)};`,
+    );
+  }
+  // A page can change without a new file name, and has to be fetched again then too.
+  const pages = createHash('sha256');
+  for (const path of paths) pages.update(readFileSync(join(output, path, 'index.html')));
+  writeFileSync(join(output, 'sw.js'), `${worker}// ${pages.digest('hex')}\n`);
+}
