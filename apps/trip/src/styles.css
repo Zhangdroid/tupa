@@ -653,12 +653,16 @@ h1 {
   left: 0;
 }
 .signing-in-scene {
-  height: clamp(140px, 26svh, 240px);
+  height: clamp(160px, 32svh, 300px);
+}
+.signing-in .ta-page {
+  min-height: 0;
 }
 
 @media (min-width: 960px) {
   .home,
-  .welcome {
+  .welcome,
+  .signing-in {
     min-height: 100svh;
     max-width: 1320px;
     margin: 0 auto;
@@ -669,7 +673,8 @@ h1 {
     padding-inline: 48px;
   }
   .home-scene,
-  .welcome-scene {
+  .welcome-scene,
+  .signing-in-scene {
     height: min(82svh, 780px);
     margin: 0;
   }

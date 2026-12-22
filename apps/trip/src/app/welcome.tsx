@@ -22,10 +22,8 @@ export function Welcome() {
   if (signingIn)
     return (
       <div className="signing-in">
-        <SignInScreen
-          app="Trip"
-          artwork={<SceneSlot scene="tower" className="signing-in-scene" />}
-        />
+        <SceneSlot scene="tower" className="signing-in-scene" />
+        <SignInScreen app="Trip" />
         <Button variant="ghost" className="signing-in-back" onClick={() => setSigningIn(false)}>
           {tSession('back')}
         </Button>
