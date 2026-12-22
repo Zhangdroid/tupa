@@ -130,6 +130,7 @@
     "editExpense": "编辑花费",
     "amount": "金额",
     "expenseTitle": "花在哪",
+    "settledExpense": "这笔花费已经结清，不能再改。需要更正的话，再记一笔就好。",
     "expenseExample": "比如 锦市场晚饭",
     "payer": "谁付的",
     "sharedBy": "谁来分摊",

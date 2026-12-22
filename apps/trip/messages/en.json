@@ -130,6 +130,7 @@
     "editExpense": "Edit expense",
     "amount": "Amount",
     "expenseTitle": "What for",
+    "settledExpense": "A payment was recorded for this expense, so it can’t be changed. Add another one to correct it.",
     "expenseExample": "Dinner at Nishiki",
     "payer": "Paid by",
     "sharedBy": "Split between",

@@ -1,5 +1,5 @@
 import type { Payload } from '@tupa/schemas';
-import { equalShares } from '@tupa/schemas/finance';
+import { contributions, equalShares } from '@tupa/schemas/finance';
 import type { ItineraryDetails, TripDetails } from '@tupa/schemas/trip';
 import type { RecordStore } from '@tupa/app-web/records';
 import type { IdeaRecord, PurchaseRecord, StopKind, StopRecord, TripView } from './model';
@@ -75,15 +75,37 @@ function shiftStop({ payload }: StopRecord, days: number) {
   });
 }
 
-/** Removes everything in the trip. Returns how to bring it all back. */
-export async function removeTrip(store: RecordStore, zoneId: string) {
-  const ids = store
-    .getSnapshot()
-    .records.filter((record) => record.zoneId === zoneId)
-    .map((record) => record.id);
-  const all = (kind: 'remove' | 'restore') => ids.map((id) => ({ kind, id }));
-  await store.write(zoneId, all('remove'));
-  return () => store.write(zoneId, all('restore'));
+/**
+ * Removes the trip. Returns how to bring it all back. Money keeps its history: the server refuses
+ * to delete a payment, the expense it settled, or a person in that expense. Those stay behind
+ * unseen, because nothing shows them without the trip.
+ */
+export async function removeTrip(store: RecordStore, trip: TripView) {
+  const kept = trip.purchases.filter((purchase) => purchase.locked);
+  const needed = new Set(
+    kept.flatMap(({ payload: { purchase } }) =>
+      [...contributions(purchase), ...purchase.shares].map((row) => row.participant),
+    ),
+  );
+  // Expenses go before the people in them. The trip itself goes last, so an interruption leaves
+  // something to delete again.
+  const ids = [
+    ...trip.purchases.filter((purchase) => !purchase.locked),
+    ...trip.days.flatMap(({ stops }) => stops.map((stop) => stop.record)),
+    ...trip.ideas,
+    ...trip.tasks,
+    ...trip.people.filter((person) => !needed.has(person.id)),
+    trip.record,
+  ].map((record) => record.id);
+  await store.write(
+    trip.zoneId,
+    ids.map((id) => ({ kind: 'remove', id })),
+  );
+  return () =>
+    store.write(
+      trip.zoneId,
+      ids.toReversed().map((id) => ({ kind: 'restore', id })),
+    );
 }
 
 export interface StopInput {

@@ -77,7 +77,8 @@ export function ExpenseForm({
     <FormSheet
       open={open}
       onClose={onClose}
-      title={t(record ? 'form.editExpense' : 'form.newExpense')}
+      title={t(record ? (record.locked ? 'nav.expense' : 'form.editExpense') : 'form.newExpense')}
+      locked={record?.locked ? t('form.settledExpense') : undefined}
       onSave={save}
       {...(record ? { onDelete: () => void remove(record.id) } : {})}
     >

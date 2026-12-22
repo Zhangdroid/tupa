@@ -21,7 +21,8 @@ export type StopRecord = Typed<{
 export type IdeaRecord = Typed<{ name: string; kind?: string; notes?: string }>;
 export type PersonRecord = Typed<{ name: string }>;
 export type TaskRecord = Typed<{ title: string; done?: boolean }>;
-export type PurchaseRecord = Typed<{ purchase: Purchase }>;
+/** `locked` once a payment for it was recorded. The server then refuses any change to it. */
+export type PurchaseRecord = Typed<{ purchase: Purchase }> & { locked: boolean };
 
 export type Phase =
   | { kind: 'undated' }
@@ -141,6 +142,8 @@ export function readTrip(
       (record) => record.payload.reversal.repaymentId,
     ),
   );
+  const repayments = of<Typed<{ repayment: Repayment }>>('tupa.repayment');
+  const settled = new Set(repayments.map((record) => record.payload.repayment.purchaseId));
   return {
     ...summary,
     days: [...days]
@@ -148,10 +151,10 @@ export function readTrip(
       .map((day) => ({ day, stops: stops.filter((stop) => stop.day === day).sort(anytimeLast) })),
     ideas: of('tupa.place'),
     tasks: of('tupa.task'),
-    purchases: of<PurchaseRecord>('tupa.purchase').sort((a, b) =>
-      b.payload.purchase.day.localeCompare(a.payload.purchase.day),
-    ),
-    repayments: of<Typed<{ repayment: Repayment }>>('tupa.repayment').map((record) => ({
+    purchases: of<Typed<{ purchase: Purchase }>>('tupa.purchase')
+      .sort((a, b) => b.payload.purchase.day.localeCompare(a.payload.purchase.day))
+      .map((record) => ({ ...record, locked: settled.has(record.id) })),
+    repayments: repayments.map((record) => ({
       ...record,
       reversed: reversed.has(record.id),
     })),

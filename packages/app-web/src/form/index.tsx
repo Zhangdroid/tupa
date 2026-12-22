@@ -1,4 +1,4 @@
-import { AsyncButton, HoldButton, Icon, Sheet, type SheetProps } from '@tupa/controls';
+import { AsyncButton, Button, HoldButton, Icon, Sheet, type SheetProps } from '@tupa/controls';
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
@@ -50,30 +50,49 @@ export function FormActions({
 }
 class Invalid extends Error {}
 
-/** A form in a bottom sheet: fields, one main action, and deleting where it applies. */
+/**
+ * A form in a bottom sheet: fields, one main action, and deleting where it applies. `locked` says
+ * why nothing can be changed. The fields then only show what is saved.
+ */
 export function FormSheet({
   open,
   onClose,
   title,
   children,
+  locked,
   ...actions
 }: {
   open: boolean;
   onClose: () => void;
   title: SheetProps['title'];
   children: ReactNode;
+  locked?: string | undefined;
   onSave: Save;
   saveLabel?: string;
   onDelete?: () => void;
 }) {
+  const t = useTranslations('common');
   return (
     <Sheet
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title={title}
-      footer={<FormActions {...actions} onSaved={onClose} />}
+      footer={
+        locked ? (
+          <div className="a-form-actions">
+            <div>
+              <Button onClick={onClose}>{t('close')}</Button>
+            </div>
+          </div>
+        ) : (
+          <FormActions {...actions} onSaved={onClose} />
+        )
+      }
     >
-      <div className="a-form">{children}</div>
+      {locked && <p className="a-form-note">{locked}</p>}
+      <fieldset className="a-form" disabled={Boolean(locked)}>
+        {children}
+      </fieldset>
     </Sheet>
   );
 }

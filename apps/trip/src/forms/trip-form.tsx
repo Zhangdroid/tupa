@@ -114,7 +114,7 @@ export function TripForm({
     if (!trip) return;
     onClose();
     await navigate({ to: '/' });
-    const undo = await removeTrip(store, trip.zoneId);
+    const undo = await removeTrip(store, trip);
     toast(t('common.deleted'), { onUndo: () => void undo() });
   };
 
