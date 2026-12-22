@@ -21,6 +21,8 @@ struct TripScreen: View {
   @State private var opening: CGFloat = 0
   /// Something lies under the toolbar, or under the plus.
   @State private var scrolled = false
+  /// A card is under the plus, on the page with the days.
+  @State private var covered = false
   /// The pages with more below. Each speaks for itself, because a new one tells before the old has left.
   @State private var longer: Set<TripPage> = []
   private var goesOn: Bool { longer.contains(router.tripPage) }
@@ -148,6 +150,9 @@ struct TripScreen: View {
         // From here on the first card comes near the name.
         if router.tripPage == .plan { scrolled = now[0] > words(area.size.height) - 24 }
         reading.read(plan.days.map(\.day), height: area.size.height, rest: now[1])
+        // At rest the tiles may end just above the plus. Then nothing has to fade yet.
+        let below = area.size.height - words(area.size.height) - opening
+        covered = now[1] > 24 && (now[0] > 8 || below > 110)
       }
       .onScrollPhaseChange { _, phase in
         guard phase == .interacting else { return }
@@ -159,6 +164,13 @@ struct TripScreen: View {
         place.words =
           (around.top + words) / max(1, around.top + area.size.height + around.bottom) + 0.02
       }
+      .overlay(alignment: .bottom) {
+        EdgeBand(edge: .bottom).frame(height: 144)
+          .frame(maxHeight: .infinity, alignment: .bottom).ignoresSafeArea(edges: .bottom)
+          .opacity(covered || (plan.days.count > 1 && reading.shown) ? 1 : 0)
+          .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: covered)
+          .allowsHitTesting(false)
+      }
       .overlay(alignment: .bottomLeading) {
         if plan.days.count > 1 {
           DayRail(plan: plan, day: reading.day ?? plan.openingDay()) { day in
@@ -169,11 +181,6 @@ struct TripScreen: View {
           }
           // Beside the plus.
           .padding(.leading, 16).padding(.trailing, 84).padding(.bottom, 4)
-          .background(alignment: .bottom) {
-            EdgeBand(edge: .bottom).frame(height: 144)
-              .frame(maxHeight: .infinity, alignment: .bottom).ignoresSafeArea(edges: .bottom)
-              .allowsHitTesting(false)
-          }
           .opacity(reading.shown ? 1 : 0).offset(y: reading.shown || reduceMotion ? 0 : 20)
           .allowsHitTesting(reading.shown).accessibilityHidden(!reading.shown)
           .animation(TupaTokens.Motion.morph, value: reading.shown)
