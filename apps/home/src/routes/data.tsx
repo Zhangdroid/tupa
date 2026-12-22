@@ -1,0 +1,62 @@
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { Brand, useAccount } from '@tupa/account/react';
+import { PageSwitch } from '@tupa/controls';
+import { useEffect } from 'react';
+import { dataMessages } from '../data/messages';
+import { DataPage, type Filter } from '../data/page';
+import { Footer } from '../frame';
+import { useLanguage } from '../preferences';
+
+const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+
+export const Route = createFileRoute('/data')({
+  // In the address, so that the way back leads from a trip to everything, and a reload stays.
+  validateSearch: (search: Record<string, unknown>): Filter => {
+    const { who } = search;
+    return {
+      kind: text(search.kind),
+      who: who === 'people' || who === 'apps' ? who : undefined,
+      inside: text(search.inside),
+    };
+  },
+  component: Data,
+});
+
+function Data() {
+  const { back } = dataMessages(useLanguage());
+  const { state } = useAccount();
+  const navigate = useNavigate();
+  const filter = Route.useSearch();
+  const signedOut = state.status === 'signed-out';
+  useEffect(() => {
+    if (signedOut) void navigate({ to: '/', replace: true });
+  }, [navigate, signedOut]);
+  return (
+    <PageSwitch id={state.status === 'signed-in' ? 'data' : null}>
+      {state.status === 'signed-in' && (
+        <div className="ta-page">
+          <Brand>
+            <Link to="/" className="th-back">
+              {back}
+            </Link>
+          </Brand>
+          <DataPage
+            user={state.user.id}
+            filter={filter}
+            onFilter={(search) =>
+              void navigate({
+                to: '/data',
+                search,
+                // Choosing a kind is no step to go back through. Looking inside a trip is one.
+                replace: search.inside === filter.inside,
+                resetScroll: false,
+                viewTransition: false,
+              })
+            }
+          />
+          <Footer />
+        </div>
+      )}
+    </PageSwitch>
+  );
+}

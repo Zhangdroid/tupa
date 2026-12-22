@@ -1,0 +1,87 @@
+"""The owner sees everything they keep, in every zone, and nobody else does."""
+
+import secrets
+from wire import Case
+
+
+DATA = "me/data"
+RECORDS = DATA + "/records"
+
+
+class Inventory(Case):
+    def account(self, name):
+        email = name + "@example.test"
+        invite = self.owner.post("auth/invites", {"email": email}, 201)
+        account = self.public.post("auth/register", {
+            "email": email, "password": secrets.token_hex(24), "invite": invite["token"],
+        }, 201)
+        return self.public.as_token(account["accessToken"]), account["zoneId"]
+
+    def test_overview_lists_filters_and_boundaries(self):
+        user, home = self.account("inventory")
+        old = user.in_zone(home).create("tupa.note", {
+            "title": "Packing list", "content": "Umbrella", "occurredAt": "2026-01-01T00:00:00Z",
+        })
+        new = user.in_zone(home).create("tupa.note", {
+            "title": "Gift ideas", "content": "Tea", "occurredAt": "2026-02-01T00:00:00Z",
+        })
+        trip = user.post("zones", {"name": "Lisbon"}, 201)["id"]
+        header = user.in_zone(trip).create("tupa.trip", {"title": "Lisbon"})
+        event = user.in_zone(trip).create("tupa.event", {
+            "title": "Flight", "start": "2026-05-01T10:00:00Z",
+        })
+
+        overview = user.get(DATA)
+        self.assertEqual(overview["version"], 1)
+        zones = {zone["id"]: zone for zone in overview["zones"]}
+        self.assertEqual(set(zones), {home, trip})
+        self.assertEqual(zones[home]["types"], [{"type": "tupa.note", "count": 2}])
+        self.assertTrue(zones[home]["personal"])
+        self.assertIsNone(zones[home]["header"])
+        self.assertEqual(zones[trip]["header"]["id"], header["id"])
+        self.assertEqual(zones[trip]["people"], [])
+
+        def ids(**query):
+            page = user.post(RECORDS, query)
+            return [item["record"]["id"] for item in page["items"]]
+
+        # A trip is one thing. Its entries appear when they are asked for.
+        self.assertEqual(set(ids(view="things")), {old["id"], new["id"], header["id"]})
+        self.assertEqual(set(ids(view="entries", within=[{"zoneId": trip}])),
+                         {header["id"], event["id"]})
+        self.assertEqual(ids(view="things", types=["tupa.note"]), [new["id"], old["id"]])
+        self.assertEqual(ids(view="things", q="UMBRELLA"), [old["id"]])
+        self.assertEqual(ids(view="things", within=[]), [])
+
+        # One at a time, the pages hold the same list without gaps or repeats.
+        paged, after = [], None
+        while True:
+            page = user.post(RECORDS, {
+                "view": "entries", "limit": 1, **({"after": after} if after else {}),
+            })
+            paged += [item["record"]["id"] for item in page["items"]]
+            after = page["next"]
+            if not after:
+                break
+        self.assertEqual(paged, ids(view="entries"))
+        self.assertEqual(len(paged), 4)
+
+        # Sharing shows with the name that the owner gave, until it ends.
+        self.assertEqual(ids(view="things", shared=True), [])
+        share = user.post("shares", {"zoneId": trip, "label": "Visitor"}, 201)
+        people = {zone["id"]: zone["people"] for zone in user.get(DATA)["zones"]}
+        self.assertEqual(people[home], [])
+        self.assertEqual([person["name"] for person in people[trip]], ["Visitor"])
+        self.assertEqual(ids(view="things", shared=True), [header["id"]])
+
+        # Naming a foreign zone reveals nothing, and only a login session may look.
+        self.assertEqual(ids(view="entries", within=[{"zoneId": self.zone}]), [])
+        other, _ = self.account("inventory-other")
+        self.assertNotIn(trip, [zone["id"] for zone in other.get(DATA)["zones"]])
+        token = user.post("me/tokens", {"scope": "write", "label": "Script"}, 201)
+        script = self.public.as_token(token["token"])
+        script.get(DATA, 403)
+        script.post(RECORDS, {"view": "things"}, 403)
+        self.public.get(DATA, 401)
+        user.post(RECORDS, {"view": "everything"}, 400)
+        self.assertNotIn(share["invitation"], str(user.get(DATA)))

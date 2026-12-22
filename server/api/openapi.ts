@@ -62,6 +62,7 @@ import {
   proposalPreview,
   proposalReview,
 } from '@tupa/schemas/proposal-batch';
+import { inventory, inventoryPage, inventoryQuery } from '@tupa/schemas/inventory';
 import {
   historyQuery,
   historyPage,
@@ -251,6 +252,7 @@ const bodies: Record<string, z.ZodType> = {
   'PUT /v1/assistant/settings': assistantSettingsInput,
   'POST /v1/assistant/questions': assistantQuestion,
   'POST /v1/timeline/history': multiZoneHistoryQuery,
+  'POST /v1/me/data/records': inventoryQuery,
   'POST /v1/entities/duplicates/preview': duplicatePreviewInput,
   'POST /v1/memory/reindex/jobs/{id}/resume': resumeReindex,
   'POST /v1/memory/index/records/retry': indexRecordRetry,
@@ -355,6 +357,8 @@ const responses: Record<string, z.ZodType> = {
   'GET /v1/entities/{id}/cluster': entityCluster,
   'GET /v1/timeline/history': historyPage,
   'POST /v1/timeline/history': multiZoneHistoryPage,
+  'GET /v1/me/data': inventory,
+  'POST /v1/me/data/records': inventoryPage,
   'POST /v1/entities/duplicates/preview': duplicatePreview,
   'POST /v1/memory/reindex/jobs/{id}/resume': reindexJob,
   'GET /v1/memory/index/records': indexRecordPage,

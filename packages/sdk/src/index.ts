@@ -17,6 +17,7 @@ import {
   type AssistantSettingsInput,
   assistantState,
 } from '@tupa/schemas/assistant';
+import { inventory, inventoryPage, type InventoryQuery } from '@tupa/schemas/inventory';
 import {
   connectionApproved,
   connectionPreview,
@@ -513,6 +514,14 @@ export class TupaClient implements SyncProvider {
     return this.json<{ items: CloudRecord[]; next: string | null }>(
       'me/records?' + params.toString(),
     );
+  }
+  /** Every zone of this account in numbers: what it holds, how much, and who else can open it. */
+  async inventory() {
+    return inventory.parse(await this.json('me/data'));
+  }
+  /** One page of what this account keeps, over all of its zones. */
+  async inventoryRecords(query: InventoryQuery = {}) {
+    return inventoryPage.parse(await this.json('me/data/records', 'POST', query));
   }
   async zoneRecords(zoneId: string, filter: Record<string, string> = {}) {
     if (!zoneId) throw Error('zone_required');
@@ -1587,6 +1596,17 @@ export class TupaClient implements SyncProvider {
   }
   async upload(hash: string, data: ArrayBuffer) {
     await this.send('assets/' + encodeURIComponent(hash), 'PUT', data);
+  }
+  /** A file of one zone of this account. */
+  async zoneFile(zoneId: string, hash: string) {
+    const path = 'assets/' + encodeURIComponent(hash);
+    const response = await this.send(path, 'GET', undefined, true, this.session(), zoneId);
+    return response.arrayBuffer();
+  }
+  async zoneHistory(zoneId: string, id: string, offset = 0) {
+    const path = `records/${encodeURIComponent(id)}/history?offset=${offset}`;
+    const response = await this.send(path, 'GET', undefined, true, this.session(), zoneId);
+    return (await response.json()) as { items: Feed['items'] };
   }
   async download(hash: string) {
     return (await this.send('assets/' + encodeURIComponent(hash), 'GET')).arrayBuffer();
