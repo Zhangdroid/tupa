@@ -79,3 +79,35 @@ over 25% as warnings, including host contention and variance within the same
 version. Invalid workloads and unsuccessful operations fail the run. For a
 strict performance gate use the separate `--compare` command on the two arrays
 in `runs.before` and `runs.after`.
+
+### SQLite storage, search and sync at scale
+
+Build once with `pnpm build` using Node 24. Run a local smoke test, then
+opt in to a million rows on an idle machine.
+
+```sh
+node scripts/verify/sqlite-scale.mjs --rows 5000 --samples 2
+node scripts/verify/sqlite-scale.mjs --rows 1000000 --samples 3 > scale.json
+```
+
+Each run creates a temporary installation bound to loopback. It requires
+5,300 bytes per remaining row plus 1 GiB free on the temporary volume,
+checked at setup and between batches. No external host or credentials are
+accepted. The temporary installation is removed on completion or failure.
+
+The generator uses the migrated SQLite database directly with normal
+triggers enabled while the server is stopped. One owner zone contains 100
+interleaved custom types with short titles, one change per record, an FTS
+index and queued memory jobs. Seed time measures SQL loading, excluding HTTP
+validation. Search and sync timings include loopback HTTP and decoding.
+Each sample checks ordered results for rare and common prefixes, Unicode
+substring matching, first and tail feed pages, and a credential limited to
+one type. A real sync edit, retries and deletion check incremental visibility,
+idempotence and search invalidation.
+
+The JSON report contains raw milliseconds in execution order, logical file
+sizes in bytes after seeding and shutdown, and a peak sampled between seed
+batches including the WAL. The local indexer can run during queries. Use
+`pendingMemoryJobs` to see how much work remains. Results cover compact
+records and the record search endpoint. They do not predict storage after
+full memory indexing, large attachments or concurrent traffic.

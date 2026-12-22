@@ -232,3 +232,161 @@ it('stops a write that was on its way when the person was removed', async () => 
   expect(removed).toBe(true);
   expect(await db.all("SELECT 1 FROM records WHERE type='tupa.task'")).toEqual([]);
 });
+
+it('counts everyone a link ever let in, so leaving never frees a place', async () => {
+  const { owner, platform, zone, link, secret, visitor, guest } = await trip();
+  const invite = await link();
+  const { client: lin, id: linId } = await guest('lin', secret(invite));
+  await platform.db.run('UPDATE zone_invites SET joined=29');
+  await guest('last', secret(invite));
+  await lin.removeMember(zone, linId);
+  expect(
+    await failure(visitor().register('more@example.test', password, { join: secret(invite) })),
+  ).toBe('404 invalid_invite');
+  expect((await owner.invites(zone)).items).toMatchObject([{ joined: 30 }]);
+});
+
+it('keeps earlier versions and deleted content with the owner', async () => {
+  const { app, within, zone, inZone, link, secret, guest } = await trip();
+  const plan = await inZone.create('tupa.note', { title: 'Plan', content: 'first secret' });
+  await inZone.update(plan.id, { content: 'for everyone' });
+  const gone = await inZone.create('tupa.note', { title: 'Surprise', content: 'second secret' });
+  await inZone.delete(gone.id);
+  await new Promise((done) => setTimeout(done, 5));
+
+  const { client: lin } = await guest('lin', secret(await link()));
+  const there = within(lin, zone);
+  const answers: string[] = [];
+  const send = async (method: string, path: string, body?: object) => {
+    const response = await app.request('/v1/' + path, {
+      method,
+      headers: {
+        Authorization: 'Bearer ' + lin.credentials.accessToken,
+        'X-Zone-Id': zone,
+        'Content-Type': 'application/json',
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    answers.push(await response.text());
+    return response.status;
+  };
+  // One change at a time, so that a page never ends on something left out.
+  let cursor = 0;
+  const seen = [];
+  for (;;) {
+    const page = await there.pull(cursor, 1);
+    seen.push(...page.items.map(({ record }) => record));
+    cursor = page.cursor;
+    if (!page.hasMore) break;
+  }
+  expect(cursor).toBe((await inZone.pull()).cursor);
+  expect(seen.filter(({ id }) => id === plan.id)).toMatchObject([
+    { payload: { content: 'for everyone' } },
+  ]);
+  expect(seen.filter(({ id }) => id === gone.id)).toMatchObject([{ deleted: true, payload: {} }]);
+  answers.push(JSON.stringify(seen));
+
+  expect(await send('GET', 'sync')).toBe(200);
+  expect(await send('GET', 'records?deleted=1')).toBe(403);
+  expect(await send('GET', 'search?deleted=1&q=secret')).toBe(403);
+  expect(await send('GET', 'records/' + gone.id)).toBe(200);
+  expect(await send('PATCH', 'records/' + gone.id, { patch: { title: 'Mine' } })).toBe(200);
+  expect(await send('DELETE', 'records/' + gone.id)).toBe(200);
+  const change = { id: gone.id, op: id(), patch: {}, deleted: false };
+  expect(await send('POST', 'sync', { operations: [change] })).toBe(200);
+  expect(await inZone.get(gone.id)).toMatchObject({
+    deleted: true,
+    payload: { title: 'Surprise', content: 'second secret' },
+  });
+  expect(answers.join()).not.toContain('secret');
+
+  // What is deleted while someone is there can still be undone by them, with its content.
+  const own = await there.create('tupa.note', { title: 'Pack', content: 'socks' });
+  await inZone.delete(own.id);
+  const { items } = await there.pull(cursor);
+  expect(items.at(-1)!.record).toMatchObject({ deleted: true, payload: { content: 'socks' } });
+  const undo = { id: own.id, op: id(), patch: {}, deleted: false };
+  expect(await send('POST', 'sync', { operations: [undo] })).toBe(200);
+  expect(await inZone.get(own.id)).toMatchObject({ deleted: false, payload: { title: 'Pack' } });
+});
+
+it('never shows or changes anything outside the zone, whatever route a member tries', async () => {
+  const { app, within, owner, platform, zone, header, link, secret, guest } = await trip();
+  const { db } = platform;
+  const personal = (await owner.account()).zoneId;
+  const closed = (await owner.createZone('canary zone')).id;
+  const kept = await within(owner, closed).create('tupa.trip', { title: 'canary trip' });
+  await owner.create('tupa.note', { title: 'canary note', content: 'canary' });
+  const file = new TextEncoder().encode('canary file').buffer;
+  const hash = await digest(file);
+  await within(owner, closed).upload(hash, file);
+  const ownerId = (await owner.account()).id;
+
+  const { client: lin, id: linId } = await guest('lin', secret(await link()));
+  const made = await app.request('/v1/me/tokens', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + lin.credentials.accessToken },
+    body: JSON.stringify({ scope: 'write' }),
+  });
+  const { token } = (await made.json()) as { token: string };
+  const state = async () =>
+    JSON.stringify([
+      await db.all(
+        'SELECT * FROM records WHERE zone<>? AND zone IN (SELECT z.id FROM zones z JOIN spaces s ON s.id=z.space WHERE s.owner=?) ORDER BY zone,id',
+        zone,
+        ownerId,
+      ),
+      await db.all('SELECT zone,hash FROM blobs'),
+      await db.all('SELECT id,email,pass,name,admin,quota,deleting,require_key FROM users'),
+      await db.all('SELECT * FROM zone_members'),
+      await db.all('SELECT id,role FROM zone_invites'),
+      await db.all('SELECT token FROM sessions WHERE user=?', ownerId),
+      await db.all('SELECT id,name FROM zones WHERE id IN (?,?,?)', zone, closed, personal),
+    ]);
+  const before = await state();
+
+  const routes = new Set(
+    app.routes
+      .filter(({ method, path }) => method !== 'ALL' && !path.includes('*'))
+      .map(({ method, path }) => `${method} ${path}`),
+  );
+  expect(routes.size).toBeGreaterThan(100);
+  let sent = 0;
+  for (const route of routes) {
+    const [method, path] = route.split(' ') as [string, string];
+    // These end the member's own account or sign-in, which is theirs to do.
+    if (/^(DELETE \/v1\/me|POST \/v1\/auth\/logout)$/.test(route)) continue;
+    // Watching waits for changes that never come here.
+    if (path.endsWith('/watch')) continue;
+    const targets = path.includes(':') ? [kept.id, closed, ownerId, hash] : [''];
+    for (const target of targets) {
+      const url = path
+        .replace(/:(id|zone)\b/, path.startsWith('/v1/zones/') ? closed : target)
+        .replace(/:[a-zA-Z]+/g, target);
+      for (const at of [undefined, zone, closed, personal])
+        for (const bearer of [lin.credentials.accessToken, token]) {
+          const response = await app.request(url, {
+            method,
+            headers: {
+              Authorization: 'Bearer ' + bearer,
+              'Content-Type': 'application/json',
+              ...(at ? { 'X-Zone-Id': at } : {}),
+            },
+            ...(method === 'GET'
+              ? {}
+              : {
+                  body: JSON.stringify({ id: kept.id, zoneId: closed, patch: { title: 'taken' } }),
+                }),
+          });
+          sent++;
+          const text = await response.text();
+          expect([route, at, text.includes('canary')]).toEqual([route, at, false]);
+          expect([route, response.status === 500]).toEqual([route, false]);
+        }
+    }
+  }
+  expect(sent).toBeGreaterThan(1000);
+  expect(await state()).toBe(before);
+  expect((await owner.members(zone)).items.map(({ id }) => id)).toEqual([ownerId, linId]);
+  expect(await within(owner, zone).get(header.id)).toMatchObject({ payload: { title: 'Kyoto' } });
+}, 60_000);

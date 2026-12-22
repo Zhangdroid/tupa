@@ -6,7 +6,8 @@ import { normalize } from '../records/records';
 
 const day = z.iso.date();
 /** Fields that only programs need would crowd out what the person wrote. */
-const compact = ({ id, zoneId, type, updatedAt, payload }: CloudRecord) => ({
+const compact = ({ id, zoneId, type, updatedAt, payload }: CloudRecord, revision: string) => ({
+  revision,
   id,
   zoneId,
   type,
@@ -70,8 +71,8 @@ export function memoryTools(platform: Platform, p: Principal) {
         if (input.from) add('r.occurred>=?', input.from);
         // `occurred` is an instant, so any time of the last day sorts before this.
         if (input.to) add('r.occurred<?', input.to + 'U');
-        const rows = await db.all<{ doc: string }>(
-          `SELECT r.doc FROM records r WHERE ${where.join(' AND ')}
+        const rows = await db.all<{ doc: string; op: string }>(
+          `SELECT r.doc,r.op FROM records r WHERE ${where.join(' AND ')}
            ORDER BY r.occurred DESC,r.id DESC LIMIT ? OFFSET ?`,
           ...values,
           input.limit + 1,
@@ -80,7 +81,7 @@ export function memoryTools(platform: Platform, p: Principal) {
         return {
           items: rows
             .slice(0, input.limit)
-            .map((row) => compact(upgrade(JSON.parse(row.doc) as CloudRecord))),
+            .map((row) => compact(upgrade(JSON.parse(row.doc) as CloudRecord), row.op)),
           next: rows.length > input.limit ? input.offset + input.limit : null,
         };
       },
@@ -91,14 +92,14 @@ export function memoryTools(platform: Platform, p: Principal) {
       input: z.strictObject({ id: uuid }),
       effect: 'read' as const,
       async run({ id }: { id: string }) {
-        const [row] = await db.all<{ doc: string }>(
-          `SELECT r.doc FROM records r WHERE r.id=? AND r.deleted=0
+        const [row] = await db.all<{ doc: string; op: string }>(
+          `SELECT r.doc,r.op FROM records r WHERE r.id=? AND r.deleted=0
            AND r.zone IN (SELECT id FROM zones WHERE space=?)`,
           id,
           p.space,
         );
         requireThat(row, 404, 'record_not_found');
-        return compact(upgrade(JSON.parse(row.doc) as CloudRecord));
+        return compact(upgrade(JSON.parse(row.doc) as CloudRecord), row.op);
       },
     },
     {

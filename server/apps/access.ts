@@ -62,13 +62,20 @@ export async function appPrincipal(
   requireThat(credential.zoneId === p.zoneId, 403, 'zone_forbidden');
   const mcp = path === '/mcp';
   const memory = /^\/v1\/memory\/(search|context)$/.test(path) || path === '/v1/app/memories';
+  const attachment =
+    credential.assetTypes?.length &&
+    !credential.connection &&
+    !internal &&
+    (method === 'GET' || method === 'PUT') &&
+    /^\/v1\/assets\/[a-f0-9]{64}$/.test(path);
   const allowed = mcp
     ? method === 'POST' && credential.allowMcp
-    : routes[method]?.test(path) &&
-      (!memory || credential.allowMemory) &&
-      // An OAuth token is issued for the MCP endpoint alone. Its tools may use
-      // these routes in process, where the call is already recorded.
-      (!credential.connection || internal);
+    : attachment ||
+      (routes[method]?.test(path) &&
+        (!memory || credential.allowMemory) &&
+        // An OAuth token is issued for the MCP endpoint alone. Its tools may use
+        // these routes in process, where the call is already recorded.
+        (!credential.connection || internal));
   if (!allowed) {
     await recordAccess(
       platform.db,

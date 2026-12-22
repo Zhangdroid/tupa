@@ -1,3 +1,4 @@
+import { selectedRecord } from '@tupa/schemas/app-projections';
 import { activeGeneration, lockSchema, scopeKey } from './access-lock';
 import { invalidAppFields, type AppDeclarationInput } from '@tupa/schemas/apps';
 import { uuid7 } from './uuid';
@@ -618,6 +619,19 @@ export class OfflineReplica {
     return { id: result.id, created: result.id === id };
   }
 
+  /** A projection has no source record in this replica. Verify the live view
+   * and authorization inside the transaction that reserves the opaque source. */
+  createProjectedTaskOnce(title: string, source: string, check: () => void) {
+    if (!/^projection-task:v1:[a-f0-9]{64}$/.test(source)) throw Error('invalid_projection_source');
+    const id = uuid7();
+    const result = this.enqueue(
+      id,
+      { type: 'tupa.task', patch: { title }, source },
+      { derived: { projectedTask: true, check } },
+    );
+    return { id: result.id, created: result.id === id };
+  }
+
   create(type: string, payload: Payload, source?: string) {
     return this.enqueue(uuid7(), {
       type,
@@ -741,7 +755,9 @@ export class OfflineReplica {
       file?: { hash: string; body: Uint8Array };
       manifest?: AssetFile;
       correction?: string;
-      derived?: { reviewed: CloudRecord; check: () => void };
+      derived?:
+        | { reviewed: CloudRecord; check: () => void }
+        | { projectedTask: true; check: () => void };
       reassert?: RecoveryReview;
       zoneName?: string;
       review?: { revision: string; reviewedOps: readonly string[] };
@@ -762,9 +778,11 @@ export class OfflineReplica {
       }
       if (derived) {
         derived.check();
-        const input = this.get(derived.reviewed.id);
-        if (!input || input.deleted || JSON.stringify(input) !== JSON.stringify(derived.reviewed))
-          throw Error('review_changed');
+        if ('reviewed' in derived) {
+          const input = this.get(derived.reviewed.id);
+          if (!input || input.deleted || JSON.stringify(input) !== JSON.stringify(derived.reviewed))
+            throw Error('review_changed');
+        }
         const existing = this.derivedId(fields.type!, fields.source!);
         if (existing) return this.get(existing)!;
       }
@@ -793,7 +811,12 @@ export class OfflineReplica {
       )
         throw Error('invalid_patch');
       const current = correction ? undefined : this.get(id);
-      if (current && (isFinancial(current.type) || linkedFact(current.type))) {
+      if (
+        current &&
+        (isFinancial(current.type) ||
+          linkedFact(current.type) ||
+          selectedRecord(current.type, current.payload, change.patch))
+      ) {
         if (isFinancial(current.type) && current.type !== 'tupa.purchase')
           throw Error('immutable_repayment');
         change.expected = current.updatedAt;

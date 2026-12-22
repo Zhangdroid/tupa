@@ -27,12 +27,13 @@ export function ownerDirectory(me: CloudApp, db: DB) {
     const { type, limit, after, shared } = query.parse(c.req.query());
     const { space, user } = c.get('principal');
     const rows = await db.all<{ doc: string }>(
-      `SELECT r.doc FROM zones z JOIN records r ON r.zone=z.id
-       WHERE (z.space=? OR (?=1 AND z.id IN (${joinedZone}))) AND r.type=? AND r.deleted=0 AND (r.zone,r.id)>(?,?)
+      `SELECT r.doc FROM records r WHERE r.zone IN (
+         SELECT id FROM zones WHERE space=? UNION SELECT zone FROM (${joinedZone}) WHERE ?=1)
+       AND r.type=? AND r.deleted=0 AND (r.zone,r.id)>(?,?)
        ORDER BY r.zone,r.id LIMIT ?`,
       space,
-      Number(shared === '1'),
       user,
+      Number(shared === '1'),
       type,
       after?.[0] ?? '',
       after?.[1] ?? '',

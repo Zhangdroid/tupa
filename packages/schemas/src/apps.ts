@@ -16,10 +16,27 @@ const names = (max: number) =>
     .max(max)
     .refine((values) => new Set(values).size === values.length);
 
-const fieldRule = z.strictObject({
-  type: z.enum(['text', 'number', 'integer', 'boolean', 'date', 'datetime', 'uuid']),
-  required: z.boolean().optional(),
-});
+export const scalars = {
+  text: z.string(),
+  number: z.number(),
+  integer: z.int(),
+  boolean: z.boolean(),
+  date: z.iso.date(),
+  datetime: time,
+  uuid,
+};
+
+const fieldRule = z
+  .strictObject({
+    type: z.enum(['text', 'number', 'integer', 'boolean', 'date', 'datetime', 'uuid']),
+    required: z.boolean().optional(),
+    initial: z.union([z.string().max(256), z.number(), z.boolean()]).optional(),
+  })
+  .refine(
+    ({ initial, required, type }) =>
+      initial === undefined ||
+      (required && type !== 'uuid' && scalars[type].safeParse(initial).success),
+  );
 export const recordTypeDeclaration = z
   .strictObject({
     fields: z
@@ -32,6 +49,8 @@ export const recordTypeDeclaration = z
     timeZone: fieldName.optional(),
     // Eligible source for a separately confirmed local capture rule.
     memory: fieldName.optional(),
+    // Direct attachments are separate from access to any text or AI.
+    attachments: z.literal(true).optional(),
     // Creating a personal record is separate from suggesting edits to existing records.
     creates: z
       .strictObject({
@@ -42,8 +61,29 @@ export const recordTypeDeclaration = z
       .optional(),
     // Fields other apps may ask the owner for, and fields AI may suggest editing.
     shares: names(32).default([]),
+    // Scalar fields for an explicitly selected participant, with a separate grant.
+    projects: names(8).min(1).optional(),
     suggests: names(8).default([]),
   })
+  .refine(({ fields, memory }) =>
+    Object.entries(fields ?? {}).every(
+      ([key, rule]) =>
+        rule.initial === undefined ||
+        (key !== memory && !['assetId', 'location', 'tags', 'occurredAt'].includes(key)),
+    ),
+  )
+  .refine(
+    ({ projects, fields, shares, suggests }) =>
+      !projects ||
+      (!!fields &&
+        !fields.personalSelectionV1 &&
+        !shares.includes('personalSelectionV1') &&
+        !suggests.includes('personalSelectionV1') &&
+        projects.every(
+          (key) => fields[key] && fields[key].type !== 'uuid' && fields[key].initial === undefined,
+        )),
+    { path: ['projects'] },
+  )
   .refine(
     ({ creates, fields, title }) =>
       !creates ||
@@ -69,16 +109,6 @@ export const recordTypeDeclaration = z
 
 export type RecordTypeDeclaration = z.output<typeof recordTypeDeclaration>;
 
-const scalars = {
-  text: z.string(),
-  number: z.number(),
-  integer: z.int(),
-  boolean: z.boolean(),
-  date: z.iso.date(),
-  datetime: time,
-  uuid,
-};
-
 // Validate the merged payload. Adding a rule must leave unrelated edits to
 // older records possible. Unknown extension fields always round-trip.
 export function invalidAppFields(
@@ -89,6 +119,7 @@ export function invalidAppFields(
   return Object.entries(declaration.fields ?? {}).flatMap(([key, rule]) => {
     const value = payload[key];
     if (previous && previous[key] === value) return [];
+    if (!previous && value === undefined && rule.initial !== undefined) return [];
     if (value === undefined ? !rule.required : scalars[rule.type].safeParse(value).success)
       return [];
     return [key];
@@ -138,6 +169,7 @@ export const appId = revokeAppGrantsInput.shape.appId;
 export const appDeclaration = z
   .strictObject({
     version: z.literal(2),
+    revision: z.int().positive().optional(),
     appId: appId.refine((id) => !id.startsWith('tupa.')),
     types: z
       .record(kind, recordTypeDeclaration)
@@ -160,6 +192,13 @@ export const appDeclaration = z
       }),
     { path: ['types'] },
   )
+  .refine(
+    ({ revision, types }) =>
+      revision !== undefined ||
+      Object.values(types).every((spec) =>
+        Object.values(spec.fields ?? {}).every((field) => field.initial === undefined),
+      ),
+  )
   .refine(({ types, access }) => Object.keys(types).length + access.length > 0)
   .refine(({ appId, types }) => Object.keys(types).every((type) => type.startsWith(appId + '.')), {
     path: ['types'],
@@ -169,6 +208,21 @@ export const appDeclaration = z
   });
 export type AppDeclarationInput = z.input<typeof appDeclaration>;
 export type AppDeclaration = z.output<typeof appDeclaration>;
+
+export const appMigrationInput = z.strictObject({
+  revision: z.int().positive(),
+  zoneId: uuid,
+  after: uuid.optional(),
+  confirm: z.literal(true),
+});
+export type AppMigrationInput = z.input<typeof appMigrationInput>;
+export const appMigrationPage = z.strictObject({
+  revision: z.int().positive(),
+  zoneId: uuid,
+  scanned: z.int().nonnegative(),
+  changed: z.int().nonnegative(),
+  next: uuid.optional(),
+});
 
 export const installedApp = z.strictObject({
   manifest: appDeclaration,
@@ -181,8 +235,16 @@ export const installedApps = z.strictObject({
   items: z.array(installedApp),
 });
 
+const assetTypes = z
+  .array(kind)
+  .min(1)
+  .max(32)
+  .refine((types) => new Set(types).size === types.length)
+  .optional();
+
 // Omitted access is never implied by installing an app. The owner lists it.
 export const appCredentialInput = z.strictObject({
+  assetTypes,
   zoneId: uuid,
   access: accessList.default([]),
   // Search by meaning over permitted data, including text a local model read in
@@ -194,6 +256,7 @@ export const appCredentialInput = z.strictObject({
 });
 export type AppCredentialInput = z.input<typeof appCredentialInput>;
 export const appCredential = z.strictObject({
+  assetTypes,
   id: uuid,
   appId,
   zoneId: uuid,

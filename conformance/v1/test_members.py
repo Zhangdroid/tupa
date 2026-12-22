@@ -1,6 +1,7 @@
 """People who join a zone of someone else with their own account on the same server."""
 
 import secrets
+import uuid
 
 from wire import Case
 
@@ -62,6 +63,33 @@ class Members(Case):
                                    ("PATCH", "zones/" + self.zone + "/members/" +
                                     joiner.get("me")["id"], {"role": "view"})):
             shared.call(method, path, body, (403, 404))
+
+    def test_earlier_content_stays_with_the_owner(self):
+        kept = self.api.create("tupa.note", {"title": "Plan", "content": "Earlier words"})
+        self.api.call("PATCH", "records/" + kept["id"], {"patch": {"content": "Now"}})
+        gone = self.api.create("tupa.note", {"title": "Surprise", "content": "Hidden words"})
+        self.api.delete("records/" + gone["id"], 200)
+        self.other.post("join", {"secret": self.secret(self.invite())})
+        shared = self.other.in_zone(self.zone)
+
+        feed = [item["record"] for item in shared.get("sync")["items"]]
+        self.assertEqual([r["payload"]["content"] for r in feed if r["id"] == kept["id"]], ["Now"])
+        self.assertEqual([(r["deleted"], r["payload"]) for r in feed if r["id"] == gone["id"]],
+                         [(True, {})])
+        shared.get("records?deleted=1", 403)
+        answers = [shared.get("records/" + gone["id"]),
+                   shared.call("DELETE", "records/" + gone["id"]),
+                   shared.post("sync", {"operations": [
+                       {"id": gone["id"], "op": str(uuid.uuid4()), "deleted": False}]})]
+        self.assertNotIn("words", str(answers))
+        self.assertTrue(self.api.get("records/" + gone["id"])["deleted"])
+
+        # Someone who was there keeps the content, so that they can undo it.
+        mine = shared.create("tupa.note", {"title": "Pack", "content": "Socks"})
+        shared.delete("records/" + mine["id"], 200)
+        self.assertEqual(shared.get("records/" + mine["id"])["payload"], mine["payload"])
+        shared.call("PATCH", "records/" + mine["id"], {"deleted": False})
+        self.assertEqual(self.api.get("records/" + mine["id"])["payload"], mine["payload"])
 
     def test_viewers_read_and_only_the_owner_changes_roles(self):
         secret = self.secret(self.invite(role="view"))

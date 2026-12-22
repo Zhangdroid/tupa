@@ -5,7 +5,7 @@ import {
   zoneInviteInput,
   type MemberRole,
 } from '@tupa/schemas/members';
-import { uuid } from '@tupa/schemas';
+import { uuid, type CloudRecord } from '@tupa/schemas';
 import type { Context } from 'hono';
 import { json, session } from '../api/request';
 import type { CloudApp } from '../api/types';
@@ -32,7 +32,7 @@ export const invitedQuota = 200 * 1024 ** 2;
 // A link is live until it expires, is revoked, is used up or its owner leaves.
 const live = `FROM zone_invites i JOIN zones z ON z.id=i.zone JOIN spaces s ON s.id=z.space
   JOIN users o ON o.id=s.owner WHERE i.hash=? AND i.expires>? AND o.deleting=0
-  AND (SELECT count(*) FROM zone_members WHERE invite=i.id)<${peoplePerLink}`;
+  AND i.joined<${peoplePerLink}`;
 
 interface LiveInvite {
   zone: string;
@@ -102,8 +102,8 @@ export async function memberPrincipal(
   const own = await findPrincipal(platform, rawToken);
   // Personal tokens and app credentials were approved for the zones of their owner only.
   if (own.scope !== 'session') return;
-  const [row] = await platform.db.all<{ space: string; role: MemberRole }>(
-    `SELECT z.space,m.role FROM zone_members m JOIN zones z ON z.id=m.zone
+  const [row] = await platform.db.all<{ space: string; role: MemberRole; joined: number }>(
+    `SELECT z.space,m.role,m.joined FROM zone_members m JOIN zones z ON z.id=m.zone
      JOIN spaces s ON s.id=z.space JOIN users o ON o.id=s.owner
      WHERE m.zone=? AND m.user=? AND o.deleting=0`,
     zone,
@@ -124,7 +124,7 @@ export async function memberPrincipal(
     admin: 0,
     verified: own.verified,
     guest: true,
-    member: true,
+    member: { joined: row.joined },
   };
 }
 
@@ -149,6 +149,10 @@ export async function mayDelete(platform: Pick<Platform, 'db'>, p: Principal, re
   );
   return !kept.length;
 }
+
+/** Whether a record was gone before this member came. Its content then stays with the owner. */
+export const goneBefore = (p: Principal, r: CloudRecord) =>
+  !!p.member && r.deleted && Number(r.clocks.deleted?.split('-')[0] ?? 0) < p.member.joined;
 
 /** What a person can do before they have an account. */
 export function joinPreviewRoute(app: CloudApp, platform: Platform) {
@@ -264,8 +268,7 @@ export function memberRoutes(app: CloudApp, platform: Platform) {
     const zone = c.req.param('id');
     await ownZone(p, zone);
     const items = await db.all(
-      `SELECT id,role,label,app,expires,(SELECT count(*) FROM zone_members WHERE invite=i.id) AS joined
-       FROM zone_invites i WHERE zone=? AND expires>? ORDER BY created DESC,id DESC`,
+      `SELECT id,role,label,app,expires,joined FROM zone_invites WHERE zone=? AND expires>? ORDER BY created DESC,id DESC`,
       zone,
       Date.now(),
     );

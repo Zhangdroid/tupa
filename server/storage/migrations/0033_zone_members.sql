@@ -6,7 +6,10 @@ CREATE TABLE zone_invites(
   zone TEXT NOT NULL REFERENCES zones(id) ON DELETE CASCADE,
   role TEXT NOT NULL CHECK(role IN ('view','edit')),
   label TEXT NOT NULL, app TEXT NOT NULL, record TEXT NOT NULL,
-  created INTEGER NOT NULL, expires INTEGER NOT NULL
+  created INTEGER NOT NULL, expires INTEGER NOT NULL,
+  -- Everyone who ever came in through it. Leaving does not free a place, or one
+  -- link could make any number of accounts.
+  joined INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX zone_invites_by_zone ON zone_invites(zone);
 
@@ -37,6 +40,7 @@ CREATE TRIGGER restrict_zone_invites BEFORE INSERT ON zone_invites WHEN EXISTS(
 END;
 
 CREATE TRIGGER zone_member_joined AFTER INSERT ON zone_members BEGIN
+  UPDATE zone_invites SET joined=joined+1 WHERE id=new.invite;
   INSERT INTO audit(user,action,at,device)
     SELECT s.owner,'member_joined',new.joined,new.user
     FROM zones z JOIN spaces s ON s.id=z.space WHERE z.id=new.zone;

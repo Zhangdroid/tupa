@@ -1,6 +1,7 @@
-import { invalidAppFields } from '@tupa/schemas/apps';
+import { selectedRecord } from '@tupa/schemas/app-projections';
+import { invalidAppFields, type RecordTypeDeclaration } from '@tupa/schemas/apps';
 import { writeDeclaration } from '../apps/declarations';
-import { mayDelete, memberGuard } from '../sharing/members';
+import { goneBefore, mayDelete, memberGuard } from '../sharing/members';
 import { proposalGrant } from '@tupa/schemas/proposals';
 import { commitProposal, type ProposalReview } from './proposal-write';
 import { protectedDuplicate, validateDuplicateWrite, type DuplicateAction } from './duplicates';
@@ -33,11 +34,29 @@ export function orderedJson(data: unknown) {
     );
   });
 }
+// Initial values sort below any normal edit, including an earlier offline
+// edit that has not reached the server. An unset field still has a clock.
+export function applyInitial(record: CloudRecord, spec: RecordTypeDeclaration) {
+  let changed = false;
+  for (const [name, { initial }] of Object.entries(spec.fields ?? {})) {
+    if (
+      initial === undefined ||
+      Object.hasOwn(record.payload, name) ||
+      Object.hasOwn(record.clocks, 'p:' + name)
+    )
+      continue;
+    record.payload[name] = initial;
+    record.clocks['p:' + name] = '0000000000000-000000-00000000-0000-0000-0000-000000000000';
+    changed = true;
+  }
+  return changed;
+}
+
 function guarded(type: string) {
   return isFinancial(type) || !!linkedFact(type);
 }
 
-function tick(previous: string | undefined, writer: string) {
+export function tick(previous: string | undefined, writer: string) {
   const [ms = '0', counter = '0'] = previous?.split('-') ?? [];
   const now = Math.max(Number(ms), Date.now());
   const next = now === Number(ms) ? Number(counter) + 1 : 0;
@@ -115,7 +134,11 @@ export class Records {
   async require(key: string) {
     const r = await this.get(key);
     requireThat(r, 404, 'record_not_found');
-    return r;
+    return this.shown(r);
+  }
+  // A member still learns that the record is gone, because an offline copy needs to know.
+  private shown(r: CloudRecord): CloudRecord {
+    return goneBefore(this.who, r) ? { ...r, payload: {} } : r;
   }
   async replay(op: string, key: string) {
     if (this.staging) return;
@@ -139,6 +162,15 @@ export class Records {
     requireThat(!this.who.app || this.who.app.write.includes(r.type), 403, 'type_forbidden');
     if (this.who.member && r.deleted)
       requireThat(await mayDelete({ db: this.db }, this.who, r.id), 403, 'owner_required');
+    // A staged change may create the zone in the same transaction.
+    const snapshot = await writeDeclaration(
+      this.db,
+      this.zone,
+      r.type,
+      this.staging ? this.who.user : undefined,
+    );
+    const declared = snapshot?.declaration;
+    if (declared && !prev && action !== 'restore' && !r.deleted) applyInitial(r, declared);
     const doc = JSON.stringify(r);
     requireThat(bytes(doc).length <= 128 * 1024, 413, 'record_too_large');
     this.catalog.validate(r.type, r.payload);
@@ -174,14 +206,6 @@ export class Records {
         'invalid_entity_endpoints',
       );
     }
-    // A staged change may create the zone in the same transaction.
-    const snapshot = await writeDeclaration(
-      this.db,
-      this.zone,
-      r.type,
-      this.staging ? this.who.user : undefined,
-    );
-    const declared = snapshot?.declaration;
     if (declared?.fields && action !== 'restore')
       requireThat(
         !invalidAppFields(declared, r.payload, prev?.payload).length,
@@ -218,6 +242,30 @@ export class Records {
       permitted = `EXISTS(SELECT 1 FROM sessions a WHERE a.token=? AND a.scope='app'
        AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`;
       auth.push(this.who.token);
+      // A digest seen in shared fields is not proof of possession. Check on
+      // direct writes, sync and restore, including built-in write grants.
+      const hash = r.payload.assetId;
+      if (
+        typeof hash === 'string' &&
+        (prev?.payload.assetId !== hash || (prev.deleted && !r.deleted))
+      ) {
+        const { credential } = this.who.app;
+        requireThat(
+          declared?.attachments && credential.assetTypes?.includes(r.type),
+          403,
+          'asset_forbidden',
+        );
+        const proof =
+          'EXISTS(SELECT 1 FROM app_asset_uploads WHERE owner=? AND app=? AND zone=? AND hash=? AND type=?)';
+        const args = [this.who.user, credential.appId, this.zone, hash, r.type];
+        requireThat(
+          (await this.db.all('SELECT 1 WHERE ' + proof, ...args)).length,
+          403,
+          'asset_forbidden',
+        );
+        permitted += ' AND ' + proof;
+        auth.push(...args);
+      }
     }
     if (snapshot) {
       if (this.staging)
@@ -308,7 +356,10 @@ export class Records {
     requireThat(await this.write(r, id(), undefined, 'restore'), 409, 'restore_conflict');
     return r;
   }
-  async mutate(
+  async mutate(...change: Parameters<Records['change']>): Promise<CloudRecord> {
+    return this.shown(await this.change(...change));
+  }
+  private async change(
     input: unknown,
     mode: 'create' | 'edit' | 'sync' | 'confirm' | 'revoke' = 'sync',
     proposal?: ProposalReview,
@@ -334,7 +385,12 @@ export class Records {
     for (let attempt = 0; attempt < 4; attempt++) {
       const prior = await this.replay(m.op, m.id);
       if (prior) {
-        if (m.expected !== undefined || guarded(prior.type) || (m.type && guarded(m.type))) {
+        if (
+          m.expected !== undefined ||
+          guarded(prior.type) ||
+          selectedRecord(prior.type, prior.payload, m.patch) ||
+          (m.type && guarded(m.type))
+        ) {
           requireThat(
             (!m.type || m.type === prior.type) &&
               (!m.clock || m.clock === prior.updatedAt) &&
@@ -363,13 +419,20 @@ export class Records {
       const old = await this.get(m.id);
       if (mode === 'create') requireThat(!old, 409, 'record_exists');
       if (mode === 'edit' || mode === 'revoke') requireThat(old, 404, 'record_not_found');
+      // Even deleting it again would make it look like a record that this member knew. An answer
+      // instead of an error lets an offline copy drop its edit and go on.
+      if (old && goneBefore(this.who, old)) return old;
       const type = old?.type ?? m.type;
       requireThat(type && (!m.type || m.type === type), 422, 'invalid_type');
       requireThat(!old || !m.source || old.source === m.source, 409, 'immutable_source');
       // A racing review may have applied the same decision before this retry.
       if (review && old && protectedDuplicate(old) && old.deleted === m.deleted) return old;
       const stamp = m.clock ?? tick(old?.updatedAt, this.who.user);
-      if (guarded(type) || m.expected !== undefined) {
+      if (
+        guarded(type) ||
+        selectedRecord(type, old?.payload, m.patch) ||
+        m.expected !== undefined
+      ) {
         if (old) {
           requireThat(
             m.expected === old.updatedAt && stamp > old.updatedAt,
@@ -421,20 +484,27 @@ export class Records {
   }
   async pull(cursor: number, limit: number) {
     // Read one page per type from the index, then merge them in feed order.
-    const { app } = this.who;
+    const { app, member } = this.who;
+    // Earlier versions stay with the owner. The last change of a record is always in the feed.
+    const current = member
+      ? 'AND EXISTS(SELECT 1 FROM records r WHERE r.zone=c.zone AND r.id=c.id AND r.op=c.op)'
+      : '';
     const rows = await this.db.all<{ seq: number; doc: string }>(
       app
         ? `SELECT c.seq,c.doc FROM json_each(?) t JOIN changes c ON c.seq IN (
              SELECT x.seq FROM changes x WHERE x.zone=? AND json_extract(x.doc,'$.type')=t.value
              AND x.seq>? ORDER BY x.seq LIMIT ?) ORDER BY c.seq LIMIT ?`
-        : 'SELECT seq,doc FROM changes WHERE zone=? AND seq>? ORDER BY seq LIMIT ?',
+        : `SELECT seq,doc FROM changes c WHERE zone=? AND seq>? ${current} ORDER BY seq LIMIT ?`,
       ...(app ? [JSON.stringify(app.read)] : []),
       this.zone,
       cursor,
       ...(app ? [limit + 1] : []),
       limit + 1,
     );
-    const items = rows.slice(0, limit).map((row) => ({ seq: row.seq, record: read(row.doc) }));
+    const items = rows.slice(0, limit).map((row) => ({
+      seq: row.seq,
+      record: this.shown(read(row.doc)),
+    }));
     return { items, cursor: items.at(-1)?.seq ?? cursor, hasMore: rows.length > limit };
   }
   async history(key: string, offset: number) {

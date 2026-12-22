@@ -1,9 +1,9 @@
 import { activity } from './finance';
-import { financialPage, highlightPage, visitPage, type ProjectionRequest } from './projections';
+import { financialPage, highlightPage, visitPage, type purpose } from './projections';
 import { highlightView, highlights, visits, visitView, type LinkedFact } from './selected';
 import type { z } from 'zod';
 
-type Purpose = ProjectionRequest['purpose'];
+type Purpose = z.infer<typeof purpose>;
 type Contract = {
   readonly types: readonly string[];
   readonly link?: LinkedFact;

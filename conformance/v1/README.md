@@ -88,6 +88,8 @@ Keep the portable ZIP from [Freeze a verified release](#freeze-a-verified-releas
 | [Personal views](test_views.py)                 | Explicit visits and selected book highlights, label changes, deletion, stale selection, conflicting sync retries and exclusion of coordinates and companions                                                                                                                                                  |
 | [Installed apps](test_apps.py)                  | Declarations as inert data, record-type limits on every route, live field sharing and withdrawal, declared dates, reviewed suggestions for custom types, opt-in memory search and MCP limited to approved types and fields, OAuth discovery, approval, exchange, rotation and reuse where the host enables it |
 | [Authorizations](test_authorizations.py)        | Group access and revocation by issuer across credential families                                                                                                                                                                                                                                              |
+| [App revisions](test_app_revisions.py)          | Monotonic revisions, typed defaults, compatibility, confirmed backfill, replay and zone boundaries                                                                                                                                                                                                            |
+| [App attachments](test_app_assets.py)           | Owner-approved uploads, deduplication, proof of possession, live references, type scope and withdrawal                                                                                                                                                                                                        |
 | [App manifests](test_app_manifests.py)          | Owner-only catalog and explicit consent                                                                                                                                                                                                                                                                       |
 | [Connector review](test_connector_target.py)    | Scoped source lookup, current operation and tombstones                                                                                                                                                                                                                                                        |
 | [Sync interruptions](test_sync_faults.py)       | Lost responses, concurrent replay and partial batch recovery                                                                                                                                                                                                                                                  |
@@ -128,6 +130,29 @@ Each case gets its own zone. The runner checks service behavior through requests
 For a longer replay with delayed writes, interrupted batches and retries, see the
 [portable sync simulation](../../docs/testing/sync-simulation.md). It runs separately
 from the full suite against a new test instance.
+
+## Identity and graph quality
+
+The regular report includes [three synthetic evaluations](test_entity_quality.py)
+in `metrics`. Each computes precision, recall and F1 from pooled counts. Missing
+matches count as false negatives, and extra or repeated matches count as false
+positives. `correctEmpty` counts empty answers on cases expecting no matches.
+The protocol checks require exact results on two workloads.
+
+- `automaticIdentity` scores the additional (zone, person) pairs returned by
+  the owner view. It tests normalization, conflicting or withdrawn evidence,
+  omitted zones and isolation. The requested person earns no points.
+- `knowledgeGraph` scores relation IDs, parent and neighbor IDs, direction,
+  depth and assessment together. Cases cover parallel edges, explicit AI
+  inclusion, stale reviews and deleted intermediate records.
+
+`syntheticPeople` measures a separate question. How often does grouping agree
+with the identities assigned to twelve fictional pairs? The diagnostic lists
+mismatched scenario names. A nickname or changed email may miss a match,
+and namesakes may share a household inbox. A host can follow the grouping
+policy exactly and still make both kinds of mistake. These errors do not set a
+compatibility threshold. This small challenge set does not estimate accuracy
+on a user's data. Keep identities reversible and separate from authorization.
 
 ## Optional scale comparison
 

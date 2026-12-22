@@ -1,6 +1,11 @@
+import {
+  appProjectionContract,
+  appProjectionFields,
+  personalSelection,
+} from '@tupa/schemas/app-projections';
 import { highlightRecord, visitRecord, type LinkedFact } from '@tupa/schemas/selected';
 import type { z } from 'zod';
-import { purpose, entryHeader, type ProjectionRequest } from '@tupa/schemas/projections';
+import { purpose, entryHeader } from '@tupa/schemas/projections';
 import { projectionContracts, type ProjectionFields } from '@tupa/schemas/projection-registry';
 import { personalActivity } from '@tupa/schemas/finance';
 import { builtins } from '@tupa/schemas';
@@ -17,7 +22,7 @@ export interface Projection<T extends object> {
     label?: string,
   ): T | undefined;
 }
-type Purpose = ProjectionRequest['purpose'];
+type Purpose = z.infer<typeof purpose>;
 type Projectors = { [P in Purpose]: Projection<ProjectionFields<P>>['project'] };
 
 // Build a closed, immutable server catalog before any database reads. The
@@ -81,3 +86,27 @@ export const definitions = registerProjections({
   },
   'finance.activity.v1': personalActivity,
 });
+
+// No app-supplied predicates, joins or paths. The approval names one type,
+// one participant binding and an exact set of validated top-level scalars.
+export function definitionFor(name: string): Projection<object> {
+  const builtin = purpose.safeParse(name);
+  if (builtin.success) return definitions[builtin.data];
+  const { type, keys, valid } = appProjectionContract(name);
+  return {
+    types: [type],
+    output: appProjectionFields,
+    project(_type, data, participant) {
+      const payload = data as Record<string, unknown>;
+      const selection = personalSelection.safeParse(payload.personalSelectionV1).data;
+      if (
+        !selection?.selected ||
+        selection.participantId !== participant ||
+        selection.purpose !== name ||
+        !valid(payload)
+      )
+        return;
+      return { values: Object.fromEntries(keys.map((key) => [key, payload[key]])) };
+    },
+  };
+}

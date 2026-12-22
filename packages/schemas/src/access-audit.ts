@@ -52,6 +52,7 @@ export const accessAuditEvent = z.strictObject({
     'fixed',
     'shared',
     ...evidencePolicies.map((entry) => entry.kind),
+    'app.selected.v1',
     ...purpose.options,
     ...tools.options,
   ] as const),
