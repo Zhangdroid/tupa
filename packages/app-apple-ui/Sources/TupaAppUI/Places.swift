@@ -100,12 +100,20 @@
         timeZone: found.timeZone?.identifier)
     }
 
-    /// Where a place is that someone only wrote down, such as "Kyoto, Japan".
-    public static func position(of words: String) async -> (latitude: Double, longitude: Double)? {
+    /// Where a place is that someone only wrote down, such as "Kyoto, Japan". Santiago and San Diego
+    /// have the same name in Chinese, so what else is known must fit. Rather none than another.
+    public static func position(of words: String, country: String?, timeZone: TimeZone?) async
+      -> (latitude: Double, longitude: Double)?
+    {
       let request = MKLocalSearch.Request()
       request.naturalLanguageQuery = words
       request.resultTypes = .address
-      let found = try? await MKLocalSearch(request: request).start().mapItems.first
+      let found = try? await MKLocalSearch(request: request).start().mapItems.first {
+        let region = $0.addressRepresentations?.region?.identifier
+        if let country, let region, country != region { return false }
+        guard let timeZone, let other = $0.timeZone else { return true }
+        return timeZone.secondsFromGMT() == other.secondsFromGMT()
+      }
       return found.map { ($0.location.coordinate.latitude, $0.location.coordinate.longitude) }
     }
 

@@ -10,12 +10,32 @@ import type { Stop, TripSummary, TripView } from '../core/model';
 import { sampleDay, sampleWeather } from '../core/samples';
 import { deviceZone, today } from '../core/time';
 
+/** A plan with a position in the time zone of the trip. A flight begins somewhere else. */
+const landing = (trip: TripView) =>
+  trip.days
+    .flatMap(({ stops }) => stops.map(({ record }) => record.payload.itineraryV1))
+    .find(
+      ({ kind, latitude, timeZone }) =>
+        latitude !== undefined &&
+        kind !== 'flight' &&
+        kind !== 'train' &&
+        timeZone === trip.timeZone,
+    );
+
 /** Where someone is on this trip, or its first destination, which lies in the time zone of the trip. */
 function destinationNow(trip: TripSummary | TripView, now: Date) {
   const first = trip.destinations[0];
   const here = 'days' in trip ? whereabouts(trip, now) : undefined;
   if (here && here !== first) return here;
-  return first && { ...first, timeZone: first.timeZone ?? trip.timeZone };
+  if (!first || first.latitude !== undefined) return first;
+  // Without a position of its own, the hotel or the first thing to do there says where it is.
+  const near = 'days' in trip ? landing(trip) : undefined;
+  return {
+    ...first,
+    timeZone: first.timeZone ?? trip.timeZone,
+    latitude: near?.latitude,
+    longitude: near?.longitude,
+  };
 }
 
 /** The weather where this trip is about to be, or where the person is during it. */

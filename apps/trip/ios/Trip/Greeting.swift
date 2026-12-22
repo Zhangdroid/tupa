@@ -23,11 +23,14 @@ import TupaWorld
     }
     return found[words(place)]
   }
-  func find(_ place: TripDestination?) async {
+  func find(_ place: TripDestination?, in zone: TimeZone) async {
     guard let place, point(of: place) == nil else { return }
     let words = words(place)
     guard !words.isEmpty, asked.insert(words).inserted else { return }
-    if let position = await PlaceSearch.position(of: words) {
+    if let position = await PlaceSearch.position(
+      of: words, country: place.country,
+      timeZone: place.timeZone.flatMap(TimeZone.init(identifier:)) ?? zone)
+    {
       found[words] = Point(latitude: position.latitude, longitude: position.longitude)
     } else {
       // Perhaps there was no connection.
@@ -39,6 +42,8 @@ import TupaWorld
 /// Keeps something about a place fresh while the screen shows. After a failure it asks again soon.
 private struct Fresh: ViewModifier {
   let place: TripDestination?
+  /// Of the trip. A destination that is only a name lies in it.
+  let zone: TimeZone
   let update: (Positions.Point) async -> Bool
   @Environment(Session.self) private var session
   @Environment(\.scenePhase) private var phase
@@ -51,7 +56,7 @@ private struct Fresh: ViewModifier {
     content.task(id: Question(place: place, active: phase == .active)) {
       guard place != nil, phase == .active, !session.isDemo else { return }
       while !Task.isCancelled {
-        await Positions.shared.find(place)
+        await Positions.shared.find(place, in: zone)
         let point = Positions.shared.point(of: place)
         let done = if let point { await update(point) } else { false }
         try? await Task.sleep(for: .seconds(done ? 30 * 60 + 5 : 60))
@@ -78,7 +83,7 @@ struct WithWeather<Content: View>: View {
         session.world.weather(latitude: $0.latitude, longitude: $0.longitude)
       }
     content(weather).modifier(
-      Fresh(place: here) {
+      Fresh(place: here, zone: trip.timeZone) {
         await session.world.updateWeather(latitude: $0.latitude, longitude: $0.longitude)
       })
   }
@@ -101,7 +106,7 @@ struct WithDayWeather<Content: View>: View {
         session.world.weather(on: day, of: days, latitude: $0.latitude, longitude: $0.longitude)
       }
     content(weather).modifier(
-      Fresh(place: here) { point in
+      Fresh(place: here, zone: plan.timeZone) { point in
         let near = await session.world.updateWeather(
           latitude: point.latitude, longitude: point.longitude)
         let far = await session.world.updateWeather(
