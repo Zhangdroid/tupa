@@ -1,7 +1,7 @@
 import { addScene, Bar, Button, Chip, IconButton, setScheme } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
 import { GROUPS, SOURCES, useCopy, useLang } from '../content';
-import { Lines } from './Lines';
+import { Lines, Words } from './Lines';
 import { expose } from '../scene/expose';
 import { Hero } from '../scene/hero';
 import { clamp, step } from '../scene/math';
@@ -129,7 +129,9 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
             <h1 className="t-display">
               <Lines of={words.title} />
             </h1>
-            <p>{words.lead}</p>
+            <p>
+              <Words of={words.lead} />
+            </p>
             <div className="ask" data-fades role="group" aria-label={words.ask}>
               {words.questions.map((q, i) => (
                 <Chip

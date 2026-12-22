@@ -5,7 +5,7 @@ import still from '../models/letter.webp';
 import { expose } from '../scene/expose';
 import { onArrival } from '../scene/film';
 import { HostStage } from '../scene/host-stage';
-import { Lines } from './Lines';
+import { Lines, Words } from './Lines';
 import { useStill } from './useStill';
 
 const STEPS = ['letter', 'talk', 'arch', 'key'] as const;
@@ -107,7 +107,9 @@ export const Start = ({
             <h2 className="t-title">
               <Lines of={start.title} />
             </h2>
-            <p className="t-lead">{start.lead}</p>
+            <p className="t-lead">
+              <Words of={start.lead} />
+            </p>
             <article className="letter">
               <header>
                 <span>{start.to}</span>

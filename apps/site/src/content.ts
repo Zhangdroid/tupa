@@ -15,6 +15,7 @@ export const ACCESS: Access[] = ['trips', 'mail', 'photos', 'bills'];
 /** The memory behind each question on the first screen. */
 export const SOURCES = [2, 3, 7];
 
+/** Words between asterisks carry the point of their sentence. `Words` makes them stand out. */
 export type Copy = {
   nav: {
     label: string;
@@ -101,9 +102,9 @@ const en: Copy = {
     install: 'Install',
   },
   hero: {
-    before: ['Photos in one cloud.', 'Mail in another.', 'Bills in a third.'],
-    title: ['Your life,', 'under your', 'own roof.'],
-    lead: 'Trips, photos, mail and bills in a family of apps that share one memory, kept on your own server.',
+    before: ['*Photos* in one cloud.', '*Mail* in another.', '*Bills* in a third.'],
+    title: ['Your life,', 'under *your*', '*own roof.*'],
+    lead: 'Trips, photos, mail and bills in a family of apps that share *one memory*, kept on *your own server*.',
     ask: 'Try a question',
     open: 'Open a brick',
     close: 'Close',
@@ -132,8 +133,8 @@ const en: Copy = {
     ],
   },
   hosts: {
-    title: ['Your data is yours.', 'So is its address.'],
-    lead: 'Tupa keeps nothing for you. Pick a place you trust, and move out whenever you like.',
+    title: ['*Your data* is yours.', 'So is *its address.*'],
+    lead: 'Tupa *keeps nothing* for you. Pick *a place you trust*, and move out whenever you like.',
     label: 'Where Tupa runs',
     address: 'Example address',
     picture: (name) => `${name}, with a lit door inside`,
@@ -171,8 +172,8 @@ const en: Copy = {
     ],
   },
   agents: {
-    title: ['Choose your AI.', 'Decide what it sees.'],
-    lead: 'Bring the assistant you already use, or run a model at home. It starts with access to nothing and sees only what is behind the doors you open.',
+    title: ['Choose *your AI.*', 'Decide *what it sees.*'],
+    lead: 'Bring the assistant you already use, or run a model at home. It starts with *access to nothing* and sees only what is behind *the doors you open*.',
     label: 'Choose an AI',
     names: ['Claude', 'ChatGPT', 'Local model', 'No AI'],
     rights: (name) => `What ${name} can see`,
@@ -205,8 +206,8 @@ const en: Copy = {
     ],
   },
   apps: {
-    title: ['One window lit.', 'A hundred to go.'],
-    lead: 'Each window is an app. They work alike and share one memory, so a new app knows you from the day it moves in.',
+    title: ['*One window* lit.', '*A hundred* to go.'],
+    lead: 'Each window is an app. They work alike and share *one memory*, so a new app *knows you* from the day it moves in.',
     first: 'Trip is being built now.',
     rest: 'The others are ideas, and there are many more. You can also ask your AI to build one just for you on the same foundation.',
     wall: 'Apps we would like to build',
@@ -216,8 +217,8 @@ const en: Copy = {
       ),
   },
   start: {
-    title: ['Hand this to', 'your AI.'],
-    lead: 'It asks a few simple questions, then sets everything up. Keep your keys out of the chat, and create the first account yourself.',
+    title: ['Hand this to', '*your AI.*'],
+    lead: 'It asks *a few simple questions*, then *sets everything up*. Keep your keys out of the chat, and create the first account yourself.',
     prompt:
       'Set up Tupa for me. Read AGENTS.md, ask where I want it to run and whether I want local AI, hosted AI or neither. Tell me which permissions and secret names are needed. Show me the setup plan. Verify the service and leave the first account for me to create.',
     copy: 'Copy',
@@ -235,7 +236,7 @@ const en: Copy = {
     ],
   },
   footer: {
-    line: ['Your life,', 'under your own roof.'],
+    line: ['Your life,', 'under *your own roof.*'],
     source: 'The source is being prepared for release. You can install Tupa once it is open.',
     explore: 'Explore',
     more: 'More',
@@ -256,9 +257,9 @@ const zh: Copy = {
     install: '安装',
   },
   hero: {
-    before: ['照片在一个云里，', '邮件在另一个，', '账单又在第三个。'],
-    title: ['你的生活，', '住进自己的家。'],
-    lead: '旅行、照片、邮件、账单，一套应用共用一份记忆，存在你自己的服务器上。',
+    before: ['*照片*在一个云里，', '*邮件*在另一个，', '*账单*又在第三个。'],
+    title: ['你的生活，', '住进*自己的家。*'],
+    lead: '旅行、照片、邮件、账单，一套应用共用*一份记忆*，存在*你自己的服务器*上。',
     ask: '试着问一句',
     open: '翻开一块砖',
     close: '收起',
@@ -279,8 +280,8 @@ const zh: Copy = {
     ],
   },
   hosts: {
-    title: ['数据在你手里，', '放哪由你选。'],
-    lead: 'Tupa 不替你保管任何东西。选一个你信得过的地方，以后也可以搬家。',
+    title: ['*数据*在你手里，', '*放哪*由你选。'],
+    lead: 'Tupa *不替你保管*任何东西。选一个*你信得过的地方*，以后也可以搬家。',
     label: 'Tupa 放在哪里',
     address: '示例地址',
     picture: (name) => `${name}，里面有一扇亮着灯的门`,
@@ -309,8 +310,8 @@ const zh: Copy = {
     ],
   },
   agents: {
-    title: ['AI 也由你选，', '能看什么你说了算。'],
-    lead: '带上你常用的 AI，或者让模型只在自己家里跑。它默认什么都看不到，你打开哪扇门，它才看得到哪一样。',
+    title: ['*AI* 也由你选，', '*能看什么*你说了算。'],
+    lead: '带上你常用的 AI，或者让模型只在自己家里跑。它默认*什么都看不到*，*你打开哪扇门*，它才看得到哪一样。',
     label: '选择 AI',
     names: ['Claude', 'ChatGPT', '本地模型', '先不用'],
     rights: (name) => `${name} 能看什么`,
@@ -343,8 +344,8 @@ const zh: Copy = {
     ],
   },
   apps: {
-    title: ['先亮一扇窗，', '再亮一百扇。'],
-    lead: '每扇窗是一个应用。它们用起来像一家人，也共用同一份记忆，所以新应用搬进来的第一天，就认识你了。',
+    title: ['先亮*一扇窗*，', '再亮*一百扇*。'],
+    lead: '每扇窗是一个应用。它们用起来像一家人，也共用*同一份记忆*，所以新应用搬进来的第一天，就*认识你*了。',
     first: 'Trip 正在做。',
     rest: '其他是我们想做的，还没开始，后面还有很多。你也可以让 AI 照着同一套基础，做一个只给自己用的。',
     wall: '我们想做的应用',
@@ -354,8 +355,8 @@ const zh: Copy = {
       ),
   },
   start: {
-    title: ['把这段话交给', '你的 AI。'],
-    lead: '它会问你几个简单的问题，然后替你装好。密钥不要发在聊天里，第一个账号由你自己创建。',
+    title: ['把这段话交给', '*你的 AI。*'],
+    lead: '它会问你*几个简单的问题*，然后*替你装好*。密钥不要发在聊天里，第一个账号由你自己创建。',
     prompt:
       '帮我安装 Tupa。先读 AGENTS.md，问我想装在哪里，要用本地 AI、云端 AI 还是都不用。告诉我需要哪些权限和密钥名称，给我看安装计划，等我同意再动手。装好后验证服务，第一个账号留给我自己创建。',
     copy: '复制',
@@ -370,7 +371,7 @@ const zh: Copy = {
     ],
   },
   footer: {
-    line: ['你的生活，', '住进自己的家。'],
+    line: ['你的生活，', '住进*自己的家。*'],
     source: '代码正在为开源做准备，开放后就可以安装 Tupa。',
     explore: '看看',
     more: '更多',

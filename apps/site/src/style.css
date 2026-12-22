@@ -67,6 +67,32 @@ html:not([data-night]) :is(.t-dock, .logo) {
   color: var(--t-ink);
 }
 
+/* ---------- what matters in a sentence ---------- */
+/* Large words are light and pale, and the few that carry the point are heavy and dark. */
+.before,
+.t-display,
+.t-title,
+.foot .line {
+  font-weight: 480;
+  color: color-mix(in oklab, var(--t-ink) 66%, var(--t-page));
+}
+/* Over the moving picture even the quiet words have to stay clear. */
+.before,
+.t-display {
+  color: color-mix(in oklab, var(--t-ink) 86%, var(--t-page));
+}
+.after > p {
+  color: var(--t-muted);
+}
+:is(.before, .t-display, .t-title, .line) strong {
+  font-weight: 740;
+  color: var(--t-ink);
+}
+:is(.t-lead, .after > p) strong {
+  font-weight: 640;
+  color: var(--t-ink);
+}
+
 /* ---------- navigation ---------- */
 /* 0 while the logo is in the corner, 1 once it has moved into the navigation. */
 @property --join {
@@ -193,7 +219,6 @@ html[data-inside] {
 .before {
   white-space: nowrap;
   font-size: clamp(30px, 3.7vw, 58px);
-  font-weight: 600;
   line-height: 1.36;
   letter-spacing: -0.025em;
 }
