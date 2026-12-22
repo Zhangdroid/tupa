@@ -1,7 +1,7 @@
 import type { Cloud } from './cloud';
 import type { SceneName } from './names';
 import { clamp } from './geometry';
-import type { PalettePair } from './palettes';
+import { palette } from './palettes';
 import { Field } from './field';
 import { type Place, SceneRenderer } from './renderer';
 
@@ -11,7 +11,7 @@ const REST_AFTER = 20_000;
 const windowPlace = (target: Element | Place) =>
   target instanceof Element ? target.getBoundingClientRect() : target;
 /** Fewer grains when the picture is small. */
-const strideFor = (width: number) => (width < 220 ? 4 : width < 330 ? 2 : 1);
+const strideFor = (width: number) => (width < 160 ? 4 : width < 240 ? 2 : 1);
 
 const clouds = new Map<SceneName, Promise<Cloud>>();
 /** Scatter in a worker once for each scene and page. */
@@ -44,6 +44,7 @@ const qualities = [
   { sharpness: 2, stride: 1 },
   { sharpness: 1.5, stride: 1 },
   { sharpness: 1.5, stride: 2 },
+  { sharpness: 1, stride: 2 },
 ];
 /** Lowers the quality when frames are slow for a while, and tries the finer one again later. */
 export class Quality {
@@ -76,9 +77,6 @@ export class Quality {
     }
   }
 }
-
-/** A scene that spills over the page is small and has room for finer grains. */
-const SPILL_GRAIN = 1.55;
 
 /**
  * Keeps one canvas showing a scene. `show` morphs to another one. `scrub` follows a finger between
@@ -115,7 +113,6 @@ export class SceneStage {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     scene: SceneName,
-    private palette: PalettePair,
     private readonly isDark: () => boolean,
     /** The place of the scene, when the canvas is larger than the picture. */
     private frame?: HTMLElement | Place,
@@ -245,11 +242,6 @@ export class SceneStage {
     return { x: x - left, y: y - top, width, height };
   }
 
-  recolor(palette: PalettePair) {
-    this.palette = palette;
-    this.wake();
-  }
-
   private settle(dt: number) {
     if (this.held) return;
     if (this.calm.matches) {
@@ -306,14 +298,13 @@ export class SceneStage {
       gathered: this.gathered,
       angle: this.angle + (still ? 0 : Math.sin(this.time * 0.42) * 0.05),
       time: this.time,
-      palette: this.palette[this.isDark() ? 'dark' : 'light'],
+      palette: palette[this.isDark() ? 'dark' : 'light'],
       sharpness: this.quality.current.sharpness,
       stride: Math.max(this.quality.current.stride, strideFor(width)),
       ...(place ? { place } : {}),
       quiet: text ? this.onCanvas(windowPlace(text)) : undefined,
       floor: this.floor(),
       field: this.parting,
-      ...(place ? { grain: SPILL_GRAIN } : {}),
     });
     const moving = this.morph !== this.target || Math.abs(this.angle - this.angleTarget) > 0.002;
     if (

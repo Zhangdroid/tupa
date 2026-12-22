@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { SceneName } from './names';
-import type { PalettePair } from './palettes';
 import { SceneStage } from './stage';
 
 export { sceneNames, type SceneName } from './names';
-export { palettes, type Palette, type PalettePair } from './palettes';
 export type { Place } from './renderer';
 export { SceneStage } from './stage';
 
@@ -17,7 +15,7 @@ const systemIsDark = () => {
 };
 
 /**
- * A grain illustration that fills its box. Changing `scene` morphs to the new one. The picture is
+ * A grain illustration that fills its box. Its colors are the same in every app. Changing `scene` morphs to the new one. The picture is
  * decoration, so screen readers skip it. Without WebGL2 the box stays empty.
  *
  * With `spill` the picture has no edge. Its grains drift over the whole window, behind the page, and
@@ -25,7 +23,6 @@ const systemIsDark = () => {
  */
 export function Scene({
   scene,
-  palette,
   className,
   stage,
   spill = false,
@@ -33,7 +30,6 @@ export function Scene({
   ground,
 }: {
   scene: SceneName;
-  palette: PalettePair;
   className?: string;
   /** Receives the stage, to follow a finger or to load the next scene early. */
   stage?: RefObject<SceneStage | null>;
@@ -46,7 +42,7 @@ export function Scene({
   const box = useRef<HTMLDivElement>(null);
   const own = useRef<SceneStage>(null);
   const ref = stage ?? own;
-  const [first] = useState({ scene, palette, quiet, ground });
+  const [first] = useState({ scene, quiet, ground });
 
   useEffect(() => {
     // A lost WebGL context cannot be used again, so every mount gets a new canvas.
@@ -60,7 +56,6 @@ export function Scene({
       current = new SceneStage(
         canvas,
         first.scene,
-        first.palette,
         systemIsDark,
         spill ? box.current! : undefined,
         first.quiet,
@@ -95,7 +90,6 @@ export function Scene({
     };
   }, [first, ref, spill]);
   useEffect(() => ref.current?.show(scene), [scene, ref]);
-  useEffect(() => ref.current?.recolor(palette), [palette, ref]);
 
   return <div ref={box} className={className} aria-hidden="true" />;
 }

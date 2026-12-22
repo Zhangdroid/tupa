@@ -46,12 +46,17 @@ const en = {
     },
     picture: {
       title: 'Pictures are fine grain, on the page itself',
-      text: 'Tupa is green stone. An app may choose its own night color, as Trip did with blue. The light stays warm in all of them.',
+      text: 'The same green stone and the same warm light in every app. The light comes from the upper right, and shadows lean towards the night.',
       yes: 'Pick a scene. The grains rebuild it, without a frame.',
       no: 'A picture in a panel is a poster on the wall, not part of the page.',
-      tupa: 'Tupa',
-      trip: 'Trip',
-      scenes: { arch: 'Door', tower: 'Pagoda', mountain: 'Mountain' },
+      scenes: {
+        arch: 'Door',
+        tower: 'Pagoda',
+        bridge: 'Bridge',
+        mountain: 'Mountain',
+        coast: 'Coast',
+        city: 'City',
+      },
     },
     details: {
       title: 'A small detail that makes you smile',
@@ -236,12 +241,17 @@ const zhHans: Words = {
     },
     picture: {
       title: '画面是细颗粒，直接落在页面上',
-      text: 'Tupa 是绿色的石头。每个应用可以有自己的夜色，比如 Trip 用蓝色，但光始终是暖的。',
+      text: '所有应用都是同一种绿色石头、同一种暖光。光从右上方来，影子偏向夜色。',
       yes: '选一个场景，颗粒会重新拼出它，没有边框。',
       no: '框在面板里，就成了墙上的海报，不再是页面的一部分。',
-      tupa: 'Tupa',
-      trip: 'Trip',
-      scenes: { arch: '门', tower: '塔', mountain: '山' },
+      scenes: {
+        arch: '门',
+        tower: '塔',
+        bridge: '桥',
+        mountain: '山',
+        coast: '海岸',
+        city: '城市',
+      },
     },
     details: {
       title: '让人会心一笑的小细节',

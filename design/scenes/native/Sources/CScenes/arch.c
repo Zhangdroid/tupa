@@ -82,10 +82,10 @@ static bool ledge(Grain *g, int i) {
 
 int arch_faces(Face *f) {
   int n = 0;
-  f[n++] = (Face){8.4, facade, 0};
-  f[n++] = (Face){5.4, tunnel, 0};
-  f[n++] = (Face){3.6, end_wall, 0};
-  f[n++] = (Face){3.2, path, 0};
+  f[n++] = (Face){9, facade, 0};
+  f[n++] = (Face){7, tunnel, 0};
+  f[n++] = (Face){4.4, end_wall, 0};
+  f[n++] = (Face){2.6, path, 0};
   for (int i = 0; i < 5; i++) {
     f[n++] = (Face){0.75, reveal, i};
     if (i < 4) f[n++] = (Face){0.75, ledge, i};

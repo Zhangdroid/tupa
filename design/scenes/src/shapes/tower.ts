@@ -1,4 +1,4 @@
-import { type Face, GROUND, inArch, lerp, loose, rnd, step } from '../geometry';
+import { type Face, GROUND, inArch, lerp, loose, rnd, step, stone } from '../geometry';
 const TIERS = 5,
   tierY = (i: number) => GROUND + 0.1 + i * 0.335,
   tierW = (i: number) => 0.35 * (1 - 0.115 * i);
@@ -9,7 +9,12 @@ const turn = (x: number, z: number, side: number) =>
     [-x, -z],
     [-z, x],
   ][side]! as [number, number];
-const SIDE = [0.66, 0.4, 0.14, 0.2];
+/** Two sides face the viewer, so they take most of the grains. */
+const seenSide = () => {
+  const at = rnd();
+  return at < 0.45 ? 0 : at < 0.86 ? 3 : at < 0.94 ? 1 : 2;
+};
+const SIDE = [0.68, 0.4, 0.14, 0.32];
 const roofAt = (i: number, u: number, v: number): [number, number] => {
   const eave = tierW(i) + 0.25,
     top = tierW(i + 1) * (i === TIERS - 1 ? 0.12 : 0.92),
@@ -28,7 +33,7 @@ export const towerFaces = (): Face[] => {
     faces.push([
       (1.5 * w) / 0.35,
       () => {
-        const side = Math.floor(rnd() * 4),
+        const side = seenSide(),
           u = lerp(-1, 1, rnd()),
           v = rnd(),
           [x, z] = turn(u * w, w, side),
@@ -68,7 +73,7 @@ export const towerFaces = (): Face[] => {
     faces.push([
       (0.6 * w) / 0.35,
       () => {
-        const side = Math.floor(rnd() * 4),
+        const side = seenSide(),
           u = lerp(-1, 1, rnd()),
           v = rnd(),
           k = w + 0.03,
@@ -81,9 +86,9 @@ export const towerFaces = (): Face[] => {
     ]);
     /* Tiles: round ridges, with a row of end caps along the eave */
     faces.push([
-      (3.4 * (w + 0.12)) / 0.47,
+      (3.6 * (w + 0.12)) / 0.47,
       () => {
-        const side = Math.floor(rnd() * 4),
+        const side = seenSide(),
           u = lerp(-1, 1, rnd()),
           v = 1 - Math.sqrt(rnd()),
           [rw, y] = roofAt(i, u, v),
@@ -110,7 +115,7 @@ export const towerFaces = (): Face[] => {
     faces.push([
       (1.3 * (w + 0.12)) / 0.47,
       () => {
-        const side = Math.floor(rnd() * 4),
+        const side = seenSide(),
           u = lerp(-1, 1, rnd()),
           v = rnd(),
           k = lerp(w, w + 0.24, v),
@@ -118,7 +123,7 @@ export const towerFaces = (): Face[] => {
           beam = Math.abs(((u * k * 20 + 60) % 1) - 0.5) > 0.27;
         return [
           x,
-          lerp(y0 + 0.2, roofAt(i, u, 0)[1] - 0.012, v) - (beam ? 0.01 : 0),
+          lerp(y0 + 0.182, roofAt(i, u, 0)[1] - 0.026, v) - (beam ? 0.01 : 0),
           z,
           0.08,
           (beam ? 0.7 : 0.42) * (1 - v * 0.72),
@@ -154,7 +159,7 @@ export const towerFaces = (): Face[] => {
     faces.push([
       0.5,
       () => {
-        const side = Math.floor(rnd() * 4),
+        const side = seenSide(),
           v = rnd(),
           u = lerp(-1, 1, rnd()),
           up = rnd() < 0.45,
@@ -168,24 +173,24 @@ export const towerFaces = (): Face[] => {
     ]);
   }
   faces.push([
-    3.4,
+    2.6,
     () => {
       const a = rnd() * 6.283,
-        d = 0.45 + 1.02 * rnd(),
-        keep = step(1.42, 0.5, d) * 0.92;
+        d = 0.45 + 0.95 * rnd(),
+        keep = step(1.3, 0.55, d);
       if (rnd() > keep) return null;
       const x = Math.cos(a) * d,
         z = Math.sin(a) * d,
         path = Math.abs(x) < 0.085 + z * 0.07 && z > 0;
-      const [size] = loose(keep * 0.85);
+      const [size, solid] = loose(keep);
       return [
         x,
         GROUND,
         z,
-        0.26 + 0.2 * rnd() - 0.16 * step(0.75, 0.5, d),
-        path ? 0.9 * step(1.4, 0.5, z) : 0.1 * step(0.9, 0.5, d),
-        path ? 0.9 : size,
-        0,
+        0.4 + stone(x + 5, z + 5, 0.13, 0.13, 0.005) * 0.7,
+        path ? 0.85 * step(1.25, 0.45, z) : 0.1 * step(0.9, 0.5, d),
+        size * 0.8,
+        solid,
       ];
     },
   ]);

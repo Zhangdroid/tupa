@@ -1,4 +1,4 @@
-import { palettes, Scene, type SceneName, type SceneStage } from '@tupa/scenes';
+import { Scene, type SceneName, type SceneStage } from '@tupa/scenes';
 import { useEffect, useRef } from 'react';
 
 /** A grain scene without an edge. It turns a little towards the pointer, which parts its grains. */
@@ -14,7 +14,6 @@ export const Picture = ({ scene }: { scene: SceneName }) => {
   return (
     <Scene
       scene={scene}
-      palette={palettes.forest}
       className="th-scene"
       stage={stage}
       spill

@@ -18,9 +18,9 @@
     /// Screens without a slot hide the scene.
     public private(set) var isShown = false
 
-    public init(_ scene: SceneName, palette: ScenePalette) {
+    public init(_ scene: SceneName) {
       wanted = scene
-      stage = SceneStage(scene, palette: palette)
+      stage = SceneStage(scene)
     }
 
     fileprivate func show(_ scene: SceneName) {

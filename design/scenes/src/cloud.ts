@@ -5,6 +5,7 @@ import { cityFaces } from './shapes/city';
 import { coastFaces } from './shapes/coast';
 import { mountainFaces } from './shapes/mountain';
 import { towerFaces } from './shapes/tower';
+import { light } from './light';
 import { sceneNames, type SceneName } from './names';
 
 const faces: Record<SceneName, () => Face[]> = {
@@ -41,14 +42,15 @@ export function createCloud(name: SceneName, count: number): Cloud {
 
   const raw = new Float32Array(count * 8);
   const keys = new Uint16Array(count);
-  for (let i = 0; i < count;) {
-    const grain = surfaces[pick[Math.floor(rnd() * pick.length)]!]![1]();
-    if (!grain) continue;
+  for (let i = 0; i < count; i++) {
+    const [, place] = surfaces[pick[Math.floor(rnd() * pick.length)]!]!;
+    // A surface that skips tries again, so its weight is its true share.
+    let grain = place();
+    while (!grain) grain = place();
     raw.set(grain, i * 8);
     raw[i * 8 + 7] = rnd();
     const row = clamp(Math.floor((grain[1] + 1.35 + rnd() * 0.1) * 17), 0, 63);
     keys[i] = row * 256 + clamp(Math.floor((grain[0] + 1.6) * 80), 0, 255);
-    i++;
   }
 
   const start = new Uint32Array(64 * 256 + 1);
@@ -62,5 +64,6 @@ export function createCloud(name: SceneName, count: number): Cloud {
     position.set([raw[from]!, raw[from + 1]!, raw[from + 2]!, raw[from + 7]!], to);
     look.set(raw.subarray(from + 3, from + 7), to);
   }
+  light(position, look);
   return { name, position, look };
 }

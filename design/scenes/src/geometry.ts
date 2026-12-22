@@ -21,7 +21,7 @@ export const rnd = () => {
 };
 export const between = (a: number, b: number) => lerp(a, b, rnd());
 
-/** One grain: position, tone (0 dark to 1 pale), warmth (0 to 1 glow), size, and 1 for a soft base under it. */
+/** One grain: position, tone (0 dark to 1 pale), warmth (0 to 1 glow), size, and how large the soft base under it is, up to 1. */
 export type Grain = readonly [
   x: number,
   y: number,
@@ -62,12 +62,12 @@ export const stone = (u: number, v: number, w: number, h: number, gap = 0.006) =
   );
 };
 
-/** Size and base for a surface that scatters into grain where `keep` falls to 0. */
+/** Size and base for a surface that crumbles into fine grain where `keep` falls to 0. */
 export const loose = (keep: number): [size: number, solid: number] => {
   const big = rnd();
   return [
-    lerp(1.75, 1, Math.sqrt(keep)) * (keep > 0.97 ? 1 : 0.6 + 0.62 * big * big),
-    rnd() < step(0.22, 0.86, keep) ? 1 : 0,
+    lerp(0.72, 1, keep) * (keep > 0.97 ? 1 : 0.7 + 0.5 * big * big),
+    keep > 0.97 ? 1 : 0.92 * step(0.3, 0.97, keep),
   ];
 };
 
@@ -87,4 +87,23 @@ export const noise = (x: number, y: number, octaves = 5) => {
     size /= 2;
   }
   return sum;
+};
+
+/** The light on open water, from about -0.5 to 0.5: long ripples that grow towards the viewer. */
+export const ripple = (x: number, z: number) =>
+  noise(x * 3.4 + 7, z * 21 + 3 * noise(x * 1.7, z * 3, 2), 4) * 2 - 0.95;
+
+/** Land is slow to compute, so it is sampled once on a grid, from -1.7 to 1.7 and -1.4 to 1.4. */
+export const heights = (land: (x: number, z: number) => number) => {
+  const [size, columns, rows] = [0.0125, 273, 225];
+  const grid = new Float32Array(columns * rows);
+  for (let i = 0; i < grid.length; i++)
+    grid[i] = land(((i % columns) - 136) * size, (Math.floor(i / columns) - 112) * size);
+  return (x: number, z: number) => {
+    const u = clamp(x / size + 136, 0, columns - 1.01);
+    const v = clamp(z / size + 112, 0, rows - 1.01);
+    const [i, j] = [Math.floor(u), Math.floor(v)];
+    const row = (n: number) => lerp(grid[n]!, grid[n + 1]!, u - i);
+    return lerp(row(j * columns + i), row((j + 1) * columns + i), v - j);
+  };
 };

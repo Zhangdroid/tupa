@@ -10,7 +10,6 @@
 
     let canvas: MTKView
     private let renderer: SceneRenderer?
-    private let palette: ScenePalette
     private var from: SceneName
     private var to: SceneName
     private var morph = 0.0
@@ -33,8 +32,7 @@
     private var stride: Int32 = 1
     private var slow = 0
 
-    public init(_ scene: SceneName, palette: ScenePalette) {
-      self.palette = palette
+    public init(_ scene: SceneName) {
       (from, to) = (scene, scene)
       renderer = SceneRenderer()
       canvas = MTKView(frame: .zero, device: renderer?.device)
@@ -218,7 +216,7 @@
         SceneView(
           from: from, to: to, morph: Float(morph), gathered: Float(gathered),
           angle: Float(angle + (still ? 0 : sin(time * 0.42) * 0.05)), time: Float(time),
-          dark: view.traitCollection.userInterfaceStyle == .dark, palette: palette, stride: stride,
+          dark: view.traitCollection.userInterfaceStyle == .dark, stride: stride,
           place: shown, quiet: shownQuiet, ground: ground, field: parting), in: view)
       let moving = morph != target || abs(angle - angleTarget) > 0.002 || flight != nil
       if !ready || (!moving && !parting.isBusy && gathered == 1 && (still || now > restAt)) {

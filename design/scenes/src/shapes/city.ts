@@ -6,43 +6,43 @@ interface Building {
   w: number;
   d: number;
   h: number;
-  /** Vertical bays for each unit of width, and floors for each unit of height. */
+  /** Windows for each unit of width, and floors for each unit of height. */
   bays: number;
   floors: number;
   lit: number;
   tone: number;
-  setback: boolean;
+  /** 0 is a plain block, 1 steps back twice, 2 has ribs from the street to the roof. */
+  kind: number;
   id: number;
 }
 
-const FLOOR = GROUND + 0.02;
+const FLOOR = GROUND + 0.012;
 const random = (n: number) => fract(Math.sin(n * 91.17 + 4.3) * 43758.5453);
 
-/** A grid of blocks with an avenue down the middle. The tall ones stand toward the back. */
+/** Blocks with an avenue down the middle. The skyline rises towards the avenue and the back. */
 const BUILDINGS: Building[] = (() => {
   const list: Building[] = [];
-  const columns = [-1.26, -0.93, -0.61, -0.29, 0.29, 0.6, 0.92, 1.25];
-  const rows = [-0.95, -0.55, -0.15, 0.25, 0.62];
+  const columns = [-1.12, -0.87, -0.61, -0.33, 0.33, 0.61, 0.88, 1.13];
+  const rows = [-0.98, -0.6, -0.22, 0.14, 0.46];
   rows.forEach((z, row) =>
     columns.forEach((x, column) => {
       const id = row * 10 + column;
       const [a, b, c] = [random(id), random(id + 50), random(id + 90)];
-      const middle = 1 - Math.abs(x) / 1.5;
-      const front = row / (rows.length - 1);
-      const h = lerp(1.75, 0.26, front ** 0.75) * (0.3 + 0.5 * a + 0.36 * middle);
-      if (row === 4 && Math.abs(x) < 0.5) return;
+      const middle = 1 - (Math.abs(x) - 0.33) / 1.1;
+      const back = 1 - row / (rows.length - 1);
+      const h = lerp(0.24, 1.72, back ** 0.85) * (0.34 + 0.36 * a + 0.42 * middle);
       list.push({
         id,
-        x: x + (b - 0.5) * 0.05,
-        z: z + (c - 0.5) * 0.06,
-        w: 0.1 + 0.035 * b,
-        d: 0.1 + 0.05 * c,
+        x: x + (b - 0.5) * 0.04,
+        z: z + (c - 0.5) * 0.05,
+        w: 0.095 + 0.03 * b,
+        d: 0.1 + 0.04 * c,
         h,
-        bays: 26 + 14 * c,
-        floors: 17 + 8 * b,
-        lit: 0.22 + 0.4 * a,
-        tone: 0.8 + 0.4 * c,
-        setback: h > 1 && b > 0.35,
+        bays: Math.round(34 + 16 * c),
+        floors: Math.round(26 + 10 * b),
+        lit: 0.16 + 0.34 * a,
+        tone: 0.82 + 0.36 * c,
+        kind: h > 0.95 && b > 0.3 ? 1 : c > 0.6 ? 2 : 0,
       });
     }),
   );
@@ -56,114 +56,123 @@ const pick = () => {
   const at = rnd() * WEIGHTS.at(-1)!;
   return BUILDINGS[WEIGHTS.findIndex((sum) => sum >= at)]!;
 };
-const fade = (x: number) => step(1.5, 0.95, Math.abs(x));
-const width = ({ setback }: Building, v: number) =>
-  setback ? (v > 0.86 ? 0.5 : v > 0.66 ? 0.76 : 1) : 1;
+const LEDGES = [0.68, 0.87, 1] as const;
+const width = ({ kind }: Building, v: number) =>
+  kind === 1 ? (v > LEDGES[1] ? 0.5 : v > LEDGES[0] ? 0.76 : 1) : 1;
 
 const wall = (): ReturnType<Face[1]> => {
   const b = pick();
   const v = rnd();
   const u = between(-1, 1);
   const k = width(b, v);
-  // Front and right are seen most, left sometimes, the back never.
-  const side = rnd();
-  const [px, pz, light] =
-    side < 0.52
-      ? [u * b.w * k, b.d * k, 0.3]
-      : side < 0.78
-        ? [b.w * k, u * b.d * k, 0.62]
-        : [-b.w * k, u * b.d * k, 0.13];
-  const keep = fade(b.x) * lerp(1, 0.72, step(0.8, 1, v) * (1 - fade(b.x)));
-  if (rnd() > keep) return null;
-  const along = (side < 0.52 ? u * b.w : u * b.d) * k;
+  // The front is seen most, then the side that faces the avenue. The back never is.
+  const front = rnd() < 0.6;
+  const inner = b.x < 0 ? 1 : -1;
+  const side = rnd() < 0.8 ? inner : -inner;
+  const along = (front ? u * b.w : u * b.d) * k;
   const bay = along * b.bays;
   const floor = v * b.h * b.floors;
-  const inside =
-    fract(bay) > 0.2 && fract(bay) < 0.84 && fract(floor) > 0.26 && fract(floor) < 0.78;
-  const face = side < 0.52 ? 1 : side < 0.78 ? 2 : 3;
-  const office = random(Math.floor(bay) * 7.3 + Math.floor(floor) * 3.1 + b.id * 13 + face);
-  const on = inside && office < b.lit * (1.15 - 0.5 * v);
-  const street = 0.5 * step(0.2, 0, v * b.h) * (Math.abs(b.x) < 0.45 ? 1 : 0.35);
-  const tone = light * b.tone + 0.16 * v + (inside ? -0.12 : 0.03) + (v > 0.985 ? 0.25 : 0);
-  const [size, solid] = loose(keep);
+  const [fx, fy] = [fract(bay), fract(floor)];
+  const inside = fx > 0.22 && fx < 0.8 && fy > 0.28 && fy < 0.78 && v < 0.97 && v * b.h > 0.03;
+  const office = random(
+    Math.floor(bay) * 7.3 + Math.floor(floor) * 3.1 + b.id * 13 + (front ? 1 : 2),
+  );
+  const on = inside && office < b.lit * (1 - 0.45 * v);
+  const street = 0.42 * step(0.16, 0, v * b.h) * (front || side === inner ? 1 : 0.3);
+  const rib = b.kind === 2 ? (fx < 0.16 ? 0.14 : 0) : fy < 0.14 ? 0.07 : 0;
+  const tone =
+    (front ? 0.42 : side > 0 ? 0.62 : 0.26) * b.tone +
+    0.12 * v +
+    (inside ? -0.15 : 0.02 + rib) +
+    (v > 0.985 ? 0.22 : 0);
   return [
-    b.x + px,
+    b.x + (front ? along : side * b.w * k),
     FLOOR + v * b.h,
-    b.z + pz,
+    b.z + (front ? b.d * k : along),
     clamp(tone, 0.04, 1),
-    on ? 0.55 + 0.45 * random(office * 99) : street,
-    size * 0.62,
-    solid,
+    on ? 0.6 + 0.4 * random(office * 99) : street,
+    0.55,
+    1,
   ];
 };
 
 export const cityFaces = (): Face[] => [
-  [16, wall],
-  // Roofs and the ledges of setbacks.
+  [17, wall],
+  // Roofs, the ledges of setbacks, and what stands on them.
   [
-    1.5,
+    1.8,
     () => {
       const b = pick();
-      if (rnd() > fade(b.x)) return null;
-      const level = b.setback ? ([0.66, 0.86, 1] as const)[Math.floor(rnd() * 3)]! : 1;
+      const level = b.kind === 1 ? LEDGES[Math.floor(rnd() * 3)]! : 1;
       const k = width(b, level - 0.01);
       const y = FLOOR + level * b.h;
-      return [b.x + between(-1, 1) * b.w * k, y, b.z + between(-1, 1) * b.d * k, 0.72, 0, 0.62, 1];
+      const [u, v] = [between(-1, 1), between(-1, 1)];
+      const edge = Math.max(Math.abs(u), Math.abs(v)) > 0.9;
+      const box = level === 1 && b.kind !== 1 && Math.abs(u - 0.2) < 0.35 && Math.abs(v) < 0.4;
+      return [
+        b.x + u * b.w * k,
+        y + (box ? 0.03 : edge ? 0.008 : 0),
+        b.z + v * b.d * k,
+        edge ? 0.8 : box ? 0.72 : 0.56,
+        0,
+        0.55,
+        1,
+      ];
     },
   ],
   // Masts on the tallest towers.
   [
-    0.22,
+    0.08,
     () => {
       const b = pick();
-      if (!b.setback || rnd() > fade(b.x)) return null;
+      if (b.kind !== 1) return null;
       const v = rnd();
-      return [b.x, FLOOR + b.h + v * 0.26, b.z, 0.35, v > 0.95 ? 0.9 : 0, 0.5, 1];
+      const a = rnd() * 6.283;
+      const r = lerp(0.012, 0.003, v);
+      return [
+        b.x + Math.cos(a) * r,
+        FLOOR + b.h + v * 0.24,
+        b.z + Math.sin(a) * r,
+        0.4,
+        v > 0.94 ? 0.95 : 0,
+        0.5,
+        1,
+      ];
     },
   ],
-  // The avenue: lamps, traffic and wet asphalt.
+  // The streets: lamps along the avenue, traffic, and asphalt that holds their light.
   [
-    3.4,
+    2.4,
     () => {
-      const x = between(-1.5, 1.5);
-      const z = between(-1.15, 1.3);
-      const keep = fade(x) * step(1.3, 0.55, z);
+      const x = between(-1.45, 1.45);
+      const z = between(-1.15, 1.25);
+      const keep = step(1.42, 1, Math.abs(x)) * step(1.25, 0.6, z);
       if (rnd() > keep) return null;
-      const avenue = Math.abs(x) < 0.17;
-      const lane = [-0.09, -0.035, 0.035, 0.09].some((at) => Math.abs(x - at) < 0.007);
-      const cross = [-0.75, -0.35, 0.05, 0.44].some((at) => Math.abs(z - at) < 0.05);
-      const cars = lane && fract(z * 9 + Math.floor(x * 40) * 0.37) < 0.5;
-      const glow = avenue ? 0.36 + 0.3 * step(0.8, -1, z) : cross ? 0.3 : 0.08;
+      const avenue = Math.abs(x) < 0.2;
+      const lane = [-0.1, -0.045, 0.045, 0.1].some((at) => Math.abs(x - at) < 0.008);
+      const cars = lane && z < 0.95 && fract(z * 11 + Math.floor(x * 40) * 0.37) < 0.42;
+      const middle = avenue && Math.abs(x) < 0.004 && fract(z * 14) < 0.5;
+      const glow = avenue ? 0.14 + 0.5 * step(0.7, -1, z) : 0.1 * step(0.6, 0.2, z);
       const [size, solid] = loose(keep);
       return [
         x,
         GROUND,
         z,
-        avenue ? 0.2 : 0.12,
-        cars ? 1 : glow * (0.7 + 0.5 * rnd()),
-        size * 0.8,
+        middle ? 0.8 : avenue ? 0.26 : 0.32,
+        cars ? 0.95 : glow,
+        size * 0.7,
         solid,
       ];
     },
   ],
   // The sun setting at the end of the avenue.
   [
-    2.4,
+    1.8,
     () => {
       const a = rnd() * 6.283;
       const d = Math.sqrt(rnd()) * 0.5;
-      const y = -0.1 + Math.sin(a) * d;
-      const keep = step(-0.75, 0.1, y);
-      if (rnd() > keep) return null;
-      return [
-        Math.cos(a) * d,
-        y,
-        -1.55,
-        0.6,
-        lerp(0.42, 0.98, step(-0.5, 0.35, y)),
-        lerp(1.4, 0.75, keep),
-        rnd() < keep ? 1 : 0,
-      ];
+      const y = -0.05 + Math.sin(a) * d;
+      return [Math.cos(a) * d, y, -1.55, 0.6, lerp(0.5, 0.98, step(-0.45, 0.4, y)), 0.75, 1];
     },
   ],
 ];

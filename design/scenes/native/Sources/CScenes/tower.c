@@ -1,7 +1,7 @@
 #include "geometry.h"
 
 enum { TIERS = 5 };
-static const double SIDE[4] = {0.66, 0.4, 0.14, 0.2};
+static const double SIDE[4] = {0.68, 0.4, 0.14, 0.32};
 
 static double tier_y(int i) { return GROUND + 0.1 + i * 0.335; }
 static double tier_w(int i) { return 0.35 * (1 - 0.115 * i); }
@@ -14,7 +14,11 @@ static Pair turn(double x, double z, int side) {
     default: return (Pair){-z, x};
   }
 }
-static int any_side(void) { return (int)(rnd() * 4); }
+/* Two sides face the viewer, so they take most of the grains. */
+static int any_side(void) {
+  double at = rnd();
+  return at < 0.45 ? 0 : at < 0.86 ? 3 : at < 0.94 ? 1 : 2;
+}
 static Pair roof_at(int i, double u, double v) {
   double eave = tier_w(i) + 0.25;
   double top = tier_w(i + 1) * (i == TIERS - 1 ? 0.12 : 0.92);
@@ -82,7 +86,7 @@ static bool rafters(Grain *g, int i) {
   double k = lerp(w, w + 0.24, v);
   Pair p = turn(u * k, k, side);
   bool beam = fabs(fmod(u * k * 20 + 60, 1) - 0.5) > 0.27;
-  return put(g, p.x, lerp(tier_y(i) + 0.2, roof_at(i, u, 0).y - 0.012, v) - (beam ? 0.01 : 0), p.y,
+  return put(g, p.x, lerp(tier_y(i) + 0.182, roof_at(i, u, 0).y - 0.026, v) - (beam ? 0.01 : 0), p.y,
              0.08, (beam ? 0.7 : 0.42) * (1 - v * 0.72), 0.7, 1);
 }
 
@@ -111,14 +115,14 @@ static bool stairs(Grain *g, int n) {
 
 static bool ground(Grain *g, int at) {
   double a = rnd() * TAU;
-  double d = 0.45 + 1.02 * rnd();
-  double keep = step(1.42, 0.5, d) * 0.92;
+  double d = 0.45 + 0.95 * rnd();
+  double keep = step(1.3, 0.55, d);
   if (rnd() > keep) return false;
   double x = cos(a) * d, z = sin(a) * d;
   bool path = fabs(x) < 0.085 + z * 0.07 && z > 0;
-  Pair l = loose(keep * 0.85);
-  return put(g, x, GROUND, z, 0.26 + 0.2 * rnd() - 0.16 * step(0.75, 0.5, d),
-             path ? 0.9 * step(1.4, 0.5, z) : 0.1 * step(0.9, 0.5, d), path ? 0.9 : l.x, 0);
+  Pair l = loose(keep);
+  return put(g, x, GROUND, z, 0.4 + stone(x + 5, z + 5, 0.13, 0.13, 0.005) * 0.7,
+             path ? 0.85 * step(1.25, 0.45, z) : 0.1 * step(0.9, 0.5, d), l.x * 0.8, l.y);
 }
 
 int tower_faces(Face *f) {
@@ -127,11 +131,11 @@ int tower_faces(Face *f) {
     double w = tier_w(i);
     f[n++] = (Face){1.5 * w / 0.35, wall, i};
     f[n++] = (Face){0.6 * w / 0.35, railing, i};
-    f[n++] = (Face){3.4 * (w + 0.12) / 0.47, tiles, i};
+    f[n++] = (Face){3.6 * (w + 0.12) / 0.47, tiles, i};
     f[n++] = (Face){1.3 * (w + 0.12) / 0.47, rafters, i};
   }
   f[n++] = (Face){0.4, spire, 0};
   for (int i = 0; i < 3; i++) f[n++] = (Face){0.5, stairs, i};
-  f[n++] = (Face){3.4, ground, 0};
+  f[n++] = (Face){2.6, ground, 0};
   return n;
 }

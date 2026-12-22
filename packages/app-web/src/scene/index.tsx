@@ -9,14 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import {
-  type PalettePair,
-  type Place,
-  Scene,
-  sceneNames,
-  type SceneName,
-  type SceneStage,
-} from '@tupa/scenes';
+import { type Place, Scene, sceneNames, type SceneName, type SceneStage } from '@tupa/scenes';
 
 interface Claim {
   slot: HTMLElement;
@@ -59,10 +52,8 @@ const easeOut = (t: number) => 1 - (1 - t) ** 4;
  * if the scene changed. Its loose grains keep away from the text marked with `data-quiet`.
  */
 export function SceneCanvas({
-  palette,
   hidden = false,
 }: {
-  palette: PalettePair;
   /** While a photo is behind the page. The two are never on one screen. */
   hidden?: boolean;
 }) {
@@ -115,7 +106,6 @@ export function SceneCanvas({
       <div className="a-scene" data-hidden={!current || hidden || undefined}>
         <Scene
           scene={last}
-          palette={palette}
           stage={stage}
           spill
           quiet="[data-quiet], .ta-form"

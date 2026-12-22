@@ -20,14 +20,14 @@
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// `language` is that of the messages. `palette` colors the pictures of this app.
+    /// `language` is that of the messages.
     public init(
-      _ session: AppSession, language: String, palette: ScenePalette = .forest,
+      _ session: AppSession, language: String,
       @ViewBuilder screens: () -> Screens, @ViewBuilder welcome: () -> Welcome
     ) {
       (self.session, self.language) = (session, language)
       (self.screens, self.welcome) = (screens(), welcome())
-      _scenes = State(initialValue: SceneHost(.arch, palette: palette))
+      _scenes = State(initialValue: SceneHost(.arch))
     }
 
     public var body: some View {
