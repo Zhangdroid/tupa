@@ -26,11 +26,11 @@
       guard let user = account.user, let server = account.server else { return nil }
       return server.origin + "/" + user.id
     }
-    private var scheme: ColorScheme? {
+    private var style: UIUserInterfaceStyle {
       switch preferences[.colors] {
       case "light": .light
       case "dark": .dark
-      default: nil
+      default: .unspecified
       }
     }
 
@@ -39,7 +39,7 @@
         .environment(account)
         .environment(preferences)
         .environment(\.locale, preferences.locale(language: language))
-        .preferredColorScheme(scheme)
+        .background { WindowStyle(style: style).accessibilityHidden(true) }
         .onChange(of: phase, initial: true) { if phase == .active { account.refresh() } }
         .task(id: Occasion(person: person, isActive: phase == .active)) {
           guard phase == .active, person != nil else { return }
@@ -67,5 +67,29 @@
         } catch { return }  // The choice waits here for the next occasion.
       } while preferences.isWaiting && !Task.isCancelled
     }
+  }
+
+  /// Gives the whole window the chosen colors. An open sheet keeps the first choice that
+  /// `preferredColorScheme` brings, and does not go back to those of the system.
+  private struct WindowStyle: UIViewRepresentable {
+    let style: UIUserInterfaceStyle
+
+    final class Probe: UIView {
+      var style = UIUserInterfaceStyle.unspecified {
+        didSet { window?.overrideUserInterfaceStyle = style }
+      }
+      /// Before the first frame, so a launch never flashes in the other colors.
+      override func didMoveToWindow() {
+        super.didMoveToWindow()
+        window?.overrideUserInterfaceStyle = style
+      }
+    }
+
+    func makeUIView(context: Context) -> Probe {
+      let probe = Probe()
+      probe.isUserInteractionEnabled = false
+      return probe
+    }
+    func updateUIView(_ probe: Probe, context: Context) { probe.style = style }
   }
 #endif
