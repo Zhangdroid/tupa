@@ -116,6 +116,7 @@
       }
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: step)
       .sensoryFeedback(.error, trigger: problem == nil) { _, isFine in !isFine }
+      .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: problem == nil)
       // It is about what was typed before.
       .onChange(of: [address, email, password]) { if work == nil { problem = nil } }
       .onDisappear { work?.cancel() }
@@ -240,12 +241,12 @@
       .modifier(PlainEntry())
     }
 
-    /// Always takes up two lines, so an error never moves the form at any text size.
+    /// Always takes up one line, which holds nearly every error. For a longer one the form makes room.
     private var message: some View {
       Text(problem ?? " ")
         .font(tupaFont(14, relativeTo: .footnote))
         .foregroundStyle(Color(TupaTokens.ColorValue.danger))
-        .lineLimit(2, reservesSpace: true)
+        .lineLimit(2)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(.horizontal, 20)
         .accessibilityHidden(problem == nil)

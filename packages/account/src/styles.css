@@ -418,10 +418,12 @@
 @media (max-width: 480px) {
   .ta-row:has(.t-segmented) {
     display: grid;
+    grid-template-columns: auto 1fr;
     justify-content: stretch;
     padding: 4px 0;
   }
   .ta-row .t-segmented {
+    grid-column: 1 / -1;
     width: 100%;
   }
 }
@@ -615,6 +617,10 @@
   view-transition-name: ta-brand;
 }
 
+.ta-lists {
+  display: grid;
+  gap: 10px;
+}
 /* Rare things, one line each. */
 .ta-details {
   gap: 4px;

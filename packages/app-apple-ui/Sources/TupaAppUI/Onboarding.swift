@@ -181,6 +181,7 @@
             }
             // As tall as the back button, also before it is there, so nothing above it moves.
             .frame(minHeight: 58)
+            // Only on the last page, where a server is asked for. Until then one button leads on.
             if let samples {
               Button(t("front.samples")) {
                 // Whoever leaves the samples has seen these pages and wants to sign in.
@@ -188,6 +189,7 @@
                 samples()
               }
               .buttonStyle(QuietButton())
+              .opacity(last ? 1 : 0).accessibilityHidden(!last)
             }
           }
           .multilineTextAlignment(.center)

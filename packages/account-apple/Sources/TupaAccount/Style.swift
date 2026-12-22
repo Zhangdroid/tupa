@@ -12,10 +12,12 @@ struct PrimaryButtonStyle: ButtonStyle {
       if busy { ProgressView().tint(Color(TupaTokens.ColorValue.onInk)) }
     }
     .font(tupaFont(17, .medium, relativeTo: .body))
-    .foregroundStyle(Color(TupaTokens.ColorValue.onInk))
+    .foregroundStyle(
+      Color(enabled || busy ? TupaTokens.ColorValue.onInk : TupaTokens.ColorValue.muted))
     .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control + 4)
-    .background(Color(TupaTokens.ColorValue.ink), in: .capsule)
-    .opacity(enabled || busy ? 1 : 0.35)
+    // Its words can be read before it can be used.
+    .background(
+      Color(TupaTokens.ColorValue.ink).opacity(enabled || busy ? 1 : 0.1), in: .capsule)
     .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
     .animation(TupaTokens.Motion.lift, value: configuration.isPressed)
     .animation(TupaTokens.Motion.lead, value: enabled)
