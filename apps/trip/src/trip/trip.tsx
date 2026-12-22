@@ -61,7 +61,7 @@ export function Trip() {
       <div data-quiet>
         <div className="trip-title">
           <span className="phase">{formats.phase(trip.phase)}</span>
-          <h1>{trip.title}</h1>
+          <h1 className="t-title">{trip.title}</h1>
           <span className="facts">
             {formats.facts(trip).map((fact) => (
               <span key={fact}>{fact}</span>
@@ -152,7 +152,7 @@ function Plan({ trip, day: asked }: { trip: TripView; day: string | undefined })
         ))}
       <section key={day} className="day arrive">
         <header>
-          <h2>{formats.longDay(day)}</h2>
+          <h2 className="t-heading">{formats.longDay(day)}</h2>
           <p>
             {outside ? t('outside') : t('day', { day: position })}
             {stays.map((stop) => (

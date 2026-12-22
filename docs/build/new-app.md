@@ -28,15 +28,13 @@ For iPhone, copy `apps/trip/ios`, and change the name and the bundle id. Swift l
 
 ## Rules for screens
 
-- English is the default language. Others are translations. The language follows the browser or device, and only the settings change it.
-- The page has one plain color. No waves, layers or gradients behind the content.
-- A picture is made of grains on the page itself, without a frame. Mark the text next to it with `data-quiet` so grains stay away. It takes up about half of a wide window and never fills it.
-- Decoration such as fine lines is welcome, as long as it does not repeat the shape of the picture.
-- Text has a contrast of at least 4.5 in light and dark, also when it is faded.
-- Movement near the pointer is small. It must stay smooth while the pointer circles.
-- Every page is finished, also setup and sign-in: a logo, a footer, and something worth looking at.
+Follow the [design language](../../design/language.md). It is the only place for how things look, move and read. This is how an app applies it:
+
+- Mark the text next to a picture with `data-quiet`, so that grains stay away from it.
+- Decoration comes from `Ground`, `Niche` and `Trail` in `@tupa/controls`. Text sizes come from the classes `t-display` to `t-small`.
 - A form asks for as little as possible and guesses the rest. Guesses can be changed.
-- Deleting can be undone. An empty screen says what belongs there and offers to add it.
+- An empty screen says what belongs there and offers to add it.
+- What scrolls fades out behind the dock. `Dock` does this on both platforms.
 
 ## Pitfalls
 
@@ -49,9 +47,9 @@ For iPhone, copy `apps/trip/ios`, and change the name and the bundle id. Swift l
 
 ## Before you show it
 
-Look at a built app, with real sign-in on a disposable server:
+Go through the [checklist of the design language](../../design/language.md#before-you-show-it). Then look at a built app, with real sign-in on a disposable server:
 
-- 390, 1280 × 640 and 1440 pixels wide, light and dark, in both languages
+- Dark chosen on a light system, and the other way round
 - Without a connection: edit, reload, connect again
 - Two tabs and a second device
 - Keyboard only, and with reduced motion

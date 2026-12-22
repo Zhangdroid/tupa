@@ -36,7 +36,9 @@ export function List({ trip, focus }: { trip: TripView; focus: boolean }) {
   return (
     <div className="list">
       <header>
-        <h2>{trip.tasks.length ? t('list.left', { count: left }) : t('list.empty')}</h2>
+        <h2 className="t-heading">
+          {trip.tasks.length ? t('list.left', { count: left }) : t('list.empty')}
+        </h2>
         {!trip.tasks.length && <p>{t('list.emptyBody')}</p>}
       </header>
       <ul>

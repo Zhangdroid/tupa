@@ -41,7 +41,7 @@ export function Home() {
       <div className="home">
         <SceneSlot scene="arch" className="home-scene" />
         <div className="home-text arrive" data-quiet>
-          <h1>{t('home.empty')}</h1>
+          <h1 className="t-display">{t('home.empty')}</h1>
           <p className="facts">{t('home.emptyBody')}</p>
           <Button variant="primary" onClick={() => open({ kind: 'trip' })}>
             {t('home.new')}
@@ -62,7 +62,7 @@ export function Home() {
           key={trip.record.id}
         >
           <span className="phase">{formats.phase(trip.phase)}</span>
-          <h1>{trip.title}</h1>
+          <h1 className="t-display">{trip.title}</h1>
           <span className="facts">
             {formats.facts(trip).map((fact) => (
               <span key={fact}>{fact}</span>

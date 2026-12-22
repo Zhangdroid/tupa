@@ -16,6 +16,10 @@ This repository holds the backend (`server`, `packages/schemas`, `packages/sdk`,
 
 Put a new guide in the matching [docs](docs/README.md) folder and add it to that index. Put operator tools in `scripts/ops` and end-to-end checks in `scripts/verify`.
 
+## Interface and design
+
+Before you change anything a person sees, read the [design language](design/language.md). It is the only source for how Tupa looks, moves and speaks. Use its shared components, go through its checklist before you show the work, and attach light and dark screenshots. Do not invent a decoration, color, icon or animation inside an app. Propose it to the project owner first.
+
 ## How to work
 
 1. Define the user-visible outcome and how to prove it. Trace the existing caller, data and permissions before editing. Check the working tree and preserve unrelated work.

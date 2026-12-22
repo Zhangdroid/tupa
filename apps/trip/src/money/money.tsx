@@ -92,7 +92,7 @@ export function Money({
 
       {trip.people.length > 1 && (
         <section className="owed">
-          {owed.length === 0 ? <p>{t('settled')}</p> : <h2>{t('owing')}</h2>}
+          {owed.length === 0 ? <p>{t('settled')}</p> : <h2 className="t-heading">{t('owing')}</h2>}
           {owed.map((transfer) => (
             <div key={`${transfer.from}${transfer.to}${transfer.currency}`} className="owed-row">
               <span>
@@ -109,7 +109,9 @@ export function Money({
 
       {[...byDay].map(([day, records]) => (
         <section key={day} className="purchases">
-          <h2>{formats.relativeDay(day, trip.timeZone) ?? formats.longDay(day)}</h2>
+          <h2 className="t-heading">
+            {formats.relativeDay(day, trip.timeZone) ?? formats.longDay(day)}
+          </h2>
           {records.map((record) => {
             const { purchase } = record.payload;
             return (

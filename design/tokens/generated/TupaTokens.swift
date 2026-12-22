@@ -26,6 +26,9 @@ public enum TupaTokens {
     public static let surfaceSoft = Pair(light: 0x130F1C18, dark: 0x24FFFFFF)
     public static let recess = Pair(light: 0x130F1C18, dark: 0x57000000)
     public static let lit = Pair(light: 0xFFEE9A45, dark: 0xFFF0A04B)
+    public static let glow = Pair(light: 0xFFFFF0C9, dark: 0xFFFFF0C9)
+    public static let onLit = Pair(light: 0xFF3B1D08, dark: 0xFF3B1D08)
+    public static let stone = Pair(light: 0xFF274A42, dark: 0xFF355A50)
     public static let outline = Pair(light: 0x8016211E, dark: 0x66FFFFFF)
   }
 

@@ -1,8 +1,11 @@
 # Design base
 
-Shared tokens and basic controls for Tupa apps. Every platform is written natively (web, iOS and Android). They share the tokens, so the apps feel alike without being identical to the pixel.
+**Designing something? Read the [design language](language.md) first.** It holds the idea, the rules and the owner's decisions. This page explains the tokens, controls and tools.
+
+Shared tokens and basic controls for Tupa apps. Every platform is written natively (web, iOS and Android). There is no cross-platform framework. They share the tokens, and controls match closely, not to the pixel. The web uses React and TypeScript with TanStack Start, which deploys to Cloudflare Workers. The project owner decided this on 2026-12-21.
 
 ```text
+language.md     How Tupa looks, moves and speaks, and why
 tokens/
   tokens.json   The only file to edit: colors, sizes, radii and springs
   build.ts      Writes tokens/generated for CSS, TypeScript, Swift and Kotlin
@@ -32,31 +35,7 @@ pnpm install
 pnpm design:preview
 ```
 
-Open the address it prints. After changing `tokens.json`, run `pnpm design:tokens`. A test fails when the generated files are out of date.
-
-## Decisions
-
-Made by the project owner on 2026-12-21.
-
-| Topic           | Decision                                                                                                                                                                                            |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platforms       | iOS, Android and web, each written natively. Tokens are shared. Controls match closely, not to the pixel.                                                                                           |
-| Color           | Black and white, each with a little color. No theme color in the controls, and no red as an accent.                                                                                                 |
-| Web             | React and TypeScript, with TanStack Start, which deploys to Cloudflare Workers.                                                                                                                     |
-| Language        | English is the default everywhere. Chinese and other languages are translations.                                                                                                                    |
-| Background      | One plain color, `page` in the tokens, on every screen of every app. No waves, gradients or patterns. Particle scenes have a transparent background, so the grains sit directly on it.              |
-| Font            | WenYuan Rounded SC for Chinese and English.                                                                                                                                                         |
-| Icons           | The Tupa icon is a lit door in an arch. Trip keeps its arch. Design the icon of any other app when that app is built.                                                                               |
-| Interface icons | A solid shape with one lit opening, like the door in the Tupa icon. Plain controls are lines without light.                                                                                         |
-| Illustrations   | Fine glowing grain with small and large particles, and scenes that morph into each other between pages. Every app shares this style. The finest grain, dense enough to cover (`GRAIN` in `scenes`). |
-
-## Principles
-
-- **Quiet at rest.** Cards and buttons are matte. Cards are separated by a soft shadow, with no edge line. Only surfaces that float over content (toolbar, menu, sheet, toast) and a selection in motion are glass.
-- **Black and white, with a little color in both.** Black is a deep green ink and white is warm, never `#000` or `#fff`. The controls have no theme color: on and selected also use the ink. An app that needs its own color can set one with `setAccent()`.
-- **Readable in both modes.** A test checks every text color on every surface at 4.5:1, and the parts of a control that show its state at 3:1. To let a person choose light or dark, call `setScheme()`. It sets `data-theme` on the page, and never `color-scheme` inline, because built CSS does not follow that.
-- **Motion explains the change.** The leading edge arrives first and the trailing edge follows. Springs keep their velocity when interrupted. Controls that people use all day move the least.
-- **Nothing jumps.** Selecting, loading or showing an error never reflows the neighbors.
+Open the address it prints. `/language` shows the design language. After changing `tokens.json`, run `pnpm design:tokens`. A test fails when the generated files are out of date.
 
 ## Font
 
@@ -80,7 +59,7 @@ Give the box a size with CSS. To add a scene, write its surfaces in `scenes/src/
 
 ## Icons
 
-A **thing** (a suitcase, a server, a cat) is a solid dark shape with a rounded top. It stands on flat ground and has exactly one lit opening. A **control** (search, close, add) is a plain line and has no light, so buttons stay quiet.
+The [design language](language.md#icons) explains how icons look. A thing has `solid` and `lit` paths, and a control has one `line`.
 
 - **Web:** `<Icon name="suitcase" />` from `@tupa/controls`. The dark part takes the text color, and the light uses `--t-lit`. `icons` exports the raw paths, for example to draw them on a canvas.
 - **iOS:** add the package in `design/icons` and use `TupaIconView(.suitcase)`.
@@ -89,6 +68,10 @@ A **thing** (a suitcase, a server, a cat) is a solid dark shape with a rounded t
 - **One color only**, such as an icon carved into a door: leave out `lit`. Its opening is already cut out of `solid`.
 
 To add an icon, describe it in [`icons/draw.py`](icons/draw.py) and run the script. The Swift and Kotlin files have not been compiled in an app yet.
+
+## Colors in code
+
+Use the tokens. The controls have no color of their own, and an app that needs one can set it with `setAccent()`. To let a person choose light or dark, call `setScheme()`. It sets `data-theme` on the page, and never `color-scheme` inline, because built CSS does not follow that. A test checks every text color on every surface at 4.5:1, and the parts of a control that show its state at 3:1.
 
 ## Use the controls in a web app
 

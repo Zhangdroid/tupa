@@ -16,7 +16,7 @@ export function Empty({
 }) {
   return (
     <div className="a-empty">
-      <h2>{title}</h2>
+      <h2 className="t-heading">{title}</h2>
       <p>{body}</p>
       {action && onAction && <Button onClick={onAction}>{action}</Button>}
     </div>

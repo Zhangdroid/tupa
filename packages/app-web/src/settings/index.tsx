@@ -12,7 +12,7 @@ export function SettingsPage({ children }: { children?: ReactNode }) {
   const { demo, setDemo } = useSession();
   return (
     <div className="a-settings">
-      <h1>{t('settings.title')}</h1>
+      <h1 className="t-title">{t('settings.title')}</h1>
       {children}
       {demo ? (
         <SettingsSection>

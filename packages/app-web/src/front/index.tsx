@@ -1,5 +1,5 @@
 import { PageFooter, SignInScreen } from '@tupa/account/react';
-import { Button } from '@tupa/controls';
+import { Button, Ground } from '@tupa/controls';
 import { useLocale, useTranslations, type Language } from '../i18n';
 import type { SceneName } from '@tupa/scenes';
 import { useState, type ReactNode } from 'react';
@@ -50,7 +50,7 @@ export function Welcome({
         <SceneSlot scene={page.scene} className="a-welcome-scene" {...swipe} />
         <div className="a-welcome-text" data-quiet>
           <div key={index} className="arrive">
-            <h1>{page.title}</h1>
+            <h1 className="t-display">{page.title}</h1>
             <p>{page.body}</p>
           </div>
           <div className="a-dots" aria-hidden="true">
@@ -91,6 +91,7 @@ function Frame({ action, children }: { action?: ReactNode; children: ReactNode }
         {action}
       </header>
       {children}
+      <Ground stones className="a-front-ground" />
       <PageFooter language={useLocale() as Language} online />
     </div>
   );
