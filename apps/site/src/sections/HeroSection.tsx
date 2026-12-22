@@ -62,14 +62,10 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
       if (night !== p < DAY) {
         night = p < DAY;
         setScheme(night ? 'dark' : 'light');
+        // The styles go by this and not by `data-theme`, which a frame around the page may change.
+        document.documentElement.toggleAttribute('data-night', night);
       }
     };
-    /* This page is night above and day below for everyone. A frame around it may set its own theme. */
-    const guard = new MutationObserver(() => {
-      const wanted = night ? 'dark' : 'light';
-      if (document.documentElement.dataset.theme !== wanted) setScheme(wanted);
-    });
-    guard.observe(document.documentElement, { attributeFilter: ['data-theme'] });
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onScroll);
@@ -80,7 +76,6 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
     };
     addEventListener('keydown', onKey);
     return () => {
-      guard.disconnect();
       removeEventListener('scroll', onScroll);
       removeEventListener('resize', onScroll);
       removeEventListener('keydown', onKey);
@@ -117,35 +112,34 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
             {nav.install}
           </Button>
         </div>
+        {/* Both are always here, each in its own place, so they only fade and nothing moves. */}
         <div className="words">
-          <p className="before" aria-hidden={phase === 1}>
+          <p className="before" inert={phase === 1}>
             <Lines of={words.before} />
           </p>
-          {phase === 1 && (
-            <div className="after">
-              <h1 className="t-display">
-                <Lines of={words.title} />
-              </h1>
-              <p>{words.lead}</p>
-              <div className="ask" role="group" aria-label={words.ask}>
-                {words.questions.map((q, i) => (
-                  <Chip
-                    key={q.ask}
-                    pressed={asked === i}
-                    onPressedChange={(on) => (on ? ask(i) : close())}
-                  >
-                    {q.ask}
-                  </Chip>
-                ))}
-                <Button
-                  variant="ghost"
-                  onClick={() => openMemory([0, 6, 12, 10][turn.current++ % 4]!)}
+          <div className="after" data-fades inert={phase === 0}>
+            <h1 className="t-display">
+              <Lines of={words.title} />
+            </h1>
+            <p>{words.lead}</p>
+            <div className="ask" data-fades role="group" aria-label={words.ask}>
+              {words.questions.map((q, i) => (
+                <Chip
+                  key={q.ask}
+                  pressed={asked === i}
+                  onPressedChange={(on) => (on ? ask(i) : close())}
                 >
-                  {words.open}
-                </Button>
-              </div>
+                  {q.ask}
+                </Chip>
+              ))}
+              <Button
+                variant="ghost"
+                onClick={() => openMemory([0, 6, 12, 10][turn.current++ % 4]!)}
+              >
+                {words.open}
+              </Button>
             </div>
-          )}
+          </div>
         </div>
         <div className="caption" aria-live="polite">
           {shown && (

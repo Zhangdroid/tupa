@@ -2,13 +2,19 @@ import { seeded } from './math';
 
 export type Program = { use: () => void; at: (name: string) => WebGLUniformLocation | null };
 
-export const createProgram = (
+/**
+ * Hands a program to the driver without waiting for it. A large one can take longer than a frame,
+ * so ask `ready` now and then, and call `finish` once it is.
+ */
+export const prepareProgram = (
   gl: WebGL2RenderingContext,
   vs: string,
   fs: string,
   attributes: string[] = [],
-): Program => {
+): { ready: () => boolean; finish: () => Program } => {
   const program = gl.createProgram();
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  const shaders: WebGLShader[] = [];
   for (const [type, body] of [
     [gl.VERTEX_SHADER, vs],
     [gl.FRAGMENT_SHADER, fs],
@@ -19,23 +25,35 @@ export const createProgram = (
       `#version 300 es\nprecision highp float; precision highp sampler2D;\n${body}`,
     );
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-      throw new Error(gl.getShaderInfoLog(shader) ?? 'shader');
     gl.attachShader(program, shader);
+    shaders.push(shader);
   }
   attributes.forEach((name, place) => gl.bindAttribLocation(program, place, name));
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw new Error(gl.getProgramInfoLog(program) ?? 'link');
-  const found = new Map<string, WebGLUniformLocation | null>();
+  const finish = (): Program => {
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+      throw new Error(
+        shaders.map((shader) => gl.getShaderInfoLog(shader)).join('') ||
+          (gl.getProgramInfoLog(program) ?? 'link'),
+      );
+    const found = new Map<string, WebGLUniformLocation | null>();
+    return {
+      use: () => gl.useProgram(program),
+      at: (name) => {
+        if (!found.has(name)) found.set(name, gl.getUniformLocation(program, name));
+        return found.get(name) ?? null;
+      },
+    };
+  };
   return {
-    use: () => gl.useProgram(program),
-    at: (name) => {
-      if (!found.has(name)) found.set(name, gl.getUniformLocation(program, name));
-      return found.get(name) ?? null;
-    },
+    ready: () =>
+      !parallel || gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) === true,
+    finish,
   };
 };
+
+export const createProgram = (...given: Parameters<typeof prepareProgram>): Program =>
+  prepareProgram(...given).finish();
 
 export const dataTexture = (
   gl: WebGL2RenderingContext,

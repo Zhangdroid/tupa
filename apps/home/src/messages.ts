@@ -1,12 +1,6 @@
-import type { IconName } from '@tupa/controls';
 import type { Topic } from './connect-topics';
 import { useLanguage } from './preferences';
 
-interface Benefit {
-  icon: IconName;
-  title: string;
-  detail: string;
-}
 const en = {
   greetings: {
     morning: (name: string) => `Good morning, ${name}`,
@@ -24,7 +18,7 @@ const en = {
   tools: 'More ways to use Tupa',
   assistant: 'Connect ChatGPT or Claude',
   assistantHint: 'It reads only what you choose, and nothing else.',
-  showAddress: 'Show the address',
+  showAddress: 'Show address',
   assistantSteps:
     'In the settings of ChatGPT or Claude, add a custom connector with this address. It brings you back here to choose what it may read.',
   copy: 'Copy',
@@ -34,7 +28,7 @@ const en = {
   noAppsHint: 'Apps you add to this server appear here.',
   phone: 'Use Tupa on your phone',
   phoneHint: 'Scan a code to sign in. No address or password to type.',
-  showCode: 'Show the code',
+  showCode: 'Show code',
   scan: 'Scan with a Tupa app',
   scanHint: 'On the sign-in screen of any Tupa app, tap Scan a code.',
   codeLabel: 'Code that signs in another device',
@@ -50,23 +44,6 @@ const en = {
   eraseFailed: 'Could not erase everything. Try again.',
 
   progress: (step: number, of: number) => `Step ${step} of ${of}`,
-  promises: [
-    {
-      icon: 'pin',
-      title: 'It stays with you',
-      detail: 'Records and files are kept on this server, which you control.',
-    },
-    {
-      icon: 'check',
-      title: 'Sign in once',
-      detail: 'One account opens every Tupa app, here and on your phone.',
-    },
-    {
-      icon: 'share',
-      title: 'Free to move',
-      detail: 'Export everything and take it to another server.',
-    },
-  ] as Benefit[],
 
   setupTitle: 'This server is yours',
   setupIntro: 'Create the owner account. Everything you save stays on this server.',
@@ -196,11 +173,6 @@ const zh: Messages = {
   eraseFailed: '没能全部清空，请再试一次。',
 
   progress: (step, of) => `第 ${step} 步，共 ${of} 步`,
-  promises: [
-    { icon: 'pin', title: '数据在你手里', detail: '记录和文件都保存在这台由你掌管的服务器上。' },
-    { icon: 'check', title: '只登录一次', detail: '一个账号打开所有 Tupa 应用，手机上也一样。' },
-    { icon: 'share', title: '随时能搬走', detail: '可以导出全部内容，换到另一台服务器。' },
-  ],
 
   setupTitle: '这台服务器归你了',
   setupIntro: '先创建主人账号。你保存的内容都会留在这台服务器上。',

@@ -1,10 +1,11 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Brand, RecoveryCodes, useAccount, WelcomePage } from '@tupa/account/react';
-import { AsyncButton, Button, Checkbox, TextField, useField } from '@tupa/controls';
+import { AsyncButton, Button, Checkbox, PageSwitch, TextField, useField } from '@tupa/controls';
+import type { SetupState } from '@tupa/schemas/setup';
 import { CloudError } from '@tupa/sdk';
 import type { SceneName } from '@tupa/scenes';
 import { useEffect, useRef, useState } from 'react';
-import { Footer, Progress, Promises } from '../frame';
+import { Footer, Progress } from '../frame';
 import { type Messages, useMessages } from '../messages';
 import { PairingCode } from '../pairing';
 import { Picture } from '../picture';
@@ -24,8 +25,13 @@ const scenes = {
 } satisfies Record<string, SceneName>;
 
 function Setup() {
-  const text = useMessages();
   const server = useServer();
+  const ready = server !== undefined;
+  return <PageSwitch id={ready ? 'setup' : null}>{ready && <Steps server={server} />}</PageSwitch>;
+}
+
+function Steps({ server }: { server: SetupState | null }) {
+  const text = useMessages();
   const navigate = useNavigate();
   const [ticket, setTicket] = useState(() => /^#([0-9a-f]{64})$/.exec(location.hash)?.[1]);
   const [expired, setExpired] = useState(false);
@@ -52,7 +58,6 @@ function Setup() {
     if (typeof PublicKeyCredential === 'undefined') askForPhone();
     else setStep('passkey');
   };
-  if (step === 'account' && server === undefined) return null;
   const page =
     step !== 'account' ? step : server?.open === false ? 'owned' : ticket ? 'account' : 'link';
   // A phone cannot scan its own screen, so it has one step less.
@@ -64,7 +69,6 @@ function Setup() {
       step={page}
       header={<Brand />}
       footer={<Footer />}
-      about={<Promises />}
       artwork={<Picture scene={scenes[page]} />}
     >
       {at > 0 && <Progress step={at} of={count} />}
@@ -114,7 +118,7 @@ const Heading = ({ title, intro }: { title: string; intro: string }) => {
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   return (
     <header>
-      <h1 ref={heading} tabIndex={-1}>
+      <h1 className="t-title" ref={heading} tabIndex={-1}>
         {title}
       </h1>
       <p>{intro}</p>

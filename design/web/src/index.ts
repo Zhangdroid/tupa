@@ -3,6 +3,13 @@ export { type Accent, setAccent } from './engine/materials';
 export { calm, Spring, type SpringConfig } from './engine/motion';
 export type { Scene, SceneTarget } from './engine/glass';
 export { addScene, type Scheme, setScheme, wake } from './engine/stage';
+export {
+  arrivalScript,
+  changePage,
+  type Direction,
+  pageTransition,
+  pageTransitionTo,
+} from './engine/pages';
 export { Icon, type IconName, icons } from './icon';
 export {
   AsyncButton,
@@ -37,6 +44,7 @@ export {
 } from './controls/field';
 export { Grow } from './controls/grow';
 export { Menu, type MenuItem, type MenuProps } from './controls/menu';
+export { PageSwitch, type PageSwitchProps } from './controls/page';
 export { type Choice, Segmented, type SegmentedProps } from './controls/segmented';
 export { Sheet, type SheetProps } from './controls/sheet';
 export { Progress, Slider, type SliderProps } from './controls/slider';

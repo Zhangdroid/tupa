@@ -1,6 +1,6 @@
 .ta-page {
   position: relative;
-  overflow-x: clip;
+  overflow: clip;
   min-height: 100vh;
   min-height: 100svh;
   display: flex;
@@ -92,11 +92,7 @@
   margin-bottom: 18px;
 }
 .ta-form h1 {
-  font-size: clamp(28px, 7.6vw, 33px);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
+  font-size: 30px;
 }
 .ta-form header p,
 .ta-server,
@@ -244,6 +240,7 @@
   box-shadow: 0 3px 12px var(--t-line);
 }
 .ta-footer {
+  padding-top: 58px;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 6px 24px;
@@ -303,57 +300,45 @@
   height: 19px;
 }
 
-/* Fine lines like those on a drawing: two margins, and a rule under each part of the page. */
+/* The page stands on one line. The light of the picture falls over it. */
 .ta-page {
-  --ta-margin: max(12px, calc(50vw - 572px));
-  --ta-hairline: color-mix(in srgb, var(--t-ink) 7%, transparent);
-  --ta-mark: color-mix(in srgb, var(--t-ink) 20%, transparent);
+  /* The middle of the left column, where the picture is. */
+  --ta-door: calc(50% - min(1120px, 100%) / 4 + 10px);
 }
-.ta-lines {
+.ta-ground {
   position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--ta-hairline) 0 0) var(--ta-margin) 0 / 1px 100% no-repeat,
-    linear-gradient(var(--ta-hairline) 0 0) calc(100% - var(--ta-margin)) 0 / 1px 100% no-repeat;
-}
-.ta-page > .ta-brand::after,
-.ta-page > .ta-footer::before,
-.ta-ruled::before {
-  content: '';
-  position: absolute;
-  top: -4px;
-  left: 50%;
+  top: 0;
+  left: calc(50% - 50vw);
   width: 100vw;
-  height: 9px;
-  margin-left: -50vw;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--ta-mark) 0 0) calc(var(--ta-margin) - 4px) 4px / 9px 1px no-repeat,
-    linear-gradient(var(--ta-mark) 0 0) var(--ta-margin) 0 / 1px 9px no-repeat,
-    linear-gradient(var(--ta-mark) 0 0) calc(100% - var(--ta-margin) + 4px) 4px / 9px 1px no-repeat,
-    linear-gradient(var(--ta-mark) 0 0) calc(100% - var(--ta-margin)) 0 / 1px 9px no-repeat,
-    linear-gradient(var(--ta-hairline) 0 0) 0 4px / 100% 1px no-repeat;
-  animation: ta-draw 1.4s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+  view-transition-name: ta-ground;
 }
-.ta-page > .ta-brand::after {
-  top: auto;
-  bottom: -4px;
+.ta-ground i {
+  display: none;
 }
-@keyframes ta-draw {
-  from {
-    clip-path: inset(0 100% 0 0);
+.ta-artwork .t-ground {
+  position: absolute;
+  bottom: 13%;
+  left: calc(50% - 50vw);
+  width: 100vw;
+}
+@media (min-width: 860px) {
+  .ta-page[data-artwork] .ta-ground i {
+    display: block;
   }
-}
-@media (max-width: 599px) {
-  .ta-lines {
+  .ta-artwork .t-ground {
     display: none;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ta-page > .ta-brand::after,
-  .ta-page > .ta-footer::before,
-  .ta-ruled::before {
-    animation: none;
+  .ta-page[data-artwork] .ta-artwork {
+    align-self: end;
+    /* The empty part of the picture below its base. */
+    --ta-sink: calc(min(54svh, 460px) * -0.285);
+    margin-bottom: var(--ta-sink);
+    /* Beside a long form, the picture stays in view. */
+    position: sticky;
+    bottom: var(--ta-sink);
   }
+}
+/* Every page shares it, so it stays when the page changes. */
+.ta-page > .ta-brand {
+  view-transition-name: ta-brand;
 }

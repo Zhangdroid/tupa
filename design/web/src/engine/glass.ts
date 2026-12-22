@@ -837,29 +837,36 @@ void main(){
     for (const [x, y, w, h] of px) ctx.drawImage(cv, x, y, w, h, x, y - oy * D, w, h);
   }
 
-  /** Lets the app draw into the backdrop, then puts back the state the renderer counts on. */
-  function scene({ scene: own, box }: Frame['scenes'][number]) {
-    if (!tex) return;
+  /** Runs a scene for the first time, then its own calls, and puts back the state we count on. */
+  function lend(own: Scene, use?: () => void) {
     unpack(false);
     if (!started.has(own)) own.start(gl);
     started.add(own);
-    const height = Math.round(box.height * D);
-    own.draw(gl, {
-      framebuffer: tex.acc.f,
-      viewport: [
-        Math.round(box.left * D),
-        ch - Math.round((box.top + OV) * D) - height,
-        Math.round(box.width * D),
-        height,
-      ],
-      ratio: D,
-    });
+    use?.();
     unpack(true);
     gl.bindVertexArray(vao);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.SCISSOR_TEST);
     gl.depthMask(true);
+  }
+  /** Lets the app draw into the backdrop. */
+  function scene({ scene: own, box }: Frame['scenes'][number]) {
+    if (!tex) return;
+    const { acc } = tex;
+    const height = Math.round(box.height * D);
+    lend(own, () =>
+      own.draw(gl, {
+        framebuffer: acc.f,
+        viewport: [
+          Math.round(box.left * D),
+          ch - Math.round((box.top + OV) * D) - height,
+          Math.round(box.width * D),
+          height,
+        ],
+        ratio: D,
+      }),
+    );
   }
 
   function render(f: Frame) {
@@ -984,12 +991,18 @@ void main(){
       photo = true;
       dirtyBack = true;
     },
+    /** Starts a scene before it is on the screen, so that scrolling to it does not wait. */
+    warm(own: Scene) {
+      if (ok && !started.has(own)) lend(own);
+    },
     /** A font arrived, so painted text looks different now. */
     fontsChanged() {
       fonts++;
     },
     lower() {
-      if (ok && quality > 0.55) {
+      // The toolbar's words are part of the picture, so they must not get blurred.
+      const least = Math.min(devicePixelRatio || 1, 1.5);
+      if (ok && D * 0.8 >= least) {
         quality *= 0.8;
         size();
         lagged = LAG;

@@ -1,3 +1,5 @@
+import FilmWorker from './film.worker?worker&inline';
+
 /** A part of a picture that moves, as frames side by side on one sheet. */
 export interface Strip {
   src: string;
@@ -7,34 +9,42 @@ export interface Strip {
   count: number;
 }
 
+let worker: Worker | undefined;
+let asked = 0;
+const waiting = new Map<number, (frames: ImageBitmap[]) => void>();
+/** Without workers or bitmaps nothing moves, and the still picture stays. */
+const unpack = async ({ src, at, columns, count }: Strip) => {
+  const sheet = await (await fetch(src)).blob();
+  if (!worker) {
+    worker = new FilmWorker();
+    worker.onmessage = ({ data }: MessageEvent<{ id: number; frames: ImageBitmap[] }>) => {
+      waiting.get(data.id)?.(data.frames);
+      waiting.delete(data.id);
+    };
+  }
+  const id = asked++;
+  return new Promise<ImageBitmap[]>((done) => {
+    waiting.set(id, done);
+    worker!.postMessage({ id, sheet, at, columns, count });
+  });
+};
+
 /** Shows any moment between two frames of a strip. */
 export class Film {
-  private frames: (ImageBitmap | null)[] = [];
-  private sheet: HTMLImageElement | undefined;
+  private frames: ImageBitmap[] = [];
   readonly last: number;
 
   constructor(private readonly strip: Strip) {
     this.last = strip.count - 1;
   }
 
-  /** Unpacks every frame before the first move, so that nothing has to wait while it runs. */
+  /** Unpacks every frame away from the page, which would stop for each of them otherwise. */
   async load() {
-    const { src, at, columns, count } = this.strip;
-    const [, , w = 0, h = 0] = at;
-    const sheet = Object.assign(new Image(), { src });
-    await sheet.decode();
-    this.sheet = sheet;
-    this.frames = await Promise.all(
-      Array.from({ length: count }, (_, i) =>
-        createImageBitmap(sheet, (i % columns) * w, Math.floor(i / columns) * h, w, h).catch(
-          () => null,
-        ),
-      ),
-    );
+    this.frames = await unpack(this.strip);
   }
 
   draw(c: CanvasRenderingContext2D, moment: number) {
-    if (!this.sheet) return;
+    if (!this.frames.length) return;
     const [x = 0, y = 0, w = 0, h = 0] = this.strip.at;
     const first = Math.min(this.last, Math.max(0, Math.floor(moment)));
     const part = Math.min(1, Math.max(0, moment - first));
@@ -47,18 +57,14 @@ export class Film {
     ] as const) {
       if (share < 0.004 || i > this.last) continue;
       c.globalAlpha = share;
-      const frame = this.frames[i];
-      const { columns } = this.strip;
-      if (frame) c.drawImage(frame, x, y);
-      else
-        c.drawImage(this.sheet, (i % columns) * w, Math.floor(i / columns) * h, w, h, x, y, w, h);
+      c.drawImage(this.frames[i]!, x, y);
     }
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'source-over';
   }
 
   dispose() {
-    for (const frame of this.frames) frame?.close();
+    for (const frame of this.frames) frame.close();
     this.frames = [];
   }
 }

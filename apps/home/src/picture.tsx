@@ -14,11 +14,12 @@ export const Picture = ({ scene }: { scene: SceneName }) => {
   return (
     <Scene
       scene={scene}
-      palette={palettes.dusk}
+      palette={palettes.forest}
       className="th-scene"
       stage={stage}
       spill
       quiet=".ta-form, .th-hero h1"
+      ground=".ta-artwork .t-ground, .th-hero .t-ground, .ta-ground"
     />
   );
 };

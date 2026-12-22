@@ -2,14 +2,18 @@
  * Four places Tupa can live, each with the same lit door. The models are distance fields, so one
  * flows into the next as a solid. A still picture gathers a few dozen slightly shifted frames,
  * which gives clean edges and soft shadows, and then nothing is drawn until something changes.
+ *
+ * Tracing costs the graphics chip a lot. So the page shows a picture of the first view, made by
+ * models/stills.mjs, and nothing is traced before someone moves or changes the model, nor while the
+ * page scrolls.
  */
-import { bind, createProgram, dataTexture, type Program } from './gl';
+import { bind, dataTexture, prepareProgram, type Program } from './gl';
 import { calm, clamp } from './math';
 import { NOISE, OUTPUT } from './shaders';
 
 const VERTEX = `out vec2 at; void main(){ at=vec2(gl_VertexID&1,gl_VertexID>>1); gl_Position=vec4(at*2.-1.,0.,1.); }`;
 
-/** Shapes 0 to 3 are the laptop, the storage box, the rack and the cloud. 4 is the seed they grow from, 5 a doorway with a letter. */
+/** Shapes 0 to 3 are the laptop, the storage box, the rack and the cloud. 4 is an egg, 5 a doorway with a letter. */
 const TRACE = `in vec2 at; out vec4 o; uniform int from, to; uniform float f, aspect; uniform vec2 turn, size, shift; uniform vec3 lamp;
 ${NOISE}
 const vec3 GOLD=vec3(1.,.42,.11), CREAM=vec3(1.,.86,.60);
@@ -132,7 +136,8 @@ void main(){
 const SHOW = `in vec2 at; out vec4 o; uniform sampler2D picture; ${NOISE}${OUTPUT} void main(){ vec4 c=texture(picture,at); if(c.a<.002){ o=vec4(0.); return; } o=finish(c.rgb/c.a,gl_FragCoord.xy,0.)*c.a; }`;
 
 const FRAMES = 32;
-const SEED = 4;
+/** Tracing starts again this long after the page stood still, in milliseconds. */
+const REST = 160;
 /** Points that spread evenly over a square, whatever their number. */
 const spread = (i: number): [number, number] => [
   ((i * 0.7548776662) % 1) - 0.5,
@@ -145,9 +150,9 @@ export class HostStage {
   private show_: Program | undefined;
   private picture: WebGLTexture | undefined;
   private film: WebGLFramebuffer | undefined;
-  private from = SEED;
+  private from = 0;
   private to = 0;
-  private f = 0;
+  private f = 1;
   private next: number | null = null;
   private last = 0;
   private frame = 0;
@@ -156,6 +161,9 @@ export class HostStage {
   private slow = 0;
   private visible = false;
   private closed = false;
+  private coming: ReturnType<typeof prepareProgram>[] | undefined;
+  private scrolled = 0;
+  private pause = 0;
   private readonly turn = { x: -0.36, y: 0.2, tx: -0.36 };
   private readonly still = calm();
   private readonly watchers: (IntersectionObserver | ResizeObserver)[];
@@ -165,7 +173,7 @@ export class HostStage {
     first = 0,
     private readonly facing = -0.36,
   ) {
-    this.to = first;
+    this.from = this.to = first;
     this.turn.x = this.turn.tx = facing;
     const gl = canvas.getContext('webgl2', { antialias: false, depth: false });
     if (
@@ -182,14 +190,26 @@ export class HostStage {
       { threshold: 0.2 },
     );
     const sized = new ResizeObserver(() => {
+      if (!this.picture) return;
       this.gathered = 0;
       this.wake();
     });
     seen.observe(canvas);
     sized.observe(canvas);
     this.watchers = [seen, sized];
+    addEventListener('scroll', this.onScroll, { passive: true });
+  }
+  private readonly onScroll = () => {
+    this.scrolled = performance.now();
+  };
+  /** Gets the programs ready. Call it when the pointer comes near. */
+  prepare() {
+    if (this.coming) return;
+    this.coming = [TRACE, SHOW].map((body) => prepareProgram(this.gl, VERTEX, body));
+    this.gl.flush();
   }
   show(index: number) {
+    this.prepare();
     if (this.f < 1) this.next = index;
     else if (index !== this.to) {
       this.from = this.to;
@@ -200,21 +220,30 @@ export class HostStage {
     this.wake();
   }
   lean(x: number) {
+    this.prepare();
     this.turn.tx = this.facing + x * 0.42;
     this.wake();
   }
   dispose() {
     this.closed = true;
     cancelAnimationFrame(this.frame);
+    clearTimeout(this.pause);
+    removeEventListener('scroll', this.onScroll);
     this.watchers.forEach((watcher) => watcher.disconnect());
   }
   private readonly wake = () => {
-    if (this.frame || !this.visible || this.closed) return;
+    if (this.frame || !this.coming || !this.visible || this.closed) return;
     this.last = performance.now();
     this.frame = requestAnimationFrame(this.tick);
   };
   private readonly tick = (now: number) => {
     this.frame = 0;
+    const waiting = REST - (performance.now() - this.scrolled);
+    if (waiting > 0 || !this.coming!.every(({ ready }) => ready())) {
+      clearTimeout(this.pause);
+      this.pause = window.setTimeout(this.wake, Math.max(waiting, 30));
+      return;
+    }
     const gap = now - this.last;
     this.last = now;
     const dt = clamp(gap / 1000, 0.001, 0.034);
@@ -245,8 +274,10 @@ export class HostStage {
   private start() {
     const { gl } = this;
     gl.bindVertexArray(gl.createVertexArray());
-    this.trace = createProgram(gl, VERTEX, TRACE);
-    this.show_ = createProgram(gl, VERTEX, SHOW);
+    this.prepare();
+    [this.trace, this.show_] = this.coming!.map(({ finish }) => finish()) as [Program, Program];
+    // From here on the canvas has its own picture.
+    this.canvas.style.backgroundImage = 'none';
     this.film = gl.createFramebuffer();
   }
   private draw(scale: number) {

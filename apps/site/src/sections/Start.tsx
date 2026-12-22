@@ -1,6 +1,8 @@
-import { addScene, AsyncButton, Icon, Niche, type Scene, Trail } from '@tupa/controls';
-import { useEffect, useRef } from 'react';
+import { addScene, AsyncButton, Ground, Icon, Niche, type Scene, Trail } from '@tupa/controls';
+import { useEffect, useRef, useState } from 'react';
 import { useCopy } from '../content';
+import still from '../models/letter.webp';
+import { onArrival } from '../scene/film';
 import { HostStage } from '../scene/host-stage';
 import { Lines } from './Lines';
 
@@ -10,7 +12,7 @@ const LETTER = 5;
 /** The widest corner of the footer, in pixels. */
 const CORNER = 56;
 /** The color of the footer in the canvas too, so the shadow of the navigation falls on it. */
-const GROUND: Scene = {
+const FLOOR: Scene = {
   start: () => {},
   draw: (gl, { framebuffer, viewport: [x, y, width, height], ratio }) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
@@ -24,6 +26,53 @@ const GROUND: Scene = {
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.disable(gl.SCISSOR_TEST);
   },
+};
+
+/** How long the light stays on a step while it shows the way, in milliseconds. */
+const STAY = 780;
+
+const Steps = ({ of }: { of: { title: string; text: string }[] }) => {
+  const list = useRef<HTMLOListElement>(null);
+  const walk = useRef(0);
+  const [at, setAt] = useState(-1);
+  // Shows the way once, then rests where you begin.
+  useEffect(() => {
+    const show = () => {
+      setAt(0);
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      // One step after another, a longer look at the last one, and back.
+      const way = [...of.keys()].slice(1).concat(of.length - 1, 0);
+      walk.current = window.setInterval(() => {
+        setAt(way.shift()!);
+        if (!way.length) clearInterval(walk.current);
+      }, STAY);
+    };
+    const stop = onArrival(list.current!, () => {}, show);
+    return () => {
+      stop();
+      clearInterval(walk.current);
+    };
+  }, [of.length]);
+  const go = (step: number) => {
+    clearInterval(walk.current);
+    setAt(step);
+  };
+  return (
+    <Trail className="steps" ref={list} onPointerLeave={() => go(0)}>
+      {of.map(({ title, text }, i) => (
+        <li
+          key={title}
+          data-icon={STEPS[i]}
+          data-passed={i < at ? '' : undefined}
+          onPointerEnter={() => go(i)}
+        >
+          <Niche icon={STEPS[i]!} lit={i === at} />
+          <h3 className="t-heading">{title}</h3>
+          <p>{text}</p>
+        </li>
+      ))}
+    </Trail>
+  );
 };
 
 export const Start = ({
@@ -45,7 +94,7 @@ export const Start = ({
     }
     return () => stage.current?.dispose();
   }, []);
-  useEffect(() => addScene(ground.current!, GROUND, () => false), []);
+  useEffect(() => addScene(ground.current!, FLOOR, () => false), []);
   const pages = ['home', 'agents', 'apps'] as const;
   return (
     <>
@@ -75,6 +124,7 @@ export const Start = ({
           </div>
           <canvas
             ref={canvas}
+            style={{ backgroundImage: `url(${still})` }}
             role="img"
             aria-label={start.picture}
             onPointerMove={(e) => {
@@ -84,16 +134,7 @@ export const Start = ({
             onPointerLeave={() => stage.current?.lean(0)}
           />
         </div>
-        <Trail className="steps">
-          {start.steps.map(({ title, text }, i) => (
-            <li key={title}>
-              {/* The light is on where you begin. */}
-              <Niche icon={STEPS[i]!} lit={i === 0} />
-              <h3 className="t-heading">{title}</h3>
-              <p>{text}</p>
-            </li>
-          ))}
-        </Trail>
+        <Steps of={start.steps} />
       </section>
       <footer ref={ground}>
         <div className="wide">
@@ -125,9 +166,17 @@ export const Start = ({
             </button>
           </div>
         </div>
-        <p className="sign" aria-hidden="true">
-          Tupa
-        </p>
+        <div className="sign">
+          {/* The button above says the same, so this one is only for the pointer. */}
+          <button
+            type="button"
+            className="door"
+            aria-hidden="true"
+            tabIndex={-1}
+            onClick={() => onOpen('top')}
+          />
+          <Ground light="50%" stones />
+        </div>
       </footer>
     </>
   );

@@ -55,6 +55,18 @@ input[type='radio'] {
   outline-offset: 3px;
 }
 
+/* Night above, day below, for everyone. Each part says so itself, whatever theme is around it. */
+.pin,
+html[data-night] :is(.t-dock, .logo) {
+  color-scheme: only dark;
+  color: var(--t-ink);
+}
+:is(#home, #agents, #start),
+html:not([data-night]) :is(.t-dock, .logo) {
+  color-scheme: only light;
+  color: var(--t-ink);
+}
+
 /* ---------- navigation ---------- */
 /* 0 while the logo is in the corner, 1 once it has moved into the navigation. */
 @property --join {
@@ -160,8 +172,30 @@ html[data-inside] {
 .words {
   top: 50%;
   width: min(43%, 640px);
-  translate: 0 -45%;
   pointer-events: none;
+}
+.before,
+.after {
+  position: absolute;
+  inset: 0 0 auto;
+  translate: 0 -50%;
+  transition: opacity 0.5s 0.22s;
+}
+/* The old words leave before the new ones come. */
+[data-phase='0'] .after,
+[data-phase='1'] .before {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.before {
+  white-space: nowrap;
+  font-size: clamp(30px, 3.7vw, 58px);
+  font-weight: 600;
+  line-height: 1.36;
+  letter-spacing: -0.025em;
+}
+.after > * {
+  opacity: var(--text, 1);
 }
 .after > p {
   margin-top: 24px;
@@ -169,44 +203,14 @@ html[data-inside] {
   text-wrap: pretty;
   font-size: clamp(17px, 1.42vw, 21px);
   line-height: 1.55;
-  color: var(--t-muted);
-  opacity: var(--text, 1);
-}
-h1 {
-  opacity: var(--text, 1);
-}
-.before {
-  position: absolute;
-  top: 50%;
-  translate: 0 -62%;
-  white-space: nowrap;
-  font-size: clamp(30px, 3.7vw, 58px);
-  font-weight: 560;
-  line-height: 1.36;
-  letter-spacing: -0.025em;
-  color: var(--t-muted);
-  transition:
-    opacity 0.8s,
-    filter 0.8s;
-}
-[data-phase='1'] .before {
-  opacity: 0;
-  filter: blur(12px);
-}
-.after > * {
-  animation: settle 1.1s 0.35s var(--quick) backwards;
-}
-.after > p {
-  animation-delay: 0.5s;
 }
 .ask {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin: 34px -4px 0;
-  animation: rise 0.9s 0.65s var(--quick) backwards;
 }
-.ask > * {
+[data-phase='1'] .ask > * {
   pointer-events: auto;
 }
 .ask .t-button {
@@ -312,31 +316,19 @@ h1 {
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
-.fold {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.45s var(--quick);
-}
-[data-on] > span > .fold {
-  grid-template-rows: 1fr;
-}
-.fold > span {
-  overflow: hidden;
-  font-size: 16.5px;
-  color: var(--t-muted);
-  opacity: 0;
-  transition: opacity 0.35s;
-}
-.fold > span::before {
-  content: '';
+.places small {
   display: block;
-  height: 5px;
-}
-[data-on] .fold > span {
-  opacity: 1;
+  margin-top: 3px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--t-muted);
 }
 .house {
   position: relative;
+}
+.house canvas,
+.start canvas {
+  background: center / 100% 100% no-repeat;
 }
 .house canvas {
   width: 116%;
@@ -589,6 +581,77 @@ h1 {
 .steps h3 {
   margin-top: 16px;
 }
+/* The light walks along the path. The dots it has passed stay dark, up to the step it is on. */
+.steps > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 70px;
+  right: -12px;
+  top: 30px;
+  height: 2px;
+  background: radial-gradient(circle, var(--t-ink) 1px, #0000 1.3px) 0 0 / 9px 2px;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.45s ease-in-out;
+}
+.steps > li[data-passed]::after {
+  clip-path: inset(0);
+}
+/* Each thing does what it is for: a letter is handed over, someone speaks, a stone lands, a key turns. */
+@media (prefers-reduced-motion: no-preference) {
+  .steps [data-lit] :is(.t-icon, .t-lit) {
+    animation: 0.8s 0.1s backwards cubic-bezier(0.3, 0.7, 0.3, 1);
+    transform-box: fill-box;
+  }
+  .steps [data-icon='letter'] [data-lit] .t-icon {
+    animation-name: hand-over;
+  }
+  .steps [data-icon='talk'] [data-lit] .t-icon {
+    transform-origin: 20% 90%;
+    animation-name: speak;
+  }
+  .steps [data-icon='arch'] [data-lit] .t-lit {
+    animation-name: land;
+  }
+  .steps [data-icon='key'] [data-lit] .t-icon {
+    animation-name: turn;
+  }
+}
+@keyframes hand-over {
+  0% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-5px) rotate(-7deg);
+  }
+}
+@keyframes speak {
+  0%,
+  50% {
+    transform: none;
+  }
+  25% {
+    transform: rotate(-9deg) scale(1.05);
+  }
+  72% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes land {
+  0% {
+    transform: translateY(-7px);
+  }
+  55% {
+    transform: none;
+  }
+  70% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes turn {
+  45% {
+    transform: scaleX(0.2);
+  }
+}
 .steps p {
   margin-top: 5px;
   text-wrap: pretty;
@@ -685,6 +748,10 @@ h1 {
     bottom: 96px;
     width: auto;
     right: var(--side);
+  }
+  .before,
+  .after {
+    inset: auto 0 0;
     translate: none;
   }
   h1 {
@@ -698,9 +765,6 @@ h1 {
     max-width: 34em;
   }
   .before {
-    top: auto;
-    bottom: 40px;
-    translate: none;
     font-size: min(8.4vw, 54px);
   }
   .ask {
@@ -757,6 +821,9 @@ h1 {
   }
   .steps .t-niche {
     grid-row: 1 / 3;
+  }
+  .steps > li:not(:last-child)::after {
+    display: none;
   }
   .steps h3 {
     margin-top: 3px;

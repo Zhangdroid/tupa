@@ -11,6 +11,7 @@ import {
   type Shape,
 } from './materials';
 import { clamp, onSpringStart, Spring, stepSprings } from './motion';
+import { pageChanged, placePages } from './pages';
 
 /*
  * The stage owns the frame loop. Controls register functions that describe their glass for the
@@ -115,8 +116,19 @@ export const setDock = (value: DockGlass): Remove => {
  * is true and the element is on the screen. A sticky element that fills the screen keeps the canvas
  * still with it.
  */
-export const addScene = (element: HTMLElement, scene: Scene, isLive: () => boolean): Remove =>
-  register(scenes, { element, scene, isLive });
+export const addScene = (element: HTMLElement, scene: Scene, isLive: () => boolean): Remove => {
+  const remove = register(scenes, { element, scene, isLive });
+  // Its programs take a moment, so get them ready while nobody waits. Safari has no idle callback.
+  const warm = () => Glass.warm(scene);
+  const timer = setTimeout(() => {
+    if ('requestIdleCallback' in window) requestIdleCallback(warm);
+    else warm();
+  }, 1200);
+  return () => {
+    clearTimeout(timer);
+    remove();
+  };
+};
 const visibleScenes = () =>
   [...scenes].flatMap((item) => {
     const box = item.element.getBoundingClientRect();
@@ -182,6 +194,17 @@ const buttonGlass = (element: HTMLElement, material: Material): GlassItem | null
   };
 };
 
+/** Glass fades together with every element around it that has `data-fades`. */
+const withFade = (element: HTMLElement, item: GlassItem | null): GlassItem | null => {
+  let opacity = 1;
+  let around = item && element.closest('[data-fades]');
+  while (around) {
+    opacity *= Number(getComputedStyle(around).opacity);
+    around = around.parentElement?.closest('[data-fades]') ?? null;
+  }
+  if (!item || opacity === 1) return item;
+  return opacity < 0.01 ? null : { ...item, op: (item.op ?? 1) * opacity };
+};
 const elementGlass = (element: HTMLElement, kind: GlassKind): GlassItem | null => {
   if (kind === 'ghost') {
     const state = presses.get(element);
@@ -208,7 +231,7 @@ const collect = (from: Set<Drawing>, layer: Drawing['layer']) =>
 const collectElements = (layer: Layer, wanted: (kind: GlassKind) => boolean) =>
   [...elements]
     .filter(([, entry]) => entry.layer === layer && wanted(entry.kind))
-    .map(([element, { kind }]) => cutOff(element, elementGlass(element, kind)))
+    .map(([element, { kind }]) => cutOff(element, withFade(element, elementGlass(element, kind))))
     .filter(isItem);
 
 const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): Frame => {
@@ -270,6 +293,7 @@ function frame(timestamp: number) {
   const dt = clamp(elapsed / 1000, 0.001, 0.1);
   last = timestamp;
   const moving = stepSprings(dt);
+  placePages();
   // The pointer can come back to the glass far from where it left, so the light glides there.
   light += (pointer.x - light) * (1 - Math.exp(-14 * dt));
   const lighting = Math.abs(pointer.x - light) > 1;
@@ -311,8 +335,10 @@ const isNearGlass = (x: number, y: number) =>
 
 /* Color scheme */
 const schemeListeners = new Set<() => void>();
+/** What the app asked for. It holds when something around the page writes its own `data-theme`. */
+let asked: Scheme = 'system';
 export const prefersDark = () => {
-  const chosen = document.documentElement.dataset.theme;
+  const chosen = asked === 'system' ? document.documentElement.dataset.theme : asked;
   return chosen ? chosen === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
 };
 const applyScheme = () => {
@@ -326,6 +352,7 @@ const applyScheme = () => {
 /** Uses light or dark mode for the whole page, or follows the system. */
 export const setScheme = (value: Scheme) => {
   const { dataset } = document.documentElement;
+  asked = value;
   if (value === 'system') delete dataset.theme;
   else dataset.theme = value;
   applyScheme();
@@ -439,12 +466,18 @@ export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
   const theme = new MutationObserver(applyScheme);
   theme.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
   // Data can arrive without any input, and new text has to be painted into the glass.
-  const content = new MutationObserver(() => wake(300));
+  const content = new MutationObserver((changes) => {
+    pageChanged(root, changes);
+    wake(300);
+  });
   content.observe(document.body, { childList: true, characterData: true, subtree: true });
   const resize = new ResizeObserver(() => {
     radii = new WeakMap();
     if (Glass.ok) Glass.size();
     wake(300);
+    // A new size empties the canvases, so draw before the browser shows them.
+    cancelAnimationFrame(request);
+    frame(performance.now());
   });
   resize.observe(html);
   wake(900);

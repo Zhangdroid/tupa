@@ -1,6 +1,7 @@
 import { Niche } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
 import { useCopy } from '../content';
+import still from '../models/house.webp';
 import { HostStage } from '../scene/host-stage';
 import { Lines } from './Lines';
 import { FilmThing, Suitcase } from './Things';
@@ -35,7 +36,13 @@ export const Hosts = () => {
             <Lines of={hosts.title} />
           </h2>
           <p className="t-lead">{hosts.lead}</p>
-          <div className="places" role="radiogroup" aria-label={hosts.label}>
+          <div
+            className="places"
+            role="radiogroup"
+            aria-label={hosts.label}
+            onPointerEnter={() => stage.current?.prepare()}
+            onFocus={() => stage.current?.prepare()}
+          >
             {hosts.places.map(({ name, note }, i) => (
               <label key={name} data-on={i === host || undefined}>
                 <input
@@ -50,9 +57,7 @@ export const Hosts = () => {
                 <Niche icon={ICONS[i]!} lit={i === host} />
                 <span>
                   <b>{name}</b>
-                  <span className="fold">
-                    <span>{note}</span>
-                  </span>
+                  <small>{note}</small>
                 </span>
               </label>
             ))}
@@ -61,6 +66,7 @@ export const Hosts = () => {
         <div className="house">
           <canvas
             ref={canvas}
+            style={{ backgroundImage: `url(${still})` }}
             role="img"
             aria-label={hosts.picture(place.name)}
             onPointerMove={(e) => {
