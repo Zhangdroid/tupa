@@ -14,6 +14,8 @@ import {
   worldLandmarks,
   worldPhotos,
   worldPlaces,
+  type WorldRateQuery,
+  worldRates,
   worldWeather,
 } from '@tupa/schemas/world';
 import { changeSetPage, changeSetResult } from '@tupa/schemas/change-sets';
@@ -421,6 +423,10 @@ export class TupaClient implements SyncProvider {
       longitude: String(longitude),
     });
     return worldWeather.parse(await this.json('world/weather?' + search));
+  }
+  /** What one unit of `from` was worth in `to` on each day. */
+  async rates(query: WorldRateQuery) {
+    return worldRates.parse(await this.json('world/rates?' + new URLSearchParams({ ...query })));
   }
   /** A photo of a sight and a few lines about it, or null when none has exactly this name. */
   async landmark(query: { name: string; latitude: number; longitude: number; language?: string }) {

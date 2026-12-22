@@ -11,7 +11,7 @@ export type Request =
       kind: 'call';
       tab: string;
       id: string;
-      method: 'createZone' | 'write' | 'sync';
+      method: 'createZone' | 'write' | 'file' | 'sync';
       args: unknown[];
     };
 export type Reply =

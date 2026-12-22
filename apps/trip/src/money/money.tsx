@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Button, Card, toast } from '@tupa/controls';
+import { Button, Card, Icon, toast } from '@tupa/controls';
 import { settlementPreview } from '@tupa/schemas/settlement';
 import type { CloudRecord } from '@tupa/schemas';
 import { useTranslations } from '@tupa/app-web/i18n';
@@ -7,32 +7,61 @@ import { useRecords } from '@tupa/app-web/records';
 import { Empty, Face } from '@tupa/app-web/parts';
 import { useFormats } from '../app/format';
 import { settle } from '../core/actions';
-import type { PurchaseRecord, TripView } from '../core/model';
-import { transfers, type Transfer } from '../core/money';
+import { faceOf, type PurchaseRecord, type TripView } from '../core/model';
+import { convert, totalIn, transfers, transfersIn, type Transfer } from '../core/money';
 import { today } from '../core/time';
+import { useTripRates } from './rates';
 
 export function Money({
   trip,
   onOpen,
   onAdd,
+  onSettleIn,
 }: {
   trip: TripView;
   onOpen: (purchase: PurchaseRecord) => void;
   onAdd: () => void;
+  onSettleIn: () => void;
 }) {
   const t = useTranslations('money');
   const formats = useFormats();
   const store = useRecords();
-  const { currency, budgetMinor } = trip.details;
+  const { currency, budgetMinor, settleCurrency } = trip.details;
+  const { rateOf, needs, busy } = useTripRates(trip, settleCurrency);
   const nameOf = (id: string) =>
     trip.people.find((person) => person.id === id)?.payload.name ?? '?';
 
-  const face = (id: string) => (
-    <Face name={nameOf(id)} index={trip.people.findIndex((person) => person.id === id)} />
-  );
+  const face = (id: string) => {
+    const index = trip.people.findIndex((person) => person.id === id);
+    const person = trip.people[index];
+    return <Face {...(person ? faceOf(person) : { name: '?' })} index={index} />;
+  };
 
-  const { main, others, owed } = useMemo(() => {
+  const { main, others, owed, unknown } = useMemo(() => {
     const active = trip.repayments.filter((repayment) => !repayment.reversed);
+    const bills = trip.purchases.map((record) => ({
+      id: record.id,
+      purchase: record.payload.purchase,
+    }));
+    const each = transfers(
+      bills,
+      active.map((record) => record.payload.repayment),
+    );
+    if (settleCurrency) {
+      const spent = totalIn(
+        bills.map(({ purchase }) => purchase),
+        settleCurrency,
+        rateOf,
+      );
+      const together = transfersIn(each, bills, settleCurrency, rateOf);
+      if (bills.length && spent !== undefined && together)
+        return {
+          main: { currency: settleCurrency, spent },
+          others: [],
+          owed: together,
+          unknown: [],
+        };
+    }
     const totals = settlementPreview([...trip.purchases, ...active] as unknown as CloudRecord[]);
     const first = currency && totals.has(currency) ? currency : totals.keys().next().value;
     return {
@@ -40,12 +69,10 @@ export function Money({
         ? { currency: first, spent: Number(totals.get(first)!.spendingMinor) }
         : undefined,
       others: [...totals].filter(([code]) => code !== first),
-      owed: transfers(
-        trip.purchases.map((record) => ({ id: record.id, purchase: record.payload.purchase })),
-        active.map((record) => record.payload.repayment),
-      ),
+      owed: each,
+      unknown: needs.filter(({ from, end }) => settleCurrency && !rateOf(from, end)),
     };
-  }, [trip, currency]);
+  }, [trip, currency, settleCurrency, rateOf, needs]);
 
   if (!main)
     return (
@@ -54,8 +81,15 @@ export function Money({
       </Card>
     );
 
-  const budget = budgetMinor && main.currency === currency ? budgetMinor : undefined;
   const now = today(trip.timeZone);
+  /** The budget is in the money of the place, so it follows the total into another one. */
+  const budgetIn = () => {
+    if (!budgetMinor || !currency || main.currency === currency) return budgetMinor;
+    const rate = settleCurrency && rateOf(currency, now);
+    return rate ? convert(budgetMinor, currency, main.currency, rate) : undefined;
+  };
+  const budget = budgetIn() || undefined;
+  const converted = main.currency === settleCurrency && needs.length > 0;
   const daysLeft = trip.days.filter(({ day }) => day >= now).length;
   /** What a day cost, when all of it was paid in one currency. */
   const sumOf = (records: PurchaseRecord[]) => {
@@ -105,6 +139,7 @@ export function Money({
             )}
           </>
         )}
+        {converted && <p>{t('converted')}</p>}
         {others.length > 0 && (
           <p>
             {t('otherCurrency', {
@@ -116,9 +151,14 @@ export function Money({
         )}
       </Card>
 
-      {trip.people.length > 1 && (
+      {(trip.people.length > 1 || others.length > 0 || settleCurrency) && (
         <Card as="section" className="owed">
-          {owed.length === 0 ? <p>{t('settled')}</p> : <h2 className="t-heading">{t('owing')}</h2>}
+          {trip.people.length > 1 &&
+            (owed.length === 0 ? (
+              <p>{t('settled')}</p>
+            ) : (
+              <h2 className="t-heading">{t('owing')}</h2>
+            ))}
           {owed.map((transfer) => (
             <div key={`${transfer.from}${transfer.to}${transfer.currency}`} className="owed-row">
               <span className="a-faces">
@@ -134,6 +174,20 @@ export function Money({
               </Button>
             </div>
           ))}
+          {unknown.length > 0 && !busy && (
+            <p className="need-rate">
+              {t('needRate', {
+                currencies: unknown.map(({ from }) => from).join(formats.comma),
+              })}
+            </p>
+          )}
+          <button type="button" className="settle-in" onClick={onSettleIn}>
+            <Icon name="coin" />
+            <span>
+              {settleCurrency ? t('settleIn', { currency: settleCurrency }) : t('settleOwn')}
+            </span>
+            <Icon name="right" />
+          </button>
         </Card>
       )}
 

@@ -3,6 +3,7 @@ import type { Purchase, Repayment, Reversal } from '@tupa/schemas/finance';
 import {
   localDay,
   type ItineraryDetails,
+  type TripCover,
   type TripDestination,
   type TripDetails,
 } from '@tupa/schemas/trip';
@@ -21,6 +22,9 @@ export type TripRecord = Typed<{
   /** The particle picture. It stands in when there is no photo, or no connection to load it. */
   scene?: string;
   photo?: WorldPhoto;
+  /** An own picture instead: `assetId` names the file, `cover` says what it is like. */
+  assetId?: string;
+  cover?: TripCover;
   /** The person chose the drawing, so no photo follows. */
   drawn?: boolean;
   /** One of the examples. */
@@ -36,7 +40,14 @@ export type StopRecord = Typed<{
 }>;
 /** Somewhere to go or something to do without a day yet. */
 export type IdeaRecord = Typed<{ name: string; kind?: string; notes?: string }>;
-export type PersonRecord = Typed<{ name: string }>;
+export type PersonRecord = Typed<{ name: string; emoji?: string; assetId?: string }>;
+/** What a face needs to know about someone. */
+export const faceOf = ({ zoneId, payload: { name, emoji, assetId } }: PersonRecord) => ({
+  name,
+  emoji,
+  zoneId,
+  assetId,
+});
 export type TaskRecord = Typed<{ title: string; done?: boolean }>;
 /** `locked` once a payment for it was recorded. The server then refuses any change to it. */
 export type PurchaseRecord = Typed<{ purchase: Purchase }> & { locked: boolean };

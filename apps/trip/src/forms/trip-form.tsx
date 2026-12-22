@@ -13,16 +13,17 @@ import {
 } from '@tupa/controls';
 import { Choices, FieldPair, FormSheet } from '@tupa/app-web/form';
 import { homeCurrency } from '@tupa/account/preferences';
-import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
-import { photoAddress, PhotoChoice } from '@tupa/app-web/photo';
+import { useRegion, useTranslations } from '@tupa/app-web/i18n';
+import { isOwn, photoAddress, PhotoChoice, type AnyPhoto, type Cover } from '@tupa/app-web/photo';
 import { useRecords } from '@tupa/app-web/records';
 import { coverOf, sceneOf } from '@tupa/app-web/scene';
 import { useDestinations, usePhotos, type Place } from '@tupa/app-web/world';
 import { sceneNames, type SceneName } from '@tupa/scenes';
 import type { TripDestination } from '@tupa/schemas/trip';
-import type { WorldPhoto } from '@tupa/schemas/world';
 import { useMemo, useState } from 'react';
+import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
+import { useTripPhoto } from '../app/photo';
 import { createTrip, removeTrip, updateTrip } from '../core/actions';
 import type { TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
@@ -52,7 +53,6 @@ export function TripForm({
   trip?: TripView;
 }) {
   const t = useTranslations();
-  const locale = useLocale();
   const region = useRegion();
   const formats = useFormats();
   const store = useRecords();
@@ -101,9 +101,12 @@ export function TripForm({
   const [more, setMore] = useState(false);
 
   // Undefined follows the first place.
-  const [chosenPhoto, setPhoto] = useState<WorldPhoto | null | undefined>(
-    trip?.record.payload.photo ?? (trip?.record.payload.drawn ? null : undefined),
-  );
+  const kept = useTripPhoto(trip?.record);
+  const [picked, setPhoto] = useState<AnyPhoto | null>();
+  const chosenPhoto =
+    picked !== undefined ? picked : (kept ?? (trip?.record.payload.drawn ? null : undefined));
+  /** Pictures of the person's own that were chosen here. */
+  const [mine, setMine] = useState<{ photo: AnyPhoto; file: Blob; cover: Cover }[]>([]);
   const [chosenScene, setScene] = useState<SceneName | undefined>(
     trip && sceneOf(trip.record.payload.scene),
   );
@@ -111,10 +114,9 @@ export function TripForm({
   const photo = chosenPhoto === undefined ? (widest(offered.items) ?? null) : chosenPhoto;
   const scene = chosenScene ?? guess?.scene ?? 'arch';
   const photos = useMemo(() => {
-    const kept = trip?.record.payload.photo;
     const rest = offered.items.filter(({ id }) => id !== kept?.id);
-    return kept ? [kept, ...rest] : rest;
-  }, [offered.items, trip]);
+    return [...mine.map((one) => one.photo), ...(kept ? [kept] : []), ...rest];
+  }, [offered.items, mine, kept?.id, kept && isOwn(kept) && kept.url]);
 
   const [failed, setFailed] = useState<string>();
   const picture =
@@ -124,14 +126,7 @@ export function TripForm({
     before?.budgetMinor && before.currency ? amountText(before.budgetMinor, before.currency) : '',
     (value) => (!value.trim() || parseAmount(value, currency) ? null : t('error.budget')),
   );
-  const currencies = useMemo(() => {
-    const names = new Intl.DisplayNames([locale], { type: 'currency' });
-    const near = [...new Set([currency, first?.currency, home, 'USD', 'EUR'])];
-    const codes = Intl.supportedValuesOf('currency').filter((code) => !near.includes(code));
-    return [...near, ...codes]
-      .filter((code) => code !== undefined)
-      .map((value) => ({ value, label: value, detail: names.of(value) ?? value }));
-  }, [locale, currency, first?.currency, home]);
+  const currencies = useCurrencies([currency, first?.currency, home]);
   const zoneItems = useMemo(() => {
     const words = (zone ?? '').toLowerCase().replaceAll(' ', '_');
     if (!words || isZone(words)) return [];
@@ -156,7 +151,10 @@ export function TripForm({
       title: title.trim() || suggested,
       scene,
       // No answer yet is not a choice of the drawing.
-      photo: photo ?? chosenPhoto,
+      photo:
+        photo && isOwn(photo) ? undefined : (photo ?? (chosenPhoto === null ? null : undefined)),
+      own: mine.find((one) => one.photo.id === photo?.id),
+      keepOwn: !!photo && isOwn(photo) && photo.id === kept?.id,
       details: {
         destination: inWords(first),
         destinations: all,
@@ -168,7 +166,7 @@ export function TripForm({
       },
     };
     const names = person.trim() ? [...people, person.trim()] : people;
-    if (photo && photo.id !== trip?.record.payload.photo?.id) offered.use(photo);
+    if (photo && !isOwn(photo) && photo.id !== kept?.id) offered.use(photo);
     if (trip) {
       await updateTrip(store, trip, input);
       if (names.length)
@@ -267,15 +265,17 @@ export function TripForm({
       {trip?.details.startDay && dates.start && dates.start !== trip.details.startDay && (
         <p className="hint">{t('form.moved')}</p>
       )}
-      {photos.length > 0 && (
-        <PhotoChoice
-          label={t('form.photo')}
-          photos={photos}
-          value={photo}
-          onValueChange={setPhoto}
-          drawing={false}
-        />
-      )}
+      <PhotoChoice
+        label={t('form.photo')}
+        photos={photos}
+        value={photo}
+        onValueChange={setPhoto}
+        drawing={false}
+        onOwn={(own, picture) => {
+          setMine([{ photo: own, ...picture }, ...mine]);
+          setPhoto(own);
+        }}
+      />
       <fieldset className="a-choices a-photos drawings">
         <legend>{t('form.drawing')}</legend>
         <div>

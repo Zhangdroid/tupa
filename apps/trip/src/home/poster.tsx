@@ -9,8 +9,9 @@ import { coverOf, sceneOf } from '@tupa/app-web/scene';
 import { useMemo, useState } from 'react';
 import { useNow } from '../app/clock';
 import { useFormats } from '../app/format';
+import { useTripPhoto } from '../app/photo';
 import { KindIcon } from '../app/kinds';
-import { kindOf, readTrip, type TripSummary, type TripView } from '../core/model';
+import { faceOf, kindOf, readTrip, type TripSummary, type TripView } from '../core/model';
 import { deviceZone } from '../core/time';
 import { useTripWeather } from '../trip/greeting';
 import { useShared } from '../trip/shared';
@@ -19,11 +20,12 @@ import { useShared } from '../trip/shared';
 export function Poster({ trip, feature = false }: { trip: TripSummary; feature?: boolean }) {
   const t = useTranslations();
   const formats = useFormats();
-  const { photo, scene } = trip.record.payload;
+  const { scene } = trip.record.payload;
+  const photo = useTripPhoto(trip.record);
   const [failed, setFailed] = useState(false);
   const shown = photo && !failed ? photo : undefined;
   const shared = useShared(trip.record.id);
-  const names = trip.people.map((person) => person.payload.name);
+  const people = trip.people.map(faceOf);
   const { startDay, endDay } = trip.details;
   return (
     <article
@@ -69,8 +71,8 @@ export function Poster({ trip, feature = false }: { trip: TripSummary; feature?:
             </b>
           )}
         </span>
-        {names.length > 1 && (
-          <Faces names={names} label={t('trip.people', { count: names.length })} />
+        {people.length > 1 && (
+          <Faces people={people} label={t('trip.people', { count: people.length })} />
         )}
       </div>
       <div className="poster-words">

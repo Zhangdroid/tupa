@@ -8,6 +8,7 @@ import { coverOf, sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import { Avatar } from '@tupa/app-web/settings';
 import { useMemo, useState } from 'react';
 import { useFormats } from '../app/format';
+import { useTripPhoto } from '../app/photo';
 import { readTrips, type TripSummary } from '../core/model';
 import { deviceZone, today } from '../core/time';
 import { useForms } from '../forms/sheets';
@@ -93,7 +94,8 @@ export function Home() {
 /** A finished trip steps back to one line with its photo. */
 function Past({ trip }: { trip: TripSummary }) {
   const formats = useFormats();
-  const { photo, scene } = trip.record.payload;
+  const { scene } = trip.record.payload;
+  const photo = useTripPhoto(trip.record);
   const [failed, setFailed] = useState(false);
   return (
     <Link to="/$tripId" params={{ tripId: trip.record.id }} search={{ view: 'plan' }}>

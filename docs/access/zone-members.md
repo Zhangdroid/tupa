@@ -48,6 +48,8 @@ A link that ended, was revoked or never existed answers `404 invalid_invite`.
 
 `client.members(zoneId)` lists the people with their names, pictures and roles, the owner first. It holds no email addresses. `client.memberPhoto(zoneId, userId)` loads a picture.
 
+On the web, the record store of `@tupa/app-web/records` does all of this. A joined zone and its records appear by themselves, and `zones` in the snapshot names the ones of other people, with their role and owner. A viewer's edit fails at once with `view_only`. When access ends, the zone leaves `zones` and its records leave the screen. Unsent edits stay locked on the device, and return if the person is invited again.
+
 ## End access
 
 `client.setRole(zoneId, userId, role)` changes what someone may do. `client.removeMember(zoneId, userId)` removes someone and ends every link of the zone, so that they can't come back through an old one. Send the others a new link. A member who removes themselves leaves, and the links stay.

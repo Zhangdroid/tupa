@@ -1,6 +1,7 @@
 import { appleMaps } from './apple-maps';
 import type { World } from './contracts';
 import type { WorldEnv } from './keys';
+import { frankfurter } from './frankfurter';
 import { openMeteo } from './open-meteo';
 import { unsplash } from './unsplash';
 import { wikimedia } from './wikimedia';
@@ -13,10 +14,13 @@ export function worldFromEnvironment(env: WorldEnv, own: World = {}): World {
     throw Error('invalid_weather');
   if (env.TUPA_LANDMARKS && !['wikimedia', 'off'].includes(env.TUPA_LANDMARKS))
     throw Error('invalid_landmarks');
+  if (env.TUPA_RATES && !['frankfurter', 'off'].includes(env.TUPA_RATES))
+    throw Error('invalid_rates');
   return {
     photos: own.photos ?? (env.TUPA_UNSPLASH_KEY ? unsplash(env.TUPA_UNSPLASH_KEY) : undefined),
     places: own.places ?? (team && id && secret ? appleMaps({ team, id, secret }) : undefined),
     weather: own.weather ?? (env.TUPA_WEATHER === 'off' ? undefined : openMeteo()),
     landmarks: own.landmarks ?? (env.TUPA_LANDMARKS === 'off' ? undefined : wikimedia()),
+    rates: own.rates ?? (env.TUPA_RATES === 'off' ? undefined : frankfurter()),
   };
 }

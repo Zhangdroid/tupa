@@ -6,7 +6,7 @@ import type { WorldPhoto } from '@tupa/schemas/world';
 import { createTrip, saveStop, settle, updateTrip } from './actions';
 import { openingDay, readTrip, readTrips } from './model';
 import { guessPlace, isZone } from './places';
-import { amountText, parseAmount, transfers } from './money';
+import { amountText, parseAmount, totalIn, transfers, transfersIn } from './money';
 import { addSamples, hasSamples, removeSamples } from './samples';
 import { localClock, toInstant } from './time';
 
@@ -218,4 +218,50 @@ it.each([
 it('does not guess an unknown place', () => {
   expect(guessPlace('Nowhere')).toBeUndefined();
   expect(guessPlace('')).toBeUndefined();
+});
+
+describe('one currency', () => {
+  const [lin, mia] = [uuid7(), uuid7()];
+  const bill = (currency: string, totalMinor: number, payer: string, day: string) => ({
+    id: uuid7(),
+    purchase: { day, currency, totalMinor, payer, shares: equalShares(totalMinor, [lin, mia]) },
+  });
+  const bills = [
+    bill('JPY', 10_000, lin, '2027-04-05'),
+    bill('EUR', 4000, mia, '2027-04-05'),
+    bill('JPY', 2000, lin, '2027-04-06'),
+  ];
+  const rateOf = (currency: string, day: string) =>
+    currency === 'JPY' ? (day === '2027-04-05' ? 0.006 : 0.007) : undefined;
+
+  it('takes each expense at the rate of its day', () => {
+    const each = transfers(bills, []);
+    expect(each).toHaveLength(2);
+    expect(
+      totalIn(
+        bills.map((one) => one.purchase),
+        'EUR',
+        rateOf,
+      ),
+    ).toBe(6000 + 4000 + 1400);
+    // Mia owes 30 and 7 euros, and Lin owes 20.
+    const [line, ...rest] = transfersIn(each, bills, 'EUR', rateOf)!;
+    expect(rest).toEqual([]);
+    expect(line).toMatchObject({ from: mia, to: lin, currency: 'EUR', minor: 1700 });
+    // Paying the line settles every debt behind it, in its own currency.
+    const paid = line!.repayments.map((row) => ({ ...row, day: '2027-04-08' }));
+    expect(transfers(bills, paid)).toEqual([]);
+  });
+
+  it('says nothing while a rate is missing', () => {
+    const each = transfers(bills, []);
+    expect(transfersIn(each, bills, 'USD', rateOf)).toBeUndefined();
+    expect(
+      totalIn(
+        bills.map((one) => one.purchase),
+        'USD',
+        rateOf,
+      ),
+    ).toBeUndefined();
+  });
 });

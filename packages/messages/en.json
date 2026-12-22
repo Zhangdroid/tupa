@@ -71,7 +71,9 @@
     "credit": "Photo by <person>{author}</person> on <site>{source}</site>",
     "number": "Photo {number}",
     "drawing": "Drawing",
-    "credits": "Photos by <authors></authors> on Unsplash"
+    "credits": "Photos by <authors></authors> on Unsplash",
+    "own": "My photo",
+    "unreadable": "This picture can’t be opened. Try a JPEG or PNG."
   },
   "world": {
     "credit": "Cities from <places>GeoNames</places> and weather from <weather>Open-Meteo</weather>, both under <license>CC BY 4.0</license>."

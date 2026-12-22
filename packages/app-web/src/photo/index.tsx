@@ -1,5 +1,4 @@
 import type { PhotoShade } from '@tupa/controls';
-import type { WorldPhoto } from '@tupa/schemas/world';
 import {
   createContext,
   use,
@@ -11,10 +10,11 @@ import {
   type ReactNode,
 } from 'react';
 import { photoAddress } from './credit';
+import { isOwn, type AnyPhoto } from './own';
 
 type Picture = HTMLCanvasElement;
 interface Claim {
-  photo: WorldPhoto;
+  photo: AnyPhoto;
 }
 interface Photos {
   claim: (claim: Claim) => () => void;
@@ -34,18 +34,20 @@ const StageContext = createContext<{
 });
 
 const isTall = () => innerWidth < innerHeight * 0.75;
-const keyOf = (photo: WorldPhoto) => `${photo.id}/${isTall()}`;
+const keyOf = (photo: AnyPhoto) => `${photo.id}/${isTall()}`;
 
 /** Loads a picture as a canvas, which the glass over it can refract. */
-async function load(photo: WorldPhoto) {
+async function load(photo: AnyPhoto) {
   const image = new Image();
   image.crossOrigin = 'anonymous';
   const size = Math.max(innerWidth, innerHeight * 1.2) * Math.min(devicePixelRatio, 2);
   // A few fixed sizes, so that turning a phone does not download the picture again.
   const width = [1200, 1800, 2600].find((width) => width >= size) ?? 2600;
-  image.src = isTall()
-    ? photoAddress(photo, 1200, 0.5)
-    : photoAddress(photo, width, photo.width < photo.height ? 1.6 : undefined);
+  if (isOwn(photo)) image.src = await photo.read();
+  else
+    image.src = isTall()
+      ? photoAddress(photo, 1200, 0.5)!
+      : photoAddress(photo, width, photo.width < photo.height ? 1.6 : undefined)!;
   await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = image.naturalWidth;
@@ -80,7 +82,7 @@ export function shadeStrength(luminance: number) {
 }
 
 interface Shown {
-  photo: WorldPhoto;
+  photo: AnyPhoto;
   picture: Picture;
   strength: number;
 }
@@ -88,7 +90,7 @@ const loaded = new Map<string, Shown>();
 
 const coming = new Map<string, Promise<Shown>>();
 /** Loads the photo of a page that someone is about to open, or takes the one that is ready. */
-function shownPhoto(photo: WorldPhoto) {
+function shownPhoto(photo: AnyPhoto) {
   const key = keyOf(photo);
   const known = loaded.get(key);
   if (known) return Promise.resolve(known);
@@ -105,7 +107,7 @@ function shownPhoto(photo: WorldPhoto) {
   void next.catch(() => {}).finally(() => coming.delete(key));
   return next;
 }
-export const preparePhoto = (photo: WorldPhoto) => void shownPhoto(photo).catch(() => {});
+export const preparePhoto = (photo: AnyPhoto) => void shownPhoto(photo).catch(() => {});
 
 /** Keeps the photo behind the page. Put it around the `Stage`. */
 export function PhotoProvider({ children }: { children: ReactNode }) {
@@ -195,7 +197,7 @@ export const usePhotoStage = () => use(StageContext);
  * Puts a photo behind this page for as long as it is mounted. Returns false when there is none to
  * show, so that the page can show its particle picture instead. Never show both.
  */
-export function usePhotoPage(photo: WorldPhoto | undefined) {
+export function usePhotoPage(photo: AnyPhoto | undefined) {
   const { claim, missing } = use(Context)!;
   const id = photo?.id;
   useLayoutEffect(
@@ -208,3 +210,14 @@ export function usePhotoPage(photo: WorldPhoto | undefined) {
 
 export { PhotoChoice } from './choice';
 export { photoAddress, PhotoCredit } from './credit';
+export {
+  draftPhoto,
+  isOwn,
+  prepareFace,
+  preparePicture,
+  useFile,
+  useOwnPhoto,
+  type AnyPhoto,
+  type Cover,
+  type OwnPhoto,
+} from './own';

@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vite-plus/test';
 import { fixture } from '../runtime/test-installation';
 import { appleMaps } from './apple-maps';
 import { worldFromEnvironment } from './config';
+import { frankfurter } from './frankfurter';
 import { openMeteo } from './open-meteo';
 import { unsplash } from './unsplash';
 import { wikimedia } from './wikimedia';
@@ -214,13 +215,14 @@ it('works without sources and does not log what was asked', async () => {
   const { transport } = stand(() => ({ status: 403, body: { errors: ['Rate Limit Exceeded'] } }));
   const { client, app } = await fixture(
     { version: 1, world: { photos: unsplash('secret-key', transport) } },
-    { TUPA_WEATHER: 'off', TUPA_LANDMARKS: 'off' },
+    { TUPA_WEATHER: 'off', TUPA_LANDMARKS: 'off', TUPA_RATES: 'off' },
   );
   expect(await client.world()).toEqual({
     photos: true,
     places: false,
     weather: false,
     landmarks: false,
+    rates: false,
   });
   await expect(client.places({ q: 'Kyoto' })).rejects.toMatchObject({ status: 404 });
   await expect(client.photos('Kyoto')).rejects.toMatchObject({ status: 503 });
@@ -233,4 +235,24 @@ it('refuses half a key', () => {
   expect(() => worldFromEnvironment({ TUPA_APPLE_TEAM_ID: 'TEAM' })).toThrow(
     'incomplete_apple_maps_key',
   );
+});
+
+it('gives the rate of each day and asks once', async () => {
+  const { calls, transport } = stand(() => ({
+    body: [
+      { date: '2026-12-02', base: 'TWD', quote: 'VND', rate: 787.25 },
+      { date: '2026-12-01', base: 'TWD', quote: 'VND', rate: 786.67 },
+    ],
+  }));
+  const { client } = await fixture({ version: 1, world: { rates: frankfurter(transport) } });
+  const query = { from: 'TWD', to: 'VND', start: '2026-12-01', end: '2026-12-02' };
+  expect((await client.rates(query)).days).toEqual([
+    { day: '2026-12-01', rate: 786.67 },
+    { day: '2026-12-02', rate: 787.25 },
+  ]);
+  await client.rates(query);
+  expect(calls.map(({ url }) => url.search)).toEqual([
+    '?base=TWD&quotes=VND&from=2026-12-01&to=2026-12-02',
+  ]);
+  await expect(client.rates({ ...query, to: 'TWD' })).rejects.toThrow();
 });

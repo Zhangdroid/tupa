@@ -22,7 +22,11 @@ export function Dress() {
         ? undefined
         : readTrips(records).find(
             ({ record: { id, payload }, destinations }) =>
-              !tried.includes(id) && !payload.photo && !payload.drawn && destinations.length > 0,
+              !tried.includes(id) &&
+              !payload.photo &&
+              !payload.assetId &&
+              !payload.drawn &&
+              destinations.length > 0,
           ),
     [demo, records, tried],
   );

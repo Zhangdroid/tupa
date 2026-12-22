@@ -32,6 +32,7 @@ If a screen needs something that is not here, first try to do without it. If it 
 - **Owner.** Text that stays in place while the page scrolls, such as the logo and toolbar, is readable over every section it crosses.
 - **Owner.** Light mode is a warm gray page, not white.
 - Materials are page, ink, stone and light. Use the tokens. `cool` and `warm` are only for a value that is cold or hot, see [small details](#small-details). A color outside them needs a reason written next to it.
+- **Owner.** Two things bring colors of their own, because the color says which one it is. A card for a flight or a train has the sky of the hour it leaves. Each person has one soft color behind their face, the same on every screen. Neither goes on text or controls, and nothing else takes them.
 - Every text reaches 4.5:1 in light and dark, also when it is faded. Check dark mode with the system set to light, and the other way round.
 
 ## Decoration
@@ -89,7 +90,7 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - **Owner.** Settings are no exception to care: every card moves by our rules. Where a choice changes how something looks, what people see is the control: the week, the time and the temperature stand in the preferences as they are written now, and a tap on one writes it the other way. What people need once in a while, such as devices and ways to sign in, takes one line that says how it stands and opens in place.
 - Write it as one sentence that a friend would say: “Kyoto is 12 days away. It’s 7:40 PM there, 9°C and clear 🌙.”
 - System emoji are welcome in these sentences, at most one for each fact. They are not interface icons, so none on buttons, in menus, on tabs or in titles.
-- An emoji moves as the thing does: a hand waves, the sun turns, snow falls, a plane hops. It plays once for about a second, and again when it is touched, when the pointer reaches it, or when the phone is tilted. It never loops.
+- An emoji moves as the thing does: a hand waves, the sun turns, snow falls, a plane hops. It plays once for about a second, and again when it is touched, when the pointer reaches it, or when the phone is tilted. **Owner.** On iPhone, one in view may play again about every seven seconds. It never loops without that rest.
 - Color carries the value. A temperature is `cool` below 18°C, `warm` from 26°C, and plain ink in between. The number is always there, so color is never the only sign.
 - When a fact is missing, such as the weather while offline, the sentence is shorter. No gap, placeholder or guess.
 - With reduced motion everything stands still and says the same.
@@ -106,14 +107,15 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 
 - **Owner.** Every page is finished, also setup and sign-in: the logo, a footer, and something worth looking at.
 - One main thing on a screen, with generous space around it. Prefer things on the page over boxes. A card is for something you act on or that moves as one.
-- A long list reads like the board of a station: one line for each thing, in the same columns, with the fact people look for first, such as the time, at the start. Notes, addresses and links wait one tap away. What is over keeps only its name.
-- What is on now, or comes next, is the one line that opens into a card. It has the light, says how long is left in words, and holds the one thing to do there. In Trip that is the way to it. Say this fact once on a screen.
-- An empty part offers what fits it. Two free hours in a day are a button that adds a plan at that time.
-- What is finished folds together, so that people arrive at today. In a list to tick off, a line stays where it is while the list is open, and finished lines stand at the end the next time.
+- **Owner.** A long list reads like the board of a station: one line for each thing, in the same columns, with the fact people look for first, such as the time, at the start. Notes, addresses and links wait one tap away. What is over keeps only its name.
+- **Owner.** What is on now, or comes next, is the one line that opens into a card. It has the light, says how long is left in words, and holds the one thing to do there. In Trip that is the way to it. Say this fact once on a screen.
+- **Owner.** An empty part offers what fits it. Two free hours in a day are a button that adds a plan at that time.
+- **Owner.** What is finished folds together, so that people arrive at today. In a list to tick off, a line stays where it is while the list is open, and finished lines stand at the end the next time.
 - Three equal cards with an icon, a title and a line are not a design. Show the thing itself.
 - **Owner.** Every app has the same frame. The person's avatar stands at the top right and opens the settings, so settings are never a tab. One plus button in the bottom right corner adds things. Use `AvatarButton` and `Dock`.
 - **Owner.** The avatar is a quiet part of the page: 44 px, the face or photo of the person, and nothing around it. Behind a face lies a soft, pale color that fits it. Never a dark circle, a ring or a letter in place of someone we know. The face looks in from below once for each visit, and tilts its head when the pointer reaches it.
 - **Owner.** A bar of pages is only for parts of an app that people switch between all the time. Without them, `Dock` shows only the plus.
+- A line is whole or on its way out, and never loses its end behind the plus. On a narrow screen the page fades out below the upper edge of the plus. At the end of the page there is room for it, and the fade goes. The web does this by itself with `Dock`.
 - **Owner.** Nothing jumps. Loading, choosing or an error never moves the neighbors, and a card that changes height does it smoothly.
 - Deleting for good and signing out need a long press. Everything else that removes something offers undo.
 - **Owner.** Every screen fits the window it is in. The title and the main things to open, such as the cards of a home page, are in full view without scrolling on a MacBook. A picture scales with the height of the window and gives way to them, with and without a photo.

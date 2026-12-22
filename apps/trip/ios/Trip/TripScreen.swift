@@ -45,8 +45,9 @@ struct TripScreen: View {
       }
     }
     .overlay(alignment: .bottom) {
-      // The plus floats over a page. What passes below it is out of the way of its words.
-      EdgeBand(edge: .bottom).frame(height: 104)
+      // The plus floats over a page. The band is higher than the plus, so a line is either whole or
+      // on its way out, and never loses its end behind the plus.
+      EdgeBand(edge: .bottom).frame(height: 144)
         .frame(maxHeight: .infinity, alignment: .bottom).opacity(!main && goesOn && present ? 1 : 0)
         .ignoresSafeArea()
         .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: goesOn)
@@ -161,7 +162,7 @@ struct TripScreen: View {
           // Beside the plus.
           .padding(.leading, 16).padding(.trailing, 84).padding(.bottom, 4)
           .background(alignment: .bottom) {
-            EdgeBand(edge: .bottom).frame(height: 116)
+            EdgeBand(edge: .bottom).frame(height: 144)
               .frame(maxHeight: .infinity, alignment: .bottom).ignoresSafeArea(edges: .bottom)
               .allowsHitTesting(false)
           }
@@ -228,7 +229,7 @@ struct TripScreen: View {
       [
         $0.contentOffset.y + $0.contentInsets.top > 4,
         // The room at the end of the page is not worth a band.
-        $0.contentSize.height - $0.contentOffset.y - $0.containerSize.height > 40,
+        $0.contentSize.height - $0.contentOffset.y - $0.containerSize.height > 28,
       ]
     } action: { _, now in
       if router.tripPage == page { (scrolled, goesOn) = (now[0], now[1]) }
