@@ -1,6 +1,13 @@
 export { tokens } from '../../tokens/generated/tokens';
 export { type Accent, setAccent } from './engine/materials';
 export { calm, Spring, type SpringConfig } from './engine/motion';
+export {
+  arrivalScript,
+  changePage,
+  type Direction,
+  pageTransition,
+  pageTransitionTo,
+} from './engine/pages';
 export { type Scheme, setScheme } from './engine/stage';
 export { Icon, type IconName, icons } from './icon';
 export {
@@ -36,6 +43,7 @@ export {
 } from './controls/field';
 export { Grow } from './controls/grow';
 export { Menu, type MenuItem, type MenuProps } from './controls/menu';
+export { PageSwitch, type PageSwitchProps } from './controls/page';
 export { type Choice, Segmented, type SegmentedProps } from './controls/segmented';
 export { Sheet, type SheetProps } from './controls/sheet';
 export { Progress, Slider, type SliderProps } from './controls/slider';

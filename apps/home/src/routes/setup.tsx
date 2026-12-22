@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Brand, RecoveryCodes, useAccount, WelcomePage } from '@tupa/account/react';
-import { AsyncButton, Button, Checkbox, TextField, useField } from '@tupa/controls';
+import { AsyncButton, Button, Checkbox, PageSwitch, TextField, useField } from '@tupa/controls';
+import type { SetupState } from '@tupa/schemas/setup';
 import { CloudError } from '@tupa/sdk';
 import type { SceneName } from '@tupa/scenes';
 import { useEffect, useRef, useState } from 'react';
@@ -24,8 +25,13 @@ const scenes = {
 } satisfies Record<string, SceneName>;
 
 function Setup() {
-  const text = useMessages();
   const server = useServer();
+  const ready = server !== undefined;
+  return <PageSwitch id={ready ? 'setup' : null}>{ready && <Steps server={server} />}</PageSwitch>;
+}
+
+function Steps({ server }: { server: SetupState | null }) {
+  const text = useMessages();
   const navigate = useNavigate();
   const [ticket, setTicket] = useState(() => /^#([0-9a-f]{64})$/.exec(location.hash)?.[1]);
   const [expired, setExpired] = useState(false);
@@ -52,7 +58,6 @@ function Setup() {
     if (typeof PublicKeyCredential === 'undefined') askForPhone();
     else setStep('passkey');
   };
-  if (step === 'account' && server === undefined) return null;
   const page =
     step !== 'account' ? step : server?.open === false ? 'owned' : ticket ? 'account' : 'link';
   // A phone cannot scan its own screen, so it has one step less.
