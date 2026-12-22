@@ -7,7 +7,8 @@
   import TupaUI
 
   /// The settings of every app: the person, what this app adds, their preferences, sync and devices.
-  /// Expects `follows` around the app and a `RecordStore` in the environment.
+  /// Expects `follows` around the app and a `RecordStore` in the environment. With an `AppSession`
+  /// there too, as `AppFrame` has, people can save a copy of their data.
   public struct SettingsScreen<More: View>: View {
     let t: Messages
     let leaveSamples: (() -> Void)?
@@ -47,6 +48,7 @@
           if leaveSamples == nil {
             SyncSection(t: t)
             DevicesSection()
+            DataSection(t: t)
           }
         }
         .listRowBackground(Color.field)
@@ -57,6 +59,60 @@
       .contentMargins(.top, 8, for: .scrollContent)
       // The last words end above the shade of the dock.
       .contentMargins(.bottom, TupaTokens.Space.lg, for: .scrollContent)
+    }
+  }
+
+  /// A copy of everything, and the way to erase it.
+  private struct DataSection: View {
+    let t: Messages
+    @Environment(AppSession.self) private var session: AppSession?
+    @State private var copy: URL?
+    @State private var saving = false
+    @State private var preparing = false
+    @State private var failed = false
+
+    var body: some View {
+      Section {
+        if let session {
+          Button { prepare(session) } label: {
+            HStack {
+              Text(t(preparing ? "data.preparing" : "data.save"))
+              Spacer()
+              if preparing { ProgressView() }
+            }
+          }
+          .disabled(preparing)
+          .fileMover(isPresented: $saving, file: copy) { result in
+            if case .failure = result { failed = true }
+            discard()
+          } onCancellation: {
+            discard()
+          }
+        }
+        DeleteAccountButton()
+      } header: {
+        Text(t("data.title"))
+      } footer: {
+        if session != nil {
+          Text(t(failed ? "data.failed" : "data.hint")).foregroundStyle(failed ? .danger : .muted)
+        }
+      }
+    }
+
+    private func prepare(_ session: AppSession) {
+      (preparing, failed) = (true, false)
+      Task {
+        do {
+          copy = try await session.saveCopy()
+          saving = true
+        } catch { failed = true }
+        preparing = false
+      }
+    }
+    /// The copy is not encrypted, so none stays behind.
+    private func discard() {
+      if let copy { try? FileManager.default.removeItem(at: copy.deletingLastPathComponent()) }
+      copy = nil
     }
   }
 

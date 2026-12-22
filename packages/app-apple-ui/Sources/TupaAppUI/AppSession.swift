@@ -1,0 +1,138 @@
+#if os(iOS)
+  import Foundation
+  import TupaAccount
+  import TupaRecords
+  import TupaWorld
+
+  /// What is particular to one app.
+  public struct AppInfo {
+    let id: String
+    let directory: String
+    let types: JSON?
+    let addSamples: @MainActor (RecordStore) throws -> Void
+
+    /// `id` is `app.` and the path on the web, such as `app.reading`. `directory` is the record type
+    /// of a zone header. It finds the zones of this app. `types` says what the app's own record types
+    /// mean, such as which field is the title, so that search and an assistant can find them.
+    public init(
+      id: String, directory: String, types: JSON? = nil,
+      addSamples: @escaping @MainActor (RecordStore) throws -> Void
+    ) {
+      (self.id, self.directory, self.types, self.addSamples) = (id, directory, types, addSamples)
+    }
+  }
+
+  /// Chooses where records come from: the server of whoever is signed in, or samples that vanish
+  /// with the app. `AppFrame` keeps it up to date.
+  @MainActor @Observable public final class AppSession {
+    public let account = AccountStore()
+    public let preferences = Preferences()
+    /// Nil while nobody is signed in and no samples are open.
+    public private(set) var store: RecordStore?
+    /// Photos and weather from this person's server. Samples look nothing up.
+    public private(set) var world = World()
+    public private(set) var isDemo = false
+    @ObservationIgnored private let app: AppInfo
+    @ObservationIgnored private var opened: String?
+    /// Where the records of this person are.
+    @ObservationIgnored private var folder: URL?
+
+    public init(_ app: AppInfo) {
+      self.app = app
+      account.onDeletion = { [weak self] in self?.erase() }
+    }
+
+    /// Someone who deleted their account leaves nothing on the device either.
+    private func erase() {
+      guard let folder else { return }
+      close()
+      try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Everything of this person in every app on their server, as one ZIP file.
+    func saveCopy() async throws -> URL {
+      let day = Date.now.formatted(.iso8601.year().month().day())
+      return try await saveAccountCopy(
+        from: AccountServer(account: account), named: "tupa-" + day)
+    }
+
+    public func openSamples() {
+      let samples = RecordStore()
+      do { try app.addSamples(samples) } catch { assertionFailure("\(error)") }
+      close()
+      (store, isDemo) = (samples, true)
+    }
+
+    /// Leaves the samples, or lets go of the records of someone who signed out.
+    public func close() {
+      store?.pause()
+      (store, world, opened, folder, isDemo) = (nil, World(), nil, nil, false)
+    }
+
+    /// Opens the records of whoever is signed in now.
+    func follow() {
+      guard let user = account.user, let server = account.server else {
+        if opened != nil { close() }
+        return
+      }
+      // The same person can have an account on two servers.
+      let key = server.origin + "/" + user.id
+      if key == opened { return }
+      close()
+      let name = Data(server.origin.utf8).map { String(format: "%02x", $0) }.joined()
+      let folder = URL.applicationSupportDirectory
+        .appending(path: "servers/\(name)/\(user.id)", directoryHint: .isDirectory)
+      guard
+        let store = try? RecordStore(
+          folder: folder, account: user.id, directory: app.directory,
+          server: AccountServer(account: account))
+      else { return }
+      (self.store, self.folder, opened) = (store, folder, key)
+      world = World { [account] path, method, body in
+        try await account.data(path, method: method, body: body)
+      }
+      store.resume()
+      Task { await declare(for: key) }
+    }
+
+    func resume() {
+      store?.resume()
+      if let opened { Task { await declare(for: opened) } }
+    }
+    func pause() { store?.pause() }
+
+    /// Tells the server what the app's record types mean. Once for each person and version, so that
+    /// taking it out on the server lasts.
+    private func declare(for person: String) async {
+      guard let types = app.types else { return }
+      let manifest: JSON = ["version": 2, "appId": .string(app.id), "types": types]
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = .sortedKeys
+      guard let body = try? encoder.encode(manifest) else { return }
+      let mark = person + " " + String(decoding: body, as: UTF8.self)
+      let defaults = UserDefaults.standard
+      guard opened == person, defaults.string(forKey: "tupa.types") != mark else { return }
+      // The records work without it. The next visit tries again.
+      guard (try? await account.data("me/apps/" + app.id, method: "PUT", body: body)) != nil else {
+        return
+      }
+      defaults.set(mark, forKey: "tupa.types")
+    }
+  }
+
+  private struct AccountServer: RecordServer {
+    let account: AccountStore
+    func send(_ path: String, method: String, zone: String?, body: Data?) async throws -> Data {
+      do {
+        return try await account.data(path, method: method, zone: zone, body: body)
+      } catch let error as AccountError {
+        throw switch error {
+        case .signedOut, .accountChanged: ServerFailure.signedOut
+        case .rejected(let status, _): ServerFailure.refused(status: status)
+        case .unreachable: ServerFailure.unreachable
+        default: ServerFailure.invalid
+        }
+      }
+    }
+  }
+#endif

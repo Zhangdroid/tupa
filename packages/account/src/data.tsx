@@ -1,15 +1,18 @@
 import { exportAccount } from '@tupa/sdk/account-archive';
-import { AsyncButton, Card } from '@tupa/controls';
-import { useState } from 'react';
-import { explain, useAccount, useAccountContext } from './context';
+import { AsyncButton, Button, Card, HoldButton, Sheet, TextField, useField } from '@tupa/controls';
+import { CloudError } from '@tupa/sdk';
+import { useEffect, useRef, useState } from 'react';
+import { dismissed, explain, useAccount, useAccountContext, useLastSignedIn } from './context';
 import { accountMessages } from './messages';
 
-/** A copy of everything, as one file. Put it on a settings page. */
+/** A copy of everything as one file, and the way to erase it all. Put it last on a settings page. */
 export const DataSection = () => {
   const { account, state } = useAccount();
+  const shown = useLastSignedIn(state);
   const text = accountMessages(useAccountContext().language);
   const [problem, setProblem] = useState<string>();
-  if (!account || state.status !== 'signed-in') return null;
+  const [open, setOpen] = useState(false);
+  if (!account || !shown) return null;
   const download = async () => {
     setProblem(undefined);
     const now = new Date();
@@ -35,7 +38,85 @@ export const DataSection = () => {
         >
           {text.downloadCopy}
         </AsyncButton>
+        <Button disabled={shown.offline} onClick={() => setOpen(true)}>
+          {text.deleteAccount}
+        </Button>
       </div>
+      <Sheet
+        open={open && state.status === 'signed-in'}
+        onOpenChange={setOpen}
+        title={text.deleteAccount}
+      >
+        {open && <DeleteAccount />}
+      </Sheet>
     </Card>
+  );
+};
+
+const DeleteAccount = () => {
+  const { account, language } = useAccountContext();
+  const text = accountMessages(language);
+  const [hasPassword, setHasPassword] = useState<boolean>();
+  const [isOwner, setIsOwner] = useState(false);
+  const [state, setState] = useState<'idle' | 'busy'>('idle');
+  const [problem, setProblem] = useState<string>();
+  const password = useField('', (value) => (value ? null : text.needPassword));
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    Promise.all([account!.client.passkeys(), account!.client.account()]).then(
+      ([access, user]) => {
+        if (!mounted.current) return;
+        setHasPassword(access.hasPassword);
+        setIsOwner(user.admin);
+      },
+      (error) => mounted.current && setProblem(explain(error, text)),
+    );
+    return () => {
+      mounted.current = false;
+    };
+  }, [account, text]);
+  const erase = async () => {
+    setProblem(undefined);
+    if (hasPassword && !password.check()) return;
+    setState('busy');
+    try {
+      await account!.deleteAccount(hasPassword ? password.value : undefined);
+    } catch (error) {
+      if (!mounted.current) return;
+      setState('idle');
+      if (dismissed(error)) return;
+      const code = error instanceof CloudError ? error.message : '';
+      if (code === 'invalid_credentials') password.setError(text.wrongPassword);
+      else if (code === 'deletion_incomplete') setProblem(text.deleteUnfinished);
+      else if (code === 'deletion_blocked') setProblem(text.deleteBlocked);
+      else setProblem(explain(error, text));
+    }
+  };
+  return (
+    <div className="ta-task">
+      <p>{text.deleteHint}</p>
+      {isOwner && <p>{text.deleteOwner}</p>}
+      <p>{text.deleteFirst}</p>
+      {/* Most people have one, so the field is there from the first frame. */}
+      {hasPassword !== false && (
+        <TextField
+          label={text.confirmPassword}
+          type="password"
+          name="password"
+          autoComplete="current-password"
+          {...password.props}
+        />
+      )}
+      <HoldButton
+        disabled={hasPassword === undefined || state === 'busy'}
+        onConfirm={() => void erase()}
+      >
+        {state === 'busy' ? text.deleting : text.deleteHold}
+      </HoldButton>
+      <p className="ta-problem" role="alert">
+        {problem}
+      </p>
+    </div>
   );
 };

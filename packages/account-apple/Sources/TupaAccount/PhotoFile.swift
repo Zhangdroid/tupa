@@ -18,6 +18,8 @@ struct PhotoFile: Sendable {
     try? data.write(to: folder.appending(path: id), options: .atomic)
   }
 
+  func erase() { try? FileManager.default.removeItem(at: folder) }
+
   private static func isSafe(_ id: String) -> Bool {
     !id.isEmpty && id.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) }
   }

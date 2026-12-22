@@ -68,6 +68,13 @@ private actor FakeServer {
     }
     guard let person else { return try reply(["error": "invalid_token"], 401) }
     switch request.url!.path {
+    case "/v1/me" where request.httpMethod == "DELETE":
+      guard body["password"] == "correct" else {
+        return try reply(["error": "invalid_credentials"], 401)
+      }
+      keys = keys.filter { $0.value != person }
+      tokens = tokens.filter { $0.value != person }
+      return (Data(), 204)
     case "/v1/me":
       if let name = body["name"] { names[person] = name }
       var me = ["id": person, "email": person, "name": names[person] ?? person, "zoneId": "zone-" + person]
@@ -159,6 +166,23 @@ private actor FakeServer {
     trip.refresh()
     #expect(trip.user == nil)
     await #expect(throws: AccountError.signedOut) { try await trip.data("anything") }
+  }
+
+  @Test func deletingTheAccountNeedsThePasswordAndLeavesNothing() async throws {
+    let trip = app()
+    try await trip.signIn(server: address, email: "one", password: "correct")
+    try await trip.setPhoto(Data("face".utf8))
+    var erased = 0
+    trip.onDeletion = { erased += 1 }
+    await #expect(throws: AccountError.wrongPassword) {
+      try await trip.deleteAccount(password: "guess")
+    }
+    #expect(trip.user?.email == "one" && erased == 0)
+    #expect(await server.opened == 0)
+    try await trip.deleteAccount(password: "correct")
+    #expect(trip.user == nil && trip.photo == nil && vault.read() == nil && erased == 1)
+    let next = app()
+    #expect(next.user == nil && next.photo == nil)
   }
 
   @Test func concurrentRequestsRenewOnce() async throws {

@@ -10,7 +10,7 @@ import {
 } from '@tupa/account/react';
 import { AssistantButton, AssistantSection } from '@tupa/assistant';
 import { AsyncButton, Button, Card, HoldButton, Sheet, toast } from '@tupa/controls';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 import { useLocale } from '../i18n';
 import { useRecords, useSnapshot } from '../records';
@@ -40,6 +40,12 @@ export function SettingsSheet({
   children?: ReactNode;
 }) {
   const t = useTranslations('settings');
+  // After signing out or leaving the samples, the first pages are what matters.
+  const { phase } = useSession();
+  const isOver = open && phase === 'welcome';
+  useEffect(() => {
+    if (isOver) onClose();
+  }, [isOver, onClose]);
   return (
     <Sheet open={open} onOpenChange={(next) => !next && onClose()} title={t('title')}>
       <Settings />

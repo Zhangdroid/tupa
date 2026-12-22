@@ -1,0 +1,2 @@
+CFBundleDisplayName = "Sample";
+NSCameraUsageDescription = "Scan the code on your computer to sign in.";

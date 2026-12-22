@@ -10,27 +10,27 @@ pnpm install
 pnpm --filter @tupa/reading dev
 ```
 
-This writes `apps/reading`, a small app that works at once: first pages, sign-in, records that work offline and sync, one list, one form, settings, samples, English and Chinese, and tests against the real server code. It shows up on the home page and in the public demo by itself. The [template](../../scripts/new-app/template) is itself such an app, under the name Sample, and `pnpm verify` checks and builds it.
+This writes `apps/reading`, a small app for the web and for iPhone that works at once: first pages, sign-in, records that work offline and sync, one list, one form, settings, samples, English and Chinese, and tests. The web app shows up on the home page and in the public demo by itself. For the iPhone app, open `ios/Reading.xcodeproj` in Xcode and choose your team under Signing. The [template](../../scripts/new-app/template) is itself such an app, under the name Sample, and `pnpm verify` checks and builds it.
 
 ## What you get
 
-| Need                                                                              | Web                                                                                     | iPhone                                                                   |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Offline records, sync between devices, samples in memory                          | `@tupa/app-web/records`                                                                 | `TupaRecords` in [app-apple](../../packages/app-apple)                   |
-| Sign-in for all Tupa apps                                                         | `@tupa/app-web/session`                                                                 | `TupaAccount` in [account-apple](../../packages/account-apple)           |
-| First pages, sign-in page, footer                                                 | `Welcome` in `@tupa/app-web/front`                                                      | `Onboarding` in `packages/app-apple-ui`, with `SignInView` inside        |
-| Settings, with the account, its photo, preferences for all apps and devices       | `Avatar` opens `SettingsSheet`, in `@tupa/app-web/settings`                             | `AccountAvatarButton` opens `SettingsScreen`, in `packages/app-apple-ui` |
-| The frame around all screens                                                      | `AppFrame` in `@tupa/app-web/app`                                                       | Not shared yet                                                           |
-| Days, time zones and how a language writes them                                   | `@tupa/app-web/time`, and `useDays` in `@tupa/app-web/i18n`                             | Not shared yet                                                           |
-| Forms                                                                             | `FormSheet` and `useSheets` in `@tupa/app-web/form`                                     | `FormSheet` in [TupaUI](../../design/apple)                              |
-| Languages and shared texts                                                        | `@tupa/app-web/i18n`                                                                    | `TupaMessages`. Both read [messages](../../packages/messages)            |
-| Controls, dock, colors, font                                                      | [@tupa/controls](../../design/web)                                                      | [TupaUI](../../design/apple) and [TupaTokens](../../design/tokens)       |
-| Examples on a test server                                                         | `hasSamples` and `removeSamples` of `AppInfo`. The settings show the card by themselves | Not shared yet                                                           |
-| People as small faces                                                             | `Faces` in `@tupa/app-web/parts`                                                        | Not shared yet                                                           |
-| Photos of real places behind a page                                               | `PhotoProvider`, `usePhotoPage`, `PhotoChoice` in `@tupa/app-web/photo`                 | Not shared yet                                                           |
-| Small living details: emoji that move, degrees with a color, the weather of a day | `Living`, `Degrees`, `DaySky` in `@tupa/app-web/moment`                                 | Not shared yet                                                           |
-| Cities while typing, places, photo search, weather, what a sight looks like       | `@tupa/app-web/world`, see [sources](extensions.md#places-photos-and-weather)           | Not shared yet                                                           |
-| Grain illustrations                                                               | `@tupa/app-web/scene`                                                                   | `SceneSlot` in TupaUI. The scenes are in [scenes](../../design/scenes)   |
+| Need                                                                              | Web                                                                                     | iPhone                                                                          |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Offline records, sync between devices, samples in memory                          | `@tupa/app-web/records`                                                                 | `TupaRecords` in [app-apple](../../packages/app-apple). `homeZone` is there too |
+| Sign-in for all Tupa apps                                                         | `@tupa/app-web/session`                                                                 | `TupaAccount` in [account-apple](../../packages/account-apple)                  |
+| First pages, sign-in page, footer                                                 | `Welcome` in `@tupa/app-web/front`                                                      | `Onboarding` in `packages/app-apple-ui`, with `SignInView` inside               |
+| Settings, with the account, its photo, preferences for all apps and devices       | `Avatar` opens `SettingsSheet`, in `@tupa/app-web/settings`                             | `SettingsButton`, in `packages/app-apple-ui`                                    |
+| The frame around all screens                                                      | `AppFrame` in `@tupa/app-web/app`                                                       | `AppFrame` with an `AppSession`, in `packages/app-apple-ui`                     |
+| Days, time zones and how a language writes them                                   | `@tupa/app-web/time`, and `useDays` in `@tupa/app-web/i18n`                             | `TupaTime` in `packages/app-apple`, with `Days` for writing them                |
+| Forms                                                                             | `FormSheet` and `useSheets` in `@tupa/app-web/form`                                     | `FormSheet` in [TupaUI](../../design/apple)                                     |
+| Languages and shared texts                                                        | `@tupa/app-web/i18n`                                                                    | `TupaMessages`. Both read [messages](../../packages/messages)                   |
+| Controls, dock, colors, font                                                      | [@tupa/controls](../../design/web)                                                      | [TupaUI](../../design/apple) and [TupaTokens](../../design/tokens)              |
+| Examples on a test server                                                         | `hasSamples` and `removeSamples` of `AppInfo`. The settings show the card by themselves | Not shared yet                                                                  |
+| People as small faces                                                             | `Faces` in `@tupa/app-web/parts`                                                        | Not shared yet                                                                  |
+| Photos of real places behind a page                                               | `PhotoProvider`, `usePhotoPage`, `PhotoChoice` in `@tupa/app-web/photo`                 | Not shared yet                                                                  |
+| Small living details: emoji that move, degrees with a color, the weather of a day | `Living`, `Degrees`, `DaySky` in `@tupa/app-web/moment`                                 | Not shared yet                                                                  |
+| Cities while typing, places, photo search, weather, what a sight looks like       | `@tupa/app-web/world`, see [sources](extensions.md#places-photos-and-weather)           | Not shared yet                                                                  |
+| Grain illustrations                                                               | `@tupa/app-web/scene`                                                                   | `SceneSlot` in TupaUI. The scenes are in [scenes](../../design/scenes)          |
 
 ## Steps
 
@@ -42,7 +42,7 @@ This writes `apps/reading`, a small app that works at once: first pages, sign-in
 6. **Build the screens**, then the iPhone app. Keep texts, samples and tables in `shared/`, which is both a web folder and a Swift package. The Swift logic has the same tests as the web.
 7. **Check it** with the list below.
 
-For iPhone, copy `apps/trip/ios`, and change the name and the bundle id. Swift logic can be tested on Linux with `docker run -v "$PWD:/repo" -w /repo/apps/trip/shared swift:6.2 swift test`. Screens need a Mac.
+The iPhone app has the same parts: `ios` holds the screens and `shared/Core` the logic. Its icon is `icon.png` in `ios/Reading/Assets.xcassets/AppIcon.appiconset`, 1024 pixels wide and without transparency. Make it from `public/icon.svg`. Swift logic can be tested on Linux with `docker run -v "$PWD:/repo" -w /repo/apps/reading/shared swift:6.2 swift test`. Screens need a Mac.
 
 ## Small surprises
 
