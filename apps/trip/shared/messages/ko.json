@@ -30,8 +30,7 @@
     "new": "새 여행",
     "empty": "다음은 어디로?",
     "emptyBody": "장소부터 정하세요. 날짜는 나중에 정해도 돼요.",
-    "past": "다녀온 곳",
-    "upcoming": "다가오는 여행"
+    "past": "다녀온 곳"
   },
   "earlier": {
     "section": "이전 Trip에서",
