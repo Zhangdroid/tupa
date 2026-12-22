@@ -130,3 +130,71 @@ it.each([
   expect((await client.personalMemories({ ruleId })).items).toEqual([]);
   expect((await client.memoryRules()).items).toMatchObject([{ pending: 0, failed: 0, saved: 0 }]);
 });
+
+it('pins custom capture to a declared text field and a separate owner decision', async () => {
+  const { client, policy, run, transport, platform } = await setup();
+  const type = 'example.garden.entry';
+  const appId = 'example.garden';
+  const install = (memory: string, title = 'name') =>
+    client.installApp({
+      version: 2,
+      appId,
+      types: { [type]: { memory, title, shares: ['reflection'] } },
+    });
+  const rule = { ...policy, type, field: 'reflection' };
+  await expect(client.enablePersonalMemory(rule)).rejects.toMatchObject({ status: 409 });
+  await install('reflection');
+  await expect(client.enablePersonalMemory({ ...rule, field: 'content' })).rejects.toMatchObject({
+    status: 409,
+  });
+  const record = await client.create(type, {
+    reflection: 'I like green tea.',
+    content: 'hidden-title',
+    name: 'hidden-title',
+  });
+  await client.processMemory();
+  expect(run).not.toHaveBeenCalled();
+  const { id: ruleId } = await client.enablePersonalMemory(rule);
+  expect(await client.enablePersonalMemory(rule)).toEqual({ id: ruleId });
+  await install('reflection', 'label');
+  await captureOne(platform);
+  const claims = () => client.personalMemories({ ruleId });
+  expect((await claims()).items).toMatchObject([
+    { ...fact, field: 'reflection', recordId: record.id, type },
+  ]);
+  expect((await client.memoryRules()).items).toMatchObject([{ field: 'reflection', saved: 1 }]);
+  const access = [{ type, fields: ['reflection'] }];
+  const reader = 'example.reader';
+  await client.installApp({ version: 2, appId: reader, access });
+  const { token } = await client.createAppCredential(reader, {
+    zoneId: policy.zoneId,
+    access,
+    allowMemory: true,
+  });
+  const app = new TupaClient(platform.origin, { accessToken: token }, transport);
+  expect((await app.appMemories()).items).toEqual([]);
+  await client.create(type, { reflection: { private: 'green tea' } });
+  await client.create(type, { content: 'green tea' });
+  await captureOne(platform);
+  await captureOne(platform);
+  expect(run).toHaveBeenCalledTimes(1);
+  await client.update(record.id, { reflection: 'Still green tea.' });
+  expect((await claims()).items).toEqual([]);
+  run.mockImplementationOnce(async () => {
+    await install('content');
+    return JSON.stringify(fact);
+  });
+  await captureOne(platform);
+  expect(run).toHaveBeenCalledTimes(2);
+  expect((await client.memoryRules()).items).toEqual([]);
+  expect((await claims()).items).toEqual([]);
+  await install('reflection');
+  await client.enablePersonalMemory({ ...rule, includeExisting: false });
+  expect((await client.memoryRules()).items).toMatchObject([{ pending: 0 }]);
+  await client.create(type, { reflection: 'green tea' });
+  await captureOne(platform);
+  expect((await client.memoryRules()).items).toMatchObject([{ saved: 1 }]);
+  await client.uninstallApp(appId);
+  expect((await client.memoryRules()).items).toEqual([]);
+  expect((await client.get(record.id)).payload.reflection).toBe('Still green tea.');
+});

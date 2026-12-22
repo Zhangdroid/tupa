@@ -1,12 +1,13 @@
 import { exportAccount } from '@tupa/sdk/account-archive';
-import { AsyncButton, Button, Card, HoldButton, Sheet, TextField, useField } from '@tupa/controls';
+import { AsyncButton, Button, HoldButton, Sheet, TextField, useField } from '@tupa/controls';
 import { CloudError } from '@tupa/sdk';
 import { useEffect, useRef, useState } from 'react';
 import { dismissed, explain, useAccount, useAccountContext, useLastSignedIn } from './context';
+import { Fold } from './fold';
 import { accountMessages } from './messages';
 import { Row } from './row';
 
-/** A copy of everything as one file, and the way to erase it all. Put it last on a settings page. */
+/** A copy of everything as one file, and the way to erase it all. Part of `AccountDetails`. */
 export const DataSection = () => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
@@ -27,9 +28,8 @@ export const DataSection = () => {
     setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
   };
   return (
-    <Card as="section" className="ta-data">
-      <h2 className="t-heading">{text.data}</h2>
-      <Row icon="parcel" lit label={text.copyOfAll} detail={problem ?? text.dataHint}>
+    <Fold icon="parcel" lit title={text.data} summary={text.dataSummary}>
+      <Row label={text.copyOfAll} detail={problem ?? text.dataHint}>
         <AsyncButton
           action={download}
           busy={text.downloading}
@@ -39,7 +39,7 @@ export const DataSection = () => {
           {text.download}
         </AsyncButton>
       </Row>
-      <Row icon="trash" label={text.deleteAccount} detail={text.deleteShort}>
+      <Row label={text.deleteAccount} detail={text.deleteShort}>
         <Button
           disabled={shown.offline}
           aria-label={text.deleteAccount}
@@ -55,7 +55,7 @@ export const DataSection = () => {
       >
         {open && <DeleteAccount />}
       </Sheet>
-    </Card>
+    </Fold>
   );
 };
 

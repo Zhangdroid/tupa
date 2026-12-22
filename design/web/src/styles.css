@@ -258,6 +258,10 @@ html:not(.t-gl) .t-droplet {
 .t-card[data-grows] {
   overflow: clip;
 }
+/* Its parts keep their size when the card is still too low for them. */
+.t-card > * {
+  flex-shrink: 0;
+}
 .t-sheet[data-grows] .t-sheet-body {
   scrollbar-width: none;
 }

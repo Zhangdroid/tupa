@@ -1,12 +1,9 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { forgetDemo, isDemo } from '@tupa/account/demo';
 import {
-  AccessSection,
+  AccountDetails,
   AccountSection,
   Brand,
-  ConnectionsSection,
-  DataSection,
-  DevicesSection,
   PreferencesSection,
   useAccount,
 } from '@tupa/account/react';
@@ -47,10 +44,7 @@ function Settings() {
               <Demo />
             ) : (
               <>
-                <DataSection />
-                <DevicesSection />
-                <AccessSection />
-                <ConnectionsSection />
+                <AccountDetails />
               </>
             )}
             {server?.sandbox && <Sandbox />}

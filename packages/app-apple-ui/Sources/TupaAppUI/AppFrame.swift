@@ -41,6 +41,7 @@
         }
       }
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: session.store == nil)
+      .fadesWhenLeft(session.store == nil)
       // Above the plus.
       .overlay(alignment: .bottom) { ToastView().padding(.bottom, 88) }
       .font(tupaFont(17))

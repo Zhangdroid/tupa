@@ -15,6 +15,28 @@ Choose a fresh output directory with an existing parent and an app ID in your ow
 - `domain.ts` is a typed adapter for an existing SQLite [OfflineReplica](../sync/offline.md). Consume it in a TypeScript workspace with `@tupa/sdk` and `@tupa/schemas`. Initialize the replica with the user's selected zone, storage and sync provider. Keep app-specific logic in your code.
 - Add synthetic domain examples in `examples.json` and independent assertions in `test_app.py`. Keep the generated Python test, `tupa_client.py` and `wire.py` together. Regenerate into a separate directory to review changes when upgrading.
 
+## Check a generated app against a disposable server
+
+For [new apps](new-app.md) with version 2 [record declarations](app-data.md),
+run these commands from the repository root after changing `shared/types.json`.
+
+```sh
+pnpm build
+node scripts/tupa.mjs app test-types apps/reading
+```
+
+To try the unmodified starter use `scripts/new-app/template` as the folder.
+The command reads `tupa.path` from the app's package.json and validates
+`shared/types.json` in that namespace. It generates synthetic scalar values,
+starts an isolated local server and tests installation, app credentials,
+record round-trips, type errors, sync visibility, sharing and revocation.
+AI is off. It checks that installation alone enables no AI access. The command
+runs only the checkout's [HTTP tests](../../scripts/app-kit/declared-contract.py).
+No app code, personal account or cloud credentials are needed. Success
+returns JSON including the number of types tested. This covers the declared
+contract. Keep tests of the app's real model, sample data and business
+rules alongside it.
+
 ## Run a local sandbox
 
 After building, run `node scripts/tupa.mjs app sandbox ../library` with Python 3.9+ available as `python3`. Use synthetic examples. This command validates the selected starter's manifest, schemas and examples. It starts a private test instance on an OS-assigned IPv4 loopback port with fresh temporary storage, closed registration and AI disabled. It creates test accounts and exercises both raw HTTP and the Python client. Exit 0 reports success. Each invocation starts from scratch and removes the temporary instance on completion. A forced termination can leave test data in temporary storage.

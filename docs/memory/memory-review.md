@@ -141,8 +141,14 @@ const page = await owner.personalMemories({ ruleId: rule.id, limit: 20 });
   model to ignore its rules. It also drops an answer whose quote does not share
   a word and every number with the claim. These checks match common English and
   Chinese wording. They reduce mistakes but do not replace review.
-- Only the first 12,000 characters of the content field of a note or message
-  are submitted. The model can abstain or return one claim with an exact
+- Only the first 12,000 characters of the selected text are submitted.
+  Notes and messages use `content`. For an [installed app](../build/app-data.md),
+  declare `memory: 'reflection'` on a custom type, then pass both
+  `type: 'example.piano.practice'` and `field: 'reflection'` to
+  `enablePersonalMemory`. Installing alone starts no processing. Missing or
+  non-string values are skipped. Changing or removing this role, dropping the
+  type or uninstalling the app revokes its rules and deletes their claims.
+  Reinstalling requires fresh approval. Keep declarations consistent across clients. The model can abstain or return one claim with an exact
   supporting substring. Quotes do not establish truth. Neither private
   annotations nor other record types enter this queue.
 - Node processes the durable queue automatically. A scheduled Worker needs a
@@ -162,6 +168,8 @@ const page = await owner.personalMemories({ ruleId: rule.id, limit: 20 });
   cannot repopulate revoked rules. A new rule starts a fresh selection.
   Existing independent backups remain subject to the operator's retention.
 - Read pages with the returned `next` as `after`. Refresh from the start
-  after changes. Claims and rules are private to account sessions. They are
-  excluded from ordinary records, sync, zone exports, search, app grants
-  and MCP. Do not forward the account session or claims to another app.
+  after changes. Only owner sessions manage rules. Claims stay out of ordinary
+  records, sync and zone exports. An app with whole-source access and
+  `allowMemory` can also read the claims for that source through
+  `appMemories`, or through MCP with `allowMcp`. Field grants cannot read claims.
+  Never forward the account session to another app.

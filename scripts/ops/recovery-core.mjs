@@ -175,6 +175,22 @@ function validateMetadata(db, expected) {
     if (applied.includes(migration))
       for (const name of tables) check(table.get(name), 'missing_table');
   }
+  if (applied.includes('0028_app_memory.sql')) {
+    check(
+      db.prepare("SELECT 1 FROM pragma_table_info('memory_rules') WHERE name='field'").get(),
+      'incompatible_migrations',
+    );
+    for (const trigger of [
+      'personal_add',
+      'personal_refresh',
+      'app_memory_changed',
+      'app_memory_removed',
+    ])
+      check(
+        db.prepare("SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name=?").get(trigger),
+        'incompatible_migrations',
+      );
+  }
   if (applied.includes('0018_login_sessions.sql')) {
     check(
       db.prepare("SELECT 1 FROM pragma_table_info('sessions') WHERE name='session_id'").get(),

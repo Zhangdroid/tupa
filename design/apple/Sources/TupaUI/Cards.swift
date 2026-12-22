@@ -7,7 +7,7 @@
     public func card(padding: CGFloat = 20) -> some View {
       frame(maxWidth: .infinity, alignment: .leading)
         .padding(padding)
-        .background(.surface, in: .rect(cornerRadius: TupaTokens.Radius.card, style: .continuous))
+        .background { CardSurface() }
     }
 
     /// The glass that every sheet is made of. The page shows through.
@@ -17,15 +17,41 @@
         .presentationBackground {
           Color.clear
             .glassEffect(
-              .regular.tint(.page.opacity(0.62)), in: .rect(cornerRadius: TupaTokens.Radius.sheet)
+              .regular.tint(.page.opacity(0.45)), in: .rect(cornerRadius: TupaTokens.Radius.sheet)
             )
+            .background(ClearBehind())
             .ignoresSafeArea()
             .allowsHitTesting(false)
         }
     }
 
+    /// Puts a title or buttons above something that scrolls. It fades out below them, so nothing ever
+    /// slides under the words, also where glass leaves no color to hide it.
+    public func scrolls<Bar: View>(below bar: Bar) -> some View {
+      VStack(spacing: 0) {
+        bar
+        mask {
+          VStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+              .frame(height: 12)
+            Color.black
+          }
+          .ignoresSafeArea()
+        }
+      }
+    }
+
     /// The parts of a screen that has just opened come in one after another.
     public func arrives(_ order: Int) -> some View { modifier(Arrival(order: order)) }
+  }
+
+  /// In the dark a shadow says nothing, so a little brightness lifts the card off its sheet.
+  private struct CardSurface: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+      let shape = RoundedRectangle(cornerRadius: TupaTokens.Radius.card, style: .continuous)
+      shape.fill(.surface).overlay { shape.fill(.field).opacity(scheme == .dark ? 0.4 : 0) }
+    }
   }
 
   private struct Arrival: ViewModifier {
@@ -46,15 +72,71 @@
     }
   }
 
-  /// The name of a sheet, and the way out of it. Put it in a `safeAreaBar`, so that what scrolls below
-  /// never runs into it.
+  /// iOS lays an opaque view under every sheet, also when its background is clear. Without this the
+  /// glass has only that to show.
+  private struct ClearBehind: UIViewRepresentable {
+    final class Probe: UIView {
+      override func didMoveToWindow() {
+        super.didMoveToWindow()
+        clear()
+      }
+      override func layoutSubviews() {
+        super.layoutSubviews()
+        clear()
+      }
+      private func clear() {
+        guard window != nil else { return }
+        var view = superview
+        while let next = view, !(next is UIWindow) {
+          if next.backgroundColor != nil { next.backgroundColor = nil }
+          view = next.superview
+        }
+      }
+    }
+    func makeUIView(context: Context) -> Probe { Probe() }
+    func updateUIView(_ probe: Probe, context: Context) { probe.setNeedsLayout() }
+  }
+
+  /// Closes every open sheet and waits until they are gone. Call it before their page goes away, or
+  /// iOS takes them off the screen in one frame.
+  @MainActor public func closeSheets() async {
+    let windows = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+    for root in windows.compactMap(\.rootViewController) where root.presentedViewController != nil {
+      await withCheckedContinuation { done in root.dismiss(animated: true) { done.resume() } }
+    }
+  }
+
+  extension View {
+    /// Lets all screens of the app fade when it `isOut`, as after signing out. SwiftUI takes a
+    /// navigation stack off the screen in one frame, so a picture of it fades out instead.
+    public func fadesWhenLeft(_ isOut: Bool) -> some View {
+      onChange(of: isOut) {
+        guard isOut else { return }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+          guard let window = scene.keyWindow,
+            let old = window.snapshotView(afterScreenUpdates: false)
+          else { continue }
+          old.isUserInteractionEnabled = false
+          old.accessibilityElementsHidden = true
+          window.addSubview(old)
+          UIView.animate(withDuration: 0.14, delay: 0, options: [.curveEaseOut]) {
+            old.alpha = 0
+          } completion: { _ in
+            old.removeFromSuperview()
+          }
+        }
+      }
+    }
+  }
+
+  /// The name of a sheet, and the way out of it. Give it to `scrolls(below:)`.
   public struct SheetTitle: View {
     let title: String
     let close: String
     @Environment(\.dismiss) private var dismiss
     public init(_ title: String, close: String) { (self.title, self.close) = (title, close) }
     public var body: some View {
-      HStack(alignment: .firstTextBaseline) {
+      HStack {
         Text(title).font(tupaFont(28, .bold, relativeTo: .title)).tracking(-0.4)
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityAddTraits(.isHeader)
@@ -63,7 +145,7 @@
           .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
       }
       .foregroundStyle(.ink)
-      .padding(.leading, 26).padding(.trailing, 18).padding(.top, 20).padding(.bottom, 10)
+      .padding(.leading, 26).padding(.trailing, 18).padding(.top, 20).padding(.bottom, 2)
     }
   }
 
@@ -137,9 +219,71 @@
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        action
+        // The words wrap first. A choice such as "Japanese Yen" keeps its one line.
+        action.layoutPriority(1)
       }
       .frame(minHeight: TupaTokens.Size.control)
+    }
+  }
+
+  extension View {
+    /// Starts where the words of a `SettingRow` with an icon start.
+    public func besideIcon() -> some View { modifier(BesideIcon()) }
+  }
+
+  private struct BesideIcon: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    func body(content: Content) -> some View {
+      // Large text puts the words of a row below its icon.
+      content.padding(.leading, typeSize.isAccessibilitySize ? 0 : 42)
+    }
+  }
+
+  /// Something that people rarely need. One line says how it stands, and a tap opens the rest.
+  public struct Fold<Content: View>: View {
+    let icon: TupaIcon
+    let lit: Bool
+    let title: Text
+    let summary: Text
+    let content: Content
+    @State private var isOpen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public init(
+      _ title: Text, summary: Text, icon: TupaIcon, lit: Bool = true,
+      @ViewBuilder content: () -> Content
+    ) {
+      (self.title, self.summary, self.icon, self.lit) = (title, summary, icon, lit)
+      self.content = content()
+    }
+
+    public var body: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        Button {
+          withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { isOpen.toggle() }
+        } label: {
+          SettingRow(title, detail: summary, icon: icon, lit: lit) {
+            TupaIconView(.down).frame(width: 20, height: 20).foregroundStyle(.muted)
+              .rotationEffect(.degrees(isOpen ? 180 : 0))
+          }
+          .padding(.vertical, 6)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
+        if isOpen {
+          VStack(alignment: .leading, spacing: 12) { content }
+            .padding(.top, 4).padding(.bottom, 16)
+            // It waits until what glides away has left its place.
+            .transition(
+              .asymmetric(
+                insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.14)),
+                removal: .opacity.animation(.easeOut(duration: 0.1))))
+        }
+      }
+      // What comes in never lies under the rows that still make room for it.
+      .clipped()
+      .sensoryFeedback(.selection, trigger: isOpen)
     }
   }
 

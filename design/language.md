@@ -86,7 +86,7 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 
 - A detail says something true about this person, place or moment. If it could stand on any page, leave it out.
 - One or two on a screen, where the person arrives. None in forms, errors and lists.
-- **Owner.** Settings are no exception to care: every card moves by our rules. A card may show what its choices do, as the sample week, time, temperature and price above the preferences, which change with each choice. It shows the effect and nothing else.
+- **Owner.** Settings are no exception to care: every card moves by our rules. Where a choice changes how something looks, what people see is the control: the week, the time and the temperature stand in the preferences as they are written now, and a tap on one writes it the other way. What people need once in a while, such as devices and ways to sign in, takes one line that says how it stands and opens in place.
 - Write it as one sentence that a friend would say: “Kyoto is 12 days away. It’s 7:40 PM there, 9°C and clear 🌙.”
 - System emoji are welcome in these sentences, at most one for each fact. They are not interface icons, so none on buttons, in menus, on tabs or in titles.
 - An emoji moves as the thing does: a hand waves, the sun turns, snow falls, a plane hops. It plays once for about a second, and again when it is touched, when the pointer reaches it, or when the phone is tilted. It never loops.

@@ -13,6 +13,7 @@
     private let artwork: Artwork
     @Environment(AccountStore.self) private var account
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @AppStorage("tupa.lastServer") private var address = ""
     @State private var server: ServerAddress?
     @State private var step = Step.server
@@ -21,6 +22,10 @@
     @State private var problem: LocalizedStringResource?
     @State private var work: Task<Void, Never>?
     @State private var scanning = false
+    /// The second step is taller. Its height is known only once it is laid out.
+    @State private var height: CGFloat = 0
+    /// The height of the words, the fields and the buttons.
+    @State private var form: CGFloat = 0
     @FocusState private var focus: Field?
 
     /// `guide` explains how to set up a server, for people who have none. The view has no background,
@@ -37,28 +42,74 @@
 
     public var body: some View {
       GeometryReader { area in
-        ScrollView {
-          VStack(alignment: .leading, spacing: 0) {
-            artwork
-              .frame(maxWidth: .infinity, minHeight: max(120, area.size.height * 0.3))
+        ScrollViewReader { pages in
+          ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+              let room = pictureHeight(in: area.size.height)
+              ZStack {
+                if room >= 90 { artwork.transition(.opacity) }
+              }
+              .frame(maxWidth: .infinity, minHeight: room, maxHeight: .infinity)
               .accessibilityHidden(true)
-            heading.arrives(1)
-            ZStack(alignment: .top) {
-              if step == .server { serverForm.transition(slide(from: .leading)) }
-              if step == .account { accountForm.transition(slide(from: .trailing)) }
+              VStack(alignment: .leading, spacing: 0) {
+                // The second step lies deeper than the first, as a page would.
+                ZStack(alignment: .bottomLeading) {
+                  if step == .server {
+                    heading(
+                      accountText("Where is your Tupa?"),
+                      accountText("\(app) keeps your data on a server you own.")
+                    )
+                    .transition(.page(.back, reduceMotion: reduceMotion))
+                  } else {
+                    heading(
+                      accountText("Sign in"),
+                      accountText("Once is enough for every Tupa app on this device.")
+                    )
+                    .transition(.page(.deeper, reduceMotion: reduceMotion))
+                  }
+                }
+                .arrives(1)
+                ZStack(alignment: .top) {
+                  if step == .server {
+                    serverForm.transition(.page(.back, reduceMotion: reduceMotion))
+                  } else {
+                    accountForm.transition(.page(.deeper, reduceMotion: reduceMotion))
+                  }
+                }
+                .padding(.top, TupaTokens.Space.lg)
+              }
+              .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { form = $0 }
             }
-            .padding(.top, TupaTokens.Space.lg)
+            // The space below counts too, or the page would always scroll a little.
+            .frame(
+              maxWidth: 440, minHeight: max(0, area.size.height - TupaTokens.Space.lg),
+              alignment: .bottom)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, TupaTokens.Space.lg)
+            .padding(.bottom, TupaTokens.Space.lg)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .id("form")
           }
-          .frame(maxWidth: 440, minHeight: area.size.height, alignment: .bottom)
-          .frame(maxWidth: .infinity)
-          .padding(.horizontal, TupaTokens.Space.lg)
-          .padding(.bottom, TupaTokens.Space.lg)
+          .scrollBounceBehavior(.basedOnSize)
+          .scrollDismissesKeyboard(.interactively)
+          .scrollEdgeEffectStyle(.soft, for: .top)
+          // When the keyboard comes, the button stays in view and the picture gives way. Large text
+          // needs the room for the field itself.
+          .task(id: [area.size.height, height, focus == nil ? 0 : 1]) {
+            guard focus != nil, !typeSize.isAccessibilitySize else { return }
+            // The next field takes over as its form appears, and that would stop the scrolling.
+            try? await Task.sleep(for: .milliseconds(60))
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) {
+              pages.scrollTo("form", anchor: .bottom)
+            }
+          }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.interactively)
       }
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: step)
       .sensoryFeedback(.error, trigger: problem == nil) { _, isFine in !isFine }
+      // It is about what was typed before.
+      .onChange(of: [address, email, password]) { if work == nil { problem = nil } }
       .onDisappear { work?.cancel() }
       .fullScreenCover(isPresented: $scanning) {
         CodeScanner { link in
@@ -68,22 +119,25 @@
       }
     }
 
-    private var heading: some View {
+    /// With the keyboard up, the picture takes only what the form leaves. Large text scrolls instead.
+    private func pictureHeight(in height: CGFloat) -> CGFloat {
+      let full = max(120, height * 0.3)
+      if form == 0 || typeSize.isAccessibilitySize { return full }
+      return min(full, max(0, height - TupaTokens.Space.lg - form))
+    }
+
+    private func heading(_ title: LocalizedStringResource, _ detail: LocalizedStringResource)
+      -> some View
+    {
       VStack(alignment: .leading, spacing: 6) {
-        Text(step == .server ? accountText("Where is your Tupa?") : accountText("Sign in"))
+        Text(title)
           .font(tupaFont(30, .semibold, relativeTo: .largeTitle))
           .foregroundStyle(Color(TupaTokens.ColorValue.ink))
           .accessibilityAddTraits(.isHeader)
-          .contentTransition(.opacity)
-        Text(
-          step == .server
-            ? accountText("\(app) keeps your data on a server you own.")
-            : accountText("Once is enough for every Tupa app on this device.")
-        )
-        .font(tupaFont(16, relativeTo: .callout))
-        .foregroundStyle(Color(TupaTokens.ColorValue.muted))
-        .contentTransition(.opacity)
-        .fixedSize(horizontal: false, vertical: true)
+        Text(detail)
+          .font(tupaFont(16, relativeTo: .callout))
+          .foregroundStyle(Color(TupaTokens.ColorValue.muted))
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
 
@@ -197,10 +251,6 @@
         }
         work = nil
       }
-    }
-
-    private func slide(from edge: Edge) -> AnyTransition {
-      reduceMotion ? .opacity : .move(edge: edge).combined(with: .opacity)
     }
   }
 
