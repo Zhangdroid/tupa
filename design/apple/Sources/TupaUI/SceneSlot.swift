@@ -77,17 +77,22 @@
   }
 
   /// Where a scene stands on a screen. With several scenes, a finger drags from one to the next.
+  /// `turning` is how far it has come, from -1 to 1, so that the words can go along.
   public struct SceneSlot: View {
     let scenes: [SceneName]
     @Binding var index: Int
+    @Binding var turning: CGFloat
     @Environment(SceneHost.self) private var host
     @State private var id = UUID()
     @State private var sideways: Bool?
 
     public init(_ scene: SceneName) { self.init([scene], index: .constant(0)) }
-    public init(_ scenes: [SceneName], index: Binding<Int>) {
+    public init(
+      _ scenes: [SceneName], index: Binding<Int>, turning: Binding<CGFloat> = .constant(0)
+    ) {
       self.scenes = scenes
       _index = index
+      _turning = turning
     }
     private var scene: SceneName { scenes.indices.contains(index) ? scenes[index] : .arch }
 
@@ -116,8 +121,10 @@
           guard sideways == true else { return }
           if let next = neighbour(move.width) {
             host.stage.scrub(scene, scenes[next], abs(move.width) / 260)
+            turning = max(-1, min(1, -move.width / 260))
           } else {
             host.stage.turn(move.width / 500)
+            turning = 0
           }
         }
         .onEnded { value in
@@ -131,6 +138,7 @@
             host.stage.release(forward: forward, speed: forward ? min(speed, 8) : 0)
             if forward { index = next }
           }
+          turning = 0
           sideways = nil
         }
     }
