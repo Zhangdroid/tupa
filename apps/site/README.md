@@ -26,6 +26,9 @@ https://tupa.one/docs explains Tupa to the people who use it. The [guides in thi
 - A page starts with its name, title, lead and description. In the title, `|` starts a new line and `*stars*` mark the main words. Mark at most two phrases in a lead.
 - `## Title {#id}` starts a part. Give the id of a part a second thought: people link to it. `>` is something to say to an assistant, and a code block gets a copy button.
 - Links: `docs:install#nas` leads to a page, `#nas` to a part of the same page, `page:privacy` and `home:start` to the rest of the website, and `repo:docs/README.md` to a file of this repository. `src/docs/docs.test.ts` checks them all.
+- `thing: nas` at the start of a page puts a model of the website beside the title.
+- Show it before you explain it. A picture is a paragraph by itself, with words for people who can't see it: `![The form for a new trip](shot:trip-new)` is a real screen, `![…](beside:trip-new)` is one at the side of the whole part, and `![…](draw:pair)` is a drawing from `src/docs/drawings.tsx`. A list whose every line starts with a `shot:` stands side by side, and with numbers it shows steps.
+- Never take a screen by hand. `scripts/shots.mjs` takes all of them with made-up data, in both languages, light and dark, and says at its top how to run it. Run its group again whenever such a screen changes, look at the result, and commit the files in `src/docs/shots` with the change.
 - `SOURCE_IS_OPEN` in `src/address.ts` is off while the repository is private: links to it are plain text, and pages that need it say so. Turn it on when the repository becomes public.
 - Write only what already works, and change the page in the same release as the feature.
 

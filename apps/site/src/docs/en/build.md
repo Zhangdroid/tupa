@@ -3,10 +3,13 @@ name: Make your own app
 short: Make an app
 title: Your app, | on *the same foundation*
 lead: Sign-in, sync, offline, settings and design *are done*. You bring *the idea*.
+thing: computer
 about: One command makes an app that already works
 ---
 
 ## Start with one command {#start}
+
+![The new app with its first list, before anything is changed](beside:new-app)
 
 In the folder of Tupa, after [installing it](docs:install#computer):
 

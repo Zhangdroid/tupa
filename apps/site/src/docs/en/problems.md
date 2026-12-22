@@ -3,6 +3,7 @@ name: When something doesn’t work
 short: Fix a problem
 title: Something | *doesn’t work?*
 lead: Start with *what you see*. Most things have *one cause*.
+thing: cloud
 about: The usual problems and what helps
 ---
 
@@ -26,6 +27,8 @@ Run `node scripts/setup.mjs --link` again. A new link can be made until the firs
 
 ## The phone can’t reach the server {#phone}
 
+![localhost on a phone is the phone itself. It needs a real address to find your server](draw:localhost)
+
 `localhost` always means the device itself, so your phone looks for a server on the phone. Give the server [an address outside](docs:install#outside), and scan a new code from that address.
 
 ## I can’t sign in {#sign-in}
@@ -47,6 +50,8 @@ The settings of each app say how it stands. While it says **Offline**, your chan
 - The connection may have ended by itself after the time you chose. Connect it again.
 
 ## A trip has no photo {#photo}
+
+![A trip without a photo. A drawing stands in its place](beside:trip-drawn)
 
 Photos need [a key from Unsplash](docs:install#extras) on the server. Without one, Trip shows a drawing.
 
