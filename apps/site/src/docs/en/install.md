@@ -7,13 +7,9 @@ about: On your computer, a NAS or Cloudflare
 
 ## Choose a place {#where}
 
-| Place                | Good for                                                          | Who can reach it                                       |
-| -------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ |
-| Your computer        | A first look, or a Mac mini that stays on                         | Only that computer, until you set up more              |
-| A NAS or home server | A home for good, on a box you own                                 | Only that box, until you set up more                   |
-| Cloudflare           | No machine to look after, and your phone reaches it from anywhere | Anyone can open the sign-in page, only you can sign in |
+![Tupa can live on your computer, on a NAS at home or on Cloudflare](draw:places)
 
-You can move later. To use Tupa on your phone or with the Claude and ChatGPT apps, the server needs an HTTPS address. Cloudflare gives you one. For the other two, see [reach it from outside](#outside).
+You can move later. All three run the same Tupa.
 
 ## Let your AI install it {#ai}
 
@@ -23,9 +19,25 @@ Give this to an AI that can use your computer, such as Claude Code or Codex:
 Set up Tupa for me. Follow https://tupa.one/setup.md
 ```
 
-It asks where Tupa should live, shows you a plan and waits for your yes. At the end you get a link to create your account.
+It goes about like this:
 
-Keep passwords and keys out of the chat, and create the first account yourself.
+![A talk in which the assistant asks where Tupa should live, shows a plan, waits for a yes and hands over a link](draw:talk)
+
+Keep passwords and keys out of the chat.
+
+## Create the first account {#account}
+
+![The first page of a new server asks for a name and an email address](beside:setup)
+
+Open the link and [create your account](docs:first-steps). Whoever opens it first owns the server, so send it to nobody. It works for ten minutes.
+
+You installed Tupa by hand? Then ask for the link in a second terminal, in the same folder:
+
+```sh
+node scripts/setup.mjs --link
+```
+
+Add `--nas` for Docker or `--worker` for Cloudflare. A NAS without a screen has [its own guide](repo:docs/operate/setup.md#nas-or-docker).
 
 ## On your computer {#computer}
 
@@ -38,7 +50,10 @@ cd tupa
 node scripts/start.mjs local --apply
 ```
 
-Leave the terminal open. Tupa runs at `http://localhost:8787` until you press Ctrl+C, and the last command starts it again. Your records and files are in the folder `.tupa-cloud`.
+Leave the terminal open and open `http://localhost:8787`.
+
+- **Stop it** with Ctrl+C. The last command starts it again.
+- **Your data** is in the folder `.tupa-cloud`.
 
 ## On a NAS or home server {#nas}
 
@@ -48,7 +63,9 @@ You need Docker with Compose. In the folder of Tupa, run:
 docker compose up -d --build --wait
 ```
 
-It starts again by itself after a restart. Your records and files are in the Docker volume `cloud-data`. `docker compose down` stops Tupa and keeps them. Never add `-v`, because that erases them.
+- **Stop it** with `docker compose down`. Never add `-v`, because that erases your data.
+- **After a restart** of the machine it starts by itself.
+- **Your data** is in the Docker volume `cloud-data`.
 
 ## On Cloudflare {#cloudflare}
 
@@ -67,24 +84,15 @@ The setting at the front lets you connect Claude or ChatGPT later. Nothing is co
 
 Afterwards, keep a private copy of `server/.wrangler/install-secrets.json`. Without it, nobody can sign in with a password after a move or a repair.
 
-## Create the first account {#account}
-
-In a second terminal, in the same folder, ask for a setup link:
-
-```sh
-node scripts/setup.mjs --link
-```
-
-Add `--nas` for Docker or `--worker` for Cloudflare. Open the link and [create your account](docs:first-steps). It works for ten minutes, and whoever opens it first owns the server, so send it to nobody.
-
-On a NAS without a screen, follow the [guide for a headless NAS](repo:docs/operate/setup.md#nas-or-docker).
-
 ## Reach it from outside {#outside}
 
-A server at home listens only to its own machine. Don’t open a port on your router. These two ways are safer:
+A server at home listens only to its own machine. To use it on your phone or with Claude and ChatGPT, it needs an HTTPS address.
+
+![A phone reaches a server at home through Tailscale. Claude and ChatGPT need a public address, such as one from Cloudflare](draw:outside)
 
 - **For your own devices**, [Tailscale](https://tailscale.com) gives the server a private HTTPS address. The [guide for a NAS](repo:docs/operate/cloud-nas.md) has the commands.
 - **For the Claude and ChatGPT apps**, the address must be public, because they connect from their own servers. Cloudflare is the simplest way.
+- **Don’t open a port** on your router.
 
 Put the new address into the file `.env` on your server, as `TUPA_ORIGIN=https://…`, and restart Tupa. On a computer, start it with `pnpm cloud:dev` from then on.
 

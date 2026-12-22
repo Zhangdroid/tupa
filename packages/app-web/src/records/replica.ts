@@ -57,6 +57,9 @@ function joinedStore(db: OfflineSQLite, { origin, accountId }: ReplicaOptions['a
 }
 
 /** Reads and writes the device's own copy, and syncs with the server whenever it can. */
+/** How soon it tries again while edits wait for a connection. */
+const soon = 10_000;
+
 export function replicaStore({
   db,
   client,
@@ -216,7 +219,10 @@ export function replicaStore({
       } while (again && !closed);
     })().finally(() => {
       running = undefined;
-      if (interval && !closed) timer = setTimeout(() => void sync(), interval);
+      if (!interval || closed) return;
+      // Browsers do not always say that the connection is back, and something waits to be sent.
+      const waits = snapshot.sync === 'offline' && snapshot.pending > 0;
+      timer = setTimeout(() => void sync(), waits ? Math.min(interval, soon) : interval);
     });
     return running;
   };

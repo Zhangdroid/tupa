@@ -9,7 +9,12 @@
   ///
   /// The app needs `NSMicrophoneUsageDescription` and `NSSpeechRecognitionUsageDescription`.
   @MainActor @Observable public final class Dictation {
-    public enum Phase { case idle, listening, failed, refused }
+    public enum Phase {
+      case idle
+      /// The system asks whether the app may listen.
+      case asking
+      case listening, failed, refused
+    }
     public private(set) var phase = Phase.idle
     /// Everything heard since it started.
     public private(set) var text = ""
@@ -30,7 +35,7 @@
 
     public func start() async {
       guard able, let recognizer, request == nil else { return }
-      (text, phase) = ("", .listening)
+      (text, phase) = ("", Self.decided ? .listening : .asking)
       task?.cancel()
       round += 1
       let now = round
@@ -39,7 +44,8 @@
         return
       }
       // Someone may have stopped it or left while the system asked.
-      guard now == round, phase == .listening else { return }
+      guard now == round, isOn else { return }
+      phase = .listening
       let request = SFSpeechAudioBufferRecognitionRequest()
       request.requiresOnDeviceRecognition = true
       request.shouldReportPartialResults = true
@@ -66,7 +72,7 @@
 
     /// Keeps what was heard. The last words may still change for a moment.
     public func stop() {
-      guard phase == .listening else { return }
+      guard isOn else { return }
       request?.endAudio()
       if request == nil { round += 1 }
       end(.idle, waits: true)
@@ -93,6 +99,15 @@
       self.phase = phase
     }
 
+    private var isOn: Bool { phase == .asking || phase == .listening }
+    /// Whether the system has nothing left to ask. Without a microphone it asks no further.
+    private static var decided: Bool {
+      switch AVAudioApplication.shared.recordPermission {
+      case .denied: true
+      case .granted: SFSpeechRecognizer.authorizationStatus() != .notDetermined
+      default: false
+      }
+    }
     private nonisolated static func allowed() async -> Bool {
       guard await AVAudioApplication.requestRecordPermission() else { return false }
       return await withCheckedContinuation { done in

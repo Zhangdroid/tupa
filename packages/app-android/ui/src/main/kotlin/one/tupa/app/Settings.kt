@@ -56,10 +56,6 @@ fun SettingsSheet(onClosed: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
               Text(user.name, style = tupaText(22, 700))
               Text(user.email, style = tupaText(15, color = Tupa.colors.muted))
-              open.store?.let {
-                val content by it.content.collectAsStateWithLifecycle()
-                ServerNote(content.sync.isWell, Modifier.padding(top = 4.dp))
-              }
             }
           }
         }

@@ -2,14 +2,15 @@
 name: Invite people
 title: One *link* | brings *them in*
 lead: Share *one trip* and nothing else. You can *end it* at any time.
+thing: letter
 about: Share a trip, and see who is on your server
 ---
 
 ## Send an invitation {#send}
 
-1. Open the people of a trip and choose **Invite with a link**.
-2. Choose whether they can edit or only look.
-3. Send the link, or show it as a QR code.
+1. ![The people of a trip. Invite with a link is marked](shot:trip-people) **Open the people** of a trip and choose **Invite with a link**.
+2. ![The invitation with its link, a QR code and what the guest may do](shot:trip-invite) **Choose** whether they can edit or only look. Then send the link or show the code.
+3. ![The page a friend sees, with the name of the trip and a form for an account](shot:join) **Your friend** opens it and makes an account, which takes a minute.
 
 The link works for 7 days and for up to 30 people. Whoever has it can use it, so send it only to the people it is meant for. You can turn it off at any time, and whoever joined stays.
 
@@ -17,11 +18,13 @@ Your friends must be able to reach your server, so it needs [an address outside 
 
 ## What they need {#join}
 
-They open the link and make an account on your server, which takes a minute. They don’t need a server of their own. Someone who has an account there just joins.
+Only an account on your server, no server of their own. Someone who has one there just joins.
 
 Only links from the owner of the server can create accounts. A link from someone else works for people who already have one.
 
 ## What they can see {#see}
+
+![One link brings your friends into this trip only](draw:invite)
 
 |                                   | You | Can edit | Can look |
 | --------------------------------- | --- | -------- | -------- |

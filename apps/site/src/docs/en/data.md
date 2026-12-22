@@ -2,12 +2,15 @@
 name: Your data
 title: *Everything* | you keep
 lead: One page shows all of it and *who can open it*, and lets you *take it with you*.
+thing: cabinet
 about: See everything, add photos and files, take a copy
 ---
 
 ## See everything {#see}
 
-Open **Your data** on the start page of your server. Trips, photos, files, notes and everything else are sorted by kind, and you can search them. Open one to see:
+![Your data, with two photos, a ticket and the trips, sorted by kind](shot:data)
+
+Open **Your data** on the start page of your server. Everything is sorted by kind, and you can search it. Open one thing to see:
 
 - what is in it, and the original record behind it
 - everyone who can open it, what they may do and until when
@@ -36,6 +39,8 @@ Your server has the full copy, and every app keeps one on its device so that it 
 Some apps ask outside services, for example for the weather. The [privacy policy](page:privacy) lists each one and what it gets.
 
 ## Take a copy {#copy}
+
+![One person saves everything as a ZIP file. The server is backed up to another disk](draw:copies)
 
 In the settings, open **Your data** and choose **Save**. You get one ZIP file with every record in a readable format, and every original file. It is not encrypted, so keep it somewhere safe.
 
