@@ -148,6 +148,26 @@ class Recovery(unittest.TestCase):
             owner.delete("me/memory-rules/" + rule["id"])
             self.assertEqual(owner.post("me/personal-memories/query", query), {"items": []})
 
+    def test_generated_app_types(self):
+        kit = self.root / "herbs"
+        shared = kit / "shared"
+        shared.mkdir(parents=True)
+        (kit / "package.json").write_text(json.dumps({"tupa": {"path": "herbs"}}))
+        entry, directory = "app.herbs.item", "app.herbs.list"
+        command = ["node", ROOT / "scripts/tupa.mjs", "app", "test-types", kit]
+        def check(types, status):
+            (shared / "types.json").write_text(json.dumps(types))
+            result = subprocess.run(command, cwd=self.root, env=self.env, capture_output=True,
+                                    text=True, timeout=45)
+            self.assertEqual(result.returncode, status, result.stderr)
+            if not status:
+                self.assertEqual(json.loads(result.stdout)["types"], len(types))
+        check({"app.other.item": {}}, 1)
+        check({entry: {"memory": "nested.secret"}}, 1)
+        check({directory: {}, entry: {"title": "title", "memory": "reflection", "shares": ["title"],
+               "fields": {"title": {"type": "text", "required": True}, "pots": {"type": "integer"}},
+               "creates": {"directory": directory, "label": "Herbs", "fields": ["title", "pots"]}}}, 0)
+
     def test_portable_app_starter(self):
         kit = self.root / "library"
         cli = ["node", ROOT / "scripts/tupa.mjs", "app"]

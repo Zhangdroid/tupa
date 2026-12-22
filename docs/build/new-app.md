@@ -12,6 +12,11 @@ pnpm --filter @tupa/reading dev
 
 This writes `apps/reading`, a small app for the web and for iPhone that works at once: first pages, sign-in, records that work offline and sync, one list, one form, settings, samples, English and Chinese, and tests. The web app shows up on the home page and in the public demo by itself. For the iPhone app, open `ios/Reading.xcodeproj` in Xcode and choose your team under Signing. The [template](../../scripts/new-app/template) is itself such an app, under the name Sample, and `pnpm verify` checks and builds it.
 
+After defining your records, [check the backend integration](app-kit.md#check-a-generated-app-against-a-disposable-server)
+with `pnpm build` and `node scripts/tupa.mjs app test-types apps/reading`.
+The same [type declarations](app-data.md) can enable field validation,
+owner-approved memory and assistant drafts without registering server code.
+
 ## What you get
 
 | Need                                                                              | Web                                                                                     | iPhone                                                                                               |

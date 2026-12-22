@@ -98,6 +98,21 @@ For a generated single-list app, use its real directory record type.
 }
 ```
 
+When TypeScript imports JSON, it infers a general string for a field's type.
+Parse the shared declaration at the boundary so that Web receives the
+validated literal types used by the SDK.
+
+```ts
+import { appDeclaration } from '@tupa/schemas/apps';
+import declared from '../../shared/types.json';
+
+export const types = appDeclaration.parse({
+  version: 2,
+  appId: 'app.herbs',
+  types: declared,
+}).types;
+```
+
 The signed-in assistant discovers templates on demand, even before a first
 record exists. It can propose a single entry with up to eight declared fields.
 Include a required text title and all required keys. UUID references, nested
