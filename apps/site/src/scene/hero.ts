@@ -1,7 +1,7 @@
+import { type Scene, type SceneTarget, wake } from '@tupa/controls';
 import {
   BACK,
   BRICK,
-  BRICK_ROWS,
   MEMORIES,
   POINTS,
   SPRING,
@@ -9,19 +9,22 @@ import {
   RING,
   WALL,
   archData,
+  archMesh,
   wallBricks,
   type ArchData,
 } from './arch';
 import ArchWorker from './arch.worker?worker&inline';
 import { drawAtlas } from './atlas';
 import type { Lang } from '../content';
-import { bind, createProgram, dataTexture } from './gl';
+import { bind, createProgram, dataTexture, type Program } from './gl';
+import { Lens } from './lens';
 import { calm, clamp, eased, lerp, seeded, step } from './math';
 import * as S from './shaders';
 
 const ROWS = 6;
 const SWARM = 288;
-const DOOR = { x: 0, y: -0.7 };
+const DOOR = { x: 0, y: -0.72 };
+const WORD = { w: 1800, h: 440 };
 
 type Spring = { x: number; v: number; to: number };
 type State = { reveal: Spring; open: Spring; at: [number, number, number, number]; roll: number };
@@ -38,13 +41,22 @@ const spring = (s: Spring, dt: number, w: number) => {
   }
 };
 
-export class Hero {
-  private readonly gl: WebGL2RenderingContext;
+export class Hero implements Scene {
+  private gl: WebGL2RenderingContext | undefined;
+  private lens: Lens | undefined;
   private readonly bricks = wallBricks();
   private readonly states: State[];
   private readonly data: Float32Array;
-  private readonly programs;
-  private readonly textures: Record<string, WebGLTexture> = {};
+  private programs: Record<string, Program> = {};
+  private textures: Record<string, WebGLTexture> = {};
+  private vao: Record<string, WebGLVertexArrayObject> = {};
+  private indices = 0;
+  /** Uploads wait here until the stage hands over its context. */
+  private jobs: ((gl: WebGL2RenderingContext) => void)[] = [];
+  private arch: ArchData | undefined;
+  private cards: { index: number; memory: number; bricks: number[] }[] = [];
+  private word: { x: number; y: number; w: number; h: number } | null = null;
+  private readonly spelled: Spring = { x: 0, v: 0, to: 0 };
   private readonly before = new Float32Array(SWARM * SWARM * 4);
   private readonly after = new Float32Array(SWARM * SWARM * 4);
   private readonly rest = new Float32Array(SWARM * SWARM * 4);
@@ -60,35 +72,32 @@ export class Hero {
   private scroll = 0;
   private stride = 1;
   private slow = 0;
-  private maxDpr = 2;
   private last = 0;
   private time = 0;
-  private frame = 0;
-  private visible = true;
   private ready = false;
   private busy = false;
   private closed = false;
+  private frozen = false;
   private readonly still = calm();
-  private readonly watcher: IntersectionObserver;
-  private view = { w: 1, h: 1, fx: 1, fy: 1, sx: 0, sy: 0, dist: 4.3, pitch: 0, yaw: 0, lift: 0 };
+  private view = {
+    w: 1,
+    h: 1,
+    fx: 1,
+    fy: 1,
+    sx: 0,
+    sy: 0,
+    dist: 4.3,
+    pitch: 0,
+    yaw: 0,
+    lift: 0,
+    low: 0,
+  };
 
   constructor(
-    private readonly canvas: HTMLCanvasElement,
+    private readonly element: HTMLElement,
     private lang: Lang,
     private readonly events: HeroEvents,
   ) {
-    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
-    if (!gl) throw new Error('WebGL2 is not available');
-    this.gl = gl;
-    gl.bindVertexArray(gl.createVertexArray());
-    this.programs = {
-      sky: createProgram(gl, S.SKY_V, S.SKY_F),
-      brick: createProgram(gl, S.BRICK_V, S.BRICK_F),
-      floor: createProgram(gl, S.FLOOR_V, S.FLOOR_F),
-      point: createProgram(gl, S.POINT_V, S.POINT_F),
-      swarm: createProgram(gl, S.SWARM_V, S.POINT_F),
-      glow: createProgram(gl, S.GLOW_V, S.GLOW_F),
-    };
     this.states = this.bricks.map(() => ({
       reveal: { x: 0, v: 0, to: 0 },
       open: { x: 0, v: 0, to: 0 },
@@ -99,29 +108,17 @@ export class Hero {
     this.measure();
     this.scatter();
     this.restSwarm();
-    this.watcher = new IntersectionObserver(([entry]) => {
-      this.visible = entry?.isIntersecting ?? true;
-      this.wake();
-    });
-    this.watcher.observe(canvas);
-    document.addEventListener('visibilitychange', this.wake);
-    addEventListener('resize', this.wake);
     void this.load();
   }
 
   private async load() {
     /* The drawings use the page font, so wait for it, but never for long. */
     const late = new Promise((done) => setTimeout(done, 2500));
-    await Promise.race([
-      Promise.all([
-        document.fonts.load('700 40px "WenYuan Rounded SC"', 'Boarding pass 登机牌'),
-        document.fonts.load('500 40px "WenYuan Rounded SC"', 'Boarding pass 登机牌'),
-      ]).catch(() => undefined),
-      late,
-    ]);
-    this.paint();
-    const { gl } = this;
-    const arch = await new Promise<ArchData>((done) => {
+    const fonts = [500, 600, 700].map((weight) =>
+      document.fonts.load(`${weight} 40px "WenYuan Rounded SC"`, 'Boarding pass 登机牌'),
+    );
+    await Promise.race([Promise.all(fonts).catch(() => undefined), late]);
+    this.arch = await new Promise<ArchData>((done) => {
       const here = () => done(archData());
       try {
         const worker = new ArchWorker();
@@ -135,34 +132,81 @@ export class Hero {
       }
     });
     if (this.closed) return;
+    this.jobs.push(this.fill);
+    this.ready = true;
+    if (this.still) this.finish();
+    wake();
+  }
+
+  /** Called by the stage, again after it had to start over. */
+  start(gl: WebGL2RenderingContext) {
+    this.gl = gl;
+    this.textures = {};
+    this.lens = new Lens(gl);
+    this.programs = {
+      sky: createProgram(gl, S.SCREEN_V, S.SKY_F),
+      brick: createProgram(gl, S.BRICK_V, S.BRICK_F),
+      arch: createProgram(gl, S.ARCH_V, S.ARCH_F, ['pos', 'nor', 'more']),
+      end: createProgram(gl, S.END_V, S.END_F),
+      floor: createProgram(gl, S.FLOOR_V, S.FLOOR_F),
+      card: createProgram(gl, S.CARD_V, S.CARD_F),
+      point: createProgram(gl, S.POINT_V, S.POINT_F),
+      swarm: createProgram(gl, S.SWARM_V, S.POINT_F),
+      word: createProgram(gl, S.WORD_V, S.WORD_F),
+    };
+    const { vertices, index } = archMesh();
+    this.indices = index.length;
+    this.vao = { none: gl.createVertexArray(), arch: gl.createVertexArray() };
+    gl.bindVertexArray(this.vao.arch!);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
+    for (const [place, size, offset] of [
+      [0, 3, 0],
+      [1, 3, 12],
+      [2, 4, 24],
+    ] as const) {
+      gl.enableVertexAttribArray(place);
+      gl.vertexAttribPointer(place, size, gl.FLOAT, false, 40, offset);
+    }
+    gl.bindVertexArray(null);
+    if (this.arch && !this.jobs.length) this.jobs.push(this.fill);
+  }
+
+  private readonly fill = (gl: WebGL2RenderingContext) => {
     const { cols, rows } = POINTS;
+    const arch = this.arch!;
+    this.paint(gl);
     this.textures.home = dataTexture(gl, cols, rows, arch.home);
     this.textures.look = dataTexture(gl, cols, rows, arch.look, true);
     this.textures.source = dataTexture(gl, cols, rows, arch.from);
     this.textures.bricks = dataTexture(gl, this.bricks.length, ROWS, this.data);
     this.textures.before = dataTexture(gl, SWARM, SWARM, this.before);
     this.textures.after = dataTexture(gl, SWARM, SWARM, this.after);
-    this.ready = true;
-    if (this.still) this.finish();
-    this.wake();
-  }
-
-  private paint() {
-    const { gl } = this;
+  };
+  private readonly paint = (gl: WebGL2RenderingContext) => {
     this.textures.atlas ??= gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.textures.atlas);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, drawAtlas(this.lang));
+    const picture = drawAtlas(this.lang);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, picture);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4);
-  }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 5);
+    const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  };
 
   dispose() {
     this.closed = true;
-    cancelAnimationFrame(this.frame);
-    this.watcher.disconnect();
-    document.removeEventListener('visibilitychange', this.wake);
-    removeEventListener('resize', this.wake);
+    const { gl } = this;
+    if (!gl) return;
+    for (const texture of Object.values(this.textures)) gl.deleteTexture(texture);
+    for (const vao of Object.values(this.vao)) gl.deleteVertexArray(vao);
+    this.lens?.dispose();
   }
 
   /* ---------- what the page can ask for ---------- */
@@ -171,21 +215,21 @@ export class Hero {
   setLang(lang: Lang) {
     if (lang === this.lang) return;
     this.lang = lang;
-    if (this.textures.atlas) this.paint();
-    this.wake();
+    if (this.textures.atlas) this.jobs.push(this.paint);
+    wake();
   }
   setScroll(progress: number) {
     this.scroll = progress;
     if (progress > 0.04 && this.build < 1) this.hold = 9;
-    this.wake();
+    wake();
   }
   movePointer(x: number, y: number, inside = true) {
-    const box = this.canvas.getBoundingClientRect();
+    const box = this.element.getBoundingClientRect();
     this.pointer.x = ((x - box.left) / box.width) * 2 - 1;
     this.pointer.y = 1 - ((y - box.top) / box.height) * 2;
     this.pointer.inside = inside;
     this.pointer.seen ||= inside;
-    this.wake();
+    wake();
   }
   /** Opens the brick under the pointer. Returns its memory, or null if there is none. */
   tap() {
@@ -195,7 +239,7 @@ export class Hero {
       (b) => Math.abs(b.x - x) < BRICK.w / 2 && Math.abs(b.y - y) < BRICK.h / 2,
     );
     const near = Math.hypot(x, Math.max(0, y - SPRING)) - RADIUS;
-    if (index < 0 || near < RING || this.keep(x, y) < 0.3) return null;
+    if (index < 0 || near < RING - 0.02 || this.keep(x, y) < 0.3) return null;
     const memory = this.bricks[index]!.memory;
     return { index, memory };
   }
@@ -205,6 +249,8 @@ export class Hero {
     this.reset();
     const k = this.room();
     const tall = this.view.h > this.view.w;
+    /* On a small window the cards keep clear of the words. */
+    const narrow = this.view.w / this.view.h < 1.45;
     const places: Place[] = tall
       ? [
           [0, 0.66, 1.72, -0.02],
@@ -212,10 +258,10 @@ export class Hero {
           [0.6, -0.52, 0.98, -0.04],
         ]
       : [
-          [-0.1, 0.22, 1.02, -0.02],
+          [narrow ? 0.06 : -0.1, 0.22, narrow ? 0.94 : 1.02, -0.02],
           [0.84, 0.56, 0.62, 0.05],
           [0.8, -0.34, 0.64, -0.04],
-          [-0.52, -0.52, 0.62, 0.04],
+          [narrow ? -0.2 : -0.52, narrow ? -0.54 : -0.52, 0.62, 0.04],
         ];
     const used = new Set<number>();
     const centers = memories.slice(0, places.length).map((memory, i) => {
@@ -235,13 +281,13 @@ export class Hero {
       const [x, y] = centers[1 + (i % (centers.length - 1))]!;
       const t = rnd();
       const bend = 4 * t * (1 - t) * 0.12 * k;
-      const wide = (rnd() + rnd() + rnd() - 1.5) * 0.007 * k;
+      const wide = (rnd() + rnd() + rnd() - 1.5) * 0.003 * k;
       const away = i % 29 === 0 ? (rnd() - 0.5) * 0.16 : 0;
       return [
         lerp(mx, x, t) + wide + away,
-        lerp(my, y, t) + bend + (rnd() - 0.5) * 0.005 + away,
+        lerp(my, y, t) + bend + (rnd() - 0.5) * 0.0025 + away,
         1.02 + away,
-        i % 11 === 0 ? 0.8 : 0.5,
+        0.505,
       ];
     });
   }
@@ -251,31 +297,45 @@ export class Hero {
     this.reset();
     const k = this.room();
     const tall = this.view.h > this.view.w;
-    const width = 900;
-    const height = 220;
+    const { w: width, h: height } = WORD;
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const c = canvas.getContext('2d', { willReadFrequently: true })!;
-    let size = 190;
+    let size = 370;
     const font = () =>
       `700 ${size}px "WenYuan Rounded SC", "PingFang SC", "Noto Sans SC", sans-serif`;
     c.font = font();
-    size *= Math.min(1, (width - 20) / c.measureText(text).width);
+    size *= Math.min(1, (width - 60) / c.measureText(text).width);
     c.font = font();
     c.textAlign = 'center';
     c.textBaseline = 'middle';
+    c.fillStyle = '#fff';
     c.fillText(text, width / 2, height / 2);
     const image = c.getImageData(0, 0, width, height).data;
     const ink: number[] = [];
-    for (let i = 0; i < width * height; i++) if (image[i * 4 + 3]! > 120) ink.push(i);
+    for (let i = 0; i < width * height; i++) if (image[i * 4 + 3]! > 150) ink.push(i);
+    this.jobs.push((gl) => {
+      this.textures.word ??= gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.textures.word);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    });
     const scale = ((tall ? 2.2 : 1.72) * k) / width;
+    const high = (tall ? 0.95 : 0.42) * k;
+    this.word = { x: 0, y: high, w: width * scale, h: height * scale };
+    this.spelled.x = this.spelled.v = 0;
+    this.spelled.to = 1;
     this.swarm((i) => {
       if (i % 12 === 0 || !ink.length) return null;
       const at = ink[Math.floor(Math.random() * ink.length)]!;
       const x = ((at % width) + Math.random() - width / 2) * scale;
       const y = (height / 2 - Math.floor(at / width) - Math.random()) * scale;
-      return [x, y + (tall ? 0.95 : 0.42) * k, 1.12 + (Math.random() - 0.5) * 0.02, 0.52];
+      return [x, y + high, 1.12 + (Math.random() - 0.5) * 0.012, 0.52];
     });
     this.lift(
       this.nearest(memory, 0, 0.6, new Set()),
@@ -293,20 +353,21 @@ export class Hero {
     this.reset();
     this.busy = false;
     this.swarm(() => null);
-    this.wake();
+    wake();
   }
   finish() {
     if (this.build >= 1) return;
     this.build = 1;
     this.lamp.to = 1;
     this.setPhase(1);
-    this.wake();
+    wake();
   }
 
   /* ---------- the parts ---------- */
 
   private reset() {
     for (const s of this.states) s.open.to = 0;
+    this.spelled.to = 0;
     this.dim.to = 0;
     this.lamp.to = 1;
   }
@@ -353,7 +414,7 @@ export class Hero {
       const z = lerp(BACK + 0.1, 1.2, rnd());
       this.rest.set(
         air
-          ? [(rnd() - 0.5) * 4.4, lerp(-1, 1.5, rnd()), lerp(0.4, 1.8, rnd()), 0.35 + 0.4 * rnd()]
+          ? [(rnd() - 0.5) * 4.4, lerp(-1, 1.5, rnd()), lerp(0.4, 1.8, rnd()), 0.35]
           : [(rnd() - 0.5) * 0.5, lerp(-0.98, -0.3, rnd() * rnd()), z, i % 9 === 0 ? 0.3 : 0],
         i * 4,
       );
@@ -363,7 +424,7 @@ export class Hero {
   }
   /** Sends the dust somewhere new, starting from wherever it is now. */
   private swarm(target: (i: number) => [number, number, number, number] | null) {
-    const { before, after, rest, gl } = this;
+    const { before, after, rest } = this;
     for (let i = 0; i < SWARM * SWARM; i++) {
       const lag = (((i * 0.61803) % 1) * 91.7) % 1;
       const t = eased(this.go * 1.55 - 0.55 * lag);
@@ -373,15 +434,18 @@ export class Hero {
       for (let k = 0; k < 4; k++) after[n + k] = next ? next[k]! : rest[n + k]!;
     }
     this.go = 0;
-    for (const [name, data] of [
-      ['before', before],
-      ['after', after],
-    ] as const) {
-      if (!this.textures[name]) continue;
-      gl.bindTexture(gl.TEXTURE_2D, this.textures[name]);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SWARM, SWARM, gl.RGBA, gl.FLOAT, data);
-    }
-    this.wake();
+    this.jobs.push((gl) => {
+      for (const [name, data] of [
+        ['before', before],
+        ['after', after],
+      ] as const) {
+        if (!this.textures[name]) continue;
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.textures[name]);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SWARM, SWARM, gl.RGBA, gl.FLOAT, data);
+      }
+    });
+    wake();
   }
   /**
    * Shows each memory once, large enough to read, and a few photos far behind.
@@ -417,39 +481,59 @@ export class Hero {
     };
     for (const memory of near) place(memory, true);
     for (const memory of far) place(memory, false);
-    const waiting = new Set(placed);
-    this.bricks.forEach((b, i) => {
-      const shown = [...waiting].find((card) => card.memory === b.memory);
-      if (shown) waiting.delete(shown);
-      const card = shown ?? placed.find((c) => c.memory === b.memory) ?? placed[i % placed.length]!;
-      const turn = placed.indexOf(card) + 1;
-      const lean = (k: number) => ((turn * k) % 1) - 0.5;
-      at(i, 0, [b.x, b.y, BRICK.w, BRICK.h]);
-      /* A negative size marks a brick whose card is already on the screen. */
-      at(i, 1, [...card.pose.slice(0, 3), shown ? card.pose[3]! : -card.pose[3]!]);
-      at(i, 2, [lean(0.618) * 0.5, lean(0.377) * 0.24, lean(0.731) * 0.34, b.order]);
-      at(i, 3, [b.memory % MEMORIES, b.tone, 0, turn]);
+    /* Each card is cut into as many strips as there are bricks made from it, first brick first. */
+    this.cards = placed.map(({ memory }) => ({ index: -1, memory, bricks: [] }));
+    const byOrder = this.bricks.map((_, i) => i);
+    byOrder.sort((a, b) => this.bricks[a]!.order - this.bricks[b]!.order);
+    for (const i of byOrder) {
+      const { memory } = this.bricks[i]!;
+      const least = this.cards
+        .filter((card) => card.memory === memory)
+        .sort((a, b) => a.bricks.length - b.bricks.length)[0];
+      (least ?? this.cards[i % this.cards.length]!).bricks.push(i);
+    }
+    this.cards.forEach((card, turn) => {
+      const { pose } = placed[turn]!;
+      const lean = (k: number) => (((turn + 1) * k) % 1) - 0.5;
+      card.index = card.bricks[0] ?? -1;
+      card.bricks.forEach((i, k) => {
+        const b = this.bricks[i]!;
+        at(i, 0, [b.x, b.y, BRICK.w, BRICK.h]);
+        at(i, 1, pose);
+        at(i, 2, [lean(0.618) * 0.5, lean(0.377) * 0.24, lean(0.731) * 0.3, b.order]);
+        at(i, 3, [b.memory % MEMORIES, b.tone, 0, turn]);
+        at(i, 5, [0, 0, k / card.bricks.length, 1 / card.bricks.length]);
+      });
+      /* A card shows its own picture, even when a brick of another one takes grains from it. */
     });
+    this.cards = this.cards.filter((card) => card.index >= 0);
+    this.cards.sort(
+      (a, b) => this.data[(n + a.index) * 4 + 2]! - this.data[(n + b.index) * 4 + 2]!,
+    );
   }
   private measure() {
-    const { canvas, view } = this;
-    const w = canvas.clientWidth || 1;
-    const h = canvas.clientHeight || 1;
+    const { element, view } = this;
+    const w = element.clientWidth || 1;
+    const h = element.clientHeight || 1;
     const aspect = w / h;
     const tall = step(1.25, 0.8, aspect);
-    const half = lerp(1.5, clamp(0.88 / aspect, 1.5, 2.1), tall);
-    const dive = this.still ? 0 : step(0.05, 0.86, this.scroll);
+    const half = lerp(1.5, clamp(1.02 / aspect, 1.5, 2.3), tall);
+    const dive = this.still ? 0 : step(0.03, 0.74, this.scroll);
     const intro = this.still ? 0 : 1 - eased(this.build);
     view.w = w;
+    /* On a phone the words make room for an answer, so the picture comes down a little. */
+    const showing = step(0, 0.55, this.dim.x);
+    view.low = tall * (1 - step(0.02, 0.3, this.scroll)) * (1 - 0.5 * showing);
     view.h = h;
     view.fy = (4.3 - WALL) / half;
     view.fx = view.fy / aspect;
     view.sx = lerp(clamp((aspect - 0.9) * 0.55, 0.2, 0.36), 0, tall) * (1 - dive);
-    view.sy = lerp(-0.03, 0.3, tall) * (1 - dive);
-    view.dist = 4.3 + intro * 0.7 - dive * 5.62;
+    view.sy =
+      lerp(-0.03, 0.44 - (0.3 + 0.14 * step(0.5, 0.75, aspect)) * showing, tall) * (1 - dive);
+    view.dist = 4.3 + intro * 0.7 - dive * 5.86;
     view.yaw = this.look.x * 0.09 * (1 - dive) - intro * 0.16;
     view.pitch = (0.02 - this.look.y * 0.035) * (1 - dive);
-    view.lift = lerp(-0.04, DOOR.y - 0.06, dive);
+    view.lift = lerp(-0.04, DOOR.y - 0.04, dive);
   }
   /** The place on the wall behind a point of the screen. */
   private onWall(nx: number, ny: number) {
@@ -468,31 +552,34 @@ export class Hero {
 
   /* ---------- the loop ---------- */
 
-  readonly wake = () => {
-    if (this.frame || this.closed || !this.ready || !this.visible || document.hidden) return;
-    this.frame = requestAnimationFrame(this.tick);
-  };
-  private readonly tick = (now: number) => {
-    this.frame = 0;
+  /** Whether the stage has to keep drawing. */
+  readonly isLive = () =>
+    this.ready && !this.closed && !this.frozen && !(this.still && this.settled());
+
+  draw(gl: WebGL2RenderingContext, target: SceneTarget) {
+    const now = performance.now();
     const gap = now - this.last;
     this.last = now;
-    /* On a slow device, first lower the resolution, then draw fewer and larger points. */
-    if (gap < 400 && this.build > 0) {
-      this.slow = gap > 26 ? this.slow + 1 : Math.max(0, this.slow - 2);
-      if (this.slow > 22) {
-        if (this.maxDpr > 1.25) this.maxDpr = 1.25;
-        else if (this.stride < 4) this.stride *= 2;
+    if (this.ready) for (const job of this.jobs.splice(0)) job(gl);
+    /* The stage lowers the resolution on a slow device. After that, draw fewer grains. */
+    if (gap < 400 && this.build > 0 && this.build < 1) {
+      this.slow = gap > 28 ? this.slow + 1 : Math.max(0, this.slow - 2);
+      if (this.slow > 40 && this.stride < 4) {
+        this.stride *= 2;
         this.slow = 0;
       }
     }
-    this.advance(Math.min(0.034, gap / 1000 || 0.016));
-    this.draw();
-    if (this.scroll < 0.999 && !(this.still && this.settled())) this.wake();
-  };
+    if (!this.frozen) this.advance(clamp(gap / 1000, 0.001, 0.034));
+    this.render(gl, target);
+  }
   private settled() {
     const quiet = (s: Spring) => Math.abs(s.to - s.x) < 0.002;
     return (
-      this.go >= 1 && quiet(this.dim) && quiet(this.lamp) && this.states.every((s) => quiet(s.open))
+      this.go >= 1 &&
+      quiet(this.dim) &&
+      quiet(this.lamp) &&
+      quiet(this.spelled) &&
+      this.states.every((s) => quiet(s.open))
     );
   }
   private advance(dt: number) {
@@ -509,6 +596,7 @@ export class Hero {
     this.go = Math.min(1, this.go + (this.still ? 1 : dt / 1.9));
     spring(this.lamp, dt, 2.4);
     spring(this.dim, dt, 5);
+    if (this.go > 0.62 || this.spelled.to === 0) spring(this.spelled, dt, this.spelled.to ? 4 : 9);
     this.measure();
     /* Until someone takes the lantern, it wanders over the wall by itself. */
     const built = step(0.9, 1, this.build);
@@ -535,115 +623,152 @@ export class Hero {
       const row3 = (3 * n + i) * 4;
       this.data[row3 + 2] = r;
       this.data.set(s.at, (4 * n + i) * 4);
-      this.data.set([clamp(s.open.x), s.roll, 0, 0], (5 * n + i) * 4);
+      this.data.set([clamp(s.open.x), s.roll], (5 * n + i) * 4);
     });
   }
-  private draw() {
-    const { gl, canvas, view, programs, textures } = this;
-    const dpr = Math.min(devicePixelRatio || 1, this.maxDpr);
-    const w = Math.round(view.w * dpr);
-    const h = Math.round(view.h * dpr);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
+  /** How much of a card has already turned into bricks. */
+  private taken(bricks: number[]) {
+    const sum = bricks.reduce(
+      (all, i) => all + clamp((this.build - this.bricks[i]!.order * 0.6) / 0.23),
+      0,
+    );
+    return sum / Math.max(1, bricks.length);
+  }
+  private render(gl: WebGL2RenderingContext, target: SceneTarget) {
+    const { view, programs, textures, vao } = this;
+    const [, , w, h] = target.viewport;
+    const lens = this.lens!;
+    lens.open(w, h);
     const n = this.bricks.length;
-    gl.bindTexture(gl.TEXTURE_2D, textures.bricks!);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, ROWS, gl.RGBA, gl.FLOAT, this.data);
-    gl.viewport(0, 0, w, h);
-    gl.disable(gl.BLEND);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthFunc(gl.LEQUAL);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const lamp = clamp(this.lamp.x, 0, 1.2);
     const [left, right] = this.edges();
     const appear = this.still ? 1 : step(0, 1.5, this.hold);
-    const common = (p: (typeof programs)[keyof typeof programs]) => {
+    const dim = clamp(this.dim.x);
+    const far = view.dist - BACK;
+    const door = [
+      view.sx + (DOOR.x * view.fx) / far,
+      view.sy + ((DOOR.y - view.lift) * view.fy) / far,
+    ] as const;
+    const dive = this.still ? 0 : step(0.56, 0.68, this.scroll);
+    const spelled = clamp(this.spelled.x);
+    const on = (name: string) => {
+      const p = programs[name]!;
       p.use();
       gl.uniform4f(p.at('cam'), view.yaw, view.pitch, view.dist, view.lift);
       gl.uniform4f(p.at('lens'), view.fx, view.fy, view.sx, view.sy);
+      gl.uniform4f(p.at('lens2'), door[0], door[1], view.w / view.h, dive);
+      gl.uniform3f(p.at('eye'), Math.sin(-view.yaw) * view.dist, view.lift, view.dist);
+      gl.uniform2f(p.at('screen'), w, h);
+      gl.uniform2f(p.at('edge'), left, right);
+      gl.uniform2f(p.at('brick'), BRICK.w, BRICK.h);
+      gl.uniform3f(p.at('light'), this.light.x, this.light.y, this.light.power);
       gl.uniform1f(p.at('time'), this.time);
       gl.uniform1f(p.at('build'), this.build);
       gl.uniform1f(p.at('lamp'), lamp);
-      gl.uniform1f(p.at('dim'), clamp(this.dim.x));
-      gl.uniform1f(p.at('dpr'), dpr);
-      gl.uniform1f(p.at('unit'), (view.fy * view.h) / 2);
+      gl.uniform1f(p.at('dim'), dim);
       gl.uniform1f(p.at('appear'), appear);
-      gl.uniform3f(p.at('light'), this.light.x, this.light.y, this.light.power);
-      gl.uniform2f(p.at('brick'), BRICK.w, BRICK.h);
+      gl.uniform1f(p.at('spelled'), spelled);
+      gl.uniform1f(p.at('unit'), (view.fy * h) / 2);
+      return p;
     };
-    common(programs.sky);
-    const e = (view.dist - BACK) as number;
-    gl.uniform2f(
-      programs.sky.at('door'),
-      view.sx + (DOOR.x * view.fx) / e,
-      view.sy + ((DOOR.y - view.lift) * view.fy) / e,
-    );
-    gl.uniform1f(programs.sky.at('aspect'), view.w / view.h);
-    gl.uniform1f(programs.sky.at('dive'), this.still ? 0 : step(0.36, 0.5, this.scroll));
+    const solid = (yes: boolean) => gl.depthMask(yes);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.enable(gl.BLEND);
+    gl.blendEquation(gl.FUNC_ADD);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(vao.none!);
+    solid(false);
+    on('sky');
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-    const b = programs.brick;
-    common(b);
-    bind(gl, b, { bricks: textures.bricks!, atlas: textures.atlas! });
-    gl.uniform2f(b.at('edge'), left, right);
-    gl.uniform1f(b.at('px'), Math.max(1, Math.round(dpr * 0.6)));
-    for (const backing of [1, 0]) {
-      gl.uniform1f(b.at('backing'), backing);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
-    }
-
-    const ground = programs.floor;
-    common(ground);
-    gl.uniform2f(ground.at('edge'), left, right);
-    gl.uniform1f(ground.at('px'), Math.max(1, Math.round(dpr * 0.6)));
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-
-    const p = programs.point;
-    if (this.build > 0) {
-      common(p);
-      bind(gl, p, {
-        bricks: textures.bricks!,
-        atlas: textures.atlas!,
-        home: textures.home!,
-        look: textures.look!,
-        source: textures.source!,
-      });
-      gl.uniform1i(p.at('cols'), POINTS.cols);
-      const all = POINTS.cols * POINTS.rows;
-      const skip = this.build >= 1 ? BRICK_ROWS * POINTS.cols : 0;
-      for (const base of [1, 0]) {
-        const stride = base ? 3 * this.stride : this.stride;
-        const from = Math.ceil((base ? BRICK_ROWS * POINTS.cols : skip) / stride);
-        gl.uniform1f(p.at('base'), base);
-        gl.uniform1i(p.at('stride'), stride);
-        gl.drawArrays(gl.POINTS, from, Math.floor(all / stride) - from);
+    if (textures.bricks) {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, textures.bricks);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, ROWS, gl.RGBA, gl.FLOAT, this.data);
+      const pictures = { bricks: textures.bricks, atlas: textures.atlas! };
+      const card = (index: number, opened: number, shadow: number, front: number) => {
+        const p = programs.card!;
+        gl.uniform1i(p.at('which'), index);
+        gl.uniform1f(p.at('opened'), opened);
+        gl.uniform1f(p.at('shadow'), shadow);
+        gl.uniform1f(p.at('front'), front);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      };
+      const afloat = this.build < 1 ? this.cards : [];
+      const isBehind = (index: number) => this.data[(n + index) * 4 + 2]! < WALL;
+      const drawCards = (behind: boolean) => {
+        const cards = afloat.filter((c) => isBehind(c.index) === behind);
+        if (!cards.length) return;
+        bind(gl, on('card'), pictures);
+        for (const c of cards) {
+          const front = this.taken(c.bricks);
+          if (front < 1) card(c.index, 0, 0, front);
+        }
+      };
+      drawCards(true);
+      if (this.build > 0 || lamp > 0.01) {
+        solid(true);
+        on('end');
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      if (this.build > 0) {
+        gl.bindVertexArray(vao.arch!);
+        on('arch');
+        gl.drawElements(gl.TRIANGLES, this.indices, gl.UNSIGNED_SHORT, 0);
+        gl.bindVertexArray(vao.none!);
+        bind(gl, on('brick'), pictures);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+        on('floor');
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        solid(false);
+      }
+      drawCards(false);
+      if (this.build > 0 && this.build < 1) {
+        const p = on('point');
+        bind(gl, p, {
+          ...pictures,
+          home: textures.home!,
+          look: textures.look!,
+          source: textures.source!,
+        });
+        gl.uniform1i(p.at('cols'), POINTS.cols);
+        gl.uniform1i(p.at('stride'), this.stride);
+        gl.drawArrays(gl.POINTS, 0, Math.floor((POINTS.cols * POINTS.rows) / this.stride));
+      }
+      const dust = (bright: boolean) => {
+        const p = on('swarm');
+        bind(gl, p, { before: textures.before!, after: textures.after! });
+        gl.uniform1i(p.at('cols'), SWARM);
+        gl.uniform1f(p.at('go'), this.go);
+        gl.drawArrays(gl.POINTS, 0, bright ? SWARM * SWARM : 0);
+      };
+      dust(true);
+      const opened = this.states.flatMap((s, i) => (s.open.x > 0.004 ? [i] : []));
+      if (opened.length) {
+        bind(gl, on('card'), pictures);
+        gl.disable(gl.DEPTH_TEST);
+        opened.sort((a, b) => this.states[a]!.at[3] - this.states[b]!.at[3]);
+        for (const index of opened) {
+          card(index, 1, 1, 0);
+          card(index, 1, 0, 0);
+        }
+      }
+      if (this.word && textures.word && spelled > 0.002) {
+        const p = on('word');
+        bind(gl, p, { word: textures.word });
+        gl.disable(gl.DEPTH_TEST);
+        gl.uniform4f(p.at('place'), this.word.x, this.word.y, this.word.w, this.word.h);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
     }
-    const s = programs.swarm;
-    common(s);
-    bind(gl, s, { before: textures.before!, after: textures.after! });
-    gl.uniform1i(s.at('cols'), SWARM);
-    gl.uniform1f(s.at('go'), this.go);
-    gl.drawArrays(gl.POINTS, 0, SWARM * SWARM);
-
-    /* The bloom of the door, and the lantern in the visitor's hand */
-    const g = programs.glow;
-    common(g);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE);
-    gl.disable(gl.DEPTH_TEST);
-    const spot = (x: number, y: number, z: number, r: number, power: number, tint: number[]) => {
-      gl.uniform4f(g.at('spot'), x, y, z, r);
-      gl.uniform1f(g.at('power'), power);
-      gl.uniform3fv(g.at('tint'), tint);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    };
-    const quiet = 1 - 0.8 * clamp(this.dim.x);
-    const early = 1 - step(0.2, 0.7, this.build);
-    spot(DOOR.x, DOOR.y, BACK, 1.15, lamp * (0.42 + early * 0.5) * quiet, [1, 0.62, 0.28]);
-    spot(DOOR.x, DOOR.y, BACK, 0.4, lamp * (0.35 + early * 0.9) * quiet, [1, 0.9, 0.7]);
-    spot(this.light.x, this.light.y, WALL + 0.1, 0.8, this.light.power * 0.2, [1, 0.7, 0.4]);
+    lens.close(target, {
+      door,
+      beat: this.still ? 0 : Math.floor(this.time * 14) % 61,
+      day: this.still ? step(0.6, 0.9, this.scroll) : step(0.7, 0.94, this.scroll),
+      low: this.view.low,
+      flood: this.still ? 0 : step(0.5, 0.69, this.scroll),
+      shafts: 0.05 * lamp * (1 - 0.7 * dim) * (1 - dive),
+    });
   }
 
   /** For screenshots: jumps to a moment and draws it. */
@@ -651,8 +776,7 @@ export class Hero {
     build: number,
     options: { scroll?: number; settle?: number; x?: number; y?: number } = {},
   ) {
-    cancelAnimationFrame(this.frame);
-    this.visible = false;
+    this.frozen = true;
     this.hold = 1.6;
     this.build = build;
     this.setPhase(build > 0.42 ? 1 : 0);
@@ -669,6 +793,6 @@ export class Hero {
       this.advance(0.033);
       this.build = kept;
     }
-    this.draw();
+    wake();
   }
 }

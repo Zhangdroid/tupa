@@ -1,6 +1,6 @@
 import { archData } from './arch';
 
 const data = archData();
-self.postMessage(data, {
+(self as unknown as Worker).postMessage(data, {
   transfer: [data.home.buffer, data.look.buffer, data.from.buffer],
 });

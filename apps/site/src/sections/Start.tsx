@@ -1,43 +1,52 @@
-import { useState } from 'react';
-import { useCopy } from '../content';
+import { AsyncButton, Card, Segmented } from '@tupa/controls';
+import { useRef } from 'react';
+import { LANGUAGES, useCopy, useLang, type Lang } from '../content';
 import { Lines } from './Lines';
 
-export const Start = () => {
-  const { start, footer } = useCopy();
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(start.prompt);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
-    } catch {
-      getSelection()?.selectAllChildren(document.querySelector('.prompt p')!);
-    }
-  };
+const languages = (Object.keys(LANGUAGES) as Lang[]).map((value) => ({
+  value,
+  label: LANGUAGES[value],
+}));
+
+export const Start = ({ onLang }: { onLang: (lang: Lang) => void }) => {
+  const { nav, start, footer } = useCopy();
+  const lang = useLang();
+  const prompt = useRef<HTMLParagraphElement>(null);
   return (
     <>
-      <section className="start" id="start">
-        <div className="wide split">
-          <div>
-            <h2>
-              <Lines of={start.title} />
-            </h2>
-            <p className="lead">{start.lead}</p>
-          </div>
-          <div className="prompt">
-            <p>{start.prompt}</p>
-            <button onClick={() => void copy()}>{copied ? start.copied : start.copy}</button>
-          </div>
+      <section className="wide start" id="start">
+        <div>
+          <h2>
+            <Lines of={start.title} />
+          </h2>
+          <p className="lead">{start.lead}</p>
         </div>
+        <Card>
+          <p ref={prompt}>{start.prompt}</p>
+          <AsyncButton
+            variant="primary"
+            busy={start.copy}
+            done={start.copied}
+            action={() => navigator.clipboard.writeText(start.prompt)}
+            onError={() => getSelection()?.selectAllChildren(prompt.current!)}
+          >
+            {start.copy}
+          </AsyncButton>
+        </Card>
       </section>
-      <footer>
-        <div className="wide">
-          <span className="logo">
-            <img src="./tupa.svg" alt="" width="36" height="36" />
-            Tupa
-          </span>
-          <p>{footer}</p>
-        </div>
+      <footer className="wide">
+        <span className="logo">
+          <img src="./tupa.svg" alt="" width="38" height="38" />
+          Tupa
+        </span>
+        <p>{footer}</p>
+        <Segmented
+          aria-label={nav.language}
+          surface="bar"
+          items={languages}
+          value={lang}
+          onValueChange={onLang}
+        />
       </footer>
     </>
   );

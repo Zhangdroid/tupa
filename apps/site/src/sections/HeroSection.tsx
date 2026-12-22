@@ -1,3 +1,4 @@
+import { addScene, Bar, Button, Chip, IconButton, setScheme } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
 import { GROUPS, LANGUAGES, SOURCES, useCopy, useLang, type Lang } from '../content';
 import { Lines } from './Lines';
@@ -5,18 +6,24 @@ import { Hero } from '../scene/hero';
 import { clamp, step } from '../scene/math';
 
 type Shown = { group: number } | { asked: number } | null;
+/** From here on the screen is filled with light, so the page can turn from night to day. */
+const DAY = 0.7;
 
-export const HeroSection = ({ onLang }: { onLang: (lang: Lang) => void }) => {
+export const HeroSection = ({
+  onLang,
+  onInstall,
+}: {
+  onLang: (lang: Lang) => void;
+  onInstall: () => void;
+}) => {
   const lang = useLang();
   const { nav, hero: words } = useCopy();
-  const canvas = useRef<HTMLCanvasElement>(null);
   const section = useRef<HTMLElement>(null);
   const pin = useRef<HTMLDivElement>(null);
   const hero = useRef<Hero | null>(null);
   const turn = useRef(0);
   const [phase, setPhase] = useState<0 | 1>(0);
   const [shown, setShown] = useState<Shown>(null);
-  const [lost, setLost] = useState(false);
 
   const openMemory = (memory: number, index?: number) => {
     const found = GROUPS.findIndex((ids) => ids.includes(memory));
@@ -37,27 +44,29 @@ export const HeroSection = ({ onLang }: { onLang: (lang: Lang) => void }) => {
   };
 
   useEffect(() => {
-    let scene: Hero;
-    try {
-      scene = new Hero(canvas.current!, lang, { onPhase: setPhase });
-    } catch {
-      setLost(true);
-      setPhase(1);
-      return;
-    }
+    const scene = new Hero(pin.current!, lang, { onPhase: setPhase });
     hero.current = scene;
+    const remove = addScene(pin.current!, scene, scene.isLive);
     Object.assign(window, { __hero: scene });
+    let night: boolean | undefined;
     const onScroll = () => {
       const box = section.current!.getBoundingClientRect();
-      const p = clamp(-box.top / Math.max(1, box.height - innerHeight));
+      const gone = clamp(-box.top, 0, box.height - innerHeight);
+      const p = gone / Math.max(1, box.height - innerHeight);
       scene.setScroll(p);
-      pin.current!.style.setProperty('--text', String(1 - step(0.03, 0.24, p)));
-      pin.current!.style.setProperty('--day', String(step(0.7, 0.93, p)));
-      pin.current!.toggleAttribute('data-gone', p > 0.2);
-      if (p > 0.14) setShown((now) => (now ? (scene.close(), null) : now));
+      const { style } = pin.current!;
+      style.setProperty('--gone', `${-gone}px`);
+      style.setProperty('--text', String(1 - step(0.1, 0.34, p)));
+      pin.current!.toggleAttribute('data-gone', p > 0.6);
+      if (p > 0.2) setShown((now) => (now ? (scene.close(), null) : now));
+      if (night !== p < DAY) {
+        night = p < DAY;
+        setScheme(night ? 'dark' : 'light');
+      }
     };
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       scene.close();
@@ -66,7 +75,9 @@ export const HeroSection = ({ onLang }: { onLang: (lang: Lang) => void }) => {
     addEventListener('keydown', onKey);
     return () => {
       removeEventListener('scroll', onScroll);
+      removeEventListener('resize', onScroll);
       removeEventListener('keydown', onKey);
+      remove();
       scene.dispose();
     };
   }, []);
@@ -79,74 +90,69 @@ export const HeroSection = ({ onLang }: { onLang: (lang: Lang) => void }) => {
 
   const asked = shown && 'asked' in shown ? shown.asked : -1;
   const question = words.questions[asked];
+  const other = lang === 'en' ? 'zh' : 'en';
   return (
-    <header className="hero" ref={section}>
-      <div className="pin" ref={pin} data-phase={phase} data-lost={lost || undefined}>
-        <canvas
-          ref={canvas}
+    <header className="hero" ref={section} id="top">
+      <div className="pin" ref={pin} data-phase={phase} data-shown={shown ? '' : undefined}>
+        <div
+          className="view"
           aria-hidden="true"
           onPointerMove={(e) => hero.current?.movePointer(e.clientX, e.clientY)}
           onPointerLeave={(e) => hero.current?.movePointer(e.clientX, e.clientY, false)}
           onClick={(e) => {
             hero.current?.movePointer(e.clientX, e.clientY);
-            const wasOpen = shown !== null;
-            if (wasOpen) return close();
+            if (shown !== null) return close();
             const hit = hero.current?.tap();
             if (hit) openMemory(hit.memory, hit.index);
           }}
         />
-        <nav className="top" aria-label={nav.label}>
-          <a className="logo" href="#top">
-            <img src="./tupa.svg" alt="" width="36" height="36" />
+        <div className="top">
+          <span className="logo">
+            <img src="./tupa.svg" alt="" width="38" height="38" />
             Tupa
-          </a>
+          </span>
           <div>
-            <a href="#home">{nav.home}</a>
-            <a href="#agents">{nav.agents}</a>
-            <a href="#apps">{nav.apps}</a>
-            <button
-              className="lang"
-              lang={lang === 'en' ? 'zh-Hans' : 'en'}
-              onClick={() => onLang(lang === 'en' ? 'zh' : 'en')}
-            >
-              {LANGUAGES[lang === 'en' ? 'zh' : 'en']}
-            </button>
-            <a className="pill" href="#start">
+            <Button lang={other === 'zh' ? 'zh-Hans' : 'en'} onClick={() => onLang(other)}>
+              {LANGUAGES[other]}
+            </Button>
+            <Button variant="primary" onClick={onInstall}>
               {nav.install}
-            </a>
+            </Button>
           </div>
-        </nav>
-        <div className="words" id="top">
+        </div>
+        <div className="words">
           <p className="before" aria-hidden={phase === 1}>
             <Lines of={words.before} />
           </p>
-          <div className="after">
-            <h1>
-              <Lines of={words.title} />
-            </h1>
-            <p>{words.lead}</p>
-            <div className="ask" role="group" aria-label={words.ask}>
-              {words.questions.map((q, i) => (
-                <button
-                  key={q.ask}
-                  aria-pressed={asked === i}
-                  onClick={() => (asked === i ? close() : ask(i))}
+          {phase === 1 && (
+            <div className="after">
+              <h1>
+                <Lines of={words.title} />
+              </h1>
+              <p>{words.lead}</p>
+              <div className="ask" role="group" aria-label={words.ask}>
+                {words.questions.map((q, i) => (
+                  <Chip
+                    key={q.ask}
+                    pressed={asked === i}
+                    onPressedChange={(on) => (on ? ask(i) : close())}
+                  >
+                    {q.ask}
+                  </Chip>
+                ))}
+                <Button
+                  variant="ghost"
+                  onClick={() => openMemory([0, 6, 12, 10][turn.current++ % 4]!)}
                 >
-                  {q.ask}
-                </button>
-              ))}
-              <button
-                className="plain"
-                onClick={() => openMemory([0, 6, 12, 10][turn.current++ % 4]!)}
-              >
-                {words.open}
-              </button>
+                  {words.open}
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
-        <div className="caption" aria-live="polite" data-on={shown !== null || undefined}>
+        <div className="caption" aria-live="polite">
           {shown && (
-            <>
+            <Bar key={JSON.stringify(shown)}>
               <p>
                 {question ? (
                   <>
@@ -157,16 +163,11 @@ export const HeroSection = ({ onLang }: { onLang: (lang: Lang) => void }) => {
                   'group' in shown && words.groups[shown.group]
                 )}
               </p>
-              <button onClick={close} aria-label={words.close}>
-                <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
-                  <path d="M5 5l10 10M15 5L5 15" />
-                </svg>
-              </button>
-            </>
+              <IconButton variant="ghost" icon="close" label={words.close} onClick={close} />
+            </Bar>
           )}
         </div>
         <p className="sample">{words.sample}</p>
-        <div className="day" />
       </div>
     </header>
   );

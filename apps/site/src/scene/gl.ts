@@ -1,6 +1,11 @@
 export type Program = { use: () => void; at: (name: string) => WebGLUniformLocation | null };
 
-export const createProgram = (gl: WebGL2RenderingContext, vs: string, fs: string): Program => {
+export const createProgram = (
+  gl: WebGL2RenderingContext,
+  vs: string,
+  fs: string,
+  attributes: string[] = [],
+): Program => {
   const program = gl.createProgram();
   for (const [type, body] of [
     [gl.VERTEX_SHADER, vs],
@@ -16,6 +21,7 @@ export const createProgram = (gl: WebGL2RenderingContext, vs: string, fs: string
       throw new Error(gl.getShaderInfoLog(shader) ?? 'shader');
     gl.attachShader(program, shader);
   }
+  attributes.forEach((name, place) => gl.bindAttribLocation(program, place, name));
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS))
     throw new Error(gl.getProgramInfoLog(program) ?? 'link');
@@ -37,6 +43,7 @@ export const dataTexture = (
   half = false,
 ) => {
   const texture = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, texture);
   const format = half ? gl.RGBA16F : gl.RGBA32F;
   gl.texImage2D(gl.TEXTURE_2D, 0, format, width, height, 0, gl.RGBA, gl.FLOAT, data);

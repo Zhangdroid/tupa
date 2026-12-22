@@ -66,7 +66,7 @@ export type Copy = {
 const en: Copy = {
   nav: {
     label: 'Main',
-    home: 'Where it lives',
+    home: 'Your data',
     agents: 'Your AI',
     apps: 'Apps',
     install: 'Install',
@@ -194,7 +194,7 @@ const en: Copy = {
 const zh: Copy = {
   nav: {
     label: '主导航',
-    home: '放在哪',
+    home: '数据',
     agents: '选 AI',
     apps: '应用',
     install: '安装',

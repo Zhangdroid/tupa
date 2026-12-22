@@ -1,5 +1,5 @@
 import { tokens } from '../../../tokens/generated/tokens';
-import { type Canvases, type Frame, Glass } from './glass';
+import { type Canvases, type Frame, Glass, type Scene } from './glass';
 import {
   type GlassItem,
   grow,
@@ -54,6 +54,7 @@ const menus = new Set<MenuGlass>();
 const sheets = new Set<SheetGlass>();
 let dock: DockGlass | undefined;
 let main: HTMLElement | undefined;
+const scenes = new Set<{ element: HTMLElement; scene: Scene; isLive: () => boolean }>();
 
 const pointer = { x: 0, y: 100 };
 let request = 0;
@@ -112,6 +113,22 @@ export const setDock = (value: DockGlass): Remove => {
     wake();
   };
 };
+/**
+ * Draws an app's own WebGL scene behind an element, over the backdrop. The loop runs while `isLive`
+ * is true and the element is on the screen. A sticky element that fills the screen keeps the canvas
+ * still with it.
+ */
+export const addScene = (element: HTMLElement, scene: Scene, isLive: () => boolean): Remove =>
+  register(scenes, { element, scene, isLive });
+const visibleScenes = () =>
+  [...scenes].flatMap((item) => {
+    const box = item.element.getBoundingClientRect();
+    if (box.bottom <= 0 || box.top >= innerHeight) return [];
+    const pinned = Math.abs(box.top) < 1 && box.height >= innerHeight - 1;
+    return [
+      { ...item, box, pinned: pinned && getComputedStyle(item.element).position === 'sticky' },
+    ];
+  });
 /** Which layer an element belongs to. */
 const layerOf = (element: Element): Layer | 'dock' => {
   if (element.closest('dialog')) return 'sheet';
@@ -197,13 +214,14 @@ const collectElements = (layer: Layer, wanted: (kind: GlassKind) => boolean) =>
     .map(([element, { kind }]) => cutOff(element, elementGlass(element, kind)))
     .filter(isItem);
 
-const describe = (root: HTMLElement, rippling: boolean): Frame => {
+const describe = (root: HTMLElement, rippling: boolean, scenes: Frame['scenes']): Frame => {
   const angle = -2.16 + (pointer.x / innerWidth - 0.5) * 0.9;
   const menu = [...menus].find((item) => item.isLive());
   const menuGlass = [...menus].map((item) => item.glass()).find((items) => items.length) ?? [];
   const sheet = [...sheets].find((item) => item.element.open);
   const hasSize = (item: GlassItem) => item.s[0]![2] > 0;
   return {
+    scenes,
     t: time,
     dark: isDark(),
     scroll: scrollY,
@@ -263,17 +281,20 @@ function frame(timestamp: number) {
   setDark(prefersDark());
   for (const callback of frameCallbacks) callback(dt);
   const animating = document.getAnimations().some((animation) => animation.playState === 'running');
+  let live = false;
   if (Glass.ok) {
-    Glass.render(describe(main, rippling));
+    const visible = visibleScenes();
+    Glass.render(describe(main, rippling, visible));
+    live = visible.some((item) => item.isLive());
     lastScroll = scrollY;
   } else {
     // Without WebGL these two still position their elements.
     dock?.glass();
     for (const menu of menus) menu.glass();
   }
-  if (moving || rippling) watchSpeed(elapsed);
+  if (moving || rippling || live) watchSpeed(elapsed);
   inFrame = false;
-  if (moving || rippling || animating || drift > 0 || performance.now() < awakeUntil) {
+  if (moving || rippling || animating || live || drift > 0 || performance.now() < awakeUntil) {
     request = requestAnimationFrame(frame);
   }
 }
@@ -289,7 +310,6 @@ const applyScheme = () => {
   setDark(prefersDark());
   if (Glass.ok) {
     paintBackdrop();
-    Glass.size();
   }
   for (const listener of schemeListeners) listener();
   wake(300);
@@ -387,7 +407,14 @@ const listen = (root: HTMLElement, signal: AbortSignal) => {
   );
   matchMedia('(prefers-color-scheme:dark)').addEventListener('change', applyScheme, { signal });
   // Font files load as their characters appear, so redraw after each one.
-  document.fonts.addEventListener('loadingdone', () => wake(400), { signal });
+  document.fonts.addEventListener(
+    'loadingdone',
+    () => {
+      Glass.fontsChanged();
+      wake(400);
+    },
+    { signal },
+  );
 };
 
 /** Starts the renderer. `root` holds the page content that glass can refract. */
@@ -400,6 +427,7 @@ export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
   lastScroll = -1;
   listen(root, controller.signal);
   if (Glass.init(canvases)) html.classList.add('t-gl');
+  if (Glass.ok) Glass.size();
   applyScheme();
   const theme = new MutationObserver(applyScheme);
   theme.observe(html, { attributes: true, attributeFilter: ['data-theme'] });

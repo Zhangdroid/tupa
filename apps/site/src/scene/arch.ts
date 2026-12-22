@@ -25,7 +25,6 @@ const inArch = (x: number, y: number, r: number, spring: number) =>
 export const wallBricks = (): Brick[] => {
   const random = seeded(41);
   const bricks: Brick[] = [];
-  let last = -1;
   for (let row = 0; row < 15; row++) {
     const y = GROUND + (row + 0.5) * BRICK.h;
     for (let col = -8; col <= 8; col++) {
@@ -35,9 +34,10 @@ export const wallBricks = (): Brick[] => {
       const farX = Math.abs(x) + BRICK.w / 2;
       const hidden = inArch(farX, y + BRICK.h / 2, RADIUS + 0.02, SPRING);
       if (hidden || (nearX === 0 && y < SPRING + RADIUS - 0.1)) continue;
+      /* The same picture never comes twice close together. */
+      const near = bricks.filter((b) => Math.hypot(b.x - x, (b.y - y) * 1.5) < BRICK.w * 2.4);
       let memory = Math.floor(random() * MEMORIES);
-      if (memory === last) memory = (memory + 5) % MEMORIES;
-      last = memory;
+      while (near.some((b) => b.memory === memory)) memory = (memory + 5) % MEMORIES;
       const order = (row / 14) * 0.86 + random() * 0.14;
       bricks.push({ x, y, order, memory, tone: random() });
     }
@@ -185,6 +185,86 @@ const faces = (rnd: () => number): Face[] => {
       ]);
   });
   return list;
+};
+
+/** One smooth body: the ring, the steps and the ribbed passage, swept along the arch. */
+export const archMesh = () => {
+  const cut = 0.007;
+  const corners: [r: number, z: number][] = [
+    [0.75, 0.28], [0.75, 0.355], [0.585, 0.355], [0.585, 0.25], [0.545, 0.25],
+    [0.545, 0.2], [0.5, 0.2], [0.5, 0.13], [0.45, 0.13],
+  ]; // prettier-ignore
+  const plain = corners.length;
+  for (let z = -0.08; z > BACK + 0.12; z -= 0.235)
+    corners.push([0.45, z], [0.428, z], [0.428, z - 0.05], [0.45, z - 0.05]);
+  corners.push([0.45, BACK]);
+  type Knot = { r: number; z: number; n: [number, number]; shade: number; part: number };
+  const rows: [Knot, Knot][] = [];
+  const direction = (i: number) => {
+    const [a, b] = [corners[i]!, corners[i + 1]!];
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return { r: (b[0] - a[0]) / long, z: (b[1] - a[1]) / long, long };
+  };
+  /* At each corner: does the body stick out there (and get a soft edge), or fold in (and get dark)? */
+  const outward = corners.map((_, i) => {
+    if (i === 0 || i === corners.length - 1) return 0;
+    const [a, b] = [direction(i - 1), direction(i)];
+    return a.r * b.z - a.z * b.r > 0 ? 1 : -1;
+  });
+  for (let i = 0; i < corners.length - 1; i++) {
+    const [r, z] = corners[i]!;
+    const d = direction(i);
+    const n: [number, number] = [d.z, -d.r];
+    const part = i < plain - 1 ? i / 10 : 2;
+    const from = outward[i]! > 0 ? cut : 0;
+    const to = d.long - (outward[i + 1]! > 0 ? cut : 0);
+    const shade = (at: number) => {
+      const near = Math.min(outward[i]! < 0 ? at : 9, outward[i + 1]! < 0 ? d.long - at : 9);
+      return 0.42 + 0.58 * step(0, 0.055, near);
+    };
+    const steps = [0, 0.12, 0.3, 0.7, 0.88, 1].map((k) => lerp(from, to, k));
+    const knots = steps.map((at): Knot => ({
+      r: r + d.r * at,
+      z: z + d.z * at,
+      n,
+      shade: shade(at),
+      part,
+    }));
+    if (outward[i]! > 0 && rows.length) rows.push([rows.at(-1)![1], knots[0]!]);
+    knots.slice(1).forEach((knot, k) => rows.push([knots[k]!, knot]));
+  }
+  const legs = 6;
+  const curve = 72;
+  const stones = Math.PI / 17;
+  const across = legs * 2 + curve;
+  const vertices: number[] = [];
+  const index: number[] = [];
+  for (const pair of rows) {
+    const first = vertices.length / 10;
+    for (const knot of pair) {
+      for (let i = 0; i <= across; i++) {
+        let [x, y, nx, ny, at] = [0, 0, 0, 0, 0];
+        if (i < legs || i > legs + curve) {
+          const side = i < legs ? -1 : 1;
+          y = lerp(GROUND, SPRING, (i < legs ? i : across - i) / legs);
+          [x, nx, at] = [side * knot.r, side, (y - SPRING) / 0.125];
+        } else {
+          const angle = Math.PI * (1 - (i - legs) / curve);
+          [nx, ny] = [Math.cos(angle), Math.sin(angle)];
+          [x, y] = [nx * knot.r, SPRING + ny * knot.r];
+          at = Math.min(angle, Math.PI - angle) / stones;
+        }
+        vertices.push(x, y, knot.z, nx * knot.n[0], ny * knot.n[0], knot.n[1]);
+        vertices.push(at, 0, knot.shade, knot.part);
+      }
+    }
+    for (let i = 0; i < across; i++) {
+      const a = first + i;
+      const b = a + across + 1;
+      index.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  return { vertices: new Float32Array(vertices), index: new Uint16Array(index) };
 };
 
 /** Every point knows the card it leaves from, so the wall is built out of the memories. */

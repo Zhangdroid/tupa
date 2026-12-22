@@ -1,7 +1,7 @@
 /* Draws the sixteen sample memories into one picture, four across and four down. */
 import type { Lang } from '../content';
 import { MEMORIES } from './arch';
-import { seeded } from './math';
+import { clamp, seeded } from './math';
 
 const WORDS = {
   pass: ['Boarding pass', '登机牌'],
@@ -39,7 +39,9 @@ const WORDS = {
 let language = 0;
 const t = (key: keyof typeof WORDS) => WORDS[key][language as 0 | 1];
 
-export const CELL = { w: 640, h: 400 };
+/** The size the pictures are drawn in, and how many pixels each of those units gets. */
+const CELL = { w: 640, h: 400 };
+const SCALE = 1.6;
 type Ctx = CanvasRenderingContext2D;
 const { w: W, h: H } = CELL;
 const FONT = '"WenYuan Rounded SC", "PingFang SC", "Noto Sans SC", sans-serif';
@@ -112,34 +114,92 @@ const bar = (c: Ctx, color: string, x: number, y: number, w: number, h: number, 
   c.fill();
 };
 
+/** A mountain range that gets paler towards its foot, as if there were mist in the valley. */
+const range = (c: Ctx, top: string, foot: string, base: number, size: number, phase: number) =>
+  ridge(c, fade(c, [top, foot], base - size, base + size * 1.6), base, size, phase);
+/** Many small soft strokes. `at` gives the place, the size and the color of each. */
+const strokes = (
+  c: Ctx,
+  count: number,
+  seed: number,
+  at: (random: () => number) => [number, number, number, number, string],
+) => {
+  const random = seeded(seed);
+  for (let i = 0; i < count; i++) {
+    const [x, y, rx, ry, color] = at(random);
+    c.fillStyle = color;
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, 7);
+    c.fill();
+  }
+};
+/** What makes a drawing feel like a photo: darker corners and a warm haze from the light. */
+const photo = (c: Ctx, x: number, y: number, light: string) => {
+  c.globalCompositeOperation = 'soft-light';
+  glow(c, x, y, 420, light);
+  c.globalCompositeOperation = 'multiply';
+  const g = c.createRadialGradient(W / 2, H / 2, 150, W / 2, H / 2, 420);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(1, '#a9a3b4');
+  fill(c, g);
+  c.globalCompositeOperation = 'source-over';
+};
+
 const PAPER = '#f6f0e2';
 const INK = '#16211e';
 const SOFT = '#5d6963';
 
 const pagoda = (c: Ctx) => {
-  fill(c, fade(c, ['#16285e', '#3a5fd0', '#f0915a', '#ffd29a'], 0, 340));
-  glow(c, 420, 268, 230, '#fff0cfee');
-  disc(c, 420, 262, 44, '#fff3d8');
-  ridge(c, '#4a4a8c', 318, 34, 1.2);
-  ridge(c, '#252f63', 350, 26, 3.1);
-  c.fillStyle = '#0e1738';
+  fill(c, fade(c, ['#1b2a5e', '#4a5fb0', '#c98592', '#f3a869', '#ffd9a2'], 0, 330));
+  strokes(c, 46, 3, (r) => {
+    const y = 40 + r() * 170;
+    return [r() * W, y, 40 + r() * 110, 2 + r() * 5, `rgba(255,205,170,${0.05 + r() * 0.09})`];
+  });
+  glow(c, 424, 256, 260, '#ffe9c4ee');
+  disc(c, 424, 256, 36, '#fff6e2');
+  range(c, '#6d6299', '#d99a86', 296, 26, 1.2);
+  range(c, '#43437c', '#9a7088', 326, 24, 3.1);
+  range(c, '#262b58', '#4c4467', 352, 20, 0.4);
   for (let i = 0; i < 5; i++) {
-    const y = 330 - i * 50;
-    const w = 92 - i * 10;
-    c.fillRect(205 - w * 0.55, y - 28, w * 1.1, 32);
-    shape(c, '#0e1738', [
-      [205 - w - 24, y - 26],
-      [205 - w * 0.6, y - 44],
-      [205 + w * 0.6, y - 44],
-      [205 + w + 24, y - 26],
-      [205 + w, y - 22],
-      [205 - w, y - 22],
-    ]);
-    for (let k = -2; k <= 2; k++) bar(c, '#ffc777', 200 + k * w * 0.2, y - 18, 9, 16, 1);
-    c.fillStyle = '#0e1738';
+    const y = 338 - i * 49;
+    const w = 88 - i * 10;
+    const roof = fade(c, ['#2a2747', '#0f1430'], y - 46, y - 18);
+    fill(c, '#141634', 205 - w * 0.52, y - 28, w * 1.04, 34);
+    for (let k = -2; k <= 2; k++) {
+      bar(c, '#ffb765', 201 + k * w * 0.2, y - 19, 8, 17, 2);
+      bar(c, '#ffe3ad', 203 + k * w * 0.2, y - 14, 4, 10, 2);
+    }
+    c.fillStyle = roof;
+    c.beginPath();
+    c.moveTo(205 - w - 26, y - 29);
+    c.quadraticCurveTo(205 - w * 0.62, y - 26, 205 - w * 0.5, y - 45);
+    c.lineTo(205 + w * 0.5, y - 45);
+    c.quadraticCurveTo(205 + w * 0.62, y - 26, 205 + w + 26, y - 29);
+    c.quadraticCurveTo(205 + w * 0.7, y - 18, 205 + w * 0.5, y - 19);
+    c.lineTo(205 - w * 0.5, y - 19);
+    c.quadraticCurveTo(205 - w * 0.7, y - 18, 205 - w - 26, y - 29);
+    c.fill();
+    c.strokeStyle = 'rgba(255,190,130,.55)';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(205 + w * 0.5, y - 45);
+    c.quadraticCurveTo(205 + w * 0.62, y - 27, 205 + w + 25, y - 29.5);
+    c.stroke();
   }
-  c.fillRect(202, 34, 6, 60);
-  ridge(c, '#0a1026', 384, 14, 5);
+  bar(c, '#171733', 203, 38, 4, 62);
+  for (let k = 0; k < 5; k++) bar(c, '#171733', 199 + k * 0.6, 58 + k * 7, 12 - k * 1.2, 2.4);
+  range(c, '#12142f', '#080b1e', 388, 12, 5);
+  strokes(c, 420, 8, (r) => {
+    const x = r() * W;
+    return [
+      x,
+      376 + Math.sin(x / 60) * 10 + r() * 26,
+      5 + r() * 13,
+      4 + r() * 8,
+      r() > 0.5 ? '#0b0f26' : '#161833',
+    ];
+  });
+  photo(c, 424, 256, '#ffcf96');
 };
 const boarding = (c: Ctx) => {
   fill(c, '#2d55c8');
@@ -237,61 +297,129 @@ const map = (c: Ctx) => {
   disc(c, 520, 96, 13, '#fff6e6');
 };
 const sea = (c: Ctx) => {
-  fill(c, fade(c, ['#0c1838', '#27479a', '#7f9be4'], 0, 210));
-  glow(c, 404, 104, 170, '#dfe8ffcc');
-  disc(c, 404, 104, 40, '#fbf6e6');
-  fill(c, fade(c, ['#33559f', '#0a1634'], 206, H), 0, 206);
-  const random = seeded(9);
-  for (let i = 0; i < 90; i++) {
-    const y = 212 + random() * random() * 180;
-    const spread = 14 + (y - 206) * 0.55;
-    const x = 404 + (random() - 0.5) * 2 * spread;
-    bar(
-      c,
-      `rgba(251,246,230,${0.75 - (y - 206) / 320})`,
-      x,
-      y,
-      10 + random() * 40,
-      3 + (y - 206) / 60,
-    );
-  }
-  shape(c, '#070e22', [
-    [0, 400],
-    [0, 268],
-    [70, 276],
-    [120, 318],
-    [206, 340],
-    [260, 400],
+  fill(c, fade(c, ['#0b1534', '#1e3a82', '#5f7fcf', '#a9b8e6'], 0, 212));
+  strokes(c, 90, 12, (r) => [
+    r() * W,
+    r() * 120,
+    0.8 + r() * 0.7,
+    0.8 + r() * 0.7,
+    `rgba(255,250,235,${0.2 + r() * 0.6})`,
   ]);
+  strokes(c, 34, 4, (r) => [
+    r() * W,
+    130 + r() * 66,
+    50 + r() * 120,
+    2 + r() * 5,
+    `rgba(222,228,255,${0.04 + r() * 0.08})`,
+  ]);
+  glow(c, 404, 104, 230, '#dfe6ffb0');
+  disc(c, 404, 104, 35, '#fdf8ea');
+  strokes(c, 7, 5, (r) => [
+    390 + r() * 30,
+    90 + r() * 30,
+    4 + r() * 6,
+    3 + r() * 5,
+    'rgba(196,196,214,.28)',
+  ]);
+  range(c, '#3a529b', '#6d86c9', 208, 9, 2.2);
+  fill(c, fade(c, ['#5673bb', '#24408a', '#0a1533'], 208, H), 0, 208);
+  strokes(c, 900, 9, (r) => {
+    const k = r() ** 1.6;
+    const y = 211 + k * 190;
+    return [
+      r() * W,
+      y,
+      5 + k * 34,
+      0.5 + k * 1.7,
+      r() > 0.5 ? 'rgba(150,176,236,.16)' : 'rgba(8,18,52,.20)',
+    ];
+  });
+  strokes(c, 620, 19, (r) => {
+    const k = r() ** 1.5;
+    const y = 211 + k * 186;
+    const x = 404 + (r() + r() + r() - 1.5) * (16 + k * 100);
+    return [x, y, 2 + k * 15 * r(), 0.7 + k * 2.1, `rgba(255,248,226,${0.78 - k * 0.5})`];
+  });
+  c.fillStyle = fade(c, ['#101a3a', '#050a1c'], 268, H);
+  c.beginPath();
+  c.moveTo(0, 270);
+  c.bezierCurveTo(60, 262, 88, 292, 126, 318);
+  c.bezierCurveTo(170, 330, 214, 330, 262, 402);
+  c.lineTo(0, 402);
+  c.fill();
+  photo(c, 404, 104, '#cfdcff');
 };
 const blossom = (c: Ctx) => {
-  fill(c, fade(c, ['#8fb0ee', '#d4def6', '#fbe6dc']));
-  c.strokeStyle = '#4a2f36';
+  fill(c, fade(c, ['#8fb2e8', '#c3d3f1', '#f6e3df']));
+  glow(c, 560, 40, 340, '#fff4dcb0');
+  /* The trees behind are out of focus. */
+  const random = seeded(4);
+  for (let i = 0; i < 46; i++)
+    glow(
+      c,
+      random() * W,
+      150 + random() * 270,
+      34 + random() * 60,
+      i % 3 ? '#f6c3cc55' : '#ffe9ea66',
+    );
   c.lineCap = 'round';
+  const tips: [number, number][] = [];
   const branch = (x: number, y: number, a: number, len: number, w: number) => {
     const x2 = x + Math.cos(a) * len;
     const y2 = y + Math.sin(a) * len;
-    c.lineWidth = w;
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(x2, y2);
-    c.stroke();
-    if (w > 3) {
-      branch(x2, y2, a - 0.42, len * 0.74, w * 0.64);
-      branch(x2, y2, a + 0.36, len * 0.8, w * 0.68);
+    for (const [color, width, up] of [
+      ['#4b3036', w, 0],
+      ['#7d5650', w * 0.42, w * 0.22],
+    ] as const) {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.beginPath();
+      c.moveTo(x, y - up);
+      c.quadraticCurveTo((x + x2) / 2, (y + y2) / 2 - len * 0.1 - up, x2, y2 - up);
+      c.stroke();
+    }
+    if (w < 11)
+      for (let k = 0.2; k <= 1; k += 0.27) tips.push([x + (x2 - x) * k, y + (y2 - y) * k]);
+    if (w > 2.6) {
+      branch(x2, y2, a - 0.44, len * 0.75, w * 0.62);
+      branch(x2, y2, a + 0.36, len * 0.8, w * 0.66);
     }
   };
-  branch(-10, 330, -0.42, 170, 24);
-  const random = seeded(21);
-  const colors = ['#fff1f0', '#f9c9cf', '#ef9fae', '#ffe0df'];
-  for (let i = 0; i < 520; i++) {
-    const k = random();
-    const x = 60 + k * 560 + (random() - 0.5) * 120;
-    const y = 270 - k * 150 + (random() + random() - 1) * 170;
-    c.globalAlpha = 0.92;
-    disc(c, x, y, 5 + random() * 13, colors[i % 4]!);
+  branch(-10, 336, -0.4, 168, 22);
+  const flower = (x: number, y: number, size: number, turn: number, tone: number) => {
+    c.save();
+    c.translate(x, y);
+    c.rotate(turn);
+    c.scale(1, 0.72 + tone * 0.28);
+    for (let k = 0; k < 5; k++) {
+      c.rotate(Math.PI * 0.4);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, size);
+      g.addColorStop(0, '#ea93a6');
+      g.addColorStop(0.5, tone > 0.5 ? '#fbd6da' : '#f3b6c1');
+      g.addColorStop(1, tone > 0.3 ? '#fff4f2' : '#f7ced4');
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.bezierCurveTo(size * 0.7, -size * 0.55, size * 1.05, -size * 0.2, size * 0.86, 0);
+      c.bezierCurveTo(size * 1.05, size * 0.2, size * 0.7, size * 0.55, 0, 0);
+      c.fill();
+    }
+    disc(c, 0, 0, size * 0.13, '#c6506a');
+    c.restore();
+  };
+  for (let i = 0; i < 430; i++) {
+    const [x, y] = tips[Math.floor(random() * tips.length)]!;
+    const spread = 44;
+    flower(
+      x + (random() + random() - 1) * spread,
+      y + (random() + random() - 1) * spread,
+      8 + random() * 9 + (i / 430) * 4,
+      random() * 6,
+      clamp(i / 430 + random() * 0.3 - 0.15),
+    );
   }
-  c.globalAlpha = 1;
+  strokes(c, 26, 6, (r) => [r() * W, r() * H, 3 + r() * 4, 2 + r() * 2, 'rgba(255,232,233,.85)']);
+  photo(c, 560, 40, '#fff0d8');
 };
 const book = (c: Ctx) => {
   fill(c, '#7a3c22');
@@ -347,66 +475,141 @@ const recipe = (c: Ctx) => {
   });
 };
 const cat = (c: Ctx) => {
-  fill(c, fade(c, ['#f3b36c', '#dd7a3c']));
-  fill(c, '#ffe0a8', 330, 30, 260, 240);
-  fill(c, '#dd8a4a', 452, 30, 14, 240);
-  fill(c, '#dd8a4a', 330, 144, 260, 12);
-  fill(c, '#7d3a1c', 0, 334);
-  c.fillStyle = '#1b1c2b';
+  fill(c, fade(c, ['#e9a566', '#cf7a45', '#a9552f'], 0, 340));
+  /* The window, and the light that comes in through it */
+  glow(c, 460, 150, 330, '#ffe2ae99');
+  bar(c, '#b9683a', 318, 18, 284, 264, 10);
+  c.fillStyle = fade(c, ['#fff3d2', '#ffd998', '#f7b878'], 30, 270);
+  c.fillRect(330, 30, 260, 240);
+  c.save();
   c.beginPath();
-  c.ellipse(240, 302, 126, 86, 0, 0, 7);
-  c.fill();
-  disc(c, 176, 192, 72, '#1b1c2b');
-  shape(c, '#1b1c2b', [
-    [108, 184],
-    [112, 94],
-    [170, 134],
+  c.rect(330, 30, 260, 240);
+  c.clip();
+  range(c, '#e9b98a', '#f3cd9d', 236, 16, 2);
+  c.restore();
+  fill(c, fade(c, ['#a9552f', '#8f4527'], 270, 340), 300, 270, 320, 70);
+  fill(c, '#c3713f', 454, 30, 11, 240);
+  fill(c, '#c3713f', 330, 144, 260, 10);
+  fill(c, fade(c, ['#8a4626', '#5c2b17'], 330, H), 0, 330);
+  shape(c, 'rgba(255,205,140,.30)', [
+    [250, 330],
+    [420, 330],
+    [340, 400],
+    [110, 400],
   ]);
-  shape(c, '#1b1c2b', [
-    [244, 184],
-    [240, 94],
-    [184, 134],
-  ]);
-  c.strokeStyle = '#1b1c2b';
-  c.lineWidth = 27;
+  const fur = c.createLinearGradient(110, 0, 380, 0);
+  fur.addColorStop(0, '#141522');
+  fur.addColorStop(0.72, '#23212f');
+  fur.addColorStop(1, '#4d3437');
+  c.strokeStyle = fur;
+  c.lineWidth = 25;
   c.lineCap = 'round';
   c.beginPath();
-  c.moveTo(340, 330);
-  c.bezierCurveTo(450, 350, 450, 240, 398, 226);
+  c.moveTo(330, 334);
+  c.bezierCurveTo(440, 356, 452, 262, 398, 236);
   c.stroke();
-  disc(c, 151, 190, 11, '#ffd88a');
-  disc(c, 203, 190, 11, '#ffd88a');
+  c.fillStyle = fur;
+  c.beginPath();
+  c.moveTo(128, 352);
+  c.bezierCurveTo(118, 280, 150, 226, 226, 222);
+  c.bezierCurveTo(320, 218, 372, 280, 362, 352);
+  c.fill();
+  c.beginPath();
+  c.ellipse(178, 190, 74, 65, 0, 0, 7);
+  c.fill();
+  for (const [x, lean] of [
+    [128, -1],
+    [228, 1],
+  ] as const) {
+    c.fillStyle = fur;
+    c.beginPath();
+    c.moveTo(x - 27, 168);
+    c.quadraticCurveTo(x + lean * 10 - 8, 104, x + lean * 14, 98);
+    c.quadraticCurveTo(x + 22, 124, x + 27, 168);
+    c.fill();
+    shape(c, '#5c3a40', [
+      [x - 10, 154],
+      [x + lean * 11, 116],
+      [x + 13, 154],
+    ]);
+  }
+  /* Light from the window on its back and cheek */
+  c.strokeStyle = 'rgba(255,196,130,.62)';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.arc(178, 190, 70, -0.9, 0.55);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(258, 229);
+  c.bezierCurveTo(330, 240, 362, 290, 361, 340);
+  c.stroke();
+  for (const x of [152, 206]) {
+    c.fillStyle = '#ffd480';
+    c.beginPath();
+    c.ellipse(x, 188, 13, 11, 0, 0, 7);
+    c.fill();
+    c.fillStyle = '#141522';
+    c.beginPath();
+    c.ellipse(x + 1, 188, 4, 10, 0, 0, 7);
+    c.fill();
+    disc(c, x + 4, 184, 2.4, '#fff8e6');
+  }
+  shape(c, '#b56a68', [
+    [172, 208],
+    [186, 208],
+    [179, 216],
+  ]);
+  c.lineWidth = 1.5;
+  c.strokeStyle = 'rgba(255,232,205,.5)';
+  for (const side of [-1, 1])
+    for (const drop of [-6, 2, 10]) {
+      c.beginPath();
+      c.moveTo(179 + side * 26, 214 + drop * 0.4);
+      c.lineTo(179 + side * 88, 208 + drop * 1.6);
+      c.stroke();
+    }
+  photo(c, 460, 150, '#ffe0a8');
 };
 const mountain = (c: Ctx) => {
-  fill(c, fade(c, ['#f6c08a', '#f7dcb8', '#c8d4ee'], 0, 300));
-  shape(c, '#4866b4', [
-    [60, 400],
-    [316, 70],
-    [590, 400],
+  fill(c, fade(c, ['#8fa6dc', '#e3c3c0', '#f8cd9b', '#fbe3bd'], 0, 290));
+  strokes(c, 40, 15, (r) => [
+    r() * W,
+    40 + r() * 130,
+    50 + r() * 110,
+    2 + r() * 6,
+    `rgba(255,240,224,${0.07 + r() * 0.12})`,
   ]);
-  shape(c, '#fff6e6', [
-    [316, 70],
-    [236, 172],
-    [276, 160],
-    [304, 192],
-    [334, 158],
-    [366, 184],
-    [398, 168],
-  ]);
-  shape(c, '#2f4a92', [
-    [316, 70],
-    [398, 168],
-    [590, 400],
-    [360, 400],
-  ]);
-  shape(c, '#e6dcd6', [
-    [316, 70],
-    [334, 158],
-    [366, 184],
-    [398, 168],
-  ]);
-  ridge(c, '#274a56', 330, 30, 2);
-  ridge(c, '#122f33', 368, 22, 4.4);
+  range(c, '#a6a5cc', '#ecc9b4', 262, 22, 5.4);
+  const peak = (points: number[][], colors: string[]) => shape(c, fade(c, colors, 66, 350), points);
+  peak(
+    [[316, 66], [352, 112], [376, 128], [420, 190], [452, 214], [520, 296], [600, 372], [20, 372], [112, 288], [172, 210], [214, 180], [262, 116]],
+    ['#fff4e2', '#8c96c4', '#8790bd', '#c7b1bb'],
+  ); // prettier-ignore
+  peak(
+    [[316, 66], [352, 112], [376, 128], [420, 190], [452, 214], [520, 296], [600, 372], [372, 372], [350, 268], [326, 214], [338, 150]],
+    ['#c4c1dd', '#5b6aa8', '#5a6aa3', '#a596ad'],
+  ); // prettier-ignore
+  /* Snow follows the ridges down. */
+  shape(c, '#fff8ea', [
+    [316, 66], [262, 116], [214, 180], [236, 176], [226, 216], [258, 178], [268, 208], [288, 164], [300, 226], [318, 172], [330, 194], [338, 150],
+  ]); // prettier-ignore
+  shape(c, '#c9cbe6', [
+    [316, 66], [352, 112], [376, 128], [420, 190], [398, 182], [404, 220], [378, 180], [368, 206], [352, 166], [344, 204], [338, 150],
+  ]); // prettier-ignore
+  glow(c, 120, 150, 260, '#fff0cc88');
+  range(c, '#5d7294', '#c5b2ae', 326, 24, 2);
+  range(c, '#2f5262', '#6b8285', 356, 18, 4.4);
+  strokes(c, 260, 7, (r) => {
+    const x = r() * W;
+    return [
+      x,
+      372 + Math.sin(x / 70) * 8 + r() * 26,
+      3 + r() * 5,
+      10 + r() * 16,
+      r() > 0.5 ? '#16363b' : '#214549',
+    ];
+  });
+  photo(c, 120, 130, '#ffe3b0');
 };
 const bill = (c: Ctx) => {
   fill(c, '#eef0ea');
@@ -417,21 +620,30 @@ const bill = (c: Ctx) => {
   );
 };
 const city = (c: Ctx) => {
-  fill(c, fade(c, ['#0a1030', '#28357e', '#d9724a'], 0, 380));
+  fill(c, fade(c, ['#0a1130', '#27357c', '#8a5a86', '#e08a55'], 0, 330));
+  glow(c, 330, 330, 380, '#ffb06a88');
   const random = seeded(33);
-  for (const [base, color, lit] of [
-    [170, '#1b2560', 0.12],
-    [226, '#0b112e', 0.42],
+  for (const [base, top, foot, lit, size] of [
+    [150, '#3b3f7c', '#a96c70', 0.1, 0.8],
+    [196, '#1f2658', '#4c3a5e', 0.26, 0.9],
+    [250, '#0b1130', '#141534', 0.4, 1],
   ] as const)
-    for (let x = -10; x < W;) {
-      const w = 48 + random() * 58;
-      const y = base + random() * 90;
-      fill(c, color, x, y, w, H);
-      for (let wx = x + 9; wx < x + w - 12; wx += 15)
-        for (let wy = y + 12; wy < H; wy += 22)
-          if (random() < lit) fill(c, random() > 0.3 ? '#ffce84' : '#9fc0ff', wx, wy, 7, 11);
-      x += w + 3;
+    for (let x = -12; x < W;) {
+      const w = (44 + random() * 56) * size;
+      const y = base + random() * 80;
+      fill(c, fade(c, [top, foot], y, H), x, y, w, H);
+      if (random() > 0.6) fill(c, top, x + w * 0.45, y - 22, 2, 24);
+      fill(c, 'rgba(255,190,140,.20)', x + w - 1.6, y, 1.6, H);
+      const step = 11 * size;
+      for (let wx = x + 7; wx < x + w - 9; wx += step)
+        for (let wy = y + 11; wy < H; wy += step * 1.45)
+          if (random() < lit) {
+            c.fillStyle = `rgba(${random() > 0.24 ? '255,206,132' : '184,208,255'},${0.45 + random() * 0.55})`;
+            c.fillRect(wx, wy, 5 * size, 7.5 * size);
+          }
+      x += w + 2;
     }
+  photo(c, 330, 330, '#ffc48c');
 };
 
 const DRAW = [
@@ -442,9 +654,10 @@ const DRAW = [
 export const drawAtlas = (lang: Lang) => {
   language = lang === 'zh' ? 1 : 0;
   const canvas = document.createElement('canvas');
-  canvas.width = W * 4;
-  canvas.height = H * 4;
+  canvas.width = W * 4 * SCALE;
+  canvas.height = H * 4 * SCALE;
   const c = canvas.getContext('2d')!;
+  c.scale(SCALE, SCALE);
   for (let i = 0; i < MEMORIES; i++) {
     c.save();
     c.translate((i % 4) * W, Math.floor(i / 4) * H);
