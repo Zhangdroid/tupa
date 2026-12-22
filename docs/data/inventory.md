@@ -7,11 +7,29 @@ The home app of every server has a page **Your data** at `/data`. It shows all r
 - **People** shows what is shared with someone. **AI and apps** shows what a connected assistant, an app or a personal token can open.
 - Each thing opens to its content, everyone who can open it with what they may do and until when, how it is kept, and the original record as JSON. Copy it or save it. A photo shows itself, a PDF opens in the browser, and any file can be saved.
 
-[Add photos and files](uploads.md) with the plus. End an access in the settings, and change or delete a thing in its app.
+[Add photos and files](uploads.md) with the plus. Change a thing in its app.
+
+## Delete and bring back
+
+A thing opens with a button that moves it to the bin. A trip goes with everything inside. Apps, people and assistants no longer find it, and the page says who that is before. What is inside a trip is deleted in its app, which knows what depends on it.
+
+The bin is behind the button next to the search. It also holds what was deleted in an app, and nothing leaves it by itself. From there a thing comes back as it was, a trip with all that went with it. **Hold to erase** removes it for good, with its earlier versions, the edits that an assistant suggested for it, and its files where nothing else uses them.
+
+Payments that are settled can't be deleted. In a deleted trip they stay behind unseen until the trip is erased.
+
+A backup that was made before still holds what was erased, and so does a device that has not connected since.
+
+## End an access
+
+Every person, link, app and token that can open a thing has a button to hold. It ends at once:
+
+- A guest or a link loses this one trip.
+- A member loses it too, together with all open links of the trip, so that they can't come back through an old one.
+- An app, an assistant or a personal token loses everything it could open, not only this thing.
 
 ## API
 
-Both calls need a login session. Personal tokens, apps and guests get HTTP 403.
+These calls need a login session. Personal tokens, apps and guests get HTTP 403.
 
 `GET /v1/me/data`, or `client.inventory()`, returns every zone with its record counts by type, its files and their size, the time of the last change, and its `people`: guests, members, and invitations that still work. An entry with the state `link` is an open [invitation link](../access/zone-members.md) under its label. `header` is the first record of a zone that is one thing, such as the trip. It is `null` in the personal zone.
 
@@ -27,6 +45,12 @@ Both calls need a login session. Personal tokens, apps and guests get HTTP 403.
 | `q`         | Text to find                                                                            |
 | `after`     | The `next` of the page before                                                           |
 | `limit`     | 1 to 100, 50 by default                                                                 |
+
+`people` names each with an `id` and with `via`, which tells what ends it: `client.revoke(id, zoneId)` for a `guest`, `client.removeMember(zoneId, id)` for a `member` and `client.revokeInvite(zoneId, id)` for a `link`.
+
+`POST /v1/me/data/bin`, or `client.bin()`, lists deleted things, the last one first, with `after` and `limit` as above. `occurred` is when it was deleted. A deleted trip is one thing, and leaves the two answers above. With its `zoneId` the call lists the trip and what was deleted with it, up to ten minutes before. `client.setDeleted(zoneId, records, false)` brings records back.
+
+`POST /v1/me/data/erase` with `zoneId` and `id`, or `client.erase({ zoneId, id })`, erases one thing in the bin. The answer is `{ "done": false }` while a large trip needs another call, which the client makes by itself. Anything that is not in the bin answers `404 not_in_bin`. What stays is an empty record that is deleted, so that every device learns that it is gone. No later edit changes it. For a trip an empty zone stays as well, without members, guests or links.
 
 What an app can open comes from [the authorizations](../access/authorizations.md). The page matches them with the zones and types in the browser.
 

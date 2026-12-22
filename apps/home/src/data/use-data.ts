@@ -116,18 +116,24 @@ export function freshen(old: List, { items, next }: InventoryPage): List {
   return { key: old.key, items: [...items, ...rest], next: rest.length ? old.next : next };
 }
 
+function ask(client: TupaClient, key: string, from?: NonNullable<InventoryPage['next']>) {
+  const query = JSON.parse(key) as InventoryQuery | 'bin';
+  const after = from ? { after: from } : {};
+  return query === 'bin' ? client.bin(after) : client.inventoryRecords({ ...query, ...after });
+}
+
 /** Keeps the old list until the new one is here, so the page is never empty in between. */
-export function useList(query: InventoryQuery | undefined, version: number) {
+export function useList(query: InventoryQuery | 'bin', version: number) {
   const { account } = useAccount();
   const [list, setList] = useState<List>();
   const [failed, setFailed] = useState(false);
   const [turn, setTurn] = useState(0);
-  const key = query && JSON.stringify(query);
+  const key = JSON.stringify(query);
   const loading = useRef(false);
   useEffect(() => {
-    if (!account || !key) return;
+    if (!account) return;
     let current = true;
-    account.client.inventoryRecords(JSON.parse(key) as InventoryQuery).then(
+    ask(account.client, key).then(
       (page) => {
         if (!current) return;
         setFailed(false);
@@ -142,8 +148,7 @@ export function useList(query: InventoryQuery | undefined, version: number) {
   const more = useCallback(() => {
     if (!account || !list?.next || list.key !== key || loading.current) return;
     loading.current = true;
-    account.client
-      .inventoryRecords({ ...(JSON.parse(key) as InventoryQuery), after: list.next })
+    ask(account.client, key, list.next)
       .then(
         ({ items, next }) =>
           setList((now) => (now === list ? { key, items: [...now.items, ...items], next } : now)),

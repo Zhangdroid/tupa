@@ -1,6 +1,8 @@
 import type { Authorizations } from '@tupa/schemas/authorizations';
+import type { CloudRecord } from '@tupa/schemas';
 import type { InventoryZone } from '@tupa/schemas/inventory';
 import { describe, expect, it } from 'vite-plus/test';
+import { inOrder } from './bin';
 import { factsOf, readable, sniff, titleOf } from './facts';
 import { kindsIn, thingsIn } from './kinds';
 import { appScopes, doorsOf, openThings, readersOf } from './readers';
@@ -141,7 +143,16 @@ describe('who can open it', () => {
   it('names people, and says when an invitation still waits', () => {
     const shared = {
       ...trip,
-      people: [{ name: 'Mia', role: 'edit' as const, state: 'pending' as const, expiresAt: soon }],
+      people: [
+        {
+          id: id(70),
+          via: 'guest' as const,
+          name: 'Mia',
+          role: 'edit' as const,
+          state: 'pending' as const,
+          expiresAt: soon,
+        },
+      ],
     };
     expect(readersOf(shared, [])).toMatchObject([{ name: 'Mia', can: 'edit', waiting: true }]);
   });
@@ -150,15 +161,22 @@ describe('who can open it', () => {
       {
         ...trip,
         people: [
-          { name: 'Lisbon', role: 'edit', state: 'link', expiresAt: soon },
-          { name: 'Mia', role: 'view', state: 'active', expiresAt: null },
+          { id: id(71), via: 'link', name: 'Lisbon', role: 'edit', state: 'link', expiresAt: soon },
+          {
+            id: id(72),
+            via: 'member',
+            name: 'Mia',
+            role: 'view',
+            state: 'active',
+            expiresAt: null,
+          },
         ],
       },
       [],
     );
     expect(link).toMatchObject({ kind: 'link', until: soon });
     expect(link?.name).toBeUndefined();
-    expect(mia).toEqual({ id: '1', kind: 'person', name: 'Mia', can: 'view' });
+    expect(mia).toEqual({ id: id(72), via: 'member', kind: 'person', name: 'Mia', can: 'view' });
   });
 });
 
@@ -193,4 +211,18 @@ describe('reading any record', () => {
     expect(sniff(new TextEncoder().encode('%PDF-1.7'))).toBe('application/pdf');
     expect(sniff(new TextEncoder().encode('<html><script>'))).toBeUndefined();
   });
+});
+
+it('deletes payments before the people in them, and what stands for the whole last', () => {
+  const record = (n: number, type: string) => ({ id: id(n), type }) as CloudRecord;
+  const header = record(1, 'tupa.trip');
+  const person = record(2, 'tupa.participant');
+  const plan = record(3, 'tupa.event');
+  const payment = record(4, 'tupa.purchase');
+  expect(inOrder([header, person, plan, payment], header.id)).toEqual([
+    payment,
+    plan,
+    person,
+    header,
+  ]);
 });

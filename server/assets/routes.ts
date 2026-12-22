@@ -113,6 +113,53 @@ function range(value: string, size: number) {
   return { start, end };
 }
 
+async function removeUnused({ db, storage }: Pick<Platform, 'db' | 'storage'>, key: string) {
+  const [unused] = await db.all<{ key: string }>(
+    `SELECT key FROM asset_objects WHERE key = ? AND expires <= ? AND ${unreferencedObject}`,
+    key,
+    Date.now(),
+  );
+  if (!unused) return;
+  try {
+    await storage.delete(key);
+  } catch {
+    // Keep the key for the next cleanup pass when storage is available again.
+    return;
+  }
+  await db.run(`DELETE FROM asset_objects WHERE key = ? AND ${unreferencedObject}`, key);
+}
+
+/** Removes a file that no record or earlier version names any more. False when one still does. */
+export async function removeAsset(
+  platform: Pick<Platform, 'db' | 'storage'>,
+  zone: string,
+  hash: string,
+) {
+  const { db, storage } = platform;
+  const [asset] = await db.all<Pick<Asset, 'storage_key'>>(
+    'SELECT storage_key FROM blobs WHERE zone = ? AND hash = ?',
+    zone,
+    hash,
+  );
+  if (!asset) return true;
+  const removed = await db.run(
+    `DELETE FROM blobs WHERE zone = ? AND hash = ? AND storage_key IS ?
+       AND NOT EXISTS (
+         SELECT 1 FROM records WHERE zone = blobs.zone AND json_extract(doc, '$.payload.assetId') = blobs.hash
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM changes WHERE zone = blobs.zone AND json_extract(doc, '$.payload.assetId') = blobs.hash
+       )`,
+    zone,
+    hash,
+    asset.storage_key,
+  );
+  if (!removed) return false;
+  if (asset.storage_key === null) await storage.delete(legacyKey(zone, hash));
+  else await removeUnused(platform, asset.storage_key);
+  return true;
+}
+
 function partCount(size: number) {
   return Math.ceil(size / partSize);
 }
@@ -201,21 +248,7 @@ export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
     );
   }
 
-  async function removeObject(key: string) {
-    const [unused] = await db.all<{ key: string }>(
-      `SELECT key FROM asset_objects WHERE key = ? AND expires <= ? AND ${unreferencedObject}`,
-      key,
-      Date.now(),
-    );
-    if (!unused) return;
-    try {
-      await storage.delete(key);
-    } catch {
-      // Keep the key for the next cleanup pass when storage is available again.
-      return;
-    }
-    await db.run(`DELETE FROM asset_objects WHERE key = ? AND ${unreferencedObject}`, key);
-  }
+  const removeObject = (key: string) => removeUnused({ db, storage }, key);
 
   async function cleanup(zone: string) {
     const now = Date.now();
@@ -530,28 +563,12 @@ export function assetRoutes(app: CloudApp, { db, storage }: Platform) {
   });
 
   app.delete('/v1/assets/:hash', async (c) => {
-    const zone = c.get('principal').zoneId;
-    const hash = parseHash(c.req.param('hash'));
-    const asset = await findAsset(zone, hash);
-    if (!asset) return c.body(null, 204);
-    const removed = await db.run(
-      `DELETE FROM blobs WHERE zone = ? AND hash = ? AND storage_key IS ?
-         AND NOT EXISTS (
-           SELECT 1 FROM records WHERE zone = blobs.zone AND json_extract(doc, '$.payload.assetId') = blobs.hash
-         )
-         AND NOT EXISTS (
-           SELECT 1 FROM changes WHERE zone = blobs.zone AND json_extract(doc, '$.payload.assetId') = blobs.hash
-         )`,
-      zone,
-      hash,
-      asset.storage_key,
+    const removed = await removeAsset(
+      { db, storage },
+      c.get('principal').zoneId,
+      parseHash(c.req.param('hash')),
     );
     requireThat(removed, 409, 'asset_in_use');
-    if (asset.storage_key === null) {
-      await storage.delete(legacyKey(zone, hash));
-    } else {
-      await removeObject(asset.storage_key);
-    }
     return c.body(null, 204);
   });
 

@@ -8,6 +8,8 @@ export type Can = 'edit' | 'view' | 'suggest' | 'fields';
 /** Someone or something besides the owner that can open a thing. */
 export interface Reader {
   id: string;
+  /** How someone got into this zone. The rest opens more than one, and ends everywhere at once. */
+  via?: InventoryZone['people'][number]['via'];
   kind: 'person' | 'link' | 'app' | 'token';
   /** Missing for a token and a link, and for an app the ID stands in. */
   name?: string;
@@ -121,8 +123,9 @@ export function readersOf(
   doors: readonly Door[],
   record?: { id: string; type: string },
 ): Reader[] {
-  const readers: Reader[] = zone.people.map(({ name, role, state, expiresAt }, index) => ({
-    id: `${index}`,
+  const readers: Reader[] = zone.people.map(({ id, via, name, role, state, expiresAt }) => ({
+    id,
+    via,
     ...(state === 'link' ? { kind: 'link' } : { kind: 'person', name }),
     can: role,
     ...(expiresAt === null ? {} : { until: expiresAt }),
