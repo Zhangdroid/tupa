@@ -169,9 +169,11 @@ export function Money({
                 {t('owes', { from: nameOf(transfer.from), to: nameOf(transfer.to) })}
                 <b className="t-num">{formats.money(transfer.minor, transfer.currency)}</b>
               </span>
-              <Button variant="ghost" onClick={() => pay(transfer)}>
-                {t('settle')}
-              </Button>
+              {!trip.readOnly && (
+                <Button variant="ghost" onClick={() => pay(transfer)}>
+                  {t('settle')}
+                </Button>
+              )}
             </div>
           ))}
           {unknown.length > 0 && !busy && (
@@ -181,7 +183,7 @@ export function Money({
               })}
             </p>
           )}
-          <button type="button" className="settle-in" onClick={onSettleIn}>
+          <button type="button" className="settle-in" disabled={trip.readOnly} onClick={onSettleIn}>
             <Icon name="coin" />
             <span>
               {settleCurrency ? t('settleIn', { currency: settleCurrency }) : t('settleOwn')}

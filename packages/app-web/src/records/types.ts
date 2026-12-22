@@ -1,4 +1,5 @@
 import type { CloudRecord, Payload } from '@tupa/schemas';
+import type { JoinedZones } from '@tupa/schemas/members';
 
 export interface NewRecord {
   type: string;
@@ -17,6 +18,8 @@ export interface Snapshot {
   sync: SyncState;
   /** False until the first read from the device has finished. */
   ready: boolean;
+  /** Zones of other people that this person joined. Their own have no entry. */
+  zones?: JoinedZones;
   /** The device refused storage, so nothing can be read or saved. */
   failed?: boolean;
 }

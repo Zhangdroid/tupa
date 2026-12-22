@@ -203,6 +203,7 @@ export function StopForm({
       open={open}
       onClose={onClose}
       title={t(heading)}
+      locked={trip.readOnly ? t('trip.lookOnly') : undefined}
       onSave={save}
       {...(existing ? { onDelete: () => void remove(existing.id) } : {})}
     >

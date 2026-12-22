@@ -4,14 +4,14 @@ import { useTranslations } from '@tupa/app-web/i18n';
 import { Degrees, Living, skyOf } from '@tupa/app-web/moment';
 import { Faces } from '@tupa/app-web/parts';
 import { photoAddress, preparePhoto } from '@tupa/app-web/photo';
-import { useSnapshot } from '@tupa/app-web/records';
 import { coverOf, sceneOf } from '@tupa/app-web/scene';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNow } from '../app/clock';
 import { useFormats } from '../app/format';
 import { useTripPhoto } from '../app/photo';
+import { useTrip } from '../app/trips';
 import { KindIcon } from '../app/kinds';
-import { faceOf, kindOf, readTrip, type TripSummary, type TripView } from '../core/model';
+import { faceOf, kindOf, type TripSummary, type TripView } from '../core/model';
 import { deviceZone } from '../core/time';
 import { useTripWeather } from '../trip/greeting';
 import { useShared } from '../trip/shared';
@@ -85,6 +85,7 @@ export function Poster({ trip, feature = false }: { trip: TripSummary; feature?:
               )
               .filter(Boolean)
               .join(formats.comma),
+            trip.owner && t('trip.by', { name: trip.owner }),
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -119,8 +120,7 @@ function Moment({ trip }: { trip: TripSummary }) {
 
 /** What comes next answers most questions without opening the trip. */
 function Next({ id }: { id: string }) {
-  const { records } = useSnapshot();
-  const trip = useMemo(() => readTrip(records, id), [records, id]);
+  const trip = useTrip(id);
   if (!trip?.next) return null;
   return <NextPlan trip={trip} />;
 }

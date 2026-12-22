@@ -4,20 +4,19 @@ import { Card, enterPart, Icon, leavePart } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty, Faces, SyncNote } from '@tupa/app-web/parts';
 import { PhotoCredit, usePhotoPage } from '@tupa/app-web/photo';
-import { useSnapshot } from '@tupa/app-web/records';
 import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import {
   Activity,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
 import { useFormats } from '../app/format';
 import { useTripPhoto } from '../app/photo';
-import { faceOf, readTrip } from '../core/model';
+import { useTrip } from '../app/trips';
+import { faceOf } from '../core/model';
 import { useForms } from '../forms/sheets';
 import { Ideas } from '../ideas/ideas';
 import { List } from '../list/list';
@@ -43,17 +42,26 @@ const useColumns = () =>
     () => false,
   );
 
+const asked = new Set<string>();
+
 export function Trip() {
   const t = useTranslations();
   const formats = useFormats();
   const open = useForms();
-  const { records } = useSnapshot();
   const { tripId } = route.useParams();
   const { view, day, add } = route.useSearch();
   const navigate = useNavigate();
-  const trip = useMemo(() => readTrip(records, tripId), [records, tripId]);
+  const trip = useTrip(tripId);
 
   useOpenRecord(trip && { type: 'tupa.trip', id: trip.record.id, title: trip.title });
+
+  // Someone who has just joined is asked once who they are.
+  const asks = !!trip && !trip.me && !trip.readOnly && !asked.has(tripId);
+  useEffect(() => {
+    if (!asks) return;
+    asked.add(tripId);
+    open({ kind: 'who', tripId });
+  }, [asks, open, tripId]);
 
   const photo = useTripPhoto(trip?.record);
   const onPhoto = usePhotoPage(photo);
@@ -134,14 +142,16 @@ export function Trip() {
       data-inner={!plan || undefined}
     >
       <Bar title={title} back={t(plan ? 'trip.back' : 'trip.backToPlan')} onBack={back}>
-        <button
-          type="button"
-          className="round"
-          aria-label={t('trip.edit')}
-          onClick={() => open({ kind: 'trip', trip })}
-        >
-          <Icon name="edit" />
-        </button>
+        {!trip.readOnly && (
+          <button
+            type="button"
+            className="round"
+            aria-label={t('trip.edit')}
+            onClick={() => open({ kind: 'trip', trip })}
+          >
+            <Icon name="edit" />
+          </button>
+        )}
         <button
           type="button"
           className="trip-people"
@@ -177,6 +187,7 @@ export function Trip() {
                         // The words below count the days until a trip.
                         trip.phase.kind !== 'upcoming' && formats.phase(trip.phase),
                         ...formats.facts(trip, false),
+                        trip.owner && t('trip.by', { name: trip.owner }),
                       ]
                         .filter(Boolean)
                         .join(' · ')

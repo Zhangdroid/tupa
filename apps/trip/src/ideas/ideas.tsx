@@ -71,8 +71,9 @@ function Idea({
     }
   };
   // A day that is over takes no more plans.
-  const days =
-    trip.phase.kind === 'now'
+  const days = trip.readOnly
+    ? []
+    : trip.phase.kind === 'now'
       ? trip.days.filter(({ day }) => day >= today(trip.timeZone))
       : trip.days;
   const [head, near] = useNear<HTMLButtonElement>();
@@ -141,10 +142,12 @@ function Idea({
               {t('ideas.map')}
             </a>
           )}
-          <button type="button" onClick={onEdit}>
-            <Icon name="edit" />
-            {t('common.edit')}
-          </button>
+          {!trip.readOnly && (
+            <button type="button" onClick={onEdit}>
+              <Icon name="edit" />
+              {t('common.edit')}
+            </button>
+          )}
         </div>
       )}
     </Card>

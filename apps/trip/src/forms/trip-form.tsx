@@ -196,7 +196,7 @@ export function TripForm({
       title={t(trip ? 'form.editTrip' : 'form.newTrip')}
       onSave={save}
       saveLabel={t(trip ? 'common.save' : 'form.create')}
-      {...(trip ? { onDelete: () => void remove() } : {})}
+      {...(trip && !trip.owner ? { onDelete: () => void remove() } : {})}
     >
       <div className="cover" data-theme="dark">
         {/* A new picture comes in over the one before. */}

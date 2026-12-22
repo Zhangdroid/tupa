@@ -61,6 +61,7 @@ export function List({ trip, focus }: { trip: TripView; focus: boolean }) {
           <li key={task.id}>
             <Checkbox
               strike
+              disabled={trip.readOnly}
               checked={task.payload.done ?? false}
               onCheckedChange={(done) =>
                 void store.write(trip.zoneId, [{ kind: 'update', id: task.id, patch: { done } }])
@@ -68,36 +69,40 @@ export function List({ trip, focus }: { trip: TripView; focus: boolean }) {
             >
               {task.payload.title}
             </Checkbox>
-            <button
-              type="button"
-              className="quiet"
-              aria-label={t('list.remove', { title: task.payload.title })}
-              onClick={() => void remove(task.id)}
-            >
-              <Icon name="close" />
-            </button>
+            {!trip.readOnly && (
+              <button
+                type="button"
+                className="quiet"
+                aria-label={t('list.remove', { title: task.payload.title })}
+                onClick={() => void remove(task.id)}
+              >
+                <Icon name="close" />
+              </button>
+            )}
           </li>
         ))}
       </ul>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void add();
-        }}
-      >
-        <TextField
-          ref={field}
-          label={t('list.placeholder')}
-          value={text}
-          maxLength={300}
-          autoComplete="off"
-          enterKeyHint="done"
-          onChange={(event) => setText(event.target.value)}
-        />
-        <Button type="submit" disabled={!text.trim()}>
-          {t('common.add')}
-        </Button>
-      </form>
+      {!trip.readOnly && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void add();
+          }}
+        >
+          <TextField
+            ref={field}
+            label={t('list.placeholder')}
+            value={text}
+            maxLength={300}
+            autoComplete="off"
+            enterKeyHint="done"
+            onChange={(event) => setText(event.target.value)}
+          />
+          <Button type="submit" disabled={!text.trim()}>
+            {t('common.add')}
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

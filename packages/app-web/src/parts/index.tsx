@@ -63,6 +63,8 @@ export interface Someone {
   /** Their own photo: a file of this zone. */
   zoneId?: string | undefined;
   assetId?: string | undefined;
+  /** Whether this is the person who uses the app. Without it, the name tells. */
+  own?: boolean | undefined;
 }
 
 /**
@@ -70,10 +72,17 @@ export interface Someone {
  * looks as in the corner of the app, and the others are an animal each. The tint tells them apart
  * as well.
  */
-export function Face({ name, emoji, zoneId, assetId, index = 0 }: Someone & { index?: number }) {
+export function Face({
+  name,
+  emoji,
+  zoneId,
+  assetId,
+  own: isMe,
+  index = 0,
+}: Someone & { index?: number }) {
   const look = useOwnLook();
   const photo = useFile(zoneId, assetId);
-  const isOwn = own.includes(name) || (!!look.name && look.name === name);
+  const isOwn = isMe ?? (own.includes(name) || (!!look.name && look.name === name));
   const others = animals.filter((animal) => animal !== look.face);
   const picture = photo ?? (isOwn && !emoji && !assetId ? look.photo : undefined);
   return (

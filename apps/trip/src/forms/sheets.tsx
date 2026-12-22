@@ -1,23 +1,26 @@
 import { createContext, use, useCallback, useState, type ReactNode } from 'react';
 import { SettingsSheet } from '@tupa/app-web/settings';
 import { WorldCredits } from '@tupa/app-web/world';
-import { useSnapshot } from '@tupa/app-web/records';
-import { readTrip } from '../core/model';
+import { useTranslations } from '@tupa/app-web/i18n';
+import { toast } from '@tupa/controls';
+import { useTrip } from '../app/trips';
 import type { ExpenseDraft, StopDraft } from '../core/sentence';
 import type { IdeaRecord, PurchaseRecord, Stop, StopRecord, TripView } from '../core/model';
 import { SettleSheet } from '../money/settle-sheet';
 import { ExpenseForm } from './expense-form';
+import { InviteSheet } from './invite-sheet';
 import { PeopleSheet } from './people-sheet';
 import { SaySheet } from './say-sheet';
 import { StopForm } from './stop-form';
 import { StopSheet } from './stop-sheet';
 import { TripForm } from './trip-form';
+import { WhoSheet } from './who-sheet';
 
 export type FormRequest =
   | { kind: 'settings' }
   | { kind: 'trip'; trip?: TripView }
   | { kind: 'say'; trip: TripView; day?: string | undefined }
-  | { kind: 'people' | 'settle'; tripId: string }
+  | { kind: 'people' | 'settle' | 'invite' | 'who'; tripId: string }
   | {
       kind: 'stop';
       trip: TripView;
@@ -41,17 +44,24 @@ export const useForms = () => use(Context);
 
 /** Any screen can open any form. The form stays mounted while its sheet slides away. */
 export function FormsProvider({ children }: { children: ReactNode }) {
+  const t = useTranslations();
   const [current, setCurrent] = useState<{ request: FormRequest; key: number; open: boolean }>();
   const show = useCallback(
-    (request: FormRequest) =>
-      setCurrent((before) => ({ request, key: (before?.key ?? 0) + 1, open: true })),
-    [],
+    (request: FormRequest) => {
+      // Someone who may only look still opens what is there.
+      const adds =
+        (request.kind === 'stop' && !request.stop && !request.idea) ||
+        (request.kind === 'expense' && !request.purchase);
+      if (adds && request.trip.readOnly) return toast(t('trip.lookOnly'));
+      setCurrent((before) => ({ request, key: (before?.key ?? 0) + 1, open: true }));
+    },
+    [t],
   );
   const close = useCallback(() => setCurrent((before) => before && { ...before, open: false }), []);
   // It changes the trip while it is open, so it follows the records.
-  const { records } = useSnapshot();
-  const followed =
-    current && 'tripId' in current.request ? readTrip(records, current.request.tripId) : undefined;
+  const followed = useTrip(
+    current && 'tripId' in current.request ? current.request.tripId : undefined,
+  );
   const sheet = current && { open: current.open, onClose: close };
   return (
     <Context value={show}>
@@ -65,7 +75,18 @@ export function FormsProvider({ children }: { children: ReactNode }) {
         <TripForm key={current.key} {...sheet} {...current.request} />
       )}
       {sheet && followed && current.request.kind === 'people' && (
-        <PeopleSheet key={current.key} {...sheet} trip={followed} />
+        <PeopleSheet
+          key={current.key}
+          {...sheet}
+          trip={followed}
+          onInvite={() => show({ kind: 'invite', tripId: followed.record.id })}
+        />
+      )}
+      {sheet && followed && current.request.kind === 'invite' && (
+        <InviteSheet key={current.key} {...sheet} trip={followed} />
+      )}
+      {sheet && followed && current.request.kind === 'who' && (
+        <WhoSheet key={current.key} {...sheet} trip={followed} />
       )}
       {sheet && followed && current.request.kind === 'settle' && (
         <SettleSheet key={current.key} {...sheet} trip={followed} />

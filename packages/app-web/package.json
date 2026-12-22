@@ -20,6 +20,7 @@
     "./scene": "./src/scene/index.tsx",
     "./session": "./src/session/index.tsx",
     "./settings": "./src/settings/index.tsx",
+    "./share": "./src/share/index.tsx",
     "./styles.css": "./src/styles.css",
     "./time": "./src/time/index.ts",
     "./voice": "./src/voice/index.tsx",
@@ -34,6 +35,7 @@
     "@tupa/scenes": "workspace:*",
     "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*",
+    "uqr": "^0.1.3",
     "use-intl": "^4.16.2"
   },
   "devDependencies": {

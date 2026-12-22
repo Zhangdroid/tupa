@@ -42,12 +42,18 @@ export function StopSheet({
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title={payload.title}
-      footer={
-        <div className="stop-actions">
-          <Button onClick={onAddCost}>{t(details.price ? 'stop.addPrice' : 'stop.addCost')}</Button>
-          <Button onClick={onEdit}>{t('common.edit')}</Button>
-        </div>
-      }
+      {...(trip.readOnly
+        ? {}
+        : {
+            footer: (
+              <div className="stop-actions">
+                <Button onClick={onAddCost}>
+                  {t(details.price ? 'stop.addPrice' : 'stop.addCost')}
+                </Button>
+                <Button onClick={onEdit}>{t('common.edit')}</Button>
+              </div>
+            ),
+          })}
     >
       <dl className="stop-facts">
         <Fact icon={<Icon name="clock" />} label={t('form.time')}>

@@ -55,7 +55,9 @@ export function ExpenseForm({
     (value) => (value.trim() ? null : t('error.expense')),
   );
   const [day, setDay] = useState(before?.day ?? about?.day ?? draft?.day ?? today(trip.timeZone));
-  const [payer, setPayer] = useState(before?.payer ?? draft?.payer ?? people[0]?.id ?? '');
+  const [payer, setPayer] = useState(
+    before?.payer ?? draft?.payer ?? (trip.me ?? people[0])?.id ?? '',
+  );
   const [sharedBy, setSharedBy] = useState<string[]>(
     before?.shares.map((share) => share.participant) ??
       about?.record.payload.itineraryV1.people ??
@@ -96,7 +98,9 @@ export function ExpenseForm({
       open={open}
       onClose={onClose}
       title={t(record ? (record.locked ? 'nav.expense' : 'form.editExpense') : 'form.newExpense')}
-      locked={record?.locked ? t('form.settledExpense') : undefined}
+      locked={
+        trip.readOnly ? t('trip.lookOnly') : record?.locked ? t('form.settledExpense') : undefined
+      }
       onSave={save}
       {...(record ? { onDelete: () => void remove(record.id) } : {})}
     >

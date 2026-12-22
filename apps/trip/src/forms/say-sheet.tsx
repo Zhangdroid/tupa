@@ -42,13 +42,15 @@ export function SaySheet({
   });
   const example = useTyped(t('say.examples').split('|'), open && !text);
 
-  const me = trip.people[0]?.id ?? '';
+  const me = trip.me ?? trip.people[0];
   const context: SentenceContext = {
     today: today(trip.timeZone),
     startDay: trip.details.startDay,
     endDay: trip.details.endDay,
     currency: trip.details.currency ?? homeCurrency(),
-    people: trip.people.map(({ id, payload }) => ({ id, name: payload.name })),
+    people: [...(me ? [me] : []), ...trip.people.filter((person) => person !== me)].map(
+      ({ id, payload }) => ({ id, name: payload.name }),
+    ),
     monthFirst:
       new Intl.DateTimeFormat(region).formatToParts(0).find(({ type }) => type !== 'literal')
         ?.type === 'month',
@@ -79,7 +81,7 @@ export function SaySheet({
         title: draft.title,
         ...draft.price,
         day: draft.day ?? context.today,
-        payer: draft.payer ?? me,
+        payer: draft.payer ?? me?.id ?? '',
         sharedBy: draft.sharedBy ?? everyone,
       });
     } else {
@@ -170,8 +172,7 @@ function Understood({
   const formats = useFormats();
   const names = (ids: readonly string[] = []) =>
     trip.people
-      .slice(1)
-      .filter(({ id }) => ids.includes(id))
+      .filter((person) => person !== (trip.me ?? trip.people[0]) && ids.includes(person.id))
       .map(({ payload }) => payload.name)
       .join(formats.comma);
   const { price } = draft;
