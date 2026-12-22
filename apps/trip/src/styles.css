@@ -655,19 +655,24 @@ h1 {
     max-width: 1320px;
     margin: 0 auto;
     display: grid;
-    grid-template: none / 1.25fr 1fr;
+    grid-template: none / 1fr 1fr;
     align-items: center;
     gap: 48px;
-    padding-inline: 48px;
+    padding: 48px;
   }
+  /* A picture beside the text, not a poster: the grains around it reach over the page. */
   .home-scene,
   .welcome-scene,
   .signing-in-scene {
-    height: min(82svh, 780px);
+    height: min(58svh, 560px);
     margin: 0;
   }
+  .home-text h1,
+  .welcome h1 {
+    font-size: clamp(38px, 7svh, 60px);
+  }
   .home {
-    padding-bottom: 90px;
+    padding-bottom: 110px;
   }
   .trip {
     max-width: 1240px;
@@ -684,14 +689,16 @@ h1 {
     align-content: center;
   }
   .trip-scene {
-    height: min(50svh, 480px);
+    height: min(46svh, 440px);
     margin: 0;
   }
   .trip-title h1 {
-    font-size: 52px;
+    font-size: clamp(36px, 6.5svh, 52px);
+  }
+  .trip > [data-quiet] {
+    padding-top: 64px;
   }
   .trip-view {
-    padding-top: 84px;
     align-content: start;
   }
 }
