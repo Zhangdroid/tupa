@@ -218,6 +218,8 @@ void main(){
   let painted: Record<'main' | 'dock' | 'menu', { t: WebGLTexture; key: string }>;
   let texT: WebGLTexture, imgT: WebGLTexture;
   let started = new WeakSet<Scene>();
+  /** Scenes that failed. They are left out, and the page color shows in their place. */
+  let broken = new WeakSet<Scene>();
   let pinned = false;
   let fonts = 0;
   let rg: Range;
@@ -296,6 +298,7 @@ void main(){
     ok = false;
     tex = null;
     started = new WeakSet();
+    broken = new WeakSet();
     document.documentElement.classList.remove('t-gl');
   };
 
@@ -858,10 +861,19 @@ void main(){
 
   /** Runs a scene for the first time, then its own calls, and puts back the state we count on. */
   function lend(own: Scene, use?: () => void) {
+    if (broken.has(own)) return;
     unpack(false);
-    if (!started.has(own)) own.start(gl);
-    started.add(own);
-    use?.();
+    try {
+      if (!started.has(own)) own.start(gl);
+      started.add(own);
+      use?.();
+    } catch (error) {
+      // One scene must not take the glass of the page with it. After a lost context it may try again.
+      if (!gl.isContextLost()) {
+        broken.add(own);
+        console.warn(error);
+      }
+    }
     unpack(true);
     gl.bindVertexArray(vao);
     gl.disable(gl.DEPTH_TEST);
