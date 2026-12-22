@@ -6,7 +6,8 @@
   /// of the next.
   @MainActor @Observable public final class SceneHost {
     @ObservationIgnored public let stage: SceneStage
-    @ObservationIgnored private var owner: UUID?
+    /// The slots on screen, latest last. While one screen replaces another, both have one.
+    @ObservationIgnored private var slots: [(id: UUID, frame: CGRect)] = []
     @ObservationIgnored private var wanted: SceneName
     @ObservationIgnored private var texts: [(id: UUID, frame: CGRect)] = []
     /// A form shows its choice here before it is saved.
@@ -26,15 +27,17 @@
       if preview == nil { stage.show(scene) }
     }
     fileprivate func place(_ frame: CGRect, of id: UUID) {
-      let arrived = owner != id
-      owner = id
+      let known = slots.firstIndex { $0.id == id }
+      if let known { slots[known].frame = frame } else { slots.append((id, frame)) }
       isShown = true
-      stage.move(to: frame, flying: arrived)
+      // A screen on its way out still moves, but the scene is no longer its own.
+      if slots.last?.id == id { stage.move(to: frame, flying: known == nil) }
     }
     fileprivate func leave(_ id: UUID) {
-      guard owner == id else { return }
-      owner = nil
-      isShown = false
+      let owned = slots.last?.id == id
+      slots.removeAll { $0.id == id }
+      isShown = !slots.isEmpty
+      if owned, let last = slots.last { stage.move(to: last.frame, flying: true) }
     }
     fileprivate func text(_ frame: CGRect?, of id: UUID) {
       texts.removeAll { $0.id == id && frame == nil }

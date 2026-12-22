@@ -122,7 +122,8 @@
             }
           }
           .padding(6)
-          .glassEffect(.regular.interactive(), in: .capsule)
+          // Interactive glass would take taps from the open menu, which lies on top of it.
+          .glassEffect(.regular, in: .capsule)
           Menu {
             addItems
           } label: {
