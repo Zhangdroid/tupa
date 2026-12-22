@@ -49,9 +49,11 @@ export type Copy = {
     label: string;
     /** The last one means no AI. */
     names: string[];
-    rights: (name: string) => string;
+    rights: () => string;
     access: Record<Access, string>;
     note: string;
+    /** Inside Tupa there are no doors. */
+    noteInside: string;
     open: string;
     shut: string;
     /** On the button that opens a door from the talk. */
@@ -59,7 +61,13 @@ export type Copy = {
     off: string;
     from: (name: string) => string;
     /** The first rule whose data is allowed gives the answer. */
-    talk: { ask: string; rules: { needs: Access; say: string }[]; missing: string }[];
+    talk: {
+      ask: string;
+      rules: { needs: Access; say: string }[];
+      missing: string;
+      /** The answer is a suggestion. It is written only after a press on `add`. */
+      write?: { add: string; done: string; undo: string };
+    }[];
   };
   apps: {
     title: string[];
@@ -172,13 +180,14 @@ const en: Copy = {
     ],
   },
   agents: {
-    title: ['Choose *your AI.*', 'Decide *what it sees.*'],
-    lead: 'Bring the assistant you already use, or run a model at home. It starts with *access to nothing* and sees only what is behind *the doors you open*.',
-    label: 'Choose an AI',
-    names: ['Claude', 'ChatGPT', 'Local model', 'No AI'],
-    rights: (name) => `What ${name} can see`,
+    title: ['Choose *your AI.*', 'Decide *what it may do.*'],
+    lead: 'Claude and ChatGPT see only what is behind the doors you open. Or ask *inside any Tupa app*, with your own key or your own model. Each one *asks before it writes*.',
+    label: 'Where you ask',
+    names: ['Claude', 'ChatGPT', 'In Tupa', 'No AI'],
+    rights: () => 'What the AI can see',
     access: { trips: 'Trips', mail: 'Mail', photos: 'Photos', bills: 'Bills' },
-    note: 'Every read is logged. Take access back at any time.',
+    note: 'It shows you a list before it saves. You can undo all of it at once.',
+    noteInside: 'It reads what you keep in Tupa and writes nothing before you agree.',
     open: 'Open',
     shut: 'Closed',
     unlock: (name) => `Open ${name.toLowerCase()}`,
@@ -195,13 +204,22 @@ const en: Copy = {
       },
       {
         ask: 'How much should I get back for dinner?',
-        rules: [{ needs: 'bills', say: '¥9,000. You paid ¥12,000 for four people.' }],
-        missing: 'I can’t see your bills, so I don’t know.',
+        rules: [
+          { needs: 'bills', say: '¥9,000. You paid ¥12,000 for four people.' },
+          { needs: 'photos', say: 'About ¥9,000. A photo of the receipt says ¥12,000 for four.' },
+        ],
+        missing: 'I can’t see your bills or photos, so I don’t know.',
       },
       {
-        ask: 'What did I photograph that day?',
-        rules: [{ needs: 'photos', say: 'A pagoda at dusk, with the sun setting beside it.' }],
-        missing: 'I can’t see your photos, so I don’t know.',
+        ask: 'We talked about Nara. Put it in our trip.',
+        rules: [
+          {
+            needs: 'trips',
+            say: 'Sunday: the deer park at 9:30, lunch at noon, Todai-ji at 1:30.',
+          },
+        ],
+        missing: 'I can’t open your trips, so I can’t add it.',
+        write: { add: 'Add to Trip', done: 'Nara is in your trip for Sunday.', undo: 'Undo' },
       },
     ],
   },
@@ -310,13 +328,14 @@ const zh: Copy = {
     ],
   },
   agents: {
-    title: ['*AI* 也由你选，', '*能看什么*你说了算。'],
-    lead: '带上你常用的 AI，或者让模型只在自己家里跑。它默认*什么都看不到*，*你打开哪扇门*，它才看得到哪一样。',
-    label: '选择 AI',
-    names: ['Claude', 'ChatGPT', '本地模型', '先不用'],
-    rights: (name) => `${name} 能看什么`,
+    title: ['*AI* 也由你选，', '*能做什么*你说了算。'],
+    lead: 'Claude 和 ChatGPT 只看得到你打开的那几扇门。也可以*在任何一个 Tupa 应用里*直接问，用你自己的密钥或自己的模型。不管在哪里，都*先问你再写入*。',
+    label: '在哪里问',
+    names: ['Claude', 'ChatGPT', 'Tupa 里', '先不用'],
+    rights: () => 'AI 能看什么',
     access: { trips: '行程', mail: '邮件', photos: '照片', bills: '账单' },
-    note: '每次读取都有记录，随时能收回。',
+    note: '保存之前先列给你看，保存之后也能一次全部撤销。',
+    noteInside: '在 Tupa 里，它能读你存在这里的内容。你同意之前，还是什么都不会写入。',
     open: '开着',
     shut: '关着',
     unlock: (name) => `打开${name}`,
@@ -333,13 +352,17 @@ const zh: Copy = {
       },
       {
         ask: '那天的晚饭，我该收回多少钱？',
-        rules: [{ needs: 'bills', say: '¥9,000。你付了 ¥12,000，四个人平分。' }],
-        missing: '我看不到账单，所以不知道。',
+        rules: [
+          { needs: 'bills', say: '¥9,000。你付了 ¥12,000，四个人平分。' },
+          { needs: 'photos', say: '大约 ¥9,000。收据照片上写着四个人 ¥12,000。' },
+        ],
+        missing: '我看不到账单和照片，所以不知道。',
       },
       {
-        ask: '那天我拍了什么？',
-        rules: [{ needs: 'photos', say: '傍晚的塔，太阳正好落在旁边。' }],
-        missing: '我看不到照片，所以不知道。',
+        ask: '刚才聊的奈良，帮我放进行程。',
+        rules: [{ needs: 'trips', say: '周日：9:30 看小鹿，中午吃饭，13:30 去东大寺。' }],
+        missing: '我打不开行程，所以没法添加。',
+        write: { add: '加到 Trip', done: '奈良已经放进周日的行程。', undo: '撤销' },
       },
     ],
   },
