@@ -14,6 +14,7 @@
     "optional": "Optional",
     "deleted": "Gelöscht",
     "saved": "Gesichert",
+    "unsaved": "Änderungen nicht gesichert",
     "saveFailed": "Das wurde nicht gesichert. Deine Eingaben sind noch da, bitte versuch es noch mal.",
     "today": "Heute",
     "tomorrow": "Morgen",

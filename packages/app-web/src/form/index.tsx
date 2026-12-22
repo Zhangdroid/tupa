@@ -1,6 +1,9 @@
-import { AsyncButton, Button, HoldButton, Sheet, type SheetProps } from '@tupa/controls';
-import { createContext, Fragment, use, useCallback, useState, type ReactNode } from 'react';
+import { AsyncButton, Button, HoldButton, Sheet, toast, type SheetProps } from '@tupa/controls';
+import { createContext, Fragment, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
+import { useSheetStack, type OpenSheet } from './stack';
+
+export { useSheetStack, type OpenSheet };
 
 /** Return false from `onSave` when a field is not valid. The form stays open. */
 export type Save = () => Promise<boolean | void> | boolean | void;
@@ -50,13 +53,31 @@ export function FormActions({
 }
 class Invalid extends Error {}
 
+/** Everything a form holds at the moment, read from its controls. */
+const contentOf = (form: HTMLElement) =>
+  [
+    ...form.querySelectorAll<HTMLElement>(
+      'input, textarea, select, .t-field-button, .t-token, [aria-pressed], [aria-checked]',
+    ),
+  ]
+    .map((one) =>
+      one.matches('[type=checkbox], [type=radio]')
+        ? (one as HTMLInputElement).checked
+        : 'value' in one && one.matches('input, textarea, select')
+          ? one.value
+          : `${one.ariaPressed}${one.ariaChecked}${one.matches('button') ? '' : one.textContent}`,
+    )
+    .join('\n');
+
 /**
  * A form in a bottom sheet: fields, one main action, and deleting where it applies. `locked` says
- * why nothing can be changed. The fields then only show what is saved.
+ * why nothing can be changed. The fields then only show what is saved. A form that closes with
+ * something in it that is not saved says so, and undo brings it back.
  */
 export function FormSheet({
   open,
   onClose,
+  onReopen,
   title,
   children,
   locked,
@@ -64,6 +85,7 @@ export function FormSheet({
 }: {
   open: boolean;
   onClose: () => void;
+  onReopen?: (() => void) | undefined;
   title: SheetProps['title'];
   children: ReactNode;
   locked?: string | undefined;
@@ -72,10 +94,28 @@ export function FormSheet({
   onDelete?: () => void;
 }) {
   const t = useTranslations('common');
+  const form = useRef<HTMLFieldSetElement>(null);
+  const before = useRef<string>(undefined);
+  // What the app fills in by itself after opening is not the work of the person, so the form is
+  // read when they first touch it.
+  useEffect(() => {
+    const body = form.current!;
+    const read = () => (before.current ??= contentOf(body));
+    const events = ['pointerdown', 'keydown', 'focusin'] as const;
+    for (const event of events) body.addEventListener(event, read, true);
+    return () => {
+      for (const event of events) body.removeEventListener(event, read, true);
+    };
+  }, []);
+  const leave = () => {
+    const changed = before.current !== undefined && before.current !== contentOf(form.current!);
+    onClose();
+    if (changed && !locked && onReopen) toast(t('unsaved'), { onUndo: onReopen });
+  };
   return (
     <Sheet
       open={open}
-      onOpenChange={(next) => !next && onClose()}
+      onOpenChange={(next) => !next && leave()}
       title={title}
       footer={
         locked ? (
@@ -90,7 +130,7 @@ export function FormSheet({
       }
     >
       {locked && <p className="a-form-note">{locked}</p>}
-      <fieldset className="a-form" disabled={Boolean(locked)}>
+      <fieldset ref={form} className="a-form" disabled={Boolean(locked)}>
         {children}
       </fieldset>
     </Sheet>
@@ -110,10 +150,6 @@ export const Choices = ({ label, children }: { label: string; children: ReactNod
   </fieldset>
 );
 
-export interface OpenSheet {
-  open: boolean;
-  onClose: () => void;
-}
 type ShowSheet = (render: (sheet: OpenSheet) => ReactNode) => void;
 const SheetContext = createContext<ShowSheet>(() => {});
 
@@ -123,27 +159,15 @@ const SheetContext = createContext<ShowSheet>(() => {});
  */
 export const useSheets = () => use(SheetContext);
 
-/** Holds the sheet of an app. It stays mounted while it slides away. */
+/** Holds the sheets of an app. */
 export function SheetsProvider({ children }: { children: ReactNode }) {
-  const [current, setCurrent] = useState<{
-    render: (sheet: OpenSheet) => ReactNode;
-    key: number;
-    open: boolean;
-  }>();
-  const show = useCallback<ShowSheet>(
-    (render) => setCurrent((before) => ({ render, key: (before?.key ?? 0) + 1, open: true })),
-    [],
-  );
-  const onClose = useCallback(
-    () => setCurrent((before) => before && { ...before, open: false }),
-    [],
-  );
+  const { entries, show } = useSheetStack<(sheet: OpenSheet) => ReactNode>();
   return (
     <SheetContext value={show}>
       {children}
-      {current && (
-        <Fragment key={current.key}>{current.render({ open: current.open, onClose })}</Fragment>
-      )}
+      {entries.map(({ value: render, key, sheet }) => (
+        <Fragment key={key}>{render(sheet)}</Fragment>
+      ))}
     </SheetContext>
   );
 }

@@ -41,9 +41,21 @@ struct MoneyView: View {
           .padding(.horizontal, 20).padding(.vertical, 16).pageCard()
           .transition(.opacity)
         }
+        let paidBack = repaid(plan.payments)
+        if !paidBack.isEmpty {
+          VStack(alignment: .leading, spacing: 4) {
+            Text(t("money.repaid")).accessibilityAddTraits(.isHeader)
+              .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
+            ForEach(paidBack) { line($0).transition(.opacity) }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, 20).padding(.vertical, 16).pageCard()
+          .transition(.opacity)
+        }
       }
       .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: plan.expenses)
       .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: settled.owed)
+      .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: plan.payments)
       .task(id: needs) { await session.world.updateRates(needs) }
     } else {
       EmptyNote(
@@ -92,6 +104,10 @@ struct MoneyView: View {
         .font(tupaFont(44, .bold, relativeTo: .largeTitle)).monospacedDigit().tracking(-0.8)
         .contentTransition(.numericText())
         .minimumScaleFactor(0.6).lineLimit(1)
+      if let share = share(in: main.currency) {
+        Text(t("money.yourShare", ["amount": formats.money(share, main.currency)]))
+          .font(tupaFont(17, .semibold)).monospacedDigit().contentTransition(.numericText())
+      }
       if let budget = budget(in: main.currency) {
         let left = budget - main.minor
         BudgetBar(part: filled || reduceMotion ? Double(main.minor) / Double(budget) : 0)
@@ -127,6 +143,13 @@ struct MoneyView: View {
     }
   }
 
+  /// What of it is for the person who reads. Alone it is everything, which needs no words.
+  private func share(in currency: String) -> Int? {
+    guard plan.people.count > 1, let me = plan.me else { return nil }
+    return plan.share(of: me.id, in: currency) { from, day in
+      session.world.rate(from: from, to: currency, on: day)
+    }
+  }
   /// Today and the days after it, until the trip is over.
   private var daysLeft: Int? {
     if case .past = plan.phase { return nil }
@@ -143,13 +166,24 @@ struct MoneyView: View {
 
   private func owed(_ settled: Settlement) -> some View {
     let transfers = settled.owed
+    let mine = plan.me.map { standing(transfers, of: $0.id) } ?? []
     return VStack(alignment: .leading, spacing: 14) {
-      if plan.people.count < 2 {
-        EmptyView()
-      } else if transfers.isEmpty {
-        Text(t("money.settled")).foregroundStyle(.muted)
-      } else {
-        Text(t("money.owing")).font(tupaFont(18, .semibold)).accessibilityAddTraits(.isHeader)
+      if plan.people.count > 1 {
+        VStack(alignment: .leading, spacing: 2) {
+          if mine.isEmpty {
+            Text(t(transfers.isEmpty ? "money.settled" : "money.owing"))
+          } else {
+            ForEach(mine, id: \.currency) { currency, minor in
+              Text(
+                t(
+                  minor > 0 ? "trip.owedToYou" : "trip.youOwe",
+                  ["amount": formats.money(abs(minor), currency)])
+              )
+              .monospacedDigit().contentTransition(.numericText())
+            }
+          }
+        }
+        .font(tupaFont(20, .bold, relativeTo: .title3)).accessibilityAddTraits(.isHeader)
       }
       ForEach(transfers) { transfer in
         HStack(spacing: 14) {
@@ -159,9 +193,8 @@ struct MoneyView: View {
           }
           VStack(alignment: .leading, spacing: 1) {
             Text(
-              t(
-                "money.owes",
-                ["from": plan.trip.name(of: transfer.from), "to": plan.trip.name(of: transfer.to)])
+              between(
+                transfer.from, transfer.to, ["money.owes", "money.youOwe", "money.owesYou"])
             )
             .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
             Text(formats.money(transfer.minor, transfer.currency))
@@ -188,7 +221,7 @@ struct MoneyView: View {
             TupaIconView(.coin).frame(width: 22, height: 22)
             Text(
               plan.details.settleCurrency.map { t("money.settleIn", ["currency": $0]) }
-                ?? t("money.settleOwn"))
+                ?? t(settled.spent.count > 1 ? "money.settleOwn" : "money.converter"))
             Spacer(minLength: 8)
             TupaIconView(.right).frame(width: 18, height: 18).foregroundStyle(.muted)
           }
@@ -198,6 +231,46 @@ struct MoneyView: View {
         .buttonStyle(RowButton())
       }
     }
+  }
+
+  /// A sentence about two people, which speaks to the person who reads it: about others, about what
+  /// they give, and about what they get.
+  private func between(_ from: String, _ to: String, _ texts: [String]) -> String {
+    let me = plan.me?.id
+    return t(
+      from == me ? texts[1] : to == me ? texts[2] : texts[0],
+      ["from": plan.trip.name(of: from), "to": plan.trip.name(of: to)])
+  }
+
+  private func line(_ repaid: Repaid) -> some View {
+    let amount = formats.money(repaid.minor, repaid.currency)
+    return HStack(spacing: 14) {
+      HStack(spacing: -10) {
+        face(repaid.from)
+        face(repaid.to)
+      }
+      VStack(alignment: .leading, spacing: 1) {
+        Text(
+          between(
+            repaid.from, repaid.to, ["money.repaidTo", "money.repaidByYou", "money.repaidToYou"])
+        )
+        .font(tupaFont(17, .semibold))
+        Text(formats.relativeDay(repaid.day, in: plan.timeZone) ?? formats.day(repaid.day))
+          .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+      }
+      Spacer(minLength: 0)
+      Text(amount).fontWeight(.semibold).monospacedDigit()
+      if !plan.readOnly {
+        Button {
+          takeBack(repaid.payments)
+        } label: {
+          IconLabel(t("money.takeBack", ["amount": amount]), .close, size: 18)
+            .frame(width: 44, height: 44).contentShape(.rect)
+        }
+        .foregroundStyle(.muted).buttonStyle(PressButton()).padding(.trailing, -13)
+      }
+    }
+    .frame(minHeight: 58)
   }
 
   private func face(_ person: String) -> some View {
@@ -210,18 +283,41 @@ struct MoneyView: View {
 
   private func settle(_ transfer: Transfer) {
     do {
-      try store.settle(transfer, in: plan.trip, on: Date.now.day(in: plan.timeZone))
-      toasts.show(t("money.settledNow"))
+      let payments = try store.settle(
+        transfer, in: plan.trip, on: Date.now.day(in: plan.timeZone))
+      toasts.show(t("money.settledNow"), undoLabel: t("common.undo")) { takeBack(payments) }
+    } catch {
+      toasts.show(t("common.saveFailed"))
+    }
+  }
+  private func takeBack(_ payments: [Payment]) {
+    do {
+      try store.takeBack(payments, in: plan.trip, on: Date.now.day(in: plan.timeZone))
     } catch {
       toasts.show(t("common.saveFailed"))
     }
   }
 
+  /// What the person who reads owes of one expense, or among how many it is split.
+  private func part(_ purchase: Purchase) -> String {
+    if purchase.shares.count > 1,
+      let own = purchase.shares.first(where: { $0.participant == plan.me?.id })
+    {
+      return t("money.yourShare", ["amount": formats.money(own.minor, purchase.currency)])
+    }
+    return t("money.split", ["count": purchase.shares.count])
+  }
+
   private func row(_ expense: Expense) -> some View {
     let purchase = expense.purchase
     let detail = [
-      purchase.payer.map { t("money.paidBy", ["name": plan.trip.name(of: $0)]) },
-      plan.people.count > 1 ? t("money.split", ["count": purchase.shares.count]) : nil,
+      plan.people.count < 2
+        ? nil
+        : purchase.payer.map {
+          $0 == plan.me?.id
+            ? t("money.paidByMe") : t("money.paidBy", ["name": plan.trip.name(of: $0)])
+        },
+      plan.people.count > 1 ? part(purchase) : nil,
     ].compactMap(\.self)
     return Button {
       router.form = .expense(plan, expense)

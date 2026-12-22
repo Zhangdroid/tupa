@@ -143,12 +143,7 @@ svg.t-icon {
   --night: 15 19 18;
   overflow: clip;
   opacity: var(--strength);
-  animation: t-shade-in 0.3s ease-out;
-}
-@keyframes t-shade-in {
-  from {
-    opacity: 0;
-  }
+  transition: opacity 0.3s;
 }
 .t-photo-shade > * {
   position: absolute;

@@ -163,7 +163,7 @@ const EditPerson = ({ user, onDone }: { user: AccountUser; onDone: () => void })
   );
 };
 
-/** The person: face, name and server. Put it first on a settings page. */
+/** The person: face, name and address. Put it first on a settings page. */
 export const AccountSection = () => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
@@ -171,7 +171,7 @@ export const AccountSection = () => {
   const look = useLook(shown?.user);
   const [open, setOpen] = useState(false);
   if (!account || !shown) return null;
-  const { user, offline } = shown;
+  const { user } = shown;
   return (
     <Card as="section" className="ta-account" aria-label={text.account}>
       <button type="button" aria-label={text.editPerson} onClick={() => setOpen(true)}>
@@ -179,7 +179,6 @@ export const AccountSection = () => {
         <span>
           <strong>{user.name}</strong>
           <small>{user.email}</small>
-          <small>{offline ? text.offline : new URL(account.origin).host}</small>
         </span>
         <Icon name="edit" />
       </button>

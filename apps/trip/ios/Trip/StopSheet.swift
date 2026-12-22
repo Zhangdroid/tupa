@@ -107,12 +107,21 @@ struct StopSheet: View {
       }
       if let code = details.confirmation {
         fact(.receipt, t("form.confirmation")) {
-          if details.price == nil, let provider = details.provider { small(provider) }
-          Button(code) {
+          small(
+            [t("form.confirmation"), details.price == nil ? details.provider : nil]
+              .compactMap(\.self).joined(separator: " · "))
+          Button {
             UIPasteboard.general.string = code
             toasts.show(t("stop.copied"))
+          } label: {
+            HStack(spacing: 10) {
+              Text(code).monospacedDigit()
+              Text(t("stop.copyShort")).font(tupaFont(14, .semibold, relativeTo: .footnote))
+                .foregroundStyle(.muted)
+            }
+            .frame(minHeight: 28).contentShape(.rect)
           }
-          .monospacedDigit()
+          .buttonStyle(.plain)
           .accessibilityLabel(t("stop.copy", ["text": code]))
         }
       }

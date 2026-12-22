@@ -18,7 +18,10 @@ export interface StageProps {
   dock?: ReactNode;
   /** Shown behind the page instead of the plain page color. */
   photo?: HTMLCanvasElement | null;
-  /** For words that lie on the photo itself. */
+  /**
+   * For words that lie on the photo itself. Set it as soon as the photo is on its way, because a
+   * change of the page shows only what is there when it begins.
+   */
   shade?: PhotoShade | undefined;
   /** The page is dark, because it stands on a photo. Set it as soon as the photo is on its way. */
   night?: boolean;
@@ -51,7 +54,8 @@ export const Stage = ({
   usePrefersDark();
   const veil = useRef<HTMLElement>(null);
   const { from, strength, still } = shade ?? {};
-  const tone = photo && shadeOf(shade);
+  const tone = (photo || shade) && shadeOf(shade);
+  const shadeRef = useRef<HTMLDivElement>(null);
   useBrowserLayoutEffect(() => {
     setNight(night);
     return () => setNight(false);
@@ -60,7 +64,9 @@ export const Stage = ({
     () =>
       setPhoto(
         photo,
-        from === undefined || strength === undefined ? undefined : { from, strength, still },
+        !photo || from === undefined || strength === undefined
+          ? undefined
+          : { from, strength, still },
       ),
     [photo, from, strength, still],
   );
@@ -81,6 +87,11 @@ export const Stage = ({
   }, [photo]);
   // Only a layer of its own changes, so a frame too late cannot be seen.
   const shaded = Boolean(tone);
+  useBrowserLayoutEffect(() => {
+    // A page change fades it in together with the photo.
+    if (!shaded || changingPage()) return;
+    shadeRef.current!.animate([{ opacity: 0 }, {}], calm() ? 1 : 300);
+  }, [shaded]);
   useBrowserLayoutEffect(() => {
     if (!shaded) return;
     let before = dusk(scrollY, innerHeight, still);
@@ -110,6 +121,7 @@ export const Stage = ({
       <div ref={behind} className="t-photo" aria-hidden="true" />
       {tone && (
         <div
+          ref={shadeRef}
           className="t-photo-shade"
           aria-hidden="true"
           style={{ '--from': `${tone.from}px`, '--strength': tone.strength } as CSSProperties}

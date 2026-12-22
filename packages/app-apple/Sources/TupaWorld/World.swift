@@ -87,6 +87,28 @@ public struct WorldWeather: Hashable, Codable, Sendable {
   public init(now: Now, days: [Day] = []) { (self.now, self.days) = (now, days) }
 }
 
+/// Days that a forecast does not reach.
+public struct WorldWeatherDays: Hashable, Codable, Sendable {
+  public enum Kind: String, Codable, Sendable {
+    case forecast
+    /// How a day was.
+    case measured
+    /// What the last years brought at this time of the year. Never show it as a forecast.
+    case usual
+  }
+  public struct Day: Hashable, Codable, Sendable {
+    public let day: String
+    public let high: Double
+    public let low: Double
+    public let condition: WeatherCondition
+    public let kind: Kind
+    public init(day: String, high: Double, low: Double, condition: WeatherCondition, kind: Kind) {
+      (self.day, self.high, self.low, self.condition, self.kind) = (day, high, low, condition, kind)
+    }
+  }
+  public let days: [Day]
+}
+
 /// One leg of a flight. Days and times are those of each airport.
 public struct WorldFlight: Hashable, Codable, Sendable {
   public struct End: Hashable, Codable, Sendable {
@@ -136,7 +158,8 @@ public struct WorldRateNeed: Hashable, Sendable {
     ) async throws -> Data
   private struct Services: Decodable {
     let photos: Bool, weather: Bool
-    /// Older servers do not know it.
+    /// Older servers do not know these.
+    let weatherDays: Bool?
     let landmarks: Bool?
     let rates: Bool?
     let flights: Bool?
@@ -163,6 +186,9 @@ public struct WorldRateNeed: Hashable, Sendable {
   @ObservationIgnored private let request: Request?
   @ObservationIgnored private var services: Services?
   private var known: [String: (weather: WorldWeather, at: Date)] = [:]
+  private var otherDays: [String: (days: [WorldWeatherDays.Day], at: Date)] = [:]
+  /// Every day of a trip asks for the same, and all of them share one request.
+  @ObservationIgnored private var asked: [String: Task<Bool, Never>] = [:]
   /// Kept until the app closes, also when there is nothing to say.
   @ObservationIgnored private var sights: [String: Task<WorldLandmark?, any Error>] = [:]
   private static let halfHour: TimeInterval = 30 * 60
@@ -250,16 +276,92 @@ public struct WorldRateNeed: Hashable, Sendable {
       now.timeIntervalSince($0.at) < 3 * Self.halfHour ? $0.weather : nil
     }
   }
-  /// Asks again after half an hour.
-  public func updateWeather(latitude: Double, longitude: Double, now: Date = .now) async {
+  /// Asks again after half an hour. Returns false when it failed, which is worth another try soon.
+  @discardableResult public func updateWeather(
+    latitude: Double, longitude: Double, now: Date = .now
+  ) async -> Bool {
     let key = "\(latitude),\(longitude)"
-    if let last = known[key], now.timeIntervalSince(last.at) < Self.halfHour { return }
+    if let last = known[key], now.timeIntervalSince(last.at) < Self.halfHour { return true }
     let query = Self.query(["latitude": String(latitude), "longitude": String(longitude)])
-    guard let request, (try? await offers(\.weather, request)) == true,
-      let data = try? await request("world/weather?" + query, "GET", nil),
-      let weather = try? JSONDecoder().decode(WorldWeather.self, from: data)
-    else { return }
-    known[key] = (weather, now)
+    return await once(key) { request in
+      guard try await self.offers(\.weather, request) else { return }
+      let data = try await request("world/weather?" + query, "GET", nil)
+      self.known[key] = (try JSONDecoder().decode(WorldWeather.self, from: data), now)
+    }
+  }
+
+  /// The forecast knows these days around today. The outermost depend on the time zone.
+  private static let forecast = -6...14
+  private static func away(_ day: String, now: Date) -> Int {
+    let style = Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day()
+    guard let date = try? Date(day, strategy: style) else { return 0 }
+    return Int((date.timeIntervalSince(now) / 86_400).rounded(.up))
+  }
+  /// The days that are asked for together with this one. The server answers for sixty at a time.
+  private static func group(_ day: String, of days: [String]) -> (String, String) {
+    let index = days.firstIndex(of: day) ?? 0
+    let part = days[(index / 60 * 60)...].prefix(60)
+    guard let first = part.first, let last = part.last, part.contains(day),
+      away(last, now: .distantPast) - away(first, now: .distantPast) < 60
+    else { return (day, day) }
+    return (first, last)
+  }
+  private static func key(_ latitude: Double, _ longitude: Double, _ days: (String, String))
+    -> String
+  { "\(latitude),\(longitude)/\(days.0)/\(days.1)" }
+
+  /// The weather of one day of a trip, however far away it is. `days` are all of them, in order.
+  public func weather(
+    on day: String, of days: [String], latitude: Double, longitude: Double, now: Date = .now
+  ) -> WorldWeatherDays.Day? {
+    if let near = weather(latitude: latitude, longitude: longitude, now: now)?.days
+      .first(where: { $0.day == day })
+    {
+      return .init(
+        day: day, high: near.high, low: near.low, condition: near.condition, kind: .forecast)
+    }
+    return otherDays[Self.key(latitude, longitude, Self.group(day, of: days))]?.days
+      .first { $0.day == day }
+  }
+  /// Asks for days that the forecast does not reach. Returns false when it failed.
+  @discardableResult public func updateWeather(
+    on day: String, of days: [String], latitude: Double, longitude: Double, now: Date = .now
+  ) async -> Bool {
+    if Self.forecast.contains(Self.away(day, now: now)) { return true }
+    let group = Self.group(day, of: days)
+    let key = Self.key(latitude, longitude, group)
+    if let last = otherDays[key], now.timeIntervalSince(last.at) < 48 * Self.halfHour {
+      return true
+    }
+    let query = Self.query([
+      "latitude": String(latitude), "longitude": String(longitude), "start": group.0,
+      "end": group.1,
+    ])
+    return await once(key) { request in
+      if self.services == nil { _ = try await self.offers(\.weather, request) }
+      guard self.services?.weatherDays == true else { return }
+      let data = try await request("world/weather/days?" + query, "GET", nil)
+      self.otherDays[key] = (
+        try JSONDecoder().decode(WorldWeatherDays.self, from: data).days, now
+      )
+    }
+  }
+  private func once(_ key: String, _ read: @escaping @MainActor (Request) async throws -> Void)
+    async -> Bool
+  {
+    guard let request else { return true }
+    if let running = asked[key] { return await running.value }
+    let task = Task {
+      do {
+        try await read(request)
+        return true
+      } catch {
+        return false
+      }
+    }
+    asked[key] = task
+    defer { asked[key] = nil }
+    return await task.value
   }
 
   /// What one unit was worth on this day, or on the last day before it that has a rate.

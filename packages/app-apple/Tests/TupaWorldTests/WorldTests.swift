@@ -24,6 +24,43 @@ import Testing
     return (World { path, _, _ in try await server.answer(path) }, server)
   }
 
+  /// Seven days on one page once asked seven times, which could use up what a person may ask.
+  @Test func daysOfATripShareOneQuestion() async {
+    let days = #"{"days":[{"day":"2027-06-02","high":24,"low":15,"condition":"clear","kind":"usual"}]}"#
+    let (world, server) = world([
+      "world": #"{"photos":false,"places":false,"weather":true,"weatherDays":true}"#,
+      "world/weather": Self.weather, "world/weather/days": days,
+    ])
+    let now = Date(timeIntervalSince1970: 1_798_000_000)  // 2026-12-23
+    let trip = ["2027-06-01", "2027-06-02", "2027-06-03"]
+    await withTaskGroup { group in
+      for day in trip {
+        group.addTask {
+          await world.updateWeather(latitude: 35, longitude: 135.8, now: now)
+          await world.updateWeather(on: day, of: trip, latitude: 35, longitude: 135.8, now: now)
+        }
+      }
+    }
+    #expect(await server.paths.filter { $0.hasPrefix("world/weather?") }.count == 1)
+    #expect(await server.paths.filter { $0.hasPrefix("world/weather/days?") } == [
+      "world/weather/days?end=2027-06-03&latitude=35.0&longitude=135.8&start=2027-06-01"
+    ])
+    let sky = world.weather(
+      on: "2027-06-02", of: trip, latitude: 35, longitude: 135.8, now: now)
+    #expect(sky?.kind == .usual && sky?.high == 24)
+    #expect(world.weather(on: "2027-06-01", of: trip, latitude: 35, longitude: 135.8) == nil)
+    // Near days are the business of the forecast.
+    #expect(
+      await world.updateWeather(
+        on: "2026-12-25", of: ["2026-12-25"], latitude: 35, longitude: 135.8, now: now))
+    #expect(await server.paths.count { $0.hasPrefix("world/weather/days?") } == 1)
+  }
+
+  @Test func triesAgainAfterAFailure() async {
+    let (broken, _) = world(["world": #"{"photos":false,"places":false,"weather":true}"#])
+    #expect(await broken.updateWeather(latitude: 1, longitude: 1) == false)
+  }
+
   @Test func asksForWeatherOnceInHalfAnHour() async {
     let (world, server) = world([
       "world": #"{"photos":false,"places":false,"weather":true}"#, "world/weather": Self.weather,

@@ -33,6 +33,12 @@ public struct Repayment: Codable, Hashable, Sendable {
   public var minor: Int
 }
 
+/// A payment with the record that holds it, which is needed to take it back.
+public struct Payment: Hashable, Sendable, Identifiable {
+  public let id: String
+  public let repayment: Repayment
+}
+
 /// Splits an amount evenly. The first people pay the units that are left over, in the order of ids.
 public func equalShares(_ total: Int, among people: [String]) -> [Share] {
   let (each, extra) = total.quotientAndRemainder(dividingBy: people.count)
@@ -200,4 +206,44 @@ public func transfers(
       from: minor < 0 ? pair[1] : pair[0], to: minor < 0 ? pair[0] : pair[1], currency: currency,
       minor: abs(minor), repayments: rows)
   }.sorted { $0.minor > $1.minor }
+}
+
+/// What someone gets back in all, or owes when it is negative. One amount for each currency.
+public func standing(_ owed: [Transfer], of person: String) -> [(currency: String, minor: Int)] {
+  var order: [String] = []
+  var net: [String: Int] = [:]
+  for transfer in owed where transfer.from == person || transfer.to == person {
+    if net[transfer.currency] == nil { order.append(transfer.currency) }
+    net[transfer.currency, default: 0] +=
+      transfer.to == person ? transfer.minor : -transfer.minor
+  }
+  return order.map { ($0, net[$0]!) }.filter { $0.1 != 0 }
+}
+
+/// Money that went from one person to another on a day, with every payment behind it.
+public struct Repaid: Hashable, Sendable, Identifiable {
+  public let id: String
+  public let from: String
+  public let to: String
+  public let currency: String
+  public let minor: Int
+  public let day: Day
+  public let payments: [Payment]
+}
+
+/// One line for what two people settled on one day. Debts in both directions cancel out.
+public func repaid(_ payments: [Payment]) -> [Repaid] {
+  let groups = Dictionary(grouping: payments) { payment in
+    let row = payment.repayment
+    return [row.day, row.currency] + [row.from, row.to].sorted()
+  }
+  return groups.map { key, payments in
+    let net = payments.reduce(0) {
+      $0 + ($1.repayment.from == key[2] ? $1.repayment.minor : -$1.repayment.minor)
+    }
+    return Repaid(
+      id: key.joined(separator: "|"), from: net < 0 ? key[3] : key[2],
+      to: net < 0 ? key[2] : key[3], currency: key[1], minor: abs(net), day: key[0],
+      payments: payments)
+  }.sorted { ($1.day, $1.minor, $0.id) < ($0.day, $0.minor, $1.id) }
 }

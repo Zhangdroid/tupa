@@ -9,12 +9,14 @@ import { ExpenseFields, useExpense } from './expense-fields';
 export function ExpenseForm({
   open,
   onClose,
+  onReopen,
   trip,
   purchase: record,
   about,
 }: {
   open: boolean;
   onClose: () => void;
+  onReopen?: (() => void) | undefined;
   trip: TripView;
   purchase?: PurchaseRecord;
   /** The plan that this money is for. */
@@ -40,6 +42,7 @@ export function ExpenseForm({
     <FormSheet
       open={open}
       onClose={onClose}
+      onReopen={onReopen}
       title={t(record ? (record.locked ? 'nav.expense' : 'form.editExpense') : 'form.newExpense')}
       locked={
         trip.readOnly ? t('trip.lookOnly') : record?.locked ? t('form.settledExpense') : undefined

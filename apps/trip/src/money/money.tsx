@@ -128,6 +128,11 @@ export function Money({
     paid.current = Date.now();
     try {
       const payments = await settle(store, trip.zoneId, transfer, now);
+      // Its button is gone. Whoever uses the keyboard goes on with the next one.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body)
+          document.querySelector<HTMLElement>('.owed button')?.focus({ preventScroll: true });
+      });
       toast(t('settledNow'), { onUndo: () => void takeBack(store, trip.zoneId, payments, now) });
     } catch {
       toast(all('common.saveFailed'));

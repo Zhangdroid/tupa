@@ -3,7 +3,7 @@ import { Brand, RecoveryCodes, useAccount, WelcomePage } from '@tupa/account/rea
 import { AsyncButton, Button, PageSwitch } from '@tupa/controls';
 import type { SetupState } from '@tupa/schemas/setup';
 import type { SceneName } from '@tupa/scenes';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CreateAccount, Heading } from '../create-account';
 import { Footer, Progress } from '../frame';
 import { useMessages } from '../messages';
@@ -30,11 +30,24 @@ function Setup() {
   return <PageSwitch id={ready ? 'setup' : null}>{ready && <Steps server={server} />}</PageSwitch>;
 }
 
+const ticketInAddress = () => /^#([0-9a-f]{64})$/.exec(location.hash)?.[1];
+
 function Steps({ server }: { server: SetupState | null }) {
   const text = useMessages();
   const navigate = useNavigate();
-  const [ticket, setTicket] = useState(() => /^#([0-9a-f]{64})$/.exec(location.hash)?.[1]);
+  const [ticket, setTicket] = useState(ticketInAddress);
   const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    // Someone pastes a new link here, where this page asks for one. The browser does not load it again.
+    const read = () => {
+      const pasted = ticketInAddress();
+      if (!pasted) return;
+      setTicket(pasted);
+      setExpired(false);
+    };
+    addEventListener('hashchange', read);
+    return () => removeEventListener('hashchange', read);
+  }, []);
   const [step, setStep] = useState<Step>('account');
   // Kept only until the passkey step, which asks the server to check it again.
   const password = useRef('');

@@ -11,6 +11,8 @@ import {
   worldRateQuery,
   type WorldRates,
   type WorldWeather,
+  type WorldWeatherDays,
+  worldWeatherDaysQuery,
   worldWeatherQuery,
 } from '@tupa/schemas/world';
 import { json } from '../api/request';
@@ -62,6 +64,7 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
   const photosFor = new Recent<WorldPhoto[]>(24 * 60 * MINUTE);
   const placesFor = new Recent<WorldPlace[]>(10 * MINUTE);
   const weatherAt = new Recent<WorldWeather>(30 * MINUTE);
+  const weatherOn = new Recent<WorldWeatherDays>(24 * 60 * MINUTE);
 
   const ratesFor = new Recent<WorldRates>(6 * 60 * MINUTE);
   const flightsOn = new Recent<WorldFlights>(60 * MINUTE);
@@ -72,6 +75,7 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
       photos: !!photos,
       places: !!places,
       weather: !!weather,
+      weatherDays: !!weather?.days,
       landmarks: !!landmarks,
       rates: !!rates,
       flights: !!flights,
@@ -133,6 +137,21 @@ export function worldRoutes(app: CloudApp, platform: Platform) {
       await answer(
         'weather',
         weatherAt.get(key, () => weather.at(latitude, longitude)),
+      ),
+    );
+  });
+  app.get('/v1/world/weather/days', async (c) => {
+    requireThat(weather?.days, 404, 'world_source_missing');
+    const { start, end, ...asked } = worldWeatherDaysQuery.parse(c.req.query());
+    await rateLimit(platform, 'world-weather', c.get('principal').user, 240);
+    const [latitude, longitude] = [asked.latitude, asked.longitude].map(
+      (value) => Math.round(value * 10) / 10,
+    ) as [number, number];
+    const key = [latitude, longitude, start, end].join('/');
+    return c.json(
+      await answer(
+        'weather',
+        weatherOn.get(key, () => weather.days!(latitude, longitude, start, end)),
       ),
     );
   });

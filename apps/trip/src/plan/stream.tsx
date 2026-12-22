@@ -7,7 +7,7 @@ import { useFormats } from '../app/format';
 import type { Stop, TripView } from '../core/model';
 import { today } from '../core/time';
 import { useForms } from '../forms/sheets';
-import { useTripWeather } from '../trip/greeting';
+import { useTripDayWeather } from '../trip/greeting';
 import { showDay } from './day-rail';
 import { Timeline } from './timeline';
 
@@ -60,7 +60,7 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
   const formats = useFormats();
   const open = useForms();
   const now = today(trip.timeZone);
-  const forecast = useTripWeather(trip)?.days.find((item) => item.day === day);
+  const weather = useTripDayWeather(trip, day);
   const { startDay, endDay } = trip.details;
   const outside = !startDay || day < startDay || day > (endDay ?? startDay);
   const position = trip.days.findIndex((item) => item.day === day) + 1;
@@ -83,11 +83,14 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
           {[formats.month(day), outside ? t('outside') : t('day', { day: position })].join(' · ')}
         </small>
       </span>
-      {forecast && (
+      {weather && (
         <span className="forecast">
-          <Living {...skyOf(forecast.condition, true)} />
-          <Degrees celsius={forecast.high} />
-          <small className="t-num">{degreesText(forecast.low)}</small>
+          <span>
+            <Living {...skyOf(weather.condition, true)} />
+            <Degrees celsius={weather.high} />
+            <small className="t-num">{degreesText(weather.low)}</small>
+          </span>
+          {weather.kind === 'usual' && <em>{t('usual')}</em>}
         </span>
       )}
     </>
@@ -134,7 +137,7 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
   const folds = trip.phase.kind === 'now' && day < now;
   return (
     <Card as="section" id={`day-${day}`} className="day" data-today={day === now || undefined}>
-      {forecast && <DaySky condition={forecast.condition} seed={day} />}
+      {weather && <DaySky condition={weather.condition} seed={day} />}
       {folds ? (
         <details>
           <summary className="day-head">

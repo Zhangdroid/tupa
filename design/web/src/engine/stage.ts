@@ -402,7 +402,7 @@ const schemeListeners = new Set<() => void>();
 /** What the app asked for. It holds when something around the page writes its own `data-theme`. */
 let asked: Scheme = 'system';
 /** Whether the page stands on a photo. It is dark then, whatever the person has chosen. */
-let night = false;
+let night = typeof document !== 'undefined' && 'night' in document.documentElement.dataset;
 export const prefersDark = () => {
   if (night) return true;
   const chosen = asked === 'system' ? document.documentElement.dataset.theme : asked;
@@ -435,13 +435,36 @@ export const setScheme = (value: Scheme) => {
   change.ready.catch(() => {});
   void change.finished.finally(() => delete root.dataset.recolors);
 };
+const NIGHT_KEY = 'tupa:night';
+/**
+ * Runs in the head, before the first frame. A page that stood on a photo starts dark again after a
+ * reload, although its photo is known only later.
+ */
+export const nightScript = `try{if(sessionStorage.getItem('${NIGHT_KEY}')===location.pathname)document.documentElement.dataset.night=''}catch(e){}`;
+/** The page started dark, and its photo is still on the way. */
+let dawning = night;
 /** Makes the whole page dark for as long as it stands on a photo. */
 export const setNight = (on: boolean) => {
+  if (!on && dawning) return;
+  dawning = false;
+  try {
+    if (on) sessionStorage.setItem(NIGHT_KEY, location.pathname);
+    else sessionStorage.removeItem(NIGHT_KEY);
+  } catch {
+    // Without storage a reload starts in the light.
+  }
   if (night === on) return;
   night = on;
   document.documentElement.toggleAttribute('data-night', on);
   applyScheme();
 };
+// The photo may be gone in the meantime.
+if (dawning)
+  setTimeout(() => {
+    if (!dawning) return;
+    dawning = false;
+    setNight(false);
+  }, 3000);
 export const onSchemeChange = (listener: () => void): Remove => {
   schemeListeners.add(listener);
   const query = matchMedia('(prefers-color-scheme:dark)');

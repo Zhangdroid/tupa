@@ -46,10 +46,12 @@ const inWords = ({ name, detail }: TripDestination) => [name, detail].filter(Boo
 export function TripForm({
   open,
   onClose,
+  onReopen,
   trip,
 }: {
   open: boolean;
   onClose: () => void;
+  onReopen?: (() => void) | undefined;
   trip?: TripView;
 }) {
   const t = useTranslations();
@@ -193,6 +195,7 @@ export function TripForm({
     <FormSheet
       open={open}
       onClose={onClose}
+      onReopen={onReopen}
       title={t(trip ? 'form.editTrip' : 'form.newTrip')}
       onSave={save}
       saveLabel={t(trip ? 'common.save' : 'form.create')}
