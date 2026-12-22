@@ -12,13 +12,13 @@ Tupa is building an open-source family of personal apps with a shared design sys
 
 ## Repository scope
 
-This repository holds the backend (`server`, `packages/schemas`, `packages/sdk`, and the scripts, tests and guides around them), the shared [design base](design/README.md) in `design`, and the apps in `apps`. What a second app would also need, such as records, languages, settings and forms, goes in `packages/app-web` instead of an app. Start a new app with `pnpm new-app <path>`. The [repository guide](docs/build/repository.md#repository-layout) explains each folder. The server contains no pages of its own. It exposes an API and serves the finished files of web apps from `dist/web`.
+This repository holds the backend (`server`, `packages/schemas`, `packages/sdk`, and the scripts, tests and guides around them), the shared [design base](design/README.md) in `design`, and the apps in `apps`. What a second app would also need, such as records, languages, settings and forms, goes in `packages/app-web` instead of an app. Start a new app with `pnpm new-app <path>` and follow the [steps](docs/build/new-app.md#steps), from the first idea to the last check. The [repository guide](docs/build/repository.md#repository-layout) explains each folder. The server contains no pages of its own. It exposes an API and serves the finished files of web apps from `dist/web`.
 
 Put a new guide in the matching [docs](docs/README.md) folder and add it to that index. Put operator tools in `scripts/ops` and end-to-end checks in `scripts/verify`.
 
 ## Interface and design
 
-Before you change anything a person sees, read the [design language](design/language.md). It is the only source for how Tupa looks, moves and speaks. Use its shared components, go through its checklist before you show the work, and attach light and dark screenshots. Do not invent a decoration, color, icon or animation inside an app. Propose it to the project owner first.
+Before you change anything a person sees, read the [design language](design/language.md). It is the only source for how Tupa looks, moves and speaks. Use its shared components, go through its checklist before you show the work, look at every screen on a phone, a MacBook and a very large screen (`pnpm check:screens`), and attach light and dark screenshots. Do not invent a decoration, color, icon or animation inside an app. Propose it to the project owner first.
 
 ## How to work
 

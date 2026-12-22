@@ -1,0 +1,2 @@
+CFBundleDisplayName = "示例";
+NSCameraUsageDescription = "扫描电脑上的二维码来登录。";

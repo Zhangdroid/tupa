@@ -29,6 +29,7 @@
             .accessibilityHidden(true)
         }
         .font(tupaFont(16, .semibold, relativeTo: .callout))
+        .multilineTextAlignment(.center)
         .background(.field, in: .capsule)
         .clipShape(.capsule)
         .contentShape(.capsule)

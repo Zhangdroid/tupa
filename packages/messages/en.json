@@ -95,5 +95,12 @@
     "again": "Start over",
     "againBody": "Takes out what you changed and brings the examples back.",
     "hold": "Hold to start over"
+  },
+  "data": {
+    "title": "Your data",
+    "save": "Save a copy",
+    "preparing": "Preparing",
+    "hint": "Everything from every Tupa app on your server, with your original files. The copy is not encrypted, so keep it in a private place.",
+    "failed": "The copy could not be saved. Check your connection and try again."
   }
 }

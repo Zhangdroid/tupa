@@ -1,13 +1,15 @@
 // Makes a new app from the template: pnpm new-app reading --name Reading --zh 阅读
 // It writes apps/reading, a small app that already signs in, syncs, works offline and has settings,
 // samples, two languages and tests. The template beside this file is that app, under the name Sample.
-import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const template = fileURLToPath(new URL('template', import.meta.url));
-const made = new Set(['node_modules', 'dist', '.tanstack']);
+const made = new Set(['node_modules', 'dist', '.tanstack', '.build', '.swiftpm', 'xcuserdata']);
+// Here the name is part of the code, which takes no spaces and only plain letters.
+const code = /\.(swift|pbxproj|plist|entitlements)$/;
 // Paths that the home page and the server use themselves.
 const taken = new Set(['connect', 'settings', 'setup', 'v1', 'mcp', 'assets', 'sample']);
 
@@ -22,18 +24,35 @@ export function createApp({ path, name, zh = name, apps }) {
   if (existsSync(folder)) throw Error(`${folder} exists already.`);
   cpSync(template, folder, {
     recursive: true,
-    filter: (source) => !made.has(source.slice(template.length + 1)),
+    filter: (source) => !made.has(basename(source)),
   });
+  // Swift calls apps/daily-notes DailyNotes.
+  const word = path
+    .replaceAll(/(?:^|-)(.)/g, (_, letter) => letter.toUpperCase())
+    .replaceAll('-', '');
   for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {
-    if (!entry.isFile()) continue;
+    if (!entry.isFile() || entry.name.endsWith('.png')) continue;
     const file = join(entry.parentPath, entry.name);
-    const text = readFileSync(file, 'utf8')
-      .replaceAll(/(?<=['"/.])sample(?=['"/.])/g, path)
-      .replaceAll(/\bSample\b/g, name)
-      .replaceAll('示例', zh)
-      .replace('../../../tsconfig.base.json', '../../tsconfig.base.json');
-    writeFileSync(file, text);
+    const text = readFileSync(file, 'utf8');
+    const own = code.test(entry.name)
+      ? text
+          .replaceAll(/(?<=\.)sample(?=[".])/g, path)
+          .replaceAll(/\bSample(?=(App|Core|CoreTests)?\b)/g, word)
+          // The template lies one folder deeper than an app.
+          .replaceAll('../../../../', '../../../')
+      : text
+          .replaceAll(/(?<=['"/.])sample(?=['"/.])/g, path)
+          .replaceAll(/\bSample\b/g, name)
+          .replace('../../../tsconfig.base.json', '../../tsconfig.base.json');
+    writeFileSync(file, own.replaceAll('示例', zh));
   }
+  // The deepest first, so that the folders above keep their path.
+  for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true }).reverse())
+    if (/^Sample(App)?($|\.)/.test(entry.name))
+      renameSync(
+        join(entry.parentPath, entry.name),
+        join(entry.parentPath, entry.name.replace('Sample', word)),
+      );
   const file = join(folder, 'package.json');
   const { tupa, ...rest } = JSON.parse(readFileSync(file, 'utf8'));
   const { about, ...first } = tupa;
@@ -62,7 +81,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 
 Then follow docs/build/new-app.md from step 1. Still to replace, because only you know them:
 the icon in public/icon.svg, the texts in shared/messages, the samples in shared/, the sentence
-about the app in package.json, and the records in src/core/model.ts.`);
+about the app in package.json, and the records in src/core/model.ts and shared/Core/Model.swift.
+The iPhone app is in ios/. Open it in Xcode.`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

@@ -6,11 +6,15 @@ let package = Package(
   platforms: [.iOS(.v26), .macOS(.v26)],
   products: [
     .library(name: "TupaRecords", targets: ["TupaRecords"]),
+    .library(name: "TupaTime", targets: ["TupaTime"]),
     .library(name: "TupaWorld", targets: ["TupaWorld"]),
   ],
+  dependencies: [.package(name: "TupaMessages", path: "../messages")],
   targets: [
     .target(name: "TupaRecords"),
+    .target(name: "TupaTime", dependencies: ["TupaMessages"]),
     .target(name: "TupaWorld"),
     .testTarget(name: "TupaRecordsTests", dependencies: ["TupaRecords"]),
+    .testTarget(name: "TupaTimeTests", dependencies: ["TupaTime"]),
     .testTarget(name: "TupaWorldTests", dependencies: ["TupaWorld"]),
   ])

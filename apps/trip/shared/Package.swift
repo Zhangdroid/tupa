@@ -15,6 +15,7 @@ let package = Package(
       name: "TripCore",
       dependencies: [
         .product(name: "TupaRecords", package: "TupaApp"),
+        .product(name: "TupaTime", package: "TupaApp"),
         .product(name: "TupaWorld", package: "TupaApp"), "TupaMessages",
       ],
       path: ".", exclude: ["Tests"], sources: ["Core"],

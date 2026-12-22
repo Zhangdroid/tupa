@@ -12,8 +12,8 @@ packages/
   schemas/      Record types and validation shared by the server and every client
   sdk/          TypeScript client, including the offline SQLite replica
   app-web/      What every web app needs: offline records, sign-in, languages, settings and forms
-  app-apple/    Offline records and sync for iPhone apps, as a Swift package
-  app-apple-ui/ Photos, living details and place suggestions for iPhone apps, as a Swift package
+  app-apple/    Offline records, sync and days for iPhone apps, as a Swift package
+  app-apple-ui/ The frame, first pages, settings, photos and living details of iPhone apps, as a Swift package
   messages/     Texts that every app shares, read by the web and by iPhone apps
   account/      The sign-in that every web app shares
   assistant/    The AI assistant that every web app shares
@@ -59,9 +59,9 @@ pnpm verify                  # the checks that match the change
 pnpm verify --all            # everything, before a release
 ```
 
-It compares the working tree with `origin/main`, so fetch first. Every change gets the format, lint and type check. Changes in `design`, `apps` or `packages` add the frontend tests and builds. Any other change adds the backend checks, except guides. Packages that only the frontend uses are listed in [changes.mjs](../../scripts/verify/changes.mjs) and skip the backend. `--backend` and `--frontend` choose a side.
+It compares the working tree with `origin/main`, so fetch first. Every change gets the format, lint and type check. Changes in `design`, `apps` or `packages` add the frontend tests and builds, and then open [every screen in six sizes](new-app.md#before-you-show-it). Any other change adds the backend checks, except guides. Packages that only the frontend uses are listed in [changes.mjs](../../scripts/verify/changes.mjs) and skip the backend. `--backend` and `--frontend` choose a side.
 
-The last lines name the checks that could not run, with the reason. They need Docker, `restic`, `poppler-utils` or the full Git history. The installer check uses the last commit, so commit before the final run.
+The last lines name the checks that could not run, with the reason. They need Docker, `restic`, `poppler-utils`, Chrome or the full Git history. The installer check uses the last commit, so commit before the final run.
 
 [CI](../../.github/workflows/ci.yml) runs the same command when someone starts it: Actions, CI, Run workflow. Use it for a release, or when a check that matters could not run locally.
 

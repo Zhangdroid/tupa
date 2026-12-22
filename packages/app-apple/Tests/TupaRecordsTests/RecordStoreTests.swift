@@ -77,6 +77,15 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
     #expect(await titles(store).contains("Pack"))
   }
 
+  @Test func keepsOneListForEachPerson() throws {
+    let store = RecordStore()
+    let first = try store.homeZone("app.reading.list")
+    // Another device made one as well before they met.
+    try store.createZone("Second", header: NewRecord(type: "app.reading.list", payload: [:]))
+    #expect(try store.homeZone("app.reading.list") == first)
+    #expect(try store.homeZone("app.notes.list") != first)
+  }
+
   @Test func appliesAllWritesOrNone() async throws {
     let store = RecordStore()
     let (zone, id) = try store.createZone("Trip", header: header)

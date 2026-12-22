@@ -79,11 +79,23 @@ export function DayRail({ trip }: { trip: TripView }) {
     const box = row.current;
     const current = box?.querySelector<HTMLElement>('[aria-current]');
     if (!box || !current) return;
+    const place = (behavior: ScrollBehavior) => {
+      box.style.setProperty('--at', `${current.offsetLeft}px`);
+      box.style.setProperty('--span', `${current.offsetWidth}px`);
+      const left = current.offsetLeft - (box.clientWidth - current.offsetWidth) / 2;
+      box.scrollTo({ left, behavior });
+    };
     const first = !box.style.getPropertyValue('--span');
-    box.style.setProperty('--at', `${current.offsetLeft}px`);
-    box.style.setProperty('--span', `${current.offsetWidth}px`);
-    const left = current.offsetLeft - (box.clientWidth - current.offsetWidth) / 2;
-    box.scrollTo({ left, behavior: first || calm() ? 'instant' : 'smooth' });
+    place(first || calm() ? 'instant' : 'smooth');
+    // The days get another width when a phone turns or a window changes its size.
+    let width = box.clientWidth;
+    const resized = new ResizeObserver(() => {
+      if (width === box.clientWidth) return;
+      width = box.clientWidth;
+      place('instant');
+    });
+    resized.observe(box);
+    return () => resized.disconnect();
   }, [marked, key]);
 
   if (days.length < 2) return null;
