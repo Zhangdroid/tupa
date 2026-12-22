@@ -57,7 +57,7 @@ struct TripForm: View {
     _title = State(initialValue: plan.map { $0.title == automatic ? "" : $0.title } ?? "")
     _start = State(initialValue: known?.startDay?.date)
     _end = State(initialValue: (known?.endDay ?? known?.startDay)?.date)
-    _chosenPhoto = State(initialValue: plan.map { .some($0.photo) })
+    _chosenPhoto = State(initialValue: plan.map(\.photo))
     _chosenScene = State(initialValue: plan?.scene)
     let amount = known?.budgetMinor.flatMap { minor in
       known?.currency.map { amountText(minor, $0) }

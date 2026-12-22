@@ -251,7 +251,7 @@
           .padding(3)
         }
         .scrollIndicators(.hidden)
-        if let choice { PhotoCredit(choice, t).padding(.leading, 3) }
+        if let choice { PhotoCredit(choice, t).padding(.leading, 20) }
       }
       .sensoryFeedback(.selection, trigger: choice)
     }
