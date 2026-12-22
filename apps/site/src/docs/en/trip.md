@@ -37,9 +37,9 @@ Speech is understood on your device, where the browser or iPhone can do that. Th
 
 ## Split the costs {#money}
 
-For each expense, choose who paid and who shares it. Under **Settle up**, pay back in each currency or turn everything into one. Trip uses the bank rate of each day, and a rate that you type wins.
+For each expense, choose who paid and who shares it. Under **Currencies and rates**, pay back in each currency or turn everything into one. Trip uses the bank rate of each day, and a rate that you type wins.
 
-When a debt is paid, choose **Mark as paid**. After that the expense can’t be changed any more, so correct a mistake with another expense.
+When a debt is paid, choose **Mark as paid**. Pressed it by mistake? Take it back under **Paid back**. A settled expense can’t be changed, so correct it with another one.
 
 ## Travel together {#together}
 

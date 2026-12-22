@@ -180,7 +180,8 @@ const addExamples = async (page, examples) => {
   const asTest = (route) => route.fulfill({ json: { open: false, sandbox: true } });
   await page.route('**/v1/auth/setup', asTest);
   await page.goto(`${ADDRESS}/trip/settings`);
-  await button(page, examples.add).click();
+  // The plus may have the same name, but no words on it.
+  await page.getByRole('button').filter({ hasText: examples.add }).last().click();
   await page.waitForTimeout(3000);
   await page.unroute('**/v1/auth/setup', asTest);
 };
