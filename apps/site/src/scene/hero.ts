@@ -23,6 +23,8 @@ import * as S from './shaders';
 
 const ROWS = 6;
 const SWARM = 288;
+/** The most pixels the scene is drawn with. A dense screen shows it slightly enlarged. */
+const PIXELS = 3.2e6;
 const DOOR = { x: 0, y: -0.72 };
 const WORD = { w: 1800, h: 440 };
 
@@ -68,6 +70,12 @@ export class Hero implements Scene {
   private readonly dim: Spring = { x: 0, v: 0, to: 0 };
   private readonly look = { x: 0, y: 0 };
   private readonly pointer = { x: 0.4, y: 0.2, inside: false, seen: false };
+  /** How much of the full size the scene is drawn at. It drops when frames take too long. */
+  private detail = 1;
+  private late = 0;
+  private moved = 0;
+  private resting = false;
+  private nap = 0;
   private readonly light = { x: 1, y: 0.5, power: 0 };
   private scroll = 0;
   private stride = 1;
@@ -202,6 +210,7 @@ export class Hero implements Scene {
 
   dispose() {
     this.closed = true;
+    clearTimeout(this.nap);
     const { gl } = this;
     if (!gl) return;
     for (const texture of Object.values(this.textures)) gl.deleteTexture(texture);
@@ -220,6 +229,7 @@ export class Hero implements Scene {
   }
   setScroll(progress: number) {
     this.scroll = progress;
+    this.moved = performance.now();
     if (progress > 0.04 && this.build < 1) this.hold = 9;
     wake();
   }
@@ -229,6 +239,7 @@ export class Hero implements Scene {
     this.pointer.y = 1 - ((y - box.top) / box.height) * 2;
     this.pointer.inside = inside;
     this.pointer.seen ||= inside;
+    this.moved = performance.now();
     wake();
   }
   /** Opens the brick under the pointer. Returns its memory, or null if there is none. */
@@ -531,8 +542,8 @@ export class Hero implements Scene {
     view.sy =
       lerp(-0.03, 0.44 - (0.3 + 0.14 * step(0.5, 0.75, aspect)) * showing, tall) * (1 - dive);
     view.dist = 4.3 + intro * 0.7 - dive * 5.86;
-    view.yaw = this.look.x * 0.09 * (1 - dive) - intro * 0.16;
-    view.pitch = (0.02 - this.look.y * 0.035) * (1 - dive);
+    view.yaw = this.look.x * 0.05 * (1 - dive) - intro * 0.16;
+    view.pitch = (0.02 - this.look.y * 0.02) * (1 - dive);
     view.lift = lerp(-0.04, DOOR.y - 0.04, dive);
   }
   /** The place on the wall behind a point of the screen. */
@@ -553,8 +564,15 @@ export class Hero implements Scene {
   /* ---------- the loop ---------- */
 
   /** Whether the stage has to keep drawing. */
-  readonly isLive = () =>
-    this.ready && !this.closed && !this.frozen && !(this.still && this.settled());
+  readonly isLive = () => {
+    if (!this.ready || this.closed || this.frozen || (this.still && this.settled())) return false;
+    /* With nobody moving, only the dust and the lantern drift. Half the frames are enough for that. */
+    this.resting =
+      !this.still && this.build >= 1 && performance.now() - this.moved > 2500 && this.settled();
+    clearTimeout(this.nap);
+    if (this.resting) this.nap = window.setTimeout(() => wake(1), 24);
+    return !this.resting;
+  };
 
   draw(gl: WebGL2RenderingContext, target: SceneTarget) {
     const now = performance.now();
@@ -569,8 +587,17 @@ export class Hero implements Scene {
         this.slow = 0;
       }
     }
+    this.watch(gap);
     if (!this.frozen) this.advance(clamp(gap / 1000, 0.001, 0.034));
     this.render(gl, target);
+  }
+  /** Draws the scene smaller when frames come late, before anyone notices a stutter. */
+  private watch(gap: number) {
+    if (this.resting || gap > 400) return;
+    this.late = gap > 21 ? this.late + 1 : Math.max(0, this.late - 0.5);
+    if (this.late < 18 || this.detail < 0.7) return;
+    this.detail *= 0.82;
+    this.late = -20;
   }
   private settled() {
     const quiet = (s: Spring) => Math.abs(s.to - s.x) < 0.002;
@@ -616,14 +643,15 @@ export class Hero implements Scene {
     this.bricks.forEach((b, i) => {
       const s = this.states[i]!;
       const d = Math.hypot(b.x - this.light.x, (b.y - this.light.y) * 1.15);
-      s.reveal.to = d < 0.46 && this.light.power > 0.4 && !this.busy ? 1 : 0;
-      spring(s.reveal, dt, s.reveal.to > s.reveal.x ? 11 : 3.6);
+      s.reveal.to = d < 0.34 && this.light.power > 0.4 && !this.busy ? 1 : 0;
+      spring(s.reveal, dt, s.reveal.to > s.reveal.x ? 7 : 3);
       spring(s.open, dt, this.still ? 60 : 5.2);
       const r = clamp(s.reveal.x);
       const row3 = (3 * n + i) * 4;
       this.data[row3 + 2] = r;
       this.data.set(s.at, (4 * n + i) * 4);
-      this.data.set([clamp(s.open.x), s.roll], (5 * n + i) * 4);
+      this.data[(5 * n + i) * 4] = clamp(s.open.x);
+      this.data[(5 * n + i) * 4 + 1] = s.roll;
     });
   }
   /** How much of a card has already turned into bricks. */
@@ -636,7 +664,10 @@ export class Hero implements Scene {
   }
   private render(gl: WebGL2RenderingContext, target: SceneTarget) {
     const { view, programs, textures, vao } = this;
-    const [, , w, h] = target.viewport;
+    const [, , fullW, fullH] = target.viewport;
+    const size = Math.min(1, Math.sqrt(PIXELS / (fullW * fullH))) * this.detail;
+    const w = Math.round(fullW * size);
+    const h = Math.round(fullH * size);
     const lens = this.lens!;
     lens.open(w, h);
     const n = this.bricks.length;

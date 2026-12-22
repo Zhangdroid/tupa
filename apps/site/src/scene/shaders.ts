@@ -60,7 +60,7 @@ vec3 lit(vec3 p, vec3 n, vec3 albedo, float gloss, float open){
   sum+=MOON*pow(max(0.,dot(n,normalize(m+v))),38.)*.018*pool;
   /* The lantern, held a little in front of the wall */
   vec3 t=vec3(light.xy,WALL+.34)-p; float t2=dot(t,t); t/=sqrt(t2);
-  sum+=(albedo*max(0.,dot(n,t))*2.4+pow(max(0.,dot(n,normalize(t+v))),30.)*.05)*mix(GOLD,CREAM,.5)*light.z/(t2*7.+.42);
+  sum+=(albedo*max(0.,dot(n,t))*1.6+pow(max(0.,dot(n,normalize(t+v))),30.)*.05)*mix(GOLD,CREAM,.5)*light.z/(t2*7.+.42);
   return sum;
 }
 `;
@@ -103,7 +103,7 @@ void main(){
   float ring=length(vec2(p.x,max(0.,p.y-.12)))-.62, contact=1.-.62*exp(-max(ring-.13,0.)*13.);
   vec3 c=lit(p,n,albedo,.12*r2,0.)*contact;
   float r=info.z*(1.-smoothstep(0.,.2,more.x)); vec3 pic=texture(atlas,sheet(info.x,q*1.02,.004)).rgb;
-  c=mix(c,pic*(.62+.5*light.z/(1.+dot(p.xy-light.xy,p.xy-light.xy)*9.))*mix(1.,.72,k),r);
+  c=mix(c,pic*(.52+.40*light.z/(1.+dot(p.xy-light.xy,p.xy-light.xy)*9.))*mix(1.,.72,k),r);
   c=mix(STONE*.05,c,body);
   /* Where a brick has been taken out, the light behind the wall shows. */
   float hole=smoothstep(0.,.5,more.x), depth_=smoothstep(-.055,.0,d); c=mix(c,GOLD*mix(1.05,.10,depth_)*(.7+.3*(.5-q.y)),hole*body);
