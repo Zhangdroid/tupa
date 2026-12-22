@@ -1,11 +1,5 @@
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
-import {
-  type BackdropName,
-  onSchemeChange,
-  prefersDark,
-  setBackdrop,
-  startStage,
-} from '../engine/stage';
+import { onSchemeChange, prefersDark, setPhoto, startStage } from '../engine/stage';
 import { useBrowserLayoutEffect } from '../hooks';
 
 export interface StageProps {
@@ -13,8 +7,7 @@ export interface StageProps {
   children: ReactNode;
   /** The toolbar, which floats above the page. */
   dock?: ReactNode;
-  backdrop?: BackdropName;
-  /** Replaces the backdrop. */
+  /** Shown behind the page instead of the plain page color. */
   photo?: HTMLCanvasElement | ImageBitmap | null;
   className?: string;
 }
@@ -23,18 +16,12 @@ export interface StageProps {
  * Draws all glass on the page. Put one around the routes of an app, directly inside the body, and
  * keep it mounted. Controls inside it can come and go.
  */
-export const Stage = ({
-  children,
-  dock,
-  backdrop = 'mist',
-  photo = null,
-  className = '',
-}: StageProps) => {
+export const Stage = ({ children, dock, photo = null, className = '' }: StageProps) => {
   const main = useRef<HTMLElement>(null);
   const under = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLCanvasElement>(null);
-  useBrowserLayoutEffect(() => setBackdrop(backdrop, photo), [backdrop, photo]);
+  useBrowserLayoutEffect(() => setPhoto(photo), [photo]);
   useEffect(
     () =>
       startStage(main.current!, {

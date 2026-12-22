@@ -53,7 +53,7 @@ async function printLink(path) {
   if (response.status === 409) return console.log(`${origin} already has an owner.`);
   if (!response.ok) throw Error(`${origin} answered HTTP ${response.status}.`);
   const { ticket } = await response.json();
-  console.log('Open this link within 10 minutes to create the owner account:');
+  console.log('Open this link within a day to create the owner account:');
   console.log(`${origin}/setup#${ticket}`);
 }
 

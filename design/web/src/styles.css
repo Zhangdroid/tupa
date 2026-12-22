@@ -160,7 +160,6 @@ html:not(.t-gl) .t-droplet {
 }
 
 .t-card {
-  grid-column: span 2;
   border-radius: 32px;
   padding: 24px;
   display: flex;
@@ -754,6 +753,18 @@ html:not(.t-gl) .t-droplet {
   visibility: hidden;
   opacity: 0;
 }
+.t-menu-list[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  background: light-dark(rgb(250 250 246/0.94), rgb(35 40 40/0.95));
+  /* The standard name comes last, or the CSS minifier drops it. */
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: 0 10px 34px rgb(0 0 0/0.22);
+}
 .t-menu-list button {
   width: 100%;
   display: flex;
@@ -990,8 +1001,8 @@ html:not(.t-gl)
     .t-sheet
   ) {
   background: var(--t-surface);
-  backdrop-filter: blur(22px) saturate(1.5);
   -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
   box-shadow: inset 0 1px 0 rgb(255 255 255/0.35);
 }
 html:not(.t-gl)

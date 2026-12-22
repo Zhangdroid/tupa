@@ -60,7 +60,6 @@ export const App = () => {
   return (
     <LangContext value={lang}>
       <Stage
-        backdrop="sand"
         dock={
           <Dock
             pages={PAGES.map((value) => ({ value, label: labels[value] }))}

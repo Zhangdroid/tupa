@@ -1,0 +1,157 @@
+.th-scene {
+  position: absolute;
+  inset: 0;
+}
+/* Larger than its panel, so the wall and the sea run past the edges. */
+.ta-artwork .th-scene {
+  inset: -18% -26% -20%;
+}
+.ta-form h1:focus {
+  outline: none;
+}
+.th-hint,
+.th-pairing p {
+  color: var(--t-muted);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.ta-form form .t-checkbox {
+  margin-bottom: 4px;
+}
+.th-start {
+  justify-self: start;
+  align-self: start;
+}
+.th-steps {
+  display: grid;
+  gap: 10px;
+}
+.th-steps p {
+  color: var(--t-muted);
+}
+.th-steps blockquote,
+.th-steps code {
+  margin: 0 0 14px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--t-recess);
+  overflow-wrap: anywhere;
+}
+
+.th-pairing {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: 4px 0 18px;
+}
+/* Always light, because many scanners do not read an inverted code. */
+.th-code {
+  display: grid;
+  place-items: center;
+  width: 236px;
+  height: 236px;
+  padding: 20px;
+  border-radius: 28px;
+  background: #fbf9f3;
+  color: #16211e;
+}
+.th-code > svg:not(.t-icon) {
+  width: 196px;
+  height: 196px;
+}
+.th-code .t-icon {
+  width: 72px;
+  height: 72px;
+}
+.th-code[data-step='making'],
+.th-code[data-step='expired'],
+.th-code[data-step='failed'] {
+  background: var(--t-recess);
+}
+
+.th-home {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: 20px 16px 64px;
+  display: grid;
+  gap: 20px;
+}
+.th-home > * {
+  grid-column: 1;
+}
+/* The greeting has its own side, because grain behind text is hard to read. */
+.th-home header {
+  position: relative;
+  overflow: clip;
+  min-height: 210px;
+  padding: 28px;
+  display: grid;
+  align-content: end;
+  border-radius: 34px;
+  background: #0a1022;
+  color: #f3f1e9;
+}
+.th-home header .th-scene {
+  inset: -14% -6% -14% 42%;
+}
+.th-home h1 {
+  width: 46%;
+  font-size: clamp(26px, 7vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.th-home .t-card {
+  gap: 12px;
+}
+.th-apps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  min-height: 116px;
+  padding: 14px 0 12px;
+}
+.th-apps a {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 84px;
+  color: inherit;
+  font-size: 14px;
+  text-align: center;
+  text-decoration: none;
+  transition: transform 0.35s var(--t-ease-out);
+}
+.th-apps a:active {
+  transform: scale(0.95);
+}
+.th-apps img {
+  border-radius: 20px;
+  box-shadow: 0 8px 24px #0f1c1829;
+}
+.th-empty {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 0 20px;
+  text-align: center;
+}
+.th-empty h2 {
+  font-size: 19px;
+}
+.th-empty p {
+  text-wrap: balance;
+  color: var(--t-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .th-apps a {
+    transition: none;
+  }
+}
+.t-sheet .th-pairing {
+  justify-items: center;
+  padding-top: 14px;
+  text-align: center;
+}

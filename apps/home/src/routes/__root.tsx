@@ -1,0 +1,52 @@
+import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
+import account from '@tupa/account/styles.css?url';
+import { AccountProvider } from '@tupa/account/react';
+import { Stage } from '@tupa/controls';
+import controls from '@tupa/controls/styles.css?url';
+import { type ReactNode, useEffect } from 'react';
+import home from '../home.css?url';
+import { pageLanguage } from '../messages';
+
+const Document = ({ children }: { children: ReactNode }) => (
+  <html lang="en" suppressHydrationWarning>
+    <head>
+      <HeadContent />
+    </head>
+    <body>
+      {children}
+      <Scripts />
+    </body>
+  </html>
+);
+
+const Root = () => {
+  useEffect(() => {
+    document.documentElement.lang = pageLanguage();
+  }, []);
+  return (
+    <AccountProvider language={pageLanguage()}>
+      <Stage>
+        <Outlet />
+      </Stage>
+    </AccountProvider>
+  );
+};
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { charSet: 'utf-8' },
+      { title: 'Tupa' },
+      { name: 'viewport', content: 'width=device-width,initial-scale=1,viewport-fit=cover' },
+      { name: 'robots', content: 'noindex' },
+    ],
+    links: [
+      { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' },
+      { rel: 'stylesheet', href: controls },
+      { rel: 'stylesheet', href: account },
+      { rel: 'stylesheet', href: home },
+    ],
+  }),
+  shellComponent: Document,
+  component: Root,
+});
