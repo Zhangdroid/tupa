@@ -41,27 +41,35 @@ export async function home(platform: Platform, p: Principal, directory?: string)
   return row?.id;
 }
 
-export async function checkCreation(
+export const editableFields = (spec: RecordTypeDeclaration) =>
+  spec.creates?.fields.filter((key) => spec.suggests.includes(key)) ?? [];
+
+export async function checkDeclaration(
   platform: Platform,
   p: Principal,
   app: string,
-  edit: Extract<Write, { kind: 'create' }>,
+  type: string,
+  edits: Extract<Write, { kind: 'create' | 'update' }>[],
   zone: string,
   header?: string,
 ): Promise<Statement> {
   const installed = await installedManifest(platform.db, p.user, app);
-  const spec = installed?.manifest.types[edit.type];
+  const spec = installed?.manifest.types[type];
+  const revision = spec && (await fingerprint(spec));
   requireThat(
-    installed && spec?.creates && edit.declaration === (await fingerprint(spec)),
+    installed && spec?.creates && edits.every((edit) => edit.declaration === revision),
     409,
     'changed_since',
   );
-  const allowed = spec.creates.fields;
-  requireThat(
-    Object.keys(edit.payload).every((key) => allowed.includes(key)),
-    422,
-    'field_forbidden',
-  );
+  const editable = editableFields(spec);
+  for (const edit of edits) {
+    const allowed = edit.kind === 'create' ? spec.creates.fields : editable;
+    const keys =
+      edit.kind === 'create'
+        ? Object.keys(edit.payload)
+        : [...Object.keys(edit.patch), ...edit.unset];
+    requireThat(keys.length && keys.every((key) => allowed.includes(key)), 422, 'field_forbidden');
+  }
   const directory = spec.creates.directory ?? null;
   requireThat(!header || header === directory, 409, 'changed_since');
   const condition = `EXISTS(SELECT 1 FROM apps WHERE owner=? AND app=? AND manifest=?)

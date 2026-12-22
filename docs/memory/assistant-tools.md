@@ -11,8 +11,29 @@ Trip tools serve Claude and ChatGPT over [MCP](cloud-mcp.md) and assistants insi
 For a new single-list app, the signed-in assistant also supports
 [creation templates](../build/app-data.md#let-the-assistant-propose-a-new-record).
 It uses `list_record_templates` to discover the eligible fields and
-`propose_app_record` to make a reviewable draft. These two tools are private
+`propose_app_record` to make a reviewable draft. These tools are private
 to the signed-in assistant. They give external connections no additional access.
+
+## Batch edits in a personal app
+
+The signed-in assistant can use `propose_app_edits` for one to ten existing
+records in one app's personal list. The app opts in to each editable key by
+including it in both `creates.fields` and `suggests`. For example, a garden
+app can allow `title` and `pots` on creation and only `pots` on edits.
+Use `list_record_templates` to see `editableFields`. No external MCP tool
+receives this capability.
+
+1. Read each record with `find_records` or `get_record` and keep the returned
+   `id` and `revision` together. The revision is the operation ID.
+2. Supply `appId`, `type` and an `edits` array with those two keys and
+   `values` on each item. Omit untouched fields and use null to remove an
+   optional field. Values must be scalars within the template's limits.
+3. The owner reviews the old and new values together. Approval rechecks
+   the template, list, sharing and every revision. A competing edit, a
+   shared destination or a withdrawn field prevents the entire batch from
+   being applied. Start a fresh proposal after a conflict.
+4. Undo restores the original fields together, including absent values.
+   If any record received a later edit, undo refuses the whole set.
 
 ## Connect Claude or ChatGPT
 

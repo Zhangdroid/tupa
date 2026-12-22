@@ -12,7 +12,7 @@ import {
   type Statement,
 } from '../core/platform';
 import { Records, type Staging } from '../records/records';
-import { personalSet, checkCreation } from './declared';
+import { personalSet, checkDeclaration } from './declared';
 import { changeHints } from '../records/sync-watch';
 import type { AppToolSet, Plan, Write } from './contracts';
 
@@ -148,33 +148,53 @@ async function prepare(
   const records = new Records(db, owner, platform.catalog, staging);
   if (set.header === null) {
     const edit = edits[0];
-    requireThat(
-      p.scope === 'session' &&
-        !p.guest &&
-        edits.length === (target.created ? 2 : 1) &&
-        edits.every((item) => item.kind === 'create') &&
-        edit?.kind === 'create',
-      403,
-      'app_forbidden',
-    );
-    if (!('undo' in edit)) {
-      const header = edits[1];
-      if (target.created)
-        requireThat(
-          header?.kind === 'create' && !('undo' in header) && !Object.keys(header.payload).length,
-          422,
-          'invalid_plan',
-        );
-      staging.statements.push(
-        await checkCreation(
-          platform,
-          p,
-          set.app,
-          edit,
-          zone,
-          header && 'type' in header ? header.type : undefined,
-        ),
+    requireThat(p.scope === 'session' && !p.guest && edit, 403, 'app_forbidden');
+    if (edit.kind === 'update') {
+      const [type] = set.types;
+      requireThat(
+        !target.created &&
+          type &&
+          set.types.every((t) => t === type) &&
+          edits.every((item) => item.kind === 'update'),
+        422,
+        'invalid_plan',
       );
+      const updates = edits.filter(
+        (item): item is Extract<Write, { kind: 'update' }> =>
+          item.kind === 'update' && !('undo' in item),
+      );
+      if (updates.length) {
+        requireThat(updates.length === edits.length, 422, 'invalid_plan');
+        staging.statements.push(await checkDeclaration(platform, p, set.app, type, updates, zone));
+      }
+    } else {
+      requireThat(
+        edits.length === (target.created ? 2 : 1) &&
+          edits.every((item) => item.kind === 'create') &&
+          edit.kind === 'create',
+        403,
+        'app_forbidden',
+      );
+      if (!('undo' in edit)) {
+        const header = edits[1];
+        if (target.created)
+          requireThat(
+            header?.kind === 'create' && !('undo' in header) && !Object.keys(header.payload).length,
+            422,
+            'invalid_plan',
+          );
+        staging.statements.push(
+          await checkDeclaration(
+            platform,
+            p,
+            set.app,
+            edit.type,
+            [edit],
+            zone,
+            header && 'type' in header ? header.type : undefined,
+          ),
+        );
+      }
     }
   }
   const applied: Applied[] = [];

@@ -29,6 +29,13 @@ class ChangeSets(Case):
         self.assertFalse(result.get("isError"), text)
         return json.loads(text)
 
+    def test_personal_app_edits_are_absent_from_external_mcp(self):
+        for scope in ("read", "write"):
+            agent = self.agent(scope=scope)
+            names = {tool["name"] for tool in agent.rpc()["result"]["tools"]}
+            self.assertFalse(names & {"list_record_templates", "propose_app_record",
+                                      "propose_app_edits"})
+
     def test_trip_is_proposed_saved_and_undone_as_a_whole(self):
         agent, reader = self.agent(scope="write"), self.agent(scope="read")
         names = {tool["name"] for tool in reader.rpc()["result"]["tools"]}
