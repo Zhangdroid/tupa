@@ -1,0 +1,42 @@
+import SwiftUI
+
+extension Color {
+  /// Follows light and dark mode.
+  public init(_ pair: TupaTokens.Pair) {
+    #if os(iOS)
+      self.init(
+        uiColor: UIColor { traits in
+          UIColor(Color(argb: traits.userInterfaceStyle == .dark ? pair.dark : pair.light))
+        })
+    #else
+      self.init(argb: pair.light)
+    #endif
+  }
+  private init(argb: UInt32) {
+    func part(_ shift: UInt32) -> Double { Double((argb >> shift) & 0xFF) / 255 }
+    self.init(.sRGB, red: part(16), green: part(8), blue: part(0), opacity: part(24))
+  }
+}
+
+extension ShapeStyle where Self == Color {
+  public static var ink: Color { Color(TupaTokens.ColorValue.ink) }
+  public static var onInk: Color { Color(TupaTokens.ColorValue.onInk) }
+  public static var muted: Color { Color(TupaTokens.ColorValue.muted) }
+  public static var page: Color { Color(TupaTokens.ColorValue.page) }
+  public static var line: Color { Color(TupaTokens.ColorValue.line) }
+  public static var recess: Color { Color(TupaTokens.ColorValue.recess) }
+  public static var danger: Color { Color(TupaTokens.ColorValue.danger) }
+}
+
+/// Tupa Rounded when the app bundles it, otherwise the rounded system font. It follows the text size
+/// that the person chose.
+public func tupaFont(
+  _ size: CGFloat, _ weight: Font.Weight = .regular, relativeTo style: Font.TextStyle = .body
+) -> Font {
+  #if os(iOS)
+    if UIFont.familyNames.contains(TupaTokens.fontFamily) {
+      return .custom(TupaTokens.fontFamily, size: size, relativeTo: style).weight(weight)
+    }
+  #endif
+  return .system(style, design: .rounded, weight: weight)
+}

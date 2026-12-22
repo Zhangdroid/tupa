@@ -1,0 +1,103 @@
+/// The program of `design/scenes/src/renderer.ts` in Metal. Keep the two alike. It is compiled when
+/// the app starts, which takes a few milliseconds and needs no Metal toolchain to build the app.
+let shaderSource = """
+  #include <metal_stdlib>
+  using namespace metal;
+
+  struct Uniforms {
+    float4 view, frame, place, quiet;
+    float4 deep, mid, pale, ember, glow;
+    float4 push[12];
+    float2 page;
+    float morph, time, gathered, wide, scale, grain;
+    int pushes;
+  };
+  struct Pass { int stride; float base; };
+  struct Grain { float4 position [[position]]; float size [[point_size]]; float3 color; };
+
+  static float3 flow(float3 q, float t) {
+    return float3(sin(q.y*2.7+q.z*1.9+t*.35), sin(q.z*2.3+q.x*3.1-t*.28), sin(q.x*2.9+q.y*2.1+t*.31));
+  }
+  static float3 seen(float3 p, float4 view) {
+    float c = cos(view.x), s = sin(view.x);
+    p = float3(c*p.x+s*p.z, p.y-view.w, -s*p.x+c*p.z);
+    c = cos(view.y); s = sin(view.y);
+    p = float3(p.x, c*p.y-s*p.z, s*p.y+c*p.z);
+    p.z -= view.z;
+    return p;
+  }
+  static float eased(float x) { x = clamp(x,0.,1.); return x*x*x*(x*(x*6.-15.)+10.); }
+
+  vertex Grain grain_vertex(uint index [[vertex_id]], constant Uniforms &u [[buffer(0)]],
+      constant Pass &pass [[buffer(1)]], const device float4 *posA [[buffer(2)]],
+      const device float4 *posB [[buffer(3)]], const device float4 *lookA [[buffer(4)]],
+      const device float4 *lookB [[buffer(5)]]) {
+    uint id = index*uint(pass.stride);
+    bool base = pass.base > .5;
+    float4 a = posA[id], b = posB[id], la = lookA[id], lb = lookB[id];
+    float r = a.w;
+    float3 rand = fract(float3(r*91.7, r*517.3, r*1733.1));
+    float order = .5+.24*a.x-.2*a.y+.16*(rand.x-.5);
+    float t = eased(u.morph*2.1-1.1*clamp(order,0.,1.)), m = 4.*t*(1.-t);
+    float3 p = mix(a.xyz,b.xyz,t), n = flow(p*1.15+rand*.3, u.time);
+    p += n*m*(.2+.2*rand.y)+(rand-.5)*m*.3;
+    float g = eased(u.gathered*1.8-.8*rand.z);
+    p = mix(normalize(rand-.5+.001)*(1.5+rand.x*2.)+n*.5, p, g);
+    float4 look = t>.2+.6*rand.z ? lb : la;
+    float loose = look.z>1.02 ? 1. : 0.;
+    p += n*(.002+.007*loose*(1.-look.w));
+    // The edge crumbles, and its grains drift out over the page.
+    float reach = length(float3(p.x,p.y*.86,max(0.,p.z)*.8)), rim = smoothstep(.62,1.3,reach);
+    float dust = step(.93,rand.z)*step(.7,reach), away = rand.x*rand.x*mix(.2+.8*rand.y,rand.x,dust);
+    float gone = max(dust, step(rand.y, rim*.92));
+    float3 out = normalize(float3(p.x*1.1,p.y*.9,-.25)+(rand.yzx-.5)*float3(1.1,1.1,.5));
+    p += gone*(out*away*(dust>.5?2.6:1.5)+n*(.02+.1*away));
+    float3 e = seen(p, u.view);
+    float still = (1.-smoothstep(0.,.22,m))*smoothstep(.93,1.,g);
+    // A soft, slightly recessed base under solid surfaces hides the page between grains.
+    if (base) e.z -= .022;
+    float near = .04, far = 14.;
+    float4 at = float4(e.x*u.frame.x, e.y*u.frame.y, (-far*e.z-far*near)/(far-near), -e.z);
+    at.xy = at.xy*u.place.zw+u.place.xy*at.w;
+    float2 px = (at.xy/at.w*float2(.5,-.5)+.5)*u.page;
+    float pushed = 0., hush = 0.;
+    // Text stays readable: grains thin out towards the quiet part of the page.
+    if (u.quiet.z>0.) {
+      float2 apart = max(max(u.quiet.xy-px, px-u.quiet.xy-u.quiet.zw), 0.);
+      hush = step(length(apart)/70., rand.x*.9+.1);
+    }
+    if (u.pushes>0) {
+      float2 shift = 0.;
+      float turn = rand.z*6.283;
+      float2 wander = float2(cos(turn),sin(turn));
+      for (int i=0;i<u.pushes;i++) {
+        float2 d = px-u.push[i].xy;
+        float l = length(d)/u.push[i].z, f = u.push[i].w*exp(-l*l*1.6);
+        pushed += f;
+        shift += f*u.push[i].z*(d/(length(d)+6.)*(.12+1.35*rand.x*rand.x)+wander*(.1+.6*rand.y*rand.y));
+      }
+      shift /= max(1.,pushed);
+      pushed = min(1.,pushed);
+      at.xy += shift/u.page*float2(2.,-2.)*at.w;
+    }
+    float spark = step(.975,rand.y)*(1.-look.y);
+    float tone = clamp(look.x+spark*.22,0.,1.), warm = look.y;
+    float3 cool = tone<.5 ? mix(u.deep.rgb,u.mid.rgb,smoothstep(0.,.5,tone))
+                          : mix(u.mid.rgb,u.pale.rgb,(tone-.5)*2.);
+    float3 c = mix(mix(cool,u.ember.rgb,smoothstep(.04,.42,warm)), u.glow.rgb, smoothstep(.45,.92,warm));
+    float noise = base ? 0. : (rand.y-.5)*mix(.2,.11,smoothstep(.1,.6,warm));
+    float size;
+    if (base) size = 2.15*look.w*still*(1.-gone)*(1.-smoothstep(.02,.25,pushed))*(1.-hush);
+    else size = max(.5,look.z)*(.72+.42*rand.x*rand.x)*u.grain*mix(1.,.86+.5*step(.93,rand.z),m)*g
+        *mix(1.,.24+.3*rand.y*rand.y,gone*min(1.,away*4.))*mix(1.,.5,rim)*(1.-.35*pushed)*(1.-hush);
+    size *= u.wide*u.scale*4.4/max(.3,-e.z)*sqrt(float(pass.stride)/(base?3.:1.));
+    if (-e.z<.08||size<.05) at = float4(2.,2.,2.,1.);
+    return { at, max(1.,size), c*(1.+noise) };
+  }
+
+  fragment float4 grain_fragment(Grain in [[stage_in]], float2 at [[point_coord]]) {
+    float2 d = at-.5;
+    if (dot(d,d)>.26) discard_fragment();
+    return float4(in.color,1.);
+  }
+  """

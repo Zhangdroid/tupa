@@ -26,7 +26,7 @@
     "offline": "Offline. Changes are saved on this device",
     "blocked": "Some changes couldn’t sync. They are kept on this device",
     "signed-out": "Sign in again to sync. Changes are kept on this device",
-    "demo": "Sample data. It lasts until you close this page",
+    "demo": "Sample data. Changes here aren’t kept",
     "pending": "{count, plural, one {# change} other {# changes}} waiting to sync",
     "now": "Sync now"
   },
