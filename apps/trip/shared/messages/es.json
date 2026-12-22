@@ -377,7 +377,23 @@
     "stop": "Dejar de escuchar",
     "listening": "Escuchando. El audio no sale de este dispositivo.",
     "unheard": "No se oyó nada. Inténtalo de nuevo o escríbelo.",
-    "refused": "Para hablar aquí, permite el micrófono y el reconocimiento de voz en Ajustes."
+    "refused": "Para hablar aquí, permite el micrófono y el reconocimiento de voz en Ajustes.",
+    "voice": {
+      "listening": "Escuchando. El audio no sale de este dispositivo.",
+      "listeningOnline": "Escuchando. {maker} convierte tu voz en texto.",
+      "fetching": "Tu navegador se está preparando para escuchar. Solo pasa una vez.",
+      "ready": "Listo. Pulsa el micrófono y habla.",
+      "unheard": "No se oyó nada. Inténtalo de nuevo o escríbelo.",
+      "refused": "El micrófono está bloqueado. Permítelo para esta página y, en los ajustes del dispositivo, para el navegador.",
+      "noMicrophone": "No se encontró ningún micrófono. Conecta uno o escríbelo.",
+      "missing": "Este navegador no puede escuchar en este dispositivo.",
+      "offline": "Sin conexión con {maker}. Inténtalo más tarde o escríbelo.",
+      "online": "Hablar a través de {maker}",
+      "onlineNote": "Tu voz sale entonces de este dispositivo.",
+      "asking": "Permite el micrófono cuando el navegador lo pida.",
+      "slow": "La descarga va lenta. Escribe mientras tanto o habla a través de {maker}.",
+      "waiting": "Aún falta el micrófono. Busca una pregunta junto a la barra de direcciones o permítelo al navegador en los ajustes del dispositivo."
+    }
   },
   "who": {
     "title": "¿Quién eres?",

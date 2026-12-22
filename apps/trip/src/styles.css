@@ -2238,6 +2238,15 @@ summary.day-head::-webkit-details-marker {
   font-size: 14px;
   color: var(--t-muted);
 }
+.say-online {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-bottom: 14px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
 .understood {
   display: grid;
   grid-template-columns: auto 1fr auto;

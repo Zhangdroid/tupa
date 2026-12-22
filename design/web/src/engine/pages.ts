@@ -60,6 +60,8 @@ export const pageTransition = {
   }): string[] | false => {
     if (!fromLocation || !pathChanged) return false;
     travelled();
+    // Coming from another app still moves, and the browser refuses a second move.
+    if ('crossing' in document.documentElement.dataset) return false;
     coming = directionOf(fromLocation.pathname, toLocation.pathname);
     return [];
   },
@@ -117,7 +119,7 @@ export const pageChanged = (main: HTMLElement, changes: MutationRecord[]) => {
  */
 export const arrivalScript = `addEventListener('pagereveal',function(e){
 var t=e.viewTransition,m=document.querySelector('.t-main'),r=document.documentElement;
-if(t)r.dataset.travelled='';
+if(t){r.dataset.travelled=r.dataset.crossing='';t.finished.finally(function(){delete r.dataset.crossing})}
 if(!t||m&&m.innerText.trim())return;
 var d=function(u){return new URL(u).pathname.split('/').filter(Boolean).length},
 f=window.navigation&&navigation.activation&&navigation.activation.from,
