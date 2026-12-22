@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { Arches, Brand, RecoveryCodes, useAccount, WelcomePage } from '@tupa/account/react';
+import { Brand, RecoveryCodes, useAccount, WelcomePage } from '@tupa/account/react';
 import { AsyncButton, Button, Checkbox, TextField, useField } from '@tupa/controls';
 import { CloudError } from '@tupa/sdk';
 import type { SceneName } from '@tupa/scenes';
@@ -65,12 +65,7 @@ function Setup() {
       header={<Brand />}
       footer={<Footer />}
       about={<Promises />}
-      artwork={
-        <>
-          <Arches />
-          <Picture scene={scenes[page]} />
-        </>
-      }
+      artwork={<Picture scene={scenes[page]} />}
     >
       {at > 0 && <Progress step={at} of={count} />}
       {page === 'owned' && (
@@ -148,21 +143,33 @@ const CreateAccount = ({
   const [withPasskey, setWithPasskey] = useState(passkeys);
   const [visible, setVisible] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const name = useField('', (value) => (value.trim() ? null : text.needName));
   const email = useField('', (value) =>
     /^\S+@\S+\.\S+$/.test(value.trim()) ? null : text.needEmail,
   );
   const password = useField('', (value) => (value.length >= 8 ? null : text.needPassword));
   const createWithPasskey = async () => {
     setProblem(null);
-    if (!email.check()) throw new Unfinished();
-    const codes = await account!.setUpWithPasskey({ ticket, email: email.value.trim() });
+    const emailReady = email.check();
+    if (!name.check() || !emailReady) throw new Unfinished();
+    const codes = await account!.setUpWithPasskey({
+      ticket,
+      name: name.value.trim(),
+      email: email.value.trim(),
+    });
     setTimeout(() => onCreatedWithPasskey(codes), 1100);
   };
   const create = async () => {
     setProblem(null);
     const passwordReady = password.check();
-    if (!email.check() || !passwordReady) throw new Unfinished();
-    await account!.setUp({ ticket, email: email.value.trim(), password: password.value });
+    const emailReady = email.check();
+    if (!name.check() || !emailReady || !passwordReady) throw new Unfinished();
+    await account!.setUp({
+      ticket,
+      name: name.value.trim(),
+      email: email.value.trim(),
+      password: password.value,
+    });
     // Let the button confirm and the door open before the next step.
     setTimeout(() => onCreated(password.value), 1100);
   };
@@ -170,6 +177,13 @@ const CreateAccount = ({
     <>
       <Heading title={text.setupTitle} intro={withPasskey ? text.setupPasskey : text.setupIntro} />
       <form noValidate onSubmit={(event) => event.preventDefault()}>
+        <TextField
+          label={text.name}
+          name="name"
+          autoComplete="name"
+          maxLength={100}
+          {...name.props}
+        />
         <TextField
           label={text.email}
           type="email"

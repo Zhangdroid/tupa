@@ -195,9 +195,9 @@ const elementGlass = (element: HTMLElement, kind: GlassKind): GlassItem | null =
 };
 
 const isItem = (item: GlassItem | null): item is GlassItem => item !== null;
-/** Text that scrolls inside a sheet is cut off by the browser, so its glass must be too. */
+/** The browser cuts off content that scrolls or grows into view, so its glass must be too. */
 const cutOff = (element: HTMLElement, item: GlassItem | null): GlassItem | null => {
-  const body = item && element.closest('.t-sheet-body');
+  const body = item && element.closest('.t-sheet-body,.t-grow');
   return body ? { ...item, clip: shapeOf(body) } : item;
 };
 const collect = (from: Set<Drawing>, layer: Drawing['layer']) =>
