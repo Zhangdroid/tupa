@@ -29,6 +29,19 @@
   font-weight: 450;
   color: var(--t-muted);
 }
+/* The words wrap before a button gets too narrow for its label. */
+.a-setting > .t-button {
+  flex: none;
+}
+@media (max-width: 480px) {
+  /* An explanation needs the whole width, so the button goes below it. */
+  .a-setting:has(small):has(> .t-button) {
+    display: grid;
+    gap: 10px;
+    padding: 10px 0;
+    justify-items: start;
+  }
+}
 .a-form {
   display: grid;
   gap: 14px;

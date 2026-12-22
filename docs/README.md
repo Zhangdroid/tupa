@@ -10,6 +10,7 @@ _The picture shows the product idea._
 
 - [Run Tupa](operate/setup.md) on a computer, NAS or Cloudflare
 - [Choose hosts, storage and models independently](operate/portability.md)
+- [Show a public demo](operate/demo.md)
 - [Reach a home NAS remotely](operate/cloud-nas.md)
 - [Back up, restore and upgrade](operate/recovery.md)
 - [Rehearse an upgrade and monitor a host](operate/upgrade-rehearsal.md)

@@ -2,7 +2,7 @@ import type { D1Database, Fetcher, R2Bucket } from '@cloudflare/workers-types';
 import { d1, r2 } from '../storage/cloudflare';
 import { services, type Extensions } from '../core/extensions';
 import { createApp } from '../api/app';
-import { webApps } from '../web/apps';
+import { webApps, workerFiles } from '../web/apps';
 import { processJobs } from '../memory/jobs';
 import type { ModelEnv } from '../ai/config';
 import type { MemoryEnv } from '../memory/engine';
@@ -55,15 +55,7 @@ export function createWorker(configure?: (env: Env) => Extensions) {
       context?: { waitUntil(work: Promise<unknown>): void; passThroughOnException(): void },
     ) {
       const { WEB } = env;
-      const page =
-        WEB &&
-        (await webApps(async (path) => {
-          const file = (await WEB.fetch(new URL(path, request.url).href, {
-            method: request.method,
-            headers: { 'If-None-Match': request.headers.get('If-None-Match') ?? '' },
-          })) as unknown as Response;
-          return file.status === 200 || file.status === 304 ? file : undefined;
-        })(request));
+      const page = WEB && (await webApps(workerFiles(WEB))(request));
       if (page) return page;
       let app = apps.get(env);
       if (!app) {

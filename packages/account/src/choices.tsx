@@ -1,6 +1,7 @@
 import { Card, Menu, Segmented, SelectField } from '@tupa/controls';
 import type { ReactNode } from 'react';
 import { useAccount, useAccountContext } from './context';
+import { isDemo } from './demo';
 import { languageNames, languages } from './languages';
 import { accountMessages } from './messages';
 import { currencies, type PreferenceKey, type PreferenceValues, preferences } from './preferences';
@@ -16,7 +17,9 @@ export const PreferencesSection = () => {
     <Card as="section" className="ta-choices">
       <header>
         <h2 className="t-heading">{text.preferences}</h2>
-        <p>{state.status === 'signed-in' ? text.preferencesHint : text.preferencesHere}</p>
+        <p>
+          {state.status === 'signed-in' && !isDemo ? text.preferencesHint : text.preferencesHere}
+        </p>
       </header>
       <Row label={text.language}>
         <Menu

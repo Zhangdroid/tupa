@@ -9,7 +9,7 @@ coverage/
 # Local accounts, databases and deployment secrets
 .tupa-cloud/
 .wrangler/
-wrangler.generated.json
+*wrangler.generated.json
 .env
 .env.*
 !.env.example

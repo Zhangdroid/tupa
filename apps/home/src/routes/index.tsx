@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { isDemo } from '@tupa/account/demo';
 import { AccountAvatar, Brand, SignInScreen, useAccount } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
 import { AsyncButton, Button, Card, Ground, Icon, PageSwitch, Sheet } from '@tupa/controls';
@@ -62,6 +63,7 @@ const partOfDay = (
 const useAssistants = () => {
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    if (isDemo) return;
     fetch('/.well-known/oauth-authorization-server').then(
       (response) =>
         setReady(response.ok && /json/.test(response.headers.get('Content-Type') ?? '')),
@@ -136,12 +138,21 @@ const Apps = ({ name }: { name: string }) => {
         </section>
       </main>
       <section className="th-tools" aria-label={text.tools} data-page>
-        <Tool
-          title={text.phone}
-          hint={text.phoneHint}
-          action={text.showCode}
-          onOpen={() => setSheet('phone')}
-        />
+        {isDemo ? (
+          <Tool
+            title={text.demoTitle}
+            hint={text.demoHint}
+            action={text.demoOwn}
+            onOpen={() => location.assign('https://tupa.one')}
+          />
+        ) : (
+          <Tool
+            title={text.phone}
+            hint={text.phoneHint}
+            action={text.showCode}
+            onOpen={() => setSheet('phone')}
+          />
+        )}
         {assistants && (
           <Tool
             title={text.assistant}

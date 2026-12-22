@@ -2,6 +2,8 @@
 // names its path in package.json: "tupa": { "path": "trip", "name": "Trip" }.
 // Optional `names` and `about` hold the name and one sentence for each language.
 // The one without a path answers at the root. `"tupa": false` marks a website that no server serves.
+// With --demo it builds the public demo into dist/demo instead: the same apps on examples, without a
+// server. See docs/operate/demo.md.
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
@@ -14,7 +16,8 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const output = resolve('dist/web');
+const demo = process.argv.includes('--demo');
+const output = resolve(demo ? 'dist/demo' : 'dist/web');
 const apps = readdirSync('apps', { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && existsSync(join('apps', entry.name, 'vite.config.ts')))
   .flatMap(({ name }) => {
@@ -33,7 +36,11 @@ for (const { folder, path = '' } of apps) {
   const { status } = spawnSync(
     process.execPath,
     [resolve('node_modules/vite/bin/vite.js'), 'build'],
-    { cwd: folder, stdio: 'inherit' },
+    {
+      cwd: folder,
+      stdio: 'inherit',
+      env: { ...process.env, VITE_TUPA_DEMO: demo ? '1' : '' },
+    },
   );
   if (status !== 0) throw Error(`Could not build ${folder}.`);
   const built = join(folder, 'dist/client');
