@@ -7,16 +7,8 @@ import { HeroSection } from './sections/HeroSection';
 import { Hosts } from './sections/Hosts';
 import { Start } from './sections/Start';
 
-const KEY = 'tupa-language';
-/** The language of the browser, unless this visitor has picked another one here. */
-const chosen = (): Lang => {
-  let saved: string | null = null;
-  try {
-    saved = localStorage.getItem(KEY);
-  } catch {
-    /* Without storage the browser decides. */
-  }
-  if (saved === 'en' || saved === 'zh') return saved;
+/** English, unless the browser asks for Chinese first. */
+const spoken = (): Lang => {
   const known = navigator.languages.map((tag) => tag.slice(0, 2).toLowerCase());
   return known.find((tag) => tag === 'en' || tag === 'zh') === 'zh' ? 'zh' : 'en';
 };
@@ -49,20 +41,17 @@ const usePage = () => {
 };
 
 export const App = () => {
-  const [lang, setLang] = useState<Lang>(chosen);
+  const [lang, setLang] = useState<Lang>(spoken);
   const [page, open] = usePage();
   const { nav, hero } = COPY[lang];
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
   }, [lang]);
-  const pick = (next: Lang) => {
-    setLang(next);
-    try {
-      localStorage.setItem(KEY, next);
-    } catch {
-      /* The choice then lasts for this visit only. */
-    }
-  };
+  useEffect(() => {
+    const onChange = () => setLang(spoken());
+    addEventListener('languagechange', onChange);
+    return () => removeEventListener('languagechange', onChange);
+  }, []);
   const labels = { home: nav.home, agents: nav.agents, apps: nav.apps, start: nav.install };
   return (
     <LangContext value={lang}>
@@ -88,7 +77,7 @@ export const App = () => {
         <Hosts />
         <Agents />
         <Apps />
-        <Start onLang={pick} onOpen={open} />
+        <Start onOpen={open} />
       </Stage>
     </LangContext>
   );

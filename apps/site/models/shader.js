@@ -81,7 +81,7 @@ float cabinet(vec3 p){
   float d=box(p-vec3(0.,.05,0.),vec3(.94,1.,FRONT),.035); d=min(d,box(p-vec3(0.,1.05,.012),vec3(.985,.030,FRONT+.038),.014)); d=min(d,box(p-vec3(0.,-.955,.012),vec3(.985,.045,FRONT+.038),.014));
   vec4 k=cell(p); vec3 q=vec3(k.xy,p.z); d=min(d,max(arch(k.xy-vec2(0.,-.03),HALF+.045,SPRING+.03),abs(p.z-FRONT)-.018)-.005);
   d=cut(d,max(arch(k.xy,HALF,SPRING),-p.z+FRONT-DEEP),.006);
-  d=min(d,box(vec3(k.x,k.y+.112,p.z-FRONT),vec3(.185,.043,.012),.008));
+  d=min(d,box(vec3(k.x,k.y+.104,p.z-FRONT),vec3(.205,.056,.012),.008));
   vec3 l=leaf(p,k); vec2 f=vec2(l.x-HALF,l.y); float slab=max(arch(f-vec2(0.,.004),HALF-.006,SPRING),abs(l.z)-.017)-.003;
   float panel=arch(f-vec2(0.,.055),HALF-.062,SPRING-.045); slab=cut(slab,max(abs(panel)-.0035,-l.z+.011),.006); slab=cut(slab,max(sign_((f-vec2(0.,.315))*vec2(p.x>0.?-1.:1.,1.),k.z),-l.z+.0105),.003);
   vec3 n=l-vec3(HALF*2.-.066,.225,.048); slab=min(slab,min(length(n)-.024,stick(l,vec3(HALF*2.-.066,.225,.0),vec3(HALF*2.-.066,.225,.045),.010)));
@@ -141,7 +141,7 @@ Paint paint(vec3 p, vec3 n){
       m.shine=m.color*GOLD*(.55+.5*(1.-u.y))*wide; return m;
     }
     m.gloss=0.; m.color*=.5; if(n.z>.7&&back<.1){ float near=length(vec2(k.x,(k.y-.10)*.9)); m.shine=mix(GOLD*.55,CREAM*1.35,exp(-near*near*11.)); } else m.shine=GOLD*(.10+1.05*exp(-back*2.4))*(k.y<.03?1.4:1.); m.shine*=mix(.0,1.,smoothstep(0.,.5,swing));
-  } else if((a<.05||box2(vec2(k.x,k.y+.112),vec2(.187,.045),.008)<0.)&&p.z>FRONT+.001) { m=Paint(grain(PALE*.72,p),vec3(0.),.12); m.shine=GOLD*.05*wide*exp(-max(a,0.)*30.); }
+  } else if((a<.05||box2(vec2(k.x,k.y+.104),vec2(.207,.058),.008)<0.)&&p.z>FRONT+.001) { m=Paint(grain(PALE*.72,p),vec3(0.),.12); m.shine=GOLD*.05*wide*exp(-max(a,0.)*30.); }
   return m;
 }
 vec3 normal(vec3 p){ vec2 e=vec2(1.,-1.)*.0008; return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx)); }

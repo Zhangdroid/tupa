@@ -1,9 +1,8 @@
 /* Every name, time and amount in the demo is made up. English is the default language. */
 import { createContext, useContext } from 'react';
 
-export const LANGUAGES = { en: 'English', zh: '中文' } as const;
-export type Lang = keyof typeof LANGUAGES;
-type Access = 'trips' | 'mail' | 'photos' | 'bills';
+export type Lang = 'en' | 'zh';
+export type Access = 'trips' | 'mail' | 'photos' | 'bills';
 
 /** Which memories belong together. The numbers follow the drawings in scene/atlas.ts. */
 export const GROUPS = [
@@ -23,7 +22,6 @@ export type Copy = {
     agents: string;
     apps: string;
     install: string;
-    language: string;
   };
   hero: {
     before: string[];
@@ -55,6 +53,8 @@ export type Copy = {
     note: string;
     open: string;
     shut: string;
+    /** On the button that opens a door from the talk. */
+    unlock: (name: string) => string;
     off: string;
     from: (name: string) => string;
     /** The first rule whose data is allowed gives the answer. */
@@ -96,7 +96,6 @@ const en: Copy = {
     agents: 'AI',
     apps: 'Apps',
     install: 'Install',
-    language: 'Language',
   },
   hero: {
     before: ['Photos in one cloud.', 'Mail in another.', 'Bills in a third.'],
@@ -163,7 +162,7 @@ const en: Copy = {
         text: 'Changes are saved on your device first and sync when you are back online.',
       },
       {
-        title: 'No paywall at book 51',
+        title: 'No locked rooms',
         text: 'Every feature is included and nothing is sold by the item. You only pay for your own server.',
       },
     ],
@@ -178,6 +177,7 @@ const en: Copy = {
     note: 'Every read is logged. Take access back at any time.',
     open: 'Open',
     shut: 'Closed',
+    unlock: (name) => `Open ${name.toLowerCase()}`,
     off: 'AI is off. Search and your apps still work.',
     from: (name) => `From ${name.toLowerCase()}`,
     talk: [
@@ -208,7 +208,7 @@ const en: Copy = {
     rest: 'The others are ideas, and there are many more. You can also ask your AI to build one just for you on the same foundation.',
     wall: 'Apps we would like to build',
     names:
-      'Trip Calendar Mail Photos Money Fitness Books Notes Recipes Music Movies Wardrobe Plants Pets Sleep Medicine Running Cycling Piano Drawing Focus Passwords Parcels Car Coffee Wine Baking Kids Gifts Dreams'.split(
+      'Trip Calendar Mail Photos Money Fitness Books Notes Recipes Music Movies Wardrobe Plants Pets Sleep Medicine Running Cycling Piano Drawing Focus Passwords Parcels Car Coffee Wine Baking Kids Gifts Weather'.split(
         ' ',
       ),
   },
@@ -248,7 +248,6 @@ const zh: Copy = {
     agents: '选 AI',
     apps: '应用',
     install: '安装',
-    language: '语言',
   },
   hero: {
     before: ['照片在一个云里，', '邮件在另一个，', '账单又在第三个。'],
@@ -300,7 +299,7 @@ const zh: Copy = {
     facts: [
       { title: '整份带走', text: '换地方时，记录和原始文件一起导出，搬到新家接着用。' },
       { title: '断网也能用', text: '先存在手机和电脑上，联网后再同步。' },
-      { title: '第 51 本书不用付费', text: '所有功能都在，不按数量收费。你只付自己的服务器费用。' },
+      { title: '没有上锁的房间', text: '所有功能都能用，也不按数量收费。你只付自己的服务器费用。' },
     ],
   },
   agents: {
@@ -313,6 +312,7 @@ const zh: Copy = {
     note: '每次读取都有记录，随时能收回。',
     open: '开着',
     shut: '关着',
+    unlock: (name) => `打开${name}`,
     off: 'AI 已关闭。搜索和应用照常能用。',
     from: (name) => `来自${name}`,
     talk: [
@@ -343,7 +343,7 @@ const zh: Copy = {
     rest: '其他是我们想做的，还没开始，后面还有很多。你也可以让 AI 照着同一套基础，做一个只给自己用的。',
     wall: '我们想做的应用',
     names:
-      'Trip 日历 邮件 照片 记账 健身 书单 笔记 菜谱 音乐 电影 衣橱 植物 宠物 睡眠 用药 跑步 骑行 钢琴 画画 专注 密码 快递 养车 咖啡 品酒 烘焙 孩子 礼物 梦境'.split(
+      'Trip 日历 邮件 照片 记账 健身 书单 笔记 菜谱 音乐 电影 衣橱 植物 宠物 睡眠 用药 跑步 骑行 钢琴 画画 专注 密码 快递 养车 咖啡 品酒 烘焙 孩子 礼物 天气'.split(
         ' ',
       ),
   },

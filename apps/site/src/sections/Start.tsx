@@ -1,11 +1,10 @@
-import { addScene, AsyncButton, type Scene } from '@tupa/controls';
+import { addScene, AsyncButton, Icon, type Scene } from '@tupa/controls';
 import { useEffect, useRef } from 'react';
-import { LANGUAGES, type Lang, useCopy, useLang } from '../content';
-import { Picture } from '../icons';
+import { useCopy } from '../content';
 import { HostStage } from '../scene/host-stage';
 import { Lines } from './Lines';
 
-const STEPS = ['envelope-open', 'chats-circle', 'hammer', 'key'];
+const STEPS = ['letter', 'talk', 'arch', 'key'] as const;
 const LETTER = 5;
 
 /** The widest corner of the footer, in pixels. */
@@ -28,14 +27,11 @@ const GROUND: Scene = {
 };
 
 export const Start = ({
-  onLang,
   onOpen,
 }: {
-  onLang: (lang: Lang) => void;
   onOpen: (page: 'top' | 'home' | 'agents' | 'apps' | 'start') => void;
 }) => {
   const { nav, start, footer } = useCopy();
-  const lang = useLang();
   const ground = useRef<HTMLElement>(null);
   const prompt = useRef<HTMLParagraphElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -91,7 +87,7 @@ export const Start = ({
         <ol className="steps">
           {start.steps.map(({ title, text }, i) => (
             <li key={title}>
-              <Picture name={STEPS[i]!} />
+              <Icon name={STEPS[i]!} />
               <h3>{title}</h3>
               <p>{text}</p>
             </li>
@@ -118,25 +114,13 @@ export const Start = ({
             <nav aria-label={footer.more}>
               <h3>{footer.more}</h3>
               <a href="https://tupa.one/privacy">{footer.privacy}</a>
-              {(Object.keys(LANGUAGES) as Lang[])
-                .filter((other) => other !== lang)
-                .map((other) => (
-                  <button
-                    key={other}
-                    type="button"
-                    lang={other === 'zh' ? 'zh-Hans' : 'en'}
-                    onClick={() => onLang(other)}
-                  >
-                    {LANGUAGES[other]}
-                  </button>
-                ))}
             </nav>
           </div>
           <div className="base">
             <p>{footer.source}</p>
             <button type="button" onClick={() => onOpen('top')}>
               {footer.top}
-              <Picture name="arrow-up" />
+              <Icon name="arrow-up" />
             </button>
           </div>
         </div>

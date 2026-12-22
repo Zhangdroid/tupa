@@ -58,9 +58,14 @@ void main(){
       vec3 off=mix(vec3(.0034,.0088,.0080),vec3(.0070,.0180,.0165),exp(-near*1.2));
       /* Thin bars, far enough behind to stay quiet */
       float bars=kind==3?min(abs(w.x),abs(w.y-r*.72)):kind==1?min(abs(w.x),abs(w.y-r*.98)):kind==2?min(abs(w.x),abs(w.y-r*1.20)):abs(w.y-r*1.02); if(kind==0&&w.y>r*1.02) bars=min(bars,abs(w.x)); float bar=smoothstep(r*.022+px,r*.022-px,bars); on*=1.-.52*bar; off*=1.+1.1*bar;
-      /* What the app is about stands on the sill, dark against the light. */
-      float tall=r*(kind==1?1.12:1.24); vec2 t=vec2(w.x/tall+.5,1.-(w.y-r*(kind==1?.30:0.))/tall), cell=vec2(mod(n,${SHEET}.),floor(n/${SHEET}.)); if(kind==1){ float shelf=w.y-r*.30; on*=mix(1.,.10,smoothstep(px,-px,shelf)); off*=mix(1.,1.6,smoothstep(px,-px,shelf)*smoothstep(-r*.05,-r*.03,shelf)); }
-      if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.){ vec2 uv=(cell+t)/${SHEET}.; float a=texture(icons,uv).a, halo=textureLod(icons,uv+vec2(-.002,-.004),4.).a, rim=clamp(a-texture(icons,uv+vec2(0.,-.0035)).a,0.,1.); on=mix(on*(1.-.30*halo),vec3(.030,.013,.006)+tone*.30*rim,a*.96); off=mix(off*(1.-.3*halo),vec3(.0150,.0350,.0315)+.02*rim,a*.8); }
+      if(kind==1){ float shelf=w.y-r*.30, board=smoothstep(px,-px,shelf); on*=mix(1.,.10,board); off*=mix(1.,1.7,board*smoothstep(-r*.05,-r*.03,shelf)); }
+      /* What the app is about stands on the sill, dark against the light. Its own small light never goes out. */
+      float tall=r*(kind==1?1.12:1.26); vec2 t=vec2(w.x/tall+.5,1.-(w.y-r*(kind==1?.30:0.))/tall), at_=vec2(mod(n,${SHEET}.),floor(n/${SHEET}.));
+      if(t.x>.01&&t.x<.99&&t.y>.01&&t.y<1.){
+        vec2 uv=(at_+t)/${SHEET}.; vec2 ink=texture(icons,uv).rg; float halo=textureLod(icons,uv+vec2(-.002,-.004),4.).r, rim=clamp(ink.r-texture(icons,uv+vec2(0.,-.004)).r,0.,1.);
+        on=mix(on*(1.-.28*halo),mix(vec3(.040,.016,.006),vec3(.016,.007,.004),t.y)+tone*.34*rim,ink.r); on=mix(on,CREAM*1.02,ink.g);
+        off=mix(off*(1.-.3*halo),vec3(.0175,.0400,.0360)*(1.15-.3*t.y)+.018*rim,ink.r); off=mix(off,GOLD*.30+CREAM*.05,ink.g);
+      }
       on=mix(on,tone*.12,.70*(1.-deep)*smoothstep(-.5,.6,-w.x/r+.15)); off*=mix(.6,1.,deep); col=mix(col,mix(off,on,glow),hole);
     }
     /* Sill, and the shadow under it */

@@ -100,7 +100,7 @@ export const Apps = () => {
         <p className="lead">{apps.lead}</p>
       </div>
       {/* The canvas draws the windows and their names. The list is for screen readers. */}
-      <div className="wall" role="group" aria-label={apps.wall} tabIndex={0}>
+      <div className="wall" ref={wall} role="group" aria-label={apps.wall} tabIndex={0}>
         <ul>
           {apps.names.map((name) => (
             <li key={name}>{name}</li>

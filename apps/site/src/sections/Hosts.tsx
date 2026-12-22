@@ -1,12 +1,14 @@
+import { Icon } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
 import { useCopy } from '../content';
-import { Picture } from '../icons';
 import { HostStage } from '../scene/host-stage';
+import offline from '../models/phone.webp';
+import open from '../models/padlock.webp';
+import packed from '../models/suitcase.webp';
 import { Lines } from './Lines';
-import { Moving, Offline, Shelf } from './Sketches';
 
-const ICONS = ['laptop', 'hard-drives', 'computer-tower', 'cloud'];
-const SKETCHES = [Moving, Offline, Shelf];
+const ICONS = ['computer', 'nas', 'server', 'cloud'] as const;
+const PICTURES = [packed, offline, open];
 
 export const Hosts = () => {
   const { hosts } = useCopy();
@@ -43,7 +45,7 @@ export const Hosts = () => {
                     stage.current?.show(i);
                   }}
                 />
-                <Picture name={ICONS[i]!} />
+                <Icon name={ICONS[i]!} />
                 <span>
                   <b>{name}</b>
                   <span className="fold">
@@ -73,16 +75,13 @@ export const Hosts = () => {
         </div>
       </div>
       <ul className="facts">
-        {hosts.facts.map((fact, i) => {
-          const Sketch = SKETCHES[i]!;
-          return (
-            <li key={fact.title}>
-              <Sketch />
-              <h3>{fact.title}</h3>
-              <p>{fact.text}</p>
-            </li>
-          );
-        })}
+        {hosts.facts.map(({ title, text }, i) => (
+          <li key={title}>
+            <img src={PICTURES[i]} alt="" width="880" height="720" loading="lazy" />
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </li>
+        ))}
       </ul>
     </section>
   );
