@@ -356,12 +356,14 @@ h1 {
   position: absolute;
   left: calc(var(--clock) + 14px + var(--mark) / 2 - 1px);
   bottom: 0;
-  top: 0;
   width: 2px;
   background: var(--t-line);
 }
 .timeline .stop::after {
   top: 40px;
+}
+.timeline-gap::before {
+  top: 0;
 }
 .timeline-gap {
   position: relative;
