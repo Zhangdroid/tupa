@@ -93,6 +93,33 @@ const messages: AccountMessages = {
   signOutDevice: 'Zum Beenden halten',
   signedInSince: (date) => `Seit ${date}`,
   showDevices: (count) => `${count} weitere zeigen`,
+  people: 'Personen auf diesem Server',
+  onlyYou: 'Nur du',
+  peopleCount: (count) => `${count} Personen`,
+  peopleHint: 'Du siehst, wer hier ist und wie viel Platz belegt ist, nicht was jemand speichert.',
+  peopleNone: 'Wen du einlädst, zum Beispiel zu einer Reise, erscheint hier.',
+  joined: (date) => `Dabei seit ${date}`,
+  joinedThrough: (title, date) => `Über deinen Link zu „${title}“, ${date}`,
+  noFiles: 'Keine Dateien',
+  filesOf: (size) => `${size} an Dateien`,
+  remove: 'Jemanden entfernen',
+  removeSomeone: (name) => `${name} entfernen`,
+  removeHalf: 'Noch nicht ganz entfernt',
+  removeErases: (name, size) =>
+    size
+      ? `Das löscht das Konto von ${name} und alles darin, in jeder Tupa-App auf diesem Server, mit ${size} an Dateien. Niemand kann es zurückholen.`
+      : `Das löscht das Konto von ${name} und alles darin, in jeder Tupa-App auf diesem Server. Niemand kann es zurückholen.`,
+  removeShared: (count) =>
+    count === 1
+      ? 'Diese Person teilt etwas mit anderen, etwa eine Reise. Es verschwindet auch für die anderen.'
+      : `Diese Person teilt ${count} Dinge mit anderen, etwa Reisen. Sie verschwinden auch für die anderen.`,
+  removeStays: (titles) =>
+    `Diese Person verlässt ${titles}. Was sie dort hinzugefügt hat, bleibt. Frühere Einladungslinks gelten dann für niemanden mehr.`,
+  quoted: (title) => `„${title}“`,
+  yourThings: 'was du mit ihr teilst',
+  removeFirst: 'Wenn sie etwas behalten möchte, bitte sie, zuerst eine Kopie zu laden.',
+  removeHold: 'Zum Entfernen halten',
+  removing: 'Wird entfernt',
   connections: 'Verbundene Assistenten',
   connectionsHint: 'Sie erreichen deine Daten von außerhalb, bis du es hier beendest.',
   connectionsEnded: 'Keiner ist mehr verbunden.',

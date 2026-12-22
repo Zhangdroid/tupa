@@ -629,11 +629,11 @@
 .ta-details {
   gap: 4px;
 }
-.ta-fold h2 {
+.ta-fold > h2 {
   margin: 0;
   font: inherit;
 }
-.ta-fold h2 > button {
+.ta-fold > h2 > button {
   width: 100%;
   min-height: 60px;
   padding: 0;
@@ -645,16 +645,16 @@
   text-align: start;
   cursor: pointer;
 }
-.ta-fold h2 > button:focus-visible {
+.ta-fold > h2 > button:focus-visible {
   outline: 2px solid currentColor;
 }
-.ta-fold h2 > button > .t-icon:last-child {
+.ta-fold > h2 > button > .t-icon:last-child {
   width: 20px;
   height: 20px;
   color: var(--t-muted);
   transition: rotate 0.42s var(--t-ease-out);
 }
-.ta-fold h2 > [aria-expanded='true'] > .t-icon:last-child {
+.ta-fold > h2 > [aria-expanded='true'] > .t-icon:last-child {
   rotate: 180deg;
 }
 /* In line with the words above it. */
@@ -662,6 +662,28 @@
   display: grid;
   gap: 10px;
   padding: 4px 0 18px 40px;
+}
+/* The face, the name and the button in one line, and the facts below the name. */
+.ta-someone {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 0;
+}
+.ta-someone > div {
+  display: grid;
+  min-width: 0;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.ta-someone > .ta-facts {
+  grid-column: 2 / -1;
+}
+.ta-someone small {
+  color: var(--t-muted);
+  font-size: 14px;
+  font-weight: 450;
 }
 .ta-hint {
   color: var(--t-muted);

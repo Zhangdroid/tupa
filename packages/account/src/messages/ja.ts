@@ -92,6 +92,33 @@ const messages: AccountMessages = {
   signOutDevice: '長押しで終了',
   signedInSince: (date) => `${date}から`,
   showDevices: (count) => `あと${count}台を表示`,
+  people: 'このサーバーを使う人',
+  onlyYou: 'あなただけ',
+  peopleCount: (count) => `${count}人`,
+  peopleHint: '誰がいて、どれだけ容量を使っているかが見えます。保存している内容は見えません。',
+  peopleNone: '旅行などに招待した人が、ここに表示されます。',
+  joined: (date) => `${date}に参加`,
+  joinedThrough: (title, date) => `${date}に「${title}」の招待から参加`,
+  noFiles: 'ファイルなし',
+  filesOf: (size) => `ファイル ${size}`,
+  remove: 'アカウントを削除',
+  removeSomeone: (name) => `${name}さんを削除`,
+  removeHalf: 'まだ削除が終わっていません',
+  removeErases: (name, size) =>
+    size
+      ? `${name}さんのアカウントと、このサーバーのすべてのTupaアプリに保存した内容（ファイル${size}を含む）を削除します。誰にも元に戻せません。`
+      : `${name}さんのアカウントと、このサーバーのすべてのTupaアプリに保存した内容を削除します。誰にも元に戻せません。`,
+  removeShared: (count) =>
+    count === 1
+      ? '旅行など1件をほかの人と共有しています。その人たちからも見えなくなります。'
+      : `旅行など${count}件をほかの人と共有しています。その人たちからも見えなくなります。`,
+  removeStays: (titles) =>
+    `${titles}から抜けます。そこに追加した内容は残ります。以前の招待リンクは、誰も使えなくなります。`,
+  quoted: (title) => `「${title}」`,
+  yourThings: 'あなたが共有しているもの',
+  removeFirst: '残したいものがあれば、先にコピーをダウンロードするよう伝えてください。',
+  removeHold: '長押しで完全に削除',
+  removing: '削除中',
   connections: '接続中のアシスタント',
   connectionsHint: 'ここで終了するまで、Tupaの外からあなたのデータを使えます。',
   connectionsEnded: '接続中のものはありません。',

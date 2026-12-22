@@ -48,6 +48,98 @@
         }
       }
     },
+    "%@ of files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檔案 %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル %@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de fichiers"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ an Dateien"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ en archivos"
+          }
+        }
+      }
+    },
+    "%lld people": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个人"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個人"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld人"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld명"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld personnes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Personen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld personas"
+          }
+        }
+      }
+    },
     "%lld signed in": {
       "localizations": {
         "de": {
@@ -366,6 +458,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "自動"
+          }
+        }
+      }
+    },
+    "Came with your link to “%@”, %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@通过“%1$@”的邀请加入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@透過「%1$@」的邀請加入"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@に「%1$@」の招待から参加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@에 “%1$@” 초대로 가입"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec votre lien vers « %1$@ », le %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über deinen Link zu „%1$@“, %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con tu enlace a «%1$@», %2$@"
           }
         }
       }
@@ -1428,6 +1566,52 @@
         }
       }
     },
+    "Hold to remove for good": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住彻底移除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住徹底移除"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長押しで完全に削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "길게 눌러 완전히 삭제"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenir pour retirer"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Entfernen halten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado para quitar"
+          }
+        }
+      }
+    },
     "Hold to sign out": {
       "localizations": {
         "de": {
@@ -1516,6 +1700,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "我還沒有伺服器"
+          }
+        }
+      }
+    },
+    "If they want to keep anything, ask them to download a copy first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方想留下什么的话，请先让对方下载一份副本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對方想留下什麼的話，請先讓對方下載一份副本。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残したいものがあれば、先にコピーをダウンロードするよう伝えてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "남기고 싶은 것이 있으면 먼저 사본을 내려받으라고 알려 주세요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si elle veut garder quelque chose, demandez-lui d’abord de télécharger une copie."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn sie etwas behalten möchte, bitte sie, zuerst eine Kopie zu laden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si quiere conservar algo, pídele que descargue antes una copia."
+          }
+        }
+      }
+    },
+    "Joined %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@加入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@加入"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@に参加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에 가입"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrivée le %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dabei seit %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desde el %@"
           }
         }
       }
@@ -1704,6 +1980,52 @@
         }
       }
     },
+    "No files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有檔案"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルなし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일 없음"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun fichier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Dateien"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin archivos"
+          }
+        }
+      }
+    },
     "Not everything is gone yet. Hold again to finish.": {
       "localizations": {
         "de": {
@@ -1746,6 +2068,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "還沒有刪完，請再按住一次。"
+          }
+        }
+      }
+    },
+    "Not fully removed yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有移除完"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還沒有移除完"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ削除が終わっていません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 다 삭제되지 않았어요"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore tout à fait retiré"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht ganz entfernt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se ha quitado del todo"
           }
         }
       }
@@ -1888,6 +2256,52 @@
         }
       }
     },
+    "Only you": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有你"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有你"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなただけ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나만"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous seulement"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur du"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo tú"
+          }
+        }
+      }
+    },
     "Open": {
       "localizations": {
         "de": {
@@ -2022,6 +2436,190 @@
           "stringUnit": {
             "state": "translated",
             "value": "密碼"
+          }
+        }
+      }
+    },
+    "People on this server": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器上的人"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "伺服器上的人"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサーバーを使う人"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 서버를 쓰는 사람"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personnes sur ce serveur"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personen auf diesem Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personas en este servidor"
+          }
+        }
+      }
+    },
+    "People you invite, for example to a trip, appear here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你邀请的人会出现在这里，比如一起旅行的人。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你邀請的人會出現在這裡，例如一起旅行的人。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行などに招待した人が、ここに表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여행 등에 초대한 사람이 여기에 나타나요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les personnes que vous invitez, par exemple à un voyage, apparaissent ici."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wen du einlädst, zum Beispiel zu einer Reise, erscheint hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí aparece la gente que invitas, por ejemplo a un viaje."
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@さんを削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 님 삭제"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar a %@"
+          }
+        }
+      }
+    },
+    "Removing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在移除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在移除"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除中"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "삭제하는 중"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrait en cours"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird entfernt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitando"
           }
         }
       }
@@ -2762,6 +3360,144 @@
         }
       }
     },
+    "They leave %@. What they added there stays. Earlier links to join there stop working for everyone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方会离开%@。加在里面的内容会留下，对应的旧邀请链接会全部失效。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對方會離開%@。加在裡面的內容會留下，對應的舊邀請連結會全部失效。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@から抜けます。そこに追加した内容は残ります。以前の招待リンクは、誰も使えなくなります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@에서 나가요. 거기에 추가한 내용은 남아요. 이전 초대 링크는 누구도 쓸 수 없게 돼요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette personne quittera %@. Ce qu’elle y a ajouté reste. Les anciens liens d’invitation ne marcheront plus pour personne."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Person verlässt %@. Was sie dort hinzugefügt hat, bleibt. Frühere Einladungslinks gelten dann für niemanden mehr."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta persona saldrá de %@. Lo que añadió allí se queda. Los enlaces de invitación anteriores dejarán de funcionar para todos."
+          }
+        }
+      }
+    },
+    "They share %lld things with others, such as trips. Those are gone for those people too.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方把 %lld 样东西共享给了别人，比如旅程。那些人也会看不到。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對方把 %lld 樣東西分享給了別人，例如旅程。那些人也會看不到。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行など%lld件をほかの人と共有しています。その人たちからも見えなくなります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여행 같은 항목 %lld개를 다른 사람과 공유하고 있어요. 그 사람들에게서도 사라져요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette personne partage %lld éléments, comme des voyages. Ils disparaîtront aussi pour les autres."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Person teilt %lld Dinge mit anderen, etwa Reisen. Sie verschwinden auch für die anderen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta persona comparte %lld cosas con otros, como viajes. También desaparecerán para ellos."
+          }
+        }
+      }
+    },
+    "They share one thing with others, such as a trip. It is gone for those people too.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方把 1 样东西共享给了别人，比如旅程。那些人也会看不到。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對方把 1 樣東西分享給了別人，例如旅程。那些人也會看不到。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行など1件をほかの人と共有しています。その人たちからも見えなくなります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여행 같은 항목 1개를 다른 사람과 공유하고 있어요. 그 사람들에게서도 사라져요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette personne partage un élément, comme un voyage. Il disparaîtra aussi pour les autres."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Person teilt etwas mit anderen, etwa eine Reise. Es verschwindet auch für die anderen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta persona comparte algo con otros, como un viaje. También desaparecerá para ellos."
+          }
+        }
+      }
+    },
     "This account has no password. Delete it in a browser, in the settings of your Tupa.": {
       "localizations": {
         "de": {
@@ -3034,6 +3770,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "這會清除你在 %@ 上所有 Tupa App 裡的全部內容，和你分享的人也會看不到。刪掉後誰也找不回來。"
+          }
+        }
+      }
+    },
+    "This erases the account of %@ and everything they keep in every Tupa app on this server, with %@ of files. Nobody can bring it back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这会删掉 %1$@ 的账号，以及对方在这台服务器上所有 Tupa 应用里的全部内容，包括 %2$@ 的文件。删掉后谁也找不回来。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這會刪除 %1$@ 的帳號，以及對方在這台伺服器上所有 Tupa App 裡的全部內容，包括 %2$@ 的檔案。刪除後誰也找不回來。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@さんのアカウントと、このサーバーのすべてのTupaアプリに保存した内容（ファイル%2$@を含む）を削除します。誰にも元に戻せません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 님의 계정과 이 서버의 모든 Tupa 앱에 저장한 내용, 파일 %2$@까지 지워요. 누구도 되돌릴 수 없어요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le compte de %1$@ et tout son contenu dans les apps Tupa de ce serveur seront effacés, avec %2$@ de fichiers. Personne ne pourra les récupérer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das löscht das Konto von %1$@ und alles darin, in jeder Tupa-App auf diesem Server, mit %2$@ an Dateien. Niemand kann es zurückholen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto borra la cuenta de %1$@ y todo lo que guarda en las apps de Tupa de este servidor, con %2$@ en archivos. Nadie podrá recuperarlo."
+          }
+        }
+      }
+    },
+    "This erases the account of %@ and everything they keep in every Tupa app on this server. Nobody can bring it back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这会删掉 %@ 的账号，以及对方在这台服务器上所有 Tupa 应用里的全部内容。删掉后谁也找不回来。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這會刪除 %@ 的帳號，以及對方在這台伺服器上所有 Tupa App 裡的全部內容。刪除後誰也找不回來。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@さんのアカウントと、このサーバーのすべてのTupaアプリに保存した内容を削除します。誰にも元に戻せません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 님의 계정과 이 서버의 모든 Tupa 앱에 저장한 내용을 지워요. 누구도 되돌릴 수 없어요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le compte de %@ et tout son contenu dans les apps Tupa de ce serveur seront effacés. Personne ne pourra les récupérer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das löscht das Konto von %@ und alles darin, in jeder Tupa-App auf diesem Server. Niemand kann es zurückholen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto borra la cuenta de %@ y todo lo que guarda en las apps de Tupa de este servidor. Nadie podrá recuperarlo."
           }
         }
       }
@@ -3452,6 +4280,98 @@
         }
       }
     },
+    "You see who is here and how much space they use, not what they keep.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里能看到有谁、占了多少空间，看不到他们存了什么。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這裡能看到有誰、用了多少空間，看不到他們存了什麼。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "誰がいて、どれだけ容量を使っているかが見えます。保存している内容は見えません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "누가 있고 공간을 얼마나 쓰는지 보여요. 무엇을 저장했는지는 보이지 않아요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous voyez qui est là et l’espace utilisé, pas ce que chacun garde."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du siehst, wer hier ist und wie viel Platz belegt ist, nicht was jemand speichert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ves quién está y cuánto espacio usa, no lo que guarda."
+          }
+        }
+      }
+    },
+    "Your account has no password. Remove people in a browser, in the settings of your Tupa.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的账号没有密码。请在浏览器里打开 Tupa 的设置来移除。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的帳號沒有密碼。請在瀏覽器裡打開 Tupa 的設定來移除。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたのアカウントにはパスワードがありません。ブラウザでTupaの設定を開いて削除してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계정에 비밀번호가 없어요. 브라우저에서 Tupa 설정을 열어 삭제하세요."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre compte n’a pas de mot de passe. Retirez des personnes dans un navigateur, dans les réglages de votre Tupa."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Konto hat kein Passwort. Entferne Personen im Browser, in den Einstellungen deines Tupa."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu cuenta no tiene contraseña. Quita personas en un navegador, en los ajustes de tu Tupa."
+          }
+        }
+      }
+    },
     "Your devices": {
       "localizations": {
         "de": {
@@ -3678,6 +4598,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "偏好"
+          }
+        }
+      }
+    },
+    "what you share with them": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你共享的内容"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你分享的內容"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたが共有しているもの"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내가 공유한 항목"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ce que vous partagez avec elle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "was du mit ihr teilst"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lo que compartes con esta persona"
           }
         }
       }

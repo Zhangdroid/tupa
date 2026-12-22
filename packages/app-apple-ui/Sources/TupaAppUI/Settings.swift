@@ -46,6 +46,7 @@
             VStack(alignment: .leading, spacing: 2) {
               DataSection(t: t)
               DevicesSection()
+              PeopleSection()
               SignOutButton().padding(.top, 10)
             }
             .card()

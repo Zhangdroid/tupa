@@ -91,6 +91,33 @@ const messages: AccountMessages = {
   signOutDevice: '按住退出',
   signedInSince: (date) => `${date}登入`,
   showDevices: (count) => `再顯示 ${count} 台`,
+  people: '伺服器上的人',
+  onlyYou: '只有你',
+  peopleCount: (count) => `${count} 個人`,
+  peopleHint: '這裡能看到有誰、用了多少空間，看不到他們存了什麼。',
+  peopleNone: '你邀請的人會出現在這裡，例如一起旅行的人。',
+  joined: (date) => `${date}加入`,
+  joinedThrough: (title, date) => `${date}透過「${title}」的邀請加入`,
+  noFiles: '沒有檔案',
+  filesOf: (size) => `檔案 ${size}`,
+  remove: '移除帳號',
+  removeSomeone: (name) => `移除 ${name}`,
+  removeHalf: '還沒有移除完',
+  removeErases: (name, size) =>
+    size
+      ? `這會刪除 ${name} 的帳號，以及對方在這台伺服器上所有 Tupa App 裡的全部內容，包括 ${size} 的檔案。刪除後誰也找不回來。`
+      : `這會刪除 ${name} 的帳號，以及對方在這台伺服器上所有 Tupa App 裡的全部內容。刪除後誰也找不回來。`,
+  removeShared: (count) =>
+    count === 1
+      ? '對方把 1 樣東西分享給了別人，例如旅程。那些人也會看不到。'
+      : `對方把 ${count} 樣東西分享給了別人，例如旅程。那些人也會看不到。`,
+  removeStays: (titles) =>
+    `對方會離開${titles}。加在裡面的內容會留下，對應的舊邀請連結會全部失效。`,
+  quoted: (title) => `「${title}」`,
+  yourThings: '你分享的內容',
+  removeFirst: '對方想留下什麼的話，請先讓對方下載一份副本。',
+  removeHold: '按住徹底移除',
+  removing: '正在移除',
   connections: '已連線的助手',
   connectionsHint: '它們從 Tupa 外面訪問你的資料，在這裡可以隨時斷開。',
   connectionsEnded: '現在沒有連線任何助手。',

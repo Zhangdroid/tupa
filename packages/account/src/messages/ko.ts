@@ -91,6 +91,33 @@ const messages: AccountMessages = {
   signOutDevice: '길게 눌러 끝내기',
   signedInSince: (date) => `${date}부터`,
   showDevices: (count) => `${count}대 더 보기`,
+  people: '이 서버를 쓰는 사람',
+  onlyYou: '나만',
+  peopleCount: (count) => `${count}명`,
+  peopleHint: '누가 있고 공간을 얼마나 쓰는지 보여요. 무엇을 저장했는지는 보이지 않아요.',
+  peopleNone: '여행 등에 초대한 사람이 여기에 나타나요.',
+  joined: (date) => `${date}에 가입`,
+  joinedThrough: (title, date) => `${date}에 “${title}” 초대로 가입`,
+  noFiles: '파일 없음',
+  filesOf: (size) => `파일 ${size}`,
+  remove: '계정 삭제',
+  removeSomeone: (name) => `${name} 님 삭제`,
+  removeHalf: '아직 다 삭제되지 않았어요',
+  removeErases: (name, size) =>
+    size
+      ? `${name} 님의 계정과 이 서버의 모든 Tupa 앱에 저장한 내용, 파일 ${size}까지 지워요. 누구도 되돌릴 수 없어요.`
+      : `${name} 님의 계정과 이 서버의 모든 Tupa 앱에 저장한 내용을 지워요. 누구도 되돌릴 수 없어요.`,
+  removeShared: (count) =>
+    count === 1
+      ? '여행 같은 항목 1개를 다른 사람과 공유하고 있어요. 그 사람들에게서도 사라져요.'
+      : `여행 같은 항목 ${count}개를 다른 사람과 공유하고 있어요. 그 사람들에게서도 사라져요.`,
+  removeStays: (titles) =>
+    `${titles}에서 나가요. 거기에 추가한 내용은 남아요. 이전 초대 링크는 누구도 쓸 수 없게 돼요.`,
+  quoted: (title) => `“${title}”`,
+  yourThings: '내가 공유한 항목',
+  removeFirst: '남기고 싶은 것이 있으면 먼저 사본을 내려받으라고 알려 주세요.',
+  removeHold: '길게 눌러 완전히 삭제',
+  removing: '삭제하는 중',
   connections: '연결된 어시스턴트',
   connectionsHint: '여기서 끝낼 때까지 Tupa 밖에서 내 데이터에 접근할 수 있어요.',
   connectionsEnded: '이제 연결된 것이 없어요.',

@@ -90,6 +90,31 @@ const en = {
   signOutDevice: 'Hold to end',
   signedInSince: (date: string) => `Since ${date}`,
   showDevices: (count: number) => `Show ${count} more`,
+  people: 'People on this server',
+  onlyYou: 'Only you',
+  peopleCount: (count: number) => `${count} people`,
+  peopleHint: 'You see who is here and how much space they use, not what they keep.',
+  peopleNone: 'People you invite, for example to a trip, appear here.',
+  joined: (date: string) => `Joined ${date}`,
+  joinedThrough: (title: string, date: string) => `Came with your link to “${title}”, ${date}`,
+  noFiles: 'No files',
+  filesOf: (size: string) => `${size} of files`,
+  remove: 'Remove someone',
+  removeSomeone: (name: string) => `Remove ${name}`,
+  removeHalf: 'Not fully removed yet',
+  removeErases: (name: string, size: string | null) =>
+    `This erases the account of ${name} and everything they keep in every Tupa app on this server${size ? `, with ${size} of files` : ''}. Nobody can bring it back.`,
+  removeShared: (count: number) =>
+    count === 1
+      ? 'They share one thing with others, such as a trip. It is gone for those people too.'
+      : `They share ${count} things with others, such as trips. Those are gone for those people too.`,
+  removeStays: (titles: string) =>
+    `They leave ${titles}. What they added there stays. Earlier links to join there stop working for everyone.`,
+  quoted: (title: string) => `“${title}”`,
+  yourThings: 'what you share with them',
+  removeFirst: 'If they want to keep anything, ask them to download a copy first.',
+  removeHold: 'Hold to remove for good',
+  removing: 'Removing',
   connections: 'Connected assistants',
   connectionsHint: 'They reach your data from outside Tupa, until you end it here.',
   connectionsEnded: 'None is connected any more.',

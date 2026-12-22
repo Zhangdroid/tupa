@@ -20,6 +20,7 @@ private actor FakeServer {
   var connected = true
   var twoStep = false
   let invitation = String(repeating: "ab", count: 32)
+  private var removed = false
   private var photos: [String: Data] = [:]
   private var names: [String: String] = [:]
 
@@ -103,6 +104,17 @@ private actor FakeServer {
     case "/v1/auth/device":
       keys["device\(count)"] = person
       return try reply(["deviceKey": "device\(count)"], 201)
+    case "/v1/me/people":
+      let ann =
+        #"{"id":"ann","name":"Ann","email":"ann@example.test","admin":false,"createdAt":1000,"photo":null,"face":null,"bytes":14,"sharing":1,"zones":[{"id":"z","title":"Kyoto","joinedAt":1000}],"through":"z","leaving":false}"#
+      return (Data(#"{"items":[\#(removed ? "" : ann)]}"#.utf8), 200)
+    case "/v1/me/people/ann":
+      guard body["password"] == "correct" else {
+        return try reply(["error": "invalid_credentials"], 401)
+      }
+      if removed { return try reply(["error": "person_not_found"], 404) }
+      removed = true
+      return (Data(), 204)
     case "/v1/auth/logout":
       keys = keys.filter { $0.value != person }
       tokens = tokens.filter { $0.value != person }
@@ -226,6 +238,19 @@ private actor FakeServer {
     #expect(trip.user == nil && trip.photo == nil && vault.read() == nil && erased == 1)
     let next = app()
     #expect(next.user == nil && next.photo == nil)
+  }
+
+  @Test func removesSomeoneFromTheServer() async throws {
+    let trip = app()
+    try await trip.signIn(server: address, email: "one", password: "correct")
+    let ann = try #require(try await trip.people().first)
+    #expect(ann.cameWith == "Kyoto" && ann.bytes == 14 && ann.since == Date(timeIntervalSince1970: 1))
+    await #expect(throws: AccountError.wrongPassword) { try await trip.remove(ann, password: "guess") }
+    #expect(trip.user?.email == "one")
+    try await trip.remove(ann, password: "correct")
+    #expect(try await trip.people().isEmpty)
+    // Another device was faster.
+    try await trip.remove(ann, password: "correct")
   }
 
   @Test func concurrentRequestsRenewOnce() async throws {

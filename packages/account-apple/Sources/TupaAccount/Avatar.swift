@@ -76,6 +76,37 @@
     }
   }
 
+  /// Someone else: the face they chose, else their photo, else a face of their own.
+  struct PersonAvatar: View {
+    let person: ServerPerson
+    let size: CGFloat
+    @Environment(AccountStore.self) private var account
+    @State private var picture: UIImage?
+
+    var body: some View {
+      let chosen = person.face.flatMap { PersonFace.all.contains($0) ? $0 : nil }
+      let face = chosen ?? PersonFace.first(for: person.id)
+      let wantsPhoto = chosen == nil && person.photo != nil
+      ZStack {
+        // Until the photo is here its place stays empty, because another face would flash.
+        if !wantsPhoto {
+          Color.behind(face)
+          Text(verbatim: face).font(.system(size: size * 0.52)).fixedSize()
+        } else if let picture {
+          Image(uiImage: picture).resizable().scaledToFill().transition(.opacity)
+        }
+      }
+      .frame(width: size, height: size)
+      .clipShape(.circle)
+      .animation(TupaTokens.Motion.morph, value: picture == nil)
+      .accessibilityHidden(true)
+      .task(id: person.photo) {
+        guard wantsPhoto, let bytes = try? await account.photo(of: person) else { return }
+        picture = UIImage(data: bytes)
+      }
+    }
+  }
+
   /// Stands at the top right of every app and opens the settings.
   public struct AccountAvatarButton: View {
     let label: String

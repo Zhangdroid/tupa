@@ -6,10 +6,11 @@ import { useAccount, useAccountContext, useLastSignedIn } from './context';
 import { DataSection } from './data';
 import { DevicesSection } from './devices';
 import { accountMessages } from './messages';
+import { PeopleSection } from './people';
 
 /**
- * What people need once in a while: their data, devices, ways to sign in and connected assistants,
- * each folded into one line. Signing out is always in view. Put it near the end of the settings.
+ * What people need once in a while: their data, devices, ways to sign in, connected assistants
+ * and, for the one who runs the server, the people on it, each folded into one line. Signing out is always in view. Put it near the end of the settings.
  */
 export const AccountDetails = () => {
   const { account, state } = useAccount();
@@ -30,6 +31,7 @@ export const AccountDetails = () => {
       <DevicesSection />
       <AccessSection />
       <ConnectionsSection />
+      <PeopleSection />
       <HoldButton
         className="ta-sign-out"
         icon="close"
