@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 import { useCopy } from '../content';
 import { expose } from '../scene/expose';
 import { WindowWall } from '../scene/windows';
-import { Lines, Words } from './Lines';
+import { Headline } from './Headline';
+import { Words } from './Lines';
 
 export const Apps = () => {
   const { apps } = useCopy();
@@ -95,9 +96,7 @@ export const Apps = () => {
   return (
     <section className="apps" id="apps" ref={panel}>
       <div className="apps-head">
-        <h2 className="t-title">
-          <Lines of={apps.title} />
-        </h2>
+        <Headline of={apps.title} />
         <p className="t-lead">
           <Words of={apps.lead} />
         </p>

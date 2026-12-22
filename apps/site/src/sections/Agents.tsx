@@ -3,7 +3,8 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import { ACCESS, type Access, type Lang, useCopy, useLang } from '../content';
 import { drawMemory } from '../scene/atlas';
 import { Cabinet } from './Cabinet';
-import { Lines, Words } from './Lines';
+import { Headline } from './Headline';
+import { Words } from './Lines';
 import { ChatGPT, Claude } from './Logos';
 
 const AGENTS = [
@@ -103,9 +104,7 @@ export const Agents = () => {
   };
   return (
     <section className="wide" id="agents">
-      <h2 className="t-title">
-        <Lines of={agents.title} />
-      </h2>
+      <Headline of={agents.title} />
       <p className="t-lead">
         <Words of={agents.lead} />
       </p>

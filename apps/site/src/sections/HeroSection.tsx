@@ -1,6 +1,7 @@
 import { addScene, Bar, Button, Chip, IconButton, setScheme } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
 import { GROUPS, SOURCES, useCopy, useLang } from '../content';
+import { Headline } from './Headline';
 import { Lines, Words } from './Lines';
 import { expose } from '../scene/expose';
 import { Hero } from '../scene/hero';
@@ -126,9 +127,7 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
             <Lines of={words.before} />
           </p>
           <div className="after" data-fades inert={phase === 0}>
-            <h1 className="t-display">
-              <Lines of={words.title} />
-            </h1>
+            <Headline as="h1" of={words.title} shown={phase === 1} />
             <p>
               <Words of={words.lead} />
             </p>

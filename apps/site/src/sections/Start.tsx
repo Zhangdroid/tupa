@@ -5,6 +5,7 @@ import still from '../models/letter.webp';
 import { expose } from '../scene/expose';
 import { onArrival } from '../scene/film';
 import { HostStage } from '../scene/host-stage';
+import { Headline } from './Headline';
 import { Lines, Words } from './Lines';
 import { useStill } from './useStill';
 
@@ -104,9 +105,7 @@ export const Start = ({
       <section className="wide" id="start">
         <div className="start">
           <div>
-            <h2 className="t-title">
-              <Lines of={start.title} />
-            </h2>
+            <Headline of={start.title} />
             <p className="t-lead">
               <Words of={start.lead} />
             </p>
