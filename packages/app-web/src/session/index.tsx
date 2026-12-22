@@ -1,8 +1,10 @@
+import { demoStorage, isDemo } from '@tupa/account/demo';
 import { AccountProvider, useAccount } from '@tupa/account/react';
 import { AssistantProvider } from '@tupa/assistant';
 import { useLocale } from '../i18n';
 import { memoryStore, RecordsProvider, type RecordStore } from '../records';
 import { browserStore } from '../records/browser';
+import { demoStore } from '../records/demo';
 import {
   createContext,
   use,
@@ -17,6 +19,7 @@ interface Session {
   app: AppInfo;
   /** `open` once there is a store to read from. */
   phase: 'loading' | 'welcome' | 'open';
+  /** Records are examples in this browser, not on a server. */
   demo: boolean;
   setDemo: (demo: boolean) => void;
 }
@@ -77,6 +80,23 @@ function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
   const [id, zoneId] = [user?.id, user?.zoneId];
   const key = id ?? (demo ? 'demo' : undefined);
   useEffect(() => {
+    if (isDemo && id) {
+      let current = true;
+      let own: RecordStore | undefined;
+      void demoStore({
+        name: demoStorage + app.path,
+        made: `${new Date().toDateString()} ${locale}`,
+        addSamples: (store) => app.addSamples(store, locale),
+      }).then((store) => {
+        own = store;
+        if (current) setOpened({ key: id, store });
+        else void store.close();
+      });
+      return () => {
+        current = false;
+        void own?.close();
+      };
+    }
     if (id && zoneId) {
       const store = browserStore({ user: { id, zoneId }, directory: app.directory });
       setOpened({ key: id, store });
@@ -94,7 +114,7 @@ function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
   const store = opened && opened.key === key ? opened.store : undefined;
   const phase = store ? 'open' : state.status === 'signed-out' && !demo ? 'welcome' : 'loading';
   const value = useMemo(
-    () => ({ app, phase, demo, setDemo }) as const,
+    () => ({ app, phase, demo: isDemo || demo, setDemo }) as const,
     [app, phase, demo, setDemo],
   );
   return (

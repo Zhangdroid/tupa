@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { forgetDemo, isDemo } from '@tupa/account/demo';
 import {
   AccessSection,
   AccountSection,
@@ -37,10 +38,10 @@ function Settings() {
           </Brand>
           <main className="th-settings" data-page>
             <h1 className="t-title">{text.settings}</h1>
-            <AccountSection />
-            <AssistantSection />
+            {!isDemo && <AccountSection />}
+            {!isDemo && <AssistantSection />}
             <Look />
-            <AccessSection />
+            {isDemo ? <Demo /> : <AccessSection />}
             {server?.sandbox && <Sandbox />}
           </main>
           <Footer />
@@ -83,6 +84,25 @@ const Look = () => {
           ]}
         />
       </div>
+    </Card>
+  );
+};
+
+const Demo = () => {
+  const text = useMessages();
+  return (
+    <Card as="section">
+      <h2 className="t-heading">{text.demoTitle}</h2>
+      <p className="th-hint">{text.demoAgain}</p>
+      <HoldButton
+        className="th-start"
+        onConfirm={() => {
+          forgetDemo();
+          location.assign('/');
+        }}
+      >
+        {text.demoHold}
+      </HoldButton>
     </Card>
   );
 };

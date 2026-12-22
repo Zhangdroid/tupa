@@ -28,7 +28,8 @@
     "signed-out": "Sign in again to sync. Changes are kept on this device",
     "demo": "Sample data. Changes here aren’t kept",
     "pending": "{count, plural, one {# change} other {# changes}} waiting to sync",
-    "now": "Sync now"
+    "now": "Sync now",
+    "demoSite": "A demo. What you change stays in this browser"
   },
   "settings": {
     "title": "Settings",
@@ -76,5 +77,13 @@
     "removed": "Examples removed",
     "adding": "Adding…",
     "removing": "Removing…"
+  },
+  "demoSite": {
+    "label": "You’re looking at a demo",
+    "body": "Everything here is made up. What you change stays in this browser.",
+    "getOwn": "Get your own",
+    "again": "Start over",
+    "againBody": "Takes out what you changed and brings the examples back.",
+    "hold": "Hold to start over"
   }
 }

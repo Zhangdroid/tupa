@@ -22,6 +22,8 @@ export interface AccountOptions {
   channel?: Pick<BroadcastChannel, 'postMessage' | 'addEventListener' | 'close'> | undefined;
   /** The name of this browser in the owner's list of devices. */
   label?: string;
+  /** Signs this person in without asking a server, which the public demo does not have. */
+  demo?: AccountUser;
 }
 const storageKey = 'tupa.account';
 
@@ -41,6 +43,7 @@ export class Account {
   private storage: AccountOptions['storage'];
   private channel: AccountOptions['channel'];
   private label: string | undefined;
+  private demo: AccountUser | undefined;
 
   constructor(options: AccountOptions = {}) {
     this.origin = options.origin ?? location.origin;
@@ -52,6 +55,7 @@ export class Account {
           ? undefined
           : new BroadcastChannel(storageKey);
     this.label = options.label;
+    this.demo = options.demo;
     this.client = new TupaClient(
       this.origin,
       undefined,
@@ -73,6 +77,7 @@ export class Account {
 
   /** Finds the sign-in left by any Tupa app on this server. Call it when the page opens. */
   async restore() {
+    if (this.demo) return this.set({ status: 'signed-in', user: this.demo, offline: false });
     const generation = ++this.generation;
     try {
       const session = await this.client.deviceSession();

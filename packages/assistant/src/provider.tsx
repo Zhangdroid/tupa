@@ -1,3 +1,4 @@
+import { isDemo } from '@tupa/account/demo';
 import { useAccount } from '@tupa/account/react';
 import { IconButton } from '@tupa/controls';
 import type { AssistantState } from '@tupa/schemas/assistant';
@@ -22,7 +23,8 @@ const remembered = 'tupa.assistant';
 /** Put it inside `AccountProvider`, around the app. It holds the one assistant sheet. */
 export const AssistantProvider = ({ children, ...props }: AssistantProviderProps) => {
   const { state, account } = useAccount();
-  const user = state.status === 'signed-in' ? state.user.id : undefined;
+  // The demo has no server that could answer.
+  const user = state.status === 'signed-in' && !isDemo ? state.user.id : undefined;
   const [assistant, setAssistant] = useState<Assistant | null>(null);
   return (
     <Context value={user ? assistant : null}>
