@@ -1,0 +1,227 @@
+#if os(iOS)
+  import SwiftUI
+  import TupaTokens
+
+  extension View {
+    /// Something that lies on a page or a sheet and lets a little of it through.
+    public func card(padding: CGFloat = 20) -> some View {
+      frame(maxWidth: .infinity, alignment: .leading)
+        .padding(padding)
+        .background(.surface, in: .rect(cornerRadius: TupaTokens.Radius.card, style: .continuous))
+    }
+
+    /// The glass that every sheet is made of. The page shows through.
+    public func glassSheet() -> some View {
+      presentationDragIndicator(.visible)
+        .presentationCornerRadius(TupaTokens.Radius.sheet)
+        .presentationBackground {
+          Color.clear
+            .glassEffect(
+              .regular.tint(.page.opacity(0.62)), in: .rect(cornerRadius: TupaTokens.Radius.sheet)
+            )
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// The parts of a screen that has just opened come in one after another.
+    public func arrives(_ order: Int) -> some View { modifier(Arrival(order: order)) }
+  }
+
+  private struct Arrival: ViewModifier {
+    let order: Int
+    @State private var isHere = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+      content
+        .blur(radius: isHere || reduceMotion ? 0 : 3)
+        .opacity(isHere ? 1 : 0)
+        .offset(y: isHere || reduceMotion ? 0 : 20)
+        .onAppear {
+          let motion: Animation =
+            reduceMotion
+            ? .easeOut(duration: 0.12) : .smooth(duration: 0.6).delay(0.08 + Double(order) * 0.07)
+          withAnimation(motion) { isHere = true }
+        }
+    }
+  }
+
+  /// The name of a sheet, and the way out of it. Put it in a `safeAreaBar`, so that what scrolls below
+  /// never runs into it.
+  public struct SheetTitle: View {
+    let title: String
+    let close: String
+    @Environment(\.dismiss) private var dismiss
+    public init(_ title: String, close: String) { (self.title, self.close) = (title, close) }
+    public var body: some View {
+      HStack(alignment: .firstTextBaseline) {
+        Text(title).font(tupaFont(28, .bold, relativeTo: .title)).tracking(-0.4)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: 12)
+        Button { dismiss() } label: { IconLabel(close, .close, size: 24) }
+          .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
+      }
+      .foregroundStyle(.ink)
+      .padding(.leading, 26).padding(.trailing, 18).padding(.top, 20).padding(.bottom, 10)
+    }
+  }
+
+  /// Cards below each other. When their sheet opens they trail behind it, each a little more than the
+  /// one above.
+  public struct CardStack<Content: View>: View {
+    let content: Content
+    public init(@ViewBuilder content: () -> Content) { self.content = content() }
+    public var body: some View {
+      VStack(spacing: 14) {
+        Group(subviews: content) { cards in
+          ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
+            card.modifier(Trail(index: index))
+          }
+        }
+      }
+    }
+  }
+
+  private struct Trail: ViewModifier {
+    let index: Int
+    @State private var isHere = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+      content
+        .offset(y: isHere || reduceMotion ? 0 : CGFloat(min(index, 4)) * 44)
+        .onAppear {
+          withAnimation(.spring(duration: 0.7, bounce: 0.16)) { isHere = true }
+        }
+    }
+  }
+
+  /// One line of a card: a thing, what is true about it, and what can be done.
+  public struct SettingRow<Action: View>: View {
+    let icon: TupaIcon?
+    let lit: Bool
+    let title: Text
+    let detail: Text?
+    let isProblem: Bool
+    let action: Action
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The light in the icon is on while the thing is in use.
+    public init(
+      _ title: Text, detail: Text? = nil, icon: TupaIcon? = nil, lit: Bool = true,
+      isProblem: Bool = false, @ViewBuilder action: () -> Action = { EmptyView() }
+    ) {
+      (self.title, self.detail, self.icon) = (title, detail, icon)
+      (self.lit, self.isProblem, self.action) = (lit, isProblem, action())
+    }
+
+    public var body: some View {
+      // With very large text the button goes below the words.
+      let layout =
+        typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+        : AnyLayout(HStackLayout(spacing: 14))
+      layout {
+        if let icon {
+          TupaIconView(icon, lit: lit).frame(width: 28, height: 28)
+            .animation(.easeOut(duration: 0.5), value: lit)
+        }
+        VStack(alignment: .leading, spacing: 2) {
+          title.font(tupaFont(17, .medium))
+          if let detail {
+            detail.font(tupaFont(14, relativeTo: .footnote))
+              .foregroundStyle(isProblem ? .danger : .muted)
+              .contentTransition(.opacity)
+          }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        action
+      }
+      .frame(minHeight: TupaTokens.Size.control)
+    }
+  }
+
+  /// A small action at the end of a row.
+  public struct SoftButton: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    public init() {}
+    public func makeBody(configuration: Configuration) -> some View {
+      configuration.label
+        .font(tupaFont(16, .semibold, relativeTo: .callout))
+        .foregroundStyle(.ink)
+        .padding(.horizontal, 16)
+        .frame(minHeight: TupaTokens.Size.touch)
+        .background(.field, in: .capsule)
+        .contentShape(.capsule)
+        .opacity(enabled ? 1 : 0.4)
+        .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1)
+        .animation(TupaTokens.Motion.lift, value: configuration.isPressed)
+    }
+  }
+
+  /// A whole card that opens something. It gives way a little under the finger.
+  public struct CardButton: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    public init() {}
+    public func makeBody(configuration: Configuration) -> some View {
+      configuration.label
+        .contentShape(.rect(cornerRadius: TupaTokens.Radius.card))
+        .scaleEffect(configuration.isPressed && !reduceMotion ? 0.975 : 1)
+        .opacity(configuration.isPressed && reduceMotion ? 0.6 : 1)
+        .animation(TupaTokens.Motion.lift, value: configuration.isPressed)
+    }
+  }
+
+  /// A few choices next to each other. One light glides to the chosen one.
+  public struct Segments<Value: Hashable>: View {
+    let label: String
+    let items: [(value: Value, label: String)]
+    @Binding var selection: Value
+    @Namespace private var space
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public init(
+      _ label: String, selection: Binding<Value>, items: [(value: Value, label: String)]
+    ) {
+      (self.label, self.items) = (label, items)
+      _selection = selection
+    }
+
+    public var body: some View {
+      HStack(spacing: 0) {
+        ForEach(items, id: \.value) { item in
+          let on = item.value == selection
+          Button {
+            withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { selection = item.value }
+          } label: {
+            Text(item.label)
+              .font(tupaFont(16, .semibold, relativeTo: .callout))
+              .lineLimit(1).minimumScaleFactor(0.7)
+              .padding(.horizontal, 6)
+              .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.touch)
+              .background {
+                if on {
+                  Capsule().fill(.raised)
+                    .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
+                    .matchedGeometryEffect(id: "on", in: space)
+                }
+              }
+              .contentShape(.capsule)
+          }
+          .buttonStyle(.plain)
+          .foregroundStyle(on ? .ink : .muted)
+          .accessibilityAddTraits(on ? .isSelected : [])
+        }
+      }
+      .padding(4)
+      .background(.field, in: .capsule)
+      .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+      .sensoryFeedback(.selection, trigger: selection)
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(label)
+    }
+  }
+#endif

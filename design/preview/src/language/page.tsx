@@ -571,7 +571,14 @@ const Frame = ({ t }: { t: Words }) => {
           <div className="l-frame">
             <header>
               <Mark />
-              <AvatarButton name={f.person} label={f.settings} onClick={() => setOpen(true)} />
+              <AvatarButton
+                name={f.person}
+                face="🐧"
+                tint="sky"
+                arriving
+                label={f.settings}
+                onClick={() => setOpen(true)}
+              />
             </header>
             {words}
             <span className="l-plus" aria-hidden="true">

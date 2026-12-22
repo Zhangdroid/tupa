@@ -51,6 +51,11 @@ THINGS = {
         cut="M6.5 7.6h.01",
         lit=door(12, 16.75, 4.2, 5.6),
     ),
+    "phone": dict(
+        body=box(6.5, 2.75, 11, 18.5, 3.25),
+        cut="M11 5.6h2",
+        lit=door(12, 18.4, 4.2, 6),
+    ),
     "nas": dict(
         body="M4.25 18.25V9a5 5 0 0 1 5-5h5.5a5 5 0 0 1 5 5v9.25a2 2 0 0 1-2 2H6.25a2 2 0 0 1-2-2Z",
         cut="M8.5 8.5v3.25M12 8.5v3.25M15.5 8.5v3.25",
@@ -440,20 +445,24 @@ public enum TupaIcon: String, CaseIterable, Sendable {
 public struct TupaIconView: View {
   @Environment(\\.colorScheme) private var scheme
   private let icon: TupaIcon
+  private let lit: Bool
 
-  public init(_ icon: TupaIcon) {
+  /// Without `lit` the light in the thing is off, for something that is not in use.
+  public init(_ icon: TupaIcon, lit: Bool = true) {
     self.icon = icon
+    self.lit = lit
   }
 
   public var body: some View {
     let paths = icon.paths
-    let lit = TupaTokens.ColorValue.lit
+    let light = lit ? TupaTokens.ColorValue.lit : TupaTokens.ColorValue.page
     GeometryReader { proxy in
       let unit = min(proxy.size.width, proxy.size.height) / 24
       ZStack {
         if let solid = paths.solid { IconShape(data: solid) }
-        if let light = paths.lit {
-          IconShape(data: light).fill(Self.color(scheme == .dark ? lit.dark : lit.light))
+        if let window = paths.lit {
+          IconShape(data: window).fill(Self.color(scheme == .dark ? light.dark : light.light))
+            .opacity(lit ? 1 : 0.32)
         }
         if let line = paths.line {
           IconShape(data: line)

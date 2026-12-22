@@ -5,19 +5,24 @@
   /// An action that cannot be undone and needs a long press. The button fills while it is held.
   public struct HoldButton: View {
     let title: String
+    let small: Bool
     let action: () -> Void
     @State private var holding = false
     @State private var done = 0
     private let seconds = 0.9
 
-    public init(_ title: String, action: @escaping () -> Void) {
-      (self.title, self.action) = (title, action)
+    /// `small` is for the end of a row.
+    public init(_ title: String, small: Bool = false, action: @escaping () -> Void) {
+      (self.title, self.small, self.action) = (title, small, action)
     }
 
     public var body: some View {
       Text(title)
         .foregroundStyle(.danger)
-        .frame(maxWidth: .infinity, minHeight: TupaTokens.Size.control)
+        .padding(.horizontal, 16)
+        .frame(
+          maxWidth: small ? nil : .infinity,
+          minHeight: small ? TupaTokens.Size.touch : TupaTokens.Size.control)
         .overlay {
           Text(title)
             .foregroundStyle(Color(TupaTokens.ColorValue.onPhoto))

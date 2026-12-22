@@ -118,7 +118,8 @@ export const RadioGroup = <T extends string>({
 };
 
 export interface IconChoiceProps<T extends string> {
-  items: readonly { value: T; label: string; icon: IconName }[];
+  /** With an emoji the label is only read out. */
+  items: readonly ({ value: T; label: string } & ({ icon: IconName } | { emoji: string }))[];
   value?: T;
   defaultValue?: T;
   onValueChange?: (value: T) => void;
@@ -170,7 +171,12 @@ export const IconChoice = <T extends string>({
     return () => resize.disconnect();
   }, [index, count]);
   return (
-    <div {...props} className="t-icon-choice" role="radiogroup">
+    <div
+      {...props}
+      className="t-icon-choice"
+      role="radiogroup"
+      data-emoji={items.some((item) => 'emoji' in item) ? '' : undefined}
+    >
       <div
         ref={root}
         style={{ '--n': count, '--narrow': count > 5 ? Math.ceil(count / 2) : count } as object}
@@ -184,9 +190,10 @@ export const IconChoice = <T extends string>({
               value={item.value}
               checked={item.value === selected}
               onChange={() => setSelected(item.value)}
+              aria-label={'emoji' in item ? item.label : undefined}
             />
-            <Icon name={item.icon} />
-            <span>{item.label}</span>
+            {'icon' in item && <Icon name={item.icon} />}
+            <span>{'emoji' in item ? item.emoji : item.label}</span>
           </label>
         ))}
       </div>

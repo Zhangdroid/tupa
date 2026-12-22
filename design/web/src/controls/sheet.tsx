@@ -5,6 +5,9 @@ import { addSheet, onFrame, shapeOf } from '../engine/stage';
 import { useLatest, useSpring } from '../hooks';
 import { useGrowth } from './growth';
 
+/** How far each card starts below the one before it, in pixels. */
+const TRAIL = 40;
+
 export interface SheetProps {
   open: boolean;
   /** Called with false when the person closes the sheet. */
@@ -19,7 +22,7 @@ export interface SheetProps {
 
 /**
  * A bottom sheet on a native modal dialog. Drag the grabber down to close it. Its height follows its
- * content smoothly.
+ * content smoothly. Its cards trail behind it, each a little more than the one above.
  */
 export const Sheet = ({ open, onOpenChange, title, children, footer, id }: SheetProps) => {
   const titleId = useId();
@@ -58,7 +61,21 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
     const grabber = grabberRef.current!;
     const controller = new AbortController();
     const { signal } = controller;
+    let trailing = 0;
+    // Springs and not CSS, so that the glass of a card and its words stay together.
+    const trail = () => {
+      const left = progress.target ? 1 - progress.x : 0;
+      if (left === trailing) return;
+      trailing = left;
+      const cards = surface.querySelectorAll<HTMLElement>('.t-sheet-body .t-card');
+      [...cards]
+        .filter((card) => card.closest('dialog') === dialog)
+        .forEach((card, index) => {
+          card.style.translate = left ? `0 ${left * Math.min(index, 4) * TRAIL}px` : '';
+        });
+    };
     const place = () => {
+      trail();
       const hidden = (1 - progress.x) * (surface.offsetHeight + 30);
       surface.style.transform = `translateY(${hidden + offset.x}px)`;
     };

@@ -1,4 +1,5 @@
 import type { TupaClient } from '@tupa/sdk';
+import { faces, type PersonFace } from './faces';
 import { type Language, languages } from './languages';
 
 /** The regions that pay with each currency we offer. */
@@ -33,6 +34,8 @@ export interface PreferenceValues {
   weekStart: 'monday' | 'saturday' | 'sunday';
   /** What amounts start in, such as `USD`. */
   currency: Currency;
+  /** Stands for the person, also in place of their photo. */
+  face: PersonFace;
 }
 export type PreferenceKey = keyof PreferenceValues;
 
@@ -43,6 +46,7 @@ const options: { [Key in PreferenceKey]: readonly PreferenceValues[Key][] } = {
   clock: ['12', '24'],
   weekStart: ['monday', 'saturday', 'sunday'],
   currency: currencies,
+  face: faces,
 };
 const keys = Object.keys(options) as PreferenceKey[];
 

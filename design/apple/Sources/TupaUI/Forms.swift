@@ -16,23 +16,6 @@
     }
   }
 
-  extension View {
-    /// The look of every sheet: a large piece of glass, through which the page behind still glows.
-    /// Its own color keeps text readable over any photo.
-    public func glassSheet() -> some View {
-      presentationDragIndicator(.visible)
-        .presentationCornerRadius(TupaTokens.Radius.sheet)
-        .presentationBackground {
-          Color.clear
-            .glassEffect(
-              .regular.tint(.page.opacity(0.62)),
-              in: .rect(cornerRadius: TupaTokens.Radius.sheet, style: .continuous)
-            )
-            .ignoresSafeArea()
-        }
-    }
-  }
-
   /// A sheet to read or to change small things in at once. `actions` stand at its top right.
   public struct GlassSheet<Content: View, Actions: View>: View {
     let title: String

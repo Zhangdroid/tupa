@@ -189,7 +189,8 @@ export const AsyncButton = ({
 export interface HoldButtonProps extends Omit<ButtonProps, 'variant' | 'onClick'> {
   /** Runs once the button has been held long enough. */
   onConfirm: () => void;
-  icon?: IconName;
+  /** `false` for a button at the end of a row that already starts with an icon. */
+  icon?: IconName | false;
 }
 
 const HOLD_MS = 900;
@@ -212,7 +213,7 @@ export const HoldButton = ({
   useEffect(() => {
     const button = element.current!;
     const text = words.current!;
-    const symbol = button.querySelector('svg')!;
+    const symbol = button.querySelector('svg');
     let timer = 0;
     let started = 0;
     const cancel = () => {
@@ -252,10 +253,12 @@ export const HoldButton = ({
       const shape = grow(shapeOf(button), pressOf(button).press.x * 3.5);
       const idle = fill.x < 0.005;
       const edge = idle ? -1000 : shape[0] + fill.x * (shape[2] + 10);
-      const box = symbol.getBoundingClientRect();
       // The label turns white exactly where the liquid has passed.
       text.style.setProperty('--f', `${edge - text.getBoundingClientRect().left}px`);
-      symbol.style.color = edge > box.left + box.width / 2 ? '#fff' : '';
+      if (symbol) {
+        const box = symbol.getBoundingClientRect();
+        symbol.style.color = edge > box.left + box.width / 2 ? '#fff' : '';
+      }
       if (idle) return null;
       return {
         inset: 1,
@@ -280,7 +283,7 @@ export const HoldButton = ({
       data-glass="button"
     >
       <span className="t-label">
-        <Icon name={icon} />
+        {icon && <Icon name={icon} />}
         <span ref={words} className="t-hold-text">
           {children}
         </span>

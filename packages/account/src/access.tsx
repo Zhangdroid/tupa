@@ -11,6 +11,7 @@ import {
 } from './context';
 import type { Account } from './index';
 import { type AccountMessages, accountMessages } from './messages';
+import { Row } from './row';
 import { RecoveryCodes } from './recovery-codes';
 
 type Access = Awaited<ReturnType<Account['client']['passkeys']>>;
@@ -46,21 +47,46 @@ export const AccessSection = () => {
   return (
     <Card as="section" className="ta-access">
       <h2 className="t-heading">{text.access}</h2>
-      <p>
-        {access ? text.accessState(access.keys.length, access.recoveryCodes) : text.accessLoading}
-      </p>
-      {access?.recoveryCodes === 0 && <p>{text.noWayBack}</p>}
-      <div>
-        <Button disabled={!access} onClick={() => start('passkey')}>
-          {text.addPasskey}
+      <Row
+        icon="key"
+        lit={!!access?.keys.length}
+        label={text.passkeys}
+        detail={access ? text.passkeyCount(access.keys.length) : text.checking}
+      >
+        <Button disabled={!access} aria-label={text.addPasskey} onClick={() => start('passkey')}>
+          {text.add}
         </Button>
-        <Button disabled={!access} onClick={() => start('password')}>
-          {access && !access.hasPassword ? text.addPassword : text.changePassword}
+      </Row>
+      <Row
+        icon="lock"
+        lit={!!access?.hasPassword}
+        label={text.password}
+        detail={access ? (access.hasPassword ? text.isSet : text.notSet) : text.checking}
+      >
+        <Button
+          disabled={!access}
+          aria-label={access?.hasPassword === false ? text.addPassword : text.changePassword}
+          onClick={() => start('password')}
+        >
+          {access?.hasPassword === false ? text.add : text.change}
         </Button>
-        <Button disabled={!access} onClick={() => start('codes')}>
-          {text.newCodes}
+      </Row>
+      <Row
+        icon="ticket"
+        lit={!!access?.recoveryCodes}
+        label={text.recoveryCodes}
+        detail={
+          access
+            ? access.recoveryCodes
+              ? text.codesLeft(access.recoveryCodes)
+              : text.noWayBack
+            : text.checking
+        }
+      >
+        <Button disabled={!access} aria-label={text.newCodes} onClick={() => start('codes')}>
+          {text.make}
         </Button>
-      </div>
+      </Row>
       <Sheet
         open={open}
         onOpenChange={setOpen}

@@ -42,7 +42,7 @@
             artwork
               .frame(maxWidth: .infinity, minHeight: max(120, area.size.height * 0.3))
               .accessibilityHidden(true)
-            heading
+            heading.arrives(1)
             ZStack(alignment: .top) {
               if step == .server { serverForm.transition(slide(from: .leading)) }
               if step == .account { accountForm.transition(slide(from: .trailing)) }
@@ -58,6 +58,7 @@
         .scrollDismissesKeyboard(.interactively)
       }
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: step)
+      .sensoryFeedback(.error, trigger: problem == nil) { _, isFine in !isFine }
       .onDisappear { work?.cancel() }
       .fullScreenCover(isPresented: $scanning) {
         CodeScanner { link in
@@ -95,10 +96,12 @@
         .focused($focus, equals: .server)
         .modifier(FieldShape(focused: focus == .server))
         .onSubmit(connect)
+        .arrives(2)
         message
         Button(action: connect) { Text(accountText("Continue")) }
           .buttonStyle(PrimaryButtonStyle(busy: work != nil))
           .disabled(address.isEmpty || work != nil)
+          .arrives(3)
         if CodeScanner.supported {
           Button {
             problem = nil
@@ -109,9 +112,11 @@
           }
           .modifier(QuietAction())
           .disabled(work != nil)
+          .arrives(4)
         }
         Link(destination: guide) { Text(accountText("I don't have a server yet")) }
           .modifier(QuietAction())
+          .arrives(5)
       }
       .modifier(PlainEntry())
     }
@@ -123,15 +128,18 @@
           .focused($focus, equals: .email)
           .modifier(FieldShape(focused: focus == .email))
           .onSubmit { focus = .password }
+          .arrives(0)
         SecureField(text: $password, prompt: hint(Text(accountText("Password")))) { Text(accountText("Password")) }
           .textContentType(.password).submitLabel(.go)
           .focused($focus, equals: .password)
           .modifier(FieldShape(focused: focus == .password))
           .onSubmit(signIn)
+          .arrives(1)
         message
         Button(action: signIn) { Text(accountText("Sign in")) }
           .buttonStyle(PrimaryButtonStyle(busy: work != nil))
           .disabled(email.isEmpty || password.isEmpty || work != nil)
+          .arrives(2)
         Button {
           problem = nil
           step = .server
@@ -144,6 +152,7 @@
         .accessibilityLabel(Text(accountText("Change server, \(server?.display ?? "")")))
         .modifier(QuietAction())
         .disabled(work != nil)
+        .arrives(3)
       }
       .modifier(PlainEntry())
     }
@@ -215,7 +224,7 @@
   }
 
   /// An example in an empty field. The color of the system is too faint to read.
-  private func hint(_ text: Text) -> Text {
+  func hint(_ text: Text) -> Text {
     text.foregroundStyle(Color(TupaTokens.ColorValue.muted))
   }
 

@@ -1,6 +1,7 @@
 import { expect, it } from 'vite-plus/test';
 import { formatTime, usesHalfDays, weekStart } from '../../../design/web/src/controls/dates';
 import { fixture } from '../../../server/runtime/test-installation';
+import { faces, firstFace, tintOf } from './faces';
 import { homeCurrency, Preferences, regional, usesFahrenheit } from './preferences';
 
 const browser = () => {
@@ -124,4 +125,24 @@ it('starts amounts in the chosen currency, or that of the region', () => {
   expect(homeCurrency({}, ['de-AT'])).toBe('EUR');
   expect(homeCurrency({}, ['en-ZA'])).toBe('USD');
   expect(homeCurrency({ currency: 'USD' }, ['zh-CN'])).toBe('USD');
+});
+
+it('gives everyone the same face everywhere until they choose one', () => {
+  expect(firstFace('a')).toBe(faces[97 % 12]);
+  expect(firstFace('ab')).toBe(faces[(97 + 98) % 12]);
+  expect(faces).toContain(firstFace(undefined));
+  expect(tintOf('🐧')).toBe('sky');
+});
+
+it('brings the chosen face to the other devices, and drops one it does not know', async () => {
+  const { client } = await fixture();
+  const [phone, laptop] = [browser().open(), browser().open()];
+  await phone.sync(client, 'me');
+  phone.set('face', '🦊');
+  await phone.sync(client, 'me');
+  await laptop.sync(client, 'me');
+  expect(laptop.values).toEqual({ face: '🦊' });
+  await client.changeSettings({ face: 'a word' });
+  await laptop.sync(client, 'me');
+  expect(laptop.values).toEqual({});
 });

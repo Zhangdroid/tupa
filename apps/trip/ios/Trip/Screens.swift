@@ -73,7 +73,7 @@ struct Screens: View {
     {
       _ in typing = false
     }
-    .sheet(isPresented: $router.showsSettings) { SettingsSheet() }
+    .sheet(isPresented: $router.showsSettings) { TripSettings() }
     .sheet(item: $router.form) { form in
       Group {
         switch form {
@@ -133,25 +133,9 @@ private struct Zoom: ViewModifier {
   }
 }
 
-struct SettingsSheet: View {
+struct TripSettings: View {
   @Environment(Session.self) private var session
-  @Environment(\.dismiss) private var dismiss
   var body: some View {
-    NavigationStack {
-      SettingsScreen(messages: t, leaveSamples: session.isDemo ? { session.close() } : nil) {
-        EarlierSection()
-      }
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button {
-            dismiss()
-          } label: {
-            IconLabel(t("common.close"), .close, size: 26)
-          }
-        }
-      }
-    }
-    .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
-    .glassSheet()
+    SettingsSheet(t, leaveSamples: session.isDemo ? { session.close() } : nil) { EarlierSection() }
   }
 }

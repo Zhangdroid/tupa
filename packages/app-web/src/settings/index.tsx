@@ -7,9 +7,10 @@ import {
   DataSection,
   DevicesSection,
   PreferencesSection,
+  SettingLine,
 } from '@tupa/account/react';
 import { AssistantButton, AssistantSection } from '@tupa/assistant';
-import { AsyncButton, Button, Card, HoldButton, Sheet, toast } from '@tupa/controls';
+import { AsyncButton, Button, Card, HoldButton, type IconName, Sheet, toast } from '@tupa/controls';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 import { useLocale } from '../i18n';
@@ -71,21 +72,19 @@ function Settings() {
           </SettingsRow>
         </SettingsSection>
       ) : (
-        <>
-          <AccountSection />
-          <AssistantSection />
-        </>
+        <AccountSection />
       )}
       <PreferencesSection />
       {!demo && (
         <>
-          <SettingsSection title={t('settings.sync')}>
+          {!isDemo && <AssistantSection />}
+          <SettingsSection>
             <SyncRow />
           </SettingsSection>
-          <ConnectionsSection />
+          <DataSection />
           <DevicesSection />
           <AccessSection />
-          <DataSection />
+          <ConnectionsSection />
           <Examples />
         </>
       )}
@@ -164,22 +163,17 @@ export function SettingsSection({ title, children }: { title?: string; children:
 }
 
 /** A setting: its name, an optional explanation, and the control that changes it. */
-export function SettingsRow({
-  label,
-  detail,
-  children,
-}: {
+export function SettingsRow(row: {
   label: ReactNode;
   detail?: ReactNode;
+  icon?: IconName;
+  /** The light in the icon is on while this is in use. */
+  lit?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <div className="t-row a-setting">
-      <span>
-        {label}
-        {detail && <small>{detail}</small>}
-      </span>
-      {children}
+    <div className="a-setting">
+      <SettingLine {...row} />
     </div>
   );
 }
@@ -189,7 +183,13 @@ function SyncRow() {
   const store = useRecords();
   const { sync, pending } = useSnapshot();
   return (
-    <SettingsRow label={t(sync)} detail={pending > 0 && t('pending', { count: pending })}>
+    <SettingsRow
+      icon="server"
+      // The house is lit while everything has arrived there.
+      lit={sync === 'synced' && pending === 0}
+      label={t(sync)}
+      detail={pending > 0 && t('pending', { count: pending })}
+    >
       {sync !== 'demo' && (
         <Button disabled={sync === 'syncing'} onClick={() => void store.sync()}>
           {t('now')}

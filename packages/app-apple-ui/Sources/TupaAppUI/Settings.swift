@@ -6,39 +6,29 @@
   import TupaTokens
   import TupaUI
 
-  /// The settings of every app: the person, what this app adds, their preferences, sync and devices.
-  /// Expects `follows` around the app and a `RecordStore` in the environment. With an `AppSession`
-  /// there too, as `AppFrame` has, people can save a copy of their data.
-  public struct SettingsScreen<More: View>: View {
+  /// The settings of every app, in a sheet: the person, what this app adds, their preferences, sync,
+  /// data and devices. Expects `follows` around the app and a `RecordStore` in the environment. With
+  /// an `AppSession` there too, as `AppFrame` has, people can save a copy of their data.
+  public struct SettingsSheet<More: View>: View {
     let t: Messages
     let leaveSamples: (() -> Void)?
     let more: More
 
-    /// `leaveSamples` is set while the app shows samples. `more` holds sections of this app alone.
+    /// `leaveSamples` is set while the app shows samples. `more` holds a `SettingsCard` for each thing
+    /// of this app alone.
     public init(
-      messages: Messages, leaveSamples: (() -> Void)? = nil,
+      _ messages: Messages, leaveSamples: (() -> Void)? = nil,
       @ViewBuilder more: () -> More = { EmptyView() }
     ) {
       (t, self.leaveSamples, self.more) = (messages, leaveSamples, more())
     }
 
     public var body: some View {
-      Form {
-        Section {
-          Text(t("settings.title")).font(tupaFont(34, .bold, relativeTo: .largeTitle)).tracking(-0.6)
-            .accessibilityAddTraits(.isHeader)
-        }
-        .listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
-        Group {
+      ScrollView {
+        CardStack {
           if let leaveSamples {
-            Section {
-              VStack(alignment: .leading, spacing: 4) {
-                Text(t("session.demo")).font(tupaFont(17, .semibold))
-                Text(t("session.demoBody"))
-                  .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
-              }
+            SettingsCard(t("session.demo"), detail: t("session.demoBody")) {
               Button(t("session.leaveDemo"), action: leaveSamples).buttonStyle(PrimaryButton())
-                .listRowSeparator(.hidden, edges: .top)
             }
           } else {
             AccountSection()
@@ -47,18 +37,41 @@
           PreferencesSection()
           if leaveSamples == nil {
             SyncSection(t: t)
-            DevicesSection()
             DataSection(t: t)
+            DevicesSection()
           }
         }
-        .listRowBackground(Color.field)
+        .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, TupaTokens.Space.lg)
+        .frame(maxWidth: 640).frame(maxWidth: .infinity)
       }
-      .font(tupaFont(17))
-      .foregroundStyle(.ink)
-      .scrollContentBackground(.hidden)
-      .contentMargins(.top, 8, for: .scrollContent)
-      // The last words end above the shade of the dock.
-      .contentMargins(.bottom, TupaTokens.Space.lg, for: .scrollContent)
+      .safeAreaBar(edge: .top, spacing: 0) {
+        SheetTitle(t("settings.title"), close: t("common.close"))
+      }
+      .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
+      .glassSheet()
+    }
+  }
+
+  /// One card in the settings.
+  public struct SettingsCard<Content: View>: View {
+    let title: String
+    let detail: String?
+    let content: Content
+    public init(_ title: String, detail: String? = nil, @ViewBuilder content: () -> Content) {
+      (self.title, self.detail, self.content) = (title, detail, content())
+    }
+    public var body: some View {
+      VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(title).font(tupaFont(20, .bold, relativeTo: .title3)).accessibilityAddTraits(.isHeader)
+          if let detail {
+            Text(detail).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+          }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        content
+      }
+      .card()
     }
   }
 
@@ -72,16 +85,21 @@
     @State private var failed = false
 
     var body: some View {
-      Section {
+      SettingsCard(t("data.title")) {
         if let session {
-          Button { prepare(session) } label: {
-            HStack {
-              Text(t(preparing ? "data.preparing" : "data.save"))
-              Spacer()
-              if preparing { ProgressView() }
+          SettingRow(
+            Text(t("data.copy")), detail: Text(t(failed ? "data.failed" : "data.hint")), icon: .parcel,
+            isProblem: failed
+          ) {
+            Button { prepare(session) } label: {
+              // The words keep their width, so the button does not change its size.
+              Text(t("data.save")).opacity(preparing ? 0 : 1)
+                .overlay { if preparing { ProgressView() } }
             }
+            .buttonStyle(SoftButton())
+            .disabled(preparing)
+            .accessibilityLabel(preparing ? t("data.preparing") : t("data.save"))
           }
-          .disabled(preparing)
           .fileMover(isPresented: $saving, file: copy) { result in
             if case .failure = result { failed = true }
             discard()
@@ -89,13 +107,7 @@
             discard()
           }
         }
-        DeleteAccountButton()
-      } header: {
-        Text(t("data.title"))
-      } footer: {
-        if session != nil {
-          Text(t(failed ? "data.failed" : "data.hint")).foregroundStyle(failed ? .danger : .muted)
-        }
+        DeleteAccountRow()
       }
     }
 
@@ -120,16 +132,18 @@
     let t: Messages
     @Environment(RecordStore.self) private var store
     var body: some View {
-      Section(t("settings.sync")) {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(t("sync.\(store.state.rawValue)"))
-          if store.pending > 0 {
-            Text(t("sync.pending", ["count": store.pending]))
-              .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-          }
-        }
-        Button(t("sync.now")) { Task { await store.sync() } }.disabled(store.state == .syncing)
+      SettingRow(
+        Text(t("sync.\(store.state.rawValue)")),
+        detail: store.pending > 0 ? Text(t("sync.pending", ["count": store.pending])) : nil,
+        // The house is lit while everything has arrived there.
+        icon: .server, lit: store.state == .synced && store.pending == 0
+      ) {
+        Button(t("sync.now")) { Task { await store.sync() } }
+          .buttonStyle(SoftButton()).disabled(store.state == .syncing)
       }
+      .contentTransition(.opacity)
+      .animation(TupaTokens.Motion.morph, value: store.state)
+      .card()
     }
   }
 #endif

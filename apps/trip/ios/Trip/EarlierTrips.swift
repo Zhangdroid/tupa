@@ -75,7 +75,7 @@ struct EarlierSection: View {
     let count = session.earlier.waiting(in: store)
     let problem = session.earlier.problem
     if count > 0 || problem != nil {
-      Section(t("earlier.section")) {
+      SettingsCard(t("earlier.section")) {
         if count > 0 {
           Text(t("earlier.title", ["count": count]))
           BringButton()

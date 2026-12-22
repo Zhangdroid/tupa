@@ -53,6 +53,10 @@ export const tokens = {
       "light": "#0f1c1813",
       "dark": "#00000057"
     },
+    "raised": {
+      "light": "#fbf9f3",
+      "dark": "#ffffff38"
+    },
     "lit": {
       "light": "#ee9a45",
       "dark": "#f0a04b"

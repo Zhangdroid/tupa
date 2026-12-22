@@ -15,6 +15,14 @@
     "three": {
       "title": "Better with\n*company*",
       "body": "Collect ideas together and see who owes whom without doing the math."
+    },
+    "example": {
+      "plan": "Plan",
+      "money": "Cost",
+      "title": "Dinner in Ueno",
+      "when": "7:30 PM · Tokyo",
+      "split": "Split three ways",
+      "each": "¥3,600 each"
     }
   },
   "home": {
