@@ -55,7 +55,7 @@ struct HomeScreen: View {
             }
             if !past.isEmpty { finished(past, open: showsPast || ahead.isEmpty) }
             VStack(spacing: 6) {
-              SyncNote(t)
+              SyncNote(t).multilineTextAlignment(.center)
               let photos = trips.compactMap(\.photo)
               if !photos.isEmpty { PhotoCredits(photos, t) }
             }

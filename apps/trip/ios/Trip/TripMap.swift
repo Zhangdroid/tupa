@@ -9,6 +9,8 @@ import TupaUI
 /// a map to move around in.
 struct TripMap: View {
   let plan: TripPlan
+  /// The trip lies on a dark photo by day too, so it says what the phone shows.
+  let scheme: ColorScheme
   @State private var opens = false
   @Namespace private var space
 
@@ -29,8 +31,8 @@ struct TripMap: View {
             .background(.page.opacity(0.86), in: .capsule).padding(14)
           }
           .foregroundStyle(.ink)
-          // Paper, also between dark cards. It is quiet and its names are easy to read.
-          .environment(\.colorScheme, .light)
+          // Paper by day, also between dark cards. At night it would dazzle.
+          .environment(\.colorScheme, scheme)
           .clipShape(.rect(cornerRadius: TupaTokens.Radius.card, style: .continuous))
       }
       .buttonStyle(PressButton())
@@ -39,7 +41,7 @@ struct TripMap: View {
       }
       .accessibilityLabel(t("trip.map"))
       .fullScreenCover(isPresented: $opens) {
-        WholeMap(plan: plan, stops: stops)
+        WholeMap(plan: plan, stops: stops, scheme: scheme)
           .navigationTransition(.zoom(sourceID: "map", in: space))
       }
     }
@@ -136,12 +138,13 @@ private struct StillMap: View {
   @State private var walked = false
   @State private var size = CGSize.zero
   @Environment(\.displayScale) private var scale
+  @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let key =
       stops.map { "\($0.id)\($0.kind)\($0.details.latitude ?? 0),\($0.details.longitude ?? 0)" }
-      .joined() + "\(size)"
+      .joined() + "\(size)\(scheme)"
     ZStack {
       // As light as the map, so that the map only gains its lines.
       Rectangle().fill(.page)
@@ -170,8 +173,9 @@ private struct StillMap: View {
     let options = MKMapSnapshotter.Options()
     options.mapRect = part(of: stops, in: size)
     options.size = size
+    let style: UIUserInterfaceStyle = scheme == .dark ? .dark : .light
     options.traitCollection = UITraitCollection {
-      $0.userInterfaceStyle = .light
+      $0.userInterfaceStyle = style
       $0.displayScale = scale
     }
     let look = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
@@ -232,14 +236,15 @@ private struct MapSign: View {
 private struct WholeMap: View {
   let plan: TripPlan
   let stops: [Stop]
+  let scheme: ColorScheme
   @State private var chosen: String?
   @State private var spots: [Spot] = []
   @State private var camera: MapCameraPosition
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  init(plan: TripPlan, stops: [Stop]) {
-    (self.plan, self.stops) = (plan, stops)
+  init(plan: TripPlan, stops: [Stop], scheme: ColorScheme) {
+    (self.plan, self.stops, self.scheme) = (plan, stops, scheme)
     _camera = State(initialValue: .region(region(of: stops)))
   }
 
@@ -309,7 +314,7 @@ private struct WholeMap: View {
       .buttonStyle(.glass).buttonBorderShape(.circle).padding(.leading, 16).padding(.top, 6)
     }
     .foregroundStyle(.ink).tint(.ink)
-    .environment(\.colorScheme, .light).environment(\.standsOnPhoto, false)
+    .environment(\.colorScheme, scheme).environment(\.standsOnPhoto, false)
     .font(tupaFont(17))
   }
 

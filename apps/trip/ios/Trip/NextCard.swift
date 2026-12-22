@@ -13,7 +13,7 @@ struct NextCard: View {
   var body: some View {
     switch plan.phase {
     case .undated: EmptyView()
-    case .upcoming(let days): card { before(days) }
+    case .upcoming: card { before }
     // The greeting names what comes next, and it stands out among the days themselves.
     case .now: if plan.next == nil { card { during } }
     case .past: if plan.people.count > 1, !plan.expenses.isEmpty { card { after } }
@@ -24,18 +24,18 @@ struct NextCard: View {
     VStack(alignment: .leading, spacing: 14) { content() }.padding(18).pageCard()
   }
 
-  private func before(_ days: Int) -> some View {
+  private var before: some View {
     let last = plan.details.endDay ?? plan.details.startDay ?? ""
     let open = plan.days.filter {
       $0.stops.isEmpty && $0.day >= plan.details.startDay ?? "" && $0.day <= last
     }
     return Group {
-      Text(t("trip.countdown", ["days": days]))
-        .font(tupaFont(30, .bold, relativeTo: .title)).tracking(-0.5).monospacedDigit()
+      // The greeting has said how long it is until then.
       if let stop = plan.next { row(stop, label: t("trip.firstPlan")) }
       HStack {
         Text(t("trip.openDays", ["count": open.count]))
-          .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+          .font(plan.next == nil ? tupaFont(18, .semibold) : tupaFont(15, relativeTo: .subheadline))
+          .foregroundStyle(plan.next == nil ? .ink : .muted)
         Spacer()
         if let day = open.first?.day { add(day) }
       }

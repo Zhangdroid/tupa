@@ -16,67 +16,14 @@ struct StopSheet: View {
   @Environment(\.openURL) private var openURL
 
   var body: some View {
-    let details = stop.details
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 22) {
           Text(stop.title).font(tupaFont(28, .bold, relativeTo: .title)).tracking(-0.4)
             .accessibilityAddTraits(.isHeader)
-          SightView(stop: stop)
-          VStack(alignment: .leading, spacing: 18) {
-            fact(.clock, t("form.time")) {
-              let end = stop.end.map { formats.clock($0.clock(in: stop.endTimeZone)) }
-              let later = stop.endDay.map { $0 != stop.day } ?? false
-              Text(
-                stop.anytime
-                  ? t("trip.anytime")
-                  : [formats.clock(stop.start.clock(in: stop.timeZone)), later ? nil : end]
-                    .compactMap(\.self).joined(separator: " – "))
-              small(formats.longDay(stop.day))
-              if later, let end, let day = stop.endDay {
-                small(t("stop.untilDay", ["day": formats.longDay(day), "time": end]))
-              }
-            }
-            if let status = details.status {
-              fact(.check, t("form.status")) { Text(t("status.\(status.rawValue)")) }
-            }
-            if details.number != nil || details.seat != nil {
-              fact(.ticket, t("form.number")) {
-                if let number = details.number { Text(number) }
-                if let seat = details.seat { small(t("form.seat") + " " + seat) }
-              }
-            }
-            if let code = details.confirmation {
-              fact(.receipt, t("form.confirmation")) {
-                Button(code) {
-                  UIPasteboard.general.string = code
-                  toasts.show(t("stop.copied"))
-                }
-                .monospacedDigit()
-                .accessibilityLabel(t("stop.copy", ["text": code]))
-              }
-            }
-            if let place = stop.place {
-              fact(.pin, t("form.place")) {
-                Text(place)
-                if let address = details.address { small(address) }
-              }
-            }
-            if let people = details.people {
-              fact(.talk, t("form.who")) {
-                Text(
-                  plan.people.filter { people.contains($0.id) }.map(\.name).joined(separator: "   ")
-                )
-              }
-            }
-            if let notes = stop.notes {
-              fact(.notebook, t("form.notes")) { Text(notes).fontWeight(.regular) }
-            }
-          }
-          .padding(16)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(.field, in: .rect(cornerRadius: 24, style: .continuous))
+          facts
           links
+          SightView(stop: stop)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 24)
@@ -114,6 +61,64 @@ struct StopSheet: View {
     .overlay(alignment: .bottom) { ToastView().padding(.bottom, 80) }
     .presentationDetents([.fraction(0.62), .large])
     .glassSheet()
+  }
+
+  /// When and where come first. That is what people look up on the way.
+  private var facts: some View {
+    let details = stop.details
+    return VStack(alignment: .leading, spacing: 18) {
+      fact(.clock, t("form.time")) {
+        let end = stop.end.map { formats.clock($0.clock(in: stop.endTimeZone)) }
+        let later = stop.endDay.map { $0 != stop.day } ?? false
+        Text(
+          stop.anytime
+            ? t("trip.anytime")
+            : [formats.clock(stop.start.clock(in: stop.timeZone)), later ? nil : end]
+              .compactMap(\.self).joined(separator: " – "))
+        small(formats.longDay(stop.day))
+        if later, let end, let day = stop.endDay {
+          small(t("stop.untilDay", ["day": formats.longDay(day), "time": end]))
+        }
+      }
+      if let status = details.status {
+        fact(.check, t("form.status")) { Text(t("status.\(status.rawValue)")) }
+      }
+      if details.number != nil || details.seat != nil {
+        fact(.ticket, t("form.number")) {
+          if let number = details.number { Text(number) }
+          if let seat = details.seat { small(t("form.seat") + " " + seat) }
+        }
+      }
+      if let code = details.confirmation {
+        fact(.receipt, t("form.confirmation")) {
+          Button(code) {
+            UIPasteboard.general.string = code
+            toasts.show(t("stop.copied"))
+          }
+          .monospacedDigit()
+          .accessibilityLabel(t("stop.copy", ["text": code]))
+        }
+      }
+      if let place = stop.place {
+        fact(.pin, t("form.place")) {
+          Text(place)
+          if let address = details.address { small(address) }
+        }
+      }
+      if let people = details.people {
+        fact(.talk, t("form.who")) {
+          Text(
+            plan.people.filter { people.contains($0.id) }.map(\.name).joined(separator: "   ")
+          )
+        }
+      }
+      if let notes = stop.notes {
+        fact(.notebook, t("form.notes")) { Text(notes).fontWeight(.regular) }
+      }
+    }
+    .padding(16)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(.field, in: .rect(cornerRadius: 24, style: .continuous))
   }
 
   /// People open this to read, so neither button stands out.

@@ -61,10 +61,14 @@
     let calm: Bool
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-      Color.clear
-        .glassEffect(
-          .regular.tint(.page.opacity(calm && scheme == .light ? 0.9 : 0.45)),
-          in: .rect(cornerRadius: TupaTokens.Radius.sheet))
+      if calm, scheme == .light {
+        // Glass turns patchy under white fields, so by day a form lies on one plain color.
+        Rectangle().fill(.page)
+      } else {
+        Color.clear
+          .glassEffect(
+            .regular.tint(.page.opacity(0.45)), in: .rect(cornerRadius: TupaTokens.Radius.sheet))
+      }
     }
   }
 

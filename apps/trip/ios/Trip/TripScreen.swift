@@ -14,6 +14,7 @@ struct TripScreen: View {
   @Environment(Toasts.self) private var toasts
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var reading = Reading()
+  @Environment(\.colorScheme) private var scheme
   @State private var place = PagePlace()
   @State private var entrance = Entrance()
   /// How tall the greeting, the next plan and the tiles are together.
@@ -117,9 +118,9 @@ struct TripScreen: View {
           // During a trip, today matters more than the whole way.
           if case .now = plan.phase {
             Stream(plan: plan, reading: reading, shown: entrance.cards)
-            TripMap(plan: plan).revealed(entrance.cards, 6)
+            TripMap(plan: plan, scheme: scheme).revealed(entrance.cards, 6)
           } else {
-            TripMap(plan: plan).revealed(entrance.cards, 2)
+            TripMap(plan: plan, scheme: scheme).revealed(entrance.cards, 2)
             Stream(plan: plan, reading: reading, shown: entrance.cards)
           }
           foot.revealed(entrance.cards, 6)
@@ -374,7 +375,8 @@ private struct MovingTitle: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    let along = compact ? 1 : min(1, max(0, place.top / 72))
+    // Until the name has arrived the page has no place yet.
+    let along = compact ? 1 : entrance.named ? min(1, max(0, place.top / 72)) : 0
     let mix: (CGFloat, CGFloat) -> CGFloat = { a, b in a + (b - a) * along }
     let scale = mix(1, 18.0 / 30)
     let faces: CGFloat = plan.people.count > 2 ? 102 : plan.people.count > 1 ? 72 : 44
@@ -385,7 +387,7 @@ private struct MovingTitle: View {
     ZStack(alignment: .topLeading) {
       Text(facts).font(tupaFont(14, .semibold, relativeTo: .footnote))
         .lineLimit(1).minimumScaleFactor(0.8)
-        .frame(width: width - 64, alignment: .leading)
+        .frame(width: max(1, width - 64), height: 18, alignment: .leading)
         .opacity(1 - min(1, along * 1.6))
         .offset(x: 32, y: 12 - 30 * along)
       Text(plan.title).font(tupaFont(30, .bold, relativeTo: .title)).tracking(-0.5)
@@ -397,6 +399,8 @@ private struct MovingTitle: View {
         .accessibilityAddTraits(.isHeader)
     }
     .shadow(color: .shade.opacity(0.4), radius: 5)
+    // Both lines travel as one.
+    .geometryGroup()
     .offset(y: start + pulled)
     .animation(.smooth(duration: 0.36), value: entrance.named)
     .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.32), value: compact)

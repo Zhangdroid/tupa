@@ -334,6 +334,6 @@
   "people": {
     "expenses": "{count, plural, =0 {No expenses yet} one {In # expense} other {In # expenses}}",
     "name": "Name",
-    "kept": "Has expenses, so the name stays."
+    "kept": "Has expenses, so can’t be removed."
   }
 }
