@@ -1,0 +1,50 @@
+appId: one.tupa.trip
+name: Change a plan, copy its booking and delete it
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Open the dinner of tonight
+- tapOn:
+    text: Edit
+    label: Change it
+- tapOn:
+    text: Name
+    label: Go to its name
+- eraseText
+- inputText: Supper by the river
+- tapOn:
+    text: Save
+    label: Save the new name
+- scrollUntilVisible:
+    element: .*Supper by the river.*
+    centerElement: true
+    label: The day shows the new name
+- tapOn:
+    text: .*Tonight at Higashiyama.*
+    label: Open the place to sleep
+- tapOn:
+    text: Copy .*
+    label: Copy the booking number
+- assertVisible:
+    text: Copied
+    label: It says so

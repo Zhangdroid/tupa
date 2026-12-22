@@ -1,16 +1,40 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/icon-dark.svg">
+  <img src="docs/icon-light.svg" alt="" width="84">
+</picture>
+
 # Tupa
 
-**Your plans, photos, mail and receipts in one private memory, on a server you own.**
+**Your personal cloud. One private memory for all your apps and your AI, on a server you own.**
 
-![Mail, bookings, photos and receipts flow as threads of light into an arch with a lit door: one private memory, on a server you own. Out of it comes an answer. When can I check in? From 3 PM, found in your hotel’s email.](docs/tupa.svg)
+[Website](https://tupa.one) · [Docs](https://tupa.one/docs) · [Demo](https://demo.tupa.one)
 
-Tupa is a family of personal apps that share what they know. You decide which people, apps and AI models can see what.
+<img src="docs/tupa.webp" alt="Photos, a boarding pass, a hotel email, a receipt and a bill flow as threads of light through a stone arch with a lit door: one private memory, on a server you own. On the other side are windows, one for each app. Trip is lit, and Photos, Mail and Money are still dark. An AI is asked: When can I check in? From 3 PM, found in your hotel’s email." width="100%">
 
-### [Learn more at tupa.one](https://tupa.one)
+<br>
 
-## Run your own
+</div>
 
-You need Git, Node.js 24.11+ and pnpm 12.30.1 (`npm install --global pnpm@12.30.1`). AI is optional and off by default.
+Your life is spread over dozens of services. Each keeps its own piece, on its own server, for its own subscription, and none of them knows the others. Tupa turns that around. What you keep goes into one memory that belongs to you, and apps and AI come to it.
+
+## Install it with your agent
+
+Paste this into Claude Code, Codex or any other agent that can use your computer:
+
+```text
+Set up Tupa for me. Follow https://tupa.one/setup.md
+```
+
+It asks where Tupa should live, shows you a plan, and installs and checks it after your yes. At the end you open a link and create your account.
+
+<details>
+<summary><b>Install it yourself</b></summary>
+
+<br>
+
+You need Git, Node.js 24.11+ and pnpm 12.30.1 (`npm install --global pnpm@12.30.1`).
 
 ```sh
 git clone https://github.com/Zhangdroid/tupa.git
@@ -18,15 +42,42 @@ cd tupa
 node scripts/start.mjs local --apply
 ```
 
-When it says that Tupa is verified, leave that terminal open. In a second one, run `node scripts/setup.mjs --link` in the same folder and open the link it prints to create your account. Tupa then runs at [localhost:8787](http://localhost:8787), with Trip as its first app.
+When it says that Tupa is verified, leave that terminal open. In a second one, run `node scripts/setup.mjs --link` in the same folder and open the link it prints to create your account. Tupa then runs at [localhost:8787](http://localhost:8787).
 
-Or ask a coding agent:
+For a NAS, Docker or Cloudflare, follow the [install page](https://tupa.one/docs/install).
 
-> Set up Tupa for me. Follow https://tupa.one/setup.md
+</details>
 
-The [setup guide](docs/operate/setup.md) covers the first account, a NAS, Docker and Cloudflare. This repository holds the backend, the shared design base and the apps. Tupa is young: Trip is the first app, and more are being built.
+## The idea
 
-[All guides](docs/README.md) · [Build an app](docs/build/app-kit.md) · [Work in this repository](docs/build/repository.md) · [Report a weakness](SECURITY.md)
+- **One memory.** Plans, photos, mail and receipts are records in one place, connected with each other and searchable together.
+- **Many apps.** Each does one thing well and starts with what the others already know. The first is Trip. A new one takes one command to begin.
+- **Any AI.** Connect Claude or ChatGPT, or use a model of your own. It sees only what you allow, and none is on until you say so.
+- **Your server.** It runs where you like and can move. Apps also work offline, and you can take a full copy at any time.
+- **Your people.** Share one trip with a link, and nothing else.
+
+There is no subscription, no tracking and no feature behind a payment.
+
+## Today and next
+
+Tupa is young, and the foundation comes first.
+
+|             | Works today                                                                                                              | Planned                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| **Server**  | Your computer (Mac or Linux)<br>A NAS or any machine with Docker<br>Cloudflare                                           | AWS<br>Other clouds                         |
+| **Apps**    | Trip, for travel<br>Your data, to see and manage everything                                                              | Photos, mail, money, calendar and many more |
+| **Devices** | Any browser<br>iPhone, built from the source                                                                             | iPhone from the App Store<br>Android        |
+| **AI**      | Claude, ChatGPT and other MCP clients<br>An assistant in the web apps, with Anthropic, OpenAI, DeepSeek or a local model | The assistant on iPhone                     |
+
+## Build on it
+
+One command starts an app of your own, with sign-in, sync, offline use, settings and design already done:
+
+```sh
+pnpm new-app reading --name Reading
+```
+
+[Make an app](https://tupa.one/docs/build) · [API and MCP](https://tupa.one/docs/developers) · [Technical guides](docs/README.md) · [Work in this repository](docs/build/repository.md) · [Contribute](CONTRIBUTING.md) · [Report a weakness](SECURITY.md)
 
 ## License
 

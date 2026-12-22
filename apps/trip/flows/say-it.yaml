@@ -1,0 +1,39 @@
+appId: one.tupa.trip
+name: Say a plan instead of typing it
+tags:
+  - web
+---
+- launchApp:
+    permissions:
+      microphone: allow
+    arguments:
+      hear: Dinner with Mia tomorrow at 7
+    label: Open Trip with the examples
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: Speak
+    label: Touch the microphone
+- assertVisible:
+    text: Getting this browser ready.*
+    label: The first time the browser gets ready, and it says so
+- assertVisible:
+    text: Listening.*
+    label: Now it listens
+- assertVisible:
+    text: Place
+    label: “Dinner with Mia tomorrow at 7”. The form opens by itself
+- tapOn:
+    text: Stop listening
+    label: That is all
+- tapOn:
+    text: Add
+    label: Add the dinner
+- scrollUntilVisible:
+    element: .*7:00.PM.*Dinner.*Mia.*
+    centerElement: true
+    label: It is in the plan, at seven

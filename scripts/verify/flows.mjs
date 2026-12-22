@@ -5,23 +5,46 @@
 //   pnpm check:flows                       every flow of every app, without a film
 //   pnpm check:flows trip/new-trip         one flow
 //   pnpm check:flows trip --film /tmp/films
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { parseAllDocuments } from 'yaml';
+import { abilities, notice, standIns, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { serveApps, startServer } from './serve.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { film: { type: 'string' }, root: { type: 'string', default: 'dist/demo' } },
+  options: {
+    film: { type: 'string' },
+    plain: { type: 'boolean' },
+    root: { type: 'string', default: 'dist/demo' },
+  },
 });
 // Reading a photo in one flow can hold up the other for seconds, on a computer without a graphics card.
 const patience = 20_000;
 
 const template = 'scripts/new-app/template';
-const places = new Map(readdirSync('apps').map((app) => [app, join('apps', app)]));
+const places = new Map(
+  readdirSync('apps', { withFileTypes: true })
+    // A website is no app and has no flows.
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        JSON.parse(readFileSync(join('apps', entry.name, 'package.json'), 'utf8')).tupa !== false,
+    )
+    .map(({ name }) => [name, join('apps', name)]),
+);
 // The start of a new app is tested like an app, once it is built.
 if (existsSync(join(template, 'dist/client'))) places.set('sample', template);
 const flows = [...places].flatMap(([app, place]) => {
@@ -58,16 +81,26 @@ const inFront = (node) =>
   );
 
 /** What a person would call by this name: a control first, then words on the page. */
-async function find(page, text, wait = patience) {
+async function find(page, text, within = patience, wordsFirst = false) {
   const name = pattern(text);
   const kinds = [
-    ...['button', 'link', 'tab', 'menuitem', 'textbox', 'combobox', 'option'].map((role) =>
-      page.getByRole(role, { name }),
-    ),
+    ...[
+      'button',
+      'link',
+      'tab',
+      'menuitem',
+      'textbox',
+      'combobox',
+      'option',
+      'checkbox',
+      'radio',
+    ].map((role) => page.getByRole(role, { name })),
     page.getByLabel(name),
     page.getByText(name),
   ];
-  const end = Date.now() + wait;
+  // Reading needs no control, and a short message may be gone after a long search.
+  if (wordsFirst) kinds.reverse();
+  const end = Date.now() + within;
   do {
     for (const kind of kinds)
       for (const one of await kind.all())
@@ -78,8 +111,37 @@ async function find(page, text, wait = patience) {
 }
 const textOf = (value) => (typeof value === 'string' ? value : value.text);
 
+/** A touch that changes nothing looks broken, however well everything behind it works. */
+async function mustChange({ page }, value, touch) {
+  const before = await notice(page);
+  await touch();
+  if (value.retryTapIfNoChange === false) return;
+  const end = Date.now() + 2500;
+  while ((await notice(page)) === before) {
+    if (Date.now() > end) throw Error(`Nothing happened after touching “${textOf(value)}”.`);
+    await page.waitForTimeout(80);
+  }
+}
+
 const commands = {
-  async launchApp({ page, origin, app }) {
+  async launchApp(stage, value) {
+    // Later in a flow this is another phone of the same person.
+    if (value?.clearState && stage.launched) {
+      // The first one still sends what waits.
+      await stage.page.waitForTimeout(2000);
+      await stage.next(stage.person);
+    }
+    stage.launched = true;
+    const { page, context, origin, app } = stage;
+    // Names as in Maestro. The browser refuses whatever is not allowed here.
+    const allowed = Object.entries(value?.permissions ?? {}).flatMap(([name, answer]) =>
+      answer === 'allow' ? [name === 'location' ? 'geolocation' : name] : [],
+    );
+    await context.grantPermissions(['clipboard-read', 'clipboard-write', ...allowed], { origin });
+    await page.addInitScript((given) => Object.assign(window.tupaStandIns, given), {
+      microphone: value?.permissions?.microphone,
+      ...value?.arguments,
+    });
     // The home page of a server is at its root.
     await page.goto(app === 'home' ? origin : `${origin}/${app}/`);
     await page.locator('h1').first().waitFor({ timeout: 20_000 });
@@ -93,29 +155,53 @@ const commands = {
     await page.goto((value.link ?? value).replace('${maestro.copiedText}', copied));
     await page.locator('h1').first().waitFor({ timeout: 20_000 });
   },
-  async tapOn({ page }, value) {
+  async tapOn(stage, value) {
+    const { page } = stage;
     const found = await find(page, textOf(value));
     // Touching the words above a field reaches the field.
     const field = found.locator('xpath=ancestor-or-self::label').locator('input, textarea').first();
-    await ((await field.count()) ? field : found).click({ timeout: patience });
+    const drawn = await found.evaluate((node) => ['checkbox', 'radio'].includes(node.type));
+    const target = drawn
+      ? found.locator('xpath=ancestor::label')
+      : (await field.count())
+        ? field
+        : found;
+    const touch = () => target.click({ timeout: patience });
+    // A form may have put the cursor into its first field already.
+    if (await target.evaluate((node) => node === document.activeElement)) await touch();
+    else await mustChange(stage, value, touch);
+    await stage.media;
   },
   /** Long enough for a button that has to be held. */
-  async longPressOn({ page }, value) {
-    await (await find(page, textOf(value))).click({ delay: 2000, timeout: patience });
+  async longPressOn(stage, value) {
+    const found = await find(stage.page, textOf(value));
+    await mustChange(stage, value, () => found.click({ delay: 2000, timeout: patience }));
   },
   /** On a phone these land in the photo library. Here the next choice of files takes them. */
-  async addMedia({ page, folder }, value) {
-    const files = (value.files ?? value).map((file) => join(folder, file));
-    page.once('filechooser', (chooser) => void chooser.setFiles(files));
+  async addMedia(stage, value) {
+    const files = (value.files ?? value).map((file) => join(stage.folder, file));
+    stage.page.once('filechooser', (chooser) => {
+      stage.media = chooser.setFiles(files);
+      stage.media.catch(() => {});
+    });
   },
   async inputText({ page }, value) {
     await page.keyboard.type(String(value?.text ?? value), { delay: 45 });
+  },
+  async setAirplaneMode({ context }, value) {
+    await context.setOffline(value.toLowerCase() === 'enabled');
+  },
+  async eraseText({ page }, value) {
+    await page.keyboard.press('End');
+    const count = value?.charactersToErase ?? 50;
+    for (let i = 0; i < count; i++) await page.keyboard.press('Backspace');
   },
   async pressKey({ page }, value) {
     await page.keyboard.press(value.key ?? textOf(value));
   },
   async assertVisible({ page }, value) {
-    await (await find(page, textOf(value))).scrollIntoViewIfNeeded({ timeout: patience });
+    const found = await find(page, textOf(value), patience, true);
+    await found.evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
   },
   async assertNotVisible({ page }, value) {
     const there = await find(page, textOf(value), 0).catch(() => undefined);
@@ -171,8 +257,17 @@ async function signIn(context, origin, { email, password }) {
   await page.locator('.th-home').waitFor({ timeout: 20_000 });
   await page.close();
 }
+/** The first file with these words, tests aside. */
+const uses = (folder, words) =>
+  readdirSync(folder, { recursive: true })
+    .filter((file) => /(?<!\.test)\.tsx?$/.test(file))
+    .map((file) => join(folder, file))
+    .find((file) => words.test(readFileSync(file, 'utf8')));
 const folderOf = (id) => values.film && join(values.film, id.replace('/', '-'));
 let failed = 0;
+const pictures = mkdtempSync(join(tmpdir(), 'tupa-flows-'));
+/** What the pages asked of the browser, such as `trip clipboard`. */
+const used = new Set();
 async function play({ app, id, name, steps, folder: from, needsServer }) {
   const server = needsServer ? await startServer() : demo;
   const { origin } = server;
@@ -180,10 +275,9 @@ async function play({ app, id, name, steps, folder: from, needsServer }) {
   const folder = folderOf(id);
   const frames = [];
   if (folder) mkdirSync(join(folder, 'frames'), { recursive: true });
-  const stage = { origin, app, folder: from };
+  const stage = { origin, app, folder: from, person: server.person };
   /** A new phone. Only the first one is signed in, and the film goes on with whoever holds it. */
-  stage.next = async () => {
-    const { person } = stage.context ? {} : server;
+  stage.next = async (person) => {
     await stage.end?.();
     const context = await browser.newContext({
       locale: 'en-US',
@@ -201,7 +295,32 @@ async function play({ app, id, name, steps, folder: from, needsServer }) {
     );
     if (person) await signIn(context, origin, person);
     const page = await context.newPage();
+    page.on('crash', () => problems.push('The page crashed.'));
     page.on('pageerror', (error) => problems.push(`The page failed: ${error.message}`));
+    page.on('console', (message) => {
+      // The browser also reports each request that was refused above or that needs a sign-in.
+      if (message.type() === 'error' && !message.text().startsWith('Failed to load resource'))
+        problems.push(`The page reported: ${message.text()}`);
+    });
+    page.on('response', (response) => {
+      // 503 means that something it asks, such as the weather, cannot be reached from here.
+      if (response.status() >= 500 && response.status() !== 503)
+        problems.push(
+          `The server failed: ${response.status()} ${new URL(response.url()).pathname}`,
+        );
+    });
+    await page.exposeFunction('tupaUsed', (ability) => used.add(`${app} ${ability}`));
+    await page.addInitScript(standIns);
+    // Only a film shows how it looks, and drawing it takes long without a graphics card.
+    if (!folder || values.plain) await page.addInitScript(withoutDrawing);
+    const devtools = await context.newCDPSession(page);
+    await devtools.send('WebAuthn.enable');
+    await devtools.send('WebAuthn.addVirtualAuthenticator', {
+      options: {
+        ...{ protocol: 'ctap2', transport: 'internal', hasResidentKey: true },
+        ...{ hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+      },
+    });
     if (folder) {
       await page.addInitScript(showTouches);
       await page.screencast.start({
@@ -221,9 +340,10 @@ async function play({ app, id, name, steps, folder: from, needsServer }) {
       await context.close();
     };
   };
-  await stage.next();
+  await stage.next(server.person);
   const report = { name, platform: 'Web', steps: [], frames, problems };
-  for (const { command, value, label } of flatten(steps)) {
+  const list = flatten(steps);
+  for (const [at, { command, value, label }] of list.entries()) {
     const step = { label, command, from: Date.now() };
     report.steps.push(step);
     try {
@@ -232,14 +352,18 @@ async function play({ app, id, name, steps, folder: from, needsServer }) {
     } catch (error) {
       step.error = error.message.split('\n')[0];
       problems.push(`${label ?? command}: ${step.error}`);
+      const picture = join(pictures, `${id.replace('/', '-')}.png`);
+      await stage.page.screenshot({ path: picture }).catch(() => {});
+      problems.push(`The screen at that moment: ${picture}`);
     }
-    // A film needs the end of each motion, a check does not.
-    if (folder) await stage.page.waitForTimeout(command === 'launchApp' ? 1500 : label ? 700 : 250);
+    // A film needs the end of each motion, a check does not. Some words are gone soon.
+    if (folder && !list[at + 1]?.command.startsWith('assert'))
+      await wait(command === 'launchApp' ? 1500 : label ? 700 : 250);
     step.to = Date.now();
     if (step.error) break;
   }
   if (folder) {
-    await stage.page.waitForTimeout(600);
+    await wait(600);
     writeFileSync(join(folder, 'report.json'), JSON.stringify(report, null, 1));
   }
   await stage.end();
@@ -248,13 +372,24 @@ async function play({ app, id, name, steps, folder: from, needsServer }) {
   console.log(`${problems.length ? '✗' : '✓'} ${id}: ${name}`);
   for (const problem of problems) console.log(`    ${problem}`);
 }
-// Two at a time. More of them make each other slow, and a film stutters.
+// More of them make each other slow, and a film stutters.
 const waiting = [...chosen];
 await Promise.all(
-  [1, 2].map(async () => {
+  Array.from({ length: values.film ? 2 : 4 }, async () => {
     for (let flow = waiting.shift(); flow; flow = waiting.shift()) await play(flow);
   }),
 );
 await browser.close();
 demo.close();
+// A test browser lacks some abilities and refuses others, so a feature that needs one can be missing
+// or broken without anyone noticing. Therefore each one that an app uses needs a flow.
+if (!positionals.length)
+  for (const [app, place] of places)
+    for (const [ability, inSource] of Object.entries(abilities))
+      if (!used.has(`${app} ${ability}`) && uses(join(place, 'src'), inSource)) {
+        failed++;
+        console.log(
+          `✗ ${app} uses ${ability} in ${uses(join(place, 'src'), inSource)}, and no flow does.`,
+        );
+      }
 process.exitCode = failed ? 1 : 0;
