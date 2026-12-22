@@ -144,13 +144,7 @@ h1 {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    linear-gradient(
-      transparent 32%,
-      color-mix(in srgb, var(--t-shade) 62%, transparent) 66%,
-      color-mix(in srgb, var(--t-shade) 86%, transparent)
-    ),
-    linear-gradient(color-mix(in srgb, var(--t-shade) 34%, transparent), transparent 32%);
+  background: linear-gradient(color-mix(in srgb, var(--t-shade) 34%, transparent), transparent 32%);
 }
 .poster[data-feature] {
   min-height: min(560px, calc(100svh - 210px));
@@ -198,10 +192,23 @@ h1 {
   pointer-events: auto;
 }
 .poster-words {
+  position: relative;
   display: grid;
   gap: 2px;
   padding: 0 6px 4px;
   pointer-events: none;
+}
+/* The shade grows with the words, so that a white photo never reaches them. */
+.poster-words::before {
+  content: '';
+  position: absolute;
+  inset: -90px -16px -16px;
+  z-index: -1;
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--t-shade) 62%, transparent) 90px,
+    color-mix(in srgb, var(--t-shade) 86%, transparent)
+  );
 }
 .poster-words p {
   font-size: 14px;
@@ -640,6 +647,12 @@ summary.day-head::-webkit-details-marker {
 }
 .forecast small {
   font-weight: 500;
+}
+/* The name of the day, the weather and the plus need the whole width of a small phone. */
+@media (max-width: 379px) {
+  .day-head:has(.t-button) .forecast small {
+    display: none;
+  }
 }
 .night {
   display: flex;

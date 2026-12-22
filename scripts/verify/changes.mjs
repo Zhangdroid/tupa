@@ -206,7 +206,7 @@ pnpm --filter @tupa/site build`,
           then: {
             name: 'Every screen in every size',
             needs: () => (findBrowser() ? '' : 'install Chrome'),
-            run: 'node scripts/verify/screens.mjs $(node -p "JSON.parse(fs.readFileSync(\'dist/demo/apps.json\')).map((app) => app.path).join(\' \')") sample',
+            run: "node scripts/verify/screens.mjs $(node -p \"JSON.parse(fs.readFileSync('dist/demo/apps.json')).map((app) => app.path).join(' ')\") sample",
           },
         },
       ]

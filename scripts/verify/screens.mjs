@@ -57,7 +57,8 @@ const folders = new Map(installed.map((path) => [path, join(root, path)]));
 // The template is no app, so it is never among those of the demo.
 folders.set('sample', resolve('scripts/new-app/template/dist/client'));
 const apps = positionals.length ? positionals : installed;
-for (const app of apps) if (!existsSync(folders.get(app) ?? '')) throw Error(`${app} is not built.`);
+for (const app of apps)
+  if (!existsSync(folders.get(app) ?? '')) throw Error(`${app} is not built.`);
 
 const server = createServer((request, response) => {
   const { pathname } = new URL(request.url, 'http://localhost');
@@ -109,7 +110,11 @@ async function look({ app, locale, photos, colors }) {
     (url) => url.origin !== origin && url.protocol.startsWith('http'),
     (route) =>
       photos && route.request().resourceType() !== 'fetch'
-        ? route.fulfill({ contentType: 'image/svg+xml', body: pale, headers: { 'Access-Control-Allow-Origin': '*' } })
+        ? route.fulfill({
+            contentType: 'image/svg+xml',
+            body: pale,
+            headers: { 'Access-Control-Allow-Origin': '*' },
+          })
         : route.abort(),
   );
   const page = await context.newPage();
@@ -118,6 +123,7 @@ async function look({ app, locale, photos, colors }) {
   );
   await page.addInitScript((colors) => {
     // Words take the same place without the drawn surfaces, and much less time.
+    // oxlint-disable-next-line typescript/unbound-method
     const context = HTMLCanvasElement.prototype.getContext;
     if (!colors)
       HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
@@ -155,12 +161,12 @@ async function look({ app, locale, photos, colors }) {
       await page.setViewportSize(size);
       await settle();
       const problems = await lasting(() => page.evaluate(findProblems));
-      // The page may still grow on the way to its end.
-      for (let turn = 0; turn < 2; turn++) {
+      const atEnd = async () => {
         await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
         await settle();
-      }
-      problems.push(...(await lasting(() => page.evaluate(findProblems, { end: true }))));
+        return await page.evaluate(findProblems, { end: true });
+      };
+      problems.push(...(await lasting(atEnd)));
       await page.evaluate(() => scrollTo(0, 0));
       report(where, size.name, problems);
     }
@@ -190,7 +196,8 @@ async function look({ app, locale, photos, colors }) {
 
   const start = `/${app}/`;
   const kindOf = ({ pathname, searchParams }) =>
-    pathname.slice(start.length).split('/').filter(Boolean).length + (searchParams.get('view') ?? '');
+    pathname.slice(start.length).split('/').filter(Boolean).length +
+    (searchParams.get('view') ?? '');
   // Two trips have the same screens but not the same facts, so the words of each have to fit. Their
   // colors are the same.
   const [known, waiting, visited, moved] = [new Set([start]), [start], new Set(), new Set()];
@@ -205,7 +212,8 @@ async function look({ app, locale, photos, colors }) {
     await open();
     const kind = kindOf(new URL(origin + address));
     const title = await page.evaluate(() => document.querySelector('h1')?.innerText ?? '');
-    const name = `${app}: ${title.replaceAll('\n', ' ')} ${new URL(origin + address).search}`.trim();
+    const name =
+      `${app}: ${title.replaceAll('\n', ' ')} ${new URL(origin + address).search}`.trim();
     if (!colors || !visited.has(kind)) await check(name);
     visited.add(kind);
 
@@ -223,7 +231,9 @@ async function look({ app, locale, photos, colors }) {
         }, href);
         await settle();
         if (clicked && !(await page.evaluate(() => window.pageChanges)))
-          report(name, 'any size', [{ rule: 'Changes without a transition', text: next.search || next.pathname }]);
+          report(name, 'any size', [
+            { rule: 'Changes without a transition', text: next.search || next.pathname },
+          ]);
         await open();
       }
       // Another day of one timeline is the same screen.

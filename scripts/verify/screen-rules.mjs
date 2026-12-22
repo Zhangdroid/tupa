@@ -17,7 +17,8 @@ export function findProblems({ end = false } = {}) {
   };
   const parents = (element) => {
     const list = [];
-    for (let at = element; at && at !== document.documentElement; at = at.parentElement) list.push(at);
+    for (let at = element; at && at !== document.documentElement; at = at.parentElement)
+      list.push(at);
     return list;
   };
   // A sheet covers the page, so only the sheet counts.
@@ -121,7 +122,8 @@ export function findProblems({ end = false } = {}) {
           return across > 4 && down > Math.min(a.height, b.height) * 0.5;
         }),
       );
-      if (overlaps) add('Lies on other words', flat[j].element, `“${flat[i].node.data.trim().slice(0, 40)}”`);
+      if (overlaps)
+        add('Lies on other words', flat[j].element, `“${flat[i].node.data.trim().slice(0, 40)}”`);
     }
   return problems;
 }
@@ -137,7 +139,8 @@ export function readableText() {
     const element = node.parentElement;
     // Emoji bring their own colors.
     if (!/[\p{L}\p{N}]/u.test(node.data) || /^(SCRIPT|STYLE)$/.test(element.tagName)) continue;
-    if (element.closest('svg, :disabled, [inert], [aria-hidden="true"], [aria-disabled="true"]')) continue;
+    if (element.closest('svg, :disabled, [inert], [aria-hidden="true"], [aria-disabled="true"]'))
+      continue;
     if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
@@ -162,7 +165,10 @@ export function readableText() {
     // Something else covers it, or it is outside of the view.
     const isSeen = [0.05, 0.5, 0.95].every((part) => {
       const top = document.elementFromPoint(box.x + box.width * part, box.y + box.height / 2);
-      return top && (top.contains(element) || element.contains(top) || top.parentElement.contains(element));
+      return (
+        top &&
+        (top.contains(element) || element.contains(top) || top.parentElement.contains(element))
+      );
     });
     if (!isSeen) continue;
     canvas.clearRect(0, 0, 1, 1);
@@ -175,7 +181,12 @@ export function readableText() {
       text: node.data.trim().replaceAll(/\s+/g, ' ').slice(0, 60),
       color: [r, g, b],
       alpha,
-      box: { x: Math.round(box.x), y: Math.round(box.y), width: Math.round(box.width), height: Math.round(box.height) },
+      box: {
+        x: Math.round(box.x),
+        y: Math.round(box.y),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+      },
     });
   }
   return result;
