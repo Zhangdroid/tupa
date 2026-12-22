@@ -1966,7 +1966,7 @@ summary.day-head::-webkit-details-marker {
 .sight {
   display: grid;
   gap: 10px;
-  margin-bottom: 22px;
+  margin: 22px 0 8px;
 }
 .sight img {
   width: 100%;

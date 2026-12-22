@@ -274,7 +274,9 @@
           .padding(.horizontal, 20)
           .frame(minHeight: 48)
           .glassEffect(
-            (onPhoto ? Glass.overPhoto : .regular).interactive(), in: .capsule)
+            // It lies over other words, so little of them may show.
+            .regular.tint(onPhoto ? .shade.opacity(0.72) : .page.opacity(0.8)).interactive(),
+            in: .capsule)
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: toast.id) {
             try? await Task.sleep(for: .seconds(6))

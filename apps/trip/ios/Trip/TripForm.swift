@@ -43,6 +43,9 @@ struct TripForm: View {
   /// The place that the name of the trip spoke of. It follows the name until someone chooses one.
   @State private var guessed: TripDestination?
   @State private var pinned = false
+  /// The picture has gone by, and the sheet lies under the bar.
+  @State private var uncovered = false
+  @Environment(\.colorScheme) private var scheme
   @State private var scrolled = false
   @State private var searchesPhotos = false
   @State private var photoQuery = ""
@@ -146,6 +149,11 @@ struct TripForm: View {
         } action: { _, now in
           withAnimation(reduceMotion ? nil : .smooth(duration: 0.24)) { pinned = now }
         }
+        .onScrollGeometryChange(for: Bool.self) {
+          $0.contentOffset.y + $0.contentInsets.top > 330
+        } action: { _, now in
+          withAnimation(reduceMotion ? nil : .smooth(duration: 0.24)) { uncovered = now }
+        }
         .onChange(of: focus) {
           guard focus == .place else { return }
           // The suggestions need the room above the keyboard.
@@ -186,7 +194,7 @@ struct TripForm: View {
         .contentTransition(.opacity).frame(maxWidth: .infinity)
         .accessibilityAddTraits(.isHeader)
       Button(action: submit) {
-        IconLabel(t("common.save"), .check, size: 24).foregroundStyle(.onInk)
+        IconLabel(t("common.save"), .check, size: 24).foregroundStyle(first == nil ? .ink.opacity(0.85) : .onInk)
           .frame(width: 30, height: 30)
       }
       .buttonStyle(.glassProminent).buttonBorderShape(.circle).waits(first == nil)
@@ -206,7 +214,8 @@ struct TripForm: View {
       }
     }
     .foregroundStyle(.ink).tint(.ink)
-    .environment(\.colorScheme, .dark)
+    // Over the picture it is dark. Over the sheet it looks like the sheet.
+    .environment(\.colorScheme, uncovered ? scheme : .dark)
   }
 
   /// What the trip is called, also when nobody typed it.

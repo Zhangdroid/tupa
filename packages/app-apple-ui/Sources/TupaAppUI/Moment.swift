@@ -204,7 +204,7 @@
     case .clear: daylight ? ("☀️", .spin) : ("🌙", .glint)
     case .partlyCloudy: daylight ? ("🌤️", .drift) : ("☁️", .drift)
     case .cloudy: ("☁️", .drift)
-    case .fog: ("🌫️", .drift)
+    case .fog: ("☁️", .drift)
     case .drizzle: ("🌦️", .rain)
     case .rain: ("🌧️", .rain)
     case .snow: ("❄️", .snow)

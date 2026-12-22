@@ -136,7 +136,7 @@ export function skyOf(condition: WeatherCondition | undefined, daylight: boolean
     clear: daylight ? ['☀️', 'spin'] : ['🌙', 'glint'],
     'partly-cloudy': daylight ? ['🌤️', 'drift'] : ['☁️', 'drift'],
     cloudy: ['☁️', 'drift'],
-    fog: ['🌫️', 'drift'],
+    fog: ['☁️', 'drift'],
     drizzle: ['🌦️', 'rain'],
     rain: ['🌧️', 'rain'],
     snow: ['❄️', 'snow'],

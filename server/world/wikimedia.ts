@@ -172,7 +172,11 @@ export function wikimedia(transport: typeof fetch = fetch): LandmarkSource {
         'Accept-Language': language,
       }),
     );
-    const text = found.extract?.trim() ?? '';
+    // Where Wikipedia leaves out what stood in brackets, its spaces stay behind.
+    const text = (found.extract ?? '')
+      .replace(/ {2,}/g, ' ')
+      .replace(/ +([,.;，。、；])/g, '$1')
+      .trim();
     const url = found.content_urls?.desktop.page ?? '';
     return found.type === 'standard' && text.length >= 40 && isAt(url, 'wikipedia.org')
       ? { text: text.slice(0, 1200), url }

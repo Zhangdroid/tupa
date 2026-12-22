@@ -90,13 +90,14 @@
     @Environment(RecordStore.self) private var store
     @Environment(\.standsOnPhoto) private var onPhoto
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.multilineTextAlignment) private var align
     public init(_ messages: Messages) { t = messages }
 
     public var body: some View {
       if store.state != .synced, store.state != .syncing {
         Text(t("sync.\(store.state.rawValue)"))
           .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-          .frame(maxWidth: .infinity, alignment: .leading)
+          .frame(maxWidth: .infinity, alignment: align == .center ? .center : .leading)
           .environment(\.colorScheme, onPhoto ? .dark : scheme)
       }
     }

@@ -49,7 +49,6 @@ export function StopSheet({
         </div>
       }
     >
-      <Sight stop={stop} />
       <dl className="stop-facts">
         <Fact icon={<Icon name="clock" />} label={t('form.time')}>
           <b>
@@ -126,6 +125,7 @@ export function StopSheet({
           </a>
         )}
       </nav>
+      <Sight stop={stop} />
     </Sheet>
   );
 }

@@ -109,7 +109,7 @@
     }
     public var body: some View {
       Lagging(place: place) { PhotoLayers(photo: photo) { cover } }
-        .overlay { Shade(strength: host.known(photo)?.strength ?? 0.5, place: place) }
+        .overlay { Shade(strength: photo == nil ? 0.68 : host.known(photo)?.strength ?? 0.5, place: place) }
         .background(.page)
         .ignoresSafeArea()
         .environment(\.colorScheme, .dark)
