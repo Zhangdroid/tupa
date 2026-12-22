@@ -9,8 +9,7 @@ import TupaWorld
 /// from them is observed.
 @MainActor @Observable final class Reading {
   private(set) var day: Day?
-  /// How far the screen is scrolled, and how far the plan was when another page opened.
-  @ObservationIgnored var offset: CGFloat = 0
+  /// How far down the plan is. It opens there again after another page.
   @ObservationIgnored var left: CGFloat = 0
   /// The days have reached the screen.
   private(set) var shown = false

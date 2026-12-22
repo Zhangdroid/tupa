@@ -16,7 +16,6 @@ struct TripScreen: View {
   /// The large title has left the screen.
   @State private var scrolled = false
   @State private var reading = Reading()
-  @State private var position = ScrollPosition()
 
   var body: some View {
     let onPhoto = photos.canShow(plan.photo)
@@ -25,7 +24,7 @@ struct TripScreen: View {
       let picture = min(area.size.height * (onPhoto ? 0.16 : 0.26), 230)
       let bar = area.safeAreaInsets.top + 56
       ScrollViewReader { reader in
-        ScrollView {
+        Page(from: main ? reading.left : 0) {
           VStack(alignment: .leading, spacing: 18) {
             if main {
               if onPhoto {
@@ -48,23 +47,15 @@ struct TripScreen: View {
           }
           .padding(.horizontal, 16)
           .padding(.top, 8).padding(.bottom, 88)
-          .id(router.tripPage)
-          .transition(.page(router.step, reduceMotion: reduceMotion))
+        } moved: { top, rest in
+          guard main else { return }
+          reading.left = top
+          reading.read(plan.days.map(\.day), height: area.size.height, rest: rest)
+        } touched: {
+          reading.chosen = nil
         }
-        .scrollPosition($position)
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.interactively)
-        .onScrollGeometryChange(for: [CGFloat].self) {
-          [$0.contentOffset.y, $0.contentSize.height - $0.contentOffset.y - $0.containerSize.height]
-        } action: { before, now in
-          Sway.shared.scroll(now[0] - before[0])
-          reading.offset = now[0]
-          reading.read(plan.days.map(\.day), height: area.size.height, rest: now[1])
-        }
-        .onScrollPhaseChange { _, phase in
-          if phase == .interacting { reading.chosen = nil }
-        }
+        .id(router.tripPage)
+        .transition(.page(router.step, reduceMotion: reduceMotion))
         // What reaches the buttons fades out below them.
         .mask {
           VStack(spacing: 0) {
@@ -113,11 +104,6 @@ struct TripScreen: View {
     }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.tripPage)
     .onChange(of: reading.day) { router.day = reading.day }
-    // The pages share one scroll view. Each opens at its top, and the plan where it was left.
-    .onChange(of: router.tripPage) { before, now in
-      if before == .plan { reading.left = reading.offset }
-      if now == .plan { position.scrollTo(y: reading.left) } else { position.scrollTo(edge: .top) }
-    }
   }
 
   private func back() {
@@ -186,6 +172,43 @@ struct TripScreen: View {
     }
     .buttonStyle(.plain)
     .glassEffect(.regular.interactive(), in: .circle)
+  }
+}
+
+/// Every page of a trip scrolls by itself, so each opens at its top and the plan where it was left.
+private struct Page<Content: View>: View {
+  let content: Content
+  /// How far it is from the top, and how much is left below.
+  let moved: (_ top: CGFloat, _ rest: CGFloat) -> Void
+  let touched: () -> Void
+  @State private var position: ScrollPosition
+
+  init(
+    from top: CGFloat, @ViewBuilder content: () -> Content,
+    moved: @escaping (_ top: CGFloat, _ rest: CGFloat) -> Void, touched: @escaping () -> Void
+  ) {
+    (self.content, self.moved, self.touched) = (content(), moved, touched)
+    _position = State(initialValue: ScrollPosition(y: top))
+  }
+
+  var body: some View {
+    ScrollView { content }
+      .scrollPosition($position)
+      .scrollIndicators(.hidden)
+      .scrollBounceBehavior(.basedOnSize)
+      .scrollDismissesKeyboard(.interactively)
+      .onScrollGeometryChange(for: [CGFloat].self) {
+        [
+          $0.contentOffset.y + $0.contentInsets.top,
+          $0.contentSize.height - $0.contentOffset.y - $0.containerSize.height,
+        ]
+      } action: { before, now in
+        Sway.shared.scroll(now[0] - before[0])
+        moved(now[0], now[1])
+      }
+      .onScrollPhaseChange { _, phase in
+        if phase == .interacting { touched() }
+      }
   }
 }
 
