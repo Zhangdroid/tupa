@@ -193,13 +193,6 @@ public func warmth(_ celsius: Double) -> Double {
   return 0
 }
 
-/// In the unit that people of this region think in.
-public func degreesText(_ celsius: Double, region: String? = Locale.current.region?.identifier)
-  -> String
-{
-  degreesText(celsius, fahrenheit: ["US", "LR", "KY", "BS", "PW", "FM", "MH"].contains(region ?? ""))
-}
-
 /// In the unit that a person chose for all of their apps, see `Preferences.usesFahrenheit`.
 public func degreesText(_ celsius: Double, fahrenheit: Bool) -> String {
   let value = Int((fahrenheit ? celsius * 9 / 5 + 32 : celsius).rounded())

@@ -9,6 +9,9 @@ import TupaWorld
 /// from them is observed.
 @MainActor @Observable final class Reading {
   private(set) var day: Day?
+  /// How far the screen is scrolled, and how far the plan was when another page opened.
+  @ObservationIgnored var offset: CGFloat = 0
+  @ObservationIgnored var left: CGFloat = 0
   /// The days have reached the screen.
   private(set) var shown = false
   /// Finished days that someone opened again.
@@ -145,7 +148,8 @@ private struct DayCard: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
           Living(emoji, move, size: 17)
           Degrees(forecast.high, size: 17)
-          Text(degreesText(forecast.low)).font(tupaFont(14, relativeTo: .footnote))
+          Text(degreesText(forecast.low, fahrenheit: preferences.usesFahrenheit))
+            .font(tupaFont(14, relativeTo: .footnote))
             .foregroundStyle(.muted).monospacedDigit()
         }
         .fixedSize()

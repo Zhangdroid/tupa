@@ -23,7 +23,8 @@
     private static func calendar(_ locale: Locale) -> Calendar {
       var calendar = Calendar(identifier: .gregorian)
       calendar.locale = locale
-      calendar.firstWeekday = Locale.current.calendar.firstWeekday
+      // The calendar itself does not follow a chosen first day.
+      calendar.firstWeekday = 1 + Locale.Weekday.allCases.firstIndex(of: locale.firstDayOfWeek)!
       calendar.timeZone = .gmt
       return calendar
     }

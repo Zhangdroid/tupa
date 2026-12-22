@@ -95,34 +95,12 @@ struct Screens: View {
   }
 }
 
-/// Who is signed in, at the top right of every page. It opens the settings.
-struct AvatarButton: View {
-  @Environment(Session.self) private var session
-  @Environment(Router.self) private var router
-  var body: some View {
-    let letter = session.account.user?.name.trimmingCharacters(in: .whitespaces).prefix(1) ?? ""
-    Button { router.showsSettings = true } label: {
-      Group {
-        if session.isDemo || letter.isEmpty {
-          TupaIconView(.person).frame(width: 22, height: 22)
-        } else {
-          Text(letter.uppercased()).font(tupaFont(17, .bold))
-        }
-      }
-      .frame(width: 44, height: 44).contentShape(.circle)
-    }
-    .buttonStyle(.plain)
-    .glassEffect(.regular.interactive(), in: .circle)
-    .dynamicTypeSize(...DynamicTypeSize.xLarge)
-    .accessibilityLabel(t("settings.title"))
-  }
-}
-
 struct SettingsSheet: View {
+  @Environment(Session.self) private var session
   @Environment(\.dismiss) private var dismiss
   var body: some View {
     NavigationStack {
-      SettingsScreen()
+      SettingsScreen(messages: t, leaveSamples: session.isDemo ? { session.close() } : nil)
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
             Button { dismiss() } label: { IconLabel(t("common.close"), .close, size: 26) }

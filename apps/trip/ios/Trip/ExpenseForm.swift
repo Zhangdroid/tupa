@@ -22,7 +22,8 @@ struct ExpenseForm: View {
     self.expense = expense
     let known = expense?.purchase
     _amount = State(initialValue: known.map { amountText($0.totalMinor, $0.currency) } ?? "")
-    _currency = State(initialValue: known?.currency ?? plan.details.currency ?? Self.home)
+    _currency = State(
+      initialValue: known?.currency ?? plan.details.currency ?? preferences.homeCurrency)
     _title = State(initialValue: known?.title ?? about?.title ?? "")
     _day = State(initialValue: (known?.day ?? about?.day ?? Date.now.day(in: plan.timeZone)).date)
     _payer = State(initialValue: known?.payer ?? plan.people.first?.id ?? "")
@@ -30,11 +31,10 @@ struct ExpenseForm: View {
       initialValue: Set(known?.shares.map(\.participant) ?? plan.people.map(\.id)))
   }
 
-  private static var home: String { Locale.current.currency?.identifier ?? "USD" }
   private var currencies: [String] {
     var seen: Set<String> = []
-    return ([currency, plan.details.currency, Self.home] + plan.expenses.map(\.purchase.currency)
-      + ["USD", "EUR"]).compactMap(\.self).filter { seen.insert($0).inserted }
+    return ([currency, plan.details.currency, preferences.homeCurrency]
+      + plan.expenses.map(\.purchase.currency) + ["USD", "EUR"]).compactMap(\.self).filter { seen.insert($0).inserted }
   }
   private var minor: Int? { parseAmount(amount, currency) }
 

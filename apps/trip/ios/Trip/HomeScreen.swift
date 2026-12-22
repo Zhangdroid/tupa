@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAccount
 import TupaAppUI
 import TupaRecords
 import TupaScenes
@@ -71,7 +72,7 @@ struct HomeScreen: View {
           .accessibilityAddTraits(.isHeader)
       }
       Spacer()
-      AvatarButton()
+      AccountAvatarButton(t("settings.title")) { router.showsSettings = true }
     }
     .padding(.horizontal, 6)
   }

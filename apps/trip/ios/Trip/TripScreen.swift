@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAccount
 import TupaAppUI
 import TupaScenes
 import TupaTokens
@@ -15,6 +16,7 @@ struct TripScreen: View {
   /// The large title has left the screen.
   @State private var scrolled = false
   @State private var reading = Reading()
+  @State private var position = ScrollPosition()
 
   var body: some View {
     let onPhoto = photos.canShow(plan.photo)
@@ -49,6 +51,7 @@ struct TripScreen: View {
           .id(router.tripPage)
           .transition(.page(router.step, reduceMotion: reduceMotion))
         }
+        .scrollPosition($position)
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
@@ -56,6 +59,7 @@ struct TripScreen: View {
           [$0.contentOffset.y, $0.contentSize.height - $0.contentOffset.y - $0.containerSize.height]
         } action: { before, now in
           Sway.shared.scroll(now[0] - before[0])
+          reading.offset = now[0]
           reading.read(plan.days.map(\.day), height: area.size.height, rest: now[1])
         }
         .onScrollPhaseChange { _, phase in
@@ -109,6 +113,11 @@ struct TripScreen: View {
     }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.tripPage)
     .onChange(of: reading.day) { router.day = reading.day }
+    // The pages share one scroll view. Each opens at its top, and the plan where it was left.
+    .onChange(of: router.tripPage) { before, now in
+      if before == .plan { reading.left = reading.offset }
+      if now == .plan { position.scrollTo(y: reading.left) } else { position.scrollTo(edge: .top) }
+    }
   }
 
   private func back() {
@@ -166,7 +175,7 @@ struct TripScreen: View {
         .animation(.easeOut(duration: 0.2), value: scrolled)
         .accessibilityHidden(true)
       round(t("trip.edit"), .edit) { router.form = .trip(plan) }
-      AvatarButton()
+      AccountAvatarButton(t("settings.title")) { router.showsSettings = true }
     }
     .foregroundStyle(.ink)
     .padding(.horizontal, 16).padding(.vertical, 4)
