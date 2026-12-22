@@ -297,44 +297,78 @@
     let title: Text
     let detail: Text?
     let isProblem: Bool
+    let hasLongAction: Bool
     let action: Action
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// The light in the icon is on while the thing is in use.
+    /// The light in the icon is on while the thing is in use. `hasLongAction` lets a button with a
+    /// few words go below the row where they do not fit beside it.
     public init(
       _ title: Text, detail: Text? = nil, icon: TupaIcon? = nil, lit: Bool = true,
-      isProblem: Bool = false, @ViewBuilder action: () -> Action = { EmptyView() }
+      isProblem: Bool = false, hasLongAction: Bool = false,
+      @ViewBuilder action: () -> Action = { EmptyView() }
     ) {
       (self.title, self.detail, self.icon) = (title, detail, icon)
-      (self.lit, self.isProblem, self.action) = (lit, isProblem, action())
+      (self.lit, self.isProblem, self.hasLongAction) = (lit, isProblem, hasLongAction)
+      self.action = action()
     }
 
     public var body: some View {
-      // With very large text the button goes below the words.
-      let layout =
-        typeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
-        : AnyLayout(HStackLayout(spacing: 14))
-      layout {
-        if let icon {
-          TupaIconView(icon, lit: lit).frame(width: 28, height: 28)
-            .animation(.easeOut(duration: 0.5), value: lit)
-        }
-        VStack(alignment: .leading, spacing: 2) {
-          title.font(tupaFont(17, .medium))
-          if let detail {
-            detail.font(tupaFont(14, relativeTo: .footnote))
-              .foregroundStyle(isProblem ? .danger : .muted)
-              .contentTransition(.opacity)
+      Group {
+        // With very large text the button goes below the words.
+        if typeSize.isAccessibilitySize {
+          VStack(alignment: .leading, spacing: 10) {
+            symbol
+            words
+            action
+          }
+        } else if hasLongAction {
+          // A long button, as in German, goes there too instead of squeezing them.
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+              symbol
+              words.frame(minWidth: 160, idealWidth: 160)
+              action.fixedSize()
+            }
+            VStack(alignment: .trailing, spacing: 10) {
+              HStack(spacing: 14) {
+                symbol
+                words
+              }
+              action
+            }
+          }
+        } else {
+          HStack(spacing: 14) {
+            symbol
+            words
+            // The words wrap first. A choice such as "Japanese Yen" keeps its one line.
+            action.layoutPriority(1)
           }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        // The words wrap first. A choice such as "Japanese Yen" keeps its one line.
-        action.layoutPriority(1)
       }
       .frame(minHeight: TupaTokens.Size.control)
+    }
+
+    @ViewBuilder private var symbol: some View {
+      if let icon {
+        TupaIconView(icon, lit: lit).frame(width: 28, height: 28)
+          .animation(.easeOut(duration: 0.5), value: lit)
+      }
+    }
+
+    private var words: some View {
+      VStack(alignment: .leading, spacing: 2) {
+        title.font(tupaFont(17, .medium))
+        if let detail {
+          detail.font(tupaFont(14, relativeTo: .footnote))
+            .foregroundStyle(isProblem ? .danger : .muted)
+            .contentTransition(.opacity)
+        }
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityElement(children: .combine)
     }
   }
 
