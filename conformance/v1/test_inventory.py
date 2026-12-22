@@ -1,5 +1,6 @@
 """The owner sees everything they keep, in every zone, and nobody else does."""
 
+import hashlib
 import secrets
 from wire import Case
 
@@ -94,3 +95,37 @@ class Inventory(Case):
         self.public.get(DATA, 401)
         user.post(RECORDS, {"view": "everything"}, 400)
         self.assertNotIn(share["invitation"], str(user.get(DATA)))
+
+    def test_small_copies_stay_beside_their_original(self):
+        user, home = self.account("thumbnails")
+        original = b"original " * 1000
+        path = "assets/" + hashlib.sha256(original).hexdigest()
+        small = path + "/thumbnail"
+        first, second = b"\xff\xd8\xff\x01", b"\xff\xd8\xff\x02"
+        user.call("PUT", small, first, 404)
+        user.call("PUT", path, original)
+        photo = user.create("tupa.photo", {"assetId": path[7:], "mime": "image/jpeg"})
+
+        def item():
+            return user.post(RECORDS, {"view": "things", "types": ["tupa.photo"]})["items"][0]
+
+        self.assertEqual((item()["record"]["id"], item()["thumbnail"]), (photo["id"], False))
+        user.get(small, 404)
+        user.call("PUT", small, b"not a picture", 415)
+        user.call("PUT", small, first, 204)
+        # The original never changes, so neither does its copy.
+        user.call("PUT", small, second, 204)
+        self.assertEqual(user.get(small), first)
+        self.assertEqual(user.get(path), original)
+        self.assertTrue(item()["thumbnail"])
+        other, _ = self.account("thumbnails-other")
+        other.in_zone(home).get(small, 404)
+        token = user.post("me/tokens", {"scope": "read", "label": "Reader"}, 201)
+        self.public.as_token(token["token"]).call("PUT", small, second, 403)
+
+        loose = b"unreferenced " * 1000
+        path = "assets/" + hashlib.sha256(loose).hexdigest()
+        user.call("PUT", path, loose)
+        user.call("PUT", path + "/thumbnail", first, 204)
+        user.delete(path)
+        user.get(path + "/thumbnail", 404)

@@ -5,6 +5,7 @@ import {
   type InventoryPage,
   type InventoryZone,
 } from '@tupa/schemas/inventory';
+import { thumbnailLimit } from '@tupa/schemas/thumbnails';
 import { json } from '../api/request';
 import type { CloudApp } from '../api/types';
 import { recheckPrincipal } from '../auth/credentials';
@@ -90,7 +91,9 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
 
   me.post('/data/records', async (c) => {
     const p = c.get('principal');
-    const { view, types, within, shared, q, after, limit } = inventoryQuery.parse(await json(c));
+    const { view, types, within, shared, thumbnail, q, after, limit } = inventoryQuery.parse(
+      await json(c),
+    );
     const where = ['z.space=?', 'r.deleted=0'];
     const params: Arg[] = [p.space];
     const add = (condition: string, ...values: Arg[]) => {
@@ -123,24 +126,39 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
         now,
       );
     }
+    if (thumbnail === false)
+      add(
+        `r.type='tupa.photo' AND EXISTS(SELECT 1 FROM blobs b WHERE b.zone=r.zone AND b.size>?
+          AND b.hash=json_extract(r.doc,'$.payload.assetId')
+          AND NOT EXISTS(SELECT 1 FROM thumbnails t WHERE t.zone=b.zone AND t.hash=b.hash))`,
+        thumbnailLimit,
+      );
     if (q) add('instr(r.search,?)>0', normalize(q));
     if (after) add('(r.occurred,r.id,r.zone)<(?,?,?)', after.occurred, after.id, after.zoneId);
     // Order the narrow rows first, and read the documents of one page only.
-    const rows = await db.all<{ doc: string; occurred: string; bytes: number | null }>(
+    const rows = await db.all<{
+      doc: string;
+      occurred: string;
+      bytes: number | null;
+      thumbnail: number;
+    }>(
       `WITH page AS MATERIALIZED (
          SELECT r.rowid AS row FROM zones z JOIN records r ON r.zone=z.id
          WHERE ${where.join(' AND ')} ORDER BY r.occurred DESC,r.id DESC,r.zone DESC LIMIT ?
        )
-       SELECT r.doc,r.occurred,b.size AS bytes FROM page JOIN records r ON r.rowid=page.row
+       SELECT r.doc,r.occurred,b.size AS bytes,
+         EXISTS(SELECT 1 FROM thumbnails t WHERE t.zone=b.zone AND t.hash=b.hash) AS thumbnail
+       FROM page JOIN records r ON r.rowid=page.row
        LEFT JOIN blobs b ON b.zone=r.zone AND b.hash=json_extract(r.doc,'$.payload.assetId')
        ORDER BY r.occurred DESC,r.id DESC,r.zone DESC`,
       ...params,
       limit + 1,
     );
-    const items = rows.slice(0, limit).map(({ doc, occurred, bytes }) => ({
+    const items = rows.slice(0, limit).map(({ doc, occurred, bytes, thumbnail }) => ({
       record: upgrade(JSON.parse(doc) as CloudRecord),
       occurred,
       bytes,
+      thumbnail: thumbnail === 1,
     }));
     const last = items.at(-1);
     const page: InventoryPage = {

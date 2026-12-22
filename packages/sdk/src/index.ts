@@ -1665,6 +1665,17 @@ export class TupaClient implements SyncProvider {
     const response = await this.send(path, 'GET', undefined, true, this.session(), zoneId);
     return response.arrayBuffer();
   }
+  /** The small copy of a picture. It answers 404 until a client has made one. */
+  async zoneThumbnail(zoneId: string, hash: string) {
+    const path = `assets/${encodeURIComponent(hash)}/thumbnail`;
+    return (await this.send(path, 'GET', undefined, true, this.session(), zoneId)).blob();
+  }
+  /** Keeps a small copy beside the original. The first one stays. */
+  async putThumbnail(zoneId: string, hash: string, thumbnail: Blob) {
+    const path = `assets/${encodeURIComponent(hash)}/thumbnail`;
+    const data = await thumbnail.arrayBuffer();
+    await this.send(path, 'PUT', data, true, this.session(), zoneId);
+  }
   async zoneHistory(zoneId: string, id: string, offset = 0) {
     const path = `records/${encodeURIComponent(id)}/history?offset=${offset}`;
     const response = await this.send(path, 'GET', undefined, true, this.session(), zoneId);
