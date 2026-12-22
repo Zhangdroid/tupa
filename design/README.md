@@ -129,3 +129,5 @@ head: () => ({ scripts: [{ children: pageScript }] }); // from @tupa/account/rea
 ## How the web version draws glass
 
 One WebGL2 canvas draws every surface from the position of its element. The DOM keeps layout, text, focus and accessibility. The frame loop runs only while something moves. It lowers its resolution when a device cannot keep up, and falls back to CSS blur without WebGL2. `prefers-reduced-motion` removes the springs.
+
+The browser does not tell a page how far an elastic bounce has moved it, so the canvas cannot follow one. Everything that scrolls therefore sets `overscroll-behavior: none`, and a test checks it.

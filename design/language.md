@@ -144,6 +144,7 @@ One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy
 - Things that people use all day move the least. Save the surprise for one moment on a page, see [small details](#small-details).
 - **Owner.** Everything that switches uses the shared controls with their motion. A switch that jumps is unfinished.
 - **Owner.** Whatever changes the height of a sheet or a card, its edge moves smoothly, what lies below glides along and what is new fades in. `Sheet`, `Card` and `Grow` do this by themselves, so never build your own panel and never fix a height to hide a jump.
+- **Owner.** Everything on a page moves as one. Words never leave their card and a picture never leaves its ground, also at the edge of a scroll. On the web the page, sheets and every other scrolling part stop at the edge without an elastic bounce: `overscroll-behavior: none`. The shared controls do this for the page and for sheets. An app sets it on each scrolling part of its own.
 - **Owner.** Models that show an idea move a little, to show what they mean. They must run smoothly, without flicker or stray shadows, also under the pointer.
 - **Owner.** Inputs and checkboxes have no directional wipes. Nothing reacts to the pointer while it is still opening.
 - With reduced motion, everything still works. Pages change with a fade of 0.12 s and nothing glides.
