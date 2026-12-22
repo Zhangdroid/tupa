@@ -11,8 +11,8 @@ import { kindOf, type IdeaRecord, type TripView } from '../core/model';
 import { SightText, useIdeaSight, useNear } from '../plan/sight';
 
 /**
- * Places and plans without a day. A sight shows itself, as a trip does. Opened, a card says more about
- * it, and one tap on a day puts it there.
+ * Places and plans without a day, one line for each. Opened, a card shows the sight and says more
+ * about it, and one tap on a day puts it there.
  */
 export function Ideas({
   trip,
@@ -69,8 +69,15 @@ function Idea({
   const words = [name, trip.destinations[0]?.name].filter(Boolean).join(', ');
   const plan = async (day: string) => {
     try {
-      await saveStop(store, trip, { title: name, kind, day, time: undefined, notes }, { idea });
-      toast(t('ideas.scheduled', { title: name, day: formats.day(day) }));
+      const input = { title: name, kind, day, time: undefined, notes };
+      const added = await saveStop(store, trip, input, { idea });
+      toast(t('ideas.scheduled', { title: name, day: formats.day(day) }), {
+        onUndo: () =>
+          void store.write(trip.zoneId, [
+            { kind: 'restore', id: idea.id },
+            ...(added ? [{ kind: 'remove' as const, id: added }] : []),
+          ]),
+      });
     } catch {
       toast(t('common.saveFailed'));
     }
@@ -85,7 +92,7 @@ function Idea({
   const sight = useIdeaSight(idea, trip.destinations[0], near);
   const [shown, setShown] = useState(false);
   return (
-    <Card as="article" className="idea" data-pictured={(sight?.photo && shown) || undefined}>
+    <Card as="article" className="idea">
       <button
         type="button"
         className="idea-words"
@@ -93,21 +100,23 @@ function Idea({
         aria-expanded={open}
         onClick={onToggle}
       >
-        {sight?.photo && (
-          <img
-            src={sight.photo.url}
-            alt=""
-            referrerPolicy="no-referrer"
-            onLoad={() => setShown(true)}
-          />
-        )}
-        <KindIcon kind={kind} />
+        <span className="stop-mark" data-pictured={(sight?.photo && shown) || undefined}>
+          <KindIcon kind={kind} />
+          {sight?.photo && (
+            <img
+              src={sight.photo.smallUrl}
+              alt=""
+              referrerPolicy="no-referrer"
+              onLoad={() => setShown(true)}
+            />
+          )}
+        </span>
         <span>
           <b>{name}</b>
           {notes && <small>{notes}</small>}
         </span>
         <span className="idea-more" aria-hidden="true">
-          <Icon name="plus" />
+          <Icon name="down" />
         </span>
       </button>
       {open && days.length > 0 && <p className="idea-when">{t('ideas.schedule')}</p>}
@@ -132,6 +141,9 @@ function Idea({
       )}
       {open && sight && (
         <div className="sight">
+          {sight.photo && shown && (
+            <img src={sight.photo.url} alt="" referrerPolicy="no-referrer" />
+          )}
           <SightText sight={sight} />
         </div>
       )}

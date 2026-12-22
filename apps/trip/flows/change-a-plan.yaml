@@ -40,7 +40,7 @@ name: Change a plan, copy its booking and delete it
     centerElement: true
     label: The day shows the new name
 - tapOn:
-    text: .*Tonight at Higashiyama.*
+    text: '.*Tonight: Townhouse in Higashiyama.*'
     label: Open the place to sleep
 - tapOn:
     text: Copy .*

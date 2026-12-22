@@ -46,16 +46,36 @@ export type PersonRecord = Typed<{
   assetId?: string;
   /** Their account, once they joined through an invitation. */
   member?: string;
-}>;
+}> & {
+  /** What to show instead, because someone before them has the same face. */
+  face?: string;
+};
 /** Who reads, and which zones belong to someone else. */
 export interface Viewer {
   me?: string | undefined;
   zones?: Readonly<Record<string, { role: 'edit' | 'view'; owner: { name: string } }>> | undefined;
 }
+/** The animals of `Face` backwards, because those without a face show one of the first. */
+const spares = ['🐰', '🐢', '🦉', '🐼', '🐥', '🐨', '🐳', '🦊'];
+/**
+ * Everyone brings the face of their own account, so two people can come with the same one. The first
+ * keeps it and the other gets an animal that nobody has, the same one on every device.
+ */
+export function apart(people: readonly PersonRecord[]): PersonRecord[] {
+  const taken = new Set<string>();
+  const spare = () => spares.find((animal) => !taken.has(animal));
+  return people.map((person) => {
+    const { emoji, assetId } = person.payload;
+    if (!emoji || assetId) return person;
+    const face = taken.has(emoji) ? spare() : undefined;
+    taken.add(face ?? emoji);
+    return face ? { ...person, face } : person;
+  });
+}
 /** What a face needs to know about someone. */
-export const faceOf = ({ zoneId, payload: { name, emoji, assetId } }: PersonRecord) => ({
+export const faceOf = ({ zoneId, face, payload: { name, emoji, assetId } }: PersonRecord) => ({
   name,
-  emoji,
+  emoji: face ?? emoji,
   zoneId,
   assetId,
 });
@@ -136,9 +156,9 @@ function summarize(
   now: Date,
   viewer: Viewer,
 ): TripSummary {
-  const people = zone
-    .filter((r) => r.type === 'tupa.participant')
-    .sort(byCreation) as unknown as PersonRecord[];
+  const people = apart(
+    zone.filter((r) => r.type === 'tupa.participant').sort(byCreation) as unknown as PersonRecord[],
+  );
   const access = viewer.zones?.[record.zoneId];
   const linked = viewer.me && people.find(({ payload }) => payload.member === viewer.me);
   // The first one made the trip.

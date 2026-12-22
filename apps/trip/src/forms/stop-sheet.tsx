@@ -108,7 +108,9 @@ export function StopSheet({
               onClick={() => void copy(details.confirmation!)}
             >
               <b className="t-num">{details.confirmation}</b>
+              <span>{t('stop.copyShort')}</span>
             </button>
+            <small>{t('form.confirmation')}</small>
             {details.provider && !details.price && <small>{details.provider}</small>}
           </Fact>
         )}

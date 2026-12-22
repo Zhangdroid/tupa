@@ -29,7 +29,7 @@ export function showPlan(id: string, frames = 30) {
     fold.open = true;
   const { top, bottom } = plan.getBoundingClientRect();
   // The rail of days covers the bottom.
-  if (top < 90 || bottom > innerHeight - 170)
+  if (top < 110 || bottom > innerHeight - 170)
     plan.scrollIntoView({ behavior: calm() ? 'instant' : 'smooth', block: 'center' });
 }
 
@@ -119,7 +119,7 @@ export function DayRail({ trip }: { trip: TripView }) {
   if (days.length < 2) return null;
   return (
     <nav className="day-rail" aria-label={t('days')} data-shown={shown || undefined} inert={!shown}>
-      <div ref={row}>
+      <div ref={row} data-long={days.length > 7 || undefined}>
         <i aria-hidden="true" />
         {days.map((item, index) => (
           <button

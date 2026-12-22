@@ -1,18 +1,15 @@
-import { Button, Card, Icon } from '@tupa/controls';
+import { Button, Card } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import type { ReactNode } from 'react';
 import type { TripViewName } from '../app/dock';
 import { useFormats } from '../app/format';
-import { mapLinks } from '../core/maps';
-import { openingDay, type Stop, type TripView } from '../core/model';
+import { openingDay, type TripView } from '../core/model';
 import { transfers } from '../core/money';
-import { today } from '../core/time';
 import { useForms } from '../forms/sheets';
-import { StopMark } from '../plan/sight';
 
 /**
- * The one thing that matters now: how long until the trip begins, what comes next while it lasts,
- * and who owes what once it is over.
+ * The one thing that is still open: days without a plan before the trip, nothing ahead while it
+ * lasts, and who owes what once it is over.
  */
 export function NextCard({ trip, onTurn }: { trip: TripView; onTurn: (to: TripViewName) => void }) {
   const t = useTranslations('trip');
@@ -26,20 +23,18 @@ export function NextCard({ trip, onTurn }: { trip: TripView; onTurn: (to: TripVi
     );
   const card = (children: ReactNode) => <Card className="next-card">{children}</Card>;
 
+  // The greeting counts the days, and the first plan stands right below. What is left are open days.
   if (phase.kind === 'upcoming') {
     const { startDay = '', endDay = startDay } = trip.details;
     const free = trip.days.filter(
       ({ day, stops }) => !stops.length && day >= startDay && day <= endDay,
     );
+    if (!free[0]) return null;
     return card(
-      <>
-        <strong className="t-num">{t('countdown', { days: phase.days })}</strong>
-        {next && <Up trip={trip} stop={next} label={t('firstPlan')} />}
-        <div className="next-open">
-          <span>{t('openDays', { count: free.length })}</span>
-          {free[0] && add(free[0].day)}
-        </div>
-      </>,
+      <div className="next-open">
+        <b>{t('openDays', { count: free.length })}</b>
+        {add(free[0].day)}
+      </div>,
     );
   }
   // The greeting names what comes next, and it stands out among the days themselves.
@@ -54,49 +49,6 @@ export function NextCard({ trip, onTurn }: { trip: TripView; onTurn: (to: TripVi
   if (phase.kind === 'past' && trip.people.length > 1 && trip.purchases.length)
     return card(<Debts trip={trip} onTurn={onTurn} />);
   return null;
-}
-
-function Up({ trip, stop, label }: { trip: TripView; stop: Stop; label: string }) {
-  const t = useTranslations();
-  const formats = useFormats();
-  const open = useForms();
-  const { payload } = stop.record;
-  const { place, latitude, kind } = payload.itineraryV1;
-  const near = trip.destinations[0]?.name;
-  const journey = kind === 'flight' || kind === 'train';
-  return (
-    <div className="next-up">
-      <button type="button" onClick={() => open({ kind: 'view', trip, view: stop })}>
-        <StopMark stop={stop} />
-        <span>
-          <small>{label}</small>
-          <b>{payload.title}</b>
-          <small>
-            {[
-              stop.day === today(trip.timeZone)
-                ? undefined
-                : (formats.relativeDay(stop.day, trip.timeZone) ?? formats.day(stop.day)),
-              payload.anytime ? t('trip.anytime') : formats.start(stop.record),
-              place === payload.title ? undefined : place,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </small>
-        </span>
-      </button>
-      {!journey && (place || latitude !== undefined) && (
-        <a
-          className="stop-go"
-          href={mapLinks(stop.record, near).google}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t('stop.directions', { title: payload.title })}
-        >
-          <Icon name="directions" />
-        </a>
-      )}
-    </div>
-  );
 }
 
 function Debts({ trip, onTurn }: { trip: TripView; onTurn: (to: TripViewName) => void }) {
