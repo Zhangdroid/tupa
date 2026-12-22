@@ -43,6 +43,8 @@ const en = {
   account: 'Account',
   server: 'Server',
   offline: 'Offline. Changes are kept on this device.',
+  keptHere: 'Your data is kept here',
+  keptHereHint: 'Everything from your Tupa apps is on this server.',
   signOut: 'Hold to sign out',
   signOutFailed: 'Signing out needs a connection to the server.',
   preferences: 'Your preferences',

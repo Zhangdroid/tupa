@@ -4,7 +4,7 @@
   import TupaTokens
   import TupaUI
 
-  /// The person: face, name and server. The card opens them. Put it first in the settings.
+  /// The person: face, name and address. The card opens them. Put it first in the settings.
   public struct AccountSection: View {
     @Environment(AccountStore.self) private var account
     @State private var isOpen = false
@@ -16,16 +16,13 @@
       let stack =
         typeSize.isAccessibilitySize
         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 16))
-      if let user = account.user, let server = account.server {
+      if let user = account.user {
         Button { isOpen = true } label: {
           stack {
             AccountAvatar(size: 68)
             VStack(alignment: .leading, spacing: 1) {
               Text(verbatim: user.name).font(tupaFont(23, .bold, relativeTo: .title2))
-              Group {
-                Text(verbatim: user.email)
-                Text(verbatim: server.display)
-              }
+              Text(verbatim: user.email)
               .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
             }
             .multilineTextAlignment(.leading)

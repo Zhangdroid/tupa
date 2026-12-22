@@ -45,6 +45,8 @@ const messages: AccountMessages = {
   account: '계정',
   server: '서버',
   offline: '오프라인이에요. 변경 내용은 이 기기에 저장돼요.',
+  keptHere: '내 데이터가 있는 곳',
+  keptHereHint: 'Tupa 앱에 담은 내용은 모두 이 서버에 있어요.',
   signOut: '길게 눌러 로그아웃',
   signOutFailed: '로그아웃하려면 서버에 연결되어 있어야 해요.',
   preferences: '내 환경설정',

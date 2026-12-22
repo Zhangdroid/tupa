@@ -241,8 +241,10 @@
 }
 .ta-ways {
   display: flex;
+  /* On the narrowest phones both do not fit beside each other in every language. */
+  flex-wrap: wrap;
   white-space: nowrap;
-  gap: 10px;
+  gap: 0 10px;
 }
 .ta-ways span {
   transition: color 0.3s;
@@ -688,6 +690,19 @@
   color: var(--t-muted);
   font-size: 14px;
   font-weight: 450;
+}
+.ta-server-card > .ta-row:first-child {
+  align-items: start;
+}
+.ta-server-card b {
+  display: block;
+  margin-top: 4px;
+  color: var(--t-ink);
+  font-weight: 560;
+}
+/* In line with the words above it. */
+.ta-server-card > :not(:first-child) {
+  padding-inline-start: 40px;
 }
 .ta-hint {
   color: var(--t-muted);

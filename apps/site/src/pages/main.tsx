@@ -1,6 +1,6 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import type { PageName } from '../address';
-import { spoken } from '../language';
+import { arrive } from '../arrive';
 import { Page } from './Page';
 import '@tupa/controls/styles.css';
 import '../drawn.css';
@@ -14,15 +14,13 @@ const page = html.dataset['page'] as PageName;
 const doc = /\/docs\/([a-z-]+)(\.html)?$/.exec(location.pathname)?.[1] ?? 'index';
 const docs = page === 'docs' ? (await import('../docs')).open(doc) : undefined;
 
-// The file holds the English page. Another language takes its place before anything is shown.
-if (root.firstElementChild && spoken() === 'en')
-  hydrateRoot(root, <Page page={page} docs={docs} first={() => 'en'} />);
-else {
-  root.replaceChildren();
-  createRoot(root).render(<Page page={page} docs={docs} />);
-}
+// The file holds the English page, and another language takes its place before anything is shown. The
+// elements stay the same ones, or the move from the page before would end at once.
+if (root.firstElementChild) hydrateRoot(root, <Page page={page} docs={docs} first={() => 'en'} />);
+else createRoot(root).render(<Page page={page} docs={docs} />);
 requestAnimationFrame(() => {
   html.setAttribute('data-ready', '');
   // Content that was not there yet when the browser looked for the part in the address.
   if (page !== 'i') document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  arrive('.t-main > :not(footer)');
 });

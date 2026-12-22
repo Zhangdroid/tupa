@@ -1,4 +1,6 @@
-import { createContext, use, useCallback, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, type ReactNode } from 'react';
+import { useBlocker } from '@tanstack/react-router';
+import { useSheetStack, type OpenSheet } from '@tupa/app-web/form';
 import { SettingsSheet } from '@tupa/app-web/settings';
 import { SightsSetting } from '../plan/sight';
 import { WorldCredits } from '@tupa/app-web/world';
@@ -50,77 +52,95 @@ export type FormRequest =
 const Context = createContext<(request: FormRequest) => void>(() => {});
 export const useForms = () => use(Context);
 
-/** Any screen can open any form. The form stays mounted while its sheet slides away. */
+/** Closes the sheet on top in the way that Escape does. */
+const leaveSheet = () =>
+  [...document.querySelectorAll('dialog[open]')]
+    .at(-1)
+    ?.dispatchEvent(new Event('cancel', { cancelable: true }));
+
+/** Any screen can open any form. */
 export function FormsProvider({ children }: { children: ReactNode }) {
   const t = useTranslations();
-  const [current, setCurrent] = useState<{ request: FormRequest; key: number; open: boolean }>();
+  const { entries, show: put, isOpen } = useSheetStack<FormRequest>();
   const show = useCallback(
     (asked: FormRequest) => {
       const request = adding(asked);
       // Someone who may only look still opens what is there.
       const adds = request.kind === 'add' || (request.kind === 'expense' && !request.purchase);
       if (adds && request.trip.readOnly) return toast(t('trip.lookOnly'));
-      setCurrent((before) => ({ request, key: (before?.key ?? 0) + 1, open: true }));
+      put(request);
     },
-    [t],
+    [put, t],
   );
-  const close = useCallback(() => setCurrent((before) => before && { ...before, open: false }), []);
-  // It changes the trip while it is open, so it follows the records.
-  const followed = useTrip(
-    current && 'tripId' in current.request ? current.request.tripId : undefined,
-  );
-  const sheet = current && { open: current.open, onClose: close };
+  // Going back closes what lies on top first, and the page below stays.
+  useBlocker({
+    disabled: !isOpen,
+    enableBeforeUnload: false,
+    shouldBlockFn: ({ action }) => {
+      if (action !== 'BACK') return false;
+      leaveSheet();
+      return true;
+    },
+  });
   return (
     <Context value={show}>
       {children}
-      {sheet && current.request.kind === 'settings' && (
+      {entries.map(({ value, key, sheet }) => (
+        <Form key={key} request={value} sheet={sheet} show={show} />
+      ))}
+    </Context>
+  );
+}
+
+function Form({
+  request,
+  sheet,
+  show,
+}: {
+  request: FormRequest;
+  sheet: OpenSheet;
+  show: (request: FormRequest) => void;
+}) {
+  // It changes the trip while it is open, so it follows the records.
+  const followed = useTrip('tripId' in request ? request.tripId : undefined);
+  switch (request.kind) {
+    case 'settings':
+      return (
         <SettingsSheet {...sheet}>
           <SightsSetting />
           <WorldCredits />
         </SettingsSheet>
-      )}
-      {sheet && current.request.kind === 'trip' && (
-        <TripForm key={current.key} {...sheet} {...current.request} />
-      )}
-      {sheet && current.request.kind === 'import' && (
-        <ImportSheet key={current.key} {...sheet} link={current.request.link} />
-      )}
-      {sheet && followed && current.request.kind === 'people' && (
+      );
+    case 'trip':
+      return <TripForm {...sheet} {...request} />;
+    case 'import':
+      return <ImportSheet {...sheet} link={request.link} />;
+    case 'add':
+      return <AddSheet {...sheet} {...request} onOther={show} />;
+    case 'stop':
+      return <StopForm {...sheet} {...request} />;
+    case 'view':
+      return <StopSheet {...sheet} {...request} {...from(request, show)} />;
+    case 'expense':
+      return <ExpenseForm {...sheet} {...request} />;
+  }
+  if (!followed) return null;
+  const props = { ...sheet, trip: followed };
+  switch (request.kind) {
+    case 'people':
+      return (
         <PeopleSheet
-          key={current.key}
-          {...sheet}
-          trip={followed}
+          {...props}
           onInvite={() => show({ kind: 'invite', tripId: followed.record.id })}
         />
-      )}
-      {sheet && followed && current.request.kind === 'invite' && (
-        <InviteSheet key={current.key} {...sheet} trip={followed} />
-      )}
-      {sheet && followed && current.request.kind === 'who' && (
-        <WhoSheet key={current.key} {...sheet} trip={followed} />
-      )}
-      {sheet && followed && current.request.kind === 'settle' && (
-        <SettleSheet key={current.key} {...sheet} trip={followed} />
-      )}
-      {sheet && current.request.kind === 'add' && (
-        <AddSheet key={current.key} {...sheet} {...current.request} onOther={show} />
-      )}
-      {sheet && current.request.kind === 'stop' && (
-        <StopForm key={current.key} {...sheet} {...current.request} />
-      )}
-      {sheet && current.request.kind === 'view' && (
-        <StopSheet
-          key={current.key}
-          {...sheet}
-          {...current.request}
-          {...from(current.request, show)}
-        />
-      )}
-      {sheet && current.request.kind === 'expense' && (
-        <ExpenseForm key={current.key} {...sheet} {...current.request} />
-      )}
-    </Context>
-  );
+      );
+    case 'invite':
+      return <InviteSheet {...props} />;
+    case 'who':
+      return <WhoSheet {...props} />;
+    case 'settle':
+      return <SettleSheet {...props} />;
+  }
 }
 
 /** A plan or an expense that is not there yet is added in the one sheet for that. */

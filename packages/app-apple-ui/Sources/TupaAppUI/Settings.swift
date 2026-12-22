@@ -142,14 +142,14 @@
     let t: Messages
     @Environment(RecordStore.self) private var store
     var body: some View {
-      SettingRow(
-        Text(t("sync.\(store.state.rawValue)")),
-        detail: store.pending > 0 ? Text(t("sync.pending", ["count": store.pending])) : nil,
-        // The house is lit while everything has arrived there.
-        icon: .server, lit: store.state == .synced && store.pending == 0
-      ) {
-        Button(t("sync.now")) { Task { await store.sync() } }
-          .buttonStyle(SoftButton()).disabled(store.state == .syncing)
+      ServerSection(lit: store.state == .synced && store.pending == 0) {
+        SettingRow(
+          Text(t("sync.\(store.state.rawValue)")),
+          detail: store.pending > 0 ? Text(t("sync.pending", ["count": store.pending])) : nil
+        ) {
+          Button(t("sync.now")) { Task { await store.sync() } }
+            .buttonStyle(SoftButton()).disabled(store.state == .syncing)
+        }
       }
       .contentTransition(.opacity)
       .animation(TupaTokens.Motion.morph, value: store.state)

@@ -128,7 +128,7 @@ extension TripPlan {
           values: ["hours": .number((Double(abs(ahead)) / 360).rounded() / 10)])
       } else if let stay = stops.first(where: { $0.kind == .stay }) {
         last = BriefLine(
-          text: "stay", values: ["title": .text(stay.place ?? stay.title)], stop: stay)
+          text: "stay", values: ["title": .text(stay.title)], stop: stay)
       } else {
         last = nil
       }

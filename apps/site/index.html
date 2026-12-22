@@ -23,6 +23,14 @@
     <meta name="theme-color" content="#0a1412" />
     <link rel="icon" href="./tupa.svg" />
     <link rel="preload" href="/src/fonts/latin.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- Someone who comes from another page keeps seeing that one until this one is read. -->
+    <link rel="expect" href="#root" blocking="render" />
+    <style>
+      @view-transition {
+        navigation: auto;
+      }
+    </style>
+    <script src="./arrive.js"></script>
     <style>
       /* The lit door of the logo, until the first picture is there. It needs no other file. */
       html {

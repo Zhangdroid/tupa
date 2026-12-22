@@ -1,10 +1,11 @@
-import { Card, Dock, Stage } from '@tupa/controls';
+import { Card, Stage } from '@tupa/controls';
 import { type ReactNode, useEffect } from 'react';
-import { homeHref, logoHref, type PageName, pageHref } from '../address';
-import { COPY, type Lang, LangContext } from '../content';
+import type { PageName } from '../address';
+import { type Lang, LangContext } from '../content';
 import { spoken, useSpoken } from '../language';
 import { Footer } from '../sections/Footer';
 import { Lines, Words } from '../sections/Lines';
+import { Nav } from '../sections/Nav';
 import { Import, IMPORT } from './import';
 import type { Text } from './kit';
 import { Lost, LOST } from './lost';
@@ -13,7 +14,6 @@ import { SUPPORT } from './support';
 import { TERMS } from './terms';
 
 const TEXTS = { support: SUPPORT, privacy: PRIVACY, terms: TERMS };
-const PAGES = ['docs', 'support', 'privacy', 'terms'] as const;
 const isText = (page: PageName): page is keyof typeof TEXTS => page in TEXTS;
 
 const WORDS = { en: 'On this page', zh: '本页内容' };
@@ -75,8 +75,6 @@ export const Page = ({
   first?: () => Lang;
 }) => {
   const lang = useSpoken(first);
-  const { nav, hero, footer } = COPY[lang];
-  const labels = { ...footer, docs: nav.docs };
   const tab =
     docs?.tab(lang) ??
     (isText(page) ? TEXTS[page][lang] : (page === 'i' ? IMPORT : LOST)[lang]).tab;
@@ -92,23 +90,7 @@ export const Page = ({
   }, []);
   return (
     <LangContext value={lang}>
-      <Stage
-        dock={
-          <>
-            <Dock
-              pages={PAGES.map((value) => ({ value, label: labels[value] }))}
-              value={PAGES.find((name) => name === page)}
-              brand={<span className="berth" />}
-              onValueChange={(next) => location.assign(pageHref(next))}
-              labels={{ navigation: nav.label, add: '', close: hero.close, undo: '' }}
-            />
-            <a className="logo" href={homeHref()} aria-label="Tupa">
-              <img src={logoHref()} alt="" width="40" height="40" />
-              <span>Tupa</span>
-            </a>
-          </>
-        }
-      >
+      <Stage dock={<Nav value={page === 'docs' ? 'docs' : undefined} />}>
         {docs ? (
           docs.body(lang)
         ) : isText(page) ? (

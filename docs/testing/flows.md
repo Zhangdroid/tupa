@@ -31,6 +31,8 @@ The demo has no server, so what depends on one, such as uploads, needs `tags: [s
 
 `addMedia` puts files at hand, with paths beside the flow. A phone puts them into its photo library. In a browser the next choice of files takes them.
 
+With the further tag `signed-out` nobody has signed in yet, and `${EMAIL}` and `${PASSWORD}` belong to the account. With `no-owner` the server has no account, and `${SETUP_LINK}` is what its installation prints. `${CONNECT_LINK}` is where an assistant asks for access; [assistant.mjs](../../scripts/verify/assistant.mjs) plays the assistant and says on its page what it may use.
+
 A flow with two people starts as Dana. `clearState` then hands over to someone with a phone of their own and no account, and `openLink: ${maestro.copiedText}` opens what Dana copied, as in [invite.yaml](../../apps/trip/flows/invite.yaml).
 
 ## What the player notices by itself
@@ -53,7 +55,7 @@ After a failure the player names a picture of the screen at that moment.
 
 ## Commands
 
-The browser knows `launchApp`, `tapOn`, `longPressOn`, `inputText`, `eraseText`, `pressKey`, `setAirplaneMode`, `clearState`, `openLink`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. `launchApp` with `clearState` later in a flow is another phone of the same person, `clearState` alone is the phone of someone else. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
+The browser knows `launchApp`, `tapOn`, `longPressOn`, `inputText`, `eraseText`, `pressKey`, `back`, `setAirplaneMode`, `clearState`, `openLink`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. `launchApp` with `clearState` later in a flow is another phone of the same person, `clearState` alone is the phone of someone else. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
 
 ## Play it on the iPhone simulator
 

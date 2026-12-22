@@ -1382,6 +1382,52 @@
         }
       }
     },
+    "Everything from your Tupa apps is on this server.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles aus deinen Tupa-Apps liegt auf diesem Server."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo lo de tus apps de Tupa está en este servidor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout ce que contiennent vos apps Tupa est sur ce serveur."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tupa のアプリの内容は、すべてこのサーバーにあります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tupa 앱에 담은 내용은 모두 이 서버에 있어요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在 Tupa 应用里的内容，都存在这台服务器上。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在 Tupa App 裡的內容，都存在這台伺服器上。"
+          }
+        }
+      }
+    },
     "For every Tupa app, on all your devices.": {
       "localizations": {
         "de": {
@@ -4460,6 +4506,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu cuenta no tiene contraseña. Quita personas en un navegador, en los ajustes de tu Tupa."
+          }
+        }
+      }
+    },
+    "Your data is kept here": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier liegen deine Daten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus datos están aquí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos données sont ici"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データの保存先"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 데이터가 있는 곳"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的数据存在这里"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的資料存在這裡"
           }
         }
       }

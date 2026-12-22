@@ -5,9 +5,6 @@ html[data-page] :is(.t-dock, .logo) {
 html:lang(zh)[data-page]:not([data-ready]) #root {
   visibility: hidden;
 }
-.logo {
-  text-decoration: none;
-}
 .text,
 .import {
   padding-top: clamp(124px, 13vw, 184px);

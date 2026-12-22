@@ -151,11 +151,20 @@ html:not([data-night]) :is(.t-dock, .logo) {
 html {
   /* What the bars of a phone's browser cover until they slide away. */
   --bars: calc(100lvh - 100svh);
-  --nav: 372px;
+  --nav: 344px;
   --berth: 50px;
   transition: --join 0.85s var(--quick);
 }
 html[data-inside] {
+  --join: 1;
+}
+/* Coming from another page, the logo starts where it was there. */
+html[data-logo='corner'],
+html[data-logo='inside'] {
+  --join: 0;
+  transition: none;
+}
+html[data-logo='inside'] {
   --join: 1;
 }
 .t-dock {
@@ -170,7 +179,7 @@ html[data-inside] {
 .t-dock-nav {
   width: var(--nav);
 }
-.t-dock-nav button {
+.t-dock-nav a {
   font-size: 15px;
 }
 .berth {
@@ -192,6 +201,7 @@ html[data-inside] {
   padding: 0;
   background: none;
   color: var(--t-ink);
+  text-decoration: none;
   font-size: 21px;
   font-weight: 680;
   letter-spacing: -0.01em;
@@ -227,24 +237,11 @@ html[data-inside] {
   touch-action: pan-y;
 }
 /* The words leave with the scroll while the picture stays. */
-.top,
 .words,
 .caption {
   position: absolute;
   left: var(--side);
   transform: translateY(var(--gone, 0));
-}
-.top {
-  top: 18px;
-  right: var(--side);
-  height: 50px;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  pointer-events: none;
-}
-.top .t-button {
-  pointer-events: auto;
 }
 .words {
   top: max(50svh, 280px);
@@ -786,7 +783,7 @@ html[data-inside] {
 }
 @media (max-width: 860px) {
   html {
-    --nav: min(352px, 100vw - 84px);
+    --nav: min(312px, 100vw - 84px);
     --berth: 50px;
   }
   .t-dock {
@@ -915,7 +912,7 @@ html[data-inside] {
     max-width: 400px;
     margin-inline: auto;
   }
-  .t-dock-nav button {
+  .t-dock-nav a {
     font-size: 14.5px;
   }
   /* Four names side by side need the logos above them. */
@@ -963,25 +960,36 @@ html[data-inside] {
 }
 
 /* ---------- from one page to another ---------- */
-@view-transition {
-  navigation: auto;
-}
+/* The rest of it is in the shared styles. The logo is on every page too, so it stays. */
 .logo {
   view-transition-name: logo;
 }
-.t-dock {
-  view-transition-name: dock;
-}
-::view-transition-old(root) {
-  animation-duration: 0.14s;
-}
-::view-transition-new(root) {
-  animation-duration: 0.3s;
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation-duration: 0.12s;
+/* The page before stays whole until this one is drawn. See public/arrive.js. */
+html[data-awaits] {
+  &::view-transition-old(*),
+  &::view-transition-new(*) {
+    animation-play-state: paused;
   }
+  /* The canvas of the new page has no size yet, and the old one would take that over. */
+  &::view-transition-group(t-glass) {
+    width: 100%;
+    height: 100%;
+    transform: none;
+  }
+  &::view-transition-old(t-glass) {
+    display: block;
+  }
+  &::view-transition-new(t-glass) {
+    opacity: 0;
+  }
+}
+/* The home page draws its navigation late. The one before leaves once that is there. */
+::view-transition-old(t-glass):only-child {
+  display: block;
+}
+::view-transition-old(t-dock):only-child,
+::view-transition-old(t-glass):only-child,
+::view-transition-old(logo):only-child {
+  animation-duration: 0.15s;
+  animation-delay: 0.25s;
 }

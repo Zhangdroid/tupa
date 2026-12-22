@@ -19,6 +19,7 @@ export const SOURCES = [2, 3, 7];
 export type Copy = {
   nav: {
     label: string;
+    product: string;
     home: string;
     agents: string;
     apps: string;
@@ -106,6 +107,7 @@ export type Copy = {
 const en: Copy = {
   nav: {
     label: 'Main',
+    product: 'Product',
     home: 'Data',
     agents: 'AI',
     apps: 'Apps',
@@ -271,6 +273,7 @@ const en: Copy = {
 const zh: Copy = {
   nav: {
     label: '主导航',
+    product: '产品',
     home: '数据',
     agents: '选 AI',
     apps: '应用',

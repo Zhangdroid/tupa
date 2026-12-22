@@ -109,7 +109,9 @@
     "gone": "“{title}” ya no se comparte contigo",
     "noDates": "Sin fechas",
     "nothingYet": "Nada por aquí todavía",
-    "stayingOn": "Alojamiento: {title}"
+    "stayingOn": "Alojamiento: {title}",
+    "usual": "Lo habitual",
+    "usualNote": "A más de dos semanas, los días muestran el tiempo de los últimos cinco años, no una previsión."
   },
   "ideas": {
     "empty": "Guarda aquí los quizás",
@@ -336,7 +338,7 @@
     "copyShort": "Copiar"
   },
   "example": {
-    "activity": "Fushimi Inari al amanecer",
+    "activity": "Alba en Fushimi Inari",
     "meal": "Cena en Nishiki",
     "stay": "Ryokan en Gion",
     "flight": "Vuelo a Osaka",
@@ -395,9 +397,10 @@
   },
   "say": {
     "label": "¿Qué quieres añadir?",
-    "examples": "Cena con Mia mañana a las 7|Museo a las 10|Taxi al hotel, 25 €|UA 837 a Tokio el 12 de junio|Hotel en Kioto tres noches",
+    "examples": "Cena mañana a las 7|Museo a las 10|Taxi al hotel, 25 €|UA 837 el 12 de junio|Hotel, tres noches",
     "listen": "Hablar",
     "stop": "Dejar de escuchar",
+    "asking": "Permite el micrófono y el reconocimiento de voz para hablar aquí.",
     "listening": "Escuchando. El audio no sale de este dispositivo.",
     "unheard": "No se oyó nada. Inténtalo de nuevo o escríbelo.",
     "refused": "Para hablar aquí, permite el micrófono y el reconocimiento de voz en Ajustes.",
