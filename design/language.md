@@ -54,6 +54,8 @@ A page should not look bare, and its decoration must come from the house. There 
 - **Owner.** Near the pointer the grains part gently, and circling with the pointer must stay smooth.
 - **Owner.** Tupa itself (website, setup, sign-in, home) uses the `forest` palette, the green stone of its icon. An app may have its own night color, as Trip has blue in `dusk`. The light is warm in every palette.
 - One picture on a screen. It stands on the ground, with its light falling forward.
+- No grain lies below the ground, so the picture never covers the words under it. Pass the line to `Scene` as `ground`. The picture and the line move together when the page grows.
+- **Owner.** The light on the ground leans towards a mouse that comes near, and returns when it leaves. `Ground` does this by itself. It stays still with reduced motion and on touch screens.
 - **Owner.** Words in a picture must be easy to read. If grain gets in the way, use solid objects.
 - Objects are real things with weight: a door means permission, a window is an app, a letter is something you hand over. A sign or icon on an object is carved into it, not floating above it.
 

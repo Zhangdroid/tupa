@@ -1,6 +1,6 @@
 .ta-page {
   position: relative;
-  overflow-x: clip;
+  overflow: clip;
   min-height: 100vh;
   min-height: 100svh;
   display: flex;
@@ -240,7 +240,7 @@
   box-shadow: 0 3px 12px var(--t-line);
 }
 .ta-footer {
-  padding-top: 40px;
+  padding-top: 58px;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 6px 24px;
@@ -330,10 +330,12 @@
   }
   .ta-page[data-artwork] .ta-artwork {
     align-self: end;
-    margin-bottom: calc(min(54svh, 460px) * -0.22);
+    /* The empty part of the picture below its base. */
+    --ta-sink: calc(min(54svh, 460px) * -0.285);
+    margin-bottom: var(--ta-sink);
     /* Beside a long form, the picture stays in view. */
     position: sticky;
-    bottom: -80px;
+    bottom: var(--ta-sink);
   }
 }
 /* Every page shares it, so it stays when the page changes. */

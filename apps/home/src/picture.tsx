@@ -19,6 +19,7 @@ export const Picture = ({ scene }: { scene: SceneName }) => {
       stage={stage}
       spill
       quiet=".ta-form, .th-hero h1"
+      ground=".ta-artwork .t-ground, .th-hero .t-ground, .ta-ground"
     />
   );
 };

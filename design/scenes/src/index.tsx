@@ -30,6 +30,7 @@ export function Scene({
   stage,
   spill = false,
   quiet,
+  ground,
 }: {
   scene: SceneName;
   palette: PalettePair;
@@ -39,11 +40,13 @@ export function Scene({
   spill?: boolean;
   /** A selector for the text that spilled grains keep away from. */
   quiet?: string;
+  /** A selector for the ground that the picture stands on. No grain falls below it. */
+  ground?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const own = useRef<SceneStage>(null);
   const ref = stage ?? own;
-  const [first] = useState({ scene, palette, quiet });
+  const [first] = useState({ scene, palette, quiet, ground });
 
   useEffect(() => {
     // A lost WebGL context cannot be used again, so every mount gets a new canvas.
@@ -61,6 +64,7 @@ export function Scene({
         systemIsDark,
         spill ? box.current! : undefined,
         first.quiet,
+        first.ground,
       );
       ref.current = current;
     } catch {
