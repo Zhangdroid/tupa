@@ -1,0 +1,428 @@
+import { tokens } from '../../../tokens/generated/tokens';
+import { type Canvases, type Frame, Glass } from './glass';
+import {
+  type GlassItem,
+  grow,
+  isDark,
+  type Material,
+  materials,
+  setDark,
+  type Shape,
+} from './materials';
+import { calm, clamp, onSpringStart, Spring, stepSprings } from './motion';
+
+/*
+ * The stage owns the frame loop. Controls register functions that describe their glass for the
+ * current frame. The loop runs only while a spring, an animation or the pointer needs it. There is
+ * one stage per document. Nothing here touches the DOM until it starts, so the server can load it.
+ */
+
+export type BackdropName = keyof typeof tokens.backdrop;
+export type Scheme = 'light' | 'dark' | 'system';
+/** Glass inside a modal sheet is drawn separately, on top of the page. */
+export type Layer = 'page' | 'sheet';
+export type GlassKind = 'panel' | 'bar' | 'button' | 'primary' | 'ghost' | 'field' | 'track';
+type Draw = () => GlassItem | null;
+type Remove = () => void;
+
+export interface MenuGlass {
+  root: HTMLElement;
+  isLive(): boolean;
+  highlight(): GlassItem[];
+  glass(): GlassItem[];
+}
+export interface SheetGlass {
+  element: HTMLDialogElement;
+  scrim(): number;
+  glass(): GlassItem;
+}
+export interface DockGlass {
+  root: HTMLElement;
+  glass(): GlassItem;
+}
+
+const elements = new Map<HTMLElement, { kind: GlassKind; layer: Layer | 'dock' }>();
+const frameCallbacks = new Set<(dt: number) => void>();
+interface Drawing {
+  element: HTMLElement;
+  layer: Layer | 'dock';
+  callback: Draw;
+}
+const drawings = new Set<Drawing>();
+const lenses = new Set<Drawing>();
+const menus = new Set<MenuGlass>();
+const sheets = new Set<SheetGlass>();
+let dock: DockGlass | undefined;
+let main: HTMLElement | undefined;
+
+const pointer = { x: 0, y: 100 };
+let request = 0;
+let inFrame = false;
+let awakeUntil = 0;
+let last = 0;
+let time = 8;
+let drift = 0;
+let lastUse = 0;
+let lastScroll = -1;
+let slow = 0;
+let fast = 0;
+let backdrop: BackdropName = 'mist';
+let photo: HTMLCanvasElement | ImageBitmap | null = null;
+
+export const wake = (ms = 120) => {
+  if (!main) return;
+  awakeUntil = Math.max(awakeUntil, performance.now() + ms);
+  // A wake inside a frame must not queue a second frame: the loop would double every time.
+  if (!request && !inFrame) {
+    last = performance.now();
+    request = requestAnimationFrame(frame);
+  }
+};
+onSpringStart(() => wake());
+
+const used = () => {
+  lastUse = performance.now();
+  wake(650);
+};
+
+const register = <T>(set: Set<T>, value: T): Remove => {
+  set.add(value);
+  wake();
+  return () => {
+    set.delete(value);
+    wake();
+  };
+};
+
+export const now = () => time;
+export const onFrame = (callback: (dt: number) => void) => register(frameCallbacks, callback);
+/** Registers glass drawn under the text of an element. */
+export const draw = (element: HTMLElement, callback: Draw) =>
+  register(drawings, { element, layer: layerOf(element), callback });
+/** Registers glass drawn over the text of an element, which it refracts. */
+export const drawLens = (element: HTMLElement, callback: Draw) =>
+  register(lenses, { element, layer: layerOf(element), callback });
+export const addMenu = (menu: MenuGlass) => register(menus, menu);
+export const addSheet = (sheet: SheetGlass) => register(sheets, sheet);
+export const setDock = (value: DockGlass): Remove => {
+  dock = value;
+  wake();
+  return () => {
+    if (dock === value) dock = undefined;
+    wake();
+  };
+};
+/** Which layer an element belongs to. */
+const layerOf = (element: Element): Layer | 'dock' => {
+  if (element.closest('dialog')) return 'sheet';
+  return element.closest('.t-dock') ? 'dock' : 'page';
+};
+/** Draws glass behind an element for as long as it is registered. */
+export const addGlass = (element: HTMLElement, kind: GlassKind): Remove => {
+  const entry = { kind, layer: layerOf(element) };
+  elements.set(element, entry);
+  wake();
+  return () => {
+    if (elements.get(element) === entry) elements.delete(element);
+    wake();
+  };
+};
+
+let radii = new WeakMap<Element, number>();
+const radiusOf = (element: Element) => {
+  let radius = radii.get(element);
+  if (radius == null) {
+    radius = parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
+    radii.set(element, radius);
+  }
+  return radius;
+};
+/** An element as a glass shape. */
+export const shapeOf = (element: Element): Shape => {
+  const r = element.getBoundingClientRect();
+  return [r.left, r.top, r.width, r.height, radiusOf(element)];
+};
+export const isVisible = (shape: Shape) =>
+  shape[1] + shape[3] > -Glass.OV && shape[1] < innerHeight + Glass.OV;
+
+const presses = new WeakMap<Element, { press: Spring; glow: Spring }>();
+/** Press state of a button: `press` grows the shape, `glow` follows the pointer. */
+export const pressOf = (element: Element) => {
+  let state = presses.get(element);
+  if (!state) {
+    state = { press: new Spring(0, 'lift'), glow: new Spring(0, 'morph') };
+    presses.set(element, state);
+  }
+  return state;
+};
+
+const buttonGlass = (element: HTMLElement, material: Material): GlassItem | null => {
+  const shape = shapeOf(element);
+  if (!isVisible(shape)) return null;
+  const state = presses.get(element);
+  return {
+    ...material,
+    s: [grow(shape, state ? state.press.x * 3.5 : 0)],
+    glow: state ? clamp(state.glow.x) * 0.3 : 0,
+    op: element.matches(':disabled') ? 0.55 : 1,
+  };
+};
+
+const elementGlass = (element: HTMLElement, kind: GlassKind): GlassItem | null => {
+  if (kind === 'ghost') {
+    const state = presses.get(element);
+    if (!state || state.glow.x < 0.02) return null;
+    const item = buttonGlass(element, materials.button());
+    return item && { ...item, op: clamp(state.glow.x) };
+  }
+  if (kind === 'button' || kind === 'primary') return buttonGlass(element, materials[kind]());
+  const shape = shapeOf(element);
+  return isVisible(shape) ? { ...materials[kind](), s: [shape] } : null;
+};
+
+const isItem = (item: GlassItem | null): item is GlassItem => item !== null;
+/** Text that scrolls inside a sheet is cut off by the browser, so its glass must be too. */
+const cutOff = (element: HTMLElement, item: GlassItem | null): GlassItem | null => {
+  const body = item && element.closest('.t-sheet-body');
+  return body ? { ...item, clip: shapeOf(body) } : item;
+};
+const collect = (from: Set<Drawing>, layer: Drawing['layer']) =>
+  [...from]
+    .filter((entry) => entry.layer === layer)
+    .map(({ element, callback }) => cutOff(element, callback()))
+    .filter(isItem);
+const collectElements = (layer: Layer, wanted: (kind: GlassKind) => boolean) =>
+  [...elements]
+    .filter(([, entry]) => entry.layer === layer && wanted(entry.kind))
+    .map(([element, { kind }]) => cutOff(element, elementGlass(element, kind)))
+    .filter(isItem);
+
+const describe = (root: HTMLElement, rippling: boolean): Frame => {
+  const angle = -2.16 + (pointer.x / innerWidth - 0.5) * 0.9;
+  const menu = [...menus].find((item) => item.isLive());
+  const menuGlass = [...menus].map((item) => item.glass()).find((items) => items.length) ?? [];
+  const sheet = [...sheets].find((item) => item.element.open);
+  const hasSize = (item: GlassItem) => item.s[0]![2] > 0;
+  return {
+    t: time,
+    dark: isDark(),
+    scroll: scrollY,
+    px: pointer.x,
+    py: pointer.y,
+    lx: Math.cos(angle),
+    ly: Math.sin(angle),
+    backDirty: drift > 0 || rippling || scrollY !== lastScroll,
+    main: root,
+    dockRoot: dock?.root,
+    panels: [
+      ...collectElements('page', (kind) => kind === 'panel'),
+      ...collectElements('page', (kind) => kind === 'bar'),
+    ],
+    controls: [
+      ...collectElements('page', (kind) => kind !== 'panel' && kind !== 'bar'),
+      ...collect(drawings, 'page'),
+    ],
+    lenses: collect(lenses, 'page').filter((item) => isVisible(item.s[0]!)),
+    menus: menuGlass,
+    menuHl: menu ? menu.highlight() : [],
+    menuRoot: menu?.root,
+    dock: dock ? [dock.glass()] : [],
+    dockLens: collect(lenses, 'dock'),
+    scrim: sheet ? sheet.scrim() : 0,
+    sheet: sheet ? [sheet.glass()] : [],
+    sheetCtl: sheet
+      ? [...collectElements('sheet', () => true), ...collect(drawings, 'sheet')].filter(hasSize)
+      : [],
+    sheetLens: sheet ? collect(lenses, 'sheet').filter(hasSize) : [],
+  };
+};
+
+/** Lowers the canvas resolution when most animated frames miss their slot. */
+const watchSpeed = (elapsed: number) => {
+  if (elapsed > 30 && elapsed < 400) slow++;
+  else fast++;
+  if (slow + fast > 50) {
+    if (slow > fast) Glass.lower();
+    slow = fast = 0;
+  }
+};
+
+function frame(timestamp: number) {
+  request = 0;
+  if (document.hidden || !main) return;
+  inFrame = true;
+  const elapsed = timestamp - last;
+  const dt = clamp(elapsed / 1000, 0.001, 0.1);
+  last = timestamp;
+  const moving = stepSprings(dt);
+  const drifting = !calm() && timestamp - lastUse < 4500 && scrollY < innerHeight * 3;
+  drift = calm() ? 0 : drift + ((drifting ? 1 : 0) - drift) * Math.min(1, dt * 1.4);
+  if (drift < 0.02) drift = 0;
+  time += dt * drift * 0.55;
+  const rippling = Glass.tick(dt);
+  setDark(prefersDark());
+  for (const callback of frameCallbacks) callback(dt);
+  const animating = document.getAnimations().some((animation) => animation.playState === 'running');
+  if (Glass.ok) {
+    Glass.render(describe(main, rippling));
+    lastScroll = scrollY;
+  } else {
+    // Without WebGL these two still position their elements.
+    dock?.glass();
+    for (const menu of menus) menu.glass();
+  }
+  if (moving || rippling) watchSpeed(elapsed);
+  inFrame = false;
+  if (moving || rippling || animating || drift > 0 || performance.now() < awakeUntil) {
+    request = requestAnimationFrame(frame);
+  }
+}
+
+/* Color scheme */
+const schemeListeners = new Set<() => void>();
+export const prefersDark = () => {
+  const root = document.documentElement;
+  const chosen = root.style.colorScheme || root.dataset.theme;
+  return chosen ? chosen === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
+};
+const applyScheme = () => {
+  setDark(prefersDark());
+  if (Glass.ok) {
+    paintBackdrop();
+    Glass.size();
+  }
+  for (const listener of schemeListeners) listener();
+  wake(300);
+};
+/** Uses light or dark mode for the whole page, or follows the system. */
+export const setScheme = (value: Scheme) => {
+  document.documentElement.style.colorScheme = value === 'system' ? '' : value;
+  applyScheme();
+};
+export const onSchemeChange = (listener: () => void): Remove => {
+  schemeListeners.add(listener);
+  const query = matchMedia('(prefers-color-scheme:dark)');
+  query.addEventListener('change', listener);
+  return () => {
+    schemeListeners.delete(listener);
+    query.removeEventListener('change', listener);
+  };
+};
+
+/* Backdrop */
+const paintBackdrop = () => {
+  document.documentElement.toggleAttribute('data-photo', Boolean(photo));
+  if (!Glass.ok) return;
+  if (photo) Glass.photo(photo);
+  else Glass.palette(tokens.backdrop[backdrop][prefersDark() ? 'dark' : 'light']);
+};
+/** Shows a backdrop from tokens.json, or a photo in its place. */
+export const setBackdrop = (name: BackdropName, image: typeof photo = null) => {
+  backdrop = name;
+  photo = image;
+  paintBackdrop();
+  wake();
+};
+
+const listen = (root: HTMLElement, signal: AbortSignal) => {
+  addEventListener(
+    'pointerdown',
+    (event) => {
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      used();
+      const target = event.target instanceof Element ? event.target : root;
+      const button = target.closest('.t-button,.t-chip');
+      if (button && !button.matches(':disabled')) {
+        const { press, glow } = pressOf(button);
+        press.to(1);
+        glow.to(1, 'lead');
+        const release = () => {
+          press.to(0);
+          glow.to(0, 'morph');
+          removeEventListener('pointerup', release);
+          removeEventListener('pointercancel', release);
+        };
+        addEventListener('pointerup', release);
+        addEventListener('pointercancel', release);
+      }
+      const onBackdrop = !target.closest(
+        'button,a,input,textarea,label,.t-card,.t-segmented,.t-dock,dialog',
+      );
+      if (onBackdrop && !calm()) {
+        Glass.ripple(event.clientX, event.clientY + scrollY);
+        wake(1700);
+      }
+    },
+    { capture: true, signal },
+  );
+  addEventListener(
+    'pointermove',
+    (event) => {
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      if (event.pointerType === 'mouse') wake(80);
+    },
+    { passive: true, signal },
+  );
+  for (const type of ['click', 'keydown', 'keyup', 'input', 'focusin', 'focusout']) {
+    addEventListener(type, used, { capture: true, signal });
+  }
+  addEventListener(
+    'scroll',
+    () => {
+      lastUse = performance.now();
+      wake(160);
+    },
+    // Captured, because a scrolling element inside the page does not bubble its event.
+    { passive: true, capture: true, signal },
+  );
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      last = performance.now();
+      wake();
+    },
+    { signal },
+  );
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change', applyScheme, { signal });
+  // Font files load as their characters appear, so redraw after each one.
+  document.fonts.addEventListener('loadingdone', () => wake(400), { signal });
+};
+
+/** Starts the renderer. `root` holds the page content that glass can refract. */
+export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
+  main = root;
+  const html = document.documentElement;
+  const controller = new AbortController();
+  pointer.x = innerWidth * 0.3;
+  lastUse = performance.now();
+  lastScroll = -1;
+  listen(root, controller.signal);
+  if (Glass.init(canvases)) html.classList.add('t-gl');
+  applyScheme();
+  const theme = new MutationObserver(applyScheme);
+  theme.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
+  // Data can arrive without any input, and new text has to be painted into the glass.
+  const content = new MutationObserver(() => wake(300));
+  content.observe(document.body, { childList: true, characterData: true, subtree: true });
+  const resize = new ResizeObserver(() => {
+    radii = new WeakMap();
+    if (Glass.ok) Glass.size();
+    wake(300);
+  });
+  resize.observe(html);
+  wake(900);
+  return () => {
+    controller.abort();
+    theme.disconnect();
+    content.disconnect();
+    resize.disconnect();
+    cancelAnimationFrame(request);
+    request = 0;
+    awakeUntil = 0;
+    Glass.destroy();
+    html.classList.remove('t-gl');
+    main = undefined;
+  };
+};
