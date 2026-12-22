@@ -64,9 +64,9 @@ export const archFaces = (): Face[] => {
         const x = lerp(-r, r, rnd()),
           y = lerp(GROUND, S + r, rnd());
         if (!inArch(x, y, r, S)) return null;
-        if (inArch(x, y, inner, innerS)) return [x, y, BACK, 1, 1, 0.7, 1];
+        if (inArch(x, y, inner, innerS)) return [x, y, BACK, 1, 1, 0.7, 1.5];
         const rim = inArch(x, y, inner + 0.03, innerS);
-        return [x, y, BACK, 0.05, glow(x, y, BACK) * (rim ? 0.95 : 1.14), 0.7, 1];
+        return [x, y, BACK, 0.05, glow(x, y, BACK) * (rim ? 0.95 : 1.14), 0.7, 1.5];
       },
     ],
     [

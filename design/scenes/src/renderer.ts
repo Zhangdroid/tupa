@@ -104,7 +104,7 @@ void main() {
   vec4 look = t>.2+.6*rand.z ? lb : la;
   p += n*(.0015+.006*(1.-look.w));
   // In a larger canvas the edge crumbles, and its grains drift out over the page.
-  float reach = length(vec3(p.x,p.y*.6,max(0.,p.z)*.8)), rim = spill*smoothstep(.8,1.45,reach);
+  float reach = length(vec3(p.x,p.y*.6,max(0.,p.z)*.8)), rim = spill*smoothstep(.95,1.5,reach);
   float dust = spill*step(.95,rand.z)*step(.78,reach), far = rand.x*rand.x*mix(.2+.8*rand.y,rand.x,dust);
   // A beam of light stays straight.
   float beam = step(.3,look.y)*step(look.w,.01), gone = max(dust, step(rand.y, rim*.92))*(1.-beam);

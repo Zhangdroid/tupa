@@ -167,8 +167,8 @@ export const towerFaces = (): Face[] => {
           [x, z] = turn(u * k, k, side),
           lit = 0.5 * step(0.5, 0.36, k);
         return up
-          ? [x, y + 0.034, z, 0.62 + 0.1 * SIDE[side]!, n === 2 ? lit : 0, 0.75, 1]
-          : [x, y + v * 0.034, z, SIDE[side]! * 0.8 + (v > 0.85 ? 0.2 : 0), 0, 0.7, 1];
+          ? [x, y + 0.034, z, 0.62 + 0.1 * SIDE[side]!, n === 2 ? lit : 0, 0.75, 1.4]
+          : [x, y + v * 0.034, z, SIDE[side]! * 0.8 + (v > 0.85 ? 0.2 : 0), 0, 0.7, 1.4];
       },
     ]);
   }

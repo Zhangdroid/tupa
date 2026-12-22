@@ -21,7 +21,7 @@ export const rnd = () => {
 };
 export const between = (a: number, b: number) => lerp(a, b, rnd());
 
-/** One grain: position, tone (0 dark to 1 pale), warmth (0 to 1 glow), size, and how large the soft base under it is, up to 1. */
+/** One grain: position, tone (0 dark to 1 pale), warmth (0 to 1 glow), size, and how large the soft base under it is, usually 1. */
 export type Grain = readonly [
   x: number,
   y: number,

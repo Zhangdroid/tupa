@@ -13,7 +13,8 @@ let shaderSource = """
     int columns, rows;
   };
   struct Pass { int stride; float base; };
-  struct Grain { float4 position [[position]]; float size [[point_size]]; float4 color; };
+  /// The fragment stage cannot read `point_size`, so `width` carries the same number to it.
+  struct Grain { float4 position [[position]]; float size [[point_size]]; float width; float4 color; };
 
   static float3 flow(float3 q, float t) {
     return float3(sin(q.y*2.7+q.z*1.9+t*.35), sin(q.z*2.3+q.x*3.1-t*.28), sin(q.x*2.9+q.y*2.1+t*.31));
@@ -56,7 +57,7 @@ let shaderSource = """
     float4 look = t>.2+.6*rand.z ? lb : la;
     p += n*(.0015+.006*(1.-look.w));
     // The edge crumbles, and its grains drift out over the page.
-    float reach = length(float3(p.x,p.y*.6,max(0.,p.z)*.8)), rim = smoothstep(.8,1.45,reach);
+    float reach = length(float3(p.x,p.y*.6,max(0.,p.z)*.8)), rim = smoothstep(.95,1.5,reach);
     float dust = step(.95,rand.z)*step(.78,reach), away = rand.x*rand.x*mix(.2+.8*rand.y,rand.x,dust);
     // A beam of light stays straight.
     float beam = step(.3,look.y)*step(look.w,.01), gone = max(dust, step(rand.y, rim*.92))*(1.-beam);
@@ -99,13 +100,13 @@ let shaderSource = """
         *mix(1.,.4+.35*rand.y*rand.y,gone*min(1.,away*4.))*mix(1.,.5,rim)*(1.-.2*pushed)*(1.-hush);
     size *= u.wide*u.scale*4.4/max(.3,-e.z)*sqrt(float(pass.stride)/(base?3.:1.));
     if (-e.z<.08||size<.05) at = float4(2.,2.,2.,1.);
-    return { at, max(1.,size), float4(c*(1.+noise), min(1.,size*size)) };
+    return { at, max(1.,size), max(1.,size), float4(c*(1.+noise), min(1.,size*size)) };
   }
 
   fragment float4 grain_fragment(Grain in [[stage_in]], float2 at [[point_coord]],
       constant Pass &pass [[buffer(1)]]) {
     // Smooth edges, and a grain smaller than a pixel fades instead of staying a hard dot.
-    float a = in.color.a*clamp((.5-length(at-.5))*in.size+.5,0.,1.);
+    float a = in.color.a*clamp((.5-length(at-.5))*in.width+.5,0.,1.);
     if (a<mix(.04,.5,pass.base)) discard_fragment();
     // The base has no soft edge, or the page would shine through between two grains.
     a = max(a,pass.base);

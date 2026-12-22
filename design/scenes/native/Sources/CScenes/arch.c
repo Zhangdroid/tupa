@@ -46,9 +46,9 @@ static bool end_wall(Grain *g, int at) {
   double x = between(-r, r);
   double y = between(GROUND, S + r);
   if (!in_arch(x, y, r, S)) return false;
-  if (in_arch(x, y, INNER, INNER_S)) return put(g, x, y, BACK, 1, 1, 0.7, 1);
+  if (in_arch(x, y, INNER, INNER_S)) return put(g, x, y, BACK, 1, 1, 0.7, 1.5);
   bool rim = in_arch(x, y, INNER + 0.03, INNER_S);
-  return put(g, x, y, BACK, 0.05, glow(x, y, BACK) * (rim ? 0.95 : 1.14), 0.7, 1);
+  return put(g, x, y, BACK, 0.05, glow(x, y, BACK) * (rim ? 0.95 : 1.14), 0.7, 1.5);
 }
 
 static bool path(Grain *g, int at) {

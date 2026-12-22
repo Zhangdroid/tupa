@@ -94,6 +94,13 @@
       _index = index
       _turning = turning
     }
+    /// The scenes beside it load as well. Without them the picture stands still when the page turns.
+    private func show() {
+      host.show(scene)
+      for next in [index + 1, index - 1] where scenes.indices.contains(next) {
+        host.stage.prepare(scenes[next])
+      }
+    }
     private var scene: SceneName { scenes.indices.contains(index) ? scenes[index] : .arch }
 
     public var body: some View {
@@ -102,9 +109,9 @@
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
           host.place($0, of: id)
         }
-        .onAppear { host.show(scene) }
+        .onAppear { show() }
         .onDisappear { host.leave(id) }
-        .onChange(of: scene) { host.show(scene) }
+        .onChange(of: scene) { show() }
         .simultaneousGesture(drag)
         .accessibilityHidden(true)
     }

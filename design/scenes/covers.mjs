@@ -26,7 +26,7 @@ const { outputFiles } = await build({
 /** In CSS pixels, of which each becomes two in the file. */
 const shapes = {
   tall: { width: 500, height: 695, place: { x: 0, y: 40, width: 500, height: 500 } },
-  wide: { width: 500, height: 260, place: { x: 196, y: -22, width: 280, height: 280 } },
+  wide: { width: 500, height: 260, place: { x: 178, y: -6, width: 262, height: 262 } },
 };
 
 const browser = await chromium.launch({

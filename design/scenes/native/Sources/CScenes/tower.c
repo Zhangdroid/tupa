@@ -109,8 +109,8 @@ static bool stairs(Grain *g, int n) {
   double k = up ? lerp(w, n == 2 ? 0.34 : w - 0.055, v) : w;
   Pair p = turn(u * k, k, side);
   double lit = 0.5 * step(0.5, 0.36, k);
-  if (up) return put(g, p.x, y + 0.034, p.y, 0.62 + 0.1 * SIDE[side], n == 2 ? lit : 0, 0.75, 1);
-  return put(g, p.x, y + v * 0.034, p.y, SIDE[side] * 0.8 + (v > 0.85 ? 0.2 : 0), 0, 0.7, 1);
+  if (up) return put(g, p.x, y + 0.034, p.y, 0.62 + 0.1 * SIDE[side], n == 2 ? lit : 0, 0.75, 1.4);
+  return put(g, p.x, y + v * 0.034, p.y, SIDE[side] * 0.8 + (v > 0.85 ? 0.2 : 0), 0, 0.7, 1.4);
 }
 
 static bool ground(Grain *g, int at) {

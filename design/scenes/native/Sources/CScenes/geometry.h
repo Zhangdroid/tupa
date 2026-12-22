@@ -11,7 +11,7 @@
 #define PI 3.14159265358979323846
 
 typedef struct {
-  double v[7]; /* x, y, z, tone, warmth, size, and how large the soft base under it is */
+  double v[7]; /* x, y, z, tone, warmth, size, and how large the soft base under it is, usually 1 */
 } Grain;
 /* A surface: its share of the grains, and a function that places one grain or skips. */
 typedef struct {
