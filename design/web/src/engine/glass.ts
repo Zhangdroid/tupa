@@ -682,6 +682,8 @@ void main(){
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     bind(0, texT, u.uA);
+    // Lifting leaves the mask of this target bound here, and drawing to it would be a feedback loop.
+    bind(1, texT, u.uM);
     gl.uniform1f(u.uMode, 1);
     for (const b of boxes)
       quad(

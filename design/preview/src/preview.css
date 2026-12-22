@@ -127,13 +127,16 @@ h1 {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   scroll-margin-top: 14px;
 }
-.w3 {
+.grid > .t-card {
+  grid-column: span 2;
+}
+.grid > .w3 {
   grid-column: span 3;
 }
-.w4 {
+.grid > .w4 {
   grid-column: span 4;
 }
-.all {
+.grid > .all {
   grid-column: 1/-1;
 }
 .row {
@@ -151,12 +154,10 @@ h1 {
   line-height: 1.5;
 }
 @media (max-width: 940px) {
-  .t-card,
-  .w3,
-  .w4 {
+  .grid > :is(.t-card, .w3, .w4) {
     grid-column: span 3;
   }
-  .full {
+  .grid > .full {
     grid-column: 1/-1;
   }
 }
@@ -164,7 +165,7 @@ h1 {
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .grid .t-card {
+  .grid > :is(.t-card, .w3, .w4, .full) {
     grid-column: 1/-1;
   }
   .t-card {

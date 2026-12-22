@@ -533,6 +533,15 @@ const FlightSheet = ({
             labels={{ value: t.flight.passengers, less: t.less, more: t.more }}
           />
         </div>
+        <Menu
+          id="seat"
+          aria-label={t.flight.seat}
+          items={[
+            { value: 'any', label: t.flight.anySeat },
+            { value: 'window', label: t.flight.window },
+            { value: 'aisle', label: t.flight.aisle },
+          ]}
+        />
         <SwitchRow defaultChecked>{t.flight.alerts}</SwitchRow>
         <SwitchRow>{t.flight.sync}</SwitchRow>
         <TextArea label={t.flight.notes} example={t.flight.notesExample} />
