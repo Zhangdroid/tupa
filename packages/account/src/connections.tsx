@@ -75,13 +75,11 @@ export const ConnectionsSection = () => {
             <li key={one.appId} className="ta-row">
               <span>
                 {one.name}
-                <small>
-                  {one.host === one.name ? '' : `${one.host} · `}
-                  {one.canEdit ? text.canEdit : text.canRead}
-                </small>
+                {one.host !== one.name && <small>{one.host}</small>}
+                <small>{one.canEdit ? text.canEdit : text.canRead}</small>
               </span>
               <HoldButton icon="close" onConfirm={() => void end(one)}>
-                {text.signOutDevice}
+                {text.endConnection}
               </HoldButton>
             </li>
           ))}
