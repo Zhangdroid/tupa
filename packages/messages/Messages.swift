@@ -54,19 +54,22 @@ public struct Messages: Sendable {
   public func pieces(_ key: String, _ values: [String: any CustomStringConvertible] = [:])
     -> [Piece]
   {
-    var rest = (texts[key] ?? key)[...]
+    // Values are filled in first, because a tag can stand inside a choice. Until the tags are read,
+    // a sign that no text uses stands in for a "<" from outside.
+    let hidden = "\u{E000}"
+    let safe = values.mapValues { $0.description.replacing("<", with: hidden) }
+    var rest = format((texts[key] ?? key)[...], safe, number: nil)[...]
+    func shown(_ text: Substring) -> String { String(text).replacing(hidden, with: "<") }
     var result: [Piece] = []
     while let start = rest.firstIndex(of: "<"), let end = rest[start...].firstIndex(of: ">") {
       let name = String(rest[rest.index(after: start)..<end])
       let inside = rest[rest.index(after: end)...]
       guard let close = inside.range(of: "</\(name)>") else { break }
-      if start > rest.startIndex {
-        result.append(.text(format(rest[..<start], values, number: nil)))
-      }
-      result.append(.tag(name, format(inside[..<close.lowerBound], values, number: nil)))
+      if start > rest.startIndex { result.append(.text(shown(rest[..<start]))) }
+      result.append(.tag(name, shown(inside[..<close.lowerBound])))
       rest = inside[close.upperBound...]
     }
-    if !rest.isEmpty { result.append(.text(format(rest, values, number: nil))) }
+    if !rest.isEmpty { result.append(.text(shown(rest))) }
     return result
   }
 

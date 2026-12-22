@@ -113,6 +113,35 @@ import Observation
     }
   }
 
+  /// Whether the person runs this server.
+  func isOwner() async throws -> Bool {
+    struct Role: Decodable { let admin: Bool }
+    let role: Role = try decode(await data("me"))
+    return role.admin
+  }
+
+  /// Called after the account was deleted, so that an app erases what it keeps of it on the device.
+  @ObservationIgnored public var onDeletion: (() -> Void)?
+
+  /// Erases the account and everything in it from the server. After an answer of 503 the server has
+  /// begun, and the same call finishes it.
+  public func deleteAccount(password: String) async throws {
+    do {
+      _ = try await data("me", method: "DELETE", body: JSONEncoder().encode(["password": password]))
+    } catch AccountError.rejected(401, _) {
+      throw AccountError.wrongPassword
+    } catch AccountError.rejected(429, _) {
+      throw AccountError.tooManyAttempts
+    } catch AccountError.rejected(403, "recent_login_required") {
+      // Only an account without a password is asked for this.
+      throw AccountError.passkeyRequired
+    }
+    photos.erase()
+    onDeletion?()
+    try? vault.write(nil)
+    adopt(nil)
+  }
+
   /// Sends a request as the signed-in person. `path` starts after `/v1/`.
   public func data(
     _ path: String, method: String = "GET", zone: String? = nil, body: Data? = nil
@@ -126,7 +155,10 @@ import Observation
           "/v1/" + path, method: method, token: token, zone: zone, body: body)
         guard value.isSame(as: signIn) else { throw AccountError.accountChanged }
         return data
-      } catch AccountError.rejected(401, _) where attempt == 0 {
+      } catch AccountError.rejected(401, let code)
+        // A wrong password is not a sign-in that ran out.
+        where attempt == 0 && code != "invalid_credentials"
+      {
         token = try await self.token(for: value, rejected: token)
       }
     }

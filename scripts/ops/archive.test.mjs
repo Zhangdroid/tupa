@@ -215,6 +215,26 @@ await test('checks all archive bytes and paths before opening a restore connecti
   await assert.rejects(importWithNoNetwork, /Records failed integrity check/);
 });
 
+await test('accepts a missing assets folder only when the zone has no files', async (t) => {
+  const directory = await fixture(t);
+  await exportArchive(directory, {
+    ...options,
+    fetch: (url, request) =>
+      url.pathname === '/v1/assets'
+        ? Response.json({ items: [] })
+        : url.searchParams.get('cursor') === '0'
+          ? Response.json({ items: [{ seq: 1, record: note }], cursor: 1, hasMore: false })
+          : sourceFetch(url, request),
+  });
+  await rm(join(directory, 'assets'), { recursive: true });
+  assert.deepEqual(await verifyArchive(directory), { records: 1, assets: 0 });
+
+  const full = await fixture(t);
+  await exportArchive(full, { ...options, fetch: sourceFetch });
+  await rm(join(full, 'assets'), { recursive: true });
+  await assert.rejects(verifyArchive(full));
+});
+
 await test('rejects a stalled synchronization cursor and leaves the archive incomplete', async (t) => {
   const directory = await fixture(t);
   await assert.rejects(

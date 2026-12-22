@@ -206,6 +206,17 @@ export class Account {
     return this.confirmed(password, () => this.client.changePassword(next, password));
   }
 
+  /** Erases this person's data on the server, and then what the apps keep in this browser. */
+  async deleteAccount(password?: string) {
+    if (this.current.status !== 'signed-in') throw Error('signed_out');
+    const { id } = this.current.user;
+    await this.confirmed(password, () => this.client.deleteAccount(password));
+    this.generation++;
+    this.forget();
+    this.channel?.postMessage('changed');
+    void eraseLocalCopies(id);
+  }
+
   /** Erases a test server. The result starts its setup again. */
   async resetSandbox() {
     this.generation++;
@@ -369,6 +380,20 @@ async function createPasskey(options: PublicKeyCredentialCreationOptionsJSON) {
   });
   if (!credential) throw Error('passkey_cancelled');
   return (credential as PublicKeyCredential).toJSON() as RegistrationResponseJSON;
+}
+
+/** The records of every app for one person. An app still holds them until it has closed. */
+async function eraseLocalCopies(user: string) {
+  const root = await globalThis.navigator?.storage?.getDirectory?.().catch(() => undefined);
+  if (!root) return;
+  for (let attempt = 0; attempt < 10; attempt++) {
+    let left = 0;
+    for await (const name of root.keys())
+      if (name.startsWith('tupa.') && name.endsWith('.' + user))
+        await root.removeEntry(name, { recursive: true }).catch(() => left++);
+    if (!left) return;
+    await new Promise((done) => setTimeout(done, 300));
+  }
 }
 
 export function createAccount(options?: AccountOptions) {

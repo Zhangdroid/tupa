@@ -642,6 +642,13 @@ export class TupaClient implements SyncProvider {
   async changePassword(password: string, current?: string) {
     await this.send('me/password', 'POST', { currentPassword: current, password });
   }
+  /**
+   * Erases the account and everything in it. An account that has only passkeys needs a recent login
+   * instead of the password. After an answer of 503, the same call finishes what was begun.
+   */
+  async deleteAccount(password?: string) {
+    await this.send('me', 'DELETE', { password });
+  }
   createRecoveryCodes(password?: string) {
     return this.json<{ recoveryCodes: string[] }>('auth/recovery-codes', 'POST', { password });
   }
@@ -1414,6 +1421,8 @@ export class TupaClient implements SyncProvider {
       email: string;
       name: string;
       zoneId: string;
+      /** Runs this server. */
+      admin: boolean;
       /** Changes with every new photo. A server without photos leaves it out. */
       photo?: string | null;
     }>('me');

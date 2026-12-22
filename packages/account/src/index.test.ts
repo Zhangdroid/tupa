@@ -168,3 +168,21 @@ it('changes the password after checking the old one', async () => {
   await account.signIn({ email, password: 'another fixture' });
   expect(status(account)).toBe('signed-in');
 });
+
+it('deletes the account with the password, in every open app', async () => {
+  const { open, values, platform } = await browser();
+  const [trip, photos] = [open(), open()];
+  await trip.signIn({ email, password });
+  await expect.poll(() => status(photos)).toBe('signed-in');
+  await trip.client.create('tupa.note', { title: 'Mine', content: '' });
+  await expect(trip.deleteAccount('wrong')).rejects.toThrow('invalid_credentials');
+  expect(status(trip)).toBe('signed-in');
+  await trip.deleteAccount(password);
+  expect(status(trip)).toBe('signed-out');
+  await expect.poll(() => status(photos)).toBe('signed-out');
+  expect(values.size).toBe(0);
+  const count = async (table: string) =>
+    (await platform.db.all<{ n: number }>(`SELECT count(*) AS n FROM ${table}`))[0]!.n;
+  expect([await count('users'), await count('zones'), await count('records')]).toEqual([0, 0, 0]);
+  await expect(trip.signIn({ email, password })).rejects.toThrow('invalid_credentials');
+});

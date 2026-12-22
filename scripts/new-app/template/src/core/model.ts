@@ -1,14 +1,12 @@
 import type { CloudRecord } from '@tupa/schemas';
 import type { AppInfo } from '@tupa/app-web/session';
+import declared from '../../shared/types.json';
 
 /** The first record of the zone that holds everything of this app. */
 export const directory = 'app.sample.list';
 export const itemType = 'app.sample.item';
-/** Which fields mean something to search and to an assistant. */
-export const types: NonNullable<AppInfo['types']> = {
-  [directory]: {},
-  [itemType]: { title: 'title' },
-};
+/** Which fields mean something to search and to an assistant. The iPhone app reads the same file. */
+export const types: NonNullable<AppInfo['types']> = declared;
 
 export interface Item {
   id: string;

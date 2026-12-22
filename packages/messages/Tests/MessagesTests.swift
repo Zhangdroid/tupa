@@ -37,7 +37,9 @@ struct MessagesTests {
       [
         "sky": "It’s <b>{time}</b> with {sky, select, rain {rain} other {calm}} <sky></sky>",
         "ahead": "{hours, plural, one {# hour} other {# hours}} ahead",
+        "count": "{n, plural, one {<b># item</b> today} other {<b># items</b> today}}",
       ])
+    #expect(en.pieces("test.count", ["n": 2]) == [.tag("b", "2 items"), .text(" today")])
     #expect(
       en.pieces("test.sky", ["time": "<b>9</b>", "sky": "rain"]) == [
         .text("It’s "), .tag("b", "<b>9</b>"), .text(" with rain "), .tag("sky", ""),
