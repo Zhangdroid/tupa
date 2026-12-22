@@ -1,0 +1,61 @@
+# Let an assistant write in an app
+
+An assistant can plan a trip with someone and then put it into Trip. It never writes on its own. It proposes a list of changes, the person accepts the list, and one action undoes all of it.
+
+```
+propose_trip  →  change set, proposed  →  the person agrees  →  applied  →  undone
+```
+
+The same tools serve Claude and ChatGPT over [MCP](cloud-mcp.md) and assistants inside the apps.
+
+## Connect Claude or ChatGPT
+
+[Connect the assistant](connect-ai.md) and choose **Edit** for Trip on the approval page. Then say, for example, “Put the San Diego trip we just discussed into Tupa.” The assistant shows the list, asks, and saves it.
+
+An agent that can send a header, such as Claude Code, can use a personal token with write scope instead. A token bound to one space does not get these tools, because every trip has its own space.
+
+## Tools
+
+| Tool                   | What it does                                                             |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `list_trips`           | Trips with their IDs                                                     |
+| `get_trip`             | Plans, ideas, people and expenses of one trip                            |
+| `propose_trip`         | A new trip with everything already discussed                             |
+| `propose_trip_changes` | Add, change or remove plans and ideas, add people, set the name or dates |
+| `propose_expenses`     | Expenses, split equally between the people named                         |
+| `apply_changes`        | MCP only. Saves a set that this connection proposed                      |
+| `undo_changes`         | MCP only. Undoes it                                                      |
+| `recent_changes`       | MCP only. Sets this connection proposed                                  |
+
+Trips in the Personal space are left out, because that space also holds records of other apps.
+
+## What is guaranteed
+
+- A proposal changes no record. It ends after 24 hours.
+- Everything in a set is saved in one transaction, or nothing is.
+- Edits made after the proposal win. Saving and undoing answer `changed_since` instead of overwriting them.
+- A connection can save and undo only what it proposed. The owner can decide about every set.
+- Only the record types of that app can be written, with the same checks as in the app. A settled expense stays.
+
+Over MCP the server cannot see the conversation, so it relies on the assistant to ask first. The ChatGPT and Claude apps also ask before they run a tool that writes, unless the person turned that off for the tool. An assistant that a hostile web page misleads could still save its own proposal. That is why a set can be undone, and why the approval page starts with nothing selected.
+
+## Show the sets in an app
+
+Only the owner's sign-in can use these routes.
+
+```ts
+const { items } = await client.changeSets();
+await client.applyChangeSet(id); // or dismissChangeSet, undoChangeSet
+```
+
+A set has a `title`, a `status` and `items` with an `action`, a `title` and a `detail`. Render them as plain text. A model wrote them. A new trip makes a new space, so sync the whole store after applying. The routes are `GET /v1/change-sets`, `GET /v1/change-sets/{id}` and `POST /v1/change-sets/{id}/apply`, `/dismiss` and `/undo`.
+
+## Add the tools of an app
+
+1. Create `server/tools/<app>.ts` that exports an `AppToolSet`. [trip.ts](../../server/tools/trip.ts) is the example.
+2. Name the header type of its spaces, and list the record types that its tools may write. Nothing else can be written.
+3. Write a `readTool` that returns records in simple words with their IDs, and a `proposeTool` that returns a plan: a title, the items a person reads, and the writes. Storing, saving and undoing are shared.
+4. Add the set to `appToolSets` in [index.ts](../../server/tools/index.ts).
+5. Offer the app on the approval page, in `apps/home/src/routes/connect.tsx`.
+
+Describe a tool for a model that knows nothing about Tupa: when to call it, what to leave out, and that it saves nothing. Use local days and times, names instead of IDs, and amounts as people write them. Refuse what the app could not show with a short error code.

@@ -14,17 +14,34 @@ const zone = z
     }
   });
 
+const latitude = z.number().min(-90).max(90);
+const longitude = z.number().min(-180).max(180);
+const currency = z.string().regex(/^[A-Z]{3}$/);
+
+/** Somewhere a trip goes. Only the name is certain, because a person may have written it. */
+export const tripDestination = z.object({
+  name: label,
+  detail: label.optional(),
+  country: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional(),
+  timeZone: zone.optional(),
+  currency: currency.optional(),
+  latitude: latitude.optional(),
+  longitude: longitude.optional(),
+});
+
 // Travel dates are local calendar days. A trip can exist before dates are known.
 export const tripDetails = z
   .object({
+    /** The first destination in words, for readers that know only one. */
     destination: label.optional(),
+    destinations: z.array(tripDestination).max(40).optional(),
     startDay: z.iso.date().optional(),
     endDay: z.iso.date().optional(),
     timeZone: zone.optional(),
-    currency: z
-      .string()
-      .regex(/^[A-Z]{3}$/)
-      .optional(),
+    currency: currency.optional(),
     budgetMinor: z.int().nonnegative().optional(),
     archived: z.boolean().optional(),
   })
@@ -41,8 +58,29 @@ export const itineraryDetails = z.object({
   place: label.optional(),
   address: label.optional(),
   notes: z.string().max(8192).optional(),
+  latitude: latitude.optional(),
+  longitude: longitude.optional(),
+  /** Nothing said means planned. */
+  status: z.enum(['planned', 'booked', 'maybe']).optional(),
+  confirmation: label.optional(),
+  /** A booking page or ticket. */
+  link: z
+    .url({ protocol: /^https?$/ })
+    .max(2048)
+    .optional(),
+  /** The number of a flight or train, and the seat on it. */
+  number: label.optional(),
+  seat: label.optional(),
+  /** Participants who take part. Nothing said means everyone. */
+  people: z.array(z.uuid()).max(100).optional(),
 });
-type Fields<T> = { [K in keyof T]: Exclude<T[K], undefined> };
+export type TripDestination = Fields<z.input<typeof tripDestination>>;
+/** What is stored: a field is there or it is not, at every level. */
+type Fields<T> = T extends (infer Item)[]
+  ? Fields<Item>[]
+  : T extends object
+    ? { [K in keyof T]: Fields<Exclude<T[K], undefined>> }
+    : T;
 export type TripDetails = Fields<z.input<typeof tripDetails>>;
 export type ItineraryDetails = Fields<z.input<typeof itineraryDetails>>;
 

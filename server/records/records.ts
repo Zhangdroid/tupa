@@ -9,12 +9,20 @@ import { validEndpoints } from '@tupa/schemas/entities';
 import { defaultCatalog, type RecordCatalog } from '@tupa/schemas/catalog';
 import { recordEnvelope as restored } from '@tupa/schemas';
 import { mutation, upgrade, uuid, type CloudRecord, type Payload } from '@tupa/schemas';
-import { bytes, id, requireThat, Failure, type DB, type Principal } from '../core/platform';
+import {
+  bytes,
+  id,
+  requireThat,
+  Failure,
+  type DB,
+  type Principal,
+  type Statement,
+} from '../core/platform';
 
 const read = (doc: string) => upgrade(JSON.parse(doc) as CloudRecord);
 // Independent clients can serialize the same object in different key orders.
 // Preserve array order and compare every nested field in a guarded write.
-function orderedJson(data: unknown) {
+export function orderedJson(data: unknown) {
   return JSON.stringify(data, (_key, value: unknown) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
     return Object.fromEntries(
@@ -67,11 +75,21 @@ function occurred(r: CloudRecord, start?: string) {
   return new Date(r.createdAt).toISOString();
 }
 
+/**
+ * Collects writes for one transaction instead of running them. The caller loads the records it edits
+ * into `known`, and its transaction must prove that the zone has not changed since.
+ */
+export interface Staging {
+  known: Map<string, CloudRecord>;
+  statements: Statement[];
+}
+
 export class Records {
   constructor(
     readonly db: DB,
     readonly who: Principal,
     readonly catalog: RecordCatalog = defaultCatalog,
+    readonly staging?: Staging,
   ) {}
   get zone() {
     return this.who.zoneId;
@@ -82,6 +100,7 @@ export class Records {
     return !this.who.app || this.who.app.read.includes(r.type);
   }
   async get(key: string) {
+    if (this.staging) return this.staging.known.get(key);
     const [row] = await this.db.all<{ doc: string }>(
       'SELECT doc FROM records WHERE zone=? AND id=?',
       this.zone,
@@ -96,6 +115,7 @@ export class Records {
     return r;
   }
   async replay(op: string, key: string) {
+    if (this.staging) return;
     const [row] = await this.db.all<{ doc: string; id: string }>(
       'SELECT doc,id FROM changes WHERE zone=? AND op=?',
       this.zone,
@@ -183,7 +203,7 @@ export class Records {
       protectedDuplicate(r) || protectedDuplicate(prev)
         ? await validateDuplicateWrite(this.db, this.who, r, action)
         : await validateDependencies(this.db, this.who, r, prev);
-    if (generation !== undefined) {
+    if (generation !== undefined && !this.staging) {
       permitted += ' AND (SELECT coalesce(max(seq),0) FROM changes WHERE zone=?)=?';
       auth.push(this.zone, generation);
     }
@@ -208,15 +228,15 @@ export class Records {
             ...args,
           ]);
         }
-        return await this.db.run(update, ...args);
+        return await this.commit(r, [update, ...args]);
       }
       requireThat(!proposal, 409, 'proposal_conflict');
-      return await this.db.run(
+      return await this.commit(r, [
         'INSERT INTO records(type,doc,op,stamp,occurred,deleted,search,source,zone,id) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ' +
           permitted,
         ...values,
         ...auth,
-      );
+      ]);
     } catch (error) {
       const msg = String(error);
       if (msg.includes('missing_asset')) throw new Failure(422, 'missing_asset');
@@ -226,6 +246,12 @@ export class Records {
       }
       throw error;
     }
+  }
+  private async commit(r: CloudRecord, statement: Statement) {
+    if (!this.staging) return this.db.run(...statement);
+    this.staging.statements.push(statement);
+    this.staging.known.set(r.id, r);
+    return 1;
   }
   async restore(data: unknown) {
     const r: CloudRecord = { ...restored.parse(data), zoneId: this.zone };

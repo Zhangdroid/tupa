@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { uuid } from './index';
-import { appCredential, appCredentialInput } from './apps';
+import { appCredential, appCredentialInput, appTools } from './apps';
 
 const loopback = ['localhost', '127.0.0.1', '[::1]'];
 export function isLoopback(uri: string) {
@@ -66,12 +66,13 @@ export type ConnectionPreview = z.infer<typeof connectionPreview>;
 
 export const connectionApproval = appCredentialInput
   .pick({ zoneId: true, access: true, allowMemory: true, expiresInDays: true })
-  .extend({ request: connectionRequest })
-  // Connected assistants only read.
+  .extend({ request: connectionRequest, apps: appTools.default([]) })
+  // Single records are only read. Writing goes through the tools of an app,
+  // which show every change before it is saved.
   .refine(({ access }) => access.every((entry) => !('mode' in entry) || entry.mode === 'read'), {
     path: ['access'],
   })
-  .refine(({ access }) => access.length > 0, { path: ['access'] });
+  .refine(({ access, apps }) => access.length + apps.length > 0, { path: ['access'] });
 export type ConnectionApprovalInput = z.input<typeof connectionApproval>;
 export const connectionApproved = z.strictObject({
   version: z.literal(1),
