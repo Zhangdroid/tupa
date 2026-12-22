@@ -75,6 +75,47 @@ The original remains available via `correctedEdits(id)`. For a confirmed
 record, inspect pending edits and the current server revision before
 `replaceReviewed`. Never clear the outbox on rejection.
 
+## Let the assistant propose a new record
+
+Add `creates` only to a type that can be created from simple scalar values.
+For a generated single-list app, use its real directory record type.
+
+```json
+{
+  "app.herbs.list": {},
+  "app.herbs.item": {
+    "title": "title",
+    "fields": {
+      "title": { "type": "text", "required": true },
+      "pots": { "type": "integer" }
+    },
+    "creates": {
+      "label": "Herbs",
+      "directory": "app.herbs.list",
+      "fields": ["title", "pots"]
+    }
+  }
+}
+```
+
+The signed-in assistant discovers templates on demand, even before a first
+record exists. It can propose a single entry with up to eight declared fields.
+Include a required text title and all required keys. UUID references, nested
+values and strings longer than 512 characters are excluded. The label and
+field names go to the chosen assistant model when it requests templates.
+No extra MCP or app credential access follows from this declaration.
+
+A person reviews the proposed values before saving. The server chooses
+the oldest live list, matching the app's offline rule. A first save creates
+the list and entry together. The directory must be another type in the same
+declaration that accepts an empty payload and has no creation template.
+Without `directory`, the destination is the account's Personal zone.
+Use domain-specific tools for multi-list apps, guest-shared zones and money.
+
+A changed template, newly shared list or competing first list blocks a stale
+approval. Request a fresh proposal. Repeating approval is safe. Undo preserves
+later edits and refuses to remove a list that now holds other entries.
+
 ## Issue a credential
 
 ```ts

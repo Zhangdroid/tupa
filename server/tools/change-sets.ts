@@ -12,6 +12,7 @@ import {
   type Statement,
 } from '../core/platform';
 import { Records, type Staging } from '../records/records';
+import { personalSet, checkCreation } from './declared';
 import { changeHints } from '../records/sync-watch';
 import type { AppToolSet, Plan, Write } from './contracts';
 
@@ -109,11 +110,13 @@ async function prepare(
   const { zone } = target;
   const [at] = await db.all<{ head: number; live: number }>(
     `SELECT (SELECT coalesce(max(seq),0) FROM changes WHERE zone=?) AS head,
-       EXISTS(SELECT 1 FROM zones z JOIN records r ON r.zone=z.id
-         WHERE z.id=? AND z.space=? AND r.type=? AND r.deleted=0) AS live`,
+       EXISTS(SELECT 1 FROM zones z WHERE z.id=? AND z.space=? AND
+         CASE WHEN ? IS NULL THEN 1 ELSE EXISTS(
+           SELECT 1 FROM records r WHERE r.zone=z.id AND r.type=? AND r.deleted=0) END) AS live`,
     zone,
     zone,
     p.space,
+    set.header,
     set.header,
   );
   requireThat(target.created || at?.live, 409, 'changed_since');
@@ -143,6 +146,37 @@ async function prepare(
     verified: p.verified,
   };
   const records = new Records(db, owner, platform.catalog, staging);
+  if (set.header === null) {
+    const edit = edits[0];
+    requireThat(
+      p.scope === 'session' &&
+        !p.guest &&
+        edits.length === (target.created ? 2 : 1) &&
+        edits.every((item) => item.kind === 'create') &&
+        edit?.kind === 'create',
+      403,
+      'app_forbidden',
+    );
+    if (!('undo' in edit)) {
+      const header = edits[1];
+      if (target.created)
+        requireThat(
+          header?.kind === 'create' && !('undo' in header) && !Object.keys(header.payload).length,
+          422,
+          'invalid_plan',
+        );
+      staging.statements.push(
+        await checkCreation(
+          platform,
+          p,
+          set.app,
+          edit,
+          zone,
+          header && 'type' in header ? header.type : undefined,
+        ),
+      );
+    }
+  }
   const applied: Applied[] = [];
   for (const edit of edits) {
     const op = id();
@@ -264,7 +298,14 @@ export async function decide(
   const goal = goals[action];
   for (let attempt = 0; attempt < 4; attempt++) {
     const row = await find(platform, p, key);
-    const set = sets.find(({ app }) => app === row.app);
+    const set =
+      sets.find(({ app }) => app === row.app) ??
+      (p.scope === 'session' && row.app.includes('.')
+        ? personalSet(
+            row.app,
+            view(row).items.map((item) => item.type),
+          )
+        : undefined);
     requireThat(set, 403, 'app_forbidden');
     if (row.state === goal) return view(row);
     requireThat(

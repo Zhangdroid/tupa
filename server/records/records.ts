@@ -170,7 +170,13 @@ export class Records {
         'invalid_entity_endpoints',
       );
     }
-    const snapshot = await writeDeclaration(this.db, this.zone, r.type);
+    // A staged change may create the zone in the same transaction.
+    const snapshot = await writeDeclaration(
+      this.db,
+      this.zone,
+      r.type,
+      this.staging ? this.who.user : undefined,
+    );
     const declared = snapshot?.declaration;
     if (declared?.fields && action !== 'restore')
       requireThat(

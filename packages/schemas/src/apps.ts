@@ -32,10 +32,32 @@ export const recordTypeDeclaration = z
     timeZone: fieldName.optional(),
     // Eligible source for a separately confirmed local capture rule.
     memory: fieldName.optional(),
+    // Creating a personal record is separate from suggesting edits to existing records.
+    creates: z
+      .strictObject({
+        label: z.string().trim().min(1).max(80),
+        directory: kind.optional(),
+        fields: names(8).min(1),
+      })
+      .optional(),
     // Fields other apps may ask the owner for, and fields AI may suggest editing.
     shares: names(32).default([]),
     suggests: names(8).default([]),
   })
+  .refine(
+    ({ creates, fields, title }) =>
+      !creates ||
+      !!(
+        fields &&
+        title &&
+        creates.fields.includes(title) &&
+        fields[title]?.required &&
+        creates.fields.every((key) => fields[key] && fields[key].type !== 'uuid') &&
+        Object.entries(fields).every(
+          ([key, rule]) => !rule.required || creates.fields.includes(key),
+        )
+      ),
+  )
   .refine(
     ({ fields, title, start, timeZone, memory }) =>
       !fields ||
@@ -123,6 +145,21 @@ export const appDeclaration = z
       .default({}),
     access: accessList.default([]),
   })
+  .refine(
+    ({ types }) =>
+      Object.entries(types).every(([type, spec]) => {
+        const header = spec.creates?.directory;
+        if (!header) return true;
+        const target = types[header];
+        return (
+          type !== header &&
+          target &&
+          !target.creates &&
+          !Object.values(target.fields ?? {}).some((rule) => rule.required)
+        );
+      }),
+    { path: ['types'] },
+  )
   .refine(({ types, access }) => Object.keys(types).length + access.length > 0)
   .refine(({ appId, types }) => Object.keys(types).every((type) => type.startsWith(appId + '.')), {
     path: ['types'],

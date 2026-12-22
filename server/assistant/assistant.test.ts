@@ -446,3 +446,125 @@ it('lets a new question take over from one that never ended', async () => {
   const states = await platform.db.all('SELECT state FROM assistant_messages ORDER BY seq');
   expect(states.map(({ state }) => state)).toEqual(['done', 'stopped', 'done', 'done']);
 });
+
+it('discovers empty app templates and creates only a reviewed personal record', async () => {
+  const appId = 'example.garden',
+    type = appId + '.entry';
+  const values = { plant: 'Mint', pots: 2 };
+  const call = (name: string, input: Json) =>
+    claude([{ type: 'tool_use', id: 'one', name, input }], 'tool_use');
+  const proposal = call('propose_app_record', { appId, type, values });
+  const done = claude([{ type: 'text', text: 'Review the entry.' }]);
+  const { client, ask, sent } = await assistant([
+    call('list_record_templates', {}),
+    proposal,
+    done,
+    call('propose_app_record', { appId, type, values: { ...values, privateNote: 'not allowed' } }),
+    done,
+    call('propose_app_record', { appId, type, values: { ...values, pots: 'many' } }),
+    done,
+    proposal,
+    done,
+  ]);
+  const fields = {
+    plant: { type: 'text' as const, required: true },
+    pots: { type: 'integer' as const },
+    privateNote: { type: 'text' as const },
+  };
+  const template = {
+    fields,
+    title: 'plant',
+    creates: { label: 'Garden entry', fields: ['plant', 'pots'] },
+  };
+  await client.installApp({ version: 2, appId, types: { [type]: template } });
+  await client.assistant.save({ provider: 'anthropic', key });
+  const question = { text: 'Record my mint.' };
+  const events = await ask(question);
+  expect(JSON.stringify(sent[1]!.body.messages)).toContain('Garden entry');
+  expect(JSON.stringify(sent[1]!.body.messages)).not.toContain('privateNote');
+  const card = events.find((e) => e.type === 'change-set')!;
+  expect(await client.changeSet(card.id)).toMatchObject({
+    app: appId,
+    status: 'proposed',
+    title: 'Garden entry',
+    zoneId: (await client.account()).zoneId,
+    items: [{ action: 'create', type, title: 'Mint', detail: 'pots = 2' }],
+  });
+  expect((await client.pull()).items).toEqual([]);
+  await client.applyChangeSet(card.id);
+  await client.applyChangeSet(card.id);
+  expect((await client.pull()).items).toMatchObject([{ record: { type, payload: values } }]);
+  for (let i = 0; i < 2; i++)
+    expect((await ask(question)).some((e) => e.type === 'change-set')).toBe(false);
+  const stale = (await ask(question)).find((e) => e.type === 'change-set')!;
+  await client.installApp({ version: 2, appId, types: { [type]: { fields } } });
+  await expect(client.applyChangeSet(stale.id)).rejects.toEqual(status(409, 'changed_since'));
+  await client.dismissChangeSet(stale.id);
+  await client.uninstallApp(appId);
+  await client.undoChangeSet(card.id);
+  expect((await client.pull()).items.map((i) => i.record.deleted)).toEqual([false, true]);
+});
+
+it('creates a discoverable app list once and refuses a newly shared destination', async () => {
+  const appId = 'app.herbs',
+    type = appId + '.item',
+    directory = appId + '.list';
+  const proposal = claude(
+    [
+      {
+        type: 'tool_use',
+        id: 'mint',
+        name: 'propose_app_record',
+        input: {
+          appId,
+          type,
+          values: { title: 'Mint' },
+        },
+      },
+    ],
+    'tool_use',
+  );
+  const done = claude([{ type: 'text', text: 'Review the entry.' }]);
+  const { client, ask } = await assistant([
+    proposal,
+    done,
+    proposal,
+    done,
+    proposal,
+    done,
+    proposal,
+    done,
+  ]);
+  await client.installApp({
+    version: 2,
+    appId,
+    types: {
+      [directory]: {},
+      [type]: {
+        title: 'title',
+        fields: { title: { type: 'text', required: true } },
+        creates: { label: 'Herbs', directory, fields: ['title'] },
+      },
+    },
+  });
+  await client.assistant.save({ provider: 'anthropic', key });
+  const plan = async () =>
+    (await ask({ text: 'Record mint.' })).find((e) => e.type === 'change-set')!.id;
+  const first = await plan(),
+    racing = await plan();
+  expect((await client.ownedRecords(directory)).items).toHaveLength(0);
+  const { zoneId } = await client.applyChangeSet(first);
+  expect((await client.ownedRecords(directory)).items).toMatchObject([{ zoneId }]);
+  await expect(client.applyChangeSet(racing)).rejects.toEqual(status(409, 'changed_since'));
+  const second = await plan();
+  expect((await client.applyChangeSet(second)).zoneId).toBe(zoneId);
+  const next = await plan();
+  const share = await client.share(zoneId, 'Guest');
+  await expect(client.applyChangeSet(next)).rejects.toEqual(status(409, 'changed_since'));
+  expect((await client.ownedRecords(type)).items).toHaveLength(2);
+  await client.revoke(share.id);
+  await expect(client.undoChangeSet(first)).rejects.toEqual(status(409, 'changed_since'));
+  await client.undoChangeSet(second);
+  await client.undoChangeSet(first);
+  expect((await client.ownedRecords(directory)).items).toHaveLength(0);
+});
