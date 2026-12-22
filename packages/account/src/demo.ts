@@ -4,7 +4,10 @@ import type { AccountUser } from './index';
  * Whether this is the public demo, which `build-web.mjs --demo` builds. It has no server: a visitor
  * is signed in from the start, and what they change stays in their own browser.
  */
-export const isDemo = import.meta.env.VITE_TUPA_DEMO === '1';
+export const isDemo = Boolean(import.meta.env.VITE_TUPA_DEMO);
+
+/** Differs for each build, so that a new release brings its own examples. */
+export const demoBuild = String(import.meta.env.VITE_TUPA_DEMO ?? '');
 
 /** The person every visitor is. */
 export const demoUser: AccountUser = {
