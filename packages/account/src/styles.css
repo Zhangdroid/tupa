@@ -241,7 +241,7 @@
 .ta-brand img {
   display: block;
   border-radius: 11px;
-  box-shadow: 0 3px 12px #0f1c1826;
+  box-shadow: 0 3px 12px var(--t-line);
 }
 .ta-footer {
   flex-wrap: wrap;
@@ -267,7 +267,7 @@
   background: var(--t-line);
 }
 .ta-footer p i[data-online] {
-  background: #3f9d78;
+  background: #3f9d78; /* design: green means the server answers */
 }
 .ta-footer em {
   padding: 2px 9px;
