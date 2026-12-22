@@ -4,12 +4,15 @@
  *
  * 0 a suitcase with a front door, 1 a phone with its cable pulled out, 2 an open padlock,
  * 3 a cabinet with four doors.
+ *
+ * `go` moves the phone's plug and the lock's bow, `lift` raises the suitcase and `swing` opens the
+ * doors. `part` leaves out the ground (1) or everything but the ground (2).
  */
 export const VERTEX = `#version 300 es
 out vec2 at; void main(){ at=vec2(gl_VertexID&1,gl_VertexID>>1); gl_Position=vec4(at*2.-1.,0.,1.); }`;
 
 export const FRAGMENT = `#version 300 es
-precision highp float; in vec2 at; out vec4 o; uniform int model; uniform float aspect, zoom, swing; uniform vec2 turn, size, shift; uniform vec3 lamp; uniform sampler2D signs;
+precision highp float; in vec2 at; out vec4 o; uniform int model; uniform int part; uniform float aspect, zoom, swing, go, lift; uniform vec2 turn, size, shift; uniform vec3 lamp; uniform sampler2D signs;
 const vec3 GOLD=vec3(1.,.42,.11), CREAM=vec3(1.,.86,.60), GREEN=vec3(.028,.058,.051), BRASS=vec3(.62,.40,.17), LEATHER=vec3(.36,.165,.066), PALE=vec3(.56,.53,.47);
 float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float box(vec3 p, vec3 b, float r){ vec3 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r; }
@@ -26,6 +29,7 @@ float strap(vec3 p){ return abs(abs(p.x)-.50)-.062; }
 float caseBody(vec3 p){ float d=box(p-vec3(0.,-.07,0.),vec3(.88,.56,.29),.13); return d; }
 float handle(vec3 p){ vec2 v=p.xy-vec2(0.,.50); float ring=abs(box2(v,vec2(.215,.165),.10)); return length(vec2(ring,max(abs(p.z)-.018,0.)))-.030; }
 float suitcase(vec3 p){
+  p.y-=lift;
   float b=caseBody(p), d=cut(b,max(abs(p.z+.075)-.006,-b-.014),.008);
   d=min(d,max(b-.016,strap(p)));
   vec2 corner=vec2(abs(p.x)-.88,abs(p.y+.07)-.56); d=min(d,max(b-.012,.20-length(corner)<0.?1.:length(corner)-.205));
@@ -37,12 +41,14 @@ float suitcase(vec3 p){
 }
 /* ---------- 1: the phone ---------- */
 vec3 phoneAt(vec3 p){ p-=vec3(-.24,-.66,.02); p.xz=spin(p.xz,.10); p.zy=spin(p.zy,.20); return p-vec3(0.,.82,0.); }
+/* How far the plug is out: 0 in the phone's stand, 1 at rest beside it */
+float out_(){ return mix(-.13,.13,go); }
 float cable(vec3 p){
-  if(p.y>-.45) return p.y+.61; vec3 a=vec3(.60,-.592,.20), last=a; float d=9.;
-  for(int i=1;i<=16;i++){ float t=float(i)/16., u=1.-t; vec3 next=u*u*u*a+3.*u*u*t*vec3(1.02,-.65,.24)+3.*u*t*t*vec3(1.42,-.636,-.62)+t*t*t*vec3(.02,-.636,-.66); d=min(d,stick(p,last,next,.026)); last=next; } return d;
+  if(p.y>-.45) return p.y+.61; vec3 a=vec3(.60+out_(),-.622,.10), last=a; float d=9.;
+  for(int i=1;i<=16;i++){ float t=float(i)/16., u=1.-t; vec3 next=u*u*u*a+3.*u*u*t*vec3(1.02+out_()*.6,-.655,.16)+3.*u*t*t*vec3(1.42,-.636,-.62)+t*t*t*vec3(.02,-.636,-.66); d=min(d,stick(p,last,next,.026)); last=next; } return d;
 }
 float plug(vec3 p){
-  p-=vec3(.40,-.585,.20); float d=box(p-vec3(.0,0.,0.),vec3(.135,.062,.092),.035); d=min(d,box(p-vec3(-.15,0.,0.),vec3(.03,.075,.105),.02)); d=min(d,stick(p,vec3(.12,0.,0.),vec3(.21,-.012,0.),.036));
+  p-=vec3(.40+out_(),-.616,.10); float d=box(p-vec3(.0,0.,0.),vec3(.135,.062,.092),.035); d=min(d,box(p-vec3(-.15,0.,0.),vec3(.03,.075,.105),.02)); d=min(d,stick(p,vec3(.12,0.,0.),vec3(.21,-.012,0.),.036));
   vec3 q=vec3(p.x+.25,p.y,abs(p.z)-.048); return min(d,box(q,vec3(.085,.026,.0085),.006));
 }
 float phone(vec3 p){
@@ -54,7 +60,9 @@ float phone(vec3 p){
 }
 /* ---------- 2: the padlock ---------- */
 const vec4 LOCK=vec4(-.47,.225,.135,.235);
-vec3 bow(vec3 p){ p-=vec3(-.29,.36,0.); p.xz=spin(p.xz,-.50); return p; }
+vec3 bow(vec3 p){ p-=vec3(-.29,mix(.17,.36,smoothstep(0.,.55,go)),0.); p.xz=spin(p.xz,-.50*smoothstep(.40,1.,go)); return p; }
+/* Locked, the light inside is low. */
+float lamp_(){ return model==2?mix(.16,1.,smoothstep(.25,.85,go)):1.; }
 float shackle(vec3 p){ vec3 q=bow(p); float d=min(stick(q,vec3(0.,-.5,0.),vec3(0.,.20,0.),.070),stick(q,vec3(.58,.02,0.),vec3(.58,.20,0.),.070)); if(q.y>.20) d=min(d,length(vec2(length(q.xy-vec2(.29,.20))-.29,q.z))-.070); return max(d,-.012-q.y+(q.x<.3?-1.:0.)); }
 float padlock(vec3 p){
   vec3 b=p-vec3(0.,-.215,0.); float d=length(max(vec2(box2(b.xy,vec2(.60,.44),.17)+.05,abs(b.z)-.175),0.))-.05+min(max(box2(b.xy,vec2(.60,.44),.17)+.05,abs(b.z)-.175),0.);
@@ -65,9 +73,13 @@ float padlock(vec3 p){
 }
 /* ---------- 3: the cabinet ---------- */
 const float FRONT=.33, HALF=.315, SPRING=.31, DEEP=.44;
+/* The door whose surroundings are being drawn. The others stay shut, so that the page can put doors
+   at different angles into one picture. -2: every door is shut, -1: all of them move. */
+float own=-1.;
+float angle(float id){ return own<-1.5||(own>-.5&&abs(own-id)>.5)?0.:swing; }
 vec4 cell(vec3 p){ float up=step(.03,p.y), right=step(0.,p.x); return vec4(abs(p.x)-.445,p.y-mix(-.735,.165,up),right+2.*(1.-up),1.); }
 /* The leaf of a door in its own space: x from the hinge, y from the foot, z out of the front */
-vec3 leaf(vec3 p, vec4 k){ vec3 q=vec3(HALF-k.x,k.y,p.z-FRONT+.018); q.xz=spin(q.xz,swing); return q; }
+vec3 leaf(vec3 p, vec4 k){ vec3 q=vec3(HALF-k.x,k.y,p.z-FRONT+.018); q.xz=spin(q.xz,angle(k.z)); return q; }
 /* The sign on a door: the distance to the solid part of its icon */
 float sign_(vec2 v, float id){ vec2 u=v/.29+.5; if(u.x<.01||u.x>.99||u.y<.01||u.y>.99) return .05; return texture(signs,vec2((u.x+id)/4.,1.-u.y)).r*.29; }
 float thing(vec3 q, float id){
@@ -95,12 +107,12 @@ vec3 lit(vec2 q, float r, float spring, float width){ float d=arch(q,r*.50,sprin
 /* k: foot, front, half width, height of the straight part */
 Paint inside(vec3 p, vec3 n, vec4 k, float deep, Paint m){
   vec3 q=p-vec3(0.,k.x,k.y); if(arch(q.xy,k.z,k.w)>.006||q.z<-deep-.02||q.z>.012) return m;
-  float back=(q.z+deep)/deep; m.gloss=0.; m.color*=.5; if(n.z>.7&&back<.1) m.shine=lit(q.xy,k.z,k.w,.002); else m.shine=GOLD*(.05+1.15*exp(-back*2.7))*(q.y<.03?1.5:1.); return m;
+  float back=(q.z+deep)/deep; m.gloss=0.; m.color*=.5; if(n.z>.7&&back<.1) m.shine=lit(q.xy,k.z,k.w,.002); else m.shine=GOLD*(.05+1.15*exp(-back*2.7))*(q.y<.03?1.5:1.); m.shine*=lamp_(); return m;
 }
 vec3 grain(vec3 c, vec3 p){ return c*(.94+.12*hash(floor(p.xy*420.)+floor(p.z*420.))); }
 Paint paint(vec3 p, vec3 n){
   if(model==0){
-    Paint m=Paint(GREEN*1.2,vec3(0.),.30); vec2 corner=vec2(abs(p.x)-.88,abs(p.y+.07)-.56); float b=caseBody(p);
+    p.y-=lift; Paint m=Paint(GREEN*1.2,vec3(0.),.30); vec2 corner=vec2(abs(p.x)-.88,abs(p.y+.07)-.56); float b=caseBody(p);
     if(length(corner)<.207&&b>-.02) m=Paint(LEATHER,vec3(0.),.22);
     if(strap(p)<.002&&b>.0) { m=Paint(LEATHER,vec3(0.),.22); float s=abs(abs(abs(p.x)-.50)-.050); if(p.z>.2) m.color*=mix(.55,1.,smoothstep(.002,.005,s+.004*step(.5,fract(p.y/.034)))); }
     vec3 u=vec3(abs(p.x)-.50,p.y-.16,p.z-.312); if(abs(box2(u.xy,vec2(.082,.062),.022))<.016&&u.z>-.016) m=Paint(BRASS,vec3(0.),1.);
@@ -109,13 +121,13 @@ Paint paint(vec3 p, vec3 n){
     m.color=grain(m.color,p); return inside(p,n,vec4(-.50,.29,.185,.40),.24,m);
   }
   if(model==1){
-    if(p.y<-.5&&cable(p)<.006) return Paint(PALE*.95,vec3(0.),.25); if(plug(p)<.004){ vec3 q=p-vec3(.40,-.585,.20); if(q.x<-.178) return Paint(BRASS,vec3(0.),1.); return Paint(PALE,vec3(0.),.3); }
+    if(p.y<-.5&&cable(p)<.006) return Paint(PALE*.95,vec3(0.),.25); if(plug(p)<.004){ vec3 q=p-vec3(.40+out_(),-.616,.10); if(q.x<-.178) return Paint(BRASS,vec3(0.),1.); return Paint(PALE,vec3(0.),.3); }
     vec3 q=phoneAt(p); float rim=box2(q.xy,vec2(.425,.86),.115); if(rim>.03||abs(q.z)>.056) return Paint(grain(GREEN*1.2,p),vec3(0.),.25);
     Paint m=Paint(vec3(.30,.285,.25),vec3(0.),.7); if(q.z>.030&&n.z>.2&&rim<-.012){
       m=Paint(vec3(.008,.011,.010),vec3(0.),.9); float e=rim+.034; if(e<0.){
         vec2 w=q.xy-vec2(0.,-.60), b=vec2(w.x/.19+mod(floor(w.y/.085),2.)*.5,w.y/.085), g=(abs(fract(b)-.5)-.5)*vec2(.19,.085); float a=arch(w,.205,.44), near=length(vec2(w.x,(w.y-.28)*.8));
         vec3 wall=vec3(.020,.048,.042)*(.7+.6*hash(floor(b)))*mix(.35,1.,smoothstep(.001,.006,-max(g.x,g.y))); wall+=wall/vec3(.020,.048,.042)*vec3(.085,.066,.048)*mix(GOLD,CREAM,.30)*3.4*exp(-near*3.2); wall=mix(wall,vec3(.05,.105,.092)+GOLD*.05,smoothstep(.024,.020,a)); wall=mix(wall,vec3(.012,.022,.019)+GOLD*.10*exp(-abs(w.x)*5.)*smoothstep(-.22,0.,w.y),step(w.y,0.));
-        m.shine=mix(wall,lit(w,.205,.44,.003),smoothstep(.002,-.002,a))*smoothstep(0.,-.006,e); m.color=vec3(0.); float cam=box2(q.xy-vec2(0.,.772),vec2(.085,.021),.021); m.shine*=smoothstep(-.002,.002,cam); }
+        m.shine=(1.-.45*exp(-pow((go-.42)/.11,2.)))*mix(wall,lit(w,.205,.44,.003),smoothstep(.002,-.002,a))*smoothstep(0.,-.006,e); m.color=vec3(0.); float cam=box2(q.xy-vec2(0.,.772),vec2(.085,.021),.021); m.shine*=smoothstep(-.002,.002,cam); }
     }
     return m;
   }
@@ -145,7 +157,13 @@ Paint paint(vec3 p, vec3 n){
   return m;
 }
 vec3 normal(vec3 p){ vec2 e=vec2(1.,-1.)*.0008; return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx)); }
-float shadow(vec3 p, vec3 l, float soft){ float t=.012, s=1.; for(int i=0;i<36;i++){ float h=map(p+l*t); s=min(s,.5+.5*h/(soft*t)); if(s<=0.||t>2.8) break; t+=clamp(h,.010,.20); } s=max(s,0.); return s*s*(3.-2.*s); }
+float fall(vec3 p, vec3 l, float soft){ float t=.012, s=1.; for(int i=0;i<36;i++){ float h=map(p+l*t); s=min(s,.5+.5*h/(soft*t)); if(s<=0.||t>2.8) break; t+=clamp(h,.010,.20); } s=max(s,0.); return s*s*(3.-2.*s); }
+float shadow(vec3 p, vec3 l, float soft){
+  if(model!=3) return fall(p,l,soft);
+  /* What a door casts fades before the next door begins. */
+  float mine=own, reach=mine<1.5?smoothstep(.035,.15,p.y):1.; reach*=smoothstep(0.,.10,mod(mine,2.)<.5?-p.x:p.x);
+  float a=reach>0.?fall(p,l,soft):0., b=0.; if(reach<1.){ own=-2.; b=fall(p,l,soft); own=mine; } return mix(b,a,reach);
+}
 float open(vec3 p, vec3 n, float reach){ float a=0., w=1.; for(int i=1;i<=5;i++){ float h=reach*float(i)/5.; a+=(h-map(p+n*h))*w; w*=.72; } return clamp(1.-a*1.15/reach*.42,0.,1.); }
 void main(){
   vec2 v=(at*size+shift)/size*2.-1.; float k=3.5*zoom*min(1.,aspect); vec3 ro=vec3(0.,0.,4.6), rd=normalize(vec3(v.x*aspect/k,v.y/k,-1.));
@@ -154,17 +172,19 @@ void main(){
   float b=dot(ro,rd), h=b*b-dot(ro,ro)+1.95*1.95; if(h>0.){ t=max(t,-b-sqrt(h)); far=min(far,-b+sqrt(h)); for(int i=0;i<150;i++){ float d=map(ro+rd*t); if(d<.0005*t){ hit=true; break; } t+=d*.92; if(t>far) break; } }
   vec3 l=normalize(lamp);
   if(hit){
-    vec3 p=ro+rd*t, n=normal(p); Paint a=paint(p,n); bool metal=a.gloss>.85&&a.color.r>.3;
+    if(part==2){ hit=false; } else {
+    vec3 p=ro+rd*t, n=normal(p); if(model==3) own=cell(p).z; Paint a=paint(p,n); bool metal=a.gloss>.85&&a.color.r>.3;
     float ao=open(p+n*.002,n,.22), sh=shadow(p+n*.004,l,.10), nl=max(dot(n,l),0.), sky=.5+.5*n.y; vec3 r=reflect(rd,n), half_=normalize(l-rd); float fr=pow(1.-max(dot(n,-rd),0.),5.);
     vec3 col=a.color*(metal?.45:1.)*(vec3(1.,.93,.82)*1.55*nl*sh+mix(vec3(.34,.28,.21),vec3(.66,.70,.72),sky)*ao*.62+vec3(.5,.42,.32)*max(-dot(n,l),0.)*.22*ao);
     float window=smoothstep(.15,.75,r.y)*smoothstep(1.2,-.2,r.x);
     if(metal){ vec3 room=mix(vec3(.20,.16,.12),vec3(.95,.93,.88),smoothstep(-.35,.75,r.y))*(.45+.55*smoothstep(1.,-.5,r.x)); col+=a.color*room*1.15*ao+vec3(1.,.9,.7)*a.color*pow(max(dot(n,half_),0.),44.)*1.6*sh; }
     else col+=(vec3(.62,.64,.62)*window*.30*(.10+.9*fr)+vec3(1.,.92,.80)*pow(max(dot(n,half_),0.),60.)*.32*sh)*a.gloss*ao;
-    col+=vec3(.72,.70,.64)*fr*.16*ao; o=vec4(col+a.shine,1.); return;
+    col+=vec3(.72,.70,.64)*fr*.16*ao; o=vec4(col+a.shine,1.); return; }
   }
+  if(part==1){ o=vec4(0.); return; }
   if(floorAt>50.){ o=vec4(0.); return; }
-  vec3 p=ro+rd*floorAt; p.y+=.003; float edge=smoothstep(2.0,.8,length(p.xz*vec2(.86,1.05))); vec2 side=1.-abs(at*2.-1.); edge*=smoothstep(0.,.16,side.x)*smoothstep(0.,.08,side.y); if(edge<=0.){ o=vec4(0.); return; }
+  vec3 p=ro+rd*floorAt; p.y+=.003; if(model==3) own=p.x>0.?3.:2.; float edge=smoothstep(2.0,.8,length(p.xz*vec2(.86,1.05))); vec2 side=1.-abs(at*2.-1.); edge*=smoothstep(0.,.16,side.x)*smoothstep(0.,.08,side.y); if(edge<=0.){ o=vec4(0.); return; }
   float sh=shadow(p,l,.16), ao=open(p,vec3(0.,1.,0.),.42), dark=(1.-sh)*.34+(1.-ao)*.42, beam=0.;
   vec4 d=model==0?vec4(0.,.29,.185,.9):model==2?vec4(0.,.225,.135,.8):vec4(-.24,.07,.24,.40); if(model<3){ float z=p.z-d.y, wide=d.z*(.92+max(z,0.)*1.15); beam=d.w*smoothstep(-.06,.05,z)*exp(-max(z,0.)*2.7)*smoothstep(wide*1.35,wide*.45,abs(p.x-d.x)); }
-  dark=clamp(dark*edge,0.,.8)*(1.-.75*min(beam,1.)); float warm=clamp(beam*.78*edge,0.,1.); o=vec4(vec3(.040,.040,.032)*dark+vec3(1.,.55,.20)*1.05*warm,dark+warm*(1.-dark));
+  beam*=lamp_()*(1.-2.2*lift); dark=clamp(dark*edge,0.,.8)*(1.-.75*min(beam,1.)); float warm=clamp(beam*.78*edge,0.,1.); o=vec4(vec3(.040,.040,.032)*dark+vec3(1.,.55,.20)*1.05*warm,dark+warm*(1.-dark));
 }`;

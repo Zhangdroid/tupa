@@ -8,17 +8,35 @@ import { icons } from '../../../design/icons/generated/icons.ts';
 import { FRAGMENT, VERTEX } from './shader.js';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
-const DOORS = 9;
+/**
+ * Frames that move a value from 0 to `to`. The frames in `still` can stay on the screen and are
+ * sharp. The others are blurred along their way, like frames of a film.
+ */
+const film = (key, count, to, still = []) =>
+  Array.from({ length: count }, (_, i) => ({
+    [key]: (i / (count - 1)) * to,
+    blur: [0, count - 1, ...still].includes(i) ? 0 : to / (count - 1),
+  }));
 const MODELS = {
-  suitcase: { model: 0, width: 880, height: 720, turn: [-0.42, 0.2], zoom: 1.2 },
-  phone: { model: 1, width: 880, height: 720, turn: [-0.3, 0.2], zoom: 1.12 },
-  padlock: { model: 2, width: 880, height: 720, turn: [-0.38, 0.18], zoom: 1.2 },
+  /* The page itself moves the suitcase over its ground, which has a high and a low version. */
+  suitcase: {
+    model: 0, width: 880, height: 720, turn: [-0.42, 0.2], zoom: 1.2,
+    shots: [{ part: 1 }, { part: 2 }, { part: 2, lift: 0.2 }],
+  },
+  phone: {
+    model: 1, width: 880, height: 720, turn: [-0.3, 0.2], zoom: 1.12,
+    shots: film('go', 12, 1),
+  },
+  padlock: {
+    model: 2, width: 880, height: 720, turn: [-0.38, 0.18], zoom: 1.2,
+    shots: film('go', 16, 1),
+  },
   /* All four doors at one angle in each frame. The page picks a frame for each door. */
   cabinet: {
     model: 3, width: 960, height: 960, turn: [0, 0.12], zoom: 0.97,
-    swings: Array.from({ length: DOORS }, (_, i) => (i / (DOORS - 1)) * 1.95),
-  }, // prettier-ignore
-};
+    shots: film('swing', 24, 1.95, [2, 21]),
+  },
+}; // prettier-ignore
 const draft = process.argv.includes('--draft');
 const only = process.env.ONLY?.split(',').map(Number);
 const wanted = process.argv.slice(2).filter((name) => name in MODELS);
@@ -28,7 +46,7 @@ await mkdir(out, { recursive: true });
 /** The signs on the doors of the cabinet, in the order of its cells. */
 const SIGNS = ['suitcase', 'mail', 'photo', 'receipt'].map((name) => icons[name].solid);
 
-const draw = ({ model, width, height, turn, zoom, swing, frames, vertex, fragment, signs }) => {
+const draw = ({ model, width, height, turn, zoom, shot, frames, vertex, fragment, signs }) => {
   const canvas = Object.assign(document.createElement('canvas'), { width, height });
   const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true });
   gl.getExtension('EXT_color_buffer_float');
@@ -64,7 +82,8 @@ const draw = ({ model, width, height, turn, zoom, swing, frames, vertex, fragmen
   gl.uniform1i(at('model'), model);
   gl.uniform1f(at('aspect'), width / height);
   gl.uniform1f(at('zoom'), zoom);
-  gl.uniform1f(at('swing'), swing);
+  gl.uniform1i(at('part'), shot.part ?? 0);
+  for (const key of ['swing', 'go', 'lift']) gl.uniform1f(at(key), shot[key] ?? 0);
   gl.uniform2f(at('size'), width, height);
   gl.uniform2f(at('turn'), ...turn);
   /* Turn each sign into distances, so it can be carved. */
@@ -105,11 +124,14 @@ const draw = ({ model, width, height, turn, zoom, swing, frames, vertex, fragmen
     const [a, b] = spread(i + 7);
     gl.uniform2f(at('shift'), x * 1.3, y * 1.3);
     gl.uniform3f(at('lamp'), -0.62 + a * 0.4, 1.05, 0.72 + b * 0.4);
+    if (shot.blur) {
+      const key = shot.go === undefined ? 'swing' : 'go';
+      gl.uniform1f(at(key), shot[key] + (((i * 0.6180339887) % 1) - 0.5) * shot.blur);
+    }
     gl.blendColor(0, 0, 0, 1 / (i + 1));
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, dot);
   }
-  gl.disable(gl.BLEND);
   gl.disable(gl.BLEND);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.useProgram(show);
@@ -122,24 +144,24 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 for (const name of wanted.length ? wanted : Object.keys(MODELS)) {
-  const { swings = [0], ...model } = MODELS[name];
+  const { shots, ...model } = MODELS[name];
   const half = draft ? 0.5 : 1;
-  for (const [i, swing] of swings.entries()) {
+  for (const [i, shot] of shots.entries()) {
     if (only && !only.includes(i)) continue;
     const page = await browser.newPage();
     const url = await page.evaluate(draw, {
       ...model,
       width: model.width * half,
       height: model.height * half,
-      swing,
-      frames: draft ? 6 : swings.length > 1 ? 28 : 40,
+      shot,
+      frames: draft ? 6 : 32,
       vertex: VERTEX,
       fragment: FRAGMENT,
       signs: SIGNS,
     });
     await page.close();
     const data = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
-    const file = swings.length > 1 ? `${name}-${i}` : name;
+    const file = `${name}-${i}`;
     await writeFile(new URL(`${process.env.OUT ?? out}${file}.png`), data);
     console.log(file);
   }
