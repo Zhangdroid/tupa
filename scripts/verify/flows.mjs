@@ -82,6 +82,10 @@ const commands = {
     const field = found.locator('xpath=ancestor-or-self::label').locator('input, textarea').first();
     await ((await field.count()) ? field : found).click({ timeout: patience });
   },
+  /** Long enough for a button that has to be held. */
+  async longPressOn({ page }, value) {
+    await (await find(page, textOf(value))).click({ delay: 2000, timeout: patience });
+  },
   /** On a phone these land in the photo library. Here the next choice of files takes them. */
   async addMedia({ page, folder }, value) {
     const files = (value.files ?? value).map((file) => join(folder, file));

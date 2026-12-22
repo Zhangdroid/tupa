@@ -1,6 +1,7 @@
 {
   "name": "tupa-cloud",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "start": "node scripts/start.mjs",
