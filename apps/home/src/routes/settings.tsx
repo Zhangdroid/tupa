@@ -3,7 +3,6 @@ import {
   AccessSection,
   AccountSection,
   Brand,
-  PageLines,
   useAccount,
   useSchemeChoice,
 } from '@tupa/account/react';
@@ -30,14 +29,13 @@ function Settings() {
     <PageSwitch id={state.status === 'signed-in' ? 'settings' : null}>
       {state.status === 'signed-in' && (
         <div className="ta-page">
-          <PageLines />
           <Brand>
             <Link to="/" className="th-back">
               {text.done}
             </Link>
           </Brand>
           <main className="th-settings" data-page>
-            <h1>{text.settings}</h1>
+            <h1 className="t-title">{text.settings}</h1>
             <AccountSection />
             <Look />
             <AccessSection />
@@ -56,7 +54,7 @@ const Look = () => {
   const [scheme, chooseScheme] = useSchemeChoice();
   return (
     <Card as="section">
-      <h2>{text.look}</h2>
+      <h2 className="t-heading">{text.look}</h2>
       <div className="th-setting">
         <span>{text.language}</span>
         <Segmented
@@ -103,7 +101,7 @@ const Sandbox = () => {
   };
   return (
     <Card as="section">
-      <h2>{text.sandbox}</h2>
+      <h2 className="t-heading">{text.sandbox}</h2>
       <p className="th-hint" role="status">
         {state === 'failed' ? text.eraseFailed : text.sandboxHint}
       </p>

@@ -14,7 +14,7 @@ export const Picture = ({ scene }: { scene: SceneName }) => {
   return (
     <Scene
       scene={scene}
-      palette={palettes.dusk}
+      palette={palettes.forest}
       className="th-scene"
       stage={stage}
       spill

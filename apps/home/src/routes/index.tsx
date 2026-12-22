@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Brand, PageLines, SignInScreen, useAccount } from '@tupa/account/react';
-import { AsyncButton, Button, Card, Icon, PageSwitch, Sheet } from '@tupa/controls';
+import { Brand, SignInScreen, useAccount } from '@tupa/account/react';
+import { AsyncButton, Button, Card, Ground, Icon, PageSwitch, Sheet } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
 import { useEffect, useState } from 'react';
 import { Footer } from '../frame';
@@ -91,7 +91,6 @@ const Apps = ({ name }: { name: string }) => {
   }, []);
   return (
     <div className="ta-page th-home">
-      <PageLines />
       <Brand>
         <Link to="/settings" className="th-me" aria-label={text.settings}>
           {String.fromCodePoint(name.codePointAt(0) ?? 0x2022).toUpperCase()}
@@ -103,18 +102,19 @@ const Apps = ({ name }: { name: string }) => {
             <p>
               {now.toLocaleDateString(language, { weekday: 'long', month: 'long', day: 'numeric' })}
             </p>
-            <h1>{text.greetings[greeting](name)}</h1>
+            <h1 className="t-display">{text.greetings[greeting](name)}</h1>
           </div>
           <div className="th-hero-scene" aria-hidden="true">
             <Picture scene={scene} />
           </div>
+          <Ground light="var(--th-door)" />
         </header>
         <section aria-label={text.apps} className="th-apps" data-page>
           {apps?.map((app) => (
             <a key={app.path} href={`/${app.path}/`}>
               <Card>
                 <img src={`/${app.path}/icon.svg`} alt="" width="72" height="72" />
-                <h2>{app.names?.[language] ?? app.name}</h2>
+                <h2 className="t-heading">{app.names?.[language] ?? app.name}</h2>
                 <p>{app.about?.[language] ?? app.about?.en}</p>
                 <Icon name="down" />
               </Card>
@@ -122,13 +122,13 @@ const Apps = ({ name }: { name: string }) => {
           ))}
           {apps?.length === 0 && (
             <div className="th-empty">
-              <h2>{text.noApps}</h2>
+              <h2 className="t-heading">{text.noApps}</h2>
               <p>{text.noAppsHint}</p>
             </div>
           )}
         </section>
       </main>
-      <section className="th-tools ta-ruled" aria-label={text.tools} data-page>
+      <section className="th-tools" aria-label={text.tools} data-page>
         <Tool
           title={text.phone}
           hint={text.phoneHint}
@@ -188,7 +188,7 @@ const Tool = ({
 }) => (
   <div>
     <div>
-      <h2>{title}</h2>
+      <h2 className="t-heading">{title}</h2>
       <p>{hint}</p>
     </div>
     <Button onClick={onOpen}>{action}</Button>

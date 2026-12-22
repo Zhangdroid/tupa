@@ -1,4 +1,11 @@
-import { arrivalScript, Icon, type Scheme, setScheme, usePrefersDark } from '@tupa/controls';
+import {
+  arrivalScript,
+  Ground,
+  Icon,
+  type Scheme,
+  setScheme,
+  usePrefersDark,
+} from '@tupa/controls';
 import { type ReactNode, useEffect, useState } from 'react';
 import { accountMessages } from './messages';
 
@@ -69,12 +76,13 @@ export interface PageFooterProps {
   note?: ReactNode;
 }
 
-/** Which server this is, and what a visitor may want to change before signing in. */
+/** The ground that the page stands on, and which server this is. */
 export const PageFooter = ({ language, online, note }: PageFooterProps) => {
   const text = accountMessages(language);
   const dark = usePrefersDark();
   return (
     <footer className="ta-footer">
+      <Ground stones light="var(--ta-door)" className="ta-ground" />
       <p>
         <i data-online={online ? '' : undefined} aria-hidden="true" />
         <span>{typeof location === 'undefined' ? '\u00a0' : location.host}</span>
@@ -93,6 +101,3 @@ export const PageFooter = ({ language, online, note }: PageFooterProps) => {
     </footer>
   );
 };
-
-/** Fine lines that carry the page, like those on a drawing. Rules cross them in the styles. */
-export const PageLines = () => <div className="ta-lines" aria-hidden="true" />;

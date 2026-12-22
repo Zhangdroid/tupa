@@ -1,5 +1,4 @@
 import { PageFooter } from '@tupa/account/react';
-import { Icon } from '@tupa/controls';
 import { useMessages } from './messages';
 import { useLanguage } from './preferences';
 import { useServer } from './setup-state';
@@ -26,23 +25,5 @@ export const Progress = ({ step, of }: { step: number; of: number }) => {
       ))}
       <span>{text.progress(step, of)}</span>
     </div>
-  );
-};
-
-/** Why it is worth it, for someone who sees Tupa for the first time. */
-export const Promises = () => {
-  const text = useMessages();
-  return (
-    <ul className="th-promises ta-ruled">
-      {text.promises.map(({ icon, title, detail }) => (
-        <li key={title}>
-          <Icon name={icon} />
-          <div>
-            <h2>{title}</h2>
-            <p>{detail}</p>
-          </div>
-        </li>
-      ))}
-    </ul>
   );
 };
