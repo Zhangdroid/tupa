@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { Button, toast } from '@tupa/controls';
+import { Button, Card, toast } from '@tupa/controls';
 import { settlementPreview } from '@tupa/schemas/settlement';
 import type { CloudRecord } from '@tupa/schemas';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
-import { Empty } from '@tupa/app-web/parts';
+import { Empty, Face } from '@tupa/app-web/parts';
 import { useFormats } from '../app/format';
 import { settle } from '../core/actions';
 import type { PurchaseRecord, TripView } from '../core/model';
@@ -27,6 +27,10 @@ export function Money({
   const nameOf = (id: string) =>
     trip.people.find((person) => person.id === id)?.payload.name ?? '?';
 
+  const face = (id: string) => (
+    <Face name={nameOf(id)} index={trip.people.findIndex((person) => person.id === id)} />
+  );
+
   const { main, others, owed } = useMemo(() => {
     const active = trip.repayments.filter((repayment) => !repayment.reversed);
     const totals = settlementPreview([...trip.purchases, ...active] as unknown as CloudRecord[]);
@@ -44,7 +48,11 @@ export function Money({
   }, [trip, currency]);
 
   if (!main)
-    return <Empty title={t('empty')} body={t('emptyBody')} action={t('add')} onAction={onAdd} />;
+    return (
+      <Card>
+        <Empty title={t('empty')} body={t('emptyBody')} action={t('add')} onAction={onAdd} />
+      </Card>
+    );
 
   const budget = budgetMinor && main.currency === currency ? budgetMinor : undefined;
   const left = budget === undefined ? 0 : budget - main.spent;
@@ -55,8 +63,8 @@ export function Money({
   const byDay = Map.groupBy(trip.purchases, (record) => record.payload.purchase.day);
 
   return (
-    <div className="money">
-      <section className="spent">
+    <>
+      <Card as="section" className="spent">
         <p>{t('spent')}</p>
         <strong className="t-num">{formats.money(main.spent, main.currency)}</strong>
         {budget !== undefined && (
@@ -88,13 +96,17 @@ export function Money({
             })}
           </p>
         )}
-      </section>
+      </Card>
 
       {trip.people.length > 1 && (
-        <section className="owed">
+        <Card as="section" className="owed">
           {owed.length === 0 ? <p>{t('settled')}</p> : <h2 className="t-heading">{t('owing')}</h2>}
           {owed.map((transfer) => (
             <div key={`${transfer.from}${transfer.to}${transfer.currency}`} className="owed-row">
+              <span className="a-faces">
+                {face(transfer.from)}
+                {face(transfer.to)}
+              </span>
               <span>
                 {t('owes', { from: nameOf(transfer.from), to: nameOf(transfer.to) })}
                 <b className="t-num">{formats.money(transfer.minor, transfer.currency)}</b>
@@ -104,11 +116,11 @@ export function Money({
               </Button>
             </div>
           ))}
-        </section>
+        </Card>
       )}
 
       {[...byDay].map(([day, records]) => (
-        <section key={day} className="purchases">
+        <Card as="section" key={day} className="purchases">
           <h2 className="t-heading">
             {formats.relativeDay(day, trip.timeZone) ?? formats.longDay(day)}
           </h2>
@@ -116,11 +128,14 @@ export function Money({
             const { purchase } = record.payload;
             return (
               <button key={record.id} type="button" className="line" onClick={() => onOpen(record)}>
+                {trip.people.length > 1 && purchase.payer && face(purchase.payer)}
                 <span>
                   <b>{purchase.title}</b>
                   <small>
-                    {purchase.payer && t('paidBy', { name: nameOf(purchase.payer) })}
-                    {trip.people.length > 1 && `　${t('split', { count: purchase.shares.length })}`}
+                    {purchase.payer && <span>{t('paidBy', { name: nameOf(purchase.payer) })}</span>}{' '}
+                    {trip.people.length > 1 && (
+                      <span>{t('split', { count: purchase.shares.length })}</span>
+                    )}
                   </small>
                 </span>
                 <span className="t-num">
@@ -129,8 +144,8 @@ export function Money({
               </button>
             );
           })}
-        </section>
+        </Card>
       ))}
-    </div>
+    </>
   );
 }

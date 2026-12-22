@@ -42,6 +42,9 @@
 [hidden] {
   display: none !important;
 }
+html[data-night] {
+  color-scheme: dark;
+}
 html {
   overflow-x: clip;
   /* No elastic bounce: it moves the words, but not the glass and scenes on the canvas. */
@@ -161,8 +164,13 @@ svg.t-icon {
   background: light-dark(rgb(248 247 242 / 0.68), rgb(255 255 255 / 0.06));
   box-shadow: 0 14px 40px light-dark(rgb(20 40 34 / 0.09), rgb(0 0 0 / 0.22));
 }
+/* Dark glass, so the place stays visible through it. The thickness follows the photo. */
 .t-gl[data-photo] .t-card[data-plain] {
-  background: light-dark(rgb(248 247 242 / 0.95), rgb(26 32 30 / 0.92));
+  background: rgb(18 22 21 / var(--cover));
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.14),
+    0 14px 40px rgb(0 0 0 / 0.22);
 }
 .t-gl .t-card[data-plain] .t-ghost:active {
   background: var(--t-surface-soft);
@@ -1702,8 +1710,10 @@ div.t-option[aria-selected='true'] {
 .t-sheet-body {
   overflow: hidden auto;
   overscroll-behavior: none;
-  margin: -6px -24px;
-  padding: 6px 24px;
+  margin: -10px -24px -18px;
+  padding: 10px 24px 18px;
+  /* What scrolls away fades. A hard edge would cut a field in half. */
+  mask: linear-gradient(transparent, #000 10px calc(100% - 18px), transparent);
 }
 /* A scrolling element takes focus when the dialog opens. The controls in it show their own. */
 .t-sheet-body:focus-visible {
@@ -1716,6 +1726,7 @@ div.t-option[aria-selected='true'] {
   flex: none;
 }
 .t-sheet h2 {
+  outline: none;
   font-size: 23px;
   font-weight: 720;
   margin-bottom: 6px;

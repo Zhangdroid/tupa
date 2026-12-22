@@ -1,5 +1,6 @@
 import { Chip, DateField, SelectField, TextField, toast, useField } from '@tupa/controls';
 import { Choices, FormSheet } from '@tupa/app-web/form';
+import { Face } from '@tupa/app-web/parts';
 import { homeCurrency } from '@tupa/account/preferences';
 import { useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
@@ -119,18 +120,19 @@ export function ExpenseForm({
       {people.length > 1 && (
         <>
           <Choices label={t('form.payer')}>
-            {people.map((person) => (
+            {people.map((person, index) => (
               <Chip
                 key={person.id}
                 pressed={payer === person.id}
                 onPressedChange={() => setPayer(person.id)}
               >
+                <Face name={person.payload.name} index={index} />
                 {person.payload.name}
               </Chip>
             ))}
           </Choices>
           <Choices label={t('form.sharedBy')}>
-            {people.map((person) => (
+            {people.map((person, index) => (
               <Chip
                 key={person.id}
                 pressed={sharedBy.includes(person.id)}
@@ -140,6 +142,7 @@ export function ExpenseForm({
                   )
                 }
               >
+                <Face name={person.payload.name} index={index} />
                 {person.payload.name}
               </Chip>
             ))}

@@ -9,11 +9,14 @@ export function PhotoChoice({
   photos,
   value,
   onValueChange,
+  drawing = true,
 }: {
   label: string;
   photos: readonly WorldPhoto[];
   value: WorldPhoto | null;
   onValueChange: (photo: WorldPhoto | null) => void;
+  /** Offers the drawing in the same row. Leave it out when the app has a row of drawings. */
+  drawing?: boolean;
 }) {
   const t = useTranslations('photo');
   return (
@@ -33,10 +36,12 @@ export function PhotoChoice({
             <Icon name="check" />
           </button>
         ))}
-        <button type="button" aria-pressed={!value} onClick={() => onValueChange(null)}>
-          {t('drawing')}
-          <Icon name="check" />
-        </button>
+        {drawing && (
+          <button type="button" aria-pressed={!value} onClick={() => onValueChange(null)}>
+            {t('drawing')}
+            <Icon name="check" />
+          </button>
+        )}
       </div>
       {value && <PhotoCredit photo={value} />}
     </fieldset>

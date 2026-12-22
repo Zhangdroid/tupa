@@ -162,7 +162,7 @@ void main(){
     HEAD +
     `uniform sampler2D uA,uM,uB1;uniform float uMode,uDimA;out vec4 o;
 void main(){vec2 u=gl_FragCoord.xy/uRes;vec4 c=texture(uA,u);
- if(uMode<.5)o=vec4(c.rgb,1);else if(uMode<1.5)o=c;else if(uMode<2.5){float m=texture(uM,u).r;o=vec4(c.rgb*m,m);}else if(uMode<3.5)o=vec4(0,0,0,uDimA);
+ if(uMode<.5)o=vec4(c.rgb,1);else if(uMode<1.5)o=c;else if(uMode<2.5){vec4 m=texture(uM,u);o=vec4(c.rgb*(m.a>.999?1.:m.r),m.a);}else if(uMode<3.5)o=vec4(0,0,0,uDimA);
  else{float m=texture(uM,u).r;o=m<=0.?vec4(0):vec4(max(c.rgb-texture(uB1,u).rgb*(1.-m),0.),m);}}`;
   const BLUR =
     HEAD +
@@ -236,7 +236,7 @@ void main(){
     c+=(hs(p)-.5)/255.;
   }
   float al=(cov+s*(1.-cov))*uOp;
-  o=vec4(clamp(c,0.,1.)*cov*uOp,al);om=vec4(uMode>.5?al:max(cov,smoothstep(0.,.05,s))*uOp);
+  o=vec4(clamp(c,0.,1.)*cov*uOp,al);om=vec4((uMode>.5?al:cov*uOp),0,0,al);
 }`;
 
   let gl: WebGL2RenderingContext;
@@ -542,7 +542,9 @@ void main(){
     { pre = false, exact = false }: { pre?: boolean; exact?: boolean } = {},
   ) {
     // pre: the backdrop was copied before text was drawn, because the lens refracts text itself
-    // exact: the mask holds how much each pixel covers, so the backdrop can be taken out again
+    // The mask holds the glass in red, and glass and shadow together in alpha. A shadow is lifted
+    // without what is below it, because the canvas does not know the pictures that the page draws.
+    // exact: red holds the shadow too, so the backdrop can be taken out again
     if (!items.length || !tex) return;
     const near = around(boxOf(items, REACH));
     if (!pre) blit(tex.acc, tex.src, near);

@@ -1,5 +1,12 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
-import { onSchemeChange, prefersDark, setPhoto, shadeOf, startStage } from '../engine/stage';
+import {
+  onSchemeChange,
+  prefersDark,
+  setNight,
+  setPhoto,
+  shadeOf,
+  startStage,
+} from '../engine/stage';
 import { dusk, type PhotoShade } from '../engine/glass';
 import { calm } from '../engine/motion';
 import { useBrowserLayoutEffect } from '../hooks';
@@ -13,6 +20,8 @@ export interface StageProps {
   photo?: HTMLCanvasElement | null;
   /** For words that lie on the photo itself. */
   shade?: PhotoShade | undefined;
+  /** The page is dark, because it stands on a photo. Set it as soon as the photo is on its way. */
+  night?: boolean;
   className?: string;
 }
 
@@ -26,7 +35,14 @@ const changingPage = () =>
  * Draws all glass on the page. Put one around the routes of an app, directly inside the body, and
  * keep it mounted. Controls inside it can come and go.
  */
-export const Stage = ({ children, dock, photo = null, shade, className = '' }: StageProps) => {
+export const Stage = ({
+  children,
+  dock,
+  photo = null,
+  shade,
+  night = false,
+  className = '',
+}: StageProps) => {
   const main = useRef<HTMLElement>(null);
   const under = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
@@ -36,6 +52,10 @@ export const Stage = ({ children, dock, photo = null, shade, className = '' }: S
   const veil = useRef<HTMLElement>(null);
   const { from, strength, still } = shade ?? {};
   const tone = photo && shadeOf(shade);
+  useBrowserLayoutEffect(() => {
+    setNight(night);
+    return () => setNight(false);
+  }, [night]);
   useBrowserLayoutEffect(
     () =>
       setPhoto(

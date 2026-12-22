@@ -397,6 +397,29 @@
   font-size: 14px;
   font-weight: 700;
 }
+/* A person to choose. The letter makes room for the tick. */
+.t-chip:has(.a-face) {
+  padding: 0 18px 0 7px;
+}
+.t-chip .t-chip-text:has(.a-face) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  translate: none !important;
+}
+.t-chip .a-face {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+  transition: color 0.15s;
+}
+.t-chip[aria-pressed='true'] .a-face {
+  color: transparent;
+}
+.t-chip:has(.a-face) .t-tick {
+  z-index: 1;
+  color: var(--t-shade);
+}
 .a-faces {
   display: inline-flex;
 }

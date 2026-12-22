@@ -1,6 +1,7 @@
 import { tokens } from '../../../tokens/generated/tokens';
 import { type Canvases, type Frame, Glass, type PhotoShade, type Scene } from './glass';
 import {
+  coverOf,
   type GlassItem,
   grow,
   isDark,
@@ -398,7 +399,10 @@ const isNearGlass = (x: number, y: number) =>
 const schemeListeners = new Set<() => void>();
 /** What the app asked for. It holds when something around the page writes its own `data-theme`. */
 let asked: Scheme = 'system';
+/** Whether the page stands on a photo. It is dark then, whatever the person has chosen. */
+let night = false;
 export const prefersDark = () => {
+  if (night) return true;
   const chosen = asked === 'system' ? document.documentElement.dataset.theme : asked;
   return chosen ? chosen === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
 };
@@ -418,6 +422,13 @@ export const setScheme = (value: Scheme) => {
   else dataset.theme = value;
   applyScheme();
 };
+/** Makes the whole page dark for as long as it stands on a photo. */
+export const setNight = (on: boolean) => {
+  if (night === on) return;
+  night = on;
+  document.documentElement.toggleAttribute('data-night', on);
+  applyScheme();
+};
 export const onSchemeChange = (listener: () => void): Remove => {
   schemeListeners.add(listener);
   const query = matchMedia('(prefers-color-scheme:dark)');
@@ -434,8 +445,11 @@ export const shadeOf = (words: PhotoShade | undefined): PhotoShade =>
   words ?? { from: -innerHeight, strength: prefersDark() ? 0.4 : 0 };
 const paintBehind = () => {
   sorted = false;
-  setOnPhoto(Boolean(photo));
+  const strength = photo ? shadeOf(shade).strength : undefined;
+  setOnPhoto(strength);
   document.documentElement.toggleAttribute('data-photo', Boolean(photo));
+  if (strength !== undefined)
+    document.documentElement.style.setProperty('--cover', coverOf(strength).toFixed(2));
   if (!Glass.ok) return;
   const { light, dark } = tokens.color.page;
   Glass.page(rgb(prefersDark() ? dark : light), rgb(dark));
