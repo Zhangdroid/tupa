@@ -58,6 +58,15 @@
     /// The height of the line that the scene stands on. No grain lies below it.
     public var ground: CGFloat? { didSet { if ground != oldValue { wake() } } }
 
+    /// Set it while nobody can see the canvas. The system hands out no new frames for an invisible
+    /// one, so drawing would hold up the whole app for a second at a time.
+    public var isHidden = false {
+      didSet {
+        guard isHidden != oldValue else { return }
+        if isHidden { canvas.isPaused = true } else { wake() }
+      }
+    }
+
     private func need(_ scene: SceneName) {
       guard let renderer, !renderer.has(scene), loading.insert(scene).inserted else { return }
       let device = renderer.device
@@ -136,6 +145,7 @@
 
     public func wake() {
       restAt = CACurrentMediaTime() + Self.restAfter
+      if isHidden { return }
       if canvas.isPaused {
         last = CACurrentMediaTime()
         canvas.isPaused = false

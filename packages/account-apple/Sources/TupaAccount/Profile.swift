@@ -79,14 +79,23 @@
           }
           .padding(.vertical, 6)
           .accessibilityElement(children: .combine)
+          // It would start at the letter in the photo.
+          .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
           Button { changingPhoto = true } label: {
             Text(user.photo == nil ? accountText("Add a photo") : accountText("Change photo"))
           }
+          // A section repeats its modifiers on every row, and several sheets close each other.
+          .sheet(isPresented: $changingPhoto) { PhotoSheet() }
           Button {
             name = user.name
             changingName = true
           } label: {
             Text(accountText("Change name"))
+          }
+          .alert(Text(accountText("Change name")), isPresented: $changingName) {
+            TextField(text: $name) { Text(accountText("Name")) }.textContentType(.name)
+            Button(role: .cancel) {} label: { Text(accountText("Cancel")) }
+            Button(action: rename) { Text(accountText("Save")) }
           }
           HoldButton(String(localized: accountText("Hold to sign out"))) {
             problem = nil
@@ -98,12 +107,6 @@
         } footer: {
           Text(problem ?? accountText("Signs out every Tupa app on this device."))
             .foregroundStyle(problem == nil ? .muted : .danger)
-        }
-        .sheet(isPresented: $changingPhoto) { PhotoSheet() }
-        .alert(Text(accountText("Change name")), isPresented: $changingName) {
-          TextField(text: $name) { Text(accountText("Name")) }.textContentType(.name)
-          Button(role: .cancel) {} label: { Text(accountText("Cancel")) }
-          Button(action: rename) { Text(accountText("Save")) }
         }
       }
     }

@@ -70,6 +70,11 @@
       SceneCanvas(host.stage).ignoresSafeArea()
         .opacity(shown ? 1 : 0)
         .animation(.easeOut(duration: shown ? 0.35 : 0.14), value: shown)
+        .task(id: shown) {
+          // It keeps moving until it has faded out.
+          if !shown { try? await Task.sleep(for: .seconds(0.14)) }
+          if !Task.isCancelled { host.stage.isHidden = !shown }
+        }
         .allowsHitTesting(false).accessibilityHidden(true)
     }
   }

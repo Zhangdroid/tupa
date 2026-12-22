@@ -79,7 +79,16 @@
       .onAppear { isKnown = true }
     }
 
+    /// Large text on a small phone needs more than one screen, so the page scrolls then.
     private var intro: some View {
+      GeometryReader { area in
+        ScrollView { page.frame(minHeight: area.size.height) }
+          .scrollBounceBehavior(.basedOnSize)
+          .scrollIndicators(.hidden)
+      }
+    }
+
+    private var page: some View {
       let last = index == pages.count - 1
       return VStack(alignment: .leading, spacing: 0) {
         HStack {
@@ -90,13 +99,23 @@
             .opacity(last ? 0 : 1).accessibilityHidden(last)
         }
         // Down on the ground, where its lowest grains end.
-        SceneSlot(pages.map(\.scene), index: $index).padding(.top, 8).offset(y: 36)
+        SceneSlot(pages.map(\.scene), index: $index).frame(minHeight: 60).padding(.top, 8)
+          .offset(y: 36)
         Ground().padding(.bottom, 24)
         VStack(alignment: .leading, spacing: 24) {
           // The tallest page sets the height, so the picture and the buttons stay in place.
           ZStack(alignment: .topLeading) {
             ForEach(pages.indices, id: \.self) { page in
-              words(pages[page]).opacity(page == index ? 1 : 0).accessibilityHidden(page != index)
+              words(pages[page])
+                .opacity(page == index ? 1 : 0)
+                // The old words are gone before the new ones can be read, so they never overlap.
+                .animation(
+                  reduceMotion
+                    ? .easeOut(duration: 0.12)
+                    : page == index ? .easeOut(duration: 0.3).delay(0.1) : .easeOut(duration: 0.14),
+                  value: index
+                )
+                .accessibilityHidden(page != index)
             }
           }
           .contentShape(.rect)
@@ -113,6 +132,8 @@
               if last { signingIn = true } else { index += 1 }
             }
             .buttonStyle(PrimaryButton())
+            // Two lines on the last page would push the picture up.
+            .lineLimit(1)
             if let samples {
               Button(t("front.samples"), action: samples).buttonStyle(QuietButton())
             }
