@@ -16,6 +16,8 @@ One link brings someone into a zone, such as a trip, and gives them an account o
 
 A member sees that one zone and nothing else of its owner. Its exports, AI, MCP, download links and history stay with the owner, and nobody becomes an administrator through a link. Personal access tokens and app credentials of a member do not open the zone. The Personal zone can never be shared.
 
+A member gets the zone as it is. Earlier versions of a record stay with the owner, and so does the content of a record that was deleted before the member joined. For such a record the change feed only says that it is gone. Files stay readable for anyone who knows their hash.
+
 ## Send a link
 
 ```ts
@@ -28,7 +30,7 @@ const { link } = await client.invite(zoneId, {
 
 `label` is what people read before they join, `app` the path of the app that opens the zone, and `recordId` the header record that stands for the whole. `role` is `edit` or `view`, `edit` by default. `days` is how long the link works, from 1 to 30 and 7 by default.
 
-The link ends in `/join#` and a secret. The part after `#` never reaches a server log or the preview of a chat app. It is shown once, and the server keeps only a digest. Anyone who holds the link can use it, for up to 30 people, so send it to the people it is meant for. A zone has up to 20 links at a time. `client.invites(zoneId)` lists them with how many people each brought in, and `client.revokeInvite(zoneId, id)` ends one.
+The link ends in `/join#` and a secret. The part after `#` never reaches a server log or the preview of a chat app. It is shown once, and the server keeps only a digest. Anyone who holds the link can use it, for up to 30 people, so send it to the people it is meant for. Everyone who ever joined counts, also after they left, so one link can't make more accounts than that. A zone has up to 20 links at a time. `client.invites(zoneId)` lists them with how many people each brought in, and `client.revokeInvite(zoneId, id)` ends one.
 
 ## Join
 

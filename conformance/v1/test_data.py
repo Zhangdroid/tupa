@@ -50,6 +50,21 @@ class Records(Case):
             self.assertEqual(self.api.get("search?q=" + quote(query))["items"], [item])
         self.assertEqual(self.api.get("search?type=tupa.trip")["items"], [])
 
+    def test_literal_search_across_scripts_and_revisions(self):
+        item = self.note("Cafe", "A+B")
+
+        def hits(text):
+            return self.api.get("search?q=" + quote(text))["items"]
+
+        self.assertEqual(hits("Ａ＋Ｂ"), [item])
+        self.assertEqual(hits("旅行"), [])
+        path = "records/" + item["id"]
+        revised = self.api.call("PATCH", path, {"patch": {"content": "夜间旅行记 🏕️"}})
+        self.assertEqual(hits("旅行"), [revised])
+        self.assertEqual(hits("行记 🏕"), [revised])
+        self.api.call("PATCH", path, {"patch": {"content": "Camping"}})
+        self.assertEqual(hits("旅行"), [])
+
     def test_relation_is_zone_local_and_hidden_after_delete(self):
         a, b = self.note(), self.note()
         link = {"from": a["id"], "to": b["id"], "kind": "reference", "origin": "manual"}
@@ -227,6 +242,21 @@ class Portability(Case):
         self.api.call("PATCH", route, {"source": "other", "patch": {"title": "Changed"}}, 409)
         self.api.call("PATCH", route, {"type": "tupa.trip", "patch": {"title": "Changed"}}, 422)
         self.assertEqual(self.api.get(route), created)
+
+    def test_tied_times_have_stable_search_and_timeline_pages(self):
+        when = "2026-12-21T01:00:00Z"
+        events = [self.api.create("tupa.event", {"title": "TiedCadenza", "start": when})
+                  for _ in range(4)]
+        self.api.create("tupa.task", {"title": "TiedCadenza"})
+        self.other.create("tupa.event", {"title": "TiedCadenza", "start": when})
+        expected = sorted(events, key=lambda item: item["id"], reverse=True)
+        for route in ("search?q=tiedcad&", "timeline?"):
+            path = route + "type=tupa.event&limit=2"
+            page = self.api.get(path)
+            self.assertEqual(page["items"], expected[:2])
+            last = self.api.get(path + "&offset=" + str(page["next"]))
+            self.assertEqual(last["items"], expected[2:])
+            self.assertIsNone(last["next"])
 
     def test_time_interval_filters_and_order(self):
         for index in (1, 0, 2):

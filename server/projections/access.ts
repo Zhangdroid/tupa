@@ -1,3 +1,9 @@
+import {
+  appPurpose,
+  appProjectionPurpose,
+  appProjectionContract,
+} from '@tupa/schemas/app-projections';
+import { writeDeclaration } from '../apps/declarations';
 import type { ProjectionRequest } from '@tupa/schemas/projections';
 import {
   proofInput,
@@ -185,7 +191,35 @@ export function projectionManagement(me: CloudApp, platform: Platform) {
       404,
       'zone_not_found',
     );
-    if (enabled)
+    const custom = appPurpose.safeParse(purpose);
+    if (enabled && custom.success) {
+      const { type } = appProjectionContract(purpose);
+      const snapshot = await writeDeclaration(db, zoneId, type);
+      requireThat(
+        snapshot?.declaration?.projects &&
+          appProjectionPurpose(type, snapshot.declaration) === purpose,
+        422,
+        'projection_not_declared',
+      );
+      await db.run(
+        'INSERT OR IGNORE INTO projection_policies(zone,purpose) SELECT ?,? WHERE ' +
+          snapshot.guard,
+        zoneId,
+        purpose,
+        ...snapshot.args,
+      );
+      requireThat(
+        (
+          await db.all(
+            'SELECT 1 FROM projection_policies WHERE zone=? AND purpose=?',
+            zoneId,
+            purpose,
+          )
+        ).length,
+        409,
+        'app_changed',
+      );
+    } else if (enabled)
       await db.run(
         'INSERT OR IGNORE INTO projection_policies(zone,purpose) VALUES(?,?)',
         zoneId,

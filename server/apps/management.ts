@@ -1,6 +1,9 @@
+import { appProjectionPurpose } from '@tupa/schemas/app-projections';
+import type { Statement } from '../core/platform';
 import {
   appCredential,
   appCredentialInput,
+  appMigrationInput,
   appDeclaration,
   appId as appIdSchema,
   includesAccess,
@@ -11,6 +14,7 @@ import { json } from '../api/request';
 import type { CloudApp } from '../api/types';
 import { audit, rateLimit, recheckPrincipal } from '../auth/credentials';
 import { day, digest, id, random, requireThat, type Platform } from '../core/platform';
+import { migrate, validateUpgrade } from './migration';
 import { installedManifest, reindexTypes } from './declarations';
 
 const liveSession = `EXISTS(SELECT 1 FROM sessions a JOIN users u ON u.id=a.user
@@ -24,6 +28,36 @@ function changedRoles(before?: AppDeclaration, after?: AppDeclaration) {
   return [
     ...new Set([...Object.keys(before?.types ?? {}), ...Object.keys(after?.types ?? {})]),
   ].filter((type) => roles(before, type) !== roles(after, type));
+}
+
+// Invalidate policies and their grants in the same transaction as a
+// declaration change. Reinstalling a publisher cannot revive old access.
+function withdrawProjections(
+  owner: string,
+  expected: string | null,
+  before?: AppDeclaration,
+  after?: AppDeclaration,
+): Statement[] {
+  if (!before) return [];
+  const removed = Object.entries(before.types).flatMap(([type, spec]) => {
+    if (!spec.projects) return [];
+    const name = appProjectionPurpose(type, spec);
+    const next = after?.types[type];
+    return next?.projects && appProjectionPurpose(type, next) === name ? [] : [name];
+  });
+  if (!removed.length) return [];
+  return [
+    [
+      `DELETE FROM projection_policies WHERE purpose IN (SELECT value FROM json_each(?))
+    AND zone IN (SELECT z.id FROM zones z JOIN spaces s ON z.space=s.id WHERE s.owner=?)
+    AND (SELECT manifest FROM apps WHERE owner=? AND app=?) IS ?`,
+      JSON.stringify(removed),
+      owner,
+      owner,
+      before.appId,
+      expected,
+    ],
+  ];
 }
 
 // Mounted under the login-session-only account router. A declaration is data:
@@ -53,7 +87,7 @@ export function appManagement(me: CloudApp, platform: Platform) {
     const { appId } = manifest;
     requireThat(appId === c.req.param('appId'), 400, 'app_id_mismatch');
     const previous = await installedManifest(db, p.user, appId);
-    const raw = JSON.stringify(manifest);
+    const raw = validateUpgrade(previous, manifest);
     if (previous?.raw !== raw) {
       const now = Date.now();
       // An ID inside another app's namespace would let two publishers claim one type.
@@ -84,6 +118,7 @@ export function appManagement(me: CloudApp, platform: Platform) {
           appId,
           previous?.raw ?? null,
         ],
+        ...withdrawProjections(p.user, raw, previous?.manifest, manifest),
         ...reindexTypes(p.user, appId, raw, changedRoles(previous?.manifest, manifest)),
       ]);
       requireThat(
@@ -100,7 +135,14 @@ export function appManagement(me: CloudApp, platform: Platform) {
     );
     await recheckPrincipal(platform, p);
     requireThat(row, 404, 'app_not_installed');
+    requireThat(row.manifest === raw, 409, 'app_changed');
     return c.json(view(row));
+  });
+
+  me.post('/apps/:appId/migrate', async (c) => {
+    const p = c.get('principal');
+    const app = appIdSchema.parse(c.req.param('appId'));
+    return c.json(await migrate(platform, p, app, appMigrationInput.parse(await json(c))));
   });
 
   // Records stay with the owner. Only the declaration and its credentials go.
@@ -126,6 +168,7 @@ export function appManagement(me: CloudApp, platform: Platform) {
         ],
         ['DELETE' + credentials, p.user, appId, ...actor],
         ['DELETE FROM apps WHERE owner=? AND app=? AND manifest=? AND ' + liveSession, ...actor],
+        ...withdrawProjections(p.user, null, previous.manifest),
         ...reindexTypes(p.user, appId, null, changedRoles(previous.manifest)),
       ]);
       await recheckPrincipal(platform, p);
@@ -138,15 +181,15 @@ export function appManagement(me: CloudApp, platform: Platform) {
   me.post('/apps/:appId/credentials', async (c) => {
     const p = c.get('principal');
     const appId = appIdSchema.parse(c.req.param('appId'));
-    const { zoneId, access, allowMemory, allowMcp, expiresInDays } = appCredentialInput.parse(
-      await json(c),
-    );
+    const { zoneId, access, assetTypes, allowMemory, allowMcp, expiresInDays } =
+      appCredentialInput.parse(await json(c));
     await rateLimit(platform, 'app-credential', p.user, 60);
     const installed = await installedManifest(db, p.user, appId);
     requireThat(installed, 404, 'app_not_installed');
     const { manifest, raw } = installed;
     requireThat(
-      access.every((entry) => includesAccess(manifest.access, entry)),
+      access.every((entry) => includesAccess(manifest.access, entry)) &&
+        (!assetTypes || assetTypes.every((type) => manifest.types[type]?.attachments)),
       422,
       'access_not_declared',
     );
@@ -158,6 +201,7 @@ export function appManagement(me: CloudApp, platform: Platform) {
       appId,
       zoneId,
       types: Object.keys(manifest.types),
+      assetTypes,
       access,
       allowMemory,
       allowMcp,

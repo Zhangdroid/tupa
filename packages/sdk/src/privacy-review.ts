@@ -1,3 +1,4 @@
+import { projectionAuditPurpose } from '@tupa/schemas/projections';
 import { accessAuditPage, type AccessAuditEvent } from '@tupa/schemas/access-audit';
 import { uuid } from '@tupa/schemas';
 import { authorizations, type NamedGrant } from '@tupa/schemas/authorizations';
@@ -234,7 +235,7 @@ function prepareFlows(access: Awaited<ReturnType<typeof inventory>>) {
     check(linked.appId === appId);
     const grant = named.get(key);
     if (grant?.kind === 'app') check(source !== 'mcp' || grant.allowMcp || result !== 'ok');
-    if (grant?.kind === 'projection') check(grant.purpose === purpose);
+    if (grant?.kind === 'projection') check(projectionAuditPurpose(grant.purpose) === purpose);
     if (grant?.kind === 'evidence') {
       check(purpose === ('policy' in grant.access ? grant.access.policy.kind : 'fixed'));
       check(source !== 'mcp' || grant.allowMcp || result !== 'ok');

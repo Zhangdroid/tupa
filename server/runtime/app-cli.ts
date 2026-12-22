@@ -75,12 +75,15 @@ function exercise(input: unknown) {
 // Generated apps share this JSON between Web and iPhone. Never import the
 // project, consult its environment or use records from a personal cloud.
 async function testTypes(folder: string) {
-  const info = (await read(folder, 'package.json')) as { tupa?: { path?: unknown } };
+  const info = (await read(folder, 'package.json')) as {
+    tupa?: { path?: unknown; revision?: unknown };
+  };
   const path = info?.tupa?.path;
   if (typeof path !== 'string' || !/^[a-z][a-z0-9-]*$/.test(path)) throw Error('invalid_path');
   const manifest = appDeclaration.parse({
     version: 2,
     appId: 'app.' + path,
+    revision: info?.tupa?.revision,
     types: await read(join(folder, 'shared'), 'types.json'),
   });
   const examples: Record<string, Payload> = {};
