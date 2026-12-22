@@ -49,7 +49,15 @@ import TupaRecords
     #expect(flight.start.clock(in: flight.timeZone) == "09:40")
     #expect(flight.end?.clock(in: flight.timeZone) == "13:35")
     #expect(flight.place == "PVG → HND")
-    #expect(flight.notes == "ANA · CNY 2380")
+    #expect(flight.notes == nil)
+    let booking = try #require(flight.record.payload["itineraryV1"])
+    #expect(booking["carrier"] == "ANA")
+    #expect(booking["price"] == ["minor": 238_000, "currency": "CNY"])
+    let hotel = try #require(stops.first { $0.title == "Hotel Gracery Shinjuku" })
+    #expect(hotel.record.payload["itineraryV1"]?["room"] == "Standard Twin")
+    #expect(
+      store.records.filter { $0.zoneId == plan.zoneId && $0.type == "tupa.participant" }
+        .sorted { $0.id < $1.id }.map { $0.payload["emoji"] } == ["🦊", "🐧", "🐳"])
     #expect(flight.details.number == "NH 920")
     #expect(flight.details.seat == "23A")
     #expect(flight.details.status == .booked)
@@ -78,6 +86,38 @@ import TupaRecords
     // 21,320 was paid back and 19,320 of it was owed directly. Only the rest adds to the spending.
     #expect(plan.repayments.reduce(0) { $0 + $1.minor } == 19_320)
     #expect(plan.spent.first { $0.currency == "JPY" }?.minor == 74_000)
+  }
+
+  @Test func keepsTheCurrencyToSettleInAndTypedRates() throws {
+    var changed = documents
+    let profile = "00000000-0000-7000-8000-000000000001"
+    changed[profile] = Data(#"{"name": "alex", "settleCurrency": "EUR"}"#.utf8)
+    for (id, data) in documents where id != profile {
+      var trip = try JSONDecoder().decode(Payload.self, from: data)
+      switch trip["title"]?.string {
+      case "San Diego with the kids": trip["settleCurrency"] = ""
+      case "": break
+      default:
+        trip["settleCurrency"] = "USD"
+        func rate(_ value: Double, _ source: JSON) -> JSON {
+          ["rate": .double(value), "date": "2027-03-27", "source": source]
+        }
+        trip["rates"] = [
+          "JPY-USD-2027-03-28": rate(0.25, "Manual"), "JPY-USD-2027-03-27": rate(0.5, "Manual"),
+          "EUR-USD-2027-03-28": rate(1.5, "ECB · Frankfurter"),
+          "CNY-EUR-2027-03-28": rate(0.125, "Manual"),
+        ]
+      }
+      changed[id] = try JSONEncoder().encode(trip)
+    }
+    try store.bring(EarlierLibrary(changed))
+    func money(_ title: String) throws -> [JSON?] {
+      let details = try plan(title).trip.record.payload["tripV1"]
+      return [details?["settleCurrency"], details?["rates"]]
+    }
+    #expect(try money("春の日本 🌸 Tokyo & Kyoto") == ["USD", ["JPY": .double(0.25)]])
+    #expect(try money("San Diego with the kids") == [nil, nil])
+    #expect(try money("Marrakesh") == ["EUR", nil])
   }
 
   @Test func undatedTripTakesTheNameOfItsCity() throws {
