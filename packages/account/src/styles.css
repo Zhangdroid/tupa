@@ -207,8 +207,9 @@
 /* What the choices do, in the numbers of an ordinary day. */
 .ta-sample {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px 8px;
+  /* A time such as 12:45 PM is the widest. */
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 14px 4px;
   padding: 14px 10px 14px;
   border-radius: 22px;
   background: var(--t-recess);
@@ -256,7 +257,7 @@
 }
 .ta-roll {
   overflow-y: clip;
-  font-size: clamp(16px, 4.7vw, 19px);
+  font-size: clamp(15px, 4.4vw, 19px);
   font-weight: 720;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
