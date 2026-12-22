@@ -197,7 +197,7 @@
     "amount": "Betrag",
     "expenseTitle": "Beschreibung",
     "settledExpense": "Zu dieser Ausgabe wurde eine Zahlung notiert, darum lässt sie sich nicht ändern. Füge zur Korrektur eine weitere hinzu.",
-    "expenseExample": "Essen im Nishiki-Markt",
+    "expenseExample": "Essen auf dem Markt",
     "payer": "Bezahlt von",
     "sharedBy": "Geteilt zwischen",
     "each": "{amount} pro Person",
@@ -338,11 +338,11 @@
     "copyShort": "Kopieren"
   },
   "example": {
-    "activity": "Fushimi Inari im Morgengrauen",
-    "meal": "Essen im Nishiki-Markt",
+    "activity": "Morgens Fushimi Inari",
+    "meal": "Essen auf dem Markt",
     "stay": "Ryokan in Gion",
     "flight": "Flug nach Osaka",
-    "train": "Shinkansen nach Tokio",
+    "train": "Zug nach Tokio",
     "transport": "Taxi zum Bahnhof"
   },
   "people": {
@@ -397,9 +397,10 @@
   },
   "say": {
     "label": "Was möchtest du hinzufügen?",
-    "examples": "Morgen 19 Uhr Essen|Museum um 10 Uhr|Taxi zum Hotel, 25 €|UA 837 nach Tokio am 12. Juni|Hotel in Kyoto drei Nächte",
+    "examples": "Morgen 19 Uhr Essen|Museum um 10 Uhr|Taxi zum Hotel, 25 €|UA 837 am 12. Juni|Hotel für drei Nächte",
     "listen": "Sprechen",
     "stop": "Zuhören beenden",
+    "asking": "Erlaube Mikrofon und Spracherkennung, um hier zu sprechen.",
     "listening": "Ich höre zu. Der Ton bleibt auf diesem Gerät.",
     "unheard": "Ich habe nichts gehört. Versuch es noch mal oder tippe es ein.",
     "refused": "Um hier zu sprechen, erlaube Mikrofon und Spracherkennung in den Einstellungen.",
