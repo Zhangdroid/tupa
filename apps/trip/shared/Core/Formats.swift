@@ -72,6 +72,9 @@ public struct Formats: Sendable {
     return date.formatted(style)
   }
 
+  /// Written with AM and PM, which takes more room.
+  public var halfDays: Bool { !clock("13:00").contains("13") }
+
   /// A sentence of the greeting with its tags.
   public func pieces(_ line: BriefLine) -> [Messages.Piece] {
     t.pieces(

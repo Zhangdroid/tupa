@@ -10,12 +10,16 @@ enum FormRequest: Identifiable {
   case trip(TripPlan?)
   /// Without a day it is an idea.
   case stop(TripPlan, day: Day? = nil, stop: Stop? = nil, idea: Idea? = nil)
-  case expense(TripPlan, Expense? = nil)
+  /// `about` is the plan that cost something.
+  case expense(TripPlan, Expense? = nil, about: Stop? = nil)
+  /// Everything about one plan, to read.
+  case view(TripPlan, Stop)
   var id: String {
     switch self {
     case .trip(let plan): "trip" + (plan?.id ?? "")
     case .stop(_, let day, let stop, let idea): "stop" + (stop?.id ?? idea?.id ?? day ?? "")
-    case .expense(_, let expense): "expense" + (expense?.id ?? "")
+    case .expense(_, let expense, _): "expense" + (expense?.id ?? "")
+    case .view(_, let stop): "view" + stop.id
     }
   }
 }

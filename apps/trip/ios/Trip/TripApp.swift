@@ -1,6 +1,7 @@
 import SwiftUI
 import TripCore
 import TupaAccount
+import TupaAppUI
 import TupaTokens
 import TupaUI
 
@@ -8,6 +9,7 @@ import TupaUI
   @State private var session = Session()
   @State private var router = Router()
   @State private var scenes = SceneHost(.arch, palette: .dusk)
+  @State private var photos = PhotoHost()
   @State private var toasts = Toasts()
   @AppStorage("appearance") private var appearance = Appearance.system
   @Environment(\.scenePhase) private var phase
@@ -22,12 +24,14 @@ import TupaUI
         .environment(session.account)
         .environment(router)
         .environment(scenes)
+        .environment(photos)
         .environment(toasts)
         .preferredColorScheme(appearance.scheme)
         .onChange(of: phase, initial: true) {
           if phase == .active {
             session.account.refresh()
             session.store?.resume()
+            photos.retry()
           } else {
             session.store?.pause()
           }
@@ -60,13 +64,17 @@ func hint(_ key: String) -> Text { Text(t(key)).foregroundStyle(Color.muted) }
 struct RootView: View {
   @Environment(Session.self) private var session
   @Environment(Router.self) private var router
+  @Environment(PhotoHost.self) private var photos
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     ZStack {
       Color.page.ignoresSafeArea()
+      PhotoBackdrop()
       SceneBackdrop(
-        leaving: session.store != nil && router.open == nil && router.page == .settings)
+        // A photo or the grain picture, never both.
+        leaving: photos.isCovered
+          || session.store != nil && router.open == nil && router.page == .settings)
       if let store = session.store {
         Screens().environment(store).transition(.opacity)
       } else {
@@ -75,6 +83,7 @@ struct RootView: View {
     }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: session.store == nil)
     .overlay(alignment: .bottom) { ToastView().padding(.bottom, 88) }
+    .environment(\.standsOnPhoto, photos.isCovered)
     .onChange(of: session.store == nil) { router.reset() }
   }
 }

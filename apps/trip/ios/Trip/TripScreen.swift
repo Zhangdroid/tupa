@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAppUI
 import TupaScenes
 import TupaTokens
 import TupaUI
@@ -7,33 +8,48 @@ import TupaUI
 struct TripScreen: View {
   let plan: TripPlan
   @Environment(Router.self) private var router
+  @Environment(PhotoHost.self) private var photos
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.colorScheme) private var scheme
+  /// How far the page has moved up.
   @State private var scrolled = false
 
   var body: some View {
+    let onPhoto = photos.canShow(plan.photo)
     GeometryReader { area in
+      let picture = min(area.size.height * (onPhoto ? 0.2 : 0.32), 280)
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          SceneSlot(SceneName(plan.scene)).frame(height: min(area.size.height * 0.32, 280))
-          VStack(alignment: .leading, spacing: 24) {
-            VStack(alignment: .leading, spacing: 6) {
-              Text(formats.phase(plan.phase))
-                .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
+          if onPhoto {
+            Color.clear.frame(height: picture)
+          } else {
+            SceneSlot(SceneName(plan.scene)).frame(height: picture)
+          }
+          VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 8) {
               Text(plan.title).font(tupaFont(34, .bold, relativeTo: .largeTitle)).tracking(-0.6)
                 .accessibilityAddTraits(.isHeader)
-              Facts(trip: plan.trip)
+              Greeting(plan: plan) { router.form = .view(plan, $0) }
+              if onPhoto, let photo = plan.photo { PhotoCredit(photo, t).padding(.top, 2) }
             }
-            Group {
-              switch router.tripPage {
-              case .plan: PlanView(plan: plan)
-              case .ideas: IdeasView(plan: plan)
-              case .money: MoneyView(plan: plan)
-              case .list: ListView(plan: plan)
+            .padding(.horizontal, onPhoto ? 8 : 0)
+            .onPhoto(onPhoto)
+            VStack(alignment: .leading, spacing: 18) {
+              Text(([formats.phase(plan.phase)] + formats.facts(plan.trip)).joined(separator: "  ·  "))
+                .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+              Group {
+                switch router.tripPage {
+                case .plan: PlanView(plan: plan)
+                case .ideas: IdeasView(plan: plan)
+                case .money: MoneyView(plan: plan)
+                case .list: ListView(plan: plan)
+                }
               }
+              .transition(.page(.beside, reduceMotion: reduceMotion))
             }
-            .transition(.page(.beside, reduceMotion: reduceMotion))
+            .photoCard(onPhoto)
           }
-          .padding(.horizontal, 24)
+          .padding(.horizontal, onPhoto ? 16 : 24)
           .padding(.bottom, 24)
           .quietForScene()
           .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: router.tripPage)
@@ -41,22 +57,27 @@ struct TripScreen: View {
       }
       .scrollIndicators(.hidden)
       .scrollDismissesKeyboard(.interactively)
-      .onScrollGeometryChange(for: Bool.self) {
-        $0.contentOffset.y + $0.contentInsets.top > min(area.size.height * 0.32, 280) - 40
-      } action: { _, now in scrolled = now }
-    }
-    // Text that reaches the buttons fades out below them.
-    .overlay(alignment: .top) {
-      VStack(spacing: 0) {
-        Color.clear.frame(height: 48).background(.page, ignoresSafeAreaEdges: .top)
-        LinearGradient(
-          colors: [.page, .page.opacity(0)], startPoint: .top, endPoint: .bottom
-        )
-        .frame(height: 32)
+      .onScrollGeometryChange(for: CGFloat.self) {
+        $0.contentOffset.y + $0.contentInsets.top
+      } action: { before, now in
+        Sway.shared.scroll(now - before)
+        scrolled = now > picture - 40
       }
-      .opacity(scrolled ? 1 : 0)
-      .animation(.easeOut(duration: 0.2), value: scrolled)
-      .allowsHitTesting(false)
+      // What reaches the buttons fades out below them.
+      .mask {
+        VStack(spacing: 0) {
+          LinearGradient(
+            stops: [
+              .init(color: .black.opacity(scrolled ? 0 : 1), location: 0.55),
+              .init(color: .black, location: 1),
+            ], startPoint: .top, endPoint: .bottom
+          )
+          .frame(height: area.safeAreaInsets.top + 76)
+          Color.black
+        }
+        .ignoresSafeArea()
+        .animation(.easeOut(duration: 0.2), value: scrolled)
+      }
     }
     .overlay(alignment: .top) {
       HStack {
@@ -69,8 +90,10 @@ struct TripScreen: View {
       .buttonStyle(.glass)
       .controlSize(.large)
       .padding(.horizontal, 16)
+      .environment(\.colorScheme, onPhoto ? .dark : scheme)
     }
     .overlay(alignment: .leading) { BackSwipe { router.open = nil } }
+    .photoPage(plan.photo)
   }
 }
 
@@ -113,8 +136,12 @@ private struct PlanView: View {
     let stops = plan.days.first { $0.day == day }?.stops ?? []
     VStack(alignment: .leading, spacing: 18) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(formats.longDay(day)).font(tupaFont(20, .semibold, relativeTo: .title3))
-          .accessibilityAddTraits(.isHeader)
+        HStack {
+          Text(formats.longDay(day)).font(tupaFont(20, .semibold, relativeTo: .title3))
+            .accessibilityAddTraits(.isHeader)
+          Spacer(minLength: 8)
+          Forecast(plan: plan, day: day)
+        }
         ForEach([caption(day)] + stays(day), id: \.self) { line in
           Text(line).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
         }
@@ -127,7 +154,7 @@ private struct PlanView: View {
       } else {
         TimelineView(.everyMinute) { clock in
           DayTimeline(stops: stops, day: day, zone: plan.timeZone, now: clock.date) {
-            router.form = .stop(plan, day: day, stop: $0)
+            router.form = .view(plan, $0)
           }
         }
       }
@@ -155,6 +182,8 @@ private struct DayStrip: View {
   let day: Day
   let choose: (Day) -> Void
   @Namespace private var space
+  @Environment(\.standsOnPhoto) private var onPhoto
+  @State private var width: CGFloat = 0
 
   var body: some View {
     let today = Date.now.day(in: plan.timeZone)
@@ -189,14 +218,15 @@ private struct DayStrip: View {
           }
         }
         .padding(6)
-        .containerRelativeFrame(.horizontal) { width, _ in
-          max(width, CGFloat(plan.days.count) * 46 + 12)
-        }
+        .frame(minWidth: max(0, width))
       }
       .scrollIndicators(.hidden)
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
       .clipShape(.capsule)
-      .glassEffect(.regular, in: .capsule)
+      // On a card there is nothing behind it for glass to show.
+      .background(onPhoto ? .field : .clear, in: .capsule)
+      .glassEffect(onPhoto ? .identity : .regular, in: .capsule)
       .onChange(of: day, initial: true) {
         withAnimation(TupaTokens.Motion.morph) { reader.scrollTo(day, anchor: .center) }
       }
@@ -232,6 +262,9 @@ private struct DayTimeline: View {
     }
   }
 
+  /// The column with the times.
+  private var times: CGFloat { formats.halfDays ? 72 : 54 }
+
   private func minutes(_ from: Date, _ to: Date) -> Int {
     Int(to.timeIntervalSince(from) / 60)
   }
@@ -241,11 +274,13 @@ private struct DayTimeline: View {
     let height = 10 + 11 * log2(1 + Double(max(0, free)) / 15)
     return HStack(spacing: 12) {
       if isNow {
-        Text(now.clock(in: zone)).font(tupaFont(14, .bold, relativeTo: .footnote)).monospacedDigit()
-          .frame(width: 54, alignment: .leading)
+        Text(formats.clock(now.clock(in: zone)))
+          .font(tupaFont(14, .bold, relativeTo: .footnote)).monospacedDigit()
+          .lineLimit(1).minimumScaleFactor(0.7)
+          .frame(width: times, alignment: .leading)
         Rectangle().fill(.ink).frame(height: 2)
       } else {
-        Rectangle().fill(.line).frame(width: 1.5).padding(.leading, 85)
+        Rectangle().fill(.line).frame(width: 1.5).padding(.leading, times + 31)
         if free >= 90 {
           Text(t("trip.gap", ["duration": formats.duration(minutes: free)]))
             .font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted).padding(.leading, 20)
@@ -260,17 +295,27 @@ private struct DayTimeline: View {
       open(stop)
     } label: {
       HStack(alignment: .top, spacing: 12) {
-        Text(stop.anytime ? t("trip.anytime") : stop.start.clock(in: stop.timeZone))
+        Text(stop.anytime ? t("trip.anytime") : formats.clock(stop.start.clock(in: stop.timeZone)))
           .font(tupaFont(stop.anytime ? 14 : 17, .semibold)).monospacedDigit()
           .foregroundStyle(stop.anytime ? .muted : .ink)
           .lineLimit(1).minimumScaleFactor(0.7)
-          .frame(width: 54, height: 40, alignment: .leading)
+          .frame(width: times, height: 40, alignment: .leading)
         KindMark(kind: stop.kind)
         VStack(alignment: .leading, spacing: 2) {
           Text(stop.title).font(tupaFont(17, .semibold))
-          let detail = [stop.place, until(stop)].compactMap(\.self).joined(separator: "   ")
+          let detail = [stop.details.number, stop.place, until(stop)].compactMap(\.self).joined(separator: "   ")
           if !detail.isEmpty {
             Text(detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+          }
+          if let status = stop.details.status, status != .planned {
+            HStack(spacing: 4) {
+              if status == .booked { TupaIconView(.check).frame(width: 13) }
+              Text(t("status.\(status.rawValue)"))
+            }
+            .font(tupaFont(13, .semibold, relativeTo: .caption))
+            .padding(.horizontal, 9).padding(.vertical, 3)
+            .background(.field, in: .capsule).padding(.vertical, 3)
+            .accessibilityElement(children: .combine)
           }
           if let notes = stop.notes {
             Text(notes).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
@@ -288,7 +333,7 @@ private struct DayTimeline: View {
     guard let end = stop.end else { return nil }
     return t(
       stop.endDay == stop.day ? "trip.until" : "trip.nextDay",
-      ["time": end.clock(in: stop.endTimeZone)])
+      ["time": formats.clock(end.clock(in: stop.endTimeZone))])
   }
 }
 

@@ -3,6 +3,7 @@ import TripCore
 import TupaAccount
 import TupaMessages
 import TupaRecords
+import TupaWorld
 
 typealias Messages = TupaMessages.Messages
 
@@ -10,6 +11,8 @@ typealias Messages = TupaMessages.Messages
 @MainActor @Observable final class Session {
   let account = AccountStore()
   private(set) var store: RecordStore?
+  /// Photos and weather from this person's server. Samples look nothing up.
+  private(set) var world = World()
   private(set) var isDemo = false
   @ObservationIgnored private var opened: String?
 
@@ -32,6 +35,9 @@ typealias Messages = TupaMessages.Messages
         server: AccountServer(account: account))
     else { return }
     (self.store, opened) = (store, key)
+    world = World { [account] path, method, body in
+      try await account.data(path, method: method, body: body)
+    }
     store.resume()
   }
 
@@ -43,7 +49,7 @@ typealias Messages = TupaMessages.Messages
 
   func close() {
     store?.pause()
-    (store, opened, isDemo) = (nil, nil, false)
+    (store, world, opened, isDemo) = (nil, World(), nil, false)
   }
 }
 

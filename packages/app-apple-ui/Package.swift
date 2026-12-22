@@ -1,0 +1,21 @@
+// swift-tools-version: 6.2
+import PackageDescription
+
+// Apart from `app-apple`, whose tests also run where there is no SwiftUI.
+let package = Package(
+  name: "TupaAppUI",
+  platforms: [.iOS(.v26), .macOS(.v26)],
+  products: [.library(name: "TupaAppUI", targets: ["TupaAppUI"])],
+  dependencies: [
+    .package(name: "TupaTokens", path: "../../design/tokens"),
+    .package(name: "TupaUI", path: "../../design/apple"),
+    .package(name: "TupaApp", path: "../app-apple"),
+    .package(name: "TupaMessages", path: "../messages"),
+  ],
+  targets: [
+    .target(
+      name: "TupaAppUI",
+      dependencies: [
+        "TupaTokens", "TupaUI", "TupaMessages", .product(name: "TupaWorld", package: "TupaApp"),
+      ])
+  ])

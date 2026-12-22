@@ -17,14 +17,14 @@ struct ExpenseForm: View {
   @State private var sharedBy: Set<String>
   @FocusState private var typing: Bool
 
-  init(plan: TripPlan, expense: Expense?) {
+  init(plan: TripPlan, expense: Expense?, about: Stop?) {
     self.plan = plan
     self.expense = expense
     let known = expense?.purchase
     _amount = State(initialValue: known.map { amountText($0.totalMinor, $0.currency) } ?? "")
     _currency = State(initialValue: known?.currency ?? plan.details.currency ?? Self.home)
-    _title = State(initialValue: known?.title ?? "")
-    _day = State(initialValue: (known?.day ?? Date.now.day(in: plan.timeZone)).date)
+    _title = State(initialValue: known?.title ?? about?.title ?? "")
+    _day = State(initialValue: (known?.day ?? about?.day ?? Date.now.day(in: plan.timeZone)).date)
     _payer = State(initialValue: known?.payer ?? plan.people.first?.id ?? "")
     _sharedBy = State(
       initialValue: Set(known?.shares.map(\.participant) ?? plan.people.map(\.id)))

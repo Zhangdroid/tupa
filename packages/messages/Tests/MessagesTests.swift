@@ -46,4 +46,13 @@ struct MessagesTests {
     #expect(en("test.ahead", ["hours": 5.5]) == "5.5 hours ahead")
     #expect(en("test.ahead", ["hours": 1.0]) == "1 hour ahead")
   }
+
+  @Test func keepsMarksWithTheirWords() {
+    let en = Messages.words([.text("At "), .tag("b", "2:00 PM"), .text(". "), .tag("sky", "")])
+    #expect(en.map(\.text) == ["At", "2:00", "PM", ".", ""])
+    #expect(en.map(\.space) == [true, true, false, true, false])
+    let zh = Messages.words([.text("你好，"), .tag("b", "9:00"), .text("到")])
+    #expect(zh.map(\.text) == ["你", "好", "，", "9:00", "到"])
+    #expect(zh.map(\.breaks) == [true, false, true, true, false])
+  }
 }

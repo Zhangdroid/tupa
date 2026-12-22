@@ -64,7 +64,9 @@ struct Screens: View {
       case .trip(let plan): TripForm(plan: plan)
       case .stop(let plan, let day, let stop, let idea):
         StopForm(plan: plan, day: day, stop: stop, idea: idea)
-      case .expense(let plan, let expense): ExpenseForm(plan: plan, expense: expense)
+      case .expense(let plan, let expense, let about):
+        ExpenseForm(plan: plan, expense: expense, about: about)
+      case .view(let plan, let stop): StopSheet(plan: plan, stop: stop)
       }
     }
   }
@@ -80,12 +82,12 @@ struct Screens: View {
       MenuLabel(t("nav.expense"), .receipt, scheme)
     }
     if inside {
-      Button { router.form = .stop(plan) } label: { MenuLabel(t("nav.idea"), .star, scheme) }
+      Button { router.form = .stop(plan) } label: { MenuLabel(t("nav.idea"), .idea, scheme) }
       Button {
         router.tripPage = .list
         router.addingTask = true
       } label: {
-        MenuLabel(t("nav.task"), .check, scheme)
+        MenuLabel(t("nav.task"), .list, scheme)
       }
     }
   }

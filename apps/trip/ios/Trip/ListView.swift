@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAppUI
 import TupaRecords
 import TupaTokens
 import TupaUI
@@ -16,8 +17,12 @@ struct ListView: View {
   var body: some View {
     let left = plan.tasks.filter { !$0.done }.count
     VStack(alignment: .leading, spacing: 14) {
-      Text(plan.tasks.isEmpty ? t("list.empty") : t("list.left", ["count": left]))
-        .font(tupaFont(20, .semibold, relativeTo: .title3)).accessibilityAddTraits(.isHeader)
+      HStack(spacing: 8) {
+        Text(plan.tasks.isEmpty ? t("list.empty") : t("list.left", ["count": left]))
+          .accessibilityAddTraits(.isHeader)
+        if !plan.tasks.isEmpty, left == 0 { Living("✨", .glint, size: 20) }
+      }
+      .font(tupaFont(20, .semibold, relativeTo: .title3))
       if plan.tasks.isEmpty {
         Text(t("list.emptyBody")).font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
       }

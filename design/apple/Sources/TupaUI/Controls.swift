@@ -85,6 +85,10 @@
     let addItems: AddItems
     @Namespace private var space
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.standsOnPhoto) private var onPhoto
+    /// A photo can be anything from snow to night, so the glass brings its own color.
+    private var glass: Glass { onPhoto ? .regular.tint(.page.opacity(0.8)) : .regular }
 
     public init(
       _ pages: [(page: Page, label: String)], selection: Binding<Page>, addLabel: String,
@@ -125,7 +129,7 @@
           }
           .padding(6)
           // Interactive glass would take taps from the open menu, which lies on top of it.
-          .glassEffect(.regular, in: .capsule)
+          .glassEffect(glass, in: .capsule)
           Menu {
             addItems
           } label: {
@@ -135,7 +139,7 @@
           }
           .menuOrder(.fixed)
           .tint(.ink)
-          .glassEffect(.regular.interactive(), in: .circle)
+          .glassEffect(glass.interactive(), in: .circle)
           .accessibilityLabel(addLabel)
         }
       }
@@ -152,10 +156,17 @@
           ], startPoint: .top, endPoint: .bottom
         )
         .padding(.top, -44)
+        // Over a photo, the shade stays dark in both schemes.
+        .environment(\.colorScheme, onPhoto ? .dark : scheme)
         .ignoresSafeArea(edges: .bottom)
         .allowsHitTesting(false)
       }
     }
+  }
+
+  extension EnvironmentValues {
+    /// A photo fills the page behind.
+    @Entry public var standsOnPhoto = false
   }
 
   /// A short message above the dock, with a way back.
@@ -179,6 +190,7 @@
 
   public struct ToastView: View {
     @Environment(Toasts.self) private var toasts
+    @Environment(\.standsOnPhoto) private var onPhoto
     public init() {}
     public var body: some View {
       ZStack {
@@ -197,7 +209,8 @@
           .foregroundStyle(.ink)
           .padding(.horizontal, 20)
           .frame(minHeight: 48)
-          .glassEffect(.regular.interactive(), in: .capsule)
+          .glassEffect(
+            (onPhoto ? Glass.regular.tint(.page.opacity(0.8)) : .regular).interactive(), in: .capsule)
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: toast.id) {
             try? await Task.sleep(for: .seconds(6))

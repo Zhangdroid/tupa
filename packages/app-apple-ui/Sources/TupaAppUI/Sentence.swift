@@ -1,0 +1,114 @@
+#if os(iOS)
+  import SwiftUI
+  import TupaMessages
+
+  /// A sentence with living things in it. `tag` draws what a tag without words stands for, and says
+  /// what it reads as, or nil when it adds nothing to hear.
+  public struct Sentence<Detail: View>: View {
+    let words: [Messages.Word]
+    let spoken: String
+    let detail: (String) -> Detail
+
+    public init(
+      _ pieces: [Messages.Piece], spoken: (String) -> String = { _ in "" },
+      @ViewBuilder detail: @escaping (_ tag: String) -> Detail
+    ) {
+      words = Messages.words(pieces)
+      self.spoken = pieces.map {
+        switch $0 {
+        case .text(let text): text
+        case .tag(let name, let text): text.isEmpty ? spoken(name) : text
+        }
+      }.joined()
+      self.detail = detail
+    }
+
+    public var body: some View {
+      Lines {
+        ForEach(Array(words.enumerated()), id: \.offset) { _, word in
+          Group {
+            if word.text.isEmpty, let tag = word.tag {
+              detail(tag)
+            } else if word.tag == "b" {
+              Text(word.text).fontWeight(.bold).foregroundStyle(.ink)
+            } else {
+              Text(word.text)
+            }
+          }
+          .fixedSize()
+          .layoutValue(key: After.self, value: After.Value(space: word.space, breaks: word.breaks))
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(spoken)
+    }
+  }
+
+  private struct After: LayoutValueKey {
+    struct Value { var space = false, breaks = false }
+    static let defaultValue = Value()
+  }
+
+  /// Sets words in lines on one baseline.
+  private struct Lines: Layout {
+    @ScaledMetric(relativeTo: .body) private var space = 5
+    @ScaledMetric(relativeTo: .body) private var leading = 5
+
+    private struct Line {
+      var items: [(index: Int, x: CGFloat)] = []
+      var (width, above, below) = (CGFloat.zero, CGFloat.zero, CGFloat.zero)
+    }
+    private func lines(_ views: Subviews, in width: CGFloat) -> [Line] {
+      var result: [Line] = [Line()]
+      var index = 0
+      while index < views.count {
+        // What belongs together moves to the next line together.
+        var end = index
+        while end + 1 < views.count, !views[end][After.self].breaks { end += 1 }
+        let sizes = (index...end).map { views[$0].dimensions(in: .unspecified) }
+        let whole = sizes.reduce(0) { $0 + $1.width }
+        var line = result[result.count - 1]
+        var x = line.width
+        if let last = line.items.last {
+          x += views[last.index][After.self].space ? space : 0
+          if x + whole > width {
+            result.append(Line())
+            (line, x) = (Line(), 0)
+          }
+        }
+        for (offset, size) in sizes.enumerated() {
+          line.items.append((index + offset, x))
+          x += size.width
+          let base = size[.firstTextBaseline]
+          line.above = max(line.above, base)
+          line.below = max(line.below, size.height - base)
+        }
+        line.width = x
+        result[result.count - 1] = line
+        index = end + 1
+      }
+      return result
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+      let lines = lines(subviews, in: proposal.width ?? .infinity)
+      return CGSize(
+        width: lines.map(\.width).max() ?? 0,
+        height: lines.reduce(0) { $0 + $1.above + $1.below } + leading * CGFloat(lines.count - 1))
+    }
+    func placeSubviews(
+      in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+    ) {
+      var y = bounds.minY
+      for line in lines(subviews, in: bounds.width) {
+        for item in line.items {
+          let view = subviews[item.index]
+          let base = view.dimensions(in: .unspecified)[.firstTextBaseline]
+          view.place(
+            at: CGPoint(x: bounds.minX + item.x, y: y + line.above - base), proposal: .unspecified)
+        }
+        y += line.above + line.below + leading
+      }
+    }
+  }
+#endif

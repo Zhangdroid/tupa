@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAppUI
 import TupaRecords
 import TupaTokens
 import TupaUI
@@ -20,6 +21,11 @@ struct StopForm: View {
   @State private var nights: Int
   @State private var place: String
   @State private var notes: String
+  @State private var details: StopDetails
+  @State private var search: PlaceSearch
+  @State private var going: Set<String>
+  @State private var more: Bool
+  @FocusState private var typingPlace: Bool
   @FocusState private var typing: Bool
 
   init(plan: TripPlan, day: Day?, stop: Stop?, idea: Idea?) {
@@ -40,6 +46,15 @@ struct StopForm: View {
       initialValue: max(1, stop.flatMap { stop in stop.endDay.map { stop.day.days(until: $0) } } ?? 1))
     _place = State(initialValue: stop?.place ?? "")
     _notes = State(initialValue: stop?.notes ?? idea?.notes ?? "")
+    let known = stop?.details ?? StopDetails()
+    _details = State(initialValue: known)
+    _going = State(initialValue: Set(known.people ?? plan.people.map(\.id)))
+    _more = State(
+      initialValue: known.confirmation != nil || known.link != nil || known.people != nil
+        || known.status != nil)
+    let near = plan.destinations.first
+    _search = State(
+      initialValue: PlaceSearch(.spot(latitude: near?.latitude, longitude: near?.longitude)))
   }
 
   /// A clock as a date in UTC, for the time picker.
@@ -59,12 +74,19 @@ struct StopForm: View {
       delete: (stop?.id ?? idea?.id).map { id in { remove(id) } }
     ) {
       Section {
-        TextField(t("form.what"), text: $title, prompt: hint("form.whatExample"))
+        TextField(t("form.what"), text: $title, prompt: hint("example.\(kind.rawValue)"))
           .focused($typing).submitLabel(.done)
       } header: {
         Text(t("form.what"))
       }
       Section { kinds }.listRowInsets(.init()).listRowBackground(Color.clear)
+      if journey {
+        Section {
+          field("form.number", \.number, example: "form.numberExample")
+            .textInputAutocapitalization(.characters)
+          field("form.seat", \.seat).textInputAutocapitalization(.characters)
+        }
+      }
       if !plan.days.isEmpty {
         Section {
           Picker(t("form.when"), selection: $day) {
@@ -91,12 +113,95 @@ struct StopForm: View {
       }
       Section {
         TextField(t("form.place"), text: $place, prompt: hint("form.place"))
+          .focused($typingPlace).submitLabel(.done)
+          .onChange(of: place) {
+            guard typingPlace else { return }
+            // Typing another place forgets where the last one was.
+            (details.address, details.latitude, details.longitude) = (nil, nil, nil)
+            search.look(for: place)
+          }
+        PlaceRows(search, choose: pick)
+        if let address = details.address {
+          Text(address).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+        }
         TextField(t("form.notes"), text: $notes, prompt: hint("form.notes"), axis: .vertical).lineLimit(2...8)
+      }
+      if day != nil {
+        if more { booking } else {
+          Button(t("form.details")) { withAnimation(TupaTokens.Motion.morph) { more = true } }
+        }
       }
     }
     .onAppear { if stop == nil, idea == nil { typing = true } }
     .animation(TupaTokens.Motion.morph, value: day == nil)
     .animation(TupaTokens.Motion.morph, value: kind)
+  }
+
+  private var journey: Bool { kind == .flight || kind == .train }
+
+  private func field(
+    _ label: String, _ key: WritableKeyPath<StopDetails, String?>, example: String? = nil
+  ) -> some View {
+    LabeledContent(t(label)) {
+      TextField(
+        t(label),
+        text: Binding(get: { details[keyPath: key] ?? "" }, set: { details[keyPath: key] = $0 }),
+        prompt: hint(example ?? "common.optional")
+      )
+      .multilineTextAlignment(.trailing).autocorrectionDisabled()
+    }
+  }
+
+  @ViewBuilder private var booking: some View {
+    Section {
+      Picker(
+        t("form.status"),
+        selection: Binding(
+          get: { details.status ?? .planned }, set: { details.status = $0 == .planned ? nil : $0 })
+      ) {
+        ForEach(StopStatus.allCases, id: \.self) { Text(t("status.\($0.rawValue)")).tag($0) }
+      }
+      field("form.confirmation", \.confirmation).textInputAutocapitalization(.characters)
+      field("form.link", \.link).keyboardType(.URL).textInputAutocapitalization(.never)
+    }
+    if plan.people.count > 1 {
+      Section(t("form.who")) {
+        ForEach(plan.people) { person in
+          let on = going.contains(person.id)
+          Button {
+            if on { going.remove(person.id) } else { going.insert(person.id) }
+          } label: {
+            HStack {
+              Text(person.name)
+              Spacer()
+              if on { TupaIconView(.check).frame(width: 20) }
+            }
+          }
+          .buttonStyle(RowButton())
+          .accessibilityAddTraits(on ? .isSelected : [])
+        }
+      }
+    }
+  }
+
+  private func pick(_ item: PlaceSearch.Item) {
+    typingPlace = false
+    place = item.title
+    if title.trimmingCharacters(in: .whitespaces).isEmpty { title = item.title }
+    details.address = item.detail.isEmpty ? nil : item.detail
+    search.look(for: "")
+    Task {
+      guard let found = await search.find(item), place == item.title else { return }
+      (details.latitude, details.longitude) = (found.latitude, found.longitude)
+    }
+  }
+
+  /// People leave out the first part of an address.
+  private static func webAddress(_ text: String?) -> String? {
+    let text = (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    if text.isEmpty { return nil }
+    return text.lowercased().hasPrefix("http://") || text.lowercased().hasPrefix("https://")
+      ? text : "https://" + text
   }
 
   private var kinds: some View {
@@ -132,6 +237,14 @@ struct StopForm: View {
 
   private func save() throws -> String? {
     if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return t("error.what") }
+    var details = details
+    details.link = Self.webAddress(details.link)
+    if let link = details.link, URL(string: link)?.host()?.isEmpty ?? true {
+      return t("error.link")
+    }
+    if !journey { (details.number, details.seat) = (nil, nil) }
+    let some = !going.isEmpty && going.count < plan.people.count
+    details.people = some ? plan.people.map(\.id).filter(going.contains) : nil
     // A plan that lasts longer than a day keeps its length. A shorter one ends on the next time the
     // clock shows its end, which `saveStop` works out.
     let long = stop.flatMap { stop in stop.endDay.map { stop.day.days(until: $0) > 1 } } ?? false
@@ -141,7 +254,8 @@ struct StopForm: View {
         title: title, kind: kind, day: day,
         time: time?.clock(in: .gmt) ?? (stay && day != nil ? "15:00" : nil),
         endTime: endTime?.clock(in: .gmt) ?? (stay && day != nil ? "11:00" : nil),
-        endDay: stay || long ? day?.adding(nights) : nil, place: place, notes: notes),
+        endDay: stay || long ? day?.adding(nights) : nil, place: place, notes: notes,
+        details: details),
       in: plan.trip, stop: stop, idea: idea)
     return nil
   }

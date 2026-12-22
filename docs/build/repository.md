@@ -13,6 +13,7 @@ packages/
   sdk/          TypeScript client, including the offline SQLite replica
   app-web/      What every web app needs: offline records, sign-in, languages, settings and forms
   app-apple/    Offline records and sync for iPhone apps, as a Swift package
+  app-apple-ui/ Photos, living details and place suggestions for iPhone apps, as a Swift package
   messages/     Texts that every app shares, read by the web and by iPhone apps
   account/      The sign-in that every web app shares
   account-apple/  The same for iPhone and iPad, as a Swift package
