@@ -1,0 +1,30 @@
+appId: 'one.tupa.sample'
+name: Add the first thing of today
+---
+- launchApp:
+    clearState: true
+    label: Open the app with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Look at samples first
+- tapOn:
+    text: New item
+    label: Press the plus
+- tapOn:
+    text: Save
+    label: Try to save an empty form
+- assertVisible:
+    text: Give it a title
+    label: The form says what is missing
+- tapOn:
+    text: Title
+    label: Give it a title
+- inputText: Soup for the neighbors
+- tapOn:
+    text: Save
+    label: Save it
+- assertVisible:
+    text: .*Soup for the neighbors.*
+    label: The list shows it

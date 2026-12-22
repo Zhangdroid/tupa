@@ -25,7 +25,7 @@ Before you change anything a person sees, read the [design language](design/lang
 1. Define the user-visible outcome and how to prove it. Trace the existing caller, data and permissions before editing. Check the working tree and preserve unrelated work.
 2. Match evidence to the task. Reproduce bugs with a failing test when possible. Measure performance before and after on the same workload. For uncertain designs, run the smallest experiment that distinguishes the options.
 3. Make the smallest coherent change. Prefer existing contracts. Prevent recurring mistakes with types, tests or CI before adding more instructions.
-4. Review the final diff for unintended changes. Run `pnpm verify` before every push. It runs [the checks that match the change](docs/build/repository.md#check-a-change). GitHub Actions does not run on its own. Exercise the affected path, including a relevant failure case. Report what passed and what remains unverified.
+4. Review the final diff for unintended changes. Run `pnpm verify` before every push. It runs [the checks that match the change](docs/build/repository.md#check-a-change). GitHub Actions does not run on its own. Exercise the affected path, including a relevant failure case. For a feature that people see, write its [flow](docs/testing/flows.md) first and hand over the film. Report what passed and what remains unverified.
 
 Use English in the repository and Conventional Commits. Before release run the [release checks](docs/build/repository.md#check-a-change). For portability changes, verify affected hosts and exercise mixed storage with `node scripts/verify/roundtrip.mjs --s3` and local OCR with `node scripts/verify/memory-smoke.mjs` where relevant.
 

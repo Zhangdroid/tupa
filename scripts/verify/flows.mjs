@@ -6,7 +6,7 @@
 //   pnpm check:flows trip/new-trip         one flow
 //   pnpm check:flows trip --film /tmp/films
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { parseAllDocuments } from 'yaml';
@@ -19,8 +19,12 @@ const { values, positionals } = parseArgs({
 });
 const patience = 8000;
 
-const flows = readdirSync('apps').flatMap((app) => {
-  const folder = join('apps', app, 'flows');
+const template = 'scripts/new-app/template';
+const places = new Map(readdirSync('apps').map((app) => [app, join('apps', app)]));
+// The start of a new app is tested like an app, once it is built.
+if (existsSync(join(template, 'dist/client'))) places.set('sample', template);
+const flows = [...places].flatMap(([app, place]) => {
+  const folder = join(place, 'flows');
   if (!existsSync(folder)) return [];
   return readdirSync(folder)
     .filter((file) => file.endsWith('.yaml'))
@@ -101,7 +105,10 @@ const flatten = (steps) =>
 
 const executablePath = findBrowser();
 if (!executablePath) throw Error('Install Chrome, or set TUPA_BROWSER to its path.');
-const { origin, close } = await serveApps(values.root);
+const { origin, close } = await serveApps(
+  values.root,
+  new Map([['sample', resolve(template, 'dist/client')]]),
+);
 const browser = await chromium.launch({
   executablePath,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
