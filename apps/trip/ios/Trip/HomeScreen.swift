@@ -247,7 +247,8 @@ private struct Poster: View {
       .padding(16)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
-    .frame(minHeight: height ?? 230)
+    // The ideal height makes the photo fill the card; longer words may still make it taller.
+    .frame(minHeight: height ?? 230, idealHeight: height ?? 230)
     .foregroundStyle(.ink)
     .environment(\.colorScheme, .dark)
     .clipShape(shape)
