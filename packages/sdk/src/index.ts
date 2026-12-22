@@ -638,6 +638,10 @@ export class TupaClient implements SyncProvider {
     }>('auth/passkeys');
   }
   /** Replaces every earlier recovery code. */
+  /** An account that has only passkeys gets its first password without `current`. */
+  async changePassword(password: string, current?: string) {
+    await this.send('me/password', 'POST', { currentPassword: current, password });
+  }
   createRecoveryCodes(password?: string) {
     return this.json<{ recoveryCodes: string[] }>('auth/recovery-codes', 'POST', { password });
   }

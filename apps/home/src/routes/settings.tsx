@@ -4,6 +4,7 @@ import {
   AccessSection,
   AccountSection,
   Brand,
+  ConnectionsSection,
   DevicesSection,
   PreferencesSection,
   useAccount,
@@ -45,6 +46,7 @@ function Settings() {
               <Demo />
             ) : (
               <>
+                <ConnectionsSection />
                 <DevicesSection />
                 <AccessSection />
               </>
