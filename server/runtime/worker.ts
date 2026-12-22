@@ -48,7 +48,11 @@ export function createWorker(configure?: (env: Env) => Extensions) {
     async scheduled(_event: unknown, env: Env) {
       await processJobs(platform(env), 2);
     },
-    async fetch(request: Request, env: Env) {
+    async fetch(
+      request: Request,
+      env: Env,
+      context?: { waitUntil(work: Promise<unknown>): void; passThroughOnException(): void },
+    ) {
       const { WEB } = env;
       const page =
         WEB &&
@@ -65,7 +69,7 @@ export function createWorker(configure?: (env: Env) => Extensions) {
         app = createApp(platform(env));
         apps.set(env, app);
       }
-      return app.fetch(request);
+      return app.fetch(request, undefined, context && Object.assign(context, { props: {} }));
     },
   };
 }

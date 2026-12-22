@@ -300,7 +300,7 @@ it('says why a provider refused, and keeps the question', async () => {
   log.mockRestore();
 });
 
-it('stops when the person stops it, and answers one question at a time', async () => {
+it('stops when the person stops it', async () => {
   let release = () => {};
   const { client, platform, ask } = await assistant([
     new Response(
@@ -329,12 +329,7 @@ it('stops when the person stops it, and answers one question at a time', async (
   let conversationId = '';
   for await (const event of client.assistant.ask({ text: 'Tell me' }, stop.signal)) {
     if (event.type === 'start') conversationId = event.conversationId;
-    if (event.type === 'text') {
-      await expect(ask({ conversationId, text: 'And?' })).rejects.toEqual(
-        status(409, 'conversation_busy'),
-      );
-      break;
-    }
+    if (event.type === 'text') break;
   }
   stop.abort();
   release();
@@ -431,4 +426,23 @@ it('proposes a trip, and hears later that the person accepted it', async () => {
   await client.applyChangeSet(id);
   await ask({ conversationId: started(events), text: 'Thanks' });
   expect(JSON.stringify((sent[2]!.body.messages as Json[]).at(-1))).toContain('accepted and saved');
+});
+
+it('lets a new question take over from one that never ended', async () => {
+  const silent = new Response(new ReadableStream());
+  const { client, platform, ask, sent } = await assistant([
+    silent,
+    claude([{ type: 'text', text: 'Here.' }]),
+  ]);
+  await client.assistant.save({ provider: 'anthropic', key });
+  const lost = client.assistant.ask({ text: 'Tell me' });
+  const { value } = await lost.next();
+  const conversationId = started([value!]);
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect((await ask({ conversationId, text: 'Are you there?' })).at(-1)).toMatchObject({
+    state: 'done',
+  });
+  await lost.return(undefined);
+  const states = await platform.db.all('SELECT state FROM assistant_messages ORDER BY seq');
+  expect(states.map(({ state }) => state)).toEqual(['done', 'stopped', 'done', 'done']);
 });

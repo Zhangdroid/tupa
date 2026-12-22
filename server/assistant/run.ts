@@ -159,6 +159,7 @@ export async function run(
     }
   };
 
+  let saved = Date.now();
   try {
     for (let step = 0; step < maximumSteps; step++) {
       signal.throwIfAborted();
@@ -177,7 +178,12 @@ export async function run(
         ),
         signal,
       });
-      const answer = await wire.read(response.body!, (text) => show({ type: 'text', text }));
+      const answer = await wire.read(response.body!, (text) => {
+        show({ type: 'text', text });
+        if (Date.now() - saved < 2000) return;
+        saved = Date.now();
+        void onStep(parts).catch(() => {}); // The next save has these words too.
+      });
       signal.throwIfAborted();
       items.push(...answer.items);
       if (answer.stop === 'declined') return end('failed', 'declined');

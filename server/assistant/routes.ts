@@ -6,6 +6,7 @@ import {
   type AssistantMessage,
   type AssistantPart,
 } from '@tupa/schemas/assistant';
+import type { Context } from 'hono';
 import { json, session } from '../api/request';
 import type { CloudApp } from '../api/types';
 import { rateLimit } from '../auth/credentials';
@@ -144,7 +145,6 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
       ? await messages((await conversation(user, input.conversationId)).id)
       : [];
     const last = rows.at(-1);
-    requireThat(last?.state !== 'running' || abandoned(last), 409, 'conversation_busy');
     requireThat((last?.seq ?? 0) < most, 409, 'conversation_full');
     const changes = await changeSetLines(
       platform,
@@ -168,6 +168,11 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
       'INSERT INTO assistant_messages(id,conversation,seq,role,state,body,replay,created) VALUES (?,?,?,?,?,?,?,?)';
     try {
       await db.batch([
+        // Whoever asks again no longer waits for the answer before, which may also have been cut off.
+        [
+          "UPDATE assistant_messages SET state='stopped' WHERE conversation=? AND state='running'",
+          conversationId,
+        ],
         input.conversationId
           ? ['UPDATE assistant_conversations SET updated=? WHERE id=?', now, conversationId]
           : [
@@ -220,34 +225,38 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
     const stop = new AbortController();
     const signal = AbortSignal.any([c.req.raw.signal, stop.signal, AbortSignal.timeout(longest)]);
     return new Response(
-      events(async (emit) => {
-        emit({ type: 'start', conversationId, questionId, answerId });
-        const outcome = await run(
-          platform,
-          choice satisfies Choice,
-          assistantTools(platform, p),
-          { text, past, changeSets: changes },
-          emit,
-          signal,
-          (parts) =>
-            db
-              .run(
-                "UPDATE assistant_messages SET body=? WHERE id=? AND state='running'",
-                JSON.stringify({ parts }),
-                answerId,
-              )
-              .then(() => {}),
-        );
-        const { state, failure, parts, replay } = outcome;
-        await db.run(
-          'UPDATE assistant_messages SET state=?,body=?,replay=? WHERE id=?',
-          state,
-          JSON.stringify({ parts, ...(failure ? { failure } : {}) } satisfies Body),
-          replay ? JSON.stringify(replay) : null,
-          answerId,
-        );
-        emit({ type: 'end', state, ...(failure ? { failure } : {}) });
-      }, stop),
+      events(
+        c,
+        async (emit) => {
+          emit({ type: 'start', conversationId, questionId, answerId });
+          const outcome = await run(
+            platform,
+            choice satisfies Choice,
+            assistantTools(platform, p),
+            { text, past, changeSets: changes },
+            emit,
+            signal,
+            (parts) =>
+              db
+                .run(
+                  "UPDATE assistant_messages SET body=? WHERE id=? AND state='running'",
+                  JSON.stringify({ parts }),
+                  answerId,
+                )
+                .then(() => {}),
+          );
+          const { state, failure, parts, replay } = outcome;
+          await db.run(
+            "UPDATE assistant_messages SET state=?,body=?,replay=? WHERE id=? AND state='running'",
+            state,
+            JSON.stringify({ parts, ...(failure ? { failure } : {}) } satisfies Body),
+            replay ? JSON.stringify(replay) : null,
+            answerId,
+          );
+          emit({ type: 'end', state, ...(failure ? { failure } : {}) });
+        },
+        stop,
+      ),
       {
         headers: {
           'Content-Type': 'text/event-stream; charset=utf-8',
@@ -287,6 +296,7 @@ function situation({ app, open, timeZone }: AssistantContext, changes: string[],
 
 /** Sends events until the work ends. Leaving the page stops the work. */
 function events(
+  c: Context,
   work: (emit: (event: AssistantEvent) => void) => Promise<void>,
   stop: AbortController,
 ) {
@@ -304,7 +314,7 @@ function events(
       };
       // Thinking can be silent for longer than some proxies wait.
       const beat = setInterval(() => write(': \n\n'), 15_000);
-      void work((event) => write(`data: ${JSON.stringify(event)}\n\n`))
+      const working = work((event) => write(`data: ${JSON.stringify(event)}\n\n`))
         .catch((error: unknown) => {
           console.error(
             JSON.stringify({ event: 'assistant_not_saved', name: (error as Error)?.name }),
@@ -320,6 +330,12 @@ function events(
               // The page is gone.
             }
         });
+      try {
+        // Workers otherwise ends with the connection, before the last words are saved.
+        c.executionCtx.waitUntil(working);
+      } catch {
+        // Only Workers has this. Elsewhere the work goes on by itself.
+      }
     },
     cancel() {
       stop.abort();
