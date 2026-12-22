@@ -1,4 +1,4 @@
-import { Icon, type Scheme, setScheme, usePrefersDark } from '@tupa/controls';
+import { arrivalScript, Icon, type Scheme, setScheme, usePrefersDark } from '@tupa/controls';
 import { type ReactNode, useEffect, useState } from 'react';
 import { accountMessages } from './messages';
 
@@ -34,6 +34,11 @@ const chooseScheme = (value: Scheme) => {
     // Private browsing can refuse storage. The choice applies until the page closes.
   }
 };
+/**
+ * For the head of every app, where it runs before the first frame. It applies the chosen colors, so
+ * the page never flashes, and lets the app that the person comes from fade into this one.
+ */
+export const pageScript = `try{var s=localStorage.getItem('${schemeKey}');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}catch(e){}${arrivalScript}`;
 /** Applies the colors that the person chose in any Tupa app on this server. */
 export const useSavedScheme = () =>
   useEffect(() => {

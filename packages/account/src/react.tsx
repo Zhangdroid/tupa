@@ -26,6 +26,7 @@ export {
   PageFooter,
   PageLines,
   type PageFooterProps,
+  pageScript,
   useSavedScheme,
   useSchemeChoice,
 } from './frame';
@@ -123,7 +124,7 @@ export const WelcomePage = ({
           {artwork}
         </div>
       )}
-      <div className="ta-side">
+      <div className="ta-side" data-page>
         <Card className="ta-form">
           <Grow>
             <div key={step} className="ta-step">
@@ -348,8 +349,17 @@ export const RecoveryCodes = ({ codes, onSaved }: { codes: string[]; onSaved: ()
 type Access = Awaited<ReturnType<Account['client']['passkeys']>>;
 
 /** Adds passkeys and makes recovery codes. Put it on a settings page. */
+type SignedIn = Extract<AccountState, { status: 'signed-in' }>;
+/** After signing out, the sections stay as they were while their page fades out. */
+const useLastSignedIn = (state: AccountState) => {
+  const [last, setLast] = useState<SignedIn | null>(null);
+  if (state.status === 'signed-in' && state !== last) setLast(state);
+  return state.status === 'signed-in' ? state : last;
+};
+
 export const AccessSection = () => {
   const { account, state } = useAccount();
+  const shown = useLastSignedIn(state);
   const text = accountMessages(useAccountContext().language);
   const [access, setAccess] = useState<Access | null>(null);
   const [task, setTask] = useState<'passkey' | 'codes'>('passkey');
@@ -367,7 +377,7 @@ export const AccessSection = () => {
       current = false;
     };
   }, [account, online, changes]);
-  if (!account || state.status !== 'signed-in') return null;
+  if (!account || !shown) return null;
   const start = (next: typeof task) => {
     setTask(next);
     setOpen(true);
@@ -520,6 +530,7 @@ const Rename = ({ name, onDone }: { name: string; onDone: () => void }) => {
 /** The account part of a settings page. */
 export const AccountSection = () => {
   const { account, state } = useAccount();
+  const shown = useLastSignedIn(state);
   const text = accountMessages(useAccountContext().language);
   const [failed, setFailed] = useState(false);
   const [naming, setNaming] = useState(false);
@@ -530,8 +541,8 @@ export const AccountSection = () => {
       mounted.current = false;
     };
   }, []);
-  if (!account || state.status !== 'signed-in') return null;
-  const { user, offline } = state;
+  if (!account || !shown) return null;
+  const { user, offline } = shown;
   return (
     <Card as="section" className="ta-account">
       <h2>{text.account}</h2>
