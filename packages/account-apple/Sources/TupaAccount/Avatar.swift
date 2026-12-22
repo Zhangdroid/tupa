@@ -25,7 +25,7 @@
           Image(uiImage: picture).resizable().scaledToFill().transition(change)
         } else {
           Text(verbatim: face).font(.system(size: size * 0.52)).fixedSize()
-            .keyframeAnimator(initialValue: 0.0, trigger: nods) { face, angle in
+            .keyframeAnimator(initialValue: 0.0, trigger: reduceMotion ? 0 : nods) { face, angle in
               face.rotationEffect(.degrees(angle), anchor: UnitPoint(x: 0.5, y: 0.9))
             } keyframes: { _ in
               KeyframeTrack(\.self) {
@@ -92,7 +92,8 @@
       .task {
         guard !isHere else { return }
         Self.hasArrived = true
-        try? await Task.sleep(for: .milliseconds(350))
+        // The system still zooms the app open; before that is over, nobody would see it.
+        try? await Task.sleep(for: .milliseconds(900))
         withAnimation(.spring(duration: 0.55, bounce: 0.3)) { isHere = true }
         try? await Task.sleep(for: .milliseconds(420))
         nods += 1
