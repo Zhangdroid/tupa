@@ -14,8 +14,8 @@ export const tokens = {
       "dark": "#c3c8c1"
     },
     "page": {
-      "light": "#dcdfda",
-      "dark": "#111615"
+      "light": "#ebece7",
+      "dark": "#0f1312"
     },
     "accent": {
       "light": "#16211e",
@@ -56,62 +56,6 @@ export const tokens = {
     "outline": {
       "light": "#16211e6b",
       "dark": "#ffffff66"
-    }
-  },
-  "backdrop": {
-    "mist": {
-      "light": [
-        "#e4e6e1",
-        "#dbdfda",
-        "#d1d7d2",
-        "#d9ddd7",
-        "#c9d0cb",
-        "#e0e3dd"
-      ],
-      "dark": [
-        "#0c100f",
-        "#111615",
-        "#171d1b",
-        "#121817",
-        "#1c2421",
-        "#0e1312"
-      ]
-    },
-    "sand": {
-      "light": [
-        "#e8e2d8",
-        "#dfd7cb",
-        "#d6ccbd",
-        "#ddd5c8",
-        "#cfc3b2",
-        "#e4ddd2"
-      ],
-      "dark": [
-        "#110f0d",
-        "#171411",
-        "#1f1b17",
-        "#191612",
-        "#26211b",
-        "#13110e"
-      ]
-    },
-    "lake": {
-      "light": [
-        "#d8e3e2",
-        "#cbdada",
-        "#bccfd1",
-        "#c8d8d8",
-        "#afc6c9",
-        "#d3dfde"
-      ],
-      "dark": [
-        "#0a1112",
-        "#0e191b",
-        "#132326",
-        "#0f1c1e",
-        "#182c30",
-        "#0c1416"
-      ]
     }
   },
   "font": {

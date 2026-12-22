@@ -14,7 +14,7 @@ export const Card = ({ as: Tag = 'div', className, ...props }: SurfaceProps) => 
   return <Tag ref={ref} {...props} className={join('t-card', className)} data-glass="panel" />;
 };
 
-/** A glass strip for a few small controls that sit directly on the backdrop. */
+/** A glass strip for a few small controls that sit directly on the page. */
 export const Bar = ({ as: Tag = 'div', ...props }: SurfaceProps) => {
   const ref = useRef<HTMLDivElement>(null);
   useGlass(ref, 'bar');

@@ -34,12 +34,9 @@ export const zhHans: Messages = {
       { date: '11', weekday: '周日', place: '返程', note: '上午去锦市场' },
     ],
   },
-  backdrop: {
-    label: '背景',
-    choose: (name) => `背景：${name}`,
-    mist: '雾',
-    sand: '沙',
-    lake: '湖',
+  page: {
+    label: '页面选项',
+    noPhoto: '移除照片',
     photo: '用自己的照片做背景',
     photoHint: '用自己的照片，只在本机显示',
     photoFailed: '这张图片打不开，换一张试试',

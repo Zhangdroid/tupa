@@ -15,7 +15,7 @@ public enum TupaTokens {
     public static let ink = Pair(light: 0xFF16211E, dark: 0xFFF3F1E9)
     public static let onInk = Pair(light: 0xFFFBF9F3, dark: 0xFF17201D)
     public static let muted = Pair(light: 0xFF434E4A, dark: 0xFFC3C8C1)
-    public static let page = Pair(light: 0xFFDCDFDA, dark: 0xFF111615)
+    public static let page = Pair(light: 0xFFEBECE7, dark: 0xFF0F1312)
     public static let accent = Pair(light: 0xFF16211E, dark: 0xFFF3F1E9)
     public static let onAccent = Pair(light: 0xFFFBF9F3, dark: 0xFF17201D)
     public static let accentText = Pair(light: 0xFF16211E, dark: 0xFFF3F1E9)

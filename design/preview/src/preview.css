@@ -55,28 +55,6 @@
   font-weight: 650;
   text-decoration: none;
 }
-.bgs [data-bg]::before {
-  content: '';
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--s);
-  box-shadow: inset 0 0 0 1px light-dark(rgb(0 0 0/0.12), rgb(255 255 255/0.2));
-}
-.bgs [aria-pressed='true']::before {
-  box-shadow:
-    0 0 0 2.5px light-dark(#fff, #24282a),
-    0 0 0 4.5px var(--t-ink);
-}
-[data-bg='mist'] {
-  --s: light-dark(#bdc6c8, #3a4348);
-}
-[data-bg='sand'] {
-  --s: light-dark(#dccbb2, #4d4234);
-}
-[data-bg='lake'] {
-  --s: light-dark(#a3c6cb, #28505a);
-}
 .ph input {
   position: absolute;
   inset: 0;
