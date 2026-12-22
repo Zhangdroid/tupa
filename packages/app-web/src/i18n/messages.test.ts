@@ -6,8 +6,9 @@ import { languages, matchLanguage } from '@tupa/account/languages';
 const root = new URL('../../../../', import.meta.url);
 const folders = [
   'packages/messages',
+  'scripts/new-app/template/shared/messages',
   ...readdirSync(new URL('apps', root))
-    .map((app) => `apps/${app}/messages`)
+    .flatMap((app) => [`apps/${app}/messages`, `apps/${app}/shared/messages`])
     .filter((folder) => existsSync(new URL(folder, root))),
 ];
 

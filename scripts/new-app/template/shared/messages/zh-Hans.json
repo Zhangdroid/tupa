@@ -1,0 +1,35 @@
+{
+  "intro": {
+    "one": {
+      "title": "*一张清单*\n收好你在意的",
+      "body": "用一两句话说明这个应用做什么。"
+    },
+    "two": {
+      "title": "在每台设备上\n*都是你的*",
+      "body": "没有网络也能用，联网后自动补上。"
+    }
+  },
+  "nav": {
+    "label": "主导航",
+    "add": "添加",
+    "item": "新的一条"
+  },
+  "home": {
+    "title": "示例",
+    "empty": "这里还没有内容",
+    "emptyBody": "添加第一条，它就会出现在这里。",
+    "count": "{count, plural, =0 {今天还没有记录。} other {今天有 <b># 条</b>。}}"
+  },
+  "form": {
+    "new": "新的一条",
+    "edit": "编辑",
+    "title": "标题",
+    "titleExample": "晨间散步",
+    "day": "日期",
+    "notes": "备注",
+    "notesExample": "感觉怎么样"
+  },
+  "error": {
+    "title": "写个标题吧"
+  }
+}

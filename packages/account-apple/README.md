@@ -13,21 +13,25 @@ The sign-in that every Tupa app on an iPhone or iPad shares. [Sign in once](../.
 ```swift
 @main struct TripApp: App {
   @State private var account = AccountStore()
-  @Environment(\.scenePhase) private var phase
+  @State private var preferences = Preferences()
 
   var body: some Scene {
     WindowGroup {
       Group {
         if account.user == nil { SignInView(app: "Trip") { TripArtwork() } } else { Home() }
       }
-      .environment(account)
-      .onChange(of: phase) { if phase == .active { account.refresh() } }
+      .follows(account, preferences, language: "en")
     }
   }
 }
 ```
 
-`refresh()` picks up a sign-in or sign-out made in another app. Put `AccountSection()` in the settings form. Send requests with `account.data("sync?cursor=0", zone: zone)`, which renews access by itself. Keep each person's offline data under `user.id`, because `accountChanged` means that someone else has signed in.
+`follows` shares both with every screen. It picks up a sign-in made in another app, applies the colors, clock and calendar that the person chose, and keeps the choices the same on all devices. An app reads them from `Preferences`: `locale(language:)`, `usesFahrenheit` and `homeCurrency`. For the first pages and a complete settings screen, use `Onboarding` and `SettingsScreen` in `packages/app-apple-ui`.
+
+- `AccountAvatarButton` stands at the top right and opens the settings.
+- `AccountSection`, `PreferencesSection` and `DevicesSection` are the parts of a settings `Form`.
+
+Send requests with `account.data("sync?cursor=0", zone: zone)`, which renews access by itself. Keep each person's offline data under `user.id`, because `accountChanged` means that someone else has signed in.
 
 An account that requires a passkey cannot sign in here yet. iOS ties passkeys to domains that are listed inside the app, and a person's own server is not.
 

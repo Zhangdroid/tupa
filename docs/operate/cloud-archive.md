@@ -2,6 +2,10 @@
 
 Use the archive CLI to copy a zone from a Tupa server, verify the copy offline, or restore it to a new zone on another compatible server. It runs with Node.js 24 and the repository script.
 
+## Download from the settings
+
+**Your data** in the settings of any web app downloads the whole account as one ZIP file. Unpack it, and each folder in `zones` is an archive as described below, ready for `verify` and `import`. The browser prepares the file in memory, up to 4 GB. Use the command for a larger account.
+
 ## Export and verify
 
 Set `TUPA_URL` to the server origin and supply an authorized bearer token in `TUPA_TOKEN`. To choose a specific zone, set `TUPA_ZONE` to its ID. Without that setting the server uses the token's default zone. Use an HTTPS origin for remote servers.

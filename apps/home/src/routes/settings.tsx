@@ -4,6 +4,8 @@ import {
   AccessSection,
   AccountSection,
   Brand,
+  ConnectionsSection,
+  DataSection,
   DevicesSection,
   PreferencesSection,
   useAccount,
@@ -45,8 +47,10 @@ function Settings() {
               <Demo />
             ) : (
               <>
+                <ConnectionsSection />
                 <DevicesSection />
                 <AccessSection />
+                <DataSection />
               </>
             )}
             {server?.sandbox && <Sandbox />}

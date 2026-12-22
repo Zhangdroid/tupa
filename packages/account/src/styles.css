@@ -296,7 +296,8 @@
   user-select: all;
 }
 .ta-codes > div,
-.ta-access > div {
+.ta-access > div,
+.ta-data > div {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -305,6 +306,7 @@
   flex: 1;
 }
 .ta-access > p,
+.ta-data > p,
 .ta-task > p {
   color: var(--t-muted);
   font-size: 15px;

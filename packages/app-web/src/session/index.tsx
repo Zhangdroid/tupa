@@ -1,7 +1,8 @@
+import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { demoStorage, isDemo } from '@tupa/account/demo';
 import { AccountProvider, useAccount } from '@tupa/account/react';
 import { AssistantProvider } from '@tupa/assistant';
-import { useLocale } from '../i18n';
+import { type Language, useLocale } from '../i18n';
 import { memoryStore, RecordsProvider, type RecordStore } from '../records';
 import { browserStore } from '../records/browser';
 import { demoStore } from '../records/demo';
@@ -30,16 +31,30 @@ export const useSession = () => use(Context)!;
 export interface AppInfo {
   /** The name that people see. */
   name: string;
+  /** The name in other languages, where it has one. */
+  names?: Partial<Record<Language, string>>;
   /** The path on the server, such as `trip`. */
   path: string;
   /** The record type of a zone header, such as `tupa.trip`. It finds the zones of this app. */
   directory: string;
+  /**
+   * What the app's own record types mean, by name, such as which field is the title. The server uses
+   * it to find records and to answer questions about them. It gives nobody access.
+   */
+  types?: AppDeclarationInput['types'];
   /** Adds examples in this language. */
   addSamples: (store: RecordStore, locale: string) => Promise<void>;
   /** Whether examples are among the records, and how to take only those out. */
   hasSamples: (store: RecordStore) => boolean;
   removeSamples: (store: RecordStore) => Promise<void>;
 }
+/** The name of this app in the language of the reader. */
+export function useAppName() {
+  const { app } = useSession();
+  const locale = useLocale();
+  return app.names?.[locale as Language] ?? app.name;
+}
+
 /** Stands in until the real store is open, so the page around it never has to be rebuilt. */
 const nothing = memoryStore();
 /** Kept outside React so that changing the language keeps edits made to the samples. */
@@ -62,7 +77,7 @@ export function SessionProvider({ app, children }: { app: AppInfo; children: Rea
 function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
   const demoKey = `${app.directory}.demo`;
   const locale = useLocale();
-  const { state } = useAccount();
+  const { state, account } = useAccount();
   const [demo, setOwnDemo] = useState(() => sessionStorage.getItem(demoKey) === '1');
   const setDemo = useCallback((next: boolean) => {
     if (next) sessionStorage.setItem(demoKey, '1');
@@ -110,6 +125,20 @@ function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
       current = false;
     };
   }, [id, zoneId, demo, locale, app]);
+
+  const online = state.status === 'signed-in' && !state.offline;
+  useEffect(() => {
+    if (!app.types || isDemo || !id || !online || !account) return;
+    // Once for each person and version, so that taking it out on the server lasts.
+    const manifest = { version: 2, appId: `app.${app.path}`, types: app.types } as const;
+    const [name, mark] = [`${app.directory}.types`, `${id} ${JSON.stringify(manifest)}`];
+    if (localStorage.getItem(name) === mark) return;
+    account.client.installApp(manifest).then(
+      () => localStorage.setItem(name, mark),
+      // The records work without it. The next visit tries again.
+      () => {},
+    );
+  }, [account, app, id, online]);
 
   const store = opened && opened.key === key ? opened.store : undefined;
   const phase = store ? 'open' : state.status === 'signed-out' && !demo ? 'welcome' : 'loading';

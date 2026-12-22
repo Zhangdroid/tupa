@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./app": "./src/app/index.tsx",
     "./form": "./src/form/index.tsx",
     "./front": "./src/front/index.tsx",
     "./i18n": "./src/i18n/index.tsx",
@@ -15,10 +16,12 @@
     "./records/browser": "./src/records/browser.ts",
     "./records/demo": "./src/records/demo.ts",
     "./records/replica": "./src/records/replica.ts",
+    "./records/testing": "./src/records/testing.ts",
     "./scene": "./src/scene/index.tsx",
     "./session": "./src/session/index.tsx",
     "./settings": "./src/settings/index.tsx",
     "./styles.css": "./src/styles.css",
+    "./time": "./src/time/index.ts",
     "./world": "./src/world/index.tsx"
   },
   "dependencies": {
@@ -26,6 +29,7 @@
     "@tupa/account": "workspace:*",
     "@tupa/assistant": "workspace:*",
     "@tupa/controls": "workspace:*",
+    "@tupa/messages": "workspace:*",
     "@tupa/scenes": "workspace:*",
     "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*",

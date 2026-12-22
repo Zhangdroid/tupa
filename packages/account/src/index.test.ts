@@ -153,3 +153,18 @@ it('shows a new name and photo in every open app, and offline', async () => {
   await photos.removePhoto();
   await expect.poll(() => user(trip)?.photo).toBeNull();
 });
+
+it('changes the password after checking the old one', async () => {
+  const { open } = await browser();
+  const account = open();
+  await account.signIn({ email, password });
+  await expect(account.changePassword('another fixture', 'wrong')).rejects.toThrow(
+    'invalid_credentials',
+  );
+  await account.changePassword('another fixture', password);
+  expect(status(account)).toBe('signed-in');
+  await account.signOut();
+  await expect(account.signIn({ email, password })).rejects.toThrow('invalid_credentials');
+  await account.signIn({ email, password: 'another fixture' });
+  expect(status(account)).toBe('signed-in');
+});

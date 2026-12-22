@@ -36,11 +36,17 @@ const shared = [
   'scripts/verify/changes.mjs',
 ];
 const affectsFrontend = (path) =>
-  /^(design|apps|packages)\//.test(path) || shared.includes(path) || path.includes('build-web');
+  /^(design|apps|packages|scripts\/new-app)\//.test(path) ||
+  shared.includes(path) ||
+  path.includes('build-web');
 // Anything unknown counts as backend, so a new folder is tested by default.
 const affectsBackend = (path) =>
   path.startsWith('conformance/') ||
-  !(/^(design|apps|docs|\.github)\//.test(path) || path.endsWith('.md') || isFrontendPackage(path));
+  !(
+    /^(design|apps|docs|\.github|scripts\/new-app)\//.test(path) ||
+    path.endsWith('.md') ||
+    isFrontendPackage(path)
+  );
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 function changed() {
@@ -183,12 +189,14 @@ ${python} conformance/test_benchmark.py`,
     ? [
         {
           name: 'Frontend tests',
-          run: `vp test design/ apps/ ${frontendPackages.map((name) => `packages/${name}/`).join(' ')}`,
+          run: `node --test scripts/new-app/create.test.mjs
+vp test design/ apps/ scripts/new-app/ ${frontendPackages.map((name) => `packages/${name}/`).join(' ')}`,
         },
         {
           name: 'Build the web apps and website',
           run: `node scripts/build-web.mjs
 node scripts/build-web.mjs --demo
+(cd scripts/new-app/template && node ../../../node_modules/vite/bin/vite.js build)
 pnpm --filter @tupa/site build`,
         },
       ]
