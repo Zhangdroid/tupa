@@ -67,11 +67,25 @@ const en: Text = {
       title: 'AI on your server',
       body: (
         <>
-          <p>
-            A new server uses no AI. Whoever runs it can add a model, on their own computers or from
-            a company such as OpenAI, Anthropic or DeepSeek. An assistant such as Claude or ChatGPT
-            can read your records only after you allow it, and you can take that back.
-          </p>
+          <p>A new server uses no AI. There are three ways to add it.</p>
+          <ul>
+            <li>
+              <b>The assistant inside the apps</b> is off until you choose Anthropic, OpenAI,
+              DeepSeek or a model of your own in the settings. It can read everything you keep in
+              Tupa. Your question and the records it needs go to the model you chose. It saves
+              nothing until you agree. Your key is stored encrypted, and conversations stay on your
+              server until you delete them.
+            </li>
+            <li>
+              <b>Claude, ChatGPT and other assistants</b> can use only what you allow when you
+              connect them, and you can take that back. If you let one edit Trip, Tupa tells it to
+              ask you before it saves, but can’t make sure that it does.
+            </li>
+            <li>
+              <b>A model for the whole server</b>, for search for example, can be added by whoever
+              runs it, on their own computers or from one of these companies.
+            </li>
+          </ul>
           <p>
             What a hosted model or an assistant receives is handled under the privacy policy of the
             company that runs it.
@@ -101,6 +115,10 @@ const en: Text = {
               [
                 <a href="https://unsplash.com/privacy">Unsplash</a>,
                 'For photos, if the server is set up for it: the city and country, and later which photo you chose. The photos load from Unsplash itself, which sees your IP address.',
+              ],
+              [
+                'Wikidata, Wikipedia and Wikimedia Commons',
+                'For a photo of a sight and a few lines about it, unless the server turns this off: the position of the sight, rounded to about 1 km, your language, and then the article about it. The photos load from Wikimedia itself, which sees your IP address.',
               ],
             ]}
           />
@@ -321,12 +339,23 @@ const zh: Text = {
       title: '服务器上的 AI',
       body: (
         <>
-          <p>
-            新装好的服务器不使用任何
-            AI。运行服务器的人可以接入模型，既可以是自己电脑上的，也可以来自 OpenAI、Anthropic 或
-            DeepSeek 这类公司。Claude、ChatGPT
-            这样的助手只有在你允许后才能读取你的记录，你也可以随时收回。
-          </p>
+          <p>新装好的服务器不使用任何 AI。之后有三种方式可以加上。</p>
+          <ul>
+            <li>
+              <b>应用里的助手</b>：你在设置里选好 Anthropic、OpenAI、DeepSeek
+              或自己的模型后才会开启。它能读到你存在 Tupa
+              里的全部内容。你的问题和回答需要的记录会发给你选的模型。你同意之前，它什么都不会保存。你的密钥加密存放，对话留在你的服务器上，直到你删除。
+            </li>
+            <li>
+              <b>Claude、ChatGPT 等助手</b>
+              ：只能用到你在连接时允许的内容，你可以随时收回。如果你允许它编辑 Trip，Tupa
+              会要求它先问你再保存，但无法保证它每次都照做。
+            </li>
+            <li>
+              <b>整台服务器用的模型</b>
+              ：比如用来搜索，由运行服务器的人添加，可以在自己的电脑上，也可以来自这些公司。
+            </li>
+          </ul>
           <p>云端模型和助手收到的内容，按运营它的公司的隐私政策处理。</p>
         </>
       ),
@@ -352,6 +381,10 @@ const zh: Text = {
               [
                 <a href="https://unsplash.com/privacy">Unsplash</a>,
                 '找照片（服务器设置后才有）：城市和国家，以及你之后选了哪张照片。照片直接从 Unsplash 加载，它会看到你的 IP 地址。',
+              ],
+              [
+                'Wikidata、维基百科和维基共享资源',
+                '找景点的照片和简介（服务器可以关闭）：景点的大致位置（精确到约 1 公里）、你的语言，然后是介绍它的条目。照片直接从维基媒体加载，它会看到你的 IP 地址。',
               ],
             ]}
           />
