@@ -65,6 +65,9 @@ html {
 :lang(ko) {
   --t-font:
     'Tupa Rounded Latin', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  /* Lines break between words, not inside them. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 body {
   margin: 0;
@@ -2303,6 +2306,10 @@ html:not(:has(dialog[open])) .t-glass-top {
     --x: 9em;
     --near: 0;
   }
+}
+/* Where the browser can, a short Japanese title breaks between phrases. */
+:lang(ja) :is(.t-display, .t-title) {
+  word-break: auto-phrase;
 }
 :is(:lang(zh), :lang(ja), :lang(ko)) :is(.t-display, .t-title) {
   line-height: 1.2;

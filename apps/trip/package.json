@@ -35,7 +35,13 @@
     "name": "Trip",
     "about": {
       "en": "Plan each day, keep ideas and split what you spend.",
-      "zh-Hans": "安排每一天，收好灵感，分清花费。"
+      "zh-Hans": "安排每一天，收好灵感，分清花费。",
+      "zh-Hant": "安排每一天，收好靈感，分清花費。",
+      "ja": "毎日の予定を立て、アイデアを集め、費用を分け合えます。",
+      "ko": "하루하루 계획하고, 아이디어를 모으고, 비용을 나눠요.",
+      "fr": "Planifiez chaque jour, gardez vos idées et partagez les dépenses.",
+      "de": "Plane jeden Tag, sammle Ideen und teile die Ausgaben.",
+      "es": "Planifica cada día, guarda ideas y reparte los gastos."
     }
   }
 }
