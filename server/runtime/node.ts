@@ -13,7 +13,7 @@ import { services, extensionAPI, type ExtensionFactory } from '../core/extension
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createApp } from '../api/app';
 import { webApps } from '../web/apps';
-import { localWebFiles } from '../web/local';
+import { localWebFiles } from './web-files';
 import { environment } from './environment';
 import { backupBeforeMigration } from './preflight';
 const env = environment();
@@ -53,6 +53,7 @@ const platform: Platform = {
   origin: env.TUPA_ORIGIN || 'http://localhost:' + (env.PORT || '8787'),
   registration: registration === 'open' || registration === 'invite' ? registration : 'closed',
   bootstrap: env.TUPA_BOOTSTRAP || readFileSync(path, 'utf8').trim(),
+  sandbox: env.TUPA_SANDBOX === 'true',
   async deliver(email, kind, token) {
     const dir = join(root, 'outbox');
     mkdirSync(dir, { mode: 0o700, recursive: true });

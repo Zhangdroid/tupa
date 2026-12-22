@@ -5,13 +5,12 @@ Shared tokens and basic controls for Tupa apps. Every platform is written native
 ```text
 tokens/
   tokens.json   The only file to edit: colors, sizes, radii and springs
-  build.mjs     Writes tokens/generated for CSS, JavaScript, Swift and Kotlin
+  build.ts      Writes tokens/generated for CSS, TypeScript, Swift and Kotlin
 fonts/          WenYuan Rounded SC as web files, its license and the script that makes them
 brand/          App icons: Tupa (light and dark) and Trip
 scenes/         Grain illustrations: six scenes, the WebGL renderer and a React component
-web/
-  src/          The controls and the WebGL glass renderer, without dependencies
-  preview/      A page that shows every control with sample content in Chinese
+web/            The package @tupa/controls: React controls and the WebGL glass renderer
+preview/        A TanStack Start app that shows every control in English, with a Chinese translation
 ```
 
 | Platform | Tokens    | Controls    |
@@ -29,19 +28,21 @@ pnpm install
 pnpm design:preview
 ```
 
-Open `/preview/` on the address it prints. After changing `tokens.json`, run `pnpm design:tokens`. A test fails when the generated files are out of date.
+Open the address it prints. After changing `tokens.json`, run `pnpm design:tokens`. A test fails when the generated files are out of date.
 
 ## Decisions
 
 Made by the project owner on 2026-12-21.
 
-| Topic         | Decision                                                                                                                                                                                              |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Platforms     | iOS, Android and web, each written natively. Tokens are shared. Controls match closely, not to the pixel.                                                                                             |
-| Color         | Black and white, each with a little color. No theme color in the controls, and no red as an accent.                                                                                                   |
-| Font          | WenYuan Rounded SC for Chinese and English.                                                                                                                                                           |
-| Icons         | The Tupa icon is a lit door in an arch. Trip keeps its arch. Design the icon of any other app when that app is built.                                                                                 |
-| Illustrations | Fine glowing grain with small and large particles, and scenes that morph into each other between pages. Every app shares this style. Grains are fine and dense enough to cover (`GRAIN` in `scenes`). |
+| Topic         | Decision                                                                                                                                                                                            |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Platforms     | iOS, Android and web, each written natively. Tokens are shared. Controls match closely, not to the pixel.                                                                                           |
+| Color         | Black and white, each with a little color. No theme color in the controls, and no red as an accent.                                                                                                 |
+| Web           | React and TypeScript, with TanStack Start, which deploys to Cloudflare Workers.                                                                                                                     |
+| Language      | English is the default everywhere. Chinese and other languages are translations.                                                                                                                    |
+| Font          | WenYuan Rounded SC for Chinese and English.                                                                                                                                                         |
+| Icons         | The Tupa icon is a lit door in an arch. Trip keeps its arch. Design the icon of any other app when that app is built.                                                                               |
+| Illustrations | Fine glowing grain with small and large particles, and scenes that morph into each other between pages. Every app shares this style. The finest grain, dense enough to cover (`GRAIN` in `scenes`). |
 
 ## Principles
 
@@ -70,20 +71,30 @@ The files come from revision `3e2abb7`. Run [`fonts/subset.py`](fonts/subset.py)
 
 Give the box a size with CSS. To add a scene, write its surfaces in `scenes/src/shapes` and append its name in `scenes/src/cloud.ts`. Every scene has one source of warm light, stands on `GROUND`, and scatters into larger grains toward its edges.
 
-## Use a control
+## Use the controls in a web app
 
-Mount functions take an element and options. Start the stage last, after the page has its content.
+Add `"@tupa/controls": "workspace:*"` to the app, load `@tupa/controls/styles.css`, and put one `Stage` around the routes. It draws all the glass, so it has to stay mounted. Everything inside it can come and go.
 
-```js
-import { mountSwitch, startStage } from './src/index.js';
+```tsx
+import { Card, Dock, Stage, SwitchRow, TextField, toast, useField } from '@tupa/controls';
 
-mountSwitch(document.querySelector('.t-switch'), { onChange: save });
-startStage(document.querySelector('main'));
+<Stage dock={<Dock pages={pages} value={page} onValueChange={open} labels={labels} />}>
+  <Card>
+    <SwitchRow checked={offline} onCheckedChange={setOffline}>
+      Available offline
+    </SwitchRow>
+  </Card>
+</Stage>;
 ```
 
-Mark a surface with `data-glass`: `panel`, `bar`, `button`, `primary`, `ghost`, `field` or `track`. Call `refresh()` after adding or removing marked elements. The [preview](web/preview/index.html) has the markup for every control.
+- A control keeps its own state, or follows yours when you pass `value` or `checked`.
+- `useField(initial, validate)` holds one text field. Spread its `props` on a `TextField` and call `check()` before you save.
+- `Sheet` scrolls when its content is taller than the screen. Put the button that finishes a form in `footer`.
+- `toast()` needs a `Dock` on the page, because the message comes out of it.
+- The controls contain no words of their own. Pass labels in the language of the app.
+- They render on a server. The glass appears once the page is running.
 
-A page has one stage and one dock. The controls do not have a way to unmount yet, so a single-page app must keep them mounted.
+[The preview](preview/src/routes/index.tsx) uses every control and is an example of a TanStack Start app for Cloudflare. It stays on version 1 of `@cloudflare/vite-plugin`, which reads `wrangler.jsonc` like the server does. Version 2 needs a different config file.
 
 ## How the web version draws glass
 

@@ -22,3 +22,15 @@ export const deviceSession = z.strictObject({
   expiresAt: z.int(),
 });
 export type DeviceSession = z.infer<typeof deviceSession>;
+
+/** Shown to a second device as a QR code. It works once, for a few minutes. */
+export const pairingCode = z.string().regex(/^pair_[0-9a-f]{64}$/);
+export const devicePairing = z.strictObject({ code: pairingCode, expiresAt: z.int() });
+export type DevicePairing = z.infer<typeof devicePairing>;
+
+export const deviceClaimInput = z.strictObject({
+  code: pairingCode,
+  label: deviceSignInInput.shape.label,
+});
+export const deviceClaim = z.strictObject({ deviceKey, expiresAt: z.int() });
+export type DeviceClaim = z.infer<typeof deviceClaim>;

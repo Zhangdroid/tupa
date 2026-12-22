@@ -1,10 +1,11 @@
 import { createRootRoute, HeadContent, Scripts } from '@tanstack/react-router';
 import controls from '@tupa/controls/styles.css?url';
 import type { ReactNode } from 'react';
+import { messagesFor, readLanguage, useLanguage } from '../messages';
 import preview from '../preview.css?url';
 
 const Document = ({ children }: { children: ReactNode }) => (
-  <html lang="zh-Hans">
+  <html lang={useLanguage()}>
     <head>
       <HeadContent />
     </head>
@@ -16,10 +17,11 @@ const Document = ({ children }: { children: ReactNode }) => (
 );
 
 export const Route = createRootRoute({
-  head: () => ({
+  validateSearch: readLanguage,
+  head: ({ match }) => ({
     meta: [
       { charSet: 'utf-8' },
-      { title: 'Tupa 控件' },
+      { title: messagesFor(match.search.lang).title },
       { name: 'viewport', content: 'width=device-width,initial-scale=1' },
     ],
     links: [

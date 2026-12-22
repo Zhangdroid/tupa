@@ -16,6 +16,7 @@ interface Env extends ModelEnv, MemoryEnv, StorageEnv {
   /** The built web apps, when they are deployed with the server. */
   WEB?: Fetcher;
   TUPA_BOOTSTRAP?: string;
+  TUPA_SANDBOX?: string;
 }
 export function createWorker(configure?: (env: Env) => Extensions) {
   const apps = new WeakMap<Env, ReturnType<typeof createApp>>();
@@ -40,6 +41,7 @@ export function createWorker(configure?: (env: Env) => Extensions) {
       connectPage: env.TUPA_CONNECT_PAGE,
       pepper: env.TUPA_PEPPER,
       bootstrap: env.TUPA_BOOTSTRAP,
+      sandbox: env.TUPA_SANDBOX === 'true',
     };
   }
   return {

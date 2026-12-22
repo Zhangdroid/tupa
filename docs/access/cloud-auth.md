@@ -12,6 +12,8 @@ Send JSON with `Content-Type: application/json`. Protected account endpoints use
 | `POST /v1/auth/logout`         | Session bearer                                      | `204`, the device’s sessions are revoked   |
 | `POST /v1/auth/device`         | Session bearer and `{cookie?,label?}`               | `201`, `{deviceKey?,expiresAt}`            |
 | `POST /v1/auth/device/session` | `{deviceKey?}` or the device cookie                 | `200`, `{accessToken,zoneId,expiresAt}`    |
+| `POST /v1/auth/device/pair`    | Session bearer                                      | `201`, `{code,expiresAt}`                  |
+| `POST /v1/auth/device/claim`   | `{code,label?}`                                     | `201`, `{deviceKey,expiresAt}`             |
 | `POST /v1/auth/invites`        | Administrator session bearer and `{email}`          | `201`, `{token}`                           |
 
 Registration trims and lowercases the email, requires a password between 12 and 1,024 characters, and creates a Personal zone. The first account is an administrator. Open registration accepts sign-ups. Invite registration requires a single-use, email-bound invitation that expires in seven days. Use the configured bootstrap secret only to initialize an unclaimed installation. The first transaction seals setup permanently. Closed registration allows only that initial setup and explicit administrator invitations. Sharing invitations never authorize account creation.
@@ -23,6 +25,14 @@ Run `pnpm cloud:setup` for a local installation. For a tupa-cloud-dev Worker dep
 Tupa apps on one device share a sign-in, as described in [Sign in once](shared-sign-in.md). After a login, the first app calls `POST /v1/auth/device`. The returned device key replaces the login's refresh token. Any app that can read the key calls `POST /v1/auth/device/session` for its own access token.
 
 The key does not rotate, so apps can ask at the same time without signing each other out. It ends 90 days after its last use. Signing out in any app, removing the device or its session, changing the password, or changing the sign-in policy ends the key and every access token issued from it. An access token issued from the key keeps the time of the original login, so it does not count as a recent sign-in.
+
+### Sign in another device with a QR code
+
+A signed-in device calls `POST /v1/auth/device/pair` and shows the server's address with the code as a QR code: `https://my.example.com/pair#pair_…`. The new device sends the code to `POST /v1/auth/device/claim` and receives its own device key. The code works once, for three minutes, and only while the first device stays signed in. The new sign-in appears in the list of devices and keeps the login time of the first device, so it does not count as a recent sign-in. Anyone who sees the code can use it, so show it only on request.
+
+## First setup in a browser
+
+`GET /v1/auth/setup` returns `{open,sandbox}` to anyone. `open` is true until the first account exists. The operator exchanges the setup key for a ticket with `POST /v1/auth/setup`, and gives the owner the link `https://my.example.com/setup#<ticket>`. The ticket is in the fragment, so it is not sent in the page request. Add `--link` to `node scripts/setup.mjs` to print the link. It works for ten minutes, and a new one can be made until an account exists.
 
 ## Passkeys
 

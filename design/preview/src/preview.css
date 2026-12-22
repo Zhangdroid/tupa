@@ -39,6 +39,7 @@
   color: var(--t-ink);
 }
 .bgs button,
+.bgs a,
 .bgs .ph {
   width: 44px;
   height: 44px;
@@ -47,6 +48,12 @@
   border-radius: 50%;
   cursor: pointer;
   position: relative;
+}
+.bgs a {
+  color: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
 }
 .bgs [data-bg]::before {
   content: '';

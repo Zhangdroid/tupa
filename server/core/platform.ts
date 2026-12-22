@@ -21,6 +21,8 @@ export interface Platform {
   storage: Storage;
   registration: 'closed' | 'invite' | 'open';
   bootstrap?: string | undefined;
+  /** Everything on this server is test data. Its owner may erase all of it with one request. */
+  sandbox?: boolean | undefined;
   deliver?: (email: string, kind: string, token: string) => Promise<void>;
 }
 export class Failure extends Error {
