@@ -75,11 +75,11 @@ export function Trip() {
         </button>
         <Avatar onClick={() => open({ kind: 'settings' })} />
       </Bar>
-      <header className="trip-head" key={plan ? 'head' : 'inner-head'}>
+      <header className="trip-head" key={plan ? 'head' : 'inner-head'} data-still>
         {plan && !onPhoto && (
           <SceneSlot scene={sceneOf(trip.record.payload.scene)} className="trip-scene" />
         )}
-        <div className="trip-title" data-quiet data-page>
+        <div className="trip-title" data-quiet data-page={onPhoto ? undefined : true}>
           <Head
             photo={onPhoto ? photo : undefined}
             credit={plan}
@@ -106,7 +106,7 @@ export function Trip() {
         </div>
         {plan && <Tiles trip={trip} />}
       </header>
-      <div className="trip-body" key={view} data-page>
+      <div className="trip-body" key={view} data-page={onPhoto ? undefined : true}>
         {plan && <Stream trip={trip} asked={day} />}
         {!plan && (
           <Card data-quiet>

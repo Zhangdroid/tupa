@@ -319,7 +319,7 @@ details[open] > summary > svg:last-child {
 }
 
 /* Trip. Its photo grows out of the poster on the first screen. */
-:root:has(.trip[data-photo]) .t-glass-under {
+:root:has(.trip[data-photo]) .t-photo {
   view-transition-name: trip-photo;
 }
 /* The words lie over the photo, so they cannot stay in the picture of the page behind it. */

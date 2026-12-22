@@ -75,9 +75,10 @@ export function DayRail({ trip }: { trip: TripView }) {
   // Keep the marked day in sight and slide the marker under it.
   const marked = day ?? openingDay(trip);
   useEffect(() => {
-    const box = row.current!;
-    const current = box.querySelector<HTMLElement>('[aria-current]');
-    if (!current) return;
+    // A trip without dates, or with a single day, has no rail.
+    const box = row.current;
+    const current = box?.querySelector<HTMLElement>('[aria-current]');
+    if (!box || !current) return;
     const first = !box.style.getPropertyValue('--span');
     box.style.setProperty('--at', `${current.offsetLeft}px`);
     box.style.setProperty('--span', `${current.offsetWidth}px`);

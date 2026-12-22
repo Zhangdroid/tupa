@@ -22,7 +22,7 @@ interface Photos {
   missing: ReadonlySet<string>;
 }
 const Context = createContext<Photos | null>(null);
-/** Apart from the rest, because it changes with every scroll. */
+/** Apart from the rest, because it changes when the page does. */
 const StageContext = createContext<{ photo: Picture | null; shade: PhotoShade | undefined }>({
   photo: null,
   shade: undefined,
@@ -143,17 +143,16 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const words = document.querySelector('[data-on-photo]');
-        if (words) setFrom(Math.max(0, Math.round(words.getBoundingClientRect().top - 12)));
+        if (words)
+          setFrom(Math.max(0, Math.round(words.getBoundingClientRect().top + scrollY - 12)));
       });
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
     addEventListener('resize', measure);
-    addEventListener('scroll', measure, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
-      removeEventListener('scroll', measure);
       observer.disconnect();
       removeEventListener('resize', measure);
     };
