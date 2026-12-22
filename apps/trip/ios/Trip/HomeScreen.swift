@@ -30,6 +30,7 @@ struct HomeScreen: View {
         ScrollView {
           VStack(alignment: .leading, spacing: 16) {
             mast
+            EarlierCard()
             if trips.isEmpty {
               empty.padding(.top, min(area.size.height * 0.46, 420))
             }
@@ -48,6 +49,7 @@ struct HomeScreen: View {
           .padding(.horizontal, 16)
           .padding(.top, 8).padding(.bottom, 88)
           .animation(TupaTokens.Motion.morph, value: showsPast)
+          .animation(TupaTokens.Motion.morph, value: trips.count)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)

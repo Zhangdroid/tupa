@@ -10,6 +10,7 @@ typealias Messages = TupaMessages.Messages
 /// Chooses where records come from: this person's server, or samples that vanish with the app.
 @MainActor @Observable final class Session {
   let account = AccountStore()
+  let earlier = Earlier()
   private(set) var store: RecordStore?
   /// Photos and weather from this person's server. Samples look nothing up.
   private(set) var world = World()

@@ -1,5 +1,9 @@
 {
   "intro": {
+    "earlier": {
+      "title": "你的行程\n*都还在*",
+      "body": "它们在这台 iPhone 上等你。先连接服务器，再把它们搬过来。"
+    },
     "one": {
       "title": "下一站，\n*去哪？*",
       "body": "想去的地方先收进来，日期以后再定。"
@@ -27,6 +31,16 @@
     "page": "第 {at} 段，共 {of} 段",
     "upcoming": "接下来",
     "there": "当地 {time}"
+  },
+  "earlier": {
+    "section": "旧版行程",
+    "title": "旧版里还有 {count} 个行程",
+    "body": "旧版只把它们存在这台 iPhone 上。搬过来以后，其他设备也能看到。",
+    "bring": "搬过来",
+    "later": "以后再说",
+    "done": "{count} 个行程已搬过来",
+    "unreadable": "有 {count} 个行程读不出来，它们仍在这台 iPhone 上。",
+    "failed": "旧版的行程读不出来，它们仍在这台 iPhone 上。"
   },
   "phase": {
     "undated": "日期待定",

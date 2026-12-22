@@ -100,7 +100,9 @@ struct SettingsSheet: View {
   @Environment(\.dismiss) private var dismiss
   var body: some View {
     NavigationStack {
-      SettingsScreen(messages: t, leaveSamples: session.isDemo ? { session.close() } : nil)
+      SettingsScreen(messages: t, leaveSamples: session.isDemo ? { session.close() } : nil) {
+        EarlierSection()
+      }
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
             Button { dismiss() } label: { IconLabel(t("common.close"), .close, size: 26) }
