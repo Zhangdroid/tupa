@@ -12,11 +12,12 @@
 
     /// The glass that every sheet is made of. The page shows through.
     public func glassSheet() -> some View {
-      presentationCornerRadius(TupaTokens.Radius.sheet)
+      presentationDragIndicator(.visible)
+        .presentationCornerRadius(TupaTokens.Radius.sheet)
         .presentationBackground {
           Color.clear
             .glassEffect(
-              .regular.tint(.page.opacity(0.55)), in: .rect(cornerRadius: TupaTokens.Radius.sheet)
+              .regular.tint(.page.opacity(0.62)), in: .rect(cornerRadius: TupaTokens.Radius.sheet)
             )
             .ignoresSafeArea()
             .allowsHitTesting(false)

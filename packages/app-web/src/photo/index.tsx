@@ -23,9 +23,14 @@ interface Photos {
 }
 const Context = createContext<Photos | null>(null);
 /** Apart from the rest, because it changes when the page does. */
-const StageContext = createContext<{ photo: Picture | null; shade: PhotoShade | undefined }>({
+const StageContext = createContext<{
+  photo: Picture | null;
+  shade: PhotoShade | undefined;
+  night: boolean;
+}>({
   photo: null,
   shade: undefined,
+  night: false,
 });
 
 const isTall = () => innerWidth < innerHeight * 0.75;
@@ -172,8 +177,9 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
     () => ({
       photo: current?.picture ?? null,
       shade: current && { from, strength: current.strength, still },
+      night: covered,
     }),
-    [current, from, still],
+    [current, from, still, covered],
   );
   return (
     <Context value={value}>

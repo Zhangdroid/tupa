@@ -61,12 +61,9 @@
   /// The page-wide canvas. Put it behind all screens.
   public struct SceneBackdrop: View {
     @Environment(SceneHost.self) private var host
-    let leaving: Bool
-    /// `leaving` says that the page on its way in has no slot. The scene then goes with the old
-    /// words, before the new ones stand in its place.
-    public init(leaving: Bool = false) { self.leaving = leaving }
+    public init() {}
     public var body: some View {
-      let shown = host.isShown && !leaving
+      let shown = host.isShown
       SceneCanvas(host.stage).ignoresSafeArea()
         .opacity(shown ? 1 : 0)
         .animation(.easeOut(duration: shown ? 0.35 : 0.14), value: shown)

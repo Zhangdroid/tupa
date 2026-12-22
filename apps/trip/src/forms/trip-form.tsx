@@ -2,8 +2,8 @@ import { widest } from '../core/photos';
 import { useNavigate } from '@tanstack/react-router';
 import {
   Button,
-  Chip,
   DateRangeField,
+  Icon,
   SelectField,
   SuggestField,
   SuggestListField,
@@ -14,14 +14,15 @@ import {
 import { Choices, FieldPair, FormSheet } from '@tupa/app-web/form';
 import { homeCurrency } from '@tupa/account/preferences';
 import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
-import { PhotoChoice, usePhotoPage } from '@tupa/app-web/photo';
+import { photoAddress, PhotoChoice } from '@tupa/app-web/photo';
 import { useRecords } from '@tupa/app-web/records';
-import { sceneOf, useScenePreview } from '@tupa/app-web/scene';
+import { coverOf, sceneOf } from '@tupa/app-web/scene';
 import { useDestinations, usePhotos, type Place } from '@tupa/app-web/world';
 import { sceneNames, type SceneName } from '@tupa/scenes';
 import type { TripDestination } from '@tupa/schemas/trip';
 import type { WorldPhoto } from '@tupa/schemas/world';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useFormats } from '../app/format';
 import { createTrip, removeTrip, updateTrip } from '../core/actions';
 import type { TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
@@ -39,7 +40,7 @@ const inWords = ({ name, detail }: TripDestination) => [name, detail].filter(Boo
 
 /**
  * A new trip needs only a place. The place suggests the name, the local time, the money and the
- * photo, and the page behind the sheet changes with it.
+ * photo. The top of the form already looks like the trip, and its name is typed right there.
  */
 export function TripForm({
   open,
@@ -53,9 +54,9 @@ export function TripForm({
   const t = useTranslations();
   const locale = useLocale();
   const region = useRegion();
+  const formats = useFormats();
   const store = useRecords();
   const navigate = useNavigate();
-  const previewScene = useScenePreview();
   const before = trip?.details;
 
   const [places, setPlaces] = useState<TripDestination[]>(trip?.destinations ?? []);
@@ -115,12 +116,9 @@ export function TripForm({
     return kept ? [kept, ...rest] : rest;
   }, [offered.items, trip]);
 
-  const touched = Boolean(first) || chosenScene !== undefined;
-  usePhotoPage(open && photo ? photo : undefined);
-  useEffect(() => {
-    previewScene(open && touched ? scene : undefined);
-    return () => previewScene(undefined);
-  }, [previewScene, open, touched, scene]);
+  const [failed, setFailed] = useState<string>();
+  const picture =
+    photo && photo.id !== failed ? photoAddress(photo, 1200, 1.7) : coverOf(scene, 'wide');
 
   const budget = useField(
     before?.budgetMinor && before.currency ? amountText(before.budgetMinor, before.currency) : '',
@@ -202,6 +200,38 @@ export function TripForm({
       saveLabel={t(trip ? 'common.save' : 'form.create')}
       {...(trip ? { onDelete: () => void remove() } : {})}
     >
+      <div className="cover" data-theme="dark">
+        {/* A new picture comes in over the one before. */}
+        <img
+          key={picture}
+          src={picture}
+          alt=""
+          onError={() => photo && setFailed(photo.id)}
+          style={photo ? { background: photo.color } : undefined}
+        />
+        <label>
+          <span>
+            <Icon name="edit" />
+            {t('form.tripTitle')}
+          </span>
+          <textarea
+            rows={1}
+            placeholder={suggested || t('form.nameTrip')}
+            maxLength={200}
+            autoComplete="off"
+            enterKeyHint="done"
+            value={title}
+            onChange={(event) => setTitle(event.target.value.replaceAll('\n', ' '))}
+            onKeyDown={(event) => {
+              // A name has one line, so the return key ends it.
+              if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              event.currentTarget.blur();
+            }}
+          />
+        </label>
+        {dates.start && <p>{formats.range(dates.start, dates.end || dates.start)}</p>}
+      </div>
       <SuggestListField
         label={t('form.destination')}
         example={t('form.destinationExample')}
@@ -225,20 +255,9 @@ export function TripForm({
         removeLabel={(name) => t('form.removePlace', { name })}
         error={noPlace && !first ? t('error.destination') : null}
       />
-      <TextField
-        label={t('form.tripTitle')}
-        example={suggested || t('form.tripTitleExample')}
-        maxLength={200}
-        autoComplete="off"
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-      />
-      {!title.trim() && suggested && (
-        <p className="hint">{t('form.autoTitle', { title: suggested })}</p>
-      )}
       <DateRangeField
-        startLabel={t('form.start')}
-        endLabel={t('form.end')}
+        startLabel={t('form.arrive')}
+        endLabel={t('form.goHome')}
         value={dates}
         onValueChange={setDates}
         locale={region}
@@ -254,17 +273,29 @@ export function TripForm({
           photos={photos}
           value={photo}
           onValueChange={setPhoto}
+          drawing={false}
         />
       )}
-      {!photo && (photos.length > 0 || trip) && (
-        <Choices label={t('form.scene')}>
+      <fieldset className="a-choices a-photos drawings">
+        <legend>{t('form.drawing')}</legend>
+        <div>
           {sceneNames.map((name) => (
-            <Chip key={name} pressed={scene === name} onPressedChange={() => setScene(name)}>
-              {t(`scene.${name}`)}
-            </Chip>
+            <button
+              key={name}
+              type="button"
+              aria-pressed={!photo && scene === name}
+              aria-label={t('form.drawingOf', { scene: t(`scene.${name}`) })}
+              onClick={() => {
+                setPhoto(null);
+                setScene(name);
+              }}
+            >
+              <img src={coverOf(name, 'wide')} alt="" loading="lazy" />
+              <Icon name="check" />
+            </button>
           ))}
-        </Choices>
-      )}
+        </div>
+      </fieldset>
       <Choices label={t('form.withPeople')}>
         {trip?.people.map((existing) => (
           <span key={existing.id} className="person">

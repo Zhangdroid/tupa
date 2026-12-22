@@ -20,7 +20,7 @@ const over = (tint: number[], below: Rgb) =>
 
 afterEach(() => {
   setDark(false);
-  setOnPhoto(false);
+  setOnPhoto(undefined);
 });
 
 describe.each(['light', 'dark'] as const)('%s mode', (mode) => {
@@ -51,12 +51,14 @@ describe.each(['light', 'dark'] as const)('%s mode', (mode) => {
     }
   });
 
-  test.each([
-    ['white', [1, 1, 1]],
-    ['black', [0, 0, 0]],
-  ] as const)('text on a card over a %s photo is readable', (_, photo) => {
-    setDark(mode === 'dark');
-    setOnPhoto(true);
+  // With the strength that the photo page works out for the brightness, see `shadeStrength`. The page
+  // is always dark there.
+  test.skipIf(mode === 'light').each([
+    ['white', [1, 1, 1], 0.72],
+    ['black', [0, 0, 0], 0.5],
+  ] as const)('text on a card over a %s photo is readable', (_, photo, strength) => {
+    setDark(true);
+    setOnPhoto(strength);
     const card = over(materials.panel().tint, [...photo]);
     expect(contrast(token('ink'), card)).toBeGreaterThanOrEqual(TEXT);
     expect(contrast(token('muted'), card)).toBeGreaterThanOrEqual(TEXT);

@@ -1,6 +1,7 @@
 import SwiftUI
 import TripCore
 import TupaAppUI
+import TupaRecords
 import TupaTokens
 import TupaUI
 import TupaWorld
@@ -48,6 +49,8 @@ import TupaWorld
 struct Stream: View {
   let plan: TripPlan
   let reading: Reading
+  /// The days come in after the cards above them.
+  let shown: Bool
   @Environment(Router.self) private var router
 
   var body: some View {
@@ -55,15 +58,16 @@ struct Stream: View {
       EmptyNote(t("trip.undated"), detail: t("trip.undatedBody"), action: t("trip.setDates")) {
         router.form = .trip(plan)
       }
-      .padding(.horizontal, 20).pageCard()
+      .padding(.horizontal, 20).pageCard().revealed(shown, 3)
     } else {
-      VStack(spacing: 14) {
-        ForEach(plan.days) { item in
+      VStack(spacing: 16) {
+        ForEach(Array(plan.days.enumerated()), id: \.element.id) { index, item in
           DayCard(plan: plan, item: item, reading: reading)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
               reading.place(item.day, at: $0)
             }
             .id(item.day)
+            .revealed(shown, min(6, index + 3))
         }
       }
     }
@@ -75,6 +79,7 @@ private struct DayCard: View {
   let item: TripPlan.Date
   let reading: Reading
   @Environment(Router.self) private var router
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let day = item.day
@@ -86,37 +91,39 @@ private struct DayCard: View {
       VStack(alignment: .leading, spacing: 16) {
         if over {
           Button {
-            if open { reading.unfolded.remove(day) } else { reading.unfolded.insert(day) }
+            // Opening takes a little longer, because there is something to see.
+            withAnimation(reduceMotion ? nil : .smooth(duration: open ? 0.36 : 0.58)) {
+              if open { reading.unfolded.remove(day) } else { reading.unfolded.insert(day) }
+            }
           } label: {
             HStack(spacing: 14) {
               head(forecast)
               TupaIconView(.down).frame(width: 20, height: 20)
-                .rotationEffect(.degrees(open ? 180 : 0))
+                .rotationEffect(.degrees(open ? 0 : -90))
             }
           }
           .buttonStyle(RowButton())
+          .accessibilityHint(t("trip.fold"))
         } else {
           HStack(spacing: 14) {
             head(forecast)
             if item.stops.isEmpty { add(short: forecast != nil) }
           }
         }
-        if open { plans }
-      }
-      .padding(.vertical, 18).padding(.horizontal, 20)
-      .background(alignment: .top) {
-        if let forecast {
-          DaySky(forecast.condition, seed: day)
-            .clipShape(
-              .rect(
-                topLeadingRadius: TupaTokens.Radius.card,
-                topTrailingRadius: TupaTokens.Radius.card, style: .continuous))
+        if open {
+          VStack(alignment: .leading, spacing: 16) { plans }
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
         }
       }
-      .clipped()
+      .padding(.vertical, 18).padding(.horizontal, 20)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(alignment: .top) {
+        if let forecast { DaySky(forecast.condition, seed: day) }
+      }
+      // What folds away goes up behind the edge of the card.
+      .clipShape(.rect(cornerRadius: TupaTokens.Radius.card, style: .continuous))
       .pageCard()
     }
-    .animation(TupaTokens.Motion.morph, value: open)
     .accessibilityElement(children: .contain)
   }
 
@@ -177,7 +184,7 @@ private struct DayCard: View {
       TimelineView(.everyMinute) { clock in
         DayTimeline(
           stops: item.stops, day: item.day, zone: plan.timeZone, now: clock.date,
-          near: plan.destinations.first?.name
+          plan: plan
         ) { router.form = .view(plan, $0) }
       }
     }
@@ -204,8 +211,7 @@ private struct DayTimeline: View {
   let day: Day
   let zone: TimeZone
   let now: Date
-  /// The destination, which makes the name of a place clear to a map.
-  let near: String?
+  let plan: TripPlan
   let open: (Stop) -> Void
 
   var body: some View {
@@ -225,16 +231,16 @@ private struct DayTimeline: View {
         let over = isToday && (stop.end ?? stop.start) < now
         Group {
           if stop.isJourney {
-            JourneyCard(stop: stop) { open(stop) }
+            JourneyCard(stop: stop) { open(stop) }.modifier(StopActions(plan: plan, stop: stop))
           } else {
             let next = index + 1 < timed.count ? timed[index + 1] : nil
-            StopRow(stop: stop, lined: next?.isJourney == false, near: near) { open(stop) }
+            StopRow(stop: stop, lined: next?.isJourney == false, plan: plan) { open(stop) }
           }
         }
         .opacity(over ? 0.82 : 1)
       }
       ForEach(stops.filter(\.anytime)) { stop in
-        StopRow(stop: stop, lined: false, near: near) { open(stop) }.padding(.top, 14)
+        StopRow(stop: stop, lined: false, plan: plan) { open(stop) }.padding(.top, 14)
       }
     }
   }
@@ -274,9 +280,8 @@ private struct StopRow: View {
   let stop: Stop
   /// Another plan follows on the same line.
   let lined: Bool
-  let near: String?
+  let plan: TripPlan
   let open: () -> Void
-  @Environment(\.openURL) private var openURL
 
   var body: some View {
     HStack(alignment: .top, spacing: 8) {
@@ -307,13 +312,9 @@ private struct StopRow: View {
         .fixedSize(horizontal: false, vertical: true)
       }
       .buttonStyle(RowButton())
-      if stop.place != nil || stop.details.latitude != nil {
-        Button { openURL(MapLinks(stop, near: near).google) } label: {
-          IconLabel(t("stop.directions", ["title": stop.title]), .directions, size: 22)
-            .foregroundStyle(.muted).frame(width: 44, height: 44).contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .padding(.top, 2).padding(.trailing, -10)
+      if stop.hasPlace {
+        Directions(stop: stop, near: plan.destinations.first?.name)
+          .padding(.top, 2).padding(.trailing, -10)
       }
     }
   }
@@ -326,6 +327,75 @@ private struct StopRow: View {
   }
 }
 
+/// What a long press on a plan offers.
+private struct StopActions: ViewModifier {
+  let plan: TripPlan
+  let stop: Stop
+  @Environment(Router.self) private var router
+  @Environment(RecordStore.self) private var store
+  @Environment(Toasts.self) private var toasts
+  @Environment(\.colorScheme) private var scheme
+
+  func body(content: Content) -> some View {
+    content.contextMenu {
+      Button { router.form = .stop(plan, day: stop.day, stop: stop) } label: {
+        MenuLabel(t("common.edit"), .edit, scheme)
+      }
+      StopMoves(plan: plan, stop: stop) { $0.apply(to: stop, in: plan, store, toasts) }
+    }
+  }
+}
+
+/// Another day, no day at all, or away with it.
+enum StopChange {
+  case day(Day), idea, gone
+
+  @MainActor func apply(
+    to stop: Stop, in plan: TripPlan, _ store: RecordStore, _ toasts: Toasts
+  ) {
+    do {
+      try withAnimation(.smooth(duration: 0.38)) {
+        switch self {
+        case .day(let day):
+          let undo = try store.move(stop, to: day, in: plan.trip)
+          toasts.show(
+            t("stop.moved", ["day": formats.day(day)]), undoLabel: t("common.undo")) { try? undo() }
+        case .idea:
+          try store.saveStop(
+            StopInput(title: stop.title, kind: stop.kind, place: stop.place, notes: stop.notes),
+            in: plan.trip, stop: stop)
+          toasts.show(t("stop.isIdea"))
+        case .gone:
+          let undo = try store.remove(stop.id, from: plan.trip)
+          toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
+        }
+      }
+    } catch {
+      toasts.show(t("common.saveFailed"))
+    }
+  }
+}
+struct StopMoves: View {
+  let plan: TripPlan
+  let stop: Stop
+  let choose: (StopChange) -> Void
+  @Environment(\.colorScheme) private var scheme
+  var body: some View {
+    if plan.days.count > 1 {
+      Menu {
+        ForEach(plan.days.filter { $0.day != stop.day }) { item in
+          Button(formats.longDay(item.day)) { choose(.day(item.day)) }
+        }
+      } label: {
+        MenuLabel(t("stop.move"), .calendar, scheme)
+      }
+    }
+    Button { choose(.idea) } label: { MenuLabel(t("stop.toIdeas"), .idea, scheme) }
+    Button(role: .destructive) { choose(.gone) } label: {
+      MenuLabel(t("common.delete"), .trash, scheme)
+    }
+  }
+}
 /// Only what differs from a plain plan is worth a word.
 struct StatusMark: View {
   let status: StopStatus?
@@ -391,7 +461,7 @@ struct DayRail: View {
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
       .clipShape(.capsule)
-      .glassEffect(onPhoto ? .regular.tint(.page.opacity(0.8)) : .regular, in: .capsule)
+      .glassEffect(onPhoto ? .overPhoto : .regular, in: .capsule)
       .onChange(of: day, initial: true) {
         withAnimation(TupaTokens.Motion.morph) { reader.scrollTo(day, anchor: .center) }
       }

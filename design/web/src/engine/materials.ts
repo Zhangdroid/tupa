@@ -49,10 +49,14 @@ export const setDark = (value: boolean) => {
   dark = value;
 };
 
-let onPhoto = false;
-/** A photo behind the page can have any brightness, so cards over it let less of it through. */
-export const setOnPhoto = (value: boolean) => {
-  onPhoto = value;
+/**
+ * How much of a photo a card over it hides, or undefined without a photo. A brighter photo has a
+ * stronger shade and thicker cards, so that quiet text on them keeps its contrast of 4.5.
+ */
+let cover: number | undefined;
+export const coverOf = (strength: number) => Math.min(0.78, Math.max(0.52, strength + 0.02));
+export const setOnPhoto = (strength: number | undefined) => {
+  cover = strength === undefined ? undefined : coverOf(strength);
 };
 
 /** Picks the value for the current color scheme. */
@@ -100,16 +104,17 @@ export const colors = {
 export const materials = {
   /** Cards: matte, no edge line, separated by a soft shadow. */
   panel: (): Material => ({
-    tint: onPhoto
-      ? scheme([0.972, 0.968, 0.948, 0.92], [0.1, 0.125, 0.118, 0.84])
+    tint: cover
+      ? // Dark glass in both schemes: the place stays visible through it.
+        [0.07, 0.088, 0.083, cover]
       : scheme([0.972, 0.968, 0.948, 0.68], [1, 1, 1, 0.06]),
-    frost: 3,
+    frost: cover ? 4 : 3,
     bz: 10,
     h: 0,
     sh: scheme(0.085, 0.24),
     shB: 44,
-    rim: 0,
-    sat: 1,
+    rim: cover ? 0.05 : 0,
+    sat: cover ? 1.3 : 1,
   }),
   /** Surfaces that float over content: toolbar, menu, sheet, toast. */
   bar: (): Material => ({

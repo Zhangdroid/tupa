@@ -1,5 +1,6 @@
 import SwiftUI
 import TripCore
+import TupaAppUI
 import TupaRecords
 import TupaTokens
 import TupaUI
@@ -9,25 +10,35 @@ struct MoneyView: View {
   @Environment(RecordStore.self) private var store
   @Environment(Router.self) private var router
   @Environment(Toasts.self) private var toasts
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.colorScheme) private var scheme
+  /// The bar fills when the page opens.
+  @State private var filled = false
 
   var body: some View {
     let spent = plan.spent
     if let main = spent.first {
-      VStack(alignment: .leading, spacing: 30) {
-        total(main, others: Array(spent.dropFirst()))
-        if plan.people.count > 1 { owed }
+      VStack(alignment: .leading, spacing: 16) {
+        total(main, others: Array(spent.dropFirst())).padding(20).pageCard()
+        if plan.people.count > 1 { owed.padding(20).pageCard() }
         ForEach(days, id: \.day) { day, expenses in
           VStack(alignment: .leading, spacing: 4) {
             Text(formats.relativeDay(day, in: plan.timeZone) ?? formats.longDay(day))
-              .font(tupaFont(18, .semibold)).accessibilityAddTraits(.isHeader)
+              .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
+              .accessibilityAddTraits(.isHeader)
             ForEach(expenses) { row($0) }
           }
+          .padding(.horizontal, 20).padding(.vertical, 16).pageCard()
+          .transition(.opacity)
         }
       }
+      .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: plan.expenses)
+      .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: plan.owed)
     } else {
       EmptyNote(t("money.empty"), detail: t("money.emptyBody"), action: t("money.add")) {
         router.form = .expense(plan)
       }
+      .padding(.horizontal, 20).pageCard()
     }
   }
 
@@ -47,12 +58,10 @@ struct MoneyView: View {
         .minimumScaleFactor(0.6).lineLimit(1)
       if let budget = plan.details.budgetMinor, budget > 0, plan.details.currency == main.currency {
         let left = budget - main.minor
-        GeometryReader { area in
-          Capsule().fill(.ink.opacity(0.1))
-          Capsule().fill(left < 0 ? .danger : .ink)
-            .frame(width: area.size.width * min(1, Double(main.minor) / Double(budget)))
-        }
-        .frame(height: 8).padding(.top, 8).accessibilityHidden(true)
+        BudgetBar(part: filled || reduceMotion ? Double(main.minor) / Double(budget) : 0)
+          .padding(.top, 8)
+          .animation(.smooth(duration: 0.7), value: main.minor)
+          .onAppear { withAnimation(.smooth(duration: 0.9).delay(0.35)) { filled = true } }
         HStack {
           Text(t("money.budget", ["amount": formats.money(budget, main.currency)]))
           Spacer()
@@ -80,7 +89,11 @@ struct MoneyView: View {
         Text(t("money.owing")).font(tupaFont(18, .semibold)).accessibilityAddTraits(.isHeader)
       }
       ForEach(transfers) { transfer in
-        HStack {
+        HStack(spacing: 14) {
+          HStack(spacing: -10) {
+            face(transfer.from)
+            face(transfer.to)
+          }
           VStack(alignment: .leading, spacing: 1) {
             Text(
               t(
@@ -93,13 +106,17 @@ struct MoneyView: View {
           }
           Spacer()
           Button(t("money.settle")) { settle(transfer) }
-            .buttonStyle(QuietButton())
+            .font(tupaFont(15, .semibold, relativeTo: .subheadline))
+            .buttonStyle(.glass).buttonBorderShape(.capsule)
         }
+        .transition(.opacity)
       }
     }
-    .padding(.vertical, 18)
-    .overlay(alignment: .top) { Rectangle().fill(.line).frame(height: 1) }
-    .overlay(alignment: .bottom) { Rectangle().fill(.line).frame(height: 1) }
+  }
+
+  private func face(_ person: String) -> some View {
+    Face(
+      plan.trip.name(of: person), index: plan.people.firstIndex { $0.id == person } ?? 0, side: 38)
   }
 
   private func settle(_ transfer: Transfer) {
@@ -120,17 +137,37 @@ struct MoneyView: View {
     return Button {
       router.form = .expense(plan, expense)
     } label: {
-      HStack {
+      HStack(spacing: 14) {
+        if plan.people.count > 1, let payer = purchase.payer { face(payer) }
         VStack(alignment: .leading, spacing: 1) {
           Text(purchase.title ?? "").font(tupaFont(17, .semibold))
           Text(detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         }
         .multilineTextAlignment(.leading)
         Spacer()
-        Text(formats.money(purchase.totalMinor, purchase.currency)).monospacedDigit()
+        Text(formats.money(purchase.totalMinor, purchase.currency))
+          .fontWeight(.semibold).monospacedDigit()
       }
       .frame(minHeight: 58)
     }
     .buttonStyle(RowButton())
+    .contextMenu {
+      Button { router.form = .expense(plan, expense) } label: {
+        MenuLabel(t("common.edit"), .edit, scheme)
+      }
+      if !expense.locked {
+        Button(role: .destructive) { remove(expense) } label: {
+          MenuLabel(t("common.delete"), .trash, scheme)
+        }
+      }
+    }
+  }
+  private func remove(_ expense: Expense) {
+    do {
+      let undo = try store.remove(expense.id, from: plan.trip)
+      toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }
+    } catch {
+      toasts.show(t("common.saveFailed"))
+    }
   }
 }

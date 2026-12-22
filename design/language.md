@@ -72,11 +72,13 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - **Owner.** The shade holds still like the photo, and never travels with the content. While the page scrolls, the whole photo slowly gets darker instead.
 - In a row of photo cards, one without a photo shows a still picture of its scene, from `coverOf`. It has the same frame, shade and light words as the others, so it never looks unfinished.
 - A photo fills the whole page behind the content, or a band from edge to edge. No frame, tint, blur or collage. It shows the place itself, not a mood.
-- Words on it are light in both schemes. They stand at the bottom on a shade of the dark page color that fades out upwards, and a weaker shade lies behind the toolbar. Put `data-theme="dark"` on these parts. Cards and glass over the photo keep the scheme of the person.
+- Words on it are light in both schemes. They stand at the bottom on a shade of the dark page color that fades out upwards, and a weaker shade lies behind the toolbar. The whole page is dark while it stands on a photo, whatever scheme the person chose, and so are its sheets.
+- **Owner.** Cards over a photo are dark glass, and the place stays visible through them. The brighter the photo, the thicker the glass.
+- **Owner.** On a phone the greeting stays behind, and the cards slide over it.
 - Every word reaches 4.5:1 at the brightest spot behind it. Check with a pale photo, such as snow or a midday sky.
-- Only a few words lie on the photo itself: the name, the greeting and the credit. Everything to read or fill in is on a card.
-- Name the photographer and the source in small text on the photo, with links.
-- The place of a photo is reserved before it loads, and it fades in. It may shift a few pixels with the scroll or the phone, and stays still with reduced motion.
+- Only a few words lie on the photo itself: the name and the greeting. Everything to read or fill in is on a card.
+- **Owner.** Name the photographer and the source in small text at the very end of the page, with links.
+- The place of a photo is reserved before it loads, and it fades in. **Owner.** It shifts a few pixels when the person tilts the phone, and stays still with reduced motion.
 
 ## Small details
 

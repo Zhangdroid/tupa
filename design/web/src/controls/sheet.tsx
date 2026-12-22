@@ -28,6 +28,7 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const grabberRef = useRef<HTMLDivElement>(null);
   const progress = useSpring(0, 'morph');
   const offset = useSpring(0, 'drag');
@@ -37,7 +38,15 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
   useEffect(() => {
     const dialog = dialogRef.current!;
     if (open) {
+      headingRef.current!.removeAttribute('tabindex');
       if (!dialog.open) dialog.showModal();
+      // The browser starts in the first field. One that is filled in already needs no keyboard yet.
+      const first = document.activeElement;
+      if (first?.matches('input, textarea') && (first as HTMLInputElement).value) {
+        const heading = headingRef.current!;
+        heading.tabIndex = -1;
+        heading.focus();
+      }
       offset.set(0);
       progress.to(1);
     } else {
@@ -144,7 +153,9 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
       <div className="t-scrim" onClick={() => onOpenChange(false)} />
       <div ref={surfaceRef} className="t-sheet">
         <div ref={grabberRef} className="t-grabber" />
-        <h2 id={titleId}>{title}</h2>
+        <h2 ref={headingRef} id={titleId}>
+          {title}
+        </h2>
         <div className="t-sheet-body">{children}</div>
         {footer && <div className="t-sheet-footer">{footer}</div>}
       </div>

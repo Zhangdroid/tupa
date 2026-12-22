@@ -16,6 +16,18 @@ extension Session {
   }
 }
 
+extension Session {
+  /// An idea has no position, so the map of the phone looks for it first.
+  func sight(of idea: Idea, near place: TripDestination?) async -> WorldLandmark? {
+    guard idea.kind == .activity, !isDemo, let latitude = place?.latitude,
+      let longitude = place?.longitude,
+      let found = await PlaceSearch.spot(idea.name, latitude: latitude, longitude: longitude)
+    else { return nil }
+    return await world.landmark(
+      idea.name, latitude: found.latitude, longitude: found.longitude, language: t.language)
+  }
+}
+
 /// The sign of a plan: a photo of the sight when there is one, or the icon of its kind.
 struct StopMark: View {
   let stop: Stop
@@ -62,17 +74,24 @@ struct SightView: View {
             .clipShape(.rect(cornerRadius: 18, style: .continuous))
         }
         if let summary = sight.summary {
-          Text(summary.text).font(tupaFont(15, relativeTo: .subheadline)).lineLimit(4)
+          Introduction(text: summary.text)
         }
-        Text(credit(sight)).font(tupaFont(13, relativeTo: .caption))
-          .foregroundStyle(.muted).tint(.muted)
+        SightCredit(sight: sight)
       }
     }
     .animation(TupaTokens.Motion.morph, value: sight)
     .task(id: stop.title) { sight = await session.sight(of: stop) }
   }
+}
 
-  private func credit(_ sight: WorldLandmark) -> AttributedString {
+/// Whom to thank for the photo and the text.
+struct SightCredit: View {
+  let sight: WorldLandmark
+  var body: some View {
+    Text(credit).font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted).tint(.muted)
+  }
+
+  private var credit: AttributedString {
     func link(_ text: String, _ address: URL) -> AttributedString {
       var part = AttributedString(text)
       part.link = address

@@ -3,10 +3,9 @@ import { useOpenRecord } from '@tupa/assistant';
 import { Card, enterPart, Icon, leavePart } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty, Faces, SyncNote } from '@tupa/app-web/parts';
-import { usePhotoPage } from '@tupa/app-web/photo';
+import { PhotoCredit, usePhotoPage } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
 import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
-import { Avatar } from '@tupa/app-web/settings';
 import {
   Activity,
   useEffect,
@@ -17,7 +16,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { useFormats } from '../app/format';
-import { openingDay, readTrip } from '../core/model';
+import { readTrip } from '../core/model';
 import { useForms } from '../forms/sheets';
 import { Ideas } from '../ideas/ideas';
 import { List } from '../list/list';
@@ -25,6 +24,7 @@ import { Money } from '../money/money';
 import { Stream } from '../plan/stream';
 import { Greeting } from './greeting';
 import { Head } from './head';
+import { NextCard } from './next-card';
 import { Tiles } from './tiles';
 import type { TripViewName } from '../app/dock';
 
@@ -61,21 +61,25 @@ export function Trip() {
   const beside = useColumns();
   const box = useRef<HTMLDivElement>(null);
   const before = useRef(view);
-  /** What is not the same on two pages of the trip. */
-  const changing = (from: TripViewName, to: TripViewName) =>
+  /**
+   * What is not the same on two pages of the trip. Cards fade by themselves, because glass inside
+   * something that fades loses the photo behind it.
+   */
+  const changing = () =>
     box.current!.querySelectorAll<HTMLElement>(
-      !beside
-        ? '.trip-title, .tiles, .trip-body'
-        : from === 'plan' || to === 'plan'
-          ? '.trip-body'
-          : '.trip-part',
+      [
+        '.trip-body .t-card',
+        '.trip-page',
+        '.trip-foot',
+        ...(beside ? [] : ['.trip-title', '.tile']),
+      ].join(),
     );
   useLayoutEffect(() => {
     const from = before.current;
     if (from === view || !box.current) return;
     before.current = view;
     const direction = view === 'plan' ? 'back' : from === 'plan' ? 'forward' : 'none';
-    enterPart(changing(from, view), direction);
+    enterPart(changing(), direction);
     // Only another page is a reason, not another width.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
@@ -83,11 +87,11 @@ export function Trip() {
   const turn = async (to: TripViewName) => {
     wanted.current = to;
     if (to === view) return;
-    await leavePart(changing(view, to));
+    await leavePart(changing());
     if (wanted.current === to)
       await navigate({ to: '/$tripId', params: { tripId }, search: { view: to } });
     // Someone was faster and has chosen the page they were on, so it comes back.
-    else if (wanted.current === view) enterPart(changing(view, to));
+    else if (wanted.current === view) enterPart(changing());
   };
 
   useEffect(() => {
@@ -113,6 +117,13 @@ export function Trip() {
   const back = () => void (plan ? navigate({ to: '/' }) : turn('plan'));
   const names = trip.people.map((person) => person.payload.name);
   const main = plan || beside;
+  /** Whom to thank, at the very end. */
+  const foot = (
+    <footer className="trip-foot">
+      <SyncNote />
+      {onPhoto && photo && <PhotoCredit photo={photo} />}
+    </footer>
+  );
   const title = main ? trip.title : t(`trip.${view}`);
   return (
     <div
@@ -130,7 +141,20 @@ export function Trip() {
         >
           <Icon name="edit" />
         </button>
-        <Avatar onClick={() => open({ kind: 'settings' })} />
+        <button
+          type="button"
+          className="trip-people"
+          aria-label={t('form.people')}
+          onClick={() => open({ kind: 'people', tripId: trip.record.id })}
+        >
+          {names.length > 1 ? (
+            <Faces names={names} label={t('trip.people', { count: names.length })} />
+          ) : (
+            <span className="round">
+              <Icon name="person-add" />
+            </span>
+          )}
+        </button>
       </Bar>
       <header className="trip-head" data-still>
         {main && !onPhoto && (
@@ -144,26 +168,24 @@ export function Trip() {
         >
           <Head
             photo={onPhoto ? photo : undefined}
-            credit={main}
             title={
               <>
                 <p className="trip-facts">
                   {main
-                    ? [formats.phase(trip.phase), ...formats.facts(trip)].join(' · ')
+                    ? [
+                        // The words below count the days until a trip.
+                        trip.phase.kind !== 'upcoming' && formats.phase(trip.phase),
+                        ...formats.facts(trip, false),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
                     : trip.title}
                 </p>
                 <h1 className="t-title">{title}</h1>
               </>
             }
           >
-            {main && (
-              <>
-                <Greeting trip={trip} onOpen={(view) => open({ kind: 'view', trip, view })} />
-                {names.length > 1 && (
-                  <Faces names={names} label={t('trip.people', { count: names.length })} />
-                )}
-              </>
-            )}
+            {main && <Greeting trip={trip} onOpen={(view) => open({ kind: 'view', trip, view })} />}
           </Head>
         </div>
         {main && <Tiles trip={trip} view={view} onOpen={(to) => void turn(to)} />}
@@ -171,38 +193,38 @@ export function Trip() {
       {/* The days are the largest part of a trip. They only hide, so coming back is quick. */}
       <Activity mode={plan ? 'visible' : 'hidden'}>
         <div className="trip-body" data-page={onPhoto ? undefined : true}>
+          <NextCard trip={trip} onTurn={(to) => void turn(to)} />
           <Stream trip={trip} asked={day} />
-          <SyncNote />
+          {foot}
         </div>
       </Activity>
       {!plan && (
-        <div
-          className="trip-body"
-          key={beside ? 'page' : view}
-          data-page={onPhoto ? undefined : true}
-        >
-          <Card data-quiet>
-            <div className="trip-part" key={view}>
-              {beside && <h2 className="trip-page">{t(`trip.${view}`)}</h2>}
-              {view === 'ideas' && (
-                <Ideas
-                  trip={trip}
-                  onOpen={(idea) => open({ kind: 'stop', trip, idea })}
-                  onSchedule={(idea) => open({ kind: 'stop', trip, idea, day: openingDay(trip) })}
-                  onAdd={() => open({ kind: 'stop', trip })}
-                />
-              )}
-              {view === 'money' && (
-                <Money
-                  trip={trip}
-                  onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
-                  onAdd={() => open({ kind: 'expense', trip })}
-                />
-              )}
-              {view === 'list' && <List trip={trip} focus={add ?? false} />}
-            </div>
-          </Card>
-          <SyncNote />
+        <div className="trip-body" key={view} data-page={onPhoto ? undefined : true}>
+          {beside && (
+            <h2 className="trip-page" data-theme={onPhoto ? 'dark' : undefined}>
+              {t(`trip.${view}`)}
+            </h2>
+          )}
+          {view === 'ideas' && (
+            <Ideas
+              trip={trip}
+              onOpen={(idea) => open({ kind: 'stop', trip, idea })}
+              onAdd={() => open({ kind: 'stop', trip })}
+            />
+          )}
+          {view === 'money' && (
+            <Money
+              trip={trip}
+              onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
+              onAdd={() => open({ kind: 'expense', trip })}
+            />
+          )}
+          {view === 'list' && (
+            <Card>
+              <List trip={trip} focus={add ?? false} />
+            </Card>
+          )}
+          {foot}
         </div>
       )}
     </div>

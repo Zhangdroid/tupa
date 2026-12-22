@@ -96,13 +96,29 @@
     "tasksDone": "都办好了",
     "booked": "已订",
     "seat": "座位 {seat}",
-    "backToPlan": "回到行程"
+    "backToPlan": "回到行程",
+    "countdown": "{days, plural, =0 {就是今天} =1 {明天出发} other {还有 # 天}}",
+    "openDays": "{count, plural, =0 {每天都有安排了} other {还有 # 天空着}}",
+    "nothingNext": "后面没有别的安排了",
+    "owedToYou": "还有 {amount} 要还给你",
+    "youOwe": "你还要付 {amount}",
+    "seeMoney": "看看花费",
+    "places": "{count, plural, other {# 个地点}}",
+    "map": "旅程地图",
+    "fold": "展开或收起这一天"
   },
   "ideas": {
     "empty": "想去的，先放这里",
     "emptyBody": "一家店、一条路、一件想做的事，都行。",
     "schedule": "排进行程",
-    "add": "添加灵感"
+    "add": "添加灵感",
+    "day": "哪一天",
+    "openDay": "这一天还空着",
+    "others": "{count, plural, other {这天还有 # 项安排}}",
+    "scheduled": "“{title}”排到了{day}",
+    "map": "地图",
+    "datesFirst": "先定下旅程的日期。",
+    "less": "收起"
   },
   "list": {
     "empty": "出发前要做的事",
@@ -196,7 +212,17 @@
     "address": "地址",
     "removePlace": "移除{name}",
     "noEnd": "不设结束",
-    "autoTitle": "不填就叫“{title}”"
+    "autoTitle": "不填就叫“{title}”",
+    "arrive": "到达",
+    "goHome": "离开",
+    "nameTrip": "给旅程起个名字",
+    "drawing": "插画",
+    "background": "背景",
+    "searchPhotos": "搜索照片",
+    "noPhotos": "没有找到照片",
+    "firstPlace": "设为第一站",
+    "placeMenu": "{name}的选项",
+    "drawingOf": "插画，{scene}"
   },
   "error": {
     "tripTitle": "给这段旅程起个名字",
@@ -250,7 +276,7 @@
     "arrival": "到的那天大约 <temp></temp>，{condition, select, clear {晴} partly {多云} cloudy {阴} fog {有雾} drizzle {小雨} rain {下雨} snow {下雪} thunder {雷雨} other {天气平静}}。",
     "ahead": "比你这里早 {hours} 小时。",
     "behind": "比你这里晚 {hours} 小时。",
-    "stay": "住在<b>{title}</b>。",
+    "stay": "住在<go>{title}</go>。",
     "hello": {
       "morning": "早上好，{place}！<wave></wave>",
       "afternoon": "下午好，{place}！<wave></wave>",
@@ -258,10 +284,10 @@
       "night": "夜深了，{place}！<wave></wave>",
       "plain": "你好！<wave></wave>"
     },
-    "nextNow": "<b>{title}</b>正在进行。",
-    "nextToday": "接下来是 <b>{time}</b> 的<b>{title}</b>。",
-    "nextTomorrow": "明天 <b>{time}</b> 从<b>{title}</b>开始。",
-    "nextLater": "接下来是{day}的<b>{title}</b>。",
+    "nextNow": "<go>{title}</go>正在进行。",
+    "nextToday": "接下来是 <b>{time}</b> 的<go>{title}</go>。",
+    "nextTomorrow": "明天 <b>{time}</b> 从<go>{title}</go>开始。",
+    "nextLater": "接下来是{day}的<go>{title}</go>。",
     "free": "后面没有别的安排了 <spark></spark>",
     "after": "从{place}回来啦！<wave></wave>",
     "afterCount": "{days} 天，{plans} 项行程，都留在这里。"
@@ -283,7 +309,13 @@
     "everyone": "所有人",
     "untilDay": "到{day} {time}",
     "photoCredit": "照片：<person>{author}</person>，<terms>{license}</terms>",
-    "wikipedia": "维基百科"
+    "wikipedia": "维基百科",
+    "move": "换一天",
+    "toIdeas": "放回灵感",
+    "more": "更多",
+    "whichMap": "用哪个地图？",
+    "isIdea": "已放回灵感",
+    "moved": "已移到{day}"
   },
   "example": {
     "activity": "清晨去伏见稻荷",
@@ -292,5 +324,10 @@
     "flight": "飞往大阪",
     "train": "新干线去东京",
     "transport": "打车去车站"
+  },
+  "people": {
+    "expenses": "{count, plural, =0 {还没有花费} other {参与了 # 笔花费}}",
+    "name": "名字",
+    "kept": "有花费记录，所以不能移除。"
   }
 }

@@ -25,7 +25,6 @@ interface Claim {
 interface Layer {
   claim: (claim: Claim) => () => void;
   stage: React.RefObject<SceneStage | null>;
-  preview: (scene: SceneName | undefined) => void;
   current: Claim | undefined;
   shown: SceneName | undefined;
 }
@@ -40,15 +39,14 @@ export const sceneOf = (name: string | undefined): SceneName =>
 /** Knows which screen is showing the illustration. `SceneCanvas` draws it. */
 export function SceneProvider({ children }: { children: ReactNode }) {
   const [claims, setClaims] = useState<Claim[]>([]);
-  const [previewed, preview] = useState<SceneName>();
   const stage = useRef<SceneStage>(null);
   const claim = useCallback((next: Claim) => {
     setClaims((all) => [...all, next]);
     return () => setClaims((all) => all.filter((item) => item !== next));
   }, []);
   const current = claims.at(-1);
-  const shown = previewed ?? current?.scene;
-  const value = useMemo(() => ({ claim, stage, preview, current, shown }), [claim, current, shown]);
+  const shown = current?.scene;
+  const value = useMemo(() => ({ claim, stage, current, shown }), [claim, current, shown]);
   return <Context value={value}>{children}</Context>;
 }
 
@@ -127,9 +125,6 @@ export function SceneCanvas({
     )
   );
 }
-
-/** Shows another scene in place of the one on this screen until it is given `undefined`. */
-export const useScenePreview = () => use(Context)!.preview;
 
 /**
  * Swiping the picture morphs it towards the neighbour, exactly as far as the finger has moved.

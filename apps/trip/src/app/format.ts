@@ -87,8 +87,8 @@ export function useFormats() {
         const exact = formatMoney(minor, currency, locale);
         return exact.length > 8 ? formatMoney(minor, currency, locale, true) : exact;
       },
-      /** Destination, dates and company in one line. */
-      facts(trip: TripSummary) {
+      /** Destination, dates and, where no faces show it, the company in one line. */
+      facts(trip: TripSummary, company = true) {
         const { startDay, endDay } = trip.details;
         const names = trip.destinations.map(({ name }) => name);
         // The name of the trip often says it already.
@@ -96,7 +96,7 @@ export function useFormats() {
         return [
           !told && names.join(this.comma),
           startDay && this.range(startDay, endDay ?? startDay),
-          trip.people.length > 1 && t('trip.people', { count: trip.people.length }),
+          company && trip.people.length > 1 && t('trip.people', { count: trip.people.length }),
         ].filter((fact): fact is string => Boolean(fact));
       },
     };

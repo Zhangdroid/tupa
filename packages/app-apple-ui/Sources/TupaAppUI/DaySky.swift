@@ -23,16 +23,26 @@
         let sky = Sky(condition: condition, seed: seed, dark: scheme == .dark)
         Canvas { context, size in
           let time = clock.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 86400)
-          sky.paint(context, width: size.width, at: (reduceMotion ? 0 : time) + sky.vary(3) * 40)
+          sky.paint(
+            context, width: size.width, at: (reduceMotion ? 0 : time) + sky.vary(3) * 40,
+            lean: reduceMotion ? .zero : Tilt.shared.now)
         }
       }
       .frame(height: Self.height)
+      .visualEffect { [reduceMotion] view, place in
+        // It drifts a little against the scroll, further away than the words.
+        let page = place.bounds(of: .scrollView)?.height ?? 0
+        let middle = place.frame(in: .scrollView).midY
+        let part = page > 0 ? max(-1, min(1, (middle - page / 2) / page * 2)) : 0
+        return view.offset(y: reduceMotion ? 0 : -part * 9)
+      }
       .mask {
         LinearGradient(
           stops: [.init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
           startPoint: .top, endPoint: .bottom)
       }
       .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+      .listensToTilt(visible)
       .allowsHitTesting(false).accessibilityHidden(true)
     }
   }
@@ -91,14 +101,15 @@
           ]), center: .zero, startRadius: 0, endRadius: radius))
     }
 
-    func paint(_ context: GraphicsContext, width: Double, at t: Double) {
+    /// `lean` is how the phone is held. What is near moves further.
+    func paint(_ context: GraphicsContext, width: Double, at t: Double, lean: CGPoint) {
       if sunny {
-        paintSun(context, width, t)
+        paintSun(context, width, t, lean)
       } else {
         glow(context, drops > 0 ? cold : mist, width * 0.78, 16, 150, 0.24)
       }
-      if condition != .clear { paintClouds(context, width, t) }
-      if drops > 0 { paintFall(context, width, t) }
+      if condition != .clear { paintClouds(context, width, t, lean) }
+      if drops > 0 { paintFall(context, width, t, lean) }
       if condition == .thunder {
         // Far away: two soft flashes, then a long quiet.
         let since = (t + phase).truncatingRemainder(dividingBy: 7)
@@ -107,9 +118,11 @@
       }
     }
 
-    private func paintSun(_ context: GraphicsContext, _ width: Double, _ t: Double) {
-      let x = width * (0.42 + 0.48 * vary(0))
-      let y = -16 - vary(1) * 18 + 4 * sin(t * 0.35 + phase)
+    private func paintSun(
+      _ context: GraphicsContext, _ width: Double, _ t: Double, _ lean: CGPoint
+    ) {
+      let x = width * (0.42 + 0.48 * vary(0)) + lean.x * 9
+      let y = -16 - vary(1) * 18 + 4 * sin(t * 0.35 + phase) + lean.y * 7
       let breath = sin(t * 0.34 + phase)
       glow(context, warm, x, y, 160 + breath * 6, 0.34)
       glow(context, warm, x, y, 76, 0.26)
@@ -118,7 +131,8 @@
       for i in 0..<5 {
         let far = 42 + vary(11 + i) * 76
         let alpha = 0.08 + 0.05 * sin(phase + Double(i) * 1.31 + t * 0.57)
-        glow(context, warm, x - direction * far, y + far, 2 + vary(33 + i) * 9, alpha)
+        glow(
+          context, warm, x - direction * far + lean.x * Double(i) * 2, y + far, 2 + vary(33 + i) * 9, alpha)
       }
       for i in 0..<12 {
         let (f, n) = (vary(i + 45), Double(i))
@@ -128,12 +142,15 @@
       }
     }
 
-    private func paintClouds(_ context: GraphicsContext, _ width: Double, _ t: Double) {
+    private func paintClouds(
+      _ context: GraphicsContext, _ width: Double, _ t: Double, _ lean: CGPoint
+    ) {
       let fog = condition == .fog
       for layer in 0..<3 {
         let depth = Double(layer + 1)
         let x = width * (0.62 + vary(8 + layer) * 0.26) + sin(t * 0.19 * depth + phase) * 14
-        let y = 11 + depth * (fog ? 26 : 12) + (sunny ? 19 : 0)
+          + lean.x * depth * 5
+        let y = 11 + depth * (fog ? 26 : 12) + (sunny ? 19 : 0) + lean.y * depth * 3
         for i in 0..<6 {
           let radius = 29 + vary(20 + i) * 24 + (fog ? 22 : 0)
           glow(
@@ -143,19 +160,22 @@
       }
     }
 
-    private func paintFall(_ context: GraphicsContext, _ width: Double, _ t: Double) {
+    private func paintFall(
+      _ context: GraphicsContext, _ width: Double, _ t: Double, _ lean: CGPoint
+    ) {
       let snow = condition == .snow
       for i in 0..<drops {
         let near = vary(i + 60)
         let speed = (snow ? 0.16 : 0.78) * (0.7 + near)
         let way = (t * speed + vary(i + 120)).truncatingRemainder(dividingBy: 1)
         let length = snow ? 0.1 : 4 + near * 7
+        let slope = 0.34 * lean.x - 0.09
         let drift = snow ? sin(t * 0.9 + Double(i)) * 4 : 0
-        let x = width * (0.36 + vary(i + 180) * 0.64) - (way - 0.5) * 9 + drift
-        let y = 8 + way * 122
+        let x = width * (0.36 + vary(i + 180) * 0.64) + slope * (way - 0.5) * 99 + drift
+        let y = 8 + way * 122 + lean.y * near * 9
         var line = Path()
         line.move(to: CGPoint(x: x, y: y))
-        line.addLine(to: CGPoint(x: x - 0.09 * length, y: y + length))
+        line.addLine(to: CGPoint(x: x + slope * length, y: y + length))
         let alpha = min(1, (0.14 + near * 0.26) * sin(way * .pi) * strength)
         context.stroke(
           line, with: .color(drop.opacity(max(0, alpha))),

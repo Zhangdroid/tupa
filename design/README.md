@@ -103,7 +103,7 @@ An app can draw its own WebGL picture behind an element with `addScene(element, 
 - `AvatarButton` stands at the top right and opens the settings. Pass the `name` and `photo` of the person, or a `face`, an emoji, with the `tint` behind it. With `href` it is a link.
 - The cards of a `Sheet` trail behind it when it opens, without help from the app. `setScheme` lets the old colors melt into the new ones.
 - `Dock` without `pages` shows only the plus button in the bottom right corner. With `pages` it is a toolbar with the plus next to it. With one thing to add, the plus opens it at once.
-- `Stage` takes a `photo` for the whole page. It lies in the page itself and stays on the screen while the content scrolls. A card over it that holds no field or button of ours is drawn by the page too, so scrolling costs almost nothing.
+- `Stage` takes a `photo` for the whole page. Set `night` as soon as the photo is on its way, and the page turns dark with it. It lies in the page itself and stays on the screen while the content scrolls. A card over it that holds no field or button of ours is drawn by the page too, so scrolling costs almost nothing.
 - Put `data-still` on a part with cards that stays on the screen while the page scrolls, such as a sticky column. Glass on the canvas moves with the page and is corrected a frame later, which shows as a jump.
 - `Sheet` and `Card` animate every change of their height by themselves, including the fields in them. Add and remove content as usual, and do not animate a height in an app. `Grow` does the same for a part of a page without a card.
 

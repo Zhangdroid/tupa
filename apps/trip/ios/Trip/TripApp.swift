@@ -56,7 +56,6 @@ func hint(_ key: String) -> Text { Text(t(key)).foregroundStyle(Color.muted) }
 struct RootView: View {
   @Environment(Session.self) private var session
   @Environment(Router.self) private var router
-  @Environment(PhotoHost.self) private var photos
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Has the region and the choices of the person.
   @Environment(\.locale) private var locale
@@ -64,10 +63,7 @@ struct RootView: View {
   var body: some View {
     ZStack {
       Color.page.ignoresSafeArea()
-      PhotoBackdrop()
-      SceneBackdrop(
-        // A photo or the grain picture, never both.
-        leaving: photos.isCovered)
+      SceneBackdrop()
       if let store = session.store {
         Screens().environment(store).transition(.opacity)
       } else {
@@ -90,7 +86,6 @@ struct RootView: View {
     }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: session.store == nil)
     .overlay(alignment: .bottom) { ToastView().padding(.bottom, 88) }
-    .environment(\.standsOnPhoto, photos.isCovered)
     .onChange(of: session.store == nil) { router.reset() }
     .onChange(of: locale, initial: true) { wording.formats = formats.following(locale) }
   }

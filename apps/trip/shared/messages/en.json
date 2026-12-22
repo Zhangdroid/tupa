@@ -96,13 +96,29 @@
     "tasksDone": "All done",
     "booked": "Booked",
     "seat": "Seat {seat}",
-    "backToPlan": "Back to the plan"
+    "backToPlan": "Back to the plan",
+    "countdown": "{days, plural, =0 {Today is the day} =1 {Tomorrow} other {# days to go}}",
+    "openDays": "{count, plural, =0 {Every day has a plan} one {# day is still open} other {# days are still open}}",
+    "nothingNext": "Nothing else is planned",
+    "owedToYou": "{amount} comes back to you",
+    "youOwe": "You still owe {amount}",
+    "seeMoney": "See the money",
+    "places": "{count, plural, one {# place} other {# places}}",
+    "map": "Map of the trip",
+    "fold": "Show or hide this day"
   },
   "ideas": {
     "empty": "Keep the maybes here",
     "emptyBody": "A shop, a street, or something you’d like to do.",
     "schedule": "Add to plan",
-    "add": "Add an idea"
+    "add": "Add an idea",
+    "day": "Day",
+    "openDay": "This day is still open",
+    "others": "{count, plural, one {# other plan} other {# other plans}} that day",
+    "scheduled": "“{title}” is on {day}",
+    "map": "Map",
+    "datesFirst": "Set the dates of the trip first.",
+    "less": "Less"
   },
   "list": {
     "empty": "Before you go",
@@ -196,7 +212,17 @@
     "address": "Address",
     "removePlace": "Remove {name}",
     "noEnd": "No end",
-    "autoTitle": "Without a name it is called “{title}”"
+    "autoTitle": "Without a name it is called “{title}”",
+    "arrive": "Arrive",
+    "goHome": "Leave",
+    "nameTrip": "Name your trip",
+    "drawing": "Drawing",
+    "background": "Background",
+    "searchPhotos": "Search photos",
+    "noPhotos": "No photos found",
+    "firstPlace": "Make first stop",
+    "placeMenu": "Options for {name}",
+    "drawingOf": "Drawing, {scene}"
   },
   "error": {
     "tripTitle": "Give this trip a name",
@@ -250,7 +276,7 @@
     "arrival": "Expect <temp></temp> with {condition, select, clear {a clear sky} partly {a few clouds} cloudy {clouds} fog {fog} drizzle {light rain} rain {rain} snow {snow} thunder {thunderstorms} other {calm weather}} the day you arrive.",
     "ahead": "That’s {hours, plural, one {# hour} other {# hours}} ahead of you.",
     "behind": "That’s {hours, plural, one {# hour} other {# hours}} behind you.",
-    "stay": "You’re staying at <b>{title}</b>.",
+    "stay": "You’re staying at <go>{title}</go>.",
     "hello": {
       "morning": "Good morning from {place}! <wave></wave>",
       "afternoon": "Good afternoon from {place}! <wave></wave>",
@@ -258,10 +284,10 @@
       "night": "Late night in {place}! <wave></wave>",
       "plain": "Hello! <wave></wave>"
     },
-    "nextNow": "<b>{title}</b> is on now.",
-    "nextToday": "Next up is <b>{title}</b> at <b>{time}</b>.",
-    "nextTomorrow": "Tomorrow starts with <b>{title}</b> at <b>{time}</b>.",
-    "nextLater": "Next up is <b>{title}</b> on {day}.",
+    "nextNow": "<go>{title}</go> is on now.",
+    "nextToday": "Next up is <go>{title}</go> at <b>{time}</b>.",
+    "nextTomorrow": "Tomorrow starts with <go>{title}</go> at <b>{time}</b>.",
+    "nextLater": "Next up is <go>{title}</go> on {day}.",
     "free": "Nothing else is planned <spark></spark>",
     "after": "Welcome back from {place}! <wave></wave>",
     "afterCount": "{days, plural, one {# day} other {# days}} and {plans, plural, one {# plan} other {# plans}}, all kept here."
@@ -283,7 +309,13 @@
     "everyone": "Everyone",
     "untilDay": "until {day}, {time}",
     "photoCredit": "Photo by <person>{author}</person>, <terms>{license}</terms>",
-    "wikipedia": "Wikipedia"
+    "wikipedia": "Wikipedia",
+    "move": "Move to another day",
+    "toIdeas": "Move to ideas",
+    "more": "More",
+    "whichMap": "Which map?",
+    "isIdea": "Moved to ideas",
+    "moved": "Moved to {day}"
   },
   "example": {
     "activity": "Fushimi Inari at dawn",
@@ -292,5 +324,10 @@
     "flight": "Flight to Osaka",
     "train": "Shinkansen to Tokyo",
     "transport": "Taxi to the station"
+  },
+  "people": {
+    "expenses": "{count, plural, =0 {No expenses yet} one {In # expense} other {In # expenses}}",
+    "name": "Name",
+    "kept": "Has expenses, so the name stays."
   }
 }

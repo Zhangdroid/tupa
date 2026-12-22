@@ -82,6 +82,38 @@
         timeZone: found.timeZone?.identifier)
     }
 
+    /// The place that has exactly this name, for a trip that is called after where it goes.
+    public static func named(_ name: String) async -> FoundPlace? {
+      let request = MKLocalSearch.Request()
+      request.naturalLanguageQuery = name
+      request.resultTypes = .address
+      guard let items = try? await MKLocalSearch(request: request).start().mapItems,
+        let found = items.first(where: {
+          $0.name?.localizedCaseInsensitiveCompare(name) == .orderedSame
+        })
+      else { return nil }
+      let point = found.location.coordinate
+      return FoundPlace(
+        name: found.name ?? name, detail: found.addressRepresentations?.regionName,
+        latitude: point.latitude, longitude: point.longitude,
+        country: found.addressRepresentations?.region?.identifier,
+        timeZone: found.timeZone?.identifier)
+    }
+
+    /// Where something with this name is, at most a day trip away from a point.
+    public static func spot(_ name: String, latitude: Double, longitude: Double) async
+      -> (latitude: Double, longitude: Double)?
+    {
+      let request = MKLocalSearch.Request()
+      request.naturalLanguageQuery = name
+      request.region = MKCoordinateRegion(
+        center: .init(latitude: latitude, longitude: longitude), latitudinalMeters: 60_000,
+        longitudinalMeters: 60_000)
+      request.regionPriority = .required
+      let found = try? await MKLocalSearch(request: request).start().mapItems.first
+      return found.map { ($0.location.coordinate.latitude, $0.location.coordinate.longitude) }
+    }
+
     /// Photo services know places best by their English name.
     public static func englishName(latitude: Double, longitude: Double) async -> String? {
       let request = MKReverseGeocodingRequest(
