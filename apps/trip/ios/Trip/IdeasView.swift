@@ -184,7 +184,7 @@ private struct IdeaCard: View {
       }
       .padding(.horizontal, 16)
     }
-    .scrollIndicators(.hidden).padding(.horizontal, -16)
+    .scrollIndicators(.hidden).softEnds(16).padding(.horizontal, -16)
   }
 
   private func action(_ icon: TupaIcon, _ words: String) -> some View {
