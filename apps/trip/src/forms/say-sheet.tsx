@@ -1,5 +1,5 @@
 import { homeCurrency } from '@tupa/account/preferences';
-import { calm, Grow, Icon, IconButton, TextArea, toast } from '@tupa/controls';
+import { Button, calm, Grow, Icon, IconButton, TextArea, toast } from '@tupa/controls';
 import { FormSheet } from '@tupa/app-web/form';
 import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
@@ -42,6 +42,15 @@ export function SaySheet({
     language: region,
     onText: (heard) => setText([before.current, heard].filter(Boolean).join(' ')),
   });
+  const listening = voice.state === 'listening' || voice.state === 'listeningOnline';
+  // Someone may have typed while the browser got ready.
+  const typed = useRef('');
+  useEffect(() => {
+    if (!listening) typed.current = text.trim();
+  });
+  useEffect(() => {
+    if (listening) before.current = typed.current;
+  }, [listening]);
   const example = useTyped(t('say.examples').split('|'), open && !text);
 
   const me = trip.me ?? trip.people[0];
@@ -102,7 +111,7 @@ export function SaySheet({
       onSave={save}
       saveLabel={t('common.add')}
     >
-      <div className="say" ref={form} data-listening={voice.state === 'listening' || undefined}>
+      <div className="say" ref={form} data-listening={listening || undefined}>
         <TextArea
           ref={field}
           label={t('say.label')}
@@ -112,7 +121,7 @@ export function SaySheet({
           lang={locale}
           enterKeyHint="done"
           value={text}
-          readOnly={voice.state === 'listening'}
+          readOnly={listening}
           onChange={({ target: { value } }) => {
             // A link from an assistant can be pasted here as well.
             if (isLink(value)) onChange({ kind: 'import', link: value });
@@ -131,22 +140,30 @@ export function SaySheet({
         {voice.able && (
           <IconButton
             icon="mic"
-            label={t(voice.state === 'listening' ? 'say.stop' : 'say.listen')}
-            aria-pressed={voice.state === 'listening'}
+            label={t(listening ? 'say.stop' : 'say.listen')}
+            aria-pressed={listening}
             onClick={() => {
-              if (voice.state === 'listening') return voice.stop();
-              before.current = text.trim();
-              void voice.start();
+              if (listening) return voice.stop();
+              voice.start();
             }}
           />
         )}
       </div>
       {voice.able && (
         <p className="say-voice" role="status">
-          {voice.state === 'listening' && t('say.listening')}
-          {voice.state === 'failed' && t('say.unheard')}
+          {voice.state !== 'idle' && t(`say.voice.${voice.state}`, { maker: voice.maker! })}
         </p>
       )}
+      <Grow>
+        {(voice.state === 'fetching' || voice.state === 'missing') && (
+          <div className="say-online">
+            <Button onClick={voice.startOnline}>
+              {t('say.voice.online', { maker: voice.maker! })}
+            </Button>
+            <span>{t('say.voice.onlineNote')}</span>
+          </div>
+        )}
+      </Grow>
       <Grow>
         {draft && last && <Understood draft={draft} day={day} trip={trip} onPress={change} />}
       </Grow>
