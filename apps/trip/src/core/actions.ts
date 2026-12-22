@@ -1,6 +1,6 @@
 import type { Payload } from '@tupa/schemas';
 import { contributions, equalShares } from '@tupa/schemas/finance';
-import type { ItineraryDetails, TripDetails } from '@tupa/schemas/trip';
+import type { ItineraryDetails, TripCover, TripDetails } from '@tupa/schemas/trip';
 import type { RecordStore } from '@tupa/app-web/records';
 import type { IdeaRecord, PurchaseRecord, StopKind, StopRecord, TripView } from './model';
 import type { WorldPhoto } from '@tupa/schemas/world';
@@ -23,10 +23,18 @@ export interface TripInput {
   scene: string;
   /** `null` is the drawing, chosen on purpose. Without it, a photo may follow later. */
   photo?: WorldPhoto | null | undefined;
+  /** A new picture of the person's own. It takes the place of `photo`. */
+  own?: { file: Blob; cover: TripCover } | undefined;
   people: string[];
   /** Marks an example, so that it can be told from what a person wrote. */
   sample?: true;
 }
+
+const lookFields = ['photo', 'drawn', 'assetId', 'cover'] as const;
+type Looks = { [K in (typeof lookFields)[number]]?: TripView['record']['payload'][K] | undefined };
+/** What stands behind a trip: an own picture, a found photo, or the drawing. Only one of them. */
+const looks = ({ photo, own }: Pick<TripInput, 'photo' | 'own'>): Looks =>
+  own ? { cover: own.cover } : { photo: photo ?? undefined, drawn: photo === null || undefined };
 
 export async function createTrip(store: RecordStore, input: TripInput) {
   return store.createZone(
@@ -36,11 +44,11 @@ export async function createTrip(store: RecordStore, input: TripInput) {
       payload: json({
         title: input.title.trim(),
         scene: input.scene,
-        photo: input.photo ?? undefined,
-        drawn: input.photo === null || undefined,
+        ...looks(input),
         sample: input.sample,
         tripV1: compact(input.details),
       }),
+      ...(input.own ? { file: input.own.file } : {}),
     },
     input.people.map((name) => ({ type: 'tupa.participant', payload: { name: name.trim() } })),
   );
@@ -53,12 +61,21 @@ export async function createTrip(store: RecordStore, input: TripInput) {
 export async function updateTrip(
   store: RecordStore,
   trip: TripView,
-  input: Pick<TripInput, 'title' | 'details' | 'scene' | 'photo'>,
+  input: Pick<TripInput, 'title' | 'details' | 'scene' | 'photo' | 'own'> & {
+    /** The own picture that the trip already has stays. */
+    keepOwn?: boolean;
+  },
   { movePlans = true } = {},
 ) {
   const details = compact({ ...trip.details, ...input.details });
   const from = trip.details.startDay;
   const shift = movePlans && from && details.startDay ? daysBetween(from, details.startDay) : 0;
+  const before = trip.record.payload;
+  const next: Looks = input.keepOwn
+    ? { assetId: before.assetId, cover: before.cover }
+    : input.photo === undefined && !input.own
+      ? { photo: before.photo, drawn: before.drawn }
+      : looks(input);
   await store.write(trip.zoneId, [
     {
       kind: 'update',
@@ -66,12 +83,14 @@ export async function updateTrip(
       patch: json({
         title: input.title.trim(),
         scene: input.scene,
-        photo: input.photo ?? undefined,
-        drawn: input.photo === null || undefined,
+        ...next,
         tripV1: details,
       }),
-      ...(input.photo === null && trip.record.payload.photo ? { unset: ['photo'] } : {}),
-      ...(input.photo && trip.record.payload.drawn ? { unset: ['drawn'] } : {}),
+      unset: lookFields.filter(
+        (key) =>
+          before[key] !== undefined && next[key] === undefined && !(key === 'assetId' && input.own),
+      ),
+      ...(input.own ? { file: input.own.file } : {}),
     },
     ...(shift
       ? trip.days.flatMap(({ stops }) =>
@@ -157,6 +176,10 @@ export type StopDetails = {
       | 'link'
       | 'number'
       | 'seat'
+      | 'carrier'
+      | 'provider'
+      | 'room'
+      | 'price'
       | 'people'
       | 'timeZone'
       | 'endTimeZone'

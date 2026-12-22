@@ -18,11 +18,12 @@ export function NextCard({ trip, onTurn }: { trip: TripView; onTurn: (to: TripVi
   const t = useTranslations('trip');
   const { phase, next } = trip;
   const open = useForms();
-  const add = (day: string | undefined) => (
-    <Button variant="ghost" onClick={() => open({ kind: 'stop', trip, day })}>
-      {t('addPlan')}
-    </Button>
-  );
+  const add = (day: string | undefined) =>
+    !trip.readOnly && (
+      <Button variant="ghost" onClick={() => open({ kind: 'stop', trip, day })}>
+        {t('addPlan')}
+      </Button>
+    );
   const card = (children: ReactNode) => <Card className="next-card">{children}</Card>;
 
   if (phase.kind === 'upcoming') {
@@ -98,11 +99,10 @@ function Up({ trip, stop, label }: { trip: TripView; stop: Stop; label: string }
   );
 }
 
-/** The first person is the one who made the trip. */
 function Debts({ trip, onTurn }: { trip: TripView; onTurn: (to: TripViewName) => void }) {
   const t = useTranslations();
   const formats = useFormats();
-  const me = trip.people[0]?.id;
+  const me = trip.me?.id;
   const owed = transfers(
     trip.purchases.map((record) => ({ id: record.id, purchase: record.payload.purchase })),
     trip.repayments.filter(({ reversed }) => !reversed).map(({ payload }) => payload.repayment),

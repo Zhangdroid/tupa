@@ -2,18 +2,18 @@ import { usesFahrenheit } from '@tupa/account/preferences';
 import type { WeatherCondition } from '@tupa/schemas/world';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { useRegion, withRegion } from '../i18n';
+import { keyframes, moves, type Move } from './moves';
 
 export { DaySky } from './day-sky';
 
-/** How an emoji moves. It says what the thing does: a hand waves, rain falls, a plane takes off. */
-export type Move = 'wave' | 'spin' | 'drift' | 'rain' | 'snow' | 'glint' | 'hop' | 'shake' | 'pop';
+export type { Move };
 
 /** The element moves once now, and again whenever this is called. */
 function useReplay<T extends HTMLElement>() {
   const element = useRef<T>(null);
   const replay = () => {
     for (const animation of element.current?.getAnimations({ subtree: true }) ?? []) {
-      if (!(animation instanceof CSSAnimation) || animation.playState === 'running') continue;
+      if (animation instanceof CSSTransition || animation.playState === 'running') continue;
       animation.cancel();
       animation.play();
     }
@@ -28,6 +28,15 @@ function useReplay<T extends HTMLElement>() {
 export function Living({ emoji, move, label }: { emoji: string; move: Move; label?: string }) {
   const { element, replay } = useReplay<HTMLSpanElement>();
   useSway(element, move === 'wave', replay);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const { time, wait } = moves[move];
+    const motion = element.current!.firstElementChild!.animate(keyframes(move), {
+      duration: time,
+      delay: wait,
+    });
+    return () => motion.cancel();
+  }, [element, move]);
   return (
     <span
       ref={element}

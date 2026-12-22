@@ -38,6 +38,27 @@ describe.each([
   ['memory', async () => memoryStore()],
   ['replica', async () => (await replica()).device()],
 ])('%s store', (_name, open) => {
+  it('keeps the file that a record names', async () => {
+    const store = await open();
+    const { zoneId, id } = await store.createZone('Trip', { ...header, file: new Blob(['sea']) });
+    const nameOf = (one: string) =>
+      store.getSnapshot().records.find((r) => r.id === one)?.payload.assetId as string;
+    expect(await (await store.file(zoneId, nameOf(id)))?.text()).toBe('sea');
+    const [person] = await store.write(zoneId, [
+      { kind: 'update', id, patch: {}, file: new Blob(['snow']) },
+      {
+        kind: 'create',
+        type: 'tupa.participant',
+        payload: { name: 'Lin' },
+        file: new Blob(['me']),
+      },
+    ]);
+    expect(await (await store.file(zoneId, nameOf(id)))?.text()).toBe('snow');
+    expect(await (await store.file(zoneId, nameOf(person!)))?.text()).toBe('me');
+    expect(await store.file(zoneId, '0'.repeat(64))).toBeUndefined();
+    await store.close();
+  });
+
   it('creates, edits, deletes and restores', async () => {
     const store = await open();
     let changes = 0;
@@ -149,6 +170,132 @@ describe('replica store', () => {
   });
 });
 
+/** An owner and a companion on one server, each with a device that can be started again. */
+async function companions() {
+  const { platform, client: owner, transport } = await fixture();
+  const lin = new TupaClient(platform.origin, undefined, transport);
+  await lin.register('lin@example.test', 'only a disposable fixture');
+  let online = true;
+  const device = async (client: TupaClient, db = sqliteDriver(new DatabaseSync(':memory:'))) =>
+    replicaStore({
+      db,
+      client: new TupaClient(platform.origin, client.credentials, (url, init) =>
+        online ? transport(url, init) : Promise.reject(new TypeError('Failed to fetch')),
+      ),
+      account: { origin: platform.origin, accountId: (await client.account()).id },
+      directory: 'tupa.trip',
+      interval: 0,
+    });
+  const mine = await device(owner);
+  const { zoneId, id } = await mine.createZone('Trip', header);
+  await mine.sync();
+  const join = async (role: 'edit' | 'view' = 'edit') => {
+    const { link } = await owner.invite(zoneId, {
+      label: 'Kyoto',
+      app: 'trip',
+      recordId: id,
+      role,
+    });
+    await lin.join(link.split('#')[1]!);
+  };
+  const userId = (await lin.account()).id;
+  return {
+    owner,
+    lin,
+    device,
+    mine,
+    zoneId,
+    join,
+    userId,
+    connect: (on: boolean) => (online = on),
+  };
+}
+const task = (title: string) =>
+  [{ kind: 'create', type: 'tupa.task', payload: { title, done: false } }] as const;
+
+describe('a zone of someone else', () => {
+  it('appears after joining, takes edits both ways and is known without a connection', async () => {
+    const { lin, device, mine, zoneId, join, connect } = await companions();
+    const db = sqliteDriver(new DatabaseSync(':memory:'));
+    const theirs = await device(lin, db);
+    await theirs.sync();
+    expect(titles(theirs)).toEqual([]);
+    await join();
+    await theirs.sync();
+    expect(titles(theirs)).toEqual(['Kyoto']);
+    expect(theirs.getSnapshot().zones[zoneId]?.role).toBe('edit');
+    expect(mine.getSnapshot().zones).toEqual({});
+
+    connect(false);
+    const restarted = await device(lin, db);
+    expect(Object.keys(restarted.getSnapshot().zones)).toEqual([zoneId]);
+    await restarted.write(zoneId, task('Pack'));
+    connect(true);
+    await restarted.sync();
+    await mine.sync();
+    expect(titles(mine)).toEqual(['Kyoto', 'Pack']);
+  });
+
+  it('goes away with its records after a removal and comes back after a new invitation', async () => {
+    const { owner, lin, device, mine, zoneId, join, userId, connect } = await companions();
+    const db = sqliteDriver(new DatabaseSync(':memory:'));
+    const theirs = await device(lin, db);
+    await theirs.createZone('Mine', { type: 'tupa.trip', payload: { title: 'Porto' } });
+    await join();
+    await theirs.sync();
+    connect(false);
+    await theirs.write(zoneId, task('Not sent'));
+    await theirs.sync();
+    // No connection is no reason to take anything away.
+    expect(titles(theirs)).toEqual(['Kyoto', 'Not sent', 'Porto']);
+    connect(true);
+
+    const file = new Blob(['a photo']);
+    await mine.write(zoneId, [
+      { kind: 'create', type: 'tupa.photo', payload: { title: 'Gate' }, file },
+    ]);
+    await mine.sync();
+    const photo = mine.getSnapshot().records.find(({ type }) => type === 'tupa.photo')!;
+    const assetId = photo.payload.assetId as string;
+    expect(await (await theirs.file(zoneId, assetId))?.text()).toBe('a photo');
+
+    await owner.removeMember(zoneId, userId);
+    await theirs.sync();
+    expect(await theirs.file(zoneId, assetId)).toBeUndefined();
+    expect(theirs.getSnapshot()).toMatchObject({ sync: 'synced', zones: {}, pending: 0 });
+    expect(titles(theirs)).toEqual(['Porto']);
+    await expect(theirs.write(zoneId, task('Late'))).rejects.toThrow('zone_not_found');
+    expect(titles(await device(lin, db))).toEqual(['Porto']);
+    await mine.sync();
+    expect(titles(mine)).toEqual(['Gate', 'Kyoto']);
+
+    await join();
+    const again = await device(lin, db);
+    await again.sync();
+    expect(titles(again)).toEqual(['Gate', 'Kyoto', 'Not sent', 'Porto']);
+    await mine.sync();
+    expect(titles(mine)).toEqual(['Gate', 'Kyoto', 'Not sent']);
+  });
+
+  it('refuses edits of a viewer at once and follows a change of role', async () => {
+    const { owner, lin, device, mine, zoneId, join, userId } = await companions();
+    await join('view');
+    const theirs = await device(lin);
+    await theirs.sync();
+    await expect(theirs.write(zoneId, task('No'))).rejects.toThrow('view_only');
+    await owner.setRole(zoneId, userId, 'edit');
+    await theirs.sync();
+    await theirs.write(zoneId, task('Yes'));
+    // Turned down after the edit was made: it waits, and news still arrive.
+    await owner.setRole(zoneId, userId, 'view');
+    await mine.write(zoneId, task('News'));
+    await mine.sync();
+    await theirs.sync();
+    expect(theirs.getSnapshot()).toMatchObject({ sync: 'blocked', pending: 1 });
+    expect(titles(theirs)).toEqual(['Kyoto', 'News', 'Yes']);
+  });
+});
+
 it('keeps one zone for quick edits, and the oldest one of two devices', async () => {
   const store = memoryStore();
   const [first, second] = await Promise.all([
@@ -159,4 +306,27 @@ it('keeps one zone for quick edits, and the oldest one of two devices', async ()
   await store.createZone('Books', { type: 'app.books.list', payload: {} });
   await store.createZone('Films', { type: 'app.films.list', payload: {} });
   expect(await homeZone(store, 'app.books.list')).toBe(first);
+
+  // Never one of someone else, even when it is older.
+  const zones = { [first]: { role: 'edit' as const, owner: { name: 'Lin' } } };
+  const joined = { ...store, getSnapshot: () => ({ ...store.getSnapshot(), zones }) };
+  expect(await homeZone(joined, 'app.books.list')).not.toBe(first);
+});
+
+it('brings a file to another device, also when it was added without a connection', async () => {
+  const { device, connect } = await replica();
+  connect(false);
+  const [first, second] = [device(), device()];
+  const { zoneId, id } = await first.createZone('Trip', { ...header, file: new Blob(['sea']) });
+  await first.sync();
+  expect(first.getSnapshot().pending).toBeGreaterThan(0);
+  connect(true);
+  await first.sync();
+  expect(first.getSnapshot()).toMatchObject({ pending: 0, sync: 'synced' });
+  await second.sync();
+  const { assetId } = second.getSnapshot().records.find((r) => r.id === id)!.payload;
+  expect(await (await second.file(zoneId, assetId as string))?.text()).toBe('sea');
+  // Seen once, it stays.
+  connect(false);
+  expect(await (await second.file(zoneId, assetId as string))?.text()).toBe('sea');
 });

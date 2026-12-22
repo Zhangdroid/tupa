@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { digest, equal, id, requireThat, type Platform, type Statement } from '../core/platform';
+import { admitJoiner, invitedQuota, joinerCondition, memberInsert } from '../sharing/members';
 import { sessionInsert, tokenPair } from './credentials';
 import { deviceName, displayName, emailAddress, tokenInput } from './validation';
 
@@ -9,6 +10,8 @@ export const applicant = z.object({
   name: displayName.optional(),
   device: deviceName.optional(),
   invite: tokenInput.optional(),
+  /** The secret of a link into a zone. The new person is a member of it at once. */
+  join: tokenInput.optional(),
   bootstrap: z.string().min(1).max(1024).optional(),
 });
 export type Applicant = z.infer<typeof applicant>;
@@ -30,6 +33,8 @@ export async function admit(platform: Platform, data: Applicant) {
       ? equal(await digest(configured), await digest(data.bootstrap))
       : false;
   requireThat(!data.bootstrap || bootstrap, 403, 'invalid_bootstrap');
+  const joinHash = !bootstrap && data.join ? await admitJoiner(platform, data.join) : null;
+  if (joinHash) return { bootstrap, ticketHash, inviteHash: null, joinHash };
   const mode = bootstrap ? 'open' : data.invite ? 'invite' : platform.registration;
   requireThat(mode !== 'closed', 403, 'registration_closed');
   requireThat(mode !== 'invite' || data.invite, 403, 'invite_required');
@@ -44,7 +49,7 @@ export async function admit(platform: Platform, data: Applicant) {
     );
     requireThat(valid, 403, 'invalid_invite');
   }
-  return { bootstrap, ticketHash, inviteHash };
+  return { bootstrap, ticketHash, inviteHash, joinHash };
 }
 
 /** Creates the account and its first session. `extra` runs in the same transaction. */
@@ -56,7 +61,8 @@ export async function createAccount(
   user = id(),
   extra: Statement[] = [],
 ) {
-  const { bootstrap, ticketHash, inviteHash } = admission;
+  const { bootstrap, ticketHash, inviteHash, joinHash } = admission;
+  const quota = platform.initialQuotaBytes ?? 1024 ** 3;
   const space = id();
   const zoneId = id();
   const deviceId = data.device ?? id();
@@ -70,12 +76,12 @@ export async function createAccount(
        AND (? IS NULL OR EXISTS(SELECT 1 FROM codes WHERE kind='setup' AND hash=? AND expires>?))
        AND (? IS NULL OR EXISTS (
          SELECT 1 FROM codes WHERE hash=? AND kind='invite' AND email=? AND expires>?
-       )) ON CONFLICT(email) DO NOTHING`,
+       ))${joinHash ? ` AND ${joinerCondition}` : ''} ON CONFLICT(email) DO NOTHING`,
       user,
       data.email,
       pass,
       data.name ?? data.email.split('@')[0] ?? data.email,
-      platform.initialQuotaBytes ?? 1024 ** 3,
+      joinHash ? Math.min(quota, invitedQuota) : quota,
       now,
       Number(bootstrap),
       ticketHash,
@@ -85,6 +91,7 @@ export async function createAccount(
       inviteHash,
       data.email,
       now,
+      ...(joinHash ? [joinHash, now] : []),
     ],
     ["DELETE FROM codes WHERE kind='setup' AND EXISTS(SELECT 1 FROM installation)"],
     ['INSERT INTO spaces(id,owner) SELECT ?,id FROM users WHERE id=?', space, user],
@@ -94,6 +101,7 @@ export async function createAccount(
       space,
     ],
     sessionInsert(user, deviceId, pair, now, pass),
+    ...(joinHash ? [memberInsert(joinHash, user, now)] : []),
     ...extra,
     [
       "INSERT INTO audit(user,action,at,device) SELECT id,'register',?,? FROM users WHERE id=?",

@@ -44,7 +44,8 @@ _The picture shows the product idea._
 
 - [Accounts and sign-in](access/cloud-auth.md)
 - [Sign in once for every app](access/shared-sign-in.md)
-- [Share a space](access/cloud-sharing.md)
+- [Invite people into a zone](access/zone-members.md), such as a trip
+- [Share a space](access/cloud-sharing.md) with someone on another server
 - [Give an app access to selected data](access/app-grants.md)
 - [Review and revoke app access](access/authorizations.md)
 - [Access history](access/access-audit.md)

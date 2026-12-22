@@ -1,10 +1,10 @@
-import { useRecords, useSnapshot } from '@tupa/app-web/records';
+import { useRecords } from '@tupa/app-web/records';
 import { useSession } from '@tupa/app-web/session';
 import { usePhotos } from '@tupa/app-web/world';
 import { useEffect, useMemo, useState } from 'react';
 import { widest, withPhoto } from '../core/photos';
 import { guessPlace } from '../core/places';
-import { readTrips } from '../core/model';
+import { useTrips } from './trips';
 
 /**
  * A trip can come without a photo: an assistant wrote it, or the photos did not answer in time. It
@@ -13,18 +13,23 @@ import { readTrips } from '../core/model';
 export function Dress() {
   const { demo } = useSession();
   const store = useRecords();
-  const { records } = useSnapshot();
+  const trips = useTrips();
   /** Trips whose photo search came back empty. They wait until the app opens again. */
   const [tried, setTried] = useState<readonly string[]>([]);
   const bare = useMemo(
     () =>
       demo
         ? undefined
-        : readTrips(records).find(
-            ({ record: { id, payload }, destinations }) =>
-              !tried.includes(id) && !payload.photo && !payload.drawn && destinations.length > 0,
+        : trips.find(
+            ({ record: { id, payload }, destinations, readOnly }) =>
+              !readOnly &&
+              !tried.includes(id) &&
+              !payload.photo &&
+              !payload.assetId &&
+              !payload.drawn &&
+              destinations.length > 0,
           ),
-    [demo, records, tried],
+    [demo, trips, tried],
   );
   const { items, busy, use } = usePhotos(bare?.destinations[0]);
   const photo = widest(items);

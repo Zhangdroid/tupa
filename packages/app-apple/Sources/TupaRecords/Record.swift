@@ -20,8 +20,9 @@ public struct Record: Codable, Hashable, Sendable, Identifiable {
 /// Something a screen asks to be saved.
 public enum Write: Sendable {
   /// Give an `id` from `uuid7()` when other records in the same write refer to this one.
-  case create(type: String, Payload, id: String? = nil)
-  case update(id: String, Payload, unset: [String] = [])
+  /// `file` is a small file of this record, such as a photo. The record names it in `assetId`.
+  case create(type: String, Payload, id: String? = nil, file: Data? = nil)
+  case update(id: String, Payload, unset: [String] = [], file: Data? = nil)
   case remove(id: String)
   case restore(id: String)
 }
@@ -30,10 +31,27 @@ public struct NewRecord: Sendable {
   public let type: String
   public let payload: Payload
   public let id: String?
-  public init(type: String, payload: Payload, id: String? = nil) {
+  public let file: Data?
+  public init(type: String, payload: Payload, id: String? = nil, file: Data? = nil) {
+    self.file = file
     self.type = type
     self.payload = payload
     self.id = id
+  }
+}
+
+/// What a person may do in a zone of someone else, and whose it is.
+public struct JoinedZone: Codable, Hashable, Sendable {
+  public enum Role: String, Codable, Sendable { case edit, view }
+  public struct Owner: Codable, Hashable, Sendable {
+    public let name: String
+    public init(name: String) { self.name = name }
+  }
+  public let role: Role
+  public let owner: Owner
+  public init(role: Role, owner: String) {
+    self.role = role
+    self.owner = Owner(name: owner)
   }
 }
 

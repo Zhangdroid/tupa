@@ -130,9 +130,17 @@ h1 {
   font-weight: 600;
   color: var(--t-muted);
 }
+/* The words stand at the bottom. The picture has the middle, with the same room above and below. */
+.home-empty {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - 102px - env(safe-area-inset-top) - var(--dock-room));
+}
 .home-scene {
-  height: min(50svh, 480px);
-  margin: 0 calc(-1 * var(--side));
+  flex: 1;
+  min-height: 200px;
+  max-height: 520px;
+  margin: 28px calc(-1 * var(--side));
 }
 .home-empty > div:last-child {
   display: grid;
@@ -1595,6 +1603,43 @@ summary.day-head::-webkit-details-marker {
 .owed.t-card {
   gap: 14px;
 }
+.settle-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0 -8px -8px;
+  padding: 0 8px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+.settle-in > svg:last-child {
+  width: 18px;
+  margin-left: auto;
+  color: var(--t-muted);
+}
+.need-rate {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.rate {
+  display: grid;
+}
+.converter {
+  display: grid;
+  gap: 14px;
+}
+.converted {
+  min-height: 34px;
+  font-size: 17px;
+  color: var(--t-muted);
+}
+.converted b {
+  font-size: 24px;
+  color: var(--t-ink);
+}
 .owed-row {
   display: flex;
   /* A long amount sends the button to the next line. */
@@ -1811,6 +1856,22 @@ summary.day-head::-webkit-details-marker {
   height: 44px;
   font-size: 18px;
 }
+.people-face {
+  border-radius: 50%;
+  transition: scale 0.2s var(--t-ease-out);
+}
+.people-face:active {
+  scale: 0.92;
+}
+.people > .people-look {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 2px 0 10px;
+}
+.people-look > :first-child {
+  width: 100%;
+}
 .people .quiet {
   margin-right: 0;
 }
@@ -1866,8 +1927,11 @@ summary.day-head::-webkit-details-marker {
     height: min(640px, calc(100svh - 190px));
     min-height: 0;
   }
+  .home-empty {
+    min-height: calc(100svh - 270px);
+  }
   .home-scene {
-    margin: 0;
+    margin: 28px 0;
   }
   /* The photo and what matters now stay on the left while the days go by on the right. */
   .trip {
@@ -2061,4 +2125,145 @@ summary.day-head::-webkit-details-marker {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* Adding by one line. */
+.say {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+.say > .t-field {
+  flex: 1;
+}
+.say [aria-pressed='true'] svg {
+  animation: listening 1.4s ease-in-out infinite;
+}
+@keyframes listening {
+  50% {
+    transform: scale(1.18);
+  }
+}
+.say-voice {
+  min-height: 20px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.understood {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 24px;
+  background: var(--t-surface-soft);
+  text-align: left;
+}
+.understood-kind {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--t-surface);
+}
+.understood > svg {
+  width: 18px;
+  color: var(--t-muted);
+}
+.understood strong {
+  display: block;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.understood [data-unnamed] {
+  color: var(--t-muted);
+}
+.understood-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .say [aria-pressed='true'] svg {
+    animation: none;
+  }
+}
+
+/* People who joined, and the question to someone new. */
+.people-access {
+  padding-left: 56px;
+}
+.people-access > * {
+  flex: 1;
+}
+.people-stranger {
+  flex: 1;
+  display: grid;
+}
+.people-stranger small {
+  color: var(--t-muted);
+}
+.who {
+  display: grid;
+  margin-top: 16px;
+  gap: 8px;
+  padding-bottom: 20px;
+}
+.who > button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 10px 16px;
+  border-radius: 24px;
+  background: var(--t-surface-soft);
+  text-align: left;
+  font-size: 17px;
+}
+.who .a-face {
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+}
+.who small {
+  display: block;
+  color: var(--t-muted);
+}
+.who svg {
+  width: 18px;
+  color: var(--t-muted);
+}
+
+/* What is in a link, before it is added. */
+.import {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.import li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+}
+.import svg {
+  width: 22px;
+}
+.import b,
+.import small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.import small {
+  font-size: 14px;
+  color: var(--t-muted);
 }

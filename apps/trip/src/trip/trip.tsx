@@ -1,22 +1,22 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useOpenRecord } from '@tupa/assistant';
-import { Card, enterPart, Icon, leavePart } from '@tupa/controls';
+import { Card, enterPart, Icon, leavePart, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty, Faces, SyncNote } from '@tupa/app-web/parts';
 import { PhotoCredit, usePhotoPage } from '@tupa/app-web/photo';
-import { useSnapshot } from '@tupa/app-web/records';
 import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import {
   Activity,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
 import { useFormats } from '../app/format';
-import { readTrip } from '../core/model';
+import { useTripPhoto } from '../app/photo';
+import { useTrip } from '../app/trips';
+import { faceOf } from '../core/model';
 import { useForms } from '../forms/sheets';
 import { Ideas } from '../ideas/ideas';
 import { List } from '../list/list';
@@ -42,19 +42,38 @@ const useColumns = () =>
     () => false,
   );
 
+const asked = new Set<string>();
+
 export function Trip() {
   const t = useTranslations();
   const formats = useFormats();
   const open = useForms();
-  const { records } = useSnapshot();
   const { tripId } = route.useParams();
   const { view, day, add } = route.useSearch();
   const navigate = useNavigate();
-  const trip = useMemo(() => readTrip(records, tripId), [records, tripId]);
+  const trip = useTrip(tripId);
 
   useOpenRecord(trip && { type: 'tupa.trip', id: trip.record.id, title: trip.title });
 
-  const photo = trip?.record.payload.photo;
+  // Whoever is looking at the trip of someone else when it goes away learns why the page is gone.
+  const theirs = useRef<string>(undefined);
+  useEffect(() => {
+    if (trip) theirs.current = trip.owner && trip.title;
+    else if (theirs.current) {
+      toast(t('trip.gone', { title: theirs.current }));
+      void navigate({ to: '/', replace: true });
+    }
+  }, [trip, t, navigate]);
+
+  // Someone who has just joined is asked once who they are.
+  const asks = !!trip && !trip.me && !trip.readOnly && !asked.has(tripId);
+  useEffect(() => {
+    if (!asks) return;
+    asked.add(tripId);
+    open({ kind: 'who', tripId });
+  }, [asks, open, tripId]);
+
+  const photo = useTripPhoto(trip?.record);
   const onPhoto = usePhotoPage(photo);
 
   // In two columns only the right one changes. The trip itself stays on the left.
@@ -115,7 +134,7 @@ export function Trip() {
 
   const plan = view === 'plan';
   const back = () => void (plan ? navigate({ to: '/' }) : turn('plan'));
-  const names = trip.people.map((person) => person.payload.name);
+  const people = trip.people.map(faceOf);
   const main = plan || beside;
   /** Whom to thank, at the very end. */
   const foot = (
@@ -133,22 +152,24 @@ export function Trip() {
       data-inner={!plan || undefined}
     >
       <Bar title={title} back={t(plan ? 'trip.back' : 'trip.backToPlan')} onBack={back}>
-        <button
-          type="button"
-          className="round"
-          aria-label={t('trip.edit')}
-          onClick={() => open({ kind: 'trip', trip })}
-        >
-          <Icon name="edit" />
-        </button>
+        {!trip.readOnly && (
+          <button
+            type="button"
+            className="round"
+            aria-label={t('trip.edit')}
+            onClick={() => open({ kind: 'trip', trip })}
+          >
+            <Icon name="edit" />
+          </button>
+        )}
         <button
           type="button"
           className="trip-people"
           aria-label={t('form.people')}
           onClick={() => open({ kind: 'people', tripId: trip.record.id })}
         >
-          {names.length > 1 ? (
-            <Faces names={names} label={t('trip.people', { count: names.length })} />
+          {people.length > 1 ? (
+            <Faces people={people} label={t('trip.people', { count: people.length })} />
           ) : (
             <span className="round">
               <Icon name="person-add" />
@@ -176,6 +197,7 @@ export function Trip() {
                         // The words below count the days until a trip.
                         trip.phase.kind !== 'upcoming' && formats.phase(trip.phase),
                         ...formats.facts(trip, false),
+                        trip.owner && t('trip.by', { name: trip.owner }),
                       ]
                         .filter(Boolean)
                         .join(' · ')
@@ -217,6 +239,7 @@ export function Trip() {
               trip={trip}
               onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
               onAdd={() => open({ kind: 'expense', trip })}
+              onSettleIn={() => open({ kind: 'settle', tripId })}
             />
           )}
           {view === 'list' && (

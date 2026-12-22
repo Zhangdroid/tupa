@@ -45,7 +45,11 @@ export async function home(platform: Platform, p: Principal, directory?: string)
 export const editableFields = (spec: RecordTypeDeclaration) =>
   spec.creates?.fields.filter((key) => spec.suggests.includes(key)) ?? [];
 
-const unshared = `NOT EXISTS(SELECT 1 FROM grants WHERE zone=? AND expires>unixepoch('subsec')*1000)`;
+// A link that nobody has used yet counts too, because someone can join at any moment.
+const unshared = `NOT EXISTS(SELECT 1 FROM (SELECT ? AS zone) here WHERE
+  EXISTS(SELECT 1 FROM grants g WHERE g.zone=here.zone AND g.expires>unixepoch('subsec')*1000)
+  OR EXISTS(SELECT 1 FROM zone_members m WHERE m.zone=here.zone)
+  OR EXISTS(SELECT 1 FROM zone_invites i WHERE i.zone=here.zone AND i.expires>unixepoch('subsec')*1000))`;
 
 async function checkedGuard(
   platform: Platform,
@@ -61,7 +65,7 @@ async function checkedGuard(
 }
 
 // Restoring previous private values is an owner action, even after uninstall.
-// A new share must not expose those values to guests.
+// A new share must not expose those values to guests or members.
 export const checkPrivateUndo = (platform: Platform, zone: string) =>
   checkedGuard(platform, unshared, [zone]);
 

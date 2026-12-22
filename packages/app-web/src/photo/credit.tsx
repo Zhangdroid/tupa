@@ -1,8 +1,9 @@
-import type { WorldPhoto } from '@tupa/schemas/world';
 import { useTranslations } from '../i18n';
+import { isOwn, type AnyPhoto } from './own';
 
 /** An address for a picture of this width, cut to `ratio` when it is given. The source keeps its own parameters, which count views. */
-export function photoAddress(photo: WorldPhoto, width: number, ratio?: number) {
+export function photoAddress(photo: AnyPhoto, width: number, ratio?: number) {
+  if (isOwn(photo)) return photo.url;
   const url = new URL(photo.url);
   if (url.hostname === 'images.unsplash.com')
     for (const [key, value] of Object.entries({ w: width, q: 75, fm: 'jpg', fit: 'max' }))
@@ -18,9 +19,10 @@ export function photoAddress(photo: WorldPhoto, width: number, ratio?: number) {
   return url.href;
 }
 
-/** Thanks the photographer. Show it on every page with a photo. */
-export function PhotoCredit({ photo }: { photo: WorldPhoto }) {
+/** Thanks the photographer. Show it on every page with a photo. The person's own needs no thanks. */
+export function PhotoCredit({ photo }: { photo: AnyPhoto }) {
   const t = useTranslations('photo');
+  if (isOwn(photo)) return null;
   return (
     <p className="a-credit">
       {t.rich('credit', {

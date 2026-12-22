@@ -22,7 +22,8 @@ export async function validateFinancialWrite(
   const { zoneId: zone, type, id, payload, deleted } = record;
   if (!isFinancial(type) && type !== 'tupa.participant') return;
   requireThat(
-    p.scope === 'session' || (p.guest && p.scope === 'write' && type === 'tupa.purchase'),
+    p.scope === 'session' ||
+      (p.scope === 'write' && (p.member || (p.guest && type === 'tupa.purchase'))),
     403,
     'financial_writer_required',
   );

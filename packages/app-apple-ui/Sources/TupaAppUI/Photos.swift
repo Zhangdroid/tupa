@@ -227,33 +227,7 @@
     }
   }
 
-  /// Thanks everyone whose photo is on the page.
-  public struct PhotoCredits: View {
-    let photos: [WorldPhoto]
-    let t: Messages
-    public init(_ photos: [WorldPhoto], _ t: Messages) { (self.photos, self.t) = (photos, t) }
-    public var body: some View {
-      Text(line).font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted).tint(.muted)
-    }
-    private var line: AttributedString {
-      var known: Set<URL> = []
-      let authors = photos.filter { known.insert($0.authorUrl).inserted }
-      return t.pieces("photo.credits").reduce(into: AttributedString()) { line, piece in
-        guard case .tag = piece else {
-          if case .text(let text) = piece { line += AttributedString(text) }
-          return
-        }
-        for (index, photo) in authors.enumerated() {
-          var name = AttributedString(photo.author)
-          name.link = photo.authorUrl
-          name.underlineStyle = .single
-          line += AttributedString(index > 0 ? ", " : "") + name
-        }
-      }
-    }
-  }
-
-  /// Thanks the photographer. Show it on every page with a photo.
+  /// Thanks the photographer. Show it at the end of the page that the photo belongs to.
   public struct PhotoCredit: View {
     let photo: WorldPhoto
     let t: Messages

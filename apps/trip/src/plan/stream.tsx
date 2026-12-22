@@ -23,10 +23,12 @@ export function Stream({ trip, asked }: { trip: TripView; asked: string | undefi
     return (
       <Card>
         <Empty
-          title={t('undated')}
-          body={t('undatedBody')}
-          action={t('setDates')}
-          onAction={() => open({ kind: 'trip', trip })}
+          title={t(trip.readOnly ? 'noDates' : 'undated')}
+          {...(!trip.readOnly && {
+            body: t('undatedBody'),
+            action: t('setDates'),
+            onAction: () => open({ kind: 'trip', trip }),
+          })}
         />
       </Card>
     );

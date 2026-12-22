@@ -91,18 +91,24 @@ private struct BringButton: View {
   @Environment(RecordStore.self) private var store
   @Environment(Toasts.self) private var toasts
   @Environment(Router.self) private var router
+  @State private var busy = false
 
   var body: some View {
     Button(t("earlier.bring")) {
       // The trips and the message appear on the first screen.
       router.showsSettings = false
       guard let library = session.earlier.library else { return }
-      do {
-        let count = try store.bring(library)
-        toasts.show(t("earlier.done", ["count": count]))
-      } catch {
-        toasts.show(t("common.saveFailed"))
+      busy = true
+      Task {
+        do {
+          let count = try await store.bring(library)
+          toasts.show(t("earlier.done", ["count": count]))
+        } catch {
+          toasts.show(t("common.saveFailed"))
+        }
+        busy = false
       }
     }
+    .disabled(busy)
   }
 }

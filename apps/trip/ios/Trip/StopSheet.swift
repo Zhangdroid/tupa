@@ -32,8 +32,10 @@ struct StopSheet: View {
       .scrollEdgeEffectStyle(.soft, for: .top)
       .scrolls(
         above: HStack(spacing: 10) {
-          quiet(t("stop.addCost")) { router.form = .expense(plan, about: stop) }
-          quiet(t("common.edit")) { router.form = .stop(plan, day: stop.day, stop: stop) }
+          if !plan.readOnly {
+            quiet(t("stop.addCost")) { router.form = .expense(plan, about: stop) }
+            quiet(t("common.edit")) { router.form = .stop(plan, day: stop.day, stop: stop) }
+          }
         }
         .padding(.horizontal, 24).padding(.top, 4).padding(.bottom, 8)
       )
@@ -46,13 +48,15 @@ struct StopSheet: View {
           }
         }
         ToolbarItem(placement: .topBarTrailing) {
-          Menu {
-            StopMoves(plan: plan, stop: stop) { change in
-              dismiss()
-              change.apply(to: stop, in: plan, store, toasts)
+          if !plan.readOnly {
+            Menu {
+              StopMoves(plan: plan, stop: stop) { change in
+                dismiss()
+                change.apply(to: stop, in: plan, store, toasts)
+              }
+            } label: {
+              IconLabel(t("stop.more"), .settings, size: 24)
             }
-          } label: {
-            IconLabel(t("stop.more"), .settings, size: 24)
           }
         }
       }

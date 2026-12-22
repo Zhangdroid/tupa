@@ -1,12 +1,29 @@
 import { validate, type CloudRecord, type Payload } from '@tupa/schemas';
+import { assetHash } from '@tupa/sdk/assets';
 import { uuid7 } from '@tupa/sdk/uuid';
 import type { NewRecord, RecordStore, Snapshot, Write } from './types';
 
+/** Where the files of a store are kept, by their SHA-256. */
+export interface FileShelf {
+  get(hash: string): Promise<Blob | undefined>;
+  put(hash: string, file: Blob): Promise<void>;
+}
+const memoryFiles = (): FileShelf => {
+  const files = new Map<string, Blob>();
+  return {
+    get: async (hash) => files.get(hash),
+    put: async (hash, file) => void files.set(hash, file),
+  };
+};
+
 /** Keeps records in memory. For samples, previews and tests. Applies the same validation as the server. */
-export function memoryStore(start: readonly CloudRecord[] = []): RecordStore {
+export function memoryStore(
+  start: readonly CloudRecord[] = [],
+  files: FileShelf = memoryFiles(),
+): RecordStore {
   const records = new Map(start.map((record) => [record.id, record]));
   const listeners = new Set<() => void>();
-  let snapshot: Snapshot = { records: start, pending: 0, sync: 'demo', ready: true };
+  let snapshot: Snapshot = { records: start, zones: {}, pending: 0, sync: 'demo', ready: true };
   let counter = 0;
 
   const publish = () => {
@@ -65,13 +82,28 @@ export function memoryStore(start: readonly CloudRecord[] = []): RecordStore {
     }
   };
 
+  /** Puts the files away first. The records then only name them. */
+  const shelve = <T extends { file?: Blob }>(items: readonly T[]) =>
+    Promise.all(
+      items.map(async (item) => {
+        if (!item.file) return item;
+        const assetId = await assetHash(await item.file.arrayBuffer());
+        await files.put(assetId, item.file);
+        if ('payload' in item)
+          return { ...item, payload: { ...(item.payload as Payload), assetId } };
+        if ('patch' in item) return { ...item, patch: { ...(item.patch as Payload), assetId } };
+        return item;
+      }),
+    );
+
   return {
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
     getSnapshot: () => snapshot,
-    async createZone(_label, header, more: readonly NewRecord[] = []) {
+    async createZone(_label, first, others: readonly NewRecord[] = []) {
+      const [header, ...more] = (await shelve([first, ...others])) as [NewRecord, ...NewRecord[]];
       return atomic(() => {
         const zoneId = uuid7();
         const id = make(zoneId, header.type, header.payload);
@@ -79,11 +111,13 @@ export function memoryStore(start: readonly CloudRecord[] = []): RecordStore {
         return { zoneId, id };
       });
     },
-    async write(zoneId, writes) {
+    async write(zoneId, asked) {
+      const writes = await shelve(asked as readonly (Write & { file?: Blob })[]);
       return atomic(() =>
         writes.map((write) => apply(zoneId, write)).filter((id): id is string => id !== undefined),
       );
     },
+    file: (_zoneId, assetId) => files.get(assetId),
     async sync() {},
     async close() {
       listeners.clear();
