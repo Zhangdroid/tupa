@@ -1,4 +1,4 @@
-import { digest, equal, id, random, requireThat } from '../core/platform';
+import { digest, id, random, requireThat } from '../core/platform';
 import type { Platform } from '../core/platform';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
@@ -14,7 +14,7 @@ import {
   verifyPassword,
 } from './credentials';
 import {
-  displayName,
+  deviceName,
   emailAddress,
   input,
   newPassword,
@@ -24,21 +24,17 @@ import {
 import { passkeyRoutes, beginLogin } from './passkeys';
 import { accountRoutes } from './account';
 import { cleanupCodes, setupRoutes } from './setup';
+import { admit, applicant, createAccount } from './registration';
+import { recoveryRoutes } from './recovery';
 import { deviceSignIn, forgetDeviceCookie } from './device';
 import type { CloudApp } from '../api/types';
 
-const device = z.string().trim().min(1).max(128);
 const loginInput = z.object({
   email: emailAddress,
   password: passwordInput,
-  device: device.optional(),
+  device: deviceName.optional(),
 });
-const registerInput = loginInput.extend({
-  password: newPassword,
-  name: displayName.optional(),
-  invite: tokenInput.optional(),
-  bootstrap: z.string().min(1).max(1024).optional(),
-});
+const registerInput = applicant.extend({ password: newPassword });
 
 export function authenticate(platform: Platform, rawToken: string, requestedZone?: string) {
   return findPrincipal(platform, rawToken, requestedZone);
@@ -87,90 +83,9 @@ export function authRoutes(app: CloudApp, platform: Platform) {
   app.post('/v1/auth/register', async (c) => {
     const data = input(registerInput, await c.req.json().catch(() => null));
     await rateLimit(platform, 'register-ip', c.req.header('CF-Connecting-IP') ?? 'local', 40);
-    const configured = platform.bootstrap;
-    const ticket = data.bootstrap?.match(/^setup_([a-f0-9]{64})$/)?.[1];
-    const ticketHash = ticket ? await digest(ticket) : null;
-    const bootstrap = ticketHash
-      ? !!(
-          await platform.db.all(
-            "SELECT 1 FROM codes WHERE kind='setup' AND hash=? AND expires>?",
-            ticketHash,
-            Date.now(),
-          )
-        ).length
-      : configured && data.bootstrap
-        ? equal(await digest(configured), await digest(data.bootstrap))
-        : false;
-    requireThat(!data.bootstrap || bootstrap, 403, 'invalid_bootstrap');
-    const mode = bootstrap ? 'open' : data.invite ? 'invite' : platform.registration;
-    requireThat(mode !== 'closed', 403, 'registration_closed');
-    requireThat(mode !== 'invite' || data.invite, 403, 'invite_required');
-
-    const inviteHash = mode === 'invite' && data.invite ? await digest(data.invite) : null;
-    if (inviteHash) {
-      const [valid] = await platform.db.all(
-        "SELECT hash FROM codes WHERE hash=? AND kind='invite' AND email=? AND expires>?",
-        inviteHash,
-        data.email,
-        Date.now(),
-      );
-      requireThat(valid, 403, 'invalid_invite');
-    }
-
-    const user = id();
-    const space = id();
-    const zoneId = id();
-    const deviceId = data.device ?? id();
-    const [pass, pair] = await Promise.all([hashPassword(platform, data.password), tokenPair()]);
-    const now = Date.now();
-
-    await platform.db.batch([
-      [
-        `INSERT INTO users(id,email,pass,name,admin,quota,created)
-         SELECT ?,?,?,?,NOT EXISTS(SELECT 1 FROM installation),?,?
-         WHERE (?=0 OR NOT EXISTS(SELECT 1 FROM installation))
-         AND (? IS NULL OR EXISTS(SELECT 1 FROM codes WHERE kind='setup' AND hash=? AND expires>?))
-         AND (? IS NULL OR EXISTS (
-           SELECT 1 FROM codes WHERE hash=? AND kind='invite' AND email=? AND expires>?
-         )) ON CONFLICT(email) DO NOTHING`,
-        user,
-        data.email,
-        pass,
-        data.name ?? data.email.split('@')[0] ?? data.email,
-        platform.initialQuotaBytes ?? 1024 ** 3,
-        now,
-        Number(bootstrap),
-        ticketHash,
-        ticketHash,
-        now,
-        inviteHash,
-        inviteHash,
-        data.email,
-        now,
-      ],
-      ["DELETE FROM codes WHERE kind='setup' AND EXISTS(SELECT 1 FROM installation)"],
-      ['INSERT INTO spaces(id,owner) SELECT ?,id FROM users WHERE id=?', space, user],
-      [
-        "INSERT INTO zones(id,space,name) SELECT ?,id,'Personal' FROM spaces WHERE id=?",
-        zoneId,
-        space,
-      ],
-      sessionInsert(user, deviceId, pair, now, pass),
-      [
-        "INSERT INTO audit(user,action,at,device) SELECT id,'register',?,? FROM users WHERE id=?",
-        now,
-        deviceId,
-        user,
-      ],
-      [
-        'DELETE FROM codes WHERE hash=? AND EXISTS(SELECT 1 FROM users WHERE id=?)',
-        inviteHash,
-        user,
-      ],
-    ]);
-    const [created] = await platform.db.all('SELECT id FROM users WHERE id=?', user);
-    requireThat(created, 409, 'registration_conflict');
-    return c.json({ accessToken: pair.accessToken, refreshToken: pair.refreshToken, zoneId }, 201);
+    const admission = await admit(platform, data);
+    const pass = await hashPassword(platform, data.password);
+    return c.json(await createAccount(platform, data, admission, pass), 201);
   });
 
   app.post('/v1/auth/login', async (c) => {
@@ -371,5 +286,6 @@ export function authRoutes(app: CloudApp, platform: Platform) {
   setupRoutes(app, platform);
   deviceSignIn(app, platform);
   passkeyRoutes(app, platform);
+  recoveryRoutes(app, platform);
   accountRoutes(app, platform);
 }

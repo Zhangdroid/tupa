@@ -113,18 +113,49 @@ export class Account {
     await this.keep(generation);
   }
 
-  /** Needs a login from the last ten minutes. */
-  async addPasskey(password: string) {
-    const { transaction, options } = await this.client.enroll(password);
-    const credential = await navigator.credentials.create({
-      publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
-    });
-    if (!credential) throw Error('passkey_cancelled');
-    await this.client.finishEnrollment(
+  /**
+   * Creates the first account with a passkey and no password. Show the returned
+   * recovery codes to the person, because the server cannot show them again.
+   */
+  async setUpWithPasskey(input: { ticket: string; email: string }) {
+    const generation = ++this.generation;
+    const applicant = { email: input.email, bootstrap: 'setup_' + input.ticket };
+    const { transaction, options } = await this.client.passkeySignup(applicant);
+    const response = await createPasskey(options);
+    const { recoveryCodes } = await this.client.finishPasskeySignup(
+      applicant,
       transaction,
-      (credential as PublicKeyCredential).toJSON() as RegistrationResponseJSON,
+      response,
       this.label,
     );
+    // The account exists now. A lost connection must not hide the codes, and the
+    // person can sign in with the new passkey later.
+    await this.keep(generation).catch(() => {});
+    return recoveryCodes;
+  }
+
+  /** Signs in once with a recovery code. The person should add a new passkey next. */
+  async recover(input: { email: string; code: string }) {
+    const generation = ++this.generation;
+    await this.client.signInWithRecoveryCode(input.email, input.code);
+    await this.keep(generation);
+  }
+
+  /** Leave out the password for an account that has none. */
+  async addPasskey(password?: string) {
+    const { transaction, options } = await this.confirmed(password, () =>
+      this.client.enroll(password),
+    );
+    const response = await createPasskey(options);
+    await this.client.finishEnrollment(transaction, response, this.label);
+  }
+
+  /** Replaces every earlier recovery code. */
+  async createRecoveryCodes(password?: string) {
+    const { recoveryCodes } = await this.confirmed(password, () =>
+      this.client.createRecoveryCodes(password),
+    );
+    return recoveryCodes;
   }
 
   /** Erases a test server. The result starts its setup again. */
@@ -153,6 +184,22 @@ export class Account {
     this.generation++;
     this.channel?.close();
     this.listeners.clear();
+  }
+
+  /** Signs in again when the server wants a login from the last ten minutes. */
+  private async confirmed<T>(password: string | undefined, action: () => Promise<T>) {
+    try {
+      return await action();
+    } catch (error) {
+      const stale = error instanceof CloudError && error.message === 'recent_login_required';
+      if (!stale || this.current.status !== 'signed-in') throw error;
+      const { email, id } = this.current.user;
+      if (password === undefined) await this.signInWithPasskey();
+      else await this.signIn({ email, password });
+      // The person may have picked the passkey of another account.
+      if (this.current.user.id !== id) throw Error('account_changed', { cause: error });
+      return action();
+    }
   }
 
   private async usePasskey(transaction: string, options: PublicKeyCredentialRequestOptionsJSON) {
@@ -227,6 +274,14 @@ export class Account {
     this.current = state;
     for (const listener of this.listeners) listener();
   }
+}
+
+async function createPasskey(options: PublicKeyCredentialCreationOptionsJSON) {
+  const credential = await navigator.credentials.create({
+    publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options),
+  });
+  if (!credential) throw Error('passkey_cancelled');
+  return (credential as PublicKeyCredential).toJSON() as RegistrationResponseJSON;
 }
 
 export function createAccount(options?: AccountOptions) {

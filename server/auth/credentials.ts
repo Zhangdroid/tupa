@@ -7,6 +7,11 @@ const localIterations = 600_000;
 const workerIterations = 100_000;
 const tokenPattern = /^[0-9a-f]{64}$/;
 
+/** Stored in place of a password hash. No password matches it. */
+export const passkeyOnly = 'passkey-only';
+/** Changes to the sign-in need a login that is not older than this. */
+export const recentLogin = 10 * 60 * 1000;
+
 function passwordSettings(platform: Platform) {
   const iterations = platform.passwordIterations ?? localIterations;
   const pepper = platform.pepper || undefined;

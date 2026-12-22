@@ -7,7 +7,7 @@ import {
   deviceSignInInput,
 } from '@tupa/schemas/device-sign-in';
 import { day, digest, id, random, requireThat, type Platform } from '../core/platform';
-import { accessLifetime, rateLimit, sessionPrincipal } from './credentials';
+import { accessLifetime, rateLimit, recentLogin, sessionPrincipal } from './credentials';
 import { input } from './validation';
 import type { CloudApp, CloudEnv } from '../api/types';
 
@@ -156,11 +156,11 @@ export function deviceSignIn(app: CloudApp, platform: Platform) {
       digest(random()),
     ]);
     await db.batch([
-      // The login time is the other device's. Scanning a code is not a recent login,
-      // so it cannot be used to change passkeys or the sign-in policy.
+      // Scanning a code is never a recent login, so whoever photographs the code
+      // cannot change passkeys, the password or the sign-in policy.
       [
         `INSERT INTO sessions(token,user,device,refresh,expires,until_ms,scope,created,label)
-         SELECT ?,u.id,?,?,?,?,'session',s.created,? FROM ceremonies c
+         SELECT ?,u.id,?,?,?,?,'session',min(s.created,?),? FROM ceremonies c
          JOIN users u ON u.id=c.user AND u.deleting=0 AND u.auth_epoch=c.epoch
          JOIN sessions s ON s.token=c.session_hash AND s.until_ms>?
          WHERE c.token=? AND c.kind='pair' AND c.expires>?`,
@@ -169,6 +169,7 @@ export function deviceSignIn(app: CloudApp, platform: Platform) {
         refresh,
         now,
         expiresAt,
+        now - recentLogin,
         label ?? null,
         now,
         hash,
