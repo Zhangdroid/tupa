@@ -55,13 +55,6 @@
       }
     }
 
-    /// Everything of this person in every app on their server, as one ZIP file.
-    func saveCopy() async throws -> URL {
-      let day = Date.now.formatted(.iso8601.year().month().day())
-      return try await saveAccountCopy(
-        from: AccountServer(account: account), named: "tupa-" + day)
-    }
-
     public func openSamples() {
       let samples = RecordStore()
       do { try app.addSamples(samples) } catch { assertionFailure("\(error)") }
@@ -123,6 +116,14 @@
         return
       }
       defaults.set(mark, forKey: "tupa.types")
+    }
+  }
+
+  extension AccountStore {
+    /// Everything of this person in every app on their server, as one ZIP file.
+    func saveCopy() async throws -> URL {
+      let day = Date.now.formatted(.iso8601.year().month().day())
+      return try await saveAccountCopy(from: AccountServer(account: self), named: "tupa-" + day)
     }
   }
 

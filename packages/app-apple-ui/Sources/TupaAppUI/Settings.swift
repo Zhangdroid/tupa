@@ -7,8 +7,7 @@
   import TupaUI
 
   /// The settings of every app, in a sheet: the person, what this app adds, their preferences, sync,
-  /// data and devices. Expects `follows` around the app and a `RecordStore` in the environment. With
-  /// an `AppSession` there too, as `AppFrame` has, people can save a copy of their data.
+  /// data and devices. Expects `follows` around the app and a `RecordStore` in the environment.
   public struct SettingsSheet<More: View>: View {
     let t: Messages
     let leaveSamples: (() -> Void)?
@@ -46,12 +45,12 @@
             .card()
           }
         }
-        .padding(.horizontal, 14).padding(.top, 4).padding(.bottom, TupaTokens.Space.lg)
+        .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, TupaTokens.Space.lg)
         .frame(maxWidth: 640).frame(maxWidth: .infinity)
       }
-      .safeAreaBar(edge: .top, spacing: 0) {
-        SheetTitle(t("settings.title"), close: t("common.close"))
-      }
+      .scrolls(
+        below: SheetTitle(t("settings.title"), close: t("common.close"))
+      )
       .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
       .glassSheet()
     }
@@ -83,7 +82,7 @@
   /// A copy of everything, and the way to erase it.
   private struct DataSection: View {
     let t: Messages
-    @Environment(AppSession.self) private var session: AppSession?
+    @Environment(AccountStore.self) private var account
     @State private var copy: URL?
     @State private var saving = false
     @State private var preparing = false
@@ -91,36 +90,34 @@
 
     var body: some View {
       Fold(Text(t("data.title")), summary: Text(t("data.summary")), icon: .parcel) {
-        if let session {
-          SettingRow(
-            Text(t("data.copy")), detail: Text(t(failed ? "data.failed" : "data.hint")),
-            isProblem: failed
-          ) {
-            Button { prepare(session) } label: {
-              // The words keep their width, so the button does not change its size.
-              Text(t("data.save")).opacity(preparing ? 0 : 1)
-                .overlay { if preparing { ProgressView() } }
-            }
-            .buttonStyle(SoftButton())
-            .disabled(preparing)
-            .accessibilityLabel(preparing ? t("data.preparing") : t("data.save"))
+        SettingRow(
+          Text(t("data.copy")), detail: Text(t(failed ? "data.failed" : "data.hint")),
+          isProblem: failed
+        ) {
+          Button(action: prepare) {
+            // The words keep their width, so the button does not change its size.
+            Text(t("data.save")).opacity(preparing ? 0 : 1)
+              .overlay { if preparing { ProgressView() } }
           }
-          .fileMover(isPresented: $saving, file: copy) { result in
-            if case .failure = result { failed = true }
-            discard()
-          } onCancellation: {
-            discard()
-          }
+          .buttonStyle(SoftButton())
+          .disabled(preparing)
+          .accessibilityLabel(preparing ? t("data.preparing") : t("data.save"))
+        }
+        .fileMover(isPresented: $saving, file: copy) { result in
+          if case .failure = result { failed = true }
+          discard()
+        } onCancellation: {
+          discard()
         }
         DeleteAccountRow()
       }
     }
 
-    private func prepare(_ session: AppSession) {
+    private func prepare() {
       (preparing, failed) = (true, false)
       Task {
         do {
-          copy = try await session.saveCopy()
+          copy = try await account.saveCopy()
           saving = true
         } catch { failed = true }
         preparing = false

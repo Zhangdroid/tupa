@@ -26,21 +26,21 @@
       ScrollView {
         ZStack(alignment: .top) {
           if let picture {
-            cut(picture).transition(.opacity)
+            cut(picture).transition(.page(.deeper, reduceMotion: reduceMotion))
           } else {
-            person.transition(.opacity)
+            person.transition(.page(.back, reduceMotion: reduceMotion))
           }
         }
-        .padding(.horizontal, 20).padding(.bottom, 20)
+        .padding(.horizontal, 20).padding(.vertical, 20)
         .frame(maxWidth: 440).frame(maxWidth: .infinity)
         .disabled(busy)
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollDismissesKeyboard(.interactively)
-      .safeAreaBar(edge: .top, spacing: 0) {
-        SheetTitle(
+      .scrolls(
+        below: SheetTitle(
           String(localized: accountText("About you")), close: String(localized: accountText("Cancel")))
-      }
+      )
       .foregroundStyle(.ink).tint(.ink)
       .presentationDetents([.large])
       .glassSheet()
@@ -54,7 +54,10 @@
         guard let data = try? await item.loadTransferable(type: Data.self),
           let next = await Self.read(data)
         else {
-          if !Task.isCancelled { problem = accountText("This photo cannot be opened. Try another.") }
+          if !Task.isCancelled {
+            problem = accountText("This photo cannot be opened. Try another.")
+            self.item = nil
+          }
           return
         }
         (picture, crop) = (next, .first(in: next.size))
@@ -117,7 +120,7 @@
     }
 
     private var photos: some View {
-      let choose = PhotoLabel(isFirst: account.user?.photo == nil)
+      let choose = PhotoLabel(isFirst: account.user?.photo == nil, loading: item != nil)
       return VStack(spacing: 10) {
         if account.user?.photo != nil, preferences[.face] != nil {
           Button { preferences[.face] = nil } label: { Text(accountText("Use my photo")) }
@@ -232,11 +235,16 @@
   /// The system builds this label outside the main actor, so it is made before.
   private struct PhotoLabel: View {
     let isFirst: Bool
+    /// A photo may come from iCloud first, which takes a while.
+    let loading: Bool
     var body: some View {
       HStack(spacing: 8) {
         TupaIconView(.photo).frame(width: 20, height: 20)
         Text(isFirst ? accountText("Choose a photo") : accountText("Choose another"))
       }
+      .opacity(loading ? 0 : 1)
+      .overlay { if loading { ProgressView().transition(.opacity) } }
+      .animation(.easeOut(duration: 0.2), value: loading)
     }
   }
 
