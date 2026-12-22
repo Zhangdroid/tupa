@@ -520,6 +520,20 @@ html[data-inside] {
   width: 21px;
   height: 21px;
 }
+/* Our own icon, tupa.svg. */
+.logo-tupa path {
+  /* design: the sky in our icon */
+  fill: #1d5550;
+  stroke: none;
+}
+.logo-tupa path:nth-child(2) {
+  /* design: the ground in our icon */
+  fill: #0a2320;
+}
+.logo-tupa path:nth-child(3) {
+  /* design: the door in our icon */
+  fill: #ffe9c0;
+}
 .logo-claude path {
   /* design: the color of Claude's own logo */
   fill: #d97757;

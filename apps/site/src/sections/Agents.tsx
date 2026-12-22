@@ -5,12 +5,12 @@ import { drawMemory } from '../scene/atlas';
 import { Cabinet } from './Cabinet';
 import { Headline } from './Headline';
 import { Words } from './Lines';
-import { ChatGPT, Claude } from './Logos';
+import { ChatGPT, Claude, Tupa } from './Logos';
 
 const AGENTS = [
   { value: 'claude', logo: <Claude /> },
   { value: 'chatgpt', logo: <ChatGPT /> },
-  { value: 'local', logo: <Icon name="chip" /> },
+  { value: 'tupa', logo: <Tupa /> },
   { value: 'none', logo: <Icon name="night" /> },
 ] as const;
 type Agent = (typeof AGENTS)[number]['value'];
@@ -36,7 +36,7 @@ const Memory = ({ index, lang }: { index: number; lang: Lang }) => {
 };
 
 /** The doors that open and shut by themselves, one at a time, and end as they began. */
-const SHOW: Access[] = ['bills', 'photos', 'mail', 'bills', 'mail', 'photos'];
+const SHOW: Access[] = ['photos', 'bills', 'mail', 'mail', 'bills', 'photos'];
 /** Long enough to see the door move and read the new answer, in milliseconds. */
 const BEAT = 2400;
 
@@ -87,9 +87,11 @@ export const Agents = () => {
   const lang = useLang();
   const [agent, setAgent] = useState<Agent>('claude');
   const [allowed, setAllowed] = useState({ trips: true, mail: true, photos: false, bills: false });
+  const [written, setWritten] = useState(false);
   const off = agent === 'none';
-  const name = agents.names[AGENTS.findIndex(({ value }) => value === agent)]!;
-  const isOpen = (name: Access) => allowed[name] && !off;
+  // The doors are for assistants from outside. Inside Tupa everything of yours is at hand.
+  const inside = agent === 'tupa';
+  const isOpen = (name: Access) => (inside || allowed[name]) && !off;
   const turn = (name: Access) => setAllowed((now) => ({ ...now, [name]: !now[name] }));
   const { playing, stop } = useShow(section, turn);
   const source = (name: Access) => (
@@ -114,8 +116,8 @@ export const Agents = () => {
         onFocus={(e) => e.target.matches(':focus-visible') && stop()}
       >
         <Cabinet
-          label={agents.rights(name)}
-          disabled={off}
+          label={agents.rights()}
+          disabled={off || inside}
           doors={ACCESS.map((name) => ({ name, label: agents.access[name], open: isOpen(name) }))}
           onToggle={toggle}
         />
@@ -138,9 +140,10 @@ export const Agents = () => {
             }))}
           />
           <ul className="talk" aria-live={playing ? 'off' : 'polite'}>
-            {agents.talk.map(({ ask, rules, missing }) => {
+            {agents.talk.map(({ ask, rules, missing, write }) => {
               const rule = rules.find(({ needs }) => isOpen(needs));
-              const say = off ? agents.off : (rule?.say ?? missing);
+              const done = rule && written ? write?.done : undefined;
+              const say = off ? agents.off : (done ?? rule?.say ?? missing);
               const needed = rules[0]!.needs;
               const unlock = (
                 <>
@@ -156,7 +159,7 @@ export const Agents = () => {
                     {rules.map(({ needs, say }) => (
                       <div className="it" key={`room-${needs}`} data-known data-room aria-hidden>
                         <p>{say}</p>
-                        {source(needs)}
+                        {write ? <span className="t-button">{write.add}</span> : source(needs)}
                       </div>
                     ))}
                     <div className="it" data-room aria-hidden>
@@ -170,7 +173,18 @@ export const Agents = () => {
                       data-fades={rule || off ? undefined : true}
                     >
                       <p>{say}</p>
-                      {rule && source(rule.needs)}
+                      {rule && !write && source(rule.needs)}
+                      {rule && write && (
+                        <Button
+                          variant={done ? 'default' : 'primary'}
+                          onClick={() => {
+                            stop();
+                            setWritten(!written);
+                          }}
+                        >
+                          {done ? write.undo : write.add}
+                        </Button>
+                      )}
                       {!rule && !off && <Button onClick={() => toggle(needed)}>{unlock}</Button>}
                     </div>
                   </div>
@@ -178,7 +192,7 @@ export const Agents = () => {
               );
             })}
           </ul>
-          <p className="t-small">{agents.note}</p>
+          <p className="t-small">{inside ? agents.noteInside : agents.note}</p>
         </Card>
       </div>
     </section>
