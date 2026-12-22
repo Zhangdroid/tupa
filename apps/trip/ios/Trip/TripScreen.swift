@@ -21,7 +21,9 @@ struct TripScreen: View {
   @State private var opening: CGFloat = 0
   /// Something lies under the toolbar, or under the plus.
   @State private var scrolled = false
-  @State private var goesOn = false
+  /// The pages with more below. Each speaks for itself, because a new one tells before the old has left.
+  @State private var longer: Set<TripPage> = []
+  private var goesOn: Bool { longer.contains(router.tripPage) }
   /// The words are here. They wait until the card has given its own away, and they leave before the
   /// page shrinks back into it, so that no name ever stands there twice.
   @State private var present = false
@@ -62,7 +64,7 @@ struct TripScreen: View {
       .allowsHitTesting(false)
     }
     .onChange(of: router.tripPage) {
-      (scrolled, goesOn) = (false, false)
+      scrolled = false
       // What was said about one page would lie over the next.
       toasts.hide()
     }
@@ -228,11 +230,14 @@ struct TripScreen: View {
     .onScrollGeometryChange(for: [Bool].self) {
       [
         $0.contentOffset.y + $0.contentInsets.top > 4,
-        // The room at the end of the page is not worth a band.
-        $0.contentSize.height - $0.contentOffset.y - $0.containerSize.height > 28,
+        // The room at the end of the page is not worth a band. The container leaves out the toolbar,
+        // but the offset begins above it.
+        $0.contentSize.height - $0.contentOffset.y - $0.contentInsets.top - $0.containerSize.height
+          > 28,
       ]
     } action: { _, now in
-      if router.tripPage == page { (scrolled, goesOn) = (now[0], now[1]) }
+      if router.tripPage == page { scrolled = now[0] }
+      if now[1] { longer.insert(page) } else { longer.remove(page) }
     }
     .scrollDismissesKeyboard(.interactively)
   }
