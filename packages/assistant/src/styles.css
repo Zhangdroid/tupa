@@ -1,8 +1,89 @@
-.t-button.ts-open {
+.ts-open {
   flex: none;
-  width: 44px;
-  min-height: 44px;
-  height: 44px;
+  transition: scale 0.3s var(--t-ease-out);
+  animation: ts-arrive 0.5s var(--t-ease-out);
+}
+.ts-open:active {
+  scale: 0.94;
+}
+.ts-face {
+  flex: none;
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  fill: var(--t-stone);
+}
+.ts-face g {
+  fill: color-mix(in srgb, var(--t-stone), #000 45%);
+  translate: var(--look-x, 0px) var(--look-y, 0px);
+  transition:
+    translate 0.25s var(--t-ease-out),
+    fill 0.6s;
+}
+.ts-face[data-lit] g {
+  fill: var(--t-lit);
+}
+/* The windows close from the top, like blinds. */
+.ts-face g path {
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+.ts-face[data-lit] g path {
+  animation: ts-blink 0.32s 0.7s;
+}
+.ts-open:hover .ts-face g path {
+  animation: ts-blink-near 0.32s;
+}
+.ts-face[data-busy] g {
+  animation: ts-look 2.4s var(--t-ease-out) infinite;
+}
+@keyframes ts-arrive {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@keyframes ts-blink {
+  50% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes ts-blink-near {
+  50% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes ts-look {
+  0%,
+  100% {
+    translate: -4px 0;
+  }
+  25% {
+    translate: -3px -3px;
+  }
+  50% {
+    translate: 4px -2px;
+  }
+  75% {
+    translate: 3px 1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ts-open,
+  .ts-face g,
+  .ts-face g path {
+    animation: none !important;
+    transition: none;
+  }
+}
+.ts-section > header,
+.ts-thinking {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ts-thinking {
+  gap: 10px;
 }
 .ts-hidden {
   position: absolute;

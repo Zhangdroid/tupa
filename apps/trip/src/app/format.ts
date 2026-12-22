@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useLocale, useTranslations, withRegion } from '@tupa/app-web/i18n';
+import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import type { Phase, StopRecord, TripSummary } from '../core/model';
 import { formatMoney } from '../core/money';
 import { addDays, today } from '../core/time';
@@ -7,6 +7,7 @@ import { addDays, today } from '../core/time';
 /** Dates, times and money the way this language writes them. */
 export function useFormats() {
   const locale = useLocale();
+  const region = useRegion();
   const t = useTranslations();
   return useMemo(() => {
     const dates = (options: Intl.DateTimeFormatOptions) =>
@@ -24,7 +25,7 @@ export function useFormats() {
     const clock = (instant: string, timeZone: string) => {
       let format = clocks.get(timeZone);
       if (!format) {
-        format = new Intl.DateTimeFormat(withRegion(locale), {
+        format = new Intl.DateTimeFormat(region, {
           timeZone,
           hour: 'numeric',
           minute: '2-digit',
@@ -98,5 +99,5 @@ export function useFormats() {
         ].filter((fact): fact is string => Boolean(fact));
       },
     };
-  }, [locale, t]);
+  }, [locale, region, t]);
 }

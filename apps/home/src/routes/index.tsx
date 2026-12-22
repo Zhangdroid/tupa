@@ -1,5 +1,6 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Brand, SignInScreen, useAccount } from '@tupa/account/react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { isDemo } from '@tupa/account/demo';
+import { AccountAvatar, Brand, SignInScreen, useAccount } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
 import { AsyncButton, Button, Card, Ground, Icon, PageSwitch, Sheet } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
@@ -62,6 +63,7 @@ const partOfDay = (
 const useAssistants = () => {
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    if (isDemo) return;
     fetch('/.well-known/oauth-authorization-server').then(
       (response) =>
         setReady(response.ok && /json/.test(response.headers.get('Content-Type') ?? '')),
@@ -77,6 +79,7 @@ let lastApps: InstalledApp[] | null = null;
 const Apps = ({ name }: { name: string }) => {
   const text = useMessages();
   const language = useLanguage();
+  const navigate = useNavigate();
   const [apps, setApps] = useState(lastApps);
   const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
   const [now] = useState(() => new Date());
@@ -95,9 +98,11 @@ const Apps = ({ name }: { name: string }) => {
       <Brand>
         <div className="th-corner">
           <AssistantButton />
-          <Link to="/settings" className="th-me" aria-label={text.settings}>
-            {String.fromCodePoint(name.codePointAt(0) ?? 0x2022).toUpperCase()}
-          </Link>
+          <AccountAvatar
+            label={text.settings}
+            href="/settings"
+            onClick={() => void navigate({ to: '/settings' })}
+          />
         </div>
       </Brand>
       <main>
@@ -133,12 +138,21 @@ const Apps = ({ name }: { name: string }) => {
         </section>
       </main>
       <section className="th-tools" aria-label={text.tools} data-page>
-        <Tool
-          title={text.phone}
-          hint={text.phoneHint}
-          action={text.showCode}
-          onOpen={() => setSheet('phone')}
-        />
+        {isDemo ? (
+          <Tool
+            title={text.demoTitle}
+            hint={text.demoHint}
+            action={text.demoOwn}
+            onOpen={() => location.assign('https://tupa.one')}
+          />
+        ) : (
+          <Tool
+            title={text.phone}
+            hint={text.phoneHint}
+            action={text.showCode}
+            onOpen={() => setSheet('phone')}
+          />
+        )}
         {assistants && (
           <Tool
             title={text.assistant}

@@ -1,4 +1,5 @@
-import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
+import { createRootRoute, HeadContent, Outlet, Scripts, useNavigate } from '@tanstack/react-router';
+import { isDemo } from '@tupa/account/demo';
 import account from '@tupa/account/styles.css?url';
 import { AccountProvider, pageScript, useSavedScheme } from '@tupa/account/react';
 import { AssistantProvider } from '@tupa/assistant';
@@ -27,6 +28,12 @@ const Root = () => {
     document.documentElement.lang = language;
   }, [language]);
   useSavedScheme();
+  const navigate = useNavigate();
+  useEffect(() => {
+    // Setting up, pairing and connecting need a server.
+    if (isDemo && !/^\/(settings\/?)?$/.test(location.pathname))
+      void navigate({ to: '/', replace: true });
+  }, [navigate]);
   return (
     <AccountProvider language={language}>
       <AssistantProvider>

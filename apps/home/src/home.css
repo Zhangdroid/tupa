@@ -109,17 +109,6 @@
   align-items: center;
   gap: 8px;
 }
-.ta-brand .th-me {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--t-ink);
-  color: var(--t-on-ink);
-  font-size: 18px;
-  font-weight: 650;
-}
 .ta-brand .th-back {
   min-height: 44px;
   align-items: center;
@@ -186,7 +175,6 @@
   border-radius: 32px;
 }
 .th-apps a:focus-visible,
-.th-me:focus-visible,
 .th-back:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
@@ -268,10 +256,6 @@
 }
 .th-settings h1 {
   margin-bottom: 8px;
-}
-.th-setting {
-  display: grid;
-  gap: 8px;
 }
 .th-empty {
   width: 100%;

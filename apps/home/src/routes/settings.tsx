@@ -1,17 +1,18 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { forgetDemo, isDemo } from '@tupa/account/demo';
 import {
   AccessSection,
   AccountSection,
   Brand,
+  DevicesSection,
+  PreferencesSection,
   useAccount,
-  useSchemeChoice,
 } from '@tupa/account/react';
 import { AssistantSection } from '@tupa/assistant';
-import { Card, HoldButton, PageSwitch, Segmented } from '@tupa/controls';
+import { Card, HoldButton, PageSwitch } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
-import { useLanguageChoice } from '../preferences';
 import { useServer } from '../setup-state';
 
 export const Route = createFileRoute('/settings')({ component: Settings });
@@ -37,10 +38,17 @@ function Settings() {
           </Brand>
           <main className="th-settings" data-page>
             <h1 className="t-title">{text.settings}</h1>
-            <AccountSection />
-            <AssistantSection />
-            <Look />
-            <AccessSection />
+            {!isDemo && <AccountSection />}
+            {!isDemo && <AssistantSection />}
+            <PreferencesSection />
+            {isDemo ? (
+              <Demo />
+            ) : (
+              <>
+                <DevicesSection />
+                <AccessSection />
+              </>
+            )}
             {server?.sandbox && <Sandbox />}
           </main>
           <Footer />
@@ -50,39 +58,21 @@ function Settings() {
   );
 }
 
-const Look = () => {
+const Demo = () => {
   const text = useMessages();
-  const [language, chooseLanguage] = useLanguageChoice();
-  const [scheme, chooseScheme] = useSchemeChoice();
   return (
     <Card as="section">
-      <h2 className="t-heading">{text.look}</h2>
-      <div className="th-setting">
-        <span>{text.language}</span>
-        <Segmented
-          aria-label={text.language}
-          value={language}
-          onValueChange={chooseLanguage}
-          items={[
-            { value: 'system', label: text.system },
-            { value: 'en', label: 'English' },
-            { value: 'zh-Hans', label: '简体中文' },
-          ]}
-        />
-      </div>
-      <div className="th-setting">
-        <span>{text.colors}</span>
-        <Segmented
-          aria-label={text.colors}
-          value={scheme}
-          onValueChange={chooseScheme}
-          items={[
-            { value: 'system', label: text.system },
-            { value: 'light', label: text.light },
-            { value: 'dark', label: text.dark },
-          ]}
-        />
-      </div>
+      <h2 className="t-heading">{text.demoTitle}</h2>
+      <p className="th-hint">{text.demoAgain}</p>
+      <HoldButton
+        className="th-start"
+        onConfirm={() => {
+          forgetDemo();
+          location.assign('/');
+        }}
+      >
+        {text.demoHold}
+      </HoldButton>
     </Card>
   );
 };

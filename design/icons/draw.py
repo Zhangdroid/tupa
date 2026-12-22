@@ -97,6 +97,11 @@ THINGS = {
         cut="M7.9 11.35h.01M16.1 11.35h.01",
         lit=dot(12, 11.35, 1.6),
     ),
+    # The assistant looks out of two windows, the only thing with more than one opening.
+    "assistant": dict(
+        body="M3.5 16.25v-4.75a8.5 8.5 0 0 1 17 0v4.75a4 4 0 0 1-4 4h-9a4 4 0 0 1-4-4Z",
+        lit=door(9.25, 14.5, 3, 5.25) + door(14.75, 14.5, 3, 5.25),
+    ),
     "chip": dict(
         body=box(5.25, 5.25, 13.5, 13.5, 3.75),
         stroke="M9.25 2.75v2.5M14.75 2.75v2.5M9.25 18.75v2.5M14.75 18.75v2.5M2.75 9.25h2.5M2.75 14.75h2.5M18.75 9.25h2.5M18.75 14.75h2.5",

@@ -170,6 +170,7 @@ function validateMetadata(db, expected) {
     ['0022_apps.sql', ['apps']],
     ['0023_connections.sql', ['connection_tokens']],
     ['0026_assistant.sql', ['assistant_settings', 'assistant_conversations', 'assistant_messages']],
+    ['0027_profile.sql', ['user_settings', 'user_photos']],
   ]) {
     if (applied.includes(migration))
       for (const name of tables) check(table.get(name), 'missing_table');

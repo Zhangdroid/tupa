@@ -12,7 +12,8 @@ import {
   useField,
 } from '@tupa/controls';
 import { Choices, FieldPair, FormSheet } from '@tupa/app-web/form';
-import { useLocale, useTranslations } from '@tupa/app-web/i18n';
+import { homeCurrency } from '@tupa/account/preferences';
+import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { PhotoChoice, usePhotoPage } from '@tupa/app-web/photo';
 import { useRecords } from '@tupa/app-web/records';
 import { sceneOf, useScenePreview } from '@tupa/app-web/scene';
@@ -51,6 +52,7 @@ export function TripForm({
 }) {
   const t = useTranslations();
   const locale = useLocale();
+  const region = useRegion();
   const store = useRecords();
   const navigate = useNavigate();
   const previewScene = useScenePreview();
@@ -79,7 +81,7 @@ export function TripForm({
     guess?.timeZone ??
     before?.timeZone ??
     deviceZone();
-  const home = locale.startsWith('zh') ? 'CNY' : 'USD';
+  const home = homeCurrency();
   const currency =
     money ??
     (sameFirst ? before?.currency : undefined) ??
@@ -239,7 +241,7 @@ export function TripForm({
         endLabel={t('form.end')}
         value={dates}
         onValueChange={setDates}
-        locale={locale}
+        locale={region}
         clearLabel={t('form.noDates')}
         summary={(from, to) => t('form.nights', { count: daysBetween(from, to) })}
       />

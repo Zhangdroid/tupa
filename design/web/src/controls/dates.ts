@@ -29,6 +29,11 @@ export const today = () => {
 
 /** 0 is Sunday. */
 export const weekStart = (locale: string): number => {
+  // A person can choose it, such as `en-US-u-fw-mon`. Not every browser reads that.
+  const chosen = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(
+    /-u-(?:.*-)?fw-(\w{3})/.exec(locale)?.[1] ?? '',
+  );
+  if (chosen >= 0) return chosen;
   const info = new Intl.Locale(locale) as Intl.Locale & {
     getWeekInfo?: () => { firstDay: number };
     weekInfo?: { firstDay: number };
@@ -36,7 +41,7 @@ export const weekStart = (locale: string): number => {
   const first = (info.getWeekInfo?.() ?? info.weekInfo)?.firstDay;
   if (first !== undefined) return first % 7;
   // Firefox does not know the start of the week.
-  return /^en(-(US|CA|AU))?$|^(ja|ko|he|pt-BR|zh-(Hant|TW|HK))/.test(locale) ? 0 : 1;
+  return /^en(-(US|CA|AU))?(-u-|$)|^(ja|ko|he|pt-BR|zh-(Hant|TW|HK))/.test(locale) ? 0 : 1;
 };
 
 /** Six weeks, so that the calendar keeps its height from month to month. */

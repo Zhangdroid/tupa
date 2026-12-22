@@ -8,6 +8,9 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./demo": "./src/demo.ts",
+    "./languages": "./src/languages.ts",
+    "./preferences": "./src/preferences.ts",
     "./react": "./src/react.tsx",
     "./styles.css": "./src/styles.css"
   },

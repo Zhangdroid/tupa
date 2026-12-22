@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vite-plus/test';
 import { TYPE, parse, type MessageFormatElement } from '@formatjs/icu-messageformat-parser';
-import { languages, matchLanguage } from './languages';
+import { languages, matchLanguage } from '@tupa/account/languages';
 
 const root = new URL('../../../../', import.meta.url);
 const folders = [

@@ -1,3 +1,4 @@
+import { isDemo } from '@tupa/account/demo';
 import { useAccount } from '@tupa/account/react';
 import type { SetupState } from '@tupa/schemas/setup';
 import { TupaClient } from '@tupa/sdk';
@@ -11,7 +12,7 @@ export const useServer = () => {
   const { account } = useAccount();
   const [state, setState] = useState<SetupState | null | undefined>(known);
   useEffect(() => {
-    if (!account) return;
+    if (!account || isDemo) return;
     let current = true;
     // Its own client: a sign-in that ends now would cancel a request of the account's client.
     const client = new TupaClient(account.origin, undefined, (url, init) => fetch(url, init));

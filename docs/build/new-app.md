@@ -9,7 +9,7 @@
 | Offline records, sync between devices, samples in memory                          | `@tupa/app-web/records`                                                                 | `TupaRecords` in [app-apple](../../packages/app-apple)                 |
 | Sign-in for all Tupa apps                                                         | `@tupa/app-web/session`                                                                 | `TupaAccount` in [account-apple](../../packages/account-apple)         |
 | First pages, sign-in page, footer                                                 | `Welcome` in `@tupa/app-web/front`                                                      | `SignInView`, and `Welcome.swift` in Trip                              |
-| Settings                                                                          | `Avatar` opens `SettingsSheet`, in `@tupa/app-web/settings`                             | `AccountSection`, and `SettingsScreen.swift` in Trip                   |
+| Settings, with the account, its photo, preferences for all apps and devices       | `Avatar` opens `SettingsSheet`, in `@tupa/app-web/settings`                             | `AccountSection`, and `SettingsScreen.swift` in Trip                   |
 | Forms                                                                             | `FormSheet` in `@tupa/app-web/form`                                                     | `FormSheet` in [TupaUI](../../design/apple)                            |
 | Languages and shared texts                                                        | `@tupa/app-web/i18n`                                                                    | `TupaMessages`. Both read [messages](../../packages/messages)          |
 | Controls, dock, colors, font                                                      | [@tupa/controls](../../design/web)                                                      | [TupaUI](../../design/apple) and [TupaTokens](../../design/tokens)     |
@@ -24,7 +24,7 @@
 
 1. **Choose the records.** Look for a built-in type in [packages/schemas](../../packages/schemas) first. A new type starts with the app's own name. One zone holds one thing that people may share later, such as a trip. Its first record is the header.
 2. **Write the logic without screens.** Put it in `src/core`: read records into what a screen shows, and one function for each change. Test it with `memoryStore()`, and once against the real server code, as [server.test.ts](../../apps/trip/src/core/server.test.ts) does. The server is stricter than the memory store.
-3. **Write samples** in both languages. They fill the first look, the tests and the screenshots.
+3. **Write samples** in both languages. They fill the first look, the tests, the screenshots and the [public demo](../operate/demo.md), where the app shows up by itself.
 4. **Copy the shell of Trip**: `vite.config.ts`, `src/routes/__root.tsx`, `src/app/root.tsx`, `src/app/dock.tsx` and the `tupa` part of `package.json`, which sets the path and the name. Put the icon in `public/icon.svg`.
 5. **Plan the small surprises** before the screens, see [below](#small-surprises).
 6. **Build the screens**, then the iPhone app. Keep texts, samples and tables in `shared/`, which is both a web folder and a Swift package. The Swift logic has the same tests as the web.
@@ -57,7 +57,7 @@ Follow the [design language](../../design/language.md). It is the only place for
 ## Pitfalls
 
 - A photo behind a page can be white. Test with a pale one, in light and dark. Words lie on it only inside `data-on-photo`, everything else on a `Card`.
-- A time in a sentence and a time in a field must look the same. Use `withRegion(locale)`, which knows 12 and 24 hours.
+- A time in a sentence and a time in a field must look the same. Use `useRegion()`, which knows 12 and 24 hours and what the person chose.
 - Write many records in one `store.write`. Each write is stored and sent on its own, so twenty of them take seconds.
 - A sheet may open another one. The lower one hides until it closes, without help from the app.
 - `[data-move]` and `[data-photo]` are used by shared code. Give styles of an app a class as well.

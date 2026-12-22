@@ -1,0 +1,49 @@
+import { Button } from '@tupa/controls';
+import { useState } from 'react';
+import { useAccountContext } from './context';
+import { accountMessages } from './messages';
+
+/** Shows new recovery codes. The person cannot see them again. */
+export const RecoveryCodes = ({ codes, onSaved }: { codes: string[]; onSaved: () => void }) => {
+  const { account, language } = useAccountContext();
+  const text = accountMessages(language);
+  const [copied, setCopied] = useState(false);
+  const download = () => {
+    const host = new URL(account!.origin).host;
+    const url = URL.createObjectURL(
+      new Blob([`Tupa, ${host}\n${text.codesHint}\n\n${codes.join('\n')}\n`], {
+        type: 'text/plain',
+      }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `tupa-recovery-codes-${host.replace(/[^a-z0-9.-]/gi, '-')}.txt`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <div className="ta-codes">
+      <ul>
+        {codes.map((code) => (
+          <li key={code}>{code}</li>
+        ))}
+      </ul>
+      <div>
+        <Button
+          onClick={() => {
+            navigator.clipboard.writeText(codes.join('\n')).then(
+              () => setCopied(true),
+              () => setCopied(false),
+            );
+          }}
+        >
+          {copied ? text.copied : text.copy}
+        </Button>
+        <Button onClick={download}>{text.download}</Button>
+      </div>
+      <Button variant="primary" onClick={onSaved}>
+        {text.saved}
+      </Button>
+    </div>
+  );
+};
