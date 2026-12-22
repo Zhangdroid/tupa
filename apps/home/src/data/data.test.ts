@@ -145,6 +145,21 @@ describe('who can open it', () => {
     };
     expect(readersOf(shared, [])).toMatchObject([{ name: 'Mia', can: 'edit', waiting: true }]);
   });
+  it('tells a link apart from the people who came through it', () => {
+    const [link, mia] = readersOf(
+      {
+        ...trip,
+        people: [
+          { name: 'Lisbon', role: 'edit', state: 'link', expiresAt: soon },
+          { name: 'Mia', role: 'view', state: 'active', expiresAt: null },
+        ],
+      },
+      [],
+    );
+    expect(link).toMatchObject({ kind: 'link', until: soon });
+    expect(link?.name).toBeUndefined();
+    expect(mia).toEqual({ id: '1', kind: 'person', name: 'Mia', can: 'view' });
+  });
 });
 
 describe('reading any record', () => {

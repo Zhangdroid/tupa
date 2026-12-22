@@ -1,5 +1,5 @@
 import { useAccount } from '@tupa/account/react';
-import { AsyncButton, Button, Icon, Segmented } from '@tupa/controls';
+import { AsyncButton, Button, Icon, type IconName, Segmented } from '@tupa/controls';
 import type { AssistantState } from '@tupa/schemas/assistant';
 import type { InventoryItem, InventoryZone } from '@tupa/schemas/inventory';
 import { useEffect, useState } from 'react';
@@ -72,6 +72,14 @@ const Line = ({ label, children }: { label: string; children: React.ReactNode })
   </div>
 );
 
+/** A link and a token work for anyone who holds them, like a key. */
+const icons = {
+  person: 'person',
+  link: 'key',
+  app: 'assistant',
+  token: 'key',
+} as const satisfies Record<Reader['kind'], IconName>;
+
 const Readers = ({
   readers,
   assistant,
@@ -89,13 +97,7 @@ const Readers = ({
       <ul className="thd-readers">
         {readers.map((reader) => (
           <li key={`${reader.kind} ${reader.id}`}>
-            <Icon
-              name={
-                { person: 'person', link: 'personAdd', app: 'assistant', token: 'key' }[
-                  reader.kind
-                ] as 'person'
-              }
-            />
+            <Icon name={icons[reader.kind]} />
             <span>
               {words.reader(reader)}
               <small>

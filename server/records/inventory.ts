@@ -50,7 +50,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
         p.space,
       ),
       db.all<{ zone: string } & InventoryZone['people'][number]>(
-        `SELECT g.zone,coalesce(c.guest_name,c.label) AS name,g.role,c.state,
+        `SELECT * FROM (SELECT g.zone,coalesce(c.guest_name,c.label) AS name,g.role,c.state,
            min(g.expires,CASE c.state WHEN 'active' THEN c.expires ELSE c.redeem_by END) AS expiresAt
          FROM grants g JOIN contacts c ON c.id=g.contact
          WHERE c.owner=? AND ${readable}
@@ -60,7 +60,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
          UNION ALL
          SELECT i.zone,i.label,i.role,'link',i.expires FROM zone_invites i
          JOIN zones z ON z.id=i.zone WHERE z.space=? AND ${liveLink}
-         ORDER BY zone,name`,
+         ) ORDER BY zone,state='link',name`,
         p.user,
         now,
         now,
