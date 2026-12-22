@@ -1,24 +1,58 @@
-import { useTranslations } from '@tupa/app-web/i18n';
-import { useLandmark } from '@tupa/app-web/world';
+import { useLocale, useTranslations } from '@tupa/app-web/i18n';
+import { useSession } from '@tupa/app-web/session';
+import { useLandmark, usePlaces } from '@tupa/app-web/world';
+import type { TripDestination } from '@tupa/schemas/trip';
+import type { WorldLandmark } from '@tupa/schemas/world';
 import { useEffect, useRef, useState } from 'react';
 import { KindIcon } from '../app/kinds';
-import { kindOf, type Stop } from '../core/model';
+import { kindOf, type IdeaRecord, type Stop } from '../core/model';
+
+/** Samples look nothing up. What is known of their sights comes along with the app. */
+function useSampleSight(title: string | undefined) {
+  const locale = useLocale();
+  const { demo } = useSession();
+  const [sights, setSights] = useState<Record<string, WorldLandmark>>();
+  const wanted = demo && title !== undefined;
+  useEffect(() => {
+    if (!wanted) return;
+    let current = true;
+    const file = locale.startsWith('zh')
+      ? import('../../shared/sights.zh-Hans.json')
+      : import('../../shared/sights.en.json');
+    void file.then((found) => current && setSights(found.default));
+    return () => {
+      current = false;
+    };
+  }, [wanted, locale]);
+  return wanted ? sights?.[title] : undefined;
+}
 
 /** Only things to see. A dinner is not the temple beside it, even when it has its name. */
 function useSight(stop: Stop, look = true) {
   const { title, itineraryV1 } = stop.record.payload;
   const { kind, latitude, longitude } = itineraryV1;
-  return useLandmark(
-    look && kindOf(kind) === 'activity' ? { name: title, latitude, longitude } : undefined,
-  );
+  const wanted = look && kindOf(kind) === 'activity';
+  const sample = useSampleSight(wanted ? title : undefined);
+  const found = useLandmark(wanted ? { name: title, latitude, longitude } : undefined);
+  return sample ?? found;
 }
 
-/** The sign of a plan: a photo of the sight when there is one, or the icon of its kind. */
-export function StopMark({ stop }: { stop: Stop }) {
-  const mark = useRef<HTMLSpanElement>(null);
+/** An idea has no position, so the map service looks for it first. */
+export function useIdeaSight(idea: IdeaRecord, near: TripDestination | undefined, look: boolean) {
+  const { name, kind } = idea.payload;
+  const wanted = look && kindOf(kind) === 'activity';
+  const sample = useSampleSight(wanted ? name : undefined);
+  const [place] = usePlaces(wanted ? name : '', near).items;
+  const found = useLandmark(
+    place && { name, latitude: place.latitude, longitude: place.longitude },
+  );
+  return sample ?? found;
+}
+
+/** True from the moment that it comes near the screen. A long trip looks up only what someone reads. */
+export function useNear<T extends HTMLElement>() {
+  const element = useRef<T>(null);
   const [near, setNear] = useState(false);
-  const [shown, setShown] = useState(false);
-  // A long trip looks up only the days someone reads.
   useEffect(() => {
     const watch = new IntersectionObserver(
       ([entry]) => {
@@ -28,9 +62,16 @@ export function StopMark({ stop }: { stop: Stop }) {
       },
       { rootMargin: '400px' },
     );
-    watch.observe(mark.current!);
+    watch.observe(element.current!);
     return () => watch.disconnect();
   }, []);
+  return [element, near] as const;
+}
+
+/** The sign of a plan: a photo of the sight when there is one, or the icon of its kind. */
+export function StopMark({ stop }: { stop: Stop }) {
+  const [mark, near] = useNear<HTMLSpanElement>();
+  const [shown, setShown] = useState(false);
   const photo = useSight(stop, near)?.photo;
   return (
     <span ref={mark} className="stop-mark" data-pictured={(photo && shown) || undefined}>
@@ -67,21 +108,10 @@ export function SightPhoto({ stop }: { stop: Stop }) {
 
 /** The sight a plan goes to: its photo, a few lines about it, and whom to thank for both. */
 export function Sight({ stop }: { stop: Stop }) {
-  const t = useTranslations('stop');
   const sight = useSight(stop);
   const [broken, setBroken] = useState(false);
-  if (!sight) return null;
-  const { summary } = sight;
+  if (!sight?.photo && !sight?.summary) return null;
   const photo = broken ? undefined : sight.photo;
-  if (!photo && !summary) return null;
-  const link = (href: string) =>
-    function Source(chunks: React.ReactNode) {
-      return (
-        <a href={href} target="_blank" rel="noreferrer">
-          {chunks}
-        </a>
-      );
-    };
   return (
     <section className="sight">
       {photo && (
@@ -92,6 +122,25 @@ export function Sight({ stop }: { stop: Stop }) {
           onError={() => setBroken(true)}
         />
       )}
+      <SightText sight={sight} />
+    </section>
+  );
+}
+
+/** A few lines about a sight, and whom to thank for them and for the photo. */
+export function SightText({ sight }: { sight: WorldLandmark }) {
+  const t = useTranslations('stop');
+  const { photo, summary } = sight;
+  const link = (href: string) =>
+    function Source(chunks: React.ReactNode) {
+      return (
+        <a href={href} target="_blank" rel="noreferrer">
+          {chunks}
+        </a>
+      );
+    };
+  return (
+    <>
       {summary && <p>{summary.text}</p>}
       <small>
         {photo &&
@@ -104,6 +153,6 @@ export function Sight({ stop }: { stop: Stop }) {
         {photo && summary && ' · '}
         {summary && link(summary.url)(t('wikipedia'))}
       </small>
-    </section>
+    </>
   );
 }

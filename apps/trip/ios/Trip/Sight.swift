@@ -8,7 +8,9 @@ import TupaWorld
 extension Session {
   /// Only things to see. A dinner is not the temple beside it, even when it has its name.
   func sight(of stop: Stop) async -> WorldLandmark? {
-    guard stop.kind == .activity, let latitude = stop.details.latitude,
+    guard stop.kind == .activity else { return nil }
+    if isDemo { return sampleSight(stop.title, language: t.language) }
+    guard let latitude = stop.details.latitude,
       let longitude = stop.details.longitude
     else { return nil }
     return await world.landmark(
@@ -19,7 +21,9 @@ extension Session {
 extension Session {
   /// An idea has no position, so the map of the phone looks for it first.
   func sight(of idea: Idea, near place: TripDestination?) async -> WorldLandmark? {
-    guard idea.kind == .activity, !isDemo, let latitude = place?.latitude,
+    guard idea.kind == .activity else { return nil }
+    if isDemo { return sampleSight(idea.name, language: t.language) }
+    guard let latitude = place?.latitude,
       let longitude = place?.longitude,
       let found = await PlaceSearch.spot(idea.name, latitude: latitude, longitude: longitude)
     else { return nil }

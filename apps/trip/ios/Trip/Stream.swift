@@ -307,7 +307,7 @@ private struct DayTimeline: View {
         }
         Group {
           if stop.isJourney {
-            JourneyCard(stop: stop, now: now) { open(stop) }
+            JourneyCard(stop: stop, now: now, focus: stop.id == focus) { open(stop) }
               .modifier(StopActions(plan: plan, stop: stop))
           } else if stop.id == focus {
             FocusCard(stop: stop, now: now, plan: plan) { open(stop) }
@@ -461,6 +461,29 @@ private struct StopRow: View {
   }
 }
 
+/// Whether a plan is on or comes next, and for how long.
+struct FocusLine: View {
+  let stop: Stop
+  let now: Date
+  var body: some View {
+    let on = stop.start <= now
+    let until = on ? stop.end ?? stop.start : stop.start
+    let minutes = Int((until.timeIntervalSince(now) / 60).rounded(.up))
+    HStack(spacing: 10) {
+      NowLight().padding(.leading, 4)
+      Text(t(on ? "trip.nowOn" : "trip.upNext"))
+      Spacer()
+      Text(
+        t(
+          on ? "trip.timeLeft" : "trip.startsIn",
+          ["duration": formats.duration(minutes: minutes)])
+      )
+      .monospacedDigit().contentTransition(.numericText())
+    }
+    .font(tupaFont(14, .semibold, relativeTo: .footnote))
+  }
+}
+
 /// The plan that matters now, the one thing in the day with its light on: how long it still lasts or
 /// takes to begin, and the way there.
 private struct FocusCard: View {
@@ -476,7 +499,6 @@ private struct FocusCard: View {
   var body: some View {
     let on = stop.start <= now
     let end = stop.end ?? stop.start
-    let minutes = Int(((on ? end : stop.start).timeIntervalSince(now) / 60).rounded(.up))
     VStack(alignment: .leading, spacing: 14) {
       Button(action: open) {
         VStack(alignment: .leading, spacing: 4) {
@@ -485,18 +507,7 @@ private struct FocusCard: View {
               .clipShape(.rect(cornerRadius: 14, style: .continuous)).padding(.bottom, 10)
               .transition(.opacity)
           }
-          HStack(spacing: 10) {
-            NowLight().padding(.leading, 4)
-            Text(t(on ? "trip.nowOn" : "trip.upNext"))
-            Spacer()
-            Text(
-              t(
-                on ? "trip.timeLeft" : "trip.startsIn",
-                ["duration": formats.duration(minutes: minutes)])
-            )
-            .monospacedDigit().contentTransition(.numericText())
-          }
-          .font(tupaFont(14, .semibold, relativeTo: .footnote))
+          FocusLine(stop: stop, now: now)
           Text(stop.title).font(tupaFont(23, .bold, relativeTo: .title2)).tracking(-0.3)
           Text(facts).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
           if let notes = stop.notes {

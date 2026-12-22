@@ -88,8 +88,14 @@ struct TripScreen: View {
           }
           .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { opening = $0 }
           .padding(.top, words(area.size.height))
-          TripMap(plan: plan).revealed(entrance.cards, 2)
-          Stream(plan: plan, reading: reading, shown: entrance.cards)
+          // During a trip, today matters more than the whole way.
+          if case .now = plan.phase {
+            Stream(plan: plan, reading: reading, shown: entrance.cards)
+            TripMap(plan: plan).revealed(entrance.cards, 6)
+          } else {
+            TripMap(plan: plan).revealed(entrance.cards, 2)
+            Stream(plan: plan, reading: reading, shown: entrance.cards)
+          }
           foot.revealed(entrance.cards, 6)
         }
         .padding(.horizontal, 16).padding(.bottom, plan.days.count > 1 ? 88 : 72)

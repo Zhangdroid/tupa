@@ -1,5 +1,6 @@
 #if os(iOS)
   import SwiftUI
+  import TupaAccount
   import TupaTokens
 
   private func rgb(_ value: UInt32) -> Color {
@@ -7,23 +8,31 @@
     return Color(.sRGB, red: part(16), green: part(8), blue: part(0))
   }
 
-  /// The first letter of a name on a color that belongs to the person's place in the list.
-  /// The same colors as `packages/app-web/src/faces.css`.
+  /// One person. The one who is signed in looks as in the corner of the app, the others are an animal
+  /// each. The tint tells them apart as well. Animals and colors are those of `packages/app-web`.
   public struct Face: View {
     let name: String
     let index: Int
     let side: CGFloat
+    @Environment(AccountStore.self) private var account: AccountStore?
     public init(_ name: String, index: Int, side: CGFloat = 32) {
       (self.name, self.index, self.side) = (name, index, side)
     }
     private static let tints: [UInt32] = [
       0xF2C98C, 0xA9CDE0, 0xE3B3A6, 0xB5CFAE, 0xCBBFE0,
     ]
+    private static let animals = ["🦊", "🐳", "🐨", "🐥", "🐼", "🦉", "🐢", "🐰"]
+    /// What an app writes for the person who uses it. The name stays when the language changes.
+    private static let own: Set = ["Me", "我"]
+
     public var body: some View {
-      let tint = Self.tints[index % Self.tints.count]
-      FaceMark(
-        text: String(name.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased(),
-        tint: rgb(tint), side: side)
+      if let account, Self.own.contains(name) || account.user?.name == name {
+        AccountAvatar(size: side)
+      } else {
+        FaceMark(
+          text: Self.animals[index % Self.animals.count],
+          tint: rgb(Self.tints[index % Self.tints.count]), side: side, size: 0.56)
+      }
     }
   }
 
@@ -31,8 +40,9 @@
     let text: String
     let tint: Color
     let side: CGFloat
+    var size: CGFloat = 0.44
     var body: some View {
-      Text(text).font(tupaFont(side * 0.44, .bold, relativeTo: .footnote))
+      Text(text).font(tupaFont(side * size, .bold, relativeTo: .footnote))
         .foregroundStyle(.ink)
         .frame(width: side, height: side).background(tint, in: .circle)
         .environment(\.colorScheme, .light)
