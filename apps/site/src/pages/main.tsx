@@ -10,13 +10,16 @@ import './pages.css';
 const { documentElement: html } = document;
 const root = document.getElementById('root')!;
 const page = html.dataset['page'] as PageName;
+/** The page of the docs that this address stands for. */
+const doc = /\/docs\/([a-z-]+)(\.html)?$/.exec(location.pathname)?.[1] ?? 'index';
+const docs = page === 'docs' ? (await import('../docs')).open(doc) : undefined;
 
 // The file holds the English page. Another language takes its place before anything is shown.
 if (root.firstElementChild && spoken() === 'en')
-  hydrateRoot(root, <Page page={page} first={() => 'en'} />);
+  hydrateRoot(root, <Page page={page} docs={docs} first={() => 'en'} />);
 else {
   root.replaceChildren();
-  createRoot(root).render(<Page page={page} />);
+  createRoot(root).render(<Page page={page} docs={docs} />);
 }
 requestAnimationFrame(() => {
   html.setAttribute('data-ready', '');

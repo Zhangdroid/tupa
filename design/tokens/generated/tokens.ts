@@ -95,7 +95,7 @@ export const tokens = {
     }
   },
   "font": {
-    "family": "WenYuan Rounded SC",
+    "family": "Tupa Rounded",
     "native": "Tupa Rounded",
     "fallback": [
       "PingFang SC",

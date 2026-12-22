@@ -150,7 +150,7 @@ export class WindowWall implements Scene {
     this.names = names;
     this.written = false;
     /* The font may still be on its way. */
-    void document.fonts.load('650 27px "WenYuan Rounded SC"', names.join('')).then(() => {
+    void document.fonts.load('650 27px "Tupa Rounded"', names.join('')).then(() => {
       this.written = false;
       this.touch();
     });
@@ -167,7 +167,7 @@ export class WindowWall implements Scene {
     c.textAlign = 'center';
     c.textBaseline = 'alphabetic';
     this.names.forEach((name, i) => {
-      c.font = `${i ? 600 : 750} 27px "WenYuan Rounded SC", "PingFang SC", sans-serif`;
+      c.font = `${i ? 600 : 750} 27px "Tupa Rounded", "PingFang SC", sans-serif`;
       c.letterSpacing = '0.6px';
       const x = ((i % PLATE.across) + 0.5) * PLATE.w;
       c.fillText(name, x, Math.floor(i / PLATE.across) * PLATE.h + 33.5);

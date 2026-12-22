@@ -9,8 +9,10 @@ import controls from '@tupa/controls/styles.css?url';
 import { type ReactNode, useEffect } from 'react';
 import data from '../data/data.css?url';
 import home from '../home.css?url';
+// Pages load later, and their texts have to be known before the first language is fetched.
+import '../messages';
 import { DataDock } from '../uploads/dock';
-import { useLanguage } from '../preferences';
+import { useReadyLanguage } from '../preferences';
 
 const Document = ({ children }: { children: ReactNode }) => (
   <html lang="en" suppressHydrationWarning>
@@ -25,9 +27,9 @@ const Document = ({ children }: { children: ReactNode }) => (
 );
 
 const Root = () => {
-  const language = useLanguage();
+  const language = useReadyLanguage();
   useEffect(() => {
-    document.documentElement.lang = language;
+    if (language) document.documentElement.lang = language;
   }, [language]);
   useSavedScheme();
   const navigate = useNavigate();
@@ -37,11 +39,9 @@ const Root = () => {
       void navigate({ to: '/', replace: true });
   }, [navigate]);
   return (
-    <AccountProvider language={language}>
+    <AccountProvider language={language ?? 'en'}>
       <AssistantProvider>
-        <Stage dock={<DataDock />}>
-          <Outlet />
-        </Stage>
+        <Stage dock={<DataDock />}>{language && <Outlet />}</Stage>
       </AssistantProvider>
     </AccountProvider>
   );

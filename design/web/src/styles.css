@@ -55,17 +55,19 @@ html {
 /* Our font has the characters of Simplified Chinese. These would mix it with the system font inside
    one word, so there it writes only the Latin letters and numbers. */
 :lang(zh-Hant) {
-  --t-font:
-    'WenYuan Rounded Latin', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+  --t-font: 'Tupa Rounded Latin', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
 }
 :lang(ja) {
   --t-font:
-    'WenYuan Rounded Latin', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI',
+    'Tupa Rounded Latin', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI',
     'Noto Sans JP', sans-serif;
 }
 :lang(ko) {
   --t-font:
-    'WenYuan Rounded Latin', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    'Tupa Rounded Latin', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  /* Lines break between words, not inside them. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 body {
   margin: 0;
@@ -2304,6 +2306,10 @@ html:not(:has(dialog[open])) .t-glass-top {
     --x: 9em;
     --near: 0;
   }
+}
+/* Where the browser can, a short Japanese title breaks between phrases. */
+:lang(ja) :is(.t-display, .t-title) {
+  word-break: auto-phrase;
 }
 :is(:lang(zh), :lang(ja), :lang(ko)) :is(.t-display, .t-title) {
   line-height: 1.2;

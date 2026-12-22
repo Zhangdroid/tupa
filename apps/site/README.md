@@ -1,6 +1,6 @@
 # tupa.one
 
-The website of Tupa: the home page, the guide of the Trip connector, support, the policies and the page that shows import links. React and TypeScript. The home page has the first scene, the server models and the wall of windows drawn in WebGL2.
+The website of Tupa: the home page, the [docs](#the-docs), support, the policies and the page that shows import links. React and TypeScript. The home page has the first scene, the server models and the wall of windows drawn in WebGL2.
 
 ```sh
 pnpm install
@@ -18,6 +18,17 @@ pnpm --filter @tupa/site build   # writes dist/, which runs at any address
 - `/setup.md` is [the guide for AI agents](../../docs/operate/agent-setup.md), copied when the site is built. Deploy the site after you change it.
 - The names in the wall of windows are ideas, except Trip. Do not show an app as finished before it is.
 
+## The docs
+
+https://tupa.one/docs explains Tupa to the people who use it. The [guides in this repository](../../docs/README.md) are for those who run or change the code, and the docs link to them.
+
+- Each page is a file in `src/docs/en` and one with the same name and the same parts in `src/docs/zh`. `src/docs/names.ts` sets their order. The build makes `/docs/<name>` of each.
+- A page starts with its name, title, lead and description. In the title, `|` starts a new line and `*stars*` mark the main words. Mark at most two phrases in a lead.
+- `## Title {#id}` starts a part. Give the id of a part a second thought: people link to it. `>` is something to say to an assistant, and a code block gets a copy button.
+- Links: `docs:install#nas` leads to a page, `#nas` to a part of the same page, `page:privacy` and `home:start` to the rest of the website, and `repo:docs/README.md` to a file of this repository. `src/docs/docs.test.ts` checks them all.
+- `SOURCE_IS_OPEN` in `src/address.ts` is off while the repository is private: links to it are plain text, and pages that need it say so. Turn it on when the repository becomes public.
+- Write only what already works, and change the page in the same release as the feature.
+
 ## Put it on tupa.one
 
 The Worker `tupa-web` serves the website. The earlier site on the `archive` branch still holds the services of the first Trip app and the files that let links open it, so the new pages are laid over a build of it:
@@ -33,4 +44,4 @@ wrangler deployments list
 wrangler deploy src/site-worker.mjs --keep-vars
 ```
 
-Afterwards open the home page, `/setup.md`, `/docs`, `/privacy`, `/terms`, `/support`, an import link and an address that does not exist. To go back, run `wrangler rollback <version>`.
+Afterwards open the home page, `/setup.md`, `/docs`, `/docs/install`, `/docs#claude` (it leads to the Trip connector), `/privacy`, `/terms`, `/support`, an import link and an address that does not exist. To go back, run `wrangler rollback <version>`.

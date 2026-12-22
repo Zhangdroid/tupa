@@ -27,6 +27,7 @@ for (const name of readdirSync(site, { recursive: true, withFileTypes: true })) 
   if (existsSync(to) && !readFileSync(from).equals(readFileSync(to)))
     throw Error(`${to} already exists.`);
 }
+// The docs have a folder of pages next to their start page.
 for (const page of pages) rmSync(join(old, page), { recursive: true, force: true });
 cpSync(site, old, { recursive: true });
 cpSync(resolve('apps/site/worker.mjs'), resolve(target, 'src/site-worker.mjs'));

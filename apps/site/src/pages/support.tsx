@@ -1,5 +1,5 @@
 import type { Lang } from '../content';
-import { homeHref, pageHref, TRIP } from '../address';
+import { docHref, homeHref, pageHref, TRIP } from '../address';
 import { Mail, type Text } from './kit';
 
 const en: Text = {
@@ -46,8 +46,8 @@ const en: Text = {
       body: (
         <p>
           Your assistant turns a trip, a booking or a receipt into a link, and you check it in Trip
-          before you save it. The <a href={pageHref('docs')}>connector guide</a> shows how to add it
-          to Claude, ChatGPT or Gemini.
+          before you save it. The <a href={docHref('trip-connector')}>connector guide</a> shows how
+          to add it to Claude, ChatGPT or Gemini.
         </p>
       ),
     },
@@ -135,7 +135,8 @@ const zh: Text = {
       body: (
         <p>
           助手把行程、预订或收据变成一个链接，你在 Trip 里看过再保存。
-          <a href={pageHref('docs')}>连接器说明</a>写了怎么把它加到 Claude、ChatGPT 或 Gemini。
+          <a href={docHref('trip-connector')}>连接器说明</a>写了怎么把它加到 Claude、ChatGPT 或
+          Gemini。
         </p>
       ),
     },
