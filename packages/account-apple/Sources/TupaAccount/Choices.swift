@@ -187,14 +187,18 @@
                 .font(tupaFont(14, .semibold, relativeTo: .footnote))
                 .foregroundStyle(day == first ? .onInk : .muted)
                 .frame(width: 32, height: 32)
-                .background { if day == first { Circle().fill(.ink) } }
                 .frame(maxWidth: .infinity)
-                // The letter and its circle travel as one.
-                .geometryGroup()
                 .transition(
                   .asymmetric(
                     insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.14)),
                     removal: .opacity.animation(.easeOut(duration: 0.12))))
+            }
+          }
+          // The circle marks the choice, so it stays in the first place and the days move under it.
+          .background {
+            HStack(spacing: 0) {
+              Circle().fill(.ink).frame(width: 32, height: 32).frame(maxWidth: .infinity)
+              ForEach(1..<7, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
             }
           }
           .onChange(of: first, initial: true) { _, next in

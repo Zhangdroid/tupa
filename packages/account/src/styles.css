@@ -279,19 +279,23 @@
   text-align: center;
   transition:
     left 0.6s var(--t-ease-out),
+    color 0.3s,
     opacity 0.3s;
 }
 .ta-week [data-away] {
   opacity: 0;
 }
-.ta-week [data-today] {
+.ta-week [data-first] {
   color: var(--t-on-ink);
 }
-.ta-week [data-today]::before {
+/* The circle marks the choice, so it stays in the first place and the days move over it. */
+.ta-week > span::before {
   content: '';
   position: absolute;
-  inset: 0 calc(50% - 16px);
+  left: calc(100% / 14 - 16px);
   z-index: -1;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   background: var(--t-ink);
 }

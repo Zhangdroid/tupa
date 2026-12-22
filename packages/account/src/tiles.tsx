@@ -90,7 +90,7 @@ export const Tiles = (): ReactNode => {
             return (
               <i
                 key={at + place}
-                data-today={day === now.getDay() ? '' : undefined}
+                data-first={place === 0 ? '' : undefined}
                 data-away={place < 0 || place > 6 ? '' : undefined}
                 style={{ left: `${(place * 100) / 7}%` }}
               >
