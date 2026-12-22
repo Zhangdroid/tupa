@@ -6,7 +6,7 @@ import { accountMessages } from './messages';
 
 export { AccountProvider, type AccountProviderProps, useAccount } from './context';
 export { RecoveryCodes } from './recovery-codes';
-export { AccountAvatar, AccountSection } from './profile';
+export { AccountAvatar, AccountSection, useOwnLook } from './profile';
 export { AccountDetails } from './details';
 export { PreferencesSection } from './choices';
 export { Row as SettingLine } from './row';

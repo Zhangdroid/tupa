@@ -28,6 +28,12 @@ const useLook = (user: AccountUser | undefined) => {
   return { photo, face, tint: tintOf(face) };
 };
 
+/** The same for a list of people that the signed-in person is part of. */
+export const useOwnLook = () => {
+  const user = useLastSignedIn(useAccount().state)?.user;
+  return { name: user?.name, ...useLook(user) };
+};
+
 /** The face looks in once for each visit, not on every page. */
 let hasArrived = false;
 
