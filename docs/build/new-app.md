@@ -39,10 +39,19 @@ This writes `apps/reading`, a small app for the web and for iPhone that works at
 3. **Write the logic without screens** in `src/core`: read records into what a screen shows, and one function for each change. Test it with `memoryStore()`, and with `serverStore()` from `@tupa/app-web/records/testing`, which runs the real server code. The server is stricter.
 4. **Write samples** in both languages. They fill the first look, the tests, the screenshots and the [public demo](../operate/demo.md). Replace the icon in `public/icon.svg` and the sentence in the `tupa` part of `package.json`.
 5. **Plan the small surprises** before the screens, see [below](#small-surprises).
-6. **Build the screens**, then the iPhone app. Keep texts, samples and tables in `shared/`, which is both a web folder and a Swift package. The Swift logic has the same tests as the web.
-7. **Check it** with the list below.
+6. **Decide what each screen must show at once** on a small phone and on a MacBook, before you draw it. A picture gets the height that is left.
+7. **Build the screens**, then the iPhone app. Keep texts, samples and tables in `shared/`, which is both a web folder and a Swift package. The Swift logic has the same tests as the web.
+8. **Check it** with the list below.
 
-The iPhone app has the same parts: `ios` holds the screens and `shared/Core` the logic. Its icon is `icon.png` in `ios/Reading/Assets.xcassets/AppIcon.appiconset`, 1024 pixels wide and without transparency. Make it from `public/icon.svg`. Swift logic can be tested on Linux with `docker run -v "$PWD:/repo" -w /repo/apps/reading/shared swift:6.2 swift test`. Screens need a Mac.
+The iPhone app has the same parts: `ios` holds the screens and `shared/Core` the logic. Its icon is `icon.png` in `ios/Reading/Assets.xcassets/AppIcon.appiconset`, 1024 pixels wide and without transparency. Make it from `public/icon.svg` on a Mac. The step through JPEG removes the transparency, which the App Store refuses:
+
+```sh
+cd apps/reading
+sips -s format jpeg -s formatOptions 100 -z 1024 1024 public/icon.svg --out /tmp/icon.jpg
+sips -s format png /tmp/icon.jpg --out ios/Reading/Assets.xcassets/AppIcon.appiconset/icon.png
+```
+
+Swift logic can be tested on Linux with `docker run -v "$PWD:/repo" -w /repo/apps/reading/shared swift:6.2 swift test`. Screens need a Mac.
 
 ## Small surprises
 
@@ -83,7 +92,18 @@ Follow the [design language](../../design/language.md). It is the only place for
 
 ## Before you show it
 
-Go through the [checklist of the design language](../../design/language.md#before-you-show-it). Then look at a built app, with real sign-in on a disposable server:
+Go through the [checklist of the design language](../../design/language.md#before-you-show-it).
+
+Open every screen at every size under [Layout](../../design/language.md#layout), and go through this list. A screen that was only seen at one size is not finished.
+
+- Every state: first pages, sign-in, empty, one item, many items, the longest real text, each form, settings
+- With a photo and without one, where the app has photos
+- The title and the main cards in full view on a MacBook, without scrolling
+- Nothing cut off, covered by the plus or wider than the window
+- On a large screen, lines stay short enough to read and the content does not drift apart
+- On iPhone, also with the text size XXL of accessibility
+
+Then look at a built app, with real sign-in on a disposable server:
 
 - Dark chosen on a light system, and the other way round
 - Without a connection: edit, reload, connect again
