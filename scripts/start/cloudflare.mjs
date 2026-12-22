@@ -1,3 +1,4 @@
+import { addWebApps } from '../web-assets.mjs';
 import { objectBindings } from '../../server/storage/config.ts';
 import { modelBindings } from '../../server/ai/config.ts';
 import { environment } from '../../server/runtime/environment.ts';
@@ -114,6 +115,7 @@ export function provision(
   Object.assign(binding.d1_databases[0], { database_name: database, database_id: db.uuid });
   if (external) delete binding.r2_buckets;
   else binding.r2_buckets[0].bucket_name = bucket;
+  addWebApps(binding, root);
   writeFileSync(config, JSON.stringify(binding), { mode: 0o600, flag: 'wx' });
   command(
     ['d1', 'migrations', 'apply', database, '--remote', '--config', config],
@@ -167,6 +169,7 @@ export const cloudflare = {
     exposure: 'Public HTTPS application with closed registration. Provider charges may apply.',
     changes: [
       'Install locked dependencies',
+      'Build the web apps',
       'Create D1 and R2',
       'Generate private keys',
       'Apply migrations',
@@ -191,8 +194,9 @@ export const cloudflare = {
       resources: { worker: match[1], database: match[1], bucket: match[1] + '-files' },
     };
   },
-  apply(spec, { install }) {
+  apply(spec, { install, execute }) {
     install();
+    execute(process.execPath, ['scripts/build-web.mjs']);
     provision(spec);
   },
   ownerArgs: ['--worker'],

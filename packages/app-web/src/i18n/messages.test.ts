@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vite-plus/test';
 import { TYPE, parse, type MessageFormatElement } from '@formatjs/icu-messageformat-parser';
 import { languages, matchLanguage } from './languages';
@@ -6,7 +6,9 @@ import { languages, matchLanguage } from './languages';
 const root = new URL('../../../../', import.meta.url);
 const folders = [
   'packages/app-web/messages',
-  ...readdirSync(new URL('apps', root)).map((app) => `apps/${app}/messages`),
+  ...readdirSync(new URL('apps', root))
+    .map((app) => `apps/${app}/messages`)
+    .filter((folder) => existsSync(new URL(folder, root))),
 ];
 
 type Tree = { [key: string]: string | Tree };

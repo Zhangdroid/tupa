@@ -39,3 +39,5 @@ jobs:
           node-version-file: .nvmrc
           cache: true
       - run: vp test design/
+      - name: Build the web apps
+        run: pnpm build:web

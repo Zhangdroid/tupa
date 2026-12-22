@@ -13,7 +13,10 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { title: 'Trip' },
     ],
-    links: [controls, account, shared, own].map((href) => ({ rel: 'stylesheet', href })),
+    links: [
+      ...[controls, account, shared, own].map((href) => ({ rel: 'stylesheet', href })),
+      { rel: 'icon', type: 'image/svg+xml', href: '/trip/icon.svg' },
+    ],
   }),
   shellComponent: Document,
   component: () => (

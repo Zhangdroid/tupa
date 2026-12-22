@@ -2,7 +2,9 @@
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
+!tsconfig.base.json
 !scripts/build.mjs
+!scripts/build-web.mjs
 !scripts/ops/recovery-core.mjs
 !server/package.json
 !server/*/*.ts
@@ -10,6 +12,14 @@
 !server/storage/migrations/*.sql
 !packages/*/package.json
 !packages/*/src/*.ts
+!packages/*/src/*.tsx
+!packages/*/src/*.css
+!design/*/package.json
+!design/web/src/
+!design/tokens/generated/
+!design/fonts/
+!apps/*/
+**/dist/
 **/node_modules/
 **/.wrangler/
 **/.tupa-cloud/

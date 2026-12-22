@@ -25,5 +25,9 @@
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.3.1",
     "vite": "^8.4.4"
+  },
+  "tupa": {
+    "path": "trip",
+    "name": "Trip"
   }
 }
