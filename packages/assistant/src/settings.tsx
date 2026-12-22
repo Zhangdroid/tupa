@@ -1,0 +1,215 @@
+import { useAccount } from '@tupa/account/react';
+import {
+  AsyncButton,
+  Button,
+  Card,
+  HoldButton,
+  SelectField,
+  TextField,
+  useField,
+} from '@tupa/controls';
+import type { AssistantProvider, AssistantState } from '@tupa/schemas/assistant';
+import { CloudError } from '@tupa/sdk';
+import { use, useEffect, useState } from 'react';
+import type { AssistantMessages } from './messages';
+import { Context, useAssistantContext } from './context';
+
+/** Where a person gets a key, and who receives what they ask. */
+const providers = {
+  anthropic: { host: 'api.anthropic.com', keys: 'https://platform.claude.com/settings/keys' },
+  openai: { host: 'api.openai.com', keys: 'https://platform.openai.com/api-keys' },
+  deepseek: { host: 'api.deepseek.com', keys: 'https://platform.deepseek.com/api_keys' },
+};
+
+/** The card for the settings of every app. */
+export const AssistantSection = () => {
+  const assistant = use(Context);
+  const { state: account } = useAccount();
+  const [open, setOpen] = useState(false);
+  const online = account.status === 'signed-in' && !account.offline;
+  const { client, setState } = assistant ?? {};
+  useEffect(() => {
+    if (online && client && setState) client.assistant.state().then(setState, () => {});
+  }, [client, online, setState]);
+  if (!assistant) return null;
+  const { state, text } = assistant;
+  const settings = state?.settings;
+  return (
+    <Card as="section" className="ts-section">
+      <h2 className="t-heading">{text.assistant}</h2>
+      {/* In place, because a settings sheet cannot open a second sheet over itself. */}
+      {open ? (
+        <SetUp onDone={() => setOpen(false)} />
+      ) : (
+        <>
+          <p>{settings ? text.on(settings.model, settings.host) : text.off}</p>
+          <div>
+            <Button disabled={!state} onClick={() => setOpen(true)}>
+              {settings ? text.change : text.setUp}
+            </Button>
+          </div>
+        </>
+      )}
+    </Card>
+  );
+};
+
+const explain = (error: unknown, text: AssistantMessages) => {
+  if (!(error instanceof CloudError)) return text.offline;
+  const { message } = error;
+  if (message === 'invalid_endpoint') return text.badAddress;
+  if (message === 'model_missing') return text.noModels;
+  return message in text.failures
+    ? text.failures[message as keyof typeof text.failures]
+    : text.failures.failed;
+};
+class Unfinished extends Error {}
+
+/** Choosing who answers. Nothing is saved before the provider has accepted the key. */
+export const SetUp = ({ onDone }: { onDone: () => void }) => {
+  const { client, state, setState, text } = useAssistantContext();
+  const saved = state?.settings ?? null;
+  const [provider, setProvider] = useState<AssistantProvider>(saved?.provider ?? 'anthropic');
+  const [problem, setProblem] = useState('');
+  const isSaved = saved?.provider === provider;
+  const own = provider === 'own';
+  const keeps = isSaved && saved.hasKey;
+  const key = useField('', (value) => (own || keeps || value.trim() ? null : text.needKey));
+  const address = useField(saved?.endpoint ?? '', (value) =>
+    value.trim() ? null : text.needAddress,
+  );
+  const show = (settings: AssistantState['settings']) =>
+    setState({ ownAddress: state?.ownAddress ?? false, settings });
+
+  const save = async () => {
+    setProblem('');
+    if (!(own ? address : key).check()) throw new Unfinished();
+    const settings = await client.assistant.save({
+      provider,
+      ...(key.value.trim() ? { key: key.value.trim() } : {}),
+      ...(own ? { endpoint: address.value.trim() } : {}),
+    });
+    key.setValue('');
+    show(settings);
+  };
+  const names = (Object.keys(text.providers) as AssistantProvider[]).filter(
+    (name) => name !== 'own' || state?.ownAddress,
+  );
+  return (
+    <div className="ts-setup">
+      <p>{text.setUpIntro}</p>
+      <SelectField
+        label={text.provider}
+        value={provider}
+        onValueChange={(next) => {
+          setProvider(next);
+          setProblem('');
+          key.setError(null);
+        }}
+        items={names.map((value) => ({ value, label: text.providers[value] }))}
+      />
+      <form noValidate onSubmit={(event) => event.preventDefault()}>
+        {own && (
+          <TextField
+            label={text.address}
+            example="http://127.0.0.1:11434"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            {...address.props}
+          />
+        )}
+        <TextField
+          label={keeps ? text.keySaved : own ? text.keyOptional : text.key}
+          type="password"
+          // A password manager must not offer to save it as the password of this server.
+          autoComplete="off"
+          data-1p-ignore=""
+          data-lpignore="true"
+          autoCapitalize="none"
+          spellCheck={false}
+          {...key.props}
+        />
+        <p className="ts-quiet">
+          {own ? text.addressHint : `${text.goesTo(providers[provider].host)} ${text.bills}`}{' '}
+          {!own && (
+            <a href={providers[provider].keys} target="_blank" rel="noreferrer noopener">
+              {text.getKey}
+            </a>
+          )}
+        </p>
+        <p className="ts-refusal" role="alert">
+          {problem}
+        </p>
+        <AsyncButton
+          type="submit"
+          variant={isSaved ? 'default' : 'primary'}
+          action={save}
+          onError={(error) => {
+            if (!(error instanceof Unfinished)) setProblem(explain(error, text));
+          }}
+          busy={text.checking}
+          done={text.accepted}
+        >
+          {text.check}
+        </AsyncButton>
+      </form>
+      {isSaved && (
+        <>
+          <ModelChoice onProblem={(error) => setProblem(explain(error, text))} onSaved={show} />
+          <Button variant="primary" onClick={onDone}>
+            {text.done}
+          </Button>
+          <div className="ts-off">
+            <HoldButton
+              onConfirm={() =>
+                void client.assistant.turnOff().then(
+                  () => show(null),
+                  (error: unknown) => setProblem(explain(error, text)),
+                )
+              }
+            >
+              {text.turnOff}
+            </HoldButton>
+            <p className="ts-quiet">{text.turnOffHint}</p>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+const ModelChoice = ({
+  onSaved,
+  onProblem,
+}: {
+  onSaved: (settings: NonNullable<AssistantState['settings']>) => void;
+  onProblem: (error: unknown) => void;
+}) => {
+  const { client, state, text } = useAssistantContext();
+  const { provider, model, host } = state!.settings!;
+  const [models, setModels] = useState<string[]>([]);
+  useEffect(() => {
+    let current = true;
+    client.assistant.models().then(
+      (items) => current && setModels(items),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [client, provider, host]);
+  const items = models.includes(model) ? models : [model, ...models];
+  return (
+    <SelectField
+      label={text.model}
+      value={model}
+      onValueChange={(next) => {
+        client.assistant.save({ provider, model: next }).then(onSaved, onProblem);
+      }}
+      items={items.map((value) => ({ value, label: value }))}
+    />
+  );
+};

@@ -398,3 +398,37 @@ it('finds records in every zone of the person, and in no other', async () => {
     types: [{ type: 'tupa.note', count: 1 }],
   });
 });
+
+it('proposes a trip, and hears later that the person accepted it', async () => {
+  const { client, ask, sent } = await assistant([
+    claude(
+      [
+        {
+          type: 'tool_use',
+          id: 'one',
+          name: 'propose_trip',
+          input: {
+            title: 'San Diego',
+            destinations: [{ name: 'San Diego' }],
+            timeZone: 'America/Los_Angeles',
+            startDay: '2027-02-12',
+            endDay: '2027-02-14',
+            plans: [{ title: 'Zoo', kind: 'activity', day: '2027-02-13' }],
+          },
+        },
+      ],
+      'tool_use',
+    ),
+    claude([{ type: 'text', text: 'Two nights, with the zoo on Saturday.' }]),
+    claude([{ type: 'text', text: 'Good.' }]),
+  ]);
+  await client.assistant.save({ provider: 'anthropic', key });
+  const events = await ask({ text: 'Plan San Diego' });
+  const proposed = events.find((event) => event.type === 'change-set');
+  expect(proposed).toBeDefined();
+  const { id } = proposed as { id: string };
+  expect(await client.changeSet(id)).toMatchObject({ status: 'proposed', app: 'trip' });
+  await client.applyChangeSet(id);
+  await ask({ conversationId: started(events), text: 'Thanks' });
+  expect(JSON.stringify((sent[2]!.body.messages as Json[]).at(-1))).toContain('accepted and saved');
+});

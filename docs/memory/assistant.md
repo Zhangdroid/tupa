@@ -44,3 +44,9 @@ An answer starts with `start` and finishes with `end`. Between them come `text`,
 ## Add a tool
 
 Tools are in [server/tools](../../server/tools), and the MCP endpoint uses the same ones. A tool either reads or proposes. None of them writes.
+
+A small local model often misses details. In a test with Qwen 2.5 3B it left out the dates of a new trip. Read the list before you save it, and use a larger model for planning.
+
+## Add it to an app
+
+Put `AssistantProvider` from [@tupa/assistant](../../packages/assistant) inside the account provider. `app` is the path of the app, and `onSaved` starts its sync. `AssistantButton` stands left of the avatar, `AssistantSection` goes into the settings, and `useOpenRecord` tells it what is on the screen. The [home app](../../apps/home) is the example.

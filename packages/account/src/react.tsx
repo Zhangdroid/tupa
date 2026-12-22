@@ -68,15 +68,19 @@ const useAccountContext = () => {
 };
 const never = () => () => {};
 
-/** The state, and the account once the page runs in a browser. */
-export const useAccount = (): { state: AccountState; account: Account | null } => {
-  const { account } = useAccountContext();
+/** The state, the language, and the account once the page runs in a browser. */
+export const useAccount = (): {
+  state: AccountState;
+  account: Account | null;
+  language: string;
+} => {
+  const { account, language } = useAccountContext();
   const state = useSyncExternalStore(
     account?.subscribe ?? never,
     () => account?.state ?? loading,
     () => loading,
   );
-  return { state, account };
+  return { state, account, language };
 };
 
 const explain = (error: unknown, text: AccountMessages) => {

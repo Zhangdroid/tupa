@@ -12,6 +12,7 @@ packages/
   schemas/      Record types and validation shared by the server and every client
   sdk/          TypeScript client, including the offline SQLite replica
   account/      The sign-in that every web app shares
+  assistant/    The AI assistant that every web app shares
   account-apple/  The same for iPhone and iPad, as a Swift package
 scripts/        Commands to set up, run, back up and verify an installation
 conformance/    Black-box tests that any implementation of the protocol must pass

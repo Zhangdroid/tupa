@@ -6,6 +6,7 @@ import {
   useAccount,
   useSchemeChoice,
 } from '@tupa/account/react';
+import { AssistantSection } from '@tupa/assistant';
 import { Card, HoldButton, PageSwitch, Segmented } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import { Footer } from '../frame';
@@ -37,6 +38,7 @@ function Settings() {
           <main className="th-settings" data-page>
             <h1 className="t-title">{text.settings}</h1>
             <AccountSection />
+            <AssistantSection />
             <Look />
             <AccessSection />
             {server?.sandbox && <Sandbox />}
