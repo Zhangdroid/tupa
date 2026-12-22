@@ -1,7 +1,7 @@
-import { Button, Card, Menu, Segmented, SelectField } from '@tupa/controls';
+import { Button, Card, Segmented, SelectField } from '@tupa/controls';
 import { useAccount, useAccountContext } from './context';
 import { isDemo } from './demo';
-import { languageNames, languages } from './languages';
+import { languageNames, languages, matchLanguage } from './languages';
 import { accountMessages } from './messages';
 import {
   currencies,
@@ -33,17 +33,7 @@ export const PreferencesSection = () => {
           {state.status === 'signed-in' && !isDemo ? text.preferencesHint : text.preferencesHere}
         </p>
       </header>
-      <Row label={text.language}>
-        <Menu
-          aria-label={text.language}
-          {...useChoice('language')}
-          items={[
-            { value: 'auto', label: text.auto },
-            ...languages.map((value) => ({ value, label: languageNames[value] })),
-          ]}
-        />
-      </Row>
-      <Row label={text.colors}>
+      <Row icon="palette" lit label={text.colors}>
         <Segmented
           aria-label={text.colors}
           {...useChoice('colors')}
@@ -55,14 +45,26 @@ export const PreferencesSection = () => {
         />
       </Row>
       <Tiles />
-      <SelectField
-        label={text.currency}
-        {...useChoice('currency')}
-        items={[
-          { value: 'auto', label: text.autoAs(names.of(homeCurrency({})) ?? '') },
-          ...currencies.map((value) => ({ value, label: names.of(value) ?? value })),
-        ]}
-      />
+      <div className="ta-lists">
+        <SelectField
+          icon="talk"
+          label={text.language}
+          {...useChoice('language')}
+          items={[
+            { value: 'auto', label: text.autoAs(languageNames[matchLanguage([language])]) },
+            ...languages.map((value) => ({ value, label: languageNames[value] })),
+          ]}
+        />
+        <SelectField
+          icon="coin"
+          label={text.currency}
+          {...useChoice('currency')}
+          items={[
+            { value: 'auto', label: text.autoAs(names.of(homeCurrency({})) ?? '') },
+            ...currencies.map((value) => ({ value, label: names.of(value) ?? value })),
+          ]}
+        />
+      </div>
       {isChanged && (
         <Button
           variant="ghost"

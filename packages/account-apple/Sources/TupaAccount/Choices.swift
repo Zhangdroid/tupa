@@ -19,23 +19,28 @@
           account.user == nil
             ? accountText("Sign in to use them in every Tupa app.")
             : accountText("For every Tupa app, on all your devices."))
+        segments(
+          .colors, accountText("Colors"), .palette,
+          [("light", accountText("Light")), ("dark", accountText("Dark"))])
+        Tiles()
         // iOS keeps the language of each app in its own settings.
-        SettingRow(Text(accountText("Language"))) {
+        SettingRow(Text(accountText("Language")), icon: .talk) {
           Button {
             openURL(URL(string: UIApplication.openSettingsURLString)!)
           } label: {
-            Text(
-              verbatim: locale.localizedString(
-                forIdentifier: Bundle.main.preferredLocalizations.first ?? "en") ?? "")
+            HStack(spacing: 6) {
+              Text(
+                verbatim: locale.localizedString(
+                  forIdentifier: Bundle.main.preferredLocalizations.first ?? "en") ?? "")
+              // It leads out of the app, and the menu below it does not.
+              TupaIconView(.down).frame(width: 18, height: 18).rotationEffect(.degrees(-90))
+            }
           }
           .buttonStyle(SoftButton())
         }
-        segments(
-          .colors, accountText("Colors"),
-          [("light", accountText("Light")), ("dark", accountText("Dark"))])
-        Tiles()
         menu(
-          .currency, accountText("Currency"),
+          .currency, accountText("Currency"), .coin,
+          auto: "\(locale.localizedString(forCurrencyCode: preferences.homeCurrency) ?? preferences.homeCurrency)",
           Preferences.currencies.map { ($0, "\(locale.localizedString(forCurrencyCode: $0) ?? $0)") })
         if Self.byDevice.contains(where: { preferences[$0] != nil }) {
           Button {
@@ -61,10 +66,11 @@
     }
 
     private func segments(
-      _ key: Preferences.Key, _ label: LocalizedStringResource, _ options: Options
+      _ key: Preferences.Key, _ label: LocalizedStringResource, _ icon: TupaIcon,
+      _ options: Options
     ) -> some View {
-      VStack(alignment: .leading, spacing: 8) {
-        Text(label).font(tupaFont(17, .medium)).accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 4) {
+        SettingRow(Text(label), icon: icon).accessibilityHidden(true)
         Segments(
           String(localized: label), selection: choice(key),
           items: [(String?.none, String(localized: accountText("Auto")))]
@@ -72,10 +78,13 @@
       }
     }
 
+    /// `auto` is what the device decides while nothing is chosen.
     private func menu(
-      _ key: Preferences.Key, _ label: LocalizedStringResource, _ options: Options
+      _ key: Preferences.Key, _ label: LocalizedStringResource, _ icon: TupaIcon,
+      auto: LocalizedStringResource, _ options: Options
     ) -> some View {
-      SettingRow(Text(label)) {
+      let chosen = Text(options.first { $0.value == preferences[key] }?.label ?? auto)
+      return SettingRow(Text(label), icon: icon) {
         Menu {
           Picker(selection: choice(key)) {
             Text(accountText("Auto")).tag(String?.none)
@@ -85,13 +94,14 @@
           }
         } label: {
           HStack(spacing: 6) {
-            Text(options.first { $0.value == preferences[key] }?.label ?? accountText("Auto"))
+            chosen
               .multilineTextAlignment(.trailing)
             TupaIconView(.down).frame(width: 18, height: 18)
           }
         }
         .buttonStyle(SoftButton())
         .accessibilityLabel(Text(label))
+        .accessibilityValue(chosen)
       }
     }
   }
@@ -177,14 +187,18 @@
                 .font(tupaFont(14, .semibold, relativeTo: .footnote))
                 .foregroundStyle(day == first ? .onInk : .muted)
                 .frame(width: 32, height: 32)
-                .background { if day == first { Circle().fill(.ink) } }
                 .frame(maxWidth: .infinity)
-                // The letter and its circle travel as one.
-                .geometryGroup()
                 .transition(
                   .asymmetric(
                     insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.14)),
                     removal: .opacity.animation(.easeOut(duration: 0.12))))
+            }
+          }
+          // The circle marks the choice, so it stays in the first place and the days move under it.
+          .background {
+            HStack(spacing: 0) {
+              Circle().fill(.ink).frame(width: 32, height: 32).frame(maxWidth: .infinity)
+              ForEach(1..<7, id: \.self) { _ in Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
             }
           }
           .onChange(of: first, initial: true) { _, next in
