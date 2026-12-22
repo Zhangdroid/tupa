@@ -1,9 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { RecoveryCodes, useAccount, WelcomePage } from '@tupa/account/react';
+import { Arches, Brand, RecoveryCodes, useAccount, WelcomePage } from '@tupa/account/react';
 import { AsyncButton, Button, Checkbox, TextField, useField } from '@tupa/controls';
 import { CloudError } from '@tupa/sdk';
 import type { SceneName } from '@tupa/scenes';
 import { useEffect, useRef, useState } from 'react';
+import { Footer, Progress, Promises } from '../frame';
 import { type Messages, useMessages } from '../messages';
 import { PairingCode } from '../pairing';
 import { Picture } from '../picture';
@@ -54,8 +55,24 @@ function Setup() {
   if (step === 'account' && server === undefined) return null;
   const page =
     step !== 'account' ? step : server?.open === false ? 'owned' : ticket ? 'account' : 'link';
+  // A phone cannot scan its own screen, so it has one step less.
+  const count =
+    typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 2 : 3;
+  const at = { link: 0, owned: 0, account: 1, passkey: 2, codes: 2, phone: 3 }[page];
   return (
-    <WelcomePage step={page} artwork={<Picture scene={scenes[page]} />}>
+    <WelcomePage
+      step={page}
+      header={<Brand />}
+      footer={<Footer />}
+      about={<Promises />}
+      artwork={
+        <>
+          <Arches />
+          <Picture scene={scenes[page]} />
+        </>
+      }
+    >
+      {at > 0 && <Progress step={at} of={count} />}
       {page === 'owned' && (
         <>
           <Heading title={text.ownedTitle} intro={text.ownedIntro} />

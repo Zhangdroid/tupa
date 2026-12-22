@@ -1,11 +1,11 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router';
 import account from '@tupa/account/styles.css?url';
-import { AccountProvider } from '@tupa/account/react';
+import { AccountProvider, useSavedScheme } from '@tupa/account/react';
 import { Stage } from '@tupa/controls';
 import controls from '@tupa/controls/styles.css?url';
 import { type ReactNode, useEffect } from 'react';
 import home from '../home.css?url';
-import { pageLanguage } from '../messages';
+import { useLanguage } from '../preferences';
 
 const Document = ({ children }: { children: ReactNode }) => (
   <html lang="en" suppressHydrationWarning>
@@ -20,11 +20,13 @@ const Document = ({ children }: { children: ReactNode }) => (
 );
 
 const Root = () => {
+  const language = useLanguage();
   useEffect(() => {
-    document.documentElement.lang = pageLanguage();
-  }, []);
+    document.documentElement.lang = language;
+  }, [language]);
+  useSavedScheme();
   return (
-    <AccountProvider language={pageLanguage()}>
+    <AccountProvider language={language}>
       <Stage>
         <Outlet />
       </Stage>

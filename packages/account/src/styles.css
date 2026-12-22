@@ -1,44 +1,52 @@
 .ta-page {
   min-height: 100vh;
   min-height: 100svh;
-  display: grid;
+  display: flex;
+  flex-direction: column;
 }
-.ta-side {
+.ta-middle {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
   display: grid;
   align-content: center;
   justify-items: center;
-  padding: 32px 24px;
 }
 /* The picture has no panel. It sits on the page and may drift behind the form. */
+.ta-artwork {
+  position: relative;
+  width: min(74vw, 34svh, 320px);
+  aspect-ratio: 1;
+}
 .ta-side {
   position: relative;
   z-index: 1;
+  width: 100%;
+  padding: 8px 16px 20px;
+  display: grid;
+  justify-items: center;
 }
-.ta-artwork {
-  position: relative;
-  height: clamp(230px, 40svh, 380px);
-}
-.ta-page[data-artwork] {
-  grid-template-rows: auto 1fr;
-}
-.ta-page[data-artwork] .ta-side {
-  align-content: start;
-  padding-top: 12px;
-}
-@media (min-width: 900px) {
-  .ta-page[data-artwork] {
-    grid-template: 1fr / minmax(0, 1.25fr) minmax(440px, 1fr);
-  }
-  .ta-page[data-artwork] .ta-side {
-    align-content: center;
-    padding: 48px;
+@media (min-width: 860px) {
+  .ta-page[data-artwork] .ta-middle {
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 1fr);
+    align-items: center;
+    gap: 24px;
+    padding: 0 32px;
   }
   .ta-artwork {
-    height: auto;
+    width: min(100%, 54svh, 460px);
+  }
+  .ta-side {
+    padding: 16px 0;
   }
 }
 .ta-form {
-  width: min(100%, 380px);
+  width: min(100%, 420px);
+}
+.ta-form.t-card {
+  grid-column: auto;
+  padding: 26px 26px 14px;
 }
 .ta-form,
 .ta-form form {
@@ -78,11 +86,11 @@
 }
 .ta-form header {
   display: grid;
-  gap: 10px;
-  margin-bottom: 24px;
+  gap: 8px;
+  margin-bottom: 18px;
 }
 .ta-form h1 {
-  font-size: clamp(30px, 8vw, 40px);
+  font-size: clamp(28px, 7.6vw, 33px);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.025em;
@@ -109,7 +117,7 @@
 /* The line stays, so a message never moves the form. */
 .ta-problem {
   min-height: 22px;
-  margin-top: 8px;
+  margin-top: 2px;
   color: var(--t-danger);
   font-size: 14px;
   line-height: 22px;
@@ -203,4 +211,122 @@
 }
 .ta-task .t-button {
   justify-self: stretch;
+}
+.ta-brand,
+.ta-footer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+}
+.ta-brand a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.ta-brand img {
+  display: block;
+  border-radius: 11px;
+  box-shadow: 0 3px 12px #0f1c1826;
+}
+.ta-footer {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  color: var(--t-muted);
+  font-size: 14px;
+}
+.ta-footer p,
+.ta-footer nav {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.ta-footer nav {
+  gap: 2px;
+  margin: 0 -12px;
+}
+.ta-footer p i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--t-line);
+}
+.ta-footer p i[data-online] {
+  background: #3f9d78;
+}
+.ta-footer em {
+  padding: 2px 9px;
+  border-radius: 9px;
+  background: var(--t-recess);
+  font-size: 12.5px;
+  font-style: normal;
+}
+.ta-footer nav a,
+.ta-footer nav button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ta-footer nav :is(a, button):hover {
+  color: var(--t-ink);
+}
+.ta-footer nav :is(a, button):focus-visible,
+.ta-brand a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.ta-footer .t-icon {
+  width: 19px;
+  height: 19px;
+}
+.ta-arches {
+  position: absolute;
+  inset: -30%;
+  width: 160%;
+  height: 160%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  -webkit-mask-image: linear-gradient(#000 50%, transparent 88%);
+  mask-image: linear-gradient(#000 50%, transparent 88%);
+}
+.ta-arches path {
+  stroke-dasharray: 1;
+  animation: ta-draw 1.6s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+}
+.ta-arches circle {
+  fill: var(--t-muted);
+  stroke: var(--t-page);
+  stroke-width: 5;
+}
+.ta-arches circle[data-warm] {
+  fill: #f0682f;
+}
+@keyframes ta-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ta-arches path {
+    animation: none;
+  }
 }

@@ -1,10 +1,19 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { AccessSection, AccountSection, SignInScreen, useAccount } from '@tupa/account/react';
+import {
+  AccessSection,
+  AccountSection,
+  Arches,
+  Brand,
+  SignInScreen,
+  useAccount,
+} from '@tupa/account/react';
 import { Button, Card, HoldButton, Sheet } from '@tupa/controls';
 import { useEffect, useState } from 'react';
-import { pageLanguage, useMessages } from '../messages';
+import { Footer } from '../frame';
+import { useMessages } from '../messages';
 import { PairingCode } from '../pairing';
 import { Picture } from '../picture';
+import { useLanguage } from '../preferences';
 import { useServer } from '../setup-state';
 
 export const Route = createFileRoute('/')({ component: Home });
@@ -29,12 +38,25 @@ function Home() {
     return <Apps name={state.user.name} sandbox={server?.sandbox === true} />;
   // `null` is a server that did not answer. Signing in explains why.
   if (signedOut && (server === null || server?.open === false))
-    return <SignInScreen app="Tupa" artwork={<Picture scene="coast" />} />;
+    return (
+      <SignInScreen
+        app="Tupa"
+        header={<Brand />}
+        footer={<Footer />}
+        artwork={
+          <>
+            <Arches />
+            <Picture scene="coast" />
+          </>
+        }
+      />
+    );
   return null;
 }
 
 const Apps = ({ name, sandbox }: { name: string; sandbox: boolean }) => {
   const text = useMessages();
+  const language = useLanguage();
   const [apps, setApps] = useState<InstalledApp[] | null>(null);
   const [pairing, setPairing] = useState(false);
   useEffect(() => {
@@ -44,7 +66,8 @@ const Apps = ({ name, sandbox }: { name: string; sandbox: boolean }) => {
   }, []);
   return (
     <div className="th-home">
-      <header>
+      <Brand />
+      <header className="th-greeting">
         <h1>{text.greeting(name)}</h1>
         <Picture scene="mountain" />
       </header>
@@ -52,7 +75,7 @@ const Apps = ({ name, sandbox }: { name: string; sandbox: boolean }) => {
         {apps?.map((app) => (
           <a key={app.path} href={`/${app.path}/`}>
             <img src={`/${app.path}/icon.svg`} alt="" width="76" height="76" />
-            <span>{app.names?.[pageLanguage()] ?? app.name}</span>
+            <span>{app.names?.[language] ?? app.name}</span>
           </a>
         ))}
         {apps?.length === 0 && (
@@ -72,6 +95,7 @@ const Apps = ({ name, sandbox }: { name: string; sandbox: boolean }) => {
       <AccessSection />
       <AccountSection />
       {sandbox && <Sandbox />}
+      <Footer />
       <Sheet open={pairing} onOpenChange={setPairing} title={text.scan}>
         <p className="th-hint">{text.scanHint}</p>
         {pairing && <PairingCode />}
