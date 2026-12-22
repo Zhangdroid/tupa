@@ -169,6 +169,7 @@ export function AddSheet({
   }, [kind, listening]);
   const choose = (next: AddKind) => {
     if (next === 'task' && text === whole.current.name) setText(whole.current.text);
+    what.clear();
     setChosen(next);
   };
   useEffect(() => {

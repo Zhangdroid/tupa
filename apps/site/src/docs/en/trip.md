@@ -20,9 +20,9 @@ If you have added an Unsplash key, a real photo of the place stands behind the t
 
 The next plan stands at the top with the way to it, in Apple Maps or Google Maps.
 
-## Say it in one line {#say}
+## Add anything with the plus {#say}
 
-Type or say a plan the way you would tell a friend. Trip fills in the form, and you can change it before you save.
+The plus opens one form for plans, ideas, expenses and to-dos. Type or say it the way you would tell a friend, and the day, the time and the price move into their fields. You can also choose the kind and fill in the fields by hand, in any order.
 
 > Dinner with Mia tomorrow at 7
 
@@ -50,4 +50,4 @@ Open a trip once, and it stays on that device. Everything you change offline is 
 
 ## Let an AI fill it {#ai}
 
-An assistant that you [connect to your server](docs:ai) can write a trip that you talked about into Trip. The older [Trip connector](docs:trip-connector) makes links instead. To add such a link, paste it where you would say a plan in one line.
+An assistant that you [connect to your server](docs:ai) can write a trip that you talked about into Trip. The older [Trip connector](docs:trip-connector) makes links instead. To add such a link, press the plus and paste it into the first field.
