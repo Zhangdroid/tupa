@@ -451,16 +451,21 @@ public struct TupaIconView: View {
   @Environment(\\.colorScheme) private var scheme
   private let icon: TupaIcon
   private let lit: Bool
+  private let light: TupaTokens.Pair
 
-  /// Without `lit` the light in the thing is off, for something that is not in use.
-  public init(_ icon: TupaIcon, lit: Bool = true) {
+  /// Without `lit` the light in the thing is off, for something that is not in use. `light` is its
+  /// color on something that shines itself.
+  public init(
+    _ icon: TupaIcon, lit: Bool = true, light: TupaTokens.Pair = TupaTokens.ColorValue.lit
+  ) {
     self.icon = icon
     self.lit = lit
+    self.light = light
   }
 
   public var body: some View {
     let paths = icon.paths
-    let light = lit ? TupaTokens.ColorValue.lit : TupaTokens.ColorValue.page
+    let light = lit ? light : TupaTokens.ColorValue.page
     GeometryReader { proxy in
       let unit = min(proxy.size.width, proxy.size.height) / 24
       ZStack {

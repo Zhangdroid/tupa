@@ -1,0 +1,161 @@
+import Foundation
+import TupaMessages
+import TupaRecords
+
+public func messages(language: String) throws -> Messages {
+  let resources = Bundle.module.resourceURL ?? Bundle.module.bundleURL
+  return try Messages(language: language, app: resources.appending(path: "messages"))
+}
+
+/// The names of apps on the server, by their path.
+public struct InstalledApp: Codable, Hashable, Sendable {
+  public var path: String
+  public var name: String
+  public var names: [String: String]?
+}
+
+/// Everything on these pages that is written: names, days, sizes and amounts.
+public struct Words: Sendable {
+  let t: Messages
+  let locale: Locale
+  let apps: [InstalledApp]
+  let home: TimeZone
+  /// `locale` follows the choices of the person, such as the clock.
+  public init(
+    _ messages: Messages, locale: Locale, apps: [InstalledApp] = [], home: TimeZone = .current
+  ) {
+    (t, self.locale, self.apps, self.home) = (messages, locale, apps, home)
+  }
+  private var isChinese: Bool { t.language.hasPrefix("zh") }
+  /// What stands between two sentences.
+  public var gap: String { isChinese || t.language == "ja" ? "" : " " }
+
+  public func word(_ name: String) -> String {
+    let key = "word." + name
+    let known = t(key)
+    return known == key ? readable(name) : known
+  }
+  public func appName(_ id: String) -> String {
+    let path = id.split(separator: ".").last.map(String.init) ?? id
+    guard let app = apps.first(where: { $0.path == path }) else { return readable(path) }
+    return app.names?[t.language] ?? app.name
+  }
+  public func typeName(_ type: String) -> String {
+    word(type.split(separator: ".").last.map(String.init) ?? type)
+  }
+  public func kind(_ kind: Kind) -> String {
+    kind.id.hasPrefix("app:") ? appName(String(kind.id.dropFirst(4))) : t("kind." + kind.id)
+  }
+  /// What a person calls it, or what it is when it has no name.
+  public func title(_ record: Record) -> String {
+    HomeCore.title(of: record) ?? typeName(record.type)
+  }
+  public func reader(_ reader: Reader) -> String {
+    switch reader.sort {
+    case .token: t("who.token")
+    case .link: t("who.link")
+    default: reader.name == nil || reader.name == reader.id ? appName(reader.id) : reader.name!
+    }
+  }
+  public func list(_ names: [String]) -> String {
+    var seen: Set<String> = []
+    let names = names.filter { seen.insert($0).inserted }
+    // The system leaves no space around the last word in Chinese.
+    if isChinese {
+      return names.count < 3 ? names.joined(separator: " 和 ") : names.joined(separator: "、")
+    }
+    return names.formatted(.list(type: .and).locale(locale))
+  }
+
+  private func text(_ date: Date, _ style: Date.FormatStyle, _ zone: TimeZone) -> String {
+    var style = style.locale(locale)
+    style.timeZone = zone
+    return date.formatted(style)
+  }
+  private var month: Date.FormatStyle.Symbol.Month { isChinese ? .wide : .abbreviated }
+
+  /// Without the year when it is this one.
+  public func date(_ date: Date, zone: TimeZone? = nil) -> String {
+    let zone = zone ?? home
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = zone
+    let isThisYear = calendar.component(.year, from: date) == calendar.component(.year, from: .now)
+    let style = Date.FormatStyle.dateTime.month(month).day()
+    return text(date, isThisYear ? style : style.year(), zone)
+  }
+  public func moment(_ date: Date, zone: TimeZone? = nil) -> String {
+    text(date, .dateTime.year().month(month).day().hour().minute(), zone ?? home)
+  }
+  /// The day of a thing, or when it was deleted. A photo has the day of the place it shows.
+  public func day(_ item: Item) -> String {
+    if !item.record.deleted, let there = wall(item.record.payload["takenAt"]?.string) {
+      return date(there, zone: .gmt)
+    }
+    return instant(item.occurred).map { date($0) } ?? ""
+  }
+  public func ago(_ date: Date) -> String {
+    if -date.timeIntervalSinceNow < 60 { return t("common.justNow") }
+    var style = Date.RelativeFormatStyle(presentation: .named, unitsStyle: .wide)
+    style.locale = locale
+    return date.formatted(style)
+  }
+  public func bytes(_ count: Int) -> String {
+    Int64(count).formatted(.byteCount(style: .file).locale(locale))
+  }
+  public func count(_ number: Int) -> String { number.formatted(.number.locale(locale)) }
+
+  public func field(_ fact: Fact) -> String { word(fact.path.last ?? "") }
+  public func value(_ fact: Fact, currency: String? = nil) -> String {
+    let name = fact.path.last ?? ""
+    switch fact.value {
+    case .bool(let value): return t(value ? "common.yes" : "common.no")
+    case .int, .double:
+      let number = fact.value.double!
+      if let currency, name.lowercased().hasSuffix("minor") {
+        let style = Decimal.FormatStyle.Currency(code: currency).locale(locale)
+        // Yen has no smaller coin, and most others have a hundred of them.
+        let digits = Self.withoutCents.contains(currency) ? 0 : 2
+        return (Decimal(number) / pow(10, digits)).formatted(style)
+      }
+      return number.formatted(.number.precision(.fractionLength(0...6)).locale(locale))
+    case .string(let value):
+      if name == "mime" { return value.split(separator: "/").last.map { $0.uppercased() } ?? value }
+      if name == "takenAt", let there = wall(value) { return moment(there, zone: .gmt) }
+      if value.wholeMatch(of: /\d{4}-\d\d-\d\d/) != nil, let day = instant(value + "T00:00:00Z") {
+        return text(day, .dateTime.year().month(month).day(), .gmt)
+      }
+      if value.wholeMatch(of: /\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)/) != nil,
+        let at = instant(value)
+      {
+        return moment(at)
+      }
+      return value
+    default: return ""
+    }
+  }
+  private static let withoutCents: Set = [
+    "JPY", "KRW", "VND", "CLP", "ISK", "XOF", "XAF", "PYG", "UGX",
+  ]
+}
+
+/// What the clock on the wall showed there, written as if that place were on UTC. Nothing for a time
+/// that does not say where it belongs.
+private func wall(_ time: String?) -> Date? {
+  guard let time, let match = time.wholeMatch(of: /(\d{4}-\d\d-\d\dT[\d:.]+)[+-]\d\d:\d\d/) else {
+    return nil
+  }
+  return instant(match.1 + "Z")
+}
+
+extension Record {
+  /// When it was last changed, or deleted. The clock of the server begins with milliseconds.
+  public var changed: Date? {
+    Double(updatedAt.prefix(13)).map { Date(timeIntervalSince1970: $0 / 1000) }
+  }
+}
+
+/// With or without parts of a second.
+public func instant(_ text: String) -> Date? {
+  (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
+    ?? (try? Date(text, strategy: .iso8601))
+}
