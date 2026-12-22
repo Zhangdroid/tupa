@@ -15,6 +15,8 @@ export interface Assistant {
   conversation: Conversation;
   /** `undefined` until the server has answered. */
   state: AssistantState | undefined;
+  /** Set up, so it can answer. Remembered from the last visit until the server has answered. */
+  isReady: boolean;
   setState: (state: AssistantState) => void;
   openRecord: { current: OpenRecord | undefined };
   onSaved: (set: ChangeSet) => void;

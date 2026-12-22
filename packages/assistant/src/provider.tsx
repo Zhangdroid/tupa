@@ -1,5 +1,4 @@
 import { useAccount } from '@tupa/account/react';
-import { IconButton } from '@tupa/controls';
 import type { AssistantState } from '@tupa/schemas/assistant';
 import type { ChangeSet } from '@tupa/schemas/change-sets';
 import type { TupaClient } from '@tupa/sdk';
@@ -7,6 +6,7 @@ import { type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState 
 import { Chat } from './chat';
 import { type Assistant, Context, type OpenRecord } from './context';
 import { Conversation } from './conversation';
+import { Face } from './face';
 import { assistantMessages } from './messages';
 
 export interface AssistantProviderProps {
@@ -18,6 +18,11 @@ export interface AssistantProviderProps {
 }
 
 const remembered = 'tupa.assistant';
+/** Who has set it up on this browser, so the button stands there from the first moment. */
+const setUpBy = 'tupa.assistant.user';
+
+const canAnswer = ({ settings }: AssistantState) =>
+  Boolean(settings && (settings.hasKey || settings.provider === 'own'));
 
 /** Put it inside `AccountProvider`, around the app. It holds the one assistant sheet. */
 export const AssistantProvider = ({ children, ...props }: AssistantProviderProps) => {
@@ -29,7 +34,7 @@ export const AssistantProvider = ({ children, ...props }: AssistantProviderProps
       {children}
       {/* Another person starts with nothing of the one before. */}
       {user && account && (
-        <Session key={user} client={account.client} publish={setAssistant} {...props} />
+        <Session key={user} user={user} client={account.client} publish={setAssistant} {...props} />
       )}
     </Context>
   );
@@ -37,11 +42,13 @@ export const AssistantProvider = ({ children, ...props }: AssistantProviderProps
 
 /** Stands next to the app instead of around it, so signing in never rebuilds the page. */
 function Session({
+  user,
   client,
   app,
   onSaved,
   publish,
 }: Omit<AssistantProviderProps, 'children'> & {
+  user: string;
   client: TupaClient;
   publish: (assistant: Assistant | null) => void;
 }) {
@@ -49,6 +56,27 @@ function Session({
   const text = assistantMessages(language);
   const [isOpen, setOpen] = useState(false);
   const [state, setState] = useState<AssistantState>();
+  const [known, setKnown] = useState(() => {
+    try {
+      return localStorage.getItem(setUpBy) === user;
+    } catch {
+      return false;
+    }
+  });
+  const isReady = state ? canAnswer(state) : known;
+  useEffect(() => {
+    client.assistant.state().then(setState, () => {});
+  }, [client]);
+  useEffect(() => {
+    if (!state) return;
+    setKnown(canAnswer(state));
+    try {
+      if (canAnswer(state)) localStorage.setItem(setUpBy, user);
+      else localStorage.removeItem(setUpBy);
+    } catch {
+      // Without storage the button appears once the server has answered.
+    }
+  }, [state, user]);
   const openRecord = useRef<OpenRecord | undefined>(undefined);
   const saved = useRef(onSaved);
   saved.current = onSaved;
@@ -94,12 +122,13 @@ function Session({
       app,
       conversation,
       state,
+      isReady,
       setState,
       openRecord,
       onSaved: (set) => saved.current?.(set),
       open,
     }),
-    [app, client, conversation, language, open, state, text],
+    [app, client, conversation, isReady, language, open, state, text],
   );
   useEffect(() => publish(assistant), [assistant, publish]);
   useEffect(() => () => publish(null), [publish]);
@@ -119,7 +148,7 @@ function Session({
 /** For an app that opens the assistant from a place of its own. `null` while signed out. */
 export const useAssistant = () => {
   const assistant = use(Context);
-  return assistant && { open: assistant.open };
+  return assistant && { open: assistant.open, isReady: assistant.isReady };
 };
 
 /** Tells the assistant what is on the screen, so "this trip" means something. */
@@ -136,16 +165,18 @@ export const useOpenRecord = (record: OpenRecord | undefined) => {
   }, [target, type, id, title]);
 };
 
-/** Stands in front of the avatar at the top right of every app. Shows nothing while signed out. */
+/** Stands in front of the avatar at the top right of every app. Shows nothing until it is set up in the settings. */
 export const AssistantButton = () => {
   const assistant = use(Context);
-  if (!assistant) return null;
+  if (!assistant?.isReady) return null;
   return (
-    <IconButton
-      icon="chat"
+    <button
+      type="button"
       className="ts-open"
-      label={assistant.text.open}
+      aria-label={assistant.text.open}
       onClick={() => assistant.open()}
-    />
+    >
+      <Face />
+    </button>
   );
 };

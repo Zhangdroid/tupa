@@ -6,7 +6,7 @@ It is separate from [server models](cloud-ai.md), which the operator sets in `.e
 
 ## Turn it on
 
-It is off until a person chooses a model in the settings of any app. Each person on a server makes this choice for themselves.
+It is off until a person chooses a model in the settings of any app. Each person on a server makes this choice for themselves. Until then no app shows a button for it.
 
 | Choice    | What it needs                            | Who receives questions and the records they need |
 | --------- | ---------------------------------------- | ------------------------------------------------ |
@@ -49,4 +49,4 @@ A small local model often misses details. In a test with Qwen 2.5 3B it left out
 
 ## Add it to an app
 
-Put `AssistantProvider` from [@tupa/assistant](../../packages/assistant) inside the account provider. `app` is the path of the app, and `onSaved` starts its sync. `AssistantButton` stands left of the avatar, `AssistantSection` goes into the settings, and `useOpenRecord` tells it what is on the screen. The [home app](../../apps/home) is the example.
+Put `AssistantProvider` from [@tupa/assistant](../../packages/assistant) inside the account provider. `app` is the path of the app, and `onSaved` starts its sync. `AssistantButton` stands left of the avatar and shows nothing until the assistant is set up, `AssistantSection` goes into the settings, and `useOpenRecord` tells it what is on the screen. The [home app](../../apps/home) is the example.
