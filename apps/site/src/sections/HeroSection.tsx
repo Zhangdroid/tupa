@@ -9,7 +9,7 @@ import { clamp, step } from '../scene/math';
 
 type Shown = { group: number } | { asked: number } | null;
 /** From here on the screen is filled with light, so the page can turn from night to day. */
-const DAY = 0.7;
+const DAY = 0.56;
 /** Where the scroll is, in screens: the arch builds, stands for a while, then the way in begins. */
 const BUILD = [0.06, 0.92] as const;
 const ENTER = 1.25;

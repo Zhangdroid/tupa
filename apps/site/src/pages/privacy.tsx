@@ -1,0 +1,504 @@
+import type { Lang } from '../content';
+import { CONNECTOR, pageHref } from '../address';
+import { Asks, Mail, type Text } from './kit';
+
+const en: Text = {
+  tab: 'Privacy · Tupa',
+  title: ['Your data', '*stays with you.*'],
+  lead: 'This is our privacy policy. It says *where your data is kept*, and *every service that is asked for something*, with exactly what it gets.',
+  since: 'In effect since December 22, 2026',
+  brief: {
+    title: 'In short',
+    points: [
+      'Tupa keeps your data on a server that you choose. The first Trip app for iPhone keeps it on your devices and in your own iCloud.',
+      'We have no accounts and no copy of your trips.',
+      'No tracking, no ads, and nothing is sold.',
+      'Some features ask another service, for the weather for example. All of them are listed here.',
+    ],
+  },
+  parts: [
+    {
+      id: 'covers',
+      title: 'What this covers',
+      body: (
+        <>
+          <p>There are two ways to use Tupa, and they keep your data in different places.</p>
+          <ul>
+            <li>
+              <b>Tupa on your own server</b>, with apps that share one memory. It is still being
+              prepared for release.
+            </li>
+            <li>
+              <b>The first Trip app for iPhone</b>, which works without a server and uses your
+              iCloud.
+            </li>
+          </ul>
+          <p>
+            This page also covers the Trip connector for AI assistants, and this website. “We” is
+            Zhuo Zhang, who makes Tupa.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'server',
+      title: 'Tupa on your own server',
+      body: (
+        <>
+          <p>
+            The server holds your account, your records and your original files. You run it, or
+            someone you know does. We run no server for you, Tupa reports nothing to us, and we
+            can’t open your server.
+          </p>
+          <p>
+            Each app keeps a copy in your browser or on your phone, so it works without a
+            connection, and sends your changes to the server.
+          </p>
+          <p>
+            If the server is hosted by a company such as Cloudflare, that company stores the data
+            under its own terms. Whoever runs the server can reach what is on it, so use one that
+            belongs to you or to someone you trust.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'ai',
+      title: 'AI on your server',
+      body: (
+        <>
+          <p>
+            A new server uses no AI. Whoever runs it can add a model, on their own computers or from
+            a company such as OpenAI, Anthropic or DeepSeek. An assistant such as Claude or ChatGPT
+            can read your records only after you allow it, and you can take that back.
+          </p>
+          <p>
+            What a hosted model or an assistant receives is handled under the privacy policy of the
+            company that runs it.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'new-trip',
+      title: 'What Trip on your server asks for',
+      body: (
+        <>
+          <p>
+            Your server asks these services for you. They see the address of the server, and never
+            your account, the name of a trip or its dates.
+          </p>
+          <Asks
+            of={[
+              [
+                <a href="https://open-meteo.com/en/terms">Open-Meteo</a>,
+                'For the weather: the position of the place, rounded to about 10 km.',
+              ],
+              [
+                <a href="https://www.apple.com/legal/privacy/">Apple Maps</a>,
+                'For places, if the server is set up for it: the words you search for, your language, and the rounded position of your first destination.',
+              ],
+              [
+                <a href="https://unsplash.com/privacy">Unsplash</a>,
+                'For photos, if the server is set up for it: the city and country, and later which photo you chose. The photos load from Unsplash itself, which sees your IP address.',
+              ],
+            ]}
+          />
+          <p>
+            The server forgets the answers within a day. Apple Maps or Google Maps open with the
+            place only when you tap them.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'first-trip',
+      title: 'The first Trip app for iPhone',
+      body: (
+        <>
+          <p>
+            Your trips, bookings, travelers and expenses are in a database on your device. To keep
+            your devices the same and to share a trip, the app uses your own iCloud. Apple stores
+            that data under{' '}
+            <a href="https://www.apple.com/legal/privacy/">Apple’s privacy policy</a>. We can’t read
+            it and have no copy.
+          </p>
+          <p>
+            People you invite to a trip can see and change it. Apple keeps a shared trip in the
+            iCloud of the person who shared it.
+          </p>
+          <p>Speech that you dictate becomes text on your iPhone and is sent to nobody.</p>
+        </>
+      ),
+    },
+    {
+      id: 'first-trip-asks',
+      title: 'What the first Trip app asks for',
+      body: (
+        <>
+          <Asks
+            of={[
+              [
+                <>
+                  <a href="https://frankfurter.dev">Frankfurter</a> and{' '}
+                  <a href="https://github.com/fawazahmed0/exchange-api">exchange-api</a>
+                </>,
+                'For exchange rates: two currency codes and a date.',
+              ],
+              [
+                <a href="https://www.apple.com/legal/privacy/">Apple Maps</a>,
+                'For places and the map: the words you search for, and the names of places in your plans.',
+              ],
+              [
+                <a href="https://unsplash.com/privacy">Unsplash</a>,
+                'For covers: the places of your trip, and which photo you chose. This website asks for the app, without your IP address. The photos load from Unsplash itself, which sees it.',
+              ],
+              [
+                'Apple’s weather service',
+                'For the weather: the position of the destination, rounded to about 1 km, and its time zone, never where you are. This website asks for the app.',
+              ],
+              [
+                <a href="https://aerodatabox.com">AeroDataBox</a>,
+                'For a flight: its number and date. This website asks for the app.',
+              ],
+              [
+                'Wikidata, Wikipedia and Wikimedia Commons',
+                'For photos of sights: the position of a stop, rounded to about 1 km, and then public articles and pictures nearby. They see your IP address. You can turn off Landmark photos in Settings.',
+              ],
+            ]}
+          />
+          <p>
+            Exchange rates and maps come straight from the services, so those see your IP address.
+            Where this website asks for the app, it keeps the answers so the next person gets them
+            sooner: photos for a day, weather for 30 minutes, and flights for good. It keeps nothing
+            about who asked, and counts requests from one address only for a minute, to prevent
+            abuse.
+          </p>
+          <p>Directions open in another app, with the destination, only when you tap them.</p>
+        </>
+      ),
+    },
+    {
+      id: 'connector',
+      title: 'The Trip connector',
+      body: (
+        <>
+          <p>
+            The connector at <code>{CONNECTOR}</code> lets an assistant such as Claude or ChatGPT
+            hand a trip, a booking or an expense to Trip. The assistant sends the details, the
+            connector checks them and returns a link. It stores nothing, writes nothing to a log,
+            and forgets the details when the request ends.
+          </p>
+          <p>
+            Your assistant is run by another company. The chat, and the link in it, are handled
+            under that company’s privacy policy.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'links',
+      title: 'Import links',
+      body: (
+        <>
+          <p>
+            Everything an import link holds comes after the <code>#</code>. Browsers never send that
+            part to a server. The page reads it in your browser, shows a preview and sends nothing.
+          </p>
+          <p>
+            The link is compressed, not encrypted. Anyone who has it can read what is in it, so
+            share it only with people who may know those details.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'website',
+      title: 'This website',
+      body: (
+        <p>
+          It sets no cookies and loads nothing from other sites. Cloudflare delivers the website and
+          the connector, and may log details of a request, such as your IP address, the time and
+          your browser, under{' '}
+          <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>. We
+          turned off the logs that we could see, which leaves us totals such as the number of
+          requests.
+        </p>
+      ),
+    },
+    {
+      id: 'mail',
+      title: 'When you write to us',
+      body: <p>We get your address and what you wrote, and use them only to answer you.</p>,
+    },
+    {
+      id: 'choices',
+      title: 'Your choices',
+      body: (
+        <>
+          <p>
+            You decide what goes into Tupa and can delete it at any time. The{' '}
+            <a href={`${pageHref('support')}#delete`}>support page</a> shows how. Apart from mail
+            you sent us, we hold nothing about you that we could show, correct or delete. For that,
+            just ask.
+          </p>
+          <p>Tupa isn’t made for children, and we don’t knowingly collect anything about them.</p>
+        </>
+      ),
+    },
+    {
+      id: 'changes',
+      title: 'Changes and questions',
+      body: (
+        <>
+          <p>
+            If the way Tupa handles data changes, this page and its date change first. If we would
+            ever receive data that we don’t receive today, the apps will ask you before.
+          </p>
+          <p>
+            Write to <Mail /> with any question.
+          </p>
+        </>
+      ),
+    },
+  ],
+};
+
+const zh: Text = {
+  tab: '隐私 · Tupa',
+  title: ['你的数据，', '*留在你那里。*'],
+  lead: '这是我们的隐私政策，说明*数据存在哪里*，以及应用会*向哪些服务查询*、每个服务会收到什么。',
+  since: '自 2026 年 12 月 22 日起生效',
+  brief: {
+    title: '简单说',
+    points: [
+      'Tupa 把数据存在你选的服务器上。第一版 iPhone Trip 把数据存在你的设备和你自己的 iCloud 里。',
+      '我们没有账号系统，也没有你行程的副本。',
+      '没有跟踪，没有广告，也不出售任何东西。',
+      '有些功能要向别的服务查询，比如天气。这里列出了全部。',
+    ],
+  },
+  parts: [
+    {
+      id: 'covers',
+      title: '适用范围',
+      body: (
+        <>
+          <p>使用 Tupa 有两种方式，数据存放的地方不同。</p>
+          <ul>
+            <li>
+              <b>装在你自己服务器上的 Tupa</b>，各个应用共用一份记忆。它还在为发布做准备。
+            </li>
+            <li>
+              <b>第一版 iPhone Trip</b>，不需要服务器，使用你的 iCloud。
+            </li>
+          </ul>
+          <p>这里也包括给 AI 助手用的 Trip 连接器和这个网站。“我们”指 Tupa 的作者 Zhuo Zhang。</p>
+        </>
+      ),
+    },
+    {
+      id: 'server',
+      title: '装在你自己服务器上的 Tupa',
+      body: (
+        <>
+          <p>
+            服务器上存着你的账号、记录和原始文件。服务器由你或你认识的人运行。我们不替你运行服务器，Tupa
+            不会向我们汇报任何内容，我们也打不开你的服务器。
+          </p>
+          <p>
+            每个应用会在浏览器或手机里留一份副本，没有网络也能用，之后再把你的改动同步到服务器。
+          </p>
+          <p>
+            如果服务器放在 Cloudflare
+            这类公司，数据由那家公司按它的条款保存。运行服务器的人能接触到上面的内容，所以请使用属于你自己或你信任的人的服务器。
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'ai',
+      title: '服务器上的 AI',
+      body: (
+        <>
+          <p>
+            新装好的服务器不使用任何
+            AI。运行服务器的人可以接入模型，既可以是自己电脑上的，也可以来自 OpenAI、Anthropic 或
+            DeepSeek 这类公司。Claude、ChatGPT
+            这样的助手只有在你允许后才能读取你的记录，你也可以随时收回。
+          </p>
+          <p>云端模型和助手收到的内容，按运营它的公司的隐私政策处理。</p>
+        </>
+      ),
+    },
+    {
+      id: 'new-trip',
+      title: '服务器上的 Trip 会查询什么',
+      body: (
+        <>
+          <p>
+            这些服务由你的服务器代为查询。它们看到的是服务器的地址，看不到你的账号、行程名称和日期。
+          </p>
+          <Asks
+            of={[
+              [
+                <a href="https://open-meteo.com/en/terms">Open-Meteo</a>,
+                '查天气：地点的位置，精确到约 10 公里。',
+              ],
+              [
+                <a href="https://www.apple.com/legal/privacy/">Apple 地图</a>,
+                '查地点（服务器设置后才有）：你输入的文字、你的语言，以及第一个目的地的大致位置。',
+              ],
+              [
+                <a href="https://unsplash.com/privacy">Unsplash</a>,
+                '找照片（服务器设置后才有）：城市和国家，以及你之后选了哪张照片。照片直接从 Unsplash 加载，它会看到你的 IP 地址。',
+              ],
+            ]}
+          />
+          <p>
+            服务器会在一天内忘掉这些结果。只有在你点按时，才会带着地点打开 Apple 地图或 Google
+            地图。
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'first-trip',
+      title: '第一版 iPhone Trip',
+      body: (
+        <>
+          <p>
+            你的行程、预订、同行的人和花销存在设备上的数据库里。在多台设备间同步或分享行程时，应用使用你自己的
+            iCloud。这些数据由 Apple 按{' '}
+            <a href="https://www.apple.com/legal/privacy/">Apple 的隐私政策</a>
+            保存，我们看不到，也没有副本。
+          </p>
+          <p>你邀请的人可以查看和修改这个行程。分享的行程由 Apple 保存在分享者的 iCloud 里。</p>
+          <p>语音输入在你的 iPhone 上转成文字，不会发送给任何人。</p>
+        </>
+      ),
+    },
+    {
+      id: 'first-trip-asks',
+      title: '第一版 Trip 会查询什么',
+      body: (
+        <>
+          <Asks
+            of={[
+              [
+                <>
+                  <a href="https://frankfurter.dev">Frankfurter</a> 和{' '}
+                  <a href="https://github.com/fawazahmed0/exchange-api">exchange-api</a>
+                </>,
+                '查汇率：两个货币代码和一个日期。',
+              ],
+              [
+                <a href="https://www.apple.com/legal/privacy/">Apple 地图</a>,
+                '查地点和显示地图：你搜索的文字，以及安排里的地点名称。',
+              ],
+              [
+                <a href="https://unsplash.com/privacy">Unsplash</a>,
+                '找封面：行程里的地点，以及你选了哪张照片。由本网站代为查询，不会带上你的 IP 地址。照片直接从 Unsplash 加载，这时它会看到。',
+              ],
+              [
+                'Apple 的天气服务',
+                '查天气：目的地的位置（精确到约 1 公里）和时区，绝不包括你所在的位置。由本网站代为查询。',
+              ],
+              [
+                <a href="https://aerodatabox.com">AeroDataBox</a>,
+                '查航班：航班号和日期。由本网站代为查询。',
+              ],
+              [
+                'Wikidata、维基百科和维基共享资源',
+                '找景点照片：某一站的位置（精确到约 1 公里），再取附近的公开条目和图片。它们会看到你的 IP 地址。你可以在设置里关闭景点照片。',
+              ],
+            ]}
+          />
+          <p>
+            汇率和地图直接来自这些服务，所以它们会看到你的 IP
+            地址。由本网站代为查询的内容会保留结果，让下一个人更快拿到：照片保留一天，天气保留 30
+            分钟，航班一直保留。网站不记录是谁查的，只会在一分钟内统计同一地址的请求次数，用来防止滥用。
+          </p>
+          <p>只有在你点按时，才会带着目的地打开另一个应用来导航。</p>
+        </>
+      ),
+    },
+    {
+      id: 'connector',
+      title: 'Trip 连接器',
+      body: (
+        <>
+          <p>
+            连接器的地址是 <code>{CONNECTOR}</code>。它让 Claude、ChatGPT
+            这样的助手把行程、预订或花销交给
+            Trip。助手发来内容，连接器检查后返回一个链接。它不保存内容，不写进日志，请求结束就忘掉。
+          </p>
+          <p>你的助手由另一家公司运营。聊天内容和其中的链接，按那家公司的隐私政策处理。</p>
+        </>
+      ),
+    },
+    {
+      id: 'links',
+      title: '导入链接',
+      body: (
+        <>
+          <p>
+            导入链接的全部内容都在 <code>#</code>{' '}
+            后面，浏览器从不把这部分发给服务器。网页在你的浏览器里读取它并显示预览，不发送任何内容。
+          </p>
+          <p>
+            链接只是压缩过，没有加密。拿到链接的人都能看到里面的内容，所以只分享给可以知道这些的人。
+          </p>
+        </>
+      ),
+    },
+    {
+      id: 'website',
+      title: '这个网站',
+      body: (
+        <p>
+          网站不使用 Cookie，也不从其他网站加载内容。网站和连接器由 Cloudflare 提供，它可能按{' '}
+          <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare 的隐私政策</a>
+          记录请求信息，比如你的 IP
+          地址、时间和浏览器。我们关掉了自己能看到的日志，只剩请求数量这样的总数。
+        </p>
+      ),
+    },
+    {
+      id: 'mail',
+      title: '给我们写信',
+      body: <p>我们会收到你的邮箱地址和信的内容，只用来回复你。</p>,
+    },
+    {
+      id: 'choices',
+      title: '你的选择',
+      body: (
+        <>
+          <p>
+            放什么进 Tupa 由你决定，也随时可以删除，
+            <a href={`${pageHref('support')}#delete`}>支持页面</a>
+            写了怎么做。除了你寄来的邮件，我们没有任何关于你的内容可供查看、更正或删除。想处理邮件，告诉我们就行。
+          </p>
+          <p>Tupa 不是为儿童设计的，我们不会有意收集儿童的任何信息。</p>
+        </>
+      ),
+    },
+    {
+      id: 'changes',
+      title: '变更和问题',
+      body: (
+        <>
+          <p>
+            如果 Tupa
+            处理数据的方式有变，会先更新这个页面和日期。如果我们将来要接收现在不接收的数据，应用会先征求你的同意。
+          </p>
+          <p>
+            有任何问题，请写信到 <Mail />。
+          </p>
+        </>
+      ),
+    },
+  ],
+};
+
+export const PRIVACY: Record<Lang, Text> = { en, zh };
