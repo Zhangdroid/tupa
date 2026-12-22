@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  palettes,
+  type PalettePair,
   type Place,
   Scene,
   sceneNames,
@@ -56,9 +56,9 @@ const easeOut = (t: number) => 1 - (1 - t) ** 4;
 /**
  * One illustration for the whole app, drawn on the page itself. A screen marks where it belongs
  * with `SceneSlot`. Moving to another screen flies the same picture to its new place, and morphs it
- * if the trip changed. Its loose grains keep away from the text marked with `data-quiet`.
+ * if the scene changed. Its loose grains keep away from the text marked with `data-quiet`.
  */
-export function SceneCanvas() {
+export function SceneCanvas({ palette }: { palette: PalettePair }) {
   const { current, shown, stage } = use(Context)!;
   const place = useRef<Place>(undefined);
   const slot = current?.slot;
@@ -105,14 +105,8 @@ export function SceneCanvas() {
 
   return (
     last && (
-      <div className="scene-layer" data-hidden={!current || undefined}>
-        <Scene
-          scene={last}
-          palette={palettes.dusk}
-          stage={stage}
-          spill
-          quiet="[data-quiet], .ta-form"
-        />
+      <div className="a-scene" data-hidden={!current || undefined}>
+        <Scene scene={last} palette={palette} stage={stage} spill quiet="[data-quiet], .ta-form" />
       </div>
     )
   );

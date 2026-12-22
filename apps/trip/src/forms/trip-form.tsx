@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { sceneNames, type SceneName } from '@tupa/scenes';
 import { useEffect, useId, useState } from 'react';
-import { sceneOf, useScenePreview } from '../app/scene-layer';
+import { sceneOf, useScenePreview } from '@tupa/app-web/scene';
 import { createTrip, removeTrip, updateTrip } from '../core/actions';
 import type { TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';

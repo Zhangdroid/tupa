@@ -1,6 +1,6 @@
 import { Button } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
-import { Empty } from '../app/empty';
+import { Empty } from '@tupa/app-web/parts';
 import { KindIcon } from '../app/kinds';
 import { kindOf, type IdeaRecord, type TripView } from '../core/model';
 

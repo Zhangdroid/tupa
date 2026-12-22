@@ -381,9 +381,15 @@ importers:
       '@sqlite.org/sqlite-wasm':
         specifier: ^3.55.0-build1
         version: 3.55.0-build1
+      '@tupa/account':
+        specifier: workspace:*
+        version: link:../account
       '@tupa/controls':
         specifier: workspace:*
         version: link:../../design/web
+      '@tupa/scenes':
+        specifier: workspace:*
+        version: link:../../design/scenes
       '@tupa/schemas':
         specifier: workspace:*
         version: link:../schemas

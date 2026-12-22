@@ -1,16 +1,42 @@
+import { AccessSection, AccountSection } from '@tupa/account/react';
 import { Button, Card, Menu, Segmented, setScheme, type Scheme } from '@tupa/controls';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 import { languageNames, languages, useLanguageChoice, type Language } from '../i18n';
 import { useRecords, useSnapshot } from '../records';
+import { useSession } from '../session';
 
-/** The settings screen every app shares. Put sections of the app itself between these. */
-export function SettingsPage({ children }: { children: ReactNode }) {
-  const t = useTranslations('settings');
+/** The settings screen every app shares: account, language, colors and sync. Children come first. */
+export function SettingsPage({ children }: { children?: ReactNode }) {
+  const t = useTranslations();
+  const { demo, setDemo } = useSession();
   return (
     <div className="a-settings">
-      <h1>{t('title')}</h1>
+      <h1>{t('settings.title')}</h1>
       {children}
+      {demo ? (
+        <SettingsSection>
+          <SettingsRow label={t('session.demo')} detail={t('session.demoBody')}>
+            <Button variant="primary" onClick={() => setDemo(false)}>
+              {t('session.leaveDemo')}
+            </Button>
+          </SettingsRow>
+        </SettingsSection>
+      ) : (
+        <>
+          <AccountSection />
+          <AccessSection />
+        </>
+      )}
+      <SettingsSection title={t('settings.general')}>
+        <LanguageRow />
+        <AppearanceRow />
+      </SettingsSection>
+      {!demo && (
+        <SettingsSection title={t('settings.sync')}>
+          <SyncRow />
+        </SettingsSection>
+      )}
     </div>
   );
 }
@@ -65,7 +91,7 @@ export function useAppearance() {
   }, []);
 }
 
-export function AppearanceRow() {
+function AppearanceRow() {
   const t = useTranslations('settings');
   const [scheme, choose] = useState(savedScheme);
   return (
@@ -88,7 +114,7 @@ export function AppearanceRow() {
   );
 }
 
-export function LanguageRow() {
+function LanguageRow() {
   const t = useTranslations('settings');
   const { choice, choose } = useLanguageChoice();
   return (
@@ -106,7 +132,7 @@ export function LanguageRow() {
   );
 }
 
-export function SyncRow() {
+function SyncRow() {
   const t = useTranslations('sync');
   const store = useRecords();
   const { sync, pending } = useSnapshot();

@@ -52,11 +52,11 @@ struct Welcome: View {
         }
         .accessibilityHidden(true)
         VStack(spacing: 6) {
-          Button(t(last ? "intro.start" : "intro.next")) {
+          Button(t(last ? "front.start" : "front.next")) {
             if last { signingIn = true } else { index += 1 }
           }
           .buttonStyle(PrimaryButton())
-          Button(t("intro.samples")) { session.openSamples() }.buttonStyle(QuietButton())
+          Button(t("front.samples")) { session.openSamples() }.buttonStyle(QuietButton())
         }
       }
       .quietForScene()

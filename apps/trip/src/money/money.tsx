@@ -4,7 +4,7 @@ import { settlementPreview } from '@tupa/schemas/settlement';
 import type { CloudRecord } from '@tupa/schemas';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
-import { Empty } from '../app/empty';
+import { Empty } from '@tupa/app-web/parts';
 import { useFormats } from '../app/format';
 import { settle } from '../core/actions';
 import type { PurchaseRecord, TripView } from '../core/model';

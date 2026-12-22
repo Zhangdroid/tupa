@@ -4,17 +4,23 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./form": "./src/form/index.tsx",
+    "./front": "./src/front/index.tsx",
+    "./i18n": "./src/i18n/index.tsx",
+    "./parts": "./src/parts/index.tsx",
     "./records": "./src/records/index.ts",
     "./records/browser": "./src/records/browser.ts",
     "./records/replica": "./src/records/replica.ts",
-    "./i18n": "./src/i18n/index.tsx",
-    "./form": "./src/form/index.tsx",
+    "./scene": "./src/scene/index.tsx",
+    "./session": "./src/session/index.tsx",
     "./settings": "./src/settings/index.tsx",
     "./styles.css": "./src/styles.css"
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
+    "@tupa/account": "workspace:*",
     "@tupa/controls": "workspace:*",
+    "@tupa/scenes": "workspace:*",
     "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*",
     "use-intl": "^4.16.2"
