@@ -11,6 +11,7 @@ import { StopFields, useStop } from './stop-fields';
 export function StopForm({
   open,
   onClose,
+  onReopen,
   trip,
   day,
   stop,
@@ -18,6 +19,7 @@ export function StopForm({
 }: {
   open: boolean;
   onClose: () => void;
+  onReopen?: (() => void) | undefined;
   trip: TripView;
   /** The day that an idea moves to. */
   day?: string | undefined;
@@ -59,6 +61,7 @@ export function StopForm({
     <FormSheet
       open={open}
       onClose={onClose}
+      onReopen={onReopen}
       title={t(stop || day ? 'form.editStop' : 'form.editIdea')}
       locked={trip.readOnly ? t('trip.lookOnly') : undefined}
       onSave={save}

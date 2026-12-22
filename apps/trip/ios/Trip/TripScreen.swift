@@ -207,6 +207,7 @@ struct TripScreen: View {
   private var foot: some View {
     VStack(spacing: 6) {
       SyncNote(t).multilineTextAlignment(.center)
+      UsualNote(plan: plan)
       if plan.assetId == nil, let photo = plan.photo { PhotoCredit(photo, t) }
     }
     .multilineTextAlignment(.center)

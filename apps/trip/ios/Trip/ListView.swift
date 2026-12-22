@@ -9,12 +9,16 @@ import TupaUI
 struct ListView: View {
   let plan: TripPlan
   @Environment(RecordStore.self) private var store
-  @Environment(Router.self) private var router
   @Environment(Toasts.self) private var toasts
   @Environment(\.colorScheme) private var scheme
   @State private var text = ""
-  /// What was done when the list opened. It goes to the end, and no line moves under the finger.
+  /// What was done when the list opened. It folds up at the end, and no line moves under the finger.
   @State private var done: Set<String>
+  @State private var unfolded = false
+  /// The line whose words are being changed, where they stand.
+  @State private var editing: TripTask?
+  @State private var words = ""
+  @FocusState private var renaming: String?
   @FocusState private var typing: Bool
 
   init(plan: TripPlan) {
@@ -23,8 +27,8 @@ struct ListView: View {
   }
 
   var body: some View {
-    let tasks =
-      plan.tasks.filter { !done.contains($0.id) } + plan.tasks.filter { done.contains($0.id) }
+    let open = plan.tasks.filter { !done.contains($0.id) }
+    let folded = plan.tasks.filter { done.contains($0.id) }
     let left = plan.tasks.filter { !$0.done }.count
     VStack(alignment: .leading, spacing: 14) {
       HStack(spacing: 8) {
@@ -39,18 +43,38 @@ struct ListView: View {
       if plan.tasks.isEmpty, !plan.readOnly {
         Text(t("list.emptyBody")).font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
       }
-      VStack(spacing: 0) { ForEach(tasks) { row($0).transition(.opacity) } }
-        // A row that is swiped aside ends where the card does.
-        .padding(.horizontal, 20).clipped().padding(.horizontal, -20)
+      VStack(alignment: .leading, spacing: 0) {
+        ForEach(open) { row($0).transition(.opacity) }
+        if !folded.isEmpty {
+          fold(folded.count)
+          if unfolded { ForEach(folded) { row($0).transition(.opacity) } }
+        }
+      }
+      // A row that is swiped aside ends where the card does.
+      .padding(.horizontal, 20).clipped().padding(.horizontal, -20)
       if !plan.readOnly { entry }
     }
     .padding(20).pageCard()
     .animation(TupaTokens.Motion.morph, value: plan.tasks)
-    .onChange(of: router.addingTask, initial: true) {
-      guard router.addingTask else { return }
-      typing = true
-      router.addingTask = false
+    .onChange(of: renaming) { before, _ in
+      if let editing, editing.id == before { finish() }
     }
+    .onDisappear(perform: finish)
+  }
+
+  private func fold(_ count: Int) -> some View {
+    Button {
+      withAnimation(TupaTokens.Motion.morph) { unfolded.toggle() }
+    } label: {
+      HStack(spacing: 6) {
+        Text(t("list.done", ["count": count]))
+        TupaIconView(.down).frame(width: 16, height: 16)
+          .rotationEffect(.degrees(unfolded ? 180 : 0))
+      }
+      .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
+      .frame(minHeight: 44).contentShape(.rect)
+    }
+    .buttonStyle(.plain)
   }
 
   private var entry: some View {
@@ -74,25 +98,39 @@ struct ListView: View {
       Button {
         attempt { try store.setTask(task, done: !task.done, in: plan.trip) }
       } label: {
-        HStack(spacing: 14) {
-          ZStack {
-            Circle().strokeBorder(.ink.opacity(0.5), lineWidth: 1.5)
-            Circle().fill(.ink).opacity(task.done ? 1 : 0)
-            TupaIconView(.check).frame(width: 15).foregroundStyle(.onInk)
-              .opacity(task.done ? 1 : 0).scaleEffect(task.done ? 1 : 0.6)
-          }
-          .frame(width: 24, height: 24)
-          .animation(.spring(duration: 0.34, bounce: 0.42), value: task.done)
-          Text(task.title)
-            .strikethrough(task.done, color: .muted.opacity(0.5)).multilineTextAlignment(.leading)
+        ZStack {
+          Circle().strokeBorder(.ink.opacity(0.5), lineWidth: 1.5)
+          Circle().fill(.ink).opacity(task.done ? 1 : 0)
+          TupaIconView(.check).frame(width: 15).foregroundStyle(.onInk)
+            .opacity(task.done ? 1 : 0).scaleEffect(task.done ? 1 : 0.6)
         }
-        .foregroundStyle(task.done ? .muted : .ink)
-        .frame(minHeight: 52)
+        .frame(width: 24, height: 24)
+        .animation(.spring(duration: 0.34, bounce: 0.42), value: task.done)
+        .frame(width: 44, height: 52).contentShape(.rect)
       }
-      .buttonStyle(RowButton())
+      .buttonStyle(PressButton()).padding(.leading, -10)
+      .accessibilityLabel(task.title)
       .accessibilityAddTraits(task.done ? .isSelected : [])
       .sensoryFeedback(.success, trigger: task.done) { !$0 && $1 }
-      Spacer(minLength: 0)
+      if editing?.id == task.id {
+        TextField(t("list.edit", ["title": task.title]), text: $words)
+          .focused($renaming, equals: task.id).submitLabel(.done).onSubmit { renaming = nil }
+          .frame(minHeight: 52).padding(.leading, 4)
+      } else {
+        Button {
+          finish()
+          (words, editing) = (task.title, task)
+          Task { renaming = task.id }
+        } label: {
+          Text(task.title)
+            .strikethrough(task.done, color: .muted.opacity(0.5)).multilineTextAlignment(.leading)
+            .foregroundStyle(task.done ? .muted : .ink)
+            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .padding(.leading, 4).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t("list.edit", ["title": task.title]))
+      }
       if !Self.swipes, !plan.readOnly {
         Button {
           remove(task)
@@ -124,7 +162,14 @@ struct ListView: View {
   /// Since iOS 27 a row can be swiped away here too. Before, each one needs its button.
   private static var swipes: Bool { if #available(iOS 27, *) { true } else { false } }
 
+  /// What was typed counts without another tap.
+  private func finish() {
+    guard let task = editing else { return }
+    editing = nil
+    attempt { try store.rename(task, to: words, in: plan.trip) }
+  }
   private func remove(_ task: TripTask) {
+    if editing?.id == task.id { editing = nil }
     attempt {
       let undo = try store.remove(task.id, from: plan.trip)
       toasts.show(t("common.deleted"), undoLabel: t("common.undo")) { try? undo() }

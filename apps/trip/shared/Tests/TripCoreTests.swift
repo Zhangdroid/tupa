@@ -269,7 +269,10 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(en.money(128_050, "EUR") == "€1,280.50" && en.money(9_840, "JPY") == "¥9,840")
     #expect(en.phase(.upcoming(days: 1)) == "Tomorrow")
     #expect(en.duration(minutes: 90) == "1 h 30 min")
-    #expect(en.sum(30_800_000, "JPY") == "¥30.8M" && en.sum(9_840, "JPY") == "¥9,840")
+    #expect(en.sum(9_840, "JPY") == "¥9,840")
+    #expect(en.sum(30_800_000, "JPY") == "¥30.8M" && en.sum(123_456, "USD") == "$1,234.56")
+    #expect(en.sum(12_345_678, "USD") == "$123,457")
+    #expect(zh.month("2027-12-06") == "12月")
     #expect(en.month("2027-04-06") == "April" && zh.weekdayLong("2027-04-06") == "星期二")
     var parts = Locale.Components(identifier: "en_US")
     parts.hourCycle = .zeroToTwentyThree
@@ -363,5 +366,58 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(lines.count == 1 && lines[0].from == "b" && lines[0].minor == 1000)
     #expect(transfers(bills, lines[0].repayments).isEmpty)
     #expect(transfers(owed, of: bills, in: "USD", rate) == nil)
+  }
+
+  @Test func takesAPaymentBack() throws {
+    let store = RecordStore()
+    var details = TripDetails()
+    details.currency = "JPY"
+    let (_, id) = try store.createTrip(
+      TripInput(title: "T", details: details, scene: .arch), people: ["A", "B"])
+    func plan() -> TripPlan { TripPlan(id, in: store.records)! }
+    let (a, b) = (plan().people[0].id, plan().people[1].id)
+    for (minor, payer) in [(10_000, a), (4000, b)] {
+      try store.saveExpense(
+        ExpenseInput(
+          title: "x", minor: minor, currency: "JPY", day: "2027-04-06", payer: payer,
+          sharedBy: [a, b]), in: plan().trip, before: nil)
+    }
+    let before = plan().owed
+    #expect(before.count == 1 && plan().share(of: a, in: "JPY") { _, _ in nil } == 7000)
+    #expect(standing(before, of: a).map(\.minor) == [3000])
+    #expect(standing(before, of: b).map(\.minor) == [-3000])
+    let done = try store.settle(before[0], in: plan().trip, on: "2027-04-07")
+    #expect(plan().owed.isEmpty && done.count == 2)
+    // Two payments cancel out, so the page shows the one that people remember.
+    let lines = repaid(plan().payments)
+    #expect(lines.count == 1 && lines[0].from == b && lines[0].to == a && lines[0].minor == 3000)
+    // Taken back on a phone whose clock is a day behind.
+    try store.takeBack(lines[0].payments, in: plan().trip, on: "2027-04-06")
+    #expect(plan().owed == before && plan().payments.isEmpty)
+    let reversals = store.records.filter { $0.type == "tupa.repaymentReversal" }
+    #expect(reversals.allSatisfy { $0.payload["reversal"]?["day"]?.string == "2027-04-07" })
+  }
+
+  @Test func tellsTwoPeopleWithTheSameFaceApart() throws {
+    let store = RecordStore()
+    let (_, id) = try store.createTrip(
+      TripInput(title: "T", details: TripDetails(), scene: .arch), people: ["A", "B"])
+    func plan() -> TripPlan { TripPlan(id, in: store.records)! }
+    for person in plan().people { try store.dress(person, emoji: "☀️", in: plan().trip) }
+    #expect(plan().people.map { $0.face ?? $0.emoji } == ["☀️", "🐰"])
+    #expect(plan().people[1].emoji == "☀️")
+  }
+
+  @Test func putsAnIdeaOnADayAndBack() throws {
+    let store = RecordStore()
+    let (_, id) = try store.createTrip(
+      TripInput(title: "T", details: Self.details("2027-04-05", "2027-04-06"), scene: .arch),
+      people: [])
+    func plan() -> TripPlan { TripPlan(id, in: store.records)! }
+    try store.saveStop(StopInput(title: "Tower", kind: .activity), in: plan().trip)
+    let undo = try store.schedule(plan().ideas[0], on: "2027-04-06", in: plan().trip)
+    #expect(plan().ideas.isEmpty && plan().days[1].stops.map(\.title) == ["Tower"])
+    try undo()
+    #expect(plan().ideas.map(\.name) == ["Tower"] && plan().days[1].stops.isEmpty)
   }
 }

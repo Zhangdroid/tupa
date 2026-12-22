@@ -42,6 +42,7 @@ const shared = [
   'scripts/verify/changes.mjs',
   'scripts/verify/browser.mjs',
   'scripts/verify/abilities.mjs',
+  'scripts/verify/assistant.mjs',
   'scripts/verify/buttons.mjs',
   'scripts/verify/flows.mjs',
   'scripts/verify/screens.mjs',

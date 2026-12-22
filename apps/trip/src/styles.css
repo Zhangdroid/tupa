@@ -722,6 +722,7 @@ details[open] > :nth-child(n + 2) {
   text-align: center;
 }
 .trip-people {
+  min-height: 44px;
   border-radius: 24px;
   transition: scale 0.3s var(--t-ease-out);
 }
@@ -884,11 +885,21 @@ summary.day-head::-webkit-details-marker {
 .forecast {
   position: relative;
   flex: none;
+  text-align: right;
+}
+.forecast > span {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
   font-size: 17px;
   font-weight: 650;
+}
+/* What the time of the year brings is no forecast, so it says so. */
+.forecast em {
+  display: block;
+  font-size: 13px;
+  font-style: normal;
+  color: var(--t-muted);
 }
 /* The sky steps back behind its own numbers. */
 .forecast::before {
@@ -1170,6 +1181,7 @@ summary.day-head::-webkit-details-marker {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  position: relative;
   min-height: 32px;
   margin-left: -12px;
   padding: 0 12px;
@@ -1177,6 +1189,12 @@ summary.day-head::-webkit-details-marker {
   transition:
     background 0.2s,
     color 0.2s;
+}
+/* A finger gets more room than the eye sees. */
+.timeline-gap button::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
 }
 .timeline-gap button svg {
   width: 15px;
@@ -2624,4 +2642,11 @@ input.task-words {
   .quiet:hover {
     color: var(--t-ink);
   }
+}
+/* Its text lines up with the names of the plans. */
+.day-line > :last-child:not(svg) {
+  margin-left: 2px;
+}
+.trip-title h1:focus {
+  outline: none;
 }

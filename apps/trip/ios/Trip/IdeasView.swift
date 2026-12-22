@@ -6,8 +6,8 @@ import TupaTokens
 import TupaUI
 import TupaWorld
 
-/// Places and plans without a day. A card shows the name and the sight. Opened, it says enough to
-/// decide on it, and one tap on a day puts it there.
+/// Places and plans without a day, one line for each. Opened, a card shows the sight and says enough
+/// to decide on it, and one tap on a day puts it there.
 struct IdeasView: View {
   let plan: TripPlan
   @Environment(Router.self) private var router
@@ -25,7 +25,7 @@ struct IdeasView: View {
       }
       .padding(.horizontal, 20).pageCard(radius: 24)
     } else {
-      VStack(spacing: 16) {
+      VStack(spacing: 12) {
         ForEach(plan.ideas) { idea in
           IdeaCard(plan: plan, idea: idea, opened: $opened)
             .transition(
@@ -60,6 +60,10 @@ private struct IdeaCard: View {
       VStack(alignment: .leading, spacing: 14) {
         if open {
           VStack(alignment: .leading, spacing: 14) {
+            if let photo = sight?.photo {
+              WebPicture(photo.url).frame(height: 180).frame(maxWidth: .infinity)
+                .background(.field).clipShape(.rect(cornerRadius: 16, style: .continuous))
+            }
             if !openDays.isEmpty, !plan.readOnly { days }
             if let summary = sight?.summary { Introduction(text: summary.text) }
             if let sight { SightCredit(sight: sight) }
@@ -75,7 +79,7 @@ private struct IdeaCard: View {
               }
             }
           }
-          .padding(.horizontal, 16).padding(.vertical, 14)
+          .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 16)
           .transition(.opacity)
         }
       }
@@ -100,55 +104,33 @@ private struct IdeaCard: View {
     }
   }
 
-  /// With a photo the idea is that photo, as a trip is.
+  /// One line for each idea, so that a long list can be read at a glance.
   private var head: some View {
-    let photo = sight?.photo
-    return Button {
+    Button {
       withAnimation(motion) { opened = open ? nil : idea.id }
     } label: {
-      HStack(alignment: photo == nil ? .center : .bottom, spacing: 12) {
-        if photo == nil { KindMark(kind: idea.kind) }
+      HStack(spacing: 12) {
+        ZStack {
+          KindMark(kind: idea.kind).opacity(sight?.photo == nil ? 1 : 0)
+          if let photo = sight?.photo {
+            WebPicture(photo.smallUrl).frame(width: 48, height: 48).background(.field)
+              .clipShape(.rect(cornerRadius: 14, style: .continuous))
+              .transition(.scale(scale: 0.9).combined(with: .opacity))
+          }
+        }
+        .frame(width: 48, height: 48)
         VStack(alignment: .leading, spacing: 1) {
-          Text(idea.name).font(tupaFont(photo == nil ? 18 : 21, photo == nil ? .semibold : .bold))
+          Text(idea.name).font(tupaFont(18, .semibold))
           if let notes = idea.notes {
-            Text(notes).font(tupaFont(15, relativeTo: .subheadline))
-              .foregroundStyle(photo == nil ? AnyShapeStyle(.muted) : AnyShapeStyle(.onPhoto))
+            Text(notes).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
           }
         }
         .multilineTextAlignment(.leading)
-        .foregroundStyle(photo == nil ? .ink : .onPhoto)
         Spacer(minLength: 0)
-        // The plus turns into a cross.
-        TupaIconView(.plus).frame(width: 20, height: 20)
-          .rotationEffect(.degrees(open ? 45 : 0))
-          .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.35), value: open)
-          .frame(width: 40, height: 40)
-          .foregroundStyle(photo == nil ? .ink : .onPhoto)
-          .background {
-            if photo == nil {
-              Circle().fill(.field)
-            } else {
-              Circle().fill(.shade.opacity(0.3)).background(.ultraThinMaterial, in: .circle)
-            }
-          }
+        TupaIconView(.down).frame(width: 20, height: 20).foregroundStyle(.muted)
+          .rotationEffect(.degrees(open ? 180 : 0))
       }
-      .padding(16)
-      .frame(minHeight: photo == nil ? nil : 192, alignment: .bottom)
-      .background {
-        if let photo {
-          WebPicture(photo.url).background(.field)
-            .overlay {
-              LinearGradient(
-                stops: [
-                  .init(color: .shade.opacity(0), location: 0.12),
-                  .init(color: .shade.opacity(0.62), location: 0.55),
-                  .init(color: .shade.opacity(0.86), location: 1),
-                ], startPoint: .top, endPoint: .bottom)
-            }
-            .transition(.opacity)
-        }
-      }
-      .clipShape(.rect(cornerRadius: 24, style: .continuous))
+      .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 72)
     }
     .buttonStyle(RowButton())
     .accessibilityAddTraits(open ? .isSelected : [])
@@ -230,15 +212,15 @@ private struct IdeaCard: View {
   }
 
   private func place(_ day: Day) {
-    let input = StopInput(
-      title: idea.name, kind: idea.kind, day: day, time: nil,
-      notes: idea.notes)
     do {
-      try withAnimation(motion) {
-        try store.saveStop(input, in: plan.trip, idea: idea)
+      let undo = try withAnimation(motion) {
         opened = nil
+        return try store.schedule(idea, on: day, in: plan.trip)
       }
-      toasts.show(t("ideas.scheduled", ["title": idea.name, "day": formats.day(day)]))
+      toasts.show(
+        t("ideas.scheduled", ["title": idea.name, "day": formats.day(day)]),
+        undoLabel: t("common.undo")
+      ) { try? undo() }
     } catch {
       toasts.show(t("common.saveFailed"))
     }

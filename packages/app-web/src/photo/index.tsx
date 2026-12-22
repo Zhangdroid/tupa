@@ -178,7 +178,8 @@ export function PhotoProvider({ children }: { children: ReactNode }) {
   const stage = useMemo(
     () => ({
       photo: current?.picture ?? null,
-      shade: current && { from, strength: current.strength, still },
+      // It is there before the photo, so that a slow photo never shows without it.
+      shade: covered ? { from, strength: current?.strength ?? 0.75, still } : undefined,
       night: covered,
     }),
     [current, from, still, covered],

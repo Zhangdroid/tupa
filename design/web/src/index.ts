@@ -3,11 +3,19 @@ export { type Accent, setAccent } from './engine/materials';
 export { calm, Spring, type SpringConfig } from './engine/motion';
 export type { Scene, SceneTarget } from './engine/glass';
 export { isDark } from './engine/materials';
-export { addScene, onSchemeChange, type Scheme, setScheme, wake } from './engine/stage';
+export {
+  addScene,
+  nightScript,
+  onSchemeChange,
+  type Scheme,
+  setScheme,
+  wake,
+} from './engine/stage';
 export {
   arrivalScript,
   changePage,
   type Direction,
+  glide,
   pageTransition,
   pageTransitionTo,
 } from './engine/pages';
@@ -46,7 +54,7 @@ export {
   type RadioGroupProps,
 } from './controls/choice';
 export { Ground, type GroundProps, Niche, type NicheProps, Trail } from './controls/decoration';
-export { type AddItem, Dock, type DockProps } from './controls/dock';
+export { type AddItem, Dock, type DockPage, type DockProps } from './controls/dock';
 export { toast, type ToastOptions } from './controls/toast';
 export { Droplet, type DropletProps } from './controls/droplet';
 export {

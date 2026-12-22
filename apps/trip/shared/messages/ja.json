@@ -109,7 +109,9 @@
     "gone": "「{title}」の共有が終了しました",
     "noDates": "日程未定",
     "nothingYet": "まだ何もありません",
-    "stayingOn": "{title}に宿泊"
+    "stayingOn": "{title}に宿泊",
+    "usual": "例年",
+    "usualNote": "2週間より先の日は、過去5年の同じ時期の天気です。予報ではありません。"
   },
   "ideas": {
     "empty": "気になるものはここへ",

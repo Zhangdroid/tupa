@@ -1,78 +1,70 @@
-import { calm, Dock, Stage } from '@tupa/controls';
+import { calm, Stage } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
-import { COPY, LangContext } from './content';
-import { logoHref, pageHref } from './address';
+import { LangContext } from './content';
 import { useSpoken } from './language';
 import { Agents } from './sections/Agents';
 import { Apps } from './sections/Apps';
 import { Footer } from './sections/Footer';
 import { HeroSection } from './sections/HeroSection';
 import { Hosts } from './sections/Hosts';
+import { type HomePlace, Nav } from './sections/Nav';
 import { Start } from './sections/Start';
 
-const PAGES = ['home', 'agents', 'apps', 'start'] as const;
-type Page = (typeof PAGES)[number];
+const PARTS = ['top', 'home', 'agents', 'apps', 'start'] as const;
+export type Part = (typeof PARTS)[number];
 
-/** The section on the screen. None is chosen on the first screen. */
-const usePage = () => {
-  const [page, setPage] = useState<Page>();
+/** The part on the screen. */
+const usePart = () => {
+  const [part, setPart] = useState<Part>('top');
   const ignoreUntil = useRef(0);
   useEffect(() => {
     const onScroll = () => {
       if (performance.now() < ignoreUntil.current) return;
-      const passed = PAGES.filter((id) => {
+      const passed = PARTS.filter((id) => {
         const section = document.getElementById(id);
         return section && section.getBoundingClientRect().top < innerHeight * 0.45;
       });
-      setPage(passed.at(-1));
+      setPart(passed.at(-1) ?? 'top');
     };
     addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);
   }, []);
   // The other pages link to a part of this one. It was not there yet when the browser looked for it.
   useEffect(() => {
-    const part = PAGES.find((id) => location.hash === `#${id}`);
-    if (part) document.getElementById(part)?.scrollIntoView({ behavior: 'instant' });
+    const wanted = PARTS.find((id) => location.hash === `#${id}`);
+    if (!wanted) return;
+    setPart(wanted);
+    document.getElementById(wanted)?.scrollIntoView({ behavior: 'instant' });
+    // The first picture is far above, so there is nothing to wait for.
+    if (wanted !== 'top') document.documentElement.setAttribute('data-drawn', '');
   }, []);
-  const open = (next: Page | 'top') => {
+  const open = (next: Part) => {
     ignoreUntil.current = performance.now() + 1000;
-    setPage(next === 'top' ? undefined : next);
+    setPart(next);
     document.getElementById(next)?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
   };
-  return [page, open] as const;
+  return [part, open] as const;
+};
+
+const PLACE: Record<Part, HomePlace> = {
+  top: 'product',
+  home: 'product',
+  agents: 'product',
+  apps: 'apps',
+  start: 'start',
 };
 
 export const App = () => {
   const lang = useSpoken();
-  const [page, open] = usePage();
-  const { nav, hero } = COPY[lang];
-  const sections = PAGES.map((value) => ({
-    value,
-    label: { home: nav.home, agents: nav.agents, apps: nav.apps, start: nav.install }[value],
-  }));
+  const [part, open] = usePart();
   return (
     <LangContext value={lang}>
       <Stage
         dock={
-          <>
-            <Dock
-              pages={[...sections, { value: 'docs' as const, label: nav.docs }]}
-              value={page}
-              brand={<span className="berth" />}
-              onValueChange={(next) =>
-                next === 'docs' ? location.assign(pageHref(next)) : open(next)
-              }
-              labels={{ navigation: nav.label, add: '', close: hero.close, undo: '' }}
-            />
-            {/* It starts in the corner and moves into the navigation when the scroll goes inside. */}
-            <button className="logo" type="button" onClick={() => open('top')}>
-              <img src={logoHref()} alt="" width="40" height="40" />
-              <span>Tupa</span>
-            </button>
-          </>
+          <Nav value={PLACE[part]} onOpen={(place) => open(place === 'product' ? 'top' : place)} />
         }
       >
-        <HeroSection onInstall={() => open('start')} />
+        <HeroSection />
         <Hosts />
         <Agents />
         <Apps />

@@ -1,4 +1,11 @@
-import { arrivalScript, Ground, Icon, setScheme, usePrefersDark } from '@tupa/controls';
+import {
+  arrivalScript,
+  Ground,
+  Icon,
+  nightScript,
+  setScheme,
+  usePrefersDark,
+} from '@tupa/controls';
 import { type ReactNode, useEffect } from 'react';
 import { accountMessages } from './messages';
 import { colorsKey, preferences } from './preferences';
@@ -25,7 +32,7 @@ export const Brand = ({ app, children }: { app?: string; children?: ReactNode })
  * For the head of every app, where it runs before the first frame. It applies the chosen colors, so
  * the page never flashes, and lets the app that the person comes from fade into this one.
  */
-export const pageScript = `try{var s=localStorage.getItem('${colorsKey}');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}catch(e){}${arrivalScript}`;
+export const pageScript = `try{var s=localStorage.getItem('${colorsKey}');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s}catch(e){}${nightScript}${arrivalScript}`;
 /** Applies the colors that the person chose in any Tupa app. Call it once near the root. */
 export const useSavedScheme = () => {
   const { colors } = usePreferences();
@@ -35,24 +42,26 @@ export const useSavedScheme = () => {
 export interface PageFooterProps {
   /** Follows the browser or the choice in the settings, such as `zh-Hans`. */
   language: string;
-  /** Whether the server answered. */
+  /** Whether the server answered. Left out, the footer does not name the server. */
   online?: boolean;
   /** A short label after the address, such as "Test server". */
   note?: ReactNode;
 }
 
-/** The ground that the page stands on, and which server this is. */
+/** The ground that the page stands on, and where it matters, which server this is. */
 export const PageFooter = ({ language, online, note }: PageFooterProps) => {
   const text = accountMessages(language);
   const dark = usePrefersDark();
   return (
     <footer className="ta-footer">
       <Ground stones light="var(--ta-door)" className="ta-ground" />
-      <p>
-        <i data-online={online ? '' : undefined} aria-hidden="true" />
-        <span>{typeof location === 'undefined' ? '\u00a0' : location.host}</span>
-        {note && <em>{note}</em>}
-      </p>
+      {online !== undefined && (
+        <p>
+          <i data-online={online ? '' : undefined} aria-hidden="true" />
+          <span>{typeof location === 'undefined' ? '\u00a0' : location.host}</span>
+          {note && <em>{note}</em>}
+        </p>
+      )}
       <nav aria-label={text.pageOptions}>
         <a href="https://tupa.one">{text.about}</a>
         <button

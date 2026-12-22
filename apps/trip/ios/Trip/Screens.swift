@@ -115,6 +115,7 @@ private struct Company: ViewModifier {
   @Environment(Toasts.self) private var toasts
 
   func body(content: Content) -> some View {
+    let alone = plan.flatMap { $0.people.isEmpty && $0.owner == nil ? $0.id : nil }
     let asks = plan.flatMap { $0.me == nil && !$0.readOnly && $0.owner != nil ? $0.id : nil }
     content
       .task(id: asks) {
@@ -124,6 +125,18 @@ private struct Company: ViewModifier {
         guard !Task.isCancelled, router.form == nil, let plan = store.plan(asks) else { return }
         router.met.insert(asks)
         router.form = .who(plan)
+      }
+      // A trip that came from elsewhere may have nobody in it yet. Its owner needs no question then.
+      // Before everything has arrived, an empty trip may only be a trip that is still on its way.
+      .task(id: store.state == .synced ? alone : nil) {
+        guard store.state == .synced, let alone, router.met.insert(alone).inserted,
+          let plan = store.plan(alone)
+        else { return }
+        do {
+          try store.addPeople([t("form.me")], to: plan.trip)
+        } catch {
+          router.met.remove(alone)
+        }
       }
       .task {
         store.onLost = { records in

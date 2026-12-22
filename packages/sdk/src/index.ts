@@ -20,6 +20,7 @@ import {
   type WorldRateQuery,
   worldRates,
   worldWeather,
+  worldWeatherDays,
 } from '@tupa/schemas/world';
 import { changeSetPage, changeSetResult } from '@tupa/schemas/change-sets';
 import {
@@ -437,6 +438,16 @@ export class TupaClient implements SyncProvider {
       longitude: String(longitude),
     });
     return worldWeather.parse(await this.json('world/weather?' + search));
+  }
+  /** Days that `weather` does not reach: how they were, or what the time of the year usually brings. */
+  async weatherDays(latitude: number, longitude: number, start: string, end: string) {
+    const search = new URLSearchParams({
+      latitude: String(latitude),
+      longitude: String(longitude),
+      start,
+      end,
+    });
+    return worldWeatherDays.parse(await this.json('world/weather/days?' + search));
   }
   /** What one unit of `from` was worth in `to` on each day. */
   async rates(query: WorldRateQuery) {

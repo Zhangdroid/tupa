@@ -36,7 +36,10 @@ public struct Formats: Sendable {
   public func longDay(_ day: Day) -> String {
     text(day, .dateTime.month(.wide).day().weekday(.wide))
   }
-  public func month(_ day: Day) -> String { text(day, .dateTime.month(.wide)) }
+  /// Alone it is the other way round in Chinese: 十二月 when long, 12月 when short.
+  public func month(_ day: Day) -> String {
+    text(day, .dateTime.month(isChinese ? .abbreviated : .wide))
+  }
   public func weekdayLong(_ day: Day) -> String { text(day, .dateTime.weekday(.wide)) }
   public func weekday(_ day: Day) -> String { text(day, .dateTime.weekday(.abbreviated)) }
 
@@ -116,11 +119,14 @@ public struct Formats: Sendable {
         .precision(.fractionLength(whole ? 0 : digits)))
   }
 
-  /// For little room: a long amount is rounded, such as ¥308K.
+  /// For little room: a long amount loses its cents, and one of millions is rounded, such as ¥1.2M.
   public func sum(_ minor: Int, _ currency: String) -> String {
     let exact = money(minor, currency)
-    if exact.count <= 8 { return exact }
+    if exact.count <= 9 { return exact }
     let value = Decimal(minor) / pow(10, fractionDigits(currency))
+    let whole = value.formatted(
+      .currency(code: currency).presentation(.narrow).locale(locale).precision(.fractionLength(0)))
+    if whole.count <= 10 { return whole }
     return value.formatted(
       .currency(code: currency).presentation(.narrow).locale(locale).notation(.compactName)
         .precision(.significantDigits(1...3)))

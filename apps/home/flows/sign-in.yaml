@@ -1,0 +1,34 @@
+appId: one.tupa.home
+name: Sign in with a password, after a wrong one
+tags:
+  - server
+  - signed-out
+---
+- launchApp:
+    label: Open Tupa on your own server
+- tapOn:
+    text: Email
+    label: Fill in the address
+- inputText: ${EMAIL}
+- tapOn:
+    text: Password
+    label: And a wrong password
+- inputText: not this one
+- tapOn:
+    text: Sign in
+    label: Try it
+- assertVisible:
+    text: The email or password is not correct\.
+    label: It says what is wrong
+- tapOn:
+    text: Password
+    retryTapIfNoChange: false
+    label: Type the right one
+- eraseText
+- inputText: ${PASSWORD}
+- tapOn:
+    text: Sign in
+    label: Sign in
+- assertVisible:
+    text: Good .*, Dana.*
+    label: Everything is there

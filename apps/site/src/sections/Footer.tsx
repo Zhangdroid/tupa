@@ -1,6 +1,7 @@
 import { addScene, calm, Ground, Icon, type Scene } from '@tupa/controls';
 import { type MouseEvent, useEffect, useRef } from 'react';
 import { homeHref, pageHref } from '../address';
+import type { Part } from '../App';
 import { useCopy } from '../content';
 import { Lines } from './Lines';
 
@@ -23,10 +24,8 @@ const FLOOR: Scene = {
   },
 };
 
-type Part = 'home' | 'agents' | 'apps' | 'start';
-
 /** The end of every page. `onOpen` scrolls to a part of the home page, if that is where it is. */
-export const Footer = ({ onOpen }: { onOpen?: (part: Part | 'top') => void }) => {
+export const Footer = ({ onOpen }: { onOpen?: (part: Part) => void }) => {
   const { nav, footer } = useCopy();
   const ground = useRef<HTMLElement>(null);
   useEffect(() => addScene(ground.current!, FLOOR, () => false), []);
