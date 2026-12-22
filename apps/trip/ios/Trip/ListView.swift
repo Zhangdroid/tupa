@@ -36,6 +36,8 @@ struct ListView: View {
         Text(t("list.emptyBody")).font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
       }
       VStack(spacing: 0) { ForEach(tasks) { row($0).transition(.opacity) } }
+        // A row that is swiped aside ends where the card does.
+        .padding(.horizontal, 20).clipped().padding(.horizontal, -20)
       HStack {
         TextField(t("list.placeholder"), text: $text, prompt: hint("list.placeholder"))
           .focused($typing).submitLabel(.done).onSubmit(add)

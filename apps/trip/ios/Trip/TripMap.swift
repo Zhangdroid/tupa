@@ -275,6 +275,8 @@ private struct WholeMap: View {
       }
     }
     .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+    // As pale as the small one.
+    .saturation(0.5)
     .mapControls { MapCompass() }
     .safeAreaInset(edge: .bottom) {
       if let stop {
