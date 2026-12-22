@@ -8,6 +8,7 @@ import type { ExpenseDraft, StopDraft } from '../core/sentence';
 import type { IdeaRecord, PurchaseRecord, Stop, StopRecord, TripView } from '../core/model';
 import { SettleSheet } from '../money/settle-sheet';
 import { ExpenseForm } from './expense-form';
+import { ImportSheet } from './import-sheet';
 import { InviteSheet } from './invite-sheet';
 import { PeopleSheet } from './people-sheet';
 import { SaySheet } from './say-sheet';
@@ -30,6 +31,7 @@ export type FormRequest =
       idea?: IdeaRecord;
       draft?: StopDraft;
     }
+  | { kind: 'import'; link: string }
   | { kind: 'view'; trip: TripView; view: Stop }
   | {
       kind: 'expense';
@@ -73,6 +75,9 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       )}
       {sheet && current.request.kind === 'trip' && (
         <TripForm key={current.key} {...sheet} {...current.request} />
+      )}
+      {sheet && current.request.kind === 'import' && (
+        <ImportSheet key={current.key} {...sheet} link={current.request.link} />
       )}
       {sheet && followed && current.request.kind === 'people' && (
         <PeopleSheet

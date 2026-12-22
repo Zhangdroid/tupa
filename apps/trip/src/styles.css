@@ -2239,3 +2239,31 @@ summary.day-head::-webkit-details-marker {
   width: 18px;
   color: var(--t-muted);
 }
+
+/* What is in a link, before it is added. */
+.import {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.import li {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+}
+.import svg {
+  width: 22px;
+}
+.import b,
+.import small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.import small {
+  font-size: 14px;
+  color: var(--t-muted);
+}

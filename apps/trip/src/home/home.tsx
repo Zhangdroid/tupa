@@ -1,4 +1,4 @@
-import { getRouteApi, Link, Navigate } from '@tanstack/react-router';
+import { getRouteApi, Link, Navigate, useLocation, useNavigate } from '@tanstack/react-router';
 import { Button, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty, SyncNote } from '@tupa/app-web/parts';
@@ -6,10 +6,11 @@ import { photoAddress } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
 import { coverOf, sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import { Avatar } from '@tupa/app-web/settings';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFormats } from '../app/format';
 import { useTripPhoto } from '../app/photo';
 import { useTrips } from '../app/trips';
+import { isLink } from '../core/link';
 import type { TripSummary } from '../core/model';
 import { deviceZone, today } from '../core/time';
 import { useForms } from '../forms/sheets';
@@ -50,6 +51,15 @@ function Trips() {
   const formats = useFormats();
   const open = useForms();
   const trips = useTrips();
+  const { ready } = useSnapshot();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  // A link of an assistant ends in the plan itself. It waits until the trips are here.
+  useEffect(() => {
+    if (!ready || !isLink(hash)) return;
+    open({ kind: 'import', link: hash });
+    void navigate({ to: '/', replace: true });
+  }, [ready, hash, open, navigate]);
   const past = trips.filter((trip) => trip.phase.kind === 'past');
   const [first, ...ahead] = trips.filter((trip) => trip.phase.kind !== 'past');
 

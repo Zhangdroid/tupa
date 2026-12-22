@@ -212,7 +212,8 @@ export const Dock = <T extends string>({
       box.style.paddingRight = onUndo ? '6px' : '22px';
       box.style.width = 'max-content';
       box.style.height = 'auto';
-      toastWidth.current = box.offsetWidth;
+      // Rounded down, the last word would go to a second line.
+      toastWidth.current = box.offsetWidth + 1;
       toastHeight.current = box.offsetHeight;
       if (shown.target === 1) shown.kick(3);
       pulled.set(0);

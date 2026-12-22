@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
 import { savePurchase, saveStop } from '../core/actions';
+import { isLink } from '../core/link';
 import type { TripView } from '../core/model';
 import { type Draft, readSentence, type SentenceContext } from '../core/sentence';
 import { today } from '../core/time';
@@ -120,7 +121,11 @@ export function SaySheet({
           enterKeyHint="done"
           value={text}
           readOnly={voice.state === 'listening'}
-          onChange={(event) => setText(event.target.value.replaceAll('\n', ' '))}
+          onChange={({ target: { value } }) => {
+            // A link from an assistant can be pasted here as well.
+            if (isLink(value)) onChange({ kind: 'import', link: value });
+            else setText(value.replaceAll('\n', ' '));
+          }}
           onKeyDown={(event) => {
             // Enter also ends a word that is being composed, such as in Chinese.
             if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;

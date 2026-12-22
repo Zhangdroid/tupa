@@ -404,5 +404,23 @@
     "new": "I’m not in the list",
     "welcome": "Welcome, {name}!",
     "failed": "That didn’t save. Please try again."
+  },
+  "import": {
+    "sorry": "This link can’t be opened",
+    "damaged": "It is incomplete or damaged. Ask for it to be made again.",
+    "large": "It holds more than Trip can add at once. Ask for smaller parts.",
+    "newer": "It was made for a newer version of Trip. Update your server, then open the link again.",
+    "close": "Close",
+    "addTrip": "Add this trip",
+    "plans": "{count, plural, one {# plan to add} other {# plans to add}}",
+    "expenses": "{count, plural, one {# expense to add} other {# expenses to add}}",
+    "into": "Trip",
+    "idea": "No day yet",
+    "noDates": "No dates yet",
+    "more": "And {count} more",
+    "nowhere": "Make a trip first. Then open the link again.",
+    "made": "“{title}” is here",
+    "added": "{count, plural, one {Added} other {Added # things}}",
+    "known": "Everything in it was here already"
   }
 }
