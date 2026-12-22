@@ -22,6 +22,26 @@
         }
       }
     },
+    "Allow the camera in Settings to scan a code.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在设置里允许使用相机，才能扫码。"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
     "Change server, %@": {
       "localizations": {
         "zh-Hans": {
@@ -82,6 +102,16 @@
         }
       }
     },
+    "On a signed-in computer, open Tupa and choose Show the code.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在已登录的电脑上打开 Tupa，点“显示二维码”。"
+          }
+        }
+      }
+    },
     "Once is enough for every Tupa app on this device.": {
       "localizations": {
         "zh-Hans": {
@@ -92,12 +122,32 @@
         }
       }
     },
+    "Open Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开设置"
+          }
+        }
+      }
+    },
     "Password": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "密码"
+          }
+        }
+      }
+    },
+    "Scan a code": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫码登录"
           }
         }
       }
@@ -198,6 +248,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个地址不安全，请使用 https 开头的地址。"
+          }
+        }
+      }
+    },
+    "This code no longer works. Show a new one and scan it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个二维码已失效，请重新生成后再扫。"
+          }
+        }
+      }
+    },
+    "This is not a Tupa sign-in code.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这不是 Tupa 的登录二维码。"
           }
         }
       }
