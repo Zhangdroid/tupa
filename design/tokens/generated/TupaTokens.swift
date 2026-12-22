@@ -19,13 +19,13 @@ public enum TupaTokens {
     public static let accent = Pair(light: 0xFF16211E, dark: 0xFFF3F1E9)
     public static let onAccent = Pair(light: 0xFFFBF9F3, dark: 0xFF17201D)
     public static let accentText = Pair(light: 0xFF16211E, dark: 0xFFF3F1E9)
-    public static let danger = Pair(light: 0xFFB3200F, dark: 0xFFFF9A8C)
+    public static let danger = Pair(light: 0xFFB3200F, dark: 0xFFFFAA9E)
     public static let dangerFill = Pair(light: 0xFFB82B1C, dark: 0xFFB82B1C)
     public static let line = Pair(light: 0x290F1C18, dark: 0x33FFFFFF)
     public static let surface = Pair(light: 0xD1F7F6F1, dark: 0xB8171D1B)
     public static let surfaceSoft = Pair(light: 0x130F1C18, dark: 0x24FFFFFF)
     public static let recess = Pair(light: 0x130F1C18, dark: 0x57000000)
-    public static let outline = Pair(light: 0x6B16211E, dark: 0x66FFFFFF)
+    public static let outline = Pair(light: 0x8016211E, dark: 0x66FFFFFF)
   }
 
   public enum Radius {
