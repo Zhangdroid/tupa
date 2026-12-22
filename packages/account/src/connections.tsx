@@ -3,6 +3,7 @@ import type { Authorizations } from '@tupa/schemas/authorizations';
 import { useEffect, useState } from 'react';
 import { useAccount, useAccountContext, useLastSignedIn } from './context';
 import { accountMessages } from './messages';
+import { Row } from './row';
 
 /** An AI client, such as ChatGPT, that the person let in. */
 interface Connection {
@@ -72,15 +73,20 @@ export const ConnectionsSection = () => {
       {connections.length > 0 && (
         <ul>
           {connections.map((one) => (
-            <li key={one.appId} className="ta-row">
-              <span>
-                {one.name}
-                {one.host !== one.name && <small>{one.host}</small>}
-                <small>{one.canEdit ? text.canEdit : text.canRead}</small>
-              </span>
-              <HoldButton icon="close" onConfirm={() => void end(one)}>
-                {text.endConnection}
-              </HoldButton>
+            <li key={one.appId}>
+              <Row
+                label={one.name}
+                detail={
+                  <>
+                    {one.host !== one.name && `${one.host} · `}
+                    {one.canEdit ? text.canEdit : text.canRead}
+                  </>
+                }
+              >
+                <HoldButton icon={false} onConfirm={() => void end(one)}>
+                  {text.endConnection}
+                </HoldButton>
+              </Row>
             </li>
           ))}
         </ul>

@@ -412,11 +412,22 @@ const applyScheme = () => {
 };
 /** Uses light or dark mode for the whole page, or follows the system. */
 export const setScheme = (value: Scheme) => {
-  const { dataset } = document.documentElement;
-  asked = value;
-  if (value === 'system') delete dataset.theme;
-  else dataset.theme = value;
-  applyScheme();
+  const root = document.documentElement;
+  const before = prefersDark();
+  const apply = () => {
+    asked = value;
+    if (value === 'system') delete root.dataset.theme;
+    else root.dataset.theme = value;
+    applyScheme();
+  };
+  const system = matchMedia('(prefers-color-scheme:dark)').matches;
+  const after = value === 'system' ? system : value === 'dark';
+  // The first call only repeats what the page already shows.
+  if (before === after || !document.startViewTransition) return apply();
+  root.dataset.recolors = '';
+  const change = document.startViewTransition(apply);
+  change.ready.catch(() => {});
+  void change.finished.finally(() => delete root.dataset.recolors);
 };
 export const onSchemeChange = (listener: () => void): Remove => {
   schemeListeners.add(listener);

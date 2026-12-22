@@ -136,3 +136,22 @@ import Testing
     #expect(close.rect(in: tall) == CGRect(x: 0, y: 525, width: 75, height: 75))
   }
 }
+
+extension PreferencesTests {
+  /// `packages/account/src/preferences.test.ts` expects the same faces.
+  @Test func everyoneHasTheSameFaceEverywhere() {
+    #expect(PersonFace.first(for: "a") == PersonFace.all[97 % 12])
+    #expect(PersonFace.first(for: "ab") == PersonFace.all[(97 + 98) % 12])
+    #expect(PersonFace.tint("🐧") == .sky)
+  }
+
+  @Test func aFaceThisAppDoesNotKnowIsLeftOut() async throws {
+    let server = SettingsServer(["face": "a word"])
+    let phone = device().open()
+    try await phone.sync(as: "me", send: server.answer)
+    #expect(phone[.face] == nil)
+    server.settings["face"] = "🦊"
+    try await phone.sync(as: "me", send: server.answer)
+    #expect(phone[.face] == "🦊")
+  }
+}

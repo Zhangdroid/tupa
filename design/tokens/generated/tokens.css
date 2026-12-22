@@ -34,6 +34,7 @@
   --t-surface: light-dark(#f7f6f1d1, #171d1bb8);
   --t-surface-soft: light-dark(#0f1c1813, #ffffff24);
   --t-recess: light-dark(#0f1c1813, #00000057);
+  --t-raised: light-dark(#fbf9f3, #ffffff38);
   --t-lit: light-dark(#ee9a45, #f0a04b);
   --t-glow: light-dark(#fff0c9, #fff0c9);
   --t-on-lit: light-dark(#3b1d08, #3b1d08);

@@ -1,10 +1,11 @@
 import { Card, Menu, Segmented, SelectField } from '@tupa/controls';
-import type { ReactNode } from 'react';
 import { useAccount, useAccountContext } from './context';
 import { isDemo } from './demo';
 import { languageNames, languages } from './languages';
 import { accountMessages } from './messages';
 import { currencies, type PreferenceKey, type PreferenceValues, preferences } from './preferences';
+import { Row } from './row';
+import { Sample } from './sample';
 import { usePreferences } from './use-preferences';
 
 /** What a person chooses once for all of their apps and devices. Put it on a settings page. */
@@ -21,6 +22,7 @@ export const PreferencesSection = () => {
           {state.status === 'signed-in' && !isDemo ? text.preferencesHint : text.preferencesHere}
         </p>
       </header>
+      <Sample />
       <Row label={text.language}>
         <Menu
           aria-label={text.language}
@@ -87,13 +89,6 @@ export const PreferencesSection = () => {
     </Card>
   );
 };
-
-const Row = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="ta-row">
-    <span>{label}</span>
-    {children}
-  </div>
-);
 
 const useChoice = <Key extends PreferenceKey>(key: Key) => {
   type Value = PreferenceValues[Key] | 'auto';

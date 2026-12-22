@@ -6,36 +6,21 @@
   margin: 0 auto;
   display: grid;
   grid-template-columns: 100%;
-  gap: 28px;
+  gap: 24px;
+  padding-top: 14px;
 }
 /* A sheet makes its own title large. These are titles inside it. */
 .a-settings h2.t-heading {
   margin: 0;
   font-size: 20px;
 }
-.a-settings .ta-account h2.t-heading {
-  font-size: 24px;
-}
 .a-section .t-card {
-  gap: 6px;
+  gap: 14px;
   padding: 24px;
-}
-.a-setting > span:first-child {
-  display: grid;
-  font-weight: 560;
-}
-.a-setting small {
-  font-size: 14px;
-  font-weight: 450;
-  color: var(--t-muted);
-}
-/* The words wrap before a button gets too narrow for its label. */
-.a-setting > .t-button {
-  flex: none;
 }
 @media (max-width: 480px) {
   /* An explanation needs the whole width, so the button goes below it. */
-  .a-setting:has(small):has(> .t-button) {
+  .a-setting .ta-row:has(small):not(:has(> .t-icon)) {
     display: grid;
     gap: 10px;
     padding: 10px 0;

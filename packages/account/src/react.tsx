@@ -12,6 +12,7 @@ export { ConnectionsSection } from './connections';
 export { DataSection } from './data';
 export { DevicesSection } from './devices';
 export { PreferencesSection } from './choices';
+export { Row as SettingLine } from './row';
 export { usePreferences, useRegion } from './use-preferences';
 export { Brand, PageFooter, type PageFooterProps, pageScript, useSavedScheme } from './frame';
 

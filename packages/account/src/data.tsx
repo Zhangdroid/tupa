@@ -4,6 +4,7 @@ import { CloudError } from '@tupa/sdk';
 import { useEffect, useRef, useState } from 'react';
 import { dismissed, explain, useAccount, useAccountContext, useLastSignedIn } from './context';
 import { accountMessages } from './messages';
+import { Row } from './row';
 
 /** A copy of everything as one file, and the way to erase it all. Put it last on a settings page. */
 export const DataSection = () => {
@@ -28,20 +29,25 @@ export const DataSection = () => {
   return (
     <Card as="section" className="ta-data">
       <h2 className="t-heading">{text.data}</h2>
-      <p role="status">{problem ?? text.dataHint}</p>
-      <div>
+      <Row icon="parcel" lit label={text.copyOfAll} detail={problem ?? text.dataHint}>
         <AsyncButton
           action={download}
           busy={text.downloading}
           done={text.downloaded}
           onError={(error) => setProblem(explain(error, text))}
         >
-          {text.downloadCopy}
+          {text.download}
         </AsyncButton>
-        <Button disabled={shown.offline} onClick={() => setOpen(true)}>
-          {text.deleteAccount}
+      </Row>
+      <Row icon="trash" label={text.deleteAccount} detail={text.deleteShort}>
+        <Button
+          disabled={shown.offline}
+          aria-label={text.deleteAccount}
+          onClick={() => setOpen(true)}
+        >
+          {text.deleteIt}
         </Button>
-      </div>
+      </Row>
       <Sheet
         open={open && state.status === 'signed-in'}
         onOpenChange={setOpen}

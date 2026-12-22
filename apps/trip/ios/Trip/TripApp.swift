@@ -79,7 +79,9 @@ struct RootView: View {
               ? .init(t("intro.earlier.title"), detail: t("intro.earlier.body"), scene: .arch)
               : .init(t("intro.one.title"), detail: t("intro.one.body"), scene: .arch),
             .init(t("intro.two.title"), detail: t("intro.two.body"), scene: .bridge),
-            .init(t("intro.three.title"), detail: t("intro.three.body"), scene: .mountain),
+            .init(
+              t("intro.three.title"), detail: t("intro.three.body"), scene: .mountain,
+              example: AnyView(DinnerExample())),
           ],
           home: .tower, messages: t, samples: session.openSamples
         )

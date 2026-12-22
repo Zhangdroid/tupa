@@ -100,7 +100,8 @@ An app can draw its own WebGL picture behind an element with `addScene(element, 
 
 ### The frame of an app
 
-- `AvatarButton` stands at the top right and opens the settings. Pass the `name` and `photo` of the person. With `href` it is a link.
+- `AvatarButton` stands at the top right and opens the settings. Pass the `name` and `photo` of the person, or a `face`, an emoji, with the `tint` behind it. With `href` it is a link.
+- The cards of a `Sheet` trail behind it when it opens, without help from the app. `setScheme` lets the old colors melt into the new ones.
 - `Dock` without `pages` shows only the plus button in the bottom right corner. With `pages` it is a toolbar with the plus next to it. With one thing to add, the plus opens it at once.
 - `Stage` takes a `photo` for the whole page. It lies in the page itself and stays on the screen while the content scrolls. A card over it that holds no field or button of ours is drawn by the page too, so scrolling costs almost nothing.
 - Put `data-still` on a part with cards that stays on the screen while the page scrolls, such as a sticky column. Glass on the canvas moves with the page and is corrected a frame later, which shows as a jump.
@@ -110,15 +111,15 @@ An app can draw its own WebGL picture behind an element with `addScene(element, 
 
 Do not use the browser's own date, time, select or `datalist` in an app. These controls open one popup under the field, on a page and in a sheet. Escape closes only the popup.
 
-| Control            | For                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------------------- |
-| `DateField`        | One day. `marked` puts a dot under days that matter, such as the days of a trip                   |
-| `DateRangeField`   | A first and a last day over one calendar. `summary` says how long it is                           |
-| `TimeField`        | A time, picked or typed (930, 9:30, 9pm). With `from` it offers lengths and shows the duration    |
-| `SelectField`      | One choice from a list                                                                            |
-| `SuggestField`     | Text with suggestions. The app searches and passes `items`, `busy` and a `note` such as a source  |
-| `SuggestListField` | Several choices in one field, in an order the person can change by dragging or with Alt and arrow |
-| `IconChoice`       | One kind out of a few, each with an icon. Only the chosen one has its light on                    |
+| Control            | For                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `DateField`        | One day. `marked` puts a dot under days that matter, such as the days of a trip                                  |
+| `DateRangeField`   | A first and a last day over one calendar. `summary` says how long it is                                          |
+| `TimeField`        | A time, picked or typed (930, 9:30, 9pm). With `from` it offers lengths and shows the duration                   |
+| `SelectField`      | One choice from a list                                                                                           |
+| `SuggestField`     | Text with suggestions. The app searches and passes `items`, `busy` and a `note` such as a source                 |
+| `SuggestListField` | Several choices in one field, in an order the person can change by dragging or with Alt and arrow                |
+| `IconChoice`       | One kind out of a few, each with an icon. Only the chosen one has its light on. Items with an `emoji` show faces |
 
 Days are `YYYY-MM-DD` and times `HH:MM`, both without a time zone, and an empty string means not set. `locale` decides the first day of the week, the names, and 12 or 24 hours. [The plan form](preview/src/plan.tsx) in the preview uses all of them.
 
