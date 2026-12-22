@@ -8,7 +8,27 @@ interface Benefit {
   detail: string;
 }
 const en = {
-  greeting: (name: string) => `Hello, ${name}`,
+  greetings: {
+    morning: (name: string) => `Good morning, ${name}`,
+    afternoon: (name: string) => `Good afternoon, ${name}`,
+    evening: (name: string) => `Good evening, ${name}`,
+  },
+  settings: 'Settings',
+  done: 'Done',
+  look: 'Language and colors',
+  language: 'Language',
+  colors: 'Colors',
+  system: 'Automatic',
+  light: 'Light',
+  dark: 'Dark',
+  tools: 'More ways to use Tupa',
+  assistant: 'Connect ChatGPT or Claude',
+  assistantHint: 'It reads only what you choose, and nothing else.',
+  showAddress: 'Show the address',
+  assistantSteps:
+    'In the settings of ChatGPT or Claude, add a custom connector with this address. It brings you back here to choose what it may read.',
+  copy: 'Copy',
+  copied: 'Copied',
   apps: 'Your apps',
   noApps: 'No apps yet',
   noAppsHint: 'Apps you add to this server appear here.',
@@ -59,6 +79,8 @@ const en = {
   codesTitle: 'Keep a way back in',
   codesIntro:
     'If you lose your passkey, each of these codes signs you in once. They are not shown again.',
+  name: 'Your name',
+  needName: 'Enter your name.',
   email: 'Email',
   password: 'Password (8 characters or more)',
   showPassword: 'Show password',
@@ -132,7 +154,27 @@ const en = {
 export type Messages = typeof en;
 
 const zh: Messages = {
-  greeting: (name) => `你好，${name}`,
+  greetings: {
+    morning: (name) => `早上好，${name}`,
+    afternoon: (name) => `下午好，${name}`,
+    evening: (name) => `晚上好，${name}`,
+  },
+  settings: '设置',
+  done: '完成',
+  look: '语言和颜色',
+  language: '语言',
+  colors: '颜色',
+  system: '自动',
+  light: '浅色',
+  dark: '深色',
+  tools: 'Tupa 的其他用法',
+  assistant: '连接 ChatGPT 或 Claude',
+  assistantHint: '它只能读取你选的内容。',
+  showAddress: '显示地址',
+  assistantSteps:
+    '在 ChatGPT 或 Claude 的设置里添加自定义连接器，填入这个地址。它会带你回到这里，选择可以读取的内容。',
+  copy: '复制',
+  copied: '已复制',
   apps: '你的应用',
   noApps: '还没有应用',
   noAppsHint: '添加到这台服务器的应用会出现在这里。',
@@ -169,6 +211,8 @@ const zh: Messages = {
   passkeyNotMade: '通行密钥没有创建成功。可以再试一次，或者改用密码。',
   codesTitle: '留一条后路',
   codesIntro: '丢了通行密钥时，每个恢复码可以登录一次。这里只显示这一次。',
+  name: '你的名字',
+  needName: '请输入你的名字。',
   email: '邮箱',
   password: '密码（至少 8 个字符）',
   showPassword: '显示密码',

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Arches, Brand, WelcomePage } from '@tupa/account/react';
+import { Brand, WelcomePage } from '@tupa/account/react';
 import { useEffect } from 'react';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
@@ -15,16 +15,7 @@ function Pair() {
     history.replaceState(history.state, '', '/pair');
   }, []);
   return (
-    <WelcomePage
-      header={<Brand />}
-      footer={<Footer />}
-      artwork={
-        <>
-          <Arches />
-          <Picture scene="arch" />
-        </>
-      }
-    >
+    <WelcomePage header={<Brand />} footer={<Footer />} artwork={<Picture scene="arch" />}>
       <header>
         <h1>{text.pairTitle}</h1>
         <p>{text.pairIntro}</p>

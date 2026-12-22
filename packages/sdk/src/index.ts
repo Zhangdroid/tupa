@@ -1271,6 +1271,9 @@ export class TupaClient implements SyncProvider {
   async resetSandbox() {
     return setupTicket.parse(await this.json('auth/sandbox/reset', 'POST', {}));
   }
+  async renameAccount(name: string) {
+    await this.send('me', 'PATCH', { name });
+  }
   account() {
     return this.json<{ id: string; email: string; name: string; zoneId: string }>('me');
   }

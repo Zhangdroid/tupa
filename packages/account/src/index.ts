@@ -107,9 +107,12 @@ export class Account {
   }
 
   /** Creates the first account of a new server and signs in. The setup link carries the ticket. */
-  async setUp(input: { ticket: string; email: string; password: string }) {
+  async setUp(input: { ticket: string; name: string; email: string; password: string }) {
     const generation = ++this.generation;
-    await this.client.register(input.email, input.password, { bootstrap: 'setup_' + input.ticket });
+    await this.client.register(input.email, input.password, {
+      name: input.name,
+      bootstrap: 'setup_' + input.ticket,
+    });
     await this.keep(generation);
   }
 
@@ -117,9 +120,10 @@ export class Account {
    * Creates the first account with a passkey and no password. Show the returned
    * recovery codes to the person, because the server cannot show them again.
    */
-  async setUpWithPasskey(input: { ticket: string; email: string }) {
+  async setUpWithPasskey(input: { ticket: string; name: string; email: string }) {
     const generation = ++this.generation;
-    const applicant = { email: input.email, bootstrap: 'setup_' + input.ticket };
+    const { name, email } = input;
+    const applicant = { name, email, bootstrap: 'setup_' + input.ticket };
     const { transaction, options } = await this.client.passkeySignup(applicant);
     const response = await createPasskey(options);
     const { recoveryCodes } = await this.client.finishPasskeySignup(
@@ -139,6 +143,13 @@ export class Account {
     const generation = ++this.generation;
     await this.client.signInWithRecoveryCode(input.email, input.code);
     await this.keep(generation);
+  }
+
+  async rename(name: string) {
+    const generation = this.generation;
+    await this.client.renameAccount(name);
+    await this.finish(generation);
+    this.channel?.postMessage('changed');
   }
 
   /** Leave out the password for an account that has none. */

@@ -1,13 +1,7 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import {
-  AccessSection,
-  AccountSection,
-  Arches,
-  Brand,
-  SignInScreen,
-  useAccount,
-} from '@tupa/account/react';
-import { Button, Card, HoldButton, Sheet } from '@tupa/controls';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { Brand, PageLines, SignInScreen, useAccount } from '@tupa/account/react';
+import { AsyncButton, Button, Card, Icon, Sheet } from '@tupa/controls';
+import type { SceneName } from '@tupa/scenes';
 import { useEffect, useState } from 'react';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
@@ -23,6 +17,8 @@ interface InstalledApp {
   path: string;
   name: string;
   names?: Record<string, string>;
+  /** One sentence for each language. */
+  about?: Record<string, string>;
 }
 
 function Home() {
@@ -34,8 +30,7 @@ function Home() {
   useEffect(() => {
     if (waiting) void navigate({ to: '/setup', replace: true });
   }, [navigate, waiting]);
-  if (state.status === 'signed-in')
-    return <Apps name={state.user.name} sandbox={server?.sandbox === true} />;
+  if (state.status === 'signed-in') return <Apps name={state.user.name} />;
   // `null` is a server that did not answer. Signing in explains why.
   if (signedOut && (server === null || server?.open === false))
     return (
@@ -43,90 +38,150 @@ function Home() {
         app="Tupa"
         header={<Brand />}
         footer={<Footer />}
-        artwork={
-          <>
-            <Arches />
-            <Picture scene="coast" />
-          </>
-        }
+        artwork={<Picture scene="coast" />}
       />
     );
   return null;
 }
 
-const Apps = ({ name, sandbox }: { name: string; sandbox: boolean }) => {
+/** The picture and the greeting follow the time of day. */
+const partOfDay = (
+  hour: number,
+): { greeting: 'morning' | 'afternoon' | 'evening'; scene: SceneName } =>
+  hour >= 5 && hour < 12
+    ? { greeting: 'morning', scene: 'coast' }
+    : hour >= 12 && hour < 18
+      ? { greeting: 'afternoon', scene: 'mountain' }
+      : { greeting: 'evening', scene: 'city' };
+
+/** Whether the owner can connect ChatGPT or Claude. A server without that answers 404. */
+const useAssistants = () => {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    fetch('/.well-known/oauth-authorization-server').then(
+      (response) =>
+        setReady(response.ok && /json/.test(response.headers.get('Content-Type') ?? '')),
+      () => {},
+    );
+  }, []);
+  return ready;
+};
+
+const Apps = ({ name }: { name: string }) => {
   const text = useMessages();
   const language = useLanguage();
   const [apps, setApps] = useState<InstalledApp[] | null>(null);
-  const [pairing, setPairing] = useState(false);
+  const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
+  const [now] = useState(() => new Date());
+  const { greeting, scene } = partOfDay(now.getHours());
+  const assistants = useAssistants();
   useEffect(() => {
     fetch('/apps.json')
       .then((response) => (response.ok ? (response.json() as Promise<InstalledApp[]>) : []))
       .then(setApps, () => setApps([]));
   }, []);
   return (
-    <div className="th-home">
-      <Brand />
-      <header className="th-greeting">
-        <h1>{text.greeting(name)}</h1>
-        <Picture scene="mountain" />
-      </header>
-      <section aria-label={text.apps} className="th-apps">
-        {apps?.map((app) => (
-          <a key={app.path} href={`/${app.path}/`}>
-            <img src={`/${app.path}/icon.svg`} alt="" width="76" height="76" />
-            <span>{app.names?.[language] ?? app.name}</span>
-          </a>
-        ))}
-        {apps?.length === 0 && (
-          <div className="th-empty">
-            <h2>{text.noApps}</h2>
-            <p>{text.noAppsHint}</p>
+    <div className="ta-page th-home">
+      <PageLines />
+      <Brand>
+        <Link to="/settings" className="th-me" aria-label={text.settings}>
+          {String.fromCodePoint(name.codePointAt(0) ?? 0x2022).toUpperCase()}
+        </Link>
+      </Brand>
+      <main>
+        <header className="th-hero">
+          <div>
+            <p>
+              {now.toLocaleDateString(language, { weekday: 'long', month: 'long', day: 'numeric' })}
+            </p>
+            <h1>{text.greetings[greeting](name)}</h1>
           </div>
+          <div className="th-hero-scene" aria-hidden="true">
+            <Picture scene={scene} />
+          </div>
+        </header>
+        <section aria-label={text.apps} className="th-apps">
+          {apps?.map((app) => (
+            <a key={app.path} href={`/${app.path}/`}>
+              <Card>
+                <img src={`/${app.path}/icon.svg`} alt="" width="72" height="72" />
+                <h2>{app.names?.[language] ?? app.name}</h2>
+                <p>{app.about?.[language] ?? app.about?.en}</p>
+                <Icon name="down" />
+              </Card>
+            </a>
+          ))}
+          {apps?.length === 0 && (
+            <div className="th-empty">
+              <h2>{text.noApps}</h2>
+              <p>{text.noAppsHint}</p>
+            </div>
+          )}
+        </section>
+      </main>
+      <section className="th-tools ta-ruled" aria-label={text.tools}>
+        <Tool
+          title={text.phone}
+          hint={text.phoneHint}
+          action={text.showCode}
+          onOpen={() => setSheet('phone')}
+        />
+        {assistants && (
+          <Tool
+            title={text.assistant}
+            hint={text.assistantHint}
+            action={text.showAddress}
+            onOpen={() => setSheet('assistant')}
+          />
         )}
       </section>
-      <Card as="section">
-        <h2>{text.phone}</h2>
-        <p className="th-hint">{text.phoneHint}</p>
-        <Button className="th-start" onClick={() => setPairing(true)}>
-          {text.showCode}
-        </Button>
-      </Card>
-      <AccessSection />
-      <AccountSection />
-      {sandbox && <Sandbox />}
       <Footer />
-      <Sheet open={pairing} onOpenChange={setPairing} title={text.scan}>
+      <Sheet
+        open={sheet === 'phone'}
+        onOpenChange={(open) => setSheet(open ? 'phone' : null)}
+        title={text.scan}
+      >
         <p className="th-hint">{text.scanHint}</p>
-        {pairing && <PairingCode />}
+        {sheet === 'phone' && <PairingCode />}
+      </Sheet>
+      <Sheet
+        open={sheet === 'assistant'}
+        onOpenChange={(open) => setSheet(open ? 'assistant' : null)}
+        title={text.assistant}
+      >
+        <div className="th-steps">
+          <p>{text.assistantSteps}</p>
+          <code>{`${location.origin}/mcp`}</code>
+          <AsyncButton
+            variant="primary"
+            action={() => navigator.clipboard.writeText(`${location.origin}/mcp`)}
+            busy={text.copy}
+            done={text.copied}
+          >
+            {text.copy}
+          </AsyncButton>
+        </div>
       </Sheet>
     </div>
   );
 };
 
-const Sandbox = () => {
-  const text = useMessages();
-  const { account } = useAccount();
-  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
-  const erase = async () => {
-    setState('busy');
-    try {
-      const { ticket } = await account!.resetSandbox();
-      // A full load, so nothing of the erased account stays in the page.
-      location.assign(`/setup#${ticket}`);
-    } catch {
-      setState('failed');
-    }
-  };
-  return (
-    <Card as="section">
-      <h2>{text.sandbox}</h2>
-      <p className="th-hint" role="status">
-        {state === 'failed' ? text.eraseFailed : text.sandboxHint}
-      </p>
-      <HoldButton className="th-start" disabled={state === 'busy'} onConfirm={() => void erase()}>
-        {text.erase}
-      </HoldButton>
-    </Card>
-  );
-};
+const Tool = ({
+  title,
+  hint,
+  action,
+  onOpen,
+}: {
+  title: string;
+  hint: string;
+  action: string;
+  onOpen: () => void;
+}) => (
+  <div>
+    <div>
+      <h2>{title}</h2>
+      <p>{hint}</p>
+    </div>
+    <Button onClick={onOpen}>{action}</Button>
+  </div>
+);
