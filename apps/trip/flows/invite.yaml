@@ -54,7 +54,7 @@ tags:
     label: Think of a password
 - inputText: another horse 7
 - tapOn:
-    text: Join
+    text: Create account.*|Join.*
     label: Join
 - tapOn:
     text: .*Ken.*
