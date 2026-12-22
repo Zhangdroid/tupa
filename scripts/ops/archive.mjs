@@ -405,7 +405,6 @@ export async function readArchive(directory) {
   const path = resolve(directory);
   const assetPath = join(path, assetsDirectory);
   await requireDirectory(path);
-  await requireDirectory(assetPath);
   const manifest = parseJson(
     await readRegularFile(join(path, manifestFile), (file) => file.readFile()),
     'Invalid archive manifest.',
@@ -424,6 +423,8 @@ export async function readArchive(directory) {
     'Invalid or unsupported archive manifest.',
   );
   validateAssets(manifest.assets);
+  // Some ZIP tools leave out an empty folder.
+  if (manifest.assets.length) await requireDirectory(assetPath);
   const bytes = await readRegularFile(join(path, recordsFile), (file) => file.readFile());
   requireThat(checksum(bytes) === manifest.records.sha256, 'Records failed integrity check.');
   let lines;
