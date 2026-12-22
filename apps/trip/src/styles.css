@@ -1358,8 +1358,25 @@ summary.day-head::-webkit-details-marker {
   height: 38px;
   font-size: 16px;
 }
+.line small > span {
+  display: inline-block;
+  margin-right: 10px;
+}
 .owed-row b {
   font-size: 20px;
+}
+@media (max-width: 420px) {
+  .owed-row {
+    column-gap: 9px;
+  }
+  .owed-row .a-face {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+  }
+  .owed-row b {
+    font-size: 18px;
+  }
 }
 .line {
   width: 100%;
