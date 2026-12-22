@@ -52,8 +52,13 @@ export const prepareProgram = (
   };
 };
 
-export const createProgram = (...given: Parameters<typeof prepareProgram>): Program =>
-  prepareProgram(...given).finish();
+/** A program that the driver may still be working on. Only its first use waits for it. */
+export const createProgram = (...given: Parameters<typeof prepareProgram>): Program => {
+  const { finish } = prepareProgram(...given);
+  let program: Program | undefined;
+  const get = () => (program ??= finish());
+  return { use: () => get().use(), at: (name) => get().at(name) };
+};
 
 export const dataTexture = (
   gl: WebGL2RenderingContext,

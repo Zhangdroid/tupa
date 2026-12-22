@@ -6,6 +6,7 @@ import { expose } from '../scene/expose';
 import { HostStage } from '../scene/host-stage';
 import { Lines } from './Lines';
 import { FilmThing, Suitcase } from './Things';
+import { useStill } from './useStill';
 
 const ICONS = ['computer', 'nas', 'server', 'cloud'] as const;
 const THINGS = [
@@ -18,6 +19,7 @@ export const Hosts = () => {
   const { hosts } = useCopy();
   const canvas = useRef<HTMLCanvasElement>(null);
   const stage = useRef<HostStage | null>(null);
+  useStill(canvas, still);
   const [host, setHost] = useState(0);
   useEffect(() => {
     try {
@@ -67,7 +69,6 @@ export const Hosts = () => {
         <div className="house">
           <canvas
             ref={canvas}
-            style={{ backgroundImage: `url(${still})` }}
             role="img"
             aria-label={hosts.picture(place.name)}
             onPointerMove={(e) => {

@@ -135,7 +135,8 @@ const visibleScenes = () =>
   [...scenes].flatMap((item) => {
     const box = item.element.getBoundingClientRect();
     if (box.bottom <= 0 || box.top >= innerHeight) return [];
-    const pinned = Math.abs(box.top) < 1 && box.height >= innerHeight - 1;
+    // Most of the screen is enough: on a phone it grows while the bars of the browser slide away.
+    const pinned = Math.abs(box.top) < 1 && box.height >= innerHeight * 0.8;
     return [
       { ...item, box, pinned: pinned && getComputedStyle(item.element).position === 'sticky' },
     ];
@@ -480,15 +481,30 @@ export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
     wake(300);
   });
   content.observe(document.body, { childList: true, characterData: true, subtree: true });
-  const resize = new ResizeObserver(() => {
+  const onResize = () => {
     radii = new WeakMap();
     if (Glass.ok) Glass.size();
     wake(300);
     // A new size empties the canvases, so draw before the browser shows them.
     cancelAnimationFrame(request);
     frame(performance.now());
-  });
+  };
+  const resize = new ResizeObserver(onResize);
   resize.observe(html);
+  // The page keeps its size when only the height of the window changes.
+  addEventListener('resize', onResize, { signal: controller.signal });
+  // A phone takes the context away from a page in the background, and gives it back later.
+  canvases.under.addEventListener(
+    'webglcontextrestored',
+    () => {
+      if (!Glass.init(canvases)) return;
+      html.classList.add('t-gl');
+      Glass.size();
+      applyScheme();
+      wake(900);
+    },
+    { signal: controller.signal },
+  );
   wake(900);
   return () => {
     controller.abort();

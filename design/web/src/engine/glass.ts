@@ -240,6 +240,8 @@ void main(){
   // The painted text of the page, the toolbar and the menu, each with what it shows now
   let painted: Record<'main' | 'dock' | 'menu', { t: WebGLTexture; key: string }>;
   let started = new WeakSet<Scene>();
+  /** Scenes that failed. They are left out, and the page color shows in their place. */
+  let broken = new WeakSet<Scene>();
   let pinned = false;
   let fonts = 0;
   let rg: Range;
@@ -324,6 +326,9 @@ void main(){
   const onLost = (e: Event) => {
     e.preventDefault();
     ok = false;
+    tex = null;
+    started = new WeakSet();
+    broken = new WeakSet();
     document.documentElement.classList.remove('t-gl');
   };
 
@@ -386,10 +391,27 @@ void main(){
     img = was = null;
     drawn = false;
   }
+  /**
+   * The height of the screen without the bars of the browser. A phone slides them away during a
+   * scroll, and the glass has to reach the new edge without a new size in the middle of it.
+   */
+  function tallest() {
+    const ruler = document.createElement('div');
+    ruler.style.cssText = 'position:fixed;visibility:hidden;height:100lvh';
+    document.documentElement.append(ruler);
+    const height = ruler.offsetHeight;
+    ruler.remove();
+    return Math.max(innerHeight, height);
+  }
+  /** Sets the size again after a change of the screen. A new size empties the canvases. */
   function size() {
-    W = document.documentElement.clientWidth;
-    H = innerHeight;
-    D = Math.min(devicePixelRatio || 1, 2) * quality;
+    const w = document.documentElement.clientWidth;
+    const h = tallest();
+    const d = Math.min(devicePixelRatio || 1, 2) * quality;
+    if (tex && w === W && h === H && d === D) return;
+    W = w;
+    H = h;
+    D = d;
     cw = Math.round(W * D);
     ch = Math.round((H + OV * 2) * D);
     cv.width = cw;
@@ -890,10 +912,19 @@ void main(){
 
   /** Runs a scene for the first time, then its own calls, and puts back the state we count on. */
   function lend(own: Scene, use?: () => void) {
+    if (broken.has(own)) return;
     unpack(false);
-    if (!started.has(own)) own.start(gl);
-    started.add(own);
-    use?.();
+    try {
+      if (!started.has(own)) own.start(gl);
+      started.add(own);
+      use?.();
+    } catch (error) {
+      // One scene must not take the glass of the page with it. After a lost context it may try again.
+      if (!gl.isContextLost()) {
+        broken.add(own);
+        console.warn(error);
+      }
+    }
     unpack(true);
     gl.bindVertexArray(vao);
     gl.disable(gl.DEPTH_TEST);

@@ -13,6 +13,8 @@ const DAY = 0.7;
 const BUILD = [0.06, 0.92] as const;
 const ENTER = 1.25;
 const INSIDE = 1.4;
+/** How far the page scrolls while the picture stays, as in style.css. */
+const WAY = 2.65;
 
 export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
   const lang = useLang();
@@ -43,17 +45,22 @@ export const HeroSection = ({ onInstall }: { onInstall: () => void }) => {
   };
 
   useEffect(() => {
-    const scene = new Hero(pin.current!, lang, { onPhase: setPhase });
+    const scene = new Hero(pin.current!, lang, {
+      onPhase: setPhase,
+      onDrawn: () => document.documentElement.setAttribute('data-drawn', ''),
+    });
     hero.current = scene;
     const remove = addScene(pin.current!, scene, scene.isLive);
     expose('__hero', scene);
     let night: boolean | undefined;
     const onScroll = () => {
-      const screens = Math.max(0, -section.current!.getBoundingClientRect().top / innerHeight);
+      // Not `innerHeight`: it changes in the middle of a scroll when a phone hides its bars.
+      const screen = (section.current!.offsetHeight - pin.current!.offsetHeight) / WAY;
+      const screens = Math.max(0, -section.current!.getBoundingClientRect().top / screen);
       const p = clamp((screens - ENTER) / INSIDE);
       scene.setScroll(clamp((screens - BUILD[0]) / (BUILD[1] - BUILD[0])), p);
       const { style } = pin.current!;
-      style.setProperty('--gone', `${-Math.max(0, screens - ENTER) * innerHeight}px`);
+      style.setProperty('--gone', `${-Math.max(0, screens - ENTER) * screen}px`);
       style.setProperty('--text', String(1 - step(0.1, 0.34, p)));
       // The next section comes out of the light once it fills the screen.
       document.documentElement.style.setProperty('--rise', String(step(0.57, 0.67, p)));
