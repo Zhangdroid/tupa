@@ -74,6 +74,7 @@ tags:
     label: Open the ticket in the bin
 - tapOn:
     text: Hold to erase for good
+    retryTapIfNoChange: false
     label: A short touch does nothing, so nobody erases by accident
 - assertVisible:
     text: Bring it back

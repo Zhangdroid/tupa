@@ -1,0 +1,44 @@
+appId: one.tupa.trip
+name: See who owes whom and pay it back
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Money.*
+    label: Open the money of the trip
+- assertVisible:
+    text: Still to pay back
+    label: It shows who still owes what
+- tapOn:
+    text: Mark as paid
+    label: Mark the first debt as paid
+- assertVisible:
+    text: Payment recorded
+    label: It says that it is recorded
+- tapOn:
+    text: .*Mark as paid
+    label: Pay back the next one
+- tapOn:
+    text: .*Mark as paid
+    label: And the last one
+- assertVisible:
+    text: All settled
+    label: Nobody owes anything

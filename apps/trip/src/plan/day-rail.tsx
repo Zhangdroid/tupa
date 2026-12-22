@@ -131,6 +131,8 @@ export function DayRail({ trip }: { trip: TripView }) {
             data-empty={!trip.days[index]!.stops.length || undefined}
             onClick={() => {
               chosen.current = item;
+              // At the end of the page nothing scrolls, and the day has to be marked all the same.
+              setDay(item);
               showDay(item);
             }}
           >
