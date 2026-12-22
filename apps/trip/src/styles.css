@@ -1857,6 +1857,19 @@ summary.day-head::-webkit-details-marker {
 }
 
 /* A tablet on its side */
+/* A very large screen has room for larger photos. */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .home {
+    max-width: 1520px;
+    padding-top: 56px;
+  }
+  .poster[data-feature] {
+    height: min(860px, calc(100svh - 260px));
+  }
+  .posters > div:last-child .poster {
+    min-height: 276px;
+  }
+}
 @media (min-width: 960px) and (max-width: 1240px) {
   .trip {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
