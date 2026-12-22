@@ -1,14 +1,17 @@
 import { createRouter } from '@tanstack/react-router';
+import { rememberWay } from '@tupa/app-web/app/back';
 import { pageTransition } from '@tupa/controls';
 import { routeTree } from './routeTree.gen';
 
 export function getRouter() {
-  return createRouter({
+  const router = createRouter({
     routeTree,
     basepath: '/trip',
     scrollRestoration: true,
     defaultViewTransition: pageTransition,
   });
+  rememberWay(router);
+  return router;
 }
 
 declare module '@tanstack/react-router' {

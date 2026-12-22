@@ -14,6 +14,7 @@
     "optional": "选填",
     "deleted": "已删除",
     "saved": "已保存",
+    "unsaved": "改动没有保存",
     "saveFailed": "没有保存成功，内容还在，请再试一次。",
     "today": "今天",
     "tomorrow": "明天",

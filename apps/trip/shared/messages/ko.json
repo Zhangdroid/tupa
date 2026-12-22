@@ -109,7 +109,9 @@
     "gone": "‘{title}’ 공유가 끝났어요",
     "noDates": "날짜 미정",
     "nothingYet": "아직 아무것도 없어요",
-    "stayingOn": "숙소: {title}"
+    "stayingOn": "숙소: {title}",
+    "usual": "예년",
+    "usualNote": "2주 이후의 날은 지난 5년 같은 시기의 날씨이며 예보가 아닙니다."
   },
   "ideas": {
     "empty": "가 볼까 싶은 곳을 여기에",

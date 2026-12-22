@@ -35,6 +35,23 @@ public struct Person: Hashable, Sendable, Identifiable {
   public let assetId: String?
   /// Their account, once they joined through an invitation.
   public let member: String?
+  /// What to show instead of `emoji`, because someone before them has the same face.
+  public internal(set) var face: String?
+}
+
+/// Everyone brings the face of their own account, so two people can come with the same one. The first
+/// keeps it and the other gets an animal that nobody has, the same one on every device. The animals
+/// are those of `Face` backwards, because those without a face show one of the first.
+func apart(_ people: [Person]) -> [Person] {
+  let spares = ["🐰", "🐢", "🦉", "🐼", "🐥", "🐨", "🐳", "🦊"]
+  var taken: Set<String> = []
+  return people.map { person in
+    guard let emoji = person.emoji, person.assetId == nil else { return person }
+    var person = person
+    if taken.contains(emoji) { person.face = spares.first { !taken.contains($0) } }
+    taken.insert(person.face ?? emoji)
+    return person
+  }
 }
 
 /// Who reads, and which zones belong to someone else.
@@ -307,7 +324,8 @@ public struct Expense: Hashable, Sendable, Identifiable {
   /// The latest day first.
   public let expenses: [Expense]
   /// Payments that were not taken back.
-  public let repayments: [Repayment]
+  public let payments: [Payment]
+  public var repayments: [Repayment] { payments.map(\.repayment) }
   public let next: Stop?
 
   public subscript<Value>(dynamicMember key: KeyPath<Trip, Value>) -> Value { trip[keyPath: key] }
@@ -324,6 +342,22 @@ public struct Expense: Hashable, Sendable, Identifiable {
   }
   public var owed: [Transfer] {
     transfers(expenses.map { ($0.id, $0.purchase) }, repayments)
+  }
+  /// What one person's part of the expenses comes to, in one currency. Nil while a rate is missing,
+  /// or while the trip does not settle in it and something was paid in another one.
+  public func share(of person: String, in currency: String, _ found: RateOf) -> Int? {
+    let converts = trip.details.settleCurrency == currency
+    var total = 0
+    for purchase in expenses.map(\.purchase) {
+      let minor = purchase.shares.first { $0.participant == person }?.minor ?? 0
+      if minor == 0 { continue }
+      let known =
+        converts
+        ? trip.details.rates?[purchase.currency] ?? found(purchase.currency, purchase.day) : nil
+      guard let rate = purchase.currency == currency ? 1 : known else { return nil }
+      total += convert(minor, purchase.currency, to: currency, rate: rate)
+    }
+    return total
   }
   /// The currencies that need a rate for `currency`, and the days they were paid on.
   public func rateNeeds(for currency: String) -> [WorldRateNeed] {
@@ -395,12 +429,14 @@ extension Trip {
     scene = record.payload["scene"]?.string.flatMap(SceneChoice.init) ?? .arch
     timeZone = details.timeZone.flatMap(TimeZone.init(identifier:)) ?? .current
     phase = Self.phase(details, today: now.day(in: timeZone))
-    people = zone.filter { $0.type == "tupa.participant" }.sorted(by: byCreation)
-      .map {
-        Person(
-          id: $0.id, name: $0.payload["name"]?.string ?? "", emoji: $0.payload["emoji"]?.string,
-          assetId: $0.payload["assetId"]?.string, member: $0.payload["member"]?.string)
-      }
+    people = apart(
+      zone.filter { $0.type == "tupa.participant" }.sorted(by: byCreation)
+        .map {
+          Person(
+            id: $0.id, name: $0.payload["name"]?.string ?? "",
+            emoji: $0.payload["emoji"]?.string, assetId: $0.payload["assetId"]?.string,
+            member: $0.payload["member"]?.string)
+        })
     let access = viewer.joined[record.zoneId]
     let known = people
     me =
@@ -487,10 +523,12 @@ extension TripPlan {
     let reversed = Set(
       of("tupa.repaymentReversal").compactMap { $0.payload["reversal"]?["repaymentId"]?.string })
     let payments = of("tupa.repayment").compactMap { record in
-      record.payload["repayment"]?.decoded(as: Repayment.self).map { (record.id, $0) }
+      record.payload["repayment"]?.decoded(as: Repayment.self).map {
+        Payment(id: record.id, repayment: $0)
+      }
     }
-    repayments = payments.filter { !reversed.contains($0.0) }.map(\.1)
-    let settled = Set(payments.map(\.1.purchaseId))
+    self.payments = payments.filter { !reversed.contains($0.id) }
+    let settled = Set(payments.map(\.repayment.purchaseId))
     expenses = of("tupa.purchase").compactMap { record in
       record.payload["purchase"]?.decoded(as: Purchase.self).map {
         Expense(id: record.id, purchase: $0, locked: settled.contains(record.id))

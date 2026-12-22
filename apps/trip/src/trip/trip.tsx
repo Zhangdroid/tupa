@@ -1,6 +1,7 @@
-import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, useNavigate, useRouter } from '@tanstack/react-router';
 import { useOpenRecord } from '@tupa/assistant';
 import { Button, Card, enterPart, Icon, leavePart, toast } from '@tupa/controls';
+import { stepBack } from '@tupa/app-web/app/back';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Faces, SyncNote } from '@tupa/app-web/parts';
 import { PhotoCredit, usePhotoPage } from '@tupa/app-web/photo';
@@ -23,7 +24,7 @@ import { Ideas } from '../ideas/ideas';
 import { List } from '../list/list';
 import { Money } from '../money/money';
 import { Stream } from '../plan/stream';
-import { Greeting } from './greeting';
+import { Greeting, UsualNote } from './greeting';
 import { Head } from './head';
 import { NextCard } from './next-card';
 import { Tiles } from './tiles';
@@ -52,6 +53,7 @@ export function Trip() {
   const { tripId } = route.useParams();
   const { view, day } = route.useSearch();
   const navigate = useNavigate();
+  const router = useRouter();
   const trip = useTrip(tripId);
 
   useOpenRecord(trip && { type: 'tupa.trip', id: trip.record.id, title: trip.title });
@@ -115,6 +117,9 @@ export function Trip() {
     before.current = view;
     const direction = view === 'plan' ? 'back' : from === 'plan' ? 'forward' : 'none';
     enterPart(changing(), direction);
+    // What was pressed is gone, so whoever uses the keyboard goes on from the name of the page.
+    if (document.activeElement === document.body)
+      box.current.querySelector<HTMLElement>('h1, h2')?.focus({ preventScroll: true });
     // Only another page is a reason, not another width.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
@@ -123,8 +128,11 @@ export function Trip() {
     wanted.current = to;
     if (to === view) return;
     await leavePart(changing());
-    if (wanted.current === to)
-      await navigate({ to: '/$tripId', params: { tripId }, search: { view: to } });
+    if (wanted.current === to) {
+      const page = new RegExp(`/${tripId}\\?.*view=${to}\\b`);
+      if (to !== 'plan' || !stepBack(router, (href) => page.test(href)))
+        await navigate({ to: '/$tripId', params: { tripId }, search: { view: to } });
+    }
     // Someone was faster and has chosen the page they were on, so it comes back.
     else if (wanted.current === view) enterPart(changing());
   };
@@ -149,13 +157,18 @@ export function Trip() {
     );
 
   const plan = view === 'plan';
-  const back = () => void (plan ? navigate({ to: '/' }) : turn('plan'));
+  const back = () => {
+    if (!plan) return void turn('plan');
+    if (!stepBack(router, (href) => new URL(href, location.origin).pathname === '/'))
+      void navigate({ to: '/' });
+  };
   const people = trip.people.map(faceOf);
   const main = plan || beside;
   /** Whom to thank, at the very end. */
   const foot = (
     <footer className="trip-foot">
       <SyncNote />
+      <UsualNote trip={trip} />
       {onPhoto && photo && <PhotoCredit photo={photo} />}
     </footer>
   );
@@ -220,7 +233,9 @@ export function Trip() {
                         .join(' · ')
                     : trip.title}
                 </p>
-                <h1 className="t-title">{title}</h1>
+                <h1 className="t-title" tabIndex={-1}>
+                  {title}
+                </h1>
               </>
             }
           >

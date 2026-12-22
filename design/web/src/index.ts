@@ -3,7 +3,14 @@ export { type Accent, setAccent } from './engine/materials';
 export { calm, Spring, type SpringConfig } from './engine/motion';
 export type { Scene, SceneTarget } from './engine/glass';
 export { isDark } from './engine/materials';
-export { addScene, onSchemeChange, type Scheme, setScheme, wake } from './engine/stage';
+export {
+  addScene,
+  nightScript,
+  onSchemeChange,
+  type Scheme,
+  setScheme,
+  wake,
+} from './engine/stage';
 export {
   arrivalScript,
   changePage,

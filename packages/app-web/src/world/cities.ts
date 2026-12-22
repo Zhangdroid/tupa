@@ -76,6 +76,21 @@ export class Cities {
     };
   }
 
+  /**
+   * The city that someone only wrote down, such as "San Diego, California, USA". Many names exist
+   * twice, and Santiago is 圣地亚哥 as well, so what else is known must fit. Rather none than another.
+   */
+  locate({ name, country, timeZone }: Place): Place | undefined {
+    const [first = ''] = name.split(/[,，、]/).map(fold);
+    const city = this.cities.find(
+      (one) =>
+        one.keys.includes(first) &&
+        (!country || one.country === country) &&
+        (!timeZone || one.timeZone === timeZone),
+    );
+    return city && this.place(city, 'en');
+  }
+
   /** Countries and cities whose names begin with this text, the best known first. */
   search(text: string, locale: string, limit = 6): Place[] {
     // "Kyoto, Japan" looks for Kyoto and keeps those in Japan.

@@ -1,5 +1,5 @@
 import type { TupaClient } from '@tupa/sdk';
-import type { WorldLandmark, WorldPhoto, WorldWeather } from '@tupa/schemas/world';
+import type { WorldLandmark, WorldPhoto } from '@tupa/schemas/world';
 import { useEffect, useState } from 'react';
 import { useLocale } from '../i18n';
 import { countryName, loadCities, type Place } from './cities';
@@ -8,6 +8,7 @@ import { capabilities, useClient } from './client';
 export type { WeatherCondition, WorldPhoto, WorldWeather } from '@tupa/schemas/world';
 export { WorldCredits } from './credits';
 export { useRates } from './rates';
+export { useDayWeather, useWeather, type DayWeather } from './weather';
 export { Cities, countryName, loadCities, type Place } from './cities';
 
 /** Runs a lookup after a pause in typing and drops the answers that come too late. */
@@ -183,46 +184,4 @@ export function useFlights() {
   return client && able.value
     ? (number: string, day: string) => client.flights(number, day)
     : undefined;
-}
-
-const HALF_HOUR = 30 * 60_000;
-/** Survives moving between pages, so that going back does not bring the weather in again. */
-const lastWeather = new Map<string, { value: WorldWeather; at: number }>();
-
-/** The weather now and in the coming days, or nothing. It never holds up a page. */
-export function useWeather(place: Place | undefined) {
-  const client = useClient();
-  const { latitude, longitude } = place ?? {};
-  const here =
-    client && latitude !== undefined && longitude !== undefined
-      ? `${latitude},${longitude}`
-      : undefined;
-  const [, show] = useState(0);
-  useEffect(() => {
-    if (!client || !here) return;
-    let current = true;
-    const look = async () => {
-      if (document.visibilityState !== 'visible') return;
-      if (Date.now() - (lastWeather.get(here)?.at ?? 0) < HALF_HOUR) return;
-      try {
-        if (!(await capabilities(client)).weather) return;
-        const value = await client.weather(latitude!, longitude!);
-        lastWeather.set(here, { value, at: Date.now() });
-        if (current) show((n) => n + 1);
-      } catch {
-        // The page is complete without it.
-      }
-    };
-    void look();
-    const timer = setInterval(look, HALF_HOUR);
-    document.addEventListener('visibilitychange', look);
-    return () => {
-      current = false;
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', look);
-    };
-  }, [client, here, latitude, longitude]);
-  const known = here ? lastWeather.get(here) : undefined;
-  // What the sky did hours ago says nothing about now.
-  return known && Date.now() - known.at < 3 * HALF_HOUR ? known.value : undefined;
 }

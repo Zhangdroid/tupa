@@ -140,6 +140,8 @@ export function NextPlan({ trip }: { trip: TripView }) {
       to="/$tripId"
       params={{ tripId: trip.record.id }}
       search={{ view: 'plan', day: next.day }}
+      // The page opens at that day and not at its top.
+      resetScroll={false}
       className="next"
     >
       <span className="stop-mark">

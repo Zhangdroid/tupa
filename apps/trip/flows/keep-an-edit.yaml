@@ -1,0 +1,37 @@
+appId: one.tupa.trip
+name: Leave a form by mistake and get the changes back
+tags:
+  - web
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: .*Dinner in Pontocho.*
+    label: Open the dinner of tonight
+- tapOn:
+    text: Edit
+    label: Change it
+- tapOn:
+    text: Name
+    label: Go to its name
+- eraseText
+- inputText: Supper by the river
+- back:
+    label: Press back in the browser
+- assertVisible:
+    text: Changes not saved
+    label: The form closes and says that nothing is saved
+- tapOn:
+    text: Undo
+    label: Bring it back
+- tapOn:
+    text: Save
+    label: The new name is still there, so save it
+- scrollUntilVisible:
+    element: .*Supper by the river.*
+    centerElement: true
+    label: The day shows the new name
