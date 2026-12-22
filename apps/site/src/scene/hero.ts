@@ -43,6 +43,8 @@ type Place = [x: number, y: number, scale: number, roll: number];
 export type HeroEvents = {
   /** 0 while the memories float, 1 once the wall is taking shape. */
   onPhase: (phase: 0 | 1) => void;
+  /** The first picture is on the screen. */
+  onDrawn: () => void;
 };
 
 const spring = (s: Spring, dt: number, w: number) => {
@@ -96,6 +98,7 @@ export class Hero implements Scene {
   private last = 0;
   private time = 0;
   private ready = false;
+  private drawn = false;
   private busy = false;
   private closed = false;
   private frozen = false;
@@ -135,8 +138,9 @@ export class Hero implements Scene {
   private async load() {
     /* The drawings use the page font, so wait for it, but never for long. */
     const late = new Promise((done) => setTimeout(done, 2500));
+    const sample = this.lang === 'zh' ? '登机牌' : 'Boarding pass';
     const fonts = [500, 600, 700].map((weight) =>
-      document.fonts.load(`${weight} 40px "WenYuan Rounded SC"`, 'Boarding pass 登机牌'),
+      document.fonts.load(`${weight} 40px "WenYuan Rounded SC"`, sample),
     );
     await Promise.race([Promise.all(fonts).catch(() => undefined), late]);
     this.arch = await new Promise<ArchData>((done) => {
@@ -637,6 +641,10 @@ export class Hero implements Scene {
     this.watch(gap);
     if (!this.frozen) this.advance(clamp(gap / 1000, 0.001, 0.034));
     this.render(gl, target);
+    if (this.ready && !this.drawn) {
+      this.drawn = true;
+      this.events.onDrawn();
+    }
   }
   /** Draws the scene smaller when frames come late, before anyone notices a stutter. */
   private watch(gap: number) {
