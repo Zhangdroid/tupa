@@ -53,14 +53,63 @@ h1 {
   color: var(--t-muted);
 }
 
+/* The name of a trip and the greeting. On a photo they stand at the bottom of it. */
+.head {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  color: var(--t-ink);
+}
+.greeting {
+  font-size: clamp(18px, 1.1vw + 13px, 22px);
+  font-weight: 560;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+/* What matters stands out, the rest of the sentence steps back. */
+.greeting p {
+  color: var(--t-muted);
+}
+.greeting :is(b, button) {
+  font: inherit;
+  font-weight: 660;
+  color: var(--t-ink);
+}
+.greeting button {
+  text-align: left;
+}
+.greeting[data-first] p {
+  animation: greet 0.9s calc(0.35s + var(--i) * 0.45s) var(--t-ease-out) backwards;
+}
+@keyframes greet {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .greeting[data-first] p {
+    animation: none;
+  }
+}
+
 /* Home */
 .home {
   max-width: 1240px;
   margin: 0 auto;
   padding: 0 var(--side) var(--dock-room);
 }
+.home[data-photo] {
+  touch-action: pan-y;
+}
+/* The words end where the first screen does, with the first trips just in sight. */
+.home[data-photo] .home-text {
+  min-height: calc(100svh - 236px);
+  align-content: end;
+}
 .home-scene {
-  height: min(54svh, 520px);
+  height: min(50svh, 480px);
   margin: 0 calc(-1 * var(--side));
 }
 .home-text {
@@ -68,9 +117,8 @@ h1 {
   gap: 26px;
   justify-items: start;
 }
-.home-trip {
-  display: grid;
-  gap: 8px;
+.home-card {
+  margin-top: 28px;
 }
 .next {
   width: 100%;
@@ -78,8 +126,8 @@ h1 {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 14px;
-  padding: 16px 0;
-  border-block: 1px solid var(--t-line);
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--t-line);
 }
 .next > span:nth-child(2) {
   display: grid;
@@ -93,37 +141,64 @@ h1 {
   display: grid;
 }
 .trips a {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 13px 0;
-  font-size: 18px;
-  color: var(--t-muted);
-  transition: color 0.25s;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 0;
 }
-.trips a[data-current] {
-  color: var(--t-ink);
+.trips a > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
 }
-.trips b {
+.trips :is(b, a > span small) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.trips small {
-  flex: none;
+.thumb {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--t-surface-soft);
 }
-
-/* On a phone the trip above is not listed again. */
-@media (max-width: 959px) {
-  .trips a[data-current] {
-    display: none;
-  }
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.5s var(--t-ease-out);
+}
+.trips a[data-current] .thumb img {
+  scale: 1.12;
+}
+.trips summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--t-muted);
+  cursor: pointer;
+  list-style: none;
+}
+.trips summary::-webkit-details-marker {
+  display: none;
+}
+.trips summary svg {
+  width: 18px;
+  height: 18px;
+  transition: rotate 0.3s var(--t-ease-out);
+}
+.trips [open] summary svg {
+  rotate: 180deg;
 }
 
 /* Trip */
 .trip {
-  max-width: 680px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 0 var(--side) var(--dock-room);
 }
@@ -131,6 +206,7 @@ h1 {
   position: relative;
 }
 .trip-bar {
+  view-transition-name: trip-bar;
   position: absolute;
   z-index: 1;
   top: calc(10px + env(safe-area-inset-top));
@@ -139,6 +215,7 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  color: var(--t-ink);
 }
 .back {
   display: grid;
@@ -150,7 +227,6 @@ h1 {
 .back svg {
   width: 26px;
   height: 26px;
-  rotate: 90deg;
 }
 .trip-scene {
   height: clamp(200px, 30svh, 280px);
@@ -159,12 +235,17 @@ h1 {
 .trip-title {
   /* Stays while the tabs below it change. */
   view-transition-name: trip-title;
-  display: grid;
-  gap: 6px;
-  margin-bottom: 26px;
 }
-.trip-bar {
-  view-transition-name: trip-bar;
+.trip[data-photo] .trip-head {
+  min-height: 62svh;
+  display: grid;
+  align-content: end;
+}
+.trip-card {
+  margin-top: 28px;
+}
+.trip-card > .facts {
+  font-size: 15px;
 }
 .trip-view {
   display: grid;
@@ -173,6 +254,16 @@ h1 {
 .day {
   display: grid;
   gap: 18px;
+}
+.day h2 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.forecast {
+  display: inline-flex;
+  gap: 6px;
 }
 .day header p {
   font-size: 15px;
@@ -195,8 +286,10 @@ h1 {
   display: flex;
   overflow: auto hidden;
   scrollbar-width: none;
-  margin: 0 calc(-1 * var(--side));
-  padding: 0 var(--side);
+  /* It runs out to the edges of its card. */
+  margin: 0 -24px;
+  padding: 0 24px;
+  mask: linear-gradient(90deg, transparent, #000 24px calc(100% - 24px), transparent);
 }
 .day-strip button {
   position: relative;
@@ -255,6 +348,9 @@ h1 {
   --clock: 58px;
   --mark: 40px;
 }
+.timeline[data-wide] {
+  --clock: 78px;
+}
 .stop {
   width: 100%;
   display: grid;
@@ -263,6 +359,7 @@ h1 {
   text-align: left;
 }
 .stop time {
+  white-space: nowrap;
   padding-top: 8px;
   font-weight: 640;
 }
@@ -544,44 +641,59 @@ h1 {
 }
 
 @media (min-width: 960px) {
-  .home {
-    min-height: 100svh;
+  .home,
+  .trip {
     max-width: 1320px;
-    margin: 0 auto;
+    min-height: 100svh;
     display: grid;
-    grid-template: none / 1fr 1fr;
-    align-items: center;
-    gap: 48px;
+    grid-template-columns: 1fr minmax(0, 460px);
+    column-gap: 64px;
     padding: 48px 48px 110px;
+  }
+  .home {
+    grid-template-rows: 1fr auto;
+    align-items: end;
+  }
+  .home[data-photo] {
+    grid-template-rows: none;
+  }
+  .home[data-photo] .home-text {
+    min-height: 0;
+  }
+  .home-card {
+    grid-area: 1 / 2 / -1 / 3;
+    align-self: end;
+    margin-top: 0;
+  }
+  .home:not([data-photo]) .home-card {
+    grid-row: 1 / 3;
+    align-self: center;
   }
   /* A picture beside the text, not a poster: the grains around it reach over the page. */
   .home-scene {
-    height: min(58svh, 560px);
+    height: min(50svh, 480px);
     margin: 0;
   }
   .trip {
-    max-width: 1240px;
-    display: grid;
     grid-template-columns: 1fr minmax(0, 600px);
-    gap: 64px;
-    padding-inline: 48px;
+    padding-block: 0 110px;
+    align-items: start;
   }
-  .trip-head {
+  .trip-head,
+  .trip[data-photo] .trip-head {
     position: sticky;
     top: 0;
-    height: calc(100svh - 90px);
+    min-height: 100svh;
+    padding-bottom: 110px;
     display: grid;
-    align-content: center;
+    align-content: end;
   }
   .trip-scene {
     height: min(46svh, 440px);
     margin: 0;
   }
-  .trip > [data-quiet] {
-    padding-top: 64px;
-  }
-  .trip-view {
-    align-content: start;
+  .trip-card {
+    margin-top: 88px;
   }
 }
 
@@ -591,4 +703,76 @@ h1 {
     padding-inline: 0;
     font-size: 15px;
   }
+}
+
+/* One plan */
+.stop-facts {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+.stop-facts > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.stop-facts dd {
+  display: grid;
+  justify-items: start;
+  margin: 0;
+  white-space: pre-line;
+}
+.stop-facts button {
+  font: inherit;
+  letter-spacing: 0.04em;
+}
+.stop-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.stop-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--t-surface-soft);
+  font-size: 15px;
+  font-weight: 600;
+}
+.stop-links svg {
+  width: 20px;
+  height: 20px;
+}
+.stop-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.status svg {
+  width: 16px;
+  height: 16px;
+}
+.status[data-status='maybe'] {
+  color: var(--t-muted);
+  font-weight: 500;
+}
+/* Read aloud, not shown */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

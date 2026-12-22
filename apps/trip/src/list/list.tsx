@@ -1,5 +1,6 @@
 import { Button, Checkbox, Icon, TextField, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
+import { Living } from '@tupa/app-web/moment';
 import { useRecords } from '@tupa/app-web/records';
 import { useEffect, useRef, useState } from 'react';
 import type { TripView } from '../core/model';
@@ -38,6 +39,12 @@ export function List({ trip, focus }: { trip: TripView; focus: boolean }) {
       <header>
         <h2 className="t-heading">
           {trip.tasks.length ? t('list.left', { count: left }) : t('list.empty')}
+          {trip.tasks.length > 0 && !left && (
+            <>
+              {' '}
+              <Living emoji="✨" move="glint" />
+            </>
+          )}
         </h2>
         {!trip.tasks.length && <p>{t('list.emptyBody')}</p>}
       </header>

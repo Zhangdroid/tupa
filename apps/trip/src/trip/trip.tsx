@@ -1,6 +1,8 @@
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { Button, Icon, pageTransitionTo, Segmented } from '@tupa/controls';
+import { Button, Card, Icon, pageTransitionTo, Segmented } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
+import { Degrees, Living, skyOf } from '@tupa/app-web/moment';
+import { usePhotoPage } from '@tupa/app-web/photo';
 import { useSnapshot } from '@tupa/app-web/records';
 import { useEffect, useMemo } from 'react';
 import { Empty, useArrival } from '@tupa/app-web/parts';
@@ -14,6 +16,9 @@ import { Money } from '../money/money';
 import { DayStrip } from '../plan/day-strip';
 import { Timeline } from '../plan/timeline';
 
+import { Greeting, useTripWeather } from './greeting';
+import { Head } from './head';
+
 const route = getRouteApi('/$tripId');
 
 export function Trip() {
@@ -25,6 +30,9 @@ export function Trip() {
   const { view, day, add } = route.useSearch();
   const navigate = useNavigate();
   const trip = useMemo(() => readTrip(records, tripId), [records, tripId]);
+
+  const photo = trip?.record.payload.photo;
+  const onPhoto = usePhotoPage(photo);
 
   // Only the page below the title moves from one tab to another.
   const changedTab = useArrival(view) !== '';
@@ -49,28 +57,34 @@ export function Trip() {
     );
 
   return (
-    <div className="trip">
+    <div className="trip" data-photo={onPhoto || undefined}>
       <header className="trip-head">
-        <div className="trip-bar">
+        <div className="trip-bar" {...(onPhoto && { 'data-theme': 'dark' })}>
           <Link to="/" search={{ at: tripId }} className="back" aria-label={t('trip.back')}>
-            <Icon name="down" />
+            <Icon name="left" />
           </Link>
           <Button variant="ghost" onClick={() => open({ kind: 'trip', trip })}>
             {t('common.edit')}
           </Button>
         </div>
-        <SceneSlot scene={sceneOf(trip.record.payload.scene)} className="trip-scene" />
-      </header>
-      <div data-quiet>
-        <div className="trip-title" data-page={changedTab ? undefined : ''}>
-          <span className="phase">{formats.phase(trip.phase)}</span>
-          <h1 className="t-title">{trip.title}</h1>
-          <span className="facts">
-            {formats.facts(trip).map((fact) => (
-              <span key={fact}>{fact}</span>
-            ))}
-          </span>
+        {!onPhoto && (
+          <SceneSlot scene={sceneOf(trip.record.payload.scene)} className="trip-scene" />
+        )}
+        <div className="trip-title" data-quiet data-page={changedTab ? undefined : ''}>
+          <Head
+            photo={onPhoto ? photo : undefined}
+            title={<h1 className="t-title">{trip.title}</h1>}
+          >
+            <Greeting trip={trip} onOpen={(view) => open({ kind: 'view', trip, view })} />
+          </Head>
         </div>
+      </header>
+      <Card className="trip-card" data-quiet>
+        <p className="facts">
+          {[formats.phase(trip.phase), ...formats.facts(trip)].map((fact) => (
+            <span key={fact}>{fact}</span>
+          ))}
+        </p>
         <div className="trip-view" key={view} data-page>
           {view === 'plan' && <Plan trip={trip} day={day} />}
           {view === 'ideas' && (
@@ -90,7 +104,7 @@ export function Trip() {
           )}
           {view === 'list' && <List trip={trip} focus={add ?? false} />}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -102,6 +116,7 @@ function Plan({ trip, day: asked }: { trip: TripView; day: string | undefined })
   const navigate = useNavigate();
   const day = trip.days.some((item) => item.day === asked) ? asked : openingDay(trip);
   const arrival = useArrival(day);
+  const forecast = useTripWeather(trip)?.days.find((item) => item.day === day);
   const choose = (next: string) =>
     void navigate({
       to: '/$tripId',
@@ -156,7 +171,15 @@ function Plan({ trip, day: asked }: { trip: TripView; day: string | undefined })
         ))}
       <section key={day} className={`day ${arrival}`}>
         <header>
-          <h2 className="t-heading">{formats.longDay(day)}</h2>
+          <h2 className="t-heading">
+            {formats.longDay(day)}
+            {forecast && (
+              <span className="forecast">
+                <Living {...skyOf(forecast.condition, true)} />
+                <Degrees celsius={forecast.high} />
+              </span>
+            )}
+          </h2>
           <p>
             {outside ? t('outside') : t('day', { day: position })}
             {stays.map((stop) => (
@@ -173,7 +196,7 @@ function Plan({ trip, day: asked }: { trip: TripView; day: string | undefined })
             stops={stops}
             day={day}
             timeZone={trip.timeZone}
-            onOpen={(stop) => open({ kind: 'stop', trip, stop: stop.record, day })}
+            onOpen={(view) => open({ kind: 'view', trip, view })}
           />
         ) : (
           <Empty

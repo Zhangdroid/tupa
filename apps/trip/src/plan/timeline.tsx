@@ -1,21 +1,11 @@
-import { useEffect, useState } from 'react';
+import { Icon } from '@tupa/controls';
+import type { ItineraryDetails } from '@tupa/schemas/trip';
 import { useTranslations } from '@tupa/app-web/i18n';
+import { MINUTE, useNow } from '../app/clock';
 import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
 import { kindOf, type Stop } from '../core/model';
-import { localClock, today } from '../core/time';
-
-const MINUTE = 60_000;
-
-/** The clock, updated on every full minute. */
-function useNow() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setTimeout(() => setNow(Date.now()), MINUTE - (Date.now() % MINUTE) + 50);
-    return () => clearTimeout(timer);
-  }, [now]);
-  return now;
-}
+import { today } from '../core/time';
 
 /**
  * A free hour takes up visible room, so the rhythm of a day can be read without reading the times.
@@ -47,7 +37,7 @@ export function Timeline({
   const nowBefore = isToday ? timed.findIndex((stop) => startOf(stop) > now) : -1;
 
   return (
-    <ol className="timeline">
+    <ol className="timeline" data-wide={formats.halfDays || undefined}>
       {timed.map((stop, index) => {
         const { record } = stop;
         const { payload } = record;
@@ -62,7 +52,7 @@ export function Timeline({
               <div className="timeline-gap" style={{ height: roomFor(free) }}>
                 {nowBefore === index ? (
                   <span className="timeline-now">
-                    {localClock(new Date(now).toISOString(), timeZone)}
+                    {formats.clock(new Date(now).toISOString(), timeZone)}
                   </span>
                 ) : (
                   free >= 90 && <span>{t('gap', { duration: formats.duration(free) })}</span>
@@ -80,6 +70,7 @@ export function Timeline({
                 <b>{payload.title}</b>
                 <small>
                   {[
+                    payload.itineraryV1.number,
                     payload.itineraryV1.place,
                     end &&
                       (stop.endDay && stop.endDay !== stop.day
@@ -89,6 +80,7 @@ export function Timeline({
                     .filter(Boolean)
                     .join('　')}
                 </small>
+                <Status of={payload.itineraryV1.status} />
                 {payload.itineraryV1.notes && <em>{payload.itineraryV1.notes}</em>}
               </span>
             </button>
@@ -110,5 +102,17 @@ export function Timeline({
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Only what differs from a plain plan is worth a word. */
+function Status({ of }: { of: ItineraryDetails['status'] }) {
+  const t = useTranslations('status');
+  if (!of || of === 'planned') return null;
+  return (
+    <span className="status" data-status={of}>
+      {of === 'booked' && <Icon name="check" />}
+      {t(of)}
+    </span>
   );
 }

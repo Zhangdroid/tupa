@@ -53,6 +53,19 @@ const en = {
       trip: 'Trip',
       scenes: { arch: 'Door', tower: 'Pagoda', mountain: 'Mountain' },
     },
+    details: {
+      title: 'A small detail that makes you smile',
+      text: 'Every app has one or two. It says something true about this place or this moment, in the words of a friend. It moves once, and again when you reach for it.',
+      yes: 'Point at the hand or the weather. Cold is blue, heat is orange, and a mild day needs no color.',
+      no: 'Cheerful, always moving, and about nothing.',
+      places: ['Oslo', 'Lisbon', 'Bangkok'],
+      moments: [
+        'Good morning from *Oslo*! 👋 It’s *8:10 AM*, *-2°C* and snowing ❄️.',
+        'Good afternoon from *Lisbon*! 👋 It’s *3:25 PM*, *21°C* and partly cloudy 🌤️.',
+        'Good afternoon from *Bangkok*! 👋 It’s *1:40 PM*, *33°C* and sunny ☀️.',
+      ],
+      noise: '🎉 Welcome back, explorer! ✨ Your next adventure awaits 🚀 🌈',
+    },
     motion: {
       title: 'Pages change like rooms',
       text: 'The house stays and only the words move. Going deeper comes from the right, and going back from the left.',
@@ -71,6 +84,40 @@ const en = {
       no: 'Welcome to the future of data!',
       noNote: 'Unlock your seamless self-hosted experience.',
     },
+  },
+  photo: {
+    title: 'A photo is the place itself',
+    text: 'Trip shows where you are going. The photo fills the page, a few light words stand on the shade at the bottom, and everything else is on a card.',
+    dusk: 'Dusk',
+    noon: 'Midday',
+    none: 'No photo',
+    by: 'Photo by',
+    day: 'First day',
+    notes: {
+      temple: 'Sample trip. The words are light in both schemes, and the card keeps yours.',
+      bridge: 'Sample trip. A bright photo is the hard case, and the words stay readable.',
+      none: 'Without a photo, the grain picture stands on the page. Never both.',
+    },
+    trips: [
+      {
+        name: 'Kyoto 2027',
+        moment: '*Kyoto* is *12 days* away. It’s *7:40 PM* there, *9°C* and clear 🌙.',
+        plans: [
+          ['15:00', 'Check in at the guesthouse'],
+          ['17:30', 'Walk up to Kiyomizu-dera'],
+          ['19:00', 'Dinner in Gion'],
+        ],
+      },
+      {
+        name: 'San Francisco 2027',
+        moment: 'Good afternoon from *San Francisco*! 👋 It’s *1:05 PM*, *19°C* and sunny ☀️.',
+        plans: [
+          ['10:00', 'Ferry Building'],
+          ['13:30', 'Cycle across the bridge'],
+          ['18:00', 'Dinner in the Mission'],
+        ],
+      },
+    ],
   },
   places: ['Your computer', 'A NAS at home', 'A cloud server'],
   things: ['Trip', 'Mail', 'Books'],
@@ -149,6 +196,19 @@ const zhHans: Words = {
       trip: 'Trip',
       scenes: { arch: '门', tower: '塔', mountain: '山' },
     },
+    details: {
+      title: '让人会心一笑的小细节',
+      text: '每个应用都有一两处。它说的是这个地方、这一刻的真事，语气像朋友。它只动一次，你碰到它时再动一次。',
+      yes: '把指针移到小手或天气上。冷是蓝色，热是橙色，温和的天气不上色。',
+      no: '很热闹，一直在动，却什么也没说。',
+      places: ['奥斯陆', '里斯本', '曼谷'],
+      moments: [
+        '*奥斯陆*早上好！👋 现在是 *8:10*，*-2°C*，在下雪 ❄️。',
+        '*里斯本*下午好！👋 现在是 *15:25*，*21°C*，有点云 🌤️。',
+        '*曼谷*下午好！👋 现在是 *13:40*，*33°C*，出太阳 ☀️。',
+      ],
+      noise: '🎉 欢迎回来，探险家！ ✨ 下一段冒险 正在等你 🚀 🌈',
+    },
     motion: {
       title: '换页像走进另一个房间',
       text: '房子不动，只有内容在动。往里走从右边进来，往回走从左边进来。',
@@ -167,6 +227,40 @@ const zhHans: Words = {
       no: '欢迎来到数据的未来！',
       noNote: '解锁你的无缝自托管体验。',
     },
+  },
+  photo: {
+    title: '照片就是那个地方',
+    text: 'Trip 让你看到要去的地方。照片铺满页面，底部的暗影上只放几句浅色的字，其余内容都在卡片上。',
+    dusk: '傍晚',
+    noon: '正午',
+    none: '没有照片',
+    by: '摄影',
+    day: '第一天',
+    notes: {
+      temple: '示例旅程。照片上的字在浅色和深色下都是浅的，卡片跟随你的设置。',
+      bridge: '示例旅程。明亮的照片最难处理，字也要看得清。',
+      none: '没有照片时，颗粒画站在页面上。两者不会同时出现。',
+    },
+    trips: [
+      {
+        name: '京都 2027',
+        moment: '离*京都*还有 *12 天*。那里现在是 *19:40*，*9°C*，晴 🌙。',
+        plans: [
+          ['15:00', '入住民宿'],
+          ['17:30', '走上清水寺'],
+          ['19:00', '在祇园吃晚饭'],
+        ],
+      },
+      {
+        name: '旧金山 2027',
+        moment: '*旧金山*下午好！👋 现在是 *13:05*，*19°C*，出太阳 ☀️。',
+        plans: [
+          ['10:00', '渡轮大厦'],
+          ['13:30', '骑车过大桥'],
+          ['18:00', '在 Mission 吃晚饭'],
+        ],
+      },
+    ],
   },
   places: ['你的电脑', '家里的 NAS', '云服务器'],
   things: ['Trip', '邮件', '书'],

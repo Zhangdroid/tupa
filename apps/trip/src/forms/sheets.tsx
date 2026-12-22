@@ -1,13 +1,15 @@
 import { createContext, use, useCallback, useState, type ReactNode } from 'react';
-import type { IdeaRecord, PurchaseRecord, StopRecord, TripView } from '../core/model';
+import type { IdeaRecord, PurchaseRecord, Stop, StopRecord, TripView } from '../core/model';
 import { ExpenseForm } from './expense-form';
 import { StopForm } from './stop-form';
+import { StopSheet } from './stop-sheet';
 import { TripForm } from './trip-form';
 
 export type FormRequest =
   | { kind: 'trip'; trip?: TripView }
   | { kind: 'stop'; trip: TripView; day?: string | undefined; stop?: StopRecord; idea?: IdeaRecord }
-  | { kind: 'expense'; trip: TripView; purchase?: PurchaseRecord };
+  | { kind: 'view'; trip: TripView; view: Stop }
+  | { kind: 'expense'; trip: TripView; purchase?: PurchaseRecord; about?: Stop };
 
 const Context = createContext<(request: FormRequest) => void>(() => {});
 export const useForms = () => use(Context);
@@ -31,9 +33,26 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       {sheet && current.request.kind === 'stop' && (
         <StopForm key={current.key} {...sheet} {...current.request} />
       )}
+      {sheet && current.request.kind === 'view' && (
+        <StopSheet
+          key={current.key}
+          {...sheet}
+          {...current.request}
+          {...from(current.request, show)}
+        />
+      )}
       {sheet && current.request.kind === 'expense' && (
         <ExpenseForm key={current.key} {...sheet} {...current.request} />
       )}
     </Context>
   );
 }
+
+/** Reading a plan leads on to changing it, or to what it cost. */
+const from = (
+  { trip, view }: Extract<FormRequest, { kind: 'view' }>,
+  show: (request: FormRequest) => void,
+) => ({
+  onEdit: () => show({ kind: 'stop', trip, stop: view.record, day: view.day }),
+  onAddCost: () => show({ kind: 'expense', trip, about: view }),
+});

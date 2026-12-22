@@ -1,7 +1,7 @@
 // Builds every web app into dist/web, where the server looks for them. An app
 // names its path in package.json: "tupa": { "path": "trip", "name": "Trip" }.
 // Optional `names` and `about` hold the name and one sentence for each language.
-// The one without a path answers at the root.
+// The one without a path answers at the root. `"tupa": false` marks a website that no server serves.
 import { spawnSync } from 'node:child_process';
 import {
   cpSync,
@@ -17,9 +17,10 @@ import { join, resolve } from 'node:path';
 const output = resolve('dist/web');
 const apps = readdirSync('apps', { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && existsSync(join('apps', entry.name, 'vite.config.ts')))
-  .map(({ name }) => {
+  .flatMap(({ name }) => {
     const folder = join('apps', name);
-    return { folder, ...JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')).tupa };
+    const { tupa } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
+    return tupa === false ? [] : [{ folder, ...tupa }];
   });
 const paths = apps.map(({ path }) => path ?? '');
 if (new Set(paths).size !== paths.length) throw Error('Two web apps use the same path.');

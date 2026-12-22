@@ -1,3 +1,4 @@
+@import '@tupa/app-web/moment.css';
 .l-page {
   overflow-x: clip;
 }
@@ -284,6 +285,9 @@ figure {
 .l-head [role='radiogroup'] {
   width: 180px;
 }
+.l-head [role='radiogroup']:has(> :nth-child(3)) {
+  width: 310px;
+}
 .l-poster {
   display: grid;
   place-items: center;
@@ -291,6 +295,126 @@ figure {
   border-radius: 22px;
   background: linear-gradient(160deg, #cfd8f2, #f4d9c6);
   box-shadow: 0 14px 34px -12px rgb(15 28 24/0.5);
+}
+.l-trip {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 330px);
+  align-items: end;
+  gap: 32px;
+  aspect-ratio: 1366/760;
+  padding: 36px;
+}
+.l-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: l-appear 0.6s both;
+}
+.l-trip-words {
+  position: relative;
+  color: var(--t-ink);
+}
+/* The shade starts above the words, however high they stand, and covers the rest of the photo. */
+.l-trip-words[data-theme]::before {
+  content: '';
+  position: absolute;
+  inset: -130px -1200px -900px;
+  z-index: -1;
+  background: linear-gradient(
+    #0000,
+    color-mix(in srgb, var(--t-page) 74%, #0000) 130px,
+    color-mix(in srgb, var(--t-page) 88%, #0000) 330px
+  );
+}
+.l-trip-words h3 {
+  font-size: clamp(34px, 4.6vw, 56px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.l-trip-words .l-moment {
+  margin: 14px 0 20px;
+}
+.l-trip-words .t-small {
+  color: var(--t-muted);
+}
+.l-trip-words a {
+  color: inherit;
+}
+.l-trip-scene {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 6%;
+  height: 62%;
+  aspect-ratio: 1;
+}
+.l-trip > .t-ground {
+  position: absolute;
+  top: 56%;
+  inset-inline: 0;
+}
+/* The photo of this sample covers the shared canvas, so its card draws its own surface. */
+.l-photo ~ .t-card {
+  background: color-mix(in srgb, var(--t-surface) 88%, var(--t-page));
+}
+.l-trip h4 {
+  margin: 0;
+}
+.l-trip ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.l-trip li span {
+  display: inline-block;
+  width: 56px;
+  font-variant-numeric: tabular-nums;
+}
+.l-moment {
+  max-width: 30em;
+  color: var(--t-muted);
+  font-size: 21px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.l-moment b {
+  color: var(--t-ink);
+  font-weight: 680;
+}
+@keyframes l-drift {
+  35% {
+    translate: 4px -1px;
+    rotate: 7deg;
+  }
+  70% {
+    translate: -2px 0;
+    rotate: -4deg;
+  }
+}
+.l-details {
+  display: grid;
+  gap: 28px;
+}
+/* Room for three lines, so that the switch stays where it is. */
+.l-details .l-moment {
+  min-height: 4.5em;
+}
+.l-noisy span {
+  display: inline-block;
+  white-space: pre;
+  animation: l-drift 0.9s infinite;
+}
+.l-noisy span:nth-child(odd) {
+  animation-direction: reverse;
 }
 .l-rooms > div:nth-child(2) {
   display: grid;
@@ -344,6 +468,10 @@ figure {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .l-photo,
+  .l-noisy span {
+    animation: none;
+  }
   [data-went] .l-room[data-on] {
     animation: l-appear 0.12s both;
   }
@@ -451,6 +579,20 @@ figure {
   .l-setup-arch {
     width: 260px;
     margin-bottom: -26px;
+  }
+  .l-trip {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: end;
+    gap: 22px;
+    aspect-ratio: auto;
+    min-height: 710px;
+    padding: 20px;
+  }
+  .l-trip-scene {
+    height: 260px;
+  }
+  .l-trip > .t-ground {
+    top: 236px;
   }
   .l-pair {
     grid-template-columns: minmax(0, 1fr);

@@ -2,6 +2,7 @@ import { businessEndpoints, businessRelation } from './business';
 import { projectionNote } from './projection-annotations';
 import { collectionAttributes, collectionMemberKind, collectionRelation } from './collections';
 import { reminderState } from './reminders';
+import { worldPhoto } from './world';
 import { tripDetails, itineraryDetails, scheduledItem } from './trip';
 import { visitRecord, highlightRecord } from './selected';
 import { financialRecords } from './finance';
@@ -41,7 +42,7 @@ const schemas = {
   email: { subject: z.string(), from: text },
   conversation: { ...title },
   message: { content: z.string() },
-  trip: { ...title, tripV1: tripDetails.optional() },
+  trip: { ...title, tripV1: tripDetails.optional(), photo: worldPhoto.optional() },
   booking: { ...title, itineraryV1: itineraryDetails.optional() },
   expense: { amount: z.number(), currency: z.string().regex(/^[A-Z]{3}$/) },
   workout: { duration: z.number().nonnegative(), exercises: z.array(z.json()) },

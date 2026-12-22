@@ -1,0 +1,183 @@
+/* Small living details. Each moves once when it appears, and again when touched. */
+.a-living {
+  position: relative;
+  display: inline-block;
+  cursor: default;
+}
+.a-living > span {
+  display: inline-block;
+}
+.a-living[data-move='wave'] > span {
+  transform-origin: 70% 82%;
+  rotate: var(--sway, 0deg);
+  transition: rotate 0.38s var(--t-ease-pop);
+  animation: a-wave 1.3s 0.5s ease-in-out backwards;
+}
+@keyframes a-wave {
+  15%,
+  55% {
+    transform: rotate(17deg);
+  }
+  35%,
+  75% {
+    transform: rotate(-11deg);
+  }
+}
+.a-living[data-move='spin'] > span {
+  animation: a-spin 2.4s 0.4s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+@keyframes a-spin {
+  to {
+    transform: rotate(180deg);
+  }
+}
+.a-living[data-move='drift'] > span,
+.a-living[data-move='rain'] > span {
+  animation: a-drift 2.6s 0.3s ease-in-out backwards;
+}
+@keyframes a-drift {
+  30% {
+    transform: translateX(0.18em);
+  }
+  70% {
+    transform: translateX(-0.12em);
+  }
+}
+.a-living[data-move='snow'] > span {
+  animation: a-snow 3s 0.3s cubic-bezier(0.3, 0, 0.3, 1) backwards;
+}
+@keyframes a-snow {
+  50% {
+    transform: translateY(0.1em) rotate(90deg);
+  }
+  to {
+    transform: rotate(180deg);
+  }
+}
+.a-living[data-move='glint'] > span {
+  animation: a-glint 2.2s 0.4s ease-in-out backwards;
+}
+@keyframes a-glint {
+  25%,
+  75% {
+    filter: brightness(1.45);
+    transform: rotate(-9deg);
+  }
+  50% {
+    filter: brightness(1);
+  }
+}
+.a-living[data-move='hop'] > span {
+  animation: a-hop 1.5s 0.5s cubic-bezier(0.4, 0, 0.3, 1) backwards;
+}
+@keyframes a-hop {
+  30% {
+    transform: translate(-0.12em, 0.05em) rotate(4deg);
+  }
+  65% {
+    transform: translate(0.34em, -0.3em) rotate(-9deg);
+  }
+}
+.a-living[data-move='shake'] > span {
+  transform-origin: 50% 90%;
+  animation: a-shake 0.9s 0.6s ease-in-out backwards;
+}
+@keyframes a-shake {
+  20%,
+  60% {
+    transform: rotate(-7deg);
+  }
+  40%,
+  80% {
+    transform: rotate(7deg);
+  }
+}
+.a-living[data-move='pop'] > span {
+  animation: a-pop 0.7s 0.4s var(--t-ease-pop) backwards;
+}
+@keyframes a-pop {
+  from {
+    transform: scale(0.4) rotate(-30deg);
+  }
+}
+/* Drops, flakes, frost and heat: a few specks that fall or rise and are gone. */
+.a-living > i,
+.a-degrees > i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.a-living > i b,
+.a-degrees > i b {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--t-cool);
+  opacity: 0;
+  animation: a-fall 0.9s calc(0.5s + var(--at, 0) * 0.17s) 3 linear;
+}
+.a-living > i b {
+  top: 78%;
+  left: calc(28% + var(--at, 0) * 20%);
+}
+.a-living[data-move='rain'] > i b {
+  height: 4px;
+}
+:is(.a-living, .a-degrees) > i b:nth-child(2) {
+  --at: 1;
+}
+:is(.a-living, .a-degrees) > i b:nth-child(3) {
+  --at: 2;
+}
+.a-degrees > i b:nth-child(4) {
+  --at: 3;
+}
+@keyframes a-fall {
+  30%,
+  60% {
+    opacity: 0.95;
+  }
+  to {
+    transform: translate(-1px, 0.5em);
+  }
+}
+.a-degrees {
+  position: relative;
+  display: inline-block;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-ink);
+}
+.a-degrees[data-feel='cool'] {
+  color: color-mix(in oklab, var(--t-cool) var(--feel), var(--t-ink));
+}
+.a-degrees[data-feel='warm'] {
+  color: color-mix(in oklab, var(--t-warm) var(--feel), var(--t-ink));
+}
+.a-degrees > i b {
+  top: 62%;
+  left: calc(12% + var(--at, 0) * 22%);
+}
+.a-degrees > i[data-air='heat'] b {
+  top: 30%;
+  height: 4px;
+  background: var(--t-warm);
+  animation-name: a-rise;
+}
+@keyframes a-rise {
+  30%,
+  60% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(1px, -0.55em);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.a-living, .a-degrees) *,
+  .a-living > span {
+    animation: none !important;
+    rotate: none !important;
+  }
+}

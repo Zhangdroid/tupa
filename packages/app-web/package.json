@@ -7,14 +7,18 @@
     "./form": "./src/form/index.tsx",
     "./front": "./src/front/index.tsx",
     "./i18n": "./src/i18n/index.tsx",
+    "./moment": "./src/moment/index.tsx",
+    "./moment.css": "./src/moment/moment.css",
     "./parts": "./src/parts/index.tsx",
+    "./photo": "./src/photo/index.tsx",
     "./records": "./src/records/index.ts",
     "./records/browser": "./src/records/browser.ts",
     "./records/replica": "./src/records/replica.ts",
     "./scene": "./src/scene/index.tsx",
     "./session": "./src/session/index.tsx",
     "./settings": "./src/settings/index.tsx",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./world": "./src/world/index.tsx"
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",

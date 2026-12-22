@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { useLocale, useTranslations } from '@tupa/app-web/i18n';
+import { useLocale, useTranslations, withRegion } from '@tupa/app-web/i18n';
 import type { Phase, StopRecord, TripSummary } from '../core/model';
 import { formatMoney } from '../core/money';
-import { addDays, localClock, today } from '../core/time';
+import { addDays, today } from '../core/time';
 
 /** Dates, times and money the way this language writes them. */
 export function useFormats() {
@@ -17,6 +17,20 @@ export function useFormats() {
     const long = dates({ month: 'long', day: 'numeric', weekday: 'long' });
     const weekday = dates({ weekday: 'short' });
     const at = (day: string) => new Date(day);
+    const clocks = new Map<string, Intl.DateTimeFormat>();
+    /** Whether the reader writes 2 PM or 14:00 depends on where they live. */
+    const clock = (instant: string, timeZone: string) => {
+      let format = clocks.get(timeZone);
+      if (!format) {
+        format = new Intl.DateTimeFormat(withRegion(locale), {
+          timeZone,
+          hour: 'numeric',
+          minute: '2-digit',
+        });
+        clocks.set(timeZone, format);
+      }
+      return format.format(new Date(instant));
+    };
     const thisYear = new Date().getUTCFullYear();
 
     return {
@@ -53,16 +67,24 @@ export function useFormats() {
         if (!rest) return t('trip.hours', { hours });
         return t('trip.hoursMinutes', { hours, minutes: rest });
       },
-      start: ({ payload }: StopRecord) => localClock(payload.start, payload.itineraryV1.timeZone),
+      clock,
+      /** A time of a day without a place, such as '14:00'. */
+      time: (time: string) => clock(`2000-01-01T${time}:00Z`, 'UTC'),
+      /** 2:30 PM needs more room in a column than 14:30. */
+      halfDays: /[^\d:. ]/.test(clock('2000-01-01T14:00:00Z', 'UTC')),
+      start: ({ payload }: StopRecord) => clock(payload.start, payload.itineraryV1.timeZone),
       end: ({ payload }: StopRecord) =>
         payload.end &&
-        localClock(payload.end, payload.itineraryV1.endTimeZone ?? payload.itineraryV1.timeZone),
+        clock(payload.end, payload.itineraryV1.endTimeZone ?? payload.itineraryV1.timeZone),
       money: (minor: number | bigint, currency: string) => formatMoney(minor, currency, locale),
       /** Destination, dates and company in one line. */
       facts(trip: TripSummary) {
-        const { destination, startDay, endDay } = trip.details;
+        const { startDay, endDay } = trip.details;
+        const names = trip.destinations.map(({ name }) => name);
+        // The name of the trip often says it already.
+        const told = names.length === 1 && trip.title.includes(names[0]!);
         return [
-          destination !== trip.title && destination,
+          !told && names.join(locale.startsWith('zh') ? '、' : ', '),
           startDay && this.range(startDay, endDay ?? startDay),
           trip.people.length > 1 && t('trip.people', { count: trip.people.length }),
         ].filter((fact): fact is string => Boolean(fact));

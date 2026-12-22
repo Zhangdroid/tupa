@@ -3,6 +3,7 @@ import { contributions, equalShares } from '@tupa/schemas/finance';
 import type { ItineraryDetails, TripDetails } from '@tupa/schemas/trip';
 import type { RecordStore } from '@tupa/app-web/records';
 import type { IdeaRecord, PurchaseRecord, StopKind, StopRecord, TripView } from './model';
+import type { WorldPhoto } from '@tupa/schemas/world';
 import type { Transfer } from './money';
 import { addDays, daysBetween, localClock, toInstant } from './time';
 
@@ -13,10 +14,15 @@ const compact = <T extends object>(value: T) =>
     [K in keyof T]: Exclude<T[K], undefined>;
   };
 
+/** The same without `undefined` anywhere, as it will be stored. */
+const json = (value: object) => JSON.parse(JSON.stringify(value)) as Payload;
+
 export interface TripInput {
   title: string;
   details: { [K in keyof TripDetails]?: TripDetails[K] | undefined };
   scene: string;
+  /** `null` takes the photo away. */
+  photo?: WorldPhoto | null | undefined;
   people: string[];
 }
 
@@ -25,7 +31,12 @@ export async function createTrip(store: RecordStore, input: TripInput) {
     'Trip',
     {
       type: 'tupa.trip',
-      payload: { title: input.title.trim(), scene: input.scene, tripV1: compact(input.details) },
+      payload: json({
+        title: input.title.trim(),
+        scene: input.scene,
+        photo: input.photo ?? undefined,
+        tripV1: compact(input.details),
+      }),
     },
     input.people.map((name) => ({ type: 'tupa.participant', payload: { name: name.trim() } })),
   );
@@ -38,7 +49,7 @@ export async function createTrip(store: RecordStore, input: TripInput) {
 export async function updateTrip(
   store: RecordStore,
   trip: TripView,
-  input: Pick<TripInput, 'title' | 'details' | 'scene'>,
+  input: Pick<TripInput, 'title' | 'details' | 'scene' | 'photo'>,
   { movePlans = true } = {},
 ) {
   const details = compact({ ...trip.details, ...input.details });
@@ -48,7 +59,13 @@ export async function updateTrip(
     {
       kind: 'update',
       id: trip.record.id,
-      patch: { title: input.title.trim(), scene: input.scene, tripV1: details },
+      patch: json({
+        title: input.title.trim(),
+        scene: input.scene,
+        photo: input.photo ?? undefined,
+        tripV1: details,
+      }),
+      ...(input.photo === null && trip.record.payload.photo ? { unset: ['photo'] } : {}),
     },
     ...(shift
       ? trip.days.flatMap(({ stops }) =>
@@ -120,7 +137,23 @@ export interface StopInput {
   endDay?: string | undefined;
   place?: string | undefined;
   notes?: string | undefined;
+  /** What the form for details adds. A key left out keeps what was saved before. */
+  details?: Partial<StopDetails> | undefined;
 }
+export type StopDetails = {
+  [
+    K in
+      | 'address'
+      | 'latitude'
+      | 'longitude'
+      | 'status'
+      | 'confirmation'
+      | 'link'
+      | 'number'
+      | 'seat'
+      | 'people'
+  ]: ItineraryDetails[K] | undefined;
+};
 
 type Previous = { idea?: IdeaRecord; stop?: StopRecord };
 
@@ -131,6 +164,7 @@ function stopPayload(input: StopInput & { day: string }, timeZone: string, befor
     timeZone: before?.payload.itineraryV1.timeZone ?? timeZone,
     place: input.place?.trim(),
     notes: input.notes?.trim(),
+    ...input.details,
   }) as ItineraryDetails;
   const start = toInstant(input.day, input.time ?? '12:00', itineraryV1.timeZone);
   let end: string | undefined;

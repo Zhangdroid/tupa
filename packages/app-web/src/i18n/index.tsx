@@ -5,6 +5,13 @@ import { languages, matchLanguage, type Language } from './languages';
 export { useFormatter, useLocale, useTranslations } from 'use-intl';
 export { languages, languageNames, matchLanguage, type Language } from './languages';
 
+/**
+ * The language of the app with the region of the reader, which decides between 12 and 24 hours and
+ * between Celsius and Fahrenheit.
+ */
+export const withRegion = (locale: string) =>
+  navigator.languages.find((own) => own.split('-')[0] === locale.split('-')[0]) ?? locale;
+
 type Messages = Record<string, unknown>;
 /** One loader for each language, so a visitor downloads only the one they read. */
 export type MessageLoaders = Record<Language, () => Promise<Messages>>;

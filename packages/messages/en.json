@@ -54,5 +54,13 @@
     "storageBody": "It may be a private window or an old version. Try another window.",
     "reload": "Reload",
     "back": "Back"
+  },
+  "photo": {
+    "credit": "Photo by <person>{author}</person> on <site>{source}</site>",
+    "number": "Photo {number}",
+    "drawing": "Drawing"
+  },
+  "world": {
+    "credit": "Cities from <places>GeoNames</places> and weather from <weather>Open-Meteo</weather>, both under <license>CC BY 4.0</license>."
   }
 }

@@ -550,8 +550,100 @@ html:not(.t-gl) .t-droplet {
   opacity: 1;
   scale: 1;
 }
-.t-chip[aria-pressed='true'] .t-chip-text {
+.t-chip[aria-pressed='true']:not([data-icon]) .t-chip-text {
   translate: 9px;
+}
+.t-chip[data-icon] {
+  gap: 9px;
+  padding: 0 18px 0 14px;
+}
+/* In a choice, only the chosen thing has its light on. */
+.t-chip[aria-pressed='false'] .t-lit,
+.t-icon-choice label:not(:has(input:checked)) .t-lit {
+  fill: currentColor;
+}
+.t-chip .t-lit,
+.t-icon-choice .t-lit {
+  transition: fill 0.25s ease-out;
+}
+
+.t-icon-choice {
+  container-type: inline-size;
+}
+.t-icon-choice > div {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 26px;
+  background: var(--t-recess);
+}
+@container (width < 440px) {
+  .t-icon-choice > div {
+    grid-template-columns: repeat(var(--narrow), 1fr);
+  }
+}
+.t-icon-choice i {
+  position: absolute;
+  z-index: -1;
+  border-radius: 22px;
+  background: var(--t-ink);
+  opacity: 0;
+  --lead: 0.24s;
+  --trail: 0.42s;
+}
+.t-icon-choice [data-placed] > i {
+  opacity: 1;
+  transition:
+    left calc(var(--lead) + (var(--trail) - var(--lead)) * var(--x)) var(--t-ease-out),
+    right calc(var(--trail) - (var(--trail) - var(--lead)) * var(--x)) var(--t-ease-out),
+    top calc(var(--lead) + (var(--trail) - var(--lead)) * var(--y)) var(--t-ease-out),
+    bottom calc(var(--trail) - (var(--trail) - var(--lead)) * var(--y)) var(--t-ease-out);
+}
+.t-icon-choice label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 68px;
+  padding: 0 4px;
+  border-radius: 22px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.18s;
+}
+.t-icon-choice label > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-icon-choice svg.t-icon {
+  width: 28px;
+  height: 28px;
+}
+.t-icon-choice input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.t-icon-choice label:has(input:checked) {
+  color: var(--t-on-ink);
+}
+.t-icon-choice :not([data-placed]) > label:has(input:checked) {
+  background: var(--t-ink);
+}
+.t-icon-choice label:has(input:focus-visible) {
+  outline: 2px solid var(--t-ink);
+  outline-offset: 3px;
 }
 
 .t-field {
@@ -751,6 +843,522 @@ html:not(.t-gl) .t-droplet {
   font-weight: 520;
 }
 
+/* A field that opens a popup: a day, a choice. */
+.t-field .t-field-button {
+  flex: 1;
+  height: 100%;
+  margin: 0 -18px;
+  padding: 19px 18px 0;
+  border-radius: inherit;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 520;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  outline: 0;
+}
+.t-field .t-field-button[data-filled] ~ .t-field-label,
+.t-field
+  .t-tokens:is([data-filled], :has(input:focus, input:not(:placeholder-shown)))
+  ~ .t-field-label {
+  transform: translateY(-10px) scale(0.84);
+}
+.t-field .t-field-button:is([aria-expanded='true'], :focus-visible) ~ .t-field-focus,
+.t-field .t-tokens:has(input:focus) ~ .t-field-focus {
+  opacity: 1;
+  transition-duration: 0.12s, 0.2s;
+}
+.t-field input[aria-expanded='true'] ~ .t-field-label,
+.t-field .t-field-button[aria-expanded='true'] ~ .t-field-label,
+.t-field .t-tokens:has(input:focus) ~ .t-field-label {
+  color: var(--t-ink);
+}
+.t-field-box[data-icon] > .t-icon:first-child {
+  margin-right: 2px;
+}
+.t-field-box[data-icon] :is(.t-field-label, .t-field-example) {
+  left: 50px;
+}
+.t-field-box[data-icon] .t-field-button {
+  margin-left: -50px;
+  padding-left: 50px;
+}
+.t-field-chevron {
+  pointer-events: none;
+  transition: rotate 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[aria-expanded='true'] ~ .t-field-chevron {
+  rotate: 180deg;
+}
+.t-field-box:has(> .t-field-chevron) .t-field-button {
+  margin-right: -48px;
+  padding-right: 48px;
+}
+.t-field-hint {
+  font-size: 14px;
+  color: var(--t-muted);
+  white-space: nowrap;
+  padding-top: 19px;
+}
+.t-field-action {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+}
+.t-field-busy {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.t-field-busy i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.t-field-busy[data-on] {
+  opacity: 0.7;
+  transition-delay: 0.25s;
+}
+.t-field-busy[data-on] i {
+  animation: t-busy 1.1s ease-in-out infinite;
+}
+.t-field-busy i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+.t-field-busy i:nth-child(3) {
+  animation-delay: 0.28s;
+}
+@keyframes t-busy {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.t-tokens {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 6px;
+  padding: 26px 0 6px;
+  margin-left: -5px;
+}
+.t-tokens input {
+  flex: 1 0 60px;
+  width: 60px;
+  height: 28px;
+  padding: 0;
+  margin-left: 5px;
+}
+.t-tokens input:placeholder-shown:not(:first-child) {
+  flex-basis: 12px;
+}
+.t-token {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 28px;
+  padding-left: 11px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 580;
+  white-space: nowrap;
+  background: light-dark(rgb(22 33 30/0.09), rgb(255 255 255/0.14));
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+.t-token[data-held] {
+  position: relative;
+  z-index: 1;
+  cursor: grabbing;
+  background: light-dark(#d9dbd5, #34393a);
+  box-shadow: 0 4px 12px rgb(0 0 0/0.16);
+}
+.t-token button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  border-radius: 14px;
+}
+.t-token button:focus-visible {
+  outline-offset: -3px;
+}
+.t-token svg.t-icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.4;
+}
+
+.t-popup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 27px;
+  overflow: hidden;
+  color: inherit;
+  background: light-dark(rgb(250 250 246/0.94), rgb(35 40 40/0.95));
+  /* The standard name comes last, or the CSS minifier drops it. */
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow: 0 10px 34px rgb(0 0 0/0.18);
+  overscroll-behavior: contain;
+}
+.t-popup[data-ready] {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+/* Nothing reacts to the pointer while it is still opening. */
+.t-popup:not([data-ready]) {
+  pointer-events: none;
+}
+.t-popup[data-upward] {
+  display: flex;
+  flex-direction: column;
+}
+.t-popup[data-upward]:not([data-ready]) {
+  justify-content: flex-end;
+}
+.t-popup[data-upward]:not(:popover-open) {
+  display: none;
+}
+.t-popup-content {
+  padding: 8px;
+  flex: none;
+}
+.t-popup-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.t-popup-footer button {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  font-weight: 600;
+  color: var(--t-ink);
+  transition:
+    opacity 0.2s,
+    background-color 0.12s;
+}
+.t-popup-footer button:disabled {
+  opacity: 0;
+}
+
+.t-options {
+  outline: 0;
+}
+.t-option {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 48px;
+  padding: 5px 14px;
+  border-radius: 20px;
+  text-align: left;
+  cursor: pointer;
+  outline: 0;
+  transition: background-color 0.12s;
+}
+.t-option > span {
+  flex: 1;
+  display: grid;
+}
+.t-option b {
+  font-weight: 580;
+  line-height: 21px;
+}
+.t-option small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--t-muted);
+}
+.t-option :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.t-option-check {
+  opacity: 0;
+}
+.t-option[aria-selected='true'] .t-option-check {
+  opacity: 1;
+}
+button.t-option:is(:hover, :focus),
+div.t-option[aria-selected='true'] {
+  background: light-dark(rgb(0 0 0/0.07), rgb(255 255 255/0.12));
+}
+.t-options-note {
+  padding: 8px 14px 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--t-muted);
+}
+
+.t-calendar {
+  max-width: 360px;
+  margin: 0 auto;
+}
+.t-calendar-head {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding-left: 12px;
+}
+.t-calendar-head b {
+  flex: 1;
+  font-weight: 640;
+  font-size: 17px;
+}
+.t-calendar-step {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  transition:
+    opacity 0.2s,
+    background-color 0.12s;
+}
+.t-calendar-step:disabled {
+  opacity: 0.25;
+}
+.t-calendar-names {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  font-size: 13px;
+  line-height: 26px;
+  text-align: center;
+  color: var(--t-muted);
+}
+.t-calendar-pages {
+  position: relative;
+  touch-action: pan-y;
+}
+.t-month {
+  animation: t-month 0.3s var(--t-ease-out) backwards;
+}
+.t-month-old {
+  position: absolute;
+  inset: 0;
+  animation: none;
+  pointer-events: none;
+}
+@keyframes t-month {
+  from {
+    opacity: 0;
+    translate: var(--from) 0;
+  }
+}
+.t-week {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+.t-week button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 42px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 560;
+  outline: 0;
+  transition: color 0.15s;
+}
+.t-week button > span {
+  position: relative;
+  z-index: 1;
+}
+.t-week button::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 19px);
+  top: 2px;
+  width: 38px;
+  height: 38px;
+  border-radius: 19px;
+  background: var(--t-ink);
+  opacity: 0;
+  scale: 0.8;
+  transition:
+    opacity 0.14s,
+    scale 0.3s var(--t-ease-out);
+}
+.t-week button[data-outside] {
+  color: var(--t-muted);
+  font-weight: 460;
+}
+.t-week button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.t-week button[data-end] {
+  color: var(--t-on-ink);
+}
+.t-week button[data-end]::before {
+  opacity: 1;
+  scale: 1;
+}
+/* Today, and the days of a trip. */
+.t-week button[aria-current] > span {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.t-week button[data-marked]::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: calc(50% - 2px);
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+.t-week button:focus-visible::before {
+  outline: 2px solid var(--t-ink);
+  outline-offset: 1px;
+}
+.t-week button:focus-visible:not([data-end])::before {
+  opacity: 1;
+  scale: 1;
+  background: none;
+}
+.t-range {
+  position: absolute;
+  --inset: calc((100% / 7 - 38px) / 2);
+  top: 2px;
+  height: 38px;
+  border-radius: 19px;
+  left: calc(var(--a) * 100% / 7 + var(--inset));
+  right: calc(var(--b) * 100% / 7 + var(--inset));
+  background: light-dark(rgb(22 33 30/0.1), rgb(255 255 255/0.14));
+  opacity: 0;
+  transition:
+    left 0.26s var(--t-ease-out),
+    right 0.26s var(--t-ease-out),
+    opacity 0.16s;
+}
+.t-range[data-on] {
+  opacity: 1;
+}
+
+.t-dates-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.t-dates-note {
+  height: 26px;
+  padding: 4px 0 0 18px;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--t-muted);
+}
+.t-dates[data-invalid] {
+  --ec: var(--t-danger);
+}
+.t-dates[data-invalid] .t-field-focus {
+  opacity: 1;
+}
+.t-dates[data-invalid] :is(.t-dates-note, .t-field-label) {
+  color: var(--t-danger);
+}
+
+.t-time {
+  max-width: 360px;
+  margin: 0 auto;
+}
+.t-time p {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding-left: 12px;
+  font-size: 13px;
+  color: var(--t-muted);
+}
+.t-time-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+.t-time :is(.t-time-grid, .t-time-durations) button {
+  height: 38px;
+  border-radius: 19px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 560;
+  transition:
+    background-color 0.14s,
+    color 0.14s;
+}
+.t-time-durations {
+  display: flex;
+  gap: 4px;
+  padding: 2px 0 4px;
+}
+.t-time .t-time-durations button {
+  flex: 1 1 auto;
+  padding: 0 6px;
+  font-size: 14px;
+  white-space: nowrap;
+  background: var(--t-surface-soft);
+}
+.t-time button[aria-pressed='true'],
+.t-time .t-time-durations button[aria-pressed='true'] {
+  background: var(--t-ink);
+  color: var(--t-on-ink);
+}
+.t-time button:focus-visible {
+  outline-offset: -2px;
+}
+.t-time button[aria-pressed='true']:focus-visible {
+  outline-offset: 1px;
+}
+.t-time-step {
+  width: 44px;
+  height: 32px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--t-ink);
+  transition: opacity 0.2s;
+}
+.t-time-step:first-of-type {
+  margin-left: auto;
+}
+.t-time-step:disabled {
+  opacity: 0.25;
+}
+@media (hover: hover) {
+  .t-week button:not([data-end]):hover::before {
+    opacity: 0.1;
+    scale: 1;
+  }
+  .t-calendar-step:hover,
+  .t-popup-footer button:hover,
+  .t-field-action:hover,
+  .t-time button:not([aria-pressed='true']):hover {
+    background: light-dark(rgb(0 0 0/0.07), rgb(255 255 255/0.12));
+  }
+}
+
 .t-menu {
   position: relative;
 }
@@ -841,6 +1449,10 @@ html:not(.t-gl) .t-droplet {
   z-index: -1;
   background: linear-gradient(transparent, var(--t-page) 62%);
 }
+/* Over a photo the page ends in the dark color in both schemes. */
+html[data-photo] .t-dock::before {
+  background: linear-gradient(transparent, #0f1312 62%);
+}
 .t-dock > * {
   pointer-events: auto;
 }
@@ -851,6 +1463,10 @@ html:not(.t-gl) .t-droplet {
 }
 .t-dock-nav button {
   border-radius: 32px;
+}
+.t-dock-brand {
+  margin-right: -12px;
+  height: 64px;
 }
 .t-dock-slot {
   width: 64px;
@@ -890,9 +1506,12 @@ html:not(.t-gl) .t-droplet {
   font-size: 19px;
   font-weight: 700;
   height: 54px;
-  display: flex;
-  align-items: center;
-  padding-left: 14px;
+  display: grid;
+  align-content: center;
+  /* A long title takes two lines beside the close button. */
+  padding: 0 46px 0 14px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 .t-add-panel .t-add-item {
   display: flex;
@@ -1226,9 +1845,25 @@ html:not(:has(dialog[open])) .t-glass-top {
   border-radius: 27px 27px 9px 9px;
   background: var(--t-surface-soft);
   color: var(--t-muted);
-  transition:
-    background 0.35s,
-    color 0.35s;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  transition: color 0.35s;
+}
+/* The light is a layer of its own, so it can come on and go out softly. */
+.t-niche::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background: radial-gradient(
+    90% 70% at 50% 100%,
+    var(--t-glow),
+    color-mix(in srgb, var(--t-glow) 40%, var(--t-lit)) 58%,
+    var(--t-lit)
+  );
+  transition: opacity 0.35s;
 }
 .t-niche .t-icon {
   width: 32px;
@@ -1236,20 +1871,16 @@ html:not(:has(dialog[open])) .t-glass-top {
 }
 /* The opening is cut out of the shape, so a dark niche shows through it. */
 .t-niche .t-lit {
-  display: none;
+  opacity: 0;
+  fill: var(--t-glow);
+  transition: opacity 0.35s;
 }
 .t-niche[data-lit] {
   color: var(--t-on-lit);
-  background: radial-gradient(
-    90% 70% at 50% 100%,
-    var(--t-glow),
-    color-mix(in srgb, var(--t-glow) 40%, var(--t-lit)) 58%,
-    var(--t-lit)
-  );
 }
+.t-niche[data-lit]::before,
 .t-niche[data-lit] .t-lit {
-  display: block;
-  fill: var(--t-glow);
+  opacity: 1;
 }
 .t-trail {
   display: grid;

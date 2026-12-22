@@ -1,11 +1,11 @@
-import { Chip, TextField, toast, useField } from '@tupa/controls';
-import { Choices, FormSheet, SelectField } from '@tupa/app-web/form';
+import { Chip, DateField, SelectField, TextField, toast, useField } from '@tupa/controls';
+import { Choices, FormSheet } from '@tupa/app-web/form';
 import { useLocale, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { useState } from 'react';
 import { useFormats } from '../app/format';
 import { savePurchase } from '../core/actions';
-import type { PurchaseRecord, TripView } from '../core/model';
+import type { PurchaseRecord, Stop, TripView } from '../core/model';
 import { amountText, parseAmount } from '../core/money';
 import { today } from '../core/time';
 
@@ -14,11 +14,14 @@ export function ExpenseForm({
   onClose,
   trip,
   purchase: record,
+  about,
 }: {
   open: boolean;
   onClose: () => void;
   trip: TripView;
   purchase?: PurchaseRecord;
+  /** The plan that this money is for. */
+  about?: Stop;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -32,10 +35,10 @@ export function ExpenseForm({
   const amount = useField(before ? amountText(before.totalMinor, before.currency) : '', (value) =>
     parseAmount(value, currency) ? null : t('error.amount', { example: '1280' }),
   );
-  const title = useField(before?.title ?? '', (value) =>
+  const title = useField(before?.title ?? about?.record.payload.title ?? '', (value) =>
     value.trim() ? null : t('error.expense'),
   );
-  const [day, setDay] = useState(before?.day ?? today(trip.timeZone));
+  const [day, setDay] = useState(before?.day ?? about?.day ?? today(trip.timeZone));
   const [payer, setPayer] = useState(before?.payer ?? people[0]?.id ?? '');
   const [sharedBy, setSharedBy] = useState<string[]>(
     before?.shares.map((share) => share.participant) ?? people.map((person) => person.id),
@@ -105,11 +108,12 @@ export function ExpenseForm({
         maxLength={300}
         {...title.props}
       />
-      <TextField
+      <DateField
         label={t('form.when')}
-        type="date"
         value={day}
-        onChange={(event) => event.target.value && setDay(event.target.value)}
+        onValueChange={setDay}
+        locale={locale}
+        marked={trip.days.map((item) => item.day)}
       />
       {people.length > 1 && (
         <>

@@ -46,11 +46,13 @@ const css = ({ color, font, radius, size, space }: Tokens) => {
   const family = [font.family, ...font.fallback]
     .map((name) => (name.includes(' ') ? `'${name}'` : name))
     .join(', ');
-  return `/* ${banner} */\n:root {\n  color-scheme: light dark;\n${[...colors, `  --t-font: ${family};`, ...lengths].join('\n')}\n}
+  return `/* ${banner} */\n:root {\n  color-scheme: light dark;\n${[`  --t-font: ${family};`, ...lengths].join('\n')}\n}
+/* The colors are set again on every element with its own scheme, such as words on a photo. */
+:root,\n[data-theme] {\n${colors.join('\n')}\n}
 /* A chosen scheme. Set it here and not inline: a build replaces light-dark() for older browsers and
    only follows color-scheme where a stylesheet declares it. */
-:root[data-theme='light'] {\n  color-scheme: light;\n}
-:root[data-theme='dark'] {\n  color-scheme: dark;\n}\n`;
+[data-theme='light'] {\n  color-scheme: light;\n}
+[data-theme='dark'] {\n  color-scheme: dark;\n}\n`;
 };
 
 const ts = (tokens: Tokens) =>

@@ -63,6 +63,19 @@ A task defines its input and output. An adapter implements one or more tasks. An
 
 The [host compatibility guide](../operate/portability.md) describes the S3 adapter, portable OCR and supported runtime combinations.
 
+## Places, photos and weather
+
+`/v1/world` answers what an app wants to know about the world: suggestions while typing a place, photos of it, and its weather. [contracts.ts](../../server/world/contracts.ts) describes a source. `GET /v1/world` says which ones this server has, and apps work without any of them. A signed-in account is required. The keys stay on the server, and searches are never logged.
+
+| Source  | Set                                                                   | Notes                                                                                                                   |
+| ------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Cities  | Nothing                                                               | The list from GeoNames is part of the web app and works offline. CC BY 4.0                                              |
+| Places  | `TUPA_APPLE_TEAM_ID`, `TUPA_APPLE_MAPS_KEY_ID`, `TUPA_APPLE_MAPS_KEY` | Apple Maps Server API. Needs a paid developer account. Only the name, address and position of a chosen place are stored |
+| Photos  | `TUPA_UNSPLASH_KEY`                                                   | Pictures load from Unsplash itself, and the photographer is named with links. A new key allows 50 searches an hour      |
+| Weather | Nothing, or `TUPA_WEATHER=off`                                        | Open-Meteo, free for uses that are not commercial. The server rounds positions to 0.1 degrees before it asks. CC BY 4.0 |
+
+To use another source, return `world: { photos, places, weather }` from an [extension](#install-an-extension). Each one replaces the built-in source of that kind.
+
 ## Deployment
 
 Add a trusted module next to [the NAS example](../../scripts/start/nas.mjs). Supply a unique ID, version, public description, optional non-secret fields, a pure plan and an apply function. Register the module in [targets.mjs](../../scripts/start/targets.mjs). The CLI derives its targets, accepted fields and JSON discovery from that list. Return the public origin for the shared health and privacy checks. Keep secrets outside the plan.

@@ -58,7 +58,14 @@ const easeOut = (t: number) => 1 - (1 - t) ** 4;
  * with `SceneSlot`. Moving to another screen flies the same picture to its new place, and morphs it
  * if the scene changed. Its loose grains keep away from the text marked with `data-quiet`.
  */
-export function SceneCanvas({ palette }: { palette: PalettePair }) {
+export function SceneCanvas({
+  palette,
+  hidden = false,
+}: {
+  palette: PalettePair;
+  /** While a photo is behind the page. The two are never on one screen. */
+  hidden?: boolean;
+}) {
   const { current, shown, stage } = use(Context)!;
   const place = useRef<Place>(undefined);
   const slot = current?.slot;
@@ -105,7 +112,7 @@ export function SceneCanvas({ palette }: { palette: PalettePair }) {
 
   return (
     last && (
-      <div className="a-scene" data-hidden={!current || undefined}>
+      <div className="a-scene" data-hidden={!current || hidden || undefined}>
         <Scene
           scene={last}
           palette={palette}

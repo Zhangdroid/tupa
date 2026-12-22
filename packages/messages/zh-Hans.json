@@ -54,5 +54,13 @@
     "storageBody": "可能是无痕窗口，或者浏览器版本太旧。换一个窗口再打开。",
     "reload": "重新打开",
     "back": "返回"
+  },
+  "photo": {
+    "credit": "照片：<person>{author}</person>，来自 <site>{source}</site>",
+    "number": "第 {number} 张照片",
+    "drawing": "插画"
+  },
+  "world": {
+    "credit": "城市数据来自 <places>GeoNames</places>，天气来自 <weather>Open-Meteo</weather>，均采用 <license>CC BY 4.0</license> 许可。"
   }
 }

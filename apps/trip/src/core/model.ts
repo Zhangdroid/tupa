@@ -1,6 +1,13 @@
 import type { CloudRecord } from '@tupa/schemas';
 import type { Purchase, Repayment, Reversal } from '@tupa/schemas/finance';
-import { localDay, type ItineraryDetails, type TripDetails } from '@tupa/schemas/trip';
+import {
+  localDay,
+  type ItineraryDetails,
+  type TripDestination,
+  type TripDetails,
+} from '@tupa/schemas/trip';
+import type { WorldPhoto } from '@tupa/schemas/world';
+import { guessPlace } from './places';
 import { dayRange, daysBetween, deviceZone, today } from './time';
 
 type Typed<P> = Omit<CloudRecord, 'payload'> & { payload: P };
@@ -8,7 +15,13 @@ type Typed<P> = Omit<CloudRecord, 'payload'> & { payload: P };
 export const stopKinds = ['activity', 'meal', 'stay', 'flight', 'train', 'transport'] as const;
 export type StopKind = (typeof stopKinds)[number];
 
-export type TripRecord = Typed<{ title: string; tripV1?: TripDetails; scene?: string }>;
+export type TripRecord = Typed<{
+  title: string;
+  tripV1?: TripDetails;
+  /** The particle picture. It stands in when there is no photo, or no connection to load it. */
+  scene?: string;
+  photo?: WorldPhoto;
+}>;
 export type StopRecord = Typed<{
   title: string;
   start: string;
@@ -36,6 +49,7 @@ export interface TripSummary {
   title: string;
   details: TripDetails;
   timeZone: string;
+  destinations: TripDestination[];
   phase: Phase;
   people: PersonRecord[];
 }
@@ -70,11 +84,27 @@ function phaseOf({ startDay, endDay }: TripDetails, now: string): Phase {
 const byCreation = (a: CloudRecord, b: CloudRecord) =>
   a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
 
+/** Older trips have one destination in words. */
+function destinationsOf({ destinations, destination, timeZone }: TripDetails): TripDestination[] {
+  if (destinations?.length) return destinations;
+  if (!destination) return [];
+  const [name, ...detail] = destination.split(/[,，]/).map((part) => part.trim());
+  const zone = timeZone ?? guessPlace(destination)?.timeZone;
+  return [
+    {
+      name: name || destination,
+      ...(detail.length ? { detail: detail.join(', ') } : {}),
+      ...(zone ? { timeZone: zone } : {}),
+    },
+  ];
+}
+
 function summarize(record: TripRecord, zone: readonly CloudRecord[], now: Date): TripSummary {
   const details = record.payload.tripV1 ?? {};
   const timeZone = details.timeZone ?? deviceZone();
   return {
     record,
+    destinations: destinationsOf(details),
     zoneId: record.zoneId,
     title: record.payload.title,
     details,

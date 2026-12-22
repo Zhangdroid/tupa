@@ -32,8 +32,8 @@ export function AppDock() {
     ? [
         { id: 'stop', label: t('nav.stop'), icon: 'pin' },
         { id: 'expense', label: t('nav.expense'), icon: 'receipt' },
-        { id: 'idea', label: t('nav.idea'), icon: 'star' },
-        { id: 'task', label: t('nav.task'), icon: 'check' },
+        { id: 'idea', label: t('nav.idea'), icon: 'idea' },
+        { id: 'task', label: t('nav.task'), icon: 'list' },
       ]
     : [];
   const add = {

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react';
 import { onSchemeChange, prefersDark, setPhoto, startStage } from '../engine/stage';
+import type { PhotoShade } from '../engine/glass';
 import { useBrowserLayoutEffect } from '../hooks';
 
 export interface StageProps {
@@ -9,6 +10,8 @@ export interface StageProps {
   dock?: ReactNode;
   /** Shown behind the page instead of the plain page color. */
   photo?: HTMLCanvasElement | ImageBitmap | null;
+  /** For words that lie on the photo itself. */
+  shade?: PhotoShade | undefined;
   className?: string;
 }
 
@@ -16,12 +19,20 @@ export interface StageProps {
  * Draws all glass on the page. Put one around the routes of an app, directly inside the body, and
  * keep it mounted. Controls inside it can come and go.
  */
-export const Stage = ({ children, dock, photo = null, className = '' }: StageProps) => {
+export const Stage = ({ children, dock, photo = null, shade, className = '' }: StageProps) => {
   const main = useRef<HTMLElement>(null);
   const under = useRef<HTMLCanvasElement>(null);
   const over = useRef<HTMLCanvasElement>(null);
   const top = useRef<HTMLCanvasElement>(null);
-  useBrowserLayoutEffect(() => setPhoto(photo), [photo]);
+  const { from, strength } = shade ?? {};
+  useBrowserLayoutEffect(
+    () =>
+      setPhoto(
+        photo,
+        from === undefined || strength === undefined ? undefined : { from, strength },
+      ),
+    [photo, from, strength],
+  );
   useEffect(
     () =>
       startStage(main.current!, {

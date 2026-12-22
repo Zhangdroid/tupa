@@ -2,6 +2,8 @@ import type { RecordStore } from '@tupa/app-web/records';
 import chinese from '../../shared/samples.zh-Hans.json';
 import english from '../../shared/samples.en.json';
 import { createTrip, savePurchase, saveStop, type StopInput } from './actions';
+import type { TripDestination } from '@tupa/schemas/trip';
+import type { WeatherCondition, WorldPhoto, WorldWeather } from '@tupa/schemas/world';
 import type { StopKind } from './model';
 import { addDays, today } from './time';
 
@@ -9,6 +11,9 @@ interface Sample {
   title: string;
   destination: string;
   scene: string;
+  photo?: WorldPhoto;
+  /** The rest of the destination, which a person would pick from the suggestions. */
+  place?: Omit<TripDestination, 'name' | 'timeZone' | 'currency'> & { name: string };
   timeZone: string;
   currency: string;
   budgetMinor?: number;
@@ -34,9 +39,11 @@ export async function addSamples(store: RecordStore, locale: string, now = new D
     const { zoneId } = await createTrip(store, {
       title: sample.title,
       scene: sample.scene,
+      photo: sample.photo,
       people: sample.people,
       details: {
         destination: sample.destination,
+        destinations: sample.place && [{ ...sample.place, timeZone, currency }],
         timeZone,
         currency,
         budgetMinor: sample.budgetMinor,
@@ -75,4 +82,22 @@ export async function addSamples(store: RecordStore, locale: string, now = new D
         sharedBy: sharedBy.map((i) => ids[i]!),
       });
   }
+}
+
+const climates: Record<string, [number, WeatherCondition]> = {
+  JP: [9, 'partly-cloudy'],
+  PT: [16, 'clear'],
+  MA: [27, 'clear'],
+};
+/** Made-up weather, so that the samples show what a signed-in trip would. */
+export function sampleWeather(country: string | undefined, now: Date): WorldWeather | undefined {
+  const [temperature, condition] = climates[country ?? ''] ?? [];
+  if (temperature === undefined || condition === undefined) return undefined;
+  const hour = now.getUTCHours() + { JP: 9, PT: 0, MA: 1 }[country as 'JP']!;
+  return {
+    now: { temperature, condition, daylight: hour % 24 >= 7 && hour % 24 < 18 },
+    days: [],
+    source: 'Samples',
+    sourceUrl: 'https://tupa.one',
+  };
 }

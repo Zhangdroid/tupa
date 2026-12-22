@@ -1,4 +1,4 @@
-import { AsyncButton, Button, HoldButton, Icon, Sheet, type SheetProps } from '@tupa/controls';
+import { AsyncButton, Button, HoldButton, Sheet, type SheetProps } from '@tupa/controls';
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
@@ -94,36 +94,6 @@ export function FormSheet({
         {children}
       </fieldset>
     </Sheet>
-  );
-}
-
-/**
- * One choice from a list. Inside a form it opens the picker of the device, which is made for long
- * lists on a phone. On a page, use the Menu control.
- */
-export function SelectField<T extends string>({
-  label,
-  value,
-  items,
-  onValueChange,
-}: {
-  label: string;
-  value: T;
-  items: readonly { value: T; label: string }[];
-  onValueChange: (value: T) => void;
-}) {
-  return (
-    <label className="a-select">
-      <span>{label}</span>
-      <select value={value} onChange={(event) => onValueChange(event.target.value as T)}>
-        {items.map((item) => (
-          <option key={item.value} value={item.value}>
-            {item.label}
-          </option>
-        ))}
-      </select>
-      <Icon name="down" />
-    </label>
   );
 }
 

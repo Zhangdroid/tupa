@@ -194,7 +194,26 @@
         "payer": 2,
         "sharedBy": [0, 2]
       }
-    ]
+    ],
+    "photo": {
+      "id": "_UIN-pFfJ7c",
+      "url": "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e",
+      "width": 7360,
+      "height": 4912,
+      "color": "#26262a",
+      "author": "Sorasak",
+      "authorUrl": "https://unsplash.com/@boontohhgraphy?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/_UIN-pFfJ7c?utm_source=tupa&utm_medium=referral",
+      "source": "Unsplash",
+      "alt": "Two people in kimono on a street below the Yasaka pagoda"
+    },
+    "place": {
+      "name": "Kyoto",
+      "detail": "Japan",
+      "country": "JP",
+      "latitude": 35.02,
+      "longitude": 135.75
+    }
   },
   {
     "title": "Spring in Lisbon",
@@ -254,7 +273,26 @@
         "title": "Book Sintra tickets",
         "done": false
       }
-    ]
+    ],
+    "photo": {
+      "url": "https://images.unsplash.com/photo-1585208798174-6cedd86e019a",
+      "width": 6016,
+      "height": 4000,
+      "color": "#c0a673",
+      "author": "Aayush Gupta",
+      "authorUrl": "https://unsplash.com/@aayush_gupta?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/ljhCEaHYWJ8?utm_source=tupa&utm_medium=referral",
+      "id": "ljhCEaHYWJ8",
+      "source": "Unsplash",
+      "alt": "A yellow tram on a street in Lisbon"
+    },
+    "place": {
+      "name": "Lisbon",
+      "detail": "Portugal",
+      "country": "PT",
+      "latitude": 38.73,
+      "longitude": -9.15
+    }
   },
   {
     "title": "Marrakesh",
@@ -273,6 +311,25 @@
         "kind": "stay",
         "name": "One night in a riad in the medina"
       }
-    ]
+    ],
+    "photo": {
+      "url": "https://images.unsplash.com/photo-1773500164244-d79b2d29e29c",
+      "width": 5828,
+      "height": 4371,
+      "color": "#40260c",
+      "author": "Val Vesa",
+      "authorUrl": "https://unsplash.com/@adspedia?utm_source=tupa&utm_medium=referral",
+      "sourceUrl": "https://unsplash.com/photos/ErrLqyOWQDg?utm_source=tupa&utm_medium=referral",
+      "id": "ErrLqyOWQDg",
+      "source": "Unsplash",
+      "alt": "Sunset behind the minaret of the Koutoubia Mosque"
+    },
+    "place": {
+      "name": "Marrakesh",
+      "detail": "Morocco",
+      "country": "MA",
+      "latitude": 31.63,
+      "longitude": -8.0
+    }
   }
 ]

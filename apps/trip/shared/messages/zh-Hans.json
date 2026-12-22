@@ -95,13 +95,13 @@
   "form": {
     "newTrip": "新建旅程",
     "editTrip": "编辑旅程",
-    "tripTitle": "旅程名称",
+    "tripTitle": "旅行名字",
     "tripTitleExample": "比如 京都，七天",
-    "destination": "目的地",
+    "destination": "去哪里",
     "start": "出发",
     "end": "返回",
     "dates": "日期",
-    "noDates": "以后再定",
+    "noDates": "还没定",
     "timeZone": "当地时区",
     "currency": "当地货币",
     "money": "货币",
@@ -139,13 +139,27 @@
     "leave": "哪天离开",
     "newIdea": "添加灵感",
     "editIdea": "编辑灵感",
-    "destinationExample": "比如 京都、冰岛",
+    "destinationExample": "京都、奈良、大阪",
     "titleExample": "不填就用目的地",
     "titleOptional": "旅程名称（选填）",
     "withPeople": "和谁一起",
     "addPersonExample": "名字，按回车添加",
     "moved": "原有安排会跟着出发日期一起挪动",
-    "remove": "移除 {name}"
+    "remove": "移除 {name}",
+    "photo": "背景",
+    "nights": "{count, plural, =0 {当天往返} other {# 晚}}",
+    "status": "状态",
+    "confirmation": "确认号",
+    "link": "链接",
+    "number": "班次",
+    "numberExample": "JL 006",
+    "seat": "座位",
+    "who": "谁去",
+    "details": "预订和更多信息",
+    "address": "地址",
+    "removePlace": "移除{name}",
+    "noEnd": "不设结束",
+    "autoTitle": "不填就叫“{title}”"
   },
   "error": {
     "tripTitle": "给这段旅程起个名字",
@@ -157,7 +171,8 @@
     "destination": "写一个想去的地方",
     "timeZone": "没有这个时区，比如 Asia/Tokyo",
     "currency": "没有这种货币，比如 JPY",
-    "budget": "填一个数字，比如 5000"
+    "budget": "填一个数字，比如 5000",
+    "link": "请输入网址"
   },
   "kind": {
     "activity": "游玩",
@@ -184,5 +199,57 @@
     "expense": "花费",
     "task": "清单事项",
     "trip": "新的旅程"
+  },
+  "brief": {
+    "days": "离{place}还有 <b>{days} 天</b>。",
+    "tomorrow": "<b>明天</b>就出发去{place}啦！<bag></bag>",
+    "timeThere": "那边现在 <b>{time}</b> <sky></sky>",
+    "timeThereWeather": "那边现在 <b>{time}</b>，<temp></temp>，{condition, select, clear {晴} partly {多云} cloudy {阴} fog {有雾} drizzle {小雨} rain {下雨} snow {下雪} thunder {雷雨} other {天气平静}} <sky></sky>",
+    "timeNow": "现在 <b>{time}</b> <sky></sky>",
+    "timeNowWeather": "现在 <b>{time}</b>，<temp></temp>，{condition, select, clear {晴} partly {多云} cloudy {阴} fog {有雾} drizzle {小雨} rain {下雨} snow {下雪} thunder {雷雨} other {天气平静}} <sky></sky>",
+    "timeIn": "{place}现在 <b>{time}</b> <sky></sky>",
+    "timeInWeather": "{place}现在 <b>{time}</b>，<temp></temp>，{condition, select, clear {晴} partly {多云} cloudy {阴} fog {有雾} drizzle {小雨} rain {下雨} snow {下雪} thunder {雷雨} other {天气平静}} <sky></sky>",
+    "flight": "航班 <b>{time}</b> 起飞 <plane></plane>",
+    "arrival": "到的那天大约 <temp></temp>，{condition, select, clear {晴} partly {多云} cloudy {阴} fog {有雾} drizzle {小雨} rain {下雨} snow {下雪} thunder {雷雨} other {天气平静}}。",
+    "ahead": "比你这里早 {hours} 小时。",
+    "behind": "比你这里晚 {hours} 小时。",
+    "stay": "住在<b>{title}</b>。",
+    "hello": {
+      "morning": "早上好，{place}！<wave></wave>",
+      "afternoon": "下午好，{place}！<wave></wave>",
+      "evening": "晚上好，{place}！<wave></wave>",
+      "night": "夜深了，{place}！<wave></wave>",
+      "plain": "你好！<wave></wave>"
+    },
+    "nextNow": "<b>{title}</b>正在进行。",
+    "nextToday": "接下来是 <b>{time}</b> 的<b>{title}</b>。",
+    "nextTomorrow": "明天 <b>{time}</b> 从<b>{title}</b>开始。",
+    "nextLater": "接下来是{day}的<b>{title}</b>。",
+    "free": "后面没有别的安排了 <spark></spark>",
+    "after": "从{place}回来啦！<wave></wave>",
+    "afterCount": "{days} 天，{plans} 项行程，都留在这里。"
+  },
+  "status": {
+    "planned": "计划中",
+    "booked": "已预订",
+    "maybe": "待定"
+  },
+  "stop": {
+    "apple": "Apple 地图",
+    "google": "Google 地图",
+    "copy": "复制 {text}",
+    "copied": "已复制",
+    "openLink": "打开预订页面",
+    "addCost": "记一笔花费",
+    "everyone": "所有人",
+    "untilDay": "到{day} {time}"
+  },
+  "example": {
+    "activity": "清晨去伏见稻荷",
+    "meal": "锦市场吃晚饭",
+    "stay": "祇园的旅馆",
+    "flight": "飞往大阪",
+    "train": "新干线去东京",
+    "transport": "打车去车站"
   }
 }
