@@ -95,6 +95,10 @@ struct TripScreen: View {
         reading.chosen = nil
         entrance.finish()
       }
+      .onChange(of: words(area.size.height), initial: true) { _, words in
+        let around = area.safeAreaInsets
+        place.words = (around.top + words) / max(1, around.top + area.size.height + around.bottom) + 0.02
+      }
       .overlay(alignment: .bottomLeading) {
         if plan.days.count > 1 {
           DayRail(plan: plan, day: reading.day ?? plan.openingDay()) { day in
