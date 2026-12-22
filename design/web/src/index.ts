@@ -73,3 +73,4 @@ export {
 export { Bar, Card } from './controls/surface';
 export { Switch, type SwitchProps, SwitchRow, type SwitchRowProps } from './controls/switch';
 export { TimeField, type TimeFieldProps } from './controls/time';
+export { Headline, type HeadlineProps, Words } from './controls/words';

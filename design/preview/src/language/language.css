@@ -499,6 +499,9 @@ figure {
 .l-type dd {
   margin: 0;
 }
+.l-strong .t-title {
+  font-size: clamp(26px, 3vw, 38px);
+}
 .l-materials {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
