@@ -15,7 +15,7 @@
   font-size: 20px;
 }
 .a-section .t-card {
-  gap: 6px;
+  gap: 14px;
   padding: 24px;
 }
 @media (max-width: 480px) {

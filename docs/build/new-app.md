@@ -14,23 +14,23 @@ This writes `apps/reading`, a small app for the web and for iPhone that works at
 
 ## What you get
 
-| Need                                                                              | Web                                                                                     | iPhone                                                                          |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Offline records, sync between devices, samples in memory                          | `@tupa/app-web/records`                                                                 | `TupaRecords` in [app-apple](../../packages/app-apple). `homeZone` is there too |
-| Sign-in for all Tupa apps                                                         | `@tupa/app-web/session`                                                                 | `TupaAccount` in [account-apple](../../packages/account-apple)                  |
-| First pages, sign-in page, footer                                                 | `Welcome` in `@tupa/app-web/front`                                                      | `Onboarding` in `packages/app-apple-ui`, with `SignInView` inside               |
-| Settings, with the account, its photo, preferences for all apps and devices       | `Avatar` opens `SettingsSheet`, in `@tupa/app-web/settings`                             | `SettingsButton`, in `packages/app-apple-ui`                                    |
-| The frame around all screens                                                      | `AppFrame` in `@tupa/app-web/app`                                                       | `AppFrame` with an `AppSession`, in `packages/app-apple-ui`                     |
-| Days, time zones and how a language writes them                                   | `@tupa/app-web/time`, and `useDays` in `@tupa/app-web/i18n`                             | `TupaTime` in `packages/app-apple`, with `Days` for writing them                |
-| Forms                                                                             | `FormSheet` and `useSheets` in `@tupa/app-web/form`                                     | `FormSheet` in [TupaUI](../../design/apple)                                     |
-| Languages and shared texts                                                        | `@tupa/app-web/i18n`                                                                    | `TupaMessages`. Both read [messages](../../packages/messages)                   |
-| Controls, dock, colors, font                                                      | [@tupa/controls](../../design/web)                                                      | [TupaUI](../../design/apple) and [TupaTokens](../../design/tokens)              |
-| Examples on a test server                                                         | `hasSamples` and `removeSamples` of `AppInfo`. The settings show the card by themselves | Not shared yet                                                                  |
-| People as small faces                                                             | `Faces` in `@tupa/app-web/parts`                                                        | `Faces` in `packages/app-apple-ui`                                              |
-| Photos of real places behind a page                                               | `PhotoProvider`, `usePhotoPage`, `PhotoChoice` in `@tupa/app-web/photo`                 | `PhotoHost`, `photoPage`, `PhotoChoice` in `packages/app-apple-ui`              |
-| Small living details: emoji that move, degrees with a color, the weather of a day | `Living`, `Degrees`, `DaySky` in `@tupa/app-web/moment`                                 | `Living`, `Degrees`, `DaySky` in `packages/app-apple-ui`                        |
-| Cities while typing, places, photo search, weather, what a sight looks like       | `@tupa/app-web/world`, see [sources](extensions.md#places-photos-and-weather)           | `World` in `TupaWorld`, and `PlaceSearch` in `packages/app-apple-ui`            |
-| Grain illustrations                                                               | `@tupa/app-web/scene`                                                                   | `SceneSlot` in TupaUI. The scenes are in [scenes](../../design/scenes)          |
+| Need                                                                              | Web                                                                                     | iPhone                                                                                               |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Offline records, sync between devices, samples in memory                          | `@tupa/app-web/records`                                                                 | `TupaRecords` in [app-apple](../../packages/app-apple). `homeZone` is there too                      |
+| Sign-in for all Tupa apps                                                         | `@tupa/app-web/session`                                                                 | `TupaAccount` in [account-apple](../../packages/account-apple)                                       |
+| First pages, sign-in page, footer                                                 | `Welcome` in `@tupa/app-web/front`                                                      | `Onboarding` in `packages/app-apple-ui`, with `SignInView` inside. A page can hold an example to try |
+| Settings, with the account, its photo, preferences for all apps and devices       | `Avatar` opens `SettingsSheet`, in `@tupa/app-web/settings`                             | `SettingsButton`, in `packages/app-apple-ui`. Cards of the app are `SettingsCard`                    |
+| The frame around all screens                                                      | `AppFrame` in `@tupa/app-web/app`                                                       | `AppFrame` with an `AppSession`, in `packages/app-apple-ui`                                          |
+| Days, time zones and how a language writes them                                   | `@tupa/app-web/time`, and `useDays` in `@tupa/app-web/i18n`                             | `TupaTime` in `packages/app-apple`, with `Days` for writing them                                     |
+| Forms                                                                             | `FormSheet` and `useSheets` in `@tupa/app-web/form`                                     | `FormSheet` in [TupaUI](../../design/apple)                                                          |
+| Languages and shared texts                                                        | `@tupa/app-web/i18n`                                                                    | `TupaMessages`. Both read [messages](../../packages/messages)                                        |
+| Controls, dock, colors, font                                                      | [@tupa/controls](../../design/web)                                                      | [TupaUI](../../design/apple) and [TupaTokens](../../design/tokens)                                   |
+| Examples on a test server                                                         | `hasSamples` and `removeSamples` of `AppInfo`. The settings show the card by themselves | Not shared yet                                                                                       |
+| People as small faces                                                             | `Faces` in `@tupa/app-web/parts`                                                        | `Faces` in `packages/app-apple-ui`                                                                   |
+| Photos of real places behind a page                                               | `PhotoProvider`, `usePhotoPage`, `PhotoChoice` in `@tupa/app-web/photo`                 | `PhotoHost`, `photoPage`, `PhotoChoice` in `packages/app-apple-ui`                                   |
+| Small living details: emoji that move, degrees with a color, the weather of a day | `Living`, `Degrees`, `DaySky` in `@tupa/app-web/moment`                                 | `Living`, `Degrees`, `DaySky` in `packages/app-apple-ui`                                             |
+| Cities while typing, places, photo search, weather, what a sight looks like       | `@tupa/app-web/world`, see [sources](extensions.md#places-photos-and-weather)           | `World` in `TupaWorld`, and `PlaceSearch` in `packages/app-apple-ui`                                 |
+| Grain illustrations                                                               | `@tupa/app-web/scene`                                                                   | `SceneSlot` in TupaUI. The scenes are in [scenes](../../design/scenes)                               |
 
 ## Steps
 
@@ -111,10 +111,13 @@ Then look through the pictures it saved, all of them, and go through the [checkl
 - Every state: first pages, sign-in, empty, one item, many items, the longest real text, each form
 - On a very large screen, lines short enough to read, and content that does not drift apart
 
-What moves needs hands. In a built app, on every main screen:
+What moves needs hands, and a picture of the end state proves nothing. Record each motion and look at single frames, with `Page.startScreencast` of Chromium on the web and `xcrun simctl io booted recordVideo` on iPhone. In a built app, on every main screen:
 
 - Scroll slowly, fast and against both ends. Words, cards and shades stay together, and nothing appears late.
 - Open and close each page, sheet and menu. Nothing jumps, and a panel that changes its height glides.
+- Look at every frame of a card on its way. Its words and its glass stay together. If they part, move the card with a `Spring`, not with a CSS animation.
+- Touch every control once and name what moves. A value that changes, a choice that is made and a color that turns all have a motion. If nothing moves, it is not finished.
+- Leave with the pointer before a motion is over, and turn back in the middle. Nothing starts again from the beginning.
 - Reload with a slow connection. The shade comes with its photo, and nothing moves when the rest arrives.
 
 Last, with real sign-in on a disposable server:
@@ -124,5 +127,7 @@ Last, with real sign-in on a disposable server:
 - Two tabs and a second device
 - Keyboard only, and with reduced motion
 - Delete something, undo it, and check that the settings still say Synced
+
+If an earlier version of the app exists, record both and put the frames next to each other. The new one may be different, never worse. List what the old one did on each screen, from its code, before you start, because details that nobody lists get lost.
 
 On iPhone look at every screen on the smallest and the largest phone, in light and dark, in both languages, and with the text size XXL of accessibility. Say in the pull request what you looked at and what nobody has seen yet.
