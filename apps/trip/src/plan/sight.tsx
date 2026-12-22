@@ -47,6 +47,24 @@ export function StopMark({ stop }: { stop: Stop }) {
   );
 }
 
+/** A wide picture of the sight. Nothing without one. */
+export function SightPhoto({ stop }: { stop: Stop }) {
+  const photo = useSight(stop)?.photo;
+  const [shown, setShown] = useState(false);
+  return (
+    photo && (
+      <img
+        className="focus-photo"
+        src={photo.url}
+        alt=""
+        referrerPolicy="no-referrer"
+        data-shown={shown || undefined}
+        onLoad={() => setShown(true)}
+      />
+    )
+  );
+}
+
 /** The sight a plan goes to: its photo, a few lines about it, and whom to thank for both. */
 export function Sight({ stop }: { stop: Stop }) {
   const t = useTranslations('stop');

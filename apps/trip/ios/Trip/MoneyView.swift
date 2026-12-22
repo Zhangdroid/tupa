@@ -23,9 +23,13 @@ struct MoneyView: View {
         if plan.people.count > 1 { owed.padding(20).pageCard() }
         ForEach(days, id: \.day) { day, expenses in
           VStack(alignment: .leading, spacing: 4) {
-            Text(formats.relativeDay(day, in: plan.timeZone) ?? formats.longDay(day))
-              .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
-              .accessibilityAddTraits(.isHeader)
+            HStack {
+              Text(formats.relativeDay(day, in: plan.timeZone) ?? formats.longDay(day))
+                .accessibilityAddTraits(.isHeader)
+              Spacer()
+              if let sum = sum(expenses) { Text(sum).monospacedDigit() }
+            }
+            .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
             ForEach(expenses) { row($0) }
           }
           .padding(.horizontal, 20).padding(.vertical, 16).pageCard()
@@ -71,6 +75,13 @@ struct MoneyView: View {
               ["amount": formats.money(abs(left), main.currency)]))
         }
         .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+        if let days = daysLeft, days > 1, left > 0 {
+          Text(
+            t(
+              "money.perDay", ["amount": formats.money(left / days, main.currency), "count": days])
+          )
+          .font(tupaFont(15, .semibold, relativeTo: .subheadline)).padding(.top, 4)
+        }
       }
       if !others.isEmpty {
         let amounts = others.map { formats.money($0.minor, $0.currency) }.joined(separator: "   ")
@@ -78,6 +89,20 @@ struct MoneyView: View {
           .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
       }
     }
+  }
+
+  /// Today and the days after it, until the trip is over.
+  private var daysLeft: Int? {
+    if case .past = plan.phase { return nil }
+    let today = Date.now.day(in: plan.timeZone)
+    return plan.days.count { $0.day >= today }
+  }
+  /// What a day cost, when all of it was paid in one currency.
+  private func sum(_ expenses: [Expense]) -> String? {
+    guard expenses.count > 1, let currency = expenses.first?.purchase.currency,
+      expenses.allSatisfy({ $0.purchase.currency == currency })
+    else { return nil }
+    return formats.money(expenses.reduce(0) { $0 + $1.purchase.totalMinor }, currency)
   }
 
   @ViewBuilder private var owed: some View {

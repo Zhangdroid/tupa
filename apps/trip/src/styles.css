@@ -727,11 +727,11 @@ details[open] > :nth-child(n + 2) {
   align-items: center;
   gap: 14px;
 }
-.day details {
+.day > details {
   display: grid;
   gap: 0;
 }
-.day details > :nth-child(n + 2) {
+.day > details > :nth-child(n + 2) {
   margin-top: 16px;
 }
 summary.day-head {
@@ -761,11 +761,21 @@ summary.day-head::-webkit-details-marker {
   padding: 0 14px;
 }
 .forecast {
+  position: relative;
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
   font-size: 17px;
   font-weight: 650;
+}
+/* The sky steps back behind its own numbers. */
+.forecast::before {
+  content: '';
+  position: absolute;
+  inset: -22px -34px;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--t-surface), transparent);
+  opacity: 0.6;
 }
 .forecast small {
   font-weight: 500;
@@ -789,7 +799,7 @@ summary.day-head::-webkit-details-marker {
 .night svg {
   width: 22px;
   height: 22px;
-  margin: 0 13px;
+  margin: 0 9px 0 65px;
 }
 
 /* The days in short, floating beside the add button */
@@ -877,46 +887,56 @@ summary.day-head::-webkit-details-marker {
   pointer-events: none;
 }
 
-/* Timeline: a hairline runs from mark to mark, and free time takes up room on it. */
+/* Timeline. Times stand in one column like on the board of a station, the marks sit on a line, and
+   free time takes up room on it. */
 .timeline {
+  --time: 46px;
+  --mark: 40px;
+  --gap: 10px;
+  --line: calc(var(--time) + var(--gap) + var(--mark) / 2);
   list-style: none;
   margin: 0;
   padding: 0;
-  --mark: 48px;
 }
 .timeline li {
   position: relative;
 }
-.stop-row {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
 .stop {
-  flex: 1;
-  min-width: 0;
+  position: relative;
+  width: 100%;
   display: grid;
-  grid-template-columns: var(--mark) 1fr;
-  gap: 14px;
+  grid-template-columns: var(--time) var(--mark) 1fr;
+  gap: var(--gap);
   text-align: left;
+}
+.stop-time {
+  display: grid;
+  align-content: start;
+  padding-top: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--t-muted);
+}
+.stop-time b {
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  color: var(--t-ink);
 }
 .stop-mark {
   position: relative;
-  width: 30px;
-  height: 34px;
+  width: var(--mark);
+  height: var(--mark);
   display: grid;
   place-items: center;
 }
-.timeline .stop-mark {
-  width: var(--mark);
-}
 .stop-mark img {
   position: absolute;
-  inset: 0 0 auto;
-  width: var(--mark);
-  height: var(--mark);
-  border-radius: 14px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
   object-fit: cover;
   opacity: 0;
   transform: scale(0.9);
@@ -925,6 +945,8 @@ summary.day-head::-webkit-details-marker {
     transform 0.4s var(--t-ease-out);
 }
 .stop-mark svg.t-icon {
+  width: 26px;
+  height: 26px;
   transition: opacity 0.4s;
 }
 .stop-mark[data-pictured] img {
@@ -934,38 +956,19 @@ summary.day-head::-webkit-details-marker {
 .stop-mark[data-pictured] svg.t-icon {
   opacity: 0;
 }
-.stop:has(.stop-mark[data-pictured]) {
-  min-height: 60px;
-}
-.stop-mark svg.t-icon {
-  width: 26px;
-  height: 26px;
-}
 .stop-text {
   display: grid;
-  gap: 1px;
-  padding-bottom: 8px;
-}
-.stop-time {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  font-weight: 600;
+  align-content: start;
+  padding: 7px 0 9px 2px;
 }
 .stop-text b {
   font-size: 17px;
   line-height: 1.35;
 }
-.stop-text small:empty {
-  display: none;
-}
-.stop-text em {
-  margin-top: 4px;
-  font-style: normal;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--t-muted);
+.stop-text small {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
 }
 .stop-go {
   flex: none;
@@ -990,24 +993,28 @@ summary.day-head::-webkit-details-marker {
     color: var(--t-ink);
   }
 }
-.timeline li:has(+ li:not([data-open]) .stop) .stop-row::after,
+.timeline li:has(+ li:not([data-open]) :is(.stop, .focus)) .stop::after,
 .timeline-gap::before {
   content: '';
   position: absolute;
-  left: calc(var(--mark) / 2 - 0.5px);
+  left: calc(var(--line) - 1px);
   bottom: 0;
-  width: 1px;
+  width: 2px;
+  border-radius: 1px;
   background: var(--t-line);
 }
-.timeline .stop-row::after {
-  top: 38px;
-}
-.timeline .stop-row:has([data-pictured])::after {
-  top: 54px;
+.timeline .stop::after {
+  top: calc(var(--mark) + 3px);
 }
 .timeline-gap::before {
   top: 0;
-  bottom: 4px;
+  bottom: 3px;
+}
+/* The line is full where the day has passed. */
+.timeline [data-past] .stop::after,
+.timeline [data-during] .timeline-gap::before,
+.timeline [data-past] .timeline-gap::before {
+  background: color-mix(in srgb, var(--t-ink) 62%, transparent);
 }
 .timeline-gap:has(+ .journey)::before,
 .timeline li:has(.journey) + li .timeline-gap::before {
@@ -1017,9 +1024,31 @@ summary.day-head::-webkit-details-marker {
   position: relative;
   display: flex;
   align-items: center;
-  padding-left: calc(var(--mark) + 14px);
-  font-size: 13px;
+  padding-left: calc(var(--time) + var(--mark) + var(--gap) * 2 + 2px);
+  font-size: 14px;
   color: var(--t-muted);
+}
+.timeline-gap button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-left: -12px;
+  padding: 0 12px;
+  border-radius: 16px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.timeline-gap button svg {
+  width: 15px;
+  height: 15px;
+}
+@media (hover: hover) {
+  .timeline-gap button:hover {
+    background: var(--t-surface-soft);
+    color: var(--t-ink);
+  }
 }
 /* The present is a small light on the line. */
 .timeline-now {
@@ -1032,7 +1061,7 @@ summary.day-head::-webkit-details-marker {
 .timeline-now::before {
   content: '';
   position: absolute;
-  left: calc(var(--mark) / 2 - 4px);
+  left: calc(var(--line) - 4px);
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -1043,11 +1072,125 @@ summary.day-head::-webkit-details-marker {
 .timeline [data-past] {
   opacity: 0.82;
 }
-.timeline [data-during] .stop-time {
-  color: var(--t-ink);
-}
 .timeline [data-open] {
-  margin-top: 14px;
+  margin-top: 10px;
+}
+
+/* The plan that matters now is the one thing in the day with its light on. */
+.focus {
+  display: grid;
+  gap: 14px;
+  margin: 6px -8px;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--t-surface-soft);
+}
+.focus > button {
+  display: grid;
+  text-align: left;
+}
+.focus-photo {
+  width: 100%;
+  aspect-ratio: 2.1;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.focus-photo[data-shown] {
+  opacity: 1;
+}
+.focus-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.focus-now > span {
+  margin-left: auto;
+}
+.focus-now i {
+  width: 8px;
+  height: 8px;
+  margin: 0 3px 0 4px;
+  border-radius: 50%;
+  background: var(--t-lit);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--t-lit) 26%, transparent);
+}
+.focus b {
+  font-size: 23px;
+  font-weight: 720;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.focus small {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  margin-top: 4px;
+  font-size: 15px;
+}
+.focus em {
+  margin-top: 8px;
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.focus-bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--t-line);
+}
+.focus-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--t-lit);
+  transform-origin: 0 50%;
+  transition: scale 1s var(--t-ease-out);
+}
+.focus-go {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--t-on-ink);
+  background: var(--t-ink);
+  transition: scale 0.3s var(--t-ease-out);
+}
+.focus-go:active {
+  scale: 0.96;
+}
+.focus-go svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* The days that are over */
+.behind > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.behind > summary::-webkit-details-marker {
+  display: none;
+}
+.behind-head.t-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+}
+.behind > .stream {
+  padding-top: 14px;
 }
 
 /* A flight or a train. The colors are those of the sky at both ends of it, so they are outside the
@@ -1141,10 +1284,33 @@ summary.day-head::-webkit-details-marker {
 }
 .journey-arc > .t-icon {
   position: absolute;
-  top: -6px;
+  left: 0;
+  top: 0;
   width: 26px;
   height: 26px;
   color: var(--t-on-photo);
+  /* The path that is drawn above. */
+  offset-path: path('M3 30Q48-12 93 30');
+  offset-distance: var(--way);
+  offset-rotate: 0deg;
+}
+.journey-arc[data-kind='flight'] > .t-icon {
+  offset-rotate: auto 45deg;
+}
+/* It takes off as its card comes up the screen. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .journey-arc > .t-icon {
+      animation: take-off linear backwards;
+      animation-timeline: view();
+      animation-range: entry 40% cover 45%;
+    }
+  }
+}
+@keyframes take-off {
+  from {
+    offset-distance: 4%;
+  }
 }
 .journey-arc .t-icon path {
   stroke: none;
@@ -1171,13 +1337,29 @@ summary.day-head::-webkit-details-marker {
 }
 .idea.t-card {
   gap: 12px;
-  padding: 16px 20px;
+  padding: 14px 14px 14px 20px;
 }
 .idea-words {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
   gap: 14px;
   text-align: left;
+}
+.idea-more {
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--t-surface-soft);
+}
+.idea-more svg {
+  width: 20px;
+  height: 20px;
+  transition: rotate 0.45s var(--t-ease-pop);
+}
+.idea-words[aria-expanded='true'] .idea-more svg {
+  rotate: 45deg;
 }
 .idea-words > svg {
   width: 26px;
@@ -1196,10 +1378,10 @@ summary.day-head::-webkit-details-marker {
 }
 .idea-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  gap: 8px;
+  animation: unfold 0.4s var(--t-ease-out) backwards;
 }
-.idea-actions a {
+.idea-actions > * {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1210,19 +1392,16 @@ summary.day-head::-webkit-details-marker {
   font-weight: 600;
   background: var(--t-surface-soft);
 }
-.idea-actions a svg {
+.idea-actions svg {
   width: 17px;
   height: 17px;
-}
-.idea-actions .t-button {
-  margin: 0 -18px 0 auto;
 }
 /* The days of the trip, to put an idea on one of them */
 .idea-days {
   display: flex;
   gap: 6px;
-  margin: 0 -20px;
-  padding: 4px 20px 2px;
+  margin: 0 -14px 0 -20px;
+  padding: 4px 14px 2px 20px;
   overflow: auto hidden;
   overscroll-behavior-x: none;
   scrollbar-width: none;
@@ -1268,7 +1447,8 @@ summary.day-head::-webkit-details-marker {
   letter-spacing: 1px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .idea-days button {
+  .idea-days button,
+  .idea-actions {
     animation: none;
   }
 }
@@ -1289,6 +1469,8 @@ summary.day-head::-webkit-details-marker {
   padding: 18px 24px 12px;
 }
 .purchases .t-heading {
+  display: flex;
+  justify-content: space-between;
   font-size: 15px;
   color: var(--t-muted);
 }
@@ -1334,6 +1516,11 @@ summary.day-head::-webkit-details-marker {
   justify-content: space-between;
   gap: 12px;
   font-size: 15px;
+}
+.per-day {
+  margin-top: 10px;
+  font-weight: 600;
+  color: var(--t-ink);
 }
 .owed.t-card {
   gap: 14px;

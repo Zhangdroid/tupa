@@ -10,8 +10,10 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Brings a day to the top of the screen, and opens it when it was folded up. */
 export function showDay(day: string, behavior: ScrollBehavior = 'smooth') {
   const section = sectionOf(day);
-  const folded = section?.querySelector<HTMLDetailsElement>('details');
+  const folded = section?.querySelector('details');
   if (folded) folded.open = true;
+  const behind = section?.closest('details');
+  if (behind) behind.open = true;
   section?.scrollIntoView({ behavior: calm() ? 'instant' : behavior, block: 'start' });
 }
 

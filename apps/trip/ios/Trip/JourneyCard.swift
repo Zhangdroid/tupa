@@ -7,6 +7,7 @@ import TupaUI
 /// of arriving, each in the time of its own place.
 struct JourneyCard: View {
   let stop: Stop
+  let now: Date
   let open: () -> Void
 
   var body: some View {
@@ -23,7 +24,7 @@ struct JourneyCard: View {
             from, stop.anytime ? t("trip.anytime") : clock(stop.start, stop.timeZone),
             alignment: .leading)
           VStack(spacing: 2) {
-            Track(kind: stop.kind)
+            Track(kind: stop.kind, gone: gone)
             if minutes > 0 {
               Text(formats.duration(minutes: minutes))
                 .font(tupaFont(13, relativeTo: .caption)).fixedSize()
@@ -53,6 +54,12 @@ struct JourneyCard: View {
     }
     .buttonStyle(RowButton())
     .accessibilityElement(children: .combine)
+  }
+
+  /// How much of the way is done, while it is under way.
+  private var gone: Double? {
+    guard let end = stop.end, stop.start <= now, now < end else { return nil }
+    return now.timeIntervalSince(stop.start) / max(1, end.timeIntervalSince(stop.start))
   }
 
   private func clock(_ date: Date, _ zone: TimeZone) -> String {
@@ -137,14 +144,16 @@ private struct Land: View {
   }
 }
 
-/// The way as a dotted line. The plane or train moves along it while the page scrolls.
+/// The way as a dotted line. The plane or train moves along it while the page scrolls. Under way, it
+/// is where it really is.
 private struct Track: View {
   let kind: StopKind
+  let gone: Double?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var along: CGFloat = 0
   var body: some View {
     // The same curve as `Arc`, near its middle.
-    let part = 0.5 + (reduceMotion ? 0 : along) * 0.23
+    let part = gone.map { min(0.96, max(0.04, $0)) } ?? 0.5 + (reduceMotion ? 0 : along) * 0.23
     let x = 92 * part
     let y = 34 - 2 * part * (1 - part) * 34 * 1.4
     Arc()

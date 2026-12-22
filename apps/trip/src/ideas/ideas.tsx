@@ -1,4 +1,4 @@
-import { Button, Card, Icon, toast } from '@tupa/controls';
+import { Card, Icon, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty } from '@tupa/app-web/parts';
 import { useRecords } from '@tupa/app-web/records';
@@ -67,31 +67,17 @@ function Idea({
   };
   return (
     <Card as="article" className="idea">
-      <button type="button" className="idea-words" onClick={onEdit}>
+      <button type="button" className="idea-words" aria-expanded={open} onClick={onToggle}>
         <KindIcon kind={kind} />
         <span>
           <b>{name}</b>
           {notes && <small>{notes}</small>}
         </span>
+        <span className="idea-more" aria-hidden="true">
+          <Icon name="plus" />
+        </span>
       </button>
-      <div className="idea-actions">
-        {kind !== 'flight' && kind !== 'train' && (
-          <a
-            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(words)}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <Icon name="pin" />
-            {t('ideas.map')}
-          </a>
-        )}
-        {trip.days.length > 0 && (
-          <Button variant="ghost" aria-expanded={open} onClick={onToggle}>
-            {t(open ? 'common.close' : 'ideas.schedule')}
-          </Button>
-        )}
-      </div>
-      {open && (
+      {open && trip.days.length > 0 && (
         <div className="idea-days" role="group" aria-label={t('ideas.day')}>
           {trip.days.map(({ day, stops }) => (
             <button
@@ -108,6 +94,24 @@ function Idea({
               <i aria-hidden="true">{'·'.repeat(Math.min(stops.length, 4))}</i>
             </button>
           ))}
+        </div>
+      )}
+      {open && (
+        <div className="idea-actions">
+          {kind !== 'flight' && kind !== 'train' && (
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(words)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Icon name="pin" />
+              {t('ideas.map')}
+            </a>
+          )}
+          <button type="button" onClick={onEdit}>
+            <Icon name="edit" />
+            {t('common.edit')}
+          </button>
         </div>
       )}
     </Card>

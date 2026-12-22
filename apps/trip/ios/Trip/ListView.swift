@@ -12,9 +12,17 @@ struct ListView: View {
   @Environment(Router.self) private var router
   @Environment(Toasts.self) private var toasts
   @State private var text = ""
+  /// What was done when the list opened. It goes to the end, and no line moves under the finger.
+  @State private var done: Set<String>
   @FocusState private var typing: Bool
 
+  init(plan: TripPlan) {
+    self.plan = plan
+    _done = State(initialValue: Set(plan.tasks.filter(\.done).map(\.id)))
+  }
+
   var body: some View {
+    let tasks = plan.tasks.filter { !done.contains($0.id) } + plan.tasks.filter { done.contains($0.id) }
     let left = plan.tasks.filter { !$0.done }.count
     VStack(alignment: .leading, spacing: 14) {
       HStack(spacing: 8) {
@@ -26,7 +34,7 @@ struct ListView: View {
       if plan.tasks.isEmpty {
         Text(t("list.emptyBody")).font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted)
       }
-      VStack(spacing: 0) { ForEach(plan.tasks) { row($0).transition(.opacity) } }
+      VStack(spacing: 0) { ForEach(tasks) { row($0).transition(.opacity) } }
       HStack {
         TextField(t("list.placeholder"), text: $text, prompt: hint("list.placeholder"))
           .focused($typing).submitLabel(.done).onSubmit(add)

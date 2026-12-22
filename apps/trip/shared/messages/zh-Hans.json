@@ -105,6 +105,11 @@
     "seeMoney": "看看花费",
     "places": "{count, plural, other {# 个地点}}",
     "map": "旅程地图",
+    "timeLeft": "还剩 {duration}",
+    "startsIn": "{duration}后",
+    "fillGap": "空出 {duration}，添加计划",
+    "behind": "前 {count} 天",
+    "route": "路线",
     "fold": "展开或收起这一天"
   },
   "ideas": {
@@ -129,6 +134,7 @@
     "remove": "删除“{title}”"
   },
   "money": {
+    "perDay": "还有 {count} 天，平均每天 {amount}",
     "spent": "一共花了",
     "budget": "预算 {amount}",
     "left": "还剩 {amount}",

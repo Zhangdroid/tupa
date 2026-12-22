@@ -14,7 +14,14 @@ export type FormRequest =
   | { kind: 'settings' }
   | { kind: 'trip'; trip?: TripView }
   | { kind: 'people'; tripId: string }
-  | { kind: 'stop'; trip: TripView; day?: string | undefined; stop?: StopRecord; idea?: IdeaRecord }
+  | {
+      kind: 'stop';
+      trip: TripView;
+      day?: string | undefined;
+      time?: string;
+      stop?: StopRecord;
+      idea?: IdeaRecord;
+    }
   | { kind: 'view'; trip: TripView; view: Stop }
   | { kind: 'expense'; trip: TripView; purchase?: PurchaseRecord; about?: Stop };
 
