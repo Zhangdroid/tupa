@@ -106,6 +106,7 @@
     "noDates": "以后再定",
     "timeZone": "当地时区",
     "currency": "当地货币",
+    "money": "货币",
     "budget": "预算",
     "people": "同行的人",
     "me": "我",
@@ -184,25 +185,13 @@
     "task": "清单事项",
     "trip": "新的旅程"
   },
-  "signIn": {
-    "title": "登录",
-    "email": "邮箱",
-    "password": "密码",
-    "submit": "登录",
-    "busy": "正在登录",
-    "done": "已登录",
-    "passkey": "用通行密钥登录",
-    "refused": "邮箱或密码不对。",
-    "unreachable": "连不上服务器，请检查网络后再试。",
-    "failed": "没有登录成功，请再试一次。",
-    "emailError": "填写邮箱",
-    "passwordError": "填写密码",
-    "signOut": "退出登录",
+  "session": {
     "demo": "正在看示例",
     "demoBody": "登录后，旅程会保存在你自己的服务器上。",
     "leaveDemo": "登录",
     "storage": "这个浏览器没法在本机保存数据",
     "storageBody": "可能是无痕窗口，或者浏览器版本太旧。换一个窗口再打开。",
-    "reload": "重新打开"
+    "reload": "重新打开",
+    "back": "返回"
   }
 }

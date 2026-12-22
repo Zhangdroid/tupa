@@ -1,5 +1,5 @@
-import { Chip, Menu, TextField, toast, useField } from '@tupa/controls';
-import { Choices, FormSheet } from '@tupa/app-web/form';
+import { Chip, TextField, toast, useField } from '@tupa/controls';
+import { Choices, FormSheet, SelectField } from '@tupa/app-web/form';
 import { useLocale, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { useState } from 'react';
@@ -88,8 +88,8 @@ export function ExpenseForm({
           autoComplete="off"
           {...amount.props}
         />
-        <Menu
-          aria-label={t('form.currency')}
+        <SelectField
+          label={t('form.money')}
           value={currency}
           onValueChange={setCurrency}
           items={currencies.map((code) => ({ value: code, label: code }))}

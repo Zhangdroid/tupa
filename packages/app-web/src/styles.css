@@ -42,6 +42,7 @@
     display: grid;
     gap: 10px;
     padding: 10px 0;
+    justify-content: stretch;
   }
   .a-setting .t-segmented {
     width: 100%;
@@ -57,6 +58,56 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+/* Half a row is too narrow for the browser's calendar button, so the whole field opens it. */
+.a-pair input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+/* The line kept for a message already separates the fields. */
+.a-form .t-field:has(> .t-field-message) {
+  margin-bottom: -10px;
+}
+.a-select {
+  position: relative;
+  display: block;
+  height: 60px;
+  border-radius: 22px;
+  background: var(--t-recess);
+}
+.a-select span {
+  position: absolute;
+  left: 18px;
+  top: 9px;
+  font-size: 13px;
+  color: var(--t-muted);
+  pointer-events: none;
+}
+.a-select select {
+  width: 100%;
+  height: 100%;
+  padding: 22px 42px 0 18px;
+  border: 0;
+  border-radius: inherit;
+  appearance: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.a-select option {
+  background: var(--t-page);
+}
+.a-select svg {
+  position: absolute;
+  right: 16px;
+  top: 20px;
+  pointer-events: none;
 }
 .a-choices {
   margin: 0;
@@ -74,18 +125,24 @@
   gap: 8px;
 }
 .a-form-actions > p {
-  height: 0;
-  overflow: clip;
+  display: grid;
+  grid-template-rows: 0fr;
   font-size: 14px;
   color: var(--t-danger);
   opacity: 0;
   transition:
-    height 0.3s var(--t-ease-out),
+    grid-template-rows 0.3s var(--t-ease-out),
     opacity 0.2s;
 }
 .a-form-actions > p[data-shown] {
-  height: 30px;
+  grid-template-rows: 1fr;
   opacity: 1;
+}
+.a-form-actions > p > span {
+  overflow: clip;
+}
+.a-form-actions > p[data-shown] > span {
+  padding-bottom: 12px;
 }
 .a-form-actions > div {
   display: flex;

@@ -1,4 +1,4 @@
-import { AsyncButton, HoldButton, Sheet, type SheetProps } from '@tupa/controls';
+import { AsyncButton, HoldButton, Icon, Sheet, type SheetProps } from '@tupa/controls';
 import { useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 
@@ -22,7 +22,7 @@ export function FormActions({
   return (
     <div className="a-form-actions">
       <p role="alert" data-shown={failed || undefined}>
-        {t('saveFailed')}
+        <span>{t('saveFailed')}</span>
       </p>
       <div>
         {onDelete && <HoldButton onConfirm={onDelete}>{t('deleteHold')}</HoldButton>}
@@ -35,7 +35,12 @@ export function FormActions({
             if ((await onSave()) === false) throw new Invalid();
             onSaved?.();
           }}
-          onError={(error) => setFailed(!(error instanceof Invalid))}
+          onError={(error) => {
+            if (error instanceof Invalid) return;
+            // The person sees what to do. The reason is for whoever looks into it.
+            console.error(error);
+            setFailed(true);
+          }}
         >
           {saveLabel ?? t('save')}
         </AsyncButton>
@@ -70,6 +75,36 @@ export function FormSheet({
     >
       <div className="a-form">{children}</div>
     </Sheet>
+  );
+}
+
+/**
+ * One choice from a list. Inside a form it opens the picker of the device, which is made for long
+ * lists on a phone. On a page, use the Menu control.
+ */
+export function SelectField<T extends string>({
+  label,
+  value,
+  items,
+  onValueChange,
+}: {
+  label: string;
+  value: T;
+  items: readonly { value: T; label: string }[];
+  onValueChange: (value: T) => void;
+}) {
+  return (
+    <label className="a-select">
+      <span>{label}</span>
+      <select value={value} onChange={(event) => onValueChange(event.target.value as T)}>
+        {items.map((item) => (
+          <option key={item.value} value={item.value}>
+            {item.label}
+          </option>
+        ))}
+      </select>
+      <Icon name="down" />
+    </label>
   );
 }
 

@@ -11,7 +11,9 @@ export function useFormats() {
   return useMemo(() => {
     const dates = (options: Intl.DateTimeFormatOptions) =>
       new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options });
-    const short = dates({ month: 'short', day: 'numeric' });
+    // The short month in Chinese is a bare number, which reads like a fraction.
+    const month = locale.startsWith('zh') ? 'long' : 'short';
+    const short = dates({ month, day: 'numeric' });
     const long = dates({ month: 'long', day: 'numeric', weekday: 'long' });
     const weekday = dates({ weekday: 'short' });
     const at = (day: string) => new Date(day);
@@ -25,10 +27,12 @@ export function useFormats() {
       range(from: string, to: string) {
         const sameYear =
           at(from).getUTCFullYear() === thisYear && at(to).getUTCFullYear() === thisYear;
-        const format = sameYear
-          ? short
-          : dates({ year: 'numeric', month: 'short', day: 'numeric' });
-        return from === to ? format.format(at(from)) : format.formatRange(at(from), at(to));
+        const format = sameYear ? short : dates({ year: 'numeric', month, day: 'numeric' });
+        if (from === to) return format.format(at(from));
+        // Chinese ranges come out as 12/21 - 12/27, so join two written dates instead.
+        return locale.startsWith('zh')
+          ? `${format.format(at(from))}–${short.format(at(to))}`
+          : format.formatRange(at(from), at(to));
       },
       relativeDay(day: string, timeZone: string) {
         const now = today(timeZone);
@@ -57,7 +61,7 @@ export function useFormats() {
       facts(trip: TripSummary) {
         const { destination, startDay, endDay } = trip.details;
         return [
-          destination,
+          destination !== trip.title && destination,
           startDay && this.range(startDay, endDay ?? startDay),
           trip.people.length > 1 && t('trip.people', { count: trip.people.length }),
         ].filter((fact): fact is string => Boolean(fact));

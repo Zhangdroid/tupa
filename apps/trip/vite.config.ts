@@ -1,6 +1,6 @@
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite-plus';
+import { defineConfig } from 'vite';
 
 // One server hosts the API and every app, so this app lives under its own path and builds to
 // static files. TUPA_SERVER points development at another server.

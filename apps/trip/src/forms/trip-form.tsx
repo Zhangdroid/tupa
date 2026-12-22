@@ -53,7 +53,11 @@ export function TripForm({
   const guess = guessPlace(destination.value);
   const scene = chosenScene ?? guess?.scene ?? 'arch';
   const timeZone = zone ?? guess?.timeZone ?? deviceZone();
-  const currency = (money ?? guess?.currency ?? (locale.startsWith('zh') ? 'CNY' : 'USD')).toUpperCase();
+  const currency = (
+    money ??
+    guess?.currency ??
+    (locale.startsWith('zh') ? 'CNY' : 'USD')
+  ).toUpperCase();
   const budget = useField(
     before?.budgetMinor && before.currency ? amountText(before.budgetMinor, before.currency) : '',
     (value) => (!value.trim() || parseAmount(value, currency) ? null : t('error.budget')),
@@ -75,7 +79,8 @@ export function TripForm({
     const zoneOk = isZone(timeZone);
     const moneyOk = isCurrency(currency);
     if (!zoneOk || !moneyOk) setMore(true);
-    if (!destination.check() || !end.check() || !zoneOk || !moneyOk || !budget.check()) return false;
+    if (!destination.check() || !end.check() || !zoneOk || !moneyOk || !budget.check())
+      return false;
     const input = {
       title: title.value.trim() || destination.value.trim() || trip!.title,
       scene,

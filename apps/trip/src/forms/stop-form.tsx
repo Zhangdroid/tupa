@@ -1,5 +1,5 @@
-import { Chip, Menu, TextArea, TextField, toast, useField } from '@tupa/controls';
-import { Choices, FieldPair, FormSheet } from '@tupa/app-web/form';
+import { Chip, TextArea, TextField, toast, useField } from '@tupa/controls';
+import { Choices, FieldPair, FormSheet, SelectField } from '@tupa/app-web/form';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
 import { useState } from 'react';
@@ -28,7 +28,8 @@ export function StopForm({
   const formats = useFormats();
   const store = useRecords();
   const before = stop?.payload;
-  const placed = stop && trip.days.flatMap(({ stops }) => stops).find((s) => s.record.id === stop.id);
+  const placed =
+    stop && trip.days.flatMap(({ stops }) => stops).find((s) => s.record.id === stop.id);
 
   const what = useField(before?.title ?? idea?.payload.name ?? '', (value) =>
     value.trim() ? null : t('error.what'),
@@ -48,7 +49,12 @@ export function StopForm({
   const stay = kind === 'stay';
   const lastDay = days.at(-1);
   const leaving = day
-    ? [...new Set([...(lastDay && lastDay > day ? days.filter((d) => d > day) : []), addDays(day, nights)])].sort()
+    ? [
+        ...new Set([
+          ...(lastDay && lastDay > day ? days.filter((d) => d > day) : []),
+          addDays(day, nights),
+        ]),
+      ].sort()
     : [];
 
   const save = async () => {
@@ -112,29 +118,23 @@ export function StopForm({
         ))}
       </Choices>
       {days.length > 0 && (
-        <div className="a-setting-line">
-          <span>{t('form.when')}</span>
-          <Menu
-            aria-label={t('form.when')}
-            value={day}
-            onValueChange={setDay}
-            items={[
-              { value: '', label: t('form.someday') },
-              ...days.map((value) => ({ value, label: label(value) })),
-            ]}
-          />
-        </div>
+        <SelectField
+          label={t('form.when')}
+          value={day}
+          onValueChange={setDay}
+          items={[
+            { value: '', label: t('form.someday') },
+            ...days.map((value) => ({ value, label: label(value) })),
+          ]}
+        />
       )}
       {day && stay && (
-        <div className="a-setting-line">
-          <span>{t('form.leave')}</span>
-          <Menu
-            aria-label={t('form.leave')}
-            value={addDays(day, nights)}
-            onValueChange={(value) => setNights(daysBetween(day, value))}
-            items={leaving.map((value) => ({ value, label: label(value) }))}
-          />
-        </div>
+        <SelectField
+          label={t('form.leave')}
+          value={addDays(day, nights)}
+          onValueChange={(value) => setNights(daysBetween(day, value))}
+          items={leaving.map((value) => ({ value, label: label(value) }))}
+        />
       )}
       {day && (
         <FieldPair>

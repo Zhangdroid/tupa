@@ -1,6 +1,6 @@
-import { createAccount, type AccountState } from '@tupa/account';
-import { useLanguageChoice, useLocale, useTranslations } from '@tupa/app-web/i18n';
-import { memoryStore, RecordsProvider, useSnapshot, type RecordStore } from '@tupa/app-web/records';
+import { AccountProvider, useAccount } from '@tupa/account/react';
+import { useLocale } from '@tupa/app-web/i18n';
+import { memoryStore, RecordsProvider, type RecordStore } from '@tupa/app-web/records';
 import { browserStore } from '@tupa/app-web/records/browser';
 import {
   createContext,
@@ -9,19 +9,13 @@ import {
   useEffect,
   useMemo,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { addSamples } from '../core/samples';
-import { Empty } from './empty';
-
-const account = createAccount({ label: 'Trip' });
-const subscribe = (listener: () => void) => account.subscribe(listener);
-const getState = () => account.state;
 
 interface Session {
-  account: typeof account;
-  state: AccountState;
+  /** `open` once there is a store to read from. */
+  phase: 'loading' | 'welcome' | 'open';
   demo: boolean;
   setDemo: (demo: boolean) => void;
 }
@@ -29,85 +23,65 @@ const Context = createContext<Session | null>(null);
 export const useSession = () => use(Context)!;
 
 const DEMO_KEY = 'tupa.trip.demo';
+/** Stands in until the real store is open, so the page around it never has to be rebuilt. */
+const nothing = memoryStore();
+/** Kept outside React so that changing the language keeps edits made to the samples. */
+let samples: Promise<RecordStore> | undefined;
+const openSamples = async (locale: string) => {
+  const store = memoryStore();
+  await addSamples(store, locale);
+  return store;
+};
 
-/** Chooses where records come from: this person's server, or samples that disappear with the tab. */
-export function SessionProvider({ children, welcome }: { children: ReactNode; welcome: ReactNode }) {
-  const state = useSyncExternalStore(subscribe, getState);
-  const [demo, setDemo] = useState(() => sessionStorage.getItem(DEMO_KEY) === '1');
-  const change = useCallback((next: boolean) => {
+/** Chooses where records come from: this person's server, or samples that vanish with the tab. */
+export function SessionProvider({ children }: { children: ReactNode }) {
+  return (
+    <AccountProvider language={useLocale()}>
+      <Session>{children}</Session>
+    </AccountProvider>
+  );
+}
+
+function Session({ children }: { children: ReactNode }) {
+  const locale = useLocale();
+  const { state } = useAccount();
+  const [demo, setOwnDemo] = useState(() => sessionStorage.getItem(DEMO_KEY) === '1');
+  const setDemo = useCallback((next: boolean) => {
     if (next) sessionStorage.setItem(DEMO_KEY, '1');
     else sessionStorage.removeItem(DEMO_KEY);
-    setDemo(next);
+    setOwnDemo(next);
   }, []);
-  const value = useMemo(
-    () => ({ account, state, demo, setDemo: change }),
-    [state, demo, change],
-  );
+  const [opened, setOpened] = useState<{ key: string; store: RecordStore }>();
 
+  const user = state.status === 'signed-in' ? state.user : undefined;
   // Signing in from any Tupa app ends the samples.
-  if (demo && state.status === 'signed-in') change(false);
+  useEffect(() => {
+    if (user) setDemo(false);
+  }, [user, setDemo]);
 
+  const [id, zoneId] = [user?.id, user?.zoneId];
+  const key = id ?? (demo ? 'demo' : undefined);
+  useEffect(() => {
+    if (id && zoneId) {
+      const store = browserStore({ user: { id, zoneId }, directory: 'tupa.trip' });
+      setOpened({ key: id, store });
+      return () => void store.close();
+    }
+    if (!demo) return;
+    let current = true;
+    samples ??= openSamples(locale);
+    void samples.then((store) => current && setOpened({ key: 'demo', store }));
+    return () => {
+      current = false;
+    };
+  }, [id, zoneId, demo, locale]);
+
+  const store = opened && opened.key === key ? opened.store : undefined;
+  const phase = store ? 'open' : state.status === 'signed-out' && !demo ? 'welcome' : 'loading';
+  const value = useMemo(() => ({ phase, demo, setDemo }) as const, [phase, demo, setDemo]);
   return (
     <Context value={value}>
-      {demo ? (
-        <Samples>{children}</Samples>
-      ) : state.status === 'signed-in' ? (
-        <Records key={state.user.id} user={state.user}>
-          {children}
-        </Records>
-      ) : state.status === 'signed-out' ? (
-        welcome
-      ) : null}
+      <RecordsProvider store={store ?? nothing}>{children}</RecordsProvider>
     </Context>
   );
-}
-
-/** Kept outside React so that changing the language keeps edits made to the samples. */
-let samples: { store: RecordStore; ready: Promise<void> } | undefined;
-
-function Samples({ children }: { children: ReactNode }) {
-  const locale = useLocale();
-  const { choice } = useLanguageChoice();
-  const [store, setStore] = useState<RecordStore>();
-  useEffect(() => {
-    if (!samples) {
-      const fresh = memoryStore();
-      samples = { store: fresh, ready: addSamples(fresh, locale) };
-    }
-    const { store: current, ready } = samples;
-    void ready.then(() => setStore(current));
-  }, [locale, choice]);
-  return store && <RecordsProvider store={store}>{children}</RecordsProvider>;
-}
-
-function Records({ user, children }: { user: { id: string; zoneId: string }; children: ReactNode }) {
-  const [store, setStore] = useState<RecordStore>();
-  const { id, zoneId } = user;
-  useEffect(() => {
-    const opened = browserStore({ user: { id, zoneId }, directory: 'trip' });
-    setStore(opened);
-    return () => void opened.close();
-  }, [id, zoneId]);
-  return (
-    store && (
-      <RecordsProvider store={store}>
-        <WhenReady>{children}</WhenReady>
-      </RecordsProvider>
-    )
-  );
-}
-
-function WhenReady({ children }: { children: ReactNode }) {
-  const { ready, failed } = useSnapshot();
-  const t = useTranslations('signIn');
-  if (failed)
-    return (
-      <Empty
-        title={t('storage')}
-        body={t('storageBody')}
-        action={t('reload')}
-        onAction={() => location.reload()}
-      />
-    );
-  return ready ? children : null;
 }

@@ -79,6 +79,7 @@ function summarize(record: TripRecord, zone: readonly CloudRecord[], now: Date):
     details,
     timeZone,
     phase: phaseOf(details, today(timeZone, now)),
+    // The first one made the trip.
     people: zone
       .filter((r) => r.type === 'tupa.participant')
       .sort(byCreation) as unknown as PersonRecord[],

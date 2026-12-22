@@ -20,10 +20,7 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       setCurrent((before) => ({ request, key: (before?.key ?? 0) + 1, open: true })),
     [],
   );
-  const close = useCallback(
-    () => setCurrent((before) => before && { ...before, open: false }),
-    [],
-  );
+  const close = useCallback(() => setCurrent((before) => before && { ...before, open: false }), []);
   const sheet = current && { open: current.open, onClose: close };
   return (
     <Context value={show}>

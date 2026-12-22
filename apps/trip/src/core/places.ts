@@ -16,8 +16,18 @@ const table: [timeZone: string, currency: string, scene: SceneName, names: strin
   ['Asia/Macau', 'MOP', 'city', '澳门 macau macao'],
   ['Asia/Taipei', 'TWD', 'city', '台湾 台北 taiwan taipei'],
   ['Asia/Shanghai', 'CNY', 'city', '上海 深圳 广州 重庆 shanghai shenzhen guangzhou chongqing'],
-  ['Asia/Shanghai', 'CNY', 'mountain', '西藏 拉萨 云南 大理 丽江 香格里拉 四川 川西 九寨 张家界 黄山 新疆 tibet lhasa yunnan dali lijiang sichuan xinjiang'],
-  ['Asia/Shanghai', 'CNY', 'coast', '三亚 海南 青岛 厦门 大连 舟山 sanya hainan qingdao xiamen dalian'],
+  [
+    'Asia/Shanghai',
+    'CNY',
+    'mountain',
+    '西藏 拉萨 云南 大理 丽江 香格里拉 四川 川西 九寨 张家界 黄山 新疆 tibet lhasa yunnan dali lijiang sichuan xinjiang',
+  ],
+  [
+    'Asia/Shanghai',
+    'CNY',
+    'coast',
+    '三亚 海南 青岛 厦门 大连 舟山 sanya hainan qingdao xiamen dalian',
+  ],
   ['Asia/Shanghai', 'CNY', 'bridge', '苏州 杭州 乌镇 绍兴 suzhou hangzhou'],
   ['Asia/Shanghai', 'CNY', 'tower', '北京 西安 洛阳 中国 beijing xian china'],
   ['America/Los_Angeles', 'USD', 'bridge', '旧金山 san francisco'],
@@ -28,7 +38,12 @@ const table: [timeZone: string, currency: string, scene: SceneName, names: strin
   ['Pacific/Honolulu', 'USD', 'coast', '夏威夷 hawaii honolulu maui'],
   ['America/Anchorage', 'USD', 'mountain', '阿拉斯加 alaska anchorage'],
   ['America/New_York', 'USD', 'coast', '迈阿密 miami florida'],
-  ['America/New_York', 'USD', 'city', '纽约 波士顿 华盛顿 美国 new york boston washington united states usa'],
+  [
+    'America/New_York',
+    'USD',
+    'city',
+    '纽约 波士顿 华盛顿 美国 new york boston washington united states usa',
+  ],
   ['America/Vancouver', 'CAD', 'mountain', '温哥华 班夫 vancouver banff'],
   ['America/Toronto', 'CAD', 'city', '多伦多 加拿大 toronto montreal canada'],
   ['Australia/Perth', 'AUD', 'coast', '珀斯 perth'],
@@ -53,18 +68,38 @@ const table: [timeZone: string, currency: string, scene: SceneName, names: strin
   ['Asia/Dubai', 'AED', 'city', '迪拜 阿联酋 dubai abu dhabi emirates'],
   ['Europe/Istanbul', 'TRY', 'arch', '土耳其 伊斯坦布尔 turkey türkiye istanbul cappadocia'],
   ['Africa/Cairo', 'EGP', 'arch', '埃及 开罗 egypt cairo luxor'],
-  ['Africa/Casablanca', 'MAD', 'arch', '摩洛哥 马拉喀什 卡萨布兰卡 morocco marrakesh marrakech casablanca fes'],
+  [
+    'Africa/Casablanca',
+    'MAD',
+    'arch',
+    '摩洛哥 马拉喀什 卡萨布兰卡 morocco marrakesh marrakech casablanca fes',
+  ],
   ['Africa/Johannesburg', 'ZAR', 'coast', '南非 开普敦 south africa cape town'],
   ['Africa/Nairobi', 'KES', 'mountain', '肯尼亚 kenya nairobi'],
-  ['Europe/London', 'GBP', 'bridge', '英国 伦敦 爱丁堡 england scotland united kingdom london edinburgh'],
+  [
+    'Europe/London',
+    'GBP',
+    'bridge',
+    '英国 伦敦 爱丁堡 england scotland united kingdom london edinburgh',
+  ],
   ['Europe/Dublin', 'EUR', 'coast', '爱尔兰 都柏林 ireland dublin'],
   ['Europe/Paris', 'EUR', 'arch', '法国 巴黎 尼斯 普罗旺斯 france paris nice provence'],
   ['Europe/Rome', 'EUR', 'mountain', '多洛米蒂 dolomites'],
   ['Europe/Rome', 'EUR', 'bridge', '威尼斯 佛罗伦萨 venice florence'],
   ['Europe/Rome', 'EUR', 'arch', '意大利 罗马 米兰 italy rome milan sicily'],
-  ['Europe/Madrid', 'EUR', 'arch', '西班牙 马德里 巴塞罗那 塞维利亚 spain madrid barcelona seville'],
+  [
+    'Europe/Madrid',
+    'EUR',
+    'arch',
+    '西班牙 马德里 巴塞罗那 塞维利亚 spain madrid barcelona seville',
+  ],
   ['Europe/Lisbon', 'EUR', 'bridge', '葡萄牙 里斯本 波尔图 portugal lisbon porto'],
-  ['Europe/Zurich', 'CHF', 'mountain', '瑞士 苏黎世 日内瓦 采尔马特 switzerland zurich geneva zermatt interlaken'],
+  [
+    'Europe/Zurich',
+    'CHF',
+    'mountain',
+    '瑞士 苏黎世 日内瓦 采尔马特 switzerland zurich geneva zermatt interlaken',
+  ],
   ['Europe/Vienna', 'EUR', 'mountain', '奥地利 维也纳 哈尔施塔特 austria vienna salzburg'],
   ['Europe/Berlin', 'EUR', 'city', '德国 柏林 慕尼黑 germany berlin munich hamburg'],
   ['Europe/Amsterdam', 'EUR', 'bridge', '荷兰 阿姆斯特丹 netherlands amsterdam'],
@@ -90,7 +125,10 @@ const table: [timeZone: string, currency: string, scene: SceneName, names: strin
 const phrases = table.map(([timeZone, currency, scene, names]) => ({
   guess: { timeZone, currency, scene },
   chinese: names.split(' ').filter((name) => /\p{Script=Han}/u.test(name)),
-  latin: ` ${names.split(' ').filter((name) => !/\p{Script=Han}/u.test(name)).join(' ')} `,
+  latin: ` ${names
+    .split(' ')
+    .filter((name) => !/\p{Script=Han}/u.test(name))
+    .join(' ')} `,
 }));
 
 /** What the destination says about local time, money and the picture. Works without a connection. */
@@ -107,7 +145,17 @@ export function guessPlace(text: string): PlaceGuess | undefined {
   return phrases.find(({ latin }) => words.some((word) => latin.includes(` ${word} `)))?.guess;
 }
 /** Words that are in several place names. */
-const vague = new Set(['united', 'south', 'york', 'cape', 'town', 'states', 'lake', 'city', 'kingdom']);
+const vague = new Set([
+  'united',
+  'south',
+  'york',
+  'cape',
+  'town',
+  'states',
+  'lake',
+  'city',
+  'kingdom',
+]);
 
 export const zones = () => Intl.supportedValuesOf('timeZone');
 export const isZone = (value: string) => {

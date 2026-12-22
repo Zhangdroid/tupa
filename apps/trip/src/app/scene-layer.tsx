@@ -19,6 +19,8 @@ interface Layer {
   claim: (claim: Claim) => () => void;
   stage: React.RefObject<SceneStage | null>;
   preview: (scene: SceneName | undefined) => void;
+  current: Claim | undefined;
+  shown: SceneName | undefined;
 }
 const Context = createContext<Layer | null>(null);
 
@@ -38,33 +40,41 @@ const boxOf = (slot: HTMLElement): Box => {
   return { left: left + scrollX, top: top + scrollY, width, height };
 };
 
-/**
- * One illustration for the whole app. A screen marks where it belongs with `SceneSlot`. Moving to
- * another screen flies the same picture to its new place, and morphs it if the trip changed.
- */
-export function SceneLayer({ children }: { children: ReactNode }) {
+/** Knows which screen is showing the illustration. `SceneCanvas` draws it. */
+export function SceneProvider({ children }: { children: ReactNode }) {
   const [claims, setClaims] = useState<Claim[]>([]);
-  const stage = useRef<SceneStage>(null);
-  const layer = useRef<HTMLDivElement>(null);
-  const box = useRef<Box>(undefined);
-  const current = claims.at(-1);
   const [previewed, preview] = useState<SceneName>();
-  const [last, setLast] = useState<SceneName>();
-  const shown = previewed ?? current?.scene;
-  if (shown && shown !== last) setLast(shown);
-
+  const stage = useRef<SceneStage>(null);
   const claim = useCallback((next: Claim) => {
     setClaims((all) => [...all, next]);
     return () => setClaims((all) => all.filter((item) => item !== next));
   }, []);
-  const value = useMemo(() => ({ claim, stage, preview }), [claim]);
+  const current = claims.at(-1);
+  const shown = previewed ?? current?.scene;
+  const value = useMemo(() => ({ claim, stage, preview, current, shown }), [claim, current, shown]);
+  return <Context value={value}>{children}</Context>;
+}
+
+/**
+ * One illustration for the whole app. A screen marks where it belongs with `SceneSlot`. Moving to
+ * another screen flies the same picture to its new place, and morphs it if the trip changed.
+ */
+export function SceneCanvas() {
+  const { current, shown, stage } = use(Context)!;
+  const layer = useRef<HTMLDivElement>(null);
+  const box = useRef<Box>(undefined);
+  const slot = current?.slot;
+  // The last scene stays while no screen shows one, so it is ready when the next screen does.
+  const [last, setLast] = useState<SceneName>();
+  if (shown && shown !== last) setLast(shown);
+  const ready = last !== undefined;
 
   useLayoutEffect(() => {
     const element = layer.current;
-    if (!element || !current) return;
+    if (!element || !slot) return;
     const place = (animate: boolean) => {
       const from = box.current;
-      const to = boxOf(current.slot);
+      const to = boxOf(slot);
       box.current = to;
       Object.assign(element.style, {
         left: `${to.left}px`,
@@ -83,20 +93,17 @@ export function SceneLayer({ children }: { children: ReactNode }) {
     };
     place(true);
     const observer = new ResizeObserver(() => place(false));
-    observer.observe(current.slot);
+    observer.observe(slot);
     observer.observe(document.body);
     return () => observer.disconnect();
-  }, [current]);
+  }, [slot, ready]);
 
   return (
-    <Context value={value}>
-      {last && (
-        <div ref={layer} className="scene-layer" data-hidden={!current || undefined}>
-          <Scene scene={last} palette={palettes.dusk} className="scene" stage={stage} />
-        </div>
-      )}
-      {children}
-    </Context>
+    last && (
+      <div ref={layer} className="scene-layer" data-hidden={!current || undefined}>
+        <Scene scene={last} palette={palettes.dusk} className="scene" stage={stage} />
+      </div>
+    )
   );
 }
 

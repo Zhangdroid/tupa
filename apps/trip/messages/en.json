@@ -86,9 +86,9 @@
     "empty": "Nothing spent yet",
     "emptyBody": "Add the first expense and Tupa works out who owes whom.",
     "add": "Add expense",
-    "paidBy": "{name} paid",
+    "paidBy": "Paid by {name}",
     "split": "{count, plural, =1 {One person} other {Split between #}}",
-    "owes": "{from} owes {to}",
+    "owes": "{from} to {to}",
     "settled": "All settled",
     "settle": "Mark as paid",
     "settledNow": "Payment recorded",
@@ -106,6 +106,7 @@
     "noDates": "Decide later",
     "timeZone": "Local time zone",
     "currency": "Local currency",
+    "money": "Currency",
     "budget": "Budget",
     "people": "People",
     "me": "Me",
@@ -184,25 +185,13 @@
     "task": "To-do",
     "trip": "New trip"
   },
-  "signIn": {
-    "title": "Sign in",
-    "email": "Email",
-    "password": "Password",
-    "submit": "Sign in",
-    "busy": "Signing in",
-    "done": "Signed in",
-    "passkey": "Use a passkey",
-    "refused": "That email or password is not right.",
-    "unreachable": "Can’t reach the server. Check your connection and try again.",
-    "failed": "Sign-in did not work. Please try again.",
-    "emailError": "Enter your email",
-    "passwordError": "Enter your password",
-    "signOut": "Sign out",
+  "session": {
     "demo": "You’re looking at samples",
     "demoBody": "Sign in to keep trips on your own server.",
     "leaveDemo": "Sign in",
     "storage": "This browser can’t keep data on this device",
     "storageBody": "It may be a private window or an old version. Try another window.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "back": "Back"
   }
 }

@@ -8,6 +8,7 @@ export interface ReplicaOptions {
   client: TupaClient;
   account: { origin: string; accountId: string };
   /** The record type that marks a zone as belonging to this app, such as `tupa.trip`. */
+  /** The record type of a zone header, such as `tupa.trip`. It finds the zones of this app. */
   directory: string;
   /** Milliseconds between background syncs. 0 turns them off. */
   interval?: number;

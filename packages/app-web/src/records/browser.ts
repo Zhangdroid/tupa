@@ -9,6 +9,7 @@ type Call = 'createZone' | 'write' | 'sync';
  */
 export function browserStore(options: {
   user: { id: string; zoneId: string };
+  /** The record type of a zone header, such as `tupa.trip`. It finds the zones of this app. */
   directory: string;
 }): RecordStore {
   const name = `tupa.${options.directory}.${options.user.id}`;

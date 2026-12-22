@@ -15,10 +15,10 @@
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
+    "@tupa/controls": "workspace:*",
     "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*",
-    "use-intl": "^4.16.2",
-    "@tupa/controls": "workspace:*"
+    "use-intl": "^4.16.2"
   },
   "devDependencies": {
     "@formatjs/icu-messageformat-parser": "^3.5.23",
