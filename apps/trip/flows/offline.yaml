@@ -35,6 +35,17 @@ tags:
 - assertVisible:
     text: Ride tram 1 along the river.*
     label: It is there
+- launchApp:
+    label: Close Trip and open it again, still without a connection
+- tapOn:
+    text: .*Porto.*
+    label: The trip is still there
+- tapOn:
+    text: Ideas.*
+    label: Open its ideas
+- assertVisible:
+    text: Ride tram 1 along the river.*
+    label: And so is the idea
 - setAirplaneMode: Disabled
 - launchApp:
     clearState: true

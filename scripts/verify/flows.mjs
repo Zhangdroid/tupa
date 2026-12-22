@@ -188,8 +188,12 @@ const commands = {
   async inputText({ page }, value) {
     await page.keyboard.type(String(value?.text ?? value), { delay: 45 });
   },
-  async setAirplaneMode({ context }, value) {
-    await context.setOffline(value.toLowerCase() === 'enabled');
+  async setAirplaneMode({ context, page }, value) {
+    const off = value.toLowerCase() === 'enabled';
+    await context.setOffline(off);
+    // The devtools session of the passkeys keeps the browser from telling a page that was opened
+    // without a connection.
+    if (!off) await page.evaluate(() => dispatchEvent(new Event('online')));
   },
   async eraseText({ page }, value) {
     await page.keyboard.press('End');
