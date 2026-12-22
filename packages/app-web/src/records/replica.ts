@@ -1,4 +1,5 @@
 import type { CloudRecord } from '@tupa/schemas';
+import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { CloudError, type TupaClient } from '@tupa/sdk';
 import { OfflineReplica, type OfflineSQLite } from '@tupa/sdk/offline';
 import { emptySnapshot, type RecordStore, type Snapshot, type SyncState } from './types';
@@ -9,6 +10,8 @@ export interface ReplicaOptions {
   account: { origin: string; accountId: string };
   /** The record type of a zone header, such as `tupa.trip`. It finds the zones of this app. */
   directory: string;
+  /** What the app declared. An edit that the server would refuse is refused here at once. */
+  types?: AppDeclarationInput['types'] | undefined;
   /** Milliseconds between background syncs. 0 turns them off. */
   interval?: number;
 }
@@ -19,6 +22,7 @@ export function replicaStore({
   client,
   account,
   directory,
+  types,
   interval = 30_000,
 }: ReplicaOptions): RecordStore {
   const zones = new Map<string, OfflineReplica>();
@@ -32,7 +36,7 @@ export function replicaStore({
   const open = (zoneId: string) => {
     let replica = zones.get(zoneId);
     if (!replica) {
-      replica = new OfflineReplica(db, { ...account, zoneId }, client);
+      replica = new OfflineReplica(db, { ...account, zoneId }, client, types);
       zones.set(zoneId, replica);
     }
     return replica;
@@ -141,7 +145,14 @@ export function replicaStore({
     },
     getSnapshot: () => snapshot,
     async createZone(label, header, more = []) {
-      const { scope, replica, record } = OfflineReplica.newZone(db, account, client, label, header);
+      const { scope, replica, record } = OfflineReplica.newZone(
+        db,
+        account,
+        client,
+        label,
+        header,
+        types,
+      );
       zones.set(scope.zoneId, replica);
       for (const { type, payload } of more) replica.create(type, payload);
       saved();

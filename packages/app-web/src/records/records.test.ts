@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vite-plus/test';
+import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { TupaClient } from '@tupa/sdk';
 import { sqliteDriver } from '@tupa/sdk/offline';
 import { fixture } from '../../../../server/runtime/test-installation';
@@ -15,7 +16,7 @@ const titles = (store: RecordStore) =>
     .records.map((r) => (typeof r.payload.title === 'string' ? r.payload.title : ''))
     .sort((a, b) => a.localeCompare(b));
 
-async function replica() {
+async function replica(types?: AppDeclarationInput['types']) {
   const { platform, client, transport } = await fixture();
   let online = true;
   const flaky: typeof fetch = (url, init) =>
@@ -27,6 +28,7 @@ async function replica() {
       client: new TupaClient(platform.origin, client.credentials, flaky),
       account,
       directory: 'tupa.trip',
+      types,
       interval: 0,
     });
   return { device, connect: (value: boolean) => (online = value) };
@@ -101,6 +103,34 @@ describe('replica store', () => {
     const second = device(db);
     expect(titles(second)).toEqual(['Kyoto']);
     expect(second.getSnapshot().pending).toBeGreaterThan(0);
+    await second.close();
+  });
+
+  it('refuses an edit that breaks the declared fields before it can hold up the others', async () => {
+    const pots = 'app.herbs.item';
+    const { device } = await replica({
+      'app.herbs.list': {},
+      [pots]: {
+        title: 'title',
+        fields: { title: { type: 'text', required: true }, pots: { type: 'integer' } },
+      },
+    });
+    const db = sqliteDriver(new DatabaseSync(':memory:'));
+    const create = (payload: Record<string, string | number>) =>
+      [{ kind: 'create', type: pots, payload }] as const;
+    const first = device(db);
+    const { zoneId } = await first.createZone('Herbs', { type: 'app.herbs.list', payload: {} });
+    await expect(first.write(zoneId, create({ title: 'Mint', pots: 1.5 }))).rejects.toThrow(
+      'invalid_app_fields',
+    );
+    await first.write(zoneId, create({ title: 'Mint', pots: 2 }));
+    await first.close();
+    // Also for a list that was opened again.
+    const second = device(db);
+    await expect(second.write(zoneId, create({ pots: 3 }))).rejects.toThrow('invalid_app_fields');
+    await second.sync();
+    expect(second.getSnapshot()).toMatchObject({ pending: 0 });
+    expect(titles(second)).toEqual(['', 'Mint']);
     await second.close();
   });
 

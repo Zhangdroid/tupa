@@ -250,13 +250,14 @@ export class OfflineReplica {
     provider: SyncProvider,
     label: string,
     initial: { type: string; payload: Payload },
+    types?: AppDeclarationInput['types'],
   ) {
     const zoneId = uuid7();
     // The server requires a unique zone name. Display the original document title.
     const name = label.trim() + ' · ' + zoneId.slice(-10);
     if (!label.trim() || name.length > 96) throw Error('invalid_zone_label');
     const scope = { origin: account.origin, accountId: account.accountId, zoneId };
-    const replica = new OfflineReplica(db, scope, provider);
+    const replica = new OfflineReplica(db, scope, provider, types);
     if (!replica.provider.ensureZone) throw Error('zone_creation_unsupported');
     const record = replica.enqueue(
       uuid7(),
