@@ -22,11 +22,14 @@ export const placePages = () => {
   for (const words of gliding) words.style.translate = offset.x ? `${offset.x}px` : '';
   if (!offset.x) gliding = [];
 };
-const glide = (direction: Direction) => {
+export const glide = (
+  direction: Direction,
+  words: Iterable<HTMLElement> = document.querySelectorAll<HTMLElement>('[data-page]'),
+) => {
   offset.set(0);
   placePages();
   if (direction === 'none' || calm()) return;
-  gliding = [...document.querySelectorAll<HTMLElement>('[data-page]')];
+  gliding = [...words];
   offset.set(direction === 'forward' ? DISTANCE : -DISTANCE);
   placePages();
   offset.to(0);
@@ -44,26 +47,23 @@ export const directionOf = (from: string, to: string): Direction =>
 interface Place {
   pathname: string;
 }
-interface Change<P extends Place> {
-  fromLocation?: P | undefined;
-  toLocation: P;
-}
-/**
- * For the option `defaultViewTransition` of TanStack Router, when a part of the address besides its
- * path chooses a page. `pathOf` writes such a page as a path, so that its depth is known.
- */
-export const pageTransitionBy = <P extends Place>(pathOf: (place: P) => string) => ({
-  types: ({ fromLocation, toLocation }: Change<P>): string[] | false => {
-    if (!fromLocation) return false;
-    const [from, to] = [pathOf(fromLocation), pathOf(toLocation)];
-    if (from === to) return false;
+/** For the option `defaultViewTransition` of TanStack Router. */
+export const pageTransition = {
+  types: ({
+    fromLocation,
+    toLocation,
+    pathChanged,
+  }: {
+    fromLocation?: Place | undefined;
+    toLocation: Place;
+    pathChanged: boolean;
+  }): string[] | false => {
+    if (!fromLocation || !pathChanged) return false;
     travelled();
-    coming = directionOf(from, to);
+    coming = directionOf(fromLocation.pathname, toLocation.pathname);
     return [];
   },
-});
-/** The same for an app whose every page has its own path. */
-export const pageTransition = pageTransitionBy((place: Place) => place.pathname);
+};
 /** For one navigation that keeps the path, such as between the tabs of a page. */
 export const pageTransitionTo = (direction: Direction) => ({
   types: () => {
