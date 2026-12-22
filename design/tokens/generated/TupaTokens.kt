@@ -19,13 +19,14 @@ object TupaTokens {
     val Accent = Pair(light = Color(0xFF16211E), dark = Color(0xFFF3F1E9))
     val OnAccent = Pair(light = Color(0xFFFBF9F3), dark = Color(0xFF17201D))
     val AccentText = Pair(light = Color(0xFF16211E), dark = Color(0xFFF3F1E9))
-    val Danger = Pair(light = Color(0xFFB3200F), dark = Color(0xFFFF9A8C))
+    val Danger = Pair(light = Color(0xFFB3200F), dark = Color(0xFFFFAA9E))
     val DangerFill = Pair(light = Color(0xFFB82B1C), dark = Color(0xFFB82B1C))
     val Line = Pair(light = Color(0x290F1C18), dark = Color(0x33FFFFFF))
     val Surface = Pair(light = Color(0xD1F7F6F1), dark = Color(0xB8171D1B))
     val SurfaceSoft = Pair(light = Color(0x130F1C18), dark = Color(0x24FFFFFF))
     val Recess = Pair(light = Color(0x130F1C18), dark = Color(0x57000000))
-    val Outline = Pair(light = Color(0x6B16211E), dark = Color(0x66FFFFFF))
+    val Lit = Pair(light = Color(0xFFEE9A45), dark = Color(0xFFF0A04B))
+    val Outline = Pair(light = Color(0x8016211E), dark = Color(0x66FFFFFF))
   }
 
   object Radius {

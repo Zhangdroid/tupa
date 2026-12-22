@@ -4,6 +4,7 @@
  */
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { icons } from '../../../design/icons/generated/icons.ts';
 import { FRAGMENT, VERTEX } from './shader.js';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
@@ -14,7 +15,7 @@ const MODELS = {
   padlock: { model: 2, width: 880, height: 720, turn: [-0.38, 0.18], zoom: 1.2 },
   /* All four doors at one angle in each frame. The page picks a frame for each door. */
   cabinet: {
-    model: 3, width: 960, height: 960, turn: [0, 0.12], zoom: 1.04,
+    model: 3, width: 960, height: 960, turn: [0, 0.12], zoom: 0.97,
     swings: Array.from({ length: DOORS }, (_, i) => (i / (DOORS - 1)) * 1.95),
   }, // prettier-ignore
 };
@@ -24,7 +25,10 @@ const wanted = process.argv.slice(2).filter((name) => name in MODELS);
 const out = new URL('../src/models/', import.meta.url);
 await mkdir(out, { recursive: true });
 
-const draw = ({ model, width, height, turn, zoom, swing, frames, vertex, fragment }) => {
+/** The signs on the doors of the cabinet, in the order of its cells. */
+const SIGNS = ['suitcase', 'mail', 'photo', 'receipt'].map((name) => icons[name].solid);
+
+const draw = ({ model, width, height, turn, zoom, swing, frames, vertex, fragment, signs }) => {
   const canvas = Object.assign(document.createElement('canvas'), { width, height });
   const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true });
   gl.getExtension('EXT_color_buffer_float');
@@ -63,6 +67,35 @@ const draw = ({ model, width, height, turn, zoom, swing, frames, vertex, fragmen
   gl.uniform1f(at('swing'), swing);
   gl.uniform2f(at('size'), width, height);
   gl.uniform2f(at('turn'), ...turn);
+  /* Turn each sign into distances, so it can be carved. */
+  const cell = 128;
+  const field = new Float32Array(cell * cell * 4);
+  signs.forEach((path, n) => {
+    const c = new OffscreenCanvas(cell, cell).getContext('2d');
+    c.scale(cell / 24, cell / 24);
+    c.fill(new Path2D(path));
+    const ink = c.getImageData(0, 0, cell, cell).data;
+    const isIn = (x, y) => ink[(y * cell + x) * 4 + 3] > 127;
+    const reach = 9;
+    for (let y = 0; y < cell; y++)
+      for (let x = 0; x < cell; x++) {
+        const own = isIn(x, y);
+        let least = reach;
+        for (let j = Math.max(0, y - reach); j <= Math.min(cell - 1, y + reach); j++)
+          for (let i = Math.max(0, x - reach); i <= Math.min(cell - 1, x + reach); i++)
+            if (isIn(i, j) !== own) least = Math.min(least, Math.hypot(i - x, j - y) - 0.5);
+        field[y * cell * 4 + n * cell + x] = ((own ? -1 : 1) * least) / cell;
+      }
+  });
+  gl.getExtension('OES_texture_float_linear');
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, cell * 4, cell, 0, gl.RED, gl.FLOAT, field);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.uniform1i(at('signs'), 1);
+  gl.activeTexture(gl.TEXTURE0);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
   const spread = (i) => [((i * 0.7548776662) % 1) - 0.5, ((i * 0.5698402909) % 1) - 0.5];
@@ -102,6 +135,7 @@ for (const name of wanted.length ? wanted : Object.keys(MODELS)) {
       frames: draft ? 6 : swings.length > 1 ? 28 : 40,
       vertex: VERTEX,
       fragment: FRAGMENT,
+      signs: SIGNS,
     });
     await page.close();
     const data = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');

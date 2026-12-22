@@ -3,7 +3,7 @@ export { type Accent, setAccent } from './engine/materials';
 export { calm, Spring, type SpringConfig } from './engine/motion';
 export type { Scene, SceneTarget } from './engine/glass';
 export { addScene, type Scheme, setScheme, wake } from './engine/stage';
-export { Icon, type IconName } from './icon';
+export { Icon, type IconName, icons } from './icon';
 export {
   AsyncButton,
   type AsyncButtonProps,

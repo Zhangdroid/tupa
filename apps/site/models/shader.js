@@ -9,7 +9,7 @@ export const VERTEX = `#version 300 es
 out vec2 at; void main(){ at=vec2(gl_VertexID&1,gl_VertexID>>1); gl_Position=vec4(at*2.-1.,0.,1.); }`;
 
 export const FRAGMENT = `#version 300 es
-precision highp float; in vec2 at; out vec4 o; uniform int model; uniform float aspect, zoom, swing; uniform vec2 turn, size, shift; uniform vec3 lamp;
+precision highp float; in vec2 at; out vec4 o; uniform int model; uniform float aspect, zoom, swing; uniform vec2 turn, size, shift; uniform vec3 lamp; uniform sampler2D signs;
 const vec3 GOLD=vec3(1.,.42,.11), CREAM=vec3(1.,.86,.60), GREEN=vec3(.028,.058,.051), BRASS=vec3(.62,.40,.17), LEATHER=vec3(.36,.165,.066), PALE=vec3(.56,.53,.47);
 float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float box(vec3 p, vec3 b, float r){ vec3 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r; }
@@ -68,12 +68,8 @@ const float FRONT=.33, HALF=.315, SPRING=.31, DEEP=.44;
 vec4 cell(vec3 p){ float up=step(.03,p.y), right=step(0.,p.x); return vec4(abs(p.x)-.445,p.y-mix(-.735,.165,up),right+2.*(1.-up),1.); }
 /* The leaf of a door in its own space: x from the hinge, y from the foot, z out of the front */
 vec3 leaf(vec3 p, vec4 k){ vec3 q=vec3(HALF-k.x,k.y,p.z-FRONT+.018); q.xz=spin(q.xz,swing); return q; }
-float sign_(vec2 v, float id){
-  if(id<.5){ vec2 a=v-vec2(0.,.022); float d=abs(length(a)-.072); vec2 s=vec2(abs(v.x),v.y); if(v.y<-.012) d=line(s,vec2(.063,-.014),vec2(0.,-.102)); else if(v.y<.022) d=min(d,line(s,vec2(.063,-.014),vec2(0.,-.102))); return min(d,abs(length(a)-.020)); }
-  if(id<1.5){ float d=abs(box2(v,vec2(.104,.074),.018)); vec2 s=vec2(abs(v.x),v.y); return min(d,line(s,vec2(.094,.060),vec2(0.,-.016))); }
-  if(id<2.5){ float d=abs(box2(v,vec2(.104,.080),.018)); d=min(d,min(line(v,vec2(-.094,-.052),vec2(-.032,.010)),min(line(v,vec2(-.032,.010),vec2(.020,-.042)),min(line(v,vec2(.020,-.042),vec2(.048,-.014)),line(v,vec2(.048,-.014),vec2(.094,-.056)))))); return min(d,abs(length(v-vec2(.046,.036))-.013)); }
-  vec2 s=vec2(abs(v.x),v.y); float d=min(line(s,vec2(.074,.100),vec2(.074,-.092)),line(s,vec2(0.,.100),vec2(.074,.100))); float z=abs(fract(v.x/.0493+.5)-.5)*.0493; if(abs(v.x)<.078) d=min(d,abs(v.y+.100-z*1.0)*.75); return min(d,min(line(s,vec2(0.,.048),vec2(.036,.048)),line(s,vec2(0.,.004),vec2(.036,.004))));
-}
+/* The sign on a door: the distance to the solid part of its icon */
+float sign_(vec2 v, float id){ vec2 u=v/.29+.5; if(u.x<.01||u.x>.99||u.y<.01||u.y>.99) return .05; return texture(signs,vec2((u.x+id)/4.,1.-u.y)).r*.29; }
 float thing(vec3 q, float id){
   q-=vec3(0.,0.,FRONT-.20);
   if(id<.5){ q.xz=spin(q.xz,.35); vec3 b=q-vec3(0.,.125,0.); float d=box(b,vec3(.155,.105,.055),.026); d=min(d,max(abs(box2(q.xy-vec2(0.,.235),vec2(.048,.036),.02))-.009,abs(q.z)-.011)); return min(d,max(box(b,vec3(.160,.110,.060),.028),abs(abs(q.x)-.092)-.013)); }
@@ -87,7 +83,7 @@ float cabinet(vec3 p){
   d=cut(d,max(arch(k.xy,HALF,SPRING),-p.z+FRONT-DEEP),.006);
   d=min(d,box(vec3(k.x,k.y+.112,p.z-FRONT),vec3(.185,.043,.012),.008));
   vec3 l=leaf(p,k); vec2 f=vec2(l.x-HALF,l.y); float slab=max(arch(f-vec2(0.,.004),HALF-.006,SPRING),abs(l.z)-.017)-.003;
-  float panel=arch(f-vec2(0.,.055),HALF-.062,SPRING-.045); slab=cut(slab,max(abs(panel)-.0035,-l.z+.011),.006); slab=cut(slab,max(sign_((f-vec2(0.,.315))*vec2(p.x>0.?-1.:1.,1.),k.z)-.0085,-l.z+.0115),.004);
+  float panel=arch(f-vec2(0.,.055),HALF-.062,SPRING-.045); slab=cut(slab,max(abs(panel)-.0035,-l.z+.011),.006); slab=cut(slab,max(sign_((f-vec2(0.,.315))*vec2(p.x>0.?-1.:1.,1.),k.z),-l.z+.0105),.003);
   vec3 n=l-vec3(HALF*2.-.066,.225,.048); slab=min(slab,min(length(n)-.024,stick(l,vec3(HALF*2.-.066,.225,.0),vec3(HALF*2.-.066,.225,.045),.010)));
   d=min(d,slab); if(swing>.02) d=min(d,thing(vec3(p.x>0.?k.x:-k.x,k.y,p.z),k.z)); return d*.9;
 }
@@ -131,7 +127,7 @@ Paint paint(vec3 p, vec3 n){
   float a=arch(k.xy,HALF,SPRING), wide=smoothstep(0.,1.3,swing); vec3 l=leaf(p,k); vec2 f=vec2(l.x-HALF,l.y); bool onLeaf=arch(f-vec2(0.,.004),HALF,SPRING)<.004&&l.z>-.024&&l.z<.09;
   if(onLeaf){
     m=Paint(grain(GREEN*1.55,l),vec3(0.),.34); if(length(l-vec3(HALF*2.-.066,.225,.048))<.027) return Paint(BRASS,vec3(0.),1.);
-    vec2 v=(f-vec2(0.,.315))*vec2(p.x>0.?-1.:1.,1.); if(l.z>.004&&l.z<.0175&&sign_(v,k.z)<.0095) m=Paint(BRASS*1.05,vec3(0.),.9);
+    vec2 v=(f-vec2(0.,.315))*vec2(p.x>0.?-1.:1.,1.); if(l.z>.004&&l.z<.0175&&sign_(v,k.z)<.0012) m=Paint(BRASS*1.05,vec3(0.),.9);
     if(l.z<-.012) m.shine+=GOLD*.16*wide*exp(-l.x*2.2); return m;
   }
   if(a<.004&&p.z<FRONT+.004){
