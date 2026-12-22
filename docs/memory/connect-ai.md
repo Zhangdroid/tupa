@@ -48,14 +48,14 @@ The page must:
 
 ## What the client receives
 
-| Item                 | Lifetime                                  |
-| -------------------- | ----------------------------------------- |
-| Approval code        | Two minutes, one use                      |
-| Access token         | One hour. Works only at `POST /mcp`       |
-| Refresh token        | Replaced on every use                     |
-| The whole connection | `expiresInDays`, from 1 to 90, default 30 |
+| Item                 | Lifetime                                                                                 |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| Approval code        | Two minutes, one use                                                                     |
+| Access token         | One hour. Works only at `POST /mcp`                                                      |
+| Refresh token        | Replaced on every use                                                                    |
+| The whole connection | `expiresInDays`, from 1 to 366, default 30. With `null` it lasts until the owner ends it |
 
-After that the owner approves again. The connection appears in the [authorization inventory](../access/authorizations.md) as an app credential with an ID such as `ai-client.com.chatgpt`, derived from `redirectHost`. Revoke it with `client.revokeApplication(appId)`. A password change, a removed passkey or a sign-out in the client also ends it. Tool calls appear in the [access history](../access/access-audit.md).
+After that the owner approves again. The page offers 30 days, 90 days, a year, or no end. The connection appears in the [authorization inventory](../access/authorizations.md) as an app credential with an ID such as `ai-client.com.chatgpt`, derived from `redirectHost`. Revoke it with `client.revokeApplication(appId)`. A password change, a removed passkey or a sign-out in the client also ends it. Tool calls appear in the [access history](../access/access-audit.md).
 
 If an approval code is used twice, or an old refresh token is used again after a minute, the server ends the connection, because someone else may hold a copy.
 

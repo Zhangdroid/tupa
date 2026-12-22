@@ -302,10 +302,6 @@
   padding: 0;
   border: 0;
 }
-.th-topics legend {
-  padding: 0 0 4px;
-  font-weight: 650;
-}
 .ta-form small {
   display: block;
   color: var(--t-muted);
@@ -316,4 +312,22 @@
   margin-top: 10px;
   display: grid;
   gap: 8px;
+}
+
+.th-duration small {
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.th-connected {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 8px 0 12px;
+}
+.th-connected .t-icon {
+  width: 56px;
+  height: 56px;
+  margin-left: -6px;
 }
