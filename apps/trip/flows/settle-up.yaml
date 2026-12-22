@@ -25,13 +25,13 @@ name: See who owes whom and pay it back
     text: Money.*
     label: Open the money of the trip
 - assertVisible:
-    text: Still to pay back
-    label: It shows who still owes what
+    text: You get back ¥34,845
+    label: It says what I get back in all
 - tapOn:
     text: Mark as paid
     label: Mark the first debt as paid
 - assertVisible:
-    text: Payment recorded
+    text: Marked as paid
     label: It says that it is recorded
 - tapOn:
     text: .*Mark as paid

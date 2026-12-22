@@ -6,30 +6,31 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 
 ## Trip
 
-| Feature                                                              | Flow             |
-| -------------------------------------------------------------------- | ---------------- |
-| Start a trip with a place only                                       | new-trip         |
-| Add a plan, add an expense and split it                              | plan-and-split   |
-| Add a plan or an expense in one line, by hand or both                | add-in-one-sheet |
-| Find a trip on a long home page                                      | find-a-trip      |
-| Say it instead, on a browser that has to get ready first             | say-it           |
-| The microphone is refused                                            | say-refused      |
-| The browser never gets ready to listen                               | say-stuck        |
-| Rename a plan, copy a booking number                                 | change-a-plan    |
-| Put an idea on a day, use the list, undo                             | ideas-and-list   |
-| Pay back what is owed                                                | settle-up        |
-| Give a trip a photo of your own                                      | own-photo        |
-| Invite someone, who joins with an account of their own               | invite           |
-| Send a copy                                                          | send-a-copy      |
-| Open and use it without a connection, find it on another phone later | offline          |
-| Change the language                                                  | language         |
-| Delete a plan or a trip                                              | none             |
-| Move a plan to another day or back to the ideas                      | none             |
-| Change the dates or the people of a trip                             | none             |
-| Settle in one currency, type a rate                                  | none             |
-| Open a link from an assistant or a copy                              | none             |
-| Look but not edit, take someone out, leave a trip                    | none             |
-| Look up a flight, search a photo                                     | none, needs keys |
+| Feature                                                              | Flow                |
+| -------------------------------------------------------------------- | ------------------- |
+| Start a trip with a place only                                       | new-trip            |
+| Add a plan, add an expense and split it                              | plan-and-split      |
+| Add a plan or an expense in one line, by hand or both                | add-in-one-sheet    |
+| Find a trip on a long home page                                      | find-a-trip         |
+| Say it instead, on a browser that has to get ready first             | say-it              |
+| The microphone is refused                                            | say-refused         |
+| The browser never gets ready to listen                               | say-stuck           |
+| Rename a plan, copy a booking number                                 | change-a-plan       |
+| Put an idea on a day, use the list, undo                             | ideas-and-list      |
+| Pay back what is owed                                                | settle-up           |
+| Take back a payment that was recorded by mistake                     | take-back-a-payment |
+| Give a trip a photo of your own                                      | own-photo           |
+| Invite someone, who joins with an account of their own               | invite              |
+| Send a copy                                                          | send-a-copy         |
+| Open and use it without a connection, find it on another phone later | offline             |
+| Change the language                                                  | language            |
+| Delete a plan or a trip                                              | none                |
+| Move a plan to another day or back to the ideas                      | none                |
+| Change the dates or the people of a trip                             | none                |
+| Settle in one currency, type a rate                                  | none                |
+| Open a link from an assistant or a copy                              | none                |
+| Look but not edit, take someone out, leave a trip                    | none                |
+| Look up a flight, search a photo                                     | none, needs keys    |
 
 ## Home
 

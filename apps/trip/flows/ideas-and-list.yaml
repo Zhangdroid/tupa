@@ -47,7 +47,7 @@ name: Put an idea on a day and tick off a task
     text: List.*
     label: Open the list
 - tapOn:
-    text: What needs doing
+    text: Add a to-do
     label: Write down a task
 - inputText: Buy stamps
 - pressKey: Enter

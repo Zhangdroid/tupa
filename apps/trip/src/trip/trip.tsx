@@ -1,9 +1,10 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useOpenRecord } from '@tupa/assistant';
-import { Card, enterPart, Icon, leavePart, toast } from '@tupa/controls';
+import { Button, Card, enterPart, Icon, leavePart, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
-import { Empty, Faces, SyncNote } from '@tupa/app-web/parts';
+import { Faces, SyncNote } from '@tupa/app-web/parts';
 import { PhotoCredit, usePhotoPage } from '@tupa/app-web/photo';
+import { useRecords, useSnapshot } from '@tupa/app-web/records';
 import { sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import {
   Activity,
@@ -49,7 +50,7 @@ export function Trip() {
   const formats = useFormats();
   const open = useForms();
   const { tripId } = route.useParams();
-  const { view, day, add } = route.useSearch();
+  const { view, day } = route.useSearch();
   const navigate = useNavigate();
   const trip = useTrip(tripId);
 
@@ -66,12 +67,27 @@ export function Trip() {
   }, [trip, t, navigate]);
 
   // Someone who has just joined is asked once who they are.
-  const asks = !!trip && !trip.me && !trip.readOnly && !asked.has(tripId);
+  const lost = !!trip && !trip.me && !trip.readOnly && !asked.has(tripId);
+  // A trip that came from elsewhere may have nobody in it yet. Its owner needs no question then.
+  const alone = lost && !trip.owner && trip.people.length === 0;
+  const asks = lost && !alone;
   useEffect(() => {
     if (!asks) return;
     asked.add(tripId);
     open({ kind: 'who', tripId });
   }, [asks, open, tripId]);
+  const store = useRecords();
+  const zoneId = trip?.zoneId;
+  // Before everything has arrived, an empty trip may only be a trip that is still on its way.
+  const adds = useSnapshot().sync === 'synced' && alone && zoneId;
+  useEffect(() => {
+    if (!adds) return;
+    asked.add(tripId);
+    const payload = { name: t('form.me') };
+    store
+      .write(adds, [{ kind: 'create', type: 'tupa.participant', payload }])
+      .catch(() => asked.delete(tripId));
+  }, [adds, store, t, tripId]);
 
   const photo = useTripPhoto(trip?.record);
   const onPhoto = usePhotoPage(photo);
@@ -122,13 +138,13 @@ export function Trip() {
 
   if (!trip)
     return (
-      <div className="page">
-        <Empty
-          title={t('trip.notFound')}
-          body={t('trip.notFoundBody')}
-          action={t('trip.back')}
-          onAction={() => void navigate({ to: '/' })}
-        />
+      <div className="lost" data-page>
+        <SceneSlot scene="arch" className="lost-scene" />
+        <h1 className="t-title">{t('trip.notFound')}</h1>
+        <p>{t('trip.notFoundBody')}</p>
+        <Button variant="primary" onClick={() => void navigate({ to: '/' })}>
+          {t('trip.back')}
+        </Button>
       </div>
     );
 
@@ -150,6 +166,7 @@ export function Trip() {
       ref={box}
       data-photo={onPhoto || undefined}
       data-inner={!plan || undefined}
+      data-undated={trip.phase.kind === 'undated' || undefined}
     >
       <Bar title={title} back={t(plan ? 'trip.back' : 'trip.backToPlan')} onBack={back}>
         {!trip.readOnly && (
@@ -244,7 +261,7 @@ export function Trip() {
           )}
           {view === 'list' && (
             <Card>
-              <List trip={trip} focus={add ?? false} />
+              <List trip={trip} />
             </Card>
           )}
           {foot}
@@ -268,17 +285,25 @@ function Bar({
 }) {
   const bar = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
+  /** In two columns the title stays, and only what lies on the right goes below the top. */
+  const [moved, setMoved] = useState(false);
   useEffect(() => {
     const read = () => {
       const heading = document.querySelector('.trip-title h1')?.getBoundingClientRect();
       setScrolled(Boolean(heading && heading.bottom < bar.current!.offsetHeight));
+      setMoved(scrollY > 4);
     };
     read();
     addEventListener('scroll', read, { passive: true });
     return () => removeEventListener('scroll', read);
   }, [title]);
   return (
-    <div className="trip-bar" ref={bar} data-scrolled={scrolled || undefined}>
+    <div
+      className="trip-bar"
+      ref={bar}
+      data-scrolled={scrolled || undefined}
+      data-moved={moved || undefined}
+    >
       <button type="button" className="round" aria-label={back} onClick={onBack}>
         <Icon name="left" />
       </button>

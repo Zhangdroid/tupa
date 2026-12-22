@@ -8,11 +8,8 @@ import { localClock, today } from '../core/time';
 import { Journey } from './journey';
 import { SightPhoto, StopMark } from './sight';
 
-/**
- * A free hour takes up visible room, so the rhythm of a day can be read without reading the times.
- * The scale flattens out: a free afternoon should feel open without needing a long scroll.
- */
-const roomFor = (minutes: number) => Math.round(8 + 7 * Math.log2(1 + Math.max(0, minutes) / 30));
+/** Lines stand at one distance, like on a board. Only free time and the present take more room. */
+const [NEAR, FREE] = [14, 44];
 
 const isJourney = (stop: Stop) =>
   ['flight', 'train'].includes(kindOf(stop.record.payload.itineraryV1.kind));
@@ -34,8 +31,8 @@ export function Timeline({
   /** What is on now, or comes next today. It gets the room of a card, and the rest stays a line. */
   focus: Stop | undefined;
   onOpen: (stop: Stop) => void;
-  /** Someone wants to use a free stretch that begins at this time, such as '14:00'. */
-  onFill: (time: string) => void;
+  /** Someone wants to use a free stretch that begins at this time, such as '14:00'. Without it, free time is not offered. */
+  onFill?: ((time: string) => void) | undefined;
 }) {
   const t = useTranslations('trip');
   const formats = useFormats();
@@ -57,6 +54,7 @@ export function Timeline({
         const free = previous ? Math.round((startOf(stop) - endOf(previous)) / MINUTE) : 0;
         const during = isToday && startOf(stop) <= now && now < endOf(stop);
         const past = isToday && endOf(stop) < now && !during;
+        const offers = onFill && free >= 90 && !past && !during;
         return (
           <li
             key={record.id}
@@ -67,21 +65,14 @@ export function Timeline({
             {(previous || nowBefore === index) && (
               <div
                 className="timeline-gap"
-                style={{
-                  height: Math.max(
-                    roomFor(free),
-                    nowBefore === index ? 34 : free >= 90 && !past && !during ? 32 : 0,
-                  ),
-                }}
+                style={{ height: nowBefore === index || offers ? FREE : NEAR }}
               >
                 {nowBefore === index ? (
                   <span className="timeline-now">
                     {formats.clock(new Date(now).toISOString(), timeZone)}
                   </span>
                 ) : (
-                  free >= 90 &&
-                  !past &&
-                  !during && (
+                  offers && (
                     <button
                       type="button"
                       aria-label={t('fillGap', { duration: formats.duration(free) })}
