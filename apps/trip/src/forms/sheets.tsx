@@ -5,14 +5,14 @@ import { WorldCredits } from '@tupa/app-web/world';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { toast } from '@tupa/controls';
 import { useTrip } from '../app/trips';
-import type { ExpenseDraft, StopDraft } from '../core/sentence';
+import type { AddKind } from '../core/fill';
 import type { IdeaRecord, PurchaseRecord, Stop, StopRecord, TripView } from '../core/model';
 import { SettleSheet } from '../money/settle-sheet';
+import { AddSheet } from './add-sheet';
 import { ExpenseForm } from './expense-form';
 import { ImportSheet } from './import-sheet';
 import { InviteSheet } from './invite-sheet';
 import { PeopleSheet } from './people-sheet';
-import { SaySheet } from './say-sheet';
 import { StopForm } from './stop-form';
 import { StopSheet } from './stop-sheet';
 import { TripForm } from './trip-form';
@@ -21,7 +21,14 @@ import { WhoSheet } from './who-sheet';
 export type FormRequest =
   | { kind: 'settings' }
   | { kind: 'trip'; trip?: TripView }
-  | { kind: 'say'; trip: TripView; day?: string | undefined }
+  | {
+      kind: 'add';
+      trip: TripView;
+      day?: string | undefined;
+      time?: string | undefined;
+      as?: AddKind;
+      home?: boolean;
+    }
   | { kind: 'people' | 'settle' | 'invite' | 'who'; tripId: string }
   | {
       kind: 'stop';
@@ -30,7 +37,6 @@ export type FormRequest =
       time?: string;
       stop?: StopRecord;
       idea?: IdeaRecord;
-      draft?: StopDraft;
     }
   | { kind: 'import'; link: string }
   | { kind: 'view'; trip: TripView; view: Stop }
@@ -39,7 +45,6 @@ export type FormRequest =
       trip: TripView;
       purchase?: PurchaseRecord;
       about?: Stop;
-      draft?: ExpenseDraft;
     };
 
 const Context = createContext<(request: FormRequest) => void>(() => {});
@@ -50,11 +55,10 @@ export function FormsProvider({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const [current, setCurrent] = useState<{ request: FormRequest; key: number; open: boolean }>();
   const show = useCallback(
-    (request: FormRequest) => {
+    (asked: FormRequest) => {
+      const request = adding(asked);
       // Someone who may only look still opens what is there.
-      const adds =
-        (request.kind === 'stop' && !request.stop && !request.idea) ||
-        (request.kind === 'expense' && !request.purchase);
+      const adds = request.kind === 'add' || (request.kind === 'expense' && !request.purchase);
       if (adds && request.trip.readOnly) return toast(t('trip.lookOnly'));
       setCurrent((before) => ({ request, key: (before?.key ?? 0) + 1, open: true }));
     },
@@ -98,8 +102,8 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       {sheet && followed && current.request.kind === 'settle' && (
         <SettleSheet key={current.key} {...sheet} trip={followed} />
       )}
-      {sheet && current.request.kind === 'say' && (
-        <SaySheet key={current.key} {...sheet} {...current.request} onChange={show} />
+      {sheet && current.request.kind === 'add' && (
+        <AddSheet key={current.key} {...sheet} {...current.request} onOther={show} />
       )}
       {sheet && current.request.kind === 'stop' && (
         <StopForm key={current.key} {...sheet} {...current.request} />
@@ -117,6 +121,15 @@ export function FormsProvider({ children }: { children: ReactNode }) {
       )}
     </Context>
   );
+}
+
+/** A plan or an expense that is not there yet is added in the one sheet for that. */
+function adding(request: FormRequest): FormRequest {
+  if (request.kind === 'stop' && !request.stop && !request.idea)
+    return { kind: 'add', trip: request.trip, day: request.day, time: request.time };
+  if (request.kind === 'expense' && !request.purchase && !request.about)
+    return { kind: 'add', trip: request.trip, as: 'expense' };
+  return request;
 }
 
 /** Reading a plan leads on to changing it, or to what it cost. */

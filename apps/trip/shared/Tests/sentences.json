@@ -82,7 +82,8 @@
       {
         "form": "idea",
         "title": "The zoo",
-        "kind": "activity"
+        "kind": "activity",
+        "status": "maybe"
       }
     ],
     [
@@ -210,7 +211,8 @@
       {
         "form": "idea",
         "title": "奈良喂鹿",
-        "kind": "activity"
+        "kind": "activity",
+        "status": "maybe"
       }
     ],
     [
@@ -383,6 +385,202 @@
         "kind": "stay",
         "nights": 3,
         "place": "Kyoto"
+      }
+    ],
+    [
+      "周五晚8点看演出",
+      {
+        "form": "stop",
+        "title": "看演出",
+        "kind": "activity",
+        "day": "2027-04-09",
+        "time": "20:00"
+      }
+    ],
+    [
+      "周五晚上看演出",
+      {
+        "form": "stop",
+        "title": "晚上看演出",
+        "kind": "activity",
+        "day": "2027-04-09"
+      }
+    ],
+    [
+      "Tickets €20 each",
+      {
+        "form": "expense",
+        "title": "Tickets",
+        "price": {
+          "minor": 6000,
+          "currency": "EUR"
+        }
+      }
+    ],
+    [
+      "午饭和小米每人2000日元",
+      {
+        "form": "expense",
+        "title": "午饭",
+        "price": {
+          "minor": 4000,
+          "currency": "JPY"
+        },
+        "sharedBy": ["Lin", "小米"]
+      }
+    ],
+    [
+      "坐KE724去大阪",
+      {
+        "form": "stop",
+        "title": "大阪",
+        "kind": "flight",
+        "number": "KE 724"
+      }
+    ],
+    [
+      "ke724 tomorrow",
+      {
+        "form": "stop",
+        "title": "",
+        "kind": "flight",
+        "day": "2027-04-07",
+        "number": "KE 724"
+      }
+    ],
+    [
+      "Dinner tomorrow at nine PM",
+      {
+        "form": "stop",
+        "title": "Dinner",
+        "kind": "meal",
+        "day": "2027-04-07",
+        "time": "21:00"
+      }
+    ],
+    [
+      "Dinner at half past seven with Mia",
+      {
+        "form": "stop",
+        "title": "Dinner",
+        "kind": "meal",
+        "time": "19:30",
+        "people": ["Lin", "Mia"]
+      }
+    ],
+    [
+      "Dinner at quarter to eight",
+      {
+        "form": "stop",
+        "title": "Dinner",
+        "kind": "meal",
+        "time": "19:45"
+      }
+    ],
+    [
+      "Lunch at seven",
+      {
+        "form": "stop",
+        "title": "Lunch",
+        "kind": "meal",
+        "time": "07:00"
+      }
+    ],
+    [
+      "Dinner at Four Seasons",
+      {
+        "form": "idea",
+        "title": "Dinner at Four Seasons",
+        "kind": "meal",
+        "place": "Four Seasons"
+      }
+    ],
+    [
+      "Do it at once",
+      {
+        "form": "idea",
+        "title": "Do it at once",
+        "kind": "activity"
+      }
+    ],
+    [
+      "Flug LH716 am Freitag um halb elf",
+      {
+        "form": "stop",
+        "title": "Flug",
+        "kind": "flight",
+        "day": "2027-04-09",
+        "time": "10:30",
+        "number": "LH 716"
+      }
+    ],
+    [
+      "Essen um 19 Uhr 30",
+      {
+        "form": "stop",
+        "title": "Essen",
+        "kind": "meal",
+        "time": "19:30"
+      }
+    ],
+    [
+      "Dîner à sept heures et demie",
+      {
+        "form": "stop",
+        "title": "Dîner",
+        "kind": "meal",
+        "time": "19:30"
+      }
+    ],
+    [
+      "Cena a las nueve y media",
+      {
+        "form": "stop",
+        "title": "Cena",
+        "kind": "meal",
+        "time": "21:30"
+      }
+    ],
+    [
+      "Hotel ab Freitag für drei Nächte",
+      {
+        "form": "stop",
+        "title": "Hotel",
+        "kind": "stay",
+        "day": "2027-04-09",
+        "nights": 3
+      }
+    ],
+    [
+      "Ich habe 3000 Yen für Ramen ausgegeben",
+      {
+        "form": "expense",
+        "title": "Ramen",
+        "price": {
+          "minor": 3000,
+          "currency": "JPY"
+        }
+      }
+    ],
+    [
+      "我和小米吃拉面花了3000",
+      {
+        "form": "expense",
+        "title": "吃拉面",
+        "price": {
+          "minor": 3000,
+          "currency": "JPY"
+        },
+        "sharedBy": ["Lin", "小米"]
+      }
+    ],
+    [
+      "晚上在祇园散步",
+      {
+        "form": "idea",
+        "title": "晚上在祇园散步",
+        "kind": "activity",
+        "place": "祇园"
       }
     ]
   ]

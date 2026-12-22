@@ -1,0 +1,187 @@
+import { Chip, DateField, SelectField, TextField } from '@tupa/controls';
+import { homeCurrency } from '@tupa/account/preferences';
+import { Choices } from '@tupa/app-web/form';
+import { useRegion, useTranslations } from '@tupa/app-web/i18n';
+import { Face } from '@tupa/app-web/parts';
+import { useRecords } from '@tupa/app-web/records';
+import { type ReactNode, useRef, useState } from 'react';
+import { useCurrencies } from '../app/currencies';
+import { useFormats } from '../app/format';
+import { savePurchase } from '../core/actions';
+import { faceOf, type PurchaseRecord, type Stop, type TripView } from '../core/model';
+import { amountText, parseAmount } from '../core/money';
+import { today } from '../core/time';
+import { point, useChecked } from './checked';
+import { useLayers } from './layers';
+import { Took } from './stop-fields';
+
+export interface ExpenseValues {
+  price: string;
+  currency: string;
+  day: string;
+  payer: string;
+  sharedBy: string[];
+}
+
+/** Everything about an expense except its name. */
+export function useExpense({
+  trip,
+  purchase: record,
+  about,
+  read,
+}: {
+  trip: TripView;
+  purchase?: PurchaseRecord | undefined;
+  /** The plan that this money is for. */
+  about?: Stop | undefined;
+  /** What a sentence says now. */
+  read?: Partial<ExpenseValues> | undefined;
+}) {
+  const t = useTranslations();
+  const store = useRecords();
+  const before = record?.payload.purchase;
+  const plan = about?.record.payload.itineraryV1;
+  const { people } = trip;
+  const layers = useLayers<ExpenseValues>(
+    () => ({
+      price: before
+        ? amountText(before.totalMinor, before.currency)
+        : plan?.price
+          ? amountText(plan.price.minor, plan.price.currency)
+          : '',
+      currency:
+        before?.currency ?? plan?.price?.currency ?? trip.details.currency ?? homeCurrency(),
+      day: before?.day ?? about?.day ?? today(trip.timeZone),
+      payer: before?.payer ?? (trip.me ?? people[0])?.id ?? '',
+      sharedBy:
+        before?.shares.map((share) => share.participant) ??
+        plan?.people ??
+        people.map((person) => person.id),
+    }),
+    read,
+  );
+  const { price, currency, day, payer, sharedBy } = layers.values;
+  const amount = useChecked<HTMLInputElement>(price, (value) =>
+    parseAmount(value, currency) ? null : t('error.amount', { example: '1280' }),
+  );
+  const [nobody, setNobody] = useState(false);
+  const shares = useRef<HTMLParagraphElement>(null);
+  const minor = parseAmount(price, currency);
+  const save = async (title: string) => {
+    setNobody(!sharedBy.length);
+    if (!amount.check() || !minor) return false;
+    if (!sharedBy.length) {
+      point(shares.current);
+      return false;
+    }
+    await savePurchase(
+      store,
+      trip.zoneId,
+      { title, minor, currency, day, payer, sharedBy },
+      record,
+    );
+    return true;
+  };
+  return { ...layers, trip, amount, minor, nobody, shares, save };
+}
+
+/** The fields of an expense. `children`, such as its name, stand between the amount and the day. */
+export function ExpenseFields({
+  form,
+  children,
+}: {
+  form: ReturnType<typeof useExpense>;
+  children?: ReactNode;
+}) {
+  const t = useTranslations();
+  const region = useRegion();
+  const formats = useFormats();
+  const { values, set, isRead, trip, amount, minor, nobody, shares } = form;
+  const { currency, day, payer, sharedBy } = values;
+  const { people } = trip;
+  const currencies = useCurrencies([
+    currency,
+    trip.details.currency,
+    homeCurrency(),
+    ...trip.purchases.map((other) => other.payload.purchase.currency),
+  ]);
+  return (
+    <>
+      <div className="amount">
+        <Took on={isRead('price')}>
+          <TextField
+            label={t('form.amount')}
+            inputMode="decimal"
+            autoComplete="off"
+            {...amount.props}
+            onChange={(event) => set({ price: event.target.value })}
+          />
+        </Took>
+        <SelectField
+          label={t('form.money')}
+          value={currency}
+          onValueChange={(currency) => set({ currency })}
+          items={currencies}
+        />
+      </div>
+      {children}
+      <Took on={isRead('day')}>
+        <DateField
+          label={t('form.when')}
+          value={day}
+          onValueChange={(day) => set({ day })}
+          locale={region}
+          marked={trip.days.map((item) => item.day)}
+        />
+      </Took>
+      {people.length > 1 && (
+        <>
+          <Choices label={t('form.payer')}>
+            {people.map((person, index) => (
+              <Chip
+                key={person.id}
+                pressed={payer === person.id}
+                onPressedChange={() => set({ payer: person.id })}
+              >
+                <Face {...faceOf(person)} index={index} />
+                {person.payload.name}
+              </Chip>
+            ))}
+          </Choices>
+          <Choices label={t('form.sharedBy')}>
+            {people.map((person, index) => (
+              <Chip
+                key={person.id}
+                pressed={sharedBy.includes(person.id)}
+                onPressedChange={(on) =>
+                  set({
+                    sharedBy: on
+                      ? [...sharedBy, person.id]
+                      : sharedBy.filter((id) => id !== person.id),
+                  })
+                }
+              >
+                <Face {...faceOf(person)} index={index} />
+                {person.payload.name}
+              </Chip>
+            ))}
+          </Choices>
+          <p
+            className="hint"
+            role="status"
+            ref={shares}
+            data-problem={(nobody && !sharedBy.length) || undefined}
+          >
+            {nobody && !sharedBy.length
+              ? t('error.sharedBy')
+              : minor && sharedBy.length
+                ? t('form.each', {
+                    amount: formats.money(Math.floor(minor / sharedBy.length), currency),
+                  })
+                : '\u00a0'}
+          </p>
+        </>
+      )}
+    </>
+  );
+}

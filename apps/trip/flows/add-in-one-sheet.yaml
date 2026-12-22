@@ -1,5 +1,5 @@
 appId: one.tupa.trip
-name: Add a plan and an expense in one line each
+name: Add things by writing, by speaking or by hand, in one sheet
 ---
 - launchApp:
     clearState: true
@@ -23,24 +23,24 @@ name: Add a plan and an expense in one line each
     label: Open the trip that is under way
 - tapOn:
     text: Add
-    label: Press the plus
+    label: Press the plus. One sheet opens, without a menu before it
 - tapOn:
-    text: Say it in one line
-    label: Choose to write one line
-- tapOn:
-    text: What’s the plan.*
+    text: What would you like to add.*
     label: Write a plan the way one would say it
 - inputText: Museum visit tomorrow at 10 AM
-- tapOn:
-    # Not the sentence itself, which has an "at" before the time.
-    text: .*Museum visit[^a]*Tomorrow[^a]*10.*
-    label: It understood the day and the time. Look at the details
 - assertVisible:
-    text: Save
-    label: The form has taken them over
+    text: Place
+    label: The form opens below the line
 - tapOn:
-    text: Save
-    label: Save the plan
+    text: Notes
+    label: Go on to the notes. The day and the time have moved into their fields
+- inputText: Closed on Mondays
+- assertNotVisible:
+    text: .*tomorrow at 10 AM.*
+    label: Only the name is left in the line
+- tapOn:
+    text: Add
+    label: Add the plan
 - scrollUntilVisible:
     timeout: 60000
     centerElement: true
@@ -50,18 +50,27 @@ name: Add a plan and an expense in one line each
     text: Add
     label: Press the plus again
 - tapOn:
-    text: Say it in one line
-    label: Write another line
-- tapOn:
-    text: What’s the plan.*
+    text: What would you like to add.*
     label: Write what a taxi cost
 - inputText: Taxi to the station, 2400 yen
 - assertVisible:
-    text: .*Taxi to the station.*2,400.*
-    label: It understood the price
-- pressKey:
-    key: Enter
-    label: Add the expense at once with the return key
+    text: Split between
+    label: It understood that this is an expense
+- tapOn:
+    text: Transit
+    label: It was a plan after all, so choose that by hand
+- assertVisible:
+    text: Price
+    label: The plan keeps the price
+- tapOn:
+    text: Expense
+    label: Change it back to an expense
+- assertVisible:
+    text: .*800 each.*
+    label: Each of three people owes 800 yen
+- tapOn:
+    text: Add
+    label: Add the expense
 - runFlow:
     when:
       platform: iOS

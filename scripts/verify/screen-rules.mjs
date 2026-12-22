@@ -150,6 +150,31 @@ export function findProblems({ end = false } = {}) {
     }
   }
 
+  // On the first screen of an app, the mark, the title and the cards begin and end on the same lines.
+  const home = scope.querySelector('.a-home');
+  if (home) {
+    const inner = (element) => {
+      const { paddingLeft, paddingRight } = style(element);
+      const box = element.getBoundingClientRect();
+      return [box.left + parseFloat(paddingLeft), box.right - parseFloat(paddingRight)];
+    };
+    const [left, right] = inner(home.querySelector('main'));
+    for (const part of home.querySelectorAll(':scope > .ta-brand, :scope > footer')) {
+      const [from, to] = inner(part);
+      if (Math.abs(from - left) > 1 || Math.abs(to - right) > 1)
+        add('Not on the edges of the page', part, `${Math.round(from)} beside ${Math.round(left)}`);
+    }
+    // Cards fill their block: every row ends at the right edge, with no hole in it.
+    for (const block of home.querySelectorAll('.posters')) {
+      const cards = [...block.children].map((card) => card.getBoundingClientRect());
+      const area = block.getBoundingClientRect();
+      const gap = parseFloat(style(block).columnGap) || 0;
+      const filled = cards.reduce((sum, card) => sum + (card.width + gap) * (card.height + gap), 0);
+      if (Math.abs(filled - (area.width + gap) * (area.height + gap)) > area.width)
+        add('A hole between the cards', block, `${cards.length} cards`);
+    }
+  }
+
   // A picture in grains needs air. Its grains fly a little beyond its place.
   for (const picture of scope.querySelectorAll('[data-scene]')) {
     const box = picture.getBoundingClientRect();

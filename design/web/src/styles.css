@@ -1840,7 +1840,7 @@ div.t-option[aria-selected='true'] {
 .t-sheet {
   display: flex;
   flex-direction: column;
-  max-height: calc(100% - 20px - env(safe-area-inset-top));
+  max-height: calc(100% - 20px - env(safe-area-inset-top) - var(--covered, 0px));
 }
 /* The body reaches the edges of the sheet, so nothing in it is cut off at the sides. */
 .t-sheet-body {
@@ -2076,7 +2076,9 @@ html:not(:has(dialog[open])) .t-glass-top {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
+    /* Not a very short time: even that starts a transition, and an element that was just placed would
+       still be measured in its old place. The icon of the plus was missing for that reason. */
+    transition-duration: 0s !important;
     transition-delay: 0s !important;
     animation-duration: 0.01ms !important;
   }
