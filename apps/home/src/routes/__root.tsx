@@ -9,6 +9,7 @@ import controls from '@tupa/controls/styles.css?url';
 import { type ReactNode, useEffect } from 'react';
 import data from '../data/data.css?url';
 import home from '../home.css?url';
+import { DataDock } from '../uploads/dock';
 import { useLanguage } from '../preferences';
 
 const Document = ({ children }: { children: ReactNode }) => (
@@ -38,7 +39,7 @@ const Root = () => {
   return (
     <AccountProvider language={language}>
       <AssistantProvider>
-        <Stage>
+        <Stage dock={<DataDock />}>
           <Outlet />
         </Stage>
       </AssistantProvider>

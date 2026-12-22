@@ -41,7 +41,37 @@ const en = {
   you: 'Only you',
   entries: (count: number) => `${count.toLocaleString('en')} ${count === 1 ? 'entry' : 'entries'}`,
   empty: 'Nothing here yet',
-  emptyHint: 'What you add in any Tupa app shows up here by itself.',
+  emptyHint: 'Put photos and files here. What you add in any Tupa app shows up by itself.',
+
+  add: 'Add photos and files',
+  letGo: 'Let go to keep them here',
+  adding: (at: number, all: number) =>
+    `Adding *${at.toLocaleString('en')}* of ${all.toLocaleString('en')}`,
+  left: (size: string) => `${size} to go.`,
+  mayClose: 'You may close this page. It goes on when you come back.',
+  stayOpen: 'Keep this page open until they are done.',
+  waitsOffline: (count: number) =>
+    `*${count.toLocaleString('en')}* ${count === 1 ? 'waits' : 'wait'} for a connection`,
+  waitsHint: 'They are kept on this device and go on by themselves.',
+  isFull: 'Your server is *full*',
+  fullHint: (count: number) =>
+    `${count === 1 ? 'One file waits' : `${count.toLocaleString('en')} files wait`} on this device until there is room.`,
+  signedOut: 'Sign in again to go on',
+  addedToast: (added: number, known: number) =>
+    known && !added
+      ? known === 1
+        ? 'It was here already'
+        : `All ${known.toLocaleString('en')} were here already`
+      : `${added.toLocaleString('en')} added${known ? `, ${known.toLocaleString('en')} ${known === 1 ? 'was' : 'were'} here already` : ''}`,
+  notAdded: (count: number) => `*${count.toLocaleString('en')}* could not be added`,
+  reason: {
+    large: (limit: string) => `Larger than ${limit}, the most your server takes`,
+    unreadable: () => 'Could not be read. Was it moved?',
+    refused: () => 'Your server did not take it',
+  },
+  skip: 'Leave them out',
+  close: 'Close',
+  undo: 'Undo',
   nobody: 'Not shared with anyone',
   nobodyHint: 'When you invite someone, what they can open is listed here.',
   noApps: 'No AI or app can open anything',
@@ -134,7 +164,33 @@ const zhHans: DataMessages = {
   you: '只有你',
   entries: (count) => `${count.toLocaleString('zh')} 条内容`,
   empty: '这里还没有东西',
-  emptyHint: '你在任何 Tupa 应用里添加的内容，都会自动出现在这里。',
+  emptyHint: '把照片和文件放进来吧。你在其他 Tupa 应用里添加的内容，也会自动出现在这里。',
+
+  add: '添加照片和文件',
+  letGo: '松手就存到这里',
+  adding: (at, all) =>
+    `正在添加第 *${at.toLocaleString('zh')}* 个，共 ${all.toLocaleString('zh')} 个`,
+  left: (size) => `还剩 ${size}。`,
+  mayClose: '可以关掉这个页面，下次打开会接着传。',
+  stayOpen: '传完之前请不要关掉这个页面。',
+  waitsOffline: (count) => `*${count.toLocaleString('zh')} 个*在等网络`,
+  waitsHint: '文件已经存在这台设备上，联网后会自动接着传。',
+  isFull: '你的服务器*满了*',
+  fullHint: (count) => `${count.toLocaleString('zh')} 个文件先留在这台设备上，等有空间再传。`,
+  signedOut: '重新登录后接着传',
+  addedToast: (added, known) =>
+    known && !added
+      ? '这里已经有了'
+      : `已添加 ${added.toLocaleString('zh')} 个${known ? `，另有 ${known.toLocaleString('zh')} 个之前就有` : ''}`,
+  notAdded: (count) => `有 *${count.toLocaleString('zh')} 个*没能添加`,
+  reason: {
+    large: (limit) => `超过了 ${limit}，服务器收不下`,
+    unreadable: () => '读不出来，文件是不是被移走了？',
+    refused: () => '服务器没有接收',
+  },
+  skip: '不要这些了',
+  close: '关闭',
+  undo: '撤销',
   nobody: '没有共享给任何人',
   nobodyHint: '你邀请别人之后，对方能打开的东西会列在这里。',
   noApps: '没有 AI 或应用能打开你的数据',

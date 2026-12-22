@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRecords, type RecordStore } from '../records';
 import type { WorldPhoto } from '@tupa/schemas/world';
+import { readPicture } from './readable';
 
 /** What a record keeps about its own picture. The file itself is named in its `assetId`. */
 export interface Cover {
@@ -23,12 +24,11 @@ export const isOwn = (photo: AnyPhoto): photo is OwnPhoto => 'read' in photo;
 const longest = 2400;
 
 /** Makes a picture fit to keep. Drawing it again also drops where and when it was taken. */
-export const preparePicture = async (file: Blob) =>
-  draw(await createImageBitmap(file, { imageOrientation: 'from-image' }), longest);
+export const preparePicture = async (file: Blob) => draw(await readPicture(file), longest);
 
 /** The middle of a picture as a square, for the face of someone. */
 export async function prepareFace(file: Blob) {
-  const picture = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const picture = await readPicture(file);
   const side = Math.min(picture.width, picture.height);
   const [x, y] = [(picture.width - side) / 2, (picture.height - side) / 2];
   const middle = await createImageBitmap(picture, x, y, side, side);

@@ -12,6 +12,8 @@
     "./moment.css": "./src/moment/moment.css",
     "./parts": "./src/parts/index.tsx",
     "./photo": "./src/photo/index.tsx",
+    "./photo/readable": "./src/photo/readable.ts",
+    "./photo/taken": "./src/photo/taken.ts",
     "./records": "./src/records/index.ts",
     "./records/browser": "./src/records/browser.ts",
     "./records/demo": "./src/records/demo.ts",
@@ -35,6 +37,8 @@
     "@tupa/scenes": "workspace:*",
     "@tupa/schemas": "workspace:*",
     "@tupa/sdk": "workspace:*",
+    "exifr": "7.1.3",
+    "libheif-js": "1.23.7",
     "uqr": "^0.1.3",
     "use-intl": "^4.16.2"
   },

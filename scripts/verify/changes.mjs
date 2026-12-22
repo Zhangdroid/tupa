@@ -118,8 +118,9 @@ const packages = readdirSync('packages')
   .filter((path) => !isFrontendPackage(path));
 const first = [
   { name: 'Format, lint and types', run: 'vp check' },
-  backend && { name: 'Build the server', run: 'node scripts/build.mjs' },
-].filter(Boolean);
+  // Some flows need one, so it is there for a change of the frontend too.
+  { name: 'Build the server', run: 'node scripts/build.mjs' },
+];
 // Longest first. These run side by side, so none may write to a path that another one reads.
 const steps = [
   ...(backend

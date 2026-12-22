@@ -17,8 +17,11 @@ import { fillThumbnails } from './files';
 import { contentsOf, describeType, kindsIn, thingsIn, type Kind } from './kinds';
 import { appScopes, openThings, readersOf, type Reader } from './readers';
 import { Thumb } from './thumb';
-import { type Overview, useList, useOverview } from './use-data';
+import { type Overview, useList, useOverview, useSteady } from './use-data';
 import { useWords, type Words } from './words';
+import { useUploads } from '../uploads';
+import { UploadPanel } from '../uploads/panel';
+import { pickFiles } from '../uploads/pick';
 
 export type Who = 'all' | 'people' | 'apps';
 export interface Filter {
@@ -39,7 +42,9 @@ export const DataPage = ({
   filter: Filter;
   onFilter: (next: Filter) => void;
 }) => {
-  const { overview, failed, retry } = useOverview(user);
+  const { queue, uploads } = useUploads();
+  const version = useSteady(uploads.changes, 2500);
+  const { overview, failed, retry } = useOverview(user, version);
   const words = useWords(overview?.apps ?? noApps);
   const { text } = words;
   const { account } = useAccount();
@@ -67,10 +72,23 @@ export const DataPage = ({
           {overview ? <Summary overview={overview} words={words} /> : '\u00a0'}
         </p>
       </header>
+      <UploadPanel words={words} />
       {overview && isEmpty ? (
-        <Nothing title={text.empty} hint={text.emptyHint} />
+        !uploads.waiting && (
+          <Nothing title={text.empty} hint={text.emptyHint}>
+            <Button variant="primary" onClick={() => pickFiles((files) => void queue?.add(files))}>
+              {text.add}
+            </Button>
+          </Nothing>
+        )
       ) : overview ? (
-        <Shelf overview={overview} words={words} filter={filter} onFilter={onFilter} />
+        <Shelf
+          overview={overview}
+          version={version}
+          words={words}
+          filter={filter}
+          onFilter={onFilter}
+        />
       ) : (
         failed && (
           <Nothing title={text.failed} hint={text.failedHint}>
@@ -100,7 +118,7 @@ const Nothing = ({
 
 /** How much there is, and who else can open it. */
 const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
-  const { text } = words;
+  const { text, gap } = words;
   const { zones } = overview.inventory;
   const things = zones.reduce((sum, zone) => sum + thingsIn(zone), 0);
   const bytes = zones.reduce((sum, zone) => sum + zone.bytes, 0);
@@ -112,8 +130,6 @@ const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
   const names = [...new Set(known), ...(links ? [link] : [])];
   const changed = Math.max(...zones.map(({ changedAt }) => changedAt ?? 0));
   if (!things) return '\u00a0';
-  // Chinese sentences follow each other without a space.
-  const gap = words.language.startsWith('zh') ? '' : ' ';
   return (
     <>
       <Emphasis of={text.total(things, words.bytes(bytes))} />
@@ -209,11 +225,13 @@ const Kinds = ({
 
 const Shelf = ({
   overview: { inventory, doors, assistant, apps },
+  version,
   words,
   filter,
   onFilter,
 }: {
   overview: Overview;
+  version: number;
   words: Words;
   filter: Filter;
   onFilter: (next: Filter) => void;
@@ -249,7 +267,7 @@ const Shelf = ({
           : {}),
     };
   }, [doors, kind, place, q, shown, view, who]);
-  const { list, failed, more, retry } = useList(query);
+  const { list, failed, more, retry } = useList(query, version);
 
   // The sheet keeps its content while it closes.
   const [open, setOpen] = useState<InventoryItem>();
@@ -415,13 +433,13 @@ const Items = ({
       <ul className="thd-photos">
         {items.map((item) => {
           const readers = readersFor(item);
-          const name = `${words.title(item.record)}, ${words.date(item.occurred)}`;
+          const name = `${words.title(item.record)}, ${words.dayOf(item)}`;
           return (
             <li key={item.record.zoneId + item.record.id}>
               <button type="button" aria-label={name} onClick={() => onOpen(item)}>
                 <Thumb item={item} icon="photo" />
                 <small>
-                  {words.date(item.occurred)}
+                  {words.dayOf(item)}
                   {readers.length > 0 && <Icon name="arch" />}
                 </small>
               </button>
@@ -450,7 +468,7 @@ const Items = ({
         return (
           <li key={record.zoneId + record.id}>
             <button type="button" onClick={() => onOpen(item)}>
-              <time dateTime={occurred}>{words.date(occurred)}</time>
+              <time dateTime={occurred}>{words.dayOf(item)}</time>
               <Thumb item={item} icon={describeType(record.type).icon} />
               <span className="thd-name">
                 <strong>{title}</strong>
@@ -458,7 +476,7 @@ const Items = ({
                   {about.join(' · ')}
                   <span className="thd-when">
                     {about.length > 0 && ' · '}
-                    {words.date(occurred)}
+                    {words.dayOf(item)}
                   </span>
                 </small>
               </span>

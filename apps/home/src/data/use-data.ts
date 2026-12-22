@@ -49,7 +49,26 @@ async function read(client: TupaClient): Promise<Overview> {
 /** Kept for the next visit to this page, so it is there from the first frame. */
 let last: { user: string; overview: Overview } | undefined;
 
-export function useOverview(user: string) {
+/** Follows a number that changes often, at most once in this many milliseconds. */
+export function useSteady(value: number, every: number) {
+  const [steady, setSteady] = useState(value);
+  const last = useRef(0);
+  useEffect(() => {
+    if (value === steady) return;
+    const timer = setTimeout(
+      () => {
+        last.current = Date.now();
+        setSteady(value);
+      },
+      Math.max(0, last.current + every - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [every, steady, value]);
+  return steady;
+}
+
+/** `version` is any number that changes when the server has something new. */
+export function useOverview(user: string, version: number) {
   const { account } = useAccount();
   const [overview, setOverview] = useState(last?.user === user ? last.overview : undefined);
   const [failed, setFailed] = useState(false);
@@ -76,7 +95,7 @@ export function useOverview(user: string) {
       current = false;
       document.removeEventListener('visibilitychange', visible);
     };
-  }, [account, turn, user]);
+  }, [account, turn, user, version]);
   return { overview, failed, retry: useCallback(() => setTurn((count) => count + 1), []) };
 }
 
@@ -87,8 +106,18 @@ export interface List {
   next: InventoryPage['next'];
 }
 
+/** A new first page on top of what someone has scrolled through, so that they stay where they are. */
+export function freshen(old: List, { items, next }: InventoryPage): List {
+  const last = items.at(-1);
+  const at = last ? old.items.findIndex(({ record }) => record.id === last.record.id) : -1;
+  if (at < 0 || !next) return { key: old.key, items, next };
+  const shown = new Set(items.map(({ record }) => record.id));
+  const rest = old.items.slice(at + 1).filter(({ record }) => !shown.has(record.id));
+  return { key: old.key, items: [...items, ...rest], next: rest.length ? old.next : next };
+}
+
 /** Keeps the old list until the new one is here, so the page is never empty in between. */
-export function useList(query: InventoryQuery | undefined) {
+export function useList(query: InventoryQuery | undefined, version: number) {
   const { account } = useAccount();
   const [list, setList] = useState<List>();
   const [failed, setFailed] = useState(false);
@@ -99,17 +128,17 @@ export function useList(query: InventoryQuery | undefined) {
     if (!account || !key) return;
     let current = true;
     account.client.inventoryRecords(JSON.parse(key) as InventoryQuery).then(
-      ({ items, next }) => {
+      (page) => {
         if (!current) return;
         setFailed(false);
-        setList({ key, items, next });
+        setList((old) => (old?.key === key ? freshen(old, page) : { key, ...page }));
       },
       () => current && setFailed(true),
     );
     return () => {
       current = false;
     };
-  }, [account, key, turn]);
+  }, [account, key, turn, version]);
   const more = useCallback(() => {
     if (!account || !list?.next || list.key !== key || loading.current) return;
     loading.current = true;

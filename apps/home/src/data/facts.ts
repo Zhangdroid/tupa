@@ -1,3 +1,4 @@
+import { isHeic } from '@tupa/app-web/photo/readable';
 import type { CloudRecord } from '@tupa/schemas';
 
 type Json = null | string | number | boolean | Json[] | { [key: string]: Json };
@@ -78,6 +79,15 @@ export function sniff(bytes: Uint8Array): string | undefined {
   if (head.startsWith('\xff\xd8\xff')) return 'image/jpeg';
   if (head.startsWith('GIF8')) return 'image/gif';
   if (head.startsWith('RIFF') && head.slice(8) === 'WEBP') return 'image/webp';
-  if (/^....ftypavi[fs]/s.test(head)) return 'image/avif';
+  if (head.startsWith('ID3')) return 'audio/mpeg';
+  if (head.startsWith('\x1aE\xdf\xa3')) return 'video/webm';
+  // One family of containers, told apart by the four letters of its brand.
+  const [, brand] = /^....ftyp(....)/s.exec(head) ?? [];
+  if (!brand) return undefined;
+  if (/^avi[fs]/.test(brand)) return 'image/avif';
+  if (isHeic(bytes)) return 'image/heic';
+  if (brand === 'qt  ') return 'video/quicktime';
+  if (brand.startsWith('M4A')) return 'audio/mp4';
+  if (/^(isom|iso\d|mp4\d|avc1|M4V|MSNV|dash)/.test(brand)) return 'video/mp4';
   return undefined;
 }
