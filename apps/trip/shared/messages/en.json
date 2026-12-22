@@ -378,7 +378,21 @@
     "stop": "Stop listening",
     "listening": "Listening. It stays on this device.",
     "unheard": "Nothing was heard. Please try again, or type it.",
-    "refused": "Allow the microphone and speech recognition in Settings to speak here."
+    "refused": "Allow the microphone and speech recognition in Settings to speak here.",
+    "voice": {
+      "listening": "Listening. It stays on this device.",
+      "listeningOnline": "Listening. {maker} turns your voice into text.",
+      "fetching": "Getting this browser ready to listen. This happens once.",
+      "ready": "Ready. Press the microphone and speak.",
+      "unheard": "Nothing was heard. Please try again, or type it.",
+      "refused": "The microphone is blocked. Allow it for this page, and for the browser in the settings of your device.",
+      "noMicrophone": "No microphone was found. Connect one, or type it.",
+      "missing": "This browser can’t listen on this device.",
+      "offline": "No connection to {maker}. Try again later, or type it.",
+      "online": "Speak through {maker}",
+      "onlineNote": "Your voice then leaves this device.",
+      "asking": "Allow the microphone when your browser asks."
+    }
   },
   "who": {
     "title": "Which one are you?",

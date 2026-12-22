@@ -76,6 +76,15 @@ const commands = {
     await page.goto(app === 'home' ? origin : `${origin}/${app}/`);
     await page.locator('h1').first().waitFor({ timeout: 20_000 });
   },
+  /** Someone else with a phone of their own, who has never seen the app. What was copied stays. */
+  async clearState(stage) {
+    stage.copied = await stage.page.evaluate(() => navigator.clipboard.readText());
+    await stage.next();
+  },
+  async openLink({ page, copied }, value) {
+    await page.goto((value.link ?? value).replace('${maestro.copiedText}', copied));
+    await page.locator('h1').first().waitFor({ timeout: 20_000 });
+  },
   async tapOn({ page }, value) {
     const found = await find(page, textOf(value));
     // Touching the words above a field reaches the field.
@@ -95,7 +104,7 @@ const commands = {
     await page.keyboard.type(String(value?.text ?? value), { delay: 45 });
   },
   async pressKey({ page }, value) {
-    await page.keyboard.press(textOf(value));
+    await page.keyboard.press(value.key ?? value);
   },
   async assertVisible({ page }, value) {
     await (await find(page, textOf(value))).scrollIntoViewIfNeeded({ timeout: patience });
@@ -159,61 +168,73 @@ let failed = 0;
 async function play({ app, id, name, steps, folder: from, needsServer }) {
   const server = needsServer ? await startServer() : demo;
   const { origin } = server;
-  const context = await browser.newContext({
-    locale: 'en-US',
-    viewport: { width: 390, height: 844 },
-    // Sharp enough for a film, and a computer without a graphics card keeps up.
-    deviceScaleFactor: folderOf(id) ? 1.5 : 1,
-    hasTouch: true,
-    isMobile: true,
-  });
-  // Examples only. Nothing depends on the network.
-  await context.route(
-    (url) => url.origin !== origin && url.protocol.startsWith('http'),
-    (route) => route.abort(),
-  );
-  if (server.person) await signIn(context, origin, server.person);
-  const page = await context.newPage();
   const problems = [];
-  page.on('pageerror', (error) => problems.push(`The page failed: ${error.message}`));
-
   const folder = folderOf(id);
   const frames = [];
-  if (folder) {
-    mkdirSync(join(folder, 'frames'), { recursive: true });
-    await page.addInitScript(showTouches);
-    await page.screencast.start({
-      size: { width: 584, height: 1266 },
-      quality: 90,
-      onFrame({ data, timestamp }) {
-        const file = `frames/${String(frames.length).padStart(5, '0')}.jpg`;
-        writeFileSync(join(folder, file), data);
-        frames.push({ file, at: timestamp });
-      },
+  if (folder) mkdirSync(join(folder, 'frames'), { recursive: true });
+  const stage = { origin, app, folder: from };
+  /** A new phone. Only the first one is signed in, and the film goes on with whoever holds it. */
+  stage.next = async () => {
+    const { person } = stage.context ? {} : server;
+    await stage.end?.();
+    const context = await browser.newContext({
+      locale: 'en-US',
+      viewport: { width: 390, height: 844 },
+      // Sharp enough for a film, and a computer without a graphics card keeps up.
+      deviceScaleFactor: folder ? 1.5 : 1,
+      hasTouch: true,
+      isMobile: true,
     });
-  }
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
+    // Examples only. Nothing depends on the network.
+    await context.route(
+      (url) => url.origin !== origin && url.protocol.startsWith('http'),
+      (route) => route.abort(),
+    );
+    if (person) await signIn(context, origin, person);
+    const page = await context.newPage();
+    page.on('pageerror', (error) => problems.push(`The page failed: ${error.message}`));
+    if (folder) {
+      await page.addInitScript(showTouches);
+      await page.screencast.start({
+        size: { width: 584, height: 1266 },
+        quality: 90,
+        onFrame({ data, timestamp }) {
+          const file = `frames/${String(frames.length).padStart(5, '0')}.jpg`;
+          writeFileSync(join(folder, file), data);
+          frames.push({ file, at: timestamp });
+        },
+      });
+    }
+    stage.context = context;
+    stage.page = page;
+    stage.end = async () => {
+      if (folder) await page.screencast.stop();
+      await context.close();
+    };
+  };
+  await stage.next();
   const report = { name, platform: 'Web', steps: [], frames, problems };
   for (const { command, value, label } of flatten(steps)) {
     const step = { label, command, from: Date.now() };
     report.steps.push(step);
     try {
       if (!commands[command]) throw Error(`The browser cannot play “${command}”.`);
-      await commands[command]({ page, origin, app, folder: from }, value);
+      await commands[command](stage, value);
     } catch (error) {
       step.error = error.message.split('\n')[0];
       problems.push(`${label ?? command}: ${step.error}`);
     }
     // A film needs the end of each motion, a check does not.
-    if (folder) await page.waitForTimeout(command === 'launchApp' ? 1500 : label ? 700 : 250);
+    if (folder) await stage.page.waitForTimeout(command === 'launchApp' ? 1500 : label ? 700 : 250);
     step.to = Date.now();
     if (step.error) break;
   }
   if (folder) {
-    await page.waitForTimeout(600);
-    await page.screencast.stop();
+    await stage.page.waitForTimeout(600);
     writeFileSync(join(folder, 'report.json'), JSON.stringify(report, null, 1));
   }
-  await context.close();
+  await stage.end();
   if (needsServer) server.close();
   if (problems.length) failed++;
   console.log(`${problems.length ? '✗' : '✓'} ${id}: ${name}`);
