@@ -229,7 +229,9 @@ it('backfills app defaults without enrolling old records or reprocessing saved m
   await client.migrateApp(appId, { zoneId: policy.zoneId, revision: 1, confirm: true });
   expect((await client.get(old.id)).payload.count).toBe(0);
   expect(await platform.db.all('SELECT * FROM app_default_writes')).toEqual([]);
-  expect(await claims()).toEqual(original);
+  const latest = await claims();
+  expect(latest[0]?.revision).not.toEqual(original[0]!.revision);
+  expect(latest).toEqual([{ ...original[0], revision: latest[0]!.revision }]);
   await client.processMemory();
   expect(run).toHaveBeenCalledTimes(1);
   await client.update(saved.id, { reflection: 'Still green tea.' });
