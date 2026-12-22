@@ -4,7 +4,7 @@
 
 Your plans, bookings, photos, notes and expenses usually live in separate apps. Tupa keeps them in one personal cloud that you run yourself. Apps read and write the same records, work offline and sync when they reconnect. You decide which people, apps and AI models can see what.
 
-This repository contains the backend (the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it) and the [design base](design/README.md) that every app shares. It has no app screens. Earlier app prototypes are on the [archive branch](https://github.com/Zhangdroid/tupa/tree/archive).
+This repository contains the backend (the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it) the [design base](design/README.md) that every app shares, and the apps. [Trip](apps/trip) is the first one, on the web. Earlier app prototypes are on the [archive branch](https://github.com/Zhangdroid/tupa/tree/archive).
 
 ![Apps and AI agents connect over HTTP and MCP. Every request passes through access control before it reaches records, files, search and the configured storage and AI services.](docs/architecture.svg)
 

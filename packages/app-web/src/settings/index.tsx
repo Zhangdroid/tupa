@@ -17,7 +17,7 @@ export function SettingsPage({ children }: { children: ReactNode }) {
 
 export function SettingsSection({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section>
+    <section className="a-section">
       {title && <h2>{title}</h2>}
       <Card>{children}</Card>
     </section>

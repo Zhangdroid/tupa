@@ -3,20 +3,24 @@
   max-width: 640px;
   margin: 0 auto;
   display: grid;
+  grid-template-columns: 100%;
   gap: 28px;
+}
+.a-settings .t-card {
+  grid-column: auto;
 }
 .a-settings h1 {
   font-size: 34px;
   font-weight: 720;
   letter-spacing: -0.02em;
 }
-.a-settings section > h2 {
+.a-section > h2 {
   margin: 0 0 10px 24px;
   font-size: 15px;
   font-weight: 620;
   color: var(--t-muted);
 }
-.a-settings .t-card {
+.a-section .t-card {
   gap: 6px;
   padding: 14px 24px;
 }
