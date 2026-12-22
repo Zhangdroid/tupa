@@ -1,0 +1,67 @@
+appId: one.tupa.trip
+name: Invite a friend with one link
+tags:
+  - server
+---
+- launchApp:
+    label: Dana opens Trip on their own server
+- tapOn:
+    text: New trip
+    label: Start a trip
+- tapOn:
+    text: Where to
+    label: Name a place
+- inputText: Kyoto
+- tapOn:
+    text: Add someone
+    label: Write down who comes along
+- inputText: Ken
+- pressKey: Enter
+- tapOn:
+    text: Create trip
+    label: Create the trip
+- tapOn:
+    text: People
+    label: Open the people of the trip
+- tapOn:
+    text: Invite with a link
+    label: Invite with a link
+- assertVisible:
+    text: Works until .*
+    label: The link is ready, and it says how long it works
+- tapOn:
+    text: Copy link
+    label: Copy the link to send it
+- assertVisible: Link copied
+- clearState:
+    label: Ken has a phone of their own and no account
+- openLink:
+    link: ${maestro.copiedText}
+    label: Ken opens the link
+- tapOn:
+    text: Your name
+    label: It says who invites and to what. Ken fills in a name
+- inputText: Ken Mori
+- tapOn:
+    text: Email
+    label: And an address
+- inputText: ken@example.test
+- tapOn:
+    text: Use a password instead
+    label: Choose a password instead of a passkey
+- tapOn:
+    text: Password \(.*
+    label: Think of a password
+- inputText: another horse 7
+- tapOn:
+    text: Join
+    label: Join
+- tapOn:
+    text: .*Ken.*
+    label: The trip is there. Ken says who they are on it
+- tapOn:
+    text: People
+    label: Look at the people of the trip
+- assertVisible:
+    text: .*Dana.*
+    label: Both are on it
