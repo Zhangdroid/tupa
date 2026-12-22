@@ -69,6 +69,14 @@ export const tokens = {
       "light": "#274a42",
       "dark": "#355a50"
     },
+    "cool": {
+      "light": "#1c5a78",
+      "dark": "#b0e6ff"
+    },
+    "warm": {
+      "light": "#944510",
+      "dark": "#ffc29e"
+    },
     "outline": {
       "light": "#16211e80",
       "dark": "#ffffff66"

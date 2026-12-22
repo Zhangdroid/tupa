@@ -17,7 +17,7 @@ test('a chosen color scheme wins over the system in a production build', async (
   const css = outputs.map((file) => ('source' in file ? String(file.source) : '')).join('');
   // The build replaces light-dark() with variables that each scheme has to switch.
   const rule = (theme: string) =>
-    new RegExp(`:root\\[data-theme=["']?${theme}["']?\\]\\{([^}]*)\\}`).exec(css)?.[1];
+    new RegExp(`(?:^|\\})\\[data-theme=["']?${theme}["']?\\]\\{([^}]*)\\}`).exec(css)?.[1];
   const replaced = css.includes('--lightningcss-dark');
   expect(rule('dark')).toContain(replaced ? '--lightningcss-dark:initial' : 'color-scheme:dark');
   expect(rule('light')).toContain(replaced ? '--lightningcss-light:initial' : 'color-scheme:light');

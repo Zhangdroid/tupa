@@ -26,11 +26,11 @@ If a screen needs something that is not here, first try to do without it. If it 
 ## Color and surfaces
 
 - **Owner.** Black and white, each with a little color. No theme color in the controls, and no red as an accent.
-- **Owner.** One plain page color on every screen. No waves, layers, gradients or patterns behind content.
+- **Owner.** One plain page color on every screen. No waves, layers, gradients or patterns behind content. The one exception is a real [photo](#photos).
 - **Owner.** Cards are matte with a faint shadow and no edge line. Glass is only for what floats over content, and for a selection in motion. Buttons have no bright edge.
 - **Owner.** Text that stays in place while the page scrolls, such as the logo and toolbar, is readable over every section it crosses.
 - **Owner.** Light mode is a warm gray page, not white.
-- Materials are page, ink, stone and light. Use the tokens. A color outside them needs a reason written next to it.
+- Materials are page, ink, stone and light. Use the tokens. `cool` and `warm` are only for a value that is cold or hot, see [small details](#small-details). A color outside them needs a reason written next to it.
 - Every text reaches 4.5:1 in light and dark, also when it is faded. Check dark mode with the system set to light, and the other way round.
 
 ## Decoration
@@ -46,6 +46,7 @@ A page should not look bare, and its decoration must come from the house. There 
 - **Owner.** Line decoration is welcome, but it must not repeat the shape of the picture. No arch lines around an arch.
 - **Owner.** It stays faint. If you notice it before the content, it is too strong.
 - No crosses, corner marks, margin lines, grids, waves, blobs or sparkles.
+- None of the three goes over a photo.
 
 ## Pictures
 
@@ -58,6 +59,33 @@ A page should not look bare, and its decoration must come from the house. There 
 - **Owner.** The light on the ground leans towards a mouse that comes near, and returns when it leaves. `Ground` does this by itself. It stays still with reduced motion and on touch screens.
 - **Owner.** Words in a picture must be easy to read. If grain gets in the way, use solid objects.
 - Objects are real things with weight: a door means permission, a window is an app, a letter is something you hand over. A sign or icon on an object is carved into it, not floating above it.
+
+## Photos
+
+The grain picture shows what Tupa is. A photo shows a real place or thing in someone's life.
+
+- **Owner.** Trip uses real photos as backgrounds. Another app may do so when its content is a real place or thing. Tupa's own pages keep the grain picture.
+- Show the person's own photo first, then one from a photo service, then the grain picture. The page is complete with each of them, also offline.
+- A photo or the grain picture, never both on one screen.
+- A photo fills the whole page behind the content, or a band from edge to edge. No frame, tint, blur or collage. It shows the place itself, not a mood.
+- Words on it are light in both schemes. They stand at the bottom on a shade of the dark page color that fades out upwards, and a weaker shade lies behind the toolbar. Put `data-theme="dark"` on these parts. Cards and glass over the photo keep the scheme of the person.
+- Every word reaches 4.5:1 at the brightest spot behind it. Check with a pale photo, such as snow or a midday sky.
+- Only a few words lie on the photo itself: the name, the greeting and the credit. Everything to read or fill in is on a card.
+- Name the photographer and the source in small text on the photo, with links.
+- The place of a photo is reserved before it loads, and it fades in. It may shift a few pixels with the scroll or the phone, and stays still with reduced motion.
+
+## Small details
+
+**Owner.** Every app has a few small human details that surprise a little. Plan them with the app, not at the end. In Trip these are a greeting that knows the hour of the place, the days that are left, the local time, and the temperature in a color from cold to warm.
+
+- A detail says something true about this person, place or moment. If it could stand on any page, leave it out.
+- One or two on a screen, where the person arrives. None in forms, settings, errors and lists.
+- Write it as one sentence that a friend would say: “Kyoto is 12 days away. It’s 7:40 PM there, 9°C and clear 🌙.”
+- System emoji are welcome in these sentences, at most one for each fact. They are not interface icons, so none on buttons, in menus, on tabs or in titles.
+- An emoji moves as the thing does: a hand waves, the sun turns, snow falls, a plane hops. It plays once for about a second, and again when it is touched, when the pointer reaches it, or when the phone is tilted. It never loops.
+- Color carries the value. A temperature is `cool` below 18°C, `warm` from 26°C, and plain ink in between. The number is always there, so color is never the only sign.
+- When a fact is missing, such as the weather while offline, the sentence is shorter. No gap, placeholder or guess.
+- With reduced motion everything stands still and says the same.
 
 ## Icons
 
@@ -96,7 +124,7 @@ One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy
 - From one app to another, the old page stays until the new app has something to show, for 2 s at most.
 - Pictures never glide. Their grains rebuild the next scene. An entrance, such as a line being drawn, plays once per visit.
 - Motion explains the change. The leading edge arrives first and the trailing edge follows. Springs keep their speed when interrupted.
-- Things that people use all day move the least. Save the surprise for one moment on a page.
+- Things that people use all day move the least. Save the surprise for one moment on a page, see [small details](#small-details).
 - **Owner.** Everything that switches uses the shared controls with their motion. A switch that jumps is unfinished.
 - **Owner.** Models that show an idea move a little, to show what they mean. They must run smoothly, without flicker or stray shadows, also under the pointer.
 - **Owner.** Inputs and checkboxes have no directional wipes. Nothing reacts to the pointer while it is still opening.
@@ -106,7 +134,7 @@ One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy
 
 - **Owner.** English is the default. Others are translations. The language follows the browser or device, can be changed only in the settings, and is never offered in a footer.
 - Name the thing and what happens next: “This server is yours”, not “Welcome to the future of data”.
-- Short sentences. No slogans, exclamation marks or words such as seamless, powerful and unlock.
+- Short sentences. No slogans, or words such as seamless, powerful and unlock. An exclamation mark belongs only in a greeting.
 - Say only what is true today. An idea is called an idea, and sample data is called sample data.
 - **Owner.** Ask people for their name. Do not guess it from an email address.
 
@@ -117,6 +145,7 @@ One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy
 3. Does every line, shape and color come from this guide?
 4. Is it finished in light, dark, on a phone and in Chinese?
 5. Does moving in and out of it feel natural, and still work with reduced motion?
-6. Put it next to the website and the home page. Do they look like one house?
+6. Which small detail would make someone smile, and is it true?
+7. Put it next to the website and the home page. Do they look like one house?
 
 Attach light and dark screenshots to the pull request, and name anything that is not covered here.

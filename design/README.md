@@ -59,7 +59,7 @@ To add an icon, describe it in [`icons/draw.py`](icons/draw.py) and run the scri
 
 ## Colors in code
 
-Use the tokens. The controls have no color of their own, and an app that needs one can set it with `setAccent()`. To let a person choose light or dark, call `setScheme()`. It sets `data-theme` on the page, and never `color-scheme` inline, because built CSS does not follow that. A test checks every text color on every surface at 4.5:1, and the parts of a control that show its state at 3:1.
+Use the tokens. The controls have no color of their own, and an app that needs one can set it with `setAccent()`. To let a person choose light or dark, call `setScheme()`. It sets `data-theme` on the page, and never `color-scheme` inline, because built CSS does not follow that. A part of a page can have its own scheme with `data-theme`, such as `data-theme="dark"` on the words over a photo. A test checks every text color on every surface at 4.5:1, and the parts of a control that show its state at 3:1.
 
 ## Use the controls in a web app
 

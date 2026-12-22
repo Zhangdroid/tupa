@@ -16,6 +16,8 @@ import { palettes, Scene } from '@tupa/scenes';
 import { type ReactNode, useState } from 'react';
 import mark from '../../../brand/tupa.svg';
 import markDark from '../../../brand/tupa-dark.svg';
+import bridge from './photo-bridge.webp';
+import temple from './photo-temple.webp';
 import before from './setup-before.webp';
 import type { Words } from './words';
 
@@ -29,6 +31,8 @@ export const LanguagePage = ({ t, controls }: { t: Words; controls?: ReactNode }
     <Standing t={t} />
     <Lines t={t} />
     <Picture t={t} />
+    <Photo t={t} />
+    <Details t={t} />
     <Moving t={t} />
     <Plainly t={t} />
     <Type t={t} />
@@ -313,6 +317,147 @@ const Picture = ({ t }: { t: Words }) => {
         <div className="l-poster">
           <Scene scene="tower" palette={palettes.dusk} className="l-scene" />
         </div>
+      }
+    />
+  );
+};
+
+/** The way each emoji moves. */
+const moves: Record<string, string> = {
+  '👋': 'wave',
+  '☀️': 'turn',
+  '❄️': 'turn',
+  '🌤️': 'drift',
+  '🌙': 'drift',
+};
+const Emoji = ({ children }: { children: string }) => {
+  const [turn, again] = useState(0);
+  return (
+    <span className="l-emoji" aria-hidden="true" onPointerEnter={() => again(turn + 1)}>
+      <i key={turn} data-move={moves[children]}>
+        {children}
+      </i>
+    </span>
+  );
+};
+/** One sentence. *Facts* stand out, a temperature has its color, and the emoji are alive. */
+const Moment = ({ children }: { children: string }) => (
+  <p className="l-moment">
+    {children.split(/(\*[^*]+\*|👋|☀️|❄️|🌤️|🌙)/).map((part, i) => {
+      if (moves[part]) return <Emoji key={i}>{part}</Emoji>;
+      if (!part.startsWith('*')) return part;
+      const fact = part.slice(1, -1);
+      const degrees = /^(-?\d+)°C$/.exec(fact)?.[1];
+      const warmth = degrees && (+degrees < 18 ? 'cool' : +degrees >= 26 ? 'warm' : undefined);
+      return (
+        <b key={i} data-warmth={warmth}>
+          {fact}
+        </b>
+      );
+    })}
+  </p>
+);
+
+/* Both are used under the Unsplash License. */
+const photos = {
+  temple: {
+    src: temple,
+    by: 'Su San Lee',
+    page: 'https://unsplash.com/photos/pagoda-surrounded-by-trees-E_eWwM29wfU',
+  },
+  bridge: {
+    src: bridge,
+    by: 'Maarten van den Heuvel',
+    page: 'https://unsplash.com/photos/golden-gate-bridge-during-daytime-gZXx8lKAb7Y',
+  },
+};
+const Photo = ({ t }: { t: Words }) => {
+  const p = t.photo;
+  const [view, setView] = useState<'temple' | 'bridge' | 'none'>('temple');
+  const photo = view === 'none' ? undefined : photos[view];
+  const trip = p.trips[view === 'bridge' ? 1 : 0]!;
+  return (
+    <section className="l-wide l-section">
+      <div className="l-head">
+        <div>
+          <h2 className="t-title">{p.title}</h2>
+          <p className="t-lead">{p.text}</p>
+        </div>
+        <Segmented
+          id="photo"
+          surface="bar"
+          aria-label={p.title}
+          value={view}
+          onValueChange={(value) => setView(value as typeof view)}
+          items={[
+            { value: 'temple', label: p.dusk },
+            { value: 'bridge', label: p.noon },
+            { value: 'none', label: p.none },
+          ]}
+        />
+      </div>
+      <figure className="l-window">
+        <div className="l-trip">
+          {photo ? (
+            <img key={view} className="l-photo" src={photo.src} alt="" />
+          ) : (
+            <>
+              <Scene scene="tower" palette={palettes.dusk} className="l-trip-scene" />
+              <Ground />
+            </>
+          )}
+          <div className="l-trip-words" data-theme={photo && 'dark'}>
+            <h3>{trip.name}</h3>
+            <Moment key={view}>{trip.moment}</Moment>
+            {photo && (
+              <p className="t-small">
+                {p.by} <a href={photo.page}>{photo.by}</a>, Unsplash
+              </p>
+            )}
+          </div>
+          <Card>
+            <h4 className="t-heading">{p.day}</h4>
+            <ul>
+              {trip.plans.map(([time, plan]) => (
+                <li key={time}>
+                  <span className="l-muted">{time}</span> {plan}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </figure>
+      <p className="t-small">{p.notes[view]}</p>
+    </section>
+  );
+};
+
+const Details = ({ t }: { t: Words }) => {
+  const rule = t.rules.details;
+  const [place, setPlace] = useState('0');
+  return (
+    <Rule
+      t={t}
+      rule={rule}
+      yes={
+        <div className="l-details">
+          <Moment key={place}>{rule.moments[+place]!}</Moment>
+          <Segmented
+            id="place"
+            surface="bar"
+            aria-label={rule.title}
+            value={place}
+            onValueChange={setPlace}
+            items={rule.places.map((label, i) => ({ value: String(i), label }))}
+          />
+        </div>
+      }
+      no={
+        <p className="l-moment l-noisy">
+          {rule.noise.split(' ').map((word, i) => (
+            <span key={i}>{word} </span>
+          ))}
+        </p>
       }
     />
   );
