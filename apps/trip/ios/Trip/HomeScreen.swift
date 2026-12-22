@@ -29,7 +29,7 @@ struct HomeScreen: View {
       ZStack(alignment: .top) {
         ScrollView {
           VStack(alignment: .leading, spacing: 16) {
-            mast
+            Mast(showsTitle: !ahead.isEmpty)
             EarlierCard()
             if trips.isEmpty {
               // The card already says what to do first, so the picture alone follows it.
@@ -52,16 +52,26 @@ struct HomeScreen: View {
                 trip: first, space: space,
                 height: min(520, max(408, (area.size.height + 90) * 0.49)))
             }
-            if ahead.count > 1 {
-              heading(t("home.upcoming")).padding(.top, 16)
-              ForEach(ahead.dropFirst()) { Poster(trip: $0, space: space) }
+            ForEach(ahead.dropFirst()) { Poster(trip: $0, space: space) }
+            if !past.isEmpty, ahead.isEmpty {
+              // With nothing ahead, the places that people have been are the page.
+              empty
+              heading(t("home.past")).padding(.top, 16)
+              ForEach(past) { Poster(trip: $0, space: space) }
+            } else if !past.isEmpty {
+              finished(past, open: showsPast)
             }
-            if !past.isEmpty { finished(past, open: showsPast || ahead.isEmpty) }
-            SyncNote(t).multilineTextAlignment(.center)
-              .frame(maxWidth: .infinity).padding(.horizontal, 32).padding(.top, 12)
+            // It stands beside the plus, so it keeps clear of it.
+            VStack(alignment: .leading, spacing: 4) {
+              SyncNote(t)
+              ServerNote(online: store.state == .synced || store.state == .syncing)
+            }
+            .padding(.trailing, 84).padding(.top, 12)
+            .frame(minHeight: 64)
           }
-          .padding(.horizontal, 16)
-          .padding(.top, 8).padding(.bottom, 88)
+          // Everything stands on the same two edges.
+          .padding(.horizontal, 20)
+          .padding(.top, 8).padding(.bottom, 12)
           .frame(minHeight: trips.isEmpty ? area.size.height : nil, alignment: .top)
           .animation(TupaTokens.Motion.morph, value: trips.count)
           .animation(TupaTokens.Motion.morph, value: offersEarlier)
@@ -77,25 +87,9 @@ struct HomeScreen: View {
     }
   }
 
-  private var mast: some View {
-    HStack(alignment: .center) {
-      VStack(alignment: .leading, spacing: 0) {
-        TimelineView(.everyMinute) { clock in
-          Text(formats.longDay(clock.date.day(in: .current)))
-            .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
-        }
-        Text(t("home.title")).font(tupaFont(38, .bold, relativeTo: .largeTitle)).tracking(-0.8)
-          .accessibilityAddTraits(.isHeader)
-      }
-      Spacer()
-      AccountAvatarButton(t("settings.title")) { router.showsSettings = true }
-    }
-    .padding(.horizontal, 6)
-  }
-
   private func heading(_ text: String) -> some View {
     Text(text).font(tupaFont(20, .semibold, relativeTo: .title3))
-      .accessibilityAddTraits(.isHeader).padding(.horizontal, 6)
+      .accessibilityAddTraits(.isHeader)
   }
 
   private var empty: some View {
@@ -106,7 +100,6 @@ struct HomeScreen: View {
       Button(t("home.new")) { router.form = .trip(nil) }.buttonStyle(PrimaryButton())
         .padding(.top, 18)
     }
-    .padding(.horizontal, 6)
     .quietForScene()
   }
 
@@ -123,7 +116,7 @@ struct HomeScreen: View {
           Spacer()
           Text(String(past.count)).foregroundStyle(.muted).monospacedDigit()
           TupaIconView(.down).frame(width: 20, height: 20)
-            .rotationEffect(.degrees(open ? 180 : 0)).padding(.trailing, 6)
+            .rotationEffect(.degrees(open ? 180 : 0))
         }
         .frame(minHeight: 48)
       }
@@ -136,6 +129,48 @@ struct HomeScreen: View {
     }
     .clipped()
     .padding(.top, 8)
+  }
+}
+
+/// The mark of Tupa and the person above, what the page is and the day below. Both rows end where the
+/// cards end.
+private struct Mast: View {
+  let showsTitle: Bool
+  @Environment(Router.self) private var router
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack {
+        Brand("Trip")
+        Spacer()
+        AccountAvatarButton(t("settings.title")) { router.showsSettings = true }
+      }
+      if showsTitle {
+        // Large text takes a line for each.
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .firstTextBaseline, spacing: 16) {
+            title.fixedSize()
+            Spacer(minLength: 0)
+            day.fixedSize()
+          }
+          VStack(alignment: .leading, spacing: 2) {
+            title
+            day
+          }
+        }
+      }
+    }
+  }
+
+  private var title: some View {
+    Text(t("home.title")).font(tupaFont(34, .bold, relativeTo: .largeTitle)).tracking(-0.8)
+      .accessibilityAddTraits(.isHeader)
+  }
+  private var day: some View {
+    TimelineView(.everyMinute) { clock in
+      Text(formats.longDay(clock.date.day(in: .current)))
+        .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+    }
   }
 }
 
@@ -207,14 +242,14 @@ private struct PastRow: View {
         }
         VStack(alignment: .leading, spacing: 1) {
           Text(trip.title).font(tupaFont(17, .semibold))
-          Text(formats.facts(trip).joined(separator: "   "))
+          Text(formats.facts(trip).joined(separator: " · "))
             .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         }
         .multilineTextAlignment(.leading)
         Spacer(minLength: 0)
         TupaIconView(.right).frame(width: 20, height: 20).foregroundStyle(.muted)
       }
-      .padding(.vertical, 7).padding(.horizontal, 6)
+      .padding(.vertical, 7)
     }
     .buttonStyle(RowButton())
     .modifier(TripMenu(trip: trip, radius: 18))
@@ -229,12 +264,44 @@ private struct Poster: View {
   @Environment(Router.self) private var router
   @Environment(RecordStore.self) private var store
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var textSize
+  /// The scheme of the page. The card itself is dark in both.
+  @Environment(\.colorScheme) private var scheme
   @State private var pressed = false
 
   var body: some View {
     let feature = height != nil
     let shape = RoundedRectangle(cornerRadius: TupaTokens.Radius.card, style: .continuous)
-    ZStack {
+    AtLeast(height: height ?? 230) {
+      VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .top) {
+          chip
+          Spacer(minLength: 10)
+          if trip.people.count > 1 {
+            Faces(trip.looks, label: t("trip.people", ["count": trip.people.count]))
+          }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        // A tap on the words is a tap on the card behind them.
+        .allowsHitTesting(false)
+        Spacer(minLength: 24)
+        Group {
+          Text(formats.caption(trip)).font(tupaFont(14, .semibold, relativeTo: .footnote))
+          Text(trip.title)
+            .font(tupaFont(feature ? 40 : 30, .bold, relativeTo: .largeTitle)).tracking(-0.8)
+            .lineHeight(.multiple(factor: 1.05))
+        }
+        // They begin where the words of the label above and of the plan below begin.
+        .padding(.horizontal, 14)
+        .fixedSize(horizontal: false, vertical: true)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        if feature { next }
+      }
+      .padding(16)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .background {
       Button {
         router.enter(trip.id)
       } label: {
@@ -245,33 +312,15 @@ private struct Poster: View {
       .buttonStyle(Pressing(pressed: $pressed))
       .accessibilityLabel(
         [trip.title, formats.phase(trip.phase), formats.caption(trip)].joined(separator: ", "))
-      VStack(alignment: .leading, spacing: 2) {
-        HStack(alignment: .top) {
-          chip
-          Spacer(minLength: 10)
-          if trip.people.count > 1 {
-            Faces(trip.looks, label: t("trip.people", ["count": trip.people.count]))
-          }
-        }
-        Spacer(minLength: 24)
-        Group {
-          Text(formats.caption(trip)).font(tupaFont(14, .semibold, relativeTo: .footnote))
-          Text(trip.title)
-            .font(tupaFont(feature ? 40 : 30, .bold, relativeTo: .largeTitle)).tracking(-0.8)
-            .lineHeight(.multiple(factor: 1.05))
-        }
-        .padding(.horizontal, 6)
-        .accessibilityHidden(true)
-        if feature { next }
-      }
-      .padding(16)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
-    // The ideal height makes the photo fill the card; longer words may still make it taller.
-    .frame(minHeight: height ?? 230, idealHeight: height ?? 230)
     .foregroundStyle(.ink)
     .environment(\.colorScheme, .dark)
     .clipShape(shape)
+    // A dark photo or drawing ends in the color of a dark page, so a thin line keeps its edge.
+    .overlay {
+      shape.strokeBorder(.white.opacity(scheme == .dark ? 0.15 : 0), lineWidth: 1)
+        .allowsHitTesting(false)
+    }
     .modifier(TripMenu(trip: trip, radius: TupaTokens.Radius.card))
     .matchedTransitionSource(id: trip.id, in: space) { $0.clipShape(shape) }
     .shadow(color: .shade.opacity(0.22), radius: 12, y: 8)
@@ -280,12 +329,14 @@ private struct Poster: View {
   }
 
   private var shade: some View {
-    ZStack {
+    // Large words reach further up the photo, and the shade goes with them.
+    let large = textSize >= .xxLarge
+    return ZStack {
       LinearGradient(
         stops: [
-          .init(color: .shade.opacity(0), location: 0.32),
-          .init(color: .shade.opacity(0.62), location: 0.66),
-          .init(color: .shade.opacity(0.86), location: 1),
+          .init(color: .shade.opacity(0), location: large ? 0.1 : 0.32),
+          .init(color: .shade.opacity(0.62), location: large ? 0.46 : 0.66),
+          .init(color: .shade.opacity(0.76), location: 1),
         ], startPoint: .top, endPoint: .bottom)
       LinearGradient(
         stops: [
@@ -297,32 +348,43 @@ private struct Poster: View {
 
   /// How far along the trip is, and what the clock and the sky say there.
   private var chip: some View {
-    Line(spacing: 10) {
-      Text(trip.phase == .upcoming(days: 0) ? t("common.today") : formats.phase(trip.phase))
-        .fontWeight(.bold)
-      if height != nil {
-        TimelineView(.everyMinute) { clock in
-          let elsewhere =
-            trip.timeZone.secondsFromGMT(for: clock.date)
-            != TimeZone.current.secondsFromGMT(for: clock.date)
-          if elsewhere {
-            Text(formats.clock(clock.date.clock(in: trip.timeZone))).monospacedDigit()
-          }
-        }
-        WithWeather(trip: trip) { weather in
-          if let now = weather?.now {
-            let (emoji, move) = skyOf(now.condition, daylight: now.daylight)
-            HStack(spacing: 4) {
-              Degrees(now.temperature, size: 14)
-              Living(emoji, move, size: 14)
-            }
-          }
-        }
+    // Large text takes a second line, so that the card never grows wider than the page.
+    ViewThatFits(in: .horizontal) {
+      Line(spacing: 10) {
+        phase
+        if height != nil { conditions }
+      }
+      VStack(alignment: .leading, spacing: 0) {
+        phase
+        if height != nil { Line(spacing: 10) { conditions } }
       }
     }
     .font(tupaFont(14, relativeTo: .footnote))
-    .padding(.horizontal, 14).frame(minHeight: 34)
+    .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 34)
     .glassEffect(.clear.tint(.shade.opacity(0.3)), in: .capsule)
+  }
+  private var phase: some View {
+    Text(trip.phase == .upcoming(days: 0) ? t("common.today") : formats.phase(trip.phase))
+      .fontWeight(.bold)
+  }
+  @ViewBuilder private var conditions: some View {
+    TimelineView(.everyMinute) { clock in
+      let elsewhere =
+        trip.timeZone.secondsFromGMT(for: clock.date)
+        != TimeZone.current.secondsFromGMT(for: clock.date)
+      if elsewhere {
+        Text(formats.clock(clock.date.clock(in: trip.timeZone))).monospacedDigit()
+      }
+    }
+    WithWeather(trip: trip) { weather in
+      if let now = weather?.now {
+        let (emoji, move) = skyOf(now.condition, daylight: now.daylight)
+        HStack(spacing: 4) {
+          Degrees(now.temperature, size: 14)
+          Living(emoji, move, size: 14)
+        }
+      }
+    }
   }
 
   /// What comes next answers most questions without opening the trip.
@@ -333,7 +395,7 @@ private struct Poster: View {
           router.enter(trip.id, day: stop.day)
         } label: {
           HStack(spacing: 12) {
-            TupaIconView(stop.kind.icon).frame(width: 26, height: 26).padding(.leading, 2)
+            TupaIconView(stop.kind.icon).frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 0) {
               TimelineView(.everyMinute) { clock in
                 small(t(stop.start <= clock.date ? "trip.nowOn" : waits) + " · " + when(stop))
@@ -341,10 +403,12 @@ private struct Poster: View {
               Text(stop.title).font(tupaFont(16, .semibold, relativeTo: .callout))
                 .multilineTextAlignment(.leading)
             }
+            // Large words wrap and make the card taller instead of being cut off.
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if !stop.hasPlace { TupaIconView(.right).frame(width: 20, height: 20) }
           }
-          .padding(.vertical, 11).padding(.leading, 12)
+          .padding(.vertical, 11).padding(.leading, 14)
         }
         .buttonStyle(RowButton())
         if stop.hasPlace { Directions(stop: stop, near: trip.destinations.first?.name) }
@@ -366,6 +430,20 @@ private struct Poster: View {
   private func small(_ text: String) -> some View {
     Text(text).font(tupaFont(13, relativeTo: .caption)).foregroundStyle(.muted).monospacedDigit()
       .multilineTextAlignment(.leading)
+  }
+}
+
+/// A card of one height that longer words may make taller. Its content always fills it.
+private struct AtLeast: Layout {
+  let height: CGFloat
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let words = subviews.first?.sizeThatFits(.init(width: proposal.width, height: nil)) ?? .zero
+    return CGSize(width: proposal.width ?? words.width, height: max(height, words.height))
+  }
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    subviews.first?.place(at: bounds.origin, proposal: .init(bounds.size))
   }
 }
 

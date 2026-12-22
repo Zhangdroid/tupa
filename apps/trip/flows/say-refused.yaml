@@ -1,0 +1,31 @@
+appId: one.tupa.trip
+name: Refuse the microphone and learn why nothing is heard
+tags:
+  - web
+---
+- launchApp:
+    permissions:
+      microphone: deny
+    arguments:
+      speech: ready
+      hear: Dinner with Mia tomorrow at 7
+    label: Open Trip with the examples
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: Speak
+    label: Touch the microphone
+- assertVisible:
+    text: The microphone is blocked.*
+    label: It says that the microphone is blocked, and what to do
+- tapOn:
+    text: What would you like to add.*
+    label: Type it instead
+- inputText: Dinner with Mia tomorrow at 7
+- assertVisible:
+    text: Place
+    label: That works as before

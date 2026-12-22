@@ -1,5 +1,6 @@
 import SampleCore
 import SwiftUI
+import TupaAccount
 import TupaAppUI
 import TupaRecords
 import TupaTime
@@ -38,17 +39,16 @@ struct HomeScreen: View {
   }
 
   private var header: some View {
-    HStack {
-      VStack(alignment: .leading, spacing: 0) {
-        TimelineView(.everyMinute) { _ in
-          Text(days.long(.today))
-            .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
-        }
-        Text(t("home.title")).font(tupaFont(38, .bold, relativeTo: .largeTitle)).tracking(-0.7)
-          .accessibilityAddTraits(.isHeader)
+    VStack(alignment: .leading, spacing: 10) {
+      HStack {
+        Brand(t("home.title"))
+        Spacer()
+        SettingsButton(t)
       }
-      Spacer()
-      SettingsButton(t)
+      TimelineView(.everyMinute) { _ in
+        Text(days.long(.today))
+          .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+      }
     }
   }
 

@@ -1,0 +1,50 @@
+appId: one.tupa.trip
+name: Plan without a connection
+tags:
+  - server
+---
+- launchApp:
+    label: Open Trip on your own server
+- tapOn:
+    text: New trip
+    label: Start a trip
+- tapOn:
+    text: Where to
+    label: Name a place
+- inputText: Porto
+- tapOn:
+    text: Create trip
+    label: Create the trip
+- assertVisible:
+    text: Porto.*
+    label: The trip opens
+- setAirplaneMode: Enabled
+- tapOn:
+    text: Add
+    label: The connection is gone. Press the plus all the same
+- tapOn:
+    text: What would you like to add.*
+    label: Write an idea
+- inputText: Ride tram 1 along the river
+- tapOn:
+    text: Add
+    label: Save it without a connection
+- tapOn:
+    text: Ideas.*
+    label: Open the ideas
+- assertVisible:
+    text: Ride tram 1 along the river.*
+    label: It is there
+- setAirplaneMode: Disabled
+- launchApp:
+    clearState: true
+    label: The connection is back. Open Trip on another phone
+- tapOn:
+    text: .*Porto.*
+    label: Open the same trip there
+- tapOn:
+    text: Ideas.*
+    label: Open the ideas
+- assertVisible:
+    text: Ride tram 1 along the river.*
+    label: What was written without a connection has arrived

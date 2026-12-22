@@ -1,0 +1,90 @@
+appId: one.tupa.trip
+name: Add things by writing, by speaking or by hand, in one sheet
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus. One sheet opens, without a menu before it
+- tapOn:
+    text: What would you like to add.*
+    label: Write a plan the way one would say it
+- inputText: Museum visit tomorrow at 10 AM
+- assertVisible:
+    text: Place
+    label: The form opens below the line
+- tapOn:
+    text: Notes
+    label: Go on to the notes. The day and the time have moved into their fields
+- inputText: Closed on Mondays
+- assertNotVisible:
+    text: .*tomorrow at 10 AM.*
+    label: Only the name is left in the line
+- tapOn:
+    text: Add
+    label: Add the plan
+- scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
+    element: .*Museum visit.*
+    label: Tomorrow now shows the visit
+- tapOn:
+    text: Add
+    label: Press the plus again
+- tapOn:
+    text: What would you like to add.*
+    label: Write what a taxi cost
+- inputText: Taxi to the station, 2400 yen
+- assertVisible:
+    text: Split between
+    label: It understood that this is an expense
+- tapOn:
+    text: Transit
+    label: It was a plan after all, so choose that by hand
+- assertVisible:
+    text: Price
+    label: The plan keeps the price
+- tapOn:
+    text: Expense
+    label: Change it back to an expense
+- assertVisible:
+    text: .*800 each.*
+    label: Each of three people owes 800 yen
+- tapOn:
+    text: Add
+    label: Add the expense
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: Money.*
+          direction: UP
+          timeout: 60000
+          label: Go back to the top of the trip
+- tapOn:
+    text: Money.*
+    label: Open the money of the trip
+- scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
+    element: .*Taxi to the station.*
+    label: The expense is in the list

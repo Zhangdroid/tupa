@@ -5,7 +5,7 @@ import { TupaClient } from '@tupa/sdk';
 import { sqliteDriver } from '@tupa/sdk/offline';
 import { replicaStore } from '@tupa/app-web/records/replica';
 import { fixture } from '../../../../server/runtime/test-installation';
-import { removeTrip, settle, updateTrip } from './actions';
+import { removeTrip, settle, takeBack, updateTrip } from './actions';
 import { readTrip, readTrips } from './model';
 import { transfers } from './money';
 import { addSamples } from './samples';
@@ -93,5 +93,26 @@ it('keeps an own picture, a face and a common currency on the server', async () 
   expect(read().record.payload).toMatchObject({ drawn: true });
   await store.sync();
   expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
+  await store.close();
+});
+
+it('takes a wrong payment back on the server, and the debt returns', async () => {
+  const { store, zoneId, read } = await device();
+  const debts = () =>
+    transfers(
+      read().purchases.map(({ id, payload }) => ({ id, purchase: payload.purchase })),
+      read()
+        .repayments.filter(({ reversed }) => !reversed)
+        .map(({ payload }) => payload.repayment),
+    );
+  const before = debts();
+  const done = await settle(store, zoneId, before[0]!, '2027-04-06');
+  await store.sync();
+  expect(debts()).toHaveLength(before.length - 1);
+  // Taken back on a phone whose clock is a day behind.
+  await takeBack(store, zoneId, done, '2027-04-05');
+  await store.sync();
+  expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
+  expect(debts()).toEqual(before);
   await store.close();
 });

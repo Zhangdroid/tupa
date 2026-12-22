@@ -125,9 +125,7 @@ export function brief(
             : stay
               ? {
                   text: 'stay',
-                  values: {
-                    title: stay.record.payload.itineraryV1.place ?? stay.record.payload.title,
-                  },
+                  values: { title: stay.record.payload.title },
                   stop: stay,
                 }
               : undefined;

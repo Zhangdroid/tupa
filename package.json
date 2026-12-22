@@ -19,6 +19,7 @@
     "cloud:roundtrip": "node scripts/verify/roundtrip.mjs",
     "build": "node scripts/build.mjs",
     "build:web": "node scripts/build-web.mjs",
+    "check:buttons": "node scripts/verify/buttons.mjs",
     "check:flows": "node scripts/verify/flows.mjs",
     "check:screens": "node scripts/verify/screens.mjs",
     "new-app": "node scripts/new-app/create.mjs",

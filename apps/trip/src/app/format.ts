@@ -2,7 +2,7 @@ import { dateFormat } from '@tupa/schemas/formats';
 import { useMemo } from 'react';
 import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import type { Phase, StopRecord, TripSummary } from '../core/model';
-import { formatMoney } from '../core/money';
+import { formatMoney, fractionDigits } from '../core/money';
 import { addDays, today } from '../core/time';
 
 /** Dates, times and money the way this language writes them. */
@@ -18,7 +18,8 @@ export function useFormats() {
     const short = dates({ month, day: 'numeric' });
     const long = dates({ month: 'long', day: 'numeric', weekday: 'long' });
     const weekdayLong = dates({ weekday: 'long' });
-    const monthOnly = dates({ month: 'long' });
+    // Alone it is the other way round: 十二月 when long, 12月 when short.
+    const monthOnly = dates({ month: locale.startsWith('zh') ? 'short' : 'long' });
     const weekday = dates({ weekday: 'short' });
     const at = (day: string) => new Date(day);
     const clocks = new Map<string, Intl.DateTimeFormat>();
@@ -82,17 +83,20 @@ export function useFormats() {
         payload.end &&
         clock(payload.end, payload.itineraryV1.endTimeZone ?? payload.itineraryV1.timeZone),
       money: (minor: number | bigint, currency: string) => formatMoney(minor, currency, locale),
-      /** For little room: a long amount is rounded, such as ¥308K. */
+      /** For little room: a long amount loses its cents, and one of millions is rounded, such as ¥1.2M. */
       sum(minor: number, currency: string) {
         const exact = formatMoney(minor, currency, locale);
-        return exact.length > 8 ? formatMoney(minor, currency, locale, true) : exact;
+        if (exact.length <= 9) return exact;
+        const unit = 10 ** fractionDigits(currency);
+        const whole = formatMoney(Math.round(minor / unit) * unit, currency, locale);
+        return whole.length <= 10 ? whole : formatMoney(minor, currency, locale, true);
       },
       /** Destination, dates and, where no faces show it, the company in one line. */
       facts(trip: TripSummary, company = true) {
         const { startDay, endDay } = trip.details;
         const names = trip.destinations.map(({ name }) => name);
-        // The name of the trip often says it already.
-        const told = names.length === 1 && trip.title.includes(names[0]!);
+        // The name of the trip often says them already.
+        const told = names.every((name) => trip.title.includes(name));
         return [
           !told && names.join(this.comma),
           startDay && this.range(startDay, endDay ?? startDay),

@@ -1,0 +1,32 @@
+appId: one.tupa.trip
+name: Use Trip in another language
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: Settings
+    label: Open the settings
+- tapOn:
+    text: Language.*
+    label: Change the language
+- tapOn:
+    text: Deutsch
+    label: Choose German
+- assertVisible:
+    text: Einstellungen
+    label: The settings are in German at once

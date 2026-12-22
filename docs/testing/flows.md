@@ -2,7 +2,7 @@
 
 A flow is a feature written as the steps of a person: what they touch, what they type and what they must see. A computer plays it from beginning to end. A film of it lets someone accept the feature without trying it.
 
-Flows are in `apps/<app>/flows`, in the YAML format of [Maestro](https://docs.maestro.dev). Playwright plays them in a browser, Maestro on the iPhone simulator and on Android, all from the same file.
+Flows are in `apps/<app>/flows`, in the YAML format of [Maestro](https://docs.maestro.dev). Playwright plays them in a browser, Maestro on the iPhone simulator and on Android, all from the same file. The tags `server` and `web` mark those that only the browser can play.
 
 ```sh
 node scripts/build-web.mjs --demo
@@ -15,12 +15,13 @@ The last command needs ffmpeg. It writes `film.mp4`, with the steps in words bes
 
 ## Write a flow
 
-Write it before the feature. Whoever builds the feature may not soften the flow to make it pass.
+Write it before the feature and add it to the [list](covered.md). A feature without a flow is not finished. Whoever builds the feature may not soften the flow to make it pass.
 
 - Give every step that a person would notice a `label`. The labels are the words of the film and must make sense without the YAML. Typing belongs to the step before and needs none.
 - Name things as they are written on the screen. The web and the iPhone share their texts, so one name works on both. A name that only a test can find often means that a screen reader cannot find it either.
 - End with what must be true, such as an amount or a new line in a list, and check numbers that the app worked out.
 - Include one mistake that people make, such as saving an empty form.
+- If a feature asks for something that a person or the browser can refuse, such as the microphone, write one flow for yes and one for no. Both must say on the screen what goes on.
 - A step for one platform goes into `runFlow` with `when: platform: Web`, `iOS` or `Android`.
 - Keep a flow under 20 steps. Ten good flows for an app are better than fifty. Rules with many cases belong into unit tests.
 
@@ -30,9 +31,29 @@ The demo has no server, so what depends on one, such as uploads, needs `tags: [s
 
 `addMedia` puts files at hand, with paths beside the flow. A phone puts them into its photo library. In a browser the next choice of files takes them.
 
+A flow with two people starts as Dana. `clearState` then hands over to someone with a phone of their own and no account, and `openLink: ${maestro.copiedText}` opens what Dana copied, as in [invite.yaml](../../apps/trip/flows/invite.yaml).
+
+## What the player notices by itself
+
+- A touch after which nothing changes for 2.5 seconds fails: no word, no state that a screen reader hears, no other address, no new place of the cursor. `retryTapIfNoChange: false` allows it, for example for a short touch on a button that has to be held.
+- An error in the console, a page that fails and an answer 500 of the server fail.
+- The built files come with the headers of a real server, because the code of the server sends them.
+- A test browser has no speech recognition and cannot share, and a feature hides itself where its ability is missing. [abilities.mjs](../../scripts/verify/abilities.mjs) stands in for these. When you use a new ability of the browser, add it there first.
+
+```yaml
+- launchApp:
+    permissions:
+      microphone: allow # or deny. Without it the question stays open
+    arguments:
+      hear: Dinner with Mia tomorrow at 7
+      speech: download # or ready, stuck, missing
+```
+
+After a failure the player names a picture of the screen at that moment.
+
 ## Commands
 
-The browser knows `launchApp`, `tapOn`, `longPressOn`, `inputText`, `pressKey`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
+The browser knows `launchApp`, `tapOn`, `longPressOn`, `inputText`, `eraseText`, `pressKey`, `setAirplaneMode`, `clearState`, `openLink`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. `launchApp` with `clearState` later in a flow is another phone of the same person, `clearState` alone is the phone of someone else. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
 
 ## Play it on the iPhone simulator
 
@@ -50,4 +71,4 @@ Run one simulator at a time. A flow takes one to four minutes, because Maestro w
 
 A flow only checks what it names. A button without its word still passes, so look at `sheet.jpg` after every run, and at single frames of what moves. Say what you saw, step by step, and what no flow covers.
 
-A computer without a graphics card draws a few frames a second. Its film shows what happens, not how smoothly.
+A computer without a graphics card draws a few frames a second. Its film shows what happens, not how smoothly. With `--plain` it leaves out the drawn backgrounds and glass and takes a fraction of the time.

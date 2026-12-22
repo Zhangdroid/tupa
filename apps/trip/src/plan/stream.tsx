@@ -1,4 +1,4 @@
-import { Button, Card, Icon } from '@tupa/controls';
+import { Card, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { DaySky, Degrees, degreesText, Living, skyOf } from '@tupa/app-web/moment';
 import { Empty } from '@tupa/app-web/parts';
@@ -92,8 +92,20 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
       )}
     </>
   );
+  const over = trip.phase.kind === 'past' || day < now;
+  const adds = !trip.readOnly && !over;
   const plans = (
     <>
+      {!stops.length && adds && (
+        <button
+          type="button"
+          className="day-line"
+          onClick={() => open({ kind: 'stop', trip, day })}
+        >
+          <Icon name="plus" />
+          {t('addPlan')}
+        </button>
+      )}
       {stops.length > 0 && (
         <Timeline
           stops={stops}
@@ -101,7 +113,7 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
           timeZone={trip.timeZone}
           near={trip.destinations[0]?.name}
           focus={trip.phase.kind === 'now' && day === now ? trip.next : undefined}
-          onFill={(time) => open({ kind: 'stop', trip, day, time })}
+          onFill={adds ? (time) => open({ kind: 'stop', trip, day, time }) : undefined}
           onOpen={(view) => open({ kind: 'view', trip, view })}
         />
       )}
@@ -109,23 +121,21 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
         <button
           key={stop.record.id}
           type="button"
-          className="night"
+          className="day-line"
           onClick={() => open({ kind: 'view', trip, view: stop })}
         >
           <Icon name="bed" />
-          {t('staying', {
-            title: stop.record.payload.itineraryV1.place ?? stop.record.payload.title,
-          })}
+          {t(day === now ? 'staying' : 'stayingOn', { title: stop.record.payload.title })}
         </button>
       ))}
     </>
   );
   // During a trip, the days that are over fold up. They open with one tap.
-  const over = trip.phase.kind === 'now' && day < now;
+  const folds = trip.phase.kind === 'now' && day < now;
   return (
     <Card as="section" id={`day-${day}`} className="day" data-today={day === now || undefined}>
       {forecast && <DaySky condition={forecast.condition} seed={day} />}
-      {over ? (
+      {folds ? (
         <details>
           <summary className="day-head">
             {head}
@@ -135,19 +145,7 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
         </details>
       ) : (
         <>
-          <header className="day-head">
-            {head}
-            {!stops.length && (
-              <Button
-                variant="ghost"
-                aria-label={t('addPlan')}
-                onClick={() => open({ kind: 'stop', trip, day })}
-              >
-                <Icon name="plus" />
-                {!forecast && t('addPlan')}
-              </Button>
-            )}
-          </header>
+          <header className="day-head">{head}</header>
           {plans}
         </>
       )}

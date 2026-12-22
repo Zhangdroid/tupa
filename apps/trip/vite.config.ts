@@ -13,7 +13,11 @@ export default defineConfig({
   worker: { format: 'es' },
   plugins: [
     tanstackStart({
-      router: { basepath: '/trip' },
+      router: {
+        basepath: '/trip',
+        // Without a connection a page that has not been opened yet must open too.
+        codeSplittingOptions: { defaultBehavior: [] },
+      },
       spa: { enabled: true, prerender: { outputPath: '/index.html' } },
     }),
     react(),

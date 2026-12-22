@@ -132,16 +132,14 @@ public struct Formats: Sendable {
   /// Dates and places for a picture that already shows the name.
   public func caption(_ trip: Trip) -> String {
     let dates = trip.details.startDay.map { range($0, trip.details.endDay ?? $0) }
-    let places = trip.destinations.compactMap {
-      trip.destinations.count > 1 || !trip.title.contains($0.name) ? $0.name : $0.detail
-    }.joined(separator: comma)
-    return [dates, places.isEmpty ? nil : places].compactMap(\.self).joined(separator: " · ")
+    let detail = trip.destinations.count == 1 ? trip.destinations[0].detail : nil
+    return [dates, places(trip) ?? detail].compactMap(\.self).joined(separator: " · ")
   }
 
-  /// Nothing when the name of the trip already says it.
+  /// Nothing when the name of the trip already says them.
   private func places(_ trip: Trip) -> String? {
     let names = trip.destinations.map(\.name)
-    if names.isEmpty || names.count == 1 && trip.title.contains(names[0]) { return nil }
+    if names.allSatisfy({ trip.title.contains($0) }) { return nil }
     return names.joined(separator: comma)
   }
 
