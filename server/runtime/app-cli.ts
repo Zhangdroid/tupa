@@ -5,6 +5,7 @@ import { appUpgrade, read } from './app-upgrade';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { appDeclaration } from '@tupa/schemas/apps';
 import { appManifest, type AppManifest } from '@tupa/schemas/app-manifests';
 import { defaultCatalog } from '@tupa/schemas/catalog';
 import { payload, type Payload } from '@tupa/schemas';
@@ -49,23 +50,66 @@ async function starter(folder: string) {
 
 async function check(folder: string, sandbox = false) {
   const input = await starter(folder);
-  if (sandbox) {
-    // Only validated JSON crosses into the private test directory. Never
-    // import code, run commands or inherit configuration from a starter.
-    const helper = fileURLToPath(new URL('../scripts/app-kit/app-sandbox.py', import.meta.url));
-    const result = spawnSync('python3', ['-I', '-B', helper, process.execPath], {
-      input: JSON.stringify(input),
-      env: { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT, LANG: process.env.LANG },
-      stdio: ['pipe', 'ignore', 'ignore'],
-    });
-    if (result.status !== 0) throw Error('sandbox_failed');
-  }
+  if (sandbox) exercise(input);
   return {
     ok: true,
     version: 1,
     types: input.manifest.recordTypes.length,
     requests: input.manifest.requests.length,
     ...(sandbox ? { sandbox: 'loopback', python: true } : {}),
+  };
+}
+
+function exercise(input: unknown) {
+  // Only validated JSON crosses into the private test directory. Never
+  // import code, run commands or inherit configuration from a starter.
+  const helper = fileURLToPath(new URL('../scripts/app-kit/app-sandbox.py', import.meta.url));
+  const result = spawnSync('python3', ['-I', '-B', helper, process.execPath], {
+    input: JSON.stringify(input),
+    env: { PATH: process.env.PATH, SYSTEMROOT: process.env.SYSTEMROOT, LANG: process.env.LANG },
+    stdio: ['pipe', 'ignore', 'ignore'],
+  });
+  if (result.status !== 0) throw Error('sandbox_failed');
+}
+
+// Generated apps share this JSON between Web and iPhone. Never import the
+// project, consult its environment or use records from a personal cloud.
+async function testTypes(folder: string) {
+  const info = (await read(folder, 'package.json')) as { tupa?: { path?: unknown } };
+  const path = info?.tupa?.path;
+  if (typeof path !== 'string' || !/^[a-z][a-z0-9-]*$/.test(path)) throw Error('invalid_path');
+  const manifest = appDeclaration.parse({
+    version: 2,
+    appId: 'app.' + path,
+    types: await read(join(folder, 'shared'), 'types.json'),
+  });
+  const examples: Record<string, Payload> = {};
+  const sample = {
+    text: 'Cadenza',
+    boolean: true,
+    number: 1.5,
+    integer: 2,
+    date: '2026-01-01',
+    datetime: '2026-01-01T00:00:00Z',
+    uuid: '01890a5d-ac96-774b-bcce-000000000001',
+  };
+  for (const [type, spec] of Object.entries(manifest.types)) {
+    const value: Payload = {};
+    for (const [key, rule] of Object.entries(spec.fields ?? {})) value[key] = sample[rule.type];
+    if (spec.title) value[spec.title] = sample.text;
+    if (spec.start) value[spec.start] = sample.datetime;
+    if (spec.timeZone) value[spec.timeZone] = 'UTC';
+    if (spec.memory) value[spec.memory] = sample.text;
+    for (const name of spec.shares) value[name] ??= sample.text;
+    examples[type] = value;
+  }
+  exercise({ manifest, examples });
+  return {
+    ok: true,
+    version: 2,
+    types: Object.keys(examples).length,
+    sandbox: 'loopback',
+    python: true,
   };
 }
 
@@ -132,7 +176,9 @@ Review the synthetic fixtures and add domain assertions in test_app.py. On a fre
 try {
   const [mode, folder, appId, ...types] = process.argv.slice(2);
   if (!folder) throw Error('missing_destination');
-  if (mode === 'lifecycle') {
+  if (mode === 'test-types' && appId === undefined)
+    console.log(JSON.stringify(await testTypes(folder)));
+  else if (mode === 'lifecycle') {
     const report = await lifecycle(process.argv.slice(3));
     console.log(JSON.stringify(report));
     if (report.blocked.length) process.exitCode = 2;

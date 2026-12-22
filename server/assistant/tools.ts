@@ -1,4 +1,5 @@
 import { Failure, type Platform, type Principal } from '../core/platform';
+import { appCreationTools } from './declared';
 import { toolsFor } from '../tools';
 import { readChangeSet } from '../tools/change-sets';
 import { memoryTools } from '../tools/memory';
@@ -7,6 +8,7 @@ import type { Tool } from './run';
 /** Reading everything, and what each app lets an assistant propose. */
 export const assistantTools = (platform: Platform, p: Principal): readonly Tool[] => [
   ...memoryTools(platform, p),
+  ...appCreationTools(platform, p),
   ...toolsFor(platform, p),
 ];
 

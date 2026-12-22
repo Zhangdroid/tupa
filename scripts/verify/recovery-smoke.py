@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "conformance/v1"))
 sys.path.insert(0, str(ROOT / "scripts/verify"))
 from pinned_host import build_pinned
+import app_family
 from wire import Client
 from test_rehearsal import checkpoint, verify_checkpoint
 
@@ -119,13 +120,65 @@ class Recovery(unittest.TestCase):
                 time.sleep(0.1)
             self.assertEqual(prompts, ["I like green tea."])
             self.assertEqual(page["items"][0]["claim"], fact["claim"])
+            app = "example.garden"
+            kind = app + ".entry"
+            user.call("PUT", "me/apps/" + app, {"version": 2, "appId": app,
+                      "types": {kind: {"memory": "reflection"}}})
+            user.create(kind, {"reflection": "I grow green tea.", "content": "Not selected"})
+            custom = dict(zoneId=pair["zoneId"], type=kind, model=binding,
+                          includeExisting=True, confirm=True)
+            user.post("me/memory-rules", dict(custom, field="content"), 409)
+            selected = user.post("me/memory-rules", dict(custom, field="reflection"))
+            garden = {"ruleId": selected["id"]}
+            for _ in range(100):
+                saved = user.post("me/personal-memories/query", garden)
+                if saved["items"]:
+                    break
+                time.sleep(0.1)
+            self.assertEqual(saved["items"][0]["field"], "reflection")
+            self.assertEqual(prompts, ["I like green tea.", "I grow green tea."])
         self.cli("backup", data, self.root / "archive")
         self.cli("restore", self.root / "archive", self.root / "reopened")
         with self.start(self.root / "reopened") as public:
             owner = public.as_token(public.post("auth/login", login)["accessToken"])
             self.assertEqual(owner.post("me/personal-memories/query", query), page)
+            self.assertEqual(owner.post("me/personal-memories/query", garden), saved)
+            owner.delete("me/apps/" + app)
+            self.assertEqual(owner.post("me/personal-memories/query", garden), {"items": []})
+            self.assertEqual(owner.post("me/personal-memories/query", query), page)
             owner.delete("me/memory-rules/" + rule["id"])
             self.assertEqual(owner.post("me/personal-memories/query", query), {"items": []})
+
+    def test_many_apps_after_restart(self):
+        data = self.root / "family"
+        login = dict(email="owner@example.test", password=secrets.token_hex(20))
+        with self.start(data) as public:
+            pair = public.post("auth/register", dict(login, bootstrap=self.key), 201)
+            owner = public.as_token(pair["accessToken"])
+            saved = app_family.populate(self, owner, pair["zoneId"])
+        with self.start(data) as public:
+            owner = public.as_token(public.post("auth/login", login)["accessToken"])
+            app_family.verify(self, owner, saved)
+
+    def test_generated_app_types(self):
+        kit = self.root / "herbs"
+        shared = kit / "shared"
+        shared.mkdir(parents=True)
+        (kit / "package.json").write_text(json.dumps({"tupa": {"path": "herbs"}}))
+        entry, directory = "app.herbs.item", "app.herbs.list"
+        command = ["node", ROOT / "scripts/tupa.mjs", "app", "test-types", kit]
+        def check(types, status):
+            (shared / "types.json").write_text(json.dumps(types))
+            result = subprocess.run(command, cwd=self.root, env=self.env, capture_output=True,
+                                    text=True, timeout=45)
+            self.assertEqual(result.returncode, status, result.stderr)
+            if not status:
+                self.assertEqual(json.loads(result.stdout)["types"], len(types))
+        check({"app.other.item": {}}, 1)
+        check({entry: {"memory": "nested.secret"}}, 1)
+        check({directory: {}, entry: {"title": "title", "memory": "reflection", "shares": ["title"],
+               "fields": {"title": {"type": "text", "required": True}, "pots": {"type": "integer"}},
+               "creates": {"directory": directory, "label": "Herbs", "fields": ["title", "pots"]}}}, 0)
 
     def test_portable_app_starter(self):
         kit = self.root / "library"

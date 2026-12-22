@@ -106,6 +106,73 @@ class Apps(Case):
     def personal_zone(self):
         return self.issuer.get("me")["zoneId"]
 
+    def test_creation_templates_are_explicit_and_dont_grant_assistant_access(self):
+        directory = "example.piano.list"
+        template = {"label": "Practice", "directory": directory, "fields": ["piece", "minutes"]}
+        spec = {"title": "piece", "fields": {"piece": {"type": "text", "required": True},
+                                              "minutes": {"type": "integer"}}, "creates": template}
+        for change in ({"directory": WORKOUT}, {"directory": PRACTICE},
+                       {"fields": ["minutes"]}, {"fields": ["piece", "extra"]}):
+            invalid = {**spec, "creates": {**template, **change}}
+            self.install({**PIANO, "types": {directory: {}, PRACTICE: invalid}}, 400)
+        installed = self.install({**PIANO, "types": {directory: {}, PRACTICE: spec}})
+        self.assertEqual(installed["manifest"]["types"][PRACTICE]["creates"], template)
+        app, _ = self.connect(PIANO["appId"])
+        app.get("change-sets", 403)
+        app.post("assistant/questions", {"text": "Save"}, 403)
+        self.assertEqual(app.get("sync")["items"], [])
+
+    def test_optional_fields_apply_after_merge_without_rewriting_history(self):
+        app, _ = self.connect(PIANO["appId"])
+        old = app.create(PRACTICE, {"minutes": "unknown", "extra": {"edition": 3}})
+        fields = {"piece": {"type": "text", "required": True},
+                  "minutes": {"type": "integer"}, "playedAt": {"type": "datetime"},
+                  "finished": {"type": "boolean"}, "day": {"type": "date"},
+                  "score": {"type": "number"}, "folder": {"type": "uuid"}}
+        spec = {**PIANO["types"][PRACTICE], "fields": fields}
+        self.install({**PIANO, "types": {PRACTICE: {**spec, "memory": "minutes"}}}, 400)
+        self.install({**PIANO, "types": {PRACTICE: spec}})
+        for patch in ({"minutes": 1.5}, {"finished": 1}, {"playedAt": "2026-01-01"},
+                      {"day": "2026-02-29"}, {"score": "5"}, {"folder": "shelf"}):
+            app.create(PRACTICE, {**SESSION, **patch}, 422)
+        self.api.create(PRACTICE, {"minutes": 5}, 422)
+        route = "records/" + old["id"]
+        self.assertEqual(app.get(route), old)
+        app.call("PATCH", route, {"patch": {"finished": False}})
+        app.call("PATCH", route, {"patch": {"minutes": 20, "piece": "Etude"}})
+        app.call("PATCH", route, {"patch": {}, "unset": ["piece"]}, 422)
+        before = app.get("sync")
+        op = {"op": request_id(872), "id": old["id"], "patch": {"minutes": "90"}}
+        self.assertEqual(app.post("sync", {"operations": [op]}, 422),
+                         {"error": "invalid_app_fields", "failedIndex": 0})
+        self.assertEqual(app.get("sync"), before)
+        self.assertEqual(app.get(route)["payload"], {"extra": {"edition": 3},
+                         "minutes": 20, "piece": "Etude", "finished": False})
+        app.delete(route, 200)
+
+    def test_reassigning_roles_never_releases_old_private_metadata(self):
+        hidden = {**PIANO["types"][PRACTICE], "title": "notes", "start": "privateAt"}
+        self.install({**PIANO, "types": {PRACTICE: hidden}})
+        self.api.create(PRACTICE, {**SESSION, "privateAt": "2024-01-01T00:00:00Z"})
+        self.api.settle()
+        self.install({**PIANO, "types": {PRACTICE: {
+            **PIANO["types"][PRACTICE], "shares": ["piece", "playedAt"]}}})
+        access = [{"type": PRACTICE, "fields": ["piece", "playedAt"]}]
+        self.install({**FITNESS, "access": access})
+        grant = self.issuer.post(APPS + FITNESS["appId"] + "/credentials",
+                                 {"zoneId": self.zone, "access": access, "allowMemory": True}, 201)
+        reader = self.public.as_token(grant["token"])
+        for settled in (False, True):
+            if settled:
+                self.api.settle()
+            page = reader.post("memory/search", {"q": "Clair"})
+            self.assertNotIn("Private remark", json.dumps(page))
+            self.assertNotIn("2024-01-01", json.dumps(page))
+        hit, = page["items"]
+        self.assertEqual(hit["title"], SESSION["piece"])
+        self.assertTrue(hit["event"]["start"].startswith("2026-03-04"))
+        self.issuer.delete(APPS + FITNESS["appId"] + "/credentials/" + grant["id"])
+
     def test_ongoing_field_sharing_and_revocation(self):
         source, _ = self.connect("example.piano")
         app, grant = self.connect("example.fitness", [{"type": PRACTICE, "fields": ["minutes"]}])

@@ -10,11 +10,18 @@ await owner.installApp({
   appId: 'example.piano',
   types: {
     'example.piano.practice': {
+      fields: {
+        piece: { type: 'text', required: true },
+        minutes: { type: 'integer' },
+        playedAt: { type: 'datetime' },
+        reflection: { type: 'text' },
+      },
       title: 'piece',
       start: 'playedAt',
       timeZone: 'zone',
       shares: ['piece', 'minutes'],
       suggests: ['minutes'],
+      memory: 'reflection',
     },
   },
   access: [{ type: 'tupa.task', mode: 'read' }],
@@ -23,21 +30,106 @@ await owner.installApp({
 
 This sends `PUT /v1/me/apps/{appId}` with the owner's login session. Repeat it to update the declaration. `client.apps()` lists installed declarations and `client.uninstallApp(appId)` removes one.
 
-| Field      | Meaning                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| `types`    | The app's own record types. Each name starts with the app ID and a dot.                       |
-| `title`    | The field shown as the record's title in memory search.                                       |
-| `start`    | The field that says when it happened, an ISO time with an offset. Dated questions use it.     |
-| `timeZone` | A field holding an IANA time zone. The host's time zone applies without one.                  |
-| `shares`   | Fields another app may ask the owner to read. Everything else stays private.                  |
-| `suggests` | Fields an AI may propose changing through [owner-reviewed edits](../memory/proposals.md).     |
-| `access`   | Types from elsewhere this app would like to use. The owner decides when issuing a credential. |
+| Field      | Meaning                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| `types`    | The app's own record types. Each name starts with the app ID and a dot.                                             |
+| `title`    | The field shown as the record's title in memory search.                                                             |
+| `start`    | The field that says when it happened, an ISO time with an offset. Dated questions use it.                           |
+| `timeZone` | A field holding an IANA time zone. The host's time zone applies without one.                                        |
+| `shares`   | Fields another app may ask the owner to read. Everything else stays private.                                        |
+| `suggests` | Fields an AI may propose changing through [owner-reviewed edits](../memory/proposals.md).                           |
+| `memory`   | Text field eligible for [local capture](../memory/memory-review.md#automatic-personal-memory) after owner approval. |
+| `access`   | Types from elsewhere this app would like to use. The owner decides when issuing a credential.                       |
 
 Field names are top-level payload keys. All roles are optional. An app ID cannot start with `tupa.` or sit inside another installed app's namespace.
 
-Changing `title`, `start` or `timeZone` rebuilds the search index for existing records of that type. The simple timeline sorts by `start` for records written after the declaration was installed.
+Changing `title`, `start` or `timeZone` immediately removes outdated search entries and schedules a rebuild for that type. Search can temporarily omit these records. The simple timeline sorts by `start` for records written after the declaration was installed.
 
 This format is separate from the [version 1 manifest](app-manifests.md), which describes built-in capabilities and is only checked locally.
+
+## Check a record before sync
+
+Use optional `fields` in the same declaration as the app's `shared/types.json`.
+Each type can check up to 64 named keys. Supported scalar types are `text`,
+`integer` (safe integer), `number`, `boolean`, `date` (ISO calendar date),
+`datetime` (ISO with offset) and `uuid` (UUIDv7). Required means present.
+Null is not a scalar of these types. Undeclared keys round-trip unchanged.
+Declaring a field grants no access. For domain rules such as balancing a
+purchase, use the domain APIs.
+
+The server checks the merged payload for writes, sync and approved changes.
+An invalid write returns HTTP 422 with `invalid_app_fields`. Adding a rule
+leaves historical rows readable and unrelated edits possible. Unchanged
+legacy values and portable snapshot restores are preserved. A new field
+rule applies when the field is next changed. A full manifest update replaces
+the previous one, so ship the same declaration to all clients.
+
+Pass the same map as the fourth argument to `new OfflineReplica(db, scope,
+provider, types)` to reject invalid edits before queuing them. For a form,
+`invalidAppFields(types[type], payload, previousPayload)` from
+`@tupa/schemas/apps` returns the offending field names. A server rejection
+keeps the pending edit across restarts. For a single rejected creation,
+show `replica.previewCorrection(id, replacement)` for review, then call
+`replica.correctRejected(plan, { confirm: true, op: plan.op })` and sync again.
+The original remains available via `correctedEdits(id)`. For a confirmed
+record, inspect pending edits and the current server revision before
+`replaceReviewed`. Never clear the outbox on rejection.
+
+## Let the assistant propose a new record
+
+Add `creates` only to a type that can be created from simple scalar values.
+For a generated single-list app, use its real directory record type.
+
+```json
+{
+  "app.herbs.list": {},
+  "app.herbs.item": {
+    "title": "title",
+    "fields": {
+      "title": { "type": "text", "required": true },
+      "pots": { "type": "integer" }
+    },
+    "creates": {
+      "label": "Herbs",
+      "directory": "app.herbs.list",
+      "fields": ["title", "pots"]
+    }
+  }
+}
+```
+
+When TypeScript imports JSON, it infers a general string for a field's type.
+Parse the shared declaration at the boundary so that Web receives the
+validated literal types used by the SDK.
+
+```ts
+import { appDeclaration } from '@tupa/schemas/apps';
+import declared from '../../shared/types.json';
+
+export const types = appDeclaration.parse({
+  version: 2,
+  appId: 'app.herbs',
+  types: declared,
+}).types;
+```
+
+The signed-in assistant discovers templates on demand, even before a first
+record exists. It can propose a single entry with up to eight declared fields.
+Include a required text title and all required keys. UUID references, nested
+values and strings longer than 512 characters are excluded. The label and
+field names go to the chosen assistant model when it requests templates.
+No extra MCP or app credential access follows from this declaration.
+
+A person reviews the proposed values before saving. The server chooses
+the oldest live list, matching the app's offline rule. A first save creates
+the list and entry together. The directory must be another type in the same
+declaration that accepts an empty payload and has no creation template.
+Without `directory`, the destination is the account's Personal zone.
+Use domain-specific tools for multi-list apps, guest-shared zones and money.
+
+A changed template, newly shared list or competing first list blocks a stale
+approval. Request a fresh proposal. Repeating approval is safe. Undo preserves
+later edits and refuses to remove a list that now holds other entries.
 
 ## Issue a credential
 
@@ -65,10 +157,10 @@ Types with their own approval rules stay out of reach: relations, participants, 
 
 Two switches on the credential are off by default. Ask the owner about each one separately.
 
-- `allowMemory: true` permits `searchMemory` and `appMemories` (`GET /v1/app/memories`). Search covers the approved types and fields, including text a local model read in their photos and recordings. `appMemories` lists facts extracted from types approved with `mode`.
+- `allowMemory: true` permits `searchMemory` and `appMemories` (`GET /v1/app/memories`). Search covers the approved types and fields, including text a local model read in their photos and recordings. `appMemories` lists facts extracted from the app's own types and built-in types approved with `mode`. Field-only sharing never includes claims.
 - `allowMcp: true` permits read-only [MCP tools](../memory/cloud-mcp.md#give-an-ai-assistant-limited-access) for an AI agent.
 
-A denied switch returns HTTP 403. If a publishing app withdraws a field during a search, the server withholds that result.
+A denied switch returns HTTP 403. If a publishing app withdraws a field during search or a shared read, the server withholds that result.
 
 ## Read another app's shared fields
 

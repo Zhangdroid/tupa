@@ -1,6 +1,6 @@
 import type { Principal, DB } from '../core/platform';
 import { eventTypes } from '../memory/events';
-import { declaredType } from './declarations';
+import { declaredTypes } from './declarations';
 
 interface SearchRow {
   type: string;
@@ -14,6 +14,7 @@ interface SearchRow {
 /** What one app credential may see right now, for services that rank text. */
 export interface AppView {
   whole: string[];
+  roles: [string, string | undefined, string | undefined][];
   /** Every type with at least one visible field. */
   types: string[];
   /** Pairs of type and permitted anchor prefix. */
@@ -25,10 +26,14 @@ export interface AppView {
 
 // Fields come from the owner's approval and, for another app's type, from what
 // that app still shares. Unshared fields disappear from issued credentials.
-export async function grantedFields(db: DB, p: Principal) {
+async function resolve(db: DB, p: Principal, whole: string[], only?: string) {
   const entries = (p.app?.credential.access ?? []).flatMap((entry) =>
-    'fields' in entry ? [entry] : [],
+    'fields' in entry && (!only || entry.type === only) ? [entry] : [],
   );
+  const declarations = await declaredTypes(db, p.zoneId, [
+    ...whole,
+    ...entries.map(({ type }) => type),
+  ]);
   const granted = new Map<string, { fields: string[]; title?: string; start?: string }>();
   for (const { type, fields } of entries) {
     if (type.startsWith('tupa.')) {
@@ -37,7 +42,7 @@ export async function grantedFields(db: DB, p: Principal) {
       granted.set(type, { fields });
       continue;
     }
-    const declared = await declaredType(db, p.zoneId, type);
+    const declared = declarations.get(type);
     const visible = fields.filter((name) => declared?.shares.includes(name));
     if (!declared || !visible.length) continue;
     const { title, start } = declared;
@@ -47,18 +52,22 @@ export async function grantedFields(db: DB, p: Principal) {
       ...(start && visible.includes(start) ? { start } : {}),
     });
   }
-  return granted;
+  return { granted, declarations };
+}
+
+export async function sharedFields(db: DB, p: Principal, type: string) {
+  return (await resolve(db, p, [], type)).granted.get(type)?.fields;
 }
 
 export async function appView(db: DB, p: Principal): Promise<AppView> {
   const whole = p.app?.read ?? [];
-  const granted = await grantedFields(db, p);
+  const { granted, declarations } = await resolve(db, p, whole);
   const wholeDates: string[] = [];
   for (const type of whole)
-    if (eventTypes.includes(type) || (await declaredType(db, p.zoneId, type))?.start)
-      wholeDates.push(type);
+    if (eventTypes.includes(type) || declarations.get(type)?.start) wholeDates.push(type);
   return {
     whole,
+    roles: [...granted].map(([type, { title, start }]) => [type, title, start]),
     types: [...whole, ...granted.keys()],
     anchors: [...granted].flatMap(([type, { fields }]) =>
       fields.map((name): [string, string] => [type, 'payload.' + name + ':']),
