@@ -21,6 +21,10 @@ const accessLifetime = 60 * 60 * 1000;
 // A client may send the same refresh twice after losing a response. Later
 // reuse means that two parties hold the token, so the connection ends.
 const refreshGrace = 60 * 1000;
+// A stolen token that is older than this is still refused. It only no longer ends the connection.
+const reuseMemory = 90 * day;
+// A connection without an end is one that nobody will live to see end.
+const untilEnded = 100 * 365;
 const scope = 'mcp';
 
 function addresses(platform: Platform) {
@@ -160,7 +164,7 @@ export function connectionApprovals(me: CloudApp, platform: Platform) {
       allowMcp: true,
       connection,
       createdAt: now,
-      expiresAt: now + expiresInDays * day,
+      expiresAt: now + (expiresInDays ?? untilEnded) * day,
     });
     const code = random();
     const saved = await db.run(
@@ -391,8 +395,9 @@ export function connectionRoutes(app: CloudApp, platform: Platform) {
     await db.batch([
       [
         `INSERT INTO connection_tokens(hash,user,kind,credential,used,expires)
-         SELECT refresh,user,'refresh',device,?,until_ms FROM sessions WHERE scope='app' AND refresh=?`,
+         SELECT refresh,user,'refresh',device,?,min(until_ms,?) FROM sessions WHERE scope='app' AND refresh=?`,
         now,
+        now + reuseMemory,
         old,
       ],
       [

@@ -65,8 +65,13 @@ export const connectionPreview = z.strictObject({
 export type ConnectionPreview = z.infer<typeof connectionPreview>;
 
 export const connectionApproval = appCredentialInput
-  .pick({ zoneId: true, access: true, allowMemory: true, expiresInDays: true })
-  .extend({ request: connectionRequest, apps: appTools.default([]) })
+  .pick({ zoneId: true, access: true, allowMemory: true })
+  .extend({
+    request: connectionRequest,
+    apps: appTools.default([]),
+    /** `null` keeps the connection until the owner ends it. */
+    expiresInDays: z.int().min(1).max(366).nullable().default(30),
+  })
   // Single records are only read. Writing goes through the tools of an app,
   // which show every change before it is saved.
   .refine(({ access }) => access.every((entry) => !('mode' in entry) || entry.mode === 'read'), {

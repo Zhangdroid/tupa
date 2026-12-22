@@ -321,6 +321,22 @@ it('rotates refresh tokens and ends the connection on later reuse', async () => 
   expect(await refresh(third.refresh_token)).toEqual(invalidGrant);
 });
 
+it('lasts a year or until the owner ends it, and forgets old refresh tokens', async () => {
+  const { approve, exchange, refresh, rpc, platform } = await setup();
+  const year = (await exchange((await approve({ expiresInDays: 365 })).code)).body;
+  expect((await rpc(year.access_token)).status).toBe(200);
+  await expect(approve({ expiresInDays: 367 })).rejects.toMatchObject({ status: 400 });
+
+  let live = (await exchange((await approve({ expiresInDays: null })).code)).body;
+  advance(3 * 366 * 24 * 60 * minutes);
+  live = (await refresh(live.refresh_token)).body;
+  expect((await rpc(live.access_token)).status).toBe(200);
+  const [spent] = await platform.db.all<{ expires: number }>(
+    "SELECT max(expires) AS expires FROM connection_tokens WHERE kind='refresh'",
+  );
+  expect(spent!.expires).toBeLessThan(Date.now() + 91 * 24 * 60 * minutes);
+});
+
 it('gives concurrent refreshes one winner', async () => {
   const { approve, exchange, refresh, rpc } = await setup();
   const { body } = await exchange((await approve()).code);
