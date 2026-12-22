@@ -29,6 +29,7 @@ export const LanguagePage = ({ t, controls }: { t: Words; controls?: ReactNode }
     <Standing t={t} />
     <Lines t={t} />
     <Picture t={t} />
+    <Moving t={t} />
     <Plainly t={t} />
     <Type t={t} />
     <Materials t={t} />
@@ -316,6 +317,36 @@ const Picture = ({ t }: { t: Words }) => {
     />
   );
 };
+
+/** Two pages in one box. It repeats the timing of the real page change, which moves whole pages. */
+const Rooms = ({ t, cut = false }: { t: Words; cut?: boolean }) => {
+  const m = t.rules.motion;
+  const [inside, setInside] = useState<boolean>();
+  const room = (deep: boolean) => (
+    <div className="l-room" key={String(deep)} data-on={deep === !!inside ? '' : undefined}>
+      <h3 className="t-heading">{deep ? t.sample : m.trips}</h3>
+      <p className="t-small">{deep ? m.dates : t.sample}</p>
+      <Button onClick={() => setInside(!deep)}>{deep ? m.back : m.open}</Button>
+    </div>
+  );
+  return (
+    <div
+      className="l-rooms"
+      data-cut={cut ? '' : undefined}
+      data-went={inside === undefined ? undefined : inside ? 'in' : 'out'}
+    >
+      <Mark />
+      <div>
+        {room(false)}
+        {room(true)}
+      </div>
+      <Ground />
+    </div>
+  );
+};
+const Moving = ({ t }: { t: Words }) => (
+  <Rule t={t} rule={t.rules.motion} yes={<Rooms t={t} />} no={<Rooms t={t} cut />} />
+);
 
 const Plainly = ({ t }: { t: Words }) => {
   const rule = t.rules.words;

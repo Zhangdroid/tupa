@@ -53,6 +53,16 @@ const en = {
       trip: 'Trip',
       scenes: { arch: 'Door', tower: 'Pagoda', mountain: 'Mountain' },
     },
+    motion: {
+      title: 'Pages change like rooms',
+      text: 'The house stays and only the words move. Going deeper comes from the right, and going back from the left.',
+      yes: 'Open a trip, then go back.',
+      no: 'The same two pages with a hard cut.',
+      trips: 'Trips',
+      dates: 'May 4 to 10',
+      back: 'Back',
+      open: 'Open',
+    },
     words: {
       title: 'Say it plainly',
       text: 'Name the thing and what happens next. Short sentences, no slogans, and nothing that is not true yet.',
@@ -138,6 +148,16 @@ const zhHans: Words = {
       tupa: 'Tupa',
       trip: 'Trip',
       scenes: { arch: '门', tower: '塔', mountain: '山' },
+    },
+    motion: {
+      title: '换页像走进另一个房间',
+      text: '房子不动，只有内容在动。往里走从右边进来，往回走从左边进来。',
+      yes: '打开一段旅程，再返回。',
+      no: '同样两页，直接硬切。',
+      trips: '旅程',
+      dates: '5 月 4 日至 10 日',
+      back: '返回',
+      open: '打开',
     },
     words: {
       title: '把话说清楚',

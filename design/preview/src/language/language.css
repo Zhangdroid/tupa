@@ -116,7 +116,7 @@ figure {
 }
 .l-setup-arch {
   mask-image:
-    linear-gradient(#0000, #000 16%), linear-gradient(90deg, #0000 8%, #000 24% 76%, #0000 92%);
+    linear-gradient(#0000 2%, #000 18%), linear-gradient(90deg, #0000 8%, #000 24% 76%, #0000 92%);
   mask-composite: intersect;
   justify-self: center;
   width: 78%;
@@ -291,6 +291,62 @@ figure {
   border-radius: 22px;
   background: linear-gradient(160deg, #cfd8f2, #f4d9c6);
   box-shadow: 0 14px 34px -12px rgb(15 28 24/0.5);
+}
+.l-rooms > div:nth-child(2) {
+  display: grid;
+  margin: 26px 0;
+}
+.l-room {
+  grid-area: 1/1;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  visibility: hidden;
+}
+.l-room .t-button {
+  margin-top: 12px;
+}
+.l-room[data-on] {
+  visibility: visible;
+}
+[data-went] .l-room {
+  --from: 28px;
+  animation: l-leave 0.14s both;
+}
+[data-went='out'] .l-room {
+  --from: -28px;
+}
+[data-went] .l-room[data-on] {
+  animation:
+    l-appear 0.3s 0.1s both,
+    l-glide 0.5s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.l-rooms[data-cut] .l-room {
+  animation: none;
+}
+@keyframes l-leave {
+  from {
+    visibility: visible;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes l-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes l-glide {
+  from {
+    translate: var(--from) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-went] .l-room[data-on] {
+    animation: l-appear 0.12s both;
+  }
 }
 .l-quote {
   font-size: clamp(26px, 3vw, 36px);
