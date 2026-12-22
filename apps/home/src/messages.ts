@@ -132,8 +132,12 @@ const en = {
   connectTripModes: { none: 'Nothing', read: 'Read', write: 'Edit' },
   connectTripHint:
     'It is told to show you a list and ask before it saves. You can undo all of it at once.',
-  connectMayRead: 'What else it may read',
-  connectChoose: 'Choose at least one thing.',
+  connectMayRead: 'Outside Trip, it may read',
+  connectRestModes: { none: 'Nothing', all: 'Everything', some: 'Some' },
+  connectAll:
+    'Calendar, tasks, notes, people, photos, messages and fitness, also those you add later. It can search them by meaning.',
+  connectChoose: 'Choose what it may do in Trip, or what else it may read.',
+  connectChooseSome: 'Choose at least one thing below.',
   topics: {
     plans: {
       title: 'Calendar',
@@ -148,12 +152,17 @@ const en = {
   } satisfies Record<Topic, { title: string; detail: string }>,
   connectMemory: 'Search by meaning',
   connectMemoryHint: 'Also uses facts and text that Tupa found in the records you chose.',
-  connectFor: 'Ends after',
-  days: (count: number) => `${count} days`,
+  connectFor: 'For how long',
+  connectDurations: { '30': '30 days', '90': '90 days', '365': 'A year', always: 'No end' },
+  connectEnd: 'You can end it at any time in the settings.',
   connectAllow: 'Allow',
   connectAllowing: 'Connecting',
   connectAllowed: 'Connected',
   connectDeny: 'Do not allow',
+  connectedTitle: (name: string) => `*${name}* is connected`,
+  connectedWeb: (name: string) => `Taking you back to ${name}.`,
+  connectedLocal: (name: string) =>
+    `Go back to ${name} to continue. It opens a page of its own here, which you can close.`,
 };
 export type Messages = typeof en;
 
@@ -281,8 +290,12 @@ const zh: Messages = {
   connectTrip: '在 Trip 里，它可以',
   connectTripModes: { none: '不使用', read: '读取', write: '编辑' },
   connectTripHint: 'Tupa 要求它先列出内容、问过你再保存。保存后也可以一次全部撤销。',
-  connectMayRead: '它还可以读取',
-  connectChoose: '请至少选择一项。',
+  connectMayRead: '在 Trip 以外，它可以读取',
+  connectRestModes: { none: '不读取', all: '全部', some: '自己选' },
+  connectAll:
+    '日程、待办、笔记、人物、照片、消息和健身，也包括以后新增的。它还能按意思搜索这些内容。',
+  connectChoose: '请选择它在 Trip 里可以做什么，或者还可以读取什么。',
+  connectChooseSome: '请在下面至少选择一项。',
   topics: {
     plans: { title: '日程', detail: '日程、预订、地点、旧版旅行' },
     tasks: { title: '待办', detail: '任务、提醒' },
@@ -295,11 +308,15 @@ const zh: Messages = {
   connectMemory: '按意思搜索',
   connectMemoryHint: '还会用到 Tupa 从所选记录里找到的事实和文字。',
   connectFor: '有效期',
-  days: (count) => `${count} 天`,
+  connectDurations: { '30': '30 天', '90': '90 天', '365': '一年', always: '一直有效' },
+  connectEnd: '你可以随时在设置里断开。',
   connectAllow: '允许',
   connectAllowing: '正在连接',
   connectAllowed: '已连接',
   connectDeny: '不允许',
+  connectedTitle: (name) => `*${name}* 已连接`,
+  connectedWeb: (name) => `正在回到 ${name}。`,
+  connectedLocal: (name) => `回到 ${name} 就能继续。接下来会打开它自己的页面，直接关掉就好。`,
 };
 
 export const useMessages = () => (useLanguage() === 'zh-Hans' ? zh : en);
