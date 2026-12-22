@@ -8,13 +8,13 @@
   --t-accent: light-dark(#16211e, #f3f1e9);
   --t-on-accent: light-dark(#fbf9f3, #17201d);
   --t-accent-text: light-dark(#16211e, #f3f1e9);
-  --t-danger: light-dark(#b3200f, #ff9a8c);
+  --t-danger: light-dark(#b3200f, #ffaa9e);
   --t-danger-fill: light-dark(#b82b1c, #b82b1c);
   --t-line: light-dark(#0f1c1829, #ffffff33);
   --t-surface: light-dark(#f7f6f1d1, #171d1bb8);
   --t-surface-soft: light-dark(#0f1c1813, #ffffff24);
   --t-recess: light-dark(#0f1c1813, #00000057);
-  --t-outline: light-dark(#16211e6b, #ffffff66);
+  --t-outline: light-dark(#16211e80, #ffffff66);
   --t-font: 'WenYuan Rounded SC', 'PingFang SC', 'Noto Sans SC', sans-serif;
   --t-radius-card: 32px;
   --t-radius-sheet: 38px;
@@ -31,4 +31,12 @@
   --t-space-sm: 12px;
   --t-space-md: 18px;
   --t-space-lg: 24px;
+}
+/* A chosen scheme. Set it here and not inline: a build replaces light-dark() for older browsers and
+   only follows color-scheme where a stylesheet declares it. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }

@@ -31,7 +31,7 @@ export const tokens = {
     },
     "danger": {
       "light": "#b3200f",
-      "dark": "#ff9a8c"
+      "dark": "#ffaa9e"
     },
     "dangerFill": {
       "light": "#b82b1c",
@@ -54,7 +54,7 @@ export const tokens = {
       "dark": "#00000057"
     },
     "outline": {
-      "light": "#16211e6b",
+      "light": "#16211e80",
       "dark": "#ffffff66"
     }
   },

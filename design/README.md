@@ -48,6 +48,7 @@ Made by the project owner on 2026-12-21.
 
 - **Quiet at rest.** Cards and buttons are matte. Cards are separated by a soft shadow, with no edge line. Only surfaces that float over content (toolbar, menu, sheet, toast) and a selection in motion are glass.
 - **Black and white, with a little color in both.** Black is a deep green ink and white is warm, never `#000` or `#fff`. The controls have no theme color: on and selected also use the ink. An app that needs its own color can set one with `setAccent()`.
+- **Readable in both modes.** A test checks every text color on every surface at 4.5:1, and the parts of a control that show its state at 3:1. To let a person choose light or dark, call `setScheme()`. It sets `data-theme` on the page, and never `color-scheme` inline, because built CSS does not follow that.
 - **Motion explains the change.** The leading edge arrives first and the trailing edge follows. Springs keep their velocity when interrupted. Controls that people use all day move the least.
 - **Nothing jumps.** Selecting, loading or showing an error never reflows the neighbors.
 
