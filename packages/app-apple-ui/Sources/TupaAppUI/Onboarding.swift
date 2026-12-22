@@ -174,7 +174,12 @@
             // As tall as the back button, also before it is there, so nothing above it moves.
             .frame(minHeight: 58)
             if let samples {
-              Button(t("front.samples"), action: samples).buttonStyle(QuietButton())
+              Button(t("front.samples")) {
+                // Whoever leaves the samples has seen these pages and wants to sign in.
+                (signingIn, isKnown) = (false, true)
+                samples()
+              }
+              .buttonStyle(QuietButton())
             }
           }
           .multilineTextAlignment(.center)

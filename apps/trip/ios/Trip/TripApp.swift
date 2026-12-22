@@ -85,6 +85,7 @@ struct RootView: View {
       }
     }
     .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: session.store == nil)
+    .fadesWhenLeft(session.store == nil)
     .overlay(alignment: .bottom) { ToastView().padding(.bottom, 88) }
     .onChange(of: session.store == nil) { router.reset() }
     .onChange(of: locale, initial: true) { wording.formats = formats.following(locale) }

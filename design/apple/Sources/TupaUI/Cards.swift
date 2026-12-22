@@ -106,6 +106,29 @@
     }
   }
 
+  extension View {
+    /// Lets all screens of the app fade when it `isOut`, as after signing out. SwiftUI takes a
+    /// navigation stack off the screen in one frame, so a picture of it fades out instead.
+    public func fadesWhenLeft(_ isOut: Bool) -> some View {
+      onChange(of: isOut) {
+        guard isOut else { return }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+          guard let window = scene.keyWindow,
+            let old = window.snapshotView(afterScreenUpdates: false)
+          else { continue }
+          old.isUserInteractionEnabled = false
+          old.accessibilityElementsHidden = true
+          window.addSubview(old)
+          UIView.animate(withDuration: 0.14, delay: 0, options: [.curveEaseOut]) {
+            old.alpha = 0
+          } completion: { _ in
+            old.removeFromSuperview()
+          }
+        }
+      }
+    }
+  }
+
   /// The name of a sheet, and the way out of it. Give it to `scrolls(below:)`.
   public struct SheetTitle: View {
     let title: String
