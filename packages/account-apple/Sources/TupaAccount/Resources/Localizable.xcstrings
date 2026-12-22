@@ -12,6 +12,26 @@
         }
       }
     },
+    "%@ of files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件 %@"
+          }
+        }
+      }
+    },
+    "%lld people": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个人"
+          }
+        }
+      }
+    },
     "%lld signed in": {
       "localizations": {
         "zh-Hans": {
@@ -78,6 +98,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动"
+          }
+        }
+      }
+    },
+    "Came with your link to “%@”, %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@通过“%1$@”的邀请加入"
           }
         }
       }
@@ -312,6 +342,16 @@
         }
       }
     },
+    "Hold to remove for good": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住彻底移除"
+          }
+        }
+      }
+    },
     "Hold to sign out": {
       "localizations": {
         "zh-Hans": {
@@ -328,6 +368,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "我还没有服务器"
+          }
+        }
+      }
+    },
+    "If they want to keep anything, ask them to download a copy first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方想留下什么的话，请先让对方下载一份副本。"
+          }
+        }
+      }
+    },
+    "Joined %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@加入"
           }
         }
       }
@@ -372,12 +432,32 @@
         }
       }
     },
+    "No files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有文件"
+          }
+        }
+      }
+    },
     "Not everything is gone yet. Hold again to finish.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "还没有删完，请再按住一次。"
+          }
+        }
+      }
+    },
+    "Not fully removed yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有移除完"
           }
         }
       }
@@ -412,6 +492,16 @@
         }
       }
     },
+    "Only you": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有你"
+          }
+        }
+      }
+    },
     "Open": {
       "localizations": {
         "zh-Hans": {
@@ -438,6 +528,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "密码"
+          }
+        }
+      }
+    },
+    "People on this server": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器上的人"
+          }
+        }
+      }
+    },
+    "People you invite, for example to a trip, appear here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你邀请的人会出现在这里，比如一起旅行的人。"
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 %@"
+          }
+        }
+      }
+    },
+    "Removing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在移除"
           }
         }
       }
@@ -602,6 +732,36 @@
         }
       }
     },
+    "They leave %@. What they added there stays. Links you sent before stop working for everyone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方会离开%@。加在里面的内容会留下，以前发出的邀请链接会全部失效。"
+          }
+        }
+      }
+    },
+    "They share %lld things with others, such as trips. Those are gone for those people too.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方把 %lld 样东西共享给了别人，比如旅程。那些人也会看不到。"
+          }
+        }
+      }
+    },
+    "They share one thing with others, such as a trip. It is gone for those people too.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方把 1 样东西共享给了别人，比如旅程。那些人也会看不到。"
+          }
+        }
+      }
+    },
     "This account has no password. Delete it in a browser, in the settings of your Tupa.": {
       "localizations": {
         "zh-Hans": {
@@ -658,6 +818,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "这会抹掉你在 %@ 上所有 Tupa 应用里的全部内容，和你共享的人也会看不到。删掉后谁也找不回来。"
+          }
+        }
+      }
+    },
+    "This erases the account of %@ and everything they keep in every Tupa app on this server, with %@ of files. Nobody can bring it back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这会删掉 %1$@ 的账号，以及对方在这台服务器上所有 Tupa 应用里的全部内容，包括 %2$@ 的文件。删掉后谁也找不回来。"
+          }
+        }
+      }
+    },
+    "This erases the account of %@ and everything they keep in every Tupa app on this server. Nobody can bring it back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这会删掉 %@ 的账号，以及对方在这台服务器上所有 Tupa 应用里的全部内容。删掉后谁也找不回来。"
           }
         }
       }
@@ -752,6 +932,26 @@
         }
       }
     },
+    "You see who is here and how much space they use, not what they keep.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里能看到有谁、占了多少空间，看不到他们存了什么。"
+          }
+        }
+      }
+    },
+    "Your account has no password. Remove people in a browser, in the settings of your Tupa.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的账号没有密码。请在浏览器里打开 Tupa 的设置来移除。"
+          }
+        }
+      }
+    },
     "Your devices": {
       "localizations": {
         "zh-Hans": {
@@ -798,6 +998,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "偏好"
+          }
+        }
+      }
+    },
+    "what you share with them": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你共享的内容"
           }
         }
       }

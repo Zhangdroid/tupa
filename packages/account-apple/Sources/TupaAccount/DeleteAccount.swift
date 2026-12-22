@@ -22,40 +22,61 @@
 
   private struct DeleteAccountSheet: View {
     @Environment(AccountStore.self) private var account
-    @State private var password = ""
     @State private var isOwner = false
-    @State private var deleting = false
+
+    var body: some View {
+      ErasingSheet(
+        title: accountText("Delete account"),
+        hold: accountText("Hold to delete for good"), busy: accountText("Deleting"),
+        passkeyOnly: accountText(
+          "This account has no password. Delete it in a browser, in the settings of your Tupa."),
+        erase: { try await account.deleteAccount(password: $0, leaving: closeSheets) }
+      ) {
+        Text(
+          accountText(
+            "This erases everything you keep in every Tupa app on \(account.server?.display ?? ""), also for the people you share it with. Nobody can bring it back."
+          )
+        )
+        if isOwner {
+          Text(
+            accountText(
+              "You own this server. Without your account, it has to be installed again to get a new owner."
+            )
+          )
+          .transition(.opacity)
+        }
+      }
+      .animation(TupaTokens.Motion.morph, value: isOwner)
+      .task { isOwner = (try? await account.isOwner()) ?? false }
+    }
+  }
+
+  /// Says what will be gone, asks for the password and waits for a long press.
+  struct ErasingSheet<Words: View>: View {
+    let title: LocalizedStringResource
+    let hold: LocalizedStringResource
+    let busy: LocalizedStringResource
+    /// Shown to someone who has only a passkey, which the app cannot use yet.
+    let passkeyOnly: LocalizedStringResource
+    let erase: @MainActor (_ password: String) async throws -> Void
+    @ViewBuilder let words: Words
+    @State private var password = ""
+    @State private var erasing = false
     @State private var problem: LocalizedStringResource?
     @FocusState private var typing: Bool
 
     var body: some View {
       ScrollView {
         VStack(alignment: .leading, spacing: 18) {
-          Text(
-            accountText(
-              "This erases everything you keep in every Tupa app on \(account.server?.display ?? ""), also for the people you share it with. Nobody can bring it back."
-            )
-          )
-          .foregroundStyle(.muted)
-          if isOwner {
-            Text(
-              accountText(
-                "You own this server. Without your account, it has to be installed again to get a new owner."
-              )
-            )
-            .foregroundStyle(.muted).transition(.opacity)
-          }
+          Group { words }.foregroundStyle(.muted)
           SecureField(text: $password) {
             Text(accountText("Your password")).foregroundStyle(Color.muted)
           }
           .textContentType(.password).submitLabel(.done)
           .focused($typing)
           .modifier(FieldShape(focused: typing))
-          HoldButton(
-            String(localized: deleting ? accountText("Deleting") : accountText("Hold to delete for good")),
-            action: erase
-          )
-          .disabled(deleting)
+          HoldButton(String(localized: erasing ? busy : hold), action: start)
+            .disabled(erasing)
           // The space is always there, so nothing moves when something is wrong.
           Text(problem ?? " ")
             .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.danger)
@@ -67,40 +88,34 @@
       .scrollBounceBehavior(.basedOnSize)
       .scrollDismissesKeyboard(.interactively)
       .scrolls(
-        below: SheetTitle(
-          String(localized: accountText("Delete account")),
-          close: String(localized: accountText("Cancel"))
-        )
-        .disabled(deleting)
+        below: SheetTitle(String(localized: title), close: String(localized: accountText("Cancel")))
+          .disabled(erasing)
       )
       .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
       .glassSheet()
       .sensoryFeedback(.error, trigger: problem == nil) { _, isFine in !isFine }
       // It is about what was typed before.
       .onChange(of: password) { problem = nil }
-      .interactiveDismissDisabled(deleting)
-      .animation(TupaTokens.Motion.morph, value: isOwner)
-      .task { isOwner = (try? await account.isOwner()) ?? false }
+      .interactiveDismissDisabled(erasing)
     }
 
-    private func erase() {
+    private func start() {
       problem = password.isEmpty ? accountText("Enter your password.") : nil
-      guard problem == nil, !deleting else { return }
-      (typing, deleting) = (false, true)
+      guard problem == nil, !erasing else { return }
+      (typing, erasing) = (false, true)
       Task {
-        do { try await account.deleteAccount(password: password, leaving: closeSheets) } catch {
+        do { try await erase(password) } catch {
           problem = explain(error)
           AccessibilityNotification.Announcement(String(localized: problem!)).post()
         }
-        deleting = false
+        erasing = false
       }
     }
 
     private func explain(_ error: any Error) -> LocalizedStringResource {
       switch error as? AccountError {
       case .wrongPassword: accountText("The password is not correct.")
-      case .passkeyRequired:
-        accountText("This account has no password. Delete it in a browser, in the settings of your Tupa.")
+      case .passkeyRequired: passkeyOnly
       case .rejected(503, _): accountText("Not everything is gone yet. Hold again to finish.")
       case .rejected(409, _): accountText("A file is still on its way. Try again in a while.")
       default: TupaAccount.explain(error)

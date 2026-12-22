@@ -1,7 +1,7 @@
 import { sandboxResetInput } from '@tupa/schemas/setup';
 import { z } from 'zod';
 import { day, digest, equal, random, requireThat, type Platform } from '../core/platform';
-import { eraseFiles } from './account';
+import { eraseFiles } from './ownership';
 import { rateLimit, sessionPrincipal } from './credentials';
 import { input } from './validation';
 import type { CloudApp } from '../api/types';

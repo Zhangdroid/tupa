@@ -8,6 +8,8 @@ public struct AccountUser: Codable, Equatable, Sendable {
   public let zoneId: String
   /// Another one for every new photo. Nil without one, or on a server from before photos.
   public let photo: String?
+  /// Runs this server. Nil in a sign-in that an earlier version kept.
+  public let admin: Bool?
 }
 
 /// What the Tupa apps on one device share.

@@ -1,0 +1,84 @@
+"""The administrator sees who has an account on the server, and can remove someone."""
+
+import hashlib
+import secrets
+
+from wire import Case
+
+PASSWORD = secrets.token_hex(24)
+
+
+class People(Case):
+    def setUp(self):
+        super().setUp()
+        self.header = self.api.create("tupa.trip", {"title": "Weekend"})
+        self.invite = self.owner.post("zones/" + self.zone + "/invites", {
+            "label": "Weekend", "app": "trip", "recordId": self.header["id"]}, 201)
+        self.secret = self.invite["link"].split("/join#")[1]
+
+    def register(self, name, status=201):
+        pair = self.public.post("auth/register", {
+            "email": name + "." + self.zone + "@example.test", "password": PASSWORD,
+            "name": name, "join": self.secret}, status)
+        if status != 201:
+            return None
+        person = self.public.as_token(pair["accessToken"])
+        return person, person.get("me")["id"]
+
+    def remove(self, person, status=204, password=None):
+        return self.owner.call("DELETE", "me/people/" + person,
+                               {"password": password or self.login["password"]}, status)
+
+    def listed(self):
+        return {item["id"]: item for item in self.owner.get("me/people")["items"]}
+
+    def test_the_list_tells_who_and_how_much_but_not_what(self):
+        guest, person = self.register("Guest")
+        private = guest.post("zones", {"name": "Own " + self.zone}, 201)["id"]
+        header = guest.in_zone(private).create("tupa.trip", {"title": "Hidden plan"})
+        guest.post("zones/" + private + "/invites", {
+            "label": "Hidden plan", "app": "trip", "recordId": header["id"]}, 201)
+        people = self.listed()
+        shown = people[person]
+        self.assertEqual(set(shown), {"id", "name", "email", "admin", "createdAt", "photo", "face",
+                                      "bytes", "sharing", "zones", "through", "leaving"})
+        self.assertEqual((shown["name"], shown["admin"], shown["bytes"], shown["sharing"],
+                          shown["through"], shown["leaving"]),
+                         ("Guest", False, 0, 0, self.zone, False))
+        self.assertEqual([(zone["id"], zone["title"]) for zone in shown["zones"]],
+                         [(self.zone, "Weekend")])
+        self.assertNotIn("Hidden", str(people))
+        self.assertTrue(people[self.owner.get("me")["id"]]["admin"])
+        # An account from before keeps its own beginning.
+        self.other.post("join", {"secret": self.secret})
+        joined = self.listed()[self.other.get("me")["id"]]
+        self.assertIsNone(joined["through"])
+        self.assertIn(self.zone, [zone["id"] for zone in joined["zones"]])
+
+    def test_only_the_administrator_signed_in_with_an_account(self):
+        guest, person = self.register("Guest")
+        other = self.other.get("me")["id"]
+        guest.get("me/people", 403)
+        guest.get("me/people/" + other + "/photo", 403)
+        guest.call("DELETE", "me/people/" + other, {"password": PASSWORD}, 403)
+        # The server's own tests cover a token of the administrator, whose number is limited here.
+        token = guest.post("me/tokens", {"scope": "write"}, 201)["token"]
+        self.public.as_token(token).get("me/people", 403)
+        self.public.get("me/people", 401)
+        self.assertIn(person, self.listed())
+
+    def test_removal_erases_the_account_and_ends_the_links(self):
+        guest, person = self.register("Guest")
+        added = guest.in_zone(self.zone).create("tupa.note", {"title": "Map", "content": "Paper"})
+        self.remove(person, 401, "wrong " + PASSWORD)
+        self.remove(self.owner.get("me")["id"], 403)
+        self.remove(hashlib.sha256(b"nobody").hexdigest(), 404)
+        self.assertIn(person, self.listed())
+        self.remove(person)
+        self.assertNotIn(person, self.listed())
+        guest.get("me", 401)
+        self.public.post("auth/login", {
+            "email": "guest." + self.zone + "@example.test", "password": PASSWORD}, 401)
+        self.register("Guest", 404)
+        self.assertEqual(self.api.get("records/" + added["id"])["payload"], added["payload"])
+        self.remove(person, 404)
