@@ -119,7 +119,6 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 | MacBook Air  | 1470 × 800            |                                 |
 | Large screen | 1920 × 1080 and above |                                 |
 
-
 ## Text
 
 One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy comes from size, space and emphasis, not from a color other than ink or from capitals.
