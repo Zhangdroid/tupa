@@ -1,0 +1,49 @@
+import { globSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from 'vite-plus/test';
+
+/*
+ * The parts of language.md that a machine can check, for every app and shared screen. An exception
+ * needs a reason: write a comment that starts with "design:" on the line or the line above it. In the
+ * first line of a file it covers the whole file, for example for the colors of a drawn object.
+ */
+const root = fileURLToPath(new URL('..', import.meta.url));
+const read = (pattern: string) =>
+  globSync(pattern, {
+    cwd: root,
+    exclude: (path) => /node_modules|dist|generated/.test(String(path)),
+  }).map((file) => ({ file, lines: readFileSync(`${root}/${file}`, 'utf8').split('\n') }));
+
+const find = (files: ReturnType<typeof read>, wrong: RegExp) =>
+  files.flatMap(({ file, lines }) =>
+    /design:/.test(lines[0]!)
+      ? []
+      : lines.flatMap((line, i) =>
+          wrong.test(line) && !/design:/.test(line + (lines[i - 1] ?? ''))
+            ? [`${file}:${i + 1} ${line.trim()}`]
+            : [],
+        ),
+  );
+
+const styles = [...read('apps/*/src/**/*.css'), ...read('packages/*/src/**/*.css')];
+
+test('colors come from the tokens', () => {
+  // #0000 and #000 also serve as the two ends of a mask.
+  const color = /#(?!0{3,4}\b)[\da-f]{3,8}\b|\b(rgb|hsl|oklch)a?\(/i;
+  expect(find(styles, color), 'Use a --t- color, see design/language.md').toEqual([]);
+});
+
+test('pages have no repeated patterns', () => {
+  expect(find(styles, /repeating-\w+-gradient/), 'See Decoration in design/language.md').toEqual(
+    [],
+  );
+});
+
+test('icons come from the Tupa set', () => {
+  const library =
+    /"(@phosphor-icons|lucide|@heroicons|@tabler\/icons|react-icons|@fortawesome|@radix-ui\/react-icons|@mui\/icons)/;
+  expect(
+    find([...read('apps/*/package.json'), ...read('packages/*/package.json')], library),
+    'Draw a missing icon in design/icons/draw.py',
+  ).toEqual([]);
+});

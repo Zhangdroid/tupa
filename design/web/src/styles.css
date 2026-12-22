@@ -1097,3 +1097,150 @@ html:not(.t-gl) .t-scrim {
     animation-duration: 1.4s !important;
   }
 }
+
+/* ---------- decoration, see design/language.md ---------- */
+.t-ground {
+  position: relative;
+  height: 1px;
+  pointer-events: none;
+  color: var(--t-ink);
+}
+.t-ground::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  opacity: 0.2;
+  mask-image: linear-gradient(90deg, #0000, #000 12% 88%, #0000);
+}
+.t-ground svg {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 104px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.11;
+  mask-image: linear-gradient(#000, #0000 92%), linear-gradient(90deg, #0000, #000 14% 86%, #0000);
+  mask-composite: intersect;
+}
+/* The light that falls out of the picture and over the floor. */
+.t-ground i {
+  position: absolute;
+  top: 0;
+  left: var(--t-light-at);
+  width: 420px;
+  height: 96px;
+  translate: -50% 0;
+  background: conic-gradient(
+    from 128deg at 50% -58px,
+    #0000,
+    color-mix(in srgb, var(--t-lit) 46%, transparent) 14deg 90deg,
+    #0000 104deg
+  );
+  mask-image: linear-gradient(#000, #0000);
+}
+.t-niche {
+  flex: none;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  width: 54px;
+  height: 60px;
+  padding-bottom: 9px;
+  border-radius: 27px 27px 9px 9px;
+  background: var(--t-surface-soft);
+  color: var(--t-muted);
+  transition:
+    background 0.35s,
+    color 0.35s;
+}
+.t-niche .t-icon {
+  width: 32px;
+  height: 32px;
+}
+/* The opening is cut out of the shape, so a dark niche shows through it. */
+.t-niche .t-lit {
+  display: none;
+}
+.t-niche[data-lit] {
+  color: var(--t-on-lit);
+  background: radial-gradient(
+    90% 70% at 50% 100%,
+    var(--t-glow),
+    color-mix(in srgb, var(--t-glow) 40%, var(--t-lit)) 58%,
+    var(--t-lit)
+  );
+}
+.t-niche[data-lit] .t-lit {
+  display: block;
+  fill: var(--t-glow);
+}
+.t-trail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.t-trail > li {
+  position: relative;
+}
+.t-trail > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 70px;
+  right: -12px;
+  top: 30px;
+  height: 2px;
+  background: radial-gradient(circle, var(--t-outline) 1px, #0000 1.3px) 0 0 / 9px 2px;
+}
+@media (max-width: 700px) {
+  .t-trail {
+    grid-auto-flow: row;
+  }
+  .t-trail > li:not(:last-child)::before {
+    display: none;
+  }
+}
+
+/* ---------- type, see design/language.md ---------- */
+.t-display,
+.t-title,
+.t-heading {
+  font-weight: 700;
+  text-wrap: balance;
+}
+.t-display {
+  font-size: clamp(42px, 5.3vw, 84px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+.t-title {
+  font-size: clamp(30px, 4.1vw, 56px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.t-heading {
+  font-size: 20px;
+  font-weight: 660;
+  line-height: 1.35;
+}
+.t-lead {
+  max-width: 34em;
+  color: var(--t-muted);
+  font-size: clamp(17px, 1.4vw, 20px);
+  text-wrap: pretty;
+}
+.t-small {
+  color: var(--t-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+:lang(zh) :is(.t-display, .t-title) {
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}

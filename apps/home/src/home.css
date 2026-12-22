@@ -108,8 +108,8 @@
   height: 236px;
   padding: 20px;
   border-radius: 28px;
-  background: #fbf9f3;
-  color: #16211e;
+  background: #fbf9f3; /* design: scanners need a light code in dark mode too */
+  color: #16211e; /* design: the same */
 }
 .th-code > svg:not(.t-icon) {
   width: 196px;

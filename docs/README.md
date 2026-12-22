@@ -70,6 +70,7 @@ _The picture shows the product idea._
 - [Give an app its own record types](build/app-data.md)
 - [Declare what an app needs](build/app-manifests.md)
 - [Example: a Trip client](build/trip.md)
+- [Design a screen](../design/language.md): how Tupa looks, moves and speaks
 - [Write an extension or adapter](build/extensions.md)
 
 ## Test compatibility: [testing](testing)

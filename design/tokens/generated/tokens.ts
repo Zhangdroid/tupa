@@ -57,6 +57,18 @@ export const tokens = {
       "light": "#ee9a45",
       "dark": "#f0a04b"
     },
+    "glow": {
+      "light": "#fff0c9",
+      "dark": "#fff0c9"
+    },
+    "onLit": {
+      "light": "#3b1d08",
+      "dark": "#3b1d08"
+    },
+    "stone": {
+      "light": "#274a42",
+      "dark": "#355a50"
+    },
     "outline": {
       "light": "#16211e80",
       "dark": "#ffffff66"
