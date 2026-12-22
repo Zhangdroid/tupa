@@ -86,6 +86,12 @@ An app can draw its own WebGL picture behind an element with `addScene(element, 
 - The controls contain no words of their own. Pass labels in the language of the app.
 - They render on a server. The glass appears once the page is running.
 
+### The frame of an app
+
+- `AvatarButton` stands at the top right and opens the settings. Pass the `name` and `photo` of the person. With `href` it is a link.
+- `Dock` without `pages` shows only the plus button in the bottom right corner. With `pages` it is a toolbar with the plus next to it.
+- `Sheet` and `Card` animate every change of their height by themselves, including the fields in them. Add and remove content as usual, and do not animate a height in an app. `Grow` does the same for a part of a page without a card.
+
 ### Forms
 
 Do not use the browser's own date, time, select or `datalist` in an app. These controls open one popup under the field, on a page and in a sheet. Escape closes only the popup.

@@ -39,6 +39,14 @@ test('pages have no repeated patterns', () => {
   );
 });
 
+test('sheets and cards come from the shared controls, which grow smoothly', () => {
+  const screens = [...read('apps/*/src/**/*.tsx'), ...read('packages/*/src/**/*.tsx')];
+  expect(
+    find(screens, /<dialog\b|className="[^"]*\bt-(card|sheet)\b/),
+    'Use Sheet or Card, see Motion in design/language.md',
+  ).toEqual([]);
+});
+
 test('icons come from the Tupa set', () => {
   const library =
     /"(@phosphor-icons|lucide|@heroicons|@tabler\/icons|react-icons|@fortawesome|@radix-ui\/react-icons|@mui\/icons)/;

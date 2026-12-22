@@ -101,6 +101,8 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - **Owner.** Every page is finished, also setup and sign-in: the logo, a footer, and something worth looking at.
 - One main thing on a screen, with generous space around it. Prefer things on the page over boxes. A card is for something you act on or that moves as one.
 - Three equal cards with an icon, a title and a line are not a design. Show the thing itself.
+- **Owner.** Every app has the same frame. The person's avatar stands at the top right and opens the settings, so settings are never a tab. One plus button in the bottom right corner adds things. Use `AvatarButton` and `Dock`.
+- **Owner.** A bar of pages is only for parts of an app that people switch between all the time. Without them, `Dock` shows only the plus.
 - **Owner.** Nothing jumps. Loading, choosing or an error never moves the neighbors, and a card that changes height does it smoothly.
 - Deleting for good and signing out need a long press. Everything else that removes something offers undo.
 - Check 390, 1280 × 640 and 1440 pixels.
@@ -141,6 +143,7 @@ One font, WenYuan Rounded SC, for all languages it covers (**Owner**). Hierarchy
 - Motion explains the change. The leading edge arrives first and the trailing edge follows. Springs keep their speed when interrupted.
 - Things that people use all day move the least. Save the surprise for one moment on a page, see [small details](#small-details).
 - **Owner.** Everything that switches uses the shared controls with their motion. A switch that jumps is unfinished.
+- **Owner.** Whatever changes the height of a sheet or a card, its edge moves smoothly, what lies below glides along and what is new fades in. `Sheet`, `Card` and `Grow` do this by themselves, so never build your own panel and never fix a height to hide a jump.
 - **Owner.** Models that show an idea move a little, to show what they mean. They must run smoothly, without flicker or stray shadows, also under the pointer.
 - **Owner.** Inputs and checkboxes have no directional wipes. Nothing reacts to the pointer while it is still opening.
 - With reduced motion, everything still works. Pages change with a fade of 0.12 s and nothing glides.

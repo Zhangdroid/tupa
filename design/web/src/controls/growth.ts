@@ -1,0 +1,187 @@
+import type { RefObject } from 'react';
+import { calm } from '../engine/motion';
+import { wake } from '../engine/stage';
+import { useBrowserLayoutEffect } from '../hooks';
+
+const MS = 420;
+const EASING = 'cubic-bezier(0.3, 0.9, 0.25, 1)';
+/** Something inside that already animates its own height is followed, not animated twice. */
+const RESIZES = ['height', 'gridTemplateRows', 'maxHeight', 'blockSize'];
+
+const hasOwnMotion = (animation: Animation) => {
+  const { effect } = animation;
+  return (
+    animation.playState === 'running' &&
+    effect instanceof KeyframeEffect &&
+    effect.getKeyframes().some((frame) => RESIZES.some((name) => name in frame))
+  );
+};
+
+/** How far an element is below the top of its parent, wherever the parent is scrolled to. */
+const offsetIn = (parent: Element, element: Element) =>
+  element.getBoundingClientRect().top - parent.getBoundingClientRect().top + parent.scrollTop;
+
+const isBlock = (element: Element): element is HTMLElement =>
+  element instanceof HTMLElement && !element.popover && element.tagName !== 'DIALOG';
+
+/** Every growing element on the page, so that the innermost one can go first. */
+const growers = new WeakMap<Element, () => void>();
+
+/**
+ * Animates every change of the height of an element, whatever causes it. What lies below a change
+ * glides to its new place and what is new fades in. The height stays automatic, so nothing is cut
+ * off while nothing moves. `scroller` is the part that scrolls once the element is at its tallest.
+ */
+export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string) => {
+  useBrowserLayoutEffect(() => {
+    const box = ref.current!;
+    const scrolls = scroller ? box.querySelector(scroller) : null;
+    let height = 0;
+    let width = 0;
+    let content = 0;
+    let growing: Animation | undefined;
+    let places = new Map<Element, number>();
+    const glides = new Map<Element, Animation>();
+
+    /** Goes through the elements in it. One that grows by itself takes care of its own content. */
+    const eachBlock = (visit: (element: HTMLElement, parent: Element) => boolean) => {
+      const walk = (parent: Element, depth: number) => {
+        for (const element of parent.children) {
+          if (!isBlock(element) || !visit(element, parent)) continue;
+          if (depth < 7 && !growers.has(element)) walk(element, depth + 1);
+        }
+      };
+      walk(box, 0);
+    };
+    const remember = () => {
+      const next = new Map<Element, number>();
+      eachBlock((element, parent) => {
+        next.set(element, offsetIn(parent, element));
+        return true;
+      });
+      places = next;
+    };
+    const stop = () => {
+      for (const glide of glides.values()) glide.cancel();
+      glides.clear();
+    };
+
+    /** Compares every element with where it was and lets it move on from there. */
+    const glide = (before: Map<Element, number>, shifts: Map<Element, number>) => {
+      const options = { duration: MS, easing: EASING };
+      const moves: [HTMLElement, number | null][] = [];
+      eachBlock((element, parent) => {
+        const old = before.get(element);
+        if (old === undefined) {
+          const isMoving = element.getAnimations({ subtree: true }).length > 0;
+          if (element.offsetHeight >= 20 && !isMoving) moves.push([element, null]);
+          return false;
+        }
+        const by = old + (shifts.get(element) ?? 0) - offsetIn(parent, element);
+        if (Math.abs(by) >= 1 && getComputedStyle(element).position !== 'absolute')
+          moves.push([element, by]);
+        return true;
+      });
+      for (const [element, by] of moves) {
+        if (by === null) {
+          element.setAttribute('data-fades', ''); // Its glass fades along with it.
+          const arrival = element.animate(
+            [{ opacity: 0 }, { opacity: 0, offset: 0.15 }, { opacity: 1 }],
+            options,
+          );
+          arrival.onfinish = arrival.oncancel = () => element.removeAttribute('data-fades');
+          glides.set(element, arrival);
+        } else {
+          const move = [{ translate: `0 ${by}px` }, { translate: '0 0' }];
+          glides.set(element, element.animate(move, options));
+        }
+      }
+    };
+
+    const follow = () => {
+      const moving = growing?.playState === 'running' ? growing : undefined;
+      const from = moving ? box.offsetHeight : height;
+      const start = moving?.startTime ?? null;
+      const at = moving?.currentTime ?? null;
+      moving?.cancel();
+      const to = box.offsetHeight;
+      const nextWidth = box.offsetWidth;
+      const nextContent = scrolls?.scrollHeight ?? 0;
+      if (Math.abs(to - height) < 1 && nextWidth === width && Math.abs(nextContent - content) < 1) {
+        if (moving) {
+          moving.play();
+          // The same start keeps it on time, however often this happens.
+          if (start === null) moving.currentTime = at;
+          else moving.startTime = start;
+        } else if (!glides.size) remember();
+        return;
+      }
+      const isNew = !height || !to || nextWidth !== width;
+      const shifts = new Map<Element, number>();
+      for (const element of glides.keys()) {
+        const [, y = '0'] = getComputedStyle(element).translate.split(' ');
+        shifts.set(element, parseFloat(y));
+      }
+      stop();
+      growing = undefined;
+      height = to;
+      width = nextWidth;
+      content = nextContent;
+      const before = places;
+      const isStill = isNew || calm() || box.getAnimations({ subtree: true }).some(hasOwnMotion);
+      box.toggleAttribute('data-grows', !isStill);
+      remember();
+      if (isStill) return;
+      const next = box.animate([{ height: `${from}px` }, { height: `${to}px` }], {
+        duration: MS,
+        easing: EASING,
+      });
+      growing = next;
+      next.onfinish = () => {
+        box.removeAttribute('data-grows');
+        stop();
+        remember();
+      };
+      // With the old height in place, only what really moved is off.
+      glide(before, shifts);
+      wake(MS);
+    };
+    growers.set(box, follow);
+
+    const watched = new Set<Element>();
+    const size = new ResizeObserver(follow);
+    const watch = () => {
+      const now = new Set([...box.children, ...(scrolls?.children ?? [])]);
+      if (scrolls) now.delete(scrolls);
+      for (const element of watched) {
+        if (now.has(element)) continue;
+        size.unobserve(element);
+        watched.delete(element);
+      }
+      for (const element of now) {
+        if (watched.has(element)) continue;
+        watched.add(element);
+        // Fonts, pictures and the width of the window also change the height.
+        size.observe(element);
+      }
+    };
+    // This runs before the next frame, so the new height is never seen too early.
+    const changes = new MutationObserver(() => {
+      watch();
+      for (const element of box.querySelectorAll('[data-growth]')) growers.get(element)?.();
+      follow();
+    });
+    changes.observe(box, { childList: true, characterData: true, subtree: true });
+    box.setAttribute('data-growth', '');
+    watch();
+    follow();
+    return () => {
+      growers.delete(box);
+      changes.disconnect();
+      size.disconnect();
+      stop();
+      growing?.cancel();
+      box.removeAttribute('data-grows');
+    };
+  }, [ref, scroller]);
+};

@@ -204,6 +204,7 @@ export const en = {
       transport: 'Transport',
     },
     day: 'Day',
+    number: 'Number and seat',
     starts: 'Starts',
     ends: 'Ends',
     place: 'Place',
