@@ -241,7 +241,10 @@ const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): 
   const angle = -2.16 + (light / innerWidth - 0.5) * 0.9;
   const menu = [...menus].find((item) => item.isLive());
   const menuGlass = [...menus].map((item) => item.glass()).find((items) => items.length) ?? [];
-  const sheet = [...sheets].find((item) => item.element.open);
+  // A sheet can open another one, which then takes its place.
+  const sheet = [...sheets].find(
+    ({ element }) => element.open && !element.querySelector('dialog[open]'),
+  );
   const hasSize = (item: GlassItem) => item.s[0]![2] > 0;
   return {
     scenes,

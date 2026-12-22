@@ -31,6 +31,8 @@ public enum TupaTokens {
     public static let stone = Pair(light: 0xFF274A42, dark: 0xFF355A50)
     public static let cool = Pair(light: 0xFF1C5A78, dark: 0xFFB0E6FF)
     public static let warm = Pair(light: 0xFF944510, dark: 0xFFFFC29E)
+    public static let shade = Pair(light: 0xFF0F1312, dark: 0xFF0F1312)
+    public static let onPhoto = Pair(light: 0xFFFBF9F3, dark: 0xFFFBF9F3)
     public static let outline = Pair(light: 0x8016211E, dark: 0x66FFFFFF)
   }
 

@@ -1,19 +1,32 @@
 import type { RecordStore } from '@tupa/app-web/records';
 import chinese from '../../shared/samples.zh-Hans.json';
 import english from '../../shared/samples.en.json';
-import { createTrip, savePurchase, saveStop, type StopInput } from './actions';
+import {
+  createTrip,
+  newStop,
+  removeTrip,
+  savePurchase,
+  type StopDetails,
+  type StopInput,
+} from './actions';
 import type { TripDestination } from '@tupa/schemas/trip';
 import type { WeatherCondition, WorldPhoto, WorldWeather } from '@tupa/schemas/world';
-import type { StopKind } from './model';
+import { readTrip, readTrips, type StopKind } from './model';
 import { addDays, today } from './time';
 
+type SamplePlace = Omit<TripDestination, 'timeZone' | 'currency'>;
+/** `day` counts from the first day. A stay says its `nights`, and `who` are positions in `people`. */
+type SamplePlan = Pick<StopInput, 'title' | 'kind' | 'place' | 'notes' | 'time' | 'endTime'> &
+  Omit<StopDetails, 'people'> & { day: number; nights?: number; who?: number[] };
 interface Sample {
   title: string;
   destination: string;
   scene: string;
   photo?: WorldPhoto;
-  /** The rest of the destination, which a person would pick from the suggestions. */
-  place?: Omit<TripDestination, 'name' | 'timeZone' | 'currency'> & { name: string };
+  /** The rest of the first destination, which a person would pick from the suggestions. */
+  place: SamplePlace;
+  /** Where the trip goes after that. */
+  more?: SamplePlace[];
   timeZone: string;
   currency: string;
   budgetMinor?: number;
@@ -21,17 +34,14 @@ interface Sample {
   starts?: number;
   length?: number;
   people: string[];
-  /** `day` counts from the first day. */
-  plans?: (Pick<StopInput, 'title' | 'kind' | 'place' | 'notes' | 'time' | 'endTime'> & {
-    day: number;
-  })[];
+  plans?: SamplePlan[];
   ideas?: { kind: StopKind; name: string; notes?: string }[];
   tasks?: { title: string; done: boolean }[];
   /** People are positions in `people`. */
   purchases?: { day: number; title: string; minor: number; payer: number; sharedBy: number[] }[];
 }
 
-/** Fill an empty store with example trips around today's date. */
+/** Adds example trips around today's date. They are marked, so that they can be taken out again. */
 export async function addSamples(store: RecordStore, locale: string, now = new Date()) {
   for (const sample of (locale.startsWith('zh') ? chinese : english) as Sample[]) {
     const { timeZone, currency, starts, length = 1 } = sample;
@@ -41,9 +51,14 @@ export async function addSamples(store: RecordStore, locale: string, now = new D
       scene: sample.scene,
       photo: sample.photo,
       people: sample.people,
+      sample: true,
       details: {
         destination: sample.destination,
-        destinations: sample.place && [{ ...sample.place, timeZone, currency }],
+        destinations: [sample.place, ...(sample.more ?? [])].map((place) => ({
+          ...place,
+          timeZone,
+          currency,
+        })),
         timeZone,
         currency,
         budgetMinor: sample.budgetMinor,
@@ -51,11 +66,29 @@ export async function addSamples(store: RecordStore, locale: string, now = new D
         endDay: first && addDays(first, length - 1),
       },
     });
-    const trip = { zoneId, timeZone };
-    if (first)
-      for (const { day, time, ...plan } of sample.plans ?? [])
-        await saveStop(store, trip, { ...plan, day: addDays(first, day), time });
+    const people = store
+      .getSnapshot()
+      .records.filter((r) => r.zoneId === zoneId && r.type === 'tupa.participant');
+    // Records have no order of their own, so find each person by name.
+    const ids = sample.people.map((name) => people.find((p) => p.payload.name === name)!.id);
+    const plans = first ? (sample.plans ?? []) : [];
     await store.write(zoneId, [
+      ...plans.map(({ day, nights, who, title, kind, place, notes, time, endTime, ...details }) =>
+        newStop(
+          {
+            title,
+            kind,
+            place,
+            notes,
+            time,
+            endTime,
+            day: addDays(first!, day),
+            endDay: nights ? addDays(first!, day + nights) : undefined,
+            details: { ...details, people: who?.map((i) => ids[i]!) },
+          },
+          timeZone,
+        ),
+      ),
       ...(sample.ideas ?? []).map((payload) => ({
         kind: 'create' as const,
         type: 'tupa.place',
@@ -67,11 +100,6 @@ export async function addSamples(store: RecordStore, locale: string, now = new D
         payload,
       })),
     ]);
-    const people = store
-      .getSnapshot()
-      .records.filter((r) => r.zoneId === zoneId && r.type === 'tupa.participant');
-    // Records have no order of their own, so find each person by name.
-    const ids = sample.people.map((name) => people.find((p) => p.payload.name === name)!.id);
     for (const { day, title, minor, payer, sharedBy } of sample.purchases ?? [])
       await savePurchase(store, zoneId, {
         title,
@@ -84,19 +112,48 @@ export async function addSamples(store: RecordStore, locale: string, now = new D
   }
 }
 
+const sampleTrips = (store: RecordStore) =>
+  readTrips(store.getSnapshot().records).filter((trip) => trip.record.payload.sample);
+export const hasSamples = (store: RecordStore) => sampleTrips(store).length > 0;
+/** Takes out only the trips that `addSamples` made. */
+export async function removeSamples(store: RecordStore) {
+  for (const { record } of sampleTrips(store)) {
+    const trip = readTrip(store.getSnapshot().records, record.id);
+    if (trip) await removeTrip(store, trip);
+  }
+}
+
 const climates: Record<string, [number, WeatherCondition]> = {
   JP: [9, 'partly-cloudy'],
   PT: [16, 'clear'],
+  IS: [1, 'snow'],
   MA: [27, 'clear'],
 };
+const skies: [WeatherCondition, number, number][] = [
+  ['clear', 11, 3],
+  ['partly-cloudy', 9, 2],
+  ['rain', 7, 4],
+  ['clear', 12, 3],
+  ['snow', 2, -3],
+  ['cloudy', 6, 1],
+  ['fog', 8, 2],
+];
+const week = (now: Date) =>
+  skies.map(([condition, high, low], index) => ({
+    day: addDays(today('Asia/Tokyo', now), index - 1),
+    condition,
+    high,
+    low,
+  }));
+
 /** Made-up weather, so that the samples show what a signed-in trip would. */
 export function sampleWeather(country: string | undefined, now: Date): WorldWeather | undefined {
   const [temperature, condition] = climates[country ?? ''] ?? [];
   if (temperature === undefined || condition === undefined) return undefined;
-  const hour = now.getUTCHours() + { JP: 9, PT: 0, MA: 1 }[country as 'JP']!;
+  const hour = now.getUTCHours() + { JP: 9, PT: 0, IS: 0, MA: 1 }[country as 'JP']!;
   return {
     now: { temperature, condition, daylight: hour % 24 >= 7 && hour % 24 < 18 },
-    days: [],
+    days: country === 'JP' ? week(now) : [],
     source: 'Samples',
     sourceUrl: 'https://tupa.one',
   };

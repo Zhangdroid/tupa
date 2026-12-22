@@ -7,13 +7,15 @@ import {
   Segmented,
   setScheme,
   Sheet,
+  toast,
   type Scheme,
 } from '@tupa/controls';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
-import { languageNames, languages, useLanguageChoice, type Language } from '../i18n';
+import { languageNames, languages, useLanguageChoice, useLocale, type Language } from '../i18n';
 import { useRecords, useSnapshot } from '../records';
 import { useSession } from '../session';
+import { useSandbox } from './sandbox';
 
 /** The person, at the top right of the first screen of every app. It opens the settings. */
 export function Avatar({ onClick }: { onClick: () => void }) {
@@ -59,6 +61,7 @@ function Settings() {
         </SettingsSection>
       ) : (
         <>
+          <Examples />
           <AccountSection />
           <AccessSection />
         </>
@@ -73,6 +76,37 @@ function Settings() {
         </SettingsSection>
       )}
     </div>
+  );
+}
+
+/** On a test server only: records to look at, and a way to be rid of them. */
+function Examples() {
+  const t = useTranslations('examples');
+  const isSandbox = useSandbox();
+  const locale = useLocale();
+  const { app } = useSession();
+  const store = useRecords();
+  useSnapshot();
+  const [busy, setBusy] = useState(false);
+  if (!isSandbox) return null;
+  const has = app.hasSamples(store);
+  const change = async () => {
+    setBusy(true);
+    try {
+      await (has ? app.removeSamples(store) : app.addSamples(store, locale));
+      toast(t(has ? 'removed' : 'added'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <SettingsSection title={t('title')}>
+      <SettingsRow label={t('label')} detail={t(has ? 'removeBody' : 'addBody')}>
+        <Button disabled={busy} onClick={() => void change()}>
+          {t(has ? 'remove' : 'add')}
+        </Button>
+      </SettingsRow>
+    </SettingsSection>
   );
 }
 

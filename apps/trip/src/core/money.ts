@@ -25,14 +25,21 @@ export function amountText(minor: number, currency: string) {
   return digits ? `${text.slice(0, -digits)}.${text.slice(-digits)}` : text;
 }
 
-export function formatMoney(minor: number | bigint, currency: string, locale: string) {
+export function formatMoney(
+  minor: number | bigint,
+  currency: string,
+  locale: string,
+  short = false,
+) {
   const digits = fractionDigits(currency);
   const value = Number(minor) / 10 ** digits;
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     currencyDisplay: 'narrowSymbol',
-    minimumFractionDigits: Number.isInteger(value) ? 0 : digits,
+    ...(short
+      ? { notation: 'compact', maximumSignificantDigits: 3 }
+      : { minimumFractionDigits: Number.isInteger(value) ? 0 : digits }),
   }).format(value);
 }
 

@@ -31,6 +31,8 @@ object TupaTokens {
     val Stone = Pair(light = Color(0xFF274A42), dark = Color(0xFF355A50))
     val Cool = Pair(light = Color(0xFF1C5A78), dark = Color(0xFFB0E6FF))
     val Warm = Pair(light = Color(0xFF944510), dark = Color(0xFFFFC29E))
+    val Shade = Pair(light = Color(0xFF0F1312), dark = Color(0xFF0F1312))
+    val OnPhoto = Pair(light = Color(0xFFFBF9F3), dark = Color(0xFFFBF9F3))
     val Outline = Pair(light = Color(0x8016211E), dark = Color(0x66FFFFFF))
   }
 

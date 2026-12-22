@@ -4,6 +4,7 @@ import { useTranslations } from '@tupa/app-web/i18n';
 import { MINUTE, useNow } from '../app/clock';
 import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
+import { mapLinks } from '../core/maps';
 import { kindOf, type Stop } from '../core/model';
 import { today } from '../core/time';
 import { Journey } from './journey';
@@ -21,11 +22,14 @@ export function Timeline({
   stops,
   day,
   timeZone,
+  near,
   onOpen,
 }: {
   stops: readonly Stop[];
   day: string;
   timeZone: string;
+  /** The destination, which makes the name of a place clear to a map. */
+  near: string | undefined;
   onOpen: (stop: Stop) => void;
 }) {
   const t = useTranslations('trip');
@@ -47,7 +51,6 @@ export function Timeline({
         const { payload } = record;
         const previous = timed[index - 1];
         const free = previous ? Math.round((startOf(stop) - endOf(previous)) / MINUTE) : 0;
-        const end = formats.end(record);
         const during = isToday && startOf(stop) <= now && now < endOf(stop);
         const past = isToday && endOf(stop) < now && !during;
         return (
@@ -71,43 +74,56 @@ export function Timeline({
             {isJourney(stop) ? (
               <Journey stop={stop} onOpen={() => onOpen(stop)} />
             ) : (
-              <button type="button" className="stop" onClick={() => onOpen(stop)}>
-                <span className="stop-mark">
-                  <KindIcon kind={kindOf(payload.itineraryV1.kind)} />
-                </span>
-                <span className="stop-text">
-                  <small className="stop-time t-num">
-                    {end && stop.endDay === stop.day
-                      ? `${formats.start(record)} – ${end}`
-                      : formats.start(record)}
-                    <Status of={payload.itineraryV1.status} />
-                  </small>
-                  <b>{payload.title}</b>
-                  {payload.itineraryV1.place && payload.itineraryV1.place !== payload.title && (
-                    <small>{payload.itineraryV1.place}</small>
-                  )}
-                  {payload.itineraryV1.notes && <em>{payload.itineraryV1.notes}</em>}
-                </span>
-              </button>
+              <Row stop={stop} near={near} onOpen={() => onOpen(stop)} />
             )}
           </li>
         );
       })}
       {open.map((stop) => (
         <li key={stop.record.id} data-open>
-          <button type="button" className="stop" onClick={() => onOpen(stop)}>
-            <span className="stop-mark">
-              <KindIcon kind={kindOf(stop.record.payload.itineraryV1.kind)} />
-            </span>
-            <span className="stop-text">
-              <small className="stop-time">{t('anytime')}</small>
-              <b>{stop.record.payload.title}</b>
-              <small>{stop.record.payload.itineraryV1.place}</small>
-            </span>
-          </button>
+          <Row stop={stop} near={near} onOpen={() => onOpen(stop)} />
         </li>
       ))}
     </ol>
+  );
+}
+
+/** One plan. A tap opens it, and the button beside it leads there. */
+function Row({ stop, near, onOpen }: { stop: Stop; near: string | undefined; onOpen: () => void }) {
+  const t = useTranslations();
+  const formats = useFormats();
+  const { payload } = stop.record;
+  const { kind, place, notes, status, latitude } = payload.itineraryV1;
+  const start = payload.anytime ? t('trip.anytime') : formats.start(stop.record);
+  const end = formats.end(stop.record);
+  return (
+    <div className="stop-row">
+      <button type="button" className="stop" onClick={onOpen}>
+        <span className="stop-mark">
+          <KindIcon kind={kindOf(kind)} />
+        </span>
+        <span className="stop-text">
+          <small className="stop-time t-num">
+            {end && stop.endDay === stop.day ? `${start} – ${end}` : start}
+            <Status of={status} />
+          </small>
+          <b>{payload.title}</b>
+          {place && place !== payload.title && <small>{place}</small>}
+          {notes && <em>{notes}</em>}
+        </span>
+      </button>
+      {(place || latitude !== undefined) && (
+        <a
+          className="stop-go"
+          href={mapLinks(stop.record, near).google}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={t('stop.directions', { title: payload.title })}
+        >
+          <Icon name="directions" />
+        </a>
+      )}
+    </div>
   );
 }
 

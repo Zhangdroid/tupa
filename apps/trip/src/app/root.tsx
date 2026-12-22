@@ -4,7 +4,8 @@ import { useSnapshot } from '@tupa/app-web/records';
 import { useAppearance } from '@tupa/app-web/settings';
 import { palettes } from '@tupa/scenes';
 import type { ReactNode } from 'react';
-import { addSamples } from '../core/samples';
+import { addSamples, hasSamples, removeSamples } from '../core/samples';
+import { Dress } from './dress';
 import { FormsProvider } from '../forms/sheets';
 import { AppDock } from './dock';
 import { Empty } from '@tupa/app-web/parts';
@@ -24,7 +25,13 @@ const messages: MessageLoaders = {
   en: () => both(import('@tupa/messages/en'), import('../../shared/messages/en.json')),
 };
 
-const app: AppInfo = { name: 'Trip', directory: 'tupa.trip', addSamples };
+const app: AppInfo = {
+  name: 'Trip',
+  directory: 'tupa.trip',
+  addSamples,
+  hasSamples,
+  removeSamples,
+};
 
 export function App({ children }: { children: ReactNode }) {
   useAppearance();
@@ -57,6 +64,7 @@ function Frame({ children }: { children: ReactNode }) {
         {page === 'failed' && <Failed />}
         {page === 'open' && children}
       </PageSwitch>
+      {page === 'open' && <Dress />}
     </Stage>
   );
 }

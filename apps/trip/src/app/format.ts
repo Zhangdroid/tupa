@@ -80,6 +80,11 @@ export function useFormats() {
         payload.end &&
         clock(payload.end, payload.itineraryV1.endTimeZone ?? payload.itineraryV1.timeZone),
       money: (minor: number | bigint, currency: string) => formatMoney(minor, currency, locale),
+      /** For little room: a long amount is rounded, such as ¥308K. */
+      sum(minor: number, currency: string) {
+        const exact = formatMoney(minor, currency, locale);
+        return exact.length > 8 ? formatMoney(minor, currency, locale, true) : exact;
+      },
       /** Destination, dates and company in one line. */
       facts(trip: TripSummary) {
         const { startDay, endDay } = trip.details;

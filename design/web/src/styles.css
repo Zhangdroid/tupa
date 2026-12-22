@@ -185,7 +185,14 @@ html:not(.t-gl) .t-droplet {
 .t-card[data-grows] {
   overflow: clip;
 }
-.t-sheet[data-grows] .t-sheet-body {
+.t-sheet[data-grows] /* A sheet opened from a sheet takes its place until it closes. */
+.t-dialog:has(.t-dialog[open]) > .t-sheet {
+  visibility: hidden;
+}
+.t-dialog .t-dialog[open] > * {
+  visibility: visible;
+}
+.t-sheet-body {
   scrollbar-width: none;
 }
 .t-card h2 {

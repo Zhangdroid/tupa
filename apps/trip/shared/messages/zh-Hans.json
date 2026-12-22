@@ -250,6 +250,7 @@
     "maybe": "待定"
   },
   "stop": {
+    "directions": "去{title}的路线",
     "apple": "Apple 地图",
     "google": "Google 地图",
     "copy": "复制 {text}",

@@ -1,6 +1,8 @@
 import type { WeatherCondition } from '@tupa/schemas/world';
 import { useEffect, useRef, type CSSProperties } from 'react';
 
+export { DaySky } from './day-sky';
+
 /** How an emoji moves. It says what the thing does: a hand waves, rain falls, a plane takes off. */
 export type Move = 'wave' | 'spin' | 'drift' | 'rain' | 'snow' | 'glint' | 'hop' | 'shake' | 'pop';
 

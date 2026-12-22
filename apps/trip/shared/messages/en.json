@@ -250,6 +250,7 @@
     "maybe": "Maybe"
   },
   "stop": {
+    "directions": "Directions to {title}",
     "apple": "Apple Maps",
     "google": "Google Maps",
     "copy": "Copy {text}",

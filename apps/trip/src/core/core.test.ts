@@ -6,7 +6,7 @@ import { createTrip, saveStop, settle, updateTrip } from './actions';
 import { openingDay, readTrip, readTrips } from './model';
 import { guessPlace, isZone } from './places';
 import { amountText, parseAmount, transfers } from './money';
-import { addSamples } from './samples';
+import { addSamples, hasSamples, removeSamples } from './samples';
 import { localClock, toInstant } from './time';
 
 const now = new Date('2027-04-06T00:00:00Z');
@@ -134,16 +134,35 @@ it.each(['zh-Hans', 'en'])('fills a store with valid %s samples', async (locale)
   const store = memoryStore();
   await addSamples(store, locale, now);
   const trips = readTrips(store.getSnapshot().records, now);
-  expect(trips.map((t) => t.phase.kind)).toEqual(['now', 'upcoming', 'undated']);
+  expect(trips.map((t) => t.phase.kind)).toEqual(['now', 'upcoming', 'undated', 'past']);
   const trip = readTrip(store.getSnapshot().records, trips[0]!.record.id, now)!;
   expect(trip.days).toHaveLength(7);
-  expect(trip.ideas).toHaveLength(4);
+  expect(trip.next?.record.payload.itineraryV1.kind).not.toBe('stay');
+  expect(trip.ideas).toHaveLength(5);
+  expect(trip.days.flatMap(({ stops }) => stops)).toHaveLength(22);
   expect(
     transfers(
       trip.purchases.map((p) => ({ id: p.id, purchase: p.payload.purchase })),
       [],
     ),
   ).not.toHaveLength(0);
+});
+
+it('takes out the examples and nothing else', async () => {
+  const store = memoryStore();
+  const { id } = await createTrip(store, {
+    title: 'Mine',
+    scene: 'arch',
+    people: ['Me'],
+    details: {},
+  });
+  await addSamples(store, 'en', now);
+  expect(hasSamples(store)).toBe(true);
+  await removeSamples(store);
+  expect(hasSamples(store)).toBe(false);
+  const { records } = store.getSnapshot();
+  expect(readTrips(records, now).map((trip) => trip.record.id)).toEqual([id]);
+  expect(records).toHaveLength(2);
 });
 
 it.each([

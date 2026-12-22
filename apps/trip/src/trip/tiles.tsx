@@ -30,7 +30,7 @@ export function Tiles({ trip }: { trip: TripView }) {
             <Icon name="coin" />
             {t('money')}
           </span>
-          <b className="t-num">{main ? formats.money(total, main) : '–'}</b>
+          <b className="t-num">{main ? formats.sum(total, main) : '–'}</b>
           {!main && <em>{t('noExpenses')}</em>}
           {main && budgetMinor && main === currency ? (
             <i className="budget" aria-hidden="true">

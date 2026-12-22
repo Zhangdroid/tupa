@@ -1,0 +1,20 @@
+/* design: each person has a color of their own, the same in both schemes. */
+.a-face {
+  color: #16211e;
+  background: #e7e3d6;
+}
+.a-face[data-tint='0'] {
+  background: #f2c98c;
+}
+.a-face[data-tint='1'] {
+  background: #a9cde0;
+}
+.a-face[data-tint='2'] {
+  background: #e3b3a6;
+}
+.a-face[data-tint='3'] {
+  background: #b5cfae;
+}
+.a-face[data-tint='4'] {
+  background: #cbbfe0;
+}

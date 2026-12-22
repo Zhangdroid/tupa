@@ -21,6 +21,8 @@ export type TripRecord = Typed<{
   /** The particle picture. It stands in when there is no photo, or no connection to load it. */
   scene?: string;
   photo?: WorldPhoto;
+  /** One of the examples. */
+  sample?: boolean;
 }>;
 export type StopRecord = Typed<{
   title: string;
@@ -199,10 +201,11 @@ export function readTrip(
       ...record,
       reversed: reversed.has(record.id),
     })),
-    next: stops.find(
-      ({ record: { payload } }) =>
-        !payload.anytime && Date.parse(payload.end ?? payload.start) >= now.getTime(),
-    ),
+    // Someone is on a flight until it lands, but does not wait for a hotel to end.
+    next: stops.find(({ record: { payload } }) => {
+      const until = payload.itineraryV1.kind === 'stay' ? payload.start : payload.end;
+      return !payload.anytime && Date.parse(until ?? payload.start) >= now.getTime();
+    }),
   };
 }
 

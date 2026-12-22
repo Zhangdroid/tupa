@@ -39,7 +39,7 @@ it('deletes a trip with expenses and brings it back', async () => {
   const undo = await removeTrip(store, before);
   await store.sync();
   expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
-  expect(trips()).toHaveLength(2);
+  expect(trips()).toHaveLength(3);
   await undo();
   await store.sync();
   expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
@@ -60,6 +60,6 @@ it('deletes a trip after a payment was recorded', async () => {
   await removeTrip(store, read());
   await store.sync();
   expect(store.getSnapshot()).toMatchObject({ sync: 'synced', pending: 0 });
-  expect(trips()).toHaveLength(2);
+  expect(trips()).toHaveLength(3);
   await store.close();
 });

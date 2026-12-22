@@ -64,5 +64,15 @@
   },
   "world": {
     "credit": "城市数据来自 <places>GeoNames</places>，天气来自 <weather>Open-Meteo</weather>，均采用 <license>CC BY 4.0</license> 许可。"
+  },
+  "examples": {
+    "title": "测试服务器",
+    "label": "示例",
+    "addBody": "加几份完整的示例来看看，你自己的内容不受影响。",
+    "removeBody": "只移除示例，你自己的内容会留下。",
+    "add": "加入",
+    "remove": "移除",
+    "added": "示例已加入",
+    "removed": "示例已移除"
   }
 }

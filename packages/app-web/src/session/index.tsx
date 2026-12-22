@@ -28,8 +28,11 @@ export interface AppInfo {
   name: string;
   /** The record type of a zone header, such as `tupa.trip`. It finds the zones of this app. */
   directory: string;
-  /** Fills an empty store with examples in this language. */
+  /** Adds examples in this language. */
   addSamples: (store: RecordStore, locale: string) => Promise<void>;
+  /** Whether examples are among the records, and how to take only those out. */
+  hasSamples: (store: RecordStore) => boolean;
+  removeSamples: (store: RecordStore) => Promise<void>;
 }
 /** Stands in until the real store is open, so the page around it never has to be rebuilt. */
 const nothing = memoryStore();

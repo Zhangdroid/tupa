@@ -1,4 +1,5 @@
 @import './moment/moment.css';
+@import './faces.css';
 /* Layout shared by every app: settings and forms. The controls bring their own styles. */
 .a-settings {
   max-width: 640px;
@@ -399,27 +400,26 @@
   border-radius: 50%;
   font-size: 14px;
   font-weight: 700;
-  color: #16211e;
-  background: #e7e3d6;
-}
-.a-face[data-tint='0'] {
-  background: #f2c98c;
-}
-.a-face[data-tint='1'] {
-  background: #a9cde0;
-}
-.a-face[data-tint='2'] {
-  background: #e3b3a6;
-}
-.a-face[data-tint='3'] {
-  background: #b5cfae;
-}
-.a-face[data-tint='4'] {
-  background: #cbbfe0;
 }
 .a-faces {
   display: inline-flex;
 }
 .a-faces .a-face + .a-face {
   margin-left: -8px;
+}
+
+/* The weather of a day, behind the top of its card. The card needs `isolation: isolate`. */
+.a-day-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.a-day-sky canvas {
+  display: block;
+  width: 100%;
+  height: 150px;
+  mask: linear-gradient(#000 55%, transparent);
 }

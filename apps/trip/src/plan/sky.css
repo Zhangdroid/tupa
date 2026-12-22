@@ -1,0 +1,7 @@
+/* design: the sky at both ends of a flight or a train. Each is dark enough for light words. */
+.journey {
+  --night: #15254b, #223a66;
+  --dawn: #4a4a78, #a25f62;
+  --day: #245584, #37719f;
+  --dusk: #472d65, #a24c58;
+}

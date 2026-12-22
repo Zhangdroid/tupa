@@ -24,6 +24,8 @@ export interface TripInput {
   /** `null` takes the photo away. */
   photo?: WorldPhoto | null | undefined;
   people: string[];
+  /** Marks an example, so that it can be told from what a person wrote. */
+  sample?: true;
 }
 
 export async function createTrip(store: RecordStore, input: TripInput) {
@@ -35,6 +37,7 @@ export async function createTrip(store: RecordStore, input: TripInput) {
         title: input.title.trim(),
         scene: input.scene,
         photo: input.photo ?? undefined,
+        sample: input.sample,
         tripV1: compact(input.details),
       }),
     },
@@ -152,6 +155,8 @@ export type StopDetails = {
       | 'number'
       | 'seat'
       | 'people'
+      | 'timeZone'
+      | 'endTimeZone'
   ]: ItineraryDetails[K] | undefined;
 };
 
@@ -183,6 +188,16 @@ function stopPayload(input: StopInput & { day: string }, timeZone: string, befor
     anytime: input.time ? undefined : true,
   }) as Payload;
 }
+
+const creation = (kind: StopKind) => ({
+  kind: 'create' as const,
+  type: booked.has(kind) ? 'tupa.booking' : 'tupa.event',
+});
+/** The write that adds a plan, for adding many at once. */
+export const newStop = (input: StopInput & { day: string }, timeZone: string) => ({
+  ...creation(input.kind),
+  payload: stopPayload(input, timeZone),
+});
 
 /** Save a plan or an idea. Giving an idea a day turns it into a plan, and the other way round. */
 export async function saveStop(
@@ -225,7 +240,7 @@ export async function saveStop(
     return;
   }
   await store.write(trip.zoneId, [
-    { kind: 'create', type: booked.has(input.kind) ? 'tupa.booking' : 'tupa.event', payload },
+    { ...creation(input.kind), payload },
     ...(idea ? [{ kind: 'remove' as const, id: idea.id }] : []),
   ]);
 }

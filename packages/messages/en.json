@@ -64,5 +64,15 @@
   },
   "world": {
     "credit": "Cities from <places>GeoNames</places> and weather from <weather>Open-Meteo</weather>, both under <license>CC BY 4.0</license>."
+  },
+  "examples": {
+    "title": "Test server",
+    "label": "Examples",
+    "addBody": "A few complete examples to look around in. What you made stays as it is.",
+    "removeBody": "Takes out only the examples. What you made stays.",
+    "add": "Add",
+    "remove": "Remove",
+    "added": "Examples added",
+    "removed": "Examples removed"
   }
 }

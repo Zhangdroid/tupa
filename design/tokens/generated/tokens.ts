@@ -77,6 +77,14 @@ export const tokens = {
       "light": "#944510",
       "dark": "#ffc29e"
     },
+    "shade": {
+      "light": "#0f1312",
+      "dark": "#0f1312"
+    },
+    "onPhoto": {
+      "light": "#fbf9f3",
+      "dark": "#fbf9f3"
+    },
     "outline": {
       "light": "#16211e80",
       "dark": "#ffffff66"

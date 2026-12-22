@@ -1,6 +1,6 @@
 import { Button, Card, Icon } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
-import { Degrees, Living, skyOf } from '@tupa/app-web/moment';
+import { DaySky, Degrees, degreesText, Living, skyOf } from '@tupa/app-web/moment';
 import { Empty } from '@tupa/app-web/parts';
 import { useEffect } from 'react';
 import { useFormats } from '../app/format';
@@ -71,6 +71,7 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
         <span className="forecast">
           <Living {...skyOf(forecast.condition, true)} />
           <Degrees celsius={forecast.high} />
+          <small className="t-num">{degreesText(forecast.low)}</small>
         </span>
       )}
     </>
@@ -82,6 +83,7 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
           stops={stops}
           day={day}
           timeZone={trip.timeZone}
+          near={trip.destinations[0]?.name}
           onOpen={(view) => open({ kind: 'view', trip, view })}
         />
       )}
@@ -104,6 +106,7 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
   const over = trip.phase.kind === 'now' && day < now;
   return (
     <Card as="section" id={`day-${day}`} className="day" data-today={day === now || undefined}>
+      {forecast && <DaySky condition={forecast.condition} seed={day} />}
       {over ? (
         <details>
           <summary className="day-head">
@@ -117,9 +120,13 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
           <header className="day-head">
             {head}
             {!stops.length && (
-              <Button variant="ghost" onClick={() => open({ kind: 'stop', trip, day })}>
+              <Button
+                variant="ghost"
+                aria-label={t('addPlan')}
+                onClick={() => open({ kind: 'stop', trip, day })}
+              >
                 <Icon name="plus" />
-                {t('addPlan')}
+                {!forecast && t('addPlan')}
               </Button>
             )}
           </header>
