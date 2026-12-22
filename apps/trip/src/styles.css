@@ -1348,7 +1348,7 @@ summary.day-head::-webkit-details-marker {
 }
 .owed-row > span:nth-child(2) {
   display: grid;
-  flex: 1;
+  flex: 1 0 auto;
   font-size: 15px;
   white-space: nowrap;
 }
