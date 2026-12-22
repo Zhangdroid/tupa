@@ -22,6 +22,7 @@ struct AddSheet: View {
   @State private var whole = ""
   /// Another sentence begins, and what the one before said will no longer count.
   @State private var anew = false
+  @State private var reading = Reading()
   @State private var chosen: AddKind?
   @State private var known: AddKind?
   @State private var stopLayers: Layers<StopValues>
@@ -34,6 +35,16 @@ struct AddSheet: View {
   @State private var voice: Dictation
   @State private var example = 0
   @FocusState private var typing: Bool
+
+  /// Every field asks what the sentence says, and reading it takes a while. So it is read once.
+  private final class Reading {
+    private var text: String?
+    private var draft: Draft?
+    func of(_ text: String, _ read: () -> Draft?) -> Draft? {
+      if text != self.text { (self.text, draft) = (text, read()) }
+      return draft
+    }
+  }
 
   init(
     plan: TripPlan, day: Day?, time: String? = nil, as kind: AddKind? = nil, isHome: Bool = false
@@ -50,7 +61,9 @@ struct AddSheet: View {
 
   // MARK: What the line says
 
-  private var draft: Draft? { text == settled ? nil : readSentence(text, context) }
+  private var draft: Draft? {
+    text == settled ? nil : reading.of(text) { readSentence(text, context) }
+  }
   private var filled: Filled { Filled(draft, before: known) }
   private var kind: AddKind? { chosen ?? filled.kind ?? known }
   private var stop: Layers<StopValues> {
@@ -120,13 +133,14 @@ struct AddSheet: View {
 
   // MARK: The sheet
 
-  private var listening: Bool { voice.phase == .listening }
+  private var listening: Bool { voice.phase == .asking || voice.phase == .listening }
 
   var body: some View {
     let kind = kind
     let filled = filled
     FormSheet(
-      isHome ? t("nav.addTo", ["title": plan.title]) : t("add.title"),
+      // The bar has one line. The question below says what this is for.
+      isHome ? plan.title : t("add.title"),
       labels: FormLabels(
         cancel: t("common.cancel"), save: t("common.add"), delete: t("common.delete"),
         failed: t("common.saveFailed")),
@@ -137,7 +151,7 @@ struct AddSheet: View {
       } footer: {
         if let status {
           HStack(spacing: 8) {
-            if listening {
+            if voice.phase == .listening {
               Image(systemName: "waveform")
                 .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion)
                 .accessibilityHidden(true)
@@ -180,11 +194,14 @@ struct AddSheet: View {
           .frame(maxWidth: .infinity)
         }
         .listRowBackground(Color.clear)
+        // Half a screen has just enough room for it.
+        .listSectionSpacing(8)
       }
     }
     .animation(TupaTokens.Motion.morph, value: shown)
     .animation(TupaTokens.Motion.morph, value: kind)
     .animation(TupaTokens.Motion.morph, value: status)
+    .contentMargins(.top, 12, for: .scrollContent)
     .presentationDetents([.medium, .large], selection: $height)
     .onDisappear { voice.cancel() }
     .onChange(of: voice.text) {
@@ -203,6 +220,8 @@ struct AddSheet: View {
     // A to-do keeps all its words. Once it becomes a plan, they go to their fields.
     .onChange(of: kind) { if !typing, !listening { settle() } }
     .onChange(of: kind != .task && (chosen != nil || filled.speaks)) { _, has in if has { open() } }
+    // A to-do has no form, so nothing needs the whole screen.
+    .onChange(of: kind == .task) { _, isTask in if isTask { height = .medium } }
     // Someone who pauses has written something worth a form.
     .task(id: text) {
       guard !shown, !text.isEmpty, !listening else { return }
@@ -224,7 +243,7 @@ struct AddSheet: View {
   }
 
   private var prompt: String {
-    if listening { return t("add.speak") }
+    if voice.phase == .listening { return t("add.speak") }
     switch chosen {
     case .expense: return t("form.expenseExample")
     case .task: return t("add.taskExample")
@@ -245,15 +264,18 @@ struct AddSheet: View {
           .accessibilityLabel(label)
           .accessibilityHint(prompt)
           .font(tupaFont(18))
+          // Without a fixed size it stays as tall as the sentence was, when only its name is left.
+          .fixedSize(horizontal: false, vertical: true)
           .lineLimit(1...4).focused($typing).submitLabel(.done).autocorrectionDisabled()
           .disabled(listening)
           .overlay(alignment: .topLeading) {
-            if text.isEmpty {
-              Text(prompt).font(tupaFont(18)).foregroundStyle(.muted)
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .id(prompt).transition(.opacity)
-                .allowsHitTesting(false).accessibilityHidden(true)
-            }
+            Text(prompt).font(tupaFont(18)).foregroundStyle(.muted)
+              .lineLimit(1).minimumScaleFactor(0.8)
+              .id(prompt).transition(.opacity)
+              // It makes room for the first letter at once, so the two never lie on each other.
+              .opacity(text.isEmpty ? 1 : 0)
+              .transaction(value: text.isEmpty) { $0.animation = nil }
+              .allowsHitTesting(false).accessibilityHidden(true)
           }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -311,6 +333,7 @@ struct AddSheet: View {
   private var status: String? {
     switch voice.phase {
     case .idle: text.isEmpty && !shown ? t(voice.able ? "add.hint" : "add.hintTyped") : nil
+    case .asking: t("say.asking")
     case .listening: t("say.listening")
     case .failed: t("say.unheard")
     case .refused: t("say.refused")
