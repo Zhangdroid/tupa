@@ -9,15 +9,33 @@ export interface Doc {
   title: string[];
   lead: string;
   about: string;
+  /** The model beside the title. Pages that start with a drawing have none. */
+  thing?: string;
   parts: DocPart[];
 }
 export interface DocPart {
   /** Other sites link to these, so keep them. */
   id: string;
   title: string;
-  /** Commands stand apart, because each has a button that copies it. */
-  body: ({ html: string } | { code: string })[];
+  /** A picture that stands beside the words of this part. */
+  beside?: Picture;
+  body: DocPiece[];
 }
+/** `![what it shows](shot:trip-new)` */
+export interface Picture {
+  /** The name of a screen in `shots`, or of a drawing in `drawings.tsx`. */
+  name: string;
+  /** What someone who can't see it needs to know. */
+  alt: string;
+}
+export type DocPiece =
+  | { html: string }
+  /** Commands stand apart, because each has a button that copies it. */
+  | { code: string }
+  | { shot: Picture }
+  | { draw: Picture }
+  /** A list whose every line starts with a picture. With numbers it is a way to go. */
+  | { steps: (Picture & { html: string })[]; ordered: boolean };
 
 const escape = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
@@ -44,6 +62,27 @@ const table = ({ header, rows }: Tokens.Table) => {
   return `<table${stacks ? ' data-stacks' : ''}><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 };
 
+const pictureOf = (token: Token | undefined): (Picture & { kind: string }) | undefined => {
+  if (token?.type !== 'image') return;
+  const { href, text } = token as Tokens.Image;
+  const [, kind = '', name = ''] = /^(shot|draw|beside):([a-z-]+)$/.exec(href) ?? [];
+  if (!name) throw Error(`A picture needs a name, such as shot:trip-new, and not ${href}.`);
+  if (!text) throw Error(`${href} needs words for people who can't see it.`);
+  return { kind, name, alt: text };
+};
+/** A list of steps with a picture each. Undefined for any other list. */
+const stepsOf = ({ items, ordered }: Tokens.List): DocPiece | undefined => {
+  const steps = items.flatMap(({ tokens: [first] }) => {
+    const [image, ...rest] = (first as Tokens.Text | undefined)?.tokens ?? [];
+    const picture = pictureOf(image);
+    if (!picture) return [];
+    const { name, alt } = picture;
+    const words = marked.parser([{ type: 'text', raw: '', text: '', tokens: rest }]);
+    return { name, alt, html: `<p>${words.trim()}</p>` };
+  });
+  return steps.length && steps.length === items.length ? { steps, ordered } : undefined;
+};
+
 /** Reads a page: a few lines between `---`, then one part for each `## Title {#id}`. */
 export const read = (source: string, file: string): Doc => {
   const [, head, text] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(source) ?? [];
@@ -65,10 +104,24 @@ export const read = (source: string, file: string): Doc => {
       parts.push({ id, title, body: [] });
       continue;
     }
-    const body = parts.at(-1)?.body;
-    if (!body) throw Error(`${file} has text before its first heading.`);
+    const part = parts.at(-1);
+    if (!part) throw Error(`${file} has text before its first heading.`);
+    const { body } = part;
     if (token.type === 'code') {
       body.push({ code: token['text'] as string });
+      continue;
+    }
+    const [only, ...others] = token.type === 'paragraph' ? (token.tokens ?? []) : [];
+    const picture = others.length ? undefined : pictureOf(only);
+    if (picture) {
+      const { kind, ...of } = picture;
+      if (kind === 'beside') part.beside = of;
+      else body.push(kind === 'shot' ? { shot: of } : { draw: of });
+      continue;
+    }
+    const steps = token.type === 'list' ? stepsOf(token as Tokens.List) : undefined;
+    if (steps) {
+      body.push(steps);
       continue;
     }
     const html = token.type === 'table' ? table(token as Tokens.Table) : marked.parser([token]);
@@ -82,6 +135,7 @@ export const read = (source: string, file: string): Doc => {
     title: said['title']!.split(' | '),
     lead: said['lead']!,
     about: said['about']!,
+    ...(said['thing'] && { thing: said['thing'] }),
     parts,
   };
 };

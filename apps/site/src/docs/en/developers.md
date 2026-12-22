@@ -2,10 +2,13 @@
 name: For developers
 title: What is *inside*, | and how to *talk to it*
 lead: One server with *an open HTTP API*, MCP for assistants, and parts that you can *replace*.
+thing: server
 about: The API, MCP, the parts and all technical guides
 ---
 
 ## The parts {#parts}
+
+![Apps stand on the server. The server stands on a database, files and an AI model that you choose](draw:floors)
 
 | Part         | What it does                                    | Can be                                       |
 | ------------ | ----------------------------------------------- | -------------------------------------------- |

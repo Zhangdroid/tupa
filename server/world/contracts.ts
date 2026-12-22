@@ -9,6 +9,7 @@ import type {
   WorldRateQuery,
   WorldRates,
   WorldWeather,
+  WorldWeatherDays,
 } from '@tupa/schemas/world';
 
 /** Each source stands alone. An installation can replace or leave out any of them. */
@@ -22,6 +23,13 @@ export interface PlaceSource {
 }
 export interface WeatherSource {
   at(latitude: number, longitude: number): Promise<WorldWeather>;
+  /** Days that `at` does not reach: how they were, or what they usually bring. */
+  days?(
+    latitude: number,
+    longitude: number,
+    start: string,
+    end: string,
+  ): Promise<WorldWeatherDays>;
 }
 export interface LandmarkSource {
   /** Resolves to null unless exactly one sight near the point has this name. */
