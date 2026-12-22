@@ -1,0 +1,533 @@
+[
+  {
+    "timeZone": "Asia/Tokyo",
+    "currency": "JPY",
+    "scene": "city",
+    "chinese": ["东京", "大阪", "横滨"],
+    "latin": "tokyo osaka yokohama"
+  },
+  {
+    "timeZone": "Asia/Tokyo",
+    "currency": "JPY",
+    "scene": "mountain",
+    "chinese": ["北海道", "富士", "长野", "札幌"],
+    "latin": "hokkaido fuji nagano sapporo"
+  },
+  {
+    "timeZone": "Asia/Tokyo",
+    "currency": "JPY",
+    "scene": "coast",
+    "chinese": ["冲绳"],
+    "latin": "okinawa"
+  },
+  {
+    "timeZone": "Asia/Hong_Kong",
+    "currency": "HKD",
+    "scene": "city",
+    "chinese": ["香港"],
+    "latin": "hong kong"
+  },
+  {
+    "timeZone": "Asia/Macau",
+    "currency": "MOP",
+    "scene": "city",
+    "chinese": ["澳门"],
+    "latin": "macau macao"
+  },
+  {
+    "timeZone": "Asia/Taipei",
+    "currency": "TWD",
+    "scene": "city",
+    "chinese": ["台湾", "台北"],
+    "latin": "taiwan taipei"
+  },
+  {
+    "timeZone": "Asia/Shanghai",
+    "currency": "CNY",
+    "scene": "city",
+    "chinese": ["上海", "深圳", "广州", "重庆"],
+    "latin": "shanghai shenzhen guangzhou chongqing"
+  },
+  {
+    "timeZone": "Asia/Shanghai",
+    "currency": "CNY",
+    "scene": "mountain",
+    "chinese": [
+      "西藏",
+      "拉萨",
+      "云南",
+      "大理",
+      "丽江",
+      "香格里拉",
+      "四川",
+      "川西",
+      "九寨",
+      "张家界",
+      "黄山",
+      "新疆"
+    ],
+    "latin": "tibet lhasa yunnan dali lijiang sichuan xinjiang"
+  },
+  {
+    "timeZone": "Asia/Shanghai",
+    "currency": "CNY",
+    "scene": "coast",
+    "chinese": ["三亚", "海南", "青岛", "厦门", "大连", "舟山"],
+    "latin": "sanya hainan qingdao xiamen dalian"
+  },
+  {
+    "timeZone": "Asia/Shanghai",
+    "currency": "CNY",
+    "scene": "bridge",
+    "chinese": ["苏州", "杭州", "乌镇", "绍兴"],
+    "latin": "suzhou hangzhou"
+  },
+  {
+    "timeZone": "Asia/Shanghai",
+    "currency": "CNY",
+    "scene": "tower",
+    "chinese": ["北京", "西安", "洛阳", "中国"],
+    "latin": "beijing xian china"
+  },
+  {
+    "timeZone": "America/Los_Angeles",
+    "currency": "USD",
+    "scene": "bridge",
+    "chinese": ["旧金山"],
+    "latin": "san francisco"
+  },
+  {
+    "timeZone": "America/Los_Angeles",
+    "currency": "USD",
+    "scene": "coast",
+    "chinese": ["洛杉矶", "圣地亚哥"],
+    "latin": "los angeles san diego california"
+  },
+  {
+    "timeZone": "America/Los_Angeles",
+    "currency": "USD",
+    "scene": "city",
+    "chinese": ["西雅图", "拉斯维加斯"],
+    "latin": "seattle las vegas portland"
+  },
+  {
+    "timeZone": "America/Denver",
+    "currency": "USD",
+    "scene": "mountain",
+    "chinese": ["黄石", "丹佛"],
+    "latin": "yellowstone denver colorado utah"
+  },
+  {
+    "timeZone": "America/Chicago",
+    "currency": "USD",
+    "scene": "city",
+    "chinese": ["芝加哥"],
+    "latin": "chicago austin dallas houston"
+  },
+  {
+    "timeZone": "Pacific/Honolulu",
+    "currency": "USD",
+    "scene": "coast",
+    "chinese": ["夏威夷"],
+    "latin": "hawaii honolulu maui"
+  },
+  {
+    "timeZone": "America/Anchorage",
+    "currency": "USD",
+    "scene": "mountain",
+    "chinese": ["阿拉斯加"],
+    "latin": "alaska anchorage"
+  },
+  {
+    "timeZone": "America/New_York",
+    "currency": "USD",
+    "scene": "coast",
+    "chinese": ["迈阿密"],
+    "latin": "miami florida"
+  },
+  {
+    "timeZone": "America/New_York",
+    "currency": "USD",
+    "scene": "city",
+    "chinese": ["纽约", "波士顿", "华盛顿", "美国"],
+    "latin": "new york boston washington united states usa"
+  },
+  {
+    "timeZone": "America/Vancouver",
+    "currency": "CAD",
+    "scene": "mountain",
+    "chinese": ["温哥华", "班夫"],
+    "latin": "vancouver banff"
+  },
+  {
+    "timeZone": "America/Toronto",
+    "currency": "CAD",
+    "scene": "city",
+    "chinese": ["多伦多", "加拿大"],
+    "latin": "toronto montreal canada"
+  },
+  {
+    "timeZone": "Australia/Perth",
+    "currency": "AUD",
+    "scene": "coast",
+    "chinese": ["珀斯"],
+    "latin": "perth"
+  },
+  {
+    "timeZone": "Australia/Sydney",
+    "currency": "AUD",
+    "scene": "coast",
+    "chinese": ["悉尼", "墨尔本", "澳大利亚", "澳洲"],
+    "latin": "sydney melbourne australia"
+  },
+  {
+    "timeZone": "Asia/Makassar",
+    "currency": "IDR",
+    "scene": "coast",
+    "chinese": ["巴厘"],
+    "latin": "bali"
+  },
+  {
+    "timeZone": "Asia/Jakarta",
+    "currency": "IDR",
+    "scene": "coast",
+    "chinese": ["雅加达", "印尼", "印度尼西亚"],
+    "latin": "jakarta indonesia"
+  },
+  {
+    "timeZone": "Atlantic/Canary",
+    "currency": "EUR",
+    "scene": "coast",
+    "chinese": ["加那利"],
+    "latin": "canary tenerife"
+  },
+  {
+    "timeZone": "Asia/Tokyo",
+    "currency": "JPY",
+    "scene": "tower",
+    "chinese": ["日本", "京都", "奈良"],
+    "latin": "japan kyoto nara"
+  },
+  {
+    "timeZone": "Asia/Seoul",
+    "currency": "KRW",
+    "scene": "city",
+    "chinese": ["韩国", "首尔", "釜山", "济州"],
+    "latin": "korea seoul busan jeju"
+  },
+  {
+    "timeZone": "Asia/Bangkok",
+    "currency": "THB",
+    "scene": "tower",
+    "chinese": ["泰国", "曼谷", "清迈"],
+    "latin": "thailand bangkok chiang mai"
+  },
+  {
+    "timeZone": "Asia/Bangkok",
+    "currency": "THB",
+    "scene": "coast",
+    "chinese": ["普吉", "苏梅"],
+    "latin": "phuket samui"
+  },
+  {
+    "timeZone": "Asia/Ho_Chi_Minh",
+    "currency": "VND",
+    "scene": "coast",
+    "chinese": ["越南", "河内", "岘港", "胡志明"],
+    "latin": "vietnam hanoi da nang saigon"
+  },
+  {
+    "timeZone": "Asia/Singapore",
+    "currency": "SGD",
+    "scene": "city",
+    "chinese": ["新加坡"],
+    "latin": "singapore"
+  },
+  {
+    "timeZone": "Asia/Kuala_Lumpur",
+    "currency": "MYR",
+    "scene": "city",
+    "chinese": ["马来西亚", "吉隆坡", "沙巴"],
+    "latin": "malaysia kuala lumpur sabah"
+  },
+  {
+    "timeZone": "Asia/Manila",
+    "currency": "PHP",
+    "scene": "coast",
+    "chinese": ["菲律宾", "长滩", "宿务"],
+    "latin": "philippines boracay cebu"
+  },
+  {
+    "timeZone": "Asia/Phnom_Penh",
+    "currency": "KHR",
+    "scene": "tower",
+    "chinese": ["柬埔寨", "吴哥"],
+    "latin": "cambodia angkor"
+  },
+  {
+    "timeZone": "Asia/Kolkata",
+    "currency": "INR",
+    "scene": "arch",
+    "chinese": ["印度", "德里"],
+    "latin": "india delhi jaipur mumbai"
+  },
+  {
+    "timeZone": "Asia/Kathmandu",
+    "currency": "NPR",
+    "scene": "mountain",
+    "chinese": ["尼泊尔", "加德满都"],
+    "latin": "nepal kathmandu"
+  },
+  {
+    "timeZone": "Asia/Colombo",
+    "currency": "LKR",
+    "scene": "coast",
+    "chinese": ["斯里兰卡"],
+    "latin": "sri lanka"
+  },
+  {
+    "timeZone": "Indian/Maldives",
+    "currency": "MVR",
+    "scene": "coast",
+    "chinese": ["马尔代夫"],
+    "latin": "maldives"
+  },
+  {
+    "timeZone": "Asia/Dubai",
+    "currency": "AED",
+    "scene": "city",
+    "chinese": ["迪拜", "阿联酋"],
+    "latin": "dubai abu dhabi emirates"
+  },
+  {
+    "timeZone": "Europe/Istanbul",
+    "currency": "TRY",
+    "scene": "arch",
+    "chinese": ["土耳其", "伊斯坦布尔"],
+    "latin": "turkey türkiye istanbul cappadocia"
+  },
+  {
+    "timeZone": "Africa/Cairo",
+    "currency": "EGP",
+    "scene": "arch",
+    "chinese": ["埃及", "开罗"],
+    "latin": "egypt cairo luxor"
+  },
+  {
+    "timeZone": "Africa/Casablanca",
+    "currency": "MAD",
+    "scene": "arch",
+    "chinese": ["摩洛哥", "马拉喀什", "卡萨布兰卡"],
+    "latin": "morocco marrakesh marrakech casablanca fes"
+  },
+  {
+    "timeZone": "Africa/Johannesburg",
+    "currency": "ZAR",
+    "scene": "coast",
+    "chinese": ["南非", "开普敦"],
+    "latin": "south africa cape town"
+  },
+  {
+    "timeZone": "Africa/Nairobi",
+    "currency": "KES",
+    "scene": "mountain",
+    "chinese": ["肯尼亚"],
+    "latin": "kenya nairobi"
+  },
+  {
+    "timeZone": "Europe/London",
+    "currency": "GBP",
+    "scene": "bridge",
+    "chinese": ["英国", "伦敦", "爱丁堡"],
+    "latin": "england scotland united kingdom london edinburgh"
+  },
+  {
+    "timeZone": "Europe/Dublin",
+    "currency": "EUR",
+    "scene": "coast",
+    "chinese": ["爱尔兰", "都柏林"],
+    "latin": "ireland dublin"
+  },
+  {
+    "timeZone": "Europe/Paris",
+    "currency": "EUR",
+    "scene": "arch",
+    "chinese": ["法国", "巴黎", "尼斯", "普罗旺斯"],
+    "latin": "france paris nice provence"
+  },
+  {
+    "timeZone": "Europe/Rome",
+    "currency": "EUR",
+    "scene": "mountain",
+    "chinese": ["多洛米蒂"],
+    "latin": "dolomites"
+  },
+  {
+    "timeZone": "Europe/Rome",
+    "currency": "EUR",
+    "scene": "bridge",
+    "chinese": ["威尼斯", "佛罗伦萨"],
+    "latin": "venice florence"
+  },
+  {
+    "timeZone": "Europe/Rome",
+    "currency": "EUR",
+    "scene": "arch",
+    "chinese": ["意大利", "罗马", "米兰"],
+    "latin": "italy rome milan sicily"
+  },
+  {
+    "timeZone": "Europe/Madrid",
+    "currency": "EUR",
+    "scene": "arch",
+    "chinese": ["西班牙", "马德里", "巴塞罗那", "塞维利亚"],
+    "latin": "spain madrid barcelona seville"
+  },
+  {
+    "timeZone": "Europe/Lisbon",
+    "currency": "EUR",
+    "scene": "bridge",
+    "chinese": ["葡萄牙", "里斯本", "波尔图"],
+    "latin": "portugal lisbon porto"
+  },
+  {
+    "timeZone": "Europe/Zurich",
+    "currency": "CHF",
+    "scene": "mountain",
+    "chinese": ["瑞士", "苏黎世", "日内瓦", "采尔马特"],
+    "latin": "switzerland zurich geneva zermatt interlaken"
+  },
+  {
+    "timeZone": "Europe/Vienna",
+    "currency": "EUR",
+    "scene": "mountain",
+    "chinese": ["奥地利", "维也纳", "哈尔施塔特"],
+    "latin": "austria vienna salzburg"
+  },
+  {
+    "timeZone": "Europe/Berlin",
+    "currency": "EUR",
+    "scene": "city",
+    "chinese": ["德国", "柏林", "慕尼黑"],
+    "latin": "germany berlin munich hamburg"
+  },
+  {
+    "timeZone": "Europe/Amsterdam",
+    "currency": "EUR",
+    "scene": "bridge",
+    "chinese": ["荷兰", "阿姆斯特丹"],
+    "latin": "netherlands amsterdam"
+  },
+  {
+    "timeZone": "Europe/Brussels",
+    "currency": "EUR",
+    "scene": "bridge",
+    "chinese": ["比利时", "布鲁塞尔"],
+    "latin": "belgium brussels bruges"
+  },
+  {
+    "timeZone": "Europe/Prague",
+    "currency": "CZK",
+    "scene": "bridge",
+    "chinese": ["捷克", "布拉格"],
+    "latin": "czech prague"
+  },
+  {
+    "timeZone": "Europe/Budapest",
+    "currency": "HUF",
+    "scene": "bridge",
+    "chinese": ["匈牙利", "布达佩斯"],
+    "latin": "hungary budapest"
+  },
+  {
+    "timeZone": "Europe/Athens",
+    "currency": "EUR",
+    "scene": "coast",
+    "chinese": ["希腊", "雅典", "圣托里尼"],
+    "latin": "greece athens santorini"
+  },
+  {
+    "timeZone": "Europe/Zagreb",
+    "currency": "EUR",
+    "scene": "coast",
+    "chinese": ["克罗地亚"],
+    "latin": "croatia dubrovnik split"
+  },
+  {
+    "timeZone": "Europe/Copenhagen",
+    "currency": "DKK",
+    "scene": "coast",
+    "chinese": ["丹麦", "哥本哈根"],
+    "latin": "denmark copenhagen"
+  },
+  {
+    "timeZone": "Europe/Oslo",
+    "currency": "NOK",
+    "scene": "mountain",
+    "chinese": ["挪威", "奥斯陆", "罗弗敦"],
+    "latin": "norway oslo bergen lofoten tromso"
+  },
+  {
+    "timeZone": "Europe/Stockholm",
+    "currency": "SEK",
+    "scene": "city",
+    "chinese": ["瑞典", "斯德哥尔摩"],
+    "latin": "sweden stockholm"
+  },
+  {
+    "timeZone": "Europe/Helsinki",
+    "currency": "EUR",
+    "scene": "mountain",
+    "chinese": ["芬兰", "赫尔辛基", "罗瓦涅米"],
+    "latin": "finland helsinki lapland"
+  },
+  {
+    "timeZone": "Atlantic/Reykjavik",
+    "currency": "ISK",
+    "scene": "mountain",
+    "chinese": ["冰岛", "雷克雅未克"],
+    "latin": "iceland reykjavik"
+  },
+  {
+    "timeZone": "Pacific/Auckland",
+    "currency": "NZD",
+    "scene": "mountain",
+    "chinese": ["新西兰", "奥克兰", "皇后镇"],
+    "latin": "new zealand auckland queenstown"
+  },
+  {
+    "timeZone": "America/Mexico_City",
+    "currency": "MXN",
+    "scene": "arch",
+    "chinese": ["墨西哥"],
+    "latin": "mexico oaxaca"
+  },
+  {
+    "timeZone": "America/Lima",
+    "currency": "PEN",
+    "scene": "mountain",
+    "chinese": ["秘鲁", "马丘比丘", "库斯科"],
+    "latin": "peru cusco machu picchu lima"
+  },
+  {
+    "timeZone": "America/Santiago",
+    "currency": "CLP",
+    "scene": "mountain",
+    "chinese": ["智利"],
+    "latin": "chile patagonia"
+  },
+  {
+    "timeZone": "America/Argentina/Buenos_Aires",
+    "currency": "ARS",
+    "scene": "city",
+    "chinese": ["阿根廷", "布宜诺斯艾利斯"],
+    "latin": "argentina buenos aires"
+  },
+  {
+    "timeZone": "America/Sao_Paulo",
+    "currency": "BRL",
+    "scene": "coast",
+    "chinese": ["巴西", "里约"],
+    "latin": "brazil rio"
+  }
+]

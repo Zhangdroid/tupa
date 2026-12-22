@@ -66,3 +66,13 @@ extension JSON: ExpressibleByStringLiteral, ExpressibleByIntegerLiteral, Express
     self = .object(Dictionary(elements) { _, last in last })
   }
 }
+
+extension JSON {
+  /// Reads a part of a record as a Swift type. Returns nil if it does not have that shape.
+  public func decoded<Value: Decodable>(as type: Value.Type = Value.self) -> Value? {
+    (try? JSONEncoder().encode(self)).flatMap { try? JSONDecoder().decode(type, from: $0) }
+  }
+  public init(encoding value: some Encodable) throws {
+    self = try JSONDecoder().decode(JSON.self, from: JSONEncoder().encode(value))
+  }
+}

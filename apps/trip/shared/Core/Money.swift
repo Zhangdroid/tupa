@@ -1,0 +1,148 @@
+import Foundation
+
+public struct Share: Codable, Hashable, Sendable {
+  public var participant: String
+  public var minor: Int
+}
+
+public struct Purchase: Codable, Hashable, Sendable {
+  public var day: Day
+  public var title: String?
+  public var currency: String
+  public var totalMinor: Int
+  /// One of `payer` and `payers` is set.
+  public var payer: String?
+  public var payers: [Share]?
+  public var shares: [Share]
+
+  public var contributions: [Share] {
+    payers ?? [Share(participant: payer ?? "", minor: totalMinor)]
+  }
+}
+
+public struct Repayment: Codable, Hashable, Sendable {
+  public var day: Day
+  public var currency: String
+  public var purchaseId: String
+  public var from: String
+  public var to: String
+  public var minor: Int
+}
+
+/// Splits an amount evenly. The first people pay the units that are left over, in the order of ids.
+public func equalShares(_ total: Int, among people: [String]) -> [Share] {
+  let (each, extra) = total.quotientAndRemainder(dividingBy: people.count)
+  return people.sorted().enumerated().map { index, person in
+    Share(participant: person, minor: each + (index < extra ? 1 : 0))
+  }
+}
+
+/// How many decimals a currency has. The system knows this only as part of its formats.
+public func fractionDigits(_ currency: String) -> Int {
+  let zero = Decimal(0).formatted(.currency(code: currency).locale(Locale(identifier: "en_US")))
+  return zero.split(separator: ".").dropFirst().first?.count ?? 0
+}
+
+/// Reads what someone typed, such as `1,280.5` or `12,50`. Returns nil if it is not an amount.
+public func parseAmount(_ text: String, _ currency: String) -> Int? {
+  let digits = fractionDigits(currency)
+  let clean = text.filter { !$0.isWhitespace && !"'’".contains($0) }
+  let isMark = { (character: Character) in character == "." || character == "," }
+  let isDigit = { (character: Character) in ("0"..."9").contains(character) }
+  let mark = clean.lastIndex(where: isMark)
+  let tail = mark.map { clean[clean.index(after: $0)...] } ?? ""
+  // One separator followed by three digits groups thousands, unless the currency has three decimals.
+  let decimal = mark != nil && (tail.count != 3 || digits == 3)
+  let whole = decimal ? clean[..<mark!] : clean[...]
+  let fraction = decimal ? tail : ""
+  let groups = whole.split(omittingEmptySubsequences: false, whereSeparator: isMark)
+  guard fraction.count <= digits, fraction.allSatisfy(isDigit),
+    groups.allSatisfy({ !$0.isEmpty && $0.allSatisfy(isDigit) }),
+    groups.count == 1 || (groups[0].count <= 3 && groups.dropFirst().allSatisfy { $0.count == 3 }),
+    let minor = Int(
+      groups.joined() + String(fraction) + String(repeating: "0", count: digits - fraction.count)),
+    // The largest whole number that the web app can hold.
+    minor > 0, minor < 1 << 53
+  else { return nil }
+  return minor
+}
+
+/// The amount as someone would type it.
+public func amountText(_ minor: Int, _ currency: String) -> String {
+  let digits = fractionDigits(currency)
+  let text = String(minor)
+  guard digits > 0 else { return text }
+  let padded = String(repeating: "0", count: max(0, digits + 1 - text.count)) + text
+  return padded.dropLast(digits) + "." + padded.suffix(digits)
+}
+
+/// One line for each pair of people and currency.
+public struct Transfer: Hashable, Sendable, Identifiable {
+  public let from: String
+  public let to: String
+  public let currency: String
+  public let minor: Int
+  /// What to record once the money has moved. Debts in both directions cancel out. `day` is empty.
+  public let repayments: [Repayment]
+  public var id: String { [from, to, currency].joined(separator: "|") }
+}
+
+/// What is left of one purchase after its payments. Positive means owed to this person.
+private func positions(_ id: String, _ purchase: Purchase, _ payments: [Repayment])
+  -> [(person: String, net: Int)]
+{
+  var order: [String] = []
+  var net: [String: Int] = [:]
+  func add(_ person: String, _ minor: Int) {
+    if net[person] == nil { order.append(person) }
+    net[person, default: 0] += minor
+  }
+  for share in purchase.contributions { add(share.participant, share.minor) }
+  for share in purchase.shares { add(share.participant, -share.minor) }
+  for payment in payments where payment.purchaseId == id && payment.currency == purchase.currency {
+    add(payment.from, payment.minor)
+    add(payment.to, -payment.minor)
+  }
+  return order.map { ($0, net[$0]!) }
+}
+
+/// Who still owes whom. Pass only payments that were not taken back.
+public func transfers(_ purchases: [(id: String, purchase: Purchase)], _ payments: [Repayment])
+  -> [Transfer]
+{
+  struct Pair: Hashable {
+    let currency: String
+    let a: String
+    let b: String
+  }
+  var order: [Pair] = []
+  var pairs: [Pair: [Repayment]] = [:]
+  for (id, purchase) in purchases {
+    let left = positions(id, purchase, payments)
+    let payers = Set(purchase.contributions.map(\.participant))
+    var creditors = left.filter { $0.net > 0 && payers.contains($0.person) }
+    for (from, net) in left where net < 0 {
+      var debt = -net
+      for index in creditors.indices {
+        let minor = min(debt, creditors[index].net)
+        if minor <= 0 { continue }
+        debt -= minor
+        creditors[index].net -= minor
+        let to = creditors[index].person
+        let pair = Pair(currency: purchase.currency, a: min(from, to), b: max(from, to))
+        if pairs[pair] == nil { order.append(pair) }
+        pairs[pair, default: []].append(
+          Repayment(
+            day: "", currency: purchase.currency, purchaseId: id, from: from, to: to, minor: minor))
+      }
+    }
+  }
+  return order.compactMap { pair -> Transfer? in
+    let list = pairs[pair]!
+    let net = list.reduce(0) { $0 + ($1.from == pair.a ? $1.minor : -$1.minor) }
+    if net == 0 { return nil }
+    return Transfer(
+      from: net > 0 ? pair.a : pair.b, to: net > 0 ? pair.b : pair.a, currency: pair.currency,
+      minor: abs(net), repayments: list)
+  }.sorted { $0.minor > $1.minor }
+}
