@@ -13,6 +13,7 @@ import type { Message, Refusal } from './conversation';
 import { Earlier } from './earlier';
 import type { AssistantMessages } from './messages';
 import { useAssistantContext } from './context';
+import { Face } from './face';
 import { RichText } from './rich-text';
 import { SetUp } from './settings';
 
@@ -30,7 +31,7 @@ export const Chat = ({
   question: string | undefined;
   onAsked: () => void;
 }) => {
-  const { text, app, conversation, state, openRecord } = useAssistantContext();
+  const { text, app, conversation, state, isReady, openRecord } = useAssistantContext();
   const { messages, loading, refusal } = useSyncExternalStore(
     conversation.subscribe,
     () => conversation.state,
@@ -38,7 +39,7 @@ export const Chat = ({
   const [view, setView] = useState<View>('chat');
   const [draft, setDraft] = useState('');
   const settings = state?.settings;
-  const ready = Boolean(settings && (settings.hasKey || settings.provider === 'own'));
+  const ready = state !== undefined && isReady;
   const needsSetUp = state !== undefined && (!ready || refusal === 'off');
   const shown: View = needsSetUp ? 'settings' : view;
   const running = messages.at(-1)?.state === 'running';
@@ -179,6 +180,7 @@ const Start = ({ loading, onAsk }: { loading: boolean; onAsk: (words: string) =>
   if (loading) return <p className="ts-quiet">{text.loading}</p>;
   return (
     <div className="ts-start">
+      <Face size={56} />
       <p>{text.intro}</p>
       {text.ideas[app === 'trip' ? 'trip' : 'other'].map((idea) => (
         <Button key={idea} onClick={() => onAsk(idea)}>
@@ -353,7 +355,8 @@ const Thinking = () => {
     return () => clearInterval(timer);
   }, []);
   return (
-    <p className="ts-quiet t-num" aria-live="off">
+    <p className="ts-quiet ts-thinking t-num" aria-live="off">
+      <Face busy size={28} />
       {seconds < 3 ? text.thinking : text.seconds(seconds)}
     </p>
   );

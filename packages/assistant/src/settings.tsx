@@ -13,6 +13,7 @@ import { CloudError } from '@tupa/sdk';
 import { use, useEffect, useState } from 'react';
 import type { AssistantMessages } from './messages';
 import { Context, useAssistantContext } from './context';
+import { Face } from './face';
 
 /** Where a person gets a key, and who receives what they ask. */
 const providers = {
@@ -32,17 +33,20 @@ export const AssistantSection = () => {
     if (online && client && setState) client.assistant.state().then(setState, () => {});
   }, [client, online, setState]);
   if (!assistant) return null;
-  const { state, text } = assistant;
+  const { state, isReady, text } = assistant;
   const settings = state?.settings;
   return (
     <Card as="section" className="ts-section">
-      <h2 className="t-heading">{text.assistant}</h2>
+      <header>
+        <Face lit={isReady} />
+        <h2 className="t-heading">{text.assistant}</h2>
+      </header>
       {/* In place, because a settings sheet cannot open a second sheet over itself. */}
       {open ? (
         <SetUp onDone={() => setOpen(false)} />
       ) : (
         <>
-          <p>{settings ? text.on(settings.model, settings.host) : text.off}</p>
+          <p>{settings ? `${text.on(settings.model, settings.host)}${text.where}` : text.off}</p>
           <div>
             <Button disabled={!state} onClick={() => setOpen(true)}>
               {settings ? text.change : text.setUp}
