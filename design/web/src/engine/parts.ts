@@ -9,17 +9,21 @@ import { wake } from './stage';
 
 type Parts = Iterable<HTMLElement>;
 const leaving = new Set<Animation>();
-const fade = (part: HTMLElement, to: 0 | 1) => {
+/** What is left of the old content of a card when the new one takes over, so it is never empty. */
+const LEAST = 0.3;
+const least = (part: HTMLElement) => (part.parentElement?.closest('.t-card') ? LEAST : 0);
+const fade = (part: HTMLElement, comes: boolean) => {
+  const pale = least(part);
   part.dataset.fades = '';
-  return part.animate([{ opacity: 1 - to }, { opacity: to }], {
-    duration: to ? (calm() ? 120 : 300) : 120,
-    easing: to ? 'ease-out' : 'ease-in',
-    fill: to ? 'none' : 'forwards',
+  return part.animate([{ opacity: comes ? pale : 1 }, { opacity: comes ? 1 : pale }], {
+    duration: comes ? (calm() ? 120 : 300) : 120,
+    easing: comes ? 'ease-out' : 'ease-in',
+    fill: comes ? 'none' : 'forwards',
   });
 };
 /** Fades out what is about to be replaced. Change the content once it is done, then call `enterPart`. */
 export const leavePart = async (parts: Parts) => {
-  const fades = [...parts].map((part) => fade(part, 0));
+  const fades = [...parts].map((part) => fade(part, false));
   for (const item of fades) leaving.add(item);
   wake();
   await Promise.allSettled(fades.map((item) => item.finished));
@@ -30,7 +34,7 @@ export const enterPart = (parts: Parts, direction: Direction = 'none') => {
   leaving.clear();
   const words = [...parts];
   for (const part of words) {
-    const arrival = fade(part, 1);
+    const arrival = fade(part, true);
     arrival.onfinish = arrival.oncancel = () => delete part.dataset.fades;
   }
   glide(direction, words);
