@@ -43,7 +43,7 @@ struct Screens: View {
         PlusButton(t("nav.add")) { router.form = addition(to: plan, among: trips) }
         .environment(\.colorScheme, plan == nil ? scheme : .dark)
         .environment(\.standsOnPhoto, plan != nil)
-        .padding(.trailing, 16).padding(.bottom, 4)
+        .padding(.trailing, plan == nil ? 20 : 16).padding(.bottom, 4)
         .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
       }
     }
