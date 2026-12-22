@@ -476,7 +476,7 @@
 }
 .a-home > .ta-brand {
   justify-content: space-between;
-  padding-block: calc(14px + env(safe-area-inset-top)) 10px;
+  padding-block: calc(14px + env(safe-area-inset-top)) 18px;
 }
 .a-home > .ta-brand a {
   min-height: 44px;
@@ -488,16 +488,14 @@
   flex-direction: column;
   padding-bottom: 40px;
 }
-.a-home > main > header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0 20px;
-  padding: 12px 0 22px;
-}
-.a-home > main > header p {
-  color: var(--t-muted);
+/* Read aloud, but not shown. */
+.a-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .a-home .a-sync-note {
   margin-top: 24px;
@@ -521,7 +519,7 @@
     --a-side: 24px;
   }
   .a-home > .ta-brand {
-    padding-block: 18px 12px;
+    padding-block: 20px 22px;
   }
 }
 /* The plus stands beside the footer. */
