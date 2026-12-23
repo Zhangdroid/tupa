@@ -182,14 +182,21 @@
             .transition(.opacity)
         }
         HStack(alignment: .bottom, spacing: 8) {
-          TextField(
-            t("assistant.ask"), text: $draft,
-            prompt: Text(t("assistant.ask")).foregroundStyle(Color.muted), axis: .vertical
-          )
-          .lineLimit(1...6)
-          .focused($writes)
+          ZStack(alignment: .topLeading) {
+            // The prompt of a field never takes a second line, which large text needs.
+            Text(t("assistant.ask")).foregroundStyle(.muted)
+              .fixedSize(horizontal: false, vertical: true)
+              .opacity(draft.isEmpty ? 1 : 0)
+              .accessibilityHidden(true)
+            TextField(t("assistant.ask"), text: $draft, prompt: Text(verbatim: ""), axis: .vertical)
+              .lineLimit(1...6)
+              .focused($writes)
+              .accessibilityLabel(t("assistant.ask"))
+          }
           .padding(.vertical, 13).padding(.leading, 20)
-          .accessibilityLabel(t("assistant.ask"))
+          // The field itself is only as high as what is in it.
+          .contentShape(.rect)
+          .onTapGesture { writes = true }
           Group {
             if assistant.isRunning {
               Button {
