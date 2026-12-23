@@ -220,7 +220,7 @@
       chosen: Int, action: @escaping () -> Void
     ) -> some View {
       Button(action: action) {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 4) {
           Text(label).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
           Text(value).font(tupaFont(24, .bold, relativeTo: .title2)).monospacedDigit()
             .contentTransition(.numericText())

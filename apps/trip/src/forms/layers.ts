@@ -20,6 +20,8 @@ export function useLayers<T extends object>(first: () => T, read: Partial<T> = {
     isRead: (key: keyof T) => key in read && !(key in own),
     /** Keeps what the sentence says when its words are about to go. */
     settle: () => setSettled((before) => ({ ...before, ...read })),
+    /** A better reading of the words that are gone. Choices made by hand stay. */
+    learn: (facts: Partial<T>) => setSettled((before) => ({ ...before, ...facts })),
     /** Another sentence begins, so what the one before said no longer counts. */
     forget: () => setSettled({}),
     /** The sentence is newer than the choices made by hand. */

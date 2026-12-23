@@ -231,7 +231,7 @@ struct ItemList: View {
   private func row(_ item: Item) -> some View {
     HStack(alignment: .top, spacing: 14) {
       Thumb(item: item).frame(width: 52, height: 52)
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: 4) {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
           Text(words.title(item.record)).font(tupaFont(17, .semibold))
             .frame(maxWidth: .infinity, alignment: .leading)

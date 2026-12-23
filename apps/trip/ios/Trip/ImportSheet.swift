@@ -137,7 +137,7 @@ private struct Contents: View {
   private func line(_ row: Row) -> some View {
     HStack(spacing: 16) {
       TupaIconView(row.icon).frame(width: 24, height: 24)
-      VStack(alignment: .leading, spacing: 1) {
+      VStack(alignment: .leading, spacing: 4) {
         Text(row.title).font(tupaFont(17, .semibold))
         Text(row.facts.compactMap(\.self).joined(separator: " · "))
           .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
@@ -154,7 +154,7 @@ private struct Contents: View {
       }
     } label: {
       HStack {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 4) {
           Text(t("import.into")).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
           Text(target.title).font(tupaFont(17, .semibold)).multilineTextAlignment(.leading)
         }

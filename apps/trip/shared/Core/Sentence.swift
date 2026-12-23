@@ -68,11 +68,14 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
     $0[0] == "今晚" ? "今晚" : "\($0[1]!)天\($0[2]!)上"
   }
   // 周五晚 is not five nights.
-  let line = Pattern("(?:[周週]|星期|[礼禮]拜)[一二三四五六日天][早晚](?!上|餐|饭|飯)").replace(in: whole) {
+  let written = Pattern("(?:[周週]|星期|[礼禮]拜)[一二三四五六日天][早晚](?!上|餐|饭|飯)").replace(in: whole) {
     $0[0]! + "上"
   }
   .split(whereSeparator: \.isWhitespace).joined(separator: " ")
-  guard !line.isEmpty else { return nil }
+  guard !written.isEmpty else { return nil }
+  // 小米付 is short for 小米付的.
+  let line = writeAmounts(
+    Pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(in: written) { _ in "付的" })
   let reader = Reader(line)
   let paid = reader.has(words.paid)
   var kind = readKind(line)
@@ -93,25 +96,42 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
       $0[1]!.first!.isUppercase ? (.train, $0[1]!) : nil
     }
   if let number, kind != .train { kind = number.kind }
+  let total = reader.has(words.total)
   var price = readPrice(reader, context, paid)
   let who = readPeople(reader, context)
   if let one = price, reader.drop(anyOf(words.each)) {
     let people = who.people?.count ?? context.people.count
     price = Price(minor: one.minor * people, currency: one.currency)
   }
-  let nights: Int? = reader.take(
+  var nights: Int? = reader.take(
     "住?(\(anyOf(Array(words.numbers.keys)))|[\(han)\\d]{1,3})\\s*(?:个|個)?\(anyOf(words.nights))(?!上)"
   ) { count($0[1]!).flatMap { (1..<100).contains($0) ? $0 : nil } }
   if nights != nil, kind != .flight { kind = .stay }
-  let (time, endTime) = readTime(reader, late: reader.has(words.late))
+  let tripDay = readTripDay(reader, context)
+  let holiday = readHoliday(reader, context)
+  let moves = kind == .flight || kind == .train || kind == .transport
+  let (time, endTime) = readTime(
+    reader, late: reader.has(words.late) || holiday?.night == true, early: moves)
   let tonight = reader.take(anyOf(words.tonight)) { _ in context.today }
-  let day = readDay(reader, context) ?? tonight
+  let day = tripDay ?? readDay(reader, context) ?? tonight ?? holiday?.day
+  let stayed = day.flatMap { readNights(reader, context, $0) }
+  if kind == .stay {
+    nights = nights ?? stayed
+    if time == nil { reader.drop(anyOf(words.evening)) }
+  }
   let booked = reader.drop(anyOf(words.booked))
-  let maybe = !booked && reader.drop(anyOf(words.maybe))
+  // 去 stays, because it says where.
+  let wish = (reader.drop("想(?=去)") || reader.drop(anyOf(words.wish))) && day == nil
+  let maybe = !booked && (reader.drop(anyOf(words.maybe)) || wish)
+  if maybe { while reader.drop(anyOf(words.maybe)) {} }
 
   let planned = time != nil || nights != nil || number != nil || booked || maybe
   if let price, paid || (!planned && (day ?? context.today) <= context.today) {
-    reader.drop(anyOf(words.paid))
+    while reader.drop(anyOf(words.paid + (total ? words.total : []))) {}
+    // 三个人 and "for the three of us" mean everyone.
+    _ = reader.take(
+      "(?:for\\s+)?(?:all\\s+|the\\s+)?(\(anyOf(Array(words.numbers.keys)))|[\(han)\\d]{1,3})\\s*(?:of us|people|[个個]?人)"
+    ) { count($0[1]!) == context.people.count ? true : nil }
     return .expense(
       ExpenseDraft(
         title: clean(reader.rest), price: price, day: day, payer: who.payer, sharedBy: who.people))
@@ -119,7 +139,9 @@ public func readSentence(_ text: String, _ context: SentenceContext) -> Draft? {
   let title = clean(reader.rest)
   var draft = StopDraft(title: title, kind: kind ?? .activity)
   (draft.day, draft.time, draft.endTime, draft.nights) = (day, time, endTime, nights)
-  (draft.place, draft.number, draft.price) = (place(in: title), number?.text, price)
+  (draft.place, draft.number, draft.price) = (
+    place(in: title, draft.kind) ?? (moves ? nil : goal(in: reader.rest)), number?.text, price
+  )
   if let people = who.people, people.count < context.people.count { draft.people = people }
   draft.status = booked ? .booked : maybe ? .maybe : nil
   let isPlan = day != nil || time != nil || nights != nil || number != nil
@@ -135,6 +157,9 @@ struct Words: Decodable {
   let numbers, minutes: [String: Int]
   let kinds: [String: [String]]
   let late, paid, maybe, booked, each, with, and, at, filler, loose, leading: [String]
+  let wish, midday, around, total, nearStay, firstDay, lastDay, notHoliday: [String]
+  let ordinals, spoken: [String: Int]
+  let holidays: [String: [String]]
   let currencies: [String: [String]]
 }
 let words: Words = decodeResource("words")
@@ -172,6 +197,57 @@ private func count(_ text: String) -> Int? {
   if parts.count == 1 { return digit(parts[0]) }
   guard parts.count == 2 else { return nil }
   return (parts[0].isEmpty ? 1 : digit(parts[0]) ?? 0) * 10 + (digit(parts[1]) ?? 0)
+}
+
+private let cjkAmount = "〇零一二两兩三四五六七八九十百千万萬"
+/// 八十五, 二百一十六 or 一百五, which is 150.
+private func amountOf(_ text: String) -> Int {
+  var (total, digit, unit) = (0, 0, 1)
+  for one in text {
+    switch one {
+    case "万", "萬": (total, digit, unit) = (max(total + digit, 1) * 10_000, 0, 10_000)
+    case "十", "百", "千":
+      unit = one == "十" ? 10 : one == "百" ? 100 : 1000
+      (total, digit) = (total + max(digit, 1) * unit, 0)
+    default:
+      digit = one == "零" ? 0 : count(String(one)) ?? 0
+      if digit == 0 { unit = 1 }
+    }
+  }
+  return total + (unit >= 100 ? digit * unit / 10 : digit)
+}
+/// Amounts that were spoken become digits: 三十二块五, eighty five dollars.
+private func writeAmounts(_ line: String) -> String {
+  let names = words.currencies.values.flatMap(\.self)
+  let others = names.filter { !isLatin($0.last!) && $0.last!.isLetter }
+  let yuan = Pattern(
+    "(?<![\\d.,])([\(cjkAmount)]{1,9})\\s*(\(anyOf(others)))(?:(半|[一二三四五六七八九])[毛角]?(?!\\p{Script=Han}))?(\\p{Script=Han})?"
+  )
+  .replace(in: line) {
+    let (value, name, tenth, next) = (amountOf($0[1]!), $0[2]!, $0[3], $0[4])
+    // 一块 also means together, and 三块 counts pieces.
+    let pieces = (name == "块" || name == "塊") && value < 10 && tenth == nil
+    if value == 0 || (pieces && next != nil) { return $0[0]! }
+    let cents = tenth.map { $0 == "半" ? ".5" : ".\(count($0)!)" } ?? ""
+    return "\(value)\(cents)\(name)\(next ?? "")"
+  }
+  let paid = Pattern(
+    "(\(anyOf(words.paid + words.total)))\\s*([\(cjkAmount)]{2,9})(?=$|[\\s，。,.])"
+  )
+  .replace(in: yuan) { "\($0[1]!)\(amountOf($0[2]!))" }
+  let parts = anyOf(Array(words.spoken.keys) + ["hundred", "thousand", "and", "a"])
+  let latin = names.filter { $0 != "won" && Pattern("^[a-z]{3,}$", exact: true).matches($0) }
+  return Pattern("((?:\(parts)[\\s-]+)+)(\(anyOf(latin)))").replace(in: paid) {
+    var (total, value) = (0, 0)
+    for word in $0[1]!.lowercased().split(whereSeparator: { $0.isWhitespace || $0 == "-" }) {
+      switch word {
+      case "hundred": value = max(value, 1) * 100
+      case "thousand": (total, value) = (total + max(value, 1) * 1000, 0)
+      default: value += words.spoken[String(word)] ?? 0
+      }
+    }
+    return total + value > 0 ? "\(total + value) \($0[2]!)" : $0[0]!
+  }
 }
 
 struct Pattern {
@@ -249,6 +325,75 @@ private func nextDay(_ context: SentenceContext, _ fits: (Day) -> Bool) -> Day? 
   return (0...max(0, start.days(until: end))).lazy.map(start.adding).first(where: fits)
 }
 
+/// The second day, our last evening, the day we arrive.
+private func readTripDay(_ reader: Reader, _ context: SentenceContext) -> Day? {
+  func nth(_ count: Int) -> Day? {
+    count == 0 ? context.endDay : context.startDay?.adding(count - 1)
+  }
+  let trip =
+    "(?:\\s+(?:of|der|du|del)\\s+(?:(?:the|our|my|this)\\s+)?(?:trip|vacation|holiday|reise|voyage|viaje))?"
+  let names = "(?<!\\p{L})(?:day|tag|jour|día|날)"
+  let part = "(?:morning|afternoon|evening|night|abend|morgen|soir|matin|noche|tarde)(?!\\p{L})"
+  if let day: Day = reader.take(
+    "(?<!\\p{L})(?:(on|am)\\s+)?((?:the|our|my|le|el)\\s+)?(\(anyOf(Array(words.ordinals.keys))))\\s+(?:(\(names))(?!\\p{L})\(trip)|(?=\(part)))",
+    {
+      guard let value = words.ordinals[$0[3]!.lowercased()] else { return nil }
+      // "Last night" is over.
+      let sure = value > 0 || $0[4] != nil || $0[2] != nil || $0[1]?.lowercased() == "am"
+      return sure ? nth(value) : nil
+    })
+  {
+    return day
+  }
+  if let day: Day = reader.take(
+    "\(names)\\s*(\\d{1,2}(?![\\d:])|\(anyOf(Array(words.numbers.keys))))\(trip)|(?:[这這]次)?(?:(?:旅行|旅程|行程)[中的]*)?第\\s*([\(han)\\d]{1,3})\\s*[天日]|([\(han)\\d]{1,3})日目|(\\d{1,2})일차",
+    {
+      guard let count = ($0[1] ?? $0[2] ?? $0[3] ?? $0[4]).flatMap(count), count > 0 else {
+        return nil
+      }
+      return nth(count)
+    })
+  {
+    return day
+  }
+  return reader.take(anyOf(words.firstDay)) { _ in context.startDay }
+    ?? reader.take(anyOf(words.lastDay)) { _ in context.endDay }
+}
+
+/// Christmas Eve. "Christmas dinner" keeps its name, and a Christmas market can be any day.
+private func readHoliday(_ reader: Reader, _ context: SentenceContext) -> (day: Day, night: Bool)? {
+  let names = words.holidays.values.flatMap(\.self)
+  let name = "(\(anyOf(names)))(?!\\s*\(anyOf(words.notHoliday)))"
+  func read(_ text: String) -> (day: Day, night: Bool)? {
+    guard let date = words.holidays.first(where: { $0.value.contains(text.lowercased()) })?.key,
+      let day = dated(Int(date.prefix(2)), Int(date.suffix(2)), context)
+    else { return nil }
+    return (day, text.contains("夜"))
+  }
+  return reader.take(
+    "(?<!\\p{L})(?:on|an|at|zu|à|en|for)\\s+\(name)|\(name)(?=\\s*(?:$|[\(gap),.;]))"
+  ) { read(($0[1] ?? $0[2])!) }
+    ?? reader.take(name) { isLatin($0[1]!.last!) ? nil : read($0[1]!) }
+    ?? Pattern(name).first(in: reader.rest).flatMap { read($0.groups[1]!) }
+}
+
+/// "From the 24th to the 28th" and "Saturday and Sunday night" say how many nights.
+private func readNights(_ reader: Reader, _ context: SentenceContext, _ day: Day) -> Int? {
+  guard
+    let found = Pattern("\(gap)(?:\\s*(\(anyOf(words.and)))\\s*|\(to))").first(in: reader.rest)
+  else { return nil }
+  let rest = reader.rest as NSString
+  let after = Reader(
+    Pattern("^the\\s+").replace(in: rest.substring(from: NSMaxRange(found.range))) { _ in "" })
+  guard let end = readDay(after, context), end > day, after.rest.hasPrefix(gap) else { return nil }
+  let both = found.groups[1] != nil
+  let edge = Pattern(both ? "^\(gap)\\s*\(anyOf(words.nights + words.evening))" : "^\(gap)")
+  guard edge.matches(after.rest) else { return nil }
+  reader.rest =
+    rest.substring(to: found.range.location) + edge.replace(in: after.rest) { _ in gap }
+  return day.days(until: end) + (both ? 1 : 0)
+}
+
 private func readDay(_ reader: Reader, _ context: SentenceContext) -> Day? {
   let month = "(" + words.months.map(anyOf).joined(separator: "|") + ")\\.?"
   func position(_ text: String, in lists: [[String]]) -> Int? {
@@ -292,15 +437,6 @@ private func readDay(_ reader: Reader, _ context: SentenceContext) -> Day? {
   {
     return day
   }
-  if let day: Day = reader.take(
-    "(?<!\\p{L})(?:day|tag|jour|día)\\s*(\\d{1,2})(?!\\d)|第\\s*([\(han)\\d]{1,3})\\s*[天日]|(\\d{1,2})일차",
-    {
-      guard let nth = ($0[1] ?? $0[2] ?? $0[3]).flatMap(count), nth > 0 else { return nil }
-      return context.startDay?.adding(nth - 1)
-    })
-  {
-    return day
-  }
   for (names, days) in [
     (words.dayAfter, 2), (words.tomorrow, 1), (words.today, 0), (words.yesterday, -1),
   ] where reader.drop(anyOf(names)) { return today.adding(days) }
@@ -324,11 +460,16 @@ private func readDay(_ reader: Reader, _ context: SentenceContext) -> Day? {
   }
 }
 
-private func readTime(_ reader: Reader, late: Bool) -> (time: String?, endTime: String?) {
-  let to = "\\s*(?:-|–|—|~|～|to|until|till|到|至|から|bis|à|a|부터)\\s*"
+private let to = "\\s*(?:-|–|—|~|～|to|until|till|到|至|から|bis|à|a|부터)\\s*"
+
+private func readTime(
+  _ reader: Reader, late: Bool, early: Bool
+) -> (time: String?, endTime: String?) {
   // "tonight" says the part of the day, and its day was not read yet.
   let morning = reader.has(words.morning)
   let past = !morning && reader.has(words.afternoon + words.evening + words.tonight)
+  let midday = reader.has(words.midday)
+  let written = Pattern("(?<!\\d)0\\d[:：]").matches(reader.rest)
   func at(_ hours: Int?, _ minutes: Int? = 0, _ half: String? = nil) -> String? {
     guard let hours, let minutes, hours <= 24, minutes <= 59 else { return nil }
     var hour = hours == 24 ? 0 : hours
@@ -336,7 +477,12 @@ private func readTime(_ reader: Reader, late: Bool) -> (time: String?, endTime: 
     if mark == "p", hour < 12 { hour += 12 }
     if mark == "a", hour == 12 { hour = 0 }
     // Nobody has dinner at seven in the morning.
-    if mark == nil, hour < 12, past || (!morning && late && hour > 0) { hour += 12 }
+    if mark == nil, hour < 12, past || (!morning && late && hour > 0) {
+      hour += 12
+    } else if mark == nil, !morning, !written, (1..<6).contains(hour), midday || !early {
+      // Few plans begin before six in the morning, except for a flight or a train.
+      hour += 12
+    }
     return pad(hour) + ":" + pad(minutes)
   }
   func number(_ text: String?) -> Int? { text.flatMap { Int($0) } }
@@ -363,7 +509,7 @@ private func readTime(_ reader: Reader, late: Bool) -> (time: String?, endTime: 
   // What may follow an hour in words. "Dinner at Four Seasons" names no time.
   let days = words.today + words.tomorrow + words.dayAfter + words.tonight
   let parts = words.morning + words.afternoon + words.evening
-  let next = ["on", "for", "am", "le", "el"] + days + parts + words.with
+  let next = ["on", "for", "am", "le", "el", "al"] + days + parts + words.with
   let after = "(?=\\s*(?:$|[\(gap),.;]|\(anyOf(next + words.weekdays.flatMap(\.self)))))"
   /// Minutes before or after a full hour.
   func around(_ hours: String, _ minutes: Int, _ half: String? = nil) -> String? {
@@ -407,7 +553,7 @@ private func readTime(_ reader: Reader, late: Bool) -> (time: String?, endTime: 
       return time
     }
     if let time: String = reader.take(
-      "(?<!\\p{L})(?:at|um)\\s+(?!once?\\b)(\(named))\(after)", { around($0[1]!, 0) })
+      "(?:(?<!\\p{L})(?:at|um)|\(anyOf(words.around)))\\s+(?!once?\\b)(\(named))\(after)", { around($0[1]!, 0) })
     {
       return time
     }
@@ -446,12 +592,18 @@ private func readTime(_ reader: Reader, late: Bool) -> (time: String?, endTime: 
     if reader.drop(anyOf(words.noon)) { return "12:00" }
     if reader.drop(anyOf(words.midnight)) { return "00:00" }
     return reader.take(
-      "(?<!\\p{L})(?:at|um|à|a las?)\\s+(\\d{1,2})(?![\\d\\p{L}.,%]|\\s*[$€£¥])"
+      "(?<!\\p{L})(?:at|um|à|a las?|around|gegen|vers)\\s+(\\d{1,2})(?![\\d\\p{L}.,%]|\\s*[$€£¥])"
     ) { at(number($0[1])) }
   }
   guard let time = range?.0 ?? single() else { return (nil, nil) }
-  let until =
+  var until =
     range == nil && reader.drop("\(gap)\(to)(?=[\(han)\\d])") ? single() : nil
+  // From 11 to 1 goes on after noon.
+  if let end = until, end < time, end < "12" {
+    let later = "\(Int(end.prefix(2))! + 12)\(end.dropFirst(2))"
+    if later > time { until = later }
+  }
+  reader.drop(anyOf(words.midday))
   // A bare "evening" belongs to the name of the plan when no time goes with it.
   for names in [words.morning, words.afternoon, words.evening] { reader.drop(anyOf(names)) }
   return (time, range?.1 ?? until)
@@ -466,7 +618,9 @@ private func currencyOf(_ mark: String, own: String) -> String {
     let dollars = ["USD", "AUD", "CAD", "NZD", "SGD", "HKD", "TWD", "MXN"]
     return dollars.contains(own) ? own : "USD"
   case "¥", "￥": return own == "JPY" ? "JPY" : "CNY"
-  case "元", "块", "塊", "块钱", "塊錢":
+  // Chinese speakers say 块 for the money of wherever they are.
+  case "块", "塊", "块钱", "塊錢": return own
+  case "元":
     if own == "TWD" || own == "HKD" { return own }
   default: break
   }
@@ -497,13 +651,18 @@ private func readPrice(_ reader: Reader, _ context: SentenceContext, _ paid: Boo
     ?? reader.take("(?<![\\d:])\(amount)\\s*(\(anyOf(names + ["$", "¥"])))") {
       read($0[1]!, $0[2], currencyOf($0[3]!, own: context.currency))
     }
+    // Taxi was 32.50
+    ?? reader.take(
+      "\(anyOf(words.total))\\s*\(amount)(?=\\s*(?:$|[\(gap),.;，。]|\(anyOf(["for"] + words.each + words.with))))"
+    ) { read($0[1]!, $0[2], context.currency) }
     ?? (paid
       ? reader.take("(?<![\\d:])\(amount)(?![\\d:])") { read($0[1]!, $0[2], context.currency) }
       : nil)
 }
 
-private func readKind(_ text: String) -> StopKind? {
-  words.kinds.compactMap { name, list in
+private func readKind(_ line: String) -> StopKind? {
+  let text = Pattern(anyOf(words.nearStay)).replace(in: line) { _ in "" }
+  return words.kinds.compactMap { name, list in
     Pattern(anyOf(list)).first(in: text).map {
       (at: $0.range.location, kind: StopKind(rawValue: name))
     }
@@ -538,14 +697,17 @@ private func clean(_ text: String) -> String {
   repeat {
     before = title
     for (pattern, with) in [
-      ("^[\\s\(gap)]*(?:\(anyOf(words.filler)))", ""),
+      ("^[\\s\(gap)]*(?:\(anyOf(words.filler)))(?!街)", ""),
       ("^[\\s\(gap)]*\(gap)\\s*\(anyOf(words.leading))\\s*", ""),
       // A word such as "at" or "on" that led to something that is gone.
       ("(?:^|[\\s\(gap)])\(loose)\\s*(?=\(gap)|$)", gap),
       ("(?<=\(cjk))\(loose)(?=\(gap))", ""),
       ("\(gap)\\s*(?:的|に|で|の|に|へ|에|을|를|，|,|、)\\s*", gap),
     ] {
-      title = Pattern(pattern).replace(in: title) { _ in with }
+      title = Pattern(pattern).replace(in: title) {
+        // LA is a city.
+        with == gap && $0[0]!.contains("LA") ? $0[0]! : with
+      }
     }
     title = Pattern("^[\\s\(gap)\\p{P}]+|[\\s\(gap)\\p{P}]+$").replace(in: title) {
       // Brackets and quotes belong to the name.
@@ -560,8 +722,23 @@ private func clean(_ text: String) -> String {
   return title.prefix(1).uppercased() + title.dropFirst()
 }
 
+private let doing = "喂|吃|喝|看|逛|玩|见|走|住|买|找|接|拍照|散步|集合"
+
 /// "Dinner at Nishiki" names its place. The words after "at" begin with a capital letter.
-private func place(in title: String) -> String? {
-  Pattern("\(anyOf(words.at))\\s+(\\p{Lu}.*)$", exact: true).first(in: title)?.groups[1]
-    ?? Pattern("在(.{2,}?)(?:吃|喝|看|逛|玩|见|走|住|买|拍照|散步|集合|$)", exact: true).first(in: title)?.groups[1]
+private func place(in title: String, _ kind: StopKind) -> String? {
+  func find(_ pattern: String) -> String? {
+    Pattern(pattern, exact: true).first(in: title)?.groups[1]
+  }
+  return find("\(anyOf(words.at))\\s+(?:the\\s+)?(\\p{Lu}.*)$")
+    ?? find("在(.{2,}?)(?:\(doing)|$)")
+    ?? (kind == .stay ? find("住(?:在)?(\\p{Script=Han}{2,})$") : nil)
+}
+/// Where a sentence goes to: 去奈良喂鹿, "go to the Kyoto Zoo".
+private func goal(in rest: String) -> String? {
+  Pattern(
+    "去(?!\(doing)|[爬滑游潜购拍健泡骑打跑])([^\(gap)\\s\\p{P}]{2,}?)(?:\(doing)|[\(gap)\\s\\p{P}]|$)",
+    exact: true
+  ).first(in: rest)?.groups[1]
+    ?? Pattern("(?:[Gg]o to|around)\\s+(?:the\\s+)?(\\p{Lu}[^\(gap),.]*)", exact: true)
+    .first(in: rest)?.groups[1]?.trimmingCharacters(in: .whitespaces)
 }

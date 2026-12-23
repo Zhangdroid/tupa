@@ -1,0 +1,60 @@
+appId: one.tupa.trip
+name: A model reads what the rules miss
+tags:
+  - server
+  - web
+---
+- launchApp:
+    arguments:
+      reads: '{"kind":"meal","day":"none","time":"20:45","endTime":null,"nights":null,"place":"river","people":[],"number":null,"amount":null,"payer":"none","maybe":false,"title":"Tapas by the river"}'
+    label: Open Trip on a server that has a model
+- tapOn:
+    text: New trip
+    label: Start a trip
+- tapOn:
+    text: Where to
+    label: Name a place
+- inputText: Porto
+- tapOn:
+    text: Create trip
+    label: Create the trip
+- assertVisible:
+    text: Porto.*
+    label: The trip opens
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: What would you like to add.*
+    label: Write it in words that no rule knows
+- inputText: Grab some tapas by the river shortly before nine tonight
+- assertVisible:
+    text: Place
+    label: The form opens at once
+- tapOn:
+    text: Notes
+    label: Go on to the notes without waiting for the model
+- inputText: Ask for a table outside
+- assertVisible:
+    text: Tapas by the river
+    label: The model has read it, and the line is now a short name
+- assertVisible:
+    text: Food
+    label: It is a meal, which the model found
+- tapOn:
+    text: Add
+    label: Add the plan
+- scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
+    element: .*Tapas by the river.*
+    label: The plan is on its day
+- assertVisible:
+    text: .*8:45.*
+    label: It begins at the time that was said
+- tapOn:
+    text: .*Tapas by the river.*
+    label: Open it
+- assertVisible:
+    text: .*Ask for a table outside.*
+    label: What was written by hand stayed
