@@ -2541,8 +2541,12 @@ input.task-words {
 .people-access {
   display: grid;
 }
-.people-access > * {
-  flex: 1;
+/* Beside a name its own words would not fit. */
+.people-one:has(> .people-access) {
+  flex-wrap: wrap;
+}
+.people-one > .people-access {
+  flex-basis: 100%;
 }
 .people-stranger {
   flex: 1;

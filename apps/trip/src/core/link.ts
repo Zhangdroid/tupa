@@ -7,6 +7,7 @@
  * rest still arrives.
  */
 import { equalShares, weightedShares } from '@tupa/schemas/finance';
+import type { TripDestination } from '@tupa/schemas/trip';
 import type { RecordStore, Write } from '@tupa/app-web/records';
 import { createTrip, newPurchase, newStop, type StopDetails, type StopInput } from './actions';
 import { kindOf as kindFrom, type Stop, type StopKind, type TripView } from './model';
@@ -47,6 +48,8 @@ export type LinkContent =
       type: 'trip';
       title: string;
       destination: string | undefined;
+      /** Every place of the trip, in a copy of one. An assistant names only the first. */
+      destinations: TripDestination[];
       start: string | undefined;
       end: string | undefined;
       timeZone: string;
@@ -86,6 +89,29 @@ const priceOf = (value: unknown) => {
   if (units === undefined || units < 0 || !code) return undefined;
   return { minor: Math.round(units * 10 ** fractionDigits(code)), currency: code };
 };
+
+function placeOf(item: Fields): TripDestination[] {
+  const name = text(item['name']);
+  if (!name) return [];
+  const [detail, country] = [text(item['detail']), text(item['country'])];
+  const [timeZone, currency] = [zoneOf(item['timeZone']), currencyOf(item['currency'])];
+  const [latitude, longitude] = [number(item['latitude']), number(item['longitude'])];
+  const located =
+    latitude !== undefined &&
+    longitude !== undefined &&
+    Math.abs(latitude) <= 90 &&
+    Math.abs(longitude) <= 180;
+  return [
+    {
+      name,
+      ...(detail ? { detail } : {}),
+      ...(country && /^[A-Z]{2}$/.test(country) ? { country } : {}),
+      ...(timeZone ? { timeZone } : {}),
+      ...(currency ? { currency } : {}),
+      ...(located ? { latitude, longitude } : {}),
+    },
+  ];
+}
 
 const kinds: Record<string, StopKind> = {
   flight: 'flight',
@@ -211,6 +237,7 @@ export function readContent(data: unknown): LinkContent {
       type: 'trip',
       title,
       destination,
+      destinations: list(trip['destinations']).flatMap(placeOf).slice(0, 40),
       start,
       end: start && end && end >= start ? end : start,
       timeZone,
@@ -300,6 +327,7 @@ export async function copyLink(trip: TripView): Promise<string> {
     trip: {
       title: cut(trip.title, 200) ?? 'Trip',
       destination: cut(destination, 200),
+      destinations: trip.destinations,
       start: startDay,
       end: startDay && (endDay ?? startDay),
       tz: trip.timeZone,
@@ -399,6 +427,7 @@ export async function bringTrip(
     people: [me.name, ...others],
     details: {
       destination: link.destination,
+      ...(link.destinations.length ? { destinations: link.destinations } : {}),
       startDay: link.start,
       endDay: link.end,
       timeZone: link.timeZone,
