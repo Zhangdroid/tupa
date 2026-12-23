@@ -141,7 +141,15 @@ class FilmTest {
 
     rule.mainClock.autoAdvance = false
     val address = origin.removePrefix("http://")
-    step("Open Trip", 1600) {}
+    step("Open Trip for the first time", 1800) {}
+    step("Read what it can do", 1500) { press(rule.onNode(hasText("Continue"))) }
+    step("Try a plan and what it costs", 2600) {
+      press(rule.onNode(hasText("Continue")))
+      repeat(26) { frame() }
+      press(rule.onAllNodes(hasText("Cost")).onLast())
+    }
+    step("Everything stays on my own server", 1700) { press(rule.onNode(hasText("Continue"))) }
+    step("Connect it", 1400) { press(rule.onNode(hasText("Connect your server"))) }
     step("Enter the address of my own server", 1600) {
       type(rule.onNode(hasSetTextAction()), address)
       press(rule.onNode(hasText("Continue")))
