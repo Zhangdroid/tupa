@@ -18,14 +18,14 @@ struct Adding: ViewModifier {
     content.sheet(isPresented: $isOpen) { AddSheet(onPhotos: take, onFiles: take) }
   }
 
-  private func take(_ photos: [PhotosPickerItem]) {
+  private func take(_ photos: [PHPickerResult]) {
     if !preparing { uploads.begin() }
     preparing = true
     Task {
       // One after another, because each is copied once before it is sent.
       for photo in photos {
-        if let file = try? await photo.loadTransferable(type: PickedFile.self) {
-          add(file.url)
+        if let copy = await PickedFile.copy(from: photo.itemProvider) {
+          add(copy)
         } else {
           uploads.miss(words.typeName("tupa.photo"))
         }
@@ -60,9 +60,9 @@ struct Adding: ViewModifier {
 /// The two places where an iPhone keeps things. The library is open already, and iOS shows it by
 /// itself, so this app sees only what was chosen and needs no permission.
 private struct AddSheet: View {
-  let onPhotos: ([PhotosPickerItem]) -> Void
+  let onPhotos: ([PHPickerResult]) -> Void
   let onFiles: ([URL]) -> Void
-  @State private var picked: [PhotosPickerItem] = []
+  @State private var picked: [PHPickerResult] = []
   @State private var showsFiles = false
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -84,20 +84,11 @@ private struct AddSheet: View {
       .buttonStyle(PressButton())
       .padding(.horizontal, 14).padding(.top, 14)
       CardTitle(t("nav.recent")).padding(.leading, 26).padding(.top, 24).padding(.bottom, 10)
-      // The original, with the place and the time in it.
-      PhotosPicker(
-        selection: $picked, selectionBehavior: .continuous, matching: .any(of: [.images, .videos]),
-        preferredItemEncoding: .current
-      ) {
-        Text(t("nav.recent"))
-      }
-      .photosPickerStyle(.inline)
-      .photosPickerDisabledCapabilities(.selectionActions)
-      .frame(maxHeight: .infinity)
-      .clipShape(.rect(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous))
-      .ignoresSafeArea(edges: .bottom)
-    }
-    .safeAreaInset(edge: .bottom, spacing: 0) {
+      PhotoLibrary(picked: $picked)
+        .frame(maxHeight: .infinity)
+        .clipShape(.rect(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous))
+        .ignoresSafeArea(edges: .bottom)
+      // Below the library and not over it, because its own controls stand at its lower edge.
       if !picked.isEmpty {
         Button(t("nav.take", ["count": picked.count])) {
           onPhotos(picked)
@@ -123,19 +114,65 @@ private struct AddSheet: View {
   }
 }
 
-/// A copy that belongs to this app, in a folder of its own so that it keeps its name.
-nonisolated private struct PickedFile: Transferable {
-  let url: URL
-  static var transferRepresentation: some TransferRepresentation {
-    FileRepresentation(importedContentType: .image) { try Self(url: copy($0.file)) }
-    FileRepresentation(importedContentType: .movie) { try Self(url: copy($0.file)) }
+/// The library, as a part of the sheet. SwiftUI's inline `PhotosPicker` takes over the sheet around
+/// it once it has loaded: the sheet grows under the status bar and can no longer be closed. As the
+/// child of a plain controller the picker leaves the sheet alone.
+private struct PhotoLibrary: UIViewControllerRepresentable {
+  @Binding var picked: [PHPickerResult]
+
+  func makeUIViewController(context: Context) -> UIViewController {
+    var configuration = PHPickerConfiguration()
+    configuration.filter = .any(of: [.images, .videos])
+    configuration.selection = .continuous
+    configuration.selectionLimit = 0
+    // The original, with the place and the time in it.
+    configuration.preferredAssetRepresentationMode = .current
+    configuration.disabledCapabilities = [.selectionActions]
+    let picker = PHPickerViewController(configuration: configuration)
+    picker.delegate = context.coordinator
+    let plain = UIViewController()
+    plain.addChild(picker)
+    // Its check marks are white, so they need a color that is dark enough by day and by night.
+    picker.view.tintColor = UIColor(Color.stone)
+    picker.view.frame = plain.view.bounds
+    picker.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    plain.view.addSubview(picker.view)
+    picker.didMove(toParent: plain)
+    return plain
   }
+
+  func updateUIViewController(_ plain: UIViewController, context: Context) {}
+  func makeCoordinator() -> Coordinator { Coordinator(picked: $picked) }
+
+  final class Coordinator: PHPickerViewControllerDelegate {
+    @Binding var picked: [PHPickerResult]
+    init(picked: Binding<[PHPickerResult]>) { _picked = picked }
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+      picked = results
+    }
+  }
+}
+
+/// A copy that belongs to this app, in a folder of its own so that it keeps its name.
+nonisolated private enum PickedFile {
   static func copy(_ file: URL) throws -> URL {
     let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let copy = folder.appending(path: file.lastPathComponent)
     try FileManager.default.copyItem(at: file, to: copy)
     return copy
+  }
+  /// The same for something from the library. iOS takes its own file back when the closure ends.
+  static func copy(from provider: NSItemProvider) async -> URL? {
+    let types: [UTType] = [.image, .movie]
+    guard
+      let type = types.first(where: { provider.hasItemConformingToTypeIdentifier($0.identifier) })
+    else { return nil }
+    return await withCheckedContinuation { done in
+      _ = provider.loadFileRepresentation(forTypeIdentifier: type.identifier) { file, _ in
+        done.resume(returning: file.flatMap { try? copy($0) })
+      }
+    }
   }
   /// The same for a file of another app, which may first have to come from a cloud.
   @concurrent static func copy(opening file: URL) async -> URL? {

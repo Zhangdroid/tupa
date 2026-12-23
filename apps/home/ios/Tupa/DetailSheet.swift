@@ -189,30 +189,29 @@ struct DetailSheet: View {
 /// The kind that a file was given by itself, and the way to give it another one.
 private struct KindCard: View {
   let type: FileType
-  let onChange: (FileType) -> Void
+  let onChange: @MainActor (FileType) -> Void
   @Environment(\.colorScheme) private var scheme
 
   var body: some View {
-    HStack(spacing: 14) {
-      Text(t("item.kind")).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
-      Spacer(minLength: 0)
-      Menu {
-        Picker(t("item.kind"), selection: Binding(get: { type }, set: onChange)) {
-          ForEach(FileType.allCases, id: \.self) { type in
-            MenuLabel(name(type), icon(type), scheme).tag(type)
-          }
+    // The whole row opens the choice, also its name on the left.
+    Menu {
+      Picker(t("item.kind"), selection: Binding(get: { type }, set: { onChange($0) })) {
+        ForEach(FileType.allCases, id: \.self) { type in
+          MenuLabel(name(type), icon(type), scheme).tag(type)
         }
-      } label: {
-        HStack(spacing: 8) {
-          TupaIconView(icon(type)).frame(width: 22, height: 22)
-          Text(name(type)).font(tupaFont(17, .semibold))
-          TupaIconView(.down).frame(width: 16, height: 16).foregroundStyle(.muted)
-        }
-        .frame(minHeight: TupaTokens.Size.control)
-        .contentShape(.rect)
       }
-      .accessibilityLabel(t("item.kind")).accessibilityValue(name(type))
+    } label: {
+      HStack(spacing: 8) {
+        Text(t("item.kind")).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+        Spacer(minLength: 14)
+        TupaIconView(icon(type)).frame(width: 22, height: 22)
+        Text(name(type)).font(tupaFont(17, .semibold))
+        TupaIconView(.down).frame(width: 16, height: 16).foregroundStyle(.muted)
+      }
+      .frame(minHeight: TupaTokens.Size.control)
+      .contentShape(.rect)
     }
+    .accessibilityLabel(t("item.kind")).accessibilityValue(name(type))
     .card(padding: 14)
   }
   private func name(_ type: FileType) -> String { t("kind." + describe(type.rawValue).id) }

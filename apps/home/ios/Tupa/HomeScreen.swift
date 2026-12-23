@@ -96,6 +96,7 @@ struct HomeScreen: View {
       Text(t("home.empty")).font(tupaFont(28, .bold, relativeTo: .title)).tracking(-0.4)
         .accessibilityAddTraits(.isHeader)
       Text(t("home.emptyBody")).foregroundStyle(.muted)
+        .fixedSize(horizontal: false, vertical: true)
       Button(t("nav.add")) { adds = true }.buttonStyle(PrimaryButton()).padding(.top, 14)
       Button(t("nav.bin")) { path.append(.bin) }
         .buttonStyle(QuietButton())
