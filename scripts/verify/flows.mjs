@@ -177,6 +177,16 @@ const fill = (value, { given, copied }) =>
     ),
   ) ?? undefined;
 
+/** The browser has one clipboard for all flows at once, so only one of them may paste at a time. */
+let pasting = Promise.resolve();
+/** Each flow keeps what it copied to itself. Otherwise one could open the link of another. */
+function ownClipboard() {
+  const { prototype } = Clipboard;
+  const write = prototype.writeText;
+  window.tupaClipboard = (text) => write.call(navigator.clipboard, text);
+  prototype.writeText = (text) => window.tupaCopied(String(text));
+}
+
 const commands = {
   async launchApp(stage, value) {
     // Later in a flow this is another phone of the same person.
@@ -208,7 +218,6 @@ const commands = {
   },
   /** Someone else with a phone of their own, who has never seen the app. What was copied stays. */
   async clearState(stage) {
-    stage.copied = await stage.page.evaluate(() => navigator.clipboard.readText());
     await stage.next();
   },
   async openLink(stage, value) {
@@ -265,8 +274,13 @@ const commands = {
   async setClipboard({ page }, value) {
     await page.evaluate((text) => navigator.clipboard.writeText(text), value.text ?? value);
   },
-  async pasteText({ page }) {
-    await page.keyboard.press('ControlOrMeta+V');
+  async pasteText({ page, copied = '' }) {
+    const paste = async () => {
+      await page.evaluate((text) => window.tupaClipboard(text), copied);
+      await page.keyboard.press('ControlOrMeta+V');
+    };
+    pasting = pasting.then(paste, paste);
+    await pasting;
   },
   async eraseText({ page }, value) {
     await page.keyboard.press('End');
@@ -466,6 +480,10 @@ async function play(flow, alone = false) {
         );
     });
     await page.exposeFunction('tupaUsed', (ability) => used.add(`${app} ${ability}`));
+    await page.exposeFunction('tupaCopied', (text) => {
+      stage.copied = text;
+    });
+    await page.addInitScript(ownClipboard);
     if (values.clock) await page.addInitScript(setClock, clock);
     await page.addInitScript(standIns);
     // Only a film shows how it looks, and drawing it takes long without a graphics card.

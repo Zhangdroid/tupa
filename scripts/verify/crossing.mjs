@@ -118,7 +118,8 @@ async function crossAgain(app, viewport) {
   problems.push(...found);
 }
 
-for (const app of apps) await Promise.all(SIZES.map((size) => crossAgain(app, size)));
+// One after the other: side by side they draw so slowly on GitHub that Chrome gives up each change.
+for (const app of apps) for (const size of SIZES) await crossAgain(app, size);
 await browser.close();
 site.close();
 for (const problem of problems) console.log(problem);
