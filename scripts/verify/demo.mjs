@@ -2,6 +2,7 @@
 //
 //   pnpm check:demo            all apps, after `node scripts/build-web.mjs --demo`
 //   pnpm check:demo trip       one of them
+//   pnpm check:demo --in-app   in a browser without service workers, as inside the app of X on an iPhone
 //
 // The list of pages comes from the routes of the apps, so a new page that no example leads to fails
 // here. docs/operate/demo.md says how to give it one.
@@ -12,7 +13,8 @@ import { harmless, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { serveApps } from './serve.mjs';
 
-const only = process.argv.slice(2);
+const isInApp = process.argv.includes('--in-app');
+const only = process.argv.slice(2).filter((word) => word !== '--in-app');
 const template = 'scripts/new-app/template';
 const apps = readdirSync('apps')
   .map((folder) => ({ folder: join('apps', folder) }))
@@ -53,6 +55,7 @@ await context.route(
   },
 );
 await context.addInitScript(withoutDrawing);
+if (isInApp) await context.addInitScript(() => delete Navigator.prototype.serviceWorker);
 
 const problems = new Set();
 // A link to the demo needs its card where people post it.

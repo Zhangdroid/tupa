@@ -297,7 +297,9 @@ const pageSteps = [
   {
     name: 'Every page in the demo',
     when: demo.length > 0,
-    run: `node scripts/verify/demo.mjs ${demo.join(' ')}`,
+    // The second time as in the browser inside another app, which has no service workers.
+    run: `node scripts/verify/demo.mjs ${demo.join(' ')}
+node scripts/verify/demo.mjs ${demo.join(' ')} --in-app`,
   },
   {
     name: 'Every screen in every size',

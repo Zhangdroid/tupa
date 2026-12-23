@@ -915,8 +915,24 @@ body:has(.ta-demo) .ta-page {
 }
 .ta-demo-failed.t-card {
   position: fixed;
-  inset: auto 16px max(24px, env(safe-area-inset-bottom));
+  inset: 0 16px;
   z-index: 5;
+  height: fit-content;
   max-width: 460px;
-  margin: 0 auto;
+  margin: auto;
+}
+.ta-demo-welcome[data-failed] [role] {
+  display: none;
+}
+.ta-demo-failed > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+}
+/* Where nothing may be copied for them, people can still pick it by hand. */
+.ta-demo-failed strong {
+  user-select: all;
+  -webkit-user-select: all;
 }
