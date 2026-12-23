@@ -28,3 +28,10 @@ it('lowers the resolution before the number of grains, and recovers', () => {
   run(quality, now, 16, 8);
   expect(quality.current).toEqual({ sharpness: 1.5, stride: 2 });
 });
+
+it('keeps the finest grain when only the screen is slow, as in battery saver', () => {
+  const quality = new Quality();
+  quality.pause(0);
+  for (let now = 0; now < 30_000; now += 33) quality.frame(now, 33, false);
+  expect(quality.current).toEqual({ sharpness: 3, stride: 1 });
+});

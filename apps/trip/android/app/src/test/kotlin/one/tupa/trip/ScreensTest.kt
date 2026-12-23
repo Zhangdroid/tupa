@@ -131,6 +131,13 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onNode(hasContentDescription(t("common.save"))).performClick()
     pass(3000)
     keep("2f-new-trip-page")
+    // No forecast reaches Lisbon, so its days say what is usual, and the end of the page explains it.
+    val page = rule.onAllNodes(hasScrollAction()).onFirst()
+    page.performTouchInput { swipeUp() }
+    pass(1800)
+    keep("2f2-usual")
+    repeat(3) { page.performTouchInput { swipeDown() } }
+    pass(1800)
     rule.onNode(hasContentDescription(t("trip.edit"))).performClick()
     pass(1800)
     keep("2g-edit-trip")

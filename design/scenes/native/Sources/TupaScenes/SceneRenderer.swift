@@ -77,6 +77,8 @@
   @MainActor final class SceneRenderer {
     let device: any MTLDevice
     private let queue: any MTLCommandQueue
+    /// How long the graphics chip took for a recent frame, in seconds.
+    private(set) var cost = 0.0
     private let pipeline: any MTLRenderPipelineState
     private let depth: any MTLDepthStencilState
     private var clouds: [SceneName: Cloud] = [:]
@@ -145,6 +147,10 @@
         }
       }
       encoder.endEncoding()
+      commands.addCompletedHandler { [weak self] done in
+        let cost = done.gpuEndTime - done.gpuStartTime
+        Task { @MainActor in self?.cost = cost }
+      }
       commands.present(drawable)
       commands.commit()
     }

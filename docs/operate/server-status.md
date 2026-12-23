@@ -1,6 +1,6 @@
 # See how the server is doing
 
-The home page tells the administrator how the server is doing. While all is well this is one quiet line at the end of the page, with the room that is left. When something needs attention, it stands above the greeting instead. A tap opens the details. Nobody else sees any of it.
+The home page tells the administrator how the server is doing. While all is well this is one quiet line at the end of the page, with the room that is left. When something needs attention, it stands above the greeting instead. A tap opens `/server`, a page of its own. Nobody else sees any of it.
 
 | It says                      | When                                                                                    | What helps                                             |
 | ---------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ |
@@ -11,13 +11,15 @@ The home page tells the administrator how the server is doing. While all is well
 
 The room that is left is what the administrator's account [may still keep](../build/extensions.md#installation-policy). On a machine of your own that is the free space of the disk less 2 GB, and on Cloudflare 9 GB for everyone together. Accounts of other people have a smaller fixed quota.
 
-The details also list the services that are set up, such as weather or photos. Tupa does not ask them whether they answer, so a wrong key still looks connected. It does not know of backups either: [check them](recovery.md) yourself.
+The page leads with the room that is left and with what storage costs, where Tupa can know it. Each grain of light in the arch is an equal share of the space, and those in the heap are the administrator's own. The slider shows how the heap would grow with more photos, counted at 3 MB each. It changes nothing.
+
+Below stands who provides each service, such as weather or photos. For one that is missing, **Set up** gives a text for the AI agent that looks after the server. Tupa does not ask them whether they answer, so a wrong key still looks connected. It does not know of backups either: [check them](recovery.md) yourself.
 
 ## Name the place
 
 A Node.js server says that it runs on a machine of your own. Set `TUPA_PLACE` to a short lowercase name, such as `aws`, to show another place. Cloudflare is recognized.
 
-On Cloudflare the details name what the free plan covers: 500 MB for one [D1 database](https://developers.cloudflare.com/d1/platform/limits/) and 10 GB for the [R2 files](https://developers.cloudflare.com/r2/pricing/) of the whole account, checked in December 2026. Other projects in the account share the 10 GB, and Tupa cannot see them.
+On Cloudflare the page names what the free plan covers: 500 MB for one [D1 database](https://developers.cloudflare.com/d1/platform/limits/) and 10 GB for the [R2 files](https://developers.cloudflare.com/r2/pricing/) of the whole account, checked in December 2026. Other projects in the account share the 10 GB, and Tupa cannot see them.
 
 ## For apps
 

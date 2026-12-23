@@ -14,6 +14,7 @@ import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as DataRouteImport } from './routes/data'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as PairRouteImport } from './routes/pair'
+import { Route as ServerRouteImport } from './routes/server'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SetupRouteImport } from './routes/setup'
 
@@ -42,6 +43,11 @@ const PairRoute = PairRouteImport.update({
   path: '/pair',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ServerRoute = ServerRouteImport.update({
+  id: '/server',
+  path: '/server',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/data': typeof DataRoute
   '/join': typeof JoinRoute
   '/pair': typeof PairRoute
+  '/server': typeof ServerRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/data': typeof DataRoute
   '/join': typeof JoinRoute
   '/pair': typeof PairRoute
+  '/server': typeof ServerRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
 }
@@ -78,15 +86,31 @@ export interface FileRoutesById {
   '/data': typeof DataRoute
   '/join': typeof JoinRoute
   '/pair': typeof PairRoute
+  '/server': typeof ServerRoute
   '/settings': typeof SettingsRoute
   '/setup': typeof SetupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/connect' | '/data' | '/join' | '/pair' | '/settings' | '/setup'
+    | '/'
+    | '/connect'
+    | '/data'
+    | '/join'
+    | '/pair'
+    | '/server'
+    | '/settings'
+    | '/setup'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/connect' | '/data' | '/join' | '/pair' | '/settings' | '/setup'
+  to:
+    | '/'
+    | '/connect'
+    | '/data'
+    | '/join'
+    | '/pair'
+    | '/server'
+    | '/settings'
+    | '/setup'
   id:
     | '__root__'
     | '/'
@@ -94,6 +118,7 @@ export interface FileRouteTypes {
     | '/data'
     | '/join'
     | '/pair'
+    | '/server'
     | '/settings'
     | '/setup'
   fileRoutesById: FileRoutesById
@@ -104,6 +129,7 @@ export interface RootRouteChildren {
   DataRoute: typeof DataRoute
   JoinRoute: typeof JoinRoute
   PairRoute: typeof PairRoute
+  ServerRoute: typeof ServerRoute
   SettingsRoute: typeof SettingsRoute
   SetupRoute: typeof SetupRoute
 }
@@ -145,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PairRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/server': {
+      id: '/server'
+      path: '/server'
+      fullPath: '/server'
+      preLoaderRoute: typeof ServerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -168,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   DataRoute: DataRoute,
   JoinRoute: JoinRoute,
   PairRoute: PairRoute,
+  ServerRoute: ServerRoute,
   SettingsRoute: SettingsRoute,
   SetupRoute: SetupRoute,
 }

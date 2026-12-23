@@ -615,6 +615,10 @@ export const CHECKS: Record<string, Record<Lang, string>> = {
     zh: '每个功能都能从头用到尾，录像里能看到。',
   },
   'Every button once': { en: 'No button does nothing.', zh: '没有按了没反应的按钮。' },
+  'Pages at rest draw nothing': {
+    en: 'A page that nobody touches leaves the computer alone.',
+    zh: '没人动的页面不再占用电脑。',
+  },
   'From page to page on the website': {
     en: 'Nothing flashes when you go through the website.',
     zh: '在官网各页之间切换不会闪。',

@@ -1,18 +1,20 @@
 import {
   Button,
+  Ground,
   Headline,
   HoldButton,
   Icon,
   IconButton,
-  Niche,
   SearchField,
   Segmented,
   Sheet,
   toast,
+  usePrefersDark,
   Words as Emphasis,
 } from '@tupa/controls';
 import type { InventoryItem, InventoryQuery, InventoryZone } from '@tupa/schemas/inventory';
 import {
+  type CSSProperties,
   type KeyboardEvent,
   useCallback,
   useDeferredValue,
@@ -22,11 +24,12 @@ import {
   useState,
 } from 'react';
 import { useAccount } from '@tupa/account/react';
+import { Wall } from '@tupa/scenes/wall';
 import { emptyBin, moveToBin, takeOut } from './bin';
 import { Detail } from './detail';
 import { fillThumbnails } from './files';
 import { contentsOf, describeType, kindsIn, thingsIn, type Kind } from './kinds';
-import { appScopes, openThings, readersOf, type Reader } from './readers';
+import { appScopes, openKinds, openThings, readersOf, type Reader } from './readers';
 import { Thumb } from './thumb';
 import { type Overview, useList, useOverview, useSteady } from './use-data';
 import { useWords, type Words } from './words';
@@ -45,6 +48,7 @@ export interface Filter {
 }
 
 const noApps: never[] = [];
+const noZones: readonly InventoryZone[] = [];
 
 export const DataPage = ({
   user,
@@ -79,14 +83,92 @@ export const DataPage = ({
     };
   }, [account, hasPhotos]);
   const isEmpty = overview?.inventory.zones.every(({ types }) => !types.length);
+  const place = useMemo(() => {
+    const zone = overview?.inventory.zones.find(({ id }) => id === filter.inside);
+    return zone && contentsOf(zone);
+  }, [filter.inside, overview]);
+  const shown = useMemo(
+    () => (place ? [place] : (overview?.inventory.zones ?? noZones)),
+    [overview, place],
+  );
+  const kinds = useMemo(() => kindsIn(shown), [shown]);
+  const kind = kinds.find(({ id }) => id === filter.kind);
+  const who = filter.who ?? 'all';
+  const doors = overview?.doors;
+  const open = useMemo(
+    () => (who === 'all' || !doors ? undefined : openKinds(shown, doors, who)),
+    [doors, shown, who],
+  );
   return (
     <main className="thd" data-page>
-      <header className="thd-head">
-        <Headline as="h1" of={text.title} lit />
-        <p className="t-lead" role="status">
-          {overview ? <Summary overview={overview} words={words} /> : '\u00a0'}
-        </p>
-      </header>
+      <section className="thd-top" data-plain={filter.bin}>
+        <header className="thd-head">
+          <Headline as="h1" of={text.title} lit />
+          <p className="t-lead" role="status">
+            {overview ? (
+              isEmpty ? (
+                <>
+                  <b>{text.empty}</b>
+                  {words.gap}
+                  {text.emptyHint}
+                </>
+              ) : (
+                <Summary overview={overview} words={words} />
+              )
+            ) : (
+              '\u00a0'
+            )}
+          </p>
+          {overview && !filter.bin && (
+            <div className="thd-ask">
+              {isEmpty ? (
+                <>
+                  <Button
+                    variant="primary"
+                    onClick={() => pickFiles((files) => void queue?.add(files))}
+                  >
+                    {text.add}
+                  </Button>
+                  <Button onClick={() => onFilter({ bin: true })}>{text.bin}</Button>
+                </>
+              ) : (
+                <Segmented
+                  aria-label={text.who}
+                  surface="bar"
+                  value={who}
+                  onValueChange={(next) =>
+                    onFilter({ ...filter, who: next === 'all' ? undefined : next })
+                  }
+                  items={[
+                    { value: 'all', label: text.anyone },
+                    { value: 'people', label: text.shared },
+                    { value: 'apps', label: text.apps },
+                  ]}
+                />
+              )}
+            </div>
+          )}
+        </header>
+        {!filter.bin &&
+          (overview && !isEmpty ? (
+            <Kinds
+              kinds={kinds}
+              total={
+                place
+                  ? place.types.reduce((sum, { count }) => sum + count, 0)
+                  : shown.reduce((sum, zone) => sum + thingsIn(zone), 0)
+              }
+              bytes={shown.reduce((sum, zone) => sum + zone.bytes, 0)}
+              open={open}
+              chosen={kind?.id}
+              onChoose={(next) => onFilter({ ...filter, kind: next })}
+              words={words}
+            />
+          ) : (
+            <Waiting isEmpty={isEmpty} words={words} />
+          ))}
+        {!filter.bin && <Ground />}
+      </section>
       <UploadPanel words={words} />
       {overview && filter.bin ? (
         <Bin
@@ -96,20 +178,14 @@ export const DataPage = ({
           onChange={onChange}
           onLeave={() => onFilter({})}
         />
-      ) : overview && isEmpty ? (
-        !uploads.waiting && (
-          <Nothing title={text.empty} hint={text.emptyHint}>
-            <Button variant="primary" onClick={() => pickFiles((files) => void queue?.add(files))}>
-              {text.add}
-            </Button>
-            <Button onClick={() => onFilter({ bin: true })}>{text.bin}</Button>
-          </Nothing>
-        )
-      ) : overview ? (
+      ) : isEmpty ? null : overview ? (
         <Shelf
           overview={overview}
           version={version}
           words={words}
+          place={place}
+          shown={shown}
+          kind={kind}
           filter={filter}
           onFilter={onFilter}
           onChange={onChange}
@@ -170,25 +246,39 @@ const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
   );
 };
 
-/** One opening in the wall for each kind of thing. The light is on in the chosen one. */
+/**
+ * The wall of the house, with one opening for each kind of thing. Everything that is kept is one
+ * light in it. Asking who else can open them leaves only those lights on.
+ */
 const Kinds = ({
   kinds,
   total,
+  bytes,
+  open,
   chosen,
   onChoose,
   words,
 }: {
   kinds: readonly Kind[];
   total: number;
+  /** A trip counts as one thing here but opens into many, so all together shows its size. */
+  bytes: number;
+  /** How many of each kind stand open to the people or apps that were asked for. */
+  open: { total: number; kinds: ReadonlyMap<string, number> } | undefined;
   chosen: string | undefined;
   onChoose: (kind: string | undefined) => void;
   words: Words;
 }) => {
-  const wall = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const dark = usePrefersDark();
+  const [near, setNear] = useState<number>();
   const items = [
     { id: undefined, icon: 'arch' as const, name: words.text.all, count: total },
     ...kinds.map((kind) => ({ ...kind, name: words.kind(kind) })),
-  ];
+  ].map((item) => ({
+    ...item,
+    shown: open ? (item.id ? (open.kinds.get(item.id) ?? 0) : open.total) : item.count,
+  }));
   const at = Math.max(
     0,
     items.findIndex(({ id }) => id === chosen),
@@ -199,18 +289,32 @@ const Kinds = ({
     event.preventDefault();
     const next = (at + step + items.length) % items.length;
     onChoose(items[next]!.id);
-    wall.current!.querySelectorAll<HTMLElement>('button')[next]?.focus();
+    list.current!.querySelectorAll<HTMLElement>('button')[next]?.focus();
   };
+  const things = items.map(({ count }) => count).join();
+  const shares = items.map(({ count, shown }) => (count ? shown / count : 0)).join();
   return (
-    <div className="thd-wall">
+    <Wall
+      className="thd-wall"
+      dark={dark}
+      lamps={useMemo(
+        () => Array.from({ length: items.length }, (_, i) => (i === at ? 1 : i === near ? 0.3 : 0)),
+        [at, items.length, near],
+      )}
+      things={useMemo(() => things.split(',').map(Number), [things])}
+      bright={useMemo(() => shares.split(',').map(Number), [shares])}
+    >
       <div
-        ref={wall}
+        ref={list}
         role="radiogroup"
         aria-label={words.text.kinds}
         className="thd-kinds"
+        data-rows={items.length > 5 ? '' : undefined}
+        style={{ '--across': across(items.length) } as CSSProperties}
         onKeyDown={onKeyDown}
+        onPointerLeave={() => setNear(undefined)}
       >
-        {items.map(({ id, icon, name, count }, index) => (
+        {items.map(({ id, icon, name, shown }, index) => (
           <button
             key={id ?? ''}
             type="button"
@@ -218,23 +322,67 @@ const Kinds = ({
             aria-checked={index === at}
             tabIndex={index === at ? 0 : -1}
             onClick={() => onChoose(id)}
+            onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setNear(index)}
           >
-            <Niche icon={icon} lit={index === at} />
-            <span>
+            <span className="thd-opening" data-opening>
+              <Icon name={icon} />
+            </span>
+            <span className="thd-label" data-band>
               {name}
-              <small>{count.toLocaleString(words.language)}</small>
+              <small>
+                {id || open ? shown.toLocaleString(words.language) : words.bytes(bytes)}
+              </small>
             </span>
           </button>
         ))}
       </div>
-    </div>
+    </Wall>
   );
 };
+
+/** The wall before anything is there: its openings are dark, and the first one waits with a light. */
+const Waiting = ({ isEmpty, words }: { isEmpty: boolean | undefined; words: Words }) => {
+  const dark = usePrefersDark();
+  return (
+    <Wall className="thd-wall" dark={dark} lamps={isEmpty ? firstLamp : noApps}>
+      <div
+        className="thd-kinds"
+        aria-hidden="true"
+        style={{ '--across': firstKinds.length } as CSSProperties}
+      >
+        {firstKinds.map(([id, icon], index) => (
+          <div key={id} data-first={isEmpty && index === 0 ? '' : undefined}>
+            <span className="thd-opening" data-opening>
+              {isEmpty && <Icon name={icon} />}
+            </span>
+            <span className="thd-label" data-band>
+              {isEmpty ? words.kind({ id }) : '\u00a0'}
+              <small>{isEmpty ? (0).toLocaleString(words.language) : '\u00a0'}</small>
+            </span>
+          </div>
+        ))}
+      </div>
+    </Wall>
+  );
+};
+const firstKinds = [
+  ['photos', 'photo'],
+  ['files', 'receipt'],
+  ['trips', 'suitcase'],
+  ['notes', 'notebook'],
+] as const;
+const firstLamp = [1];
+
+/** One storey while there is little, and then two or more of the same width. */
+const across = (count: number) => (count > 5 ? Math.min(6, Math.ceil(count / 2)) : count);
 
 const Shelf = ({
   overview: { inventory, doors, assistant, apps },
   version,
   words,
+  place,
+  shown,
+  kind,
   filter,
   onFilter,
   onChange,
@@ -242,6 +390,10 @@ const Shelf = ({
   overview: Overview;
   version: number;
   words: Words;
+  /** The trip that someone looks into, without the record that stands for it. */
+  place: InventoryZone | undefined;
+  shown: readonly InventoryZone[];
+  kind: Kind | undefined;
   filter: Filter;
   onFilter: (next: Filter) => void;
   /** After something was deleted or an access ended. */
@@ -252,18 +404,7 @@ const Shelf = ({
   const [search, setSearch] = useState('');
   const q = useDeferredValue(search.trim());
   const zones = useMemo(() => new Map(inventory.zones.map((zone) => [zone.id, zone])), [inventory]);
-  const place = useMemo(() => {
-    const zone = filter.inside ? zones.get(filter.inside) : undefined;
-    return zone && contentsOf(zone);
-  }, [filter.inside, zones]);
-  const shown = useMemo(() => (place ? [place] : inventory.zones), [inventory, place]);
-  const kinds = useMemo(() => kindsIn(shown), [shown]);
-  const kind = kinds.find(({ id }) => id === filter.kind);
   const who = filter.who ?? 'all';
-  const total = place
-    ? place.types.reduce((sum, { count }) => sum + count, 0)
-    : shown.reduce((sum, zone) => sum + thingsIn(zone), 0);
-
   const view = kind || place ? 'entries' : 'things';
   const query = useMemo((): InventoryQuery => {
     const within = who === 'apps' ? appScopes(shown, doors, view) : undefined;
@@ -316,25 +457,11 @@ const Shelf = ({
 
   return (
     <>
-      <Kinds
-        kinds={kinds}
-        total={total}
-        chosen={kind?.id}
-        onChoose={(next) => onFilter({ ...filter, kind: next })}
-        words={words}
-      />
       <div className="thd-tools">
-        <Segmented
-          aria-label={text.who}
-          surface="bar"
-          value={who}
-          onValueChange={(next) => onFilter({ ...filter, who: next === 'all' ? undefined : next })}
-          items={[
-            { value: 'all', label: text.anyone },
-            { value: 'people', label: text.shared },
-            { value: 'apps', label: text.apps },
-          ]}
-        />
+        <h2 className="t-heading">
+          {place ? text.insideOf(nameOf(place, words)) : kind ? words.kind(kind) : text.all}
+        </h2>
+        {place && <Button onClick={() => onFilter({ who: filter.who })}>{text.leave}</Button>}
         <div className="thd-find">
           <SearchField
             label={text.search}
@@ -345,12 +472,6 @@ const Shelf = ({
           <IconButton icon="trash" label={text.bin} onClick={() => onFilter({ bin: true })} />
         </div>
       </div>
-      {place && (
-        <div className="thd-place">
-          <h2 className="t-heading">{text.insideOf(nameOf(place, words))}</h2>
-          <Button onClick={() => onFilter({ who: filter.who })}>{text.leave}</Button>
-        </div>
-      )}
       {list ? (
         <section key={list.key} className="thd-arrive" aria-live="polite">
           {list.items.length ? (
