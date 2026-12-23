@@ -193,6 +193,13 @@ async function what() {
     });
     await page.goto(`${origin}/#what`);
     await page.waitForSelector('#what[data-story]');
+    // Safari plays it only from memory, because Cloudflare does not hand out parts of a file.
+    await page
+      .waitForFunction(() => {
+        const film = document.querySelector('#what video');
+        return film.src.startsWith('blob:') && film.currentTime > 0.2;
+      })
+      .catch(() => problems.push(`${where}: its film does not play`));
     for (const [part, wanted] of [
       [0, [true, false, false]],
       [0.57, [true, true, false]],

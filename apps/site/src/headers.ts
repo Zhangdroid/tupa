@@ -5,7 +5,7 @@ export const HEADERS = {
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    "media-src 'self'",
+    'media-src blob:',
     "font-src 'self'",
     "manifest-src 'self'",
     "connect-src 'none'",

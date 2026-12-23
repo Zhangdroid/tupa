@@ -65,9 +65,36 @@ const REST: Pose = { x: 0, y: 0, scale: 1 };
 /** A film that plays by itself once it is on, and is over at once when the scroll goes past it. */
 class Reel {
   private state: 'before' | 'on' | 'over' = 'before';
+  private source = '';
   constructor(private readonly film: HTMLVideoElement) {
     film.addEventListener('ended', this.end);
     this.set('before');
+  }
+  /**
+   * Loads it whole. Safari plays a film from an address only when the server hands out parts of it,
+   * and Cloudflare does not do that for the files of a site.
+   */
+  async load(address: string) {
+    try {
+      const answer = await fetch(address);
+      if (!answer.ok) throw new Error(`The film answers with ${answer.status}`);
+      const source = URL.createObjectURL(await answer.blob());
+      if (this.isGone) return URL.revokeObjectURL(source);
+      this.film.src = this.source = source;
+      if (this.state === 'on') this.play();
+    } catch {
+      // Then how it ends has to do.
+      this.film.dataset.failed = '';
+      if (this.state === 'on') this.set('over');
+    }
+  }
+  private isGone = false;
+  private play() {
+    // A phone that saves its battery plays nothing, so how it ends has to do.
+    this.film.play().then(
+      () => this.state === 'before' && this.film.pause(),
+      () => this.state === 'on' && this.set('over'),
+    );
   }
   private readonly end = () => this.set('over');
   private set(state: 'before' | 'on' | 'over') {
@@ -76,21 +103,19 @@ class Reel {
   }
   show(when: 'before' | 'on' | 'over') {
     if (when === this.state || (when === 'on' && this.state === 'over')) return;
-    if (when === 'on')
-      // A phone that saves its battery plays nothing, so how it ends has to do.
-      this.film.play().then(
-        () => this.state === 'before' && this.film.pause(),
-        () => this.state === 'on' && this.set('over'),
-      );
-    else {
+    if (when === 'on' && 'failed' in this.film.dataset) return this.set('over');
+    this.set(when);
+    if (when !== 'on') {
       this.film.pause();
       if (when === 'before' && this.film.readyState) this.film.currentTime = 0;
-    }
-    this.set(when);
+    } else if (this.source) this.play();
   }
   dispose() {
+    this.isGone = true;
     this.film.removeEventListener('ended', this.end);
     this.film.pause();
+    this.film.removeAttribute('src');
+    if (this.source) URL.revokeObjectURL(this.source);
     delete this.film.parentElement!.dataset.film;
   }
 }
@@ -146,7 +171,7 @@ export class Story {
         this.pictures[3]!.src = starts[1]!;
         films.forEach((film, i) => {
           film.poster = starts[i]!;
-          film.preload = 'auto';
+          void this.reels[i]!.load(film.dataset.src!);
         });
         try {
           this.pour = new Pour(on.canvas, GRAINS[innerWidth < 700 ? 1 : 0]);

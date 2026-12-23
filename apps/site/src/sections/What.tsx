@@ -44,7 +44,7 @@ const Phone = ({
   video: RefObject<HTMLVideoElement | null>;
 }) => (
   <span className="phone">
-    <video ref={video} src={film} muted playsInline preload="none" tabIndex={-1} aria-hidden />
+    <video ref={video} data-src={film} muted playsInline preload="none" tabIndex={-1} aria-hidden />
     <img src={end} alt={alt} width="640" height="1280" loading="lazy" />
   </span>
 );
