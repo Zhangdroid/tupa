@@ -242,6 +242,47 @@ it('writes the records that Trip reads', async () => {
   ]);
 });
 
+it('says what comes next where the trip is, and what was spent', async () => {
+  const { client, call, newTrip } = await setup();
+  const trip = await newTrip();
+  const { changeSet: plans } = await call('propose_trip_changes', {
+    trip,
+    addPlans: [
+      { title: 'Long ago', kind: 'meal', day: '2020-01-05', time: '08:00' },
+      { title: 'Lunch', kind: 'meal', day: '2099-01-05', time: '12:00' },
+      { title: 'Dinner', kind: 'meal', day: '2099-01-05', time: '19:00' },
+    ],
+  });
+  await client.applyChangeSet(plans.id);
+  const paid = { day: '2027-01-05', paidBy: 'Me' };
+  const { people } = (await call('get_trip', { trip })) as never as { people: { name: string }[] };
+  const { changeSet: expenses } = await call('propose_expenses', {
+    trip,
+    expenses: [
+      { ...paid, paidBy: people[0]!.name, title: 'Taxi', amount: 10.1, currency: 'USD' },
+      { ...paid, paidBy: people[0]!.name, title: 'Tea', amount: 0.2, currency: 'USD' },
+      { ...paid, paidBy: people[0]!.name, title: 'Map', amount: 300, currency: 'JPY' },
+    ],
+  });
+  await client.applyChangeSet(expenses.id);
+  const local = (at: number) =>
+    new Date(at).toLocaleString('sv-SE', { timeZone: 'America/Los_Angeles' }).slice(0, 16);
+  const before = local(Date.now());
+  const read = (await call('get_trip', { trip })) as never as {
+    now: { day: string; time: string };
+  };
+  // The minute may change in between.
+  expect([before, local(Date.now())]).toContain(`${read.now.day} ${read.now.time}`);
+  expect(read).toMatchObject({
+    now: { timeZone: 'America/Los_Angeles' },
+    next: { title: 'Lunch', time: '12:00' },
+    spent: [
+      { amount: '10.30', currency: 'USD' },
+      { amount: '300', currency: 'JPY' },
+    ],
+  });
+});
+
 it('changes, schedules and removes, and one undo restores all of it', async () => {
   const { platform, client, call, newTrip } = await setup();
   const trip = await newTrip();

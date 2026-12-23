@@ -26,11 +26,11 @@ Tupa chooses the [protocol and model](../../server/ai/config.ts). Override the m
 
 ## A small model at Cloudflare
 
-A server on Cloudflare can read the sentence that fills a form with [Workers AI](https://developers.cloudflare.com/workers-ai/), in the same account and without a key. Setup asks for it once. Set `TUPA_CLOUDFLARE_AI=on` for the installation, or for every run of `scripts/deploy.mjs`. For an existing guided installation, add `"ai": { "binding": "AI" }` to `server/wrangler.generated.json` and deploy again. Remove it to turn the model off.
+A server on Cloudflare can answer [the assistant](assistant.md) and read the sentence that fills a form with [Workers AI](https://developers.cloudflare.com/workers-ai/), in the same account and without a key. Setup asks for it once. Set `TUPA_CLOUDFLARE_AI=on` for the installation, or for every run of `scripts/deploy.mjs`. For an existing guided installation, add `"ai": { "binding": "AI" }` to `server/wrangler.generated.json` and deploy again. Remove it to turn the model off.
 
-- It is used for nothing else. The assistant, search and memory never send it anything. A person's own model comes first.
-- The sentence and what the form needs to know, such as the days and people of a trip, go to Cloudflare. Cloudflare [does not train on them](https://developers.cloudflare.com/workers-ai/platform/data-usage/). The settings of every person name Cloudflare as the reader.
-- An account has 10,000 free neurons a day, shared by all its Workers. [Beyond that](https://developers.cloudflare.com/workers-ai/platform/pricing/) a free account gets errors and a paid one is charged. A sentence takes about 8, measured with Trip. Tupa counts what it uses and stops at 8,000. Then the rules of the app read the sentence until midnight UTC. Change this with `TUPA_CLOUDFLARE_AI_DAILY`. Lower it when other Workers in the account use the allowance too, because Tupa cannot see them.
+- It is used for nothing else. Search and memory never send it anything. A person's own model comes first, and somebody who has chosen one never gets this one instead.
+- A question goes to Cloudflare together with the conversation and the records that it needs. A sentence goes there with what the form needs to know, such as the days and people of a trip. Cloudflare [does not train on them](https://developers.cloudflare.com/workers-ai/platform/data-usage/). The settings of every person say so.
+- An account has 10,000 free neurons a day, shared by all its Workers. [Beyond that](https://developers.cloudflare.com/workers-ai/platform/pricing/) a free account gets errors and a paid one is charged. A sentence takes about 8, measured with Trip, and a question NEURONS. Tupa counts what it uses. The assistant stops at 7,000 and says when it goes on, and the sentences stop at 8,000. Then the rules of the app read them until midnight UTC. Change this with `TUPA_CLOUDFLARE_AI_DAILY`. Lower it when other Workers in the account use the allowance too, because Tupa cannot see them.
 
 ## Advanced model profiles
 

@@ -54,6 +54,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Make recovery codes, add a passkey, change the password | ways-to-sign-in       |
 | Show and remove the people on the server                | people-on-the-server  |
 | See how the server is doing, as its administrator       | see-the-server        |
+| Ask the assistant for a plan, save it, take it back     | ask-the-assistant     |
 | End the access of an assistant                          | connect-an-assistant  |
 | See who can open a trip, and end a link                 | end-access            |
 | End the access of a person                              | take-access-back      |

@@ -22,8 +22,9 @@ const remembered = 'tupa.assistant';
 /** Who has set it up on this browser, so the button stands there from the first moment. */
 const setUpBy = 'tupa.assistant.user';
 
-const canAnswer = ({ settings }: AssistantState) =>
-  Boolean(settings && (settings.hasKey || settings.provider === 'own'));
+/** Someone who chose a model never gets the one of the server without knowing. */
+const canAnswer = ({ settings, server }: AssistantState) =>
+  settings ? settings.hasKey || settings.provider === 'own' : Boolean(server);
 
 /** Put it inside `AccountProvider`, around the app. It holds the one assistant sheet. */
 export const AssistantProvider = ({ children, ...props }: AssistantProviderProps) => {

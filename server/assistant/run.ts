@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { DailyLimit, type SmallModel } from '../ai/small';
 import { digest, Failure, type Platform } from '../core/platform';
 import { authorization, ProviderError, send } from './providers';
-import { brief } from './brief';
+import { brief, lean } from './brief';
 import type { Choice } from './settings';
 import { wires, WireError, type Item, type WireResult, type WireTool } from './wire';
 
@@ -42,6 +42,10 @@ Writing. Answer in the language of the person's last message. Be brief and concr
 Each question starts with a context block that the app adds. It tells the time and what is open on the screen, so "this trip" means what is open.`;
 
 const maximumSteps = 16;
+
+/** Without these words a small model says that everything is done. */
+const notSaved =
+  'Prepared, but NOT saved. The person now sees every change on a card with a button. Say what waits for their yes, and never that it was added or changed.';
 
 const schemaOf = (tool: Tool): WireTool => {
   const { $schema: _, ...schema } = z.toJSONSchema(tool.input, { io: 'input' }) as Item;
@@ -87,7 +91,7 @@ export type Answerer =
 export async function run(
   platform: Platform,
   answerer: Answerer,
-  tools: readonly Tool[],
+  offered: readonly Tool[],
   question: Question,
   emit: (event: AssistantEvent) => void,
   signal: AbortSignal,
@@ -113,6 +117,9 @@ export async function run(
     small || provider === 'own'
       ? { past: 14_000, result: 10_000 }
       : { past: 400_000, result: 60_000 };
+  // Another step to look up positions costs a third more, and a small model makes them up. The apps
+  // find most of them by themselves.
+  const tools = small ? offered.filter(({ effect }) => effect !== 'complete') : offered;
   const described = tools
     .map(schemaOf)
     .map((tool) => (small ? { ...tool, schema: brief(tool.schema) } : tool));
@@ -165,7 +172,10 @@ export async function run(
     try {
       const value = await tool.run(parsed.data as never);
       const id = (value as { changeSet?: { id?: unknown } } | null)?.changeSet?.id;
-      const result = answer(value, true);
+      const result = answer(
+        !small ? value : tool.effect === 'propose' ? notSaved : lean(value),
+        true,
+      );
       if (tool.effect === 'propose' && typeof id === 'string') show({ type: 'change-set', id });
       if (result.text.length > room.result)
         return answer(

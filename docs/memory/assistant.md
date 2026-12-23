@@ -6,7 +6,7 @@ It is separate from [server models](cloud-ai.md), which the operator sets in `.e
 
 ## Turn it on
 
-It is off until a person chooses a model in the settings of any app. Each person on a server makes this choice for themselves. Until then no app shows a button for it.
+On a server with the [small model at Cloudflare](cloud-ai.md#a-small-model-at-cloudflare) it answers at once, without a key, until the allowance of the day is used. On every other server it is off until a person chooses a model in the settings of any app, and until then no app shows a button for it. Each person on a server makes this choice for themselves, and it always comes before the model of the server.
 
 | Choice    | What it needs                            | Who receives questions and the records they need |
 | --------- | ---------------------------------------- | ------------------------------------------------ |
@@ -33,6 +33,8 @@ A person who enters a key does not have to know the models. Tupa sorts the work 
 
 Before an answer, the quick model says whether the question is a large one. In the settings a person can choose another model for each kind, or one model for everything. Then no such question is asked. When a key cannot use a model, the next one takes over. An own model does all three until the person chooses others.
 
+The small model of a server does all three as well. It gets the [inputs of the tools in fewer words](../../server/assistant/brief.ts), because it pays for each word again at every step.
+
 The names stand in one file, [models.ts](../../server/assistant/models.ts). Update it when a provider publishes new models. These choices follow the providers' guides and have not been measured with real keys.
 
 **Own model.** Ollama and servers with an OpenAI-compatible `/v1/chat/completions` work. The model must support tools. Only the owner of the server can enter an address, because the server itself opens it. The address must use HTTPS, or be on the same machine as the server, such as `http://127.0.0.1:11434`. A server on Cloudflare cannot reach a model on a home computer unless that computer has a public HTTPS address.
@@ -47,17 +49,17 @@ The names stand in one file, [models.ts](../../server/assistant/models.ts). Upda
 
 These routes need a signed-in session. The SDK has them under `client.assistant`.
 
-| Route                                              | Purpose                                                  |
-| -------------------------------------------------- | -------------------------------------------------------- |
-| `GET /v1/assistant`                                | The current choice, without the key                      |
-| `PUT /v1/assistant/settings`                       | Check the key or address with the provider, then save it |
-| `DELETE /v1/assistant/settings`                    | Forget the choice and the key                            |
-| `GET /v1/assistant/models`                         | Models that the saved key can use, and the recommended   |
-| `GET /v1/assistant/understanding`                  | Who would read a line now, or `null`                     |
-| `POST /v1/assistant/understanding`                 | Read a line into an object that a schema describes       |
-| `GET /v1/assistant/conversations`                  | The latest 100 conversations                             |
-| `GET` or `DELETE /v1/assistant/conversations/{id}` | One conversation                                         |
-| `POST /v1/assistant/questions`                     | Ask. The answer is a stream of server-sent events        |
+| Route                                              | Purpose                                                          |
+| -------------------------------------------------- | ---------------------------------------------------------------- |
+| `GET /v1/assistant`                                | The current choice, without the key, and the model of the server |
+| `PUT /v1/assistant/settings`                       | Check the key or address with the provider, then save it         |
+| `DELETE /v1/assistant/settings`                    | Forget the choice and the key                                    |
+| `GET /v1/assistant/models`                         | Models that the saved key can use, and the recommended           |
+| `GET /v1/assistant/understanding`                  | Who would read a line now, or `null`                             |
+| `POST /v1/assistant/understanding`                 | Read a line into an object that a schema describes               |
+| `GET /v1/assistant/conversations`                  | The latest 100 conversations                                     |
+| `GET` or `DELETE /v1/assistant/conversations/{id}` | One conversation                                                 |
+| `POST /v1/assistant/questions`                     | Ask. The answer is a stream of server-sent events                |
 
 An answer starts with `start` and finishes with `end`. Between them come `text`, `tool`, `tool-done` and `change-set`. Closing the connection stops the model, and what it wrote so far is kept. An answer ends after five minutes at the latest. The [schemas](../../packages/schemas/src/assistant.ts) describe every event.
 

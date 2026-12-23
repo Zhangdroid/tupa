@@ -125,7 +125,7 @@ export const Chat = ({
                 {text.fresh}
               </Button>
               <Button variant="ghost" onClick={() => setView('settings')}>
-                {settings?.model ?? '\u00a0'}
+                {settings?.model ?? state?.server?.host ?? '\u00a0'}
               </Button>
             </div>
           </form>
@@ -138,6 +138,7 @@ export const Chat = ({
             conversation.clearRefusal();
             setView('chat');
           }}
+          onBack={needsSetUp ? undefined : () => setView('chat')}
         />
       )}
       {isOpen && shown === 'earlier' && (
@@ -294,7 +295,14 @@ const Answer = ({
   onAgain?: () => void;
   onSettings?: () => void;
 }) => {
-  const { text } = useAssistantContext();
+  const { text, language, state: assistant } = useAssistantContext();
+  const renewsAt = assistant?.server?.renewsAt;
+  const clock = (time: string) =>
+    new Intl.DateTimeFormat(language, { timeStyle: 'short' }).format(new Date(time));
+  /** What another try would not change. */
+  const inSettings =
+    failure !== undefined &&
+    ['key_rejected', 'no_credit', 'model_missing', 'used_up'].includes(failure);
   const running = state === 'running';
   const shown = shownParts(parts);
   const last = shown.at(-1);
@@ -326,18 +334,13 @@ const Answer = ({
       {state === 'stopped' && <p className="ts-quiet">{text.stopped}</p>}
       {state === 'failed' && (
         <div className="ts-failure" role="alert">
-          <p>{text.failures[failure ?? 'failed']}</p>
+          <p>
+            {text.failures[failure ?? 'failed']}
+            {failure === 'used_up' && renewsAt && onAgain && ` ${text.renews(clock(renewsAt))}`}
+          </p>
           {onAgain && failure !== 'declined' && (
-            <Button
-              onClick={
-                failure === 'key_rejected' || failure === 'no_credit' || failure === 'model_missing'
-                  ? onSettings
-                  : onAgain
-              }
-            >
-              {failure === 'key_rejected' || failure === 'no_credit' || failure === 'model_missing'
-                ? text.openSettings
-                : text.again}
+            <Button onClick={inSettings ? onSettings : onAgain}>
+              {failure === 'used_up' ? text.ownKey : inSettings ? text.openSettings : text.again}
             </Button>
           )}
         </div>

@@ -51,3 +51,19 @@ export function brief(schema: Item): Item {
   };
   return shorten(schema);
 }
+
+/** Positions are long, and only a map can use them. */
+const unread = ['latitude', 'longitude'];
+
+/** An answer of a tool without what says nothing. */
+export function lean(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(lean);
+  if (!isObject(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, field]) => {
+      const isEmpty =
+        field === null || field === '' || (Array.isArray(field) && field.length === 0);
+      return isEmpty || unread.includes(key) ? [] : [[key, lean(field)]];
+    }),
+  );
+}

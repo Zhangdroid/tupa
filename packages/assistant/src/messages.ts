@@ -31,12 +31,14 @@ const en = {
     key_rejected: 'The provider did not accept your key.',
     no_credit: 'Your account with the provider has no credit left.',
     busy: 'The provider is busy or your limit is reached. Try again in a minute.',
+    used_up: 'The free allowance for today is used up.',
     model_missing: 'This model is not available any more. Choose another one.',
     declined: 'The model declined to answer this.',
     too_long: 'The answer became too long. Ask for a smaller part.',
     unreachable: 'The server could not reach the model.',
     failed: 'Something went wrong. Try again.',
   } satisfies Record<AssistantFailure, string>,
+  renews: (time: string) => `It starts again at ${time}. With your own key you can go on now.`,
   offline: 'Could not reach your server. Check your connection.',
   busyElsewhere: 'This conversation is still being answered in another window.',
   full: 'This conversation is very long. Start a new one.',
@@ -75,15 +77,20 @@ const en = {
   off: 'Ask questions about everything you keep in Tupa, and let it prepare plans for you. It uses a model that you choose, with your own key.',
   on: (model: string, host: string) =>
     `Uses ${model}. Your questions, the records they need and the lines that fill a form go to ${host}.`,
+  onServer: (host: string) =>
+    `A small model at ${host} answers, and nobody needs a key. Your questions, the records they need and the lines that fill a form go there. The owner of your server turned it on. It has a free allowance for each day.`,
   reads: (host?: string) =>
     host
       ? `A small model at ${host} reads the lines that fill a form. The owner of your server turned it on.`
       : 'A small model on your server reads the lines that fill a form. They go nowhere else.',
   where: ' You find it at the top right, next to your picture.',
   setUp: 'Set up',
+  ownKey: 'Use your own key',
   change: 'Change',
   setUpIntro:
     'Choose who answers. You use your own account there, and Tupa takes nothing in between.',
+  ownKeyIntro:
+    'With your own account at a provider, a stronger model answers and the allowance of this server no longer matters. Tupa takes nothing in between.',
   provider: 'Who answers',
   providers: {
     anthropic: 'Claude',
@@ -152,12 +159,14 @@ const zh: AssistantMessages = {
     key_rejected: '服务商没有接受你的密钥。',
     no_credit: '你在服务商那里的余额用完了。',
     busy: '服务商正忙，或者你已达到用量上限。过一分钟再试。',
+    used_up: '今天的免费额度用完了。',
     model_missing: '这个模型已经不能用了，请换一个。',
     declined: '模型拒绝回答这个问题。',
     too_long: '回答太长了，请把问题分小一点。',
     unreachable: '服务器连不上这个模型。',
     failed: '出了点问题，请再试一次。',
   },
+  renews: (time) => `${time} 重新开始。想现在继续，可以用你自己的密钥。`,
   offline: '连不上你的服务器，请检查网络。',
   busyElsewhere: '这个对话还在另一个窗口里回答。',
   full: '这个对话太长了，请开始一个新对话。',
@@ -193,14 +202,19 @@ const zh: AssistantMessages = {
   off: '可以问它你存在 Tupa 里的任何内容，也可以让它帮你准备计划。模型由你选择，用你自己的密钥。',
   on: (model, host) =>
     `正在使用 ${model}。你的问题、回答所需的记录，以及用来填表的那句话会发给 ${host}。`,
+  onServer: (host) =>
+    `由 ${host} 上的小模型回答，不需要密钥。你的问题、回答所需的记录，以及用来填表的那句话会发到那里。这是服务器的主人开启的，每天有免费额度。`,
   reads: (host?: string) =>
     host
       ? `用来填表的那句话由 ${host} 上的小模型读取。这是服务器的主人开启的。`
       : '用来填表的那句话由你服务器上的小模型读取，不会发到别处。',
   where: '点右上角头像旁边的它就能提问。',
   setUp: '开始设置',
+  ownKey: '用自己的密钥',
   change: '更改',
   setUpIntro: '选择由谁来回答。用的是你自己在那里的账号，Tupa 不从中收费。',
+  ownKeyIntro:
+    '用你自己在服务商那里的账号，由更强的模型回答，也不受这台服务器每天额度的限制。Tupa 不从中收费。',
   provider: '由谁回答',
   providers: { anthropic: 'Claude', openai: 'OpenAI', deepseek: 'DeepSeek', own: '自己的' },
   key: 'API 密钥',

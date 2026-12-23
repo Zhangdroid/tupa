@@ -171,6 +171,46 @@ async function load({ db, space }: Owner, trip: string) {
   };
 }
 type Trip = Awaited<ReturnType<typeof load>>;
+
+/** The day and time in a zone, in the words of the plans. */
+function clockIn(timeZone: string, at: number) {
+  const parts = new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(at);
+  const [day, time] = parts.split(' ');
+  return { day: day!, time: time! };
+}
+/**
+ * What a model gets wrong when it works it out itself: the time where the trip is, which plan comes
+ * next there, and what was spent.
+ */
+function sums({ details, plans, purchases }: Pick<Trip, 'details' | 'plans' | 'purchases'>) {
+  const zone = details.timeZone ?? details.destinations?.[0]?.timeZone ?? 'UTC';
+  const at = Date.now();
+  const next = plans
+    .map((record) => ({ id: record.id, ...readPlan(record) }))
+    .find((plan) => {
+      const now = clockIn(plan.timeZone ?? zone, at);
+      return plan.day > now.day || (plan.day === now.day && (plan.time ?? '') > now.time);
+    });
+  const spent = new Map<string, number>();
+  for (const { payload } of purchases) {
+    const { currency, totalMinor } = payload.purchase as Purchase;
+    spent.set(currency, (spent.get(currency) ?? 0) + totalMinor);
+  }
+  return {
+    now: { ...clockIn(zone, at), timeZone: zone },
+    ...(next
+      ? { next: compact({ id: next.id, title: next.title, day: next.day, time: next.time }) }
+      : {}),
+    spent: [...spent].map(([currency, minor]) => ({
+      amount: amountText(minor, currency),
+      currency,
+    })),
+  };
+}
 /** Where the trip in a space goes. A trip that is only proposed is not there yet. */
 async function savedDestinations({ db, space }: Owner, zone: string) {
   const [row] = await db.all<{ doc: string }>(`SELECT r.doc ${trips} AND r.zone=?`, space, zone);
@@ -417,7 +457,7 @@ const listTrips = readTool({
 
 const getTrip = readTool({
   name: 'get_trip',
-  description: `Read one trip: dates, people, plans, ideas and expenses, with the IDs that other tools need. Times are local. ${untrusted}`,
+  description: `Read one trip: dates, people, plans, ideas and expenses, with the IDs that other tools need. Times are local. now is the time where the trip is, next the first plan after it, and spent the sum of all expenses. Use these instead of working them out. ${untrusted}`,
   input: z.strictObject({ trip: uuid.describe('ID from list_trips') }),
   async run(owner, { trip: key }) {
     const { title, details, people, plans, ideas, purchases } = await load(owner, key);
@@ -435,6 +475,7 @@ const getTrip = readTool({
     ]);
     return {
       trip: { id: key, title, ...details },
+      ...sums({ details, plans, purchases }),
       people: people.map((person, i) => ({ ...person, ...(i ? {} : { isUser: true }) })),
       plans: plans.map((record) => ({ id: record.id, ...readPlan(record) })),
       ideas: ideas.map((record) => ({ id: record.id, ...readIdea(record) })),

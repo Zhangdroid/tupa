@@ -100,7 +100,9 @@ test('no visitor can reach a real model, in any situation and with any provider'
       expect(platform).toHaveProperty('assistantFetch');
       expect([platform.smallModel, platform.models]).toEqual([undefined, undefined]);
     }
-    const models = new Set(Object.values(situations).map(({ platform }) => platform.assistantFetch));
+    const models = new Set(
+      Object.values(situations).flatMap(({ platform }) => platform.assistantFetch ?? []),
+    );
     for (const assistantFetch of models) {
       engine.change({ ...engine.platform, assistantFetch });
       for (const provider of ['anthropic', 'openai', 'deepseek', 'own']) {

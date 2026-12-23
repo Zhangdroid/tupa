@@ -65,8 +65,12 @@ class ChangeSets(Case):
             self.assertEqual(saved["status"], "applied")
         trips = [trip for trip in self.use(agent, "list_trips")["trips"] if trip not in before]
         self.assertEqual([trip["title"] for trip in trips], ["Harbor weekend"])
-        plan = self.use(agent, "get_trip", trip=trips[0]["id"])["plans"][0]
+        trip = self.use(agent, "get_trip", trip=trips[0]["id"])
+        plan = trip["plans"][0]
         self.assertEqual((plan["day"], plan["time"]), ("2027-01-06", "09:30"))
+        # The clock of the place and the sum are given, because models get them wrong.
+        self.assertEqual(trip["now"]["timeZone"], "America/Los_Angeles")
+        self.assertEqual(trip["spent"], [])
         zone = self.person.in_zone(saved["zoneId"])
         event = zone.get("records/" + plan["id"])
         self.assertEqual(event["payload"]["start"], "2027-01-06T17:30:00.000Z")
