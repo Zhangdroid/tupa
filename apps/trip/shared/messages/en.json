@@ -98,7 +98,7 @@
     "map": "Map of the trip",
     "allDays": "All days",
     "unplaced": "{count, plural, one {# plan is not on the map yet} other {# plans are not on the map yet}}",
-    "unplacedBody": "Give it a place and it appears here.",
+    "unplacedBody": "Add a place and it appears here.",
     "timeLeft": "{duration} left",
     "startsIn": "In {duration}",
     "fillGap": "{duration} free. Add a plan",

@@ -98,7 +98,7 @@
   scrollbar-width: none;
 }
 .map-top nav button {
-  flex: 1 0 44px;
+  flex: 1 0 50px;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -113,7 +113,7 @@
 }
 .map-top nav button:first-child {
   flex: none;
-  padding: 0 15px;
+  padding: 0 13px;
 }
 .map-top nav small {
   font-size: 12px;

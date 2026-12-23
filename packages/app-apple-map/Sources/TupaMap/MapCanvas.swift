@@ -1,5 +1,5 @@
 #if os(iOS)
-  import MapLibre
+  @preconcurrency import MapLibre
   import SwiftUI
   import TupaMapStyle
 
@@ -14,7 +14,7 @@
   }
 
   /// Turns positions into points on the screen, for signs that lie over the map.
-  public struct MapPlaces {
+  @MainActor public struct MapPlaces {
     let map: MLNMapView
     public func point(_ place: CLLocationCoordinate2D) -> CGPoint {
       map.convert(place, toPointTo: map)
@@ -46,7 +46,8 @@
 
     public func makeUIView(context: Context) -> MLNMapView {
       let map = Canvas(
-        frame: UIScreen.main.bounds, styleURL: MapStyle.file(dark: dark, language: language))
+        frame: CGRect(x: 0, y: 0, width: 400, height: 800),
+        styleURL: MapStyle.file(dark: dark, language: language))
       map.delegate = context.coordinator
       map.backgroundColor =
         dark
@@ -178,7 +179,7 @@
   }
 
   /// One picture of a map, so that a page scrolls as smoothly as without it.
-  public struct MapPicture {
+  public struct MapPicture: Sendable {
     public let image: UIImage
     /// The points in the picture, in the order in which they were given.
     public let points: [CGPoint]
