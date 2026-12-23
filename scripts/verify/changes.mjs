@@ -186,6 +186,8 @@ const codeSteps = [
     },
     {
       name: 'Container',
+      // It builds the web apps too, from only those files that .dockerignore lets in.
+      when: parts.backend || parts.web.length > 0,
       needs: container,
       env: { COMPOSE_PROJECT_NAME: 'tupa-verify' },
       run: `trap 'docker compose down --volumes' EXIT
@@ -236,7 +238,7 @@ ${python} conformance/test_benchmark.py`,
       needs: history,
       run: 'node scripts/verify/mixed-sdk.mjs',
     },
-  ].map((step) => ({ ...step, when: parts.backend })),
+  ].map((step) => ({ when: parts.backend, ...step })),
   {
     name: 'Operator tools',
     when: parts.tools,

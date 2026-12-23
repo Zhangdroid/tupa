@@ -1,6 +1,6 @@
 # Checks what is new on main and shows the results, films and pictures on https://dev.tupa.one. A push
-# starts only what it can break, compared with the last commit that passed. Every night, and by hand,
-# everything runs. The rules are in scripts/verify/affected.mjs, the guide is docs/testing/dev-site.md.
+# starts only what it can break, compared with the last commit that passed. The first push of a day, and
+# whoever starts this by hand, runs everything. The rules are in scripts/verify/affected.mjs, the guide is docs/testing/dev-site.md.
 # Standard runners cost nothing in a public repository.
 # When the checks pass, Cloudflare brings the websites up to date: docs/operate/release.md.
 name: Report
@@ -9,7 +9,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # At night in America, when the day of the examples is another one than at noon.
+    # At night in America, when the day of the examples is another one than at noon. GitHub may leave
+    # this out, so the first push after this hour runs everything too: `baseOf` in main-status.mjs.
     - cron: '17 11 * * *'
   workflow_dispatch:
 
@@ -68,12 +69,14 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: true
-      # A mirror that never answers once held up all later runs for 45 minutes.
+      # A mirror that never answers once held up all later runs for 45 minutes, and a slow one took more
+      # than 8 for this. After the first try only Ubuntu's own is asked.
       - name: Install the backup, PDF and film tools
         timeout-minutes: 10
         run: |
           for try in 1 2 3; do
-            sudo timeout 170 sh -c 'apt-get update -qq && apt-get install -y restic poppler-utils ffmpeg' && exit
+            sudo timeout 170 sh -c 'apt-get update -qq && apt-get install -y --no-install-recommends restic poppler-utils poppler-data ffmpeg' && exit
+            sudo sed -i '/azure/d' /etc/apt/apt-mirrors.txt
           done
           exit 1
       - if: startsWith(matrix.part, 'films')

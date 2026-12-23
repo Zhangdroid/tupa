@@ -4,9 +4,9 @@
 
 ## What runs by itself
 
-The workflow [Report](../../.github/workflows/report.yml) starts after each push to `main` and once a night. It runs `pnpm report`, builds the pages from the same commit and publishes both. A push starts only [what it can break](../build/repository.md#check-a-change). Each night and by hand everything runs. A failed check is published too, and holds back the [release of the websites](../operate/release.md). While one run is under way, only the newest commit waits for the next.
+The workflow [Report](../../.github/workflows/report.yml) starts after each push to `main`. It runs `pnpm report`, builds the pages from the same commit and publishes both. A push starts only [what it can break](../build/repository.md#check-a-change). The first push after 11:17 UTC, at night in America, runs everything, and so does a start by hand. A run is planned for that minute too, but GitHub may leave it out. A failed check is published too, and holds back the [release of the websites](../operate/release.md). While one run is under way, only the newest commit waits for the next.
 
-A push is compared with the last commit that passed, not with the one before. So what failed, and what nobody ran because pushes came fast, is checked again until it passes. When the run of everything at night fails, each push runs everything until it is mended. [plan.mjs](../../scripts/verify/plan.mjs) decides this, and how many computers share the work. `node scripts/verify/plan.mjs <commit>` shows what a change since then would start.
+A push is compared with the last commit that passed, not with the one before. So what failed, and what nobody ran because pushes came fast, is checked again until it passes. When the run of everything fails, each push runs everything until it is mended. [plan.mjs](../../scripts/verify/plan.mjs) decides this, and how many computers share the work. `node scripts/verify/plan.mjs <commit>` shows what a change since then would start.
 
 What did not run keeps its last result. The report takes it from the run of the commit it was compared with, and the site says which one that is. A film stays until its feature is filmed again.
 

@@ -30,14 +30,26 @@ export const judge = (runs) => {
   return { newest: ended[0], sound: ended.find(({ conclusion }) => conclusion === 'success') };
 };
 
+/** When the run of everything was last due: 11:17 UTC, as in `report.yml`. */
+const lastNight = (now) => {
+  const due = new Date(now);
+  due.setUTCHours(11, 17, 0, 0);
+  if (due > now) due.setUTCDate(due.getUTCDate() - 1);
+  return due;
+};
+
 /**
  * The commit that a push to main is compared with: the last one that passed. What failed since then is
  * checked again until it passes. When the run of everything failed at night, though each change before
  * had passed, the rules missed something, or it depends on the hour. Then everything runs until it is
  * mended, and there is no such commit.
+ *
+ * GitHub often leaves out what a workflow has planned for an hour. So what passed before the last night
+ * does not count either, and the first push after it runs everything.
  */
-export const baseOf = (runs) => {
+export const baseOf = (runs, now = new Date()) => {
   const { sound } = judge(runs);
+  if (sound && new Date(sound.created_at) < lastNight(now)) return;
   const later = sound ? runs.slice(0, runs.indexOf(sound)) : [];
   const whole = ({ conclusion, event }) => conclusion === 'failure' && event !== 'push';
   return later.some(whole) ? undefined : sound?.head_sha;
