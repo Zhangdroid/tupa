@@ -135,6 +135,44 @@ it('completes a trip that was saved without positions', async () => {
   await client.undoChangeSet(answer.changeSet.id);
 });
 
+it('fills gaps and wrong positions, and leaves alone what the person may have read', async () => {
+  const { call, saved } = await setup();
+  const plan = { title: 'Tacos', kind: 'meal', day, ...cove };
+  const far = { latitude: -33.4489, longitude: -70.6693 };
+  const other = { address: 'Elsewhere', latitude: 32.7, longitude: -117.2 };
+  const { changeSet } = await call('propose_trip', {
+    ...trip,
+    plans: [plan, { ...plan, title: 'Zoo', kind: 'activity', ...far }],
+  });
+  await call('complete_proposal', {
+    id: changeSet.id,
+    places: [
+      { ref: 'd1', country: 'MX', timeZone: 'America/Tijuana', latitude: 32.5, longitude: -117 },
+      { ref: 'p3', ...other },
+      { ref: 'p4', ...other },
+    ],
+  });
+  const first = await saved({ changeSet });
+  expect(first.trip.destinations).toEqual([{ ...sanDiego, timeZone: 'America/Tijuana' }]);
+  const zoo = { title: 'Zoo', ...other, address: cove.address };
+  for (const one of [plan, zoo])
+    expect(first.plans.find(({ title }) => title === one.title)).toMatchObject(one);
+
+  // The destinations of a saved trip count as well.
+  const { trips } = await call<{ trips: { id: string }[] }>('list_trips', {});
+  const added = await call('propose_trip_changes', {
+    trip: trips[0]!.id,
+    addIdeas: [{ title: 'Beach', ...far }],
+  });
+  const [gap] = added.incomplete!.places;
+  expect(gap!.wrong).toBeDefined();
+  const { id } = added.changeSet;
+  const fix = (position: object) =>
+    call('complete_proposal', { id, places: [{ ref: gap!.ref, ...position }] });
+  expect((await fix({ latitude: -33, longitude: -70 })).incomplete!.places).toEqual([gap]);
+  expect(await fix({ latitude: 32.7, longitude: -117.25 })).not.toHaveProperty('incomplete');
+});
+
 it('notices positions that cannot be right', async () => {
   const { call } = await setup();
   const wrong = async (destination: object, plans: object[] = []) =>
