@@ -1,0 +1,23 @@
+WHAT THE APP DOES
+Tupa shows a person everything that is kept on their own Tupa server: photos, files, notes, and the trips made in Tupa Trip, another app of ours. They can add photos and files, see who can open each thing, end that access, and look after their account.
+
+WHY THE APP ASKS FOR A SERVER AND AN ACCOUNT
+Tupa is free, open-source software (https://github.com/Zhangdroid/tupa) that people run on their own server. We host no user data and have no central account. The app shows what is on that server, so without signing in there is nothing to show. No purchase is needed or offered.
+
+SIGN IN TO THE TEST SERVER
+1. Open Tupa and swipe to the last page of the introduction. Tap "Connect your server".
+2. Server address: review.tupa.one. Tap Continue.
+3. Enter the email and password given in the sign-in information above. Tap Sign in. There is no second step.
+4. The first page shows example photos, files, notes and a trip. All of them are invented.
+
+THINGS TO TRY
+- Tap a kind, such as Photos or Trips, or search for a word.
+- Tap a photo. Its page shows the photo, where it is kept and who can open it.
+- Tap the plus and add a photo from the library. iOS shows its own picker, so the app sees only what is chosen.
+- Move that photo to the bin, then open the bin and bring it back.
+- Tap the picture at the top right for the settings: signed-in devices and connected assistants. The app itself contains no AI. The page Assistants lists outside assistants, such as ChatGPT or Claude, that the person has let in to their own server, and ends their access.
+- How the server itself is doing is shown only to the person who runs it. The test account does not run the server, so it has no such page.
+- Delete the account in the settings under "Your data". Please try this last, because it removes the test account.
+
+PERMISSIONS
+Camera: only to scan a sign-in code shown on a computer.

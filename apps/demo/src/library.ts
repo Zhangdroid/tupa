@@ -1,13 +1,13 @@
 import { demoPerson, type DemoVisit } from '@tupa/account/demo';
 import { replicaStore } from '@tupa/app-web/records/replica';
 import type { AppInfo } from '@tupa/app-web/session';
-import type { Payload } from '@tupa/schemas';
 import type { ConnectionApprovalInput } from '@tupa/schemas/connections';
 import { TupaClient } from '@tupa/sdk';
 import { answersAddress, modelAt } from './answers';
 import type { SetClock } from './clock';
 import { deviceDatabase, type Engine } from './engine';
-import { examples, herbs, links, type Say } from './examples';
+import { herbs, type Say } from './examples';
+import { addThings, type Ago, hashOf } from './things';
 
 /** Every web app fills the demo with its own examples, so a new app is there by itself. */
 const apps = import.meta.glob<AppInfo>('../../*/src/core/app.ts', {
@@ -72,10 +72,6 @@ interface Person {
 }
 type Someone = Awaited<ReturnType<typeof join>>;
 
-const hashOf = async (bytes: ArrayBuffer) =>
-  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (byte) =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
 const files = new Map<string, Promise<ArrayBuffer>>();
 const fileOf = (name: string) => {
   let file = files.get(name);
@@ -99,7 +95,7 @@ export async function fill(filling: Filling) {
   const [bootstrap] = [engine.platform.bootstrap];
   const alex = await join(engine, origin, demoPerson, bootstrap ? { bootstrap } : {});
   if (isEmpty) return;
-  await things(alex, t, ago);
+  await addThings(alex.client, t, fileOf, ago);
   await devices(engine, origin, ago);
 
   ago(1, 3);
@@ -138,61 +134,6 @@ export async function fill(filling: Filling) {
 /** Ends the sign-ins that only wrote the examples. Those of Alex's other devices have a name. */
 export const signOutAll = ({ platform }: Engine) =>
   platform.db.run("DELETE FROM sessions WHERE scope='session' AND label IS NULL");
-
-type Ago = (days: number, hours?: number) => void;
-
-async function things({ client, me }: Someone, t: Say, ago: Ago) {
-  const ids = new Map<string, string>();
-  const later: { ago: number; run: () => Promise<unknown> }[] = [];
-  const list = examples(t).toSorted((a, b) => b.ago - a.ago);
-  for (const { ago: days, type, payload, file, key, about, folder, then, binned } of list) {
-    later.push({
-      ago: days,
-      run: async () => {
-        let whole: Record<string, unknown> = { ...payload };
-        if (folder) whole.folderId = ids.get(folder);
-        if (about)
-          whole = {
-            [type]: {
-              ...whole,
-              participantId: ids.get('me'),
-              [type === 'visit' ? 'placeId' : 'bookId']: ids.get(about),
-            },
-          };
-        if (file) {
-          const bytes = await fileOf(file);
-          whole.assetId = await hashOf(bytes);
-          await client.upload(whole.assetId as string, bytes);
-        }
-        const full = type.includes('.') ? type : `tupa.${type}`;
-        const { id } = await client.create(full, whole as Payload).catch((error: unknown) => {
-          throw Error(`The server refused the example ${JSON.stringify(whole)}.`, { cause: error });
-        });
-        if (key) ids.set(key, id);
-        for (const { ago: at, patch } of then ?? [])
-          later.push({ ago: at, run: () => client.update(id, patch as Payload) });
-        if (binned) later.push({ ago: days / 2, run: () => client.delete(id) });
-      },
-    });
-  }
-  // Every step may add a later one.
-  for (;;) {
-    const next = later.toSorted((a, b) => b.ago - a.ago)[0];
-    if (!next) break;
-    later.splice(later.indexOf(next), 1);
-    ago(next.ago);
-    await next.run();
-  }
-  ago(3);
-  for (const [from, to, kind] of links)
-    await client.create('tupa.relation', {
-      from: ids.get(from)!,
-      to: ids.get(to)!,
-      kind: `tupa.entity.v1.${kind}`,
-      origin: 'manual',
-    });
-  me;
-}
 
 /** The other places where Alex is signed in. */
 async function devices(engine: Engine, origin: string, ago: Ago) {

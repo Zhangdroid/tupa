@@ -1,0 +1,82 @@
+{
+  "pictures": [
+    {
+      "name": "home",
+      "words": {
+        "en": ["*Everything* you keep,", "on *your own server*"],
+        "zh-Hans": ["*你存下的一切*", "都在*自己的服务器*上"],
+        "zh-Hant": ["*你存下的一切*", "都在*自己的伺服器*上"],
+        "ja": ["*しまったもの全部*を", "*自分のサーバー*に"],
+        "ko": ["*간직한 모든 것*을", "*내 서버*에"],
+        "fr": ["*Tout* ce que vous gardez,", "sur *votre serveur*"],
+        "de": ["*Alles*, was du aufhebst,", "auf *deinem Server*"],
+        "es": ["*Todo* lo que guardas,", "en *tu propio servidor*"]
+      }
+    },
+    {
+      "name": "photos",
+      "words": {
+        "en": ["*Photos and files*", "in their original form"],
+        "zh-Hans": ["*照片和文件*", "都保留原件"],
+        "zh-Hant": ["*照片和檔案*", "都保留原始檔"],
+        "ja": ["*写真もファイルも*", "元のままで"],
+        "ko": ["*사진과 파일*을", "원본 그대로"],
+        "fr": ["*Photos et fichiers*", "dans leur version originale"],
+        "de": ["*Fotos und Dateien*", "im Original"],
+        "es": ["*Fotos y archivos*", "en su versión original"]
+      }
+    },
+    {
+      "name": "who",
+      "words": {
+        "en": ["*See who*", "can open each thing"],
+        "zh-Hans": ["每样东西", "*谁能打开*，一看就知道"],
+        "zh-Hant": ["每樣東西", "*誰能打開*，一看就知道"],
+        "ja": ["*だれが見られるか*", "ひとつずつわかる"],
+        "ko": ["*누가 볼 수 있는지*", "하나하나 보여요"],
+        "fr": ["*Voyez qui*", "peut ouvrir chaque chose"],
+        "de": ["*Sieh, wer*", "was öffnen kann"],
+        "es": ["*Mira quién*", "puede abrir cada cosa"]
+      }
+    },
+    {
+      "name": "assistants",
+      "words": {
+        "en": ["*Your assistants* see", "only what you allow"],
+        "zh-Hans": ["*AI 助手*", "只能看你允许的"],
+        "zh-Hant": ["*AI 助手*", "只能看你允許的"],
+        "ja": ["*AIアシスタント*には", "許したものだけ"],
+        "ko": ["*AI 어시스턴트*는", "허락한 것만 봐요"],
+        "fr": ["*Vos assistants* ne voient", "que ce que vous permettez"],
+        "de": ["*Deine Assistenten* sehen", "nur, was du erlaubst"],
+        "es": ["*Tus asistentes* ven", "solo lo que permites"]
+      }
+    },
+    {
+      "name": "server",
+      "words": {
+        "en": ["*Room left*,", "at a glance"],
+        "zh-Hans": ["*还剩多少空间*", "一眼就看到"],
+        "zh-Hant": ["*還剩多少空間*", "一眼就看到"],
+        "ja": ["*空き容量*が", "ひと目でわかる"],
+        "ko": ["*남은 공간*을", "한눈에"],
+        "fr": ["*La place qui reste*,", "en un coup d’œil"],
+        "de": ["*Freier Platz*", "auf einen Blick"],
+        "es": ["*El espacio libre*,", "de un vistazo"]
+      }
+    },
+    {
+      "name": "settings",
+      "words": {
+        "en": ["*Every device* and person", "that can come in"],
+        "zh-Hans": ["*哪些设备和人*", "能进来，都在这里"],
+        "zh-Hant": ["*哪些裝置和人*", "能進來，都在這裡"],
+        "ja": ["*入れるデバイスと人*を", "まとめて確認"],
+        "ko": ["*들어올 수 있는*", "기기와 사람을 한곳에"],
+        "fr": ["*Chaque appareil* et personne", "qui peut entrer"],
+        "de": ["*Alle Geräte* und Personen,", "die hereindürfen"],
+        "es": ["*Cada dispositivo* y persona", "que puede entrar"]
+      }
+    }
+  ]
+}

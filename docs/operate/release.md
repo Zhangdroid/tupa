@@ -41,9 +41,10 @@ App Review signs in at review.tupa.one. It is a usual server, not a sandbox, bec
 ```sh
 node scripts/review.mjs deploy    # the first time: creates what is missing, then deploys
 node scripts/review.mjs trips     # makes the accounts that are missing and renews the example trips
+node scripts/review.mjs home      # the same for the main app, with photos, files and notes
 ```
 
-Run `trips` again shortly before a submission. One trip is then under way for the next seven days and one is coming up. The email and password of the reviewer are in `~/.tupa/review.json` on that computer, and never in the repository.
+Run `trips` again shortly before a submission. One trip is then under way for the next seven days and one is coming up. The email and password of the reviewer are in `~/.tupa/review.json` on that computer, and never in the repository. The main app has a reviewer of its own in `~/.tupa/review-home.json`, so preparing one review never touches the other. `trips` replaces trips that a reviewer may be looking at: do not run it for an app that is in review.
 
 ## Go back
 

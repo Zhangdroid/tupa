@@ -19,7 +19,7 @@ It writes 1320 × 2868 pixels for each language. App Store Connect scales them d
 
 - The app links `https://tupa.one/privacy` in its settings and can delete an account. The shared settings do both.
 - Samples open without an account. Say where in the notes for the reviewer.
-- The reviewer signs in at [review.tupa.one](../operate/release.md), which holds invented records. Renew them right before the submission. The password goes only into App Store Connect.
+- The reviewer signs in at [review.tupa.one](../operate/release.md), which holds invented records. Renew them right before the submission. The main app has a reviewer of its own. The password goes only into App Store Connect.
 - Explain why the app asks for a server: people keep their data on one they own.
 - Build with the SDK that Apple [requires](https://developer.apple.com/news/upcoming-requirements/) and raise the build number.
 
@@ -37,4 +37,9 @@ node scripts/ops/app-store.mjs submit one.tupa.trip --version 2.0 --build 20
 
 `fill` checks the length of every text before it changes anything, and never touches a version that is live or in review. Upload the build from Xcode, wait until `status` shows it as `VALID`, then run `submit`. An approved version waits until a person releases it.
 
-The first version of an app, its price, its privacy answers and its age rating are filled in on the website.
+## The first version of an app
+
+- Apple lets nobody make an app through the API. Register the bundle ID, then make the app on the website. The name must be free in the whole store, so it can differ from the name under the icon.
+- Publish the privacy answers on the website too. The owner of the account confirms that they are true.
+- Set the category, the age rating, the content rights, the price and the countries on the website or through the API.
+- Leave out `## What's new` in the texts, because the store refuses it, and pass `--contact-from` with the bundle ID of another app to take over the contact for App Review.

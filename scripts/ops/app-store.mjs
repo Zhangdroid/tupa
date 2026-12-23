@@ -2,13 +2,14 @@
 //
 //   node scripts/ops/app-store.mjs status one.tupa.trip
 //   node scripts/ops/app-store.mjs fill one.tupa.trip --store apps/trip/store --version 2.0 \
-//     --pictures <folder> --reviewer <file>
+//     --pictures <folder> --reviewer <file> [--contact-from <bundle ID>]
 //   node scripts/ops/app-store.mjs submit one.tupa.trip --version 2.0 --build 20
 //
 // `status` only reads. The key comes from three variables: TUPA_ASC_KEY (path of the .p8 file),
 // TUPA_ASC_KEY_ID and TUPA_ASC_ISSUER. The reviewer file is JSON with `email` and `password`,
 // or the one that scripts/review.mjs keeps.
-// An approved version waits until a person releases it.
+// An approved version waits until a person releases it. The first version of an app has no contact for
+// App Review yet: --contact-from takes the one of another app of the same team.
 import { createHash, sign } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +22,8 @@ const API = 'https://api.appstoreconnect.apple.com';
  * for pictures, and still takes these sets.
  */
 const DISPLAY = 'APP_IPHONE_67';
+const SITE = 'https://tupa.one/';
+const SUPPORT = SITE + 'support';
 const LIMITS = {
   subtitle: 30,
   promotionalText: 170,
@@ -53,6 +56,8 @@ export function parseTexts(markdown) {
     texts[key] = part.slice(end).trim();
   }
   for (const [key, limit] of Object.entries(LIMITS)) {
+    // The first version of an app has nothing new.
+    if (!texts[key] && key === 'whatsNew') continue;
     if (!texts[key]) throw Error(`${key} is missing`);
     const length = [...texts[key]].length;
     if (length > limit) throw Error(`${key} has ${length} characters, the store takes ${limit}`);
@@ -152,14 +157,14 @@ export async function openVersion(api, app, name) {
   });
 }
 
-/** Changes the entry of a language, or adds it. */
-async function write(api, type, entries, locale, attributes, parent) {
+/** Changes the entry of a language, or adds it with what only a new one needs. */
+async function write(api, type, entries, locale, attributes, parent, fresh = {}) {
   const found = entries.find((entry) => entry.attributes.locale === locale);
   return found
     ? api('PATCH', `/v1/${type}/${found.id}`, { type, id: found.id, attributes })
     : api('POST', `/v1/${type}`, {
         type,
-        attributes: { ...attributes, locale },
+        attributes: { ...fresh, ...attributes, locale },
         relationships: parent,
       });
 }
@@ -209,7 +214,20 @@ async function replacePictures(api, localization, folder, send = fetch) {
   return files.length;
 }
 
-async function fill(api, app, { store, version: name, pictures, reviewer }) {
+const reviewDetail = (api, version) =>
+  api('GET', `/v1/appStoreVersions/${version.id}/appStoreReviewDetail`).catch(() => null);
+
+/** The page of a language. The store refuses news in the first version, and wants them later. */
+export function pageOf({ subtitle: _, whatsNew, ...page }, isFirst, locale) {
+  if (!isFirst && !whatsNew) throw Error(`${locale}: whatsNew is missing`);
+  return { ...page, supportUrl: SUPPORT, marketingUrl: SITE, ...(!isFirst && { whatsNew }) };
+}
+
+async function fill(
+  api,
+  app,
+  { store, version: name, pictures, reviewer, 'contact-from': contactFrom },
+) {
   // Everything is read and checked before the first change.
   const texts = Object.fromEntries(
     readdirSync(join(store, 'texts'))
@@ -228,6 +246,12 @@ async function fill(api, app, { store, version: name, pictures, reviewer }) {
         throw Error(`No pictures for ${locale}`);
 
   const before = await versions(api, app);
+  const isFirst = before.every((item) => item.attributes.versionString === name);
+  const filled = Object.entries(texts).map(([locale, text]) => [
+    locale,
+    text.subtitle,
+    pageOf(text, isFirst, locale),
+  ]);
   const version = await openVersion(api, app, name);
   console.log(`version ${name}: open, a person releases it`);
 
@@ -241,14 +265,15 @@ async function fill(api, app, { store, version: name, pictures, reviewer }) {
     'GET',
     `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?limit=50`,
   );
-  for (const [locale, { subtitle, ...page }] of Object.entries(texts)) {
+  for (const [locale, subtitle, page] of filled) {
     await write(
       api,
       'appInfoLocalizations',
       names,
       locale,
-      { subtitle, privacyPolicyUrl: 'https://tupa.one/privacy' },
+      { subtitle, privacyPolicyUrl: SITE + 'privacy' },
       { appInfo: to('appInfos', info.id) },
+      { name: app.attributes.name },
     );
     const localization = await write(api, 'appStoreVersionLocalizations', pages, locale, page, {
       appStoreVersion: to('appStoreVersions', version.id),
@@ -259,13 +284,20 @@ async function fill(api, app, { store, version: name, pictures, reviewer }) {
     console.log(`${locale}: texts, pictures ${count}`);
   }
 
-  const detail = (id) =>
-    api('GET', `/v1/appStoreVersions/${id}/appStoreReviewDetail`).catch(() => null);
-  const current = await detail(version.id);
-  const last = before.find((item) => item.id !== version.id);
-  const contact = current ?? (last && (await detail(last.id)));
+  const current = await reviewDetail(api, version);
+  let last = before.find((item) => item.id !== version.id);
+  if (!last && contactFrom) [last] = await versions(api, await findApp(api, contactFrom));
+  const contact = current?.attributes.contactEmail
+    ? current
+    : last && (await reviewDetail(api, last));
+  const { contactFirstName, contactLastName, contactPhone, contactEmail } =
+    contact?.attributes ?? {};
   const attributes = {
     notes,
+    contactFirstName,
+    contactLastName,
+    contactPhone,
+    contactEmail,
     ...(account && {
       demoAccountRequired: true,
       demoAccountName: account.email,
@@ -278,21 +310,12 @@ async function fill(api, app, { store, version: name, pictures, reviewer }) {
       id: current.id,
       attributes,
     });
-  else {
-    const { contactFirstName, contactLastName, contactPhone, contactEmail } =
-      contact?.attributes ?? {};
+  else
     await api('POST', '/v1/appStoreReviewDetails', {
       type: 'appStoreReviewDetails',
-      attributes: {
-        ...attributes,
-        contactFirstName,
-        contactLastName,
-        contactPhone,
-        contactEmail,
-      },
+      attributes,
       relationships: { appStoreVersion: to('appStoreVersions', version.id) },
     });
-  }
   console.log(`reviewer: notes${account ? ' and account' : ''}`);
 }
 
@@ -350,6 +373,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       build: { type: 'string' },
       pictures: { type: 'string' },
       reviewer: { type: 'string' },
+      'contact-from': { type: 'string' },
     },
   });
   const [command, bundle] = positionals;

@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
-import { openVersion, parseTexts, pictureLanguage, readReviewer, submit } from './app-store.mjs';
+import {
+  openVersion,
+  pageOf,
+  parseTexts,
+  pictureLanguage,
+  readReviewer,
+  submit,
+} from './app-store.mjs';
 
 const app = { id: 'app' };
 const version = (state, releaseType = 'MANUAL') => ({
@@ -36,6 +43,13 @@ await test('a text that is too long or missing stops before anything changes', (
   assert.equal(parseTexts(page('Short')).subtitle, 'Short');
   assert.throws(() => parseTexts(page('x'.repeat(31))), /31 characters/);
   assert.throws(() => parseTexts('## Subtitle\n\na\n'), /promotionalText is missing/);
+});
+
+await test('the first version has no news, and every later one needs them', () => {
+  const text = { subtitle: 'a', description: 'b' };
+  assert.ok(!('whatsNew' in pageOf({ ...text, whatsNew: 'c' }, true, 'en-US')));
+  assert.throws(() => pageOf(text, false, 'en-US'), /en-US: whatsNew is missing/);
+  assert.equal(pageOf({ ...text, whatsNew: 'c' }, false, 'en-US').whatsNew, 'c');
 });
 
 await test('pictures use the languages of the app', () => {
