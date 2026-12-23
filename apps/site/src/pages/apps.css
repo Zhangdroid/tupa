@@ -22,7 +22,7 @@
   grid-column: 1 / -1;
 }
 .lit-wall {
-  --tall: clamp(150px, 27vh, 232px);
+  --tall: clamp(132px, 23vh, 184px);
 }
 .lit-wall .t-wall {
   position: relative;
@@ -34,6 +34,9 @@
 /* The windows of the last row stand on the ground. */
 .lit-wall .t-arches > div {
   align-content: start;
+}
+.lit-wall .t-arches > div .t-band {
+  opacity: 0.72;
 }
 .lit-wall a {
   text-decoration: none;
@@ -93,12 +96,25 @@
   column-gap: 18px;
   align-content: start;
 }
-.all-apps tbody th img {
+.all-apps tbody th :is(img, svg) {
   grid-row: span 2;
   margin-top: 3px;
   border-radius: 24%;
   /* The plate of an icon is nearly as light as the page. */
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--t-ink) 9%, transparent);
+}
+/* Drawn with a pencil until the app is there, with a little light behind the door already. */
+.all-apps .sketch {
+  fill: none;
+  stroke: color-mix(in srgb, var(--t-ink) 42%, transparent);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 2.6 2.4;
+  box-shadow: none;
+}
+.all-apps .sketch path {
+  fill: url('#dawn');
+  stroke: var(--t-lit);
 }
 .all-apps tbody th span {
   display: block;
@@ -183,13 +199,19 @@ html:not([data-ready]) .all-apps td:nth-child(n + 3) {
 
 @media (max-width: 1040px) {
   .all-apps thead th:first-child {
-    width: 42%;
+    width: 38%;
+  }
+  .all-apps thead th:nth-child(3) {
+    width: 26%;
+  }
+  .all-apps thead th:nth-child(4) {
+    width: 21%;
   }
   .all-apps tbody th {
     grid-template-columns: 44px minmax(0, 1fr);
     column-gap: 14px;
   }
-  .all-apps tbody th img {
+  .all-apps tbody th :is(img, svg) {
     width: 44px;
     height: 44px;
   }
@@ -219,7 +241,7 @@ html:not([data-ready]) .all-apps td:nth-child(n + 3) {
     width: auto;
     justify-self: stretch;
     margin: 40px calc(var(--side) * -1) 0;
-    --tall: 142px;
+    --tall: 124px;
     overflow-x: clip;
   }
   .lit-wall .t-arches > div:not(:nth-child(-n + 4)) {
@@ -251,6 +273,12 @@ html:not([data-ready]) .all-apps td:nth-child(n + 3) {
   .all-apps td::before {
     content: attr(data-label);
     color: var(--t-muted);
+  }
+  .all-apps td[colspan] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .all-apps td[colspan]::before {
+    content: none;
   }
   .all-apps td i {
     top: 11px;

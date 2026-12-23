@@ -3,6 +3,7 @@ import { Wall } from '@tupa/scenes/wall';
 import { type CSSProperties, type ReactNode, useLayoutEffect, useMemo, useState } from 'react';
 import apps from 'virtual:apps';
 import { DEMO, docHref, homeHref, iconHref, viewHref } from '../address';
+import { PLANNED } from '../apps/planned';
 import { type Phone, readStatus, type Status, type Step } from '../apps/status';
 import type { Lang } from '../content';
 import { Headline } from '../sections/Headline';
@@ -29,6 +30,7 @@ const en = {
     approved: '{0} is approved, out soon',
   } satisfies Record<Step, string>,
   alone: '{0} works without a server',
+  planned: 'Planned',
   none: 'Not yet',
   unknown: 'Can’t be checked now',
   checked: 'The stores were checked {0}.',
@@ -58,6 +60,7 @@ const zh: typeof en = {
     approved: '{0} 已过审，即将发布',
   },
   alone: '{0} 不连服务器',
+  planned: '计划中',
   none: '还没有',
   unknown: '暂时查不到',
   checked: '商店的状态{0}查过。',
@@ -128,9 +131,24 @@ const PhonePlace = ({
 /** Without a server of one's own, the demo is the place to open an app. */
 const demoHref = (path: string) => `${DEMO}/${path && `${path}/`}`;
 
+const planned = PLANNED.filter(({ id }) => !apps.some((app) => app.id === id));
+
 /** Windows in a row of the wall. One at least is still dark, for the next app. The wall holds 16. */
-const ROW = Math.min(4, Math.max(3, apps.length + 1));
-const WINDOWS = Math.min(16, Math.ceil((apps.length + 1) / ROW) * ROW);
+const NEEDED = apps.length + Math.max(1, planned.length);
+const ROW = Math.min(4, Math.max(3, NEEDED));
+const WINDOWS = Math.min(16, Math.ceil(NEEDED / ROW) * ROW);
+
+/** The icon of an app that has none yet: the plate and the arch of the others, only sketched. */
+const Sketch = () => (
+  <svg className="sketch" viewBox="0 0 100 100" width="56" height="56" aria-hidden="true">
+    <linearGradient id="dawn" x1="0" y1="1" x2="0" y2="0">
+      <stop stopColor="var(--t-lit)" stopOpacity="0.55" />
+      <stop offset="0.75" stopColor="var(--t-lit)" stopOpacity="0" />
+    </linearGradient>
+    <rect x="2" y="2" width="96" height="96" rx="23" pathLength="120" />
+    <path d="M26 41a24 24 0 0 1 48 0V78q0 3-3 3H29q-3 0-3-3Z" pathLength="70" />
+  </svg>
+);
 
 export const Apps = ({ lang }: { lang: Lang }) => {
   const words = APPS[lang];
@@ -164,6 +182,9 @@ export const Apps = ({ lang }: { lang: Lang }) => {
                 return (
                   <div key={at} aria-hidden="true">
                     <span className="t-opening" data-opening />
+                    <span className="t-band" data-band>
+                      {planned[at - apps.length]?.name[lang]}
+                    </span>
                   </div>
                 );
               return (
@@ -218,6 +239,21 @@ export const Apps = ({ lang }: { lang: Lang }) => {
                 of={status?.of(id, 'android')}
                 words={words}
               />
+            </tr>
+          ))}
+          {planned.map(({ id, name, about }) => (
+            <tr key={id} id={`app-${id}`}>
+              <th scope="row">
+                <Sketch />
+                <span className="t-heading">{name[lang]}</span>
+                <span>{about[lang]}</span>
+              </th>
+              <td colSpan={3}>
+                <i data-light="off" aria-hidden="true" />
+                <div>
+                  <span>{words.planned}</span>
+                </div>
+              </td>
             </tr>
           ))}
         </tbody>

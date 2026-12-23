@@ -39,6 +39,7 @@ https://tupa.one/apps shows every app and where it runs. Nobody keeps it by hand
 
 - **Which apps there are** comes from the `tupa` part of each `apps/*/package.json`, with the name, the sentence and `public/icon.svg`. `src/apps/plugin.ts` reads them when the site is built. Each of them has a web app. The window of an app shows what its icon has inside the arch, so the icon keeps the measures of the others and its `clip-path` is called `arch`.
 - **The version in the App Store** and what comes next come from [app-status.mjs](../../scripts/ops/app-status.mjs), which the workflow [App status](../../.github/workflows/app-status.yml) runs when an app changes. It leaves the result at `dev.tupa.one/data/apps.json`. Every hour the Worker there asks the App Store again, and the Worker of this site writes the result into the page. When a store gives no answer, the last result stays. When nothing is known, the page says so.
+- **Planned apps** are in `src/apps/planned.ts`, which only this site reads. One leaves by itself when a folder of its name is in `apps`. The owner decides what is in it.
 - **Android** is in the making as soon as an app has a folder `android`. Google Play is not read yet: add it to `app-status.mjs`, and the page shows it.
 - The review of Apple shows with a key that [can only read](../../docs/build/app-store.md#show-the-review-on-the-website).
 
