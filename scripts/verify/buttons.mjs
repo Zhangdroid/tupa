@@ -64,9 +64,18 @@ function setUp() {
         .map(({ node, at }) => ({
           at,
           name: nameOf(node),
+          // A name that turns around, such as from “Everything” to “Nothing”, leaves open whether it
+          // says what is chosen or what a press would do.
+          pressed: node.getAttribute('aria-pressed'),
           // Ten days or trips in a row are one kind of button.
           kind: `${node.className} ${node.closest('[class]:not(button)')?.className}`,
         }));
+    },
+    /** The other names that a switch has now, after it was pressed. */
+    renamed({ at, name, pressed }) {
+      const node = visible()[at];
+      const now = node?.getAttribute('aria-pressed');
+      return pressed !== null && now && now !== pressed && nameOf(node) !== name && nameOf(node);
     },
     press({ at, name }) {
       const now = visible();
@@ -165,6 +174,9 @@ async function tryButton(place, button, at) {
   }
   await settled(page);
   const jumps = await page.evaluate(() => window.tupaMotion.stop()).catch(() => []);
+  const renamed = await page
+    .evaluate((button) => window.tupaButtons.renamed(button), button)
+    .catch(() => false);
   const sheet = await page.evaluate(() => {
     const top = [...document.querySelectorAll('dialog:modal')].at(-1);
     const named = top?.getAttribute('aria-label') || top?.querySelector('h1, h2')?.innerText;
@@ -180,6 +192,7 @@ async function tryButton(place, button, at) {
     await context.close();
     at.now = undefined;
   }
+  if (renamed) said.push(`it is now called “${renamed}”. Show the choice, not the next step`);
   return { changed, sheet, menu, errors: said, jumps };
 }
 

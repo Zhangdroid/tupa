@@ -1,5 +1,5 @@
 appId: one.tupa.home
-name: Let an assistant into Trip only, and end it again
+name: Choose what an assistant may do, change it later, and end it
 tags:
   - server
 ---
@@ -21,11 +21,20 @@ tags:
     text: Allow
     label: Allow it without a choice
 - assertVisible:
-    text: Choose what it may do in Trip.*
+    text: Choose at least one thing.*
     label: Nothing is shared by accident
 - tapOn:
-    text: Read
-    label: It may read Trip, and nothing else
+    text: 'Everything: Edit'
+    label: One press gives everything
+- tapOn:
+    text: 'Everything: Read'
+    label: One more takes it back
+- tapOn:
+    text: 'Trip: Read'
+    label: It may read Trip
+- tapOn:
+    text: 'Tasks: Read'
+    label: And the tasks, and nothing else
 - tapOn:
     text: Allow
     label: Allow that
@@ -41,8 +50,29 @@ tags:
     text: Connected assistants.*
     label: See who is connected
 - assertVisible:
-    text: .*Can read
+    text: .*Can only read.*
     label: It can read, not edit
+- tapOn:
+    text: 'Change: .*'
+    label: Change what it may do
+- assertVisible:
+    text: What Example Assistant may do
+    label: It shows what was chosen
+- tapOn:
+    text: 'Tasks: Read'
+    label: Take the tasks back
+- tapOn:
+    text: 'Trip: Edit'
+    label: Let it edit Trip
+- tapOn:
+    text: Save
+    label: Save the choice
+- tapOn:
+    text: Connected assistants.*
+    label: Back in the settings
+- assertVisible:
+    text: .*Can read, and edit Trip.*
+    label: It can edit now, without connecting again
 - longPressOn:
     text: Hold to end
     label: End it

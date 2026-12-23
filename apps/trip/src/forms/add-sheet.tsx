@@ -337,7 +337,7 @@ export function AddSheet({
             type="button"
             className="add-mic"
             aria-label={t(busy ? 'say.stop' : 'say.listen')}
-            aria-pressed={busy}
+            data-on={busy ? '' : undefined}
             onClick={() => {
               if (busy) return voice.stop();
               what.clear();

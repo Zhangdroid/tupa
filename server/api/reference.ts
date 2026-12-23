@@ -383,6 +383,10 @@ export const reference: ReferenceGroup[] = [
       'GET /v1/me/authorizations': 'List everything that has access',
       'POST /v1/me/authorizations/revoke': 'End all access of one app',
       'POST /v1/me/authorizations/impact': 'See what ending it would stop',
+      'PUT /v1/me/connections/{appId}': [
+        'Change what a connected assistant may do',
+        'Replaces everything it may read and edit. It stays signed in, until the same day as before.',
+      ],
       'GET /v1/me/access-audit': 'List who read what, and when',
       'GET /v1/me/app-grants/policies': 'List values that can be shared as they change',
       'POST /v1/me/app-grants/preview': 'See what a rule would share',

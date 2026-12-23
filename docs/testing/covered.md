@@ -66,6 +66,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | End the access of a person                              | take-access-back      |
 | Sign out a device that was lost                         | end-a-device          |
 | Connect an assistant and choose what it may do          | connect-an-assistant  |
+| Change what a connected assistant may do                | connect-an-assistant  |
 
 ## What no flow can show
 

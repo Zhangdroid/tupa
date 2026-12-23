@@ -1,4 +1,6 @@
+import type { NamedGrant } from '@tupa/schemas/authorizations';
 import type { AppAccess } from '@tupa/schemas/apps';
+import type { ConnectionChangeInput } from '@tupa/schemas/connections';
 
 /**
  * What an assistant may read outside an app with its own tools, in the words of a person. The page names every
@@ -15,8 +17,81 @@ export const topics = {
   fitness: ['workout', 'exercise'],
 } as const;
 export type Topic = keyof typeof topics;
+const allTopics = Object.keys(topics) as Topic[];
 
-export const accessFor = (chosen: ReadonlySet<Topic>): AppAccess[] =>
-  [...chosen].flatMap((topic) =>
-    topics[topic].map((name) => ({ type: `tupa.${name}`, mode: 'read' as const })),
+/** One line of the choice. An app with its own tools can be edited, a topic only be read. */
+export type Part = 'trip' | Topic;
+export const parts: readonly Part[] = ['trip', ...allTopics];
+export type Mode = 'none' | 'read' | 'write';
+export const canWrite = (part: Part) => part === 'trip';
+
+export interface Choice {
+  modes: Readonly<Record<Part, Mode>>;
+  /** Whether it may search the topics by meaning. */
+  memory: boolean;
+}
+export const nothing: Choice = {
+  modes: Object.fromEntries(parts.map((part) => [part, 'none'])) as Record<Part, Mode>,
+  memory: false,
+};
+
+export const readsTopics = ({ modes }: Choice) =>
+  allTopics.some((topic) => modes[topic] !== 'none');
+export const isEmpty = ({ modes }: Choice) => parts.every((part) => modes[part] === 'none');
+
+/**
+ * Whether every one of these parts has this mode. A part that can only be read counts as edited once
+ * it is read: more than that nobody can give.
+ */
+export const hasAll = ({ modes }: Choice, mode: 'read' | 'write', of: readonly Part[] = parts) =>
+  of.every((part) =>
+    mode === 'write' && canWrite(part) ? modes[part] === 'write' : modes[part] !== 'none',
   );
+
+/** Gives or takes a mode. Whatever may edit may also read, so the two go together. */
+export function give(
+  choice: Choice,
+  mode: 'read' | 'write',
+  on: boolean,
+  to: readonly Part[] = parts,
+): Choice {
+  const modes = { ...choice.modes };
+  for (const part of to)
+    if (!on) modes[part] = mode === 'read' || modes[part] === 'none' ? 'none' : 'read';
+    else if (mode === 'write' && canWrite(part)) modes[part] = 'write';
+    else if (modes[part] === 'none') modes[part] = 'read';
+  const next = { ...choice, modes };
+  // With everything comes the search, which is a choice of its own afterwards.
+  const memory = on && to.length === parts.length ? true : choice.memory;
+  return { modes, memory: memory && readsTopics(next) };
+}
+
+/** What the server is asked to allow. */
+export const allowedBy = ({ modes, memory }: Choice) =>
+  ({
+    access: allTopics
+      .filter((topic) => modes[topic] !== 'none')
+      .flatMap((topic) =>
+        topics[topic].map((name): AppAccess => ({ type: `tupa.${name}`, mode: 'read' })),
+      ),
+    apps: modes.trip === 'none' ? [] : [{ app: 'trip', mode: modes.trip }],
+    allowMemory: memory,
+  }) satisfies ConnectionChangeInput;
+
+/** The other way around: what a connected assistant may do now, over all of its connections. */
+export function choiceOf(grants: readonly NamedGrant[]): Choice {
+  let choice = nothing;
+  for (const grant of grants) {
+    if (grant.kind !== 'app' || !grant.connection) continue;
+    const { access, apps = [], allowMemory } = grant;
+    const types = new Set(access.map(({ type }) => type));
+    const open = allTopics.filter((topic) =>
+      topics[topic].some((name) => types.has(`tupa.${name}`)),
+    );
+    const trip = apps.find(({ app }) => app === 'trip');
+    if (open.length) choice = give(choice, 'read', true, open);
+    if (trip) choice = give(choice, trip.mode, true, ['trip']);
+    if (allowMemory) choice = { ...choice, memory: true };
+  }
+  return choice;
+}

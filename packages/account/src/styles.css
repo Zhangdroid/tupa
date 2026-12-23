@@ -415,10 +415,21 @@
 .ta-row > .t-button {
   flex: none;
 }
+/* More than one way to go on. They stay together, beside the words or below them. */
+.ta-row-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* An address needs more room than a name. */
+.ta-row:has(> .ta-row-ways) > span {
+  flex-basis: 200px;
+}
 .ta-row .t-menu {
   flex: none;
   width: 178px;
 }
+:is(.ta-details, .ta-window-body) .ta-row-ways > .t-button,
 :is(.ta-details, .ta-window-body) .ta-row > .t-button {
   padding: 0 16px;
 }

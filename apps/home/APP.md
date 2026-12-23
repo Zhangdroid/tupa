@@ -15,3 +15,11 @@
 - **Ways:** (A) Leave it as it is: the picture follows the hour. (B) A touch turns it into the next one, until all have been there.
 - **Chosen:** B, decided by the owner. No word or sign points to it, so some people never find it, and nothing is lost for them. The choice is not kept: the next visit follows the hour again. On iPhone only the empty page has a picture.
 - **Ten times more:** a new scene joins the round by itself.
+
+### Say what an assistant may do
+
+- **Someone wants to** let ChatGPT or Claude plan a trip, and keep it away from their messages. Or give it everything at once and go on.
+- **Ways:** (A) One button for everything, and the windows of the picture for the rest. Short, but nobody saw that the windows are the choice, and the button said what a press would do instead of what was chosen. (B) A few ready packages. Quick, but each new kind of data asks which package it belongs to. (C) One line for each kind of data with a box for reading and one for editing, and everything on the first line.
+- **Chosen:** C, asked for by the owner. Two presses give everything, and each part can be taken out again. It makes the card longer. The windows show the same choice in light and can still be pressed. Where an assistant cannot edit yet, there is no box, so nobody believes that they gave more than they did.
+- **Later:** the same card opens from the settings, for one that is connected. Before, the only way to take something back was to end it and to connect again. It changes every connection of that assistant at once, as ending does. Programs on one computer count as one, and all of their names stand there.
+- **Ten times more:** a new kind of data is one more line. Past about fifteen lines they need groups.
