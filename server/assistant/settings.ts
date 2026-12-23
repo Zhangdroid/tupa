@@ -212,20 +212,21 @@ export const forgetChoice = (platform: Platform, user: string) =>
 export async function currentChoice(
   platform: Platform,
   p: Principal,
-  choice: SavedChoice,
+  choice: SavedChoice | undefined,
   answer?: string,
 ) {
   const [row] = await platform.db.all(
-    `SELECT 1 FROM assistant_settings s JOIN users u ON u.id=s.user JOIN sessions a ON a.user=u.id
-     WHERE s.user=? AND s.updated=? AND s.provider=? AND s.endpoint=? AND s.model=?
+    `SELECT 1 FROM users u JOIN sessions a ON a.user=u.id
+     LEFT JOIN assistant_settings s ON s.user=u.id
+     WHERE u.id=? AND s.updated IS ? AND s.provider IS ? AND s.endpoint IS ? AND s.model IS ?
        AND a.token=? AND a.scope='session' AND u.deleting=0
        AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000
        AND (? IS NULL OR EXISTS(SELECT 1 FROM assistant_messages WHERE id=? AND state='running'))`,
     p.user,
-    choice.updated,
-    choice.provider,
-    choice.endpoint,
-    choice.model,
+    choice?.updated ?? null,
+    choice?.provider ?? null,
+    choice?.endpoint ?? null,
+    choice?.model ?? null,
     p.token,
     answer ?? null,
     answer ?? null,

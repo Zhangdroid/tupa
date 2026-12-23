@@ -102,7 +102,9 @@ const plan = z.strictObject({
   price: z
     .strictObject({ amount: z.number().nonnegative().describe('Total, such as 42.5'), currency })
     .optional()
-    .describe('Price of a booking. What was already paid is an expense'),
+    .describe(
+      'What it costs, also if that is only an estimate. What was already paid is an expense',
+    ),
   notes: notes.describe(
     'What the user wants to remember, such as opening hours, tickets to book or tips you gave',
   ),
@@ -171,6 +173,46 @@ async function load({ db, space }: Owner, trip: string) {
   };
 }
 type Trip = Awaited<ReturnType<typeof load>>;
+
+/** The day and time in a zone, in the words of the plans. */
+function clockIn(timeZone: string, at: number) {
+  const parts = new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(at);
+  const [day, time] = parts.split(' ');
+  return { day: day!, time: time! };
+}
+/**
+ * What a model gets wrong when it works it out itself: the time where the trip is, which plan comes
+ * next there, and what was spent.
+ */
+function sums({ details, plans, purchases }: Pick<Trip, 'details' | 'plans' | 'purchases'>) {
+  const zone = details.timeZone ?? details.destinations?.[0]?.timeZone ?? 'UTC';
+  const at = Date.now();
+  const next = plans
+    .map((record) => ({ id: record.id, ...readPlan(record) }))
+    .find((plan) => {
+      const now = clockIn(plan.timeZone ?? zone, at);
+      return plan.day > now.day || (plan.day === now.day && (plan.time ?? '') > now.time);
+    });
+  const spent = new Map<string, number>();
+  for (const { payload } of purchases) {
+    const { currency, totalMinor } = payload.purchase as Purchase;
+    spent.set(currency, (spent.get(currency) ?? 0) + totalMinor);
+  }
+  return {
+    now: { ...clockIn(zone, at), timeZone: zone },
+    ...(next
+      ? { next: compact({ id: next.id, title: next.title, day: next.day, time: next.time }) }
+      : {}),
+    spent: [...spent].map(([currency, minor]) => ({
+      amount: amountText(minor, currency),
+      currency,
+    })),
+  };
+}
 /** Where the trip in a space goes. A trip that is only proposed is not there yet. */
 async function savedDestinations({ db, space }: Owner, zone: string) {
   const [row] = await db.all<{ doc: string }>(`SELECT r.doc ${trips} AND r.zone=?`, space, zone);
@@ -246,10 +288,11 @@ function planPayload(
   });
 }
 
-function planLine({ day, time, endTime, endDay, place, status }: PlanInput) {
+function planLine({ day, time, endTime, endDay, place, status, price }: PlanInput) {
   const until = [endDay, endTime].filter(Boolean).join(' ');
   const when = [day, time].filter(Boolean).join(' ') + (until ? ` – ${until}` : '');
-  return [when, place, status === 'maybe' ? '?' : undefined].filter(Boolean).join(' · ');
+  const costs = price && `${price.amount} ${price.currency}`;
+  return [when, place, costs, status === 'maybe' ? '?' : undefined].filter(Boolean).join(' · ');
 }
 const ideaPayload = ({
   title,
@@ -417,7 +460,7 @@ const listTrips = readTool({
 
 const getTrip = readTool({
   name: 'get_trip',
-  description: `Read one trip: dates, people, plans, ideas and expenses, with the IDs that other tools need. Times are local. ${untrusted}`,
+  description: `Read one trip: dates, people, plans, ideas and expenses, with the IDs that other tools need. Times are local. now is the time where the trip is, next the first plan after it, and spent the sum of all expenses. Use these instead of working them out. ${untrusted}`,
   input: z.strictObject({ trip: uuid.describe('ID from list_trips') }),
   async run(owner, { trip: key }) {
     const { title, details, people, plans, ideas, purchases } = await load(owner, key);
@@ -435,6 +478,7 @@ const getTrip = readTool({
     ]);
     return {
       trip: { id: key, title, ...details },
+      ...sums({ details, plans, purchases }),
       people: people.map((person, i) => ({ ...person, ...(i ? {} : { isUser: true }) })),
       plans: plans.map((record) => ({ id: record.id, ...readPlan(record) })),
       ideas: ideas.map((record) => ({ id: record.id, ...readIdea(record) })),
@@ -460,7 +504,7 @@ const getTrip = readTool({
 
 const proposeTrip = proposeTool({
   name: 'propose_trip',
-  description: `Propose a new trip in the user's Trip app, with everything already discussed: destinations, dates, plans and ideas. ${nothingSaved} Put things without a day in ideas. ${factsRule} Never invent what only the user knows, such as a booking, a price or a time. For a trip that exists, use propose_trip_changes.`,
+  description: `Propose a new trip in the user's Trip app, with everything already discussed: destinations, dates, plans and ideas. ${nothingSaved} Put things without a day in ideas. ${factsRule} When the user asks you to plan, fill each day with real places by name, at times that suit them, and say which dates you assumed. Never invent what only the user knows, such as a booking or a price. For a trip that exists, use propose_trip_changes.`,
   input: z.strictObject({
     title: words.describe('Short name in the language of the user, such as San Diego 2027'),
     destinations: destinations.describe(
@@ -531,11 +575,21 @@ function changePlan(
   const record = trip.plans.find((one) => one.id === key);
   if (record) {
     const before = readPlan(record);
-    if (before.endDay && !('endDay' in edits)) {
+    const named = (...names: string[]) => names.some((name) => name in edits);
+    // Someone who arrives later still leaves on the same morning.
+    const stays = (edits.kind ?? before.kind) === 'stay';
+    const { day = before.day, time = before.time } = edits as Partial<PlanInput>;
+    if (edits.time && before.time && before.endTime && !stays && !named('endTime', 'endDay')) {
+      // It takes as long as before. An end that stays behind could come before the start.
+      const at = (day: string, time: string) => Date.parse(`${day}T${time}:00Z`);
+      const lasts = at(before.endDay ?? before.day, before.endTime) - at(before.day, before.time);
+      const end = new Date(at(day, time!) + lasts).toISOString();
+      edits.endTime = end.slice(11, 16);
+      edits.endDay = end.slice(0, 10) === day ? undefined : end.slice(0, 10);
+    } else if (before.endDay && !named('endDay')) {
       // The last day moves with the first one, and goes with the end time.
-      const moved =
-        Date.parse((edits.day as string | undefined) ?? before.day) - Date.parse(before.day);
-      const ends = !('endTime' in edits) || edits.endTime;
+      const moved = Date.parse(day) - Date.parse(before.day);
+      const ends = !named('endTime') || edits.endTime;
       edits.endDay = ends ? addDays(before.endDay, moved / 86_400_000) : undefined;
     }
     const next = plan.parse(compact({ ...before, ...edits }));
@@ -574,7 +628,7 @@ function changePlan(
 
 const proposeTripChanges = proposeTool({
   name: 'propose_trip_changes',
-  description: `Propose changes to a trip the user already has: add plans, ideas or people, change or remove plans and ideas, rename it or set its dates. ${nothingSaved} Read the trip with get_trip first, and send only what should differ. ${factsRule} To give an idea a day, change it and set day. New dates do not move the plans.`,
+  description: `Propose changes to a trip the user already has: add plans, ideas or people, change or remove plans and ideas, rename it or set its dates. ${nothingSaved} Read the trip with get_trip first, and send only what should differ. ${factsRule} To give an idea a day, change it and set day. When time changes, endTime moves along. New dates do not move the plans.`,
   input: z.strictObject({
     trip: uuid.describe('ID from list_trips'),
     title: words.optional(),
@@ -655,7 +709,7 @@ function minorUnits(amount: number, currency: string) {
 
 const proposeExpenses = proposeTool({
   name: 'propose_expenses',
-  description: `Propose expenses for a trip, such as receipts or amounts the user mentions. ${nothingSaved} Read the trip with get_trip first, for its people and to avoid entering an expense twice. An expense is split equally. Add missing people with propose_trip_changes first.`,
+  description: `Propose expenses for a trip, such as receipts or what the user says they paid. Only money that was spent already: what something will cost is the price of its plan. ${nothingSaved} Read the trip with get_trip first, for its people and to avoid entering an expense twice. An expense is split equally. Add missing people with propose_trip_changes first.`,
   input: z.strictObject({
     trip: uuid.describe('ID from list_trips'),
     expenses: z

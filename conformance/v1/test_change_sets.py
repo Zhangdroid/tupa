@@ -65,8 +65,12 @@ class ChangeSets(Case):
             self.assertEqual(saved["status"], "applied")
         trips = [trip for trip in self.use(agent, "list_trips")["trips"] if trip not in before]
         self.assertEqual([trip["title"] for trip in trips], ["Harbor weekend"])
-        plan = self.use(agent, "get_trip", trip=trips[0]["id"])["plans"][0]
+        trip = self.use(agent, "get_trip", trip=trips[0]["id"])
+        plan = trip["plans"][0]
         self.assertEqual((plan["day"], plan["time"]), ("2027-01-06", "09:30"))
+        # The clock of the place and the sum are given, because models get them wrong.
+        self.assertEqual(trip["now"]["timeZone"], "America/Los_Angeles")
+        self.assertEqual(trip["spent"], [])
         zone = self.person.in_zone(saved["zoneId"])
         event = zone.get("records/" + plan["id"])
         self.assertEqual(event["payload"]["start"], "2027-01-06T17:30:00.000Z")
@@ -94,6 +98,19 @@ class ChangeSets(Case):
         self.assertEqual((dismissed["status"], dismissed["items"]), ("dismissed", []))
         self.use(agent, "apply_changes", "change_set_dismissed", id=proposed["id"])
         self.assertEqual(self.person.get("change-sets?limit=1")["items"], [dismissed])
+
+    def test_new_proposal_takes_the_place_of_one_that_is_not_saved(self):
+        agent, second = self.agent(scope="write"), self.agent(scope="write")
+        trip = {"title": "Dunes", "timeZone": "Europe/Paris", "destinations": [{"name": "Arcachon"}]}
+        old = self.use(agent, "propose_trip", **trip)["changeSet"]
+        self.use(second, "propose_trip", "change_set_not_found", replaces=old["id"], **trip)
+        self.assertEqual(self.person.get("change-sets/" + old["id"])["changeSet"]["status"],
+                         "proposed")
+        new = self.use(agent, "propose_trip", replaces=old["id"], **trip)["changeSet"]
+        self.assertEqual(new["status"], "proposed")
+        self.use(agent, "apply_changes", "change_set_dismissed", id=old["id"])
+        self.use(agent, "apply_changes", id=new["id"])
+        self.use(agent, "propose_trip", "change_set_applied", replaces=new["id"], **trip)
 
     def test_missing_places_are_named_and_completed_before_saving(self):
         agent, second = self.agent(scope="write"), self.agent(scope="write")
