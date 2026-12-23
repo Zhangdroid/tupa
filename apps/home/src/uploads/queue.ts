@@ -42,7 +42,7 @@ export interface UploadServer {
   /** The largest file that it takes. */
   limit(): Promise<number>;
   /** The record of the same file, also a deleted one. */
-  find(type: string, source: string): Promise<CloudRecord | undefined>;
+  find(source: string): Promise<CloudRecord | undefined>;
   send(file: Blob, hash: string): Promise<void>;
   push(change: Mutation): Promise<void>;
 }
@@ -133,7 +133,7 @@ export function createUploads({
     const { type, payload } = record;
     // One name for the same bytes, so that a folder can be added again and only the new ones count.
     const source = `upload:${digest}`;
-    const before = await server.find(type, source);
+    const before = await server.find(source);
     if (before && before.id !== id) {
       if (before.deleted) await server.push({ id: before.id, op, deleted: false });
       return leave(item, before.deleted ? added : () => ({ known: state.known + 1 }));

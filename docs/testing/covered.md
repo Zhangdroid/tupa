@@ -47,6 +47,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Feature                                                 | Flow                  |
 | ------------------------------------------------------- | --------------------- |
 | Keep photos and papers, notice what is there already    | keep-photos           |
+| Add anything, it sorts itself, give a file another kind | sort-by-itself        |
 | Delete, undo, bin, erase for good                       | delete-and-bring-back |
 | See and copy the original record                        | see-what-is-kept      |
 | Set up a new server with a passkey, come back with it   | set-up-a-server       |

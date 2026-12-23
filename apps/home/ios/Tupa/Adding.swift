@@ -6,41 +6,16 @@ import TupaTokens
 import TupaUI
 import UniformTypeIdentifiers
 
-/// Opens the photo library or the files of the phone, and gives the uploads a copy of each choice.
+/// Asks where something comes from, never what it is. Every kind of file finds its own place, so a
+/// new kind needs nothing here.
 struct Adding: ViewModifier {
-  enum Source { case photos, files }
-  @Binding var source: Source?
+  @Binding var isOpen: Bool
   @Binding var preparing: Bool
-  @State private var picked: [PhotosPickerItem] = []
   @Environment(Uploads.self) private var uploads
   @Environment(\.words) private var words
 
-  private func shows(_ one: Source) -> Binding<Bool> {
-    Binding {
-      source == one
-    } set: {
-      if !$0, source == one { source = nil }
-    }
-  }
-
   func body(content: Content) -> some View {
-    content
-      // The original, with the place and the time in it.
-      .photosPicker(
-        isPresented: shows(.photos), selection: $picked, matching: .any(of: [.images, .videos]),
-        preferredItemEncoding: .current
-      )
-      .fileImporter(
-        isPresented: shows(.files), allowedContentTypes: [.item], allowsMultipleSelection: true
-      ) { result in
-        if case .success(let files) = result { take(files) }
-      }
-      .onChange(of: picked) {
-        guard !picked.isEmpty else { return }
-        let photos = picked
-        picked = []
-        take(photos)
-      }
+    content.sheet(isPresented: $isOpen) { AddSheet(onPhotos: take, onFiles: take) }
   }
 
   private func take(_ photos: [PhotosPickerItem]) {
@@ -79,6 +54,72 @@ struct Adding: ViewModifier {
       uploads.miss(file.lastPathComponent)
     }
     try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+  }
+}
+
+/// The two places where an iPhone keeps things. The library is open already, and iOS shows it by
+/// itself, so this app sees only what was chosen and needs no permission.
+private struct AddSheet: View {
+  let onPhotos: ([PhotosPickerItem]) -> Void
+  let onFiles: ([URL]) -> Void
+  @State private var picked: [PhotosPickerItem] = []
+  @State private var showsFiles = false
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      SheetTitle(t("nav.add"), close: t("common.close"))
+      Button {
+        showsFiles = true
+      } label: {
+        HStack(spacing: 14) {
+          TupaIconView(.receipt).frame(width: 26, height: 26)
+          Text(t("nav.fromFiles")).font(tupaFont(17, .semibold))
+          Spacer(minLength: 0)
+          TupaIconView(.right).frame(width: 20, height: 20).foregroundStyle(.muted)
+        }
+        .card(padding: 18)
+      }
+      .buttonStyle(PressButton())
+      .padding(.horizontal, 14).padding(.top, 14)
+      CardTitle(t("nav.recent")).padding(.leading, 26).padding(.top, 24).padding(.bottom, 10)
+      // The original, with the place and the time in it.
+      PhotosPicker(
+        selection: $picked, selectionBehavior: .continuous, matching: .any(of: [.images, .videos]),
+        preferredItemEncoding: .current
+      ) {
+        Text(t("nav.recent"))
+      }
+      .photosPickerStyle(.inline)
+      .photosPickerDisabledCapabilities(.selectionActions)
+      .frame(maxHeight: .infinity)
+      .clipShape(.rect(topLeadingRadius: 26, topTrailingRadius: 26, style: .continuous))
+      .ignoresSafeArea(edges: .bottom)
+    }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      if !picked.isEmpty {
+        Button(t("nav.take", ["count": picked.count])) {
+          onPhotos(picked)
+          dismiss()
+        }
+        .buttonStyle(PrimaryButton())
+        .monospacedDigit()
+        .padding(.horizontal, 20).padding(.vertical, 12)
+        .transition(.opacity)
+      }
+    }
+    .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: picked.isEmpty)
+    .fileImporter(
+      isPresented: $showsFiles, allowedContentTypes: [.item], allowsMultipleSelection: true
+    ) { result in
+      guard case .success(let files) = result, !files.isEmpty else { return }
+      onFiles(files)
+      dismiss()
+    }
+    .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
+    .coversPicture()
+    .glassSheet()
   }
 }
 

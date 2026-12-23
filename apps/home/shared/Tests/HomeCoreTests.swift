@@ -25,8 +25,8 @@ struct ReadingTests {
       .init(type: "tupa.trip", count: 1), .init(type: "app.herbs.item", count: 2),
       .init(type: "tupa.novelty", count: 1), .init(type: "tupa.relation", count: 9),
     ])
-    #expect(found.map(\.id) == ["trips", "photos", "app:app.herbs", "other"])
-    #expect(found[1].count == 4 && found[1].types == ["tupa.photo", "tupa.video"])
+    #expect(found.map(\.id) == ["trips", "photos", "videos", "app:app.herbs", "other"])
+    #expect(found[1].count == 3 && found[1].types == ["tupa.photo"])
     let now = found.filter { $0.id != "photos" }
     let kept = keep(found, beside: now)
     #expect(kept.map(\.id) == found.map(\.id) && kept[1].count == 0)
@@ -72,6 +72,17 @@ struct ReadingTests {
   ]) func tellsFilesByTheirBytes(head: String, mime: String) {
     #expect(sniff(Data(head.utf8)) == mime)
     #expect(sniff(Data("hello".utf8)) == nil)
+  }
+
+  /// The web app runs the same list.
+  @Test func sortsFilesByThemselves() throws {
+    let list = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "files.json")
+    for file in try JSONDecoder().decode([[String?]].self, from: Data(contentsOf: list)) {
+      let data = Data(file[1]!.unicodeScalars.map { UInt8($0.value) })
+      let mime = sniff(data) ?? Formats.shared.mime(ofName: file[0]!)
+      #expect(mime == file[3], "\(file[0]!)")
+      #expect(Formats.shared.type(of: mime).rawValue == file[2], "\(file[0]!)")
+    }
   }
 
   @Test func readsTheClockOfTheCamera() {
@@ -168,8 +179,8 @@ struct WordTests {
   }
   @Test func namesEveryKindInEveryLanguage() throws {
     let all = [
-      "trips", "photos", "files", "notes", "plans", "books", "people", "places", "money", "letters",
-      "fitness", "other",
+      "trips", "photos", "videos", "audio", "documents", "notes", "plans", "books", "people",
+      "places", "money", "letters", "fitness", "other",
     ]
     for language in Messages.languages {
       let words = try words(language)
@@ -208,9 +219,11 @@ final class FakeServer: Sendable {
         let found = state.records.values.filter {
           $0["source"]?.string == value("source")
             && $0["deleted"]?.bool == (value("deleted") == "1")
+            && (value("type") == nil || $0["type"]?.string == value("type"))
         }
         return try JSONEncoder().encode(["items": found])
       }
+      if path == "me/data/erase" { return Data(#"{"done":true}"#.utf8) }
       let input = try JSONDecoder().decode(JSON.self, from: body ?? Data("{}".utf8))
       let operations = input["operations"]?.array ?? []
       if operations.contains(where: { state.refuses.contains($0["id"]!.string!) }) {
@@ -260,7 +273,7 @@ extension Record { fileprivate var fields: Payload { (try? JSON(encoding: self).
     try await settle(uploads) { uploads.waiting == 0 }
     #expect(uploads.added == 2 && uploads.failures.isEmpty)
     let records = server.state.withLock { $0.records.values.map { $0 } }
-    #expect(Set(records.compactMap { $0["type"]?.string }) == ["tupa.photo", "tupa.file"])
+    #expect(Set(records.compactMap { $0["type"]?.string }) == ["tupa.photo", "tupa.document"])
     let photo = records.first { $0["type"]?.string == "tupa.photo" }?["payload"]
     #expect(photo?["title"]?.string == "Evening.gif" && photo?["takenAt"] != nil)
     #expect(photo?["mime"]?.string == "image/gif")
@@ -273,6 +286,26 @@ extension Record { fileprivate var fields: Payload { (try? JSON(encoding: self).
     try await settle(uploads) { uploads.waiting == 0 }
     #expect(uploads.added == 0 && uploads.known == 1)
     #expect(server.state.withLock { $0.records.count } == 2)
+  }
+
+  @Test func givesAFileAnotherKind() async throws {
+    let uploads = try uploads()
+    try uploads.add(file("hello"), name: "Something.xyz")
+    try await settle(uploads) { uploads.waiting == 0 }
+    let old = try #require(server.state.withLock { $0.records.values.first })
+    let record = try JSONDecoder().decode(Record.self, from: JSONEncoder().encode(old))
+    #expect(record.fileType == .file)
+    try await server.api.refile(record, as: .document)
+    let now = server.state.withLock { $0.records.values.filter { $0["deleted"]?.bool != true } }
+    #expect(now.count == 1 && now[0]["type"]?.string == "tupa.document")
+    #expect(now[0]["payload"] == old["payload"] && now[0]["source"] == old["source"])
+    #expect(server.state.withLock { $0.calls.contains("POST me/data/erase") })
+
+    // It is still known, whatever kind it has now.
+    uploads.begin()
+    try uploads.add(file("hello"), name: "Something.xyz")
+    try await settle(uploads) { uploads.waiting == 0 }
+    #expect(uploads.known == 1)
   }
 
   /// The library of the phone can be slower than the server.

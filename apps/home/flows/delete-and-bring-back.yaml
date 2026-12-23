@@ -16,7 +16,7 @@ tags:
       - media/Train ticket.pdf
     label: Have two photos and a ticket at hand
 - tapOn:
-    text: Add photos and files
+    text: Add files
     label: Put them in
 - assertVisible:
     text: 3 things.*

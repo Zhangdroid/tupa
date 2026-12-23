@@ -4,8 +4,10 @@ import type { InventoryQuery, InventoryZone } from '@tupa/schemas/inventory';
 /** What people call a group of record types. A type of an installed app belongs to its app. */
 const builtin = {
   trips: ['suitcase', 'trip'],
-  photos: ['photo', 'photo video'],
-  files: ['receipt', 'file folder document audio'],
+  photos: ['photo', 'photo'],
+  videos: ['film', 'video'],
+  audio: ['music', 'audio'],
+  documents: ['receipt', 'document'],
   notes: ['notebook', 'note bookmark collection tag'],
   plans: ['calendar', 'event booking task reminder visit'],
   books: ['books', 'book highlight'],

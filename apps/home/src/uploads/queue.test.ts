@@ -18,7 +18,7 @@ function fakeServer(more: Partial<UploadServer> = {}) {
   const files = new Map<string, Blob>();
   const server: UploadServer = {
     limit: async () => 1000,
-    find: async (_, source) => {
+    find: async (source) => {
       const found = records.get(source);
       return found && ({ ...found, payload: {} } as CloudRecord);
     },

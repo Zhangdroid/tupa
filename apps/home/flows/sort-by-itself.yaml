@@ -1,0 +1,58 @@
+appId: one.tupa.home
+name: Add anything, and it sorts itself
+tags:
+  - server
+---
+- launchApp:
+    clearState: true
+    label: Open Tupa on your own server
+- tapOn:
+    text: Your data.*
+    label: Open everything you keep
+- addMedia:
+    files:
+      - media/Morning walk.jpg
+      - media/Boats on the lake.mp4
+      - media/Song of the river.mp3
+      - media/Train ticket.pdf
+      - media/Shopping list.note
+    label: Have a photo, a film, a song, a ticket and something unknown at hand
+- tapOn:
+    text: Add files
+    label: Choose all five together, without saying what they are
+- assertVisible:
+    text: 5 added
+    label: It took every one of them
+- assertVisible:
+    text: Photos.*
+    label: The photo has its window
+- assertVisible:
+    text: Videos.*
+    label: So has the film
+- assertVisible:
+    text: Audio.*
+    label: And the song
+- assertVisible:
+    text: Documents.*
+    label: And the ticket
+- tapOn:
+    text: Other.*
+    label: Look at what it did not know
+- tapOn:
+    text: Shopping list.*
+    label: Open it
+- tapOn:
+    text: Other
+    label: Say what it is
+- tapOn:
+    text: Documents
+    label: It is a document
+- assertVisible:
+    text: .*is under Documents now
+    label: It says where it went
+- tapOn:
+    text: Documents.*
+    label: Look at the documents
+- assertVisible:
+    text: Shopping list.*
+    label: It is there, next to the ticket

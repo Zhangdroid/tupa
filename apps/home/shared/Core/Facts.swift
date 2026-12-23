@@ -95,7 +95,28 @@ public func sniff(_ data: Data) -> String? {
   if bytes.starts(with: [0xFF, 0xD8, 0xFF]) { return "image/jpeg" }
   if head.hasPrefix("GIF8") { return "image/gif" }
   if head.hasPrefix("RIFF"), head.hasSuffix("WEBP") { return "image/webp" }
+  if bytes == [0x49, 0x49, 0x2A, 0] || bytes == [0x4D, 0x4D, 0, 0x2A] { return "image/tiff" }
+  if head.hasPrefix("RIFF"), head.hasSuffix("WAVE") { return "audio/wav" }
+  if head.hasPrefix("RIFF"), head.hasSuffix("AVI ") { return "video/x-msvideo" }
+  if head.hasPrefix("FORM"), head.hasSuffix("AIFF") || head.hasSuffix("AIFC") {
+    return "audio/aiff"
+  }
   if head.hasPrefix("ID3") { return "audio/mpeg" }
+  if head.hasPrefix("fLaC") { return "audio/flac" }
+  if head.hasPrefix("MThd") { return "audio/midi" }
+  let start = data.prefix(64)
+  if head.hasPrefix("OggS") {
+    return start.range(of: Data("theora".utf8)) == nil ? "audio/ogg" : "video/ogg"
+  }
+  if bytes == [0x1A, 0x45, 0xDF, 0xA3] {
+    return start.range(of: Data("matroska".utf8)) == nil ? "video/webm" : "video/x-matroska"
+  }
+  if head.hasPrefix("{\\rtf") { return "application/rtf" }
+  // Sound without a label begins with its first frame.
+  if bytes.count > 2, bytes[0] == 0xFF, bytes[2] >> 4 != 15, bytes[2] >> 2 & 3 != 3 {
+    if bytes[1] & 0xE6 == 0xE2 { return "audio/mpeg" }
+    if bytes[1] & 0xF6 == 0xF0 { return "audio/aac" }
+  }
   guard head.dropFirst(4).hasPrefix("ftyp") else { return nil }
   // One family of containers, told apart by the four letters of its brand.
   let brand = head.dropFirst(8)
@@ -104,7 +125,8 @@ public func sniff(_ data: Data) -> String? {
     return "image/heic"
   }
   if brand == "qt  " { return "video/quicktime" }
-  if brand.hasPrefix("M4A") { return "audio/mp4" }
+  if brand.hasPrefix("3g") { return "video/3gpp" }
+  if brand.hasPrefix("M4A") || brand.hasPrefix("M4B") { return "audio/mp4" }
   if brand.hasPrefix("iso") || brand.hasPrefix("mp4")
     || ["avc1", "M4V ", "MSNV", "dash"].contains(brand)
   {

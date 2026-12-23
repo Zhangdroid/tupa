@@ -228,14 +228,11 @@ import TupaRecords
       return (data, sha256(data))
     }.value
     guard let (data, hash) = read else { return fail(item, .unreadable) }
-    let mime = sniff(data) ?? byEnding(item.name)
-    let sort = mime.flatMap { mime in
-      ["image", "video", "audio"].first { mime.hasPrefix($0 + "/") && mime != "image/svg+xml" }
-    }
-    let type = "tupa." + (sort == "image" ? "photo" : sort ?? "file")
+    let mime = sniff(data) ?? Formats.shared.mime(ofName: item.name)
+    let type = Formats.shared.type(of: mime)
     // One name for the same bytes, so that the same photos can be chosen again.
     let source = "upload:" + hash
-    if let before = try await server.find(type: type, source: source, zone: zone),
+    if let before = try await server.find(source: source, zone: zone),
       before.id != item.id
     {
       if before.deleted {
@@ -251,7 +248,7 @@ import TupaRecords
       "title": .string(title.isEmpty ? "File" : String(title)), "assetId": .string(hash),
     ]
     if let mime { payload["mime"] = .string(mime) }
-    if sort == "image" {
+    if type == .photo {
       let camera = await look(data)
       payload.merge(camera.payload) { mine, _ in mine }
       // Without the small copy, any browser with the page open makes it later.
@@ -261,25 +258,10 @@ import TupaRecords
     }
     try await server.create(
       [
-        "op": .string(item.op), "id": .string(item.id), "type": .string(type),
+        "op": .string(item.op), "id": .string(item.id), "type": .string(type.rawValue),
         "source": .string(source), "patch": .object(payload),
       ], zone: zone)
     finish(item, isNew: true)
-  }
-}
-
-private func byEnding(_ name: String) -> String? {
-  let office = "application/vnd.openxmlformats-officedocument."
-  return switch name.split(separator: ".").last?.lowercased() {
-  case "csv": "text/csv"
-  case "docx": office + "wordprocessingml.document"
-  case "epub": "application/epub+zip"
-  case "md": "text/markdown"
-  case "pptx": office + "presentationml.presentation"
-  case "txt": "text/plain"
-  case "xlsx": office + "spreadsheetml.sheet"
-  case "zip": "application/zip"
-  default: nil
   }
 }
 
@@ -290,11 +272,12 @@ extension DataServer {
     guard let limit = answer?["directMaxBytes"]?.int else { throw DataFailure.invalid }
     return limit
   }
-  /// The record of the same file, also a deleted one.
-  func find(type: String, source: String, zone: String) async throws -> Record? {
+  /// The record of the same file, whatever kind it was given, also a deleted one.
+  func find(source: String, type: FileType? = nil, zone: String) async throws -> Record? {
     struct Answer: Decodable { let items: [Record] }
     for deleted in ["0", "1"] {
-      let path = "records?type=\(type)&source=\(source)&deleted=\(deleted)"
+      let only = type.map { "&type=" + $0.rawValue } ?? ""
+      let path = "records?source=\(source)&deleted=\(deleted)" + only
       let data = try await send(path, "GET", zone, nil)
       guard let answer = try? JSONDecoder().decode(Answer.self, from: data) else {
         throw DataFailure.invalid

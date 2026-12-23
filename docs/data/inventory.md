@@ -2,7 +2,7 @@
 
 The home app of every server has a page **Your data** at `/data`. It shows all records and files of the signed-in person, how much there is, and who else can open it.
 
-- One opening for each kind of thing, such as trips, photos, files and notes. Records of an installed app stand under the name of that app, and a type that nothing claims stands under Other. Nothing is left out, so a new app shows up without a change here.
+- One opening for each kind of thing, such as trips, photos, videos, audio, documents and notes. Records of an installed app stand under the name of that app, and a type that nothing claims stands under Other. Nothing is left out, so a new app shows up without a change here.
 - A trip counts as one thing. Open it to see how much is inside, and list its entries.
 - **People** shows what is shared with someone. **AI and apps** shows what a connected assistant, an app or a personal token can open.
 - Each thing opens to its content, everyone who can open it with what they may do and until when, how it is kept, and the original record as JSON. Copy it or save it. A photo shows itself, a PDF opens in the browser, and any file can be saved.
@@ -33,7 +33,7 @@ The Tupa app for iPhone is this page as an app of its own, in [apps/home/ios](..
 
 - The kinds stand in the same wall of windows as on the web. The wall of the settings opens your devices, the assistants with what each can open, and for the administrator the people and the [state of the server](../operate/server-status.md).
 - It shows the same kinds, readers, bin and originals, and opens any file with the viewer of iOS, which can also share or save it.
-- The plus adds photos and videos from the library as they were taken, with their time and place, and files from the Files app. Each is copied first and waits on the phone until the server has it, also after the app was closed or lost its connection.
+- The plus opens on the latest photos and videos of the library, and has a button for the Files app. Photos come as they were taken, with their time and place. Each is copied first and waits on the phone until the server has it, also after the app was closed or lost its connection.
 - What was shown last is still there without a connection. Deleting and ending an access need one.
 
 To work on it, open `apps/home/ios/Tupa.xcodeproj` in Xcode. `swift test` in `apps/home/shared` checks the logic, on Linux too.

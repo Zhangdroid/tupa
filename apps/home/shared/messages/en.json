@@ -17,7 +17,7 @@
     "openTo": "<b>{names}</b> can open <b>{count}</b> of them.",
     "more": "{first} and {count} more",
     "empty": "Nothing here yet",
-    "emptyBody": "Put photos and files here. What you add in any Tupa app shows up by itself.",
+    "emptyBody": "Photos, videos, music, papers: put anything here. What you add in any Tupa app shows up by itself.",
     "failed": "Could not load your data",
     "failedBody": "Check your connection, then try again.",
     "retry": "Try again",
@@ -30,8 +30,9 @@
   },
   "nav": {
     "add": "Add",
-    "photos": "Photos",
-    "files": "Files",
+    "recent": "Photos and videos",
+    "fromFiles": "Choose from Files",
+    "take": "{count, plural, one {Add # item} other {Add # items}}",
     "bin": "Bin",
     "search": "Search",
     "all": "All",
@@ -42,7 +43,9 @@
   "kind": {
     "trips": "Trips",
     "photos": "Photos",
-    "files": "Files",
+    "videos": "Videos",
+    "audio": "Audio",
+    "documents": "Documents",
     "notes": "Notes",
     "plans": "Plans",
     "books": "Books",
@@ -72,7 +75,10 @@
     "deleted": "Deleted",
     "versions": "Versions",
     "size": "File size",
-    "clear": "Clear"
+    "clear": "Clear",
+    "kind": "Kind",
+    "moved": "{name} is under {kind} now",
+    "notMoved": "Could not change the kind. Try again."
   },
   "who": {
     "title": "Who can open it",
@@ -372,7 +378,7 @@
     "insideOf": "Inside {name}",
     "leave": "Show everything again",
     "you": "Only you",
-    "add": "Add photos and files",
+    "add": "Add files",
     "letGo": "Let go to keep them here",
     "left": "{size} to go.",
     "mayClose": "You may close this page. It goes on when you come back.",

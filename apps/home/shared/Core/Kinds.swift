@@ -12,8 +12,10 @@ public struct Kind: Hashable, Sendable, Identifiable {
 
 private let builtin: [(id: String, icon: String, names: String)] = [
   ("trips", "suitcase", "trip"),
-  ("photos", "photo", "photo video"),
-  ("files", "receipt", "file folder document audio"),
+  ("photos", "photo", "photo"),
+  ("videos", "film", "video"),
+  ("audio", "music", "audio"),
+  ("documents", "receipt", "document"),
   ("notes", "notebook", "note bookmark collection tag"),
   ("plans", "calendar", "event booking task reminder visit"),
   ("books", "books", "book highlight"),

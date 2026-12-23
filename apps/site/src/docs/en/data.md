@@ -21,8 +21,9 @@ Press and hold **Hold to end** next to a person or an app, and their access ends
 
 ## Add photos and files {#add}
 
-Use the plus, or drop files and whole folders on the page. Add as many as you like.
+Use the plus, or drop files and whole folders on the page. Add as many as you like, of any kind.
 
+- Tupa sorts them into photos, videos, audio, documents and other files by what is in them. Where it is wrong, open the file and choose another **Kind**.
 - Every file is kept exactly as it was, also photos in the format of an iPhone.
 - A photo brings its time and place with it.
 - The same file is kept only once, so you can add a folder again and only the new files are added.

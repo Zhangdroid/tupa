@@ -6,6 +6,7 @@ import {
   HoldButton,
   Icon,
   type IconName,
+  Menu,
   Segmented,
   toast,
 } from '@tupa/controls';
@@ -13,6 +14,7 @@ import type { AssistantState } from '@tupa/schemas/assistant';
 import type { InventoryItem, InventoryZone } from '@tupa/schemas/inventory';
 import { useEffect, useState } from 'react';
 import { factsOf, opensInBrowser, sniff } from './facts';
+import { fileTypes, type FileType } from './formats';
 import { readyPicture, saveAs } from './files';
 import { describeType, type Kind } from './kinds';
 import type { Reader } from './readers';
@@ -193,6 +195,8 @@ export interface DetailProps {
   onEnded: () => void;
   /** Missing for what is deleted in its own app, such as a plan inside a trip. */
   onDelete: (() => void) | undefined;
+  /** Missing for what is not a file of its own. */
+  onRefile?: ((type: FileType) => void) | undefined;
   /** It is in the bin, so nobody opens it now. */
   isDeleted?: boolean;
   words: Words;
@@ -230,6 +234,7 @@ const Readable = ({
   onInside,
   onEnded,
   onDelete,
+  onRefile,
   isDeleted,
   words,
 }: DetailProps) => {
@@ -300,6 +305,20 @@ const Readable = ({
               {text.fileFailed}
             </p>
           )}
+        </div>
+      )}
+      {onRefile && (
+        <div className="thd-kind">
+          <span>{text.kindOf}</span>
+          <Menu
+            aria-label={text.kindOf}
+            value={record.type as FileType}
+            onValueChange={onRefile}
+            items={fileTypes.map((value) => {
+              const { kind, icon } = describeType(value);
+              return { value, icon, label: words.kind({ id: kind }) };
+            })}
+          />
         </div>
       )}
       {facts.length > 0 && (

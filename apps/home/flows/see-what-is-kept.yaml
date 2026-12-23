@@ -14,7 +14,7 @@ tags:
       - media/Morning walk.jpg
     label: Have a photo at hand
 - tapOn:
-    text: Add photos and files
+    text: Add files
     label: Put it in
 - tapOn:
     text: Morning walk.*

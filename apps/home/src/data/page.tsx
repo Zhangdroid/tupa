@@ -29,6 +29,7 @@ import { Wall } from '@tupa/scenes/wall';
 import { emptyBin, moveToBin, takeOut } from './bin';
 import { Detail } from './detail';
 import { fillThumbnails } from './files';
+import type { FileType } from './formats';
 import { contentsOf, describeType, keepKinds, kindsIn, thingsIn, type Kind } from './kinds';
 import { appScopes, openKinds, openThings, readersOf, type Reader } from './readers';
 import { Thumb } from './thumb';
@@ -37,6 +38,7 @@ import { useWords, type Words } from './words';
 import { useUploads } from '../uploads';
 import { UploadPanel } from '../uploads/panel';
 import { pickFiles } from '../uploads/pick';
+import { isFile, refile } from '../uploads/refile';
 
 export type Who = 'all' | 'people' | 'apps';
 export interface Filter {
@@ -319,7 +321,12 @@ const Kinds = ({
         aria-label={words.text.kinds}
         className="t-arches"
         data-rows={items.length > 5 ? '' : undefined}
-        style={{ '--across': across(items.length) } as CSSProperties}
+        style={
+          {
+            '--across': across(items.length),
+            '--across-small': acrossSmall(items.length),
+          } as CSSProperties
+        }
         onKeyDown={onKeyDown}
         onPointerLeave={() => setNear(undefined)}
       >
@@ -376,7 +383,7 @@ const Waiting = ({ isEmpty, words }: { isEmpty: boolean | undefined; words: Word
 };
 const firstKinds = [
   ['photos', 'photo'],
-  ['files', 'receipt'],
+  ['documents', 'receipt'],
   ['trips', 'suitcase'],
   ['notes', 'notebook'],
 ] as const;
@@ -384,6 +391,9 @@ const firstLamp = [1];
 
 /** One storey while there is little, and then two or more of the same width. */
 const across = (count: number) => (count > 5 ? Math.min(6, Math.ceil(count / 2)) : count);
+
+/** Four at most on a phone, so that a word such as "Documents" stays whole. No row holds a single one. */
+const acrossSmall = (count: number) => Math.ceil(count / Math.ceil(count / 4));
 
 const Shelf = ({
   overview: { inventory, doors, assistant, apps },
@@ -460,6 +470,19 @@ const Shelf = ({
       if (filter.inside === record.zoneId) onFilter({ who: filter.who });
     } catch {
       toast(text.notMoved);
+    }
+    onChange();
+  };
+
+  const change = async ({ record }: InventoryItem, type: FileType) => {
+    if (type === record.type) return;
+    setIsOpen(false);
+    try {
+      await refile(account!.client, record, type);
+      const kind = words.kind({ id: describeType(type).kind });
+      toast(text.refiled(words.title(record), kind));
+    } catch {
+      toast(text.notRefiled);
     }
     onChange();
   };
@@ -541,6 +564,11 @@ const Shelf = ({
             }}
             onEnded={onChange}
             onDelete={canDelete ? () => void remove(open) : undefined}
+            onRefile={
+              canDelete && zone.personal && isFile(open.record)
+                ? (type) => void change(open, type)
+                : undefined
+            }
             words={words}
           />
         )}

@@ -106,12 +106,13 @@
     ) { (self.items, self.content) = (items, content) }
 
     public var body: some View {
-      let most = typeSize > .xLarge ? 3 : 5
+      let most = typeSize > .xLarge ? 3 : 4
+      // Four at most, so that a word such as "Documents" stays whole.
       let count = max(1, (items.count + most - 1) / most)
       // The rows share what does not divide, so none holds a single window.
       let (each, more) = (items.count / count, items.count % count)
       let widest = each + (more > 0 ? 1 : 0)
-      let tall: CGFloat = widest > 4 ? 84 : widest > 3 ? 96 : 112
+      let tall: CGFloat = widest > 3 ? 92 : 104
       VStack(spacing: 6) {
         ForEach(0..<count, id: \.self) { row in
           let from = row * each + min(row, more)

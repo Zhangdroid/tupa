@@ -11,8 +11,7 @@ struct HomeScreen: View {
   @Environment(Library.self) private var library
   @Environment(Uploads.self) private var uploads
   @Environment(\.words) private var words
-  @Environment(\.colorScheme) private var scheme
-  @State private var adding = Adding.Source?.none
+  @State private var adds = false
   @State private var preparing = false
 
   @State private var finds = false
@@ -45,19 +44,8 @@ struct HomeScreen: View {
       // Only the empty page fills the window. A list that is offered a height squeezes its texts.
       .frame(minHeight: isEmpty ? height : nil, alignment: .top)
     }
-    .plusMenu(t("nav.add"), isHidden: finds) {
-      Button {
-        adding = .photos
-      } label: {
-        MenuLabel(t("nav.photos"), .photo, scheme)
-      }
-      Button {
-        adding = .files
-      } label: {
-        MenuLabel(t("nav.files"), .receipt, scheme)
-      }
-    }
-    .modifier(Adding(source: $adding, preparing: $preparing))
+    .plusButton(t("nav.add"), isHidden: finds) { adds = true }
+    .modifier(Adding(isOpen: $adds, preparing: $preparing))
   }
 
   private var header: some View {
@@ -108,13 +96,10 @@ struct HomeScreen: View {
       Text(t("home.empty")).font(tupaFont(28, .bold, relativeTo: .title)).tracking(-0.4)
         .accessibilityAddTraits(.isHeader)
       Text(t("home.emptyBody")).foregroundStyle(.muted)
-      Button(t("nav.photos")) { adding = .photos }.buttonStyle(PrimaryButton()).padding(.top, 14)
-      HStack(spacing: 28) {
-        Button(t("nav.files")) { adding = .files }
-        Button(t("nav.bin")) { path.append(.bin) }
-      }
-      .buttonStyle(QuietButton())
-      .frame(maxWidth: .infinity)
+      Button(t("nav.add")) { adds = true }.buttonStyle(PrimaryButton()).padding(.top, 14)
+      Button(t("nav.bin")) { path.append(.bin) }
+        .buttonStyle(QuietButton())
+        .frame(maxWidth: .infinity)
     }
     .quietForScene()
   }

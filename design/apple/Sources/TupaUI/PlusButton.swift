@@ -5,9 +5,12 @@
 
   extension View {
     /// The one plus of an app, at the bottom right, for an app with one thing to add. The page fades
-    /// out behind it, so no half lines show around the glass.
-    public func plusButton(_ label: String, action: @escaping () -> Void) -> some View {
-      stands {
+    /// out behind it, so no half lines show around the glass. It steps aside with `isHidden`, such as
+    /// while someone types and needs the room above the keyboard.
+    public func plusButton(
+      _ label: String, isHidden: Bool = false, action: @escaping () -> Void
+    ) -> some View {
+      stands(isHidden: isHidden) {
         Button(action: action) {
           TupaIconView(.plus).frame(width: 26).frame(width: 60, height: 60).contentShape(.circle)
         }
@@ -15,15 +18,6 @@
         .onGlass(.regular.interactive(), in: .circle)
         .accessibilityLabel(label)
       }
-    }
-
-    /// The same for an app with several things to add. `items` are the rows of its menu. It steps
-    /// aside with `isHidden`, such as while someone types and needs the room above the keyboard.
-    public func plusMenu<Items: View>(
-      _ label: String, isHidden: Bool = false, @ViewBuilder items: () -> Items
-    ) -> some View {
-      let menu = PlusMenu(label, items: items)
-      return stands(isHidden: isHidden) { menu }
     }
 
     private func stands<Plus: View>(isHidden: Bool = false, @ViewBuilder _ plus: () -> Plus)

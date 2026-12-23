@@ -50,6 +50,9 @@ struct DetailSheet: View {
         if page == .details {
           CardStack {
             if item.assetId != nil { FileCard(item: item) }
+            if let type = record.fileType, !record.deleted, zone?.personal == true {
+              KindCard(type: type) { refile(as: $0) }
+            }
             FactsCard(record: record)
             if isWhole, !record.deleted, let zone, !zone.contents.isEmpty { inside(zone) }
             if !record.deleted, let zone { ReadersCard(record: record, zone: zone) }
@@ -135,6 +138,22 @@ struct DetailSheet: View {
     }
   }
 
+  /// The windows of the page below show where it went.
+  private func refile(as type: FileType) {
+    guard type != record.fileType else { return }
+    let (library, toasts, record) = (library, toasts, record)
+    let kind = t("kind." + describe(type.rawValue).id)
+    let name = words.title(record)
+    dismiss()
+    Task {
+      do {
+        try await library.server.refile(record, as: type)
+        toasts.show(t("item.moved", ["name": name, "kind": kind]))
+      } catch { toasts.show(t("item.notMoved")) }
+      library.changed()
+    }
+  }
+
   private var restoring: some View {
     VStack(spacing: 10) {
       Button(t("bin.restore")) {
@@ -164,6 +183,41 @@ struct DetailSheet: View {
       busy = false
       library.changed()
     }
+  }
+}
+
+/// The kind that a file was given by itself, and the way to give it another one.
+private struct KindCard: View {
+  let type: FileType
+  let onChange: (FileType) -> Void
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    HStack(spacing: 14) {
+      Text(t("item.kind")).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+      Spacer(minLength: 0)
+      Menu {
+        Picker(t("item.kind"), selection: Binding(get: { type }, set: onChange)) {
+          ForEach(FileType.allCases, id: \.self) { type in
+            MenuLabel(name(type), icon(type), scheme).tag(type)
+          }
+        }
+      } label: {
+        HStack(spacing: 8) {
+          TupaIconView(icon(type)).frame(width: 22, height: 22)
+          Text(name(type)).font(tupaFont(17, .semibold))
+          TupaIconView(.down).frame(width: 16, height: 16).foregroundStyle(.muted)
+        }
+        .frame(minHeight: TupaTokens.Size.control)
+        .contentShape(.rect)
+      }
+      .accessibilityLabel(t("item.kind")).accessibilityValue(name(type))
+    }
+    .card(padding: 14)
+  }
+  private func name(_ type: FileType) -> String { t("kind." + describe(type.rawValue).id) }
+  private func icon(_ type: FileType) -> TupaIcon {
+    TupaIcon(rawValue: describe(type.rawValue).icon) ?? .chip
   }
 }
 

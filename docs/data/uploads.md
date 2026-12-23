@@ -1,10 +1,11 @@
 # Add photos and files
 
-The plus on the page [Your data](inventory.md) takes any number of photos and files at once. So does dropping files or whole folders on the page.
+The plus on the page [Your data](inventory.md) takes any number of files at once, of any kind. So does dropping files or whole folders on the page. It asks where a file comes from, never what it is, so a new kind of file needs no new button. On the web that is one file chooser. An iPhone keeps things in two places: the plus opens on the photo library, with a button for the Files app above it. iOS shows the library by itself, so the app sees only what was chosen and asks for no permission.
 
-- Each file is kept unchanged. A picture becomes a `tupa.photo`, a film a `tupa.video`, a sound a `tupa.audio`, and anything else a `tupa.file`, in the personal zone. The first bytes decide, not the name.
+- Each file is kept unchanged in the personal zone, and sorts itself. A picture becomes a `tupa.photo`, a film a `tupa.video`, a sound a `tupa.audio`, and text, tables, slides and books a `tupa.document`. Everything else is taken too, as a `tupa.file` under Other. The first bytes decide. The ending of the name helps where they say nothing, from the list in [formats.json](../../apps/home/shared/formats.json) that both apps read.
+- **Kind** in the details puts a file under another kind. The type of a record never changes, so a new record takes over its content and source, and the old one is erased. Its earlier versions go with it.
 - A photo brings the time and the place from its camera notes into `takenAt` and `location`. The time zone comes from the notes, else from the satellite time in them, else from this device. A picture without notes, such as a screenshot, stands under the day it was added.
-- The same bytes are kept once. The record carries `source: "upload:<SHA-256>"`, so adding a folder again adds only what is new. A file that was deleted before comes back as the same record.
+- The same bytes are kept once. The record carries `source: "upload:<SHA-256>"`, so adding a folder again adds only what is new, whatever kind a file was given since. A file that was deleted before comes back as the same record.
 - Every file is first copied into this browser, in the database `tupa.files.<account>`. Closing the page, a lost connection or a full server loses nothing: the rest goes on at the next visit to any page of the home app. When the device has no room for the copies, the page says that it has to stay open. Deleting the account erases the copies too.
 - Three files travel at a time. Two open tabs share the work.
 
