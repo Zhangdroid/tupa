@@ -118,7 +118,10 @@ addEventListener('fetch', (event) => {
     // Paths of the server itself, such as a download, stay with it.
     if (!/^\/(v1|mcp|oauth|download|\.well-known|health|openapi\.json)(\/|$)/.test(pathname))
       event.respondWith(page(request, app));
-  } else if (apps[app].includes(pathname) || large[app].includes(pathname)) {
-    event.respondWith((pathname.includes('/assets/') ? asset : plain)(request, app));
+  } else if (pathname.includes('/assets/')) {
+    // Also files that this worker does not list: the next one may have kept them already.
+    event.respondWith(asset(request, app));
+  } else if (apps[app].includes(pathname)) {
+    event.respondWith(plain(request, app));
   }
 });

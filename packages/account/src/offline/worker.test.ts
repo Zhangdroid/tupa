@@ -145,6 +145,10 @@ it('keeps the old version whole until the new one has everything', async () => {
   await whole.install();
   // A page of the old version may still be open and load more of itself.
   expect(browser.kept.get('tupa-pages.trip')?.has('/trip/assets/trip-1.js')).toBe(true);
+  // The old worker still answers, also for a page that is already new.
+  browser.server.down = true;
+  expect(await browser.get('/trip/')).toBe('trip 2');
+  expect(await browser.get('/trip/assets/trip-2.js', 'cors')).toBe('new code');
   await whole.activate();
   expect([...browser.kept.get('tupa-pages.trip')!.keys()].toSorted()).toEqual([
     '/trip/assets/trip-2.js',
