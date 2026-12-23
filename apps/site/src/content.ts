@@ -99,6 +99,7 @@ export type Copy = {
     source: string;
     explore: string;
     more: string;
+    developers: string;
     support: string;
     privacy: string;
     terms: string;
@@ -266,6 +267,7 @@ const en: Copy = {
     source: 'Tupa is open source. Read it, change it and run it yourself.',
     explore: 'Explore',
     more: 'More',
+    developers: 'Developers',
     support: 'Support',
     privacy: 'Privacy',
     terms: 'Terms',
@@ -408,6 +410,7 @@ const zh: Copy = {
     source: 'Tupa 是开源的，可以看，可以改，也可以自己运行。',
     explore: '看看',
     more: '更多',
+    developers: '开发者',
     support: '支持',
     privacy: '隐私',
     terms: '条款',

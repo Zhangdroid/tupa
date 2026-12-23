@@ -416,6 +416,10 @@
       "offline": "No connection to {maker}. Try again later, or type it.",
       "online": "Speak through {maker}",
       "onlineNote": "Your voice then leaves this device.",
+      "finishing": "One moment.",
+      "switch": "Switch to {language}",
+      "switchNote": "Your browser downloads it once.",
+      "language": "Language you speak",
       "asking": "Allow the microphone when your browser asks.",
       "slow": "The download is slow. Type meanwhile, or speak through {maker}.",
       "waiting": "Still waiting for the microphone. Look for a question near the address bar, or allow the browser in the settings of your device."

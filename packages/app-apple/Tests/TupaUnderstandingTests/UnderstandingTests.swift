@@ -70,6 +70,15 @@ import TupaRecords
     #expect(await Understanding(device: nil).read(question) == nil)
   }
 
+  @Test func aWordForNothingIsNothing() {
+    let schema: JSON = [
+      "properties": ["place": ["type": ["string", "null"]], "title": ["type": "string"]]
+    ]
+    #expect(
+      withNulls(["place": "null", "title": "null"], like: schema)
+        == ["place": .null, "title": "null"])
+  }
+
   @Test func examplesFollowTheOrderOfTheSchema() throws {
     let schema: JSON = ["required": ["b", "a", "c"]]
     #expect(try text(of: ["a": 1, "b": .null, "c": "x/y"], like: schema) == #"{"b":null,"a":1,"c":"x/y"}"#)

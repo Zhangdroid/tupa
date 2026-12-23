@@ -49,10 +49,7 @@ export const GuidePage = ({ slug }: { slug: string }) => {
     repository.guides.flatMap((group) => group.guides).find((one) => one.slug === slug)?.title ??
     '';
   return (
-    <Page title={`*${title || slug}*`} tab={title}>
-      <p className="over">
-        <a href="/guides">{words.all}</a>
-      </p>
+    <Page title={`*${title || slug}*`} tab={title} over={<a href="/guides">{words.all}</a>}>
       {guide ? (
         <div className="reading">
           <nav aria-label={words.here}>

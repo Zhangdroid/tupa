@@ -6,12 +6,12 @@ import { Page, Waiting } from './kit';
 const format = new Intl.NumberFormat('en');
 
 export const Coverage = () => {
-  const { coverage: words, nav } = useCopy();
+  const { coverage: words, quality } = useCopy();
   const runs = useRuns();
   const last = runs ? newest(runs, ({ lines }) => !!lines) : undefined;
   const run = useRun(last?.id);
   return (
-    <Page title={words.title} lead={words.lead} tab={nav.coverage}>
+    <Page title={words.title} lead={words.lead} tab={quality.coverage} part="coverage">
       {!run && <Waiting of={last ? run : runs} none={words.none} />}
       {run &&
         Object.entries(words.groups).map(([group, title]) => {

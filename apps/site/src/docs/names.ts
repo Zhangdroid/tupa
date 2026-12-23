@@ -1,6 +1,6 @@
 /** The order of the docs. Each name is a file in `en` and in `zh`, and an address under /docs. */
 export const GROUPS = [
-  { title: { en: 'Start', zh: '开始' }, pages: ['install', 'first-steps'] },
+  { title: { en: 'Start', zh: '开始' }, pages: ['install', 'first-steps', 'cost'] },
   { title: { en: 'Everyday use', zh: '日常使用' }, pages: ['trip', 'data', 'sharing'] },
   { title: { en: 'With AI', zh: '配合 AI' }, pages: ['ai', 'assistant', 'trip-connector'] },
   { title: { en: 'Look after it', zh: '维护' }, pages: ['backup', 'problems'] },

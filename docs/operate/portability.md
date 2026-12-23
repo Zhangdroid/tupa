@@ -24,7 +24,7 @@ TUPA_S3_SECRET_ACCESS_KEY=
 
 Fill the last two fields privately. Temporary credentials also need `TUPA_S3_SESSION_TOKEN` and renewal before expiry. The driver uses aws4fetch and path-style requests to the regional S3 endpoint. For Backblaze B2, follow [its own guide](file-stores.md). Another compatible provider may use `TUPA_S3_ENDPOINT=https://storage.example.org` with paths in the form `/bucket/key`. No redirects are followed. The only plain HTTP exception is loopback for local testing. Review bucket version retention, deletion policies, requests, storage and network charges separately.
 
-Run `node scripts/start.mjs cloudflare --worker tupa.your-subdomain.workers.dev --plan --json`. With S3 selected the new deployment skips all R2 calls, removes the R2 binding, keeps D1 and publishes the selected storage fields as Worker secrets. It does not create an AWS account or bucket. Use the same fields with `node scripts/start.mjs local --apply` or `nas --apply`. An existing deployment must have its bindings updated separately. A plan checks presence and syntax, not credentials or connectivity.
+Run `node scripts/start.mjs cloudflare --worker tupa --plan --json`. With S3 selected the new deployment skips all R2 calls, removes the R2 binding, keeps D1 and publishes the selected storage fields as Worker secrets. It does not create an AWS account or bucket. Use the same fields with `node scripts/start.mjs local --apply` or `nas --apply`. An existing deployment must have its bindings updated separately. A plan checks presence and syntax, not credentials or connectivity.
 
 Set `TUPA_FILES_LIMIT_GB` to how many gigabytes of files the bucket may hold. Without it the administrator can keep 1 GiB, because a bucket cannot say how much room it has.
 

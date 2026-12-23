@@ -6,6 +6,7 @@ export const nas = {
   about: {
     title: 'NAS or home server',
     purpose: 'Keep Tupa running on a Docker host.',
+    cost: 'Free, apart from the machine and its electricity',
     requires: ['Docker Engine with Compose v2 on the target host'],
     storage: 'SQLite and files in the cloud-data volume',
     exposure: 'Loopback only. Remote access and tunnels are separate.',

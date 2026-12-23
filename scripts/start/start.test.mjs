@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { plan } from './targets.mjs';
-import { provision } from './cloudflare.mjs';
+import { addressOf, provision, settle } from './cloudflare.mjs';
 import { provision as provisionAws } from './aws.mjs';
 
 const hostname = 'tupa.example.workers.dev';
@@ -93,6 +93,8 @@ function fixture(t, opts = {}) {
           ? '[{"name":"tupa","uuid":"fixture-id"}]'
           : '[]',
       );
+    if (key === 'r2 bucket' && args[2] === 'list' && opts.noFiles)
+      return { ok: false, out: '', err: 'Please enable R2 [code: 10042]' };
     if (key === 'r2 bucket' && args[2] === 'list') return ok(opts.bucket ?? 'Listing buckets...');
     if (args[0] === 'deploy' && opts.inspect)
       opts.inspect(JSON.parse(readFileSync(args[args.indexOf('--secrets-file') + 1], 'utf8')));
@@ -121,6 +123,8 @@ await test('new Cloudflare install provisions only its own bindings and gates se
   assert.equal(config.r2_buckets[0].bucket_name, 'tupa-files');
   assert.equal(config.vars.TUPA_ORIGIN, spec.origin);
   assert.equal(config.account_id, 'owner');
+  // Without it nothing fills the search index, and assistants find nothing.
+  assert.deepEqual(config.triggers, { crons: ['* * * * *'] });
   const file = join(root, 'server/.wrangler/install-secrets.json');
   const secrets = JSON.parse(readFileSync(file, 'utf8'));
   if (process.platform !== 'win32') assert.equal(statSync(file).mode & 0o777, 0o600);
@@ -132,6 +136,39 @@ await test('new Cloudflare install provisions only its own bindings and gates se
   assert.equal(readFileSync(join(root, 'server/.wrangler/verified-origin'), 'utf8'), spec.origin);
   assert.throws(apply, /already has deployment state/);
   assert.equal(calls.filter((c) => c[0] === 'deploy').length, 1);
+});
+await test('a name is enough, and the account completes the address', async () => {
+  const short = plan('cloudflare', { worker: 'tupa' });
+  assert.equal(short.origin, undefined);
+  assert.match(short.address, /^https:\/\/tupa\.<your subdomain>\.workers\.dev$/);
+  const run = (args) => ({
+    ok: true,
+    err: '',
+    out: args[0] === 'whoami' ? '{"accounts":[{"id":"owner"}]}' : 'fixture-token\n',
+  });
+  const answer =
+    (result) =>
+    async (url, { headers }) => {
+      assert.match(url, /\/accounts\/owner\/workers\/subdomain$/);
+      assert.equal(headers.Authorization, 'Bearer fixture-token');
+      return Response.json({ result });
+    };
+  assert.equal(
+    await addressOf(short, { run, account: '', request: answer({ subdomain: 'example' }) }),
+    'https://' + hostname,
+  );
+  await assert.rejects(
+    addressOf(short, { run, account: '', request: answer(null) }),
+    /no workers\.dev address yet/,
+  );
+});
+await test('an account without R2 is told where to turn it on before anything exists', (t) => {
+  const f = fixture(t, { noFiles: true });
+  assert.throws(f.apply, /Turn on R2.*dash\.cloudflare\.com/);
+  assert.equal(
+    f.calls.some((c) => c.includes('create')),
+    false,
+  );
 });
 await test('ambiguous accounts, existing resources and provider failures stop before writes', (t) => {
   for (const opts of [
@@ -450,4 +487,27 @@ await test('AWS stops before it spends more, or touches a machine it did not mak
     );
     assert.equal(existsSync(join(f.root, 'server/.aws/install.json')), false);
   }
+});
+
+await test('a new Cloudflare installation waits until its database answers every time', async () => {
+  const answers = [401, 500, null, 401, 500];
+  const tries = [];
+  const logs = [];
+  const request = async (url, { body }) => {
+    tries.push([url, JSON.parse(body).email]);
+    const status = answers.length ? answers.shift() : 401;
+    if (!status) throw Error('timeout');
+    return { status };
+  };
+  const wait = async () => {};
+  await settle('https://tupa.example.workers.dev', { request, wait, log: (v) => logs.push(v) });
+  assert.equal(tries.length, 5 + 12);
+  assert.equal(new Set(tries.map(([, email]) => email)).size, tries.length);
+  assert.equal(logs.length, 1);
+
+  await settle('https://tupa.example.workers.dev', {
+    request: async () => ({ status: 500 }),
+    ...{ wait, log: (v) => logs.push(v) },
+  });
+  assert.match(logs.at(-1), /Wait some minutes/);
 });

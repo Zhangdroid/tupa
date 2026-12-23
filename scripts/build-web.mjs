@@ -35,7 +35,7 @@ if (!paths.every((path) => /^([a-z][a-z0-9-]*)?$/.test(path)))
 
 rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
-for (const { folder, path = '' } of apps) {
+for (const { folder, path = '', name = 'Tupa' } of apps) {
   const { status } = spawnSync(
     process.execPath,
     [resolve('node_modules/vite/bin/vite.js'), 'build'],
@@ -49,6 +49,27 @@ for (const { folder, path = '' } of apps) {
   const built = join(folder, 'dist/client');
   if (!existsSync(join(built, 'index.html'))) throw Error(`${folder} has no index.html.`);
   cpSync(built, join(output, path), { recursive: true });
+  // Lets a phone keep the app on its home screen, where it opens without the bars of the browser.
+  // Signing in and the start page belong to every app, so none leaves its window for them.
+  const base = path ? `/${path}/` : '/';
+  writeFileSync(
+    join(output, path, 'app.webmanifest'),
+    JSON.stringify({
+      id: base,
+      name,
+      short_name: name,
+      start_url: base,
+      scope: '/',
+      display: 'standalone',
+      background_color: '#eaece7',
+      theme_color: '#eaece7',
+      icons: [
+        { src: `${base}icon-512.png`, sizes: '512x512', type: 'image/png' },
+        { src: `${base}icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        { src: `${base}icon.svg`, sizes: 'any', type: 'image/svg+xml' },
+      ],
+    }),
+  );
 }
 // The home page lists these.
 const installed = apps

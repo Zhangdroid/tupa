@@ -5,10 +5,10 @@ import { Mark, markOf, Page, SOURCE, Waiting } from './kit';
 
 export const Runs = () => {
   const lang = useLang();
-  const { runs: words, none, home } = useCopy();
+  const { runs: words, none, quality } = useCopy();
   const runs = useRuns();
   return (
-    <Page title={words.title} lead={words.lead} tab={home.runs}>
+    <Page title={words.title} lead={words.lead} tab={quality.runs} part="runs">
       {runs?.length ? (
         <ul className="board runs">
           {runs.map((run) => (
@@ -39,7 +39,7 @@ export const Runs = () => {
 
 export const RunPage = ({ id }: { id: string }) => {
   const lang = useLang();
-  const { run: words, runs: list, home } = useCopy();
+  const { run: words, runs: list, quality } = useCopy();
   const run = useRun(id);
   if (!run)
     return (
@@ -50,7 +50,7 @@ export const RunPage = ({ id }: { id: string }) => {
   return (
     <Page title={`*${run.subject}*`} tab={run.subject}>
       <p className="over">
-        <a href="/runs">{home.runs}</a>
+        <a href="/runs">{quality.runs}</a>
         <time dateTime={run.at}>{ago(lang, run.at)}</time>
       </p>
       <dl className="about">

@@ -416,6 +416,10 @@
       "offline": "連不上 {maker}。請稍後再試，或者直接打字。",
       "online": "用 {maker} 辨識",
       "onlineNote": "這樣聲音會離開這台裝置。",
+      "finishing": "馬上就好。",
+      "switch": "改用{language}",
+      "switchNote": "瀏覽器會下載一次。",
+      "language": "你說的語言",
       "asking": "瀏覽器詢問時，請允許使用麥克風。",
       "slow": "語音套件下載得很慢。可以先打字，或者用 {maker} 辨識。",
       "waiting": "還在等麥克風。請看看網址列旁邊有沒有詢問，或者在系統設定裡允許瀏覽器使用麥克風。"

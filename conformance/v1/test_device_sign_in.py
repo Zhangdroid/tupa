@@ -70,3 +70,16 @@ class DeviceSignIn(Case):
         self.assertEqual(tablet.get("me"), app.get("me"))
         tablet.post("auth/logout", {}, 204)
         app.get("me")
+
+    def test_a_browser_can_keep_the_claimed_key_in_a_cookie(self):
+        _, _, key = self.sign_in("device-browser@example.test")
+        code = self.app(key).post("auth/device/pair", {}, 201)["code"]
+        # Looking whose code it is leaves it unused.
+        for _ in range(2):
+            found = self.public.post("auth/device/preview", {"code": code})
+            self.assertEqual(found["email"], "device-browser@example.test")
+        wrong = self.public.post("auth/device/preview", {"code": "pair_" + "0" * 64}, 400)
+        claimed = self.public.post("auth/device/claim", {"code": code, "cookie": True}, 201)
+        self.assertEqual(list(claimed), ["expiresAt"])
+        self.public.post("auth/device/claim", {"code": code, "cookie": True}, 400)
+        self.assertEqual(self.public.post("auth/device/preview", {"code": code}, 400), wrong)

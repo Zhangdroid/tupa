@@ -63,15 +63,16 @@ An app sends the words, what the fields mean and a JSON schema, and gets an obje
 
 Fill in what the app can read by itself first, because a model takes a few seconds. Then check every field of the answer. [understand.ts](../../apps/trip/src/core/understand.ts) in Trip is the example. The words and the answer are neither saved nor logged.
 
-On an iPhone, `Understanding` in [TupaUnderstanding](../../packages/app-apple/Sources/TupaUnderstanding) does the same. There the model of Apple Intelligence comes after the person's own model and before those of the server, and the words then stay on the iPhone. It has not been measured yet. The settings of the app say who reads.
+On an iPhone, `Understanding` in [TupaUnderstanding](../../packages/app-apple/Sources/TupaUnderstanding) does the same. There the model of Apple Intelligence comes after the person's own model and before those of the server, and the words then stay on the iPhone. It makes more mistakes than the larger models below, mostly an hour or a day that nobody said. The settings of the app say who reads.
 
-A test with 67 sentences about trips, mostly Chinese and English. The first two readers ran on four CPU cores without a graphics card:
+A test with 67 sentences about trips, mostly Chinese and English. The rules and Gemma 4 E2B ran on four CPU cores without a graphics card:
 
 | Reader                               | Everything right | Time  |
 | ------------------------------------ | ---------------- | ----- |
 | Rules of the app                     | 22               | 1 ms  |
 | Rules and Gemma 4 E2B, 2.6 GB        | 60               | 3.5 s |
-| Rules and Gemma 4 26B, at Cloudflare | 64               | 2.4 s |
+| Rules and Gemma 4 26B, at Cloudflare | 65               | 2.4 s |
+| Rules and Apple's, on an iPhone 17   | 58               | 2.4 s |
 
 Part of the checks around the model were written after seeing its mistakes in these sentences, so expect somewhat less with new ones. Among the models alone, Gemma 4 E2B read 29 of the first 36 sentences right, Qwen 3.5 4B 26, Qwen 3.5 2B 23, Qwen 3 1.7B 19 and Qwen 3.5 0.8B 7.
 

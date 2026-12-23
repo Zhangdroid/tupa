@@ -1,6 +1,7 @@
 import { objectPlan } from '../server/storage/config.ts';
 import { parseArgs } from 'node:util';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { plan, targets, select } from './start/targets.mjs';
@@ -49,6 +50,12 @@ async function verify(origin, retries) {
     if (i < retries) await delay(1000);
   }
   throw Error('Tupa did not answer at ' + origin + '. Check the host and retry with --check.');
+}
+async function hasNoOwner(origin) {
+  const setup = await fetch(origin + '/v1/auth/setup', { signal: AbortSignal.timeout(5000) })
+    .then((response) => response.json())
+    .catch(() => null);
+  return setup?.open === true;
 }
 async function main() {
   const { values, positionals } = parseArgs({
@@ -100,6 +107,7 @@ async function main() {
       s.replace('Create D1 and R2', 'Create D1 and connect ' + service),
     );
     const { limitGB } = spec.objects;
+    spec.cost = `The files are on your bill at ${service}, see docs/operate/file-stores.md. The rest: https://tupa.one/docs/cost`;
     spec.changes.push(
       'Keep at most ' + (limitGB ?? 1) + ' GB of files. Set TUPA_FILES_LIMIT_GB for more or less.',
     );
@@ -138,12 +146,21 @@ async function main() {
           .join('\n'),
     );
   if (spec.question) throw Error(spec.question + ' ' + spec.required.join(' '));
-  const origin = spec.origin.replace('http://localhost:', 'http://127.0.0.1:');
-  if (values.check) return verify(origin, 0);
+  const reachable = () => spec.origin.replace('http://localhost:', 'http://127.0.0.1:');
+  if (values.check) {
+    if (!spec.origin) throw Error('Give the whole address, such as ' + spec.address + '.');
+    return verify(reachable(), 0);
+  }
   console.log(
-    [spec.title, spec.origin, spec.storage, spec.exposure, ...spec.changes, 'AI — ' + ai.mode].join(
-      '\n',
-    ),
+    [
+      spec.title,
+      spec.origin ?? spec.address,
+      spec.storage,
+      spec.exposure,
+      'Cost — ' + spec.cost,
+      ...spec.changes,
+      'AI — ' + ai.mode,
+    ].join('\n'),
   );
   if (spec.resources) console.log(JSON.stringify(spec.resources));
   if (spec.objects.missing.length) throw Error('Missing ' + spec.objects.missing.join(', '));
@@ -158,12 +175,15 @@ async function main() {
     execute(process.execPath, ['scripts/ops/check-files.mjs']);
   }
   await driver.apply(spec, { install, execute, bindings: modelBindings(env) });
+  const origin = reachable();
   await verify(origin, driver.retries ?? 4);
-  if (driver.ownerArgs)
-    console.log(
-      'First account only — run privately: ' +
-        ['node', 'scripts/setup.mjs', ...driver.ownerArgs].join(' '),
-    );
+  await driver.settle?.(origin);
+  if (driver.ownerArgs && (await hasNoOwner(origin))) {
+    const setup = ['scripts/setup.mjs', ...driver.ownerArgs, '--link'];
+    // A local server answers from this process, so do not block it.
+    await once(spawn(process.execPath, setup, { stdio: 'inherit' }), 'close');
+    console.log('The link belongs to the owner alone. For a new one: node ' + setup.join(' '));
+  }
   if (driver.hint) console.log(driver.hint);
 }
 try {

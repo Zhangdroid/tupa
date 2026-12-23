@@ -20,10 +20,12 @@ const messages: Messages = {
   noApps: 'Todavía no hay apps',
   noAppsHint: 'Las apps que añadas a este servidor aparecen aquí.',
   phone: 'Usar Tupa en el móvil',
-  phoneHint: 'Escanea un código para entrar. Sin escribir direcciones ni contraseñas.',
+  phoneHint: 'Escanea un código con la cámara. Sin escribir direcciones ni contraseñas.',
   showCode: 'Ver el código',
-  scan: 'Escanéalo con una app de Tupa',
-  scanHint: 'En la pantalla de inicio de sesión de una app de Tupa, toca «Escanear un código».',
+  scan: 'Escanéalo con el móvil',
+  scanHint: 'Usa la cámara o «Escanear un código» en una app de Tupa.',
+  phoneAway: 'Esta dirección solo funciona en este ordenador. Tu móvil aún no puede abrirla.',
+  phoneAwayHow: 'Cómo llegar a Tupa desde el móvil',
   codeLabel: 'Código que inicia sesión en otro dispositivo',
   codeSecret: 'Sirve una vez, durante tres minutos. No lo compartas.',
   codeExpired: 'Este código ha caducado.',
@@ -160,9 +162,14 @@ const messages: Messages = {
   joinInvalid: 'Esta invitación ya no sirve',
   joinInvalidHint: 'Puede que haya caducado o que la hayan retirado. Pide otro enlace.',
 
-  pairTitle: 'Escanea esto dentro de Tupa',
-  pairIntro:
-    'Abre una app de Tupa en este móvil, toca «Escanear un código» y apunta otra vez al código.',
+  pairTitle: 'Usa Tupa *en este móvil*',
+  pairIntro: (name, server) =>
+    `Inicia sesión como ${name} en ${server}. Se abre en este navegador.`,
+  pairInstead: (name) => `Así se cierra la sesión de ${name} en este navegador.`,
+  pairButton: 'Iniciar sesión aquí',
+  pairing: 'Iniciando sesión',
+  pairEnded: 'Este código ya no sirve',
+  pairEndedHint: 'Un código funciona una vez, durante tres minutos. Crea otro en tu ordenador.',
 
   tryAgain: 'Intentar de nuevo',
   connectChecking: 'Comprobando la solicitud',

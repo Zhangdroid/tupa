@@ -28,9 +28,21 @@ export const pairingCode = z.string().regex(/^pair_[0-9a-f]{64}$/);
 export const devicePairing = z.strictObject({ code: pairingCode, expiresAt: z.int() });
 export type DevicePairing = z.infer<typeof devicePairing>;
 
+/** Asks whose code it is, without using it. */
+export const devicePreviewInput = z.strictObject({ code: pairingCode });
+export const devicePreview = z.strictObject({
+  name: z.string(),
+  email: z.string(),
+  expiresAt: z.int(),
+});
+export type DevicePreview = z.infer<typeof devicePreview>;
+
 export const deviceClaimInput = z.strictObject({
   code: pairingCode,
   label: deviceSignInInput.shape.label,
+  /** Keep the key in an HttpOnly cookie instead of returning it. For browsers. */
+  cookie: z.boolean().default(false),
 });
-export const deviceClaim = z.strictObject({ deviceKey, expiresAt: z.int() });
+/** Without the key when it went into the cookie. */
+export const deviceClaim = z.strictObject({ deviceKey: deviceKey.optional(), expiresAt: z.int() });
 export type DeviceClaim = z.infer<typeof deviceClaim>;
