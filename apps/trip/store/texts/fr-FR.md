@@ -14,16 +14,11 @@ itinéraire,voyage,vol,hôtel,dépenses,partage,carte,vacances,groupe,planning,s
 
 ## What's new
 
-Trip a été entièrement repensé.
-
-• Un nouvel accueil et une nouvelle page de voyage, avec des photos de votre destination
-• Plusieurs destinations par voyage et une carte de vos journées
-• Une activité ou une dépense s’ajoute en écrivant ou en disant une phrase
-• Invitez vos compagnons avec un lien
-• Réglez tout dans une seule devise
-• Vos voyages sont sur votre propre serveur Tupa, pour l’iPhone et le web
-
-Cette version nécessite un serveur Tupa. Les voyages ne passent plus par iCloud. Vos anciens voyages restent sur cet iPhone, et Trip propose de les reprendre une fois connecté.
+• Nouveau : Demander à Tupa. Posez une question sur vos voyages ou faites préparer un programme. Vous l’activez dans les réglages avec votre propre service d’IA, et rien n’est enregistré sans votre accord.
+• Quand le voyage devient plus long ou plus court, vos activités restent à leur date
+• Une activité remise dans les idées garde sa réservation et son prix
+• Les pages tiennent dans l’écran, même avec un grand texte
+• Sur iPad, les boutons de la fenêtre ne cachent plus Retour et Fermer
 
 ## Description
 

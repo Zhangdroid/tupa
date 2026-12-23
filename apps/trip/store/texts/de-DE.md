@@ -14,16 +14,11 @@ Reiseplan,Urlaub,Flug,Hotel,Ausgaben,teilen,Karte,Gruppe,Planer,Reisekosten,Stä
 
 ## What's new
 
-Trip ist von Grund auf neu.
-
-• Neue Startseite und Reiseseite mit Fotos von deinem Ziel
-• Mehrere Ziele pro Reise und eine Karte deiner Tage
-• Pläne und Ausgaben mit einem Satz hinzufügen, getippt oder gesprochen
-• Mitreisende per Link einladen
-• Alles in einer Währung abrechnen
-• Deine Reisen liegen auf deinem eigenen Tupa-Server, für iPhone und Web
-
-Diese Version braucht einen Tupa-Server. Reisen werden nicht mehr über iCloud synchronisiert oder geteilt. Deine bisherigen Reisen bleiben auf diesem iPhone, und Trip bietet nach der Anmeldung an, sie zu übernehmen.
+• Neu: Tupa fragen. Stell Fragen zu deinen Reisen oder lass dir einen Plan vorbereiten. Du richtest es in den Einstellungen mit deinem eigenen KI-Anbieter ein, und nichts wird gespeichert, bevor du zustimmst.
+• Wird die Reise länger oder kürzer, bleiben deine Pläne an ihrem Tag
+• Ein Plan, der zurück zu den Ideen geht, behält Buchung und Preis
+• Die Seiten passen auch mit großer Schrift auf den Bildschirm
+• Auf dem iPad verdecken die Fensterknöpfe „Zurück“ und „Schließen“ nicht mehr
 
 ## Description
 

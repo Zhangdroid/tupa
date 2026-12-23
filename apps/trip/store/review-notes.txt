@@ -1,10 +1,9 @@
-WHAT CHANGED IN 2.0
-Trip is rebuilt. Trips used to stay on the iPhone and sync through iCloud. They now live on a Tupa server that the user owns, so the same trips open on iPhone and on the web, and several people can edit one trip.
-- New home and trip pages, with a map of the trip and photos of the destination
-- Several destinations in one trip
-- Add a plan or an expense by typing or saying one sentence
-- Invite people to a trip with a link
-- Split costs and settle in one currency
+WHAT CHANGED IN 2.0.1
+- Fixes: the window buttons on iPad no longer cover Back and Close, large text stays inside the page, plans keep their day and booking when a trip changes.
+- New and optional: "Ask Tupa", an assistant.
+
+THE ASSISTANT (optional, off until someone sets it up)
+The person chooses the provider in the settings and enters their own key. Before they save it, the same page names the address that receives data and says what is sent: their questions, the records needed to answer them and the lines that fill a form. Holding the button to remove it turns it off. The developer receives nothing and sells nothing. The assistant only suggests changes, and nothing is saved before the person agrees. The test server has no assistant set up.
 
 WHY THE APP ASKS FOR A SERVER AND AN ACCOUNT
 Tupa is free, open-source software (https://github.com/Zhangdroid/tupa) that people run on their own server. We host no user data and have no central account. Signing in connects the app to the place where this person's trips are stored. Without it there is nothing to sync, share or restore. No purchase is needed or offered.

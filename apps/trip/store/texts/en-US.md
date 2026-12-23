@@ -14,16 +14,11 @@ itinerary,planner,travel,flight,hotel,expense,split,packing,journey,map,vacation
 
 ## What's new
 
-Trip is rebuilt from the ground up.
-
-• A new home and trip page, with photos of where you are going
-• Several destinations in one trip, and a map of your days
-• Add a plan or an expense by typing or saying one sentence
-• Invite people to a trip with a link
-• Settle everything in one currency
-• Your trips live on your own Tupa server, for iPhone and the web
-
-This version needs a Tupa server. Trips no longer sync or share through iCloud. Your earlier trips stay on this iPhone, and Trip offers to bring them over once you connect.
+• New: Ask Tupa. Ask about your trips or let it prepare a plan. You set it up in the settings with your own AI provider, and nothing is saved before you agree.
+• When your trip gets longer or shorter, your plans stay on their days
+• A plan that goes back to your ideas keeps its booking and price
+• Pages fit the screen with large text
+• On iPad, the window buttons no longer cover Back and Close
 
 ## Description
 
