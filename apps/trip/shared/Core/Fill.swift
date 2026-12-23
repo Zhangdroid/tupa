@@ -46,6 +46,8 @@ public struct Layers<Values> {
   }
   /// Keeps what the sentence says when its words are about to go.
   public mutating func settle() { settled.changes.merge(read.changes) { $1 } }
+  /// A better reading of the words that are gone. Choices made by hand stay.
+  public mutating func learn(_ facts: Layer) { settled.changes.merge(facts.changes) { $1 } }
   /// Another sentence begins, so what the one before said no longer counts.
   public mutating func forget() { settled = Layer() }
   /// The sentence is newer than the choices made by hand.

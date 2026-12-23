@@ -104,9 +104,9 @@
 .ta-form .t-button {
   justify-self: stretch;
 }
-/* Room for the message under the password. */
+/* The message under the password has its own room. */
 .ta-form .t-primary {
-  margin-top: 14px;
+  margin-top: 6px;
 }
 .ta-form .t-ghost {
   margin-top: 4px;
@@ -363,7 +363,7 @@
   outline-offset: 3px;
 }
 .ta-choices > header p {
-  margin-top: 2px;
+  margin-top: 6px;
   color: var(--t-muted);
   font-size: 15px;
   line-height: 1.5;
@@ -391,6 +391,7 @@
   /* A button that would squeeze the words goes below them. */
   flex: 1 1 72px;
   display: grid;
+  gap: 5px;
   min-width: 0;
   font-weight: 560;
   overflow-wrap: anywhere;
@@ -690,6 +691,7 @@
 }
 .ta-someone > div {
   display: grid;
+  gap: 5px;
   min-width: 0;
   font-weight: 560;
   overflow-wrap: anywhere;

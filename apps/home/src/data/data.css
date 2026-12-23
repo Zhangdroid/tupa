@@ -45,7 +45,7 @@
 }
 .thd-adding p,
 .thd-adding small {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   color: var(--t-muted);
 }
 .thd-adding ul {
@@ -417,6 +417,7 @@
 }
 .thd-readers small {
   display: block;
+  margin-top: 4px;
   color: var(--t-muted);
   font-size: 14px;
   font-weight: 450;

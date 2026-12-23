@@ -20,3 +20,10 @@ it('says nothing about an empty line', () => {
   expect(readSentence('  ', context)).toBeUndefined();
   expect(readSentence('4/5 Museum', context)).toMatchObject({ day: '2027-05-04' });
 });
+
+it('knows that 块 is the money of the trip', () => {
+  const context = { today, currency: 'USD', people: [], monthFirst: true };
+  expect(readSentence('刚才打车三十二块五', context)).toMatchObject({
+    price: { minor: 3250, currency: 'USD' },
+  });
+});

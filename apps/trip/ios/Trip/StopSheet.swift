@@ -163,7 +163,7 @@ struct StopSheet: View {
     HStack(alignment: .top, spacing: 14) {
       IconLabel(label, icon, size: 24).frame(width: 40, height: 40)
         .background(.ink.opacity(0.08), in: .circle)
-      VStack(alignment: .leading, spacing: 2) { content() }
+      VStack(alignment: .leading, spacing: 4) { content() }
         .fontWeight(.semibold).frame(minHeight: 40, alignment: .leading)
     }
   }

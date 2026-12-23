@@ -11,6 +11,7 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 | Start a trip with a place only                                        | new-trip               |
 | Add a plan, add an expense and split it                               | plan-and-split         |
 | Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet       |
+| A model finds in a line what the rules miss                           | read-by-a-model        |
 | Find a trip on a long home page                                       | find-a-trip            |
 | Say it instead, on a browser that has to get ready first              | say-it                 |
 | The microphone is refused                                             | say-refused            |

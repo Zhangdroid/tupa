@@ -1,4 +1,5 @@
 import { homeCurrency } from '@tupa/account/preferences';
+import { useUnderstanding } from '@tupa/assistant';
 import { Button, calm, Grow, Icon, IconChoice, TextArea, toast } from '@tupa/controls';
 import { FormSheet } from '@tupa/app-web/form';
 import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
@@ -10,8 +11,9 @@ import { kindIcons } from '../app/kinds';
 import { type AddKind, fill } from '../core/fill';
 import { isLink } from '../core/link';
 import { stopKinds, type TripView } from '../core/model';
-import { readSentence } from '../core/sentence';
+import { type Draft, readSentence, type SentenceContext } from '../core/sentence';
 import { today } from '../core/time';
+import { understand } from '../core/understand';
 import { showPlan } from '../plan/day-rail';
 import { useChecked } from './checked';
 import { ExpenseFields, useExpense } from './expense-fields';
@@ -62,20 +64,25 @@ export function AddSheet({
   const box = useRef<HTMLDivElement>(null);
 
   const me = trip.me ?? trip.people[0];
-  const understand = (line: string) =>
-    readSentence(line, {
-      today: today(trip.timeZone),
-      startDay: trip.details.startDay,
-      endDay: trip.details.endDay,
-      currency: trip.details.currency ?? homeCurrency(),
-      people: [...(me ? [me] : []), ...trip.people.filter((person) => person !== me)].map(
-        ({ id, payload }) => ({ id, name: payload.name }),
-      ),
-      monthFirst:
-        new Intl.DateTimeFormat(region).formatToParts(0).find(({ type }) => type !== 'literal')
-          ?.type === 'month',
-    });
-  const draft = text === settled ? undefined : understand(text);
+  const context: SentenceContext = {
+    today: today(trip.timeZone),
+    startDay: trip.details.startDay,
+    endDay: trip.details.endDay,
+    currency: trip.details.currency ?? homeCurrency(),
+    people: [...(me ? [me] : []), ...trip.people.filter((person) => person !== me)].map(
+      ({ id, payload }) => ({ id, name: payload.name }),
+    ),
+    monthFirst:
+      new Intl.DateTimeFormat(region).formatToParts(0).find(({ type }) => type !== 'literal')
+        ?.type === 'month',
+  };
+  /** What stood there before letters that are still becoming a Chinese or Japanese word. */
+  const [composing, setComposing] = useState<string>();
+  const words = composing ?? text;
+  const quick = words === settled ? undefined : readSentence(words, context);
+  /** What a model read in the same words. It comes later and knows more ways to say things. */
+  const [better, setBetter] = useState<{ text: string; draft: Draft }>();
+  const draft = quick && better?.text === words ? better.draft : quick;
   const read = fill(draft, known);
   const kind = chosen ?? read.kind ?? known;
   const stop = useStop({
@@ -99,11 +106,8 @@ export function AddSheet({
     expense.forget();
   }
 
-  /** Words whose meaning is in the fields go. A flight without other words is called by its number. */
-  const name =
-    !draft || kind === 'task'
-      ? text.trim()
-      : draft.title || (draft.form !== 'expense' && draft.number) || '';
+  /** Words whose meaning is in the fields go. */
+  const name = !draft || kind === 'task' ? text.trim() : nameOf(draft);
   /** The words from which the name was made. */
   const whole = useRef({ name: '', text: '' });
   /** A name without anything to read in it. */
@@ -111,9 +115,37 @@ export function AddSheet({
     setText(name);
     setSettled(name);
   };
+
+  /* A model reads the words too, if the person or the server has one */
+  const ask = useUnderstanding();
+  const asked = useRef<{ line: string; stop: AbortController }>(undefined);
+  const consult = (line: string) => {
+    if (!ask || asked.current?.line === line || !isSentence(line)) return;
+    asked.current?.stop.abort();
+    const stop = new AbortController();
+    asked.current = { line, stop };
+    const before = known;
+    void understand(ask, line, context, readSentence(line, context), stop.signal).then((draft) => {
+      if (draft && !stop.signal.aborted) latest.current.accept(line, draft, before);
+    });
+  };
+  const accept = (line: string, draft: Draft, before: AddKind | undefined) => {
+    if (text === line) return setBetter({ text: line, draft });
+    // The words are gone already. Another name or another sentence counts more than the answer.
+    if (text !== settled || whole.current.text !== line || kind === 'task') return;
+    const found = fill(draft, before);
+    stop.learn(found.stop);
+    expense.learn(found.expense);
+    if (found.kind) setKnown(found.kind);
+    const name = nameOf(draft);
+    if (!name) return;
+    whole.current = { name, text: line };
+    write(name);
+  };
   const settle = () => {
     // Without a name the words stay, so that nobody wonders where they went.
     if (!draft || kind === 'task' || !name) return;
+    consult(text);
     stop.settle();
     expense.settle();
     if (read.kind) setKnown(read.kind);
@@ -127,7 +159,7 @@ export function AddSheet({
   const voice = useDictation({
     language: region,
     onText: (heard) => {
-      const own = understand(heard);
+      const own = readSentence(heard, context);
       // "With Mia" goes on. "Museum on Saturday" is something else.
       const other = Boolean(known && own?.title && speaks(fill(own, undefined)));
       if (other) setAnew(true);
@@ -137,10 +169,18 @@ export function AddSheet({
   const { stop: hush } = voice;
   const listening = voice.state === 'listening' || voice.state === 'listeningOnline';
   const busy = listening || ['asking', 'waiting', 'fetching', 'slow'].includes(voice.state);
-  const latest = useRef({ text, settle });
+  const latest = useRef({ text, settle, consult, accept });
   useEffect(() => {
-    latest.current = { text, settle };
+    latest.current = { text, settle, consult, accept };
   });
+  // Every letter would be too often.
+  const written = !listening && composing === undefined && kind !== 'task' && text !== settled;
+  useEffect(() => {
+    if (!written) return;
+    const timer = setTimeout(() => latest.current.consult(text), PAUSE);
+    return () => clearTimeout(timer);
+  }, [text, written]);
+  useEffect(() => () => asked.current?.stop.abort(), []);
   // Someone may have typed while the browser got ready. What is said last counts most.
   useEffect(() => {
     if (!listening) return;
@@ -148,7 +188,8 @@ export function AddSheet({
     return () => latest.current.settle();
   }, [listening]);
   // New words are newer than the choices made by hand.
-  const said = JSON.stringify([read.stop, read.expense]);
+  const plain = fill(quick, known);
+  const said = JSON.stringify([plain.stop, plain.expense]);
   const heard = useRef<Partial<Record<string, unknown>>[]>([{}, {}]);
   const forms = useRef([stop, expense] as const);
   useEffect(() => {
@@ -182,10 +223,10 @@ export function AddSheet({
   const [shown, setShown] = useState(Boolean(as || time));
   if (!shown && (chosen || speaks(read))) setShown(true);
   useEffect(() => {
-    if (shown || !text.trim() || listening) return;
+    if (shown || !text.trim() || listening || composing !== undefined) return;
     const timer = setTimeout(() => setShown(true), PAUSE);
     return () => clearTimeout(timer);
-  }, [shown, text, listening]);
+  }, [shown, text, listening, composing]);
 
   // On a phone the keyboard would cover the other ways to add something, so it waits for a tap.
   useEffect(() => {
@@ -232,10 +273,7 @@ export function AddSheet({
   // While the voice runs, the line is the only sign of it.
   const error = busy ? null : what.props.error;
   const status =
-    error ??
-    (voice.state === 'idle'
-      ? !text && !shown && t(voice.able ? 'add.hint' : 'add.hintTyped')
-      : t(`say.voice.${voice.state}`, { maker: voice.maker! }));
+    error ?? (voice.state !== 'idle' && t(`say.voice.${voice.state}`, { maker: voice.maker! }));
 
   return (
     <FormSheet
@@ -277,6 +315,8 @@ export function AddSheet({
             event.preventDefault();
             onOther({ kind: 'import', link });
           }}
+          onCompositionStart={() => setComposing(text)}
+          onCompositionEnd={() => setComposing(undefined)}
           onBlur={() => {
             // Another window is not another field.
             if (document.hasFocus() && !listening) settle();
@@ -360,6 +400,13 @@ export function AddSheet({
 /** Whether a sentence says more than a name. */
 const speaks = ({ stop, expense }: ReturnType<typeof fill>) =>
   Object.keys({ ...stop, ...expense }).length > 0;
+
+/** A flight without other words is called by its number. */
+const nameOf = (draft: Draft) => draft.title || (draft.form !== 'expense' && draft.number) || '';
+
+/** One word is a name. There is nothing in it for a model to find. */
+const isSentence = (line: string) =>
+  /\S\s+\S|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]{4}/u.test(line);
 
 /** Whether someone wrote something else over a name, and did not only correct it. */
 const replaces = (value: string, name: string) =>

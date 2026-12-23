@@ -176,7 +176,7 @@
         } label: {
           HStack(spacing: 12) {
             TupaIconView(.pin).frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 4) {
               Text(item.title).font(tupaFont(17, .semibold))
               if !item.detail.isEmpty {
                 Text(item.detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)

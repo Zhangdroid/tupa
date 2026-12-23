@@ -51,7 +51,7 @@
           if leaveSamples == nil {
             SyncSection(t: t)
             // What people need once in a while takes one line each. Signing out is always in view.
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
               DataSection(t: t)
               DevicesSection()
               PeopleSection()
@@ -89,7 +89,7 @@
     }
     public var body: some View {
       VStack(alignment: .leading, spacing: 12) {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
           Text(title).font(tupaFont(20, .bold, relativeTo: .title3)).accessibilityAddTraits(.isHeader)
           if let detail {
             Text(detail).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
