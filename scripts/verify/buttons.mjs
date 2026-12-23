@@ -44,6 +44,7 @@ function setUp() {
     [...document.querySelectorAll(all)].filter((node) =>
       node.checkVisibility({ visibilityProperty: true }),
     );
+  let touched;
   window.tupaButtons = {
     /** Those that can be pressed now, each with its place in the page. A choice already made stays. */
     list() {
@@ -72,18 +73,22 @@ function setUp() {
         }));
     },
     /** The other names that a switch has now, after it was pressed. */
-    renamed({ at, name, pressed }) {
-      const node = visible()[at];
+    renamed({ name, pressed }) {
+      // A list may stand in another order than when its buttons were counted, so this looks at the
+      // place that was pressed.
+      const node = touched?.node.isConnected ? touched.node : visible()[touched?.at];
       const now = node?.getAttribute('aria-pressed');
       return pressed !== null && now && now !== pressed && nameOf(node) !== name && nameOf(node);
     },
     press({ at, name }) {
       const now = visible();
       // The time in a name may have moved on.
-      (now[at] && nameOf(now[at]) === name
-        ? now[at]
-        : (now.find((node) => nameOf(node) === name) ?? now[at])
-      )?.click();
+      const node =
+        now[at] && nameOf(now[at]) === name
+          ? now[at]
+          : (now.find((node) => nameOf(node) === name) ?? now[at]);
+      touched = node && { node, at: now.indexOf(node) };
+      node?.click();
     },
   };
 }
