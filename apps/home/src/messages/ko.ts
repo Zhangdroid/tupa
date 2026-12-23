@@ -34,8 +34,37 @@ const messages: Messages = {
   paired: (device) => `${device} 로그인 완료`,
   aDevice: '내 기기',
   server: {
-    title: '내 서버',
+    fine: '모두 정상이에요',
     well: (room) => `모두 정상이에요. ${room} 더 저장할 수 있어요.`,
+    left: (status) => `${status}. 남은 공간`,
+    grain: (size, count) => `빛 알갱이 하나가 ${size}예요. ${count}개가 내 것이에요.`,
+    more: (count) => `사진 ${count}장 더`,
+    photosMore: '더 넣을 사진',
+    after: (room) => `그 뒤 남는 공간 ${room}`,
+    each: (size) => `한 장에 ${size} 기준`,
+    setUp: '설정',
+    setUpTitle: (service) => `${service} 설정`,
+    setUpHow: '서버를 관리하는 AI 에이전트에게 이 글을 전하세요.',
+    gratis: (size) =>
+      `저장 비용은 없어요. Cloudflare 무료 요금제는 ${size}까지이고, Tupa는 그 전에 멈춰요.`,
+    own: () => '저장 비용이 따로 들지 않아요. 모두 서버의 디스크에 있어요.',
+    aws: () => '이 서버와 저장 공간의 요금은 AWS에서 청구해요.',
+    numbers: '자세한 숫자',
+    ask: (service, address) =>
+      `${address}에 있는 내 Tupa 서버에 “${service}”을(를) 설정해 줘. 먼저 https://tupa.one/setup.md 를 읽고, 필요한 것과 비용을 알려 줘. 내가 동의한 다음에 바꿔 줘.`,
+    again: '다시 확인',
+    unreachable: '서버가 응답하지 않아요',
+    retry: '연결을 확인하고 다시 해 보세요.',
+    about: {
+      photos: '여행지 사진을 더해요.',
+      places: '장소를 입력할 때 제안해요.',
+      weather: '여행 중 매일의 날씨예요.',
+      landmarks: '명소의 사진과 짧은 소개예요.',
+      rates: '외화 비용을 내 통화로 바꿔요.',
+      flights: '편명으로 시간과 탑승구를 찾아요.',
+      model: '한 문장을 계획이나 비용으로 바꿔요.',
+      assistants: '허락하면 Tupa를 읽고 쓸 수 있어요.',
+    },
     issues: {
       files_unavailable: {
         title: '열 수 없는 파일이 있어요',
@@ -66,7 +95,7 @@ const messages: Messages = {
     records: '데이터베이스',
     keptIn: (size, name) => `${size}, ${name}에 저장`,
     included: (size) => `무료 한도 ${size}`,
-    connected: '연결됨',
+    connected: '연결된 서비스',
     canConnect: '언제든 연결할 수 있어요',
     services: {
       photos: '장소 사진',
@@ -78,18 +107,11 @@ const messages: Messages = {
       model: '짧은 문장을 읽는 AI',
       assistants: 'ChatGPT와 Claude',
     },
-    missing: (names) => `설정 안 됨: ${names}. Tupa를 설치한 AI 에이전트가 추가할 수 있어요.`,
   },
   sandbox: '테스트 서버',
   sandboxHint: '계정, 기록, 파일을 지우고 설정을 처음부터 다시 시작해요.',
   erase: '길게 눌러 모두 지우기',
   eraseFailed: '모두 지우지 못했어요. 다시 해 보세요.',
-  demo: '데모',
-  demoTitle: '지금 데모를 보고 있어요',
-  demoHint: '여기 있는 내용은 모두 예시예요. 바꾼 내용은 이 브라우저에만 남아요.',
-  demoOwn: '내 서버 만들기',
-  demoAgain: '모든 앱에서 바꾼 내용을 없애고 예시를 되돌려요.',
-  demoHold: '길게 눌러 처음으로',
 
   progress: (step, of) => `${of}단계 중 ${step}단계`,
 
@@ -185,11 +207,11 @@ const messages: Messages = {
   connectTripHint:
     '저장하기 전에 목록을 보여 주고 물어보도록 되어 있어요. 한 번에 모두 되돌릴 수도 있어요.',
   connectMayRead: 'Trip 밖에서 읽을 수 있는 것',
-  connectRestModes: { none: '없음', all: '전부', some: '선택' },
+  connectRestModes: { none: '없음', all: '전부' },
   connectAll:
     '캘린더, 할 일, 메모, 사람, 사진, 메시지, 피트니스. 나중에 추가하는 것도 포함돼요. 의미로 검색할 수도 있어요.',
   connectChoose: 'Trip에서 할 수 있는 일이나 더 읽을 수 있는 것을 고르세요.',
-  connectChooseSome: '아래에서 하나 이상 고르세요.',
+  connectWindows: '창을 누르면 열립니다.',
   topics: {
     plans: { title: '캘린더', detail: '일정, 예약, 장소, 이전 여행' },
     tasks: { title: '할 일', detail: '할 일, 미리 알림' },

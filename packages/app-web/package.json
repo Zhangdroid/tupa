@@ -20,7 +20,6 @@
     "./photo/taken": "./src/photo/taken.ts",
     "./records": "./src/records/index.ts",
     "./records/browser": "./src/records/browser.ts",
-    "./records/demo": "./src/records/demo.ts",
     "./records/replica": "./src/records/replica.ts",
     "./records/testing": "./src/records/testing.ts",
     "./scene": "./src/scene/index.tsx",

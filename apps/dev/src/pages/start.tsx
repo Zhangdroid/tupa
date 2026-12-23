@@ -1,6 +1,6 @@
 import { Headline } from '@tupa/controls';
 import { useCopy } from '../content';
-import { Code } from './console';
+import { Code } from './code';
 import { Page } from './kit';
 
 /** Typed into a fresh folder as they stand here before this page was published. */
@@ -63,7 +63,7 @@ export const Start = () => {
               </div>
               <div>
                 {COMMANDS[step].map((code) => (
-                  <Code key={code} code={code} label={title!} />
+                  <Code key={code} language="sh" code={code} label={title!} />
                 ))}
               </div>
             </li>

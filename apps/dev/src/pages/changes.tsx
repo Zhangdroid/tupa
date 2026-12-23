@@ -1,8 +1,6 @@
 import type { Change } from '../api';
-import { changes } from '../built';
 import { useCopy, useLang } from '../content';
-import { useLater } from '../later';
-import { Page, SOURCE, Waiting } from './kit';
+import { Page, SOURCE } from './kit';
 
 export const ChangeList = ({ of }: { of: Change[] }) => {
   const { changes: words } = useCopy();
@@ -26,18 +24,16 @@ export const ChangeList = ({ of }: { of: Change[] }) => {
   );
 };
 
-export const Changes = () => {
+export const Changes = ({ all }: { all: Change[] }) => {
   const lang = useLang();
   const { changes: words, foot } = useCopy();
-  const all = useLater(changes);
   const day = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-Hans' : 'en', {
     dateStyle: 'long',
     timeZone: 'UTC',
   });
   return (
     <Page title={words.title} lead={words.lead} tab={foot.changes}>
-      {!all && <Waiting of={all} />}
-      {Object.entries(Object.groupBy(all ?? [], (change) => change.day)).map(([date, list]) => (
+      {Object.entries(Object.groupBy(all, (change) => change.day)).map(([date, list]) => (
         <section key={date} className="part">
           <h2 className="t-heading">{day.format(Date.parse(date))}</h2>
           <ChangeList of={list!} />

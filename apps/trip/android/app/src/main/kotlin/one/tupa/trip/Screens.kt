@@ -1,5 +1,7 @@
 package one.tupa.trip.app
 
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -13,6 +15,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,13 +35,17 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.withTimeoutOrNull
+import one.tupa.app.LocalNotices
 import one.tupa.app.LocalSession
 import one.tupa.app.LocalSpeech
 import one.tupa.app.SettingsSheet
-import one.tupa.design.Notices
 import one.tupa.design.Smooth
 import one.tupa.design.Tupa
 import one.tupa.records.RecordStore
+import one.tupa.records.text
 import one.tupa.trip.Formats
 import one.tupa.trip.Phase
 import one.tupa.trip.Trip
@@ -47,6 +55,8 @@ import one.tupa.trip.Viewer
 private data object HomeKey : NavKey
 
 private data class TripKey(val id: String) : NavKey
+
+private data class MapKey(val id: String) : NavKey
 
 private data class PartKey(val id: String, val part: TripPart) : NavKey
 
@@ -58,10 +68,17 @@ private val LocalShared = staticCompositionLocalOf<SharedTransitionScope?> { nul
 /** How long a trip takes to grow out of its card. */
 private const val GROW = 460
 
-/** All pages of the app over the records of one person. */
+/**
+ * All pages of the app over the records of one person. [entered] is the zone that they have just
+ * joined, and its name.
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun TripScreens(store: RecordStore) {
+fun TripScreens(
+  store: RecordStore,
+  entered: Pair<String, String>? = null,
+  onEntered: () -> Unit = {},
+) {
   val session = LocalSession.current
   val speech = LocalSpeech.current
   val content by store.content.collectAsStateWithLifecycle()
@@ -73,12 +90,48 @@ fun TripScreens(store: RecordStore) {
   // Only the names of the open pages are kept while the system stops the app.
   var open by rememberSaveable { mutableStateOf<String?>(null) }
   var part by rememberSaveable { mutableStateOf<TripPart?>(null) }
+  var map by rememberSaveable { mutableStateOf(false) }
   val pages = buildList {
     add(HomeKey)
     open?.let { trip ->
       add(TripKey(trip))
       part?.let { add(PartKey(trip, it)) }
+      if (map) add(MapKey(trip))
     }
+  }
+  val notices = LocalNotices.current
+  LaunchedEffect(entered, store) {
+    val (zone, label) = entered ?: return@LaunchedEffect
+    store.sync()
+    // The trip arrives a moment later.
+    val joined =
+      withTimeoutOrNull(20_000) {
+        store.content.mapNotNull { all -> all.records.find { it.zoneId == zone && it.type == trip.directory } }.first()
+      }
+    notices.show(speech.t("join.welcome", "label" to label))
+    if (joined != null) {
+      map = false
+      part = null
+      open = joined.id
+    }
+    onEntered()
+  }
+  DisposableEffect(store) {
+    // It comes from the thread that syncs.
+    val screen = Handler(Looper.getMainLooper())
+    store.onLost = { records ->
+      records.find { it.type == trip.directory }?.let { header ->
+        screen.post {
+          if (open == header.id) {
+            map = false
+            part = null
+            open = null
+          }
+          notices.show(speech.t("trip.gone", "title" to header.payload["title"].text.orEmpty()))
+        }
+      }
+    }
+    onDispose { store.onLost = null }
   }
   // The trip under way, while something is added to it from the first page.
   var adding by remember { mutableStateOf<String?>(null) }
@@ -90,13 +143,12 @@ fun TripScreens(store: RecordStore) {
 
   CompositionLocalProvider(
     LocalFormats provides remember(speech) { Formats(speech.days) },
-    LocalNotices provides remember { Notices() },
   ) {
     SharedTransitionLayout {
       CompositionLocalProvider(LocalShared provides this.takeUnless { calm }) {
         NavDisplay(
           backStack = pages,
-          onBack = { if (part != null) part = null else open = null },
+          onBack = { if (map) map = false else if (part != null) part = null else open = null },
           transitionSpec = { change },
           popTransitionSpec = { change },
           predictivePopTransitionSpec = { change },
@@ -137,7 +189,19 @@ fun TripScreens(store: RecordStore) {
                   }
                 // Someone may delete it on another device.
                 if (plan == null) MissingTrip { open = null }
-                else TripPage(plan, store, content.sync, now, { open = null }) { part = it }
+                else TripPage(plan, store, content.sync, now, { open = null }, { part = it }) { map = true }
+              }
+              entry<MapKey> { (id) ->
+                val plan =
+                  remember(content.records, viewer, now) {
+                    TripPlan.of(id, content.records, now, viewer)
+                  }
+                if (plan != null) MapPage(plan, store, now) { map = false }
+                else
+                  MissingTrip {
+                    map = false
+                    open = null
+                  }
               }
               entry<PartKey> { (id, page) ->
                 val plan =
@@ -155,7 +219,7 @@ fun TripScreens(store: RecordStore) {
         )
       }
     }
-    if (settings) SettingsSheet { settings = false }
+    if (settings) SettingsSheet(more = { SightsCard() }) { settings = false }
   }
 }
 

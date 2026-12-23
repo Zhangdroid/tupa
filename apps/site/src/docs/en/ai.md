@@ -40,12 +40,12 @@ ChatGPT offers this on the web, and not in every plan.
 
 ## Choose what it may do {#choose}
 
-![Your own server asks what Claude may do. What it may do in Trip is marked](beside:connect)
+![Your own server asks what Claude may do. The windows it may look into are lit, and Trip is marked](beside:connect)
 
-Nothing is chosen at first.
+Every kind of data is a window. At first all of them are dark, and a lit one is open to the assistant.
 
 - **In Trip** it may do nothing, read, or edit.
-- **Outside Trip** it can only read: everything, or some kinds such as calendar, notes or people.
+- **Outside Trip** it can only read: everything, or some kinds such as calendar, notes or people. Press a window to open or close it.
 - **For how long:** 30 days, 90 days, a year or no end.
 
 Look at the address that gets the access. The name comes from the assistant, and nobody has checked it.

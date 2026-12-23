@@ -433,7 +433,7 @@ const GROUPS = {
     await other.close();
   }),
   /** The settings, and assistants from outside and inside. */
-  ai: withServer(async ({ context, page, take, home, account }) => {
+  ai: withServer(async ({ context, page, take, home }) => {
     await page.setViewportSize(PHONE);
     await page.goto(`${ADDRESS}/settings`);
     await take('settings');
@@ -459,13 +459,12 @@ const GROUPS = {
     });
     await context.route('https://claude.ai/**', (route) => route.fulfill({ body: '' }));
     await page.goto(`${ADDRESS}/connect?${request}`);
-    await page.setViewportSize({ width: 390, height: 1240 });
+    const windows = page.locator('.th-windows button');
+    await windows.first().waitFor();
     await page.getByText(home.connectTripModes.write, { exact: true }).first().click();
-    await take('connect', {
-      of: page.locator('.t-card').filter({ has: page.locator('.th-duration') }),
-      room: 12,
-      marks: [page.locator('.th-duration').first()],
-    });
+    for (const at of [1, 3]) await windows.nth(at).click();
+    await page.evaluate(() => scrollTo(0, 0));
+    await take('connect', { marks: [windows.first()] });
     await button(page, home.connectAllow).click();
     await page.waitForURL('https://claude.ai/**');
     const code = new URL(page.url()).searchParams.get('code');
@@ -487,11 +486,13 @@ const GROUPS = {
       },
     );
     await page.reload();
-    const fold = page.locator('.ta-fold', { hasText: account.connections });
-    await fold.locator('button').first().click();
+    // A window of the house, and below the wall what is behind it.
+    await page.locator('[data-window="connections"]').click();
+    const behind = page.locator('.ta-window-body');
+    await behind.waitFor();
     await settle(page);
-    await fold.scrollIntoViewIfNeeded();
-    await take('connected', { of: fold, room: 14, marks: [fold.locator('li button').first()] });
+    await behind.scrollIntoViewIfNeeded();
+    await take('connected', { of: behind, room: 14, marks: [behind.locator('li button').first()] });
   }),
   /** The assistant inside the apps. */
   assistant: withServer(async ({ page, lang, take, shared, talk }) => {

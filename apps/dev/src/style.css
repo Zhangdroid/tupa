@@ -1,6 +1,11 @@
 :root {
   --side: clamp(20px, 4.4vw, 64px);
   --quick: cubic-bezier(0.22, 1, 0.36, 1);
+  /* design: code is read by its colors, see Color and surfaces. Each reaches 4.5:1 on its ground. */
+  --code-key: light-dark(#1d5a4c, #92d3bd); /* design: the green of the stone, for names */
+  --code-string: light-dark(#84450c, #efbe82); /* design: the lamp, for text */
+  --code-value: light-dark(#7d3560, #e6a6c8); /* design: numbers, yes and no */
+  --code-word: light-dark(#3b4a8c, #aebcf5); /* design: words of the language */
 }
 body {
   font-size: 17px;
@@ -91,6 +96,28 @@ small {
 }
 .logo img {
   border-radius: 10px;
+}
+
+/* Where nothing passes below it, the logo stays, and only its word goes. */
+@media (min-width: 1330px) {
+  .logo {
+    position: fixed;
+  }
+  @supports (animation-timeline: scroll()) {
+    .logo span {
+      animation-name: word-goes;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll();
+      animation-range: 20px 90px;
+    }
+  }
+}
+@keyframes word-goes {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
 }
 
 /* ---------- results ---------- */
@@ -302,8 +329,44 @@ small {
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 8px 32px;
 }
-.beside .t-heading {
-  padding-top: 13px;
+:is(.beside, .kind) .t-heading {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  align-content: start;
+}
+:is(.beside, .kind) .t-niche {
+  width: 40px;
+  height: 44px;
+  padding-bottom: 7px;
+}
+.kind {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 8px 32px;
+  align-items: center;
+  padding: 18px 0;
+  border-top: 1px solid var(--t-line);
+}
+.page > p + .kind {
+  margin-top: 28px;
+}
+.kind ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.page .kind a {
+  display: block;
+  padding: 7px 14px;
+  border-radius: 14px;
+  background: var(--t-surface-soft);
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.page .kind a:hover {
+  background: var(--t-recess);
 }
 .drawn {
   margin-top: 36px;
@@ -510,18 +573,26 @@ code {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 24px;
-  margin-bottom: 22px;
+  padding-top: clamp(104px, 10vw, 144px);
 }
-.page .parts a {
+.parts a {
+  padding: 4px 0;
   color: var(--t-muted);
   text-decoration: none;
+  background: linear-gradient(currentcolor, currentcolor) 0 100% / 0 2px no-repeat;
+  transition:
+    color 0.2s,
+    background-size 0.35s var(--quick);
 }
-.page .parts a:hover {
+.parts a:hover {
   color: var(--t-ink);
 }
-.page .parts [aria-current] {
+.parts [aria-current] {
   color: var(--t-ink);
-  font-weight: 700;
+  background-size: 100% 2px;
+}
+.parts + div .page {
+  padding-top: 32px;
 }
 .page > header > .over {
   margin: 0 0 10px;
@@ -529,15 +600,38 @@ code {
 
 /* ---------- the first page ---------- */
 .hero {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
-  gap: clamp(32px, 4vw, 64px);
-  padding-top: clamp(112px, 9.5vw, 148px);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 600px);
+  gap: 0 clamp(56px, 7vw, 112px);
+  padding-top: clamp(96px, 8vw, 116px);
+  align-items: end;
 }
 .hero .page {
+  align-self: center;
   width: auto;
-  padding-top: clamp(20px, 4vw, 64px);
+  padding-top: 0;
+}
+.hero .t-ground {
+  grid-column: 1 / -1;
+}
+.wall {
+  position: relative;
+  padding: 16px 8px 0;
+}
+.wall .t-arches {
+  --across: 4;
+  --tall: clamp(64px, 9.4vh, 104px);
+  gap: 14px 4px;
+}
+.wall .t-band {
+  min-height: 42px;
+  font-size: 13.5px;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.wall a {
+  text-decoration: none;
 }
 .actions {
   display: flex;
@@ -550,14 +644,18 @@ code {
 }
 .try {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 620px);
+  gap: 32px clamp(40px, 6vw, 96px);
+  align-items: start;
   /* What it answers may be long. The page below stays where it is. */
   min-height: 640px;
-  align-content: start;
 }
-.try > p,
+.try .t-lead {
+  margin: 16px 0 28px;
+}
+.try .t-segmented {
+  max-width: 420px;
+}
 .console > p {
   color: var(--t-muted);
   font-size: 15px;
@@ -620,8 +718,7 @@ code {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
-.ask .address,
-.ask textarea {
+.ask .address {
   border-radius: 18px;
   background: var(--t-recess);
   font:
@@ -647,20 +744,7 @@ code {
   font: inherit;
   outline: 0;
 }
-.ask textarea {
-  width: 100%;
-  padding: 12px 16px;
-  border: 0;
-  color: inherit;
-  resize: none;
-  outline: 0;
-  overscroll-behavior: none;
-  /* Long lines run on as they do in an editor. */
-  white-space: pre;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-.ask :is(.address:focus-within, textarea:focus-visible) {
+.ask .address:focus-within {
   box-shadow: 0 0 0 2px var(--t-ink);
 }
 .answer header {
@@ -690,78 +774,193 @@ code {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
+  margin: 0;
   border-radius: 22px;
   background: var(--t-surface-soft);
 }
+.code figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 42px;
+  padding: 4px 6px 0 20px;
+  color: var(--t-muted);
+  font-size: 14px;
+}
+.code figcaption button {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  color: var(--t-ink);
+  font-weight: 640;
+  transition: background 0.2s;
+}
+.code figcaption button:hover {
+  background: var(--t-recess);
+}
 .code pre {
-  max-height: min(520px, 62svh);
-  padding-bottom: 4px;
+  max-height: min(560px, 66svh);
+  padding: 2px 20px 16px;
   background: none;
   overflow: auto;
   overscroll-behavior: none;
   scrollbar-width: thin;
 }
-.code .t-button {
-  justify-self: end;
-  height: 36px;
-  min-height: 0;
-  margin: 0 4px 4px;
-  padding-inline: 16px;
-  font-size: 15px;
+/* A long line fades where it goes on. */
+@supports (animation-timeline: scroll()) {
+  .code pre {
+    /* Not in one line: the build would pack the timeline into it, which no browser reads. */
+    animation-name: more-right;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(self inline);
+    mask-image: linear-gradient(90deg, #000 calc(100% - var(--more)), #0000 calc(100% + 1px));
+  }
 }
-.hero .facts {
-  gap: 20px clamp(28px, 3.4vw, 52px);
+@property --more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
 }
-.code [data-is='name'],
-.code [data-is='note'] {
+@keyframes more-right {
+  0%,
+  92% {
+    --more: 44px;
+  }
+  100% {
+    --more: 0px;
+  }
+}
+[data-is='key'] {
+  color: var(--code-key);
+}
+[data-is='string'] {
+  color: var(--code-string);
+}
+[data-is='value'] {
+  color: var(--code-value);
+}
+:is([data-is='word'], [data-is='call']) {
+  color: var(--code-word);
+}
+:is([data-is='note'], [data-is='mark']) {
   color: var(--t-muted);
 }
-.code [data-is='value'] {
-  font-weight: 650;
+.code pre[data-folds] {
+  padding-left: 10px;
+}
+.line {
+  display: block;
+  position: relative;
+  padding-left: 20px;
+}
+.fold {
+  position: absolute;
+  left: -4px;
+  top: 0;
+  width: 24px;
+  height: 1.65em;
+  display: grid;
+  place-items: center;
+  color: var(--t-muted);
+}
+.fold svg {
+  width: 13px;
+  height: 13px;
+  transition: rotate 0.2s var(--quick);
+}
+.fold[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+.fold:hover {
+  color: var(--t-ink);
+}
+/* The field lies on its own colored text, letter on letter. */
+.editor {
+  border-radius: 18px;
+  background: var(--t-recess);
+  overflow-x: auto;
+  overscroll-behavior: none;
+  scrollbar-width: thin;
+}
+.editor > div {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+}
+.editor :is(pre, textarea) {
+  grid-area: 1 / 1;
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font:
+    500 15px/1.6 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre;
+  overflow: hidden;
+}
+.editor code {
+  font: inherit;
+}
+.editor textarea {
+  width: 100%;
+  resize: none;
+  outline: 0;
+  color: transparent;
+  caret-color: var(--t-ink);
+}
+.editor textarea::selection {
+  background: color-mix(in srgb, var(--t-ink) 20%, transparent);
+}
+.editor:focus-within {
+  box-shadow: 0 0 0 2px var(--t-ink);
 }
 
 /* ---------- the parts of the API ---------- */
 .shelf {
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: 252px minmax(0, 1fr);
   gap: clamp(36px, 4.4vw, 72px);
   width: min(1480px, 100% - var(--side) * 2);
   margin-inline: auto;
   align-items: start;
 }
-.shelf > nav {
+.side {
   position: sticky;
-  top: 92px;
-  max-height: calc(100svh - 116px);
-  margin-top: clamp(112px, 11vw, 156px);
-  padding-right: 8px;
-  overflow: auto;
+  top: 84px;
+  max-height: calc(100svh - 84px);
+  margin-top: clamp(92px, 9vw, 134px);
+  /* Its light and the ring of the keyboard reach over the edge. */
+  margin-inline: -12px;
+  padding: 8px 12px 40px;
+  overflow: hidden auto;
   overscroll-behavior: none;
-  scrollbar-width: thin;
-  font-size: 15.5px;
-  line-height: 1.4;
+  scrollbar-width: none;
+  mask-image: linear-gradient(#0000, #000 8px calc(100% - 40px), #0000);
 }
-.shelf nav a {
-  display: block;
-  padding: 6px 0;
+.t-path-page {
+  display: none;
+}
+.onward {
+  display: grid;
+  justify-content: start;
+  margin-top: clamp(56px, 7vw, 88px);
+  padding-top: 20px;
+  border-top: 1px solid var(--t-line);
   color: inherit;
   text-decoration: none;
-  overflow-wrap: anywhere;
 }
-.shelf nav ul ul {
-  margin: 2px 0 10px;
-  padding-left: 14px;
+.onward b {
+  font-size: 20px;
+  font-weight: 660;
+  transition: translate 0.35s var(--quick);
 }
-.shelf nav ul ul a {
-  padding: 5px 0;
-  color: var(--t-muted);
-}
-.shelf nav a:hover,
-.shelf nav ul ul a:is(:hover, [aria-current]) {
-  color: var(--t-ink);
-}
-.shelf nav [aria-current] {
-  font-weight: 700;
+.onward:hover b {
+  translate: 6px 0;
 }
 .shelf .wide {
   width: 100%;
@@ -799,8 +998,12 @@ code {
 }
 .groups a {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr) 40px;
+  grid-template-columns: 28px minmax(0, 0.8fr) minmax(0, 2fr) 40px;
   gap: 2px 28px;
+}
+.groups .t-icon {
+  width: 26px;
+  height: 26px;
 }
 .groups span {
   color: var(--t-muted);
@@ -863,7 +1066,7 @@ code {
   gap: 2px 14px;
   color: var(--t-muted);
 }
-summary {
+:is(.fields, .tools) summary {
   display: inline-block;
   min-height: 32px;
   padding: 3px 0;
@@ -908,10 +1111,10 @@ details .fields {
 /* ---------- guides ---------- */
 .reading {
   display: grid;
-  grid-template-columns: 220px minmax(0, 760px);
+  grid-template-columns: minmax(0, 760px) 200px;
   justify-content: space-between;
   gap: 40px;
-  margin-top: 40px;
+  margin-top: 36px;
   align-items: start;
 }
 .reading nav {
@@ -923,15 +1126,19 @@ details .fields {
   scrollbar-width: thin;
   display: grid;
   gap: 8px;
+  font-size: 15px;
+  line-height: 1.45;
 }
 .page .reading nav a {
   color: var(--t-muted);
-  font-size: 15.5px;
-  line-height: 1.45;
   text-decoration: none;
+  transition: color 0.2s;
 }
-.page .reading nav a:hover {
+.page .reading nav a:is(:hover, [aria-current]) {
   color: var(--t-ink);
+}
+.reading nav b {
+  font-weight: 640;
 }
 .prose {
   display: grid;
@@ -947,6 +1154,18 @@ details .fields {
 .prose h3 {
   margin-top: 14px;
   font-size: 19px;
+}
+.page .prose :is(h2, h3) > a {
+  color: inherit;
+  text-decoration-color: transparent;
+  transition: text-decoration-color 0.2s;
+}
+.page .prose :is(h2, h3) > a:hover {
+  text-decoration-color: var(--t-line);
+}
+/* A guide is read from top to bottom, so its code is never a box that scrolls inside. */
+.prose .code pre {
+  max-height: none;
 }
 .prose > :first-child {
   margin-top: 0;
@@ -1020,6 +1239,12 @@ footer nav {
   .shelf .request {
     grid-template-columns: minmax(0, 1fr);
   }
+  .reading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reading nav {
+    display: none;
+  }
   .shelf .request > .console {
     position: static;
     order: 1;
@@ -1047,7 +1272,6 @@ footer nav {
     padding-top: 104px;
   }
   .film,
-  .reading,
   .beside {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1084,8 +1308,42 @@ footer nav {
   .hero .page {
     padding-top: 0;
   }
-  .shelf > nav {
+  .side {
     display: none;
+  }
+  .t-path-page {
+    display: block;
+    margin-top: 96px;
+  }
+  /* The list above leads back already. */
+  .t-path-page + div .page > header > .over {
+    display: none;
+  }
+  .t-path-page + div .page {
+    padding-top: 36px;
+  }
+  .shelf {
+    gap: 0;
+  }
+  .kind,
+  .try {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kind {
+    gap: 14px;
+  }
+  .hero .page {
+    margin-bottom: 72px;
+  }
+  .parts {
+    gap: 4px 10px;
+    justify-content: space-between;
+    max-width: 420px;
+    padding-top: 100px;
+    font-size: 16px;
+  }
+  .parts + div .page {
+    padding-top: 22px;
   }
   .request > .console {
     position: static;
@@ -1097,10 +1355,11 @@ footer nav {
     grid-template-columns: minmax(0, 1fr);
   }
   .groups a {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    column-gap: 14px;
   }
   .groups span {
-    grid-column: 1;
+    grid-column: 2;
     grid-row: 2;
   }
   .find {

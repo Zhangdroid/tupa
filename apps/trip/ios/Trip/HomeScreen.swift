@@ -332,7 +332,7 @@ private struct Poster: View {
     }
     .font(tupaFont(14, relativeTo: .footnote))
     .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 34)
-    .glassEffect(.clear.tint(.shade.opacity(0.3)), in: .capsule)
+    .onGlass(.clear.tint(.shade.opacity(0.3)), in: .capsule)
   }
   private var phase: some View {
     Text(trip.phase == .upcoming(days: 0) ? t("common.today") : formats.phase(trip.phase))
@@ -385,7 +385,7 @@ private struct Poster: View {
         if stop.hasPlace { Directions(stop: stop, near: trip.destinations.first?.name) }
       }
       .padding(.trailing, 12)
-      .glassEffect(
+      .onGlass(
         .clear.tint(.shade.opacity(0.3)), in: .rect(cornerRadius: 22, style: .continuous)
       )
       .padding(.top, 14)

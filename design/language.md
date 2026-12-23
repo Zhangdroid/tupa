@@ -22,7 +22,7 @@ If a screen needs something that is not here, first try to do without it. If it 
 - Light never colors a button, a background or small text, and is never there for mood alone.
 - **Owner.** The largest headline on a screen may carry a faint trace of light, only on its main words. It passes over them once when the headline arrives and follows the mouse. With reduced motion it does not pass. `<Headline lit>` does this.
 - On and selected use the ink, as controls do. Light is for things and places, not for switches.
-- An icon may carry its own small opening of light. In a group with a choice, only the chosen one shows it.
+- An icon may carry its own small opening of light. In a group with a choice, only the chosen one shows it. Until something is chosen, all of them do.
 
 ## Color and surfaces
 
@@ -33,6 +33,7 @@ If a screen needs something that is not here, first try to do without it. If it 
 - **Owner.** Light mode is a warm gray page, not white.
 - Materials are page, ink, stone and light. Use the tokens. `cool` and `warm` are only for a value that is cold or hot, see [small details](#small-details). A color outside them needs a reason written next to it.
 - **Owner.** Two things bring colors of their own, because the color says which one it is. A card for a flight or a train has the sky of the hour it leaves. Each person has one soft color behind their face, the same on every screen. Neither goes on text or controls, and nothing else takes them.
+- **Owner.** Code is in color wherever it is shown: names in the green of the stone, text in the warm of the lamp, and numbers and words of the language in two quiet colors of their own. Signs and comments step back. The same four stand for the same things in every language of code.
 - Every text reaches 4.5:1 in light and dark, also when it is faded. Check dark mode with the system set to light, and the other way round.
 
 ## Decoration
@@ -43,7 +44,7 @@ A page should not look bare, and its decoration must come from the house. There 
 | ----------- | -------------------------------------------------------------- | -------------------------------------- | ------------------ |
 | Ground line | One fine line that fades at both ends. Light may fall over it. | Under a picture, or above the footer   | `<Ground light />` |
 | Stones      | Faint joints of a wall under the ground line                   | Once on a page, away from reading text | `<Ground stones>`  |
-| Path        | Dots that join steps                                           | Only between steps that have an order  | `<Trail>`          |
+| Path        | Dots that join steps, or the pages of a guide                  | Only between things that have an order | `<Trail>`          |
 
 - **Owner.** Line decoration is welcome, but it must not repeat the shape of the picture. No arch lines around an arch.
 - **Owner.** It stays faint. If you notice it before the content, it is too strong.
@@ -58,6 +59,9 @@ A page should not look bare, and its decoration must come from the house. There 
 - **Owner.** One look in every app: the same green stone, the same warm light, the same size of grain. No app chooses a color of its own. `@tupa/scenes` holds the scenes, the colors and the light, and takes no color from outside. The website draws its own models.
 - The light of a scene comes from the upper right. Edges catch it, corners stay dark, and a lamp or the low sun warms what is near. The shared code does this, so a new scene only says what its surfaces are made of.
 - A surface is closed. The page never shines through it, and only its rim crumbles into finer grain.
+- A picture may measure something, such as the space that is used. Then every grain counts the same and the number stands beside it in words. `Heap` does this on the page of the server.
+- When people count or choose among things that belong to them, such as what is kept, what an assistant may see or who has a key, show them as the windows of a house. `Wall` does this: a window is lit when it is chosen or open, each thing behind it is one small light, and its state stands below in words. With `door` it is the entrance that opens as someone comes nearer to being let in. The words and buttons on it are real ones. One wall on a page, and none where a photo is.
+- **Owner.** A strong picture never makes a page slow. It draws only while something changes and it is in sight, and it rests with reduced motion. `node scripts/verify/quiet.mjs` finds a page that keeps drawing.
 - One picture on a screen. It stands on the ground, with its light falling forward.
 - No grain lies below the ground, so the picture never covers the words under it. Pass the line to `Scene` as `ground`. The picture and the line move together when the page grows.
 - **Owner.** The light on the ground leans towards a mouse that comes near, and returns when it leaves. `Ground` does this by itself. It stays still with reduced motion and on touch screens.
@@ -112,6 +116,8 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 ## Icons
 
 - **Owner.** A thing is a solid shape with one lit opening. A plain control, such as search or close, is a line without light.
+- **Owner.** On glass, a thing has thickness: its edge catches the light from the upper right, the far edge lies in shade, and the light in the opening warms the walls around it. On a plain page or card it stays flat. The shapes are the same.
+- Glass here is what floats, such as a sheet, a menu or the toolbar, and everything over a photo. The surface switches the finish, so a screen never picks one.
 - Rounded top, flat base. Icons in a row stand at one height. **Owner.** No line runs under them: the ground line is for a picture or a footer.
 - Use the [icon set](README.md#icons). Do not borrow from a library. Draw a missing one in `icons/draw.py`.
 - **Owner.** Show another company's product, such as Claude or ChatGPT, with its own logo. Do not redraw it in the Tupa style.
@@ -120,6 +126,8 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 ## Layout
 
 - **Owner.** Every page is finished, also setup and sign-in: the logo, a footer, and something worth looking at.
+- **Owner.** Every page that matters is as good as the first screen of the website and the page of the server. What people came to see is readable at a glance: how each thing stands, how much there is, and who can open it. None of it waits behind a tap or a sheet. The picture carries this information and is not a decoration beside it.
+- **Owner.** Both halves of a wide window have something to say. Words stand on one side and the picture on the other, or two columns of the same weight, and no half stays empty.
 - One main thing on a screen, with generous space around it. Prefer things on the page over boxes. A card is for something you act on or that moves as one.
 - **Owner.** Cards in a list that lead somewhere, such as the apps on the home page, all have the same height on every screen. The longest words set it. The names stand on one line across a row, and so do the icons. `pnpm check:screens` finds a card that differs.
 - **Owner.** A long list reads like the board of a station: one line for each thing, in the same columns, with the fact people look for first, such as the time, at the start. Notes, addresses and links wait one tap away. What is over keeps only its name.
@@ -134,9 +142,10 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 - **Owner.** Every app has the same frame. The person's avatar stands at the top right and opens the settings, so settings are never a tab. One plus button in the bottom right corner adds things. Use `AvatarButton` and `Dock`.
 - **Owner.** The avatar is a quiet part of the page: 44 px, the face or photo of the person, and nothing around it. Behind a face lies a soft, pale color that fits it. Never a dark circle, a ring or a letter in place of someone we know. The face looks in from below once for each visit, and tilts its head when the pointer reaches it.
 - **Owner.** A bar of pages is only for parts of an app that people switch between all the time. Without them, `Dock` shows only the plus.
+- **Owner.** A guide has a list beside its pages that is designed and unfolds with a motion. The list and the words stand close together in the middle of the window, with no empty half. Use `PathNav`: its groups are openings, its pages the stops of a path, and one light walks to what is read. The list stays where it is while the words change.
 - A line is whole or on its way out, and never loses its end behind the plus. On a narrow screen the page fades out below the upper edge of the plus. At the end of the page there is room for it, and the fade goes. The web does this by itself with `Dock`.
 - **Owner.** Nothing jumps. Loading, choosing or an error never moves the neighbors, and a card that changes height does it smoothly.
-- Deleting for good and signing out need a long press. Everything else that removes something offers undo.
+- Deleting for good and signing out need a long press. Everything else that removes something offers undo, for 8 seconds.
 - **Owner.** Every screen fits the window it is in. The title and the main things to open, such as the cards of a home page, are in full view without scrolling on a MacBook. A picture scales with the height of the window and gives way to them, with and without a photo.
 - A part that stands still while the page scrolls is never taller than the window.
 - **Owner.** Check every screen of every app at these sizes, not only the first one. `pnpm check:screens` opens them all on the web.
@@ -205,6 +214,8 @@ One font, Tupa Rounded (our smaller version of WenYuan Rounded SC), for all lang
 - **Owner.** Inputs and checkboxes have no directional wipes. Nothing reacts to the pointer while it is still opening.
 - Light and dark melt into each other in 0.45 s, on every platform. The cards of a sheet trail a little behind it when it opens.
 - The first pages of a phone app come in part by part: headline, text, buttons, each a moment after the last. On the way out the last goes first. They follow one number, so a page turned back in the middle runs back.
+- **Owner.** Beauty and speed are balanced: no page may make a computer or phone feel slow. A page that nobody touches draws nothing, and a picture that drifts by itself draws at most half the frames of the screen. A loading sign stops once it is hidden, and nothing is drawn below something that covers it. `node scripts/verify/quiet.mjs` checks this.
+- Lower the quality of a picture only when the graphics chip falls behind (`Strain` in `@tupa/controls`). A computer that saves its battery shows 30 frames a second, and a coarser picture would not help it.
 - With reduced motion, everything still works. Pages change with a fade of 0.12 s and nothing glides.
 
 ## Words
@@ -224,8 +235,9 @@ One font, Tupa Rounded (our smaller version of WenYuan Rounded SC), for all lang
 4. Is every screen finished in light and dark, in English and Chinese, with a photo and without one, at each size under [Layout](#layout)? On a MacBook, are the title and the main cards in full view?
 5. Does moving in and out of it feel natural, and still work with reduced motion?
 6. Cover each note and hint. If the screen is as clear without it, delete it. Does any word touch a field, or a short name take two lines?
-7. Which small detail would make someone smile, and is it true?
-8. Read only the strong words. Do they carry the message?
-9. Put it next to the website and the home page. Do they look like one house?
+7. Look for three seconds, then look away. Can you say how things stand, without having opened anything?
+8. Which small detail would make someone smile, and is it true?
+9. Read only the strong words. Do they carry the message?
+10. Put it next to the website and the home page. Do they look like one house?
 
 Attach light and dark screenshots to the pull request, and name anything that is not covered here.

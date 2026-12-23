@@ -61,6 +61,37 @@ it('signs in a browser by its cookie only, and never for another website', async
   await expect(reader.previewDevice(code)).rejects.toMatchObject({ status: 400 });
 });
 
+it('ends the earlier sign-in of a browser that signs in with a code', async () => {
+  const { platform, transport, open } = await shared();
+  const maker = await open();
+  const call = (path: string, Cookie: string, body: unknown = {}) =>
+    transport(platform.origin + '/v1/auth/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie },
+      body: JSON.stringify(body),
+    });
+  const cookieOf = (response: Response) => response.headers.get('Set-Cookie')!.split(';')[0]!;
+  const claim = async (Cookie: string) =>
+    call('device/claim', Cookie, { code: (await maker.pairDevice()).code, cookie: true });
+  const first = cookieOf(await claim(''));
+  const { accessToken } = (await (await call('device/session', first)).json()) as {
+    accessToken: string;
+  };
+  // A code that does not work leaves the browser signed in.
+  const unknown = { code: 'pair_' + '0'.repeat(64), cookie: true };
+  expect((await call('device/claim', first, unknown)).status).toBe(400);
+  expect((await call('device/session', first)).status).toBe(200);
+
+  const second = cookieOf(await claim(first));
+  expect((await call('device/session', first)).status).toBe(401);
+  const Authorization = 'Bearer ' + accessToken;
+  const old = await transport(platform.origin + '/v1/me', { headers: { Authorization } });
+  expect(old.status).toBe(401);
+  expect((await call('device/session', second)).status).toBe(200);
+  // Only that browser: the computer that showed the code goes on.
+  expect((await maker.account()).email).toBe('owner@example.test');
+});
+
 it('replaces the refresh token of the login it came from', async () => {
   const { client, platform, transport } = await fixture();
   const { refreshToken } = client.credentials;

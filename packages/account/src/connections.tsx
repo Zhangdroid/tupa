@@ -1,8 +1,8 @@
 import { HoldButton } from '@tupa/controls';
 import type { Authorizations } from '@tupa/schemas/authorizations';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useAccount, useAccountContext, useLastSignedIn } from './context';
-import { Fold } from './fold';
+import { Fold, FoldWindowsContext } from './fold';
 import { accountMessages } from './messages';
 import { Row } from './row';
 
@@ -27,7 +27,10 @@ export function connectionsOf({ apps }: Pick<Authorizations, 'apps'>): Connectio
   });
 }
 
-/** The connected AI clients, with a way to end each. It shows nothing while there are none. */
+/**
+ * The connected AI clients, with a way to end each. A line shows nothing while there are none. A
+ * window stays, because an empty one says that nobody is let in.
+ */
 export const ConnectionsSection = () => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
@@ -35,6 +38,7 @@ export const ConnectionsSection = () => {
   const [connections, setConnections] = useState<Connection[]>([]);
   const [had, setHad] = useState(false);
   const [failed, setFailed] = useState(false);
+  const isWindow = useContext(FoldWindowsContext) !== null;
   const online = state.status === 'signed-in' && !state.offline;
   useEffect(() => {
     if (!account || !online) return;
@@ -53,7 +57,7 @@ export const ConnectionsSection = () => {
     };
   }, [account, online]);
   // After the last one ends, the card stays and says so.
-  if (!account || !shown || !had) return null;
+  if (!account || !shown || !(had || isWindow)) return null;
   const end = async ({ appId }: Connection) => {
     setFailed(false);
     try {
@@ -63,15 +67,18 @@ export const ConnectionsSection = () => {
       setFailed(true);
     }
   };
+  const none = had ? text.connectionsEnded : text.connectionsNone;
   return (
     <Fold
+      name="connections"
+      count={connections.length}
       icon="assistant"
       lit={connections.length > 0}
       title={text.connections}
-      summary={connections.map((one) => one.name).join(', ') || text.connectionsEnded}
+      summary={connections.map((one) => one.name).join(', ') || none}
     >
       <p className="ta-hint" role="status">
-        {failed ? text.failed : connections.length ? text.connectionsHint : text.connectionsEnded}
+        {failed ? text.failed : connections.length || !had ? text.connectionsHint : none}
       </p>
       {connections.length > 0 && (
         <ul>

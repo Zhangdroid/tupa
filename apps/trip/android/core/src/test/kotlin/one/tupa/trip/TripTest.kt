@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -16,6 +17,8 @@ import one.tupa.records.RecordStore
 import one.tupa.time.ComputerPatterns
 import one.tupa.time.Days
 import one.tupa.time.clock
+import one.tupa.time.day
+import one.tupa.world.Spots
 
 internal fun formats(language: String, halfDays: Boolean = false) =
   Formats(Days(tripMessages(language), ComputerPatterns, halfDays))
@@ -213,7 +216,7 @@ class TripTest {
 
   @Test
   fun samples() {
-    for (language in listOf("zh-Hans", "en")) {
+    for (language in Messages.languages) {
       val store = RecordStore()
       store.addSamples(language, now)
       val trips = Trip.all(store.content.value.records, now)
@@ -232,6 +235,11 @@ class TripTest {
       val shared = plan.stops.firstNotNullOf { it.details.people }
       assertTrue(shared.all { id -> plan.trip.people.any { it.id == id } })
       assertEquals(7, sampleWeather("JP", now)?.days?.size)
+      val today = now.day(ZoneOffset.UTC)
+      assertEquals(
+        listOf("Forecast", "Usual", "Measured"),
+        listOf(1L, 60L, -60L).map { sampleDay(today.plusDays(it), "JP", now)?.kind?.name },
+      )
     }
   }
 
@@ -261,6 +269,24 @@ class TripTest {
     assertTrue(point.google.endsWith("destination=35.5%2C135.25"))
     assertTrue("nickname%5D=Tea%20%26%20cake" in point.uber!!)
     assertTrue(point.lyft!!.startsWith("lyft://ridetype?id=lyft&destination"))
+  }
+
+  @Test
+  fun aMapSaysWhatItCannotShow() {
+    val day = day("2027-04-05")
+    fun at(latitude: Double) = StopDetails(latitude = latitude, longitude = 135.7)
+    store.saveStop(trip, StopInput("Temple", StopKind.Activity, day, details = at(35.0)))
+    store.saveStop(trip, StopInput("Garden", StopKind.Activity, day, details = at(35.1)))
+    store.saveStop(trip, StopInput("Market", StopKind.Activity, day.plusDays(1), details = at(35.2)))
+    store.saveStop(trip, StopInput("Slow morning", StopKind.Activity, day))
+    store.saveStop(trip, StopInput("Kyoto to Nara", StopKind.Train, day))
+    val still = plan.places(Spots.Known(), isDemo = false)
+    assertEquals(3 to 0, still.placed.size to still.lost.size)
+    // Each day has its own way.
+    assertEquals(listOf(2), still.ways().map { it.size })
+    assertEquals(emptyList(), still.ways(day.plusDays(1)))
+    // Samples look nothing up, and a train lies between places.
+    assertEquals(listOf("Slow morning"), plan.places(Spots.Known(), isDemo = true).lost.map { it.title })
   }
 
   @Test

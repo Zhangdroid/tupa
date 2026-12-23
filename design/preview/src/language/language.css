@@ -188,6 +188,34 @@ figure {
 .l-places [aria-pressed='false'] {
   color: var(--t-muted);
 }
+/* Its photo fills the card, and the icons lie on a pane of glass in front of it. */
+.l-show:has(.l-pane) {
+  padding: 0;
+  align-content: stretch;
+}
+.l-pane {
+  display: grid;
+  align-content: center;
+  padding: 24px;
+  background: center / cover;
+}
+.l-pane > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 26px 12px;
+  justify-items: center;
+  padding: 28px 16px;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--t-surface) 76%, transparent);
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+.l-pane > [data-lit] {
+  --t-on-glass: inline;
+}
+.l-pane .t-icon {
+  width: 44px;
+  height: 44px;
+}
 .l-things > div:first-child {
   display: flex;
   justify-content: space-evenly;
@@ -697,4 +725,45 @@ figure {
 }
 .l-days[data-torn] li:nth-child(-n + 2) {
   display: none;
+}
+
+.l-wall {
+  position: relative;
+  align-self: end;
+  width: calc(100% - 40px);
+  margin: 36px auto 0;
+  padding: 14px 0 0;
+}
+.l-wall .t-arches {
+  --across: 4;
+  --tall: 92px;
+}
+.l-shut {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  width: min(100%, 320px);
+  margin: auto;
+}
+.l-shut span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-weight: 560;
+}
+.l-shut .t-icon {
+  width: 26px;
+  height: 26px;
+}
+.l-shut .t-icon:last-child {
+  width: 18px;
+  height: 18px;
+  margin-inline-start: auto;
+  color: var(--t-muted);
+}
+@media (max-width: 480px) {
+  .l-wall .t-arches {
+    --across: 2;
+  }
 }

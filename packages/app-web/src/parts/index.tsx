@@ -1,4 +1,3 @@
-import { isDemo } from '@tupa/account/demo';
 import { useFile } from '../photo/own';
 import { useOwnLook } from '@tupa/account/react';
 import { Button } from '@tupa/controls';
@@ -50,7 +49,7 @@ export function SyncNote() {
   if (sync === 'synced' || sync === 'syncing') return null;
   return (
     <p className="a-sync-note" role="status">
-      {t(isDemo ? 'demoSite' : sync)}
+      {t(sync)}
     </p>
   );
 }
@@ -58,7 +57,7 @@ export function SyncNote() {
 /** The iPhone has the same ones, in the same order, in `Faces.swift`. */
 const animals = ['🦊', '🐳', '🐨', '🐥', '🐼', '🦉', '🐢', '🐰'];
 /** What an app writes for the person who uses it. The name stays when the language changes. */
-const own = ['Me', '我'];
+const own = ['Me', '我', '自分', '나', 'Moi', 'Ich', 'Yo'];
 
 /** Someone in a list of people. */
 export interface Someone {

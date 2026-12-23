@@ -17,3 +17,12 @@
   font-display: swap;
   unicode-range: U+0-24F;
 }
+/* The few rare characters. font.py writes this list. */
+@font-face {
+  font-family: 'Tupa Rounded';
+  src: url('./fonts/more.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  /* rare */
+  unicode-range: U+6D4F, U+73C0, U+7425, U+835E, U+962A;
+}

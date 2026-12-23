@@ -40,9 +40,16 @@ name: Put an idea on a day and tick off a task
     text: Back to the plan
     label: Go back
 - scrollUntilVisible:
+    timeout: 60000
     element: .*Tea at Ippodo.*
     centerElement: true
     label: The day has it
+- scrollUntilVisible:
+    timeout: 60000
+    direction: UP
+    centerElement: true
+    element: List.*
+    label: Go up to the list
 - tapOn:
     text: List.*
     label: Open the list
@@ -57,9 +64,24 @@ name: Put an idea on a day and tick off a task
 - tapOn:
     text: Buy stamps
     label: Tick it off
-- tapOn:
-    text: Delete “Buy stamps”
-    label: Delete it
+# On iPhone a task has a menu and a swipe instead of a button.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - longPressOn:
+          text: Buy stamps
+          label: Open its menu
+      - tapOn:
+          text: Delete
+          label: Delete it
+- runFlow:
+    when:
+      true: ${maestro.platform != 'ios'}
+    commands:
+      - tapOn:
+          text: Delete “Buy stamps”
+          label: Delete it
 - tapOn:
     text: Undo
     label: That was a mistake

@@ -126,6 +126,7 @@ const messages: AccountMessages = {
   connections: '연결된 어시스턴트',
   connectionsHint: '여기서 끝낼 때까지 Tupa 밖에서 내 데이터에 접근할 수 있어요.',
   connectionsEnded: '이제 연결된 것이 없어요.',
+  connectionsNone: '아직 없음',
   endConnection: '길게 눌러 끝내기',
   canRead: '볼 수 있음',
   canEdit: '보고 편집할 수 있음',

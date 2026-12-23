@@ -33,7 +33,8 @@ export const targets = {
     origin: 'https://demo.tupa.one',
     // It builds the apps itself.
     run: ['scripts/demo.mjs', 'deploy'],
-    from: [...SHARED, ...WEB_APPS, 'server/runtime/demo.ts', 'scripts/demo.mjs'],
+    // The code of the server runs in it, in the browser of the visitor.
+    from: [...SHARED, ...WEB_APPS, 'server/', 'scripts/demo.mjs'],
     alsoFrom: isWebApp,
     shell: 'dist/demo/index.html',
     pages: [['/trip/', 200, 'Trip']],
@@ -60,6 +61,22 @@ export const targets = {
     // Its pages come from the workflow Report.
     from: ['apps/dev/src/worker/', 'scripts/dev-site.mjs'],
     pages: [['/data/index.json', 200, '']],
+  },
+  /** Where reviewers of the App Store sign in. A push during a review must not change it. */
+  review: {
+    worker: 'tupa-review',
+    origin: 'https://review.tupa.one',
+    byName: true,
+    run: ['scripts/deploy.mjs'],
+    env: { TUPA_CLOUD_NAME: 'tupa-review', TUPA_BUCKET: 'tupa-review' },
+    from: [...SHARED, ...WEB_APPS],
+    alsoFrom: (path) => isWebApp(path) || server(path),
+    build: ['node', 'scripts/build-web.mjs'],
+    shell: 'dist/web/index.html',
+    pages: [
+      ['/trip/', 200, 'Trip'],
+      ['/health', 200, 'tupa-cloud'],
+    ],
   },
   /** Zhuo's own server holds real records. It goes out only when it is named. */
   my: {

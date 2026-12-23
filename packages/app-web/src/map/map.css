@@ -18,6 +18,8 @@
 .a-map-signs {
   position: absolute;
   inset: 0;
+  /* A quiet sign goes below the others, not below the map. */
+  isolation: isolate;
   pointer-events: none;
 }
 /* It stands above its point, so that the name of the town stays readable. */
@@ -85,7 +87,7 @@ button.a-map-sign {
 .a-map-sign[data-quiet] b {
   scale: 0.72;
   background: var(--t-map-quiet);
-  color: var(--t-map-panel);
+  color: var(--t-map-sign);
   --t-lit: currentColor;
 }
 .a-map-sign[data-quiet] i {

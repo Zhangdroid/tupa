@@ -1,15 +1,23 @@
 import { CloudError } from '@tupa/sdk';
 import { AsyncButton, Button, Card, Ground, Grow, TextField, useField } from '@tupa/controls';
 import { type ReactNode, useState } from 'react';
+import { demoPerson, isDemo } from './demo';
 import { dismissed, explain, Unfinished, useAccountContext } from './context';
 import { accountMessages } from './messages';
 
 export { AccountProvider, type AccountProviderProps, useAccount } from './context';
+export { DemoOnlyHere } from './demo/only-here';
 export { loadAccountMessages } from './messages';
 export { RecoveryCodes } from './recovery-codes';
-export { AccountAvatar, AccountSection, useOwnLook } from './profile';
+export { AccountAvatar, AccountSection, AccountWindow, EditAccount, useOwnLook } from './profile';
 export { faces } from './faces';
-export { AccountDetails } from './details';
+export { AccountDetails, SignOut } from './details';
+export { AccessSection } from './access';
+export { ConnectionsSection } from './connections';
+export { DataSection } from './data';
+export { DevicesSection } from './devices';
+export { PeopleSection } from './people';
+export { type FoldName, type FoldWindows, FoldWindowsContext } from './fold';
 export { ServerSection } from './server';
 export { PreferencesSection } from './choices';
 export { Row as SettingLine } from './row';
@@ -76,10 +84,12 @@ export const SignInScreen = ({
 }: SignInScreenProps) => {
   const { account, language } = useAccountContext();
   const text = accountMessages(language);
-  const email = useField('', (value) =>
+  const email = useField(isDemo ? demoPerson.email : '', (value) =>
     /^\S+@\S+\.\S+$/.test(value.trim()) ? null : text.needEmail,
   );
-  const password = useField('', (value) => (value ? null : text.needPassword));
+  const password = useField(isDemo ? demoPerson.password : '', (value) =>
+    value ? null : text.needPassword,
+  );
   const [problem, setProblem] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
 

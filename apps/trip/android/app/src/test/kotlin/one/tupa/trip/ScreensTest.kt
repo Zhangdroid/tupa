@@ -1,26 +1,33 @@
 package one.tupa.trip.app
 
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.core.view.WindowCompat
 import java.io.File
+import one.tupa.messages.AccountTexts
 import one.tupa.messages.Messages
 import one.tupa.trip.Trip
 import one.tupa.trip.TripPlan
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -47,6 +54,8 @@ class ScreensTest(private val name: String, private val device: String) {
 
   init {
     RuntimeEnvironment.setQualifiers(device)
+    val phone = shadowOf(RuntimeEnvironment.getApplication().packageManager)
+    phone.setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
   }
 
   private fun pass(milliseconds: Long) {
@@ -65,19 +74,48 @@ class ScreensTest(private val name: String, private val device: String) {
     file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 90, it) }
   }
 
+  /** The clock and the three buttons of the phone have to be readable on what lies behind them. */
+  private fun barsFit(isDark: Boolean) {
+    val window = rule.activity.window
+    val bars = WindowCompat.getInsetsController(window, window.decorView)
+    assertEquals(!isDark, bars.isAppearanceLightStatusBars)
+    assertEquals(!isDark, bars.isAppearanceLightNavigationBars)
+    assertFalse(window.isNavigationBarContrastEnforced)
+  }
+
   @Test
   fun everyPage() {
     rule.mainClock.autoAdvance = false
     pass(2400)
-    keep("1-sign-in")
+    keep("0-intro")
     val session = (rule.activity.application as TripApp).session
     val t = Messages(
       Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!,
       "trip/messages",
     )
+    rule.onNode(hasText(t("front.next"))).performClick()
+    pass(1500)
+    keep("0b-days")
+    rule.onNode(hasText(t("front.next"))).performClick()
+    pass(1500)
+    rule.onAllNodes(hasText(t("intro.example.money"))).onLast().performClick()
+    pass(900)
+    keep("0c-example")
+    rule.onNode(hasText(t("front.next"))).performClick()
+    pass(1500)
+    keep("0d-own")
+    rule.onNode(hasText(t("front.connect"))).performClick()
+    pass(1500)
+    keep("1-sign-in")
+    rule.onNode(hasText(AccountTexts(t.language)("Scan a code"))).performClick()
+    pass(1500)
+    keep("1b-scan")
+    rule.onNode(hasText(AccountTexts(t.language)("Cancel"))).performClick()
+    pass(900)
     rule.runOnUiThread { session.openSamples(t.language) }
     pass(3000)
     keep("2-home")
+    barsFit(isDark = name == "zh-dark")
     rule.onNode(hasContentDescription(t("nav.add"))).performClick()
     pass(1200)
     keep("2b-add-at-home")
@@ -106,6 +144,13 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onNode(hasContentDescription(t("common.save"))).performClick()
     pass(3000)
     keep("2f-new-trip-page")
+    // No forecast reaches Lisbon, so its days say what is usual, and the end of the page explains it.
+    val page = rule.onAllNodes(hasScrollAction()).onFirst()
+    page.performTouchInput { swipeUp() }
+    pass(1800)
+    keep("2f2-usual")
+    repeat(3) { page.performTouchInput { swipeDown() } }
+    pass(1800)
     rule.onNode(hasContentDescription(t("trip.edit"))).performClick()
     pass(1800)
     keep("2g-edit-trip")
@@ -122,6 +167,14 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onAllNodes(hasText(trip.title)).onFirst().performClick()
     pass(3600)
     keep("4-trip")
+    // This page is always dark, also after the phone went from night to day.
+    barsFit(isDark = true)
+    rule.runOnUiThread {
+      val activity = rule.activity
+      activity.window.decorView.dispatchConfigurationChanged(activity.resources.configuration)
+    }
+    pass(300)
+    barsFit(isDark = true)
     val plan = TripPlan.of(trip.id, session.open.value.store!!.content.value.records)!!
     rule.onNode(hasContentDescription(plan.next!!.title, substring = true)).performClick()
     pass(1200)
@@ -147,6 +200,27 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
     pass(1800)
     keep("6-days")
+    val map = rule.onNode(hasContentDescription(t("trip.map")))
+    for (turn in 1..14) {
+      val middle = map.fetchSemanticsNode().boundsInRoot
+      if (middle.height > 0 && middle.bottom < rule.onRoot().fetchSemanticsNode().size.height * 0.8f) break
+      rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = 1000f, endY = 500f) }
+      pass(700)
+    }
+    pass(1800)
+    keep("6b-map-card")
+    map.performClick()
+    pass(2400)
+    keep("6c-map")
+    val far = TripPlan.of(trip.id, session.open.value.store!!.content.value.records)!!
+    val days = one.tupa.time.Days(t, one.tupa.app.AndroidPatterns, false)
+    rule.onNode(hasContentDescription(days.long(far.days[1].day))).performClick()
+    pass(1200)
+    rule.onAllNodes(hasText(far.days[1].stops.first { it.details.latitude != null }.title)).onFirst().performClick()
+    pass(1600)
+    keep("6d-map-day")
+    rule.onNode(hasContentDescription(t("trip.backToPlan"))).performClick()
+    pass(1200)
     rule.onNode(hasContentDescription(t("nav.add"))).performClick()
     pass(1200)
     keep("7-add")

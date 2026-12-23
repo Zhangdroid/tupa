@@ -3,6 +3,7 @@ export { type Accent, setAccent } from './engine/materials';
 export { calm, Spring, type SpringConfig } from './engine/motion';
 export type { Scene, SceneTarget } from './engine/glass';
 export { isDark } from './engine/materials';
+export { Strain } from './engine/strain';
 export {
   addScene,
   nightScript,
@@ -70,6 +71,13 @@ export {
 } from './controls/field';
 export { Grow } from './controls/grow';
 export { Menu, type MenuItem, type MenuProps } from './controls/menu';
+export {
+  PathFold,
+  type PathGroup,
+  PathNav,
+  type PathNavProps,
+  type PathPage,
+} from './controls/path-nav';
 export { PageSwitch, type PageSwitchProps } from './controls/page';
 export { type Choice, Segmented, type SegmentedProps } from './controls/segmented';
 export { SelectField, type SelectFieldProps, type SelectItem } from './controls/select';

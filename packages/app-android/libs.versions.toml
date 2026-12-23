@@ -1,5 +1,6 @@
 # The versions that every Tupa app for Android builds with.
 [versions]
+camera = "1.7.0"
 agp = "9.5.3"
 kotlin = "2.5.0"
 coil = "3.7.0"
@@ -7,6 +8,10 @@ compose = "2026.12.00"
 navigation = "1.2.2"
 
 [libraries]
+camera = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
+camera-compose = { module = "androidx.camera:camera-compose", version.ref = "camera" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
+zxing = { module = "com.google.zxing:core", version = "3.6.0" }
 activity = "androidx.activity:activity-compose:1.13.1"
 coil = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
@@ -20,6 +25,7 @@ coroutines = "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0"
 coroutines-test = "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0"
 core-ktx = "androidx.core:core-ktx:1.20.0"
 icu = "com.ibm.icu:icu4j:79.1"
+maplibre = "org.maplibre.gl:android-sdk:13.8.1"
 lifecycle = "androidx.lifecycle:lifecycle-runtime-compose:2.11.1"
 navigation-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation" }
 navigation-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation" }

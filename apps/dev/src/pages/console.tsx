@@ -1,41 +1,12 @@
 import { Button, Card, Segmented } from '@tupa/controls';
-import { useEffect, useRef, useState } from 'react';
-import { type Language, readCode, writeCode } from '../code';
+import { useRef, useState } from 'react';
+import { type Language, writeCode } from '../code';
 import { useCopy } from '../content';
 import { request, startOver } from '../live/client';
 import type { Field } from '../api';
 import type { Example } from '../live/record';
 import type { Answer } from '../live/samples';
-
-/** Code in ink alone, with a button that copies it. */
-export const Code = ({ code, label }: { code: string; label?: string }) => {
-  const { code: words } = useCopy();
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1600);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  return (
-    <div className="code">
-      <pre tabIndex={0} aria-label={label ?? words.label}>
-        <code>
-          {readCode(code).map(({ text, is }, i) => (
-            <span key={i} data-is={is}>
-              {text}
-            </span>
-          ))}
-        </code>
-      </pre>
-      <Button
-        variant="ghost"
-        onClick={() => void navigator.clipboard.writeText(code).then(() => setCopied(true))}
-      >
-        {copied ? words.copied : words.copy}
-      </Button>
-    </div>
-  );
-};
+import { Code, Editor } from './code';
 
 type View = 'try' | Language;
 type Shown = Answer & { took?: number };
@@ -99,21 +70,14 @@ export const Console = ({ example }: { example: Example }) => {
               />
             </label>
             {example.body !== undefined && (
-              <textarea
-                value={body}
-                aria-label={words.body}
-                spellCheck={false}
-                autoCapitalize="off"
-                rows={Math.min(16, body.split('\n').length)}
-                onChange={(event) => setBody(event.target.value)}
-              />
+              <Editor value={body} label={words.body} onValueChange={setBody} />
             )}
             <Button type="submit" variant="primary" disabled={state === 'busy'}>
               {state === 'busy' ? words.sending : words.send}
             </Button>
           </form>
         ) : (
-          <Code code={writeCode(view, own, example.as !== 'nobody')} />
+          <Code language={view} code={writeCode(view, own, example.as !== 'nobody')} />
         )}
       </Card>
       <section className="answer" aria-label={words.answer}>
@@ -143,7 +107,7 @@ export const Console = ({ example }: { example: Example }) => {
             </button>
           )}
         </header>
-        {answer.body && <Code code={answer.body} label={words.answer} />}
+        {answer.body && <Code language="json" code={answer.body} label={words.answer} />}
       </section>
     </div>
   );
@@ -193,7 +157,10 @@ export const Sample = ({
           onValueChange={setLanguage}
           items={LANGUAGES}
         />
-        <Code code={writeCode(language, ready as Parameters<typeof writeCode>[1], !open)} />
+        <Code
+          language={language}
+          code={writeCode(language, ready as Parameters<typeof writeCode>[1], !open)}
+        />
       </Card>
       <p>{words.never}</p>
     </div>

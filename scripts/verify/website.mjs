@@ -1,5 +1,6 @@
 // Goes from page to page on the built website and films it. The page may only fade from the color
-// before to the color after, and the words of the navigation have to be readable where it ends.
+// before to the color after, and the words of the navigation have to be readable where it ends. From
+// page to page of the docs, the logo and the list of pages may not fade or move.
 //
 //   pnpm --filter @tupa/site build && node scripts/verify/website.mjs
 import { existsSync, readFileSync } from 'node:fs';
@@ -70,6 +71,82 @@ const pageColor = (picture) =>
     return [...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)];
   }, picture);
 
+/** How much a part of a picture stands out from its ground, as the spread of its brightness. */
+const contrast = (picture, box) =>
+  reader.evaluate(
+    async ([data, { x, y, width, height }]) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = new OffscreenCanvas(width, height).getContext('2d');
+      canvas.drawImage(image, -x, -y);
+      const { data: points } = canvas.getImageData(0, 0, width, height);
+      const values = Array.from({ length: width * height }, (_, i) => points[i * 4 + 1]);
+      const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+      return Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length);
+    },
+    [picture, box],
+  );
+
+/** What stands on both pages of the docs. */
+const FRAME = { logo: '.logo', list: '.contents .t-path-nav > section:nth-of-type(1)' };
+
+async function stay(colorScheme) {
+  const context = await browser.newContext({
+    colorScheme,
+    viewport: { width: 1000, height: 640 },
+  });
+  const page = await context.newPage();
+  await page.goto(`${origin}/docs/trip`);
+  await page.waitForSelector('[data-arrived]', { state: 'attached' });
+  await page.waitForTimeout(900);
+  const boxes = () =>
+    page.evaluate(
+      (frame) =>
+        Object.entries(frame).map(([name, selector]) => {
+          const box = document.querySelector(selector).getBoundingClientRect();
+          return [
+            name,
+            Object.fromEntries(
+              ['x', 'y', 'width', 'height'].map((side) => [side, Math.round(box[side])]),
+            ),
+          ];
+        }),
+      FRAME,
+    );
+  const before = await boxes();
+  const session = await context.newCDPSession(page);
+  const frames = [];
+  session.on('Page.screencastFrame', ({ data, sessionId }) => {
+    frames.push(data);
+    session.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+  });
+  await session.send('Page.startScreencast', { format: 'png' });
+  await page.click('.contents a[href$="/docs/data"]');
+  await page.waitForFunction(
+    () =>
+      location.pathname.endsWith('/docs/data') &&
+      document.querySelector('.contents [aria-current=page]')?.pathname === location.pathname,
+  );
+  await page.waitForTimeout(2000);
+  await session.send('Page.stopScreencast');
+  const after = await boxes();
+  if (JSON.stringify(before) !== JSON.stringify(after))
+    problems.push(
+      `docs, ${colorScheme}: the frame moves from ${JSON.stringify(before)} to ${JSON.stringify(after)}`,
+    );
+  for (const [name, box] of before) {
+    const seen = [];
+    for (const frame of frames) seen.push(await contrast(frame, box));
+    const least = Math.min(...seen);
+    if (least < Math.min(seen[0], seen.at(-1)) * 0.8)
+      problems.push(
+        `docs, ${colorScheme}: the ${name} fades from ${seen[0].toFixed(0)} to ${least.toFixed(0)} on the way`,
+      );
+  }
+  await context.close();
+}
+
 async function go({ from, press, colorScheme, slow }) {
   const where = `${from} to ${press}, ${colorScheme}${slow ? ', slow network' : ''}`;
   const context = await browser.newContext({
@@ -128,6 +205,8 @@ async function go({ from, press, colorScheme, slow }) {
 
 try {
   for (const [from, press] of WAYS) await go({ from, press, colorScheme: 'light' });
+  await stay('light');
+  await stay('dark');
   // Only the pages without pictures follow the person, so these two stand for dark mode.
   await go({ from: '/docs', press: 'start', colorScheme: 'dark' });
   await go({ from: '/privacy', press: 'docs', colorScheme: 'dark' });

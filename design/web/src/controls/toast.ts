@@ -6,8 +6,8 @@ export type ShowToast = (message: string, options: ToastOptions) => void;
 /** The toolbar knows the words of the app, so it tells the sheet what undo is called. */
 type ShowInSheet = (message: string, options: ToastOptions & { undoLabel: string }) => void;
 
-/** How long a message stays. */
-export const TOAST_MS = 3800;
+/** How long a message stays. One with a way back stays longer: it has to be read, then decided. */
+export const toastTime = ({ onUndo }: ToastOptions) => (onUndo ? 8000 : 3800);
 
 let dock: { show: ShowToast; undoLabel: string } | undefined;
 /** Open sheets. The last one lies on top. */

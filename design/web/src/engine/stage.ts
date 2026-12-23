@@ -292,7 +292,7 @@ const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): 
     scenes,
     dark: isDark(),
     scroll: scrollY,
-    calm: scenes.some((item) => item.isLive()) && performance.now() > awakeUntil && !busy,
+    calm: scenes.length > 0 && performance.now() > awakeUntil && !busy,
     px: pointer.x,
     py: pointer.y,
     lx: Math.cos(angle),
@@ -329,9 +329,21 @@ const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): 
   };
 };
 
-/** Lowers the canvas resolution when most animated frames miss their slot. */
+/**
+ * Whether an animation can move glass, or the text in it. One that never ends, such as a spinner or a
+ * waiting sign, turns in its own place. One that follows a scroll position runs for as long as the page
+ * is open, and scrolling draws by itself. Neither may keep the whole page drawing.
+ */
+export const movesGlass = ({ playState, effect, timeline }: Animation) =>
+  playState === 'running' &&
+  (!timeline || timeline === document.timeline) &&
+  effect?.getComputedTiming().endTime !== Infinity &&
+  // Pages that change are pictures, and the glass in them is already drawn.
+  !(effect instanceof KeyframeEffect && effect.pseudoElement?.startsWith('::view-transition'));
+
+/** Lowers the canvas resolution when the graphics chip misses most animated frames. */
 const watchSpeed = (elapsed: number) => {
-  if (elapsed > 30 && elapsed < 400) slow++;
+  if (elapsed > 30 && elapsed < 400 && Glass.behind) slow++;
   else fast++;
   if (slow + fast > 50) {
     // A new size empties the canvases, so another frame has to follow.
@@ -360,18 +372,14 @@ function frame(timestamp: number) {
   for (const callback of frameCallbacks) callback(dt);
   // A new resolution empties the canvases, so change it before drawing and never after.
   if (moving || live) watchSpeed(elapsed);
-  const animating = document.getAnimations().some(
-    ({ playState, effect }) =>
-      playState === 'running' &&
-      // Pages that change are pictures, and the glass in them is already drawn.
-      !(effect instanceof KeyframeEffect && effect.pseudoElement?.startsWith('::view-transition')),
-  );
+  const animating = document.getAnimations().some(movesGlass);
   live = false;
   busy = moving || lighting || animating;
   if (Glass.ok) {
     const visible = visibleScenes();
     Glass.render(describe(main, visible));
     live = visible.some((item) => item.isLive());
+    if (moving || live) Glass.measure();
   } else {
     // Without WebGL these two still position their elements.
     dock?.glass();

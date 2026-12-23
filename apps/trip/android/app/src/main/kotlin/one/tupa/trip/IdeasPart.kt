@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,11 +53,17 @@ import androidx.compose.ui.unit.dp
 import java.net.URLEncoder
 import java.time.Instant
 import java.time.LocalDate
+import one.tupa.account.Preferences
+import one.tupa.app.LocalNotices
 import one.tupa.app.LocalOpen
+import one.tupa.app.LocalSession
+import one.tupa.app.LocalSpeech
 import one.tupa.app.WebPicture
 import one.tupa.design.Card
 import one.tupa.design.Icon
+import one.tupa.design.SettingRow
 import one.tupa.design.SoftButton
+import one.tupa.design.Toggle
 import one.tupa.design.Tupa
 import one.tupa.design.TupaIcon
 import one.tupa.design.TupaTokens
@@ -68,10 +75,18 @@ import one.tupa.records.RecordStore
 import one.tupa.time.day
 import one.tupa.trip.Idea
 import one.tupa.trip.Phase
+import one.tupa.trip.Stop
 import one.tupa.trip.StopKind
 import one.tupa.trip.TripPlan
+import one.tupa.trip.areas
+import one.tupa.trip.point
 import one.tupa.trip.sampleSight
 import one.tupa.trip.schedule
+import one.tupa.trip.unplaced
+import one.tupa.world.Area
+import one.tupa.world.Point
+import one.tupa.world.Unplaced
+import one.tupa.world.World
 import one.tupa.world.WorldLandmark
 
 /**
@@ -109,22 +124,84 @@ fun IdeasPart(plan: TripPlan, store: RecordStore, now: Instant, onSheet: (TripSh
   }
 }
 
-/** What a sight is like. An idea has no position, so the map service looks for it near the trip. */
+/** Something that has only a name is looked for near the trip first. */
+private suspend fun World.sight(
+  name: String,
+  point: Point?,
+  one: Unplaced?,
+  near: List<Area>,
+  language: String,
+): WorldLandmark? {
+  val at =
+    point
+      ?: one?.let {
+        val _ = spots.find(listOf(it), near, language)
+        spots.known.value.point(it, near)
+      }
+      ?: return null
+  return landmark(name, at.latitude, at.longitude, language)
+}
+
+/** What a sight is like. */
 @Composable
 private fun sightOf(plan: TripPlan, idea: Idea): WorldLandmark? {
   val open = LocalOpen.current
   val language = LocalFormats.current.t.language
-  val near = plan.trip.destinations.firstOrNull()
-  if (idea.kind != StopKind.Activity) return null
+  if (idea.kind != StopKind.Activity || hidesSights()) return null
   if (open.isDemo) return sampleSight(idea.name, language)
   val sight by
-    produceState<WorldLandmark?>(null, idea.name, near, open.world) {
-      val latitude = near?.latitude ?: return@produceState
-      val longitude = near.longitude ?: return@produceState
-      val spot = open.world.places(idea.name, language, latitude, longitude).firstOrNull()
-      value = spot?.let { open.world.landmark(idea.name, it.latitude, it.longitude, language) }
+    produceState<WorldLandmark?>(null, idea.name, plan.trip.areas, open.world) {
+      value = open.world.sight(idea.name, idea.point, Unplaced(idea.name, loose = true), plan.trip.areas, language)
     }
   return sight
+}
+
+/** Someone may not want their server to look sights up elsewhere. */
+@Composable
+private fun hidesSights() = LocalSpeech.current.choices[Preferences.Key.Sights] != null
+
+/** What the settings say about sights, which only this app shows. */
+@Composable
+fun SightsCard() {
+  val session = LocalSession.current
+  val t = LocalFormats.current.t
+  Card(padding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)) {
+    SettingRow(t("sights.label"), detail = t("sights.detail"), icon = TupaIcon.Photo) {
+      Toggle(!hidesSights(), t("sights.label")) {
+        session.preferences[Preferences.Key.Sights] = if (it) null else "hidden"
+      }
+    }
+  }
+}
+
+/** The sight a plan goes to: its photo, a few lines about it, and whom to thank for both. */
+@Composable
+fun SightOf(plan: TripPlan, stop: Stop) {
+  val open = LocalOpen.current
+  val language = LocalFormats.current.t.language
+  if (stop.kind != StopKind.Activity || hidesSights()) return
+  val sight by
+    produceState(if (open.isDemo) sampleSight(stop.title, language) else null, stop.title, open.world) {
+      if (open.isDemo) return@produceState
+      value = open.world.sight(stop.title, stop.details.point, stop.unplaced, plan.trip.areas, language)
+    }
+  Column(
+    Modifier.animateContentSize(TupaTokens.Motion.morph()),
+    Arrangement.spacedBy(10.dp),
+  ) {
+    val found = sight?.takeIf { it.photo != null || it.summary != null } ?: return@Column
+    found.photo?.let {
+      WebPicture(
+        it.url,
+        Modifier.fillMaxWidth()
+          .aspectRatio(16 / 9f)
+          .clip(RoundedCornerShape(18.dp))
+          .background(Tupa.colors.field),
+      )
+    }
+    found.summary?.let { Introduction(it.text) }
+    SightCredit(found)
+  }
 }
 
 @Composable

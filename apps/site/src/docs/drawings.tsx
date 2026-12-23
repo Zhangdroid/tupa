@@ -20,6 +20,10 @@ import { Shot } from './Shot';
  */
 
 const MODELS = { computer, nas, cloud, phone, letter, cabinet, padlock, suitcase, rack };
+export type ModelName = keyof typeof MODELS;
+export const Model = ({ name }: { name: ModelName }) => (
+  <img src={MODELS[name]} alt="" loading="lazy" />
+);
 type Said = Record<Lang, string>;
 /** A thing of the house, or an icon for something small. */
 type Look = { model: keyof typeof MODELS } | { icon: IconName } | { logos: true };

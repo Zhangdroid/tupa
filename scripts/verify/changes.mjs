@@ -1,6 +1,8 @@
 // Runs the checks that match a change: pnpm verify [--all | --backend | --frontend]
 // With --report <folder> it also keeps what report.mjs shows to others: every result, also of each flow,
 // and which lines the tests ran.
+// `--group code` leaves out the checks that open pages in a browser, and `--group pages` runs only those.
+// On GitHub each group has a computer of its own: a browser without a graphics card needs all of it.
 // Without an option it compares the working tree with origin/main. CI runs this same file.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import {
@@ -17,7 +19,7 @@ import { createServer } from 'node:net';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
+import { parseArgs, stripVTControlCharacters } from 'node:util';
 import { findBrowser } from './browser.mjs';
 
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)));
@@ -36,9 +38,14 @@ const { values } = parseArgs({
     all: { type: 'boolean' },
     backend: { type: 'boolean' },
     frontend: { type: 'boolean' },
+    group: { type: 'string' },
     report: { type: 'string' },
   },
 });
+if (values.group && !['code', 'pages'].includes(values.group))
+  throw Error('--group is code or pages.');
+/** Whether this computer runs a group. Without a choice it runs both. */
+const runs = (group) => !values.group || values.group === group;
 const reports = values.report && resolve(values.report);
 if (reports) mkdirSync(reports, { recursive: true });
 /** Counts the lines of each file that the tests ran, also those of files without a test. */
@@ -63,7 +70,9 @@ const shared = [
   'scripts/verify/abilities.mjs',
   'scripts/verify/assistant.mjs',
   'scripts/verify/buttons.mjs',
+  'scripts/verify/demo.mjs',
   'scripts/verify/flows.mjs',
+  'scripts/verify/quiet.mjs',
   'scripts/verify/screens.mjs',
   'scripts/verify/serve.mjs',
   'scripts/verify/screen-rules.mjs',
@@ -83,7 +92,7 @@ const affectsBackend = (path) =>
 
 // What the apps for Android are built from.
 const affectsAndroid = (path) =>
-  /^(apps\/[^/]+\/(android|shared)|design\/(android|fonts|icons|tokens)|packages\/(app-android|messages))\//.test(
+  /^((apps\/[^/]+|scripts\/new-app\/template)\/(android|shared)|design\/(android|fonts|icons|tokens)|packages\/(app-android|messages))\//.test(
     path,
   );
 
@@ -100,10 +109,13 @@ function changed() {
 
 /** The website, or the controls that it is made of. */
 const affectsWebsite = (path) => /^(apps\/site|design\/web|scripts\/verify\/website)/.test(path);
+/** The developer site, or the controls that it is made of. */
+const affectsDevSite = (path) => /^(apps\/dev|design\/web|scripts\/verify\/dev-pages)/.test(path);
 
 let { all = false, backend = all, frontend = all } = values;
 let android = frontend;
 let website = frontend;
+let devSite = frontend;
 if (!backend && !frontend) {
   let files;
   try {
@@ -116,12 +128,16 @@ if (!backend && !frontend) {
   frontend = files.some(affectsFrontend);
   android = files.some(affectsAndroid);
   website = files.some(affectsWebsite);
+  devSite = files.some(affectsDevSite);
   console.log(`${files.length} changed files compared with origin/main.`);
 }
 console.log(
   `Checking: ${['format, lint and types', backend && 'backend', frontend && 'frontend', android && 'Android'].filter(Boolean).join(', ')}.`,
 );
 
+/** Steps that wait for one another, as the first of them. */
+const inTurn = (...steps) =>
+  steps.filter(Boolean).reduceRight((then, step) => ({ ...step, then }), undefined);
 const works = (name, ...args) => spawnSync(name, args, { stdio: 'ignore' }).status === 0;
 const portIsFree = (port) =>
   new Promise((done) => {
@@ -137,6 +153,10 @@ const tools = () =>
       : '';
 const history = () =>
   git('rev-parse', '--is-shallow-repository') === 'true' ? 'run git fetch --unshallow' : '';
+const androidApps = [
+  ...readdirSync('apps').map((app) => `apps/${app}/android`),
+  'scripts/new-app/template/android',
+].filter(existsSync);
 const androidTools = () =>
   process.env.ANDROID_HOME || existsSync('apps/trip/android/local.properties')
     ? ''
@@ -156,13 +176,13 @@ const packages = readdirSync('packages')
   .map((name) => `packages/${name}/`)
   .filter((path) => !isFrontendPackage(path));
 const first = [
-  { name: 'Format, lint and types', run: 'vp check' },
+  ...(runs('code') ? [{ name: 'Format, lint and types', run: 'vp check' }] : []),
   // Some flows need one, so it is there for a change of the frontend too.
   { name: 'Build the server', run: 'node scripts/build.mjs' },
 ];
 // Longest first. These run side by side, so none may write to a path that another one reads.
 const steps = [
-  ...(backend
+  ...(backend && runs('code')
     ? [
         {
           name: 'Contract on Workers with S3 files',
@@ -174,7 +194,8 @@ const steps = [
         },
         {
           name: 'Backend tests',
-          run: `vp test server/ ${packages.join(' ')}${counted('backend')}`,
+          // The demo runs the same server on its examples.
+          run: `vp test server/ apps/demo/ ${packages.join(' ')}${counted('backend')}`,
         },
         {
           name: 'Container',
@@ -239,13 +260,17 @@ ${python} conformance/test_benchmark.py`,
         },
       ]
     : []),
-  ...(frontend
+  ...(frontend && runs('code')
     ? [
         {
           name: 'Frontend tests',
           run: `node --test scripts/new-app/create.test.mjs
 vp test design/ apps/ scripts/new-app/ ${frontendPackages.map((name) => `packages/${name}/`).join(' ')}${counted('frontend')}`,
         },
+      ]
+    : []),
+  ...(frontend && runs('pages')
+    ? [
         {
           name: 'Build the web apps and website',
           run: `node scripts/build-web.mjs
@@ -255,34 +280,50 @@ pnpm --filter @tupa/site build
 pnpm --filter @tupa/dev-site build`,
           // It opens what was just built.
           then: {
-            name: 'Every screen in every size',
+            name: 'Every page in the demo',
             needs: () => (findBrowser() ? '' : 'install Chrome'),
-            run: "node scripts/verify/screens.mjs home $(node -p \"JSON.parse(fs.readFileSync('dist/demo/apps.json')).map((app) => app.path).join(' ')\") sample",
+            run: 'node scripts/verify/demo.mjs',
             then: {
-              name: 'Every flow in a browser',
+              name: 'Every screen in every size',
               needs: () => (findBrowser() ? '' : 'install Chrome'),
-              run: `node scripts/verify/flows.mjs${reports ? ` --results '${reports}/flows.json'` : ''}`,
+              run: "node scripts/verify/screens.mjs home $(node -p \"JSON.parse(fs.readFileSync('dist/demo/apps.json')).map((app) => app.path).join(' ')\") sample",
               then: {
-                name: 'Every button once',
-                run: 'node scripts/verify/buttons.mjs',
-                ...(website && {
-                  then: {
-                    name: 'From page to page on the website',
-                    run: 'node scripts/verify/website.mjs',
-                  },
-                }),
+                name: 'Every flow in a browser',
+                needs: () => (findBrowser() ? '' : 'install Chrome'),
+                run: `node scripts/verify/flows.mjs${reports ? ` --results '${reports}/flows.json'` : ''}`,
+                then: {
+                  name: 'Every button once',
+                  run: 'node scripts/verify/buttons.mjs',
+                  then: inTurn(
+                    {
+                      name: 'Pages at rest draw nothing',
+                      run: 'node scripts/verify/quiet.mjs',
+                    },
+                    website && {
+                      name: 'From page to page on the website',
+                      run: 'node scripts/verify/website.mjs',
+                    },
+                    devSite && {
+                      name: 'From page to page on the developer site',
+                      run: 'node scripts/verify/dev-pages.mjs',
+                    },
+                  ),
+                },
               },
             },
           },
         },
       ]
     : []),
-  ...(android
+  ...(android && runs('code')
     ? [
         {
-          name: 'Trip for Android',
+          name: 'The apps for Android',
           needs: androidTools,
-          run: 'cd apps/trip/android && ./gradlew --console=plain -q test lintDebug',
+          // One after the other, because they build the shared parts in the same place.
+          run: androidApps
+            .map((folder) => `(cd ${folder} && ./gradlew --console=plain -q test lintDebug)`)
+            .join(' && '),
         },
       ]
     : []),
@@ -293,6 +334,14 @@ const failed = [];
 const skipped = [];
 /** Every check with its result, in the order in which they ended. */
 const results = [];
+/** The lines that say what went wrong, or else the last ones. */
+const summaryOf = (lines) => {
+  const plain = lines.map((line) => stripVTControlCharacters(line).trimEnd()).filter(Boolean);
+  const telling = plain.filter((line) =>
+    /^\s*(FAIL|not ok|✖|×|error\b|Error\b|AssertionError)/.test(line),
+  );
+  return [...new Set(telling.length ? telling.slice(0, 12) : plain.slice(-12))].join('\n');
+};
 async function runStep({ name, run, needs, env, then }) {
   const missing = (await needs?.()) || '';
   if (missing) {
@@ -326,6 +375,11 @@ async function runStep({ name, run, needs, env, then }) {
   if (status === 0) return then && runStep(then);
   failed.push(name);
   const lines = readFileSync(path, 'utf8').trimEnd().split('\n');
+  // GitHub shows this beside the commit, and `pnpm main-status` reads it from there.
+  if (process.env.GITHUB_ACTIONS)
+    console.log(
+      `::error title=${name}::${summaryOf(lines).replaceAll('%', '%25').replaceAll('\n', '%0A')}`,
+    );
   console.log(
     lines
       .slice(-60)

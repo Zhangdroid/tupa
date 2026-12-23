@@ -40,6 +40,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
@@ -69,14 +70,17 @@ import one.tupa.design.pageChange
 import one.tupa.design.tupaText
 
 /** How to set up a server, for people who have none. */
-private const val GUIDE = "https://github.com/Zhangdroid/tupa#run-it"
+private const val GUIDE = "https://tupa.one/docs/install"
 
 /** Where the ground lies in a tall picture. The words begin below it. */
-private const val GROUND = 0.7f
+internal const val GROUND = 0.7f
 
-/** Asks for the server first, then for the account on it. */
+/**
+ * Asks for the server first, then for the account on it. [scene] is the picture above, and [onBack]
+ * leads to the pages before it.
+ */
 @Composable
-fun SignIn() = OnPhoto {
+fun SignIn(scene: String = "arch", onBack: (() -> Unit)? = null) = OnPhoto {
   val session = LocalSession.current
   val speech = LocalSpeech.current
   val words = speech.account
@@ -90,6 +94,7 @@ fun SignIn() = OnPhoto {
   var password by remember { mutableStateOf("") }
   var problem by remember { mutableStateOf<String?>(null) }
   var work by remember { mutableStateOf<Job?>(null) }
+  var scanning by rememberSaveable { mutableStateOf(false) }
   val busy = work != null
   val (back, deeper) = pageChange(PageStep.Back) to pageChange(PageStep.Deeper)
 
@@ -128,9 +133,9 @@ fun SignIn() = OnPhoto {
   }
 
   SystemBars(light = true)
-  BackHandler(server != null && !busy) {
+  BackHandler((server != null || onBack != null) && !busy) {
     problem = null
-    server = null
+    if (server == null) onBack?.invoke() else server = null
   }
   BoxWithConstraints(Modifier.fillMaxSize().background(Tupa.colors.page).imePadding()) {
     val density = LocalDensity.current
@@ -143,7 +148,7 @@ fun SignIn() = OnPhoto {
     val height = maxOf(maxWidth * 1.39f, (full - form) / GROUND)
     val seen by animateFloatAsState(if (form > 0.dp && room - form > 110.dp) 1f else 0f, label = "")
     SceneCover(
-      "arch",
+      scene,
       Modifier.fillMaxWidth()
         .requiredHeight(height)
         .align(Alignment.TopCenter)
@@ -193,10 +198,21 @@ fun SignIn() = OnPhoto {
               busy = busy,
               onClick = ::connect,
             )
+            val context = LocalContext.current
+            if (remember { context.hasCamera() }) {
+              QuietButton(
+                words("Scan a code"),
+                Modifier.align(Alignment.CenterHorizontally).arrives(4),
+                enabled = !busy,
+              ) {
+                problem = null
+                scanning = true
+              }
+            }
             val guide = LocalUriHandler.current
             QuietButton(
               words("I don't have a server yet"),
-              Modifier.align(Alignment.CenterHorizontally).arrives(4),
+              Modifier.align(Alignment.CenterHorizontally).arrives(5),
               weight = 400,
             ) {
               guide.openUri(GUIDE)
@@ -249,7 +265,14 @@ fun SignIn() = OnPhoto {
         }
       }
     }
+    if (scanning) {
+      CodeScanner(onClosed = { scanning = false }) { link ->
+        scanning = false
+        run { session.account.signIn(link) }
+      }
+    }
     if (server == null) {
+      TopShade()
       QuietButton(
         speech.t("front.samples"),
         Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(end = 8.dp).arrives(5),
@@ -271,7 +294,7 @@ private fun Heading(title: String, detail: String) {
 
 /** Always takes up one line, which holds nearly every error, so that nothing jumps. */
 @Composable
-private fun Problem(text: String?) {
+internal fun Problem(text: String?) {
   Box(Modifier.fillMaxWidth().heightIn(min = 20.dp).padding(horizontal = 20.dp)) {
     if (text != null) {
       Text(

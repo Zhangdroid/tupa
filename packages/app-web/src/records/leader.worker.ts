@@ -1,3 +1,4 @@
+import { isDemo } from '@tupa/account/demo';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import { TupaClient } from '@tupa/sdk';
 import type { OfflineSQLite } from '@tupa/sdk/offline';
@@ -36,7 +37,12 @@ async function openDatabase(name: string): Promise<OfflineSQLite> {
       break;
     } catch (error) {
       // A tab that has just closed can hold its files for a moment.
-      if (attempt >= 5) throw error;
+      if (attempt >= 5) {
+        if (!isDemo) throw error;
+        // A private window may refuse files. The demo then forgets this copy with the tab.
+        db = new sqlite.oo1.DB(':memory:');
+        break;
+      }
       await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
     }
   }

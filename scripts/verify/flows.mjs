@@ -141,7 +141,8 @@ async function findStill(page, text, times) {
     same = now && JSON.stringify(now) === last ? same + 1 : 0;
     last = JSON.stringify(now);
   }
-  return found;
+  // While the page was filling, the words of a card may have been there before its link.
+  return await find(page, text);
 }
 
 /** A touch that changes nothing looks broken, however well everything behind it works. */
@@ -193,6 +194,9 @@ const commands = {
     // The home page of a server is at its root.
     await page.goto(app === 'home' ? origin : `${origin}/${app}/`);
     await page.locator('h1').first().waitFor({ timeout: 20_000 });
+    // Without a server of its own a flow plays in the demo, which first has to make its examples.
+    if (!stage.person && origin === demo.origin)
+      await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
   },
   /** Someone else with a phone of their own, who has never seen the app. What was copied stays. */
   async clearState(stage) {
@@ -269,8 +273,15 @@ const commands = {
     await found.evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
   },
   async assertNotVisible({ page }, value) {
-    const there = await find(page, textOf(value), 0).catch(() => undefined);
-    if (there) throw Error(`“${textOf(value)}” is still on the screen.`);
+    const isThere = () =>
+      find(page, textOf(value), 0).then(
+        () => true,
+        () => false,
+      );
+    // It may still be on its way out.
+    const end = Date.now() + 5000;
+    while ((await isThere()) && Date.now() < end) await page.waitForTimeout(100);
+    if (await isThere()) throw Error(`“${textOf(value)}” is still on the screen.`);
   },
   async scrollUntilVisible({ page }, { element }) {
     const found = await find(page, textOf(element));

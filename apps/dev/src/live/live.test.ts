@@ -1,5 +1,5 @@
 import { expect, it } from 'vite-plus/test';
-import { fill, SAMPLES, send } from './samples';
+import { fill, RECORDS, SAMPLES, send } from './samples';
 import { openWorld } from './world';
 
 // The reference prints these answers, and a reader sends the same requests from the page.
@@ -12,6 +12,17 @@ it('answers every example of the reference', async () => {
     expect(ready.path + (ready.body ?? ''), op).not.toMatch(/\{\w+\}/);
     const { status, body } = await send(world, ready, sample.as);
     if (status >= 300) refused.push(`${op}: ${status} ${body}`);
+  }
+  expect(refused).toEqual([]);
+}, 60_000);
+
+it('saves the example of every type', async () => {
+  const refused: string[] = [];
+  const world = await openWorld();
+  for (const [type, payload] of Object.entries(RECORDS)) {
+    const ready = fill('POST /v1/records', { body: { type, payload } }, world.values);
+    const { status, body } = await send(world, ready, undefined);
+    if (status >= 300) refused.push(`${type}: ${status} ${body}`);
   }
   expect(refused).toEqual([]);
 }, 60_000);

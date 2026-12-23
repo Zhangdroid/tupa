@@ -110,7 +110,7 @@ export const tokens = {
       "dark": "#17201d"
     },
     "mapQuiet": {
-      "light": "#a9b0a4",
+      "light": "#b3baae",
       "dark": "#4a5651"
     },
     "mapText": {

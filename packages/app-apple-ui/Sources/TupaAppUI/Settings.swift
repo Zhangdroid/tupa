@@ -59,6 +59,12 @@
             }
             .card()
           }
+          // Apple asks for it inside the app, also before someone signs in.
+          Link(destination: URL(string: "https://tupa.one/privacy")!) {
+            Text(t("settings.privacy")).font(tupaFont(14, relativeTo: .footnote))
+              .frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+          }
+          .foregroundStyle(.muted)
         }
         .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, TupaTokens.Space.lg)
         .frame(maxWidth: 640).frame(maxWidth: .infinity)

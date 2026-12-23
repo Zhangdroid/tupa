@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { isDemo } from '@tupa/account/demo';
-import { AccountAvatar, Brand, SignInScreen, useAccount } from '@tupa/account/react';
+import { AccountAvatar, Brand, DemoOnlyHere, SignInScreen, useAccount } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
 import { AsyncButton, Button, Card, Ground, Icon, Niche, PageSwitch, Sheet } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
@@ -11,7 +10,7 @@ import { useMessages } from '../messages';
 import { onlyHere, PhoneCode } from '../pairing';
 import { Picture } from '../picture';
 import { useLanguage } from '../preferences';
-import { ServerLine, ServerNotice, ServerSheet, useServerStatus } from '../server/status';
+import { ServerLine, ServerNotice, useServerStatus } from '../server/status';
 import { useServer } from '../setup-state';
 
 export const Route = createFileRoute('/')({ component: Home });
@@ -65,7 +64,6 @@ const partOfDay = (
 const useAssistants = () => {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (isDemo) return;
     fetch('/.well-known/oauth-authorization-server').then(
       (response) =>
         setReady(response.ok && /json/.test(response.headers.get('Content-Type') ?? '')),
@@ -84,7 +82,7 @@ const Apps = ({ name }: { name: string }) => {
   const data = useDataMessages();
   const navigate = useNavigate();
   const [apps, setApps] = useState(lastApps);
-  const [sheet, setSheet] = useState<'phone' | 'assistant' | 'server' | null>(null);
+  const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
   const { isAdmin, status } = useServerStatus();
   const [now] = useState(() => new Date());
   const { greeting, scene } = partOfDay(now.getHours());
@@ -120,7 +118,7 @@ const Apps = ({ name }: { name: string }) => {
           <div className="th-hero-scene" aria-hidden="true">
             <Picture scene={scene} />
           </div>
-          <ServerNotice status={status} onOpen={() => setSheet('server')} />
+          <ServerNotice status={status} />
           <Ground light="var(--th-door)" />
         </header>
         <section aria-label={text.apps} className="th-apps" data-page>
@@ -140,8 +138,7 @@ const Apps = ({ name }: { name: string }) => {
               <p>{text.noAppsHint}</p>
             </div>
           )}
-          {/* The demo has no server that could answer. */}
-          {apps && !isDemo && (
+          {apps && (
             <Link to="/data">
               <Card>
                 <Niche icon="arch" lit className="th-data-door" />
@@ -154,21 +151,12 @@ const Apps = ({ name }: { name: string }) => {
         </section>
       </main>
       <section className="th-tools" aria-label={text.tools} data-page>
-        {isDemo ? (
-          <Tool
-            title={text.demoTitle}
-            hint={text.demoHint}
-            action={text.demoOwn}
-            onOpen={() => location.assign('https://tupa.one')}
-          />
-        ) : (
-          <Tool
-            title={text.phone}
-            hint={text.phoneHint}
-            action={text.showCode}
-            onOpen={() => setSheet('phone')}
-          />
-        )}
+        <Tool
+          title={text.phone}
+          hint={text.phoneHint}
+          action={text.showCode}
+          onOpen={() => setSheet('phone')}
+        />
         {assistants && (
           <Tool
             title={text.assistant}
@@ -177,7 +165,7 @@ const Apps = ({ name }: { name: string }) => {
             onOpen={() => setSheet('assistant')}
           />
         )}
-        {isAdmin && !isDemo && <ServerLine status={status} onOpen={() => setSheet('server')} />}
+        {isAdmin && <ServerLine status={status} />}
       </section>
       <Footer />
       <Sheet
@@ -187,7 +175,6 @@ const Apps = ({ name }: { name: string }) => {
       >
         {sheet === 'phone' && <PhoneCode />}
       </Sheet>
-      <ServerSheet open={sheet === 'server'} onClose={() => setSheet(null)} status={status} />
       <Sheet
         open={sheet === 'assistant'}
         onOpenChange={(open) => setSheet(open ? 'assistant' : null)}
@@ -195,6 +182,7 @@ const Apps = ({ name }: { name: string }) => {
       >
         <div className="th-steps">
           <p>{text.assistantSteps}</p>
+          <DemoOnlyHere />
           <code>{`${location.origin}/mcp`}</code>
           <AsyncButton
             variant="primary"

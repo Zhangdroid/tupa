@@ -103,6 +103,8 @@ export function findProblems({ end = false } = {}) {
     // A field or a row as wide as its place begins at the left and ends anywhere.
     const isRow = box.width > one.parentElement.clientWidth * 0.9 && box.width > 200;
     if (!isPill || isRow || display === 'inline' || one.closest('.t-field, label')) continue;
+    // A row that scrolls goes on past its edge.
+    if (one.scrollWidth > one.clientWidth + 1 && /auto|scroll/.test(style(one).overflowX)) continue;
     const inside = [
       ...words.filter(({ element }) => one.contains(element)).flatMap(({ boxes }) => boxes),
       ...[...one.querySelectorAll('svg, img')].map((part) => part.getBoundingClientRect()),
@@ -147,7 +149,9 @@ export function findProblems({ end = false } = {}) {
       const isShort =
         [...node.data.trim()].length <= 20 &&
         !/@| · /.test(node.data) &&
-        !element.closest('b, h1, h2, h3, h4');
+        !element.closest('b, h1, h2, h3, h4') &&
+        // Below a window there is room for a few lines, but no word may come apart.
+        !(element.closest('.t-band') && node.data.trim().includes(' '));
       if (isShort && boxes.some((word) => word.top > boxes[0].bottom - 4))
         add('A short label on two lines', element);
     }
@@ -241,17 +245,29 @@ export function findProblems({ end = false } = {}) {
       if (!over || over.contains(element) || element.contains(over)) continue;
       const cover = pinned(parents(over));
       if (cover && !cover.contains(element)) {
-        add('Hidden under what floats, at the end of the page', element);
+        const { scrollY, innerHeight } = window;
+        const left = document.documentElement.scrollHeight - scrollY - innerHeight;
+        const by = `${over.tagName.toLowerCase()}.${over.getAttribute('class') ?? ''}`;
+        add(
+          'Hidden under what floats, at the end of the page',
+          element,
+          `By ${by} at ${Math.round(x)}, ${Math.round(y)}, with ${Math.round(left)} pixels left to scroll`,
+        );
         break;
       }
     }
   }
-  // Two texts on each other.
+  // Two texts on each other. The line of a very large number is much taller than its digits.
+  const inkOf = (box) => {
+    const { left, right, top, bottom, height } = box;
+    const air = height > 80 ? height * 0.2 : 0;
+    return { left, right, top: top + air, bottom: bottom - air, height: height - 2 * air };
+  };
   const flat = words.filter(({ up }) => !pinned(up));
   for (let i = 0; i < flat.length; i++)
     for (let j = i + 1; j < flat.length; j++) {
-      const overlaps = flat[i].boxes.some((a) =>
-        flat[j].boxes.some((b) => {
+      const overlaps = flat[i].boxes.map(inkOf).some((a) =>
+        flat[j].boxes.map(inkOf).some((b) => {
           const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
           const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
           return across > 4 && down > Math.min(a.height, b.height) * 0.5;
@@ -282,6 +298,8 @@ export function readableText() {
     const box = range.getClientRects()[0];
     if (!box || box.width < 3 || box.height < 3) continue;
     const own = getComputedStyle(element);
+    // The lens of a choice shows the words below it once more, in the picture that is measured.
+    if (element.closest('.t-segmented [aria-checked="true"]')) continue;
     // A button that fills while it is held draws its words itself.
     if (own.backgroundClip === 'text' || own.webkitTextFillColor === 'rgba(0, 0, 0, 0)') continue;
     // What scrolls fades out at the edges, under the toolbar and behind the plus.

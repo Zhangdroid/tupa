@@ -5,7 +5,8 @@ Android apps are native: Kotlin and Jetpack Compose, for Android 11 and later. T
 | Module         | Folder                                                       | What it holds                                                                            |
 | -------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `:tupa-core`   | [packages/app-android/core](../../packages/app-android/core) | Offline records, sync, account, texts, days, weather and rates. Plain Kotlin, no Android |
-| `:tupa-ui`     | [packages/app-android/ui](../../packages/app-android/ui)     | `AppFrame` and `AppSession`, sign-in, avatar, settings, photos and living details        |
+| `:tupa-ui`     | [packages/app-android/ui](../../packages/app-android/ui)     | `AppFrame` and `AppSession`, sign-in, avatar, settings, invitations, photos and motion   |
+| `:tupa-map`    | [packages/app-android/map](../../packages/app-android/map)   | A map in the style of Tupa, with MapLibre. Only apps that show a map take it             |
 | `:tupa-design` | [design/android](../../design/android)                       | Theme, font, icons, controls and motion, over the shared tokens                          |
 | `:trip-core`   | [apps/trip/android/core](../../apps/trip/android/core)       | What a trip is, as in `src/core` on the web. Plain Kotlin                                |
 | `:app`         | [apps/trip/android/app](../../apps/trip/android/app)         | The screens of Trip                                                                      |
@@ -14,7 +15,28 @@ Android apps are native: Kotlin and Jetpack Compose, for Android 11 and later. T
 
 ## What works so far
 
-Signing in with an address, an email and a password, trips and their days with photos and weather, offline and in sync, samples, colors and signing out. Adding and changing things, scanning a sign-in code, the first pages, the map, money, ideas and lists come next.
+All of Trip except speech, a model that reads along, "People on this server" for administrators, and links and files that carry a trip.
+
+An invitation opens the app with `tupa-trip://join`. The page `/join` offers this on an iPhone only, until people can install the Android app.
+
+The map needs the engine of MapLibre, which exists on a phone and an emulator only. In the tests the signs lie on plain paper.
+
+## Start another app
+
+`pnpm new-app` writes one, in `android/` beside `ios/`: first pages, sign-in, a list, a form, settings, samples and tests. It works at once. Android allows no hyphens in names, so `daily-notes` is `one.tupa.dailynotes` there, and its records keep the names of the web. Replace the icon in `app/src/main/res/drawable`, which is `icon_arch.xml` in color and `icon_outline.xml` in one color.
+
+| Need                                                | From `:tupa-ui` and `:tupa-design`                                  |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| The frame, records of whoever is signed in, samples | `AppFrame`, `AppSession`, `AppInfo`                                 |
+| First pages, then the sign-in and the scanner       | `Onboarding`                                                        |
+| The mark, the avatar, all settings                  | `Brand`, `AccountButton`, `SettingsSheet`                           |
+| Words, days and hours in the language of the person | `LocalSpeech`                                                       |
+| Forms, sheets, the plus, a notice with Undo         | `FormSheet`, `FormGroup`, `DayRow`, `Sheet`, `Plus`, `LocalNotices` |
+| Cities, places, photos, weather, sights and rates   | `World`, in `LocalOpen.current.world`                               |
+| Inviting people, and joining                        | `InvitationSheet`, `JoinSheet`                                      |
+| A map                                               | `TupaMap`, in `:tupa-map`                                           |
+
+A page over a photo stands inside `OnPhoto`. Several pages use Navigation 3, as [Screens.kt](../../apps/trip/android/app/src/main/kotlin/one/tupa/trip/Screens.kt) does.
 
 ## Build and test
 

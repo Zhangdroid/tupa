@@ -177,6 +177,7 @@ class AccountStoreTest {
         "https://my.example.com/other#$secret",
         "tupa-trip://join?server=http%3A%2F%2Fmy.example.com&secret=$secret",
         "other://join?server=https%3A%2F%2Fmy.example.com&secret=$secret",
+        "tupa-trip://join?server=%zz&secret=$secret",
       )) assertFailsWith<AccountProblem>(text) { JoinLink.read(text) }
   }
 

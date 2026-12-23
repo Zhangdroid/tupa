@@ -50,7 +50,9 @@ body { width: ${width}px; height: ${height}px; background: #eceee9; color: #1421
 small { font-size: 16px; opacity: .6 }
 h1 { font-size: 34px; line-height: 1.2; margin: 4px 0 26px; font-weight: 700 }
 li { list-style: none; display: flex; gap: 14px; padding: 7px 16px; border-radius: 14px; opacity: .42 }
-ol { padding: 0; margin-left: -16px }
+body { display: flex; flex-direction: column }
+/* A long flow moves along with the step. */
+ol { padding: 0; margin: 0 0 40px -16px; overflow: hidden }
 li.done { opacity: .72 } li.now { opacity: 1; background: #fff; font-weight: 700 }
 li b { width: 20px } li.bad { background: #ffe3dc; color: #a22a10 }
 li p { font-size: 16px; font-weight: 500 }
@@ -66,6 +68,7 @@ const tab = await browser.newPage({ viewport: { width, height } });
 for (const at of parts.keys()) {
   await tab.setContent(page(at));
   await tab.evaluate(() => document.fonts.ready);
+  await tab.evaluate(() => document.querySelector('.now').scrollIntoView({ block: 'center' }));
   await tab.screenshot({ path: join(folder, `words-${at}.png`) });
 }
 await browser.close();
@@ -85,8 +88,9 @@ for (const [at, part] of parts.entries()) {
   const before = frames.findLast((frame) => frame.at < from);
   const shown = inside.length ? inside : before ? [before] : frames.slice(0, 1);
   const began = at && before ? part.from : shown[0].at;
-  const real = shown.map(
-    (frame, i) => (shown[i + 1]?.at ?? Math.max(part.to, frame.at + 40)) - (i ? frame.at : began),
+  // A step can end in the millisecond in which it began. It still needs a length to be stretched.
+  const real = shown.map((frame, i) =>
+    Math.max(1, (shown[i + 1]?.at ?? Math.max(part.to, frame.at + 40)) - (i ? frame.at : began)),
   );
   const speed = lengthOf(part) / real.reduce((sum, time) => sum + time, 0);
   for (const [i, { file }] of shown.entries())

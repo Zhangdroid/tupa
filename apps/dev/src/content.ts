@@ -22,7 +22,7 @@ const en = {
   none: 'No run has been published yet.',
   offline: 'The results could not be loaded. Try again in a moment.',
   lost: { title: 'This page *does not exist*', home: 'Go to the first page' },
-  code: { label: 'Code', copy: 'Copy', copied: 'Copied' },
+  code: { label: 'Code', copy: 'Copy', copied: 'Copied', fold: 'Fold or unfold' },
   console: {
     request: 'Request',
     answer: 'Answer',
@@ -57,6 +57,8 @@ const en = {
     start: 'Start in five minutes',
     read: 'Read the API',
     facts: { requests: 'requests', types: 'record types', tools: 'tools for AI' },
+    wall: 'Every part of the API. One light is one request.',
+    try: 'Try it *right here*',
     console: 'A real Tupa server runs in this page. Change the request and send it.',
     tasks: {
       save: 'Save a note',
@@ -82,7 +84,6 @@ const en = {
         'Swap the database, the file storage, the search or the model.',
       ],
     },
-    api: 'Everything *the API does*',
     built: 'How it is *put together*',
     builtLead:
       'Every app talks to *one server that a person owns*. The host, the storage and the AI can each be replaced.',
@@ -158,15 +159,28 @@ const en = {
     required: 'required',
     inside: (n: number) => (n === 1 ? '1 value' : `${n} values`),
     guides: 'Read more',
-    count: (n: number) => `${n} requests`,
+    next: 'Next',
   },
   types: {
     name: 'Record types',
     title: 'What *a record* can be',
     lead: 'These types are built in, so *apps understand each other’s records*. An app can bring its own as well.',
     own: 'Define your own type',
-    save: 'Save one',
+    uses: 'Work with them',
     fields: 'Payload',
+    kinds: {
+      notes: 'Notes and reading',
+      days: 'Days and tasks',
+      trips: 'Trips',
+      media: 'Photos and files',
+      people: 'People',
+      places: 'Places',
+      money: 'Money',
+      letters: 'Letters',
+      fitness: 'Training',
+      links: 'What ties them together',
+      other: 'Other',
+    },
     all: 'All types',
   },
   tools: {
@@ -272,6 +286,8 @@ const en = {
     lead: 'The technical guides of the repository, *as they are today*. To learn how to use Tupa, read the docs on tupa.one.',
     all: 'All guides',
     here: 'On this page',
+    next: 'Next',
+    menu: 'All guides',
     source: 'Read or change it on GitHub',
   },
   foot: {
@@ -300,7 +316,7 @@ const zh: Copy = {
   none: '还没有发布过测试结果。',
   offline: '没能读到测试结果，请稍后再试。',
   lost: { title: '*没有*这个页面', home: '回到首页' },
-  code: { label: '代码', copy: '复制', copied: '已复制' },
+  code: { label: '代码', copy: '复制', copied: '已复制', fold: '折叠或展开' },
   console: {
     request: '请求',
     answer: '返回',
@@ -329,6 +345,8 @@ const zh: Copy = {
     start: '五分钟上手',
     read: '看接口文档',
     facts: { requests: '个接口', types: '种记录类型', tools: '个 AI 工具' },
+    wall: '接口的每个部分，一点光就是一个请求。',
+    try: '*就在这里*试一试',
     console: '这一页里运行着一台真的 Tupa 服务器。改一改请求，发出去试试。',
     tasks: { save: '存一条笔记', ask: '问一个问题', sync: '同步设备' },
     ways: '可以*做什么*',
@@ -338,7 +356,6 @@ const zh: Copy = {
       assistant: ['接一个 AI 助手', '支持 MCP 的 AI 都能查资料，也能提出修改，由本人同意后保存。'],
       server: ['换掉服务器的一部分', '数据库、文件存储、搜索和模型都可以替换。'],
     },
-    api: '接口*能做的事*',
     built: '整体*怎么搭*',
     builtLead: '所有应用都连到*一台属于用户自己的服务器*。主机、存储和 AI 都可以各自更换。',
     architecture:
@@ -401,15 +418,28 @@ const zh: Copy = {
     required: '必填',
     inside: (n) => `${n} 个值`,
     guides: '延伸阅读',
-    count: (n) => `${n} 个请求`,
+    next: '下一个',
   },
   types: {
     name: '记录类型',
     title: '一条*记录*可以是什么',
     lead: '这些类型是内置的，*应用之间因此能看懂彼此的记录*。应用也可以带来自己的类型。',
     own: '定义自己的类型',
-    save: '存一条试试',
+    uses: '怎么用',
     fields: '内容',
+    kinds: {
+      notes: '笔记和阅读',
+      days: '日程和待办',
+      trips: '旅行',
+      media: '照片和文件',
+      people: '人',
+      places: '地点',
+      money: '钱',
+      letters: '信件',
+      fitness: '锻炼',
+      links: '把它们连起来的',
+      other: '其他',
+    },
     all: '全部类型',
   },
   tools: {
@@ -510,6 +540,8 @@ const zh: Copy = {
     lead: '仓库里的技术指南，*和现在的代码一致*，只有英文。想知道怎么使用 Tupa，请看 tupa.one 上的文档。',
     all: '全部指南',
     here: '本页内容',
+    next: '下一篇',
+    menu: '全部指南',
     source: '在 GitHub 上查看或修改',
   },
   foot: {
@@ -611,13 +643,25 @@ export const CHECKS: Record<string, Record<Lang, string>> = {
     zh: '每个功能都能从头用到尾，录像里能看到。',
   },
   'Every button once': { en: 'No button does nothing.', zh: '没有按了没反应的按钮。' },
+  'Every page in the demo': {
+    en: 'The public demo has every page of the real apps, and each of them works.',
+    zh: '公开演示里有真实应用的每一页，而且每页都能用。',
+  },
+  'Pages at rest draw nothing': {
+    en: 'A page that nobody touches leaves the computer alone.',
+    zh: '没人动的页面不再占用电脑。',
+  },
   'From page to page on the website': {
     en: 'Nothing flashes when you go through the website.',
     zh: '在官网各页之间切换不会闪。',
   },
-  'Trip for Android': {
-    en: 'The Android app builds and its tests pass.',
-    zh: '安卓应用能构建，测试通过。',
+  'From page to page on the developer site': {
+    en: 'The logo and the menus of this site stay while its pages change.',
+    zh: '在本站各页之间切换时，logo 和菜单一直不动。',
+  },
+  'The apps for Android': {
+    en: 'Every Android app, and the start of a new one, builds and passes its tests.',
+    zh: '每个安卓应用，以及新应用的起点，都能构建，测试通过。',
   },
 };
 

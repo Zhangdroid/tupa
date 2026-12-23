@@ -33,11 +33,11 @@
     "signed-out": "Sign in again to sync. Changes are kept on this device",
     "demo": "Sample data. Changes here aren’t kept",
     "pending": "{count, plural, one {# change} other {# changes}} waiting to sync",
-    "now": "Sync now",
-    "demoSite": "Demo. Changes stay in this browser"
+    "now": "Sync now"
   },
   "settings": {
     "title": "Settings",
+    "privacy": "Privacy policy",
     "account": "Account",
     "language": "Language",
     "appearance": "Appearance",
@@ -58,7 +58,7 @@
     "connect": "Connect your server",
     "own": {
       "title": "Kept on\n*your own server*",
-      "body": "What you keep here stays with you. Sign in once, and every Tupa app on this iPhone knows you."
+      "body": "What you keep here stays with you. Sign in once, and every Tupa app on this phone knows you."
     },
     "next": "Continue",
     "start": "Start",
@@ -95,14 +95,6 @@
     "adding": "Adding…",
     "removing": "Removing…"
   },
-  "demoSite": {
-    "label": "You’re looking at a demo",
-    "body": "Everything here is made up. What you change stays in this browser.",
-    "getOwn": "Get your own",
-    "again": "Start over",
-    "againBody": "Takes out what you changed and brings the examples back.",
-    "hold": "Hold to start over"
-  },
   "data": {
     "title": "Your data",
     "summary": "Keep a copy, or erase it all",
@@ -129,7 +121,7 @@
     "failed": "That didn’t work. Check the connection to your server and try again.",
     "retry": "Try again",
     "another": "Make a new link",
-    "demo": "Invitations don’t work in the demo. On your own server, you can invite people with a link.",
+    "demo": "The demo only runs in your browser, so nobody else can open this link.",
     "noServer": "Sign in to your server first. Then one link brings people in."
   },
   "join": {

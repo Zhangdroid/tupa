@@ -249,6 +249,23 @@ class RecordStoreTest {
   }
 
   @Test
+  fun leavingAZoneIsNoNews() = runBlocking {
+    val owner = open()
+    val guest = open("guest")
+    val (zone) = owner.createZone("Trip", header)
+    owner.sync()
+    server.joined[zone] = JoinedZone(JoinedZone.Role.Edit, JoinedZone.Owner("Zoe"))
+    guest.sync()
+    guest.onLost = { error("Nobody took it away") }
+    server.joined -= zone
+    server.take(zone)
+    guest.left(zone)
+    assertTrue(guest.records.isEmpty())
+    guest.sync()
+    assertTrue(open("guest").records.isEmpty())
+  }
+
+  @Test
   fun makesIdsInOrder() {
     val ids = List(5000) { uuid7() }
     assertEquals(ids.sorted(), ids)

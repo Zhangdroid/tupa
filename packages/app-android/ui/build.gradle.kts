@@ -21,4 +21,11 @@ dependencies {
   api(libs.lifecycle)
   implementation(libs.coil)
   implementation(libs.coil.network)
+  // The camera that reads a sign-in code.
+  implementation(libs.camera)
+  implementation(libs.camera.compose)
+  implementation(libs.camera.lifecycle)
+  implementation(libs.zxing)
+  testImplementation(platform(libs.compose.bom))
+  testImplementation(libs.compose.test)
 }

@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
 import kotlinx.coroutines.delay
 import one.tupa.account.Preferences
+import one.tupa.design.Notices
 import one.tupa.design.Tupa
 import one.tupa.design.TupaTheme
 import one.tupa.messages.AccountTexts
@@ -46,6 +47,9 @@ class Speech(
 
 val LocalSpeech = staticCompositionLocalOf<Speech> { error("Outside of AppFrame") }
 val LocalSession = staticCompositionLocalOf<AppSession> { error("Outside of AppFrame") }
+
+/** What has just happened, said at the bottom of the page. Every page shows it with a `NoticeBar`. */
+val LocalNotices = staticCompositionLocalOf { Notices() }
 val LocalOpen = staticCompositionLocalOf<AppSession.Open> { error("Outside of AppFrame") }
 
 /**
@@ -58,6 +62,8 @@ fun AppFrame(
   session: AppSession,
   messages: String,
   welcome: @Composable () -> Unit = { SignIn() },
+  /** Lies above everything, such as an invitation. Signing in replaces the screens, not this. */
+  above: @Composable () -> Unit = {},
   screens: @Composable (RecordStore) -> Unit,
 ) {
   val context = LocalContext.current
@@ -86,7 +92,11 @@ fun AppFrame(
       else -> null
     }
   TupaTheme(language, dark) {
-    CompositionLocalProvider(LocalSpeech provides speech, LocalSession provides session) {
+    CompositionLocalProvider(
+      LocalSpeech provides speech,
+      LocalSession provides session,
+      LocalNotices provides remember { Notices() },
+    ) {
       Box(Modifier.fillMaxSize().background(Tupa.colors.page)) {
         AnimatedContent(
           open,
@@ -98,9 +108,19 @@ fun AppFrame(
             if (now.store == null) welcome() else screens(now.store)
           }
         }
+        CompositionLocalProvider(LocalOpen provides open, content = above)
       }
     }
   }
+}
+
+/**
+ * Pages reach under the bars of the system, which stay clear. `enableEdgeToEdge` of the activity
+ * does this again at every change between day and night, and then forgets what `SystemBars` said.
+ */
+fun Activity.fillScreen() {
+  WindowCompat.enableEdgeToEdge(window)
+  window.isNavigationBarContrastEnforced = false
 }
 
 /** Dark or light signs in the bars of the system, so they can be read on what lies behind them. */

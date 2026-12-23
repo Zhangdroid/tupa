@@ -3,19 +3,20 @@
 //
 //   pnpm check:screens            all apps
 //   pnpm check:screens trip       one of them
-//   pnpm check:screens home       the page that opens them, with more apps than there are yet
+//   pnpm check:screens home       the pages of the server itself, with more apps than there are yet
 //   pnpm check:screens trip --pictures /tmp/trip
 //   pnpm check:screens trip --language de --language ja
 //   pnpm check:screens trip --pictures /tmp/trip --photo bridge.webp   only pictures, with this photo
 //   pnpm check:screens sample     the template of a new app, once it is built
 //
 // It follows the links from the first screen of the public demo (`node scripts/build-web.mjs
-// --demo`), so the examples of an app decide what it sees. Give them long names, missing facts and
+// --demo`), so the examples decide what it sees. Give them long names, missing facts and
 // an entry without a photo. docs/build/new-app.md says what still needs eyes.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
+import { harmless } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { serveApps } from './serve.mjs';
 import { findProblems, readableText } from './screen-rules.mjs';
@@ -55,11 +56,14 @@ const { origin, close } = await serveApps(root, folders);
 
 const executablePath = findBrowser();
 if (!executablePath) throw Error('Install Chrome, or set TUPA_BROWSER to its path.');
-const browser = await chromium.launch({
-  executablePath,
-  // The surfaces are drawn with WebGL, also where there is no graphics card.
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-});
+// Each round has a browser of its own. All pages of one browser are drawn by one process, so a page
+// whose surfaces take long to draw would hold up the others, for half a minute on a busy computer.
+const launch = () =>
+  chromium.launch({
+    executablePath,
+    // The surfaces are drawn with WebGL, also where there is no graphics card.
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  });
 
 /** What was found, with every place it was seen. */
 const found = new Map();
@@ -96,6 +100,7 @@ const manyApps = [
 ].map(([name, about]) => ({ path: 'trip', name, about: about && { en: about } }));
 
 async function look({ app, locale, photos, colors }) {
+  const browser = await launch();
   const context = await browser.newContext({ locale, viewport: sizes[1], reducedMotion: 'reduce' });
   // Nothing depends on the network: each photo is pale, or missing as it is without a connection.
   await context.route(
@@ -112,9 +117,12 @@ async function look({ app, locale, photos, colors }) {
   if (app === 'home' && !values.photo)
     await context.route('**/apps.json', (route) => route.fulfill({ json: manyApps }));
   const page = await context.newPage();
-  page.on('pageerror', (error) =>
-    report(`${app} ${locale}`, 'any size', [{ rule: 'The page failed', text: error.message }]),
-  );
+  page.on('pageerror', ({ message }) => {
+    // Chrome gives up a transition after four seconds, which drawing without a graphics card can take.
+    // The page still changes, and whether it does is checked below.
+    if (!harmless(message))
+      report(`${app} ${locale}`, 'any size', [{ rule: 'The page failed', text: message }]);
+  });
   await page.addInitScript((colors) => {
     // Words take the same place without the drawn surfaces, and much less time.
     // oxlint-disable-next-line typescript/unbound-method
@@ -135,16 +143,30 @@ async function look({ app, locale, photos, colors }) {
   /** Waits until nothing moves or changes its size any more. */
   const settle = () =>
     page.evaluate(async () => {
+      // A busy computer draws a frame now and then. Between two of them everything stands still, also a
+      // button on its way to its place, so time alone says nothing: frames have to pass as well.
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      const isMoving = () =>
+        document
+          .getAnimations()
+          .some(
+            ({ playState, effect, timeline }) =>
+              playState === 'running' &&
+              timeline === document.timeline &&
+              Number.isFinite(effect.getComputedTiming().endTime),
+          );
+      const until = performance.now() + 15000;
       let last = '';
-      for (let turn = 0, same = 0; turn < 25 && same < 2; turn++) {
+      for (let same = 0; same < 2 && performance.now() < until;) {
         await new Promise((done) => setTimeout(done, 80));
+        for (let i = 0; i < 3; i++) await frame();
         const now = [...document.querySelectorAll('body *')]
           .map((element) => {
             const { x, y, width, height } = element.getBoundingClientRect();
             return [x, y, width, height].map(Math.round).join();
           })
           .join(';');
-        same = now === last ? same + 1 : 0;
+        same = now === last && !isMoving() ? same + 1 : 0;
         last = now;
       }
     });
@@ -199,8 +221,11 @@ async function look({ app, locale, photos, colors }) {
 
   const start = app === 'home' ? '/' : `/${app}/`;
   const kindOf = ({ pathname, searchParams }) =>
-    pathname.slice(start.length).split('/').filter(Boolean).length +
-    (searchParams.get('view') ?? '');
+    // The pages of the server itself have nothing in common.
+    app === 'home'
+      ? pathname
+      : pathname.slice(start.length).split('/').filter(Boolean).length +
+        (searchParams.get('view') ?? '');
   // Two trips have the same screens but not the same facts, so the words of each have to fit. Their
   // colors are the same.
   const [known, waiting, visited, moved] = [new Set([start]), [start], new Set(), new Set()];
@@ -208,7 +233,9 @@ async function look({ app, locale, photos, colors }) {
     const address = waiting.shift();
     const open = async () => {
       await page.goto(origin + address);
-      await page.waitForFunction(() => document.querySelector('[data-page], main, h1'));
+      await page.waitForSelector('[data-page], main, h1', { state: 'attached' });
+      // The first page of a visitor starts the server of the demo, which fills itself.
+      await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
       await page.waitForTimeout(300);
       await settle();
     };
@@ -223,16 +250,33 @@ async function look({ app, locale, photos, colors }) {
     const links = await page.$$eval('a[href]', (links) => links.map(({ href }) => href));
     for (const href of links) {
       const next = new URL(href);
-      // The links of the home page lead into the other apps.
-      if (app === 'home' || next.origin !== origin || !next.pathname.startsWith(start)) continue;
+      // Links of the home page also lead into the other apps, which have their own turn.
+      if (app === 'home' && installed.includes(next.pathname.split('/')[1])) continue;
+      if (next.origin !== origin || !next.pathname.startsWith(start)) continue;
       const way = `${kind} to ${kindOf(next)}`;
       if (!colors && !moved.has(way) && kind !== kindOf(next)) {
         moved.add(way);
+        const before = await page.evaluate(() => document.body.innerText);
         const clicked = await page.evaluate((href) => {
-          const link = [...document.querySelectorAll('a[href]')].find((link) => link.href === href);
+          // The logo loads another document, and the browser fades between those itself.
+          const link = [
+            ...document.querySelectorAll('a[href]:not(.ta-brand > [aria-label^=Tupa])'),
+          ].find((link) => link.href === href);
           link?.click();
           return !!link;
         }, href);
+        if (clicked)
+          await page
+            .waitForFunction(
+              ([href, before]) => location.href === href && document.body.innerText !== before,
+              [href, before],
+              { polling: 100, timeout: 60_000 },
+            )
+            .catch(() =>
+              report(name, 'any size', [
+                { rule: 'Does not lead to its page', text: next.search || next.pathname },
+              ]),
+            );
         await settle();
         if (clicked && !(await page.evaluate(() => window.pageChanges)))
           report(name, 'any size', [
@@ -246,32 +290,68 @@ async function look({ app, locale, photos, colors }) {
       known.add(key);
       waiting.push(next.pathname + next.search);
     }
-    if (address !== start || app === 'home') continue;
+    if (address !== start) continue;
 
     // The same screen before someone has added anything.
-    const kept = await page.evaluate(() => {
-      const all = { ...localStorage };
-      for (const [name, text] of Object.entries(all)) {
-        const saved = text.includes('"records"') && JSON.parse(text);
-        if (saved?.made)
-          localStorage.setItem(name, JSON.stringify({ ...saved, records: [], changed: true }));
-      }
-      return all;
-    });
+    const change = (situation) =>
+      page.evaluate(
+        (situation) =>
+          fetch('/v1/demo', {
+            method: 'POST',
+            body: JSON.stringify({ do: 'change', situation }),
+          }).then(({ ok }) => ok),
+        situation,
+      );
+    if (!(await change('empty'))) throw Error('The demo can’t be emptied.');
+    // The device still shows what it had until it has asked the server.
+    const waitFor = (filled) =>
+      page
+        .waitForFunction(
+          ([start, filled]) =>
+            [...document.querySelectorAll('main a[href]')].some(
+              ({ pathname }) => pathname.startsWith(start) && pathname !== start,
+            ) === filled,
+          [start, filled],
+          { polling: 100, timeout: 15_000 },
+        )
+        .catch(() => {});
+    /** Presses the plus, and says what opened: a sheet, or the things to choose from. */
+    const pressPlus = async () => {
+      await page.locator('.t-add-toggle').click();
+      await page
+        .locator('dialog[open], .t-add button:not(.t-add-toggle):visible')
+        .first()
+        .waitFor({ timeout: 60_000 });
+      return page.evaluate(() => document.querySelector('dialog[open] :is(h1, h2)')?.innerText);
+    };
     await open();
+    if (app !== 'home') await waitFor(false);
+    await settle();
     await check(`${app}: with nothing in it`);
-    await page.evaluate((kept) => {
-      for (const [name, text] of Object.entries(kept)) localStorage.setItem(name, text);
-    }, kept);
+    if (app !== 'home' && (await pressPlus()) !== undefined) {
+      await settle();
+      await check(`${app}: the first form of the plus`);
+    }
+    await change('everyday');
     await open();
+    if (app === 'home') continue;
+    await waitFor(true);
+    await settle();
 
     // What opens over the first screen: the settings, and each thing that can be added.
     await page.locator('.t-avatar-button').first().click();
     await settle();
     await check(`${app}: settings`);
+    await page.goto(origin + address);
+    const early = await pressPlus();
     for (let item = 0; ; item++) {
       await open();
-      await page.locator('.t-add-toggle').click();
+      const late = await pressPlus();
+      // A quick person must not get another form than one who waits.
+      if (early !== late)
+        report(`${app} ${locale}`, 'any size', [
+          { rule: 'The plus opens something else at first', text: `${early}, then ${late}` },
+        ]);
       await settle();
       if (await page.locator('dialog[open]').count()) {
         await check(`${app}: the form of the plus`);
@@ -285,7 +365,7 @@ async function look({ app, locale, photos, colors }) {
       await check(`${app}: ${label}`);
     }
   }
-  await context.close();
+  await browser.close();
 }
 
 /** A slow computer is still moving things into place. Only what is there twice is a problem. */
@@ -373,7 +453,6 @@ await Promise.all(
     }
   }),
 );
-await browser.close();
 close();
 
 if (values.pictures)
@@ -382,7 +461,7 @@ const seconds = Math.round((performance.now() - began) / 1000);
 console.log(`Looked at ${seen.size} screens in ${sizes.length} sizes, ${seconds} s.`);
 for (const { rule, text, detail, places } of found.values()) {
   const [first, ...rest] = places;
-  console.log(`\n${rule}: “${text}”${detail ? `, ${detail}` : ''}`);
+  console.log(`\n${rule}: “${text}”${detail ? `. ${detail}` : ''}`);
   console.log(`  ${first}${rest.length ? ` and ${rest.length} more` : ''}`);
 }
 if (found.size) {

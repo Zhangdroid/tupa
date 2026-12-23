@@ -1,6 +1,7 @@
 package one.tupa.design
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -24,34 +25,35 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Text
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.text.BasicText
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -60,6 +62,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -70,9 +74,12 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 /** The one main action of a screen. */
@@ -269,6 +276,8 @@ fun SettingRow(
   detail: String? = null,
   icon: TupaIcon? = null,
   lit: Boolean = true,
+  /** The [detail] says what went wrong. */
+  isProblem: Boolean = false,
   action: (@Composable () -> Unit)? = null,
 ) {
   Row(
@@ -285,11 +294,63 @@ fun SettingRow(
     ) {
       Column(Modifier.weight(1f).widthIn(min = 120.dp), Arrangement.spacedBy(2.dp)) {
         Text(title, style = tupaText(17, 500))
-        detail?.let { Text(it, style = tupaText(14, color = Tupa.colors.muted)) }
+        detail?.let {
+          val color = if (isProblem) Tupa.colors.danger else Tupa.colors.muted
+          Text(it, style = tupaText(14, color = color))
+        }
       }
       action?.invoke()
     }
   }
+}
+
+/** One line of the settings that opens. What people need once in a while waits behind it. */
+@Composable
+fun Fold(
+  title: String,
+  summary: String,
+  icon: TupaIcon,
+  modifier: Modifier = Modifier,
+  content: @Composable ColumnScope.() -> Unit,
+) {
+  var open by rememberSaveable { mutableStateOf(false) }
+  val turn by animateFloatAsState(if (open) 180f else 0f, TupaTokens.Motion.morph(), label = "turn")
+  Column(modifier.fillMaxWidth().animateContentSize(TupaTokens.Motion.morph())) {
+    SettingRow(
+      title,
+      Modifier.pressable(depth = 1f) { open = !open }.padding(vertical = 4.dp),
+      detail = summary,
+      icon = icon,
+    ) {
+      Icon(TupaIcon.Down, Modifier.graphicsLayer { rotationZ = turn }, 20.dp)
+    }
+    if (open) {
+      Column(
+        Modifier.padding(top = 6.dp, bottom = 14.dp),
+        Arrangement.spacedBy(12.dp),
+        content = content,
+      )
+    }
+  }
+}
+
+/** On or off. The knob is always white. */
+@Composable
+fun Toggle(on: Boolean, label: String, onChange: (Boolean) -> Unit) {
+  val colors = Tupa.colors
+  Switch(
+    on,
+    onChange,
+    Modifier.semantics { contentDescription = label },
+    colors =
+      SwitchDefaults.colors(
+        checkedThumbColor = colors.onPhoto,
+        checkedTrackColor = colors.stone,
+        uncheckedThumbColor = colors.onPhoto,
+        uncheckedTrackColor = colors.ink.copy(alpha = 0.24f),
+        uncheckedBorderColor = colors.ink.copy(alpha = 0f),
+      ),
+  )
 }
 
 /** Starts where the words of a [SettingRow] with an icon start. */
@@ -350,7 +411,13 @@ private const val HOLD = 900
 
 /** An action that cannot be undone and needs a long press. The button fills while it is held. */
 @Composable
-fun HoldButton(text: String, modifier: Modifier = Modifier, onHeld: () -> Unit) {
+fun HoldButton(
+  text: String,
+  modifier: Modifier = Modifier,
+  /** Beside words, instead of across the card. */
+  small: Boolean = false,
+  onHeld: () -> Unit,
+) {
   val colors = Tupa.colors
   val haptics = LocalHapticFeedback.current
   val scope = rememberCoroutineScope()
@@ -358,10 +425,10 @@ fun HoldButton(text: String, modifier: Modifier = Modifier, onHeld: () -> Unit) 
   val act by rememberUpdatedState(onHeld)
   Box(
     modifier
-      .fillMaxWidth()
+      .then(if (small) Modifier else Modifier.fillMaxWidth())
       .clip(CircleShape)
       .background(colors.field)
-      .heightIn(min = TupaTokens.Size.Control)
+      .heightIn(min = if (small) TupaTokens.Size.Touch else TupaTokens.Size.Control)
       .pointerInput(Unit) {
         awaitEachGesture {
           val _ = awaitFirstDown()
@@ -391,7 +458,7 @@ fun HoldButton(text: String, modifier: Modifier = Modifier, onHeld: () -> Unit) 
     contentAlignment = Alignment.Center,
   ) {
     val words = @Composable { color: androidx.compose.ui.graphics.Color ->
-      Text(text, Modifier.padding(16.dp, 8.dp), style = tupaText(16, 600, color))
+      Text(text, Modifier.padding(16.dp, 8.dp), style = tupaText(if (small) 15 else 16, 600, color))
     }
     words(colors.danger)
     Box(

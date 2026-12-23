@@ -60,25 +60,23 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.temporal.WeekFields
 import java.util.Currency
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import one.tupa.account.Preferences
 import one.tupa.app.Face
+import one.tupa.app.LocalNotices
 import one.tupa.app.LocalOpen
 import one.tupa.app.LocalSpeech
 import one.tupa.app.PersonLook
 import one.tupa.app.PhotoCredit
 import one.tupa.app.PhotoPicture
+import one.tupa.app.calendarWords
 import one.tupa.app.rememberPicturePicker
-import one.tupa.design.CalendarWords
 import one.tupa.design.FormGroup
 import one.tupa.design.FormSheet
 import one.tupa.design.HoldButton
@@ -589,18 +587,6 @@ private fun DayTile(label: String, day: LocalDate?, chosen: Boolean, modifier: M
       Text(formats.days.short(day), style = tupaText(24, 700, tight = true))
       Text(formats.days.weekdayLong(day), style = tupaText(14, color = Tupa.colors.muted))
     }
-  }
-}
-
-@Composable
-private fun calendarWords(): CalendarWords {
-  val days = LocalFormats.current.days
-  val chosen = LocalSpeech.current.choices[Preferences.Key.WeekStart]
-  return remember(days, chosen) {
-    val first =
-      DayOfWeek.entries.find { it.name.equals(chosen, ignoreCase = true) }
-        ?: WeekFields.of(Locale.getDefault()).firstDayOfWeek
-    CalendarWords(days.locale, first, { days.monthYear(it.atDay(1)) }, days::long)
   }
 }
 

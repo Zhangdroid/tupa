@@ -148,7 +148,7 @@
           }
           .padding(6)
           // Interactive glass would take taps from the open menu, which lies on top of it.
-          .glassEffect(glass, in: .capsule)
+          .onGlass(glass, in: .capsule)
           PlusMenu(addLabel) { addItems }
         }
       }
@@ -187,7 +187,7 @@
         TupaIconView(.plus).frame(width: 26).frame(width: 60, height: 60).contentShape(.circle)
       }
       .buttonStyle(.plain)
-      .glassEffect((onPhoto ? Glass.overPhoto : .regular).interactive(), in: .circle)
+      .onGlass((onPhoto ? Glass.overPhoto : .regular).interactive(), in: .circle)
       .accessibilityLabel(label)
     }
   }
@@ -211,7 +211,7 @@
       }
       .menuOrder(.fixed)
       .tint(.ink)
-      .glassEffect(
+      .onGlass(
         (onPhoto ? Glass.overPhoto : .regular).interactive(), in: .circle
       )
       .accessibilityLabel(label)
@@ -296,14 +296,14 @@
           .foregroundStyle(.ink)
           .padding(.horizontal, 20)
           .frame(minHeight: 48)
-          .glassEffect(
+          .onGlass(
             // It lies over other words, so little of them may show.
             .regular.tint(onPhoto ? .shade.opacity(0.72) : .page.opacity(0.8)).interactive(),
             in: .capsule
           )
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: toast.id) {
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.sleep(for: .seconds(toast.undo == nil ? 6 : 8))
             if !Task.isCancelled, toasts.current == toast { toasts.current = nil }
           }
         }

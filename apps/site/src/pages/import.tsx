@@ -1,7 +1,8 @@
-import { Button, Card, TextField } from '@tupa/controls';
+import { Button, Card, Ground, TextField } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../content';
 import { docHref, homeHref } from '../address';
+import { Model } from '../docs/drawings';
 import { Lines, Words } from '../sections/Lines';
 import { type Link, type Preview, readLink, type Row } from './link';
 
@@ -251,25 +252,33 @@ export const Import = ({ lang }: { lang: Lang }) => {
     };
   }, []);
   return (
-    <div className="wide import" aria-live="polite">
+    <div className="wide import" aria-live="polite" data-beside={link === null ? undefined : ''}>
       {link === null ? (
         <noscript>
           <p className="t-lead">{words.noscript}</p>
         </noscript>
       ) : link && 'preview' in link ? (
         <>
-          <Contents of={link.preview} lang={lang} />
+          <div>
+            <Contents of={link.preview} lang={lang} />
+          </div>
           <Actions lang={lang} />
         </>
       ) : (
         <>
-          <h1 className="t-title">
-            <Lines of={link ? words.sorry : words.empty} />
-          </h1>
-          <p className="t-lead">{link ? words.problems[link.problem] : words.emptyText}</p>
-          <p>
-            <a href={docHref('trip-connector')}>{words.guide}</a>
-          </p>
+          <div>
+            <h1 className="t-title">
+              <Lines of={link ? words.sorry : words.empty} />
+            </h1>
+            <p className="t-lead">{link ? words.problems[link.problem] : words.emptyText}</p>
+            <p>
+              <a href={docHref('trip-connector')}>{words.guide}</a>
+            </p>
+          </div>
+          <div className="posted">
+            <Model name="letter" />
+            <Ground light="50%" />
+          </div>
         </>
       )}
     </div>

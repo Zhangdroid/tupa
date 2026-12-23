@@ -22,7 +22,8 @@ import {
 } from '@tupa/controls';
 import { Degrees, Living, type Move } from '@tupa/app-web/moment';
 import { Scene } from '@tupa/scenes';
-import { type ReactNode, useState } from 'react';
+import { Wall } from '@tupa/scenes/wall';
+import { type ReactNode, useMemo, useState } from 'react';
 import mark from '../../../brand/tupa.svg';
 import markDark from '../../../brand/tupa-dark.svg';
 import bridge from './photo-bridge.webp';
@@ -38,8 +39,10 @@ export const LanguagePage = ({ t, controls }: { t: Words; controls?: ReactNode }
     <Setup t={t} />
     <Light t={t} />
     <Standing t={t} />
+    <OnGlass t={t} />
     <Lines t={t} />
     <Picture t={t} />
+    <Glance t={t} />
     <Photo t={t} />
     <Details t={t} />
     <Moving t={t} />
@@ -253,6 +256,27 @@ const Standing = ({ t }: { t: Words }) => {
   );
 };
 
+const glassIcons: IconName[] = ['pin', 'bowl', 'bed', 'plane', 'train', 'car', 'receipt', 'idea'];
+const OnGlass = ({ t }: { t: Words }) => {
+  const icons = glassIcons.map((icon) => <Icon key={icon} name={icon} />);
+  return (
+    <Rule
+      t={t}
+      rule={t.rules.glass}
+      yes={
+        <div className="l-pane" style={{ backgroundImage: `url(${bridge})` }}>
+          <div data-lit="">{icons}</div>
+        </div>
+      }
+      no={
+        <div className="l-pane" style={{ backgroundImage: `url(${bridge})` }}>
+          <div>{icons}</div>
+        </div>
+      }
+    />
+  );
+};
+
 const stepIcons: IconName[] = ['letter', 'talk', 'key'];
 const Steps = ({ t }: { t: Words }) =>
   t.steps.map(([title, text], i) => (
@@ -311,6 +335,55 @@ const Picture = ({ t }: { t: Words }) => {
       no={
         <div className="l-poster">
           <Scene scene="tower" className="l-scene" />
+        </div>
+      }
+    />
+  );
+};
+
+const windowIcons: IconName[] = ['phone', 'key', 'assistant', 'person'];
+const behind = [3, 2, 0, 2];
+const Glance = ({ t }: { t: Words }) => {
+  const dark = usePrefersDark();
+  const [chosen, choose] = useState(0);
+  const lamps = useMemo(() => behind.map((_, i) => Number(i === chosen)), [chosen]);
+  const rule = t.rules.glance;
+  return (
+    <Rule
+      t={t}
+      rule={rule}
+      yes={
+        <Wall className="l-wall" dark={dark} lamps={lamps} things={behind} rim={28}>
+          <div className="t-arches">
+            {rule.windows.map(([name, state], i) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={i === chosen}
+                data-first={i === chosen ? '' : undefined}
+                onClick={() => choose(i)}
+              >
+                <span className="t-opening" data-opening>
+                  <Icon name={windowIcons[i]!} />
+                </span>
+                <span className="t-band" data-band>
+                  {name}
+                  <small>{state}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </Wall>
+      }
+      no={
+        <div className="l-shut">
+          {rule.windows.map(([name], i) => (
+            <span key={name}>
+              <Icon name={windowIcons[i]!} />
+              {name}
+              <Icon name="down" />
+            </span>
+          ))}
         </div>
       }
     />

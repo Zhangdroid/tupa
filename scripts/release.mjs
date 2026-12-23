@@ -64,15 +64,24 @@ function live({ worker }) {
   };
 }
 
-/** The files that differ from that commit, or nothing when it cannot be told. */
-function changedSince(before) {
-  if (!before) return;
+/**
+ * What this commit brings over the one that is live: the files that differ, or nothing when that cannot
+ * be told. `older` says that the live one already has everything in it.
+ */
+function since(before) {
+  if (!before) return {};
   try {
-    // The clone of a build holds only its own commit.
-    capture('git', 'fetch', '--quiet', '--depth=1', 'origin', before);
-    return capture('git', 'diff', '--name-only', '--no-renames', before, commit).split('\n');
+    // The clone of a build holds only its own commit. The history comes without the files.
+    const shallow = capture('git', 'rev-parse', '--is-shallow-repository') === 'true';
+    capture(
+      ...['git', 'fetch', '--quiet', ...(shallow ? ['--unshallow', '--filter=tree:0'] : [])],
+      ...['origin', before],
+    );
+    const older = before !== commit && capture('git', 'merge-base', before, commit) === commit;
+    const files = capture('git', 'diff', '--name-only', '--no-renames', before, commit);
+    return { older, files: files.split('\n').filter(Boolean) };
   } catch {
-    return;
+    return {};
   }
 }
 
@@ -122,7 +131,11 @@ for (const [name, target] of Object.entries(targets)) {
   if (!named && (positionals.length || target.byName)) continue;
   try {
     const before = live(target);
-    const files = named ? undefined : changedSince(before.commit);
+    const { older, files } = named ? {} : since(before.commit);
+    if (older) {
+      console.log(`${name}: ${before.commit.slice(0, 7)} is live and newer.`);
+      continue;
+    }
     if (files && !affects(target, files)) {
       console.log(`${name}: nothing new since ${before.commit.slice(0, 7)}.`);
       continue;

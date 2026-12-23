@@ -1,4 +1,6 @@
+import { paintGloss } from '../icon';
 import type { GlassItem, Rgb, Shape } from './materials';
+import { Strain } from './strain';
 
 type Box = [left: number, top: number, right: number, bottom: number];
 type Uniform =
@@ -67,11 +69,14 @@ export interface Canvases {
 }
 /** Where a scene draws in this frame, in device pixels of a framebuffer. */
 export interface SceneTarget {
-  framebuffer: WebGLFramebuffer;
+  /** Null is the canvas itself. */
+  framebuffer: WebGLFramebuffer | null;
   /** Left, bottom, width and height, for `gl.viewport`. */
   viewport: [x: number, y: number, width: number, height: number];
   /** Device pixels for each CSS pixel. */
   ratio: number;
+  /** The graphics chip falls behind, so draw less. Late frames alone do not mean that. */
+  behind: boolean;
 }
 /** The app's own drawing in place of the backdrop. All glass above it refracts it. */
 export interface Scene {
@@ -87,7 +92,7 @@ export interface Frame {
   scroll: number;
   /** The page shows its photo itself, so the canvas holds only the glass over it. */
   photo: boolean;
-  /** Only a scene moves, and nobody touches the page. The toolbar may then lag a few frames. */
+  /** Only a scene moves, and nobody touches the page. The glass may then lag a few frames. */
   calm: boolean;
   px: number;
   py: number;
@@ -240,6 +245,7 @@ void main(){
 }`;
 
   let gl: WebGL2RenderingContext;
+  let strain: Strain | undefined;
   let vao: WebGLVertexArrayObject;
   let cv: HTMLCanvasElement, top1: HTMLCanvasElement, top2: HTMLCanvasElement;
   let c1: CanvasRenderingContext2D, c2: CanvasRenderingContext2D;
@@ -261,7 +267,7 @@ void main(){
     'back' | 'acc' | 'src' | 'base' | 'p1' | 'p2' | 'p3' | 'q1' | 'q2' | 'q3',
     Target
   > | null = null;
-  /** The glass without the photo behind it. Exists once there is a photo. */
+  /** The glass without what is behind it. Exists once there is a photo or a scene. */
   let clear: Target | null = null;
   let W = 0,
     H = 0,
@@ -353,6 +359,7 @@ void main(){
     });
     if (!context) return false;
     gl = context;
+    strain = new Strain(gl);
     try {
       P = { back: prog(BACK), copy: prog(COPY), blur: prog(BLUR), glass: prog(GLASS) };
     } catch (e) {
@@ -450,12 +457,17 @@ void main(){
       q3: part(8),
     };
     dirtyBack = true;
+    reused = Infinity;
   }
   let dirtyBack = true;
   /** How far glass reads around itself, in pixels: the bend plus the widest blur. */
   const REACH = 110;
-  /** How many frames the toolbar may keep its picture while only a scene moves. */
-  const LAG = 3;
+  /**
+   * How many frames glass keeps its picture while a scene moves behind it. Bending and blurring costs
+   * more than most scenes, and nobody sees that a blurred picture is a few hundredths of a second old.
+   * While someone scrolls or points, it is one frame, and glass that moves itself is always new.
+   */
+  const LAG = { calm: 3, touched: 1 };
   let mainRoot: HTMLElement;
   const use = (p: Program, t: Target | null) => {
     gl.useProgram(p.p);
@@ -716,9 +728,14 @@ void main(){
             o = opac(n, root);
           if (!o || cs.visibility === 'hidden') continue;
           const { color, rotate, strokeWidth, transform, width } = cs;
-          const paths = [...n.querySelectorAll('path')].map((p) => {
-            const { fill, strokeDasharray, strokeDashoffset } = getComputedStyle(p);
-            return { d: p.getAttribute('d') ?? '', fill, strokeDasharray, strokeDashoffset };
+          const onGlass = /inline/.test(cs.getPropertyValue('--t-on-glass'));
+          const paths = [...n.querySelectorAll('path')].flatMap((p) => {
+            const part = p.closest('.t-gloss') ? p : undefined;
+            if (part && !onGlass) return [];
+            const { fill, opacity, strokeDasharray, strokeDashoffset } = getComputedStyle(p);
+            if (opacity === '0') return [];
+            const d = p.getAttribute('d') ?? '';
+            return [{ d, fill, part, strokeDasharray, strokeDashoffset }];
           });
           key.push(o, r.left, r.top, r.width, color, rotate, strokeWidth, transform, width);
           for (const p of paths) key.push(p.d, p.fill, p.strokeDasharray, p.strokeDashoffset);
@@ -735,6 +752,10 @@ void main(){
             tc.lineWidth = parseFloat(strokeWidth);
             tc.lineCap = tc.lineJoin = 'round';
             for (const p of paths) {
+              if (p.part) {
+                paintGloss(tc, p.part);
+                continue;
+              }
               if (p.fill !== 'none') {
                 tc.fillStyle = p.fill;
                 tc.fill(new Path2D(p.d));
@@ -874,6 +895,7 @@ void main(){
         ];
       })
       .filter((b) => b[3] > -OV && b[1] < H + OV);
+  const meet = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   /* Merge overlapping boxes first, so translucent edges are not composited twice. */
   const merge = (boxes: Box[]) => {
     const bs = boxes.map((b): Box => [...b]);
@@ -881,7 +903,7 @@ void main(){
       for (let j = i + 1; j < bs.length; j++) {
         const a = bs[i]!,
           b = bs[j]!;
-        if (a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]) {
+        if (meet(a, b)) {
           bs[i] = [
             Math.min(a[0], b[0]),
             Math.min(a[1], b[1]),
@@ -941,14 +963,12 @@ void main(){
     gl.disable(gl.SCISSOR_TEST);
     gl.depthMask(true);
   }
-  /** Lets the app draw into the backdrop. */
-  function scene({ scene: own, box }: Frame['scenes'][number]) {
-    if (!tex) return;
-    const { acc } = tex;
+  /** Lets the app draw into the backdrop, or right onto the page. */
+  function scene({ scene: own, box }: Frame['scenes'][number], onto: Target | null) {
     const height = Math.round(box.height * D);
     lend(own, () =>
       own.draw(gl, {
-        framebuffer: acc.f,
+        framebuffer: onto && onto.f,
         viewport: [
           Math.round(box.left * D),
           ch - Math.round((box.top + OV) * D) - height,
@@ -956,6 +976,7 @@ void main(){
           height,
         ],
         ratio: D,
+        behind: strain!.behind,
       }),
     );
   }
@@ -972,49 +993,58 @@ void main(){
     const glass = f.panels.length + f.controls.length > 0;
     // Over a photo the canvas often holds only the toolbar. Then only its surroundings are drawn.
     const part = f.photo && !glass && !f.scrim ? around(raised) : undefined;
-    if (dirtyBack || f.scenes.length || (img && f.scroll !== shadedAt)) {
-      // Scenes change all the time, so they are drawn in place. A still backdrop is kept instead.
-      const onto = f.scenes.length ? tex.acc : tex.back;
-      const u = use(P.back, onto);
-      if (onto.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
-      gl.disable(gl.BLEND);
-      gl.uniform3fv(u.uPage, page);
-      bind(0, imgT, u.uImg);
-      gl.uniform3fv(u.uNight, night);
-      gl.uniform1f(u.uDusk, dusk(f.scroll, innerHeight, shade.still));
-      gl.uniform3f(u.uShade, (shade.from + OV) * D, H * 0.3 * D, OV * D);
-      gl.uniform1f(u.uStrength, shade.strength);
-      shadedAt = f.scroll;
-      gl.uniform2f(u.uImgS, img?.width ?? 0, img?.height ?? 0);
-      for (const box of part ?? [[0, 0, cw, ch] as Box]) quad(u, ...box);
-      dirtyBack = f.scenes.length > 0 || part !== undefined;
-    }
     if (f.scenes.length) {
-      f.scenes.forEach(scene);
+      // Scenes change all the time, so they are drawn in place. A still backdrop is kept instead.
+      const key = f.photo || L.length || M.length || f.sheet.length || f.scrim ? '' : lookOf(f);
+      const same = key !== '' && key === look;
+      look = key;
+      if (same && reused < (f.calm ? LAG.calm : LAG.touched)) {
+        reused++;
+        return again(f);
+      }
+      backdrop(f, tex.acc);
+      f.scenes.forEach((item) => scene(item, tex!.acc));
       gl.bindFramebuffer(gl.FRAMEBUFFER, tex.acc.f);
       gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
-    } else blit(tex.back, tex.acc, part);
-    if (f.photo && glass) clearMask();
-    layer(f.panels, f, { exact: f.photo });
-    layer(f.controls, f, { exact: f.photo });
-    if (f.photo && glass) {
+      dirtyBack = true;
+    } else {
+      if (dirtyBack || (img && f.scroll !== shadedAt)) {
+        backdrop(f, tex.back, part);
+        dirtyBack = part !== undefined;
+      }
+      blit(tex.back, tex.acc, part);
+    }
+    // What is behind the glass is kept, so the glass can be taken out and used again.
+    const reusable = f.scenes.length > 0 && !f.photo;
+    const near = reusable ? around(boxOf([...f.panels, ...f.controls], REACH)) : [];
+    if (reusable) blit(tex.acc, tex.back, near);
+    const alone = glass && (f.photo || reusable);
+    if (alone) clearMask();
+    // Every layer blurs what is below it, which costs the most. Glass that lies apart shares one.
+    const above = boxOf(f.controls, 0);
+    const apart = !boxOf(f.panels, REACH).some((b) => above.some((c) => meet(b, c)));
+    for (const items of apart ? [[...f.panels, ...f.controls]] : [f.panels, f.controls])
+      layer(items, f, { exact: alone });
+    if (alone) {
       clear ??= target(cw, ch);
       const u = use(P.copy, clear);
       gl.disable(gl.BLEND);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       bind(0, tex.acc.t, u.uA);
       bind(1, tex.acc.m!, u.uM);
       bind(2, tex.back.t, u.uB1);
       gl.uniform1f(u.uMode, 4);
-      quad(u, 0, 0, cw, ch);
+      for (const box of f.photo ? [[0, 0, cw, ch] as Box] : near) quad(u, ...box);
     }
+    keptAt = near;
+    reused = 0;
     const all = [...boxOf(L), ...boxOf(M), ...boxOf(K), ...boxOf(f.sheet)];
-    lagged =
-      f.calm && !L.length && !M.length && !f.sheet.length && !f.scrim && lagged < LAG
-        ? lagged + 1
-        : 0;
-    if (lagged) return present(f, glass);
+    // An empty canvas over the whole page still costs the browser a layer, so it is taken away.
     c1.clearRect(0, 0, cw, ch);
     c2.clearRect(0, 0, cw, top2.height);
+    show(top1, L.length > 0 || M.length > 0);
+    show(top2, K.length > 0 || f.scrim > 0 || f.sheet.length > 0);
     // Raised glass goes to the canvases above the text. The one below gets its own picture back.
     const kept = f.scrim > 0 ? undefined : around(raised);
     blit(tex.acc, tex.base, kept);
@@ -1079,7 +1109,53 @@ void main(){
     blit(tex.base, tex.acc, kept);
     present(f, glass);
   }
-  let lagged = 0;
+  const show = ({ style }: HTMLCanvasElement, used: boolean) => {
+    const display = used ? '' : 'none';
+    if (style.display !== display) style.display = display;
+  };
+  /** Paints what is behind everything: the page color or the photo. */
+  function backdrop(f: Frame, onto: Target | null, part?: Box[]) {
+    const u = use(P.back, onto);
+    if (onto?.m) gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
+    gl.disable(gl.BLEND);
+    gl.uniform3fv(u.uPage, page);
+    bind(0, imgT, u.uImg);
+    gl.uniform3fv(u.uNight, night);
+    gl.uniform1f(u.uDusk, dusk(f.scroll, innerHeight, shade.still));
+    gl.uniform3f(u.uShade, (shade.from + OV) * D, H * 0.3 * D, OV * D);
+    gl.uniform1f(u.uStrength, shade.strength);
+    shadedAt = f.scroll;
+    gl.uniform2f(u.uImgS, img?.width ?? 0, img?.height ?? 0);
+    for (const box of part ?? [[0, 0, cw, ch] as Box]) quad(u, ...box);
+  }
+  /** Changes when the glass itself would look different, whatever moves behind it. */
+  const lookOf = (f: Frame) => {
+    const items = [f.panels, f.controls, f.dock, f.dockLens];
+    // The pointer shows in glass that is lit by it. The light from the side changes slowly.
+    const pointed = items.some((list) => list.some((item) => item.glow));
+    const at = pointed ? [f.px, f.py] : [];
+    return JSON.stringify([f.dark, page, f.lx.toFixed(1), f.ly.toFixed(1), at, items]);
+  };
+  let look = '';
+  /** How many frames the glass has kept its picture. */
+  let reused = Infinity;
+  /** Where that picture is, in device pixels. */
+  let keptAt: Box[] = [];
+  /** Draws the scenes right onto the page, with the glass from an earlier frame over them. */
+  function again(f: Frame) {
+    backdrop(f, null);
+    for (const item of f.scenes) scene(item, null);
+    if (clear && keptAt.length) {
+      const u = use(P.copy, null);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      bind(0, clear.t, u.uA);
+      bind(1, clear.t, u.uM);
+      gl.uniform1f(u.uMode, 1);
+      for (const box of keptAt) quad(u, ...box);
+    }
+    place(f);
+  }
   function present(f: Frame, glass: boolean) {
     if (!tex) return;
     const u = use(P.copy, null);
@@ -1093,6 +1169,10 @@ void main(){
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
     }
+    place(f);
+  }
+  /** Moves the canvases to where the page is now. */
+  function place(f: Frame) {
     // While a scene fills the screen the canvases stay with the screen, or it would shake on scroll.
     const still = f.scenes.some((item) => item.pinned);
     const y = `translate3d(0,${(still ? 0 : f.scroll) - OV}px,0)`;
@@ -1142,10 +1222,17 @@ void main(){
       if (ok && D * 0.8 >= least) {
         quality *= 0.8;
         size();
-        lagged = LAG;
         return true;
       }
       return false;
+    },
+    /** Call it at the end of a frame that something moves in. */
+    measure() {
+      if (ok) strain!.measure();
+    },
+    /** Whether the graphics chip falls behind. */
+    get behind() {
+      return strain?.behind ?? false;
     },
     get ok() {
       return ok;

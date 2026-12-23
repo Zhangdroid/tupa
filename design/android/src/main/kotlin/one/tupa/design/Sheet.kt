@@ -29,6 +29,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,12 +42,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.launch
+
+/** The system would lay a bar of its own color behind its three buttons. The sheet goes on there. */
+@Composable
+private fun ReachesTheEnd() {
+  val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+  SideEffect { window?.isNavigationBarContrastEnforced = false }
+}
 
 /**
  * A sheet to read or to change small things in at once. A pull, a tap beside it or back close it.
@@ -59,7 +69,7 @@ fun Sheet(
   close: String,
   onClosed: () -> Unit,
   action: @Composable (dismiss: () -> Unit) -> Unit = {},
-  foot: @Composable () -> Unit = {},
+  foot: (@Composable () -> Unit)? = null,
   content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
   val colors = Tupa.colors
@@ -84,28 +94,35 @@ fun Sheet(
       )
     },
   ) {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-      RoundButton(TupaIcon.Close, close, onClick = dismiss)
-      Text(
-        title,
-        // Between the two buttons.
-        Modifier.align(Alignment.Center).padding(horizontal = 56.dp).semantics { heading() },
-        style = tupaText(17, 600),
-        textAlign = TextAlign.Center,
-      )
-      Box(Modifier.align(Alignment.CenterEnd)) { action(dismiss) }
-    }
-    Column(Modifier.imePadding()) {
-      Column(
-        Modifier.weight(1f, fill = false)
-          .verticalScroll(rememberScrollState())
-          .padding(horizontal = 16.dp)
-          .padding(top = 8.dp, bottom = 20.dp)
-          .navigationBarsPadding(),
-      ) {
-        content(dismiss)
+    OnGlass {
+      ReachesTheEnd()
+      Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        RoundButton(TupaIcon.Close, close, onClick = dismiss)
+        Text(
+          title,
+          // Between the two buttons.
+          Modifier.align(Alignment.Center).padding(horizontal = 56.dp).semantics { heading() },
+          style = tupaText(17, 600),
+          textAlign = TextAlign.Center,
+        )
+        Box(Modifier.align(Alignment.CenterEnd)) { action(dismiss) }
       }
-      foot()
+      Column(Modifier.imePadding()) {
+        Column(
+          Modifier.weight(1f, fill = false)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 20.dp)
+            .then(if (foot == null) Modifier.navigationBarsPadding() else Modifier),
+        ) {
+          content(dismiss)
+        }
+        foot?.let {
+          Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).navigationBarsPadding()) {
+            it()
+          }
+        }
+      }
     }
   }
 }
@@ -142,49 +159,52 @@ fun CoverSheet(
     scrimColor = colors.shade.copy(alpha = 0.4f),
     dragHandle = null,
   ) {
-    var height by remember { mutableIntStateOf(0) }
-    val bar = with(LocalDensity.current) { 72.dp.roundToPx() }
-    val gone by remember { derivedStateOf { height > 0 && scroll.value > height - bar } }
-    val page by animateFloatAsState(if (gone) 1f else 0f, tween(200), label = "gone")
-    Box(Modifier.imePadding()) {
-      Column(Modifier.verticalScroll(scroll)) {
-        Box(Modifier.onSizeChanged { height = it.height }) { OnPhoto(cover) }
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 20.dp).navigationBarsPadding()) {
-          content(dismiss)
-        }
-      }
-      Box(
-        Modifier.fillMaxWidth()
-          .background(colors.page.copy(alpha = page))
-          .padding(horizontal = 16.dp)
-          .padding(top = 16.dp, bottom = 6.dp)
-      ) {
-        val buttons =
-          @Composable {
-            RoundButton(TupaIcon.Close, close, onClick = dismiss)
-            Box(Modifier.align(Alignment.CenterEnd)) { action(dismiss) }
+    OnGlass {
+      ReachesTheEnd()
+      var height by remember { mutableIntStateOf(0) }
+      val bar = with(LocalDensity.current) { 72.dp.roundToPx() }
+      val gone by remember { derivedStateOf { height > 0 && scroll.value > height - bar } }
+      val page by animateFloatAsState(if (gone) 1f else 0f, tween(200), label = "gone")
+      Box(Modifier.imePadding()) {
+        Column(Modifier.verticalScroll(scroll)) {
+          Box(Modifier.onSizeChanged { height = it.height }) { OnPhoto(cover) }
+          Column(Modifier.padding(horizontal = 16.dp, vertical = 20.dp).navigationBarsPadding()) {
+            content(dismiss)
           }
-        if (gone) buttons() else OnPhoto(buttons)
-        Text(
-          title,
-          Modifier.align(Alignment.Center)
-            .padding(horizontal = 56.dp)
-            .alpha(page)
-            .semantics { heading() },
-          style = tupaText(17, 600),
-          textAlign = TextAlign.Center,
-        )
-      }
-      Box(
-        Modifier.align(Alignment.TopCenter)
-          .padding(top = 8.dp)
-          .size(36.dp, 5.dp)
-          .background(
-            if (gone) colors.ink.copy(alpha = 0.2f) else colors.onPhoto.copy(alpha = 0.6f),
-            CircleShape,
+        }
+        Box(
+          Modifier.fillMaxWidth()
+            .background(colors.page.copy(alpha = page))
+            .padding(horizontal = 16.dp)
+            .padding(top = 16.dp, bottom = 6.dp)
+        ) {
+          val buttons =
+            @Composable {
+              RoundButton(TupaIcon.Close, close, onClick = dismiss)
+              Box(Modifier.align(Alignment.CenterEnd)) { action(dismiss) }
+            }
+          if (gone) buttons() else OnPhoto(buttons)
+          Text(
+            title,
+            Modifier.align(Alignment.Center)
+              .padding(horizontal = 56.dp)
+              .alpha(page)
+              .semantics { heading() },
+            style = tupaText(17, 600),
+            textAlign = TextAlign.Center,
           )
-      )
-      Box(Modifier.align(Alignment.BottomCenter)) { foot() }
+        }
+        Box(
+          Modifier.align(Alignment.TopCenter)
+            .padding(top = 8.dp)
+            .size(36.dp, 5.dp)
+            .background(
+              if (gone) colors.ink.copy(alpha = 0.2f) else colors.onPhoto.copy(alpha = 0.6f),
+              CircleShape,
+            )
+        )
+        Box(Modifier.align(Alignment.BottomCenter)) { foot() }
+      }
     }
   }
 }
@@ -223,35 +243,38 @@ fun <T> LongChoice(
     scrimColor = colors.shade.copy(alpha = 0.4f),
     dragHandle = null,
   ) {
-    Column(Modifier.fillMaxHeight(0.9f).imePadding()) {
-      Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 10.dp)) {
-        RoundButton(TupaIcon.Close, close, onClick = dismiss)
-        Text(
-          title,
-          Modifier.align(Alignment.Center).padding(horizontal = 56.dp).semantics { heading() },
-          style = tupaText(17, 600),
-          textAlign = TextAlign.Center,
-        )
-      }
-      FormGroup(Modifier.padding(horizontal = 16.dp)) { TextRow(title, words, { words = it }) }
-      LazyColumn(
-        Modifier.fillMaxWidth().padding(top = 8.dp),
-        contentPadding = PaddingValues(bottom = 24.dp),
-      ) {
-        items(shown) { (value, name) ->
-          Row(
-            Modifier.fillMaxWidth()
-              .selectable(value == selected, role = Role.RadioButton) {
-                onSelect(value)
-                dismiss()
-              }
-              .heightIn(min = 52.dp)
-              .padding(horizontal = 36.dp, vertical = 8.dp),
-            Arrangement.spacedBy(12.dp),
-            Alignment.CenterVertically,
-          ) {
-            Text(name, Modifier.weight(1f), style = tupaText(17, if (value == selected) 600 else 400))
-            if (value == selected) Icon(TupaIcon.Check, size = 20.dp)
+    OnGlass {
+      ReachesTheEnd()
+      Column(Modifier.fillMaxHeight(0.9f).imePadding()) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp, bottom = 10.dp)) {
+          RoundButton(TupaIcon.Close, close, onClick = dismiss)
+          Text(
+            title,
+            Modifier.align(Alignment.Center).padding(horizontal = 56.dp).semantics { heading() },
+            style = tupaText(17, 600),
+            textAlign = TextAlign.Center,
+          )
+        }
+        FormGroup(Modifier.padding(horizontal = 16.dp)) { TextRow(title, words, { words = it }) }
+        LazyColumn(
+          Modifier.fillMaxWidth().padding(top = 8.dp),
+          contentPadding = PaddingValues(bottom = 24.dp),
+        ) {
+          items(shown) { (value, name) ->
+            Row(
+              Modifier.fillMaxWidth()
+                .selectable(value == selected, role = Role.RadioButton) {
+                  onSelect(value)
+                  dismiss()
+                }
+                .heightIn(min = 52.dp)
+                .padding(horizontal = 36.dp, vertical = 8.dp),
+              Arrangement.spacedBy(12.dp),
+              Alignment.CenterVertically,
+            ) {
+              Text(name, Modifier.weight(1f), style = tupaText(17, if (value == selected) 600 else 400))
+              if (value == selected) Icon(TupaIcon.Check, size = 20.dp)
+            }
           }
         }
       }

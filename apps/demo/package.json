@@ -1,0 +1,21 @@
+{
+  "name": "@tupa/demo",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    "./engine": "./src/engine.ts"
+  },
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
+    "@tupa/account": "workspace:*",
+    "@tupa/app-web": "workspace:*",
+    "@tupa/assistant": "workspace:*",
+    "@tupa/schemas": "workspace:*",
+    "@tupa/sdk": "workspace:*"
+  },
+  "tupa": false
+}

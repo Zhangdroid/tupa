@@ -79,7 +79,10 @@ function setUp() {
 const buttons = (page) => page.evaluate(() => window.tupaButtons.list());
 const press = (page, button) => page.evaluate((button) => window.tupaButtons.press(button), button);
 
-/** The examples of each app, because the address of one is another one each time they are made. */
+/**
+ * The examples as the first visitor got them, because the address of one is another one each time
+ * they are made. The browser keeps them with the storage of the pages.
+ */
 const examples = new Map();
 async function open({ app, address, way }) {
   const context = await browser.newContext({
@@ -111,6 +114,8 @@ async function open({ app, address, way }) {
   await page.addInitScript(setUp);
   await page.goto(origin + address);
   await page.locator('h1').first().waitFor();
+  // The first visitor of the demo waits for its server.
+  await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
   await settled(page);
   if (!examples.has(app)) examples.set(app, await context.storageState({ indexedDB: true }));
   for (const step of way) {

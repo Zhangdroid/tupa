@@ -1,11 +1,14 @@
-import { Button, Headline, Segmented, Words } from '@tupa/controls';
-import { useState } from 'react';
-import { api, changes, details, repository } from '../built';
+import { Button, Ground, Headline, Icon, Segmented, usePrefersDark, Words } from '@tupa/controls';
+import { Wall } from '@tupa/scenes/wall';
+import { useRouter } from '@tanstack/react-router';
+import { useMemo, useState } from 'react';
+import type { Change } from '../api';
+import { api, repository } from '../built';
+import type { Example } from '../live/record';
 import { useCopy } from '../content';
+import { iconOfPart } from '../icons';
 import { useRuns } from '../data';
-import { useLater } from '../later';
 import { newest } from '../report';
-import { go } from '../router';
 import { ChangeList } from './changes';
 import { Console } from './console';
 import { Page } from './kit';
@@ -13,7 +16,7 @@ import { FilmRow, State } from './quality';
 import { hrefOf } from './reference';
 import { Ways } from './start';
 
-const TASKS = {
+export const TASKS = {
   save: ['records', 'POST /v1/records'],
   ask: ['memory', 'POST /v1/memory/search'],
   sync: ['sync', 'GET /v1/sync'],
@@ -31,32 +34,69 @@ const START = [
 
 const requests = api.groups.reduce((sum, group) => sum + group.requests.length, 0);
 
-/** The first thing to do here is to send a request. */
-const Try = () => {
+/** One place to send a request, with what it answers beside it. */
+const Try = ({ examples }: { examples: Example[] }) => {
   const { home } = useCopy();
   const [task, setTask] = useState<Task>('save');
-  const [group, op] = TASKS[task];
-  const example = useLater(details[group])?.[op]?.example;
+  const example = examples[Object.keys(TASKS).indexOf(task)]!;
   return (
-    <div className="try">
-      <Segmented
-        aria-label={home.console}
-        surface="bar"
-        value={task}
-        onValueChange={setTask}
-        items={(Object.keys(TASKS) as Task[]).map((value) => ({ value, label: home.tasks[value] }))}
-      />
-      {example && <Console key={task} example={example} />}
-      <p>{home.console}</p>
-    </div>
+    <section className="wide part try">
+      <div>
+        <Headline of={home.try} />
+        <p className="t-lead">{home.console}</p>
+        <Segmented
+          aria-label={home.try.replaceAll('*', '')}
+          surface="bar"
+          value={task}
+          onValueChange={setTask}
+          items={(Object.keys(TASKS) as Task[]).map((value) => ({
+            value,
+            label: home.tasks[value],
+          }))}
+        />
+      </div>
+      <Console key={task} example={example} />
+    </section>
   );
 };
 
-export const Home = () => {
+const counts = api.groups.map((group) => group.requests.length);
+
+/** The whole API as a wall. Each part is an opening, and each of its requests is one light. */
+const Parts = () => {
+  const { home } = useCopy();
+  const dark = usePrefersDark();
+  const [near, setNear] = useState(0);
+  const lamps = useMemo(() => counts.map((_, at) => (at === near ? 1 : 0)), [near]);
+  return (
+    <Wall className="wall" dark={dark} lamps={lamps} things={counts}>
+      <nav className="t-arches" aria-label={home.wall}>
+        {api.groups.map((group, at) => (
+          <a
+            key={group.slug}
+            href={hrefOf(group)}
+            data-first={at === near ? '' : undefined}
+            onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setNear(at)}
+            onFocus={() => setNear(at)}
+          >
+            <span className="t-opening" data-opening>
+              <Icon name={iconOfPart(group.slug)} />
+            </span>
+            <span className="t-band" data-band>
+              {group.name}
+            </span>
+          </a>
+        ))}
+      </nav>
+    </Wall>
+  );
+};
+
+export const Home = ({ latest, examples }: { latest: Change[]; examples: Example[] }) => {
+  const { history } = useRouter();
   const { home, quality } = useCopy();
   const runs = useRuns();
   const last = runs ? newest(runs, ({ checks }) => checks.passed > 0) : undefined;
-  const latest = useLater(changes);
   const guides = repository.guides.flatMap((group) => group.guides);
   const ways = {
     app: '/guides/build/new-app',
@@ -69,7 +109,7 @@ export const Home = () => {
       <div className="wide hero">
         <Page title={home.title} lead={home.lead} lit>
           <p className="actions">
-            <Button variant="primary" onClick={() => go('/start')}>
+            <Button variant="primary" onClick={() => history.push('/start')}>
               {home.start}
             </Button>
             <a href="/api">{home.read}</a>
@@ -89,8 +129,10 @@ export const Home = () => {
             ))}
           </dl>
         </Page>
-        <Try />
+        <Parts />
+        <Ground />
       </div>
+      <Try examples={examples} />
       <section className="wide part">
         <Headline of={home.ways} />
         <Ways
@@ -100,19 +142,6 @@ export const Home = () => {
             text: home.way[way]![1]!,
           }))}
         />
-      </section>
-      <section className="wide part">
-        <Headline of={home.api} />
-        <ul className="board columns">
-          {api.groups.map((group) => (
-            <li key={group.slug}>
-              <a href={hrefOf(group)}>
-                <b>{group.name}</b>
-                <small>{group.requests.length}</small>
-              </a>
-            </li>
-          ))}
-        </ul>
       </section>
       <section className="wide part">
         <Headline of={home.built} />
@@ -146,15 +175,13 @@ export const Home = () => {
           </p>
         </section>
       )}
-      {latest && (
-        <section className="wide part">
-          <Headline of={home.changes} />
-          <ChangeList of={latest.slice(0, 6)} />
-          <p>
-            <a href="/changes">{home.allChanges}</a>
-          </p>
-        </section>
-      )}
+      <section className="wide part">
+        <Headline of={home.changes} />
+        <ChangeList of={latest.slice(0, 6)} />
+        <p>
+          <a href="/changes">{home.allChanges}</a>
+        </p>
+      </section>
     </>
   );
 };

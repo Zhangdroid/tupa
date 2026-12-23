@@ -109,12 +109,14 @@ export function useWords(apps: readonly InstalledApp[]) {
         const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
         const step = count < 1000 ? 0 : Math.min(4, Math.floor(Math.log10(count) / 3));
         const value = count / 1000 ** step;
-        return numberFormat(region, {
+        const written = numberFormat(region, {
           style: 'unit',
           unit: units[step]!,
           unitDisplay: step ? 'short' : 'long',
           maximumFractionDigits: value < 10 && step ? 1 : 0,
         }).format(value);
+        // The unit never stands alone on the next line.
+        return written.replaceAll(' ', '\u00a0');
       },
       list: (names: readonly string[]) =>
         new Intl.ListFormat(region, { type: 'conjunction' })

@@ -117,7 +117,10 @@ function Clock({ stop }: { stop: Stop }) {
   const formats = useFormats();
   if (stop.record.payload.anytime) return <span className="stop-time">{t('anytime')}</span>;
   // The half of the day is small print: 6:30, and AM below it.
-  const [time, half] = formats.start(stop.record).split(/\s/u);
+  // Chinese and Korean write it first, and Chinese without a space.
+  const text = formats.start(stop.record);
+  const time = /\d{1,2}(?:[:.]\d{2})?/u.exec(text)?.[0] ?? text;
+  const half = text.replace(time, '').trim();
   return (
     <span className="stop-time t-num">
       <b>{time}</b>

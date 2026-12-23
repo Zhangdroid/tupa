@@ -39,7 +39,7 @@ public enum TupaTokens {
     public static let mapPanel = Pair(light: 0xFFFFFDF8, dark: 0xFF303A36)
     public static let mapSign = Pair(light: 0xFF274A42, dark: 0xFFF3F1E9)
     public static let onMapSign = Pair(light: 0xFFFFFDF8, dark: 0xFF17201D)
-    public static let mapQuiet = Pair(light: 0xFFA9B0A4, dark: 0xFF4A5651)
+    public static let mapQuiet = Pair(light: 0xFFB3BAAE, dark: 0xFF4A5651)
     public static let mapText = Pair(light: 0xFF5F5A4D, dark: 0xFFB5BEB8)
   }
 

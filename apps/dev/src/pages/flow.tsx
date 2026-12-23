@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { ago, useCopy, useLang } from '../content';
 import { fileOf, useRun, useRuns } from '../data';
 import { newest, type Summary } from '../report';
+import { Code } from './code';
 import { Mark, Page, SOURCE, Waiting } from './kit';
 
 const has = (id: string, platform: string) => (run: Summary) =>
@@ -102,9 +103,7 @@ export const Flow = ({ id }: { id: string }) => {
       {source && (
         <section className="part">
           <h2 className="t-heading">{words.play}</h2>
-          <pre tabIndex={0}>
-            <code>pnpm check:flows {id}</code>
-          </pre>
+          <Code language="sh" code={`pnpm check:flows ${id}`} />
           <p>
             <a href={`${SOURCE}/blob/main/${source.path}`}>{words.source}</a>
             {source.needsServer && <>. {words.server}</>}

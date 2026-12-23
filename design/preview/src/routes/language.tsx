@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { IntlProvider } from '@tupa/app-web/i18n';
 import css from '../language/language.css?url';
 import { LanguagePage } from '../language/page';
 import { words } from '../language/words';
@@ -13,15 +14,18 @@ export const Route = createFileRoute('/language')({
 });
 
 function Page() {
-  const t = words[useLanguage()];
+  const language = useLanguage();
+  const t = words[language];
   return (
-    <LanguagePage
-      t={t}
-      controls={
-        <Link to="/" search={(search) => search}>
-          {t.controls}
-        </Link>
-      }
-    />
+    <IntlProvider locale={language}>
+      <LanguagePage
+        t={t}
+        controls={
+          <Link to="/" search={(search) => search}>
+            {t.controls}
+          </Link>
+        }
+      />
+    </IntlProvider>
   );
 }

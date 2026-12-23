@@ -14,7 +14,7 @@ void test('A change reaches the sites that show it', () => {
   assert.deepEqual(changed('apps/trip/src/start.tsx'), ['demo', 'sandbox']);
   assert.deepEqual(changed('apps/an-app-of-tomorrow/src/start.tsx'), ['demo', 'sandbox']);
   assert.deepEqual(changed('design/web/src/index.ts'), ['site', 'demo', 'sandbox']);
-  assert.deepEqual(changed('server/storage/migrations/0099_new.sql'), ['sandbox']);
+  assert.deepEqual(changed('server/storage/migrations/0099_new.sql'), ['demo', 'sandbox']);
   assert.deepEqual(changed('server/runtime/demo.ts'), ['demo', 'sandbox']);
   assert.deepEqual(changed('apps/dev/src/worker/index.ts'), ['dev']);
   assert.deepEqual(changed('pnpm-lock.yaml'), ['site', 'demo', 'sandbox']);
@@ -31,10 +31,10 @@ void test('Guides, tests and the apps for phones reach none', () => {
   );
 });
 
-void test('The server with real records goes out only by its name', () => {
+void test('The server with real records and the one for reviewers go out only by name', () => {
   assert.deepEqual(
     Object.keys(targets).filter((name) => targets[name].byName),
-    ['my'],
+    ['review', 'my'],
   );
   assert.equal(targets.my.worker, 'tupa-cloud-dev');
 });

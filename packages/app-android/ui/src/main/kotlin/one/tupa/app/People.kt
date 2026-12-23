@@ -58,7 +58,7 @@ private fun behind(face: String) =
 
 /** An emoji as a picture. It does not grow with the text of the device. */
 @Composable
-private fun Emoji(text: String, size: Dp) {
+internal fun Emoji(text: String, size: Dp) {
   val font = with(LocalDensity.current) { size.toSp() }
   Text(text, style = TextStyle(fontSize = font))
 }
@@ -98,8 +98,11 @@ fun AccountButton(onClick: () -> Unit) {
  * is strong, and the room in it steps back.
  */
 @Composable
-fun Brand(modifier: Modifier = Modifier, note: String? = null) {
-  val app = LocalSession.current.app.name
+fun Brand(
+  modifier: Modifier = Modifier,
+  note: String? = null,
+  app: String = LocalSession.current.app.name,
+) {
   Row(
     modifier.clearAndSetSemantics {
       contentDescription = listOfNotNull("Tupa $app", note).joinToString()
@@ -137,7 +140,7 @@ private val rest = Color(0xFFE7E3D6)
 private val animals = listOf("🦊", "🐳", "🐨", "🐥", "🐼", "🦉", "🐢", "🐰")
 
 /** What an app writes for the person who uses it. The name stays when the language changes. */
-private val own = setOf("Me", "我")
+private val own = setOf("Me", "我", "自分", "나", "Moi", "Ich", "Yo")
 
 /** A picture that lies in a record. Null until it is here. */
 @Composable

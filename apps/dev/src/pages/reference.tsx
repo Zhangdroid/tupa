@@ -1,71 +1,56 @@
-import type { ReactNode } from 'react';
+import { Icon, Niche, type PathGroup } from '@tupa/controls';
+import { type ReactNode, useMemo } from 'react';
 import type { ApiGroup, Field, RequestDetail } from '../api';
-import { api, details, recordTypes, repository } from '../built';
+import { api, repository } from '../built';
 import { useCopy } from '../content';
-import { useLater } from '../later';
+import { iconOfPart, kindsOf } from '../icons';
+import type { Example } from '../live/record';
 import { Console, Sample } from './console';
-import { Page, Waiting } from './kit';
+import { Page } from './kit';
+import { Shelf } from './side';
 
 type Request = ApiGroup['requests'][number];
 export const hrefOf = (group: ApiGroup, request?: Request) =>
   `/api/${group.slug}${request ? `/${request.slug}` : ''}`;
 
-/** All parts of the API at the side. The one that is open shows what is in it. */
-const Shelf = ({
-  group,
-  request,
-  type,
-  children,
-}: {
-  group?: ApiGroup;
-  request?: Request;
-  type?: string | true;
-  children: ReactNode;
-}) => {
-  const { nav, types } = useCopy();
-  const current = (is: boolean) => (is ? 'page' : undefined);
+const hrefOfType = (type: string) =>
+  `/types/${api.types.find((known) => known.type === type)!.slug}`;
+const kinds = kindsOf(api.types.map(({ type }) => type));
+
+const useGroups = (): PathGroup[] => {
+  const { types } = useCopy();
+  return useMemo(
+    () => [
+      ...api.groups.map((group) => ({
+        id: group.slug,
+        label: group.name,
+        icon: iconOfPart(group.slug),
+        href: hrefOf(group),
+        pages: group.requests.map((request) => ({
+          label: request.summary,
+          href: hrefOf(group, request),
+        })),
+      })),
+      {
+        id: 'types',
+        label: types.name,
+        icon: 'books' as const,
+        href: '/types',
+        pages: kinds.flatMap(({ types }) =>
+          types.map((type) => ({ label: type, href: hrefOfType(type) })),
+        ),
+      },
+    ],
+    [types],
+  );
+};
+/** All parts of the API beside each of its pages. */
+export const ApiFrame = ({ path, children }: { path: string; children: ReactNode }) => {
+  const { nav, api: words } = useCopy();
   return (
-    <div className="shelf">
-      <nav aria-label={nav.api}>
-        <ul>
-          {api.groups.map((one) => (
-            <li key={one.slug}>
-              <a href={hrefOf(one)} aria-current={current(one === group && !request)}>
-                {one.name}
-              </a>
-              {one === group && (
-                <ul>
-                  {one.requests.map((each) => (
-                    <li key={each.slug}>
-                      <a href={hrefOf(one, each)} aria-current={current(each === request)}>
-                        {each.summary}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-          <li>
-            <a href="/types" aria-current={current(type === true)}>
-              {types.name}
-            </a>
-            {type && (
-              <ul>
-                {api.types.map((one) => (
-                  <li key={one.slug}>
-                    <a href={`/types/${one.slug}`} aria-current={current(type === one.type)}>
-                      {one.type}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        </ul>
-      </nav>
+    <Shelf label={nav.api} all={words.all} groups={useGroups()} path={path} next={words.next} dense>
       {children}
-    </div>
+    </Shelf>
   );
 };
 
@@ -80,7 +65,11 @@ export const Fields = ({ of }: { of: Field[] }) => {
             <code>{name}</code> <span>{type}</span>
             {required && <em>{words.required}</em>}
           </p>
-          {about && <p>{about}</p>}
+          {about && (
+            <p>
+              <Told text={about} />
+            </p>
+          )}
           {values && (
             <p className="values">
               {values.map((value) => (
@@ -109,7 +98,7 @@ const Part = ({ title, of }: { title: string; of: Field[] }) =>
   );
 
 /** Text of the server, with its `code` in the font for code. */
-const Told = ({ text }: { text: string }) =>
+export const Told = ({ text }: { text: string }) =>
   text
     .split('`')
     .map((part, i) => (i % 2 ? <code key={i}>{part}</code> : <span key={i}>{part}</span>));
@@ -144,70 +133,68 @@ const Address = ({ request }: { request: Request }) => (
 export const Reference = () => {
   const { api: words, nav, types } = useCopy();
   return (
-    <Shelf>
-      <Page title={words.title} lead={words.lead} tab={nav.api}>
-        <p>
-          <a href="/openapi.json">{words.file}</a>
-        </p>
-        <ul className="board groups">
-          {api.groups.map((group) => (
-            <li key={group.slug}>
-              <a href={hrefOf(group)}>
-                <b>{group.name}</b>
-                <span>
-                  <Told text={group.about} />
-                </span>
-                <small>{group.requests.length}</small>
-              </a>
-            </li>
-          ))}
-          <li>
-            <a href="/types">
-              <b>{types.name}</b>
-              <span>{types.lead.replaceAll('*', '')}</span>
-              <small>{api.types.length}</small>
+    <Page title={words.title} lead={words.lead} tab={nav.api}>
+      <p>
+        <a href="/openapi.json">{words.file}</a>
+      </p>
+      <ul className="board groups">
+        {api.groups.map((group) => (
+          <li key={group.slug}>
+            <a href={hrefOf(group)}>
+              <Icon name={iconOfPart(group.slug)} />
+              <b>{group.name}</b>
+              <span>
+                <Told text={group.about} />
+              </span>
+              <small>{group.requests.length}</small>
             </a>
           </li>
-        </ul>
-        <section className="part">
-          <h2 className="t-heading">{words.rules}</h2>
-          <dl className="rules">
-            {Object.values(words.rule).map(([name, text]) => (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{text}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </Page>
-    </Shelf>
+        ))}
+        <li>
+          <a href="/types">
+            <Icon name="books" />
+            <b>{types.name}</b>
+            <span>{types.lead.replaceAll('*', '')}</span>
+            <small>{api.types.length}</small>
+          </a>
+        </li>
+      </ul>
+      <section className="part">
+        <h2 className="t-heading">{words.rules}</h2>
+        <dl className="rules">
+          {Object.values(words.rule).map(([name, text]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </Page>
   );
 };
 
 export const GroupPage = ({ group }: { group: ApiGroup }) => {
   const { api: words } = useCopy();
   return (
-    <Shelf group={group}>
-      <Page
-        title={`*${group.name}*`}
-        lead={group.about.replaceAll('`', '')}
-        tab={group.name}
-        over={<a href="/api">{words.all}</a>}
-      >
-        <ul className="board requests">
-          {group.requests.map((request) => (
-            <li key={request.slug}>
-              <a href={hrefOf(group, request)}>
-                <b>{request.summary}</b>
-                <Address request={request} />
-              </a>
-            </li>
-          ))}
-        </ul>
-        <GuideLinks slugs={group.guides} />
-      </Page>
-    </Shelf>
+    <Page
+      title={`*${group.name}*`}
+      lead={group.about.replaceAll('`', '')}
+      tab={group.name}
+      over={<a href="/api">{words.all}</a>}
+    >
+      <ul className="board requests">
+        {group.requests.map((request) => (
+          <li key={request.slug}>
+            <a href={hrefOf(group, request)}>
+              <b>{request.summary}</b>
+              <Address request={request} />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <GuideLinks slugs={group.guides} />
+    </Page>
   );
 };
 
@@ -237,56 +224,93 @@ const Described = ({ request, detail }: { request: Request; detail: RequestDetai
   );
 };
 
-export const RequestPage = ({ group, request }: { group: ApiGroup; request: Request }) => {
-  const all = useLater(details[group.slug]);
-  const detail = all?.[`${request.method} ${request.path}`];
-  return (
-    <Shelf group={group} request={request}>
-      <Page
-        title={`*${request.summary}*`}
-        tab={request.summary}
-        over={<a href={hrefOf(group)}>{group.name}</a>}
-      >
-        <Address request={request} />
-        {detail ? <Described request={request} detail={detail} /> : <Waiting of={all && null} />}
-      </Page>
-    </Shelf>
-  );
-};
+export const RequestPage = ({
+  group,
+  request,
+  detail,
+}: {
+  group: ApiGroup;
+  request: Request;
+  detail: RequestDetail;
+}) => (
+  <Page
+    title={`*${request.summary}*`}
+    tab={request.summary}
+    over={<a href={hrefOf(group)}>{group.name}</a>}
+  >
+    <Address request={request} />
+    <Described request={request} detail={detail} />
+  </Page>
+);
 
 export const Types = () => {
   const { types: words } = useCopy();
   return (
-    <Shelf type>
-      <Page title={words.title} lead={words.lead} tab={words.name}>
-        <p>
-          <a href="/guides/build/app-data">{words.own}</a>
-        </p>
-        <ul className="board columns">
-          {api.types.map(({ slug, type }) => (
-            <li key={slug}>
-              <a href={`/types/${slug}`}>
-                <code>{type}</code>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </Page>
-    </Shelf>
+    <Page title={words.title} lead={words.lead} tab={words.name}>
+      <p>
+        <a href="/guides/build/app-data">{words.own}</a>
+      </p>
+      {kinds.map(({ id, icon, types }) => (
+        <section key={id} className="kind">
+          <h2 className="t-heading">
+            <Niche icon={icon} />
+            {words.kinds[id]}
+          </h2>
+          <ul>
+            {types.map((type) => (
+              <li key={type}>
+                <a href={hrefOfType(type)}>
+                  <code>{type}</code>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </Page>
   );
 };
 
-export const TypePage = ({ type }: { type: string }) => {
+/** What people do next with a type, in the part about records. */
+const USES = ['POST /v1/records', 'GET /v1/records', 'GET /v1/schemas/{type}'];
+
+export const TypePage = ({
+  type,
+  fields,
+  example,
+}: {
+  type: string;
+  fields: Field[];
+  example: Example | undefined;
+}) => {
   const { types: words } = useCopy();
-  const all = useLater(recordTypes);
+  const uses = USES.flatMap((op) =>
+    api.groups.flatMap((group) =>
+      group.requests
+        .filter(({ method, path }) => `${method} ${path}` === op)
+        .map((request) => ({ group, request })),
+    ),
+  );
   return (
-    <Shelf type={type}>
-      <Page title={`*${type}*`} tab={type} over={<a href="/types">{words.all}</a>}>
-        <p>
-          <a href="/api/records/create-a-record">{words.save}</a>
-        </p>
-        {all?.[type] ? <Part title={words.fields} of={all[type]} /> : <Waiting of={all && null} />}
-      </Page>
-    </Shelf>
+    <Page title={`*${type}*`} tab={type} over={<a href="/types">{words.all}</a>}>
+      <div className="request">
+        <div>
+          <Part title={words.fields} of={fields} />
+          <section className="part">
+            <h2 className="t-heading">{words.uses}</h2>
+            <ul className="board">
+              {uses.map(({ group, request }) => (
+                <li key={request.slug}>
+                  <a href={hrefOf(group, request)}>
+                    <b>{request.summary}</b>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+        {example && <Console example={example} />}
+      </div>
+    </Page>
   );
 };

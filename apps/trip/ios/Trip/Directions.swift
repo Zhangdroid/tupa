@@ -36,10 +36,19 @@ struct Directions: View {
       }
     }
     .simultaneousGesture(LongPressGesture().onEnded { _ in asks = true })
+    .tint(.ink)
     .confirmationDialog(t("stop.whichMap"), isPresented: $asks, titleVisibility: .visible) {
       Button(t("stop.apple")) { go("apple") }
       Button(t("stop.google")) { go("google") }
     }
+    .tint(phoneInk)
+  }
+  /// The question is a surface of the phone, light by day, also when the page is dark on its photo.
+  private var phoneInk: Color {
+    let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }
+      .first
+    guard let window else { return .ink }
+    return Color(uiColor: UIColor(Color.ink).resolvedColor(with: window.traitCollection))
   }
   private func leave() { if chosen.isEmpty { asks = true } else { go(chosen) } }
   private func go(_ map: String) {

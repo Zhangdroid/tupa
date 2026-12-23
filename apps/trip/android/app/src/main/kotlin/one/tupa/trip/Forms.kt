@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -21,13 +20,13 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalTime
 import one.tupa.account.homeCurrency
+import one.tupa.app.LocalNotices
 import one.tupa.app.LocalSpeech
 import one.tupa.design.Choices
 import one.tupa.design.FormGroup
 import one.tupa.design.FormLabels
 import one.tupa.design.FormSheet
 import one.tupa.design.KindTile
-import one.tupa.design.Notices
 import one.tupa.design.QuietButton
 import one.tupa.design.TextRow
 import one.tupa.design.TimeLabels
@@ -68,6 +67,15 @@ sealed interface TripSheet {
   /** The frame of the trip: where, when and with whom. */
   data object EditTrip : TripSheet
 
+  /** Who comes along. */
+  data object People : TripSheet
+
+  /** A link that brings people in. */
+  data object Invite : TripSheet
+
+  /** Someone who just joined says which of the people they are. */
+  data object Who : TripSheet
+
   /** How the money is settled, and what it is worth. */
   data object Settle : TripSheet
 
@@ -78,8 +86,6 @@ sealed interface TripSheet {
   /** Without an [expense] it is a new one, [about] the plan that cost it. */
   data class Cost(val expense: String? = null, val about: String? = null) : TripSheet
 }
-
-val LocalNotices = staticCompositionLocalOf { Notices() }
 
 /** The sheet that [sheet] asks for. It closes by itself when another device removed the thing. */
 @Composable
@@ -106,6 +112,10 @@ fun TripSheets(
         )
       } ?: close()
     TripSheet.EditTrip -> TripForm(plan, store, close, onRemoved = onRemoved)
+    TripSheet.People ->
+      PeopleSheet(plan, store, { onChange(TripSheet.Invite) }, onLeft = onRemoved, onClosed = close)
+    TripSheet.Invite -> InviteSheet(plan, store) { onChange(TripSheet.People) }
+    TripSheet.Who -> WhoSheet(plan, store, close)
     TripSheet.Settle -> SettleSheet(plan, store, close)
     is TripSheet.EditStop ->
       plan.stops.find { it.id == sheet.stop }?.let { StopForm(plan, store, it, null, close) } ?: close()
@@ -157,7 +167,10 @@ fun KindGrid(kinds: List<AddKind>, columns: Int, chosen: AddKind?, onChoose: (Ad
               AddKind.Expense -> t("nav.expense")
               AddKind.Task -> t("nav.task")
             }
-          KindTile(kind.icon, name, kind == chosen, Modifier.weight(1f)) { onChoose(kind) }
+          val on = kind == chosen
+          KindTile(kind.icon, name, on, Modifier.weight(1f), lit = on || chosen == null) {
+            onChoose(kind)
+          }
         }
       }
     }

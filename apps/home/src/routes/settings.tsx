@@ -1,16 +1,25 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { forgetDemo, isDemo } from '@tupa/account/demo';
 import {
-  AccountDetails,
-  AccountSection,
+  AccessSection,
+  AccountWindow,
   Brand,
+  ConnectionsSection,
+  DataSection,
+  DevicesSection,
+  EditAccount,
+  type FoldName,
+  type FoldWindows,
+  FoldWindowsContext,
+  PeopleSection,
   PreferencesSection,
   ServerSection,
+  SignOut,
   useAccount,
 } from '@tupa/account/react';
 import { AssistantSection } from '@tupa/assistant';
-import { Card, HoldButton, PageSwitch } from '@tupa/controls';
-import { useEffect, useState } from 'react';
+import { Card, Grow, HoldButton, PageSwitch, usePrefersDark } from '@tupa/controls';
+import { Wall } from '@tupa/scenes/wall';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
 import { useServer } from '../setup-state';
@@ -37,19 +46,16 @@ function Settings() {
             </Link>
           </Brand>
           <main className="th-settings" data-page>
-            <h1 className="t-title">{text.settings}</h1>
-            {!isDemo && <AccountSection />}
-            <PreferencesSection />
-            {!isDemo && <AssistantSection />}
-            {isDemo ? (
-              <Demo />
-            ) : (
-              <>
-                <ServerSection />
-                <AccountDetails />
-              </>
-            )}
-            {server?.sandbox && <Sandbox />}
+            <header>
+              <h1 className="t-title">{text.settings}</h1>
+              <p className="t-lead">{state.user.email}</p>
+            </header>
+            <House admin={state.user.admin ?? false} />
+            <div className="th-choices">
+              <PreferencesSection />
+              <AssistantSection />
+              {server?.sandbox && <Sandbox />}
+            </div>
           </main>
           <Footer />
         </div>
@@ -58,22 +64,56 @@ function Settings() {
   );
 }
 
-const Demo = () => {
-  const text = useMessages();
+const beside: readonly FoldName[] = ['devices', 'access', 'connections', 'people'];
+
+/**
+ * The house, with the person at its window. Around them is who else can come in: their devices, the
+ * keys, the assistants and the other people. Each thing is one light, so nobody has to open a list
+ * to know how it stands.
+ */
+const House = ({ admin }: { admin: boolean }) => {
+  const dark = usePrefersDark();
+  const [chosen, setChosen] = useState<FoldName | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [room, setRoom] = useState<HTMLElement | null>(null);
+  const [counts, setCounts] = useState<Partial<Record<FoldName, number>>>({});
+  const onCount = useCallback((name: FoldName, count: number | undefined) => {
+    setCounts((all) => ({ ...all, [name]: count ?? 0 }));
+  }, []);
+  const windows = useMemo<FoldWindows>(
+    () => ({ chosen, onChoose: setChosen, room, onCount }),
+    [chosen, onCount, room],
+  );
+  const lamps = useMemo(() => [1, ...beside.map((name) => (name === chosen ? 1 : 0))], [chosen]);
+  const things = useMemo(() => [0, ...beside.map((name) => counts[name] ?? 0)], [counts]);
   return (
-    <Card as="section">
-      <h2 className="t-heading">{text.demoTitle}</h2>
-      <p className="th-hint">{text.demoAgain}</p>
-      <HoldButton
-        className="th-start"
-        onConfirm={() => {
-          forgetDemo();
-          location.assign('/');
-        }}
-      >
-        {text.demoHold}
-      </HoldButton>
-    </Card>
+    <div className="th-house">
+      <Wall className="th-facade" dark={dark} lamps={lamps} things={things}>
+        <div className="t-arches">
+          <AccountWindow onEdit={() => setEditing(true)} />
+          <FoldWindowsContext value={windows}>
+            <DevicesSection />
+            <AccessSection />
+            <ConnectionsSection />
+            {admin ? (
+              <PeopleSection />
+            ) : (
+              <div aria-hidden="true">
+                <span className="t-opening" data-opening />
+              </div>
+            )}
+          </FoldWindowsContext>
+        </div>
+      </Wall>
+      <Grow>
+        <div ref={setRoom} className="th-room" />
+      </Grow>
+      <ServerSection>
+        <DataSection />
+      </ServerSection>
+      <SignOut />
+      <EditAccount open={editing} onOpenChange={setEditing} />
+    </div>
   );
 };
 

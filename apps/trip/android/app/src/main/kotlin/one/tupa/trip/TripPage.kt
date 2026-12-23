@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -54,24 +55,25 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.Role
-import one.tupa.trip.StopKind
-import one.tupa.trip.AddKind
 import java.time.LocalTime
 import kotlin.math.ceil
 import kotlin.math.log2
+import kotlinx.coroutines.delay
 import one.tupa.app.Degrees
 import one.tupa.app.Faces
 import one.tupa.app.Living
+import one.tupa.app.LocalNotices
 import one.tupa.app.Move
 import one.tupa.app.PhotoCredit
 import one.tupa.app.Sentence
@@ -101,15 +103,18 @@ import one.tupa.records.SyncState
 import one.tupa.time.clock
 import one.tupa.time.day
 import one.tupa.time.daysUntil
+import one.tupa.trip.AddKind
 import one.tupa.trip.Formats
 import one.tupa.trip.MapLinks
 import one.tupa.trip.Phase
 import one.tupa.trip.Stop
+import one.tupa.trip.StopKind
 import one.tupa.trip.StopStatus
 import one.tupa.trip.TripPlan
 import one.tupa.trip.brief
 import one.tupa.trip.whereabouts
 import one.tupa.world.WorldWeather
+import one.tupa.world.WorldWeatherDays
 
 /** The columns of a day: times, the marks on a line, and the names, like the board of a station. */
 private object Board {
@@ -127,6 +132,7 @@ fun TripPage(
   now: Instant,
   onBack: () -> Unit,
   onPart: (TripPart) -> Unit,
+  onMap: () -> Unit,
 ) = OnPhoto {
   val trip = plan.trip
   val formats = LocalFormats.current
@@ -135,12 +141,22 @@ fun TripPage(
   val scroll = rememberScrollState()
   val shade = Tupa.colors.shade
   val weather = weatherOf(trip, plan.whereabouts(now))
+  val days = dayWeatherOf(plan, now)
   var sheet by remember { mutableStateOf<TripSheet?>(null) }
   val view = { stop: Stop -> sheet = TripSheet.View(stop.id) }
   val add =
     { day: LocalDate, time: LocalTime? -> sheet = TripSheet.Add(day, time, AddKind.Plan(StopKind.Activity)) }
       .takeUnless { trip.readOnly }
 
+  // The trip opens first.
+  val asks = trip.owner != null && trip.me == null && !trip.readOnly
+  var asked by rememberSaveable { mutableStateOf(false) }
+  LaunchedEffect(asks) {
+    if (!asks || asked) return@LaunchedEffect
+    delay(900)
+    asked = true
+    if (sheet == null) sheet = TripSheet.Who
+  }
   SystemBars(light = true)
   val journey = rememberJourney(trip.id)
   Box(Modifier.fillMaxSize().background(shade)) {
@@ -171,13 +187,27 @@ fun TripPage(
       Greeting(plan, now, weather, scroll::value, view)
       if (trip.phase is Phase.Upcoming) First(plan, now, view)
       Tiles(plan, Modifier.arrives(6), onPart)
-      Stream(plan, now, weather, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly })
+      // During a trip, today matters more than the whole way.
+      val isOn = trip.phase is Phase.Now
+      if (!isOn) MapCard(plan, Modifier.arrives(7), onMap)
+      Stream(plan, now, days, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly })
+      if (isOn) MapCard(plan, Modifier.arrives(12), onMap)
       Column(
         Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 12.dp),
         Arrangement.spacedBy(6.dp),
         Alignment.CenterHorizontally,
       ) {
         SyncNote(sync, align = TextAlign.Center)
+        // The last day is the one furthest away.
+        if (plan.days.lastOrNull()?.let { days[it.day] }?.kind == WorldWeatherDays.Kind.Usual) {
+          Text(
+            LocalFormats.current.t("trip.usualNote"),
+            // No single letter stands alone on the last line.
+            style =
+              tupaText(13, color = Tupa.colors.muted)
+                .copy(textAlign = TextAlign.Center, lineBreak = LineBreak.Heading),
+          )
+        }
         if (trip.assetId == null) trip.photo?.let { PhotoCredit(it) }
       }
     }
@@ -201,7 +231,7 @@ fun TripPage(
       }
     }
     NoticeBar(LocalNotices.current)
-    Bar(plan, scroll::value, onBack) { sheet = TripSheet.EditTrip }
+    Bar(plan, scroll::value, onBack, { sheet = TripSheet.People }) { sheet = TripSheet.EditTrip }
     }
   }
   TripSheets(plan, store, sheet, onRemoved = onBack) { sheet = it }
@@ -209,7 +239,13 @@ fun TripPage(
 
 /** The name begins at the top of the photo and moves into the bar when the page scrolls. */
 @Composable
-private fun Bar(plan: TripPlan, scrolled: () -> Int, onBack: () -> Unit, onEdit: () -> Unit) {
+private fun Bar(
+  plan: TripPlan,
+  scrolled: () -> Int,
+  onBack: () -> Unit,
+  onPeople: () -> Unit,
+  onEdit: () -> Unit,
+) {
   val formats = LocalFormats.current
   val trip = plan.trip
   Box(Modifier.fillMaxWidth().statusBarsPadding()) {
@@ -220,10 +256,12 @@ private fun Bar(plan: TripPlan, scrolled: () -> Int, onBack: () -> Unit, onEdit:
     ) {
       RoundButton(TupaIcon.Left, formats.t("trip.back"), onClick = onBack)
       Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (trip.people.size > 1) {
-          Faces(trip.looks, formats.t("trip.people", "count" to trip.people.size), size = 36.dp)
-        }
         if (!trip.readOnly) RoundButton(TupaIcon.Edit, formats.t("trip.edit"), onClick = onEdit)
+        if (trip.people.size > 1) {
+          Box(Modifier.pressable(depth = 0.94f, onClick = onPeople).heightIn(min = 48.dp), Alignment.Center) {
+            Faces(trip.looks, formats.t("trip.people", "count" to trip.people.size), size = 38.dp)
+          }
+        } else RoundButton(TupaIcon.PersonAdd, formats.t("form.people"), onClick = onPeople)
       }
     }
     val room = LocalWindowInfo.current.containerSize.width
@@ -354,7 +392,7 @@ private fun First(plan: TripPlan, now: Instant, onOpen: (Stop) -> Unit) {
 private fun Stream(
   plan: TripPlan,
   now: Instant,
-  weather: WorldWeather?,
+  weather: Map<LocalDate, WorldWeatherDays.Day>,
   onOpen: (Stop) -> Unit,
   /** Adds a plan at a free time. Null when nothing can be changed. */
   onAdd: ((LocalDate, LocalTime?) -> Unit)?,
@@ -420,13 +458,13 @@ private fun DayCard(
   plan: TripPlan,
   date: TripPlan.Date,
   now: Instant,
-  weather: WorldWeather?,
+  weather: Map<LocalDate, WorldWeatherDays.Day>,
   onOpen: (Stop) -> Unit,
   onAdd: ((LocalDate, LocalTime?) -> Unit)?,
 ) {
   val formats = LocalFormats.current
   Card(padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
-    DayHead(plan, date.day, now, weather?.days?.find { it.day == date.day })
+    DayHead(plan, date.day, now, weather[date.day])
     val nights = plan.nights(date.day)
     val isFree = date.stops.isEmpty() && onAdd != null && date.day >= now.day(plan.trip.timeZone)
     if (date.stops.isEmpty() && nights.isEmpty() && !isFree) return@Card
@@ -469,7 +507,7 @@ private fun DayHead(
   plan: TripPlan,
   day: LocalDate,
   now: Instant,
-  forecast: WorldWeather.Forecast?,
+  weather: WorldWeatherDays.Day?,
 ) {
   val formats = LocalFormats.current
   val first = plan.trip.details.startDay
@@ -500,12 +538,18 @@ private fun DayHead(
         style = tupaText(14, color = Tupa.colors.muted),
       )
     }
-    if (forecast != null) {
-      val (emoji, move) = skyOf(forecast.condition, daylight = true)
-      Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Living(emoji, move, tupaText(17))
-        Degrees(forecast.high, tupaText(17))
-        Text(degrees(forecast.low), style = tupaText(17, color = Tupa.colors.muted, digits = true))
+    if (weather != null) {
+      val (emoji, move) = skyOf(weather.condition, daylight = true)
+      Column(horizontalAlignment = Alignment.End) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+          Living(emoji, move, tupaText(17))
+          Degrees(weather.high, tupaText(17))
+          Text(degrees(weather.low), style = tupaText(17, color = Tupa.colors.muted, digits = true))
+        }
+        // What the time of the year brings is no forecast, so it says so.
+        if (weather.kind == WorldWeatherDays.Kind.Usual) {
+          Text(formats.t("trip.usual"), style = tupaText(13, color = Tupa.colors.muted))
+        }
       }
     }
   }
@@ -619,10 +663,12 @@ private fun StopRow(stop: Stop, over: Boolean, lined: Boolean, onOpen: () -> Uni
       // "Anytime" is too long for this column in most languages, so it stands below the name.
       if (!stop.anytime) {
         // The half of the day is small print: 6:30, and AM below it.
-        val parts =
-          formats.days.clock(stop.start.clock(stop.timeZone)).split(Regex("[\\s\u00A0\u202F]"), limit = 2)
-        Text(parts[0], style = tupaText(16, 700, digits = true), softWrap = false)
-        if (parts.size > 1) Text(parts[1], style = tupaText(12, 600, muted), softWrap = false)
+        // Chinese and Korean write it first, and Chinese without a space.
+        val text = formats.days.clock(stop.start.clock(stop.timeZone))
+        val time = Regex("""\d{1,2}(?:[:.]\d{2})?""").find(text)?.value ?: text
+        val half = text.replace(time, "").trim { it.isWhitespace() || it == '\u00A0' || it == '\u202F' }
+        Text(time, style = tupaText(16, 700, digits = true), softWrap = false)
+        if (half.isNotEmpty()) Text(half, style = tupaText(12, 600, muted), softWrap = false)
       }
     }
     Column(Modifier.width(Board.Mark), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -758,6 +804,7 @@ fun StopSheet(plan: TripPlan, stop: Stop, onEdit: (() -> Unit)?, onClosed: () ->
           }
         }
       }
+      SightOf(plan, stop)
       if (stop.hasPlace) {
         PrimaryButton(t("trip.route")) {
           links.openUri(MapLinks(stop, plan.trip.destinations.firstOrNull()?.name).google)

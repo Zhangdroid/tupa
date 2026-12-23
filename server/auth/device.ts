@@ -207,6 +207,21 @@ export function deviceSignIn(app: CloudApp, platform: Platform) {
     const claimed = await db.all('SELECT 1 FROM sessions WHERE token=?', token);
     requireThat(claimed.length, 400, 'invalid_code');
     if (cookie) {
+      // The new cookie replaces the old one, so end the sign-in that nobody could reach any more.
+      const earlier = deviceKey.safeParse(getCookie(c, cookieName));
+      if (earlier.success) {
+        const old = await digest(earlier.data);
+        const same = `FROM sessions s JOIN sessions o ON o.user=s.user AND o.device=s.device
+                      WHERE o.refresh=? AND s.scope='session'`;
+        await db.batch([
+          [
+            `INSERT INTO audit(user,action,at,device) SELECT s.user,'logout',?,s.device ${same} LIMIT 1`,
+            now,
+            old,
+          ],
+          [`DELETE FROM sessions WHERE token IN (SELECT s.token ${same})`, old],
+        ]);
+      }
       setCookie(c, cookieName, key, { ...cookieOptions(platform), maxAge: idleLifetime / 1000 });
       return c.json({ expiresAt }, 201);
     }

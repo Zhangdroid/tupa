@@ -8,12 +8,15 @@
     "build": "vp build"
   },
   "dependencies": {
+    "@tanstack/react-router": "1.171.0",
     "@tupa/controls": "workspace:*",
+    "@tupa/demo": "workspace:*",
+    "@tupa/scenes": "workspace:*",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "refractor": "^5.0.0"
   },
   "devDependencies": {
-    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "marked": "18.4.2",

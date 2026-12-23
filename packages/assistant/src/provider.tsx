@@ -1,4 +1,3 @@
-import { isDemo } from '@tupa/account/demo';
 import { useAccount } from '@tupa/account/react';
 import type { AssistantState } from '@tupa/schemas/assistant';
 import type { ChangeSet } from '@tupa/schemas/change-sets';
@@ -30,7 +29,7 @@ const canAnswer = ({ settings }: AssistantState) =>
 export const AssistantProvider = ({ children, ...props }: AssistantProviderProps) => {
   const { state, account } = useAccount();
   // The demo has no server that could answer.
-  const user = state.status === 'signed-in' && !isDemo ? state.user.id : undefined;
+  const user = state.status === 'signed-in' ? state.user.id : undefined;
   const [assistant, setAssistant] = useState<Assistant | null>(null);
   return (
     <Context value={user ? assistant : null}>

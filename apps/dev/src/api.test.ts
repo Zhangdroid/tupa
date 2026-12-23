@@ -1,7 +1,9 @@
 import { expect, test } from 'vite-plus/test';
 import { readChanges, readFields } from './api';
-import { readCode, writeCode } from './code';
+import { writeCode } from './code';
 import { type Entry, find } from './find';
+import { highlight, readLines } from './highlight';
+import { areaOf, wayOf } from './travel';
 
 test('JSON Schema becomes rows that say what is required', () => {
   const rows = readFields({
@@ -53,14 +55,39 @@ test('A request can be pasted into a shell and into Python', () => {
     `-d '{"title":"Mei'\\''s true key","done":true}'`,
   );
   expect(writeCode('curl', request, false)).not.toContain('Authorization');
+  expect(writeCode('js', { ...request, body: '{\n  "done": true\n}' }, true)).toContain(
+    'done: true',
+  );
   expect(writeCode('python', request, true)).toContain(`{"title":"Mei's true key","done":True}`);
 });
 
-test('Coloring code loses nothing of it', () => {
-  const code = '{\n  "a": "b: 1",\n  "n": 12\n}';
-  const pieces = readCode(code);
-  expect(pieces.map(({ text }) => text).join('')).toBe(code);
-  expect(pieces.filter(({ is }) => is === 'name').map(({ text }) => text)).toEqual(['"a"', '"n"']);
+test('Coloring code loses nothing of it, and shows what curl sends as JSON', () => {
+  const shell = `curl https://x.example -d '{\n  "a": "b: 1",\n  "n": 12\n}'`;
+  const pieces = highlight(shell, 'bash');
+  expect(pieces.map(({ text }) => text).join('')).toBe(shell);
+  const of = (kind: string) => pieces.filter(({ is }) => is === kind).map(({ text }) => text);
+  expect(of('key')).toEqual(expect.arrayContaining(['"a"', '"n"']));
+  expect(of('value')).toEqual(['12']);
+  expect(highlight('plain', 'unknown')).toEqual([{ text: 'plain' }]);
+});
+
+test('Objects and lists of an answer can be folded', () => {
+  const lines = readLines(highlight('{\n  "a": {\n    "b": [1]\n  },\n  "c": {}\n}', 'json'));
+  expect(lines.map(({ end, depth }) => [end, depth])).toEqual([
+    [5, 0],
+    [3, 1],
+    [undefined, 2],
+    [undefined, 1],
+    [undefined, 1],
+    [undefined, 0],
+  ]);
+});
+
+test('Pages of one area keep their frame', () => {
+  expect(areaOf('/types/tupa-note')).toBe(areaOf('/api/records'));
+  expect(areaOf('/runs')).toBe(areaOf('/quality'));
+  expect(areaOf('/guides/data/protocol')).not.toBe(areaOf('/api'));
+  expect(wayOf('/api', '/api/records')).toBe('forward');
 });
 
 test('Search wants every word and puts the closest first', () => {

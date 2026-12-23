@@ -2,8 +2,8 @@
 // names its path in package.json: "tupa": { "path": "trip", "name": "Trip" }.
 // Optional `names` and `about` hold the name and one sentence for each language.
 // The one without a path answers at the root. `"tupa": false` marks a website that no server serves.
-// With --demo it builds the public demo into dist/demo instead: the same apps on examples, without a
-// server. See docs/operate/demo.md.
+// With --demo it builds the public demo into dist/demo instead: the same apps, and a server that runs
+// in the browser of the visitor. See docs/operate/demo.md.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -77,8 +77,23 @@ const installed = apps
   .map(({ path, name, names, about }) => ({ path, name, names, about }));
 writeFileSync(join(output, 'apps.json'), JSON.stringify(installed));
 
-// What the browser keeps, so the apps open without a connection.
-if (!demo) {
+if (demo) {
+  // The server of the demo is the service worker of the site.
+  const { status } = spawnSync(
+    process.execPath,
+    [
+      resolve('node_modules/vite/bin/vite.js'),
+      'build',
+      '--outDir',
+      output,
+      '--emptyOutDir',
+      'false',
+    ],
+    { cwd: 'apps/demo', stdio: 'inherit', env: { ...process.env, VITE_TUPA_DEMO: build } },
+  );
+  if (status !== 0) throw Error('Could not build the server of the demo.');
+} else {
+  // What the browser keeps, so the apps open without a connection.
   const all = readdirSync(output, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => relative(output, join(entry.parentPath, entry.name)).split(sep).join('/'))

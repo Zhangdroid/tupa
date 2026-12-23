@@ -1,4 +1,3 @@
-import { forgetDemo, isDemo } from '@tupa/account/demo';
 import {
   AccountAvatar,
   AccountDetails,
@@ -8,7 +7,7 @@ import {
   SettingLine,
 } from '@tupa/account/react';
 import { AssistantButton, AssistantSection } from '@tupa/assistant';
-import { AsyncButton, Button, Card, HoldButton, type IconName, Sheet, toast } from '@tupa/controls';
+import { AsyncButton, Button, Card, type IconName, Sheet, toast } from '@tupa/controls';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslations } from 'use-intl';
 import { useLocale } from '../i18n';
@@ -58,9 +57,7 @@ function Settings({ children }: { children?: ReactNode }) {
   const { demo, setDemo } = useSession();
   return (
     <div className="a-settings">
-      {isDemo ? (
-        <DemoSite />
-      ) : demo ? (
+      {demo ? (
         <SettingsSection>
           <SettingsRow label={t('session.demo')} detail={t('session.demoBody')}>
             <Button variant="primary" onClick={() => setDemo(false)}>
@@ -74,44 +71,14 @@ function Settings({ children }: { children?: ReactNode }) {
       <PreferencesSection />
       {!demo && (
         <>
-          {!isDemo && <AssistantSection />}
-          {isDemo ? (
-            <SettingsSection>
-              <SyncRow icon="server" />
-            </SettingsSection>
-          ) : (
-            <Server />
-          )}
+          <AssistantSection />
+          <Server />
           <AccountDetails />
           <Examples />
         </>
       )}
       {children}
     </div>
-  );
-}
-
-/** On the public demo only: what it is, and a way back to how it was. */
-function DemoSite() {
-  const t = useTranslations('demoSite');
-  return (
-    <SettingsSection>
-      <SettingsRow label={t('label')} detail={t('body')}>
-        <Button variant="primary" onClick={() => location.assign('https://tupa.one')}>
-          {t('getOwn')}
-        </Button>
-      </SettingsRow>
-      <SettingsRow label={t('again')} detail={t('againBody')}>
-        <HoldButton
-          onConfirm={() => {
-            forgetDemo();
-            location.assign(import.meta.env.BASE_URL);
-          }}
-        >
-          {t('hold')}
-        </HoldButton>
-      </SettingsRow>
-    </SettingsSection>
   );
 }
 
@@ -186,21 +153,28 @@ function Server() {
   );
 }
 
-function SyncRow({ icon }: { icon?: IconName }) {
+function SyncRow() {
   const t = useTranslations('sync');
   const store = useRecords();
   const { sync, pending } = useSnapshot();
   return (
     <SettingsRow
-      {...(icon && { icon })}
       lit={sync === 'synced' && pending === 0}
       label={t(sync)}
       detail={pending > 0 && t('pending', { count: pending })}
     >
       {sync !== 'demo' && (
-        <Button disabled={sync === 'syncing'} onClick={() => void store.sync()}>
+        <AsyncButton
+          action={async () => {
+            await store.sync();
+            // The line beside it says what went wrong.
+            if (store.getSnapshot().sync !== 'synced') throw Error('not_synced');
+          }}
+          busy={t('syncing')}
+          done={t('synced')}
+        >
           {t('now')}
-        </Button>
+        </AsyncButton>
       )}
     </SettingsRow>
   );

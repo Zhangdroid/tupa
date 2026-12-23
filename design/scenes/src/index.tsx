@@ -1,18 +1,11 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { systemIsDark } from './dark';
 import type { SceneName } from './names';
 import { SceneStage } from './stage';
 
 export { sceneNames, type SceneName } from './names';
 export type { Place } from './renderer';
 export { SceneStage } from './stage';
-
-const systemIsDark = () => {
-  const { style, dataset } = document.documentElement;
-  const chosen = style.colorScheme || dataset.theme;
-  return (
-    chosen === 'dark' || (chosen !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
-  );
-};
 
 /**
  * A grain illustration that fills its box. Its colors are the same in every app. Changing `scene` morphs to the new one. The picture is

@@ -13,7 +13,8 @@
     /// The glass that every sheet is made of. The page shows through. A sheet to fill in is `calm`: in
     /// the light hardly anything shows behind its fields.
     public func glassSheet(calm: Bool = false) -> some View {
-      presentationDragIndicator(.visible)
+      environment(\.onGlass, true)
+        .presentationDragIndicator(.visible)
         .presentationCornerRadius(TupaTokens.Radius.sheet)
         .presentationBackground {
           SheetGlass(calm: calm)
@@ -21,6 +22,11 @@
             .ignoresSafeArea()
             .allowsHitTesting(false)
         }
+    }
+
+    /// Lies on glass. The icons in it catch the light, so use this in place of `glassEffect`.
+    public func onGlass(_ glass: Glass = .regular, in shape: some Shape) -> some View {
+      environment(\.onGlass, true).glassEffect(glass, in: shape)
     }
 
     /// Puts a title or buttons above something that scrolls. It fades out below them, so nothing ever

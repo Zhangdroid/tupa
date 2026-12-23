@@ -1,22 +1,10 @@
 import { Dock, Stage } from '@tupa/controls';
-import { type ReactNode, useEffect, useState } from 'react';
-import { api } from './built';
-import { COPY, LangContext, spoken, useCopy } from './content';
-import { Changes } from './pages/changes';
-import { Coverage } from './pages/coverage';
-import { Features } from './pages/features';
-import { Flow } from './pages/flow';
-import { GuidePage, Guides } from './pages/guides';
-import { Home } from './pages/home';
+import { Outlet, useRouter, useRouterState } from '@tanstack/react-router';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { LangContext, spoken, useCopy } from './content';
 import { Footer, Page } from './pages/kit';
-import { Quality } from './pages/quality';
-import { GroupPage, Reference, RequestPage, TypePage, Types } from './pages/reference';
-import { RunPage, Runs } from './pages/runs';
-import { Screens } from './pages/screens';
 import { Search } from './pages/search';
-import { Start } from './pages/start';
-import { ToolsPage } from './pages/tools';
-import { go, usePath } from './router';
+import { arrive } from './travel';
 
 const PLACES = ['start', 'api', 'tools', 'guides', 'quality'] as const;
 type Place = (typeof PLACES)[number];
@@ -29,8 +17,15 @@ const WITHIN: Record<string, Place> = {
   runs: 'quality',
 };
 
+/** The address of the page that is shown. It changes together with the page, not before. */
+export const useShown = () =>
+  useRouterState({
+    select: ({ matches }) => matches.at(-1)?.pathname.replace(/(.)\/$/, '$1') ?? '/',
+  });
+
 const Nav = ({ path }: { path: string }) => {
   const { nav, name } = useCopy();
+  const { history } = useRouter();
   const [, first = ''] = path.split('/');
   const open = PLACES.find((place) => place === (WITHIN[first] ?? first));
   return (
@@ -38,7 +33,7 @@ const Nav = ({ path }: { path: string }) => {
       <Dock
         pages={PLACES.map((place) => ({ value: place, label: nav[place], href: `/${place}` }))}
         value={open}
-        onValueChange={(place) => go(`/${place}`)}
+        onValueChange={(place) => history.push(`/${place}`)}
         labels={{ navigation: nav.label, add: '', close: '', undo: '' }}
       />
       <a className="logo" href="/" aria-label={name}>
@@ -50,54 +45,67 @@ const Nav = ({ path }: { path: string }) => {
   );
 };
 
-const Lost = () => {
+export const Lost = () => {
   const { lost } = useCopy();
   return (
-    <Page title={lost.title}>
-      <p>
-        <a href="/">{lost.home}</a>
-      </p>
-    </Page>
+    <div data-area data-view>
+      <Page title={lost.title}>
+        <p>
+          <a href="/">{lost.home}</a>
+        </p>
+      </Page>
+    </div>
   );
 };
 
-const show = (path: string): ReactNode => {
-  const [, place = '', ...rest] = path.split('/');
-  const name = decodeURIComponent(rest.join('/'));
-  if (!name) {
-    if (!place) return <Home />;
-    if (place === 'start') return <Start />;
-    if (place === 'api') return <Reference />;
-    if (place === 'types') return <Types />;
-    if (place === 'tools') return <ToolsPage />;
-    if (place === 'changes') return <Changes />;
-    if (place === 'quality') return <Quality />;
-    if (place === 'features') return <Features />;
-    if (place === 'screens') return <Screens />;
-    if (place === 'coverage') return <Coverage />;
-    if (place === 'runs') return <Runs />;
-    if (place === 'guides') return <Guides />;
-  }
-  if (name && place === 'api') {
-    const group = api.groups.find(({ slug }) => slug === rest[0]);
-    const request = group?.requests.find(({ slug }) => slug === rest[1]);
-    if (group && request) return <RequestPage key={name} group={group} request={request} />;
-    if (group && !rest[1]) return <GroupPage group={group} />;
-  }
-  const type = place === 'types' && api.types.find(({ slug }) => slug === name)?.type;
-  if (type) return <TypePage type={type} />;
-  if (name && place === 'features') return <Flow key={name} id={name} />;
-  if (name && place === 'runs') return <RunPage key={name} id={name} />;
-  if (name && place === 'guides') return <GuidePage key={name} slug={name} />;
-  return <Lost />;
+/** Links are plain links, also those inside a guide. These two make the router follow them. */
+const useLinks = () => {
+  const router = useRouter();
+  useEffect(() => {
+    const ownLink = (event: Event) => {
+      const link = event.target instanceof Element && event.target.closest('a');
+      // Files, such as a picture in full size, have an ending.
+      return link &&
+        !link.target &&
+        !link.hasAttribute('download') &&
+        link.origin === location.origin &&
+        !/\.\w+$/.test(link.pathname)
+        ? link
+        : undefined;
+    };
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = ownLink(event);
+      // The browser itself goes to another part of the same page.
+      if (!link || (link.pathname === location.pathname && link.hash)) return;
+      event.preventDefault();
+      if (link.pathname !== location.pathname) router.history.push(link.pathname + link.hash);
+    };
+    // Whoever points at a link will probably follow it, so its page is fetched already.
+    const onPoint = (event: Event) => {
+      const link = ownLink(event);
+      if (link && link.pathname !== location.pathname)
+        void router.preloadRoute({ to: link.pathname }).catch(() => {});
+    };
+    document.addEventListener('click', onClick);
+    document.addEventListener('pointerover', onPoint);
+    document.addEventListener('focusin', onPoint);
+    return () => {
+      document.removeEventListener('click', onClick);
+      document.removeEventListener('pointerover', onPoint);
+      document.removeEventListener('focusin', onPoint);
+    };
+  }, [router]);
 };
 
 export const App = () => {
-  const path = usePath();
+  const path = useShown();
   const [lang, setLang] = useState(spoken);
+  useLinks();
+  useLayoutEffect(() => arrive(path), [path]);
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : 'en';
-    document.title = COPY[lang].name;
   }, [lang]);
   useEffect(() => {
     const onChange = () => setLang(spoken());
@@ -107,7 +115,7 @@ export const App = () => {
   return (
     <LangContext value={lang}>
       <Stage dock={<Nav path={path} />}>
-        {show(path)}
+        <Outlet />
         <Footer />
       </Stage>
     </LangContext>

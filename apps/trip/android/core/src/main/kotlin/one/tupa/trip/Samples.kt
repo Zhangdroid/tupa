@@ -4,6 +4,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.Serializable
 import one.tupa.records.RecordStore
 import one.tupa.records.Write
@@ -14,6 +16,7 @@ import one.tupa.world.WeatherCondition
 import one.tupa.world.WorldLandmark
 import one.tupa.world.WorldPhoto
 import one.tupa.world.WorldWeather
+import one.tupa.world.WorldWeatherDays
 
 @Serializable
 private class Sample(
@@ -102,11 +105,9 @@ private fun Sample.Plan.input(first: LocalDate, people: List<Person>) =
     endTimeZone = endTimeZone?.let(ZoneId::of),
   )
 
-private fun known(language: String) = if (language == "zh-Hans") language else "en"
-
 /** Fills an empty store with example trips around today's date. */
 fun RecordStore.addSamples(language: String, now: Instant = Instant.now()) {
-  for (sample in resource<List<Sample>>("samples." + known(language))) {
+  for (sample in resource<List<Sample>>("samples.$language")) {
     val first = sample.starts?.let { now.day(ZoneId.of(sample.timeZone)).plusDays(it) }
     val details =
       TripDetails(
@@ -146,12 +147,38 @@ fun RecordStore.addSamples(language: String, now: Instant = Instant.now()) {
   }
 }
 
-private val englishSights by lazy { resource<Map<String, WorldLandmark>>("sights.en") }
-private val chineseSights by lazy { resource<Map<String, WorldLandmark>>("sights.zh-Hans") }
+private val sights = ConcurrentHashMap<String, Map<String, WorldLandmark>>()
 
 /** What is known of a sight in the samples, which look nothing up. */
 fun sampleSight(title: String, language: String): WorldLandmark? =
-  (if (language == "zh-Hans") chineseSights else englishSights)[title]
+  sights.getOrPut(language) { resource("sights.$language") }[title]
+
+/** Made-up weather of any day. Days that no forecast reaches say what is usual. */
+fun sampleDay(
+  day: LocalDate,
+  country: String?,
+  now: Instant = Instant.now(),
+): WorldWeatherDays.Day? {
+  val weather = sampleWeather(country, now) ?: return null
+  weather.days
+    .find { it.day == day }
+    ?.let {
+      val kind = WorldWeatherDays.Kind.Forecast
+      return WorldWeatherDays.Day(day, it.high, it.low, it.condition, kind)
+    }
+  val past = day < now.day(ZoneOffset.UTC)
+  // It changes a little from day to day.
+  val turn = day.dayOfMonth % 4
+  val high = weather.now.temperature + turn / (if (past) 1.0 else 2.0)
+  val condition =
+    when {
+      turn == 1 -> WeatherCondition.PartlyCloudy
+      turn == 3 && past -> WeatherCondition.Cloudy
+      else -> weather.now.condition
+    }
+  val kind = if (past) WorldWeatherDays.Kind.Measured else WorldWeatherDays.Kind.Usual
+  return WorldWeatherDays.Day(day, high, high - 7, condition, kind)
+}
 
 /** Made-up weather, so that the samples show what a signed-in trip would. */
 fun sampleWeather(country: String?, now: Instant = Instant.now()): WorldWeather? {

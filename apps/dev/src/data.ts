@@ -1,36 +1,48 @@
 import { useEffect, useState } from 'react';
 import type { Run, Summary } from './report';
 
-const answers = new Map<string, Promise<unknown>>();
+const asked = new Map<string, Promise<unknown>>();
+/** What has arrived, so that a page that opens again shows it at once. */
+const known = new Map<string, unknown>();
+const fetchJson = (path: string) => {
+  let answer = asked.get(path);
+  if (!answer) {
+    answer = fetch(path).then(async (response) => {
+      if (!response.ok) throw Error(`${path} answered ${response.status}.`);
+      const value: unknown = await response.json();
+      known.set(path, value);
+      return value;
+    });
+    asked.set(path, answer);
+    // The next visit asks again.
+    answer.catch(() => asked.delete(path));
+  }
+  return answer;
+};
 /** Undefined while it loads, null when it is not there. */
 const useJson = <T>(path: string | undefined) => {
-  const [found, setFound] = useState<{ path: string; value: T | null }>();
+  const [failed, setFailed] = useState<string>();
+  const [, setArrived] = useState<string>();
   useEffect(() => {
-    if (!path) return;
+    if (!path || known.has(path)) return;
     let current = true;
-    let answer = answers.get(path);
-    if (!answer) {
-      answer = fetch(path).then((response) => {
-        if (!response.ok) throw Error(`${path} answered ${response.status}.`);
-        return response.json();
-      });
-      answers.set(path, answer);
-      // The next visit asks again.
-      answer.catch(() => answers.delete(path));
-    }
-    answer.then(
-      (value) => current && setFound({ path, value: value as T }),
-      () => current && setFound({ path, value: null }),
+    fetchJson(path).then(
+      () => current && setArrived(path),
+      () => current && setFailed(path),
     );
     return () => {
       current = false;
     };
   }, [path]);
-  return found && found.path === path ? found.value : undefined;
+  if (!path) return undefined;
+  return known.has(path) ? (known.get(path) as T) : failed === path ? null : undefined;
 };
 
+const INDEX = '/data/index.json';
+/** Fetches the list of runs before a page needs it. */
+export const runs = () => fetchJson(INDEX);
 export const useRuns = () => {
-  const index = useJson<{ runs: Summary[] }>('/data/index.json');
+  const index = useJson<{ runs: Summary[] }>(INDEX);
   return index && index.runs;
 };
 export const useRun = (id: string | undefined) =>

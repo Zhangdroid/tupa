@@ -60,6 +60,11 @@ class TupaColors(val darkness: Float) {
   val shade = mix(TupaTokens.ColorValue.Shade)
   val onPhoto = mix(TupaTokens.ColorValue.OnPhoto)
   val outline = mix(TupaTokens.ColorValue.Outline)
+  val mapPaper = mix(TupaTokens.ColorValue.MapPaper)
+  val mapPanel = mix(TupaTokens.ColorValue.MapPanel)
+  val mapSign = mix(TupaTokens.ColorValue.MapSign)
+  val onMapSign = mix(TupaTokens.ColorValue.OnMapSign)
+  val mapQuiet = mix(TupaTokens.ColorValue.MapQuiet)
 
   val isDark
     get() = darkness > 0.5f
@@ -71,6 +76,8 @@ class TupaColors(val darkness: Float) {
 }
 
 private val LocalColors = compositionLocalOf { TupaColors.Light }
+/** Those of the phone, also below something that lies on a photo. */
+private val LocalPageColors = staticCompositionLocalOf { TupaColors.Light }
 private val LocalFont = staticCompositionLocalOf<FontFamily> { FontFamily.Default }
 private val LocalCalm = staticCompositionLocalOf { false }
 private val LocalPhotoBehind = staticCompositionLocalOf { false }
@@ -129,7 +136,11 @@ fun TupaTheme(language: String, dark: Boolean? = null, content: @Composable () -
   val darkness by
     animateFloatAsState(if (dark ?: isSystemInDarkTheme()) 1f else 0f, tween(450), label = "dark")
   val colors = remember(darkness) { TupaColors(darkness) }
-  CompositionLocalProvider(LocalFont provides font, LocalCalm provides calm) {
+  CompositionLocalProvider(
+    LocalFont provides font,
+    LocalCalm provides calm,
+    LocalPageColors provides colors,
+  ) {
     WithColors(colors, content)
   }
 }
@@ -165,6 +176,14 @@ private fun WithColors(colors: TupaColors, content: @Composable () -> Unit) {
 @Composable
 fun OnPhoto(content: @Composable () -> Unit) {
   CompositionLocalProvider(LocalPhotoBehind provides true) { WithColors(TupaColors.Dark, content) }
+}
+
+/** The colors of the phone again, for a piece of paper such as a map that lies between dark cards. */
+@Composable
+fun OffPhoto(content: @Composable () -> Unit) {
+  CompositionLocalProvider(LocalPhotoBehind provides false, LocalOnGlass provides false) {
+    WithColors(LocalPageColors.current, content)
+  }
 }
 
 /** The style of words of this size. [tight] is for large titles. */
