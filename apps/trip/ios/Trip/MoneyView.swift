@@ -21,6 +21,12 @@ struct MoneyView: View {
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
       : AnyLayout(HStackLayout(spacing: 14))
   }
+  /// The face and its words: the largest words need its width too.
+  private var withFace: AnyLayout {
+    typeSize >= .accessibility4
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+      : AnyLayout(HStackLayout(spacing: 14))
+  }
   /// The bar fills when the page opens.
   @State private var filled = false
 
@@ -36,10 +42,10 @@ struct MoneyView: View {
         }
         ForEach(days, id: \.day) { day, expenses in
           VStack(alignment: .leading, spacing: 4) {
-            HStack {
+            withAmount {
               Text(formats.relativeDay(day, in: plan.timeZone) ?? formats.longDay(day))
                 .accessibilityAddTraits(.isHeader)
-              Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
               if let sum = sum(expenses) { Text(sum).monospacedDigit() }
             }
             .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
@@ -212,8 +218,9 @@ struct MoneyView: View {
             TupaIconView(.coin).frame(width: 22, height: 22)
             Text(
               plan.details.settleCurrency.map { t("money.settleIn", ["currency": $0]) }
-                ?? t(settled.spent.count > 1 ? "money.settleOwn" : "money.converter"))
-            Spacer(minLength: 8)
+                ?? t(settled.spent.count > 1 ? "money.settleOwn" : "money.converter")
+            )
+            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             TupaIconView(.right).frame(width: 18, height: 18).foregroundStyle(.muted)
           }
           .font(tupaFont(15, .semibold, relativeTo: .subheadline))
@@ -366,7 +373,7 @@ struct MoneyView: View {
     return Button {
       router.form = .expense(plan, expense)
     } label: {
-      HStack(spacing: 14) {
+      withFace {
         if plan.people.count > 1, let payer = purchase.payer { face(payer) }
         withAmount {
           VStack(alignment: .leading, spacing: 4) {
