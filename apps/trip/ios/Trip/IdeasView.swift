@@ -10,6 +10,8 @@ import TupaWorld
 /// to decide on it, and one tap on a day puts it there.
 struct IdeasView: View {
   let plan: TripPlan
+  /// Brings the card that was just opened into view.
+  let show: (String) -> Void
   @Environment(Router.self) private var router
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var opened: String?
@@ -28,11 +30,16 @@ struct IdeasView: View {
       VStack(spacing: 12) {
         ForEach(plan.ideas) { idea in
           IdeaCard(plan: plan, idea: idea, opened: $opened)
+            .background(alignment: .top) {
+              // The plus covers the end of the page, so a card is in view once it ends above it.
+              Color.clear.padding(.bottom, -88).id(idea.id)
+            }
             .transition(
               reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
         }
       }
       .animation(reduceMotion ? nil : .smooth(duration: 0.38), value: plan.ideas)
+      .onChange(of: opened) { if let opened { show(opened) } }
     }
   }
 }

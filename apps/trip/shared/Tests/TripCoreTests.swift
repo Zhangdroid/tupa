@@ -484,5 +484,13 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan().ideas.isEmpty && plan().days[1].stops.map(\.title) == ["Tower"])
     try undo()
     #expect(plan().ideas.map(\.name) == ["Tower"] && plan().days[1].stops.isEmpty)
+
+    // The same from its form, where the name changed too.
+    var input = StopInput(title: "The tower", kind: .activity)
+    input.day = "2027-04-05"
+    let back = try store.schedule(plan().ideas[0], as: input, in: plan().trip)
+    #expect(plan().ideas.isEmpty && plan().days[0].stops.map(\.title) == ["The tower"])
+    try back()
+    #expect(plan().ideas.map(\.name) == ["Tower"] && plan().days[0].stops.isEmpty)
   }
 }

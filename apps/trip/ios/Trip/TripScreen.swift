@@ -230,40 +230,48 @@ struct TripScreen: View {
 
   private var panel: some View {
     let page = router.tripPage
-    return ScrollView {
-      VStack(alignment: .leading, spacing: 16) {
-        HStack(spacing: 12) {
-          TupaIconView(page.icon).frame(width: 30, height: 30)
-          Text(t("trip.\(page.rawValue)")).font(tupaFont(30, .bold, relativeTo: .title))
-            .tracking(-0.4).accessibilityAddTraits(.isHeader)
+    return ScrollViewReader { reader in
+      ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+          HStack(spacing: 12) {
+            TupaIconView(page.icon).frame(width: 30, height: 30)
+            Text(t("trip.\(page.rawValue)")).font(tupaFont(30, .bold, relativeTo: .title))
+              .tracking(-0.4).accessibilityAddTraits(.isHeader)
+          }
+          .padding(.horizontal, 6).padding(.top, 6)
+          switch page {
+          case .plan: EmptyView()
+          case .ideas: IdeasView(plan: plan) { idea in
+            Task {
+              // It has its new height one step after it is opened.
+              try? await Task.sleep(for: .milliseconds(120))
+              withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) { reader.scrollTo(idea) }
+            }
+          }
+          case .money: MoneyView(plan: plan)
+          case .list: ListView(plan: plan)
+          }
         }
-        .padding(.horizontal, 6).padding(.top, 6)
-        switch page {
-        case .plan: EmptyView()
-        case .ideas: IdeasView(plan: plan)
-        case .money: MoneyView(plan: plan)
-        case .list: ListView(plan: plan)
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16).padding(.bottom, 96)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, 16).padding(.bottom, 96)
+      .modifier(SwipesRows())
+      .scrollIndicators(.hidden)
+      .scrollEdgeEffectStyle(.soft, for: .top)
+      .onScrollGeometryChange(for: [Bool].self) {
+        [
+          $0.contentOffset.y + $0.contentInsets.top > 4,
+          // The room at the end of the page is not worth a band. The container leaves out the
+          // toolbar, but the offset begins above it.
+          $0.contentSize.height - $0.contentOffset.y - $0.contentInsets.top
+            - $0.containerSize.height > 28,
+        ]
+      } action: { _, now in
+        if router.tripPage == page { scrolled = now[0] }
+        if now[1] { longer.insert(page) } else { longer.remove(page) }
+      }
+      .scrollDismissesKeyboard(.interactively)
     }
-    .modifier(SwipesRows())
-    .scrollIndicators(.hidden)
-    .scrollEdgeEffectStyle(.soft, for: .top)
-    .onScrollGeometryChange(for: [Bool].self) {
-      [
-        $0.contentOffset.y + $0.contentInsets.top > 4,
-        // The room at the end of the page is not worth a band. The container leaves out the toolbar,
-        // but the offset begins above it.
-        $0.contentSize.height - $0.contentOffset.y - $0.contentInsets.top - $0.containerSize.height
-          > 28,
-      ]
-    } action: { _, now in
-      if router.tripPage == page { scrolled = now[0] }
-      if now[1] { longer.insert(page) } else { longer.remove(page) }
-    }
-    .scrollDismissesKeyboard(.interactively)
   }
 
   private var panelChange: AnyTransition {
