@@ -15,6 +15,7 @@
 !packages/*/package.json
 !packages/*/src/
 !packages/messages/*.json
+!packages/messages/assistant/*.json
 !design/*/package.json
 !design/web/src/
 !design/scenes/src/
