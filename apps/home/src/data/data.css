@@ -186,9 +186,10 @@
   grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
   gap: 2px 14px;
-  width: calc(100% + 24px);
-  margin: 0 -12px;
-  padding: 12px;
+  /* As far as `Grow` lets it reach. */
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+  padding: 12px 10px;
   border: 0;
   border-radius: 22px;
   background: none;
