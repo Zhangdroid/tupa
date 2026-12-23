@@ -152,3 +152,26 @@ fun degreesText(celsius: Double, fahrenheit: Boolean): String {
   val value = (if (fahrenheit) celsius * 9 / 5 + 32 else celsius).roundToInt()
   return (if (value < 0) "−" else "") + "${abs(value)}°"
 }
+
+/** One leg of a flight. Days and times are those of each airport. */
+@Serializable
+data class WorldFlight(val number: String, val airline: String? = null, val from: End, val to: End) {
+  @Serializable
+  data class End(
+    val airport: String,
+    /** Such as `HND`. */
+    val code: String? = null,
+    val city: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val timeZone: String,
+    val day: Day,
+    /** Such as `09:35`. */
+    val time: String,
+    val terminal: String? = null,
+  )
+}
+
+/** Several legs when one number has several that day. None when there is no such flight. */
+@Serializable
+data class WorldFlights(val items: List<WorldFlight>, val source: String, val sourceUrl: String)

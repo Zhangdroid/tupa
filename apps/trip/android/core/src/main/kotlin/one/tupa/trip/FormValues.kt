@@ -4,9 +4,12 @@ import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
+import java.util.Locale
 import one.tupa.time.clock
 import one.tupa.time.day
 import one.tupa.time.daysUntil
+import one.tupa.world.WorldFlight
 
 // What the forms start with, and what they save. `ios/Trip/StopFields.swift` does the same.
 
@@ -75,7 +78,11 @@ fun StopValues.input(title: String, plan: TripPlan, before: Stop? = null): Check
   // A plan that lasts longer than a day keeps its length. A shorter one ends on the next time the
   // clock shows its end, which `saveStop` works out.
   val known = before?.endDay?.let(before.day::daysUntil) ?: 0
-  val over = if (stay) nights else known.takeIf { it > 1 || it < 0 }
+  // A flight may land on the day before, on the other side of the Pacific.
+  val flight = flown?.takeIf { kind == StopKind.Flight && it.number == details.number }?.flight
+  val over =
+    flight?.let { it.from.day.daysUntil(it.to.day) }
+      ?: if (stay) nights else known.takeIf { it > 1 || it < 0 }
   return Checked.Ready(
     StopInput(
       title = title,
@@ -87,8 +94,34 @@ fun StopValues.input(title: String, plan: TripPlan, before: Stop? = null): Check
       place = place,
       notes = notes,
       details = saved,
+      timeZone = flight?.from?.zone,
+      endTimeZone = flight?.to?.zone,
     )
   )
+}
+
+private val WorldFlight.End.zone
+  get() = runCatching { ZoneId.of(timeZone) }.getOrNull()
+
+/** The number as an airline writes it. Null when these words are not the number of a flight. */
+fun flightNumber(text: String?): String? =
+  text?.trim()?.uppercase(Locale.ROOT)?.takeIf { number ->
+    Regex("[A-Z0-9]{2,3}[\\s-]?\\d{1,4}[A-Z]?").matches(number) && number.any { it in 'A'..'Z' }
+  }
+
+val WorldFlight.title
+  get() = listOf(from, to).joinToString(" → ") { it.city ?: it.airport }
+
+/** With what is known about the flight. [address] says where in the airport it leaves. */
+fun Layers<StopValues>.fly(flight: WorldFlight, address: String?): Layers<StopValues> {
+  val (from, to) = flight.from to flight.to
+  val airline = flight.airline ?: get(StopValues.Carrier)
+  return with(StopValues.Time, LocalTime.parse(from.time))
+    .with(StopValues.EndTime, LocalTime.parse(to.time))
+    .with(StopValues.Carrier, airline)
+    .with(StopValues.Place, from.airport)
+    .with(StopValues.Spot, Triple(address, from.latitude, from.longitude))
+    .with(StopValues.Flight, Flown(get(StopValues.Number).orEmpty(), flight))
 }
 
 /** People leave out the first part of an address. */

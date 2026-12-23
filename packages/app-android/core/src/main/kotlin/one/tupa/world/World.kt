@@ -43,6 +43,7 @@ class World(
     val landmarks: Boolean = false,
     val rates: Boolean = false,
     val places: Boolean = false,
+    val flights: Boolean = false,
   )
 
   @Serializable private class Places(val items: List<WorldPlace>)
@@ -134,21 +135,22 @@ class World(
   /** Where things are that have only a name. */
   val spots = Spots(this)
 
+  private suspend fun offers(request: Request): Services =
+    services
+      ?: asking.withLock {
+        services
+          ?: tupaJson
+            .decodeFromString<Services>(request.send("world", "GET", null).decodeToString())
+            .also { services = it }
+      }
+
   /** The answer, or null when the server does not offer this. Fails without a connection. */
   private suspend inline fun <reified T> read(
     path: String,
     crossinline offered: Services.() -> Boolean,
   ): T? {
     if (request == null) return null
-    val offers =
-      services
-        ?: asking.withLock {
-          services
-            ?: tupaJson
-              .decodeFromString<Services>(request.send("world", "GET", null).decodeToString())
-              .also { services = it }
-        }
-    if (!offers.offered()) return null
+    if (!offers(request).offered()) return null
     return tupaJson.decodeFromString<T>(request.send(path, "GET", null).decodeToString())
   }
 
@@ -203,6 +205,20 @@ class World(
     val asked = query(mapOf("q" to words, "language" to language) + near)
     return read<Places>("world/places?$asked") { places }?.items.orEmpty()
   }
+
+  /** Whether this server can look up flights. */
+  suspend fun offersFlights(): Boolean =
+    try {
+      request != null && offers(request).flights
+    } catch (stop: CancellationException) {
+      throw stop
+    } catch (_: Exception) {
+      false
+    }
+
+  /** The legs of a flight, such as `NH 106`, that leave on this day. Null when nobody answered. */
+  suspend fun flights(number: String, day: LocalDate): WorldFlights? =
+    ask("world/flights?" + query(mapOf("number" to number, "day" to "$day"))) { flights }
 
   /** Tells the source of the photo that someone kept it. */
   suspend fun use(photo: WorldPhoto) {

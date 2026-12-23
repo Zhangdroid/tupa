@@ -74,9 +74,12 @@ data class AddDraft(
   private val isSettled
     get() = text == settled && gone != null
 
-  fun withStop(stop: Layers<StopValues>) = copy(stopLayers = stop).settle()
+  fun withStop(stop: Layers<StopValues>) = copy(stopLayers = kept(stop)).settle()
 
-  fun withExpense(expense: Layers<ExpenseValues>) = copy(expenseLayers = expense).settle()
+  fun withExpense(expense: Layers<ExpenseValues>) = copy(expenseLayers = kept(expense)).settle()
+
+  /** A field may still show the line from just before its words went. What they said stays. */
+  private fun <V> kept(form: Layers<V>) = if (text == settled) form.settle() else form
 
   /** A name without anything to read in it. */
   fun naming(name: String) = copy(settled = name, text = name)

@@ -58,6 +58,15 @@ class AddDraftTest {
     assertNull(stop.details.people)
   }
 
+  /** The words go when someone leaves the line, and a field of that moment does not know it yet. */
+  @Test
+  fun aFieldFromBeforeKeepsTheFacts() {
+    val typed = empty.write("Dinner tomorrow at 7")
+    val draft = typed.settle().withStop(typed.stop.with(StopValues.Notes, "By the river"))
+    assertEquals(tuesday.plusDays(1) to LocalTime.of(19, 0), draft.stop[StopValues.Day] to draft.stop[StopValues.Time])
+    assertEquals("By the river", draft.stop[StopValues.Notes])
+  }
+
   @Test
   fun aNewSentenceDropsTheOldFacts() {
     var draft = empty.write("Dinner tomorrow at 7").settle()

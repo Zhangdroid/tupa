@@ -1,5 +1,6 @@
 package one.tupa.trip
 
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -21,6 +22,7 @@ import one.tupa.time.ComputerPatterns
 import one.tupa.time.Days
 import one.tupa.time.clock
 import one.tupa.time.day
+import one.tupa.world.WorldFlight
 import one.tupa.world.Spots
 
 internal fun formats(language: String, halfDays: Boolean = false) =
@@ -84,6 +86,32 @@ class TripTest {
     val flight = StopInput("Flight", StopKind.Flight, lunch.day, time("08:00"), time("10:00"))
     store.saveStop(trip, flight)
     assertEquals("Flight", plan.next?.title)
+  }
+
+  /** It lands before it left, by the clocks of the two airports. */
+  @Test
+  fun aFlightBringsItsAirports() {
+    val from = WorldFlight.End("Haneda", "HND", "Tokyo", 35.55, 139.78, "Asia/Tokyo", lunch.day!!, "16:55", "3")
+    val to = from.copy(airport = "LAX", city = "Los Angeles", timeZone = "America/Los_Angeles", time = "09:55")
+    val flight = WorldFlight("NH 106", "ANA", from, to)
+    val empty = StopValues("JPY", StopKind.Flight, lunch.day, details = StopDetails(number = "nh 106"))
+    val form = Layers(empty).fly(flight, "Terminal 3")
+    assertEquals("Tokyo → Los Angeles", flight.title)
+    fun save(form: Layers<StopValues>) =
+      store.saveStop(trip, (form.values.input(flight.title, plan) as Checked.Ready).input)
+    save(form)
+    val saved = today.single()
+    assertEquals(Triple("Haneda", "Terminal 3", "ANA"), Triple(saved.place, saved.details.address, saved.details.carrier))
+    assertEquals(9 * 60L, Duration.between(saved.start, saved.end).toMinutes())
+    // With another number it is another flight, whose airports nobody asked for.
+    val other = form.with(StopValues.Number, "NH 107").values.input("Other", plan) as Checked.Ready
+    assertNull(other.input.endTimeZone)
+  }
+
+  @Test
+  fun knowsTheNumberOfAFlight() {
+    assertEquals(listOf("NH 106", "U2-4123", "BA7A"), listOf(" nh 106", "u2-4123", "ba7a").map(::flightNumber))
+    assertEquals(listOf(null, null, null, null), listOf(null, "", "123 456", "Haneda").map(::flightNumber))
   }
 
   @Test

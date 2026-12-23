@@ -27,18 +27,18 @@ The map needs the engine of MapLibre, which exists on a phone and an emulator on
 
 `pnpm new-app` writes one, in `android/` beside `ios/`: first pages, sign-in, a list, a form, settings, samples and tests. It works at once. Android allows no hyphens in names, so `daily-notes` is `one.tupa.dailynotes` there, and its records keep the names of the web. Replace the icon in `app/src/main/res/drawable`, which is `icon_arch.xml` in color and `icon_outline.xml` in one color.
 
-| Need                                                | From `:tupa-ui` and `:tupa-design`                                  |
-| --------------------------------------------------- | ------------------------------------------------------------------- |
-| The frame, records of whoever is signed in, samples | `AppFrame`, `AppSession`, `AppInfo`                                 |
-| First pages, then the sign-in and the scanner       | `Onboarding`                                                        |
-| The mark, the avatar, all settings                  | `Brand`, `AccountButton`, `SettingsSheet`                           |
-| Words, days and hours in the language of the person | `LocalSpeech`                                                       |
-| Forms, sheets, the plus, a notice with Undo         | `FormSheet`, `FormGroup`, `DayRow`, `Sheet`, `Plus`, `LocalNotices` |
-| Cities, places, photos, weather, sights and rates   | `World`, in `LocalOpen.current.world`                               |
-| Inviting people, and joining                        | `InvitationSheet`, `JoinSheet`                                      |
-| A model that reads a line into a form               | `Understanding`, in `LocalOpen.current.understanding`               |
-| Speaking instead of typing                          | `rememberDictation`, `MicrophoneButton`                             |
-| A map                                               | `TupaMap`, in `:tupa-map`                                           |
+| Need                                                       | From `:tupa-ui` and `:tupa-design`                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------- |
+| The frame, records of whoever is signed in, samples        | `AppFrame`, `AppSession`, `AppInfo`                                 |
+| First pages, then the sign-in and the scanner              | `Onboarding`                                                        |
+| The mark, the avatar, all settings                         | `Brand`, `AccountButton`, `SettingsSheet`                           |
+| Words, days and hours in the language of the person        | `LocalSpeech`                                                       |
+| Forms, sheets, the plus, a notice with Undo                | `FormSheet`, `FormGroup`, `DayRow`, `Sheet`, `Plus`, `LocalNotices` |
+| Cities, places, photos, weather, sights, rates and flights | `World`, in `LocalOpen.current.world`                               |
+| Inviting people, and joining                               | `InvitationSheet`, `JoinSheet`                                      |
+| A model that reads a line into a form                      | `Understanding`, in `LocalOpen.current.understanding`               |
+| Speaking instead of typing                                 | `rememberDictation`, `MicrophoneButton`                             |
+| A map                                                      | `TupaMap`, in `:tupa-map`                                           |
 
 A page over a photo stands inside `OnPhoto`. Several pages use Navigation 3, as [Screens.kt](../../apps/trip/android/app/src/main/kotlin/one/tupa/trip/Screens.kt) does.
 

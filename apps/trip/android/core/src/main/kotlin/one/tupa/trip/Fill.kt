@@ -2,6 +2,7 @@ package one.tupa.trip
 
 import java.time.LocalDate
 import java.time.LocalTime
+import one.tupa.world.WorldFlight
 
 // What a sentence fills in, for the sheet that adds everything. `src/core/fill.ts` and
 // `Core/Fill.swift` do the same.
@@ -72,6 +73,9 @@ private constructor(
   fun giveWay() = Layers(base, settled, own - read.keys, read)
 }
 
+/** What the airports say about themselves. It counts as long as the flight has this [number]. */
+data class Flown(val number: String, val flight: WorldFlight)
+
 data class StopValues(
   val currency: String,
   val kind: StopKind = StopKind.Activity,
@@ -85,6 +89,7 @@ data class StopValues(
   val details: StopDetails = StopDetails(),
   val going: Set<String> = emptySet(),
   val price: String = "",
+  val flown: Flown? = null,
 ) {
   companion object {
     val Kind = FormKey(StopValues::kind) { copy(kind = it) }
@@ -97,6 +102,7 @@ data class StopValues(
     val Going = FormKey(StopValues::going) { copy(going = it) }
     val Cost = FormKey(StopValues::price) { copy(price = it) }
     val Currency = FormKey(StopValues::currency) { copy(currency = it) }
+    val Flight = FormKey(StopValues::flown) { copy(flown = it) }
     val Number = detail({ number }) { copy(number = it) }
     val Seat = detail({ seat }) { copy(seat = it) }
     val Status = detail({ status }) { copy(status = it) }

@@ -17,12 +17,14 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import java.io.File
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -93,6 +95,22 @@ open class ShortServer : AccountTransport {
           val asked = Json.parseToJsonElement(request.body!!.decodeToString()).jsonObject
           val first = Regex("\"([^\"]*, day 1, [^\"]*)\"").find(asked["schema"].toString())!!.groupValues[1]
           """{"by":"server","value":{"kind":"meal","day":"$first","time":"19:30","place":"harbour","title":"Fish"}}"""
+        }
+        path == "world" -> """{"flights":true}"""
+        path.startsWith("world/flights") && "404" in path -> return ServerAnswer(502, "{}".toByteArray())
+        path.startsWith("world/flights") && "999" in path ->
+          """{"items":[],"source":"AeroDataBox","sourceUrl":"https://example.com"}"""
+        path.startsWith("world/flights") -> {
+          val day = Regex("day=([0-9-]+)").find(path)!!.groupValues[1]
+          fun leg(from: String, leaves: String, to: String, lands: String) =
+            """{"number":"NH 106","airline":"All Nippon Airways","from":$from"$leaves","terminal":"3"},"to":$to"$lands"}}"""
+          fun end(code: String, city: String, zone: String) =
+            """{"airport":"$city Airport","code":"$code","city":"$city","timeZone":"$zone","day":"$day","time":"""
+          val tokyo = end("HND", "Tokyo", "Asia/Tokyo")
+          val angeles = end("LAX", "Los Angeles", "America/Los_Angeles")
+          val legs = listOf(leg(tokyo, "16:55", angeles, "09:55"), leg(angeles, "13:20", tokyo, "17:05"))
+          val items = legs.take(if ("106" in path) 1 else 2).joinToString()
+          """{"items":[$items],"source":"AeroDataBox","sourceUrl":"https://example.com"}"""
         }
         path == "zones" -> """{"items":[]}"""
         path.startsWith("sync") -> """{"items":[],"cursor":0,"hasMore":false}"""
@@ -258,6 +276,63 @@ class SettingsTest(private val name: String, device: String) {
     val stop = plan.stops.single()
     assertEquals("Fish" to today, stop.title to stop.day)
     assertEquals("harbour", stop.place)
+  }
+
+  @Test
+  fun aFlightFillsItselfIn() {
+    rule.mainClock.autoAdvance = false
+    pass(2000)
+    val language =
+      Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!
+    val t = Messages(language, "trip/messages")
+    fun shows(text: String) = rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    fun show(text: String) {
+      rule.onAllNodes(hasText(text)).onFirst().performScrollTo()
+      pass(600)
+    }
+    val today = LocalDate.now(ZoneId.of("Asia/Tokyo"))
+    val store = app.session.open.value.store!!
+    val details =
+      TripDetails(startDay = today, endDay = today.plusDays(4), currency = "JPY", timeZone = "Asia/Tokyo")
+    val trip =
+      rule.runOnUiThread { store.createTrip(TripInput("Tokyo", details), listOf(t("form.me"))) }
+    pass(2000)
+    press(rule.onNode(hasContentDescription(t("nav.add"))))
+    rule.onNode(hasContentDescription(t("say.label"))).performTextReplacement("NH 999 tomorrow")
+    pass(1200)
+    fun number(text: String) {
+      rule.onNode(hasSetTextAction() and hasContentDescription(t("form.number")))
+        .performTextReplacement(text)
+      pass(1200)
+    }
+    fun look(text: String) {
+      show(t("form.lookUp", "number" to text))
+      press(rule.onNode(hasText(t("form.lookUp", "number" to text))))
+    }
+    look("NH 999")
+    assertTrue(shows(t("form.flightMissing", "number" to "NH 999")))
+    keep("20-no-such-flight")
+    number("nh 404")
+    look("NH 404")
+    assertTrue(shows(t("form.flightFailed")))
+    // It can be asked again.
+    assertTrue(shows(t("form.lookUp", "number" to "NH 404")))
+    keep("21-no-answer")
+    number("nh 200")
+    look("NH 200")
+    keep("22-two-legs")
+    number("nh 106")
+    keep("23-look-up")
+    look("NH 106")
+    keep("24-flight")
+    assertTrue(shows("Tokyo Airport"))
+    press(rule.onAllNodes(hasContentDescription(t("common.add"))).onLast())
+    val stop = TripPlan.of(trip.id, store.content.value.records)!!.stops.single()
+    assertEquals(today.plusDays(1) to "All Nippon Airways", stop.day to stop.details.carrier)
+    // It takes hours, although the clock at the other end shows an earlier time.
+    assertEquals("America/Los_Angeles", stop.endTimeZone.id)
+    assertTrue(stop.end!! > stop.start)
+    keep("25-saved")
   }
 
   @Test

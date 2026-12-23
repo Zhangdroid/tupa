@@ -60,7 +60,10 @@ import one.tupa.trip.StopKind
 import one.tupa.trip.StopStatus
 import one.tupa.trip.StopValues
 import one.tupa.trip.TripPlan
+import one.tupa.trip.flightNumber
+import one.tupa.trip.fly
 import one.tupa.trip.parseAmount
+import one.tupa.trip.title
 import one.tupa.world.WorldPlace
 
 private val capitals = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false)
@@ -104,6 +107,13 @@ fun StopFields(
     FormGroup {
       line("form.number", StopValues.Number, "form.numberExample", capitals)
       line("form.seat", StopValues.Seat, options = capitals)
+      val number = flightNumber(form[StopValues.Number])
+      if (kind == StopKind.Flight && day != null && number != null) {
+        FlightLookup(number, day) { flight ->
+          if (title.isBlank()) onTitle(flight.title)
+          onChange(form.fly(flight, flight.from.terminal?.let { t("form.terminal", "name" to it) }))
+        }
+      }
     }
   }
   // A sentence may name a day around the trip.

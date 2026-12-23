@@ -184,4 +184,23 @@ class WorldTest {
     assertEquals(listOf("9°", "48°"), listOf(false, true).map { degreesText(9.0, it) })
     assertEquals(listOf("0°", "−4°"), listOf(-0.3, -4.0).map { degreesText(it, false) })
   }
+
+  @Test
+  fun findsAFlight() = runBlocking {
+    val server =
+      Server(
+        "world" to """{"photos":false,"places":false,"weather":false,"flights":true}""",
+        "world/flights" to
+          """{"items":[{"number":"NH 106","from":{"airport":"Haneda","code":"HND","timeZone":"Asia/Tokyo","day":"2026-12-22","time":"22:55"},"to":{"airport":"Los Angeles","timeZone":"America/Los_Angeles","day":"2026-12-22","time":"15:55"}}],"source":"x","sourceUrl":"https://example.com"}""",
+      )
+    val world = World(Notes(), server)
+    assertTrue(world.offersFlights())
+    val found = world.flights("NH 106", LocalDate.parse("2026-12-22"))
+    assertEquals("HND", found?.items?.single()?.from?.code)
+    assertEquals("world/flights?day=2026-12-22&number=NH%20106", server.paths.last())
+    // An older server says nothing about flights, and without a connection nobody answers.
+    assertFalse(World(Notes(), Server("world" to """{"photos":false}""")).offersFlights())
+    assertFalse(World(Notes(), Server()).offersFlights())
+    assertNull(World(Notes(), Server()).flights("NH 106", LocalDate.parse("2026-12-22")))
+  }
 }
