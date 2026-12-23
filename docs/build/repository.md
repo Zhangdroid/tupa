@@ -1,6 +1,6 @@
 # Work in this repository
 
-The repository holds the backend (the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it), the shared [design base](../../design/README.md), and the apps in [apps](../../apps). Trip is the first one, on the web and iPhone, and [begun on Android](android.md). `home` is the page of a server with all apps and data, also as an iPhone app. [THIRD_PARTY.md](../../THIRD_PARTY.md) lists the fonts, data and pictures made by others: add to it when you bring in one. Earlier app prototypes are on the [archive branch](https://github.com/Zhangdroid/tupa/tree/archive).
+The repository holds the backend (the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it), the shared [design base](../../design/README.md), and the apps in [apps](../../apps). Trip is the first one, on the web and iPhone, and [begun on Android](android.md). `home` is the page of a server with all apps and data, also as an iPhone app. [THIRD_PARTY.md](../../THIRD_PARTY.md) lists the fonts, data and pictures made by others: add to it when you bring in one.
 
 ![Apps connect through the HTTP API or SDK, AI agents through MCP and guests by invitation. Tupa checks every request before it reaches records, files, search and sync. On the other side are the database (SQLite or D1), file storage (disk, R2 or S3) and optional AI models.](../architecture.svg)
 
