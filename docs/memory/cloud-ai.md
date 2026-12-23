@@ -24,6 +24,14 @@ Tupa chooses the [protocol and model](../../server/ai/config.ts). Override the m
 - **NAS**. With `TUPA_AI=local`, `node scripts/start.mjs nas --apply` starts a local-only Ollama container beside Tupa. Download weights separately with `docker compose --profile local-ai exec model ollama pull qwen2.5:1.5b`. Use the same profile when stopping both containers. For a Docker-only host add `--profile local-ai` to the Compose command. Direct Compose reads the named environment variables in [compose.yaml](../../compose.yaml). Keep unrelated keys out of that environment.
 - **Cloudflare**. A new guided deployment sends only the chosen AI settings plus installation secrets as Worker secrets. Changes to the local file do not update a running Worker. For an existing Worker, verify the account and use `pnpm exec wrangler secret put OPENAI_API_KEY --config server/wrangler.generated.json` privately, then set `TUPA_AI` to `openai` with the same command. Substitute the appropriate names for another provider. Disable AI by setting `TUPA_AI` to `off`. Remove unused provider secrets separately. A Worker cannot use the local shortcut.
 
+## A small model at Cloudflare
+
+A server on Cloudflare can read the sentence that fills a form with [Workers AI](https://developers.cloudflare.com/workers-ai/), in the same account and without a key. Setup asks for it once. Set `TUPA_CLOUDFLARE_AI=on` for the installation, or for every run of `scripts/deploy.mjs`. For an existing guided installation, add `"ai": { "binding": "AI" }` to `server/wrangler.generated.json` and deploy again. Remove it to turn the model off.
+
+- It is used for nothing else. The assistant, search and memory never send it anything. A person's own model comes first.
+- The sentence and what the form needs to know, such as the days and people of a trip, go to Cloudflare. Cloudflare [does not train on them](https://developers.cloudflare.com/workers-ai/platform/data-usage/). The settings of every person name Cloudflare as the reader.
+- An account has 10,000 free neurons a day, shared by all its Workers. [Beyond that](https://developers.cloudflare.com/workers-ai/platform/pricing/) a free account gets errors and a paid one is charged. A sentence takes about 8, measured with Trip. Tupa counts what it uses and stops at 8,000. Then the rules of the app read the sentence until midnight UTC. Change this with `TUPA_CLOUDFLARE_AI_DAILY`. Lower it when other Workers in the account use the allowance too, because Tupa cannot see them.
+
 ## Advanced model profiles
 
 For custom endpoints and additional tasks use `TUPA_AI=custom` with `TUPA_MODELS`. If the selector is unset, an existing `TUPA_MODELS` configuration still works. A task describes the input and output. A protocol describes the transport. A profile binds them to a model ID. SDK choice belongs to adapter developers.

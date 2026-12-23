@@ -29,6 +29,8 @@ export function environment(file = '.env', shell: NodeJS.ProcessEnv = process.en
     'TUPA_EXTENSION',
     'TUPA_AI',
     'TUPA_AI_MODEL',
+    'TUPA_CLOUDFLARE_AI',
+    'TUPA_CLOUDFLARE_AI_DAILY',
     'TUPA_TIME_ZONE',
     'TUPA_PDF_OCR',
     'TUPA_MEMORY_MODELS',
