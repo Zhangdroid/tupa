@@ -21,8 +21,9 @@ name: Find a trip on the first screen
 - assertVisible:
     text: Tupa.*Trip
     label: The mark of Tupa stands above the trips
+# Which plan that is depends on the hour in Kyoto.
 - assertVisible:
-    text: .*Fushimi Inari Taisha.*
+    text: .*(Fushimi Inari Taisha|Coffee by the Kamo River|Kiyomizu-dera|Dinner in Pontocho|Arashiyama bamboo grove).*
     label: The trip that is under way says what comes next
 - scrollUntilVisible:
     timeout: 60000

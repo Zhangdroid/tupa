@@ -140,6 +140,21 @@ export const notice = (page) =>
     () => Symbol('changing'),
   );
 
+/** Runs in the page before the app. The clock starts at another time and goes on from there. */
+export function setClock(start) {
+  const ahead = start - Date.now();
+  const Real = Date;
+  globalThis.Date = class extends Real {
+    constructor(...given) {
+      if (given.length) super(...given);
+      else super(Real.now() + ahead);
+    }
+    static now() {
+      return Real.now() + ahead;
+    }
+  };
+}
+
 /** A quick person starts the next change of the page before the last one ends. That is no fault. */
 export const harmless = (message) => message.startsWith('Transition was skipped');
 
