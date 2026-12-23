@@ -1,6 +1,6 @@
 # GitHub gives up on a job when no Mac is free for about 15 minutes. This asks again, so that a release
 # goes on by itself, and so do the films of the phones at night. A build that began and failed is left
-# alone: it needs a person.
+# alone: it needs a person. So is a run with a newer one of its branch, which it would only hold up.
 name: iPhone again
 
 on:
@@ -23,8 +23,13 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+      ID: ${{ github.event.workflow_run.id }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      WORKFLOW: repos/${{ github.repository }}/actions/workflows/${{ github.event.workflow_run.workflow_id }}
     steps:
       - run: |
+          newest=$(gh api -X GET "$WORKFLOW/runs" -f branch="$BRANCH" -F per_page=1 --jq '.workflow_runs[0].id')
+          test "$newest" = "$ID" || exit 0
           waited=$(gh api "$RUN/jobs" --jq '[.jobs[] | select((.labels[0] | IN("xcode-27", "macos-26")) and (.steps | length) == 0) | .check_run_url][0] // ""')
           test -n "$waited" || exit 0
           gh api "$waited/annotations" --jq '.[].message' | grep -q 'not acquired by Runner' || exit 0

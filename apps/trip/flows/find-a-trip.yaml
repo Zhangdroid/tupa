@@ -21,6 +21,12 @@ name: Find a trip on the first screen
 - scrollUntilVisible:
     element: Places you’ve been.*
     label: Look for the finished trips
+# Only its upper edge may show yet, where Android takes a tap for itself.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scroll
 - tapOn:
     text: Places you’ve been.*
     label: Unfold them
