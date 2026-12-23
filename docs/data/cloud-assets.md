@@ -12,6 +12,8 @@ An asset is an immutable byte sequence identified by its lowercase hexadecimal S
 | `POST /v1/assets/:hash/downloads` | Returns `{ url, expiresAt }`. Resolve the relative URL against the server endpoint. The link expires after 15 minutes.                               |
 | `GET /download/:token`            | Downloads the asset without an account session. Anyone with the link has access until expiry or deletion of the asset.                               |
 
+Temporary links stop working as soon as the owner starts account deletion. The server checks the link before reading storage and again before releasing the response, including for byte ranges. A transfer already in progress can finish. Deleting and re-uploading identical bytes does not restore a link.
+
 Upload assets before records that reference them through `payload.assetId`. File metadata such as title and folder lives in records, whose revision history retains its asset references. Quota errors return 413 and digest mismatches return 422.
 
 ## Resumable uploads

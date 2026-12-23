@@ -194,6 +194,11 @@ class Assets(Case):
         self.assertEqual(self.public.get(link), self.data)
         self.api.delete(self.path)
         self.public.get(link, 404)
+        # A new copy of the same bytes must not revive the old link.
+        self.api.call("PUT", self.path, self.data, 201)
+        self.public.get(link, 404)
+        fresh = self.api.post(self.path + "/downloads", {}, 201)["url"]
+        self.assertEqual(self.public.get(fresh), self.data)
 
 
 class Portability(Case):
