@@ -23,6 +23,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.graphics.toColorInt
 import coil3.compose.AsyncImage
+import coil3.network.NetworkHeaders
+import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import one.tupa.design.Tupa
@@ -51,11 +53,18 @@ fun PhotoPicture(photo: WorldPhoto?, modifier: Modifier = Modifier, fallback: @C
   )
 }
 
+/** Wikimedia, where most pictures of places are, sends nothing to a program that does not say who it is. */
+private val whoAsks = NetworkHeaders.Builder().set("User-Agent", "Tupa (https://tupa.one)").build()
+
 /** A picture at an address. Its place stays empty until it is here. */
 @Composable
 fun WebPicture(address: String, modifier: Modifier = Modifier) {
   AsyncImage(
-    ImageRequest.Builder(LocalContext.current).data(address).crossfade(true).build(),
+    ImageRequest.Builder(LocalContext.current)
+      .data(address)
+      .httpHeaders(whoAsks)
+      .crossfade(true)
+      .build(),
     contentDescription = null,
     modifier = modifier.background(Tupa.colors.field),
     contentScale = ContentScale.Crop,
