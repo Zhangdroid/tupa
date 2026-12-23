@@ -316,7 +316,7 @@ struct TripScreen: View {
             side: 42)
         } else {
           IconLabel(t("form.people"), .personAdd, size: 24).frame(width: 44, height: 44)
-            .glassEffect(.regular.interactive(), in: .circle)
+            .onGlass(.regular.interactive(), in: .circle)
         }
       }
       .buttonStyle(PressButton())

@@ -67,11 +67,11 @@ All colors are in `scenes/src/palettes.ts`, and `scenes/src/light.ts` lights eve
 
 ## Icons
 
-The [design language](language.md#icons) explains how icons look. A thing has `solid` and `lit` paths, and a control has one `line`.
+The [design language](language.md#icons) explains how icons look. A thing has `solid` and `lit` paths, and a control has one `line`. On glass, `Icon` and its counterparts add gradients from `gloss`. They need no filter, so they are cheap to scroll.
 
-- **Web:** `<Icon name="suitcase" />` from `@tupa/controls`. The dark part takes the text color, and the light uses `--t-lit`. `icons` exports the raw paths, for example to draw them on a canvas.
-- **iOS:** add the package in `design/icons` and use `TupaIconView(.suitcase)`.
-- **Android:** `TupaIcon.path(TupaIcon.Suitcase.solid!!)` returns a Compose path.
+- **Web:** `<Icon name="suitcase" />` from `@tupa/controls`. The dark part takes the text color, and the light uses `--t-lit`. `icons` exports the raw paths, for example to draw them on a canvas. A shared surface of glass sets `--t-on-glass: inline`. Do the same on one that an app draws itself, and `none` on a picture that lies on it. Where you turn the light of a thing off, also set `--t-lamp: 0`.
+- **iOS:** add the package in `design/icons` and use `TupaIconView(.suitcase)`. Put something on glass with `.onGlass(in:)` instead of `glassEffect`, so the icons in it know.
+- **Android:** `Icon(TupaIcon.Suitcase)`. Sheets and `OnPhoto` switch to glass by themselves. `OnGlass` does it for anything else that floats.
 - **Anything else:** `icons/generated/svg` has one file for each icon.
 - **One color only**, such as an icon carved into a door: leave out `lit`. Its opening is already cut out of `solid`.
 

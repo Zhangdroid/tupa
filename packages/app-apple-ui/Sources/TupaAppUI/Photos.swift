@@ -193,7 +193,7 @@
       let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
       let card = content.frame(maxWidth: .infinity, alignment: .leading)
       if onPhoto {
-        card.glassEffect(.overPhoto, in: shape)
+        card.onGlass(.overPhoto, in: shape)
       } else {
         card.background {
           shape.fill(.surface).shadow(color: .shade.opacity(0.06), radius: 16, y: 8)

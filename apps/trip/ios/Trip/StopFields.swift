@@ -229,7 +229,7 @@ struct StopFields: View {
   }
 }
 
-/// What can be added, each with its picture. Only the chosen one is lit.
+/// What can be added, each with its picture. Once one is chosen, only that one is lit.
 struct KindGrid: View {
   let kinds: [AddKind]
   let columns: Int
@@ -249,7 +249,7 @@ struct KindGrid: View {
           let line = columns > 3
             ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 6))
           line {
-            TupaIconView(one.icon, lit: on).frame(width: columns > 3 ? 26 : 20)
+            TupaIconView(one.icon, lit: on || chosen == nil).frame(width: columns > 3 ? 26 : 20)
             Text(one.name)
           }
           .font(tupaFont(columns > 3 ? 13 : 15, .semibold, relativeTo: .subheadline))

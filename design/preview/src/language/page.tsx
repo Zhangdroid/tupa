@@ -38,6 +38,7 @@ export const LanguagePage = ({ t, controls }: { t: Words; controls?: ReactNode }
     <Setup t={t} />
     <Light t={t} />
     <Standing t={t} />
+    <OnGlass t={t} />
     <Lines t={t} />
     <Picture t={t} />
     <Photo t={t} />
@@ -247,6 +248,27 @@ const Standing = ({ t }: { t: Words }) => {
       no={
         <div className="l-things l-afloat">
           <div>{things}</div>
+        </div>
+      }
+    />
+  );
+};
+
+const glassIcons: IconName[] = ['pin', 'bowl', 'bed', 'plane', 'train', 'car', 'receipt', 'idea'];
+const OnGlass = ({ t }: { t: Words }) => {
+  const icons = glassIcons.map((icon) => <Icon key={icon} name={icon} />);
+  return (
+    <Rule
+      t={t}
+      rule={t.rules.glass}
+      yes={
+        <div className="l-pane" style={{ backgroundImage: `url(${bridge})` }}>
+          <div data-lit="">{icons}</div>
+        </div>
+      }
+      no={
+        <div className="l-pane" style={{ backgroundImage: `url(${bridge})` }}>
+          <div>{icons}</div>
         </div>
       }
     />

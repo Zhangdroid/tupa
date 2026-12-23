@@ -145,6 +145,7 @@
 }
 /* The light is off in what is missing. */
 .ths-services li:not([data-on]) > .t-icon {
+  --t-lamp: 0;
   color: var(--t-muted);
 }
 .ths-services li:not([data-on]) > .t-icon .t-lit {

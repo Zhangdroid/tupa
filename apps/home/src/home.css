@@ -343,6 +343,9 @@
   }
 }
 /* A dark house needs someone. */
+.th-notice {
+  --t-lamp: 0;
+}
 .th-notice .t-lit {
   fill: color-mix(in srgb, currentColor 72%, var(--t-page));
 }

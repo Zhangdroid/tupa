@@ -12,7 +12,7 @@
           TupaIconView(.plus).frame(width: 26).frame(width: 60, height: 60).contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .onGlass(.regular.interactive(), in: .circle)
         .accessibilityLabel(label)
       }
     }

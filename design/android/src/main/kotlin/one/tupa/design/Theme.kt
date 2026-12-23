@@ -181,7 +181,7 @@ fun OnPhoto(content: @Composable () -> Unit) {
 /** The colors of the phone again, for a piece of paper such as a map that lies between dark cards. */
 @Composable
 fun OffPhoto(content: @Composable () -> Unit) {
-  CompositionLocalProvider(LocalPhotoBehind provides false) {
+  CompositionLocalProvider(LocalPhotoBehind provides false, LocalOnGlass provides false) {
     WithColors(LocalPageColors.current, content)
   }
 }
