@@ -125,6 +125,12 @@ struct ReaderTests {
     #expect(readers(of: home, doors: doors, record: record("tupa.photo")).map(\.id) == ["t1"])
 
     let apps = doors.filter { $0.reader.sort == .app }
+    // The token reads all of it. ChatGPT has the trip and one photo that was picked.
+    let all = openKinds([home, trip], doors: doors, who: .apps)
+    #expect(all.total == 6 && all.kinds["photos"] == 3 && all.kinds["plans"] == 5)
+    #expect(openKinds([home, trip], doors: apps, who: .apps).total == 2)
+    let shared = openKinds([home, trip], doors: doors, who: .people)
+    #expect(shared.total == 1 && shared.kinds["photos"] == nil)
     let open = openThings([home, trip], doors: apps)
     #expect(open.count == 2)
     #expect(open.readers.map { $0.name ?? $0.id } == ["ChatGPT", "Mia"])
@@ -429,4 +435,78 @@ struct BinTests {
     // No app opens anything, so the list is empty and not everything.
     #expect(apps.view == .things && apps.within == [])
   }
+}
+
+/// The same cases as `src/server/room.test.ts`.
+struct ServerTests {
+  static let billion = 1_000_000_000
+  static func status(_ place: String, disk: Int?, files: Int?, records: Int?, quota: Int) throws
+    -> ServerStatus
+  {
+    func text(_ number: Int?) -> String { number.map(String.init) ?? "null" }
+    let json = """
+      {"version": 1, "place": "\(place)", "issues": ["from_a_newer_server", "disk_low"],
+       "records": {"name": "D1", "bytes": 1000, "included": \(text(records))},
+       "files": {"name": "R2", "state": "ok", "bytes": \(billion), "count": 3, "included": \(text(files))},
+       "disk": \(disk.map { "{\"free\": \($0), \"total\": \(100 * billion)}" } ?? "null"),
+       "account": {"used": \(billion), "quota": \(quota)},
+       "services": [{"id": "photos", "name": null, "on": false}]}
+      """
+    return try JSONDecoder().decode(ServerStatus.self, from: Data(json.utf8))
+  }
+
+  @Test func saysHowMuchFitsAndWhatItCosts() throws {
+    let billion = Self.billion
+    let cloud = try Self.status(
+      "cloudflare", disk: nil, files: 10 * billion, records: billion, quota: 9 * billion)
+    #expect(cloud.room == 8 * billion && cloud.cost == .gratis)
+    #expect(cloud.problems == [.diskLow])
+    #expect(abs(cloud.share() - 1 / 9) < 0.001)
+    let large = try Self.status(
+      "cloudflare", disk: nil, files: 10 * billion, records: billion, quota: 20 * billion)
+    #expect(large.cost == nil)
+    let home = try Self.status(
+      "local", disk: 5 * billion, files: nil, records: nil, quota: 9 * billion)
+    #expect(home.room == 5 * billion && home.cost == .own)
+    #expect(try Self.status("aws", disk: nil, files: nil, records: nil, quota: 1).cost == .aws)
+    #expect(try Self.status("aws", disk: nil, files: nil, records: nil, quota: 1).room == 0)
+  }
+
+  @Test func theSliderHasRoundSteps() {
+    #expect([1, 150, 201, 2586, 60_000].map { step(for: $0) } == [1, 1, 2, 20, 500])
+  }
+}
+
+@Test func listsWhatEachAssistantCanOpen() {
+  let known: JSON = [
+    "apps": [
+      [
+        "appId": "gpt",
+        "grants": [
+          [
+            "kind": "app", "zoneId": "home", "expiresAt": 1_800_000_000_000, "types": [],
+            "connection": ["clientName": "ChatGPT", "redirectHost": "chatgpt.com"],
+            "access": [
+              ["type": "tupa.note", "mode": "read"], ["type": "tupa.book", "mode": "read"],
+            ],
+            "apps": [["app": "trip", "mode": "write"]],
+          ]
+        ],
+      ],
+      [
+        "appId": "herbs",
+        "grants": [["kind": "app", "zoneId": "home", "types": ["app.herbs.item"]]],
+      ],
+    ]
+  ]
+  let home = Inventory.Zone(
+    id: "home", name: "home", personal: true, header: nil,
+    types: [.init(type: "tupa.note", count: 2), .init(type: "tupa.book", count: 3)], files: 0,
+    bytes: 0, changedAt: nil, people: [])
+  let overview = Overview(
+    inventory: Inventory(zones: [home], quota: 1), doors: doors(of: known), assistant: nil)
+  let assistants = overview.assistants
+  #expect(assistants.map(\.name) == ["ChatGPT"] && assistants[0].host == "chatgpt.com")
+  #expect(assistants[0].can == [.topic(.notes): .view, .trips: .edit])
+  #expect(overview.count(.topic(.notes)) == 5 && overview.count(.trips) == 0)
 }

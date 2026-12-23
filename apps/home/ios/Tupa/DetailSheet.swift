@@ -167,7 +167,7 @@ struct DetailSheet: View {
   }
 }
 
-private struct CardTitle: View {
+struct CardTitle: View {
   let title: String
   init(_ title: String) { self.title = title }
   var body: some View {
@@ -176,7 +176,7 @@ private struct CardTitle: View {
 }
 
 /// A name and what it says. Long words get the whole width below their name.
-private struct FactRow: View {
+struct FactRow: View {
   let name: String
   let value: String
   var body: some View {
@@ -412,7 +412,6 @@ private struct StateCard: View {
 
 private struct Original: View {
   let record: Record
-  @State private var copied = false
   var body: some View {
     let text = Self.text(record)
     VStack(alignment: .leading, spacing: 14) {
@@ -422,11 +421,7 @@ private struct Original: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(.recess, in: .rect(cornerRadius: TupaTokens.Radius.field, style: .continuous))
-      Button(t(copied ? "item.copied" : "item.copy")) {
-        UIPasteboard.general.string = text
-        copied = true
-      }
-      .buttonStyle(SoftButton())
+      CopyButton(text: text).buttonStyle(SoftButton())
     }
     .card()
   }
@@ -434,6 +429,27 @@ private struct Original: View {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
     return (try? encoder.encode(record)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+  }
+}
+
+/// It says that it worked, because nothing else on the page changes.
+struct CopyButton: View {
+  let text: String
+  @State private var copied = 0
+  @State private var isDone = false
+  var body: some View {
+    Button(t(isDone ? "item.copied" : "item.copy")) {
+      UIPasteboard.general.string = text
+      copied += 1
+    }
+    .contentTransition(.opacity)
+    .sensoryFeedback(.success, trigger: copied)
+    .task(id: copied) {
+      guard copied > 0 else { return }
+      isDone = true
+      try? await Task.sleep(for: .seconds(2))
+      if !Task.isCancelled { isDone = false }
+    }
   }
 }
 

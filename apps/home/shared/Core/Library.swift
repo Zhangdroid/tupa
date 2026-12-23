@@ -77,6 +77,12 @@ public enum Question: Hashable, Sendable {
 public enum Who: String, CaseIterable, Sendable { case all, people, apps }
 
 extension Question {
+  /// Missing where every type is asked for.
+  public var types: [String]? {
+    guard case .things(let query) = self else { return nil }
+    return query.types
+  }
+
   /// `inside` looks into a trip, and `kind` lists single records.
   public static func list(
     of overview: Overview, kind: Kind?, who: Who, search: String, inside: Inventory.Zone? = nil
@@ -171,6 +177,8 @@ extension DataServer {
   private static func name(_ path: String, _ method: String, _ zone: String?, _ body: Data?)
     -> String?
   {
+    // How the server is doing is only worth saying while it answers.
+    if path == "me/server" { return nil }
     let isRead =
       method == "GET"
       ? path.hasPrefix("me/") || path == "assistant" || path.hasSuffix("/thumbnail")

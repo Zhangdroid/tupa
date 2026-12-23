@@ -31,10 +31,16 @@ struct Shelf: View {
     let kind = kinds.first { $0.id == chosen }
     let question = Question.list(of: overview, kind: kind, who: who, search: search, inside: inside)
     VStack(alignment: .leading, spacing: 18) {
-      if !finds { KindRow(kinds: kinds, total: total, chosen: $chosen).transition(.opacity) }
+      if !finds {
+        KindWall(
+          kinds: kinds, zones: inside.map { [$0] } ?? overview.zones, who: who, chosen: $chosen
+        )
+        .padding(.top, 20).padding(.bottom, 4)
+        .transition(.opacity)
+      }
       tools
       // Photos have no room of their own above them, as the rows of the list do.
-      list(isWall: kind?.id == "photos", question: question)
+      list(photos: kinds.first { $0.id == "photos" }?.types, question: question)
         .padding(.top, kind?.id == "photos" ? 6 : -3)
     }
     .task(id: Ask(question: question, version: library.version)) {
@@ -112,17 +118,14 @@ struct Shelf: View {
     .accessibilityAddTraits(on ? .isSelected : [])
   }
 
-  private var total: Int {
-    inside.map { $0.contents.reduce(0) { $0 + $1.count } } ?? overview.things
-  }
-
-  @ViewBuilder private func list(isWall: Bool, question: Question) -> some View {
+  @ViewBuilder private func list(photos: [String]?, question: Question) -> some View {
     if let listing, listing.failed {
       Failed { library.changed() }
     } else if let listing, let items = listing.items {
       let shown = items.filter { $0.id != inside?.header?.id }
-      // The old list stays until the new one is there, and is never drawn as the other sort.
-      let isWall = isWall && shown.allSatisfy(\.isPhoto)
+      // The old list stays until the new one is there, in the form that it had.
+      let isWall =
+        photos != nil && listing.question?.types == photos && shown.allSatisfy(\.isPhoto)
       Group {
         if shown.isEmpty {
           nothing
@@ -154,58 +157,72 @@ struct Shelf: View {
   }
 }
 
-/// One opening in the wall for each kind. The light is on in the chosen one.
-private struct KindRow: View {
+/// One window for each kind, and all of them at once. The lamp is on in the chosen one, and every
+/// thing is a small light on its sill.
+private struct KindWall: View {
   let kinds: [Kind]
-  let total: Int
+  let zones: [Inventory.Zone]
+  let who: Who
   @Binding var chosen: String?
+  @Environment(Library.self) private var library
   @Environment(\.words) private var words
 
+  private struct Window: Identifiable {
+    let id: String
+    let icon: TupaIcon
+    let name: String
+    let detail: String
+    let things: Int
+    /// The part of them that the chosen readers can open.
+    let bright: Double
+  }
+
   var body: some View {
-    ScrollViewReader { reader in
-      ScrollView(.horizontal) {
-        // So wide that the next one looks out from behind the edge of a phone.
-        HStack(alignment: .top, spacing: 8) {
-          button(nil, .arch, t("nav.all"), total)
-          ForEach(kinds) { kind in
-            button(kind.id, TupaIcon(rawValue: kind.icon) ?? .chip, words.kind(kind), kind.count)
-          }
+    let windows = windows
+    let on = kinds.contains { $0.id == chosen } ? chosen : ""
+    Wall(
+      lamps: windows.map { $0.id == on ? 1 : 0 }, things: windows.map(\.things),
+      bright: windows.map(\.bright)
+    ) {
+      WindowRows(windows) { window, tall in
+        Button {
+          // A second tap lets go of it.
+          chosen = window.id == on || window.id.isEmpty ? nil : window.id
+        } label: {
+          WallWindow(
+            window.icon, window.name, detail: window.detail, isLit: window.id == on, tall: tall)
         }
+        .buttonStyle(WindowButton())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(window.id == on ? .isSelected : [])
       }
-      .scrollIndicators(.hidden)
-      .contentMargins(.horizontal, 7, for: .scrollContent)
-      .softEnds()
-      .onChange(of: chosen) { withAnimation { reader.scrollTo(chosen ?? "") } }
     }
-    .padding(.horizontal, -20)
-    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    .frame(maxWidth: 600).frame(maxWidth: .infinity)
+    // Wider than the words of the page. The stones crumble at the edges of the screen.
+    .padding(.horizontal, -10)
     .sensoryFeedback(.selection, trigger: chosen)
+    .animation(.easeOut(duration: 0.2), value: who)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(t("nav.kinds"))
   }
 
-  private func button(_ id: String?, _ icon: TupaIcon, _ name: String, _ count: Int) -> some View {
-    let on = id == nil ? !kinds.contains { $0.id == chosen } : id == chosen
-    return Button {
-      chosen = on ? nil : id
-    } label: {
-      VStack(spacing: 8) {
-        Niche(icon, lit: on)
-        VStack(spacing: 1) {
-          Text(name).font(tupaFont(15, on ? .bold : .medium, relativeTo: .subheadline))
-            .foregroundStyle(on ? .ink : .muted)
-          Text(words.count(count)).font(tupaFont(13, relativeTo: .footnote))
-            .foregroundStyle(.muted).monospacedDigit()
-        }
-        .lineLimit(1)
+  private var windows: [Window] {
+    let open =
+      who == .all ? nil : openKinds(zones, doors: library.overview?.doors ?? [], who: who)
+    let total = zones.reduce(0) { $0 + $1.things }
+    let all = Window(
+      id: "", icon: .arch, name: t("nav.all"),
+      detail: open.map { words.count($0.total) }
+        ?? words.bytes(zones.reduce(0) { $0 + $1.bytes }),
+      things: total, bright: open.map { Double($0.total) / Double(max(1, total)) } ?? 1)
+    return [all]
+      + kinds.map { kind in
+        let count = open.map { $0.kinds[kind.id] ?? 0 } ?? kind.count
+        return Window(
+          id: kind.id, icon: TupaIcon(rawValue: kind.icon) ?? .chip, name: words.kind(kind),
+          detail: words.count(count), things: kind.count,
+          bright: Double(count) / Double(max(1, kind.count)))
       }
-      .frame(minWidth: 80)
-      .contentShape(.rect)
-    }
-    .buttonStyle(PressButton())
-    .id(id ?? "")
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(on ? .isSelected : [])
   }
 }
 

@@ -7,7 +7,7 @@
 
   /// The face or photo of the person, and their name. A face counts at once, the name when it is
   /// saved. A new photo is cut out in the same place where it will be shown.
-  struct PersonSheet: View {
+  public struct PersonSheet: View {
     @Environment(AccountStore.self) private var account
     @Environment(Preferences.self) private var preferences
     @Environment(\.dismiss) private var dismiss
@@ -22,8 +22,9 @@
     @FocusState private var typing: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
     private let width: CGFloat = 240
+    public init() {}
 
-    var body: some View {
+    public var body: some View {
       ScrollViewReader { pages in
         ScrollView {
           ZStack(alignment: .top) {
