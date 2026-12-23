@@ -192,7 +192,7 @@ it('ends with its time, its number of people and its owner', async () => {
     JSON.stringify(Array.from({ length: 29 }, (_, n) => `full-${n}`)),
   );
   await db.run(
-    `INSERT INTO zone_members SELECT ?,id,'edit','trip','',?,0 FROM users WHERE id LIKE 'full-%'`,
+    `INSERT INTO zone_members(zone,user,role,app,record,invite,joined) SELECT ?,id,'edit','trip','',?,0 FROM users WHERE id LIKE 'full-%'`,
     zone,
     third.id,
   );
@@ -479,4 +479,35 @@ it('checks the record and available slots when publishing an invitation', async 
   duringInsert(() => inZone.delete(header.id));
   expect(await failure(link())).toBe('404 record_not_found');
   expect((await owner.invites(zone)).items).toEqual([]);
+});
+
+it('uses the server order of membership and deletion even with a fast or slow device', async () => {
+  const { within, zone, inZone, link, secret, guest } = await trip();
+  const erase = (key: string, offset: number) =>
+    inZone.push([
+      {
+        op: id(),
+        id: key,
+        patch: {},
+        deleted: true,
+        clock: `${Date.now() + offset}-000000-${id()}`,
+      },
+    ]);
+  const early = await inZone.create('tupa.note', { title: 'Before', content: 'private' });
+  const late = await inZone.create('tupa.note', { title: 'After', content: 'shared' });
+  await erase(early.id, 60_000);
+  const lin = await guest('lin', secret(await link()));
+  const there = within(lin.client, zone);
+  await erase(late.id, -60_000);
+  // Touching a field while deleted does not make that earlier deletion visible.
+  await inZone.update(early.id, { title: 'Updated' });
+  expect((await there.get(early.id)).payload).toEqual({});
+  expect((await there.get(late.id)).payload).toEqual(late.payload);
+  const { items } = await there.pull();
+  const seen = (key: string) => items.find(({ record }) => record.id === key)?.record.payload;
+  expect(seen(early.id)).toEqual({});
+  expect(seen(late.id)).toEqual(late.payload);
+  await inZone.push([{ op: id(), id: early.id, patch: {}, deleted: false }]);
+  await inZone.delete(early.id);
+  expect((await there.get(early.id)).payload).toMatchObject({ content: 'private' });
 });

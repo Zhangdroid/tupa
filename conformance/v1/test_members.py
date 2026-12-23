@@ -94,6 +94,25 @@ class Members(Case):
         shared.call("PATCH", "records/" + mine["id"], {"deleted": False})
         self.assertEqual(self.api.get("records/" + mine["id"])["payload"], mine["payload"])
 
+    def test_membership_visibility_uses_server_order_even_for_offline_deletions(self):
+        before = self.api.create("tupa.note", {"title": "Before", "content": "Private"})
+        during = self.api.create("tupa.note", {"title": "During", "content": "Shared"})
+
+        def remove(item, stamp):
+            edit = {"op": item["id"], "id": item["id"], "deleted": True,
+                    "clock": f"{stamp:013d}-000000-{item['id']}"}
+            self.api.post("sync", {"operations": [edit]})
+
+        remove(before, int(before["updatedAt"][:13]) + 60000)
+        self.other.post("join", {"secret": self.secret(self.invite())})
+        remove(during, 1718712000000)
+        shared = self.other.in_zone(self.zone)
+        page = {entry["record"]["id"]: entry["record"] for entry in shared.get("sync")["items"]}
+        for item, payload in ((before, {}), (during, during["payload"])):
+            self.assertTrue(page[item["id"]]["deleted"])
+            self.assertEqual(page[item["id"]]["payload"], payload)
+            self.assertEqual(shared.get("records/" + item["id"]), page[item["id"]])
+
     def test_viewers_read_and_only_the_owner_changes_roles(self):
         secret = self.secret(self.invite(role="view"))
         joined = self.other.post("join", {"secret": secret})

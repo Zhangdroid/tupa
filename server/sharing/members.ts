@@ -5,7 +5,7 @@ import {
   zoneInviteInput,
   type MemberRole,
 } from '@tupa/schemas/members';
-import { uuid, type CloudRecord } from '@tupa/schemas';
+import { uuid } from '@tupa/schemas';
 import type { Context } from 'hono';
 import { json, session } from '../api/request';
 import type { CloudApp } from '../api/types';
@@ -106,9 +106,10 @@ export async function memberPrincipal(
     space: string;
     role: MemberRole;
     joined: number;
+    since: number;
     invite: string;
   }>(
-    `SELECT z.space,m.role,m.joined,m.invite FROM zone_members m JOIN zones z ON z.id=m.zone
+    `SELECT z.space,m.role,m.joined,m.joined_seq AS since,m.invite FROM zone_members m JOIN zones z ON z.id=m.zone
      JOIN spaces s ON s.id=z.space JOIN users o ON o.id=s.owner
      WHERE m.zone=? AND m.user=? AND o.deleting=0`,
     zone,
@@ -129,7 +130,7 @@ export async function memberPrincipal(
     admin: 0,
     verified: own.verified,
     guest: true,
-    member: { joined: row.joined, invite: row.invite },
+    member: { joined: row.joined, invite: row.invite, since: row.since },
   };
 }
 
@@ -150,13 +151,14 @@ export function sharedGuard(p: Principal, edit = true): Statement {
   return [
     `EXISTS(SELECT 1 FROM zone_members m JOIN sessions a ON a.user=m.user JOIN users u ON u.id=m.user
      JOIN zones z ON z.id=m.zone JOIN spaces s ON s.id=z.space JOIN users o ON o.id=s.owner
-     WHERE m.zone=? AND m.user=? AND m.joined=? AND m.invite=? AND o.deleting=0
+     WHERE m.zone=? AND m.user=? AND m.joined=? AND m.invite=? AND m.joined_seq=? AND o.deleting=0
      ${edit ? "AND m.role='edit'" : ''} AND a.token=? AND a.scope='session' AND u.deleting=0
      AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`,
     p.zoneId,
     p.user,
     p.member.joined,
     p.member.invite,
+    p.member.since,
     p.token,
   ];
 }
@@ -177,10 +179,6 @@ export async function mayDelete(platform: Pick<Platform, 'db'>, p: Principal, re
   );
   return !kept.length;
 }
-
-/** Whether a record was gone before this member came. Its content then stays with the owner. */
-export const goneBefore = (p: Principal, r: CloudRecord) =>
-  !!p.member && r.deleted && Number(r.clocks.deleted?.split('-')[0] ?? 0) < p.member.joined;
 
 /** What a person can do before they have an account. */
 export function joinPreviewRoute(app: CloudApp, platform: Platform) {

@@ -18,6 +18,8 @@ A member sees that one zone and nothing else of its owner. Its exports, AI, MCP,
 
 A member gets the zone as it is. Earlier versions of a record stay with the owner, and so does the content of a record that was deleted before the member joined. For such a record the change feed only says that it is gone. An edit retried after rejoining returns the current record. A member who knows a file's hash can read the file while the membership is active. The server checks membership again before releasing a response and checks edit access when committing an upload.
 
+The server saves the zone's change cursor when a member joins. A member can undo a deletion if the record was live at that cursor or became live later. An offline device's clock cannot move that boundary. For memberships predating migration 0036, the first known cursor is the one at upgrade. Only the owner can restore records that were already deleted there.
+
 ## Send a link
 
 ```ts
