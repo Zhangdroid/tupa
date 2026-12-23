@@ -17,6 +17,8 @@
     #define time u[1].w
     #define wall u[2]
     #define page u[3].xy
+    #define seen u[3].z
+    #define ledge u[3].w
     #define deep u[4].rgb
     #define mid u[5].rgb
     #define pale u[6].rgb
@@ -25,7 +27,7 @@
     #define box(i) u[\(Row.boxes)+i]
     #define state(i) u[\(Row.states)+i]
     #define band(i) u[\(Row.bands)+i]
-    /// What is in an opening: its place on the sheet, or that plus 100 for someone. And how close it is.
+    /// What is in an opening: its place on the sheet, or that plus 100 for someone. How close it is, and how bright without a lamp.
     #define view(i) u[\(Row.views)+i]
 
     struct Stone { float4 position [[position]]; };
@@ -73,7 +75,7 @@
       float near = 1e4; int who = 0;
       for (int i = 0; i < count; i++) { float d = arch(box(i), p); if (d < near) { near = d; who = i; } }
       float4 b = box(who); float lamp = state(who).x, heap = state(who).y;
-      float3 sight = 0.; float open = 0., slot = view(who).x, seen = view(who).z;
+      float3 sight = 0.; float open = 0., slot = view(who).x;
       float tone, warm = 0., up = (b.y - p.y) / b.w, side = (p.x - b.x) / (b.z * .5);
       float ring = clamp(b.z * .055, 3.5, 9.), deepness = clamp(b.z * .11, 6., 24.);
       if (near > 0.) {
@@ -107,13 +109,13 @@
             open = it.a * seen;
           } else if (slot >= 0.) {
             // A step of stone holds the lights, so that they never cover what is behind them.
-            float ledge = view(who).w, foot = b.y - ledge * b.w;
+            float foot = b.y - ledge * b.w;
             if (up < ledge) { tone = .2 + .06 * (1. - side * side) + (up > ledge - 2.4 / b.w ? .2 : 0.); warm *= .8; }
             // It fits between the two sides and under the arch, so that nothing is lost. What is beside it goes on.
             float wide = min(b.z - deepness * 1.6, (b.w * (1. - ledge) - deepness) / 1.41) * (1. + .07 * max(view(who).y, smoothstep(.8, 1., lamp)));
             float2 from = mix(here, p, .55), at = clamp(float2((from.x - b.x) / wide + .5, 1. - (foot - from.y) / wide / 1.5), .01, .99);
-            // Where things are counted, all of them can be told apart without a lamp.
-            sight = sheet(views, slot, at).rgb * mix(ledge > 0. ? .9 : .3, 1.04, smoothstep(0., .8, lamp)) * (1. - .1 * night)
+            // Where nothing in it shines, a window looks closed until its lamp is on.
+            sight = sheet(views, slot, at).rgb * mix(mix(.3, .9, view(who).z), 1.04, smoothstep(0., .8, lamp)) * (1. - .1 * night)
               * mix(.7, 1., smoothstep(0., 7., depth - deepness * (.55 + .45 * abs(side))));
             open = up < ledge ? 0. : seen;
           }
@@ -294,7 +296,7 @@
       u[2] = [
         Float(plan.wall.minX), Float(plan.wall.maxX), Float(plan.wall.minY), Float(plan.wall.maxY),
       ]
-      u[3] = [Float(page.width), Float(page.height), 0, 0]
+      u[3] = [Float(page.width), Float(page.height), Float(seen.now), Float(step)]
       u.replaceSubrange(4..<9, with: ScenePalette.of(dark: isDark).vectors)
       for (index, one) in openings.enumerated() {
         u[Row.boxes + index] = [
@@ -313,7 +315,7 @@
         let view = index < views.count ? views[index] : nil
         let slot = view.map { $0.isPerson ? index + 100 : index } ?? -1
         u[Row.views + index] = [
-          Float(slot), Float(lifts[index].now), Float(seen.now), Float(step),
+          Float(slot), Float(lifts[index].now), Float(bright[index].now), 0,
         ]
       }
       let length = u.count * MemoryLayout<SIMD4<Float>>.stride
@@ -342,7 +344,7 @@
 
     /// `lamps` says how bright each opening is, from 0 to 1, in the order in which they stand inside.
     /// `things` is how many small lit windows each holds, and `bright` which part of them shines.
-    /// `door` hangs a door in the first opening, from 0 (shut) to 1 (wide open).
+    /// A window where nothing shines stays dim.    /// `door` hangs a door in the first opening, from 0 (shut) to 1 (wide open).
     public init(
       lamps: [Double], things: [Int] = [], bright: [Double]? = nil, door: Double? = nil,
       rim: CGFloat = 12, @ViewBuilder content: () -> Content

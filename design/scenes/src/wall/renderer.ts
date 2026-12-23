@@ -49,7 +49,7 @@ in vec2 at; void main() { gl_Position = vec4(at, 0., 1.); }`;
 const STONE = `#version 300 es
 precision highp float;
 uniform float dpr, high, night, rim, ajar, hangs;
-uniform int count, courses; uniform highp sampler2D views; uniform float seen, ledge, view[${MOST}], lift[${MOST}];
+uniform int count, courses; uniform highp sampler2D views; uniform float seen, ledge, view[${MOST}], lift[${MOST}], bright[${MOST}];
 uniform vec4 wall, box[${MOST}]; uniform vec2 state[${MOST}], band[${BANDS}];
 uniform vec3 deep, mid, pale, ember, glow;
 out vec4 o;
@@ -72,13 +72,13 @@ vec2 sheet(float slot, vec2 at) {
   return (vec2(mod(slot, ${COLUMNS}.), floor(slot / ${COLUMNS}.)) + clamp(at, .004, .996)) / vec2(${COLUMNS}., ${ROWS}.);
 }
 /** What lies behind an opening, in its own colors. The lamp brings it closer and into the light. */
-vec3 beyond(vec4 b, vec2 p, float lamp, float near, float slot, float deepness) {
+vec3 beyond(vec4 b, vec2 p, float lamp, float near, float clear, float slot, float deepness) {
   // It fits between the two sides and under the arch, so that nothing is lost. What is beside it goes on.
   float wide = min(b.z - deepness * 1.6, (b.w - deepness) / ${(TALL * 0.94).toFixed(2)}) * (1. + .07 * max(near, smoothstep(.8, 1., lamp)));
   vec2 at = clamp(vec2((p.x - b.x) / wide + .5, 1. - (b.y - p.y) / wide / ${TALL.toFixed(1)}), .01, .99);
   vec3 color = texture(views, sheet(slot, at)).rgb;
-  // Where things are counted, all of them can be told apart without a lamp.
-  return color * mix(ledge > 0. ? .9 : .3, 1.04, smoothstep(0., .8, lamp)) * (1. - .1 * night);
+  // Where nothing in it shines, a window looks closed until its lamp is on.
+  return color * mix(mix(.3, .9, clear), 1.04, smoothstep(0., .8, lamp)) * (1. - .1 * night);
 }
 /** Someone at the window. */
 vec4 figure(vec2 at, float slot) {
@@ -135,7 +135,7 @@ void main() {
         // A step of stone holds the lights, so that they never cover what is behind them.
         if (up < ledge) { tone = .2 + .06 * (1. - side * side) + (up > ledge - 2.4 / b.w ? .2 : 0.); warm *= .8; }
         // Finer than the stone, and darker where the thickness of the wall keeps the light away.
-        sight = beyond(b - vec4(0., ledge * b.w, 0., ledge * b.w), mix(here, p, .55), lamp, lift[who], view[who], deepness) * mix(.7, 1., smoothstep(0., 7., depth - deepness * (.55 + .45 * abs(side))));
+        sight = beyond(b - vec4(0., ledge * b.w, 0., ledge * b.w), mix(here, p, .55), lamp, lift[who], bright[who], view[who], deepness) * mix(.7, 1., smoothstep(0., 7., depth - deepness * (.55 + .45 * abs(side))));
         open = up < ledge ? 0. : seen;
       } else if (view[who] >= 100.) {
         float size = min(b.z - deepness * 2.4, b.w * .62); vec2 at = vec2(p.x - b.x, p.y - b.y) / size + vec2(.5, .99);
@@ -379,6 +379,7 @@ export function createWall(canvas: HTMLCanvasElement, calm: () => boolean) {
     gl.uniform1f(stone.at('hangs'), plan.door ? 1 : 0);
     gl.uniform1f(stone.at('seen'), now.seen);
     gl.uniform1fv(stone.at('lift'), now.lifts);
+    gl.uniform1fv(stone.at('bright'), now.bright);
     gl.uniform1f(stone.at('ledge'), step);
     gl.uniform1fv(
       stone.at('view'),

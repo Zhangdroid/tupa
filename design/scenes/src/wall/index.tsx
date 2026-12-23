@@ -14,7 +14,10 @@ export interface WallProps {
   lamps: readonly number[];
   /** What lies in each opening. One thing is one small lit window, in even rows from the sill. */
   things?: readonly number[];
-  /** The part of `things` that shines, from 0 to 1. The rest stays dim. Without it all of them do. */
+  /**
+   * The part of `things` that shines, from 0 to 1. The rest stays dim, and so does the view in a
+   * window where nothing shines. Without it all of them do.
+   */
   bright?: readonly number[];
   /** Hangs a door in the first opening, from 0 (shut) to 1 (wide open). */
   door?: number | undefined;
