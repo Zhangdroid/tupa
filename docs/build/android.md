@@ -15,7 +15,7 @@ Android apps are native: Kotlin and Jetpack Compose, for Android 11 and later. T
 
 ## What works so far
 
-All of Trip except speech.
+All of Trip. Speech needs Android 13 and a phone that recognizes one of the languages of the person by itself, or there is no microphone in the form. Nobody has tried it with a real voice yet: the tests use a stand-in for the recognizer.
 
 An invitation opens the app with `tupa-trip://join`. The page `/join` offers this on an iPhone only, until people can install the Android app.
 
@@ -37,6 +37,7 @@ The map needs the engine of MapLibre, which exists on a phone and an emulator on
 | Cities, places, photos, weather, sights and rates   | `World`, in `LocalOpen.current.world`                               |
 | Inviting people, and joining                        | `InvitationSheet`, `JoinSheet`                                      |
 | A model that reads a line into a form               | `Understanding`, in `LocalOpen.current.understanding`               |
+| Speaking instead of typing                          | `rememberDictation`, `MicrophoneButton`                             |
 | A map                                               | `TupaMap`, in `:tupa-map`                                           |
 
 A page over a photo stands inside `OnPhoto`. Several pages use Navigation 3, as [Screens.kt](../../apps/trip/android/app/src/main/kotlin/one/tupa/trip/Screens.kt) does.

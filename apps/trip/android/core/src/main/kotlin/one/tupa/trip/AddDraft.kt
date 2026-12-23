@@ -88,6 +88,15 @@ data class AddDraft(
     return if (words == settled) next else next.listen()
   }
 
+  /** Someone spoke. [before] is what stood there when they began. */
+  fun hear(heard: String, before: String): AddDraft {
+    val own = Filled.of(readSentence(heard, context), before = null)
+    // "With Mia" goes on. "Museum on Saturday" is something else.
+    val other = known != null && own.speaks && own.title.isNotEmpty()
+    val words = if (other) heard else listOf(before.trim(), heard).filter { it.isNotEmpty() }.joinToString(" ")
+    return copy(anew = anew || other).write(words)
+  }
+
   /** What a model can read as well. Null when it is no sentence, or a to-do, which keeps its words. */
   val words: Words?
     get() =

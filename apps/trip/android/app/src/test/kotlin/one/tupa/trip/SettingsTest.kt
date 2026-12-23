@@ -1,6 +1,12 @@
 package one.tupa.trip.app
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.os.Bundle
+import android.speech.RecognitionSupport
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
@@ -41,8 +47,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowLooper
+import org.robolectric.shadows.ShadowSpeechRecognizer
 
 private const val PERSON =
   """{"id":"dana","email":"dana@example.test","name":"Dana","zoneId":"home","admin":true}"""
@@ -78,6 +87,8 @@ open class ShortServer : AccountTransport {
         path == "me/people/bo" -> return ServerAnswer(409, """{"error":"busy"}""".toByteArray())
         path == "assistant/understanding" && request.method == "GET" ->
           """{"reader":{"by":"server","model":"small","host":"models.example.com"}}"""
+        path == "assistant/understanding" && "as soon as we land" !in request.body!!.decodeToString() ->
+          return ServerAnswer(502, "{}".toByteArray())
         path == "assistant/understanding" -> {
           val asked = Json.parseToJsonElement(request.body!!.decodeToString()).jsonObject
           val first = Regex("\"([^\"]*, day 1, [^\"]*)\"").find(asked["schema"].toString())!!.groupValues[1]
@@ -247,6 +258,70 @@ class SettingsTest(private val name: String, device: String) {
     val stop = plan.stops.single()
     assertEquals("Fish" to today, stop.title to stop.day)
     assertEquals("harbour", stop.place)
+  }
+
+  @Test
+  fun speakingFillsTheForm() {
+    val application = app
+    shadowOf(application.packageManager).setSystemFeature(PackageManager.FEATURE_MICROPHONE, true)
+    ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+    rule.mainClock.autoAdvance = false
+    pass(2000)
+    val language =
+      Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!
+    val t = Messages(language, "trip/messages")
+    fun shows(text: String) = rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    fun ear() = Shadow.extract<ShadowSpeechRecognizer>(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+    val able =
+      RecognitionSupport.Builder()
+        .setInstalledOnDeviceLanguages(listOf("en-US", "cmn-Hans-CN", "de-DE", "it-IT"))
+        .build()
+    fun heard(text: String) =
+      Bundle().apply {
+        putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(text))
+      }
+    val today = LocalDate.now()
+    val store = app.session.open.value.store!!
+    val details =
+      TripDetails(startDay = today, endDay = today.plusDays(4), currency = "EUR", timeZone = "UTC")
+    val trip =
+      rule.runOnUiThread { store.createTrip(TripInput("Lisboa", details), listOf(t("form.me"))) }
+    pass(2000)
+    press(rule.onNode(hasContentDescription(t("nav.add"))))
+    // There is no button until the device says what it can do.
+    assertTrue(rule.onAllNodes(hasContentDescription(t("say.listen"))).fetchSemanticsNodes().isEmpty())
+    rule.runOnUiThread { ear().triggerSupportResult(able) }
+    pass(600)
+    keep("14-microphone")
+    shadowOf(application).grantPermissions(Manifest.permission.RECORD_AUDIO)
+    press(rule.onNode(hasContentDescription(t("say.listen"))))
+    assertTrue(shows(t("say.listening")))
+    val asked = ear().lastRecognizerIntent
+    val own = mapOf("en" to "en-US", "zh-Hans" to "cmn-Hans-CN", "de" to "de-DE")[language]
+    assertEquals(own, asked.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE))
+    assertEquals(3, asked.getStringArrayListExtra(RecognizerIntent.EXTRA_LANGUAGE_SWITCH_ALLOWED_LANGUAGES)!!.size)
+    keep("15-listening")
+    rule.runOnUiThread { ear().triggerOnPartialResults(heard("Dinner tomorrow")) }
+    pass(1200)
+    assertTrue(shows("Dinner tomorrow"))
+    keep("16-heard")
+    rule.runOnUiThread { ear().triggerOnResults(heard("Dinner tomorrow at 7:30 PM")) }
+    pass(1600)
+    assertFalse(shows(t("say.listening")))
+    assertTrue(shows("Dinner"))
+    keep("17-spoken")
+    press(rule.onAllNodes(hasContentDescription(t("common.add"))).onLast())
+    val stop = TripPlan.of(trip.id, store.content.value.records)!!.stops.single()
+    assertEquals("Dinner" to today.plusDays(1), stop.title to stop.day)
+    press(rule.onNode(hasContentDescription(t("nav.add"))))
+    rule.runOnUiThread { ear().triggerSupportResult(able) }
+    pass(600)
+
+    press(rule.onNode(hasContentDescription(t("say.listen"))))
+    rule.runOnUiThread { ear().triggerOnError(SpeechRecognizer.ERROR_NO_MATCH) }
+    pass(1200)
+    assertTrue(shows(t("say.unheard")))
+    keep("18-unheard")
   }
 
   @Test
