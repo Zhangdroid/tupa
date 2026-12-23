@@ -9,7 +9,7 @@ about: 装在电脑、NAS 或 Cloudflare 上
 
 ![Tupa 可以装在自己的电脑、家里的 NAS 或 Cloudflare 上](draw:places)
 
-以后可以搬家。三个地方运行的都是同一个 Tupa，对大多数人来说[几乎不花钱](docs:cost)。
+以后可以搬家。三个地方运行的都是同一个 Tupa，对大多数人来说[几乎不花钱](docs:cost)。想先看看，可以[先试试演示](https://demo.tupa.one)。
 
 ## 让 AI 来安装 {#ai}
 

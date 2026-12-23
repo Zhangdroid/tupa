@@ -252,10 +252,16 @@ export async function saveStop(
 ) {
   const { day } = input;
   if (day === undefined) {
+    const { latitude, longitude, address } = input.details ?? stop?.payload.itineraryV1 ?? {};
     const payload = compact({
       name: input.title.trim(),
       kind: input.kind,
       notes: [input.place, input.notes].filter(Boolean).join('\n'),
+      location:
+        latitude !== undefined && longitude !== undefined
+          ? { lat: latitude, lng: longitude }
+          : undefined,
+      address,
     });
     await store.write(
       trip.zoneId,
@@ -275,7 +281,14 @@ export async function saveStop(
     );
     return;
   }
-  const payload = stopPayload({ ...input, day }, trip.timeZone, stop);
+  // An idea may know where it is. That still holds while it has its name and no other place.
+  const { location, address, name } = idea?.payload ?? {};
+  const known =
+    location && !input.place?.trim() && name?.trim() === input.title.trim()
+      ? { latitude: location.lat, longitude: location.lng, address }
+      : {};
+  const details = { ...known, ...compact(input.details ?? {}) } as typeof input.details;
+  const payload = stopPayload({ ...input, day, details }, trip.timeZone, stop);
   if (stop) {
     const unset = (['end', 'anytime'] as const).filter(
       (key) => stop.payload[key] !== undefined && payload[key] === undefined,

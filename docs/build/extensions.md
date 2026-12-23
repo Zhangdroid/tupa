@@ -81,6 +81,8 @@ The [host compatibility guide](../operate/portability.md) describes the S3 adapt
 | Rates   | Nothing, or `TUPA_RATES=off`                                          | Daily rates of central banks through Frankfurter. Only two currencies and a range of days are sent, never an amount                                                                                |
 | Flights | `TUPA_AERODATABOX_KEY`                                                | AeroDataBox through API.Market. The free plan is for uses that are not commercial and asks for a credit. Only the number and the day are sent                                                      |
 
+Maps are drawn on the device in our own style from the free tiles of [OpenFreeMap](https://openfreemap.org), without a key. The device asks for them directly, so OpenFreeMap sees which part of the world someone looks at, never what they keep there. To serve the tiles yourself, change the addresses in [build.ts](../../design/map/build.ts) and run it.
+
 To use another source, return `world: { photos, places, weather, landmarks, rates, flights }` from an [extension](#install-an-extension). Each one replaces the built-in source of that kind.
 
 ## Deployment
@@ -95,7 +97,7 @@ Run `pnpm check`, `pnpm test`, `node --test scripts/start/start.test.mjs scripts
 
 Each installation supplies its own storage and credentials. A zone controls sharing within that installation. See the [isolation tests](../../server/core/extensions.test.ts).
 
-New users get a quota of 1 GiB, and those who joined by an invitation 200 MiB. The administrator is held back only by the storage, as far as its adapter knows a `limit()`: the free space of a local disk less 2 GB, or 9 GB in R2, which stays below the free amount. An S3 store has no such answer, so the quota applies there. The optional host policy sets `initialQuotaBytes` for new users instead. It then holds for the administrator too. Existing users retain their quotas. The `authorizeTask` hook can reject a model call based on the task, profile alias and whether the call is remote without seeing the prompt, assets or credentials.
+New users get a quota of 1 GiB, and those who joined by an invitation 200 MiB. The administrator is held back only by the storage, as far as its adapter knows a `limit()`: the free space of a local disk less 2 GB, or 9 GB in R2, which stays below the free amount. An S3 store has no such answer, so the operator sets `TUPA_FILES_LIMIT_GB`. Without it the limit is 9 GB for Backblaze B2, and the quota applies to other S3 stores. The optional host policy sets `initialQuotaBytes` for new users instead. It then holds for the administrator too. Existing users retain their quotas. The `authorizeTask` hook can reject a model call based on the task, profile alias and whether the call is remote without seeing the prompt, assets or credentials.
 
 ## Local vector index
 

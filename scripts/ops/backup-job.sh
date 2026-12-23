@@ -6,7 +6,7 @@ umask 077
 case "$TUPA_DATA" in /*) ;; *) exit 2;; esac
 case "${TUPA_OBJECTS:-default}" in
   default) operation=save ;;
-  s3) operation=save-s3 ;;
+  s3 | b2) operation=save-s3 ;;
   *) exit 2 ;;
 esac
 test -n "${RESTIC_REPOSITORY:-}" && test -r "${RESTIC_PASSWORD_FILE:-}" || exit 2

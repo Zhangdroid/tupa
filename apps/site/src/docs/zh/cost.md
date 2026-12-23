@@ -54,9 +54,9 @@ Tupa 没有付费版。以上是 2026 年 12 月 22 日的美国价格。
 ## 目前能存多少 {#limits}
 
 - **装在自己的机器上**：硬盘有多大就能存多少，只留出最后 2 GB。
-- **装在 Cloudflare 上**：所有人加起来最多 9 GB 文件。放行程、票据和收据足够，放不下你的全部照片，想存全部照片，目前请装在家里。单算存储费，50 GB 每月 0.74 美元，200 GB 3.5 美元，1 TB 约 18 美元。
+- **装在 Cloudflare 上**：所有人加起来最多 9 GB 文件。放行程、票据和收据足够，放不下你的全部照片。想存全部照片，可以装在家里，或者把文件放到 [Backblaze](repo:docs/operate/file-stores.md)：50 GB 每月 0.28 美元，200 GB 1.32 美元，1 TB 约 7 美元。这种方式也刚做好，要在安装之前选定。
 - **你邀请的人**：每人 200 MB。
 
 ## 价格来源 {#sources}
 
-价格会变，决定之前请看官网：Cloudflare 的 [Workers](https://developers.cloudflare.com/workers/platform/pricing/)、[D1](https://developers.cloudflare.com/d1/platform/pricing/) 和 [R2](https://developers.cloudflare.com/r2/pricing/)，以及 AWS 的 [Lightsail](https://aws.amazon.com/lightsail/pricing/)。上面的 R2 价格是 2027 年 1 月起的新价格。
+价格会变，决定之前请看官网：Cloudflare 的 [Workers](https://developers.cloudflare.com/workers/platform/pricing/)、[D1](https://developers.cloudflare.com/d1/platform/pricing/) 和 [R2](https://developers.cloudflare.com/r2/pricing/)，AWS 的 [Lightsail](https://aws.amazon.com/lightsail/pricing/)，以及 Backblaze 的 [B2](https://www.backblaze.com/cloud-storage/pricing)。

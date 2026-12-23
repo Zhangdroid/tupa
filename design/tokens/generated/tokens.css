@@ -44,6 +44,12 @@
   --t-shade: light-dark(#0f1312, #0f1312);
   --t-on-photo: light-dark(#fbf9f3, #fbf9f3);
   --t-outline: light-dark(#16211e80, #ffffff66);
+  --t-map-paper: light-dark(#f5f0e5, #1a211f);
+  --t-map-panel: light-dark(#fffdf8, #303a36);
+  --t-map-sign: light-dark(#274a42, #f3f1e9);
+  --t-on-map-sign: light-dark(#fffdf8, #17201d);
+  --t-map-quiet: light-dark(#a9b0a4, #4a5651);
+  --t-map-text: light-dark(#5f5a4d, #b5beb8);
 }
 /* A chosen scheme. Set it here and not inline: a build replaces light-dark() for older browsers and
    only follows color-scheme where a stylesheet declares it. */
