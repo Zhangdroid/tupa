@@ -2,11 +2,11 @@
 
 The host supplies a runtime. Metadata, files and inference are separate decisions. Shared code uses web APIs and versioned contracts. Platform SDKs, process launchers and model libraries stay at the edges. [A test](../../server/core/portability.test.ts) checks shared modules for direct platform imports.
 
-| Host                      | Metadata default   | File default | Background work                                     | Local media                                                                   |
-| ------------------------- | ------------------ | ------------ | --------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Host                               | Metadata default   | File default | Background work                                     | Local media                                                                   |
+| ---------------------------------- | ------------------ | ------------ | --------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Node.js on Linux, macOS or Windows | SQLite             | Disk         | Automatic queue                                     | Bundled Tesseract WASM. Optional FFmpeg on PATH.                              |
-| NAS or Docker             | SQLite in a volume | Volume       | Automatic queue                                     | Same OCR. Set `TUPA_FFMPEG=1` and rebuild for video.                          |
-| Cloudflare Workers        | D1                 | R2           | Owner process endpoint or a configured Cron Trigger | No binary execution. Use a reachable task endpoint or a custom media adapter. |
+| NAS or Docker                      | SQLite in a volume | Volume       | Automatic queue                                     | Same OCR. Set `TUPA_FFMPEG=1` and rebuild for video.                          |
+| Cloudflare Workers                 | D1                 | R2           | Owner process endpoint or a configured Cron Trigger | No binary execution. Use a reachable task endpoint or a custom media adapter. |
 
 Use [the installer](setup.md) with the defaults unless you want a different combination. No Apple SDK, Rust toolchain, GPU or cloud account is needed for Node search. [Model tasks](../memory/search.md) are independent. A local app can use a hosted chat service and local OCR at the same time. A chat key does not enable remote background analysis.
 

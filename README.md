@@ -64,7 +64,7 @@ Tupa is young, and the foundation comes first.
 
 |             | Works today                                                                                                              | Planned                                     |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
-| **Server**  | Your computer (Mac, Windows or Linux)<br>A NAS or any machine with Docker<br>Cloudflare                                           | AWS<br>Other clouds                         |
+| **Server**  | Your computer (Mac, Windows or Linux)<br>A NAS or any machine with Docker<br>Cloudflare                                  | AWS<br>Other clouds                         |
 | **Apps**    | Trip, for travel<br>Your data, to see and manage everything                                                              | Photos, mail, money, calendar and many more |
 | **Devices** | Any browser<br>iPhone, built from the source                                                                             | iPhone from the App Store<br>Android        |
 | **AI**      | Claude, ChatGPT and other MCP clients<br>An assistant in the web apps, with Anthropic, OpenAI, DeepSeek or a local model | The assistant on iPhone                     |

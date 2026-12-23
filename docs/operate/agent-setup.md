@@ -87,7 +87,7 @@ In PowerShell on Windows:
 
 It is ready when `tupa.log` says "Verified Tupa". That takes from a few seconds to a few minutes. Records and files are in `.tupa-cloud` inside the folder. If port 8787 is taken, set `PORT` to another one for this and all later commands.
 
-`kill "$(cat tupa.pid)"` stops it, and in PowerShell `Stop-Process -Id (Get-Content tupa.pid)`. It does not start by itself after a restart of the computer. The person can start it from the folder with `node scripts/start.mjs local --apply` and stop it with Ctrl+C.
+`kill "$(cat tupa.pid)"` stops it, and in PowerShell `Stop-Process -Id (Get-Content tupa.pid)`. On Windows both end it abruptly. That loses nothing, but before a backup start it once in a window and stop it with Ctrl+C. It does not start by itself after a restart of the computer. The person can start it from the folder with `node scripts/start.mjs local --apply` and stop it with Ctrl+C.
 
 ### Cloudflare
 

@@ -68,8 +68,20 @@ jobs:
           $body = @{ email = 'owner@example.test'; password = 'windows-trial-password' } | ConvertTo-Json
           $login = Invoke-RestMethod -Method Post -ContentType 'application/json' -Body $body http://localhost:8787/v1/auth/login
           if (-not $login.accessToken) { throw 'The account is gone after a restart' }
-          Stop-Process -Id (Get-Content tupa.pid)
-          Start-Sleep 1
+          # Like Ctrl+C in its window. From here on the database is closed cleanly, as a backup needs it.
+          powershell -NoProfile -Command {
+            $console = Add-Type -PassThru -Name Console -Namespace Tupa -MemberDefinition '
+              [DllImport("kernel32.dll")] public static extern bool FreeConsole();
+              [DllImport("kernel32.dll")] public static extern bool AttachConsole(uint id);
+              [DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(IntPtr handler, bool add);
+              [DllImport("kernel32.dll")] public static extern bool GenerateConsoleCtrlEvent(uint type, uint group);'
+            [void]$console::FreeConsole()
+            [void]$console::AttachConsole((Get-Content tupa.pid))
+            [void]$console::SetConsoleCtrlHandler([IntPtr]::Zero, $true)
+            [void]$console::GenerateConsoleCtrlEvent(0, 0)
+          }
+          for ($i = 0; $i -lt 20 -and (Get-Process -Id (Get-Content tupa.pid) -ErrorAction Ignore); $i++) { Start-Sleep 1 }
+          "Stopped after $i seconds"
           node scripts/tupa.mjs doctor --agent --data .tupa-cloud
           Test-Exit 'The doctor'
       - name: Use the apps in Chrome
