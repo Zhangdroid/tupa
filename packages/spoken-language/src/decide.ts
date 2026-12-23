@@ -26,26 +26,29 @@ export function decide(scores: ArrayLike<number>[], usual: readonly Spoken[]): D
   return { language: spoken[total.indexOf(top)]!, sure: 1 / all };
 }
 
-/** Finds the first words, so that silence before them does not count. */
+/** Finds the first words, so that silence, a breath or a rustle before them does not count. */
 export class Voice {
-  /** In samples from the beginning. */
+  /** In samples from the beginning. It moves when the voice turns out to be louder. */
   start: number | undefined;
   /** Where the last loud part ended. */
   end = 0;
-  private length = 0;
+  private readonly powers: number[] = [];
   private quiet = Infinity;
+  private loud = 0;
 
-  /** A piece of 10 to 100 ms. */
+  /** Pieces of one length, of 10 to 100 ms. */
   hear(piece: Float32Array) {
     let power = 0;
     for (const value of piece) power += value * value;
     power /= piece.length || 1;
+    this.powers.push(power);
     // Digital silence says nothing about the room.
     if (power > 1e-9) this.quiet = Math.min(this.quiet, power);
-    if (power > Math.max(2.5e-5, Math.min(this.quiet, 1e-3) * 4)) {
-      this.start ??= Math.max(0, this.length - rate / 10);
-      this.end = this.length + piece.length;
-    }
-    this.length += piece.length;
+    this.loud = Math.max(this.loud, power);
+    const speech = (one: number) =>
+      one > Math.max(3e-7, Math.min(this.quiet, 1e-3) * 6, this.loud / 50);
+    const first = this.powers.findIndex(speech);
+    this.start = first < 0 ? undefined : Math.max(0, first * piece.length - rate / 10);
+    this.end = (this.powers.findLastIndex(speech) + 1) * piece.length;
   }
 }

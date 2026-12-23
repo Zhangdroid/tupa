@@ -26,14 +26,17 @@ public func decide(_ scores: [[Double]], usual: Set<Spoken>) -> Decision {
   return Decision(language: Spoken.allCases[total.firstIndex(of: top)!], sure: 1 / all)
 }
 
-/// Keeps what someone says and finds the first words, so that silence before them does not count.
+/// Keeps what someone says and finds the first words, so that silence, a breath or a rustle before
+/// them does not count.
 public struct Said: Sendable {
   public private(set) var sound: [Float] = []
-  /// In samples from the beginning.
+  /// In samples from the beginning. It moves when the voice turns out to be louder.
   public private(set) var start: Int?
   /// Where the last loud part ended.
   public private(set) var end = 0
   private var quiet = Float.infinity
+  private var loud: Float = 0
+  private var pieces: [(at: Int, power: Float)] = []
   private var next = 0
 
   public init() {}
@@ -43,11 +46,16 @@ public struct Said: Sendable {
     let power = piece.reduce(0) { $0 + $1 * $1 } / Float(max(1, piece.count))
     // Digital silence says nothing about the room.
     if power > 1e-9 { quiet = min(quiet, power) }
-    if power > max(2.5e-5, min(quiet, 1e-3) * 4) {
-      if start == nil { start = max(0, sound.count - spokenRate / 10) }
-      end = sound.count + piece.count
-    }
+    loud = max(loud, power)
+    pieces.append((sound.count, power))
     sound += piece
+    let limit = max(3e-7, min(quiet, 1e-3) * 6, loud / 50)
+    let before = start
+    start = pieces.first { $0.power > limit }.map { max(0, $0.at - spokenRate / 10) }
+    let last = pieces.lastIndex { $0.power > limit }
+    end = last.map { $0 + 1 < pieces.count ? pieces[$0 + 1].at : sound.count } ?? 0
+    // What was judged before was not the voice.
+    if let before, let start, start - before > spokenRate / 4 { next = 0 }
   }
 
   /// A stretch that is long enough for a new look, at 1, 1.5, 2 and 3 seconds of speech, and how
@@ -56,7 +64,7 @@ public struct Said: Sendable {
     guard let start, let ready = lengths.lastIndex(where: { $0 <= end - start }), ready >= next
     else { return nil }
     next = ready + 1
-    return (cut(start, lengths[ready]), ready < 2 ? 0.6 : 0)
+    return (cut(start, lengths[ready]), ready < 2 ? 0.8 : 0)
   }
 
   /// All that was said, in stretches for the model. Empty if nobody spoke.

@@ -31,6 +31,18 @@ private func room(_ seconds: Double, loud: Float) -> [[Float]] {
   #expect(said.whole.map(\.count) == [48_000, 48_000, 24_000])
 }
 
+@Test func hearsAQuietVoiceAndSkipsTheRustleBeforeIt() {
+  var quiet = Said()
+  for piece in room(1, loud: 0.0003) + room(1, loud: 0.004) { quiet.hear(piece) }
+  #expect(quiet.start == 14_400)
+
+  var rustle = Said()
+  for piece in room(0.5, loud: 0.01) + room(1, loud: 0.0003) { rustle.hear(piece) }
+  #expect(rustle.start == 0)
+  for piece in room(1, loud: 0.2) { rustle.hear(piece) }
+  #expect(rustle.start == 22_400)
+}
+
 #if canImport(CoreML)
   /// `TUPA_VOICES` is a folder with recordings such as `zh-1.wav`, 16 kHz.
   @Test(.enabled(if: ProcessInfo.processInfo.environment["TUPA_VOICES"] != nil))

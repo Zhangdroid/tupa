@@ -28,6 +28,20 @@ it('finds the first words in a room that is not silent', () => {
   expect(voice.start! / rate).toBeCloseTo(1.9, 0);
 });
 
+it('hears a voice that is very quiet, and skips the rustle before it', () => {
+  const quiet = new Voice();
+  for (const piece of pieces(room(1, 0.0003))) quiet.hear(piece);
+  for (const piece of pieces(room(1, 0.004))) quiet.hear(piece);
+  expect(quiet.start! / rate).toBeCloseTo(0.9, 0);
+
+  const rustle = new Voice();
+  for (const piece of pieces(room(0.5, 0.01))) rustle.hear(piece);
+  for (const piece of pieces(room(1, 0.0003))) rustle.hear(piece);
+  expect(rustle.start).toBe(0);
+  for (const piece of pieces(room(1, 0.2))) rustle.hear(piece);
+  expect(rustle.start! / rate).toBeGreaterThan(1.2);
+});
+
 it('listens to the speech only, and longer when it is there', async () => {
   const heard: number[] = [];
   const listener = new Listener([], () => {}, {

@@ -67,17 +67,20 @@ export class Listener {
 
   hear(piece: Float32Array) {
     if (this.over) return;
+    const before = this.voice.start;
     this.voice.hear(piece);
     this.pieces.push(piece);
     this.length += piece.length;
     const { start, end } = this.voice;
     if (start === undefined) return;
+    // What was judged before was not the voice.
+    if (before !== undefined && start - before > rate / 4) this.next = 0;
     // The longest stretch that is full by now. A slow device skips the shorter ones.
     let ready = -1;
     while (ready + 1 < lengths.length && end - start >= lengths[ready + 1]!) ready++;
     if (ready < this.next) return;
     this.next = ready + 1;
-    void this.judge([this.cut(start, lengths[ready]!)], ready < 2 ? 0.6 : 0);
+    void this.judge([this.cut(start, lengths[ready]!)], ready < 2 ? 0.8 : 0);
   }
 
   /** The last word, from everything that was said. Nothing, if nobody spoke or the model is away. */
