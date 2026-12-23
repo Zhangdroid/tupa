@@ -7,7 +7,7 @@ import TupaWorld
 
 /// Where a trip goes, on the map. A link from an assistant and typed words bring only a name, and
 /// the phone looks that up once.
-@MainActor @Observable private final class Positions {
+@MainActor @Observable final class Positions {
   static let shared = Positions()
   struct Point: Hashable { let latitude, longitude: Double }
   private var found: [String: Point] = [:]
@@ -36,6 +36,76 @@ import TupaWorld
       // Perhaps there was no connection.
       asked.remove(words)
     }
+  }
+}
+
+/// Where the plans and ideas are that have only a name, as far as Apple Maps knows them.
+@MainActor @Observable final class Spots {
+  static let shared = Spots()
+  enum Answer: Equatable {
+    case at(Positions.Point)
+    case nowhere
+  }
+  private var known: [String: Answer] = [:]
+  /// Those that could not be asked for, such as without a connection.
+  private var failed: Set<String> = []
+  /// The map and the photos of the sights ask for the same.
+  @ObservationIgnored private var asked: [String: Task<Void, Never>] = [:]
+
+  private func key(_ one: Unplaced, _ near: [TripDestination]) -> String {
+    ([one.name, one.address ?? ""] + near.flatMap { [$0.name, $0.detail ?? ""] })
+      .joined(separator: "\n")
+  }
+  /// Nothing while it is looked for.
+  func answer(_ one: Unplaced, near: [TripDestination]) -> Answer? {
+    let key = key(one, near)
+    return known[key] ?? (failed.contains(key) ? .nowhere : nil)
+  }
+  /// Whether there is nothing more to ask.
+  func knows(_ one: Unplaced, near: [TripDestination]) -> Bool { known[key(one, near)] != nil }
+
+  @discardableResult
+  func find(_ one: Unplaced, near: [TripDestination], in zone: TimeZone) async -> Positions.Point? {
+    let key = key(one, near)
+    if known[key] == nil {
+      let task =
+        asked[key]
+        ?? Task {
+          var centers: [Positions.Point] = []
+          for place in near {
+            await Positions.shared.find(place, in: zone)
+            if let point = Positions.shared.point(of: place) { centers.append(point) }
+          }
+          // Without a destination, a name alone could be anywhere. Another time perhaps.
+          guard !centers.isEmpty else {
+            failed.insert(key)
+            return
+          }
+          do {
+            for center in centers {
+              for (index, words) in [one.name, one.address].enumerated() {
+                guard let words, !words.isEmpty else { continue }
+                let found = try await PlaceSearch.spot(
+                  words, latitude: center.latitude, longitude: center.longitude,
+                  fits: { index == 1 || one.fits($0) })
+                if let found {
+                  known[key] = .at(.init(latitude: found.latitude, longitude: found.longitude))
+                  return
+                }
+              }
+            }
+            known[key] = .nowhere
+          } catch {
+            // No connection, or too many questions at once. The next look asks again.
+            failed.insert(key)
+          }
+        }
+      asked[key] = task
+      await task.value
+      asked[key] = nil
+    }
+    if case .at(let point) = known[key] { return point }
+    return nil
   }
 }
 

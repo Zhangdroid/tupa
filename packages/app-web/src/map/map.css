@@ -1,0 +1,119 @@
+/* A map in our colors. The signs are part of the page and lie over it. */
+.a-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* The paper of the map, so that only its lines come in. */
+  background: light-dark(#f5f0e5, #1a211f);
+}
+.a-map-ground {
+  position: absolute !important;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.a-map[data-ready] .a-map-ground {
+  opacity: 1;
+}
+.a-map-signs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* It stands above its point, so that the name of the town stays readable. */
+.a-map-sign {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 44px;
+  margin: -45px 0 0 -22px;
+  padding: 0 0 1px;
+  background: none;
+  animation: a-map-sign 0.4s var(--t-ease-out) backwards;
+}
+.a-map-sign b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid light-dark(#fffdf8, #2f3a36);
+  border-radius: 50%;
+  background: light-dark(#274a42, #f3f1e9);
+  color: light-dark(#fffdf8, #17201d);
+  --t-lit: light-dark(#f0a04b, #c8701c);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 8px -2px #0f13124d;
+  transform-origin: 50% 100%;
+  transition:
+    scale 0.3s var(--t-ease-out),
+    background 0.2s,
+    color 0.2s;
+}
+.a-map-sign svg {
+  width: 19px;
+  height: 19px;
+}
+.a-map-sign i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: light-dark(#274a42, #f3f1e9);
+  box-shadow: 0 0 0 2px light-dark(#fffdf8, #2f3a36);
+}
+button.a-map-sign {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.a-map-sign[data-chosen] {
+  z-index: 2;
+}
+.a-map-sign[data-chosen] b {
+  scale: 1.28;
+  background: var(--t-lit);
+  color: #3b1d08;
+  background: #f0a04b;
+  --t-lit: #fff0c9;
+}
+.a-map-sign[data-quiet] {
+  z-index: -1;
+}
+.a-map-sign[data-quiet] b {
+  scale: 0.72;
+  background: light-dark(#a9b0a4, #4a5651);
+  color: light-dark(#fffdf8, #d5d9d2);
+  --t-lit: currentColor;
+}
+.a-map-sign[data-quiet] i {
+  background: light-dark(#a9b0a4, #4a5651);
+}
+@keyframes a-map-sign {
+  from {
+    opacity: 0;
+  }
+}
+.a-map-credit {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: light-dark(#f8f4ebb3, #161c1ab3);
+  font-size: 11px;
+  line-height: 1.5;
+  color: light-dark(#5f5a4d, #b5beb8);
+}
+.a-map-credit a {
+  color: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-map-sign,
+  .a-map-sign b {
+    animation: none;
+    transition: none;
+  }
+}

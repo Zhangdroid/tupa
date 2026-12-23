@@ -99,6 +99,7 @@ struct TripScreen: View {
     // Light words and dark glass, because it all lies on a photo.
     .foregroundStyle(.ink).tint(.ink)
     .environment(\.colorScheme, .dark).environment(\.standsOnPhoto, true)
+    .environment(\.destinations, plan.destinations)
     .task { await entrance.begin(sentences: plan.brief().count, reduceMotion: reduceMotion) }
     .onChange(of: reading.day) { router.day = reading.day }
   }
@@ -125,14 +126,9 @@ struct TripScreen: View {
             opening = $0
           }
           .padding(.top, words(area.size.height))
-          // During a trip, today matters more than the whole way.
-          if case .now = plan.phase {
-            Stream(plan: plan, reading: reading, shown: entrance.cards)
-            TripMap(plan: plan, scheme: scheme).revealed(entrance.cards, 6)
-          } else {
-            TripMap(plan: plan, scheme: scheme).revealed(entrance.cards, 2)
-            Stream(plan: plan, reading: reading, shown: entrance.cards)
-          }
+          // Before the days, because nobody looks for it below the last one.
+          TripMap(plan: plan, scheme: scheme).revealed(entrance.cards, 2)
+          Stream(plan: plan, reading: reading, shown: entrance.cards)
           foot.revealed(entrance.cards, 6)
         }
         .padding(.horizontal, 16).padding(.bottom, plan.days.count > 1 ? 88 : 72)

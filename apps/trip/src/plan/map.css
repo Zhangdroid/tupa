@@ -1,0 +1,226 @@
+/* The map on the page of a trip, and the whole one. */
+.map-card {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 0.62;
+  max-height: 340px;
+  width: 100%;
+  border-radius: var(--t-radius-card);
+  overflow: hidden;
+  isolation: isolate;
+  background: light-dark(#f5f0e5, #1a211f);
+  box-shadow: 0 10px 30px -14px #0f131266;
+  transition: scale 0.35s var(--t-ease-out);
+}
+.map-card:active {
+  scale: 0.985;
+}
+.map-label {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  max-width: calc(100% - 28px);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px 7px 11px;
+  border-radius: 18px;
+  background: light-dark(#fffdf8eb, #303a36f0);
+  color: light-dark(#16211e, #f3f1e9);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.map-label svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.map-page {
+  position: fixed;
+  /* Over the button to add, and under the glass of a sheet. */
+  z-index: 11;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: light-dark(#f5f0e5, #1a211f);
+  color: var(--t-ink);
+}
+.map-page {
+  outline: none;
+  animation: map-page 0.42s var(--t-ease-out);
+}
+@keyframes map-page {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+.map-page .a-map-credit {
+  right: auto;
+  left: 50%;
+  translate: -50%;
+  bottom: max(6px, env(safe-area-inset-bottom));
+  white-space: nowrap;
+}
+.map-top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.map-top > * {
+  pointer-events: auto;
+}
+.map-top .round,
+.map-top nav,
+.map-row article {
+  background: light-dark(#fffdf8f5, #303a36f5);
+  box-shadow:
+    0 0 0 1px light-dark(transparent, #ffffff1a),
+    0 8px 24px -10px #0f1312a6;
+}
+.map-top nav {
+  display: flex;
+  min-width: 0;
+  max-width: 560px;
+  height: 58px;
+  padding: 5px;
+  border-radius: 29px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.map-top nav button {
+  flex: 1 0 44px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 0 6px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.map-top nav button:first-child {
+  flex: none;
+  padding: 0 15px;
+}
+.map-top nav small {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--t-muted);
+}
+.map-top nav b {
+  font-size: 17px;
+  line-height: 1.2;
+}
+.map-top nav [data-empty] b {
+  font-weight: 500;
+  color: var(--t-muted);
+}
+.map-top nav [aria-pressed='true'],
+.map-top nav [aria-pressed='true'] :is(small, b) {
+  background: var(--t-ink);
+  color: var(--t-on-ink);
+}
+.map-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(max(6px, env(safe-area-inset-bottom)) + 24px);
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 24px 16px 14px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 16px;
+  scrollbar-width: none;
+}
+.map-row article {
+  flex: none;
+  width: min(312px, 100vw - 68px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 84px;
+  padding: 0 14px 0 0;
+  border-radius: 28px;
+  scroll-snap-align: center;
+  transition: box-shadow 0.2s;
+}
+.map-row article[data-chosen] {
+  box-shadow:
+    0 0 0 2.5px #f0a04b,
+    0 8px 24px -10px #0f131273;
+}
+.map-row article > button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0 16px 16px;
+  border-radius: 28px;
+  text-align: left;
+}
+.map-row article > button span:last-child {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.map-row b {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.map-row small {
+  font-size: 14px;
+  color: var(--t-muted);
+}
+.map-row .round {
+  background: var(--t-surface-soft);
+}
+.map-row .map-lost {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 16px;
+}
+.map-lost > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  max-height: 104px;
+  overflow: auto;
+}
+.map-lost button {
+  min-height: 44px;
+  padding: 8px 15px;
+  border-radius: 22px;
+  background: var(--t-surface-soft);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-page {
+    animation: none;
+  }
+}
+html:has(.map-page) {
+  overflow: hidden;
+}

@@ -13,7 +13,7 @@ const MOST_DAYS = 60;
 /** The forecast knows these days around today. The outermost depend on the time zone. */
 const [BEHIND, AHEAD] = [6, 14];
 
-type Point = { latitude: number; longitude: number };
+export type Point = { latitude: number; longitude: number };
 
 /**
  * Answers that survive moving between pages, so that going back does not bring the weather in again.
@@ -50,42 +50,57 @@ const forecasts = new Answers<WorldWeather>(HALF_HOUR);
 const otherDays = new Answers<WorldWeatherDays>(DAY);
 const points = new Map<string, Point | null>();
 
-/** Where a place is. Links from an assistant and typed words often bring only a name. */
-function usePoint(place: Place | undefined): Point | undefined {
+const wordsOf = ({ name, detail }: Place) => [name, detail].filter(Boolean).join(', ');
+const keyOf = (place: Place) => [wordsOf(place), place.country, place.timeZone].join('/');
+/** The position that a place brings, or the one that was found for it. Null when nobody knows it. */
+export function knownPoint(place: Place): Point | null | undefined {
+  const { latitude, longitude } = place;
+  return latitude !== undefined && longitude !== undefined
+    ? { latitude, longitude }
+    : points.get(keyOf(place));
+}
+
+/**
+ * Where a place is that has only a name, as in links from an assistant and typed words. The list of
+ * cities knows most places. The map of the server knows the rest.
+ */
+export async function locate(client: TupaClient, place: Place, language: string) {
+  const known = knownPoint(place);
+  if (known !== undefined) return known;
+  const found =
+    (await loadCities()).locate(place) ??
+    ((await capabilities(client)).places
+      ? (await client.places({ q: wordsOf(place), language }))[0]
+      : undefined);
+  const point =
+    found?.latitude === undefined
+      ? null
+      : { latitude: found.latitude, longitude: found.longitude! };
+  points.set(keyOf(place), point);
+  return point;
+}
+
+/** Where a place is. It is looked up when it has no position. */
+export function usePoint(place: Place | undefined): Point | undefined {
   const client = useClient();
   const locale = useLocale();
-  const { name, detail, country, timeZone, latitude, longitude } = place ?? {};
-  const own = latitude !== undefined && longitude !== undefined;
-  const words = [name, detail].filter(Boolean).join(', ');
-  const key = [words, country, timeZone].join('/');
   const [, show] = useState(0);
-  const missing = !!client && !!words && !own && !points.has(key);
+  const key = place && keyOf(place);
+  const missing = !!client && !!place?.name && knownPoint(place) === undefined;
   useEffect(() => {
     if (!missing) return;
     let current = true;
-    locate(client, { name: name!, country, timeZone }, words, locale).then(
-      (point) => {
-        points.set(key, point);
-        if (current) show((n) => n + 1);
-      },
+    locate(client, place!, locale).then(
+      () => current && show((n) => n + 1),
       // The page is complete without it.
       () => {},
     );
     return () => {
       current = false;
     };
-  }, [missing, client, key, name, country, timeZone, words, locale]);
-  return own ? { latitude, longitude } : (points.get(key) ?? undefined);
-}
-/** The list of cities knows most places. The map of the server knows the rest. */
-async function locate(client: TupaClient, place: Place, words: string, language: string) {
-  const city = (await loadCities()).locate(place);
-  const found =
-    city ??
-    ((await capabilities(client)).places ? (await client.places({ q: words, language }))[0] : null);
-  return found?.latitude === undefined
-    ? null
-    : { latitude: found.latitude, longitude: found.longitude! };
+    // The key says everything about the place.
+  }, [missing, client, key, locale]);
+  return (place && knownPoint(place)) ?? undefined;
 }
 
 /** Asks when a page opens, when someone returns to it, and again soon after a failure. */

@@ -1,4 +1,5 @@
 @import './plan/sky.css';
+@import './plan/map.css';
 /* Screens of Trip. Controls, settings and forms bring their own styles. */
 :root {
   --side: max(20px, env(safe-area-inset-left));

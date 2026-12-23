@@ -77,6 +77,8 @@ The [host compatibility guide](../operate/portability.md) describes the S3 adapt
 | Rates   | Nothing, or `TUPA_RATES=off`                                          | Daily rates of central banks through Frankfurter. Only two currencies and a range of days are sent, never an amount                                                                                |
 | Flights | `TUPA_AERODATABOX_KEY`                                                | AeroDataBox through API.Market. The free plan is for uses that are not commercial and asks for a credit. Only the number and the day are sent                                                      |
 
+Maps are drawn on the device in our own style from the free tiles of [OpenFreeMap](https://openfreemap.org), without a key. The device asks for them directly, so OpenFreeMap sees which part of the world someone looks at, never what they keep there. To serve the tiles yourself, change the addresses in [build.ts](../../design/map/build.ts) and run it.
+
 To use another source, return `world: { photos, places, weather, landmarks, rates, flights }` from an [extension](#install-an-extension). Each one replaces the built-in source of that kind.
 
 ## Deployment
