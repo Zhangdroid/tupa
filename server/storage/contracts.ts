@@ -32,6 +32,8 @@ export interface Storage {
   put(key: string, body: ArrayBuffer): Promise<void>;
   /** Removing a missing key succeeds. */
   delete(key: string): Promise<void>;
+  /** Optional. Resolve only when every key is gone. A rejected page can be retried in full. */
+  deleteMany?(keys: readonly string[]): Promise<void>;
 }
 export interface MetadataAdapter {
   protocol: 'tupa.sqlite.v1';
@@ -66,6 +68,8 @@ export function connectStorage(metadata: MetadataAdapter, objects: ObjectAdapter
     throw Error('invalid_metadata_adapter');
   if (
     objects.protocol !== 'tupa.objects.v1' ||
+    (objects.storage?.deleteMany !== undefined &&
+      typeof objects.storage.deleteMany !== 'function') ||
     (objects.storage?.streams !== undefined &&
       (!objects.storage.streams ||
         typeof objects.storage.streams.assemble !== 'function' ||
