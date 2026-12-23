@@ -8,6 +8,7 @@
     "check": "vp check",
     "fix": "vp check --fix",
     "test": "vp test",
+    "main-status": "node scripts/ops/main-status.mjs",
     "verify": "node scripts/verify/changes.mjs",
     "test:contract": "node scripts/verify/roundtrip.mjs --conformance",
     "cloud:setup": "node scripts/setup.mjs",

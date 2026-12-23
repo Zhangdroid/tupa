@@ -17,7 +17,7 @@ import { createServer } from 'node:net';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseArgs } from 'node:util';
+import { parseArgs, stripVTControlCharacters } from 'node:util';
 import { findBrowser } from './browser.mjs';
 
 process.chdir(fileURLToPath(new URL('../..', import.meta.url)));
@@ -100,10 +100,13 @@ function changed() {
 
 /** The website, or the controls that it is made of. */
 const affectsWebsite = (path) => /^(apps\/site|design\/web|scripts\/verify\/website)/.test(path);
+/** The developer site, or the controls that it is made of. */
+const affectsDevSite = (path) => /^(apps\/dev|design\/web|scripts\/verify\/dev-pages)/.test(path);
 
 let { all = false, backend = all, frontend = all } = values;
 let android = frontend;
 let website = frontend;
+let devSite = frontend;
 if (!backend && !frontend) {
   let files;
   try {
@@ -116,12 +119,16 @@ if (!backend && !frontend) {
   frontend = files.some(affectsFrontend);
   android = files.some(affectsAndroid);
   website = files.some(affectsWebsite);
+  devSite = files.some(affectsDevSite);
   console.log(`${files.length} changed files compared with origin/main.`);
 }
 console.log(
   `Checking: ${['format, lint and types', backend && 'backend', frontend && 'frontend', android && 'Android'].filter(Boolean).join(', ')}.`,
 );
 
+/** Steps that wait for one another, as the first of them. */
+const inTurn = (...steps) =>
+  steps.filter(Boolean).reduceRight((then, step) => ({ ...step, then }), undefined);
 const works = (name, ...args) => spawnSync(name, args, { stdio: 'ignore' }).status === 0;
 const portIsFree = (port) =>
   new Promise((done) => {
@@ -265,12 +272,16 @@ pnpm --filter @tupa/dev-site build`,
               then: {
                 name: 'Every button once',
                 run: 'node scripts/verify/buttons.mjs',
-                ...(website && {
-                  then: {
+                then: inTurn(
+                  website && {
                     name: 'From page to page on the website',
                     run: 'node scripts/verify/website.mjs',
                   },
-                }),
+                  devSite && {
+                    name: 'From page to page on the developer site',
+                    run: 'node scripts/verify/dev-pages.mjs',
+                  },
+                ),
               },
             },
           },
@@ -293,6 +304,14 @@ const failed = [];
 const skipped = [];
 /** Every check with its result, in the order in which they ended. */
 const results = [];
+/** The lines that say what went wrong, or else the last ones. */
+const summaryOf = (lines) => {
+  const plain = lines.map((line) => stripVTControlCharacters(line).trimEnd()).filter(Boolean);
+  const telling = plain.filter((line) =>
+    /^\s*(FAIL|not ok|✖|×|error\b|Error\b|AssertionError)/.test(line),
+  );
+  return [...new Set(telling.length ? telling.slice(0, 12) : plain.slice(-12))].join('\n');
+};
 async function runStep({ name, run, needs, env, then }) {
   const missing = (await needs?.()) || '';
   if (missing) {
@@ -326,6 +345,11 @@ async function runStep({ name, run, needs, env, then }) {
   if (status === 0) return then && runStep(then);
   failed.push(name);
   const lines = readFileSync(path, 'utf8').trimEnd().split('\n');
+  // GitHub shows this beside the commit, and `pnpm main-status` reads it from there.
+  if (process.env.GITHUB_ACTIONS)
+    console.log(
+      `::error title=${name}::${summaryOf(lines).replaceAll('%', '%25').replaceAll('\n', '%0A')}`,
+    );
   console.log(
     lines
       .slice(-60)

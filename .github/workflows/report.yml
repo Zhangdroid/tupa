@@ -63,7 +63,8 @@ jobs:
         with:
           name: report-${{ strategy.job-index }}
           path: dist/report
-          retention-days: 7
+          # The site keeps the results. This only hands them to the job that publishes.
+          retention-days: 1
           if-no-files-found: error
       - if: steps.report.outcome == 'failure'
         run: exit 1
