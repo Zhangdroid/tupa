@@ -2175,49 +2175,79 @@ html:not(:has(dialog[open])) .t-glass-top {
   );
   mask-image: linear-gradient(#000, #0000);
 }
+/* An opening in the wall. Set `--size` to its width, and the icon follows. */
 .t-niche {
+  --size: 54px;
   flex: none;
   display: grid;
-  align-items: end;
-  justify-items: center;
-  width: 54px;
-  height: 60px;
-  padding-bottom: 9px;
-  border-radius: 27px 27px 9px 9px;
-  background: var(--t-surface-soft);
-  color: var(--t-muted);
+  place-items: center;
+  width: var(--size);
+  height: calc(var(--size) * 1.05);
+  border-radius: calc(var(--size) * 0.5) calc(var(--size) * 0.5) calc(var(--size) * 0.27)
+    calc(var(--size) * 0.27);
+  /* The wall above keeps the light out of the top. */
+  background: linear-gradient(
+    200deg,
+    light-dark(color-mix(in srgb, var(--t-ink) 15%, transparent), rgb(0 0 0 / 45%)),
+    light-dark(color-mix(in srgb, var(--t-ink) 5%, transparent), rgb(255 255 255 / 10%)) 70%
+  );
+  color: color-mix(in srgb, var(--t-stone) 25%, var(--t-muted));
   position: relative;
   isolation: isolate;
   overflow: hidden;
   transition: color 0.35s;
 }
-/* The light is a layer of its own, so it can come on and go out softly. */
+/* The hollow is a shadow over everything but the icon, lit or not. */
+.t-niche::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 2px light-dark(rgb(0 0 0 / 15%), rgb(0 0 0 / 60%));
+}
+/* Behind the chosen thing is the door of the logo: green stone, and a light on its ground. It is a
+   layer of its own, so it can come on and go out softly. */
 .t-niche::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   opacity: 0;
-  background: radial-gradient(
-    90% 70% at 50% 100%,
-    var(--t-glow),
-    color-mix(in srgb, var(--t-glow) 40%, var(--t-lit)) 58%,
-    var(--t-lit)
-  );
+  --light: color-mix(in srgb, var(--t-lit) 65%, var(--t-glow));
+  background:
+    radial-gradient(
+      80% 50% at 50% 100%,
+      var(--light),
+      color-mix(in srgb, var(--light) 58%, transparent) 45%,
+      transparent
+    ),
+    radial-gradient(
+      50% 45% at 50% 56%,
+      color-mix(in srgb, var(--t-glow) 20%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      205deg,
+      light-dark(
+        color-mix(in srgb, var(--t-stone) 45%, black),
+        color-mix(in srgb, var(--t-stone) 38%, black)
+      ),
+      var(--t-stone)
+    );
   transition: opacity 0.35s;
 }
 .t-niche .t-icon {
-  width: 32px;
-  height: 32px;
+  width: calc(var(--size) * 0.66);
+  height: calc(var(--size) * 0.66);
 }
 /* The opening is cut out of the shape, so a dark niche shows through it. */
 .t-niche .t-lit {
   opacity: 0;
-  fill: var(--t-glow);
   transition: opacity 0.35s;
 }
 .t-niche[data-lit] {
-  color: var(--t-on-lit);
+  color: color-mix(in srgb, var(--t-glow), white 50%);
 }
 .t-niche[data-lit]::before,
 .t-niche[data-lit] .t-lit {
@@ -2240,7 +2270,7 @@ html:not(:has(dialog[open])) .t-glass-top {
   position: absolute;
   left: 70px;
   right: -12px;
-  top: 30px;
+  top: 28px;
   height: 2px;
   background: radial-gradient(circle, var(--t-outline) 1px, #0000 1.3px) 0 0 / 9px 2px;
 }
@@ -2385,7 +2415,7 @@ html:not(:has(dialog[open])) .t-glass-top {
 }
 .t-path-nav :is(.t-path-start, section > a, section > button) {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: 42px minmax(0, 1fr);
   align-items: center;
   gap: 14px;
   width: 100%;
@@ -2399,18 +2429,11 @@ html:not(:has(dialog[open])) .t-glass-top {
   cursor: pointer;
 }
 .t-path-nav .t-niche {
-  width: 40px;
-  height: 44px;
-  padding-bottom: 7px;
-  border-radius: 20px 20px 7px 7px;
+  --size: 42px;
   translate: 0 0;
   transition:
     color 0.35s,
     translate 0.4s var(--t-ease-out);
-}
-.t-path-nav .t-niche .t-icon {
-  width: 25px;
-  height: 25px;
 }
 .t-path-nav :is(.t-path-start, section > a, section > button):hover .t-niche {
   translate: 0 -2px;
@@ -2450,12 +2473,12 @@ html:not(:has(dialog[open])) .t-glass-top {
       color-mix(in srgb, var(--t-ink) 30%, transparent) 1.1px,
       #0000 1.6px
     )
-    16px 2px / 8px 8px repeat-y;
+    17px 2px / 8px 8px repeat-y;
 }
 .t-path-nav li > a {
   position: relative;
   display: block;
-  padding: 6px 0 6px 54px;
+  padding: 6px 0 6px 56px;
   outline-offset: -2px;
 }
 .t-path-nav li a[aria-current='page'] {
@@ -2465,7 +2488,7 @@ html:not(:has(dialog[open])) .t-glass-top {
 .t-path-nav li > a::before {
   content: '';
   position: absolute;
-  left: 15.5px;
+  left: 16.5px;
   top: calc(6px + 0.675em - 4.5px);
   width: 9px;
   height: 9px;
@@ -2476,11 +2499,11 @@ html:not(:has(dialog[open])) .t-glass-top {
 }
 .t-path-nav li li > a {
   padding-block: 4px;
-  padding-left: 68px;
+  padding-left: 70px;
   font-size: 14px;
 }
 .t-path-nav li li > a::before {
-  left: 17.5px;
+  left: 18.5px;
   top: calc(4px + 0.675em - 2.5px);
   width: 5px;
   height: 5px;
@@ -2489,7 +2512,7 @@ html:not(:has(dialog[open])) .t-glass-top {
   position: absolute;
   z-index: 1;
   top: -18px;
-  left: 2px;
+  left: 3px;
   width: 36px;
   height: 36px;
   border-radius: 50%;
@@ -2513,30 +2536,23 @@ html:not(:has(dialog[open])) .t-glass-top {
   gap: 0;
   font-size: 15px;
   > section > :is(a, button) {
-    grid-template-columns: 30px minmax(0, 1fr);
+    grid-template-columns: 32px minmax(0, 1fr);
     gap: 12px;
     padding: 2px 0;
   }
   .t-niche {
-    width: 30px;
-    height: 33px;
-    padding-bottom: 5px;
-    border-radius: 15px 15px 5px 5px;
-  }
-  .t-niche .t-icon {
-    width: 19px;
-    height: 19px;
+    --size: 32px;
   }
   section > .t-path-fold > ul {
-    background-position: 11px 2px;
+    background-position: 12px 2px;
   }
   li > a {
-    padding: 4px 0 4px 42px;
+    padding: 4px 0 4px 44px;
     font-size: 14px;
     overflow-wrap: anywhere;
   }
   li > a::before {
-    left: 11.5px;
+    left: 12.5px;
     top: calc(4px + 0.675em - 3.5px);
     width: 7px;
     height: 7px;
@@ -2545,7 +2561,7 @@ html:not(:has(dialog[open])) .t-glass-top {
     margin-bottom: 8px;
   }
   > i {
-    left: -3px;
+    left: -2px;
   }
 }
 /* On a phone the list folds away above the page. */
