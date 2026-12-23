@@ -294,8 +294,10 @@ void main(){
   let page: Rgb = [1, 1, 1];
   let night: Rgb = [0, 0, 0];
 
-  const prog = (f: string): Program => {
+  /** Hands a program to the driver without waiting for it. On a new phone that takes a second or more. */
+  const prepare = (f: string) => {
     const p = gl.createProgram();
+    const shaders: WebGLShader[] = [];
     for (const [t, s] of [
       [gl.VERTEX_SHADER, VS],
       [gl.FRAGMENT_SHADER, f],
@@ -303,12 +305,20 @@ void main(){
       const h = gl.createShader(t)!;
       gl.shaderSource(h, s);
       gl.compileShader(h);
-      if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h) ?? '');
       gl.attachShader(p, h);
+      shaders.push(h);
     }
     gl.bindAttribLocation(p, 0, 'a');
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p) ?? '');
+    return { p, shaders };
+  };
+  type Prepared = ReturnType<typeof prepare>;
+  /** Waits for the driver, if it is not done. */
+  const finish = ({ p, shaders }: Prepared): Program => {
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+      throw Error(
+        shaders.map((h) => gl.getShaderInfoLog(h)).join('') || (gl.getProgramInfoLog(p) ?? 'link'),
+      );
     const u = {} as Uniforms,
       n: number = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) {
@@ -361,8 +371,14 @@ void main(){
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, own);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, own);
   };
-  function init(canvases: Canvases) {
-    ({ under: cv, over: top1, top: top2 } = canvases);
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * Says whether there will be glass. The page does not wait for it: `drawn` is called once it can be
+   * drawn, which is at once when the driver has the programs already or can't be asked.
+   */
+  function init(canvases: Canvases, drawn: () => void) {
+    clearTimeout(waiting);
+    cv = canvases.under;
     const context = cv.getContext('webgl2', {
       alpha: true,
       antialias: false,
@@ -371,13 +387,41 @@ void main(){
     });
     if (!context) return false;
     gl = context;
+    const parallel = gl.getExtension('KHR_parallel_shader_compile');
+    const programs = {
+      back: prepare(BACK),
+      copy: prepare(COPY),
+      blur: prepare(BLUR),
+      glass: prepare(GLASS),
+    };
+    const look = () => {
+      if (gl.isContextLost()) return;
+      const isReady =
+        !parallel ||
+        Object.values(programs).every(({ p }) =>
+          gl.getProgramParameter(p, parallel.COMPLETION_STATUS_KHR),
+        );
+      if (!isReady) return void (waiting = setTimeout(look, 16));
+      try {
+        P = {
+          back: finish(programs.back),
+          copy: finish(programs.copy),
+          blur: finish(programs.blur),
+          glass: finish(programs.glass),
+        };
+      } catch (e) {
+        return console.warn(e);
+      }
+      complete(canvases);
+      drawn();
+    };
+    look();
+    return true;
+  }
+  function complete({ over, top }: Canvases) {
+    top1 = over;
+    top2 = top;
     strain = new Strain(gl);
-    try {
-      P = { back: prog(BACK), copy: prog(COPY), blur: prog(BLUR), glass: prog(GLASS) };
-    } catch (e) {
-      console.warn(e);
-      return false;
-    }
     vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     const b = gl.createBuffer();
@@ -399,9 +443,10 @@ void main(){
     imgT = mk(1, 1);
     unpack(true);
     cv.addEventListener('webglcontextlost', onLost);
-    return (ok = true);
+    ok = true;
   }
   function destroy() {
+    clearTimeout(waiting);
     if (!ok) return;
     ok = false;
     cv.removeEventListener('webglcontextlost', onLost);

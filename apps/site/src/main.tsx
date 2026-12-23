@@ -23,5 +23,5 @@ new MutationObserver((_, watch) => {
   watch.disconnect();
   arrive();
 }).observe(html, { attributeFilter: ['data-drawn'] });
-setTimeout(() => html.classList.contains('t-gl') || show(), 500);
+setTimeout(() => 'glassComing' in html.dataset || show(), 500);
 setTimeout(show, 9000);
