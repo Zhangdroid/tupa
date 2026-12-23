@@ -163,12 +163,13 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           pattern: report-*
-          path: parts
+          # Git leaves this folder out. Elsewhere the parts would count as changes that no rule knows.
+          path: dist/parts
           merge-multiple: true
       - name: Join the parts and publish them with the pages
         run: |
-          mv parts/site apps/dev/dist
-          node scripts/verify/report.mjs --join parts/* ${SINCE:+--since "$SINCE"} || true
+          mv dist/parts/site apps/dev/dist
+          node scripts/verify/report.mjs --join dist/parts/* ${SINCE:+--since "$SINCE"} || true
           node scripts/dev-site.mjs publish dist/report/* site
         env:
           SINCE: ${{ needs.plan.outputs.since }}
