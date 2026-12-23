@@ -175,7 +175,7 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(plan.expenses.count == 2)
   }
 
-  @Test(arguments: ["zh-Hans", "en"]) func samples(language: String) throws {
+  @Test(arguments: ["en", "zh-Hans", "zh-Hant", "ja", "ko", "fr", "de", "es"]) func samples(language: String) throws {
     let store = RecordStore()
     try store.addSamples(language: language, now: now)
     let trips = Trip.all(in: store.records, now: now)

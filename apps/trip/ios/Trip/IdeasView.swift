@@ -279,7 +279,9 @@ struct Introduction: View {
         }
       }
     }
-    .buttonStyle(.plain).disabled(!long)
+    // A disabled button would turn a text that is short enough grey.
+    .buttonStyle(.plain).allowsHitTesting(long)
+    .accessibilityRemoveTraits(long ? [] : .isButton)
   }
   private var words: some View {
     Text(text).font(tupaFont(15, relativeTo: .subheadline)).lineSpacing(2)

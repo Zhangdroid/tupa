@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.Serializable
 import one.tupa.records.RecordStore
 import one.tupa.records.Write
@@ -102,11 +103,9 @@ private fun Sample.Plan.input(first: LocalDate, people: List<Person>) =
     endTimeZone = endTimeZone?.let(ZoneId::of),
   )
 
-private fun known(language: String) = if (language == "zh-Hans") language else "en"
-
 /** Fills an empty store with example trips around today's date. */
 fun RecordStore.addSamples(language: String, now: Instant = Instant.now()) {
-  for (sample in resource<List<Sample>>("samples." + known(language))) {
+  for (sample in resource<List<Sample>>("samples.$language")) {
     val first = sample.starts?.let { now.day(ZoneId.of(sample.timeZone)).plusDays(it) }
     val details =
       TripDetails(
@@ -146,12 +145,11 @@ fun RecordStore.addSamples(language: String, now: Instant = Instant.now()) {
   }
 }
 
-private val englishSights by lazy { resource<Map<String, WorldLandmark>>("sights.en") }
-private val chineseSights by lazy { resource<Map<String, WorldLandmark>>("sights.zh-Hans") }
+private val sights = ConcurrentHashMap<String, Map<String, WorldLandmark>>()
 
 /** What is known of a sight in the samples, which look nothing up. */
 fun sampleSight(title: String, language: String): WorldLandmark? =
-  (if (language == "zh-Hans") chineseSights else englishSights)[title]
+  sights.getOrPut(language) { resource("sights.$language") }[title]
 
 /** Made-up weather, so that the samples show what a signed-in trip would. */
 fun sampleWeather(country: String?, now: Instant = Instant.now()): WorldWeather? {

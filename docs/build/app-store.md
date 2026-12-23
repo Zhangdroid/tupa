@@ -22,3 +22,19 @@ It writes 1320 × 2868 pixels for each language. App Store Connect scales them d
 - The reviewer signs in at [review.tupa.one](../operate/release.md), which holds invented records. Renew them right before the submission. The password goes only into App Store Connect.
 - Explain why the app asks for a server: people keep their data on one they own.
 - Build with the SDK that Apple [requires](https://developer.apple.com/news/upcoming-requirements/) and raise the build number.
+
+## Fill in the store page and submit
+
+The texts of each language are in `apps/<app>/store/texts`, named after the languages of the store, and the notes for the reviewer in `apps/<app>/store/review-notes.txt`. Keep the reviewer's account out of both.
+
+Make a team key with the role App Manager under Users and Access, Integrations in [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api). Keep the file outside the repository and set `TUPA_ASC_KEY` to its path, `TUPA_ASC_KEY_ID` and `TUPA_ASC_ISSUER`. Then:
+
+```sh
+node scripts/ops/app-store.mjs status one.tupa.trip
+node scripts/ops/app-store.mjs fill one.tupa.trip --store apps/trip/store --version 2.0 --pictures <folder> --reviewer ~/.tupa/review.json
+node scripts/ops/app-store.mjs submit one.tupa.trip --version 2.0 --build 20
+```
+
+`fill` checks the length of every text before it changes anything, and never touches a version that is live or in review. Upload the build from Xcode, wait until `status` shows it as `VALID`, then run `submit`. An approved version waits until a person releases it.
+
+The first version of an app, its price, its privacy answers and its age rating are filled in on the website.

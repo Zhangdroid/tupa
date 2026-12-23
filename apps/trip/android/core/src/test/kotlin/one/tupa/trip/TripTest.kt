@@ -214,7 +214,7 @@ class TripTest {
 
   @Test
   fun samples() {
-    for (language in listOf("zh-Hans", "en")) {
+    for (language in Messages.languages) {
       val store = RecordStore()
       store.addSamples(language, now)
       val trips = Trip.all(store.content.value.records, now)

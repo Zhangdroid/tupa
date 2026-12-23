@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import TupaRecords
 import TupaWorld
 
@@ -87,7 +88,7 @@ extension Sample.Plan {
 extension RecordStore {
   /// Fills an empty store with example trips around today's date.
   public func addSamples(language: String, now: Date = .now) throws {
-    let samples: [Sample] = decodeResource("samples." + (language == "zh-Hans" ? language : "en"))
+    let samples: [Sample] = decodeResource("samples.\(language)")
     for sample in samples {
       let zone = TimeZone(identifier: sample.timeZone)!
       let first = sample.starts.map { now.day(in: zone).adding($0) }
@@ -134,10 +135,12 @@ extension RecordStore {
 
 /// What is known of a sight in the samples, which look nothing up.
 public func sampleSight(_ title: String, language: String) -> WorldLandmark? {
-  (language == "zh-Hans" ? chineseSights : englishSights)[title]
+  sights.withLock { known in
+    if known[language] == nil { known[language] = decodeResource("sights.\(language)") }
+    return known[language]?[title]
+  }
 }
-private let englishSights: [String: WorldLandmark] = decodeResource("sights.en")
-private let chineseSights: [String: WorldLandmark] = decodeResource("sights.zh-Hans")
+private let sights = Mutex<[String: [String: WorldLandmark]]>([:])
 
 /// Made-up weather of any day. Days that no forecast reaches say what is usual.
 public func sampleDay(_ day: Day, country: String?, now: Date = .now) -> WorldWeatherDays.Day? {

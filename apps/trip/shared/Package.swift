@@ -21,9 +21,10 @@ let package = Package(
       ],
       path: ".", exclude: ["Tests"], sources: ["Core"],
       resources: [
-        .copy("messages"), .copy("places.json"), .copy("words.json"), .copy("understand.json"), .copy("samples.en.json"),
-        .copy("samples.zh-Hans.json"), .copy("sights.en.json"), .copy("sights.zh-Hans.json"),
-      ]),
+        .copy("messages"), .copy("places.json"), .copy("words.json"), .copy("understand.json"),
+      ] + ["en", "zh-Hans", "zh-Hant", "ja", "ko", "fr", "de", "es"].flatMap {
+        [.copy("samples.\($0).json"), .copy("sights.\($0).json")]
+      }),
     .testTarget(
       name: "TripCoreTests", dependencies: ["TripCore"], path: "Tests", exclude: ["earlier.json", "sentences.json", "understand.json"]),
   ])
