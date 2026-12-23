@@ -77,6 +77,8 @@ const RULES = [
   [/^(apps\/[^/]+)\/flows\//, (app) => ({ web: [app, 'apps/dev'] })],
   // The website lists every app with its icon.
   [/^(apps\/[^/]+)\/(package\.json|public\/icon\.svg)$/, (app) => ({ web: [app, 'apps/site'] })],
+  // scripts/ops/app-status.mjs uses it too.
+  [/^apps\/dev\/src\/worker\/store\.ts$/, { web: ['apps/dev'], tools: true }],
   [/^(apps\/[^/]+)\//, (app) => ({ web: [app] })],
   [/^scripts\/new-app\//, { web: [TEMPLATE] }],
 

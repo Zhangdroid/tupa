@@ -1,6 +1,6 @@
 /**
- * How far an app is on phones. `scripts/ops/app-status.mjs` finds it out every hour, and the Worker
- * writes it into the page. Whatever is missing or in another form counts as unknown.
+ * How far an app is on phones. The Worker of dev.tupa.one finds it out every hour, and the one of
+ * this site writes it into the page. Whatever is missing or in another form counts as unknown.
  */
 export interface Phone {
   /** What everyone can get. */

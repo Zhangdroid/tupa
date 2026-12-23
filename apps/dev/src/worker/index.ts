@@ -1,5 +1,6 @@
 import { addRun, type Run, type Summary, summaryOf } from '../report';
 import { mayPublish } from './publisher';
+import { refresh, type Status } from './store';
 
 /*
  * dev.tupa.one. Everything it shows lies in one bucket, the pages too, so a workflow can publish both
@@ -180,7 +181,22 @@ const publish = async (request: Request, path: string, env: Env) => {
   return say(404, 'Not found');
 };
 
+/** The timer of the workflows can stay silent for days, so the Worker itself asks the App Store. */
+const lookAgain = async (bucket: Bucket) => {
+  const file = await bucket.get(APPS.slice(1));
+  const status = file && (await refresh(JSON.parse(await file.text()) as Status));
+  if (!status) return;
+  await bucket.put(APPS.slice(1), JSON.stringify(status), {
+    httpMetadata: { contentType: 'application/json' },
+    // A workflow may have published in the meantime, and it knows more.
+    onlyIf: { etagMatches: file.etag },
+  });
+};
+
 export default {
+  async scheduled(_event: unknown, env: Env): Promise<void> {
+    await lookAgain(env.FILES);
+  },
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (request.method === 'PUT' || request.method === 'POST')

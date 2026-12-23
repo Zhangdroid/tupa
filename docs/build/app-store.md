@@ -48,7 +48,7 @@ node scripts/ops/app-store.mjs submit one.tupa.trip --version 2.0 --build 20
 
 ## Show the review on the website
 
-[tupa.one/apps](https://tupa.one/apps) reads the version for sale from the public search of the App Store every hour, and says that a newer one in the repository is on its way. To show that Apple is reviewing it, the workflow [App status](../../.github/workflows/app-status.yml) needs a key of its own:
+[tupa.one/apps](https://tupa.one/apps) reads the version for sale from the public search of the App Store every hour, and says that a newer one in the repository is on its way. To show that Apple is reviewing it, the workflow [App status](../../.github/workflows/app-status.yml) needs a key of its own. The review is read when that workflow runs: on a change of an app, by hand, and by GitHub's timer, which can skip hours or whole days:
 
 1. Make a team key in [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) with the role Developer, which cannot submit an app. Never use the key that releases apps.
 2. In the settings of the repository, open Environments, choose `app-status` and allow only the branch `main`.

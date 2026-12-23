@@ -1,5 +1,6 @@
-# Looks every hour where each app can be used, for the list on https://tupa.one/apps. See
-# docs/build/app-store.md. It installs nothing and runs only two files of this repository.
+# Looks where each app can be used, for the list on https://tupa.one/apps. See
+# docs/build/app-store.md. It installs nothing. GitHub's timer is not reliable, so the Worker of
+# dev.tupa.one looks into the App Store every hour as well. Only this workflow knows new apps and reviews.
 name: App status
 
 on:
@@ -13,6 +14,7 @@ on:
       - 'apps/*/ios/*.xcodeproj/project.pbxproj'
       - 'apps/*/android/settings.gradle.kts'
       - 'scripts/ops/app-status.mjs'
+      - 'apps/dev/src/worker/store.ts'
       - '.github/workflows/app-status.yml'
   workflow_dispatch:
 

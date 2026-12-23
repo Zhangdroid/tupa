@@ -2,8 +2,9 @@
 //
 //   node scripts/ops/app-status.mjs [--out dist/app-status.json]
 //
-// The workflow "App status" runs it every hour, so nobody keeps the list by hand. What is for sale comes
-// from the public search of the App Store, and what is under way from the projects in `apps`. A key for
+// The workflow "App status" runs it when an app changes, so nobody keeps the list by hand. Between those
+// runs the Worker of dev.tupa.one looks into the store every hour. What is for sale comes from the public
+// search of the App Store, and what is under way from the projects in `apps`. A key for
 // App Store Connect adds whether Apple is reviewing it. It is optional, and only used to read:
 // TUPA_ASC_KEY holds the text of the .p8 file, next to TUPA_ASC_KEY_ID and TUPA_ASC_ISSUER.
 // The file goes public, so it says how far a version is and never why.
@@ -11,11 +12,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { lookUp, nextOf, settle } from '../../apps/dev/src/worker/store.ts';
 import { connect, stateOf, versionsOf } from './app-store.mjs';
 
 const PUBLISHED = 'https://dev.tupa.one/data/apps.json';
-/** The search of the store sometimes misses an app for a while. After this long it is really gone. */
-const PATIENCE = 24 * 60 * 60 * 1000;
 
 /** What Apple calls a version, in the four steps that everyone may know. */
 const STEPS = {
@@ -26,14 +26,6 @@ const STEPS = {
   PENDING_DEVELOPER_RELEASE: 'approved',
   PROCESSING_FOR_DISTRIBUTION: 'approved',
   PROCESSING_FOR_APP_STORE: 'approved',
-};
-
-/** Above zero when `a` is the newer version. */
-export const compare = (a, b) => {
-  const [x, y] = [a, b].map((version) => version.split('.').map(Number));
-  for (let i = 0; i < Math.max(x.length, y.length); i++)
-    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) - (y[i] ?? 0);
-  return 0;
 };
 
 /** Every app in the repository, with the ID and version of its iPhone app. */
@@ -59,23 +51,6 @@ export function findApps(root = 'apps') {
   });
 }
 
-/** The version for sale, or null. Throws when the store gives no answer. */
-export async function lookUp(bundle, send = fetch) {
-  const answer = await send(
-    `https://itunes.apple.com/lookup?bundleId=${encodeURIComponent(bundle)}&country=us`,
-    { signal: AbortSignal.timeout(20_000) },
-  );
-  if (!answer.ok) throw Error(`The App Store answers ${answer.status}`);
-  const { results } = await answer.json();
-  if (!Array.isArray(results)) throw Error('The App Store answers in another form');
-  const app = results.find(({ bundleId }) => bundleId === bundle);
-  if (!app) return null;
-  if (!/^[\d.]+$/.test(app.version) || !Number.isInteger(app.trackId))
-    throw Error('The App Store answers in another form');
-  // Without a country, so that everyone gets their own store.
-  return { version: app.version, url: `https://apps.apple.com/app/id${app.trackId}` };
-}
-
 /** Versions on their way through App Store Connect. Null when the app has no page there yet. */
 export async function lookInside(api, bundle) {
   const [app] = await api('GET', `/v1/apps?filter[bundleId]=${encodeURIComponent(bundle)}`);
@@ -97,28 +72,17 @@ const attempt = async (name, read, problems) => {
 
 /** One iPhone app. What could not be read stays as it was `before`. */
 async function statusOf({ bundle, version }, before, { look, inside, now, problems }) {
-  let store = await attempt(bundle, () => look(bundle), problems);
-  if (store === undefined) {
-    if (!before) return undefined;
-    store = before.store;
-  } else if (store === null && before?.store) {
-    const missing = before.store.missing ?? new Date(now).toISOString();
-    if (now - Date.parse(missing) < PATIENCE) store = { ...before.store, missing };
-  }
-  const isNewer = (other) => !store || compare(other, store.version) > 0;
+  const found = await attempt(bundle, () => look(bundle), problems);
+  if (found === undefined && !before) return undefined;
+  const store = found === undefined ? before.store : settle(found, before?.store, now);
   const steps = inside && (await attempt(bundle, () => inside(bundle), problems));
   const known =
     inside && steps === undefined
       ? // Apple's side did not answer.
         [before?.next].filter((next) => next && next.state !== 'coming')
       : (steps ?? []);
-  const next = known
-    .filter((step) => isNewer(step.version))
-    .toSorted((a, b) => compare(b.version, a.version))[0];
-  return {
-    store,
-    next: next ?? (version && isNewer(version) ? { version, state: 'coming' } : null),
-  };
+  // The ID and the version let the Worker look again without this repository.
+  return { bundle, version, store, next: nextOf(store, version, known) };
 }
 
 /** `before` is the file that was published last. */

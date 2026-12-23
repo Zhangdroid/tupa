@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compare, findApps, lookInside, lookUp, readStatus } from './app-status.mjs';
+import { compare, lookUp } from '../../apps/dev/src/worker/store.ts';
+import { findApps, lookInside, readStatus } from './app-status.mjs';
 
 const APP = { id: 'trip', ios: { bundle: 'one.tupa.trip', version: '2.0' }, android: true };
 const url = 'https://apps.apple.com/app/id7';
@@ -9,7 +10,8 @@ const now = Date.parse('2027-01-02T10:00:00Z');
 const phone = async (options, before) => {
   const last = before && { apps: { trip: { ios: before } } };
   const { status, problems } = await readStatus([APP], last, { now, ...options });
-  return { ...status.apps.trip.ios, problems: problems.length };
+  const { store, next } = status.apps.trip.ios;
+  return { store, next, problems: problems.length };
 };
 const fails = async () => {
   throw Error('no answer');
