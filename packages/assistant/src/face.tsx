@@ -8,6 +8,36 @@ export interface FaceProps {
   size?: number;
 }
 
+const between = (from: number, to: number) => from + Math.random() * (to - from);
+
+/** Rests longer than it moves, and never by the clock. Gives the way to stop it. */
+function liveOn(find: () => SVGSVGElement | null) {
+  let timer = 0;
+  const wait = () => (timer = window.setTimeout(move, between(5000, 9000)));
+  const move = () => {
+    wait();
+    const face = find();
+    if (!face || document.hidden) return;
+    if (Math.random() < 0.6) {
+      for (const pane of face.querySelectorAll('.ts-pane'))
+        pane.animate({ transform: ['scaleY(1)', 'scaleY(0.12)', 'scaleY(1)'] }, 320);
+      return;
+    }
+    const aside = {
+      '--look-x': between(0.6, 0.9) * (Math.random() < 0.5 ? 1 : -1),
+      '--look-y': between(-0.6, 0.2),
+    };
+    const ahead = { '--look-x': 0, '--look-y': 0 };
+    const easing = 'ease-in-out';
+    face.animate(
+      [{ ...ahead, easing }, { ...aside, offset: 0.24 }, { ...aside, offset: 0.72, easing }, ahead],
+      between(1700, 2200),
+    );
+  };
+  wait();
+  return () => clearTimeout(timer);
+}
+
 /** A pointer this far away turns the eyes as far as they go. */
 const REACH = 320;
 
@@ -24,7 +54,8 @@ const WALL =
 
 /**
  * The assistant: a stone of the house with two windows. They light up when somebody is in, look
- * at the pointer and blink when it comes close. The lamp behind a window moves further than the
+ * at the pointer and blink when it comes close. On a touch screen, where no pointer moves, they glance
+ * aside or blink now and then. The lamp behind a window moves further than the
  * window does, which gives the look its depth.
  */
 export const Face = ({ lit = true, busy = false, size = 44 }: FaceProps) => {
@@ -33,7 +64,8 @@ export const Face = ({ lit = true, busy = false, size = 44 }: FaceProps) => {
   const url = (name: string) => `url(#${id}${name})`;
   useEffect(() => {
     if (!lit || busy) return;
-    if (!matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!matchMedia('(hover: hover)').matches) return liveOn(() => ref.current);
     let frame = 0;
     let [x, y] = [0, 0];
     const look = () => {

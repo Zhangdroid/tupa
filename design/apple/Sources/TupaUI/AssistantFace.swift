@@ -3,17 +3,20 @@
   import TupaTokens
 
   /// The assistant: a stone of the house with two windows. They light up when somebody is in, blink
-  /// when they come on and look around while it works. `Face` of `packages/assistant` is the same.
+  /// when they come on and look around while it works. In between they glance aside or blink now and
+  /// then. `Face` of `packages/assistant` is the same.
   public struct AssistantFace: View {
     @Environment(\.accessibilityReduceMotion) private var still
     let lit: Bool
     let busy: Bool
     let size: CGFloat
+    let look: CGPoint
     @State private var closed = false
+    @State private var glance = CGPoint.zero
 
-    /// `lit` once the assistant can answer.
-    public init(lit: Bool = true, busy: Bool = false, size: CGFloat = 44) {
-      (self.lit, self.busy, self.size) = (lit, busy, size)
+    /// `lit` once the assistant can answer. `look` says where to, from -1 to 1 to the right and down.
+    public init(lit: Bool = true, busy: Bool = false, size: CGFloat = 44, look: CGPoint = .zero) {
+      (self.lit, self.busy, self.size, self.look) = (lit, busy, size, look)
     }
 
     public var body: some View {
@@ -26,19 +29,41 @@
             .easeOut(duration: 0.6)
           }
         } else {
-          drawing(.zero)
+          drawing(still ? .zero : CGPoint(x: near(look.x + glance.x), y: near(look.y + glance.y)))
         }
       }
       .frame(width: size, height: size)
-      .task(id: lit) {
+      .task(id: lit && !still) {
+        (closed, glance) = (false, .zero)
         guard lit, !still else { return }
-        try? await Task.sleep(for: .seconds(0.7))
-        withAnimation(.easeIn(duration: 0.16)) { closed = true }
-        try? await Task.sleep(for: .seconds(0.16))
-        withAnimation(.easeOut(duration: 0.16)) { closed = false }
+        do {
+          try await Task.sleep(for: .seconds(0.7))
+          try await blink()
+          // While it works it looks around anyway.
+          while !busy {
+            // It rests longer than it moves, and never by the clock.
+            try await Task.sleep(for: .seconds(.random(in: 5...9)))
+            if Int.random(in: 0..<5) < 3 { try await blink() } else { try await glanceAside() }
+          }
+        } catch {}
       }
       .accessibilityHidden(true)
     }
+
+    private func blink() async throws {
+      withAnimation(.easeIn(duration: 0.16)) { closed = true }
+      try await Task.sleep(for: .seconds(0.16))
+      withAnimation(.easeOut(duration: 0.16)) { closed = false }
+    }
+    private func glanceAside() async throws {
+      let side: CGFloat = .random() ? 1 : -1
+      withAnimation(.easeInOut(duration: 0.45)) {
+        glance = CGPoint(x: side * .random(in: 0.6...0.9), y: .random(in: -0.6...0.2))
+      }
+      try await Task.sleep(for: .seconds(.random(in: 1.1...1.7)))
+      withAnimation(.easeInOut(duration: 0.5)) { glance = .zero }
+    }
+    private func near(_ value: CGFloat) -> CGFloat { min(1, max(-1, value)) }
 
     private static let around = [
       CGPoint(x: -1, y: 0), CGPoint(x: -0.7, y: -1), CGPoint(x: 1, y: -0.7), CGPoint(x: 0.7, y: 0.4),
@@ -68,7 +93,7 @@
             window(at: 14.9, look)
             window(at: 29.1, look)
           }
-          .offset(x: look.x * 2.6 * unit, y: look.y * 1.8 * unit)
+          .modifier(Shift(x: look.x * 2.6 * unit, y: look.y * 1.8 * unit))
         }
         .clipShape(FaceStone())
       }
@@ -92,7 +117,7 @@
           LinearGradient(
             colors: [.lit, .lit.mix(with: glow, by: 0.4)], startPoint: .top, endPoint: .bottom)
           oval(5, 5.5, [.white, glow, glow.opacity(0)])
-            .offset(x: look.x * 1.7 * unit, y: (1.3 + look.y * 1.9) * unit)
+            .modifier(Shift(x: look.x * 1.7 * unit, y: (1.3 + look.y * 1.9) * unit))
         }
         .frame(width: 8 * unit, height: 13 * unit)
         .clipShape(arch(8, 13, 1.6))
@@ -115,6 +140,19 @@
     private func oval(_ across: CGFloat, _ down: CGFloat, _ colors: [Color]) -> some View {
       Ellipse().fill(EllipticalGradient(colors: colors))
         .frame(width: across * 2 * unit, height: down * 2 * unit)
+    }
+  }
+
+  /// Moves by parts of a pixel. An offset lands on whole ones, and a slow look would tick along.
+  private struct Shift: GeometryEffect {
+    var x: CGFloat
+    var y: CGFloat
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+      get { AnimatablePair(x, y) }
+      set { (x, y) = (newValue.first, newValue.second) }
+    }
+    func effectValue(size: CGSize) -> ProjectionTransform {
+      ProjectionTransform(CGAffineTransform(translationX: x, y: y))
     }
   }
 
