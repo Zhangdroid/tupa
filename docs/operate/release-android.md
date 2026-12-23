@@ -35,9 +35,11 @@ Install the signed file in an emulator, not the build that was tested before. Si
 Make a release on the commit you built. The tag is the folder in `apps`, then `-android-v` and the version. The website reads it from there, so keep this form.
 
 ```sh
-gh release create trip-android-v0.9.0 tupa-trip-0.9.0.apk --prerelease \
+gh release create trip-android-v0.9.0 tupa-trip-0.9.0.apk mapping.txt --prerelease \
   --target <commit> --title "Trip for Android 0.9.0 (beta)" --notes-file notes.md
 ```
+
+`mapping.txt` comes from `app/build/outputs/mapping/release` of the same build. With it, a [report of a crash](problems.md) leads to the right line.
 
 A prerelease shows as a beta on the website. The notes say which Android it needs, how to install it, that it needs a server of one's own, what was not tried, and the SHA-256 of the file. Then run the workflow App status, or wait an hour.
 

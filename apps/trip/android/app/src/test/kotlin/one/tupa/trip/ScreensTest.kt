@@ -3,6 +3,7 @@ package one.tupa.trip.app
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.provider.Settings
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -392,6 +393,21 @@ class ScreensTest(private val name: String, private val device: String) {
       rule.onNode(hasContentDescription(t("trip.backToPlan"))).performClick()
       pass(1500)
     }
+  }
+
+  /** Hours of twelve, whatever the language usually has. AM and PM stand on the line of the time. */
+  @Test
+  fun halfDays() {
+    Settings.System.putString(
+      RuntimeEnvironment.getApplication().contentResolver,
+      Settings.System.TIME_12_24,
+      "12",
+    )
+    rule.activityRule.scenario.recreate()
+    openSamples()
+    rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+    pass(1800)
+    keep("44-half-days")
   }
 
   /** Pulls the page up until this is well in sight. */

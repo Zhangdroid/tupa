@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -45,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -66,8 +68,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import java.time.Duration
@@ -127,15 +134,43 @@ import one.tupa.world.WorldWeatherDays
 
 /** The columns of a day: times, the marks on a line, and the names, like the board of a station. */
 private object Board {
-  val Time = 50.dp
   val Mark = 40.dp
   val Gap = 10.dp
+}
+
+/** The column of the times, which is wider where they say which half of the day they mean. */
+private val LocalTimeWidth = staticCompositionLocalOf { 50.dp }
+
+@Composable
+private fun timeWidth(): Dp {
+  val formats = LocalFormats.current
+  if (!formats.days.halfDays) return 50.dp
+  val measurer = rememberTextMeasurer()
+  val style = tupaText(16, 700, digits = true)
+  // The longest times of the language, such as "12:00 p. m.".
+  val widest =
+    listOf(10, 12, 22).maxOf { hour ->
+      measurer.measure(boardTime(formats.days.clock(LocalTime.of(hour, 0))), style, softWrap = false).size.width
+    }
+  return with(LocalDensity.current) { widest.toDp() } + 1.dp
+}
+
+/** A time on the board. The half of the day is small print beside it, before or after as the language has it. */
+@Composable
+private fun boardTime(text: String): AnnotatedString {
+  val small = tupaText(12, 600, Tupa.colors.muted).toSpanStyle()
+  val time = Regex("""\d{1,2}(?:[:.]\d{2})?""").find(text)?.range ?: text.indices
+  return buildAnnotatedString {
+    withStyle(small) { append(text.substring(0, time.first)) }
+    append(text.substring(time))
+    withStyle(small) { append(text.substring(time.last + 1)) }
+  }
 }
 
 /** Keeps the names of a day in line where no time stands. */
 @Composable
 private fun NoTime() {
-  if (!Tupa.largeText) Spacer(Modifier.width(Board.Time))
+  if (!Tupa.largeText) Spacer(Modifier.width(LocalTimeWidth.current))
 }
 
 /** One trip over its photo: what a friend would say about it, and every day in one long stream. */
@@ -204,7 +239,9 @@ fun TripPage(
       Tiles(plan, Modifier.arrives(6), onPart)
       // Before the days, because nobody looks for it below the last one.
       MapCard(plan, Modifier.arrives(7), onMap)
-      Stream(plan, now, days, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly })
+      CompositionLocalProvider(LocalTimeWidth provides timeWidth()) {
+        Stream(plan, now, days, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly })
+      }
       Column(
         Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 12.dp),
         Arrangement.spacedBy(6.dp),
@@ -644,7 +681,7 @@ private fun DayPlans(
 
 @Composable
 private fun Gap(
-  room: androidx.compose.ui.unit.Dp,
+  room: Dp,
   lined: Boolean,
   isNow: Boolean,
   begun: Boolean,
@@ -683,17 +720,14 @@ private fun StopRow(stop: Stop, over: Boolean, lined: Boolean, onOpen: () -> Uni
       .height(IntrinsicSize.Min),
     Arrangement.spacedBy(Board.Gap),
   ) {
-    if (!Tupa.largeText) Column(Modifier.width(Board.Time).padding(top = 9.dp)) {
+    if (!Tupa.largeText) Box(Modifier.width(LocalTimeWidth.current).padding(top = 9.dp)) {
       // "Anytime" is too long for this column in most languages, so it stands below the name.
-      if (!stop.anytime) {
-        // The half of the day is small print: 6:30, and AM below it.
-        // Chinese and Korean write it first, and Chinese without a space.
-        val text = formats.days.clock(stop.start.clock(stop.timeZone))
-        val time = Regex("""\d{1,2}(?:[:.]\d{2})?""").find(text)?.value ?: text
-        val half = text.replace(time, "").trim { it.isWhitespace() || it == '\u00A0' || it == '\u202F' }
-        Text(time, style = tupaText(16, 700, digits = true), softWrap = false)
-        if (half.isNotEmpty()) Text(half, style = tupaText(12, 600, muted), softWrap = false)
-      }
+      if (!stop.anytime)
+        Text(
+          boardTime(formats.days.clock(stop.start.clock(stop.timeZone))),
+          style = tupaText(16, 700, digits = true),
+          softWrap = false,
+        )
     }
     Column(Modifier.width(Board.Mark), horizontalAlignment = Alignment.CenterHorizontally) {
       KindMark(stop.kind)
