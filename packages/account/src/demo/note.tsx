@@ -1,5 +1,6 @@
-import { Button, Card, HoldButton, RadioGroup, Sheet, Switch } from '@tupa/controls';
+import { AsyncButton, Button, Card, HoldButton, RadioGroup, Sheet, Switch } from '@tupa/controls';
 import { type ReactNode, useState, useSyncExternalStore } from 'react';
+import { accountMessages } from '../messages';
 import { Row } from '../row';
 import { askDemo, demoState } from './connect';
 import { type DemoRequest, type DemoSituation, demoSituations, demoVisits } from './index';
@@ -8,6 +9,7 @@ import { demoMessages } from './messages';
 /** Says on every page of the demo that nothing here is real, and lets a visitor try other days. */
 export const DemoNote = ({ language }: { language: string }) => {
   const text = demoMessages(language);
+  const { copy, copied } = accountMessages(language);
   const state = useSyncExternalStore(demoState.subscribe, demoState.get, () => undefined);
   const [isOpen, setIsOpen] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -15,6 +17,16 @@ export const DemoNote = ({ language }: { language: string }) => {
     return (
       <Card className="ta-demo-failed">
         <p role="alert">{text.failed}</p>
+        <div>
+          <strong>{location.origin}</strong>
+          <AsyncButton
+            action={() => navigator.clipboard.writeText(location.origin)}
+            busy={copy}
+            done={copied}
+          >
+            {copy}
+          </AsyncButton>
+        </div>
       </Card>
     );
   const ask = async (request: DemoRequest, reload = true) => {

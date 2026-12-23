@@ -20,14 +20,24 @@ interface Welcome {
 function show({ texts, files, libraries }: Welcome, match: typeof matchLanguage) {
   const root = document.documentElement;
   const workers = navigator.serviceWorker;
-  const isFirst = !workers?.controller;
+  /** Where a browser has no service workers, or refuses one, the page has the server in a worker. */
+  const standIn = () => {
+    globalThis.tupaDemoServer ??= new Worker('/sw.js');
+  };
+  let isFirst = !workers?.controller;
   let language: string | null = null;
   try {
     language = localStorage.getItem('tupa.language');
   } catch {}
   if (!language || !texts[language]) language = match(navigator.languages);
-  if (workers && isFirst) {
-    workers.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
+  if (isFirst) {
+    if (workers) workers.register('/sw.js', { updateViaCache: 'none' }).catch(standIn);
+    else standIn();
+    try {
+      // Such a worker starts again on each page, but its files are in the cache by then.
+      isFirst = !sessionStorage.getItem('tupa.demo');
+      sessionStorage.setItem('tupa.demo', '1');
+    } catch {}
     for (const file of [...files, libraries[language]!]) fetch(file).catch(() => {});
   }
   const { title, body } = texts[language]!;
@@ -49,8 +59,11 @@ function show({ texts, files, libraries }: Welcome, match: typeof matchLanguage)
     requestAnimationFrame(() => {
       waits = false;
       const page = document.querySelector<HTMLElement>('.t-main');
-      if (!page?.innerText.trim() && !document.querySelector('.ta-demo-failed')) return;
+      const hasFailed = document.querySelector('.ta-demo-failed');
+      if (!page?.innerText.trim() && !hasFailed) return;
       look.disconnect();
+      // No page will come, so the logo stays above the words that say why.
+      if (hasFailed) return void (note.dataset.failed = '');
       note.dataset.over = '';
       setTimeout(() => note.remove(), 400);
     });
@@ -60,9 +73,11 @@ function show({ texts, files, libraries }: Welcome, match: typeof matchLanguage)
 
 /** The server in this browser says which feature was used, only by its name. */
 function listen(count: Count) {
-  navigator.serviceWorker?.addEventListener('message', ({ data }) => {
-    for (const name of (data as { used?: string[] } | null)?.used ?? []) count(name);
-  });
+  const hear = ({ data }: MessageEvent<{ used?: string[] } | null>) => {
+    for (const name of data?.used ?? []) count(name);
+  };
+  globalThis.tupaDemoServer?.addEventListener('message', hear);
+  navigator.serviceWorker?.addEventListener('message', hear);
   navigator.serviceWorker?.startMessages();
 }
 

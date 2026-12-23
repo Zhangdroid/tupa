@@ -1,3 +1,4 @@
+import { hasStandIn } from '@tupa/account/demo/connect';
 import { reportProblem } from '@tupa/account/problems';
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
 import type { Reply, Request } from './leader.worker';
@@ -74,7 +75,7 @@ export function browserStore(options: {
     waiting.clear();
     for (const listener of listeners) listener();
   };
-  worker.postMessage({ name, ...options });
+  worker.postMessage({ name, ...options, hasStandIn: hasStandIn() });
   send({ kind: 'hello' });
 
   return {

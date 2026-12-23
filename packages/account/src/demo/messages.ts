@@ -53,7 +53,7 @@ const en: DemoMessages = {
   ownHint: 'The same apps, with your things in them.',
   ownAction: 'Get your own',
   failed:
-    'The demo runs a small server inside your browser, and this browser does not allow that here. A normal window of a current browser works.',
+    'The demo runs a small server inside your browser, and this one does not allow that. Open this address in Safari, Chrome or another browser:',
   onlyHere: (open) =>
     `The demo only runs in your browser, so no phone and no AI can reach it. “${open}” at the bottom of the page shows what would come next.`,
 };
@@ -90,7 +90,7 @@ const all: Record<string, DemoMessages> = {
     ownHint: '同样的应用，装的是你自己的东西。',
     ownAction: '搭建自己的',
     failed:
-      '演示要在你的浏览器里运行一个小服务器，而这个浏览器在这里不允许。请换成新版浏览器的普通窗口。',
+      '演示要在浏览器里运行一个小服务器，而这里不允许。请在 Safari、Chrome 或其他浏览器里打开这个地址：',
     onlyHere: (open) =>
       `演示只在你的浏览器里运行，手机和 AI 都连不到它。页面底部的“${open}”可以看到接下来会发生什么。`,
   },
@@ -124,7 +124,7 @@ const all: Record<string, DemoMessages> = {
     ownHint: '同樣的應用程式，裝的是你自己的東西。',
     ownAction: '架設自己的',
     failed:
-      '展示版要在你的瀏覽器裡執行一個小伺服器，而這個瀏覽器在這裡不允許。請改用新版瀏覽器的一般視窗。',
+      '展示版要在瀏覽器裡執行一個小伺服器，而這裡不允許。請在 Safari、Chrome 或其他瀏覽器裡開啟這個網址：',
     onlyHere: (open) =>
       `示範只在你的瀏覽器裡執行，手機和 AI 都連不到它。頁面底部的「${open}」可以看到接下來會發生什麼。`,
   },
@@ -158,7 +158,7 @@ const all: Record<string, DemoMessages> = {
     ownHint: '同じアプリに、自分のものを入れられます。',
     ownAction: '自分用を用意する',
     failed:
-      'デモはブラウザの中で小さなサーバーを動かしますが、このブラウザではここで許可されていません。新しいブラウザの通常のウィンドウでお試しください。',
+      'デモはブラウザの中で小さなサーバーを動かしますが、ここでは許可されていません。Safari や Chrome などのブラウザで、このアドレスを開いてください。',
     onlyHere: (open) =>
       `デモはこのブラウザの中だけで動くため、スマートフォンや AI からはつながりません。この先の流れは、ページの下の「${open}」で見られます。`,
   },
@@ -192,7 +192,7 @@ const all: Record<string, DemoMessages> = {
     ownHint: '같은 앱에 내 것을 담아요.',
     ownAction: '내 것 만들기',
     failed:
-      '데모는 브라우저 안에서 작은 서버를 실행하는데, 이 브라우저는 여기서 허용하지 않아요. 최신 브라우저의 일반 창에서 열어 주세요.',
+      '데모는 브라우저 안에서 작은 서버를 실행하는데, 여기서는 허용되지 않아요. Safari나 Chrome 같은 브라우저에서 이 주소를 열어 주세요.',
     onlyHere: (open) =>
       `데모는 이 브라우저 안에서만 실행되므로 휴대폰이나 AI가 연결할 수 없습니다. 페이지 아래의 “${open}”에서 다음 단계를 볼 수 있습니다.`,
   },
@@ -226,7 +226,7 @@ const all: Record<string, DemoMessages> = {
     ownHint: 'Les mêmes apps, avec vos affaires.',
     ownAction: 'Avoir le vôtre',
     failed:
-      'La démo fait tourner un petit serveur dans votre navigateur, et celui-ci ne le permet pas ici. Une fenêtre normale d’un navigateur récent convient.',
+      'La démo fait tourner un petit serveur dans le navigateur, et celui-ci ne le permet pas. Ouvrez cette adresse dans Safari, Chrome ou un autre navigateur :',
     onlyHere: (open) =>
       `La démo ne tourne que dans votre navigateur : aucun téléphone et aucune IA ne peut l’atteindre. « ${open} », en bas de la page, montre la suite.`,
   },
@@ -260,7 +260,7 @@ const all: Record<string, DemoMessages> = {
     ownHint: 'Dieselben Apps, mit deinen Sachen darin.',
     ownAction: 'Hol dir deine eigene',
     failed:
-      'Die Demo lässt einen kleinen Server in deinem Browser laufen, und dieser erlaubt das hier nicht. Ein normales Fenster eines aktuellen Browsers geht.',
+      'Die Demo lässt einen kleinen Server im Browser laufen, und dieser erlaubt das nicht. Öffne diese Adresse in Safari, Chrome oder einem anderen Browser:',
     onlyHere: (open) =>
       `Die Demo läuft nur in deinem Browser. Kein Telefon und keine KI kann sie erreichen. „${open}“ unten auf der Seite zeigt, wie es weitergeht.`,
   },
@@ -294,7 +294,7 @@ const all: Record<string, DemoMessages> = {
     ownHint: 'Las mismas apps, con tus cosas dentro.',
     ownAction: 'Consigue el tuyo',
     failed:
-      'La demo pone en marcha un pequeño servidor en tu navegador, y este no lo permite aquí. Funciona en una ventana normal de un navegador actual.',
+      'La demo pone en marcha un pequeño servidor en el navegador, y este no lo permite. Abre esta dirección en Safari, Chrome u otro navegador:',
     onlyHere: (open) =>
       `La demo solo funciona en tu navegador, así que ningún teléfono ni ninguna IA puede llegar a ella. «${open}», al final de la página, muestra lo que vendría después.`,
   },

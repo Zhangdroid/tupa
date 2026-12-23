@@ -1,6 +1,7 @@
 import { matchLanguage } from '../languages';
 import { preferences } from '../preferences';
 import { demoAddress, type DemoAnswer, type DemoRequest } from './index';
+import { askStandIn } from './stand-in';
 
 let state: DemoAnswer | 'failed' | undefined;
 const listeners = new Set<() => void>();
@@ -39,17 +40,35 @@ export const openDemo = (label: string) =>
     throw error;
   }));
 
+declare global {
+  /** The worker that stands in for a service worker. The first lines of the page may have started it. */
+  var tupaDemoServer: Worker | undefined;
+}
+
+let isStandIn = false;
+/** Whether the server runs in a worker of the page. The other workers of the page ask it too. */
+export const hasStandIn = () => isStandIn;
+
+const within = <Result>(work: Promise<Result>, seconds: number) =>
+  Promise.race([
+    work,
+    new Promise<never>((_, late) => setTimeout(() => late(Error('demo_late')), seconds * 1000)),
+  ]);
+
 async function start(label: string) {
-  const { serviceWorker } = navigator;
-  const taken = new Promise<void>((done) => {
-    if (serviceWorker.controller) return done();
-    serviceWorker.addEventListener('controllerchange', () => done(), { once: true });
-  });
-  await serviceWorker.register('/sw.js', { updateViaCache: 'none' });
-  const { active } = await serviceWorker.ready;
-  // A page that was loaded past the worker, as a forced reload does, is taken in when it asks.
-  if (!serviceWorker.controller) active?.postMessage('take');
-  await taken;
+  try {
+    if (globalThis.tupaDemoServer || !('serviceWorker' in navigator))
+      throw Error('no_service_worker');
+    await within(takeIn(), 15);
+  } catch {
+    const worker = (globalThis.tupaDemoServer ??= new Worker('/sw.js'));
+    isStandIn = true;
+    // A page that the browser puts aside would keep the server from the next one.
+    addEventListener('pagehide', () => worker.terminate());
+    addEventListener('pageshow', ({ persisted }) => persisted && location.reload());
+    const broken = new Promise<never>((_, failed) => (worker.onerror = failed));
+    await within(Promise.race([askStandIn(), broken]), 45);
+  }
   const { people } = await askDemo({
     do: 'open',
     locale: preferences.values.language ?? matchLanguage(navigator.languages),
@@ -60,6 +79,20 @@ async function start(label: string) {
     now: Date.now(),
   });
   void forgetOthers(people);
+}
+
+/** Lets the service worker answer this page. */
+async function takeIn() {
+  const { serviceWorker } = navigator;
+  const taken = new Promise<void>((done) => {
+    if (serviceWorker.controller) return done();
+    serviceWorker.addEventListener('controllerchange', () => done(), { once: true });
+  });
+  await serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  const { active } = await serviceWorker.ready;
+  // A page that was loaded past the worker, as a forced reload does, is taken in when it asks.
+  if (!serviceWorker.controller) active?.postMessage('take');
+  await taken;
 }
 
 /** Every day brings a new person with new examples. The copies of the earlier ones are of no use. */

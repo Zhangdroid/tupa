@@ -8,6 +8,7 @@ import {
   type DemoState,
   type DemoVisit,
 } from '@tupa/account/demo';
+import { serverPaths, serveTabs } from '@tupa/account/demo/stand-in';
 import { follow } from './clock';
 import { type Engine, startEngine, warmEngine } from './engine';
 import { featuresOf, featuresOfDemo } from './features';
@@ -19,15 +20,15 @@ import { nameSources } from './world';
 
 /*
  * The server of the public demo. It runs in this browser as a service worker, so every tab and every
- * app asks it as they would ask a real one, and nothing they send leaves the browser.
+ * app asks it as they would ask a real one, and nothing they send leaves the browser. Where a browser
+ * has no service workers, the page starts this same file as an ordinary worker.
  */
 
 declare const self: ServiceWorkerGlobalScope;
 
 const { origin } = self.location;
 const build = String(import.meta.env.VITE_TUPA_DEMO ?? '');
-/** What a real server answers itself. Everything else is a file of the apps. */
-const api = /^\/(v1|mcp|oauth|download|\.well-known|health|openapi\.json)(\/|$)/;
+const isService = 'registration' in self;
 
 /** What is known about one library besides its database. */
 interface About {
@@ -301,65 +302,69 @@ async function answer(request: Request) {
   return response;
 }
 
-self.addEventListener('install', () => void self.skipWaiting());
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
-// A page that was loaded past this worker asks to be taken in.
-self.addEventListener('message', (event) => event.waitUntil(self.clients.claim()));
+/** One after the other, so that nobody asks a library that is being replaced. */
+let turn: Promise<unknown> = Promise.resolve();
 
 /** Tells the page what was used, which counts it, see apps/counts. A request may come from a worker of the page. */
 const tell = async (id: string, used: string[]) => {
   if (!used.length) return;
+  if (!isService) return (self as unknown as DedicatedWorkerGlobalScope).postMessage({ used });
   const pages = await self.clients.matchAll({ type: 'window' });
   const page = pages.find((one) => one.id === id) ?? pages.find((one) => one.focused) ?? pages[0];
   page?.postMessage({ used });
 };
 
-/** One after the other, so that nobody asks a library that is being replaced. */
-let turn: Promise<unknown> = Promise.resolve();
+/** `from` is the page that asks. What is given to `later` may go on after the answer. */
+async function handle(request: Request, from: string, later: (work: Promise<unknown>) => void) {
+  await remember();
+  const { method } = request;
+  const { pathname } = new URL(request.url);
+  if (pathname === demoAddress) {
+    const asked = (await request.json()) as DemoRequest;
+    later(tell(from, featuresOfDemo(asked)));
+    const result = turn.then(() => control(asked));
+    turn = result.catch(() => {});
+    try {
+      return Response.json(await result);
+    } catch (error) {
+      console.error(error);
+      return Response.json({ error: String(error) }, { status: 500 });
+    }
+  }
+  await turn;
+  if (!state.connected) return Response.error();
+  const isSync = method === 'POST' && pathname === '/v1/sync';
+  const body = isSync ? await request.clone().text() : undefined;
+  const response = await answer(request);
+  if (method === 'GET') return response;
+  if (response.ok) later(tell(from, featuresOf(method, pathname, body)));
+  // An ordinary worker ends with its page, so what it says was kept has to be kept by then.
+  if (isService) later(keep());
+  else await save(await current());
+  if (!/event-stream/.test(response.headers.get('Content-Type') ?? '')) return response;
+  // An answer of the assistant is written down when it ends.
+  const reader = response.body!.getReader();
+  const words = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (value) controller.enqueue(value);
+      if (!done) return;
+      controller.close();
+      void keep();
+    },
+    cancel: () => reader.cancel(),
+  });
+  return new Response(words, response);
+}
 
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const url = new URL(request.url);
-  if (url.origin !== origin || !api.test(url.pathname)) return;
-  event.respondWith(
-    (async () => {
-      await remember();
-      if (url.pathname === demoAddress) {
-        const asked = (await request.json()) as DemoRequest;
-        event.waitUntil(tell(event.clientId, featuresOfDemo(asked)));
-        const result = turn.then(() => control(asked));
-        turn = result.catch(() => {});
-        try {
-          return Response.json(await result);
-        } catch (error) {
-          console.error(error);
-          return Response.json({ error: String(error) }, { status: 500 });
-        }
-      }
-      await turn;
-      if (!state.connected) return Response.error();
-      const { method } = request;
-      const isSync = method === 'POST' && url.pathname === '/v1/sync';
-      const body = isSync ? await request.clone().text() : undefined;
-      const response = await answer(request);
-      if (method === 'GET') return response;
-      if (response.ok)
-        event.waitUntil(tell(event.clientId, featuresOf(method, url.pathname, body)));
-      event.waitUntil(keep());
-      if (!/event-stream/.test(response.headers.get('Content-Type') ?? '')) return response;
-      // An answer of the assistant is written down when it ends.
-      const reader = response.body!.getReader();
-      const words = new ReadableStream<Uint8Array>({
-        async pull(controller) {
-          const { done, value } = await reader.read();
-          if (value) controller.enqueue(value);
-          if (!done) return;
-          controller.close();
-          void keep();
-        },
-        cancel: () => reader.cancel(),
-      });
-      return new Response(words, response);
-    })(),
-  );
-});
+if (isService) {
+  self.addEventListener('install', () => void self.skipWaiting());
+  self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+  // A page that was loaded past this worker asks to be taken in.
+  self.addEventListener('message', (event) => event.waitUntil(self.clients.claim()));
+  self.addEventListener('fetch', (event) => {
+    const url = new URL(event.request.url);
+    if (url.origin === origin && serverPaths.test(url.pathname))
+      event.respondWith(handle(event.request, event.clientId, (work) => event.waitUntil(work)));
+  });
+} else serveTabs((request) => handle(request, '', () => {}));

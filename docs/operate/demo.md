@@ -18,20 +18,21 @@ The code of the real server runs in the browser of the visitor, as the service w
 - The site is only files. Cloudflare hands them out for free, and the Worker `tupa-demo` answers just the addresses that are no file, such as the page of one trip. There is no API, database, account or key behind it, so many visitors at once cost and slow down nothing.
 - What a visitor changes is kept in their browser with IndexedDB, survives a reload and is never sent anywhere. On demo.tupa.one visitors and the names of used features, such as `invite`, are [counted](../../apps/counts/README.md). Until they change something, the examples come anew each day, because they are planned around today.
 - Weather, places, exchange rates and the answers of the assistant are made up in [world.ts](../../apps/demo/src/world.ts) and [answers.ts](../../apps/demo/src/answers.ts). Every answer says that it was written in advance. No shared quota is used and no model runs. Only some photos of the example trips load from Unsplash and Wikipedia.
-- The server needs a service worker. A private window of some browsers has none, and the page then says so.
+- The browser inside another app often has no service workers. X on an iPhone opens links in one. There the page runs the same server in an ordinary worker and hands it every request. Where not even that works, the page says so and offers its address for another browser.
 
-| Part                                                | What it holds                                                                     |
-| --------------------------------------------------- | --------------------------------------------------------------------------------- |
-| [engine.ts](../../apps/demo/src/engine.ts)          | The server without a host. The developer site runs its examples on it too         |
-| [worker.ts](../../apps/demo/src/worker.ts)          | Answers the pages, keeps the library, signs the visitor in                        |
-| [features.ts](../../apps/demo/src/features.ts)      | Names what was used, for the counts on demo.tupa.one                              |
-| [prepare.ts](../../apps/demo/src/prepare.ts)        | Writes the examples during the build, one library for each language               |
-| [prepared.ts](../../apps/demo/src/prepared.ts)      | Moves such a library to the day and the browser of the visitor                    |
-| [welcome.ts](../../apps/demo/src/welcome.ts)        | The first words, and what starts before the code of the app                       |
-| [library.ts](../../apps/demo/src/library.ts)        | Fills the server through its own API: samples of each app, people, links, the bin |
-| [examples.ts](../../apps/demo/src/examples.ts)      | The texts and files outside of the apps                                           |
-| [situations.ts](../../apps/demo/src/situations.ts)  | An ordinary day, a disk nearly full, something that fails, a new server and so on |
-| [account/src/demo](../../packages/account/src/demo) | The button, its sheet and all that the pages know about the demo                  |
+| Part                                                       | What it holds                                                                     |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [engine.ts](../../apps/demo/src/engine.ts)                 | The server without a host. The developer site runs its examples on it too         |
+| [worker.ts](../../apps/demo/src/worker.ts)                 | Answers the pages, keeps the library, signs the visitor in                        |
+| [stand-in.ts](../../packages/account/src/demo/stand-in.ts) | How the pages ask the server where there are no service workers                   |
+| [features.ts](../../apps/demo/src/features.ts)             | Names what was used, for the counts on demo.tupa.one                              |
+| [prepare.ts](../../apps/demo/src/prepare.ts)               | Writes the examples during the build, one library for each language               |
+| [prepared.ts](../../apps/demo/src/prepared.ts)             | Moves such a library to the day and the browser of the visitor                    |
+| [welcome.ts](../../apps/demo/src/welcome.ts)               | The first words, and what starts before the code of the app                       |
+| [library.ts](../../apps/demo/src/library.ts)               | Fills the server through its own API: samples of each app, people, links, the bin |
+| [examples.ts](../../apps/demo/src/examples.ts)             | The texts and files outside of the apps                                           |
+| [situations.ts](../../apps/demo/src/situations.ts)         | An ordinary day, a disk nearly full, something that fails, a new server and so on |
+| [account/src/demo](../../packages/account/src/demo)        | The button, its sheet and all that the pages know about the demo                  |
 
 ### Why it opens fast
 
@@ -54,6 +55,7 @@ An app that follows the [new app guide](../build/new-app.md) appears with its ow
 ```sh
 node scripts/build-web.mjs --demo
 pnpm check:demo
+pnpm check:demo --in-app   # without service workers
 ```
 
 `check:demo` takes the list of pages from the routes of the apps and opens each of them in the demo, in every situation. It fails when nothing leads to a page, when a page sends the visitor somewhere else, when the server refuses something, and when words come from outside. `pnpm verify` runs it.
