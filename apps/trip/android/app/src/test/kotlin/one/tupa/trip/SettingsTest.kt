@@ -42,6 +42,14 @@ import org.robolectric.shadows.ShadowLooper
 private const val PERSON =
   """{"id":"dana","email":"dana@example.test","name":"Dana","zoneId":"home","admin":true}"""
 
+/** Dana, who runs the server, and two people who were invited. */
+private const val PEOPLE =
+  """{"items":[
+    {"id":"dana","name":"Dana","email":"dana@example.test","createdAt":1760000000000,"admin":true},
+    {"id":"ann","name":"Ann","email":"ann.with.a.long.address@example.test","createdAt":1766400000000,
+     "face":"🐱","bytes":48200000,"sharing":1,"zones":[{"id":"z","title":"Kyoto"}],"through":"z"},
+    {"id":"bo","name":"Bo","email":"bo@example.test","createdAt":1735000000000,"bytes":0}]}"""
+
 /** A server with one account and nothing in it. */
 open class ShortServer : AccountTransport {
   val asked = CopyOnWriteArrayList<ServerRequest>()
@@ -59,6 +67,10 @@ open class ShortServer : AccountTransport {
             {"id":"1","label":"Pixel 10","createdAt":1766400000000,"current":true},
             {"id":"2","label":"Chrome on a Mac","createdAt":1765000000000},
             {"id":"3","label":"iPhone","createdAt":1764000000000}]}"""
+        path == "me/people" -> PEOPLE
+        path == "me/people/ann" && "secret" !in request.body!!.decodeToString() ->
+          return ServerAnswer(401, """{"error":"invalid_credentials"}""".toByteArray())
+        path == "me/people/bo" -> return ServerAnswer(409, """{"error":"busy"}""".toByteArray())
         path == "zones" -> """{"items":[]}"""
         path.startsWith("sync") -> """{"items":[],"cursor":0,"hasMore":false}"""
         request.method != "GET" -> "{}"
@@ -182,5 +194,54 @@ class SettingsTest(private val name: String, device: String) {
     assertFalse(app.session.account.signIn.value == null)
     pass(1500)
     keep("7-renamed")
+  }
+
+  @Test
+  fun thePeopleOnTheServer() {
+    rule.mainClock.autoAdvance = false
+    pass(2000)
+    val language =
+      Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!
+    val t = Messages(language, "trip/messages")
+    val words = AccountTexts(language)
+    fun shows(text: String) = rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+    fun hold() = press(rule.onNode(hasContentDescription(words("Hold to remove for good"))))
+    fun type(password: String) {
+      rule.onNode(hasSetTextAction()).performTextReplacement(password)
+      pass(400)
+    }
+
+    press(rule.onNode(hasContentDescription(t("settings.title"))))
+    assertTrue(shows(words("%lld people", 3)))
+    press(rule.onAllNodes(hasText(words("People on this server"))).onFirst())
+    up()
+    up()
+    keep("8-people")
+    // The one who looks is not in the list.
+    assertTrue(
+      rule.onAllNodes(hasContentDescription(words("Remove %@", "Dana"))).fetchSemanticsNodes().isEmpty()
+    )
+
+    press(rule.onNode(hasContentDescription(words("Remove %@", "Ann"))))
+    keep("9-remove")
+    hold()
+    assertEquals(null, sent("DELETE", "me/people/ann"))
+    type("guess")
+    hold()
+    assertTrue(shows(words("The password is not correct.")))
+    up()
+    keep("10-wrong-password")
+    type("secret")
+    hold()
+    assertFalse(shows("Ann"))
+    assertTrue(shows(words("%lld people", 2)))
+
+    // The server has begun and could not finish.
+    press(rule.onNode(hasContentDescription(words("Remove %@", "Bo"))))
+    type("secret")
+    hold()
+    press(rule.onAllNodes(hasContentDescription(words("Cancel"))).onLast())
+    assertTrue(shows("Bo") && shows(words("Not fully removed yet")))
+    keep("11-not-finished")
   }
 }

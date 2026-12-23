@@ -38,6 +38,7 @@ private class FakeServer : AccountTransport {
   var opened = 0
   var connected = true
   var twoStep = false
+  private var removed = false
   val invitation = "ab".repeat(32)
 
   fun expireTokens() = tokens.clear()
@@ -133,6 +134,20 @@ private class FakeServer : AccountTransport {
         keys["device$count"] = person
         reply("deviceKey" to "device$count", status = 201)
       }
+      "/v1/me/people" -> {
+        val ann =
+          """{"id":"ann","name":"Ann","email":"ann@example.test","admin":false,"createdAt":1000,"photo":null,"face":null,"bytes":14,"sharing":1,"zones":[{"id":"z","title":"Kyoto","joinedAt":1000}],"through":"z","leaving":false}"""
+        ServerAnswer(200, """{"items":[${if (removed) "" else ann}]}""".toByteArray())
+      }
+      "/v1/me/people/ann" ->
+        when {
+          body["password"] != "correct" -> reply("error" to "invalid_credentials", status = 401)
+          removed -> reply("error" to "person_not_found", status = 404)
+          else -> {
+            removed = true
+            ServerAnswer(204, ByteArray(0))
+          }
+        }
       "/v1/auth/logout" -> {
         forget()
         ServerAnswer(204, ByteArray(0))
@@ -324,6 +339,19 @@ class AccountStoreTest {
     trip.refreshProfile()
     assertEquals("Ada L", trip.user?.name)
     assertEquals(0, server.opened)
+  }
+
+  @Test
+  fun removesSomeoneFromTheServer() = runBlocking {
+    val trip = signedIn()
+    val ann = trip.people().single()
+    assertEquals(Triple("Kyoto", 14L, 1000.0), Triple(ann.cameWith, ann.bytes, ann.createdAt))
+    assertFailsWith<AccountProblem.WrongPassword> { trip.remove(ann, "guess") }
+    assertEquals("one", trip.user?.email)
+    trip.remove(ann, "correct")
+    assertEquals(emptyList(), trip.people())
+    // Another device was faster.
+    trip.remove(ann, "correct")
   }
 
   @Test

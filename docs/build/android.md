@@ -15,7 +15,7 @@ Android apps are native: Kotlin and Jetpack Compose, for Android 11 and later. T
 
 ## What works so far
 
-All of Trip except speech, a model that reads along, "People on this server" for administrators, and links and files that carry a trip.
+All of Trip except speech and a model that reads along.
 
 An invitation opens the app with `tupa-trip://join`. The page `/join` offers this on an iPhone only, until people can install the Android app.
 

@@ -66,6 +66,33 @@ data class AccountDevice(
   val current: Boolean = false,
 )
 
+/** Someone with an account on the server, as the one who runs it sees them. */
+@Serializable
+data class ServerPerson(
+  val id: String,
+  val name: String,
+  val email: String,
+  val createdAt: Double,
+  /** Another one for every new photo. */
+  val photo: String? = null,
+  val face: String? = null,
+  /** Files in their own zones. */
+  val bytes: Long = 0,
+  /** How many of their own zones other people are in. */
+  val sharing: Int = 0,
+  val zones: List<Zone> = emptyList(),
+  /** The zone whose invitation made the account. */
+  val through: String? = null,
+  /** A removal that was interrupted. */
+  val leaving: Boolean = false,
+) {
+  @Serializable data class Zone(val id: String, val title: String? = null)
+
+  /** What the invitation was about. */
+  val cameWith: String?
+    get() = zones.find { it.id == through }?.title
+}
+
 /** The sign-in that every Tupa app on this device shares. */
 class AccountStore(
   private val vault: DeviceVault,
@@ -249,6 +276,30 @@ class AccountStore(
   /** Takes someone out and ends every link. Someone who removes themselves leaves. */
   suspend fun removeMember(zone: String, member: String) {
     data("zones/$zone/members/$member", "DELETE")
+  }
+
+  // The people on the server, for the one who runs it
+
+  suspend fun people(): List<ServerPerson> {
+    @Serializable class Answer(val items: List<ServerPerson>)
+    return read<Answer>(data("me/people")).items
+  }
+
+  suspend fun photo(of: ServerPerson): ByteArray = data("me/people/${of.id}/photo")
+
+  /**
+   * Erases someone else's account and everything in it. After an answer of 409 or 503 the server
+   * has begun, and the same call finishes it.
+   */
+  suspend fun remove(person: ServerPerson, password: String) {
+    try {
+      confirming {
+        data("me/people/${person.id}", "DELETE", body = bodyOf("password" to password))
+      }
+    } catch (error: AccountProblem.Rejected) {
+      // Another device was faster.
+      if (error.code != "person_not_found") throw error
+    }
   }
 
   // Leaving

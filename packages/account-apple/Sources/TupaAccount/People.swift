@@ -185,7 +185,7 @@
     }
 
     private var shared: String {
-      let titles = person.zones.compactMap(\.title).map { "“\($0)”" }
+      let titles = person.zones.compactMap(\.title).map { String(localized: accountText("“\($0)”")) }
       return titles.isEmpty
         ? String(localized: accountText("what you share with them"))
         : titles.formatted(.list(type: .and).locale(locale))

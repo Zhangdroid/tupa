@@ -39,8 +39,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import one.tupa.account.AccountProblem
 import one.tupa.account.PersonFace
 import one.tupa.account.Preferences
+import one.tupa.account.ServerPerson
 import one.tupa.design.Tupa
 import one.tupa.design.TupaTokens
 import one.tupa.design.pressable
@@ -76,10 +78,40 @@ fun AccountAvatar(modifier: Modifier = Modifier, size: Dp = TupaTokens.Size.Touc
       photo?.takeIf { chosen == null }?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
         ?.asImageBitmap()
     }
+  RoundFace(face, picture, modifier, size)
+}
+
+@Composable
+private fun RoundFace(face: String, picture: ImageBitmap?, modifier: Modifier, size: Dp) {
   Box(modifier.size(size).clip(CircleShape).background(behind(face)), Alignment.Center) {
     if (picture == null) Emoji(face, size * 0.5f)
     else Image(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
   }
+}
+
+/** Someone else on the server, with the face or photo they chose. */
+@Composable
+internal fun ServerPersonAvatar(person: ServerPerson, size: Dp = TupaTokens.Size.Touch) {
+  val account = LocalSession.current.account
+  val chosen = person.face?.takeIf { it in PersonFace.all }
+  val face = chosen ?: PersonFace.first(person.id)
+  val hasPhoto = chosen == null && person.photo != null
+  // Null while it is on its way. Its place stays empty until then, because another face would flash.
+  val photo by
+    produceState<Result<ImageBitmap?>?>(null, person.id, person.photo) {
+      if (!hasPhoto) return@produceState
+      value =
+        withContext(Dispatchers.IO) {
+          try {
+            val bytes = account.photo(person)
+            Result.success(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap())
+          } catch (error: AccountProblem) {
+            Result.failure(error)
+          }
+        }
+    }
+  if (hasPhoto && photo == null) Box(Modifier.size(size))
+  else RoundFace(face, photo?.getOrNull(), Modifier, size)
 }
 
 /** Stands at the top right of every app and opens the settings. */

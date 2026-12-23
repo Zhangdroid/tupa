@@ -69,6 +69,7 @@ internal fun AccountDetails(onSignOut: () -> Unit, onDeleted: () -> Unit) {
   Card {
     DataFold(onDeleted)
     DevicesFold()
+    PeopleFold()
     HoldButton(words("Hold to sign out"), Modifier.padding(top = 10.dp), onHeld = onSignOut)
   }
 }
@@ -201,16 +202,10 @@ private fun DevicesFold() {
   }
 }
 
-/** Says what will be gone, asks for the password and waits for a long press. */
 @Composable
 private fun DeleteAccountSheet(onClosed: () -> Unit, onDeleted: () -> Unit) {
   val session = LocalSession.current
   val words = LocalSpeech.current.account
-  val haptics = LocalHapticFeedback.current
-  val scope = rememberCoroutineScope()
-  var password by remember { mutableStateOf("") }
-  var problem by remember { mutableStateOf<String?>(null) }
-  var erasing by remember { mutableStateOf(false) }
   val server = remember { session.account.signIn.value?.server?.display.orEmpty() }
   val isOwner by
     produceState(false) {
@@ -221,23 +216,56 @@ private fun DeleteAccountSheet(onClosed: () -> Unit, onDeleted: () -> Unit) {
           false
         }
     }
-  Sheet(words("Delete account"), words("Cancel"), onClosed) {
-    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(18.dp)) {
-      Text(
-        words(
-          "This erases everything you keep in every Tupa app on %@, also for the people you share it with. Nobody can bring it back.",
-          server,
-        ),
-        style = tupaText(17, color = Tupa.colors.muted),
+  ErasingSheet(
+    title = words("Delete account"),
+    hold = words("Hold to delete for good"),
+    busy = words("Deleting"),
+    refusal = { words(refusal(it)) },
+    onClosed = onClosed,
+    erase = { session.account.deleteAccount(it, leaving = { onDeleted() }) },
+  ) {
+    ErasingText(
+      words(
+        "This erases everything you keep in every Tupa app on %@, also for the people you share it with. Nobody can bring it back.",
+        server,
       )
-      AnimatedVisibility(isOwner) {
-        Text(
-          words(
-            "You own this server. Without your account, it has to be installed again to get a new owner."
-          ),
-          style = tupaText(17, color = Tupa.colors.muted),
+    )
+    AnimatedVisibility(isOwner) {
+      ErasingText(
+        words(
+          "You own this server. Without your account, it has to be installed again to get a new owner."
         )
-      }
+      )
+    }
+  }
+}
+
+/** One paragraph about what will be gone. */
+@Composable
+internal fun ErasingText(text: String) {
+  Text(text, style = tupaText(17, color = Tupa.colors.muted))
+}
+
+/** Says in [content] what will be gone, asks for the password and waits for a long press. */
+@Composable
+internal fun ErasingSheet(
+  title: String,
+  hold: String,
+  busy: String,
+  refusal: (AccountProblem) -> String,
+  onClosed: () -> Unit,
+  erase: suspend (password: String) -> Unit,
+  content: @Composable () -> Unit,
+) {
+  val words = LocalSpeech.current.account
+  val haptics = LocalHapticFeedback.current
+  val scope = rememberCoroutineScope()
+  var password by remember { mutableStateOf("") }
+  var problem by remember { mutableStateOf<String?>(null) }
+  var erasing by remember { mutableStateOf(false) }
+  Sheet(title, words("Cancel"), onClosed) {
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(18.dp)) {
+      content()
       Field(
         password,
         { password = it; problem = null },
@@ -252,7 +280,7 @@ private fun DeleteAccountSheet(onClosed: () -> Unit, onDeleted: () -> Unit) {
         hides = PasswordVisualTransformation(),
         fills = ContentType.Password,
       )
-      HoldButton(words(if (erasing) "Deleting" else "Hold to delete for good")) {
+      HoldButton(if (erasing) busy else hold) {
         if (erasing) return@HoldButton
         if (password.isEmpty()) {
           problem = words("Enter your password.")
@@ -262,9 +290,9 @@ private fun DeleteAccountSheet(onClosed: () -> Unit, onDeleted: () -> Unit) {
         problem = null
         scope.launch {
           try {
-            session.account.deleteAccount(password, leaving = { onDeleted() })
+            erase(password)
           } catch (error: AccountProblem) {
-            problem = words(refusal(error))
+            problem = refusal(error)
             haptics.performHapticFeedback(HapticFeedbackType.Reject)
             erasing = false
           }
