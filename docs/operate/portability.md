@@ -26,6 +26,8 @@ Fill the last two fields privately. Temporary credentials also need `TUPA_S3_SES
 
 Run `node scripts/start.mjs cloudflare --worker tupa.your-subdomain.workers.dev --plan --json`. With S3 selected the new deployment skips all R2 calls, removes the R2 binding, keeps D1 and publishes the selected storage fields as Worker secrets. It does not create an AWS account or bucket. Use the same fields with `node scripts/start.mjs local --apply` or `nas --apply`. An existing deployment must have its bindings updated separately. A plan checks presence and syntax, not credentials or connectivity.
 
+Set `TUPA_FILES_LIMIT_GB` to how many gigabytes of files the bucket may hold. Without it the administrator can keep 1 GiB, because a bucket cannot say how much room it has.
+
 Changing stores does not move existing files. Back up and verify the [archive](cloud-archive.md) first. Restore to a fresh installation or copy every object under the same key and verify integrity before switching. To run the server itself at AWS, see [Tupa on AWS](aws.md).
 
 ## Verification

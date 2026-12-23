@@ -99,6 +99,10 @@ async function main() {
     spec.changes = spec.changes.map((s) =>
       s.replace('Create D1 and R2', 'Create D1 and connect ' + service),
     );
+    const { limitGB } = spec.objects;
+    spec.changes.push(
+      'Keep at most ' + (limitGB ?? 1) + ' GB of files. Set TUPA_FILES_LIMIT_GB for more or less.',
+    );
     if (spec.resources) delete spec.resources.bucket;
   }
   if (target === 'cloudflare') {

@@ -5,10 +5,21 @@ export const s3Keys = [
   'TUPA_S3_SECRET_ACCESS_KEY',
   'TUPA_S3_SESSION_TOKEN',
   'TUPA_S3_ENDPOINT',
+  'TUPA_FILES_LIMIT_GB',
 ] as const;
 export type StorageEnv = Partial<
   Record<'TUPA_OBJECTS' | (typeof s3Keys)[number], string | undefined>
 >;
+/**
+ * How much the owner lets the bucket hold, since it cannot tell and a bill has no other brake.
+ * B2 starts below its free 10 GB: https://www.backblaze.com/cloud-storage/pricing
+ */
+function filesLimit(env: StorageEnv) {
+  const text = env.TUPA_FILES_LIMIT_GB || (env.TUPA_OBJECTS === 'b2' ? '9' : '');
+  if (text && !/^[1-9]\d{0,5}$/.test(text))
+    throw Error('TUPA_FILES_LIMIT_GB must be a whole number of gigabytes, such as 200.');
+  return text;
+}
 /** Services that speak S3, by the name an operator chooses. The region tells the address. */
 const services: Record<string, ((region: string) => string) | undefined> = {
   s3: undefined,
@@ -44,16 +55,19 @@ export function objectPlan(env: StorageEnv) {
     )
       throw Error('Use an HTTPS S3 origin without paths or credentials.');
   }
-  return { driver, required, missing };
+  const limit = filesLimit(env);
+  return { driver, required, missing, ...(limit ? { limitGB: Number(limit) } : {}) };
 }
 export function objectBindings(env: StorageEnv): Record<string, string> {
   const { driver, missing } = objectPlan(env);
   if (driver === 'default') return {};
   if (missing.length) throw Error('Missing ' + missing.join(', '));
+  const limit = filesLimit(env);
   const endpoint = services[driver]?.(env.TUPA_S3_REGION!);
   return {
     TUPA_OBJECTS: 's3',
     ...Object.fromEntries(s3Keys.filter((k) => env[k]).map((k) => [k, env[k]!])),
+    ...(limit ? { TUPA_FILES_LIMIT_GB: limit } : {}),
     ...(endpoint ? { TUPA_S3_ENDPOINT: endpoint } : {}),
   };
 }

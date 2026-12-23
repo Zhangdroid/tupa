@@ -41,9 +41,12 @@ Write these lines into the file `.env` in the Tupa folder. An agent may prepare 
 TUPA_OBJECTS=b2
 TUPA_S3_BUCKET=my-private-bucket
 TUPA_S3_REGION=us-east-005
+TUPA_FILES_LIMIT_GB=9
 TUPA_S3_ACCESS_KEY_ID=
 TUPA_S3_SECRET_ACCESS_KEY=
 ```
+
+`TUPA_FILES_LIMIT_GB` is the most that Tupa keeps there. Without it the limit is 9 GB, inside the free 10 GB. Choose a higher number if you accept [what it costs](#what-it-costs): 200 allows a bill of about $1.32 a month. When the limit is reached, the administrator cannot add files until some are erased or the number is raised. Invited people keep their own small quota, which can go a little beyond it. Files of other programs in the same Backblaze account are not counted.
 
 Then follow [the setup](setup.md) as usual. The plan names Backblaze B2, and lists what is missing. `--files b2` on the command line does the same as the first line.
 

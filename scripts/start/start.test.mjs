@@ -305,6 +305,12 @@ await test('Backblaze B2 needs a bucket, a region and a key, and is told apart i
   assert.match(b2.storage, /Backblaze B2/);
   assert.equal(b2.resources.bucket, undefined);
   assert.ok(!b2.requires.includes('R2 enabled'));
+  assert.equal(b2.objects.limitGB, 9);
+  assert.equal(
+    JSON.parse(run({ ...keys, TUPA_FILES_LIMIT_GB: '200' }).stdout).objects.limitGB,
+    200,
+  );
+  assert.equal(run({ ...keys, TUPA_FILES_LIMIT_GB: 'lots' }).status, 1);
   assert.deepEqual(b2.apply.slice(-3), ['--files', 'b2', '--apply']);
   const waiting = JSON.parse(run({ ...keys, TUPA_S3_SECRET_ACCESS_KEY: '' }).stdout);
   assert.deepEqual(waiting.objects.missing, ['TUPA_S3_SECRET_ACCESS_KEY']);
@@ -320,6 +326,7 @@ await test('Backblaze B2 needs a bucket, a region and a key, and is told apart i
   f.apply();
   assert.equal(deployed.TUPA_OBJECTS, 's3');
   assert.equal(deployed.TUPA_S3_ENDPOINT, 'https://s3.us-east-005.backblazeb2.com');
+  assert.equal(deployed.TUPA_FILES_LIMIT_GB, '9');
   assert.throws(
     fixture(t, {
       env: { TUPA_OBJECTS: 'b2', ...keys, TUPA_S3_ENDPOINT: 'https://elsewhere.example' },
