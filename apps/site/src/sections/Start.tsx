@@ -13,7 +13,7 @@ const LETTER = 5;
 export const Start = () => {
   const { start } = useCopy();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const model = useModel(canvas, still, { name: '__letter', first: LETTER, facing: -0.3 });
+  useModel(canvas, still, { name: '__letter', first: LETTER, facing: -0.3 });
   return (
     <section className="wide" id="start">
       <div className="start">
@@ -27,7 +27,7 @@ export const Start = () => {
             <a href={pageHref('install')}>{start.more}</a>
           </p>
         </div>
-        <canvas ref={canvas} role="img" aria-label={start.picture} {...model.lean} />
+        <canvas ref={canvas} role="img" aria-label={start.picture} />
       </div>
     </section>
   );

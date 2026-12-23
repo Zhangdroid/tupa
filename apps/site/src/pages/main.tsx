@@ -7,6 +7,7 @@ import '@tupa/controls/site.css';
 import '../drawn.css';
 import '../style.css';
 import '../door.css';
+import '../sections/model.css';
 import './pages.css';
 import './apps.css';
 import './install.css';

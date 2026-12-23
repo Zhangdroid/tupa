@@ -1,6 +1,7 @@
 /*
- * Still models for the page, drawn once by render.mjs and kept as pictures. They share the stone,
- * the brass and the lit door of the models in src/scene/host-stage.ts.
+ * The small things of the house, as distance fields like the servers in host-stage.ts, with the same
+ * stone, brass and lit door. models/render.mjs draws their still pictures with this, and turntable.ts
+ * draws them while someone turns one.
  *
  * 0 a suitcase with a front door, 1 a phone with its cable pulled out, 2 an open padlock,
  * 3 a cabinet with four doors.
@@ -8,11 +9,7 @@
  * `go` moves the phone's plug and the lock's bow, `lift` raises the suitcase and `swing` opens the
  * doors. `part` leaves out the ground (1) or everything but the ground (2).
  */
-export const VERTEX = `#version 300 es
-out vec2 at; void main(){ at=vec2(gl_VertexID&1,gl_VertexID>>1); gl_Position=vec4(at*2.-1.,0.,1.); }`;
-
-export const FRAGMENT = `#version 300 es
-precision highp float; in vec2 at; out vec4 o; uniform int model; uniform int part; uniform float aspect, zoom, swing, go, lift; uniform vec2 turn, size, shift; uniform vec3 lamp; uniform sampler2D signs;
+export const THINGS = `in vec2 at; out vec4 o; uniform int model; uniform int part; uniform float aspect, zoom, swing, go, lift; uniform vec2 turn, size, shift; uniform vec3 lamp; uniform sampler2D signs;
 const vec3 GOLD=vec3(1.,.42,.11), CREAM=vec3(1.,.86,.60), GREEN=vec3(.028,.058,.051), BRASS=vec3(.62,.40,.17), LEATHER=vec3(.36,.165,.066), PALE=vec3(.56,.53,.47);
 float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float box(vec3 p, vec3 b, float r){ vec3 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r; }
@@ -188,3 +185,29 @@ void main(){
   vec4 d=model==0?vec4(0.,.29,.185,.9):model==2?vec4(0.,.225,.135,.8):vec4(-.24,.07,.24,.40); if(model<3){ float z=p.z-d.y, wide=d.z*(.92+max(z,0.)*1.15); beam=d.w*smoothstep(-.06,.05,z)*exp(-max(z,0.)*2.7)*smoothstep(wide*1.35,wide*.45,abs(p.x-d.x)); }
   beam*=lamp_()*(1.-2.2*lift); dark=clamp(dark*edge,0.,.8)*(1.-.75*min(beam,1.)); float warm=clamp(beam*.78*edge,0.,1.); o=vec4(vec3(.040,.040,.032)*dark+vec3(1.,.55,.20)*1.05*warm,dark+warm*(1.-dark));
 }`;
+
+/**
+ * The signs on the doors of the cabinet as distances, side by side, so that they can be carved. It uses nothing
+ * from outside, because models/render.mjs sends it into a browser as text.
+ */
+export const signField = (paths: string[], cell = 128) => {
+  const field = new Float32Array(cell * cell * paths.length);
+  const reach = 9;
+  paths.forEach((path, n) => {
+    const c = new OffscreenCanvas(cell, cell).getContext('2d')!;
+    c.scale(cell / 24, cell / 24);
+    c.fill(new Path2D(path));
+    const ink = c.getImageData(0, 0, cell, cell).data;
+    const isIn = (x: number, y: number) => ink[(y * cell + x) * 4 + 3]! > 127;
+    for (let y = 0; y < cell; y++)
+      for (let x = 0; x < cell; x++) {
+        const own = isIn(x, y);
+        let least = reach;
+        for (let j = Math.max(0, y - reach); j <= Math.min(cell - 1, y + reach); j++)
+          for (let i = Math.max(0, x - reach); i <= Math.min(cell - 1, x + reach); i++)
+            if (isIn(i, j) !== own) least = Math.min(least, Math.hypot(i - x, j - y) - 0.5);
+        field[y * cell * paths.length + n * cell + x] = ((own ? -1 : 1) * least) / cell;
+      }
+  });
+  return field;
+};

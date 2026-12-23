@@ -1,4 +1,5 @@
 import { marked, type Token, type Tokens } from 'marked';
+import type { ModelName } from '../scene/views';
 import type { Plugin } from 'vite-plus';
 
 /** One page of the docs, as written in `en` or `zh`. */
@@ -8,7 +9,7 @@ export interface Doc {
   lead: string;
   about: string;
   /** The model beside the title. Pages that start with a drawing have none. */
-  thing?: string;
+  thing?: ModelName;
   parts: DocPart[];
 }
 export interface DocPart {
@@ -132,7 +133,7 @@ export const read = (source: string, file: string): Doc => {
     title: said['title']!.split(' | '),
     lead: said['lead']!,
     about: said['about']!,
-    ...(said['thing'] && { thing: said['thing'] }),
+    ...(said['thing'] && { thing: said['thing'] as ModelName }),
     parts,
   };
 };

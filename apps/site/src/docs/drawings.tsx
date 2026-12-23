@@ -1,16 +1,9 @@
 import { Icon, type IconName } from '@tupa/controls';
 import type { ReactNode } from 'react';
 import type { Lang } from '../content';
-import cabinet from '../models/cabinet.webp';
-import cloud from '../models/cloud.webp';
-import computer from '../models/house.webp';
-import letter from '../models/letter.webp';
-import nas from '../models/nas.webp';
-import padlock from '../models/padlock.webp';
-import phone from '../models/phone.webp';
-import rack from '../models/server.webp';
-import suitcase from '../models/suitcase.webp';
+import type { ModelName } from '../scene/views';
 import { ChatGPT, Claude } from '../sections/Logos';
+import { Model } from '../sections/Model';
 import type { Picture } from './markdown';
 import { Shot } from './Shot';
 
@@ -19,20 +12,15 @@ import { Shot } from './Shot';
  * looks the same wherever it is meant. A path of dots is a way that something takes.
  */
 
-const MODELS = { computer, nas, cloud, phone, letter, cabinet, padlock, suitcase, rack };
-export type ModelName = keyof typeof MODELS;
-export const Model = ({ name }: { name: ModelName }) => (
-  <img src={MODELS[name]} alt="" loading="lazy" />
-);
 type Said = Record<Lang, string>;
 /** A thing of the house, or an icon for something small. */
-type Look = { model: keyof typeof MODELS } | { icon: IconName } | { logos: true };
+type Look = { model: ModelName } | { icon: IconName } | { logos: true };
 type Stop = Look & { name: Said; note?: Said };
 /** What goes along the path to the next thing. */
 type Way = [Stop, ...(Said | Stop)[]];
 
 const Thing = ({ of }: { of: Look }) => {
-  if ('model' in of) return <img src={MODELS[of.model]} alt="" loading="lazy" />;
+  if ('model' in of) return <Model name={of.model} />;
   if ('icon' in of) return <Icon name={of.icon} />;
   return (
     <span className="logos">

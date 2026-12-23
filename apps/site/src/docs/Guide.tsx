@@ -14,7 +14,9 @@ import { CONNECTOR, DEV, docHref, homeHref, pageHref, type PageName, SOURCE } fr
 import { COPY, type Lang } from '../content';
 import { Lines, Words } from '../sections/Lines';
 import { ChatGPT, Claude } from '../sections/Logos';
-import { Drawing, Model, type ModelName } from './drawings';
+import type { ModelName } from '../scene/views';
+import { Model } from '../sections/Model';
+import { Drawing } from './drawings';
 import type { Doc, DocPart, DocPiece } from './markdown';
 import { DOC_NAMES, type DocName, GROUPS } from './names';
 import { docOf } from './pages';
@@ -298,7 +300,7 @@ export const Guide = ({ name: first, lang }: { name: DocName; lang: Lang }) => {
     />
   );
   return (
-    <article className="wide text guide" data-start={start || undefined} data-thing={doc.thing}>
+    <article className="wide text guide" data-start={start || undefined}>
       <header>
         <h1 className="t-title">
           <Lines of={doc.title} />
@@ -306,6 +308,7 @@ export const Guide = ({ name: first, lang }: { name: DocName; lang: Lang }) => {
         <p className="t-lead">
           <Words of={doc.lead} />
         </p>
+        {doc.thing && <Model name={doc.thing} />}
       </header>
       {start && <Drawing name="front" alt="" lang={lang} />}
       {start ? (

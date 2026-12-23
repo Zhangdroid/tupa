@@ -165,7 +165,7 @@ export const Install = ({ lang }: { lang: Lang }) => {
         />
         <div className="send">
           <Letter>{place.prompt}</Letter>
-          <canvas ref={canvas} role="img" aria-label={place.picture} {...model.lean} />
+          <canvas ref={canvas} role="img" aria-label={place.picture} />
         </div>
       </div>
       <Steps of={words.steps.map((step) => ({ ...step, text: step.text || place.asks }))} />

@@ -79,10 +79,6 @@ const written = (): Plugin => {
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
-        // This one is shown at any address, also inside folders that do not exist.
-        const lost = bundle['404.html'];
-        if (mode !== 'preview' && lost?.type === 'asset')
-          lost.source = String(lost.source).replaceAll('"./', '"/');
         // Written before the pictures got their names in the build.
         const names = new Map<string, string>(
           Object.values(bundle).flatMap((built) =>
@@ -97,8 +93,14 @@ const written = (): Plugin => {
             if (!name) throw Error(`${from} is not in the build.`);
             return name;
           });
-        const home = bundle['index.html'];
-        if (home?.type === 'asset') home.source = named(String(home.source));
+        for (const page of ['index', ...PAGES]) {
+          const built = bundle[`${page}.html`];
+          if (built?.type === 'asset') built.source = named(String(built.source));
+        }
+        // This one is shown at any address, also inside folders that do not exist.
+        const lost = bundle['404.html'];
+        if (mode !== 'preview' && lost?.type === 'asset')
+          lost.source = String(lost.source).replaceAll('"./', '"/');
         const docs = writer.writeDocs(named);
         writeDocs(bundle, docs, (fileName, source) =>
           this.emitFile({ type: 'asset', fileName, source }),

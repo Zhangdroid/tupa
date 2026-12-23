@@ -1,9 +1,9 @@
-import { type PointerEvent, type RefObject, useEffect, useMemo, useRef } from 'react';
+import { type RefObject, useEffect, useMemo, useRef } from 'react';
 import { expose } from '../scene/expose';
 import { HostStage } from '../scene/host-stage';
 import { useStill } from './useStill';
 
-/** A model that leans to the pointer. `still` is the picture of it that shows first. */
+/** A model that someone can turn. `still` is the picture of it that shows first. */
 export const useModel = (
   canvas: RefObject<HTMLCanvasElement | null>,
   still: string,
@@ -27,13 +27,6 @@ export const useModel = (
       near: {
         onPointerEnter: () => stage.current?.prepare(),
         onFocus: () => stage.current?.prepare(),
-      },
-      lean: {
-        onPointerMove: ({ currentTarget, clientX }: PointerEvent<HTMLElement>) => {
-          const box = currentTarget.getBoundingClientRect();
-          stage.current?.lean(((clientX - box.left) / box.width) * 2 - 1);
-        },
-        onPointerLeave: () => stage.current?.lean(0),
       },
     }),
     [],

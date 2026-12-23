@@ -41,7 +41,7 @@ export const Hosts = () => {
           />
         </div>
         <div className="house">
-          <canvas ref={canvas} role="img" aria-label={hosts.picture(place.name)} {...model.lean} />
+          <canvas ref={canvas} role="img" aria-label={hosts.picture(place.name)} />
           {/* The number plate of the house */}
           <p className="plate" aria-live="polite">
             <small>{hosts.address}</small>

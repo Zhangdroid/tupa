@@ -2,7 +2,7 @@
 name: For developers
 title: What is *inside*, | and how to *talk to it*
 lead: One server with *an open HTTP API*, MCP for assistants, and parts that you can *replace*.
-thing: server
+thing: rack
 about: The parts, the license and the way to dev.tupa.one
 ---
 

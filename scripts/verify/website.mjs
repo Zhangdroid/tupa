@@ -229,8 +229,33 @@ async function go({ from, press, colorScheme, slow }) {
   await context.close();
 }
 
+/** A model of the docs follows the pointer that drags it, then shows its picture again and draws no more. */
+async function turns() {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 640 } });
+  await page.goto(`${origin}/docs/trip`);
+  await page.waitForSelector('[data-arrived]', { state: 'attached' });
+  await page.waitForTimeout(900);
+  const { x, y, width, height } = await page.locator('header .model').boundingBox();
+  await page.mouse.move(x + width * 0.4, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width * 0.8, y + height / 2, { steps: 6 });
+  const turned = (is) =>
+    page.waitForFunction(
+      (is) => !!document.querySelector('header .model[data-live]') === is,
+      is,
+      // A computer without a graphics card draws each frame slowly.
+      { timeout: 60_000, polling: 100 },
+    );
+  await turned(true).catch(() => problems.push('docs/trip: the suitcase does not turn'));
+  await page.mouse.up();
+  await page.mouse.move(5, 5);
+  await turned(false).catch(() => problems.push('docs/trip: the suitcase does not come home'));
+  await page.close();
+}
+
 try {
   await story();
+  await turns();
   for (const [from, press] of WAYS) await go({ from, press, colorScheme: 'light' });
   await stay('light');
   await stay('dark');

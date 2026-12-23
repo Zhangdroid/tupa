@@ -38,62 +38,17 @@ html[data-page] :is(.t-dock, .logo) {
   grid-column: 1 / -1;
   margin-bottom: clamp(40px, 5vw, 72px);
 }
-/* The things that the home page shows, seen here once more. They only decorate. */
+/* A thing of the house for the page, and a drawing in its place where there is one. */
 .text header {
   position: relative;
 }
-.text header::after {
-  content: '';
+.text header .model {
+  --stands: 50% 100%;
   position: absolute;
   right: 0;
   bottom: -14px;
   width: 36%;
   height: clamp(220px, 24vw, 320px);
-  background: var(--thing) 50% 100% / contain no-repeat;
-  pointer-events: none;
-}
-/* The docs have a thing for each page, or a drawing in its place. */
-[data-page='docs'] {
-  --thing: none;
-}
-[data-thing='suitcase'] {
-  --thing:
-    url('../models/suitcase.webp') 50% 100% / contain no-repeat,
-    url('../models/suitcase-ground.webp');
-}
-[data-thing='phone'] {
-  --thing: url('../models/phone.webp');
-}
-[data-thing='padlock'] {
-  --thing: url('../models/padlock.webp');
-}
-[data-thing='letter'] {
-  --thing: url('../models/letter.webp');
-}
-[data-thing='cabinet'] {
-  --thing: url('../models/cabinet.webp');
-}
-[data-thing='computer'] {
-  --thing: url('../models/house.webp');
-}
-[data-thing='nas'] {
-  --thing: url('../models/nas.webp');
-}
-[data-thing='cloud'] {
-  --thing: url('../models/cloud.webp');
-}
-[data-thing='server'] {
-  --thing: url('../models/server.webp');
-}
-[data-page='support'] {
-  --thing: url('../models/letter.webp');
-}
-[data-page='privacy'] {
-  --thing: url('../models/cabinet.webp');
-}
-/* Nothing in the house stands for terms. */
-[data-page='terms'] {
-  --thing: none;
 }
 .text header .t-small {
   margin-top: 14px;
@@ -256,13 +211,12 @@ html[data-page] :is(.t-dock, .logo) {
       font-size: clamp(38px, 4vw, 56px);
     }
   }
-  .guide[data-thing]:not([data-start]) > header {
+  .guide:not([data-start]) > header:has(.model) {
     padding-right: 38%;
     min-height: 230px;
     align-content: center;
     display: grid;
-    &::after {
-      width: 36%;
+    .model {
       height: 250px;
       bottom: -10px;
     }
@@ -322,12 +276,11 @@ html[data-page] :is(.t-dock, .logo) {
   align-content: start;
   gap: 10px;
 }
-.board h2 img {
+.board h2 .model {
   width: 172px;
   height: 116px;
   margin-left: -18px;
-  object-fit: contain;
-  object-position: 0 100%;
+  --stands: 0 100%;
 }
 .board section {
   align-items: center;
@@ -645,12 +598,11 @@ html[data-page] :is(.t-dock, .logo) {
   text-align: center;
   text-wrap: balance;
 }
-.stop img,
+.stop .model,
 .stop > .t-icon,
 .logos {
   width: 100%;
   height: 142px;
-  object-fit: contain;
   margin-bottom: 8px;
 }
 .stop > .t-icon {
@@ -718,13 +670,12 @@ html[data-page] :is(.t-dock, .logo) {
   text-decoration: none;
   text-wrap: balance;
 }
-.lots img {
+.lots .model {
   width: 100%;
   height: 190px;
-  object-fit: contain;
   transition: translate 0.45s var(--quick);
 }
-.lots a:hover img {
+.lots a:hover .model {
   translate: 0 -6px;
 }
 .lots b {
@@ -1038,7 +989,7 @@ html[data-page] :is(.t-dock, .logo) {
   .parts ul.steps .shot {
     width: 138px;
   }
-  .stop img,
+  .stop .model,
   .stop > .t-icon,
   .logos {
     height: 96px;
@@ -1115,7 +1066,7 @@ html[data-page] :is(.t-dock, .logo) {
   .parts .lots li + li {
     border-top: 1px solid var(--t-line);
   }
-  .lots img {
+  .lots .model {
     grid-row: 1 / 4;
     height: 104px;
   }
@@ -1144,7 +1095,7 @@ html[data-page] :is(.t-dock, .logo) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lots img {
+  .lots .model {
     transition: none;
   }
 }
@@ -1274,8 +1225,8 @@ html[data-page] :is(.t-dock, .logo) {
   .text {
     grid-template-columns: minmax(0, 1fr);
   }
-  .text header::after {
-    content: none;
+  .text header .model {
+    display: none;
   }
   /* On a phone the headings are close enough. */
   .contents {
@@ -1297,12 +1248,12 @@ html[data-page] :is(.t-dock, .logo) {
     grid-template-columns: 1fr 100px;
     align-items: end;
   }
-  .board h2 img {
+  .board h2 .model {
     grid-area: 1 / 2;
     width: 100px;
     height: 72px;
     margin: 0;
-    object-position: 100% 100%;
+    --stands: 100% 100%;
   }
   .guide[data-start] .prose {
     grid-column: 1;

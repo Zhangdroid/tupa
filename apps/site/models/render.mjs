@@ -5,7 +5,10 @@
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { icons } from '../../../design/icons/generated/icons.ts';
-import { FRAGMENT, VERTEX } from './shader.js';
+import { signField, THINGS } from '../src/scene/things.ts';
+
+const HEAD = '#version 300 es\nprecision highp float; precision highp sampler2D;\n';
+const VERTEX = `${HEAD}out vec2 at; void main(){ at=vec2(gl_VertexID&1,gl_VertexID>>1); gl_Position=vec4(at*2.-1.,0.,1.); }`;
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
 /**
@@ -86,30 +89,22 @@ const draw = ({ model, width, height, turn, zoom, shot, frames, vertex, fragment
   for (const key of ['swing', 'go', 'lift']) gl.uniform1f(at(key), shot[key] ?? 0);
   gl.uniform2f(at('size'), width, height);
   gl.uniform2f(at('turn'), ...turn);
-  /* Turn each sign into distances, so it can be carved. */
   const cell = 128;
-  const field = new Float32Array(cell * cell * 4);
-  signs.forEach((path, n) => {
-    const c = new OffscreenCanvas(cell, cell).getContext('2d');
-    c.scale(cell / 24, cell / 24);
-    c.fill(new Path2D(path));
-    const ink = c.getImageData(0, 0, cell, cell).data;
-    const isIn = (x, y) => ink[(y * cell + x) * 4 + 3] > 127;
-    const reach = 9;
-    for (let y = 0; y < cell; y++)
-      for (let x = 0; x < cell; x++) {
-        const own = isIn(x, y);
-        let least = reach;
-        for (let j = Math.max(0, y - reach); j <= Math.min(cell - 1, y + reach); j++)
-          for (let i = Math.max(0, x - reach); i <= Math.min(cell - 1, x + reach); i++)
-            if (isIn(i, j) !== own) least = Math.min(least, Math.hypot(i - x, j - y) - 0.5);
-        field[y * cell * 4 + n * cell + x] = ((own ? -1 : 1) * least) / cell;
-      }
-  });
+  const field = new Function(`return ${signs.field}`)()(signs.paths, cell);
   gl.getExtension('OES_texture_float_linear');
   gl.activeTexture(gl.TEXTURE1);
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, cell * 4, cell, 0, gl.RED, gl.FLOAT, field);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.R32F,
+    cell * signs.paths.length,
+    cell,
+    0,
+    gl.RED,
+    gl.FLOAT,
+    field,
+  );
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -156,8 +151,8 @@ for (const name of wanted.length ? wanted : Object.keys(MODELS)) {
       shot,
       frames: draft ? 6 : 32,
       vertex: VERTEX,
-      fragment: FRAGMENT,
-      signs: SIGNS,
+      fragment: HEAD + THINGS,
+      signs: { paths: SIGNS, field: signField.toString() },
     });
     await page.close();
     const data = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');

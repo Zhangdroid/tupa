@@ -11,11 +11,12 @@ import { Strain } from '@tupa/controls';
 import { bind, dataTexture, prepareProgram, type Program } from './gl';
 import { calm, clamp } from './math';
 import { NOISE, OUTPUT } from './shaders';
+import { Turn, turnable } from './turn';
 
-const VERTEX = `out vec2 at; void main(){ at=vec2(gl_VertexID&1,gl_VertexID>>1); gl_Position=vec4(at*2.-1.,0.,1.); }`;
+export const VERTEX = `out vec2 at; void main(){ at=vec2(gl_VertexID&1,gl_VertexID>>1); gl_Position=vec4(at*2.-1.,0.,1.); }`;
 
 /** Shapes 0 to 3 are the laptop, the storage box, the rack and the cloud. 4 is an egg, 5 a doorway with a letter. */
-const TRACE = `in vec2 at; out vec4 o; uniform int from, to; uniform float f, aspect; uniform vec2 turn, size, shift; uniform vec3 lamp;
+export const TRACE = `in vec2 at; out vec4 o; uniform int from, to; uniform float f, aspect; uniform vec2 turn, size, shift; uniform vec3 lamp;
 ${NOISE}
 const vec3 GOLD=vec3(1.,.42,.11), CREAM=vec3(1.,.86,.60);
 float box(vec3 p, vec3 b, float r){ vec3 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r; }
@@ -134,13 +135,15 @@ void main(){
   float beam=0.; for(int i=0;i<2;i++){ int id=i==0?from:to; float w=i==0?1.-e:e; if(id==0||id==4||w<=0.) continue; Door d=door(id); float z=p.z-d.foot.y, wide=d.r*(.92+max(z,0.)*1.15); beam+=w*smoothstep(-.06,.05,z)*exp(-max(z,0.)*2.5)*smoothstep(wide*1.35,wide*.45,abs(p.x)); }
   dark=clamp(dark*edge,0.,.8)*(1.-.75*min(beam,1.)); float warm=clamp(beam*.78*edge,0.,1.); o=vec4(vec3(.040,.040,.032)*dark+vec3(1.,.55,.20)*1.05*warm,dark+warm*(1.-dark));
 }`;
-const SHOW = `in vec2 at; out vec4 o; uniform sampler2D picture; ${NOISE}${OUTPUT} void main(){ vec4 c=texture(picture,at); if(c.a<.002){ o=vec4(0.); return; } o=finish(c.rgb/c.a,gl_FragCoord.xy,0.)*c.a; }`;
+export const SHOW = `in vec2 at; out vec4 o; uniform sampler2D picture; ${NOISE}${OUTPUT} void main(){ vec4 c=texture(picture,at); if(c.a<.002){ o=vec4(0.); return; } o=finish(c.rgb/c.a,gl_FragCoord.xy,0.)*c.a; }`;
 
 const FRAMES = 32;
+/** How far the eye is above it. */
+export const UP = 0.2;
 /** Tracing starts again this long after the page stood still, in milliseconds. */
 const REST = 160;
 /** Points that spread evenly over a square, whatever their number. */
-const spread = (i: number): [number, number] => [
+export const spread = (i: number): [number, number] => [
   ((i * 0.7548776662) % 1) - 0.5,
   ((i * 0.5698402909) % 1) - 0.5,
 ];
@@ -166,17 +169,18 @@ export class HostStage {
   private coming: ReturnType<typeof prepareProgram>[] | undefined;
   private scrolled = 0;
   private pause = 0;
-  private readonly turn = { x: -0.36, y: 0.2, tx: -0.36 };
+  private readonly turn: Turn;
+  private readonly letGo: () => void;
   private readonly still = calm();
   private readonly watchers: (IntersectionObserver | ResizeObserver)[];
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
     first = 0,
-    private readonly facing = -0.36,
+    facing = -0.36,
   ) {
     this.from = this.to = first;
-    this.turn.x = this.turn.tx = facing;
+    this.turn = new Turn(facing);
     const gl = canvas.getContext('webgl2', { antialias: false, depth: false });
     if (
       !gl?.getExtension('EXT_color_buffer_float') &&
@@ -201,6 +205,11 @@ export class HostStage {
     sized.observe(canvas);
     this.watchers = [seen, sized];
     addEventListener('scroll', this.onScroll, { passive: true });
+    this.letGo = turnable(canvas, this.turn, () => {
+      this.prepare();
+      this.gathered = 0;
+      this.wake();
+    });
   }
   private readonly onScroll = () => {
     this.scrolled = performance.now();
@@ -222,15 +231,11 @@ export class HostStage {
     }
     this.wake();
   }
-  lean(x: number) {
-    this.prepare();
-    this.turn.tx = this.facing + x * 0.42;
-    this.wake();
-  }
   dispose() {
     this.closed = true;
     cancelAnimationFrame(this.frame);
     clearTimeout(this.pause);
+    this.letGo();
     removeEventListener('scroll', this.onScroll);
     this.watchers.forEach((watcher) => watcher.disconnect());
   }
@@ -251,8 +256,9 @@ export class HostStage {
     this.last = now;
     const dt = clamp(gap / 1000, 0.001, 0.034);
     const { turn } = this;
-    const turning = Math.abs(turn.tx - turn.x) > 0.0008;
-    const moving = this.f < 1 || turning;
+    const turning = turn.step(dt);
+    // Under a finger the frames start again with each move.
+    const moving = this.f < 1 || turning || this.gathered === 0;
     if (moving) {
       /* A slow computer gets fewer pixels while things move. The still picture stays sharp. */
       this.slow = gap > 24 && this.strain.behind ? this.slow + 1 : Math.max(0, this.slow - 1);
@@ -261,7 +267,6 @@ export class HostStage {
         this.slow = 0;
       }
       this.f = this.still ? 1 : Math.min(1, this.f + dt / 1.35);
-      turn.x = turning ? turn.x + (turn.tx - turn.x) * Math.min(1, dt * 5) : turn.tx;
       this.gathered = 0;
     }
     if (this.f >= 1 && this.next !== null) {
@@ -311,7 +316,7 @@ export class HostStage {
     gl.uniform1f(p.at('f'), this.f);
     gl.uniform1f(p.at('aspect'), w / h);
     gl.uniform2f(p.at('size'), w, h);
-    gl.uniform2f(p.at('turn'), this.turn.x, this.turn.y);
+    gl.uniform2f(p.at('turn'), this.turn.x, UP);
     gl.uniform2f(p.at('shift'), this.gathered ? x * 1.3 : 0, this.gathered ? y * 1.3 : 0);
     gl.uniform3f(p.at('lamp'), -0.62 + lx * 0.34, 1.05, 0.62 + ly * 0.34);
     /* Each new frame counts for its share of the average. */

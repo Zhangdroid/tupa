@@ -2,8 +2,8 @@ import { Button, Card, TextField } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../content';
 import { docHref, pageHref } from '../address';
-import { Model } from '../docs/drawings';
 import { Lines, Words } from '../sections/Lines';
+import { Model } from '../sections/Model';
 import { type Link, type Preview, readLink, type Row } from './link';
 
 const en = {
