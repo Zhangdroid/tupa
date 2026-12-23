@@ -22,7 +22,7 @@ public struct Unplaced: Hashable, Sendable {
       loose: stop.place == nil)
   }
 
-  /// "Balboa Park" and "Balboa Park, San Diego" are one place. "Lunch" and "Lunch Box Deli" are not.
+  /// "Ueno Park" and "Ueno Park, Tokyo" are one place. "Lunch" and "Lunch Box Deli" are not.
   public func fits(_ found: String) -> Bool {
     func fold(_ text: String) -> String {
       text.folding(

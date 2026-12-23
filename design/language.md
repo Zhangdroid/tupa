@@ -91,7 +91,7 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 - A sign is a green disc with the icon of the entry, above a dot at the exact place. The chosen one is larger and orange. Several in one place share a disc with their number.
 - A dotted line joins the entries of one day in their order. It never runs from one day to the next.
 - A page shows a still map as a card, with the number of places in words. A tap opens the whole map, with the days above and the entries as cards below.
-- The card never goes away because a position is missing. The app looks for the place by its name and says how many entries it could not find. Each of them opens to be completed.
+- The card never goes away because a position is missing. The app looks for the place by its name and says how many entries it could not find. Each of them opens to be completed. When it knows no place at all, the card is a line that says so, never an empty map.
 - Without a connection the signs and the line stay on plain paper.
 - Name OpenStreetMap on every map, and OpenFreeMap and OpenMapTiles on the whole one.
 

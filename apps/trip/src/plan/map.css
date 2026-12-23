@@ -31,6 +31,26 @@
   font-weight: 600;
   line-height: 1.35;
 }
+/* Nobody could say where any of it is, so there is no map to draw. */
+.map-card[data-nowhere] {
+  display: grid;
+  gap: 2px;
+  aspect-ratio: auto;
+  padding: 18px;
+}
+[data-nowhere] > .map-label {
+  position: static;
+  max-width: none;
+  gap: 12px;
+  padding: 0;
+  background: none;
+  font-size: 16px;
+}
+[data-nowhere] > small {
+  padding-left: 30px;
+  font-size: 14px;
+  color: var(--t-muted);
+}
 .map-label svg {
   flex: none;
   width: 18px;

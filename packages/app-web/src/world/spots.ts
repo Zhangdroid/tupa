@@ -34,7 +34,7 @@ const fold = (text: string) =>
     .normalize('NFKD')
     .replace(/[^\p{L}\p{N}]/gu, '')
     .toLowerCase();
-/** "Balboa Park" and "Balboa Park, San Diego" are one place. "Lunch" and "Lunch Box Deli" are not. */
+/** "Ueno Park" and "Ueno Park, Tokyo" are one place. "Lunch" and "Lunch Box Deli" are not. */
 export function sameName(asked: string, found: string) {
   const [a, b] = [fold(asked), fold(found)];
   if (!a || !b) return false;

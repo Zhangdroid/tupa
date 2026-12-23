@@ -78,33 +78,19 @@ struct TripMap: View {
   @Environment(Session.self) private var session
   @Environment(Router.self) private var router
   @Namespace private var space
+  /// Nobody could say where any of it is, so there is no map to draw.
+  @State private var nowhere = false
 
   var body: some View {
     @Bindable var router = router
     let places = Places(plan, isDemo: session.isDemo)
+    let known = !places.placed.isEmpty || places.center != nil
     // A trip that says nothing about where it goes has no map.
     if !plan.destinations.isEmpty || plan.days.contains(where: { !$0.stops.isEmpty }) {
       Button {
         router.showsMap = true
       } label: {
-        Color.clear.aspectRatio(1 / 0.62, contentMode: .fit)
-          .overlay { StillMap(places: places.placed, center: places.center) }
-          .overlay(alignment: .topLeading) {
-            HStack(spacing: 6) {
-              TupaIconView(.pin).frame(width: 17, height: 17)
-              Text(label(places))
-            }
-            .font(tupaFont(14, .semibold, relativeTo: .footnote))
-            .padding(.leading, 11).padding(.trailing, 14).padding(.vertical, 8)
-            .background(.mapPanel, in: .capsule).padding(14)
-          }
-          .overlay(alignment: .bottomTrailing) {
-            Text(verbatim: "© OpenStreetMap").font(tupaFont(11, relativeTo: .caption2))
-              .foregroundStyle(.muted)
-              .padding(.horizontal, 7).padding(.vertical, 2)
-              .background(.mapPaper.opacity(0.7), in: .capsule)
-              .padding(.trailing, 14).padding(.bottom, 8)
-          }
+        face(places)
           .foregroundStyle(.ink)
           // Paper by day, also between dark cards. At night it would dazzle.
           .environment(\.colorScheme, scheme)
@@ -116,10 +102,52 @@ struct TripMap: View {
       }
       .accessibilityLabel(t("trip.map"))
       .modifier(Looks(plan: plan))
+      .task(id: known) {
+        // A place may still be on its way. Samples look nothing up.
+        if !known, !session.isDemo { try? await Task.sleep(for: .seconds(4)) }
+        if !Task.isCancelled { nowhere = !known }
+      }
       .fullScreenCover(isPresented: $router.showsMap) {
         WholeMap(plan: plan, scheme: scheme)
           .navigationTransition(.zoom(sourceID: "map", in: space))
       }
+    }
+  }
+
+  @ViewBuilder private func face(_ places: Places) -> some View {
+    if nowhere {
+      HStack(spacing: 14) {
+        TupaIconView(.pin).frame(width: 24, height: 24)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(label(places)).font(tupaFont(16, .semibold))
+          if !places.lost.isEmpty, !plan.readOnly {
+            Text(t("trip.unplacedBody")).font(tupaFont(14, relativeTo: .footnote))
+              .foregroundStyle(.muted)
+          }
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .padding(18).background(.mapPaper)
+    } else {
+      Color.clear.aspectRatio(1 / 0.62, contentMode: .fit)
+        .overlay { StillMap(places: places.placed, center: places.center) }
+        .overlay(alignment: .topLeading) {
+          HStack(spacing: 6) {
+            TupaIconView(.pin).frame(width: 17, height: 17)
+            Text(label(places))
+          }
+          .font(tupaFont(14, .semibold, relativeTo: .footnote))
+          .padding(.leading, 11).padding(.trailing, 14).padding(.vertical, 8)
+          .background(.mapPanel, in: .capsule).padding(14)
+        }
+        .overlay(alignment: .bottomTrailing) {
+          Text(verbatim: "© OpenStreetMap").font(tupaFont(11, relativeTo: .caption2))
+            .foregroundStyle(.muted)
+            .padding(.horizontal, 7).padding(.vertical, 2)
+            .background(.mapPaper.opacity(0.7), in: .capsule)
+            .padding(.trailing, 14).padding(.bottom, 8)
+        }
     }
   }
 
@@ -379,7 +407,10 @@ private struct WholeMap: View {
     .onChange(of: chosen) { arrange(places.placed) }
     .onChange(of: day) {
       arrange(places.placed)
-      if chosen == nil { look(at: shown.isEmpty ? places.placed : shown, or: places.center) }
+      guard chosen == nil else { return }
+      // The row keeps its place otherwise, so another day would begin with a later card.
+      row = shown.first?.id ?? "lost"
+      look(at: shown.isEmpty ? places.placed : shown, or: places.center)
     }
     .foregroundStyle(.ink).tint(.ink)
     .environment(\.colorScheme, scheme).environment(\.standsOnPhoto, false)
@@ -394,7 +425,11 @@ private struct WholeMap: View {
         .init(latitude: center.latitude + $0, longitude: center.longitude + $0)
       }
     }
-    if !all.isEmpty { view = MapView(all, number: view.number + 1) }
+    // Nobody knows where it is, so it could be anywhere.
+    if all.isEmpty {
+      all = [.init(latitude: -45, longitude: -110), .init(latitude: 65, longitude: 150)]
+    }
+    view = MapView(all, number: view.number + 1)
   }
 
   private func arrange(_ placed: [Placed]) {
@@ -470,7 +505,6 @@ private struct WholeMap: View {
     return Button {
       chosen = nil
       day = value
-      row = nil
     } label: {
       label().font(tupaFont(15, .semibold))
         .foregroundStyle(on ? .onInk : empty ? .muted : .ink)

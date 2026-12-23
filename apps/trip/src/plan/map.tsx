@@ -53,6 +53,15 @@ export function TripMap({ trip }: { trip: TripView }) {
   const t = useTranslations('trip');
   const [card, near] = useNear<HTMLAnchorElement>();
   const { placed, lost, center } = usePlaced(trip, near);
+  const known = placed.length > 0 || !!center;
+  const [nowhere, setNowhere] = useState(false);
+  useEffect(() => {
+    if (known) return setNowhere(false);
+    if (!near) return;
+    // A place may still be on its way.
+    const timer = setTimeout(() => setNowhere(true), 4000);
+    return () => clearTimeout(timer);
+  }, [known, near]);
   // A trip that says nothing about where it goes has no map.
   if (!trip.destinations.length && !trip.days.some(({ stops }) => stops.length)) return null;
   return (
@@ -63,9 +72,10 @@ export function TripMap({ trip }: { trip: TripView }) {
       search={{ view: 'map' }}
       resetScroll={false}
       className="map-card"
+      data-nowhere={nowhere || undefined}
       aria-label={t('map')}
     >
-      {near && (
+      {near && !nowhere && (
         <TupaMap
           places={placed}
           center={center}
@@ -81,6 +91,7 @@ export function TripMap({ trip }: { trip: TripView }) {
             : t('map')
           : t('unplaced', { count: lost.length })}
       </span>
+      {nowhere && lost.length > 0 && !trip.readOnly && <small>{t('unplacedBody')}</small>}
     </Link>
   );
 }

@@ -117,8 +117,8 @@ struct Forms: ViewModifier {
         case .who(let plan): WhoSheet(trip: (store.plan(plan.id) ?? plan).trip)
         }
       }
-      // A trip is dark, because it lies on a photo. Its sheets belong to it.
-      .preferredColorScheme(router.open == nil ? nil : .dark)
+      // A trip is dark, because it lies on a photo. Its sheets belong to it. The map does not.
+      .preferredColorScheme(router.open == nil || overMap ? nil : .dark)
     }
   }
 }

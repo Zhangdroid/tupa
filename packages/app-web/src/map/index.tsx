@@ -159,6 +159,9 @@ export function TupaMap(props: TupaMapProps) {
         style: styleFor(night ? (dark as unknown as typeof light) : light, locale),
         interactive: moves,
         attributionControl: false,
+        // The world, until someone says where.
+        center: [15, 25],
+        zoom: 0.6,
         dragRotate: false,
         pitchWithRotate: false,
         touchPitch: false,

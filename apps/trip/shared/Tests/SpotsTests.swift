@@ -21,13 +21,13 @@ struct SpotsTests {
 
   @Test func looksForPlansWithoutAPosition() throws {
     let zoo = try #require(
-      Unplaced(stop("See pandas", ["kind": "activity", "place": "San Diego Zoo"])))
-    #expect(zoo.name == "San Diego Zoo" && !zoo.loose)
+      Unplaced(stop("See pandas", ["kind": "activity", "place": "Ueno Zoo"])))
+    #expect(zoo.name == "Ueno Zoo" && !zoo.loose)
     #expect(try Unplaced(stop("Slow morning", ["kind": "activity"]))?.loose == true)
     #expect(try Unplaced(stop("SFO to SAN", ["kind": "flight"])) == nil)
     #expect(
       try Unplaced(
-        stop("Zoo", ["kind": "activity", "latitude": .double(32.7), "longitude": .double(-117.1)]))
+        stop("Zoo", ["kind": "activity", "latitude": .double(35.7), "longitude": .double(139.8)]))
         == nil)
   }
 
@@ -35,10 +35,10 @@ struct SpotsTests {
     func fits(_ title: String, _ found: String) -> Bool {
       Unplaced(id: "a", name: title, loose: true).fits(found)
     }
-    #expect(fits("Balboa Park", "Balboa Park, San Diego"))
+    #expect(fits("Ueno Park", "Ueno Park, Tokyo"))
     #expect(fits("故宫博物院", "故宫博物院"))
     #expect(!fits("Lunch", "Lunch Box Deli"))
     // Someone named the place, so the map may write it in its own way.
-    #expect(Unplaced(id: "a", name: "The zoo", loose: false).fits("San Diego Zoo"))
+    #expect(Unplaced(id: "a", name: "The zoo", loose: false).fits("Ueno Zoo"))
   }
 }
