@@ -60,7 +60,7 @@ struct TripScreen: View {
     }
     .overlay(alignment: .top) {
       GeometryReader { area in
-        EdgeBand(edge: .top).frame(height: area.safeAreaInsets.top + 16)
+        EdgeBand(edge: .top).frame(height: area.safeAreaInsets.top + 26)
           .opacity(scrolled && present ? 1 : 0).ignoresSafeArea()
       }
       .animation(.easeInOut(duration: reduceMotion ? 0.15 : 0.24), value: scrolled)
@@ -341,7 +341,9 @@ private struct EdgeBand: View {
       .mask {
         LinearGradient(
           stops: [
-            .init(color: .shade, location: 0), .init(color: .shade, location: 0.72),
+            .init(color: .shade, location: 0),
+            // At the top it fades only below the buttons and the name.
+            .init(color: .shade, location: edge == .top ? 0.8 : 0.72),
             .init(color: .shade.opacity(0), location: 1),
           ], startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top)
       }

@@ -54,6 +54,24 @@ name: See the trip on a map, also when nobody knows where it is
 - tapOn:
     text: All days
     label: Look at the whole trip
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # The cards lie at the bottom. A swipe in the middle would move the map.
+      - repeat:
+          while:
+            notVisible: 1 plan is not on the map yet
+          commands:
+            - swipe:
+                start: 85%, 85%
+                end: 10%, 85%
+                label: Go through the cards
+      # The last card may only peek in.
+      - swipe:
+          start: 85%, 85%
+          end: 10%, 85%
+          label: Bring the last card in whole
 - scrollUntilVisible:
     timeout: 60000
     direction: RIGHT
@@ -80,9 +98,21 @@ name: See the trip on a map, also when nobody knows where it is
 - tapOn:
     text: New trip
     label: Start a trip to a place that no list knows
-- tapOn:
-    text: Where to|Kyoto, Nara, Osaka
-    label: Name the place
+- runFlow:
+    when:
+      true: ${maestro.platform != 'ios'}
+    commands:
+      - tapOn:
+          text: Where to
+          label: Name the place
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # Its title has the same name and comes first, so its example tells it apart.
+      - tapOn:
+          text: Kyoto, Nara, Osaka
+          label: Name the place
 - inputText: Grandma's village
 - tapOn:
     text: Create trip|Save

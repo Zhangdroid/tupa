@@ -145,7 +145,7 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 - **Owner.** A guide has a list beside its pages that is designed and unfolds with a motion. The list and the words stand close together in the middle of the window, with no empty half. Use `PathNav`: its groups are openings, its pages the stops of a path, and one light walks to what is read. The list stays where it is while the words change.
 - A line is whole or on its way out, and never loses its end behind the plus. On a narrow screen the page fades out below the upper edge of the plus. At the end of the page there is room for it, and the fade goes. The web does this by itself with `Dock`.
 - **Owner.** Nothing jumps. Loading, choosing or an error never moves the neighbors, and a card that changes height does it smoothly.
-- Deleting for good and signing out need a long press. Everything else that removes something offers undo.
+- Deleting for good and signing out need a long press. Everything else that removes something offers undo, for 8 seconds.
 - **Owner.** Every screen fits the window it is in. The title and the main things to open, such as the cards of a home page, are in full view without scrolling on a MacBook. A picture scales with the height of the window and gives way to them, with and without a photo.
 - A part that stands still while the page scrolls is never taller than the window.
 - **Owner.** Check every screen of every app at these sizes, not only the first one. `pnpm check:screens` opens them all on the web.

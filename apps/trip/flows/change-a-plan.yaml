@@ -21,27 +21,50 @@ name: Change a plan, copy its booking and delete it
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
+- scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
+    element: .*Dinner in Pontocho.*
+    label: Look for the dinner of tonight
 - tapOn:
     text: .*Dinner in Pontocho.*
-    label: Open the dinner of tonight
+    label: Open it
 - tapOn:
     text: Edit
     label: Change it
-- tapOn:
-    text: Name
-    label: Go to its name
+# On iPhone the heading above the field says the same.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: Name
+          index: 1
+          label: Go to its name
+- runFlow:
+    when:
+      true: ${maestro.platform != 'ios'}
+    commands:
+      - tapOn:
+          text: Name
+          label: Go to its name
 - eraseText
 - inputText: Supper by the river
 - tapOn:
     text: Save
     label: Save the new name
-- scrollUntilVisible:
-    element: .*Supper by the river.*
-    centerElement: true
+# It stays where it was, so nobody has to look for it.
+- assertVisible:
+    text: .*Supper by the river.*
     label: The day shows the new name
+- scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
+    element: '.*Tonight: Townhouse in Higashiyama.*'
+    label: Look for the place to sleep
 - tapOn:
     text: '.*Tonight: Townhouse in Higashiyama.*'
-    label: Open the place to sleep
+    label: Open it too
 - tapOn:
     text: Copy .*
     label: Copy the booking number
@@ -51,9 +74,25 @@ name: Change a plan, copy its booking and delete it
 - tapOn:
     text: Edit
     label: Change this one too
-- longPressOn:
-    text: Hold to delete
-    label: Hold to delete it
+# On iPhone it is a button at the end of the form, and a tap is enough.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          timeout: 60000
+          element: Delete
+          label: Go to the end of the form
+      - tapOn:
+          text: Delete
+          label: Delete it
+- runFlow:
+    when:
+      true: ${maestro.platform != 'ios'}
+    commands:
+      - longPressOn:
+          text: Hold to delete
+          label: Hold to delete it
 - assertVisible:
     text: Undo
     label: It is gone, and could come back

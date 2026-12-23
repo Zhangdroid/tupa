@@ -303,7 +303,7 @@
           )
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: toast.id) {
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.sleep(for: .seconds(toast.undo == nil ? 6 : 8))
             if !Task.isCancelled, toasts.current == toast { toasts.current = nil }
           }
         }

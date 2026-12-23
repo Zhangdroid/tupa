@@ -9,6 +9,7 @@ import {
   useState,
   type Ref,
 } from 'react';
+import { createPortal } from 'react-dom';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import dark from '../../../../design/map/generated/dark.json';
 import light from '../../../../design/map/generated/light.json';
@@ -95,7 +96,8 @@ export function TupaMap(props: TupaMapProps) {
   const night = usePrefersDark();
   const locale = useLocale();
   const [groups, setGroups] = useState<Group<MapPlace>[]>([]);
-  const [ready, setReady] = useState(false);
+  /** Inside the map, so that a drag or a pinch can begin on a sign. */
+  const [ground, setGround] = useState<HTMLElement>();
   const moves = !!onChoose;
   const around = JSON.stringify(room);
 
@@ -176,7 +178,10 @@ export function TupaMap(props: TupaMapProps) {
       map.on('error', () => {});
       map.on('move', () => arrange.current());
       map.on('resize', () => frame.current());
-      map.on('click', () => latest.current.onChoose?.(undefined));
+      map.on('click', ({ originalEvent: { target } }) => {
+        const sign = target instanceof Element && target.closest('.a-map-sign');
+        if (!sign) latest.current.onChoose?.(undefined);
+      });
       map.on('style.load', () => {
         if (gone) return;
         const ink = night ? '#f3f1e9' : '#274a42';
@@ -197,14 +202,14 @@ export function TupaMap(props: TupaMapProps) {
       });
       frame.current();
       arrange.current();
-      setReady(true);
+      setGround(map.getCanvasContainer());
     };
     // A browser without WebGL shows the paper and what the app says beside it.
     start().catch(() => {});
     return () => {
       gone = true;
       engine.current = undefined;
-      setReady(false);
+      setGround(undefined);
       map?.remove();
     };
   }, [night, locale, moves]);
@@ -222,47 +227,51 @@ export function TupaMap(props: TupaMapProps) {
       (way as { setData: (data: unknown) => void }).setData(waysOf(latest.current));
   }, [where, chosen, quiet]);
   // A new sign goes to its place before it is seen.
-  useLayoutEffect(() => position(groups), [groups]);
+  useLayoutEffect(() => position(groups), [groups, ground]);
+
+  const marks = (
+    <div ref={signs} className="a-map-signs">
+      {groups.map(({ places: [first, ...rest] }) => {
+        const all = [first!, ...rest];
+        const label = rest.length ? several(all.length) : first!.label;
+        const content = (
+          <>
+            <b>{rest.length && first!.id !== chosen ? all.length : first!.sign}</b>
+            <i />
+          </>
+        );
+        const shared = {
+          className: 'a-map-sign',
+          'data-id': first!.id,
+          'data-chosen': first!.id === chosen || undefined,
+          'data-quiet': all.every(({ id }) => quiet?.has(id)) || undefined,
+        };
+        if (!onChoose) return <span key={first!.id} {...shared} children={content} />;
+        return (
+          <button
+            key={first!.id}
+            type="button"
+            {...shared}
+            aria-label={label}
+            title={label}
+            onClick={() => {
+              // Several come apart first. When they share one address, each press takes the next.
+              const apart = rest.some((place) => distance(first!, place) > 0.04);
+              if (apart && first!.id !== chosen) return show.current(all, true);
+              onChoose((first!.id === chosen && rest[0]?.id) || first!.id);
+            }}
+          >
+            {content}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
-    <div className="a-map" data-moves={moves || undefined} data-ready={ready || undefined}>
+    <div className="a-map" data-moves={moves || undefined} data-ready={!!ground || undefined}>
       <div ref={box} className="a-map-ground" />
-      <div ref={signs} className="a-map-signs">
-        {groups.map(({ places: [first, ...rest] }) => {
-          const all = [first!, ...rest];
-          const label = rest.length ? several(all.length) : first!.label;
-          const content = (
-            <>
-              <b>{rest.length && first!.id !== chosen ? all.length : first!.sign}</b>
-              <i />
-            </>
-          );
-          const shared = {
-            className: 'a-map-sign',
-            'data-id': first!.id,
-            'data-chosen': first!.id === chosen || undefined,
-            'data-quiet': all.every(({ id }) => quiet?.has(id)) || undefined,
-          };
-          if (!onChoose) return <span key={first!.id} {...shared} children={content} />;
-          return (
-            <button
-              key={first!.id}
-              type="button"
-              {...shared}
-              aria-label={label}
-              title={label}
-              onClick={() => {
-                // Several come apart first. When they share one address, each press takes the next.
-                const apart = rest.some((place) => distance(first!, place) > 0.04);
-                if (apart && first!.id !== chosen) return show.current(all, true);
-                onChoose((first!.id === chosen && rest[0]?.id) || first!.id);
-              }}
-            >
-              {content}
-            </button>
-          );
-        })}
-      </div>
+      {ground ? createPortal(marks, ground) : marks}
       <small className="a-map-credit">
         {moves ? (
           <>
