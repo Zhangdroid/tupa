@@ -6,6 +6,7 @@
 !scripts/build.mjs
 !scripts/build-web.mjs
 !scripts/setup.mjs
+!scripts/start/aws.mjs
 !scripts/ops/recovery-core.mjs
 !server/package.json
 !server/*/*.ts

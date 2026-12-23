@@ -150,6 +150,9 @@ private func isFrom(_ line: String, _ text: String) -> Bool {
 private let numbers =
   "[\\d零〇一二两兩三四五六七八九十]|"
   + anyOf(Array(words.numbers.keys) + asking.tens + words.noon + words.midnight)
+/// Numbers that count days, not hours: the third day, two nights, the 26th.
+private let countedDays =
+  "第?[\\d零〇一二两兩三四五六七八九十]+\\s*[个個]?\\s*(?:天|日目|日|晚|月|号|號)|第[\\d一二三四五六七八九十]+[个個]?"
 private let partOfDay = anyOf(words.morning + words.afternoon + words.evening)
 /// A date by its name. The rules look it up, and a model has to count.
 private let exactDay =
@@ -171,7 +174,8 @@ public func combine(
 ) -> Draft? {
   func text(_ key: String) -> String? {
     let value = answer[key]?.string?.trimmingCharacters(in: .whitespacesAndNewlines)
-    return value == "" || value == "none" ? nil : value
+    // Some models write the word where the field should be empty.
+    return ["", "none", "null"].contains(value) ? nil : value
   }
   let (rules, spending): (StopDraft?, ExpenseDraft?) =
     switch read {
@@ -190,8 +194,10 @@ public func combine(
   let picked = calendar(context).first { $0.label == label }?.day
   let day = (Pattern(exactDay).matches(line) ? ruled : nil) ?? picked ?? ruled
 
-  // Some models turn "in the evening" into an hour that nobody said.
-  let vague = Pattern(partOfDay).matches(line) && !Pattern(numbers).matches(line)
+  // Some models turn "in the evening" or "after the zoo" into an hour that nobody said.
+  let vague =
+    !Pattern(numbers).matches(Pattern(countedDays).replace(in: line) { _ in " " })
+    && Pattern(partOfDay + "|\\p{Script=Han}").matches(line)
   let said = vague ? nil : clock(answer["time"])
   // Both read half past two. The model knows better whether it is in the afternoon.
   let time = said.flatMap { said in
@@ -206,7 +212,7 @@ public func combine(
   let price =
     priced
     ?? answer["amount"]?.double.flatMap { amount in
-      guard amount > 0, amount < 1e9 else { return nil }
+      guard amount > 0, amount < 1e9, Pattern(numbers).matches(line) else { return nil }
       let scale = pow(10, Double(fractionDigits(currency)))
       return Price(minor: Int((amount * scale).rounded()), currency: currency)
     }

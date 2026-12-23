@@ -24,4 +24,6 @@ export const CONNECTOR = 'https://mcp.tupa.one/mcp';
 export const TRIP = 'https://apps.apple.com/app/id6849414581';
 /** Every app with examples, without an account. */
 export const DEMO = 'https://demo.tupa.one';
+/** The site for developers, made from `apps/dev`. */
+export const DEV = 'https://dev.tupa.one';
 export const SOURCE = 'https://github.com/Zhangdroid/tupa';
