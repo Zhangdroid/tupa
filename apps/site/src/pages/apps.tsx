@@ -26,7 +26,7 @@ const en = {
   review: 'In review',
   approved: 'Approved, out soon',
   next: {
-    coming: '{0} is in the making',
+    coming: '{0} is on its way',
     waiting: '{0} is waiting for review',
     review: '{0} is in review',
     approved: '{0} is approved, out soon',
@@ -58,7 +58,7 @@ const zh: typeof en = {
   review: '审核中',
   approved: '已过审，即将发布',
   next: {
-    coming: '{0} 制作中',
+    coming: '{0} 就快来了',
     waiting: '{0} 等待审核',
     review: '{0} 审核中',
     approved: '{0} 已过审，即将发布',

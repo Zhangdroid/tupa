@@ -16,6 +16,7 @@
 .all-apps .t-lead {
   max-width: 28em;
   margin-top: 18px;
+  text-wrap: balance;
 }
 .all-apps > :is(.t-ground, table, .apps-end) {
   grid-column: 1 / -1;
