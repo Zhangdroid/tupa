@@ -344,10 +344,42 @@ fun RecordStore.saveExpense(trip: Trip, input: ExpenseInput, before: Expense? = 
   write(trip.zoneId, listOf(write))
 }
 
-/** Records a transfer that has already happened. */
-fun RecordStore.settle(trip: Trip, transfer: Transfer, day: LocalDate) {
-  val payments = transfer.debts.map { payload("repayment" to json(it.paid(day))) }
-  write(trip.zoneId, payments.map { Write.Create("tupa.repayment", it) })
+/** Records a transfer that has already happened. Returns its payments, to take them back. */
+fun RecordStore.settle(trip: Trip, transfer: Transfer, day: LocalDate): List<Payment> {
+  val rows = transfer.debts.map { it.paid(day) }
+  val ids =
+    write(trip.zoneId, rows.map { Write.Create("tupa.repayment", payload("repayment" to json(it))) })
+  return ids.zip(rows, ::Payment)
+}
+
+/** Takes payments back that did not happen after all. */
+fun RecordStore.takeBack(trip: Trip, payments: List<Payment>, today: LocalDate) {
+  write(
+    trip.zoneId,
+    payments.map { (id, row) ->
+      // It cannot be earlier than what it takes back.
+      val reversal = json(row.copy(day = maxOf(today, row.day))).fields.orEmpty()
+      Write.Create(
+        "tupa.repaymentReversal",
+        payload("reversal" to json(reversal + ("repaymentId" to JsonPrimitive(id)))),
+      )
+    },
+  )
+}
+
+/** Puts an idea on a day, with no time yet. */
+fun RecordStore.schedule(trip: Trip, idea: Idea, day: LocalDate): Undo {
+  val input = StopInput(title = idea.name, kind = idea.kind, day = day, notes = idea.notes)
+  val added = saveStop(trip, input, idea = idea)
+  return {
+    write(trip.zoneId, listOf(Write.Restore(idea.id)) + listOfNotNull(added?.let { Write.Remove(it) }))
+  }
+}
+
+fun RecordStore.rename(trip: Trip, task: TripTask, title: String) {
+  val after = title.trim()
+  if (after.isEmpty() || after == task.title) return
+  write(trip.zoneId, listOf(Write.Update(task.id, payload("title" to JsonPrimitive(after)))))
 }
 
 fun RecordStore.addTask(trip: Trip, title: String) {

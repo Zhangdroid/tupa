@@ -1,0 +1,344 @@
+package one.tupa.trip.app
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.math.abs
+import one.tupa.app.Face
+import one.tupa.app.LocalOpen
+import one.tupa.app.PersonLook
+import one.tupa.design.Card
+import one.tupa.design.FittingText
+import one.tupa.design.Icon
+import one.tupa.design.SoftButton
+import one.tupa.design.Smooth
+import one.tupa.design.Tupa
+import one.tupa.design.TupaIcon
+import one.tupa.design.TupaTokens
+import one.tupa.design.arrives
+import one.tupa.design.pressable
+import one.tupa.design.tupaText
+import one.tupa.records.RecordStore
+import one.tupa.time.day
+import one.tupa.trip.Expense
+import one.tupa.trip.Formats
+import one.tupa.trip.Phase
+import one.tupa.trip.Purchase
+import one.tupa.trip.Rates
+import one.tupa.trip.Repaid
+import one.tupa.trip.Settlement
+import one.tupa.trip.TripPlan
+import one.tupa.trip.convert
+import one.tupa.trip.repaid
+import one.tupa.trip.settle
+import one.tupa.trip.standing
+import one.tupa.trip.takeBack
+
+/** What was spent, who owes whom, and every expense by day. */
+@Composable
+fun MoneyPart(plan: TripPlan, store: RecordStore, now: Instant, onSheet: (TripSheet) -> Unit) {
+  val formats = LocalFormats.current
+  val t = formats.t
+  val trip = plan.trip
+  if (plan.expenses.isEmpty()) {
+    if (trip.readOnly) return EmptyNote(t("trip.nothingYet"), null, null) {}
+    return EmptyNote(t("money.empty"), t("money.emptyBody"), t("money.add")) {
+      onSheet(TripSheet.Add(kind = one.tupa.trip.AddKind.Expense))
+    }
+  }
+  val world = LocalOpen.current.world
+  val known by world.known.collectAsStateWithLifecycle()
+  val target = trip.details.settleCurrency
+  val needs = target?.let(plan::rateNeeds).orEmpty()
+  LaunchedEffect(needs) { world.updateRates(needs) }
+  val found = Rates { from, day -> target?.let { known.rate(from, it, day) } }
+  val settled = remember(plan, known) { plan.settlement(found) }
+  Card(Modifier.arrives(1)) { Total(plan, settled, found, now) }
+  if (trip.people.size > 1 || settled.spent.size > 1 || target != null) {
+    Card(Modifier.arrives(2)) { Owed(plan, settled, store, now) { onSheet(TripSheet.Settle) } }
+  }
+  plan.expenses.groupBy { it.purchase.day }.entries.forEachIndexed { index, (day, expenses) ->
+    Card(Modifier.arrives(minOf(3 + index, 8))) {
+      Row(Modifier.padding(bottom = 6.dp), Arrangement.spacedBy(12.dp)) {
+        val style = tupaText(15, 600, Tupa.colors.muted, digits = true)
+        Text(formats.dayOf(plan, day, now), Modifier.weight(1f).semantics { heading() }, style = style)
+        sum(expenses)?.let { (minor, currency) -> Text(formats.money(minor, currency), style = style) }
+      }
+      for (expense in expenses) {
+        ExpenseRow(plan, expense) { onSheet(TripSheet.Cost(expense.id)) }
+      }
+    }
+  }
+  val back = repaid(plan.payments)
+  if (back.isNotEmpty()) {
+    Card {
+      Text(
+        t("money.repaid"),
+        Modifier.padding(bottom = 6.dp).semantics { heading() },
+        style = tupaText(15, 600, Tupa.colors.muted),
+      )
+      for (one in back) {
+        RepaidRow(plan, one, now) { store.takeBack(trip, one.payments, now.day(trip.timeZone)) }
+      }
+    }
+  }
+}
+
+private fun Formats.dayOf(plan: TripPlan, day: LocalDate, now: Instant) =
+  days.relative(day, now.day(plan.trip.timeZone)) ?: days.long(day)
+
+/** What a day cost, when all of it was paid in one currency. */
+private fun sum(expenses: List<Expense>): Pair<Long, String>? {
+  val currency = expenses.map { it.purchase.currency }.distinct().singleOrNull() ?: return null
+  return if (expenses.size < 2) null else expenses.sumOf { it.purchase.totalMinor } to currency
+}
+
+@Composable
+private fun Total(plan: TripPlan, settled: Settlement, found: Rates, now: Instant) {
+  val formats = LocalFormats.current
+  val t = formats.t
+  val trip = plan.trip
+  val muted = tupaText(15, color = Tupa.colors.muted, digits = true)
+  val (currency, minor) = settled.spent.first()
+  Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Text(t("money.spent"), style = muted)
+    FittingText(formats.money(minor, currency), tupaText(44, 700, tight = true, digits = true))
+    val me = trip.me
+    // Alone it is everything, which needs no words.
+    if (me != null && trip.people.size > 1) {
+      plan.share(me.id, currency, found)?.let {
+        Text(t("money.yourShare", "amount" to formats.money(it, currency)), style = tupaText(17, 600, digits = true))
+      }
+    }
+    budget(plan, currency, found, now)?.let { budget ->
+      // The bar fills when the page opens.
+      var filled by remember { mutableStateOf(false) }
+      LaunchedEffect(Unit) { filled = true }
+      val part by
+        animateFloatAsState(
+          if (filled || Tupa.reduceMotion) minor.toFloat() / budget else 0f,
+          tween(900, 350, Smooth),
+          label = "budget",
+        )
+      Box(Modifier.padding(top = 8.dp)) { BudgetBar(part) }
+      val left = budget - minor
+      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(t("money.budget", "amount" to formats.money(budget, currency)), Modifier.weight(1f), style = muted)
+        val key = if (left < 0) "money.over" else "money.left"
+        Text(t(key, "amount" to formats.money(abs(left), currency)), style = muted)
+      }
+      val today = now.day(trip.timeZone)
+      val days = if (trip.phase == Phase.Past) 0 else plan.days.count { it.day >= today }
+      if (days > 1 && left > 0) {
+        Text(
+          t("money.perDay", "amount" to formats.money(left / days, currency), "count" to days),
+          style = tupaText(15, 600, digits = true),
+        )
+      }
+    }
+    if (settled.converted) Text(t("money.converted"), style = muted)
+    val others = settled.spent.drop(1)
+    if (others.isNotEmpty()) {
+      val amounts = others.joinToString("   ") { formats.money(it.second, it.first) }
+      Text(t("money.otherCurrency", "amounts" to amounts), style = muted)
+    }
+  }
+}
+
+/** The budget is in the money of the place, so it follows the total into another one. */
+private fun budget(plan: TripPlan, currency: String, found: Rates, now: Instant): Long? {
+  val details = plan.trip.details
+  val budget = details.budgetMinor?.takeIf { it > 0 } ?: return null
+  val own = details.currency ?: return null
+  if (own == currency) return budget
+  val rate = details.rates?.get(own) ?: found.of(own, now.day(plan.trip.timeZone)) ?: return null
+  return convert(budget, own, currency, rate)
+}
+
+@Composable
+private fun Owed(
+  plan: TripPlan,
+  settled: Settlement,
+  store: RecordStore,
+  now: Instant,
+  onSettle: () -> Unit,
+) {
+  val formats = LocalFormats.current
+  val t = formats.t
+  val trip = plan.trip
+  val notices = LocalNotices.current
+  Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    if (trip.people.size > 1) {
+      val mine = trip.me?.let { standing(settled.owed, it.id) }.orEmpty()
+      Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+        val style = tupaText(20, 700, digits = true)
+        if (mine.isEmpty()) {
+          Text(t(if (settled.owed.isEmpty()) "money.settled" else "money.owing"), style = style)
+        }
+        for ((currency, minor) in mine) {
+          val key = if (minor > 0) "trip.owedToYou" else "trip.youOwe"
+          Text(t(key, "amount" to formats.money(abs(minor), currency)), style = style)
+        }
+      }
+    }
+    for (transfer in settled.owed) {
+      // Where the button leaves too little room for the amount, it stands below.
+      FlowRow(
+        Modifier.fillMaxWidth(),
+        Arrangement.spacedBy(10.dp),
+        Arrangement.spacedBy(6.dp),
+        Alignment.CenterVertically,
+      ) {
+        Pair(plan, transfer.from, transfer.to)
+        Column(Modifier.weight(1f).widthIn(min = 116.dp)) {
+          Text(
+            formats.between(plan, transfer.from, transfer.to, "money.owes", "money.youOwe", "money.owesYou"),
+            style = tupaText(14, color = Tupa.colors.muted),
+          )
+          Text(formats.money(transfer.minor, transfer.currency), style = tupaText(20, 700, digits = true))
+        }
+        if (!trip.readOnly) {
+          SoftButton(t("money.settle")) {
+            val today = now.day(trip.timeZone)
+            val payments = store.settle(trip, transfer, today)
+            notices.show(t("money.settledNow"), t("common.undo")) { store.takeBack(trip, payments, today) }
+          }
+        }
+      }
+    }
+    if (settled.unknown.isNotEmpty()) {
+      Text(
+        t("money.needRate", "currencies" to settled.unknown.joinToString(formats.comma)),
+        style = tupaText(15, color = Tupa.colors.muted),
+      )
+    }
+    if (!trip.readOnly) {
+      Row(
+        Modifier.fillMaxWidth()
+          .clickable(role = Role.Button, onClick = onSettle)
+          .heightIn(min = TupaTokens.Size.Touch),
+        Arrangement.spacedBy(12.dp),
+        Alignment.CenterVertically,
+      ) {
+        Icon(TupaIcon.Coin, size = 22.dp)
+        val words =
+          trip.details.settleCurrency?.let { t("money.settleIn", "currency" to it) }
+            ?: t(if (settled.spent.size > 1) "money.settleOwn" else "money.converter")
+        Text(words, Modifier.weight(1f), style = tupaText(15, 600))
+        Icon(TupaIcon.Right, size = 18.dp, color = Tupa.colors.muted)
+      }
+    }
+  }
+}
+
+/** A sentence about two people, which speaks to the person who reads it. */
+private fun Formats.between(
+  plan: TripPlan,
+  from: String,
+  to: String,
+  others: String,
+  given: String,
+  got: String,
+): String {
+  val me = plan.trip.me?.id
+  val key = if (from == me) given else if (to == me) got else others
+  return t(key, "from" to plan.trip.name(from), "to" to plan.trip.name(to))
+}
+
+@Composable
+private fun PersonOf(plan: TripPlan, person: String) {
+  val index = plan.trip.people.indexOfFirst { it.id == person }
+  Face(plan.trip.looks.getOrNull(index) ?: PersonLook("?", null, null, ""), maxOf(0, index), 38.dp)
+}
+
+@Composable
+private fun Pair(plan: TripPlan, from: String, to: String) {
+  Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+    PersonOf(plan, from)
+    PersonOf(plan, to)
+  }
+}
+
+@Composable
+private fun RepaidRow(plan: TripPlan, repaid: Repaid, now: Instant, onTakeBack: () -> Unit) {
+  val formats = LocalFormats.current
+  val amount = formats.money(repaid.minor, repaid.currency)
+  TapRow(null) {
+    Pair(plan, repaid.from, repaid.to)
+    Column(Modifier.weight(1f)) {
+      Text(
+        formats.between(plan, repaid.from, repaid.to, "money.repaidTo", "money.repaidByYou", "money.repaidToYou"),
+        style = tupaText(17, 600),
+      )
+      Text(formats.dayOf(plan, repaid.day, now), style = tupaText(14, color = Tupa.colors.muted))
+    }
+    Text(amount, style = tupaText(17, 600, digits = true))
+    if (!plan.trip.readOnly) {
+      Box(Modifier.pressable(depth = 0.9f, onClick = onTakeBack).size(TupaTokens.Size.Touch), Alignment.Center) {
+        val label = formats.t("money.takeBack", "amount" to amount)
+        Icon(TupaIcon.Close, size = 18.dp, label = label, color = Tupa.colors.muted)
+      }
+    }
+  }
+}
+
+@Composable
+private fun ExpenseRow(plan: TripPlan, expense: Expense, onOpen: () -> Unit) {
+  val formats = LocalFormats.current
+  val t = formats.t
+  val purchase = expense.purchase
+  val several = plan.trip.people.size > 1
+  TapRow(onOpen.takeUnless { plan.trip.readOnly }) {
+    if (several) purchase.payer?.let { PersonOf(plan, it) }
+    Column(Modifier.weight(1f)) {
+      Text(purchase.title.orEmpty(), style = tupaText(17, 600))
+      if (several) {
+        val payer =
+          purchase.payer?.let {
+            if (it == plan.trip.me?.id) t("money.paidByMe")
+            else t("money.paidBy", "name" to plan.trip.name(it))
+          }
+        Text(
+          listOfNotNull(payer, formats.part(plan, purchase)).joinToString(" · "),
+          style = tupaText(14, color = Tupa.colors.muted, digits = true),
+        )
+      }
+    }
+    Text(formats.money(purchase.totalMinor, purchase.currency), style = tupaText(17, 600, digits = true))
+  }
+}
+
+/** What the person who reads owes of one expense, or among how many it is split. */
+private fun Formats.part(plan: TripPlan, purchase: Purchase): String {
+  val own = purchase.shares.find { it.participant == plan.trip.me?.id }
+  if (own != null && purchase.shares.size > 1) {
+    return t("money.yourShare", "amount" to money(own.minor, purchase.currency))
+  }
+  return t("money.split", "count" to purchase.shares.size)
+}

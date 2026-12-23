@@ -1,0 +1,42 @@
+package one.tupa.world
+
+import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+class CitiesTest {
+  private val cities = Cities.all
+
+  private fun first(text: String, locale: Locale = Locale.US) = cities.search(text, locale).first()
+
+  @Test
+  fun findsWhatPeopleType() {
+    val kyoto = first("kyo")
+    assertEquals("Kyoto", kyoto.name)
+    assertEquals("Asia/Tokyo" to "JPY", kyoto.timeZone to kyoto.currency)
+    assertEquals("京都", first("京都", Locale.SIMPLIFIED_CHINESE).name)
+    assertEquals("São Paulo", first("sao pau").name)
+    // The famous one, not a namesake.
+    assertEquals("FR", first("Paris").country)
+    assertEquals("US", first("Paris, KY").country)
+    assertEquals(emptyList(), cities.search("k", Locale.US))
+  }
+
+  @Test
+  fun aCountryIsAPlaceToo() {
+    val japan = first("Japan")
+    assertEquals("Japan" to null, japan.name to japan.detail)
+    assertEquals("日本", first("日本", Locale.SIMPLIFIED_CHINESE).name)
+  }
+
+  @Test
+  fun aNameOfATripMayBeAPlace() {
+    assertEquals("PT", cities.named("lisbon", Locale.US)?.country)
+    assertNull(cities.named("Summer with Mia", Locale.US))
+  }
+
+  @Test
+  fun aPointHasATimeZone() =
+    assertEquals("America/Los_Angeles", cities.nearest(32.7, -117.2, Locale.US).timeZone)
+}
