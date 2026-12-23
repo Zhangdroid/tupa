@@ -5,7 +5,7 @@ import { drawLens, setDock, shapeOf, wake } from '../engine/stage';
 import { useLatest, useSpring } from '../hooks';
 import { Icon, type IconName } from '../icon';
 import { type Choice, useSegments } from './segmented';
-import { setDockToast, type ShowToast, TOAST_MS } from './toast';
+import { setDockToast, type ShowToast, toastTime } from './toast';
 
 const SIZE = 64;
 
@@ -233,7 +233,7 @@ export const Dock = <T extends string>({
       if (shown.target === 1) shown.kick(3);
       pulled.set(0);
       shown.to(1);
-      hideAfter(TOAST_MS);
+      hideAfter(toastTime({ onUndo }));
     };
     const stopShowing = setDockToast(show, labels.undo);
     action.addEventListener(

@@ -4,7 +4,7 @@ import { clamp } from '../engine/motion';
 import { addSheet, onFrame, shapeOf, wake } from '../engine/stage';
 import { useLatest, useSpring } from '../hooks';
 import { useGrowth } from './growth';
-import { addSheetToast, TOAST_MS, type ToastOptions } from './toast';
+import { addSheetToast, type ToastOptions, toastTime } from './toast';
 
 /** How far each card starts below the one before it, in pixels. */
 const TRAIL = 40;
@@ -47,7 +47,7 @@ export const Sheet = ({ open, onOpenChange, title, children, footer, id }: Sheet
       setNote({ message, at: Date.now(), ...options });
       setNoted(true);
       clearTimeout(timer);
-      timer = window.setTimeout(() => setNoted(false), TOAST_MS);
+      timer = window.setTimeout(() => setNoted(false), toastTime(options));
     });
     return () => {
       stop();
