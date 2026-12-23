@@ -13,12 +13,13 @@ let package = Package(
     .package(name: "TupaScenes", path: "../../design/scenes/native"),
     .package(name: "TupaApp", path: "../app-apple"),
     .package(name: "TupaMessages", path: "../messages"),
+    .package(name: "TupaSpoken", path: "../spoken-language"),
   ],
   targets: [
     .target(
       name: "TupaAppUI",
       dependencies: [
-        "TupaTokens", "TupaUI", "TupaMessages", "TupaAccount", "TupaScenes",
+        "TupaTokens", "TupaUI", "TupaMessages", "TupaAccount", "TupaScenes", "TupaSpoken",
         .product(name: "TupaRecords", package: "TupaApp"),
         .product(name: "TupaTime", package: "TupaApp"),
         .product(name: "TupaWorld", package: "TupaApp"),

@@ -50,6 +50,8 @@ A flow with two people starts as Dana. `clearState` then hands over to someone w
     arguments:
       hear: Dinner with Mia tomorrow at 7
       speech: download # or ready, stuck, missing
+      voice: zh # a recording for the model that tells the language
+      speaks: zh # recognizers for other languages hear nonsense
 ```
 
 After a failure the player names a picture of the screen at that moment.

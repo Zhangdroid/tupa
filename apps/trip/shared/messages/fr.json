@@ -416,6 +416,10 @@
       "offline": "Pas de connexion à {maker}. Réessayez plus tard ou écrivez-le.",
       "online": "Parler via {maker}",
       "onlineNote": "Votre voix quitte alors cet appareil.",
+      "finishing": "Un instant.",
+      "switch": "Passer en {language}",
+      "switchNote": "Votre navigateur le télécharge une seule fois.",
+      "language": "Langue parlée",
       "asking": "Autorisez le micro quand votre navigateur le demande.",
       "slow": "Le téléchargement est lent. Écrivez en attendant, ou parlez via {maker}.",
       "waiting": "Le micro n’est pas encore là. Cherchez une question près de la barre d’adresse, ou autorisez le navigateur dans les réglages de l’appareil."

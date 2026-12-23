@@ -1,9 +1,9 @@
 import { homeCurrency } from '@tupa/account/preferences';
-import { Button, calm, Grow, Icon, IconChoice, TextArea, toast } from '@tupa/controls';
+import { Button, calm, Grow, Icon, IconChoice, Menu, TextArea, toast } from '@tupa/controls';
 import { FormSheet } from '@tupa/app-web/form';
 import { useLocale, useRegion, useTranslations } from '@tupa/app-web/i18n';
 import { useRecords } from '@tupa/app-web/records';
-import { useDictation } from '@tupa/app-web/voice';
+import { languageName, spoken, useDictation } from '@tupa/app-web/voice';
 import { useEffect, useRef, useState } from 'react';
 import { useFormats } from '../app/format';
 import { kindIcons } from '../app/kinds';
@@ -135,7 +135,8 @@ export function AddSheet({
     },
   });
   const { stop: hush } = voice;
-  const listening = voice.state === 'listening' || voice.state === 'listeningOnline';
+  // The last words are still on their way while it finishes.
+  const listening = ['listening', 'listeningOnline', 'finishing'].includes(voice.state);
   const busy = listening || ['asking', 'waiting', 'fetching', 'slow'].includes(voice.state);
   const latest = useRef({ text, settle });
   useEffect(() => {
@@ -316,6 +317,24 @@ export function AddSheet({
           )}
           {status || '\u00a0'}
         </p>
+        {listening && voice.missing && (
+          <div className="add-online">
+            <Button onClick={() => voice.choose(voice.spoken!)}>
+              {t('say.voice.switch', { language: languageName(voice.spoken!) })}
+            </Button>
+            <span>{t('say.voice.switchNote')}</span>
+          </div>
+        )}
+        {listening && !voice.automatic && (
+          <div className="add-online">
+            <Menu
+              aria-label={t('say.voice.language')}
+              {...(voice.spoken && { value: voice.spoken })}
+              items={spoken.map((value) => ({ value, label: languageName(value) }))}
+              onValueChange={voice.choose}
+            />
+          </div>
+        )}
         {['fetching', 'slow', 'missing'].includes(voice.state) && (
           <div className="add-online">
             <Button onClick={voice.startOnline}>

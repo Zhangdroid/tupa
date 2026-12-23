@@ -80,6 +80,10 @@ const chosen = flows.filter(
 );
 if (!chosen.length) throw Error('No such flow.');
 
+/** Someone who really speaks, for the model that tells the language. */
+const recording = (language) =>
+  `data:audio/wav;base64,${readFileSync(`packages/spoken-language/shared/${language}.wav`, 'base64')}`;
+
 /** Maestro compares the whole text and ignores its case. */
 const pattern = (text) => new RegExp(`^(?:${text})$`, 'is');
 
@@ -174,9 +178,11 @@ const commands = {
       answer === 'allow' ? [name === 'location' ? 'geolocation' : name] : [],
     );
     await context.grantPermissions(['clipboard-read', 'clipboard-write', ...allowed], { origin });
+    const voice = value?.arguments?.voice;
     await page.addInitScript((given) => Object.assign(window.tupaStandIns, given), {
       microphone: value?.permissions?.microphone,
       ...value?.arguments,
+      ...(voice && { voice: recording(voice) }),
     });
     // The home page of a server is at its root.
     await page.goto(app === 'home' ? origin : `${origin}/${app}/`);
