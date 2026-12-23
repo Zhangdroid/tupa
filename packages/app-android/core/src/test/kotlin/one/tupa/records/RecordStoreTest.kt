@@ -26,6 +26,7 @@ private class FakeServer : RecordServer {
   val joined = mutableMapOf<String, JoinedZone>()
   private val assets = mutableMapOf<String, ByteArray>()
   var failure: ServerFailure? = null
+  val asked = mutableListOf<String>()
 
   fun take(zone: String) = zones.remove(zone)
 
@@ -33,6 +34,7 @@ private class FakeServer : RecordServer {
     synchronized(this) { answer(path, method, zone, body) }
 
   private fun answer(path: String, method: String, zone: String?, body: ByteArray?): ByteArray {
+    asked += "$method ${path.substringBefore('?')}"
     failure?.let { throw it }
     if (path.startsWith("me/records")) {
       return buildJsonObject {
@@ -42,6 +44,7 @@ private class FakeServer : RecordServer {
             }
           }
           put("zones", tupaJson.encodeToJsonElement(joined.toMap()))
+          put("latest", tupaJson.encodeToJsonElement(zones.mapValues { it.value.size }))
         }
         .bytes
     }
@@ -163,6 +166,27 @@ class RecordStoreTest {
     val (zone) = store.createZone("Trip", header)
     val payment = store.write(zone, listOf(Write.Create("tupa.repayment", fields()))).single()
     assertFailsWith<RecordProblem.Immutable> { store.write(zone, listOf(Write.Remove(payment))) }
+  }
+
+  @Test
+  fun asksOnceWhenNothingIsNew() = runBlocking {
+    val phone = open()
+    val laptop = open("laptop")
+    val (kyoto) = phone.createZone("Kyoto", header)
+    phone.createZone("Nara", header)
+    phone.sync()
+    laptop.sync()
+    server.asked.clear()
+    phone.sync()
+    assertEquals(listOf("GET me/records"), server.asked)
+
+    laptop.write(kyoto, listOf(Write.Create("tupa.task", fields("title" to "Pack"))))
+    laptop.sync()
+    server.asked.clear()
+    phone.sync()
+    // Only the zone with news.
+    assertEquals(listOf("GET me/records", "GET sync"), server.asked)
+    assertTrue("Pack" in phone.titles)
   }
 
   @Test

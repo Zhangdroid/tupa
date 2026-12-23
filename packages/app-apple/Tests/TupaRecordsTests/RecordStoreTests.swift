@@ -10,11 +10,14 @@ private actor FakeServer: RecordServer {
   private(set) var assets: [String: Data] = [:]
   /// Zones that belong to someone else.
   private var joined: [String: JoinedZone] = [:]
+  private(set) var asked: [String] = []
+  func forget() { asked = [] }
   func fail(_ failure: ServerFailure?) { self.failure = failure }
   func join(_ zone: String, _ access: JoinedZone?) { joined[zone] = access }
   func take(_ zone: String) { zones[zone] = nil }
 
   func send(_ path: String, method: String, zone: String?, body: Data?) async throws -> Data {
+    asked.append(method + " " + path.prefix { $0 != "?" })
     if let failure { throw failure }
     let encoder = JSONEncoder()
     if path.hasPrefix("me/records") {
@@ -23,6 +26,7 @@ private actor FakeServer: RecordServer {
         JSON.object([
           "items": .array(ids.map { .object(["zoneId": .string($0)]) }),
           "zones": try JSON(encoding: joined),
+          "latest": try JSON(encoding: zones.mapValues(\.count)),
         ]))
     }
     if path.hasPrefix("zones/") {
@@ -111,6 +115,27 @@ private let header = NewRecord(type: "tupa.trip", payload: ["title": "Kyoto"])
       try store.write(zone, [.update(id: id, ["title": "Nara"]), .remove(id: "missing")])
     }
     #expect(await titles(store) == ["Kyoto"])
+  }
+
+  @Test func asksOnceWhenNothingIsNew() async throws {
+    let fixture = Fixture()
+    let phone = try fixture.open()
+    let laptop = try fixture.open("laptop")
+    let (kyoto, _) = try phone.createZone("Kyoto", header: header)
+    try phone.createZone("Nara", header: header)
+    await phone.sync()
+    await laptop.sync()
+    await fixture.server.forget()
+    await phone.sync()
+    #expect(await fixture.server.asked == ["GET me/records"])
+
+    try laptop.write(kyoto, [.create(type: "tupa.task", ["title": "Pack"])])
+    await laptop.sync()
+    await fixture.server.forget()
+    await phone.sync()
+    // Only the zone with news.
+    #expect(await fixture.server.asked == ["GET me/records", "GET sync"])
+    #expect(await titles(phone).contains("Pack"))
   }
 
   @Test func keepsOfflineEditsAndDeliversThem() async throws {

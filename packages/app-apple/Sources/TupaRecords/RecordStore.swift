@@ -47,6 +47,8 @@ public protocol RecordServer: Sendable {
   @ObservationIgnored private let server: (any RecordServer)?
   @ObservationIgnored private let directory: String
   @ObservationIgnored private var running: Task<Void, Never>?
+  /// Zones whose last sync did not get through.
+  @ObservationIgnored private var troubled: Set<String> = []
   @ObservationIgnored private var again = false
   @ObservationIgnored private var polling: Task<Void, Never>?
 
@@ -203,9 +205,13 @@ public protocol RecordServer: Sendable {
   private func pass() async {
     var result = SyncState.synced
     do {
-      try await discover()
-      for id in zones.keys.sorted() {
-        do { try await reconcile(id) } catch {
+      let latest = try await discover()
+      for id in zones.keys.sorted() where hasNews(id, latest) {
+        do {
+          troubled.insert(id)
+          try await reconcile(id)
+          troubled.remove(id)
+        } catch {
           result = Self.explain(error)
           // One refused zone must not stop the others. No connection or no session stops them all.
           if result != .blocked { break }
@@ -215,6 +221,13 @@ public protocol RecordServer: Sendable {
       result = Self.explain(error)
     }
     if state != result { state = result }
+  }
+
+  /// A zone that the server does not name was taken away, or is not there yet.
+  private func hasNews(_ id: String, _ latest: [String: Int]) -> Bool {
+    let zone = zones[id]!
+    return !zone.queue.isEmpty || zone.name != nil || !(zone.uploads ?? []).isEmpty
+      || troubled.contains(id) || latest[id] != zone.cursor
   }
 
   private static func explain(_ error: any Error) -> SyncState {
@@ -245,20 +258,25 @@ public protocol RecordServer: Sendable {
     }
   }
 
-  /// Finds zones made on other devices, and those of other people that this person joined.
-  private func discover() async throws {
+  /// Finds zones made on other devices, and those of other people that this person joined. Says
+  /// where the server has got to in each.
+  private func discover() async throws -> [String: Int] {
     struct Listing: Decodable {
       struct Item: Decodable { let zoneId: String }
       let items: [Item]
       let next: String?
       /// Older servers do not have it.
       let zones: [String: JoinedZone]?
+      /// The last change of each zone. Older servers do not have it, so every zone is asked.
+      let latest: [String: Int]?
     }
+    var latest: [String: Int] = [:]
     var others: [String: JoinedZone]?
     var after: String?
     repeat {
       let start = after.map { "&after=" + $0 } ?? ""
       let page: Listing = try await request("me/records?type=\(directory)&limit=30&shared=1\(start)")
+      latest.merge(page.latest ?? [:]) { $1 }
       if let zones = page.zones { others = (others ?? [:]).merging(zones) { $1 } }
       for item in page.items where zones[item.zoneId] == nil {
         // The id becomes a file name.
@@ -268,13 +286,14 @@ public protocol RecordServer: Sendable {
       guard page.next == nil || page.next != after else { throw ServerFailure.invalid }
       after = page.next
     } while after != nil
-    guard let others else { return }
+    guard let others else { return latest }
     for (id, access) in others where zones[id] != nil && zones[id]!.joined != access {
       var zone = zones[id]!
       zone.joined = access
       try save(zone, id)
     }
     for id in zones.keys where zones[id]!.joined != nil && others[id] == nil { lose(id) }
+    return latest
   }
 
   /// The owner took the access away, or this person left.

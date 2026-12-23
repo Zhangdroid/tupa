@@ -104,6 +104,8 @@ private constructor(
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
   private val lock = Any()
   private var running: Job? = null
+  /** Zones whose last sync did not get through. */
+  private val troubled = mutableSetOf<String>()
   private var again = false
   private var polling: Job? = null
 
@@ -276,10 +278,12 @@ private constructor(
   private suspend fun pass() {
     var result = SyncState.Synced
     try {
-      discover()
-      for (id in synchronized(lock) { zones.keys.sorted() }) {
+      val latest = discover()
+      for (id in synchronized(lock) { zones.keys.filter { hasNews(it, latest) }.sorted() }) {
         try {
+          troubled += id
           reconcile(id)
+          troubled -= id
         } catch (error: ServerFailure) {
           result = explain(error)
           // One refused zone must not stop the others. No connection or no session stops them all.
@@ -293,6 +297,16 @@ private constructor(
       result = SyncState.Offline
     }
     shown.update { it.copy(sync = result) }
+  }
+
+  /** A zone that the server does not name was taken away, or is not there yet. */
+  private fun hasNews(id: String, latest: Map<String, Long>): Boolean {
+    val zone = zones.getValue(id)
+    return zone.queue.isNotEmpty() ||
+      zone.name != null ||
+      zone.uploads.isNotEmpty() ||
+      id in troubled ||
+      latest[id] != zone.cursor
   }
 
   private fun explain(error: ServerFailure) =
@@ -319,6 +333,8 @@ private constructor(
     val next: String? = null,
     /** Older servers do not have it. */
     val zones: Map<String, JoinedZone>? = null,
+    /** The last change of each zone. Older servers do not have it, so every zone is asked. */
+    val latest: Map<String, Long> = emptyMap(),
   ) {
     @Serializable class Item(val zoneId: String)
   }
@@ -359,13 +375,18 @@ private constructor(
       if (next != zone) save(id, next)
     }
 
-  /** Finds zones made on other devices, and those of other people that this person joined. */
-  private suspend fun discover() {
+  /**
+   * Finds zones made on other devices, and those of other people that this person joined. Says where
+   * the server has got to in each.
+   */
+  private suspend fun discover(): Map<String, Long> {
+    val latest = mutableMapOf<String, Long>()
     var others: Map<String, JoinedZone>? = null
     var after: String? = null
     do {
       val start = after?.let { "&after=$it" } ?: ""
       val page: Listing = request("me/records?type=$directory&limit=30&shared=1$start")
+      latest += page.latest
       page.zones?.let { others = others.orEmpty() + it }
       for (item in page.items) {
         // The id becomes a file name.
@@ -379,12 +400,13 @@ private constructor(
       if (page.next != null && page.next == after) throw ServerFailure.Invalid()
       after = page.next
     } while (after != null)
-    val known = others ?: return
+    val known = others ?: return latest
     for ((id, access) in known) {
       if (synchronized(lock) { id in zones }) change(id) { it.copy(joined = access) }
     }
     val lost = synchronized(lock) { zones.filter { it.value.joined != null }.keys - known.keys }
     lost.forEach(::lose)
+    return latest
   }
 
   /** This person left a zone. It goes at once, and [onLost] is not told. */
