@@ -57,6 +57,7 @@ class TripServer : ShortServer() {
   @Volatile var hasJoined = false
 
   init {
+    warmUpGraphics()
     val store = RecordStore()
     store.addSamples("en")
     trip = Trip.all(store.content.value.records).first()
@@ -188,6 +189,7 @@ class PeopleTest(private val name: String, device: String) {
 
   private fun pass(milliseconds: Long) =
     repeat(6) {
+      deliverChanges()
       rule.mainClock.advanceTimeBy(milliseconds / 6)
       ShadowLooper.idleMainLooper()
       Thread.sleep(60)

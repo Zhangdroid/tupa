@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -92,9 +93,13 @@ fun BoxScope.NoticeBar(notices: Notices) {
     delay(if (shown.undoLabel == null) 2600 else 6000)
     if (notices.now == shown) notices.now = null
   }
+  // Beside the plus, or above it where a narrow phone or large text would break the words into three lines.
+  val narrow = LocalConfiguration.current.run { screenWidthDp / fontScale } <= 360
   AnimatedContent(
     shown,
-    Modifier.align(Alignment.BottomStart).navigationBarsPadding().padding(start = 16.dp, end = 92.dp, bottom = 20.dp),
+    Modifier.align(Alignment.BottomStart)
+      .navigationBarsPadding()
+      .padding(start = 16.dp, end = if (narrow) 16.dp else 92.dp, bottom = if (narrow) 88.dp else 20.dp),
     transitionSpec = {
       ContentTransform(
         fadeIn(tween(240)) + slideInVertically(tween(320, easing = Smooth)) { it / 2 },

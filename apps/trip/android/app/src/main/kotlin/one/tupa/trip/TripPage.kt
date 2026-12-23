@@ -112,6 +112,7 @@ import one.tupa.trip.StopKind
 import one.tupa.trip.StopStatus
 import one.tupa.trip.TripPlan
 import one.tupa.trip.brief
+import one.tupa.trip.expenseOf
 import one.tupa.trip.whereabouts
 import one.tupa.world.WorldWeather
 import one.tupa.world.WorldWeatherDays
@@ -744,7 +745,14 @@ private fun NowLight() {
 
 /** Everything about one plan, to read. */
 @Composable
-fun StopSheet(plan: TripPlan, stop: Stop, onEdit: (() -> Unit)?, onClosed: () -> Unit) {
+fun StopSheet(
+  plan: TripPlan,
+  stop: Stop,
+  onEdit: (() -> Unit)?,
+  /** Opens what it cost, or adds that. */
+  onCost: (() -> Unit)?,
+  onClosed: () -> Unit,
+) {
   val formats = LocalFormats.current
   val t = formats.t
   val links = LocalUriHandler.current
@@ -812,6 +820,15 @@ fun StopSheet(plan: TripPlan, stop: Stop, onEdit: (() -> Unit)?, onClosed: () ->
       }
       details.link?.let { link ->
         QuietButton(t("stop.openLink"), Modifier.fillMaxWidth()) { links.openUri(link) }
+      }
+      if (onCost != null) {
+        val label =
+          when {
+            plan.expenseOf(stop) != null -> "stop.seeExpense"
+            details.price != null -> "stop.addPrice"
+            else -> "stop.addCost"
+          }
+        QuietButton(t(label), Modifier.fillMaxWidth(), onClick = onCost)
       }
     }
   }

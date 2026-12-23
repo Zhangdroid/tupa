@@ -169,7 +169,9 @@ fun TripForm(
           if (plan == null) {
             onMade(store.createTrip(checked.input, listOf(t("form.me")) + draft.people).id)
           } else {
-            store.updateTrip(plan, checked.input)
+            store.updateTrip(plan, checked.input)?.let {
+              notices.show(t("form.newDates"), t("common.undo"), it)
+            }
             store.addPeople(plan.trip, draft.people)
           }
           null
@@ -552,10 +554,13 @@ private fun Dates(draft: TripDraft, onChange: (TripDraft) -> Unit) {
         }
       }
     }
-    val before = draft.plan?.trip?.details?.startDay
-    AnimatedVisibility(before != null && start != null && start != before) {
+    val hint = draft.datesHint
+    // The words stay while they fade out.
+    var said by remember { mutableStateOf("form.moved") }
+    if (hint != null) said = hint
+    AnimatedVisibility(hint != null) {
       Text(
-        t("form.moved"),
+        t(said),
         Modifier.padding(horizontal = 20.dp),
         style = tupaText(14, color = Tupa.colors.muted),
       )

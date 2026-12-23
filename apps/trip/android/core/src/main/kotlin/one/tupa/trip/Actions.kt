@@ -4,12 +4,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.math.sign
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import one.tupa.records.NewRecord
 import one.tupa.records.Payload
-
 import one.tupa.records.RecordStore
 import one.tupa.records.Write
 import one.tupa.records.fields
@@ -26,7 +26,7 @@ internal fun filled(text: String?): JsonElement? =
 
 private fun payload(vararg values: Pair<String, JsonElement?>) = known(values.toMap())
 
-private fun known(values: Map<String, JsonElement?>) =
+internal fun known(values: Map<String, JsonElement?>) =
   JsonObject(
     buildMap { for ((key, value) in values) if (value != null) put(key, value) }
   )
@@ -131,11 +131,27 @@ private fun Stop.moved(days: Int) =
     "end" to end?.let { shifted(it, endTimeZone, days) },
   )
 
+private val Stop.times
+  get() =
+    payload(
+      "start" to JsonPrimitive(start.written),
+      "end" to end?.let { JsonPrimitive(it.written) },
+    )
+
 /**
- * Moving the start moves every plan with it, because people shift a whole trip far more often than
- * they shorten its beginning.
+ * By how many days new dates move the plans. A trip moves when both ends go the same way. When only
+ * one does, it gets longer or shorter, and a booking keeps its day.
  */
-fun RecordStore.updateTrip(plan: TripPlan, input: TripInput) {
+fun TripDetails.daysMoved(next: TripDetails): Int {
+  val from = startDay ?: return 0
+  val to = next.startDay ?: return 0
+  val start = from.daysUntil(to)
+  val end = (endDay ?: from).daysUntil(next.endDay ?: to)
+  return if (start.sign == end.sign) start else 0
+}
+
+/** Saves the trip itself. Returns how to take new dates back, when there are any. */
+fun RecordStore.updateTrip(plan: TripPlan, input: TripInput): Undo? {
   val before = plan.trip.record.payload
   val after = input.payload(before["tripV1"].fields ?: Payload(emptyMap()))
   // Only one of them stands behind a trip.
@@ -147,10 +163,18 @@ fun RecordStore.updateTrip(plan: TripPlan, input: TripInput) {
       unset = looks.filter { it in before && it !in after },
       file = input.own?.file,
     )
-  val (from, to) = plan.trip.details.startDay to input.details.startDay
-  val shift = if (from == null || to == null) 0 else from.daysUntil(to)
-  val moves = if (shift == 0) emptyList() else plan.stops.map { Write.Update(it.id, it.moved(shift)) }
-  write(plan.trip.zoneId, listOf(header) + moves)
+  val shift = plan.trip.details.daysMoved(input.details)
+  val moving = if (shift == 0) emptyList() else plan.stops
+  val zone = plan.trip.zoneId
+  write(zone, listOf(header) + moving.map { Write.Update(it.id, it.moved(shift)) })
+  val days = listOf("startDay", "endDay")
+  val old = before["tripV1"].fields.orEmpty()
+  val new = after["tripV1"].fields.orEmpty()
+  if (days.all { old[it] == new[it] }) return null
+  val back = payload("tripV1" to known(new + days.associateWith { old[it] }))
+  return {
+    write(zone, listOf(Write.Update(plan.trip.id, back)) + moving.map { Write.Update(it.id, it.times) })
+  }
 }
 
 /** Gives a photo to a trip that came without one. */
@@ -212,29 +236,23 @@ fun RecordStore.saveStop(
   idea: Idea? = null,
 ): String? {
   if (input.day == null) {
-    val after =
-      payload(
-        "name" to JsonPrimitive(input.title.trim()),
-        "kind" to JsonPrimitive(input.kind.id),
-        "notes" to
-          filled(
-            listOfNotNull(input.place, input.notes)
-              .map { it.trim() }
-              .filter { it.isNotEmpty() }
-              .joinToString("\n")
-          ),
+    if (stop != null) {
+      val _ = shelve(trip, stop, input)
+      return null
+    }
+    val after = shelved(input, idea?.planned)
+    val unset =
+      listOfNotNull(
+        "notes".takeIf { idea?.notes != null },
+        "planV1".takeIf { idea?.planned != null },
       )
-    val writes =
-      if (idea != null) {
-        val unset = if ("notes" !in after && idea.notes != null) listOf("notes") else emptyList()
-        listOf(Write.Update(idea.id, after, unset))
-      } else {
-        listOfNotNull(Write.Create("tupa.place", after), stop?.let { Write.Remove(it.id) })
-      }
-    write(trip.zoneId, writes)
+    val write =
+      if (idea == null) Write.Create("tupa.place", after)
+      else Write.Update(idea.id, after, unset.filter { it !in after })
+    write(trip.zoneId, listOf(write))
     return null
   }
-  val after = stopPayload(input, input.day, trip.timeZone, stop)
+  val after = stopPayload(input.with(idea), input.day, trip.timeZone, stop)
   if (stop != null) {
     val unset = listOf("end", "anytime").filter { it in stop.record.payload && it !in after }
     write(trip.zoneId, listOf(Write.Update(stop.id, after, unset)))
@@ -243,6 +261,69 @@ fun RecordStore.saveStop(
   val booked = input.kind in setOf(StopKind.Stay, StopKind.Flight, StopKind.Train)
   val creation = Write.Create(if (booked) "tupa.booking" else "tupa.event", after)
   return write(trip.zoneId, listOfNotNull(creation, idea?.let { Write.Remove(it.id) })).first()
+}
+
+/** Put on a day without a form, an idea brings along what it kept. */
+private fun StopInput.with(idea: Idea?): StopInput {
+  if (idea == null) return this
+  val kept = idea.planned
+  val full =
+    if (details != null || kept == null) this
+    else
+      copy(
+        time = time ?: kept.time,
+        endTime = if (time == null) kept.endTime else endTime,
+        place = place ?: kept.place,
+        notes = if (notes == idea.notes) kept.notes else notes,
+        details = kept.details,
+        timeZone = timeZone ?: kept.timeZone,
+        endTimeZone = endTimeZone ?: kept.endTimeZone,
+      )
+  // An idea may know where it is. That still holds while it has its name and no other place.
+  val known = full.details ?: StopDetails()
+  val moved = !place.isNullOrBlank() || title.trim() != idea.name.trim()
+  if (idea.point == null || moved || known.latitude != null) return full
+  return full.copy(
+    details =
+      known.copy(
+        latitude = idea.point.latitude,
+        longitude = idea.point.longitude,
+        address = known.address ?: idea.address,
+      )
+  )
+}
+
+/** Takes the day from a plan, which then waits among the ideas with everything it knows. */
+fun RecordStore.shelve(trip: Trip, stop: Stop, input: StopInput): Undo {
+  val idea = Write.Create("tupa.place", shelved(input, Planned.of(stop)))
+  val added = write(trip.zoneId, listOf(idea, Write.Remove(stop.id))).first()
+  return { write(trip.zoneId, listOf(Write.Restore(stop.id), Write.Remove(added))) }
+}
+
+private fun shelved(input: StopInput, before: Planned?): Payload {
+  val old = before ?: Planned()
+  // Without details nobody saw a form, so nothing was emptied there.
+  val form =
+    if (input.details == null) old
+    else old.copy(details = input.details, time = input.time, endTime = input.endTime)
+  val plan =
+    form.copy(
+      place = input.place,
+      notes = input.notes,
+      timeZone = input.timeZone ?: old.timeZone,
+      endTimeZone = input.endTimeZone ?: old.endTimeZone,
+    )
+  return payload(
+    "name" to JsonPrimitive(input.title.trim()),
+    "kind" to JsonPrimitive(input.kind.id),
+    "notes" to filled(Planned.words(input.place, input.notes)),
+    "location" to
+      plan.details.point?.let {
+        payload("lat" to JsonPrimitive(it.latitude), "lng" to JsonPrimitive(it.longitude))
+      },
+    "address" to filled(plan.details.address),
+    "planV1" to plan.payload,
+  )
 }
 
 private fun stopPayload(input: StopInput, day: LocalDate, tripZone: ZoneId, before: Stop?): Payload {
@@ -275,12 +356,7 @@ private fun stopPayload(input: StopInput, day: LocalDate, tripZone: ZoneId, befo
 /** Moves a plan to another day at the same time on the clock. */
 fun RecordStore.move(trip: Trip, stop: Stop, to: LocalDate): Undo {
   write(trip.zoneId, listOf(Write.Update(stop.id, stop.moved(stop.day.daysUntil(to)))))
-  val before =
-    payload(
-      "start" to JsonPrimitive(stop.start.written),
-      "end" to stop.end?.let { JsonPrimitive(it.written) },
-    )
-  return { write(trip.zoneId, listOf(Write.Update(stop.id, before))) }
+  return { write(trip.zoneId, listOf(Write.Update(stop.id, stop.times))) }
 }
 
 /** How someone looks: a face, or a picture of their own. */

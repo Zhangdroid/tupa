@@ -2,9 +2,13 @@ package one.tupa.trip.app
 
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -18,8 +22,13 @@ import androidx.core.view.WindowCompat
 import java.io.File
 import one.tupa.messages.AccountTexts
 import one.tupa.messages.Messages
+import one.tupa.trip.Price
+import one.tupa.trip.StopDetails
+import one.tupa.trip.StopInput
+import one.tupa.trip.StopKind
 import one.tupa.trip.Trip
 import one.tupa.trip.TripPlan
+import one.tupa.trip.saveStop
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -53,6 +62,7 @@ class ScreensTest(private val name: String, private val device: String) {
   @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
   init {
+    warmUpGraphics()
     RuntimeEnvironment.setQualifiers(device)
     val phone = shadowOf(RuntimeEnvironment.getApplication().packageManager)
     phone.setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
@@ -61,6 +71,7 @@ class ScreensTest(private val name: String, private val device: String) {
   private fun pass(milliseconds: Long) {
     // Photos come from another thread, and time stands still for them.
     repeat(6) {
+      deliverChanges()
       rule.mainClock.advanceTimeBy(milliseconds / 6)
       org.robolectric.shadows.ShadowLooper.idleMainLooper()
       Thread.sleep(120)
@@ -272,5 +283,89 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onAllNodes(hasText(t("trip.list"))).onFirst().performClick()
     pass(2400)
     keep("15-list")
+  }
+  /** Pulls the page up until this is well in sight. */
+  private fun SemanticsNodeInteraction.shown(): SemanticsNodeInteraction {
+    // Rows of photos scroll as well, but sideways.
+    val page = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+    val height = rule.onAllNodes(isRoot()).onLast().fetchSemanticsNode().size.height
+    for (turn in 1..12) {
+      val box = fetchSemanticsNode().boundsInRoot
+      if (box.height > 0 && box.bottom < height * 0.8f) break
+      rule.onAllNodes(page).onLast().performTouchInput { swipeUp(centerY, centerY - 300f) }
+      pass(700)
+    }
+    return this
+  }
+
+  /** A booking outlives what happens to its plan: a cost, new dates and a day that opens again. */
+  @Test
+  fun aBookingStays() {
+    rule.mainClock.autoAdvance = false
+    pass(1200)
+    val session = (rule.activity.application as TripApp).session
+    val t = Messages(
+      Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!,
+      "trip/messages",
+    )
+    rule.runOnUiThread { session.openSamples(t.language) }
+    pass(1800)
+    val store = session.open.value.store!!
+    fun plan() = Trip.all(store.content.value.records).first().let { TripPlan.of(it.id, store.content.value.records)!! }
+    val title = t("example.activity")
+    val today = java.time.Instant.now().atZone(plan().trip.timeZone).toLocalDate()
+    val details = StopDetails(confirmation = "KX-88", price = Price(3_000, "JPY"))
+    val ride = StopInput(title, StopKind.Activity, today, java.time.LocalTime.of(23, 10), details = details)
+    rule.runOnUiThread { val _ = store.saveStop(plan().trip, ride) }
+    rule.onAllNodes(hasText(plan().trip.title)).onFirst().performClick()
+    pass(3000)
+    fun open() {
+      rule.onAllNodes(hasContentDescription(title, substring = true) or hasText(title)).onFirst().shown().performClick()
+      pass(1500)
+    }
+    fun press(text: String, wait: Long = 1500) {
+      rule.onAllNodes(hasText(t(text)) or hasContentDescription(t(text))).onLast().performClick()
+      pass(wait)
+    }
+    open()
+    keep("20-price")
+    press("stop.addPrice")
+    press("common.save")
+    open()
+    keep("20b-expense")
+    press("stop.seeExpense")
+    rule.onNode(hasText(t("form.editExpense"))).assertExists()
+    press("common.close")
+    assertEquals(1, plan().expenses.count { it.purchase.title == title })
+
+    val before = plan().trip.details
+    val last = before.startDay!!.plusDays(1).takeIf { it.month == before.startDay!!.month } ?: before.startDay!!
+    rule.onNode(hasContentDescription(t("trip.edit"))).performClick()
+    pass(1800)
+    rule.onNode(hasText(t("form.goHome"))).shown().performClick()
+    pass(1200)
+    val written = one.tupa.time.Days(t, one.tupa.app.AndroidPatterns, false).long(last)
+    rule.onAllNodes(hasContentDescription(written)).onLast().shown().performClick()
+    pass(1200)
+    rule.onNode(hasText(t("form.stayed"))).shown()
+    pass(600)
+    keep("21-dates")
+    press("common.save")
+    keep("21b-changed")
+    assertEquals(last, plan().trip.details.endDay)
+    press("common.undo")
+    assertEquals(before.startDay to before.endDay, plan().trip.details.run { startDay to endDay })
+
+    open()
+    press("common.edit")
+    rule.onNode(hasText(t("form.when"))).shown().performClick()
+    pass(900)
+    press("form.someday")
+    press("common.save")
+    keep("22-idea")
+    val idea = plan().ideas.single { it.name == title }
+    assertEquals(details, idea.planned?.details)
+    press("common.undo")
+    assertEquals(today, plan().stops.single { it.title == title }.day)
   }
 }
