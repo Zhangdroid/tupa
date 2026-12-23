@@ -17,6 +17,8 @@
     private var target = 0.0
     private var held = false
     private var queued: SceneName?
+    /// Asked for, but not loaded yet. The picture before it goes on moving until then.
+    private var awaited: SceneName?
     private var gathered = 0.0
     private var angle = 0.0
     private var angleTarget = 0.0
@@ -75,6 +77,7 @@
         }.value
         if let cloud { renderer.add(cloud, for: scene) }
         loading.remove(scene)
+        if cloud != nil, awaited == scene { show(scene) }
         wake()
       }
     }
@@ -86,7 +89,9 @@
       need(scene)
       queued = nil
       let current = target == 1 ? to : from
-      if scene == current { return wake() }
+      let waits = renderer.map { !$0.has(scene) && $0.has(current) } ?? false
+      awaited = waits ? scene : nil
+      if waits || scene == current { return wake() }
       if morph == 0 {
         (to, target) = (scene, 1)
       } else if morph == 1 {
@@ -105,7 +110,7 @@
       need(from)
       need(to)
       held = true
-      queued = nil
+      (queued, awaited) = (nil, nil)
       (self.from, self.to, self.morph, speed) = (from, to, min(1, max(0, morph)), 0)
       wake()
     }

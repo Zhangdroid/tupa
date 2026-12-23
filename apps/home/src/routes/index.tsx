@@ -8,7 +8,7 @@ import { useDataMessages } from '../data/messages';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
 import { onlyHere, PhoneCode } from '../pairing';
-import { Picture } from '../picture';
+import { LivingPicture, Picture } from '../picture';
 import { useLanguage } from '../preferences';
 import { ServerLine, ServerNotice, useServerStatus } from '../server/status';
 import { useServer } from '../setup-state';
@@ -115,9 +115,7 @@ const Apps = ({ name }: { name: string }) => {
             </p>
             <h1 className="t-display">{text.greetings[greeting](name)}</h1>
           </div>
-          <div className="th-hero-scene" aria-hidden="true">
-            <Picture scene={scene} />
-          </div>
+          <LivingPicture first={scene} className="th-hero-scene" />
           <ServerNotice status={status} />
           <Ground light="var(--th-door)" />
         </header>

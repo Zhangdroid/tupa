@@ -51,6 +51,7 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Take back what was just added, and only that            | undo-adding           |
 | Delete, undo, bin, erase for good                       | delete-and-bring-back |
 | See and copy the original record                        | see-what-is-kept      |
+| Touch the picture of the home page, see another one     | another-picture       |
 | Set up a new server with a passkey, come back with it   | set-up-a-server       |
 | Sign in with a password, after a wrong one              | sign-in               |
 | Sign in with a recovery code                            | recovery-code         |
