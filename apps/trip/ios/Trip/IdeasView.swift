@@ -10,9 +10,15 @@ import TupaWorld
 /// to decide on it, and one tap on a day puts it there.
 struct IdeasView: View {
   let plan: TripPlan
+  /// Brings a card of this height into view once it is open.
+  let show: (String, CGFloat) -> Void
   @Environment(Router.self) private var router
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var opened: String?
+  @State private var heights: [String: CGFloat] = [:]
+
+  /// What to scroll to for an idea: its card and the room for the plus below it.
+  static func room(_ idea: String) -> String { "room.\(idea)" }
 
   var body: some View {
     if plan.ideas.isEmpty {
@@ -27,7 +33,24 @@ struct IdeasView: View {
     } else {
       VStack(spacing: 12) {
         ForEach(plan.ideas) { idea in
-          IdeaCard(plan: plan, idea: idea, opened: $opened)
+          IdeaCard(plan: plan, idea: idea, opened: $opened) {
+            // Scrolling while the card still grows would jump. Without motion it grows a step later.
+            Task {
+              try? await Task.sleep(for: .milliseconds(50))
+              if opened == idea.id { show(idea.id, heights[idea.id] ?? 0) }
+            }
+          }
+            .background(alignment: .top) {
+              // The plus covers the end of the page, so a card is in view once it ends above it.
+              Color.clear
+                .onGeometryChange(for: CGFloat.self) {
+                  $0.size.height
+                } action: {
+                  heights[idea.id] = $0
+                }
+                // The card itself already answers to the plain id, because of `ForEach`.
+                .id(Self.room(idea.id)).padding(.bottom, -88)
+            }
             .transition(
               reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
         }
@@ -41,6 +64,8 @@ private struct IdeaCard: View {
   let plan: TripPlan
   let idea: Idea
   @Binding var opened: String?
+  /// It has its new height.
+  let settled: () -> Void
   @Environment(Router.self) private var router
   @Environment(Session.self) private var session
   @Environment(RecordStore.self) private var store
@@ -108,7 +133,7 @@ private struct IdeaCard: View {
   /// One line for each idea, so that a long list can be read at a glance.
   private var head: some View {
     Button {
-      withAnimation(motion) { opened = open ? nil : idea.id }
+      withAnimation(motion) { opened = open ? nil : idea.id } completion: { settled() }
     } label: {
       HStack(spacing: 12) {
         ZStack {

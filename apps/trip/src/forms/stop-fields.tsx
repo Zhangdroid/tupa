@@ -194,7 +194,7 @@ export function useStop({
     return { added: plan, opened };
   };
 
-  return { ...layers, values, trip, known, link, price, more, setMore, save, onName };
+  return { ...layers, values, trip, known, link, price, filled, more, setMore, save, onName };
 }
 
 /** The fields below the name and the kind. */
@@ -205,6 +205,8 @@ export function StopFields({ form }: { form: ReturnType<typeof useStop> }) {
   const { values, set, isRead, trip, known, link, price, more, setMore, onName } = form;
   const { kind, day, time, endTime, nights, spot, notes, status, confirmation } = values;
   const { number, carrier, provider, room, seat, currency, people, flown } = values;
+  // Without a day it only shows what is known, so that nothing is kept without a word.
+  const { filled } = form;
   const currencies = useCurrencies([currency, trip.details.currency, homeCurrency()]);
   const findFlights = useFlights();
   const [looking, setLooking] = useState(false);
@@ -320,7 +322,7 @@ export function StopFields({ form }: { form: ReturnType<typeof useStop> }) {
           />
         </Took>
       )}
-      {day && (
+      {(day || time) && (
         <FieldPair>
           <Took on={isRead('time')}>
             <TimeField
@@ -387,7 +389,7 @@ export function StopFields({ form }: { form: ReturnType<typeof useStop> }) {
         maxLength={4000}
         onChange={(event) => set({ notes: event.target.value })}
       />
-      {day && more && (
+      {(day ? more : filled) && (
         <div className="a-form more arrive">
           <Choices label={t('form.status')}>
             {statuses.map((name) => (

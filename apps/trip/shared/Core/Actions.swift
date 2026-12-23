@@ -414,6 +414,13 @@ extension RecordStore {
     -> @MainActor () throws -> Void
   {
     let input = StopInput(title: idea.name, kind: idea.kind, day: day, time: nil, notes: idea.notes)
+    return try schedule(idea, as: input, in: trip)
+  }
+
+  /// The same with what a form says about it.
+  public func schedule(_ idea: Idea, as input: StopInput, in trip: Trip) throws
+    -> @MainActor () throws -> Void
+  {
     let added = try saveStop(input, in: trip, idea: idea)
     let zone = trip.zoneId
     return {

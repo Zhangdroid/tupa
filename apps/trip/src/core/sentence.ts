@@ -54,17 +54,20 @@ export interface SentenceContext {
 const GAP = '\u0001';
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const latin = /[\p{Script=Latin}\p{N}]/u;
-/** Any of these words. A word in Latin letters stands alone, others can touch their neighbors. */
-const anyOf = (list: readonly string[]) =>
-  `(?:${[...list]
-    .sort((a, b) => b.length - a.length)
-    .map(
-      (word) =>
-        (latin.test(word[0]!) ? '(?<!\\p{L})' : '') +
-        escape(word) +
-        (latin.test(word.at(-1)!) ? '(?!\\p{L})' : ''),
-    )
-    .join('|')})`;
+/**
+ * Any of these words. A word in Latin letters stands alone, others can touch their neighbors. The
+ * browser needs a millisecond for each class of all letters, so they appear once and not per word.
+ */
+function anyOf(list: readonly string[]) {
+  const sorted = [...list].sort((a, b) => b.length - a.length);
+  const own = sorted.filter((word) => latin.test(word[0]!)).map(escape);
+  const others = sorted.filter((word) => !latin.test(word[0]!)).map(escape);
+  const starts = [
+    ...(own.length ? [`(?<!\\p{L})(?:${own.join('|')})`] : []),
+    ...(others.length ? [`(?:${others.join('|')})`] : []),
+  ];
+  return `(?:(?:${starts.join('|')})(?:(?<!${latin.source})|(?!\\p{L})))`;
+}
 const find = (list: readonly string[]) => new RegExp(anyOf(list), 'iu');
 
 const han = '〇一二两兩三四五六七八九十';

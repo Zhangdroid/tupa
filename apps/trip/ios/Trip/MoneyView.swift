@@ -14,6 +14,19 @@ struct MoneyView: View {
   @Environment(Session.self) private var session
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.colorScheme) private var scheme
+  @Environment(\.dynamicTypeSize) private var typeSize
+  /// Words and their amount: beside each other, or below when large words would break.
+  private var withAmount: AnyLayout {
+    typeSize >= .xxxLarge
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+      : AnyLayout(HStackLayout(spacing: 14))
+  }
+  /// The face and its words: the largest words need its width too.
+  private var withFace: AnyLayout {
+    typeSize >= .accessibility4
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+      : AnyLayout(HStackLayout(spacing: 14))
+  }
   /// The bar fills when the page opens.
   @State private var filled = false
 
@@ -29,10 +42,10 @@ struct MoneyView: View {
         }
         ForEach(days, id: \.day) { day, expenses in
           VStack(alignment: .leading, spacing: 4) {
-            HStack {
+            withAmount {
               Text(formats.relativeDay(day, in: plan.timeZone) ?? formats.longDay(day))
                 .accessibilityAddTraits(.isHeader)
-              Spacer()
+                .frame(maxWidth: .infinity, alignment: .leading)
               if let sum = sum(expenses) { Text(sum).monospacedDigit() }
             }
             .font(tupaFont(15, .semibold, relativeTo: .subheadline)).foregroundStyle(.muted)
@@ -114,9 +127,9 @@ struct MoneyView: View {
           .padding(.top, 8)
           .animation(.smooth(duration: 0.7), value: main.minor)
           .onAppear { withAnimation(.smooth(duration: 0.9).delay(0.35)) { filled = true } }
-        HStack {
+        withAmount {
           Text(t("money.budget", ["amount": formats.money(budget, main.currency)]))
-          Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
           Text(
             t(
               left < 0 ? "money.over" : "money.left",
@@ -205,8 +218,9 @@ struct MoneyView: View {
             TupaIconView(.coin).frame(width: 22, height: 22)
             Text(
               plan.details.settleCurrency.map { t("money.settleIn", ["currency": $0]) }
-                ?? t(settled.spent.count > 1 ? "money.settleOwn" : "money.converter"))
-            Spacer(minLength: 8)
+                ?? t(settled.spent.count > 1 ? "money.settleOwn" : "money.converter")
+            )
+            .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
             TupaIconView(.right).frame(width: 18, height: 18).foregroundStyle(.muted)
           }
           .font(tupaFont(15, .semibold, relativeTo: .subheadline))
@@ -245,7 +259,7 @@ struct MoneyView: View {
         } else {
           amount
         }
-        if place == .below { settleButton(transfer).padding(.top, 4) }
+        if place == .below { settleButton(transfer, shrinks: true).padding(.top, 4) }
       }
       if place == .besideBoth {
         Spacer(minLength: 0)
@@ -253,12 +267,14 @@ struct MoneyView: View {
       }
     }
   }
-  @ViewBuilder private func settleButton(_ transfer: Transfer) -> some View {
+  /// On a line of its own it gets smaller before it is wider than the page.
+  @ViewBuilder private func settleButton(_ transfer: Transfer, shrinks: Bool = false) -> some View {
     if !plan.readOnly {
       Button {
         settle(transfer)
       } label: {
-        Text(t("money.settle")).lineLimit(1).fixedSize()
+        Text(t("money.settle")).lineLimit(1).minimumScaleFactor(0.6)
+          .fixedSize(horizontal: !shrinks, vertical: true)
       }
       .font(tupaFont(15, .semibold, relativeTo: .subheadline))
       .buttonStyle(.glass).buttonBorderShape(.capsule)
@@ -281,17 +297,20 @@ struct MoneyView: View {
         face(repaid.from)
         face(repaid.to)
       }
-      VStack(alignment: .leading, spacing: 4) {
-        Text(
-          between(
-            repaid.from, repaid.to, ["money.repaidTo", "money.repaidByYou", "money.repaidToYou"])
-        )
-        .font(tupaFont(17, .semibold))
-        Text(formats.relativeDay(repaid.day, in: plan.timeZone) ?? formats.day(repaid.day))
-          .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+      withAmount {
+        VStack(alignment: .leading, spacing: 4) {
+          Text(
+            between(
+              repaid.from, repaid.to, ["money.repaidTo", "money.repaidByYou", "money.repaidToYou"])
+          )
+          .font(tupaFont(17, .semibold))
+          Text(formats.relativeDay(repaid.day, in: plan.timeZone) ?? formats.day(repaid.day))
+            .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        Text(amount).fontWeight(.semibold).monospacedDigit()
+          .lineLimit(1).minimumScaleFactor(0.6).layoutPriority(1)
       }
-      Spacer(minLength: 0)
-      Text(amount).fontWeight(.semibold).monospacedDigit()
       if !plan.readOnly {
         Button {
           takeBack(repaid.payments)
@@ -354,21 +373,26 @@ struct MoneyView: View {
     return Button {
       router.form = .expense(plan, expense)
     } label: {
-      HStack(spacing: 14) {
+      withFace {
         if plan.people.count > 1, let payer = purchase.payer { face(payer) }
-        VStack(alignment: .leading, spacing: 4) {
-          Text(purchase.title ?? "").font(tupaFont(17, .semibold))
-          // What does not fit beside the first goes below it.
-          ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) { ForEach(detail, id: \.self) { Text($0) } }
-            VStack(alignment: .leading, spacing: 4) { ForEach(detail, id: \.self) { Text($0) } }
+        withAmount {
+          VStack(alignment: .leading, spacing: 4) {
+            Text(purchase.title ?? "").font(tupaFont(17, .semibold))
+            // What does not fit beside the first goes below it.
+            ViewThatFits(in: .horizontal) {
+              HStack(spacing: 12) { ForEach(detail, id: \.self) { Text($0) } }
+              VStack(alignment: .leading, spacing: 4) { ForEach(detail, id: \.self) { Text($0) } }
+                // Or a long amount would be cut off instead of taking the next line.
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
           }
-          .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+          .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+          Text(formats.money(purchase.totalMinor, purchase.currency))
+            .fontWeight(.semibold).monospacedDigit()
+            // An amount never breaks. The words beside it can.
+            .lineLimit(1).minimumScaleFactor(0.6).layoutPriority(1)
         }
-        .multilineTextAlignment(.leading)
-        Spacer()
-        Text(formats.money(purchase.totalMinor, purchase.currency))
-          .fontWeight(.semibold).monospacedDigit()
       }
       .padding(.vertical, 7).frame(minHeight: 58)
     }

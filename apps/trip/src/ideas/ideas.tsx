@@ -1,8 +1,8 @@
-import { Card, enterPart, Grow, Icon, leavePart, toast } from '@tupa/controls';
+import { calm, Card, enterPart, Grow, Icon, leavePart, toast } from '@tupa/controls';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Empty } from '@tupa/app-web/parts';
 import { useRecords } from '@tupa/app-web/records';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
 import { saveStop } from '../core/actions';
@@ -101,6 +101,12 @@ function Idea({
   const [head, near] = useNear<HTMLButtonElement>();
   const sight = useIdeaSight(idea, trip.destinations[0], near);
   const [shown, setShown] = useState(false);
+  // The last one on the screen would open below its edge, as if nothing had happened.
+  useEffect(() => {
+    if (!open) return;
+    const card = head.current!.closest('.idea')!;
+    card.scrollIntoView({ behavior: calm() ? 'instant' : 'smooth', block: 'nearest' });
+  }, [open, head]);
   return (
     <Card as="article" className="idea">
       <button
