@@ -236,8 +236,8 @@ private enum Gloss {
     stop(1, 0x08201A, 0.44),
   ])
   static let near = Gradient(stops: [
-    stop(0, 0xFFFFFF, 0.95),
-    stop(1, 0xFFFFFF, 0.25),
+    stop(0, 0xFFFFFF, 0.72),
+    stop(1, 0xFFFFFF, 0.2),
   ])
   static let far = Gradient(stops: [
     stop(0, 0x04100D, 0.1),

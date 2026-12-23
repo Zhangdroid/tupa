@@ -103,7 +103,7 @@ internal object Gloss {
   val nearBy = Offset(-0.42f, 0.72f)
   val farBy = Offset(0.3f, -0.62f)
   val body = arrayOf(0f to Color(0x57E2F4EC), 0.45f to Color(0x00E2F4EC), 0.45f to Color(0x0008201A), 1f to Color(0x7008201A))
-  val near = arrayOf(0f to Color(0xF2FFFFFF), 1f to Color(0x40FFFFFF))
+  val near = arrayOf(0f to Color(0xB8FFFFFF), 1f to Color(0x33FFFFFF))
   val far = arrayOf(0f to Color(0x1A04100D), 1f to Color(0x7004100D))
   val glow = arrayOf(0.3f to Color(0x99FFAB52), 1f to Color(0x00FF9A3C))
   val lamp = arrayOf(0f to Color(0xE6FFF1DC), 0.55f to Color(0x66FFC27D), 1f to Color(0x66DE7718))

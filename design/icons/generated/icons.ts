@@ -669,12 +669,12 @@ export const gloss = {
     [
       0,
       "#ffffff",
-      0.95
+      0.72
     ],
     [
       1,
       "#ffffff",
-      0.25
+      0.2
     ]
   ],
   "far": [

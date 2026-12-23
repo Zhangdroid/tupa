@@ -30,7 +30,7 @@ GLOW = 3.4
 """On glass, the light of an opening reaches this far over the walls around it."""
 GLOSS = {
     "body": [(0, 0xE2F4EC, 0.34), (0.45, 0xE2F4EC, 0), (0.45, 0x08201A, 0), (1, 0x08201A, 0.44)],
-    "near": [(0, 0xFFFFFF, 0.95), (1, 0xFFFFFF, 0.25)],
+    "near": [(0, 0xFFFFFF, 0.72), (1, 0xFFFFFF, 0.2)],
     "far": [(0, 0x04100D, 0.1), (1, 0x04100D, 0.44)],
     "glow": [(0.3, 0xFFAB52, 0.6), (1, 0xFF9A3C, 0)],
     "lamp": [(0, 0xFFF1DC, 0.9), (0.55, 0xFFC27D, 0.4), (1, 0xDE7718, 0.4)],
