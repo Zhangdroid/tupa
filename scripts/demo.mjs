@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { note } from './release/note.mjs';
 import { addWebApps } from './web-assets.mjs';
 
 const [action] = process.argv.slice(2);
@@ -33,6 +34,6 @@ const file = 'demo.wrangler.generated.json';
 writeFileSync(`server/${file}`, JSON.stringify(config));
 execFileSync(
   resolve('node_modules/.bin/wrangler'),
-  [action === 'start' ? 'dev' : 'deploy', '--config', file],
+  [action === 'start' ? 'dev' : 'deploy', '--config', file, ...(action === 'deploy' ? note() : [])],
   { cwd: 'server', stdio: 'inherit' },
 );

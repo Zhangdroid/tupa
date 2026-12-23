@@ -5,6 +5,7 @@
 //   pnpm check:flows                       every flow of every app, without a film
 //   pnpm check:flows trip/new-trip         one flow
 //   pnpm check:flows trip --film /tmp/films
+//   pnpm check:flows --results /tmp/flows.json   also writes which ones passed
 //   pnpm check:flows trip --clock 2026-12-23T16:00Z   at another time, without those that need a server
 import {
   existsSync,
@@ -31,6 +32,7 @@ const { values, positionals } = parseArgs({
     film: { type: 'string' },
     plain: { type: 'boolean' },
     clock: { type: 'string' },
+    results: { type: 'string' },
     root: { type: 'string', default: 'dist/demo' },
   },
 });
@@ -79,6 +81,10 @@ const chosen = flows.filter(
     !(values.clock && tags.includes('server')),
 );
 if (!chosen.length) throw Error('No such flow.');
+
+/** Someone who really speaks, for the model that tells the language. */
+const recording = (language) =>
+  `data:audio/wav;base64,${readFileSync(`packages/spoken-language/shared/${language}.wav`, 'base64')}`;
 
 /** Maestro compares the whole text and ignores its case. */
 const pattern = (text) => new RegExp(`^(?:${text})$`, 'is');
@@ -153,10 +159,14 @@ async function mustChange({ page }, value, touch) {
 /** Puts in what a flow leaves open, as Maestro does. */
 const fill = (value, { given, copied }) =>
   JSON.parse(
-    JSON.stringify(value ?? null).replace(/\$\{([\w.]+)\}/g, (all, name) => {
-      const found = name === 'maestro.copiedText' ? copied : given[name];
-      return found === undefined ? all : JSON.stringify(found).slice(1, -1);
-    }),
+    JSON.stringify(value ?? null).replace(
+      /\$\{([\w.]+?)(\.split\(.+?\)\[0\])?\}/g,
+      (all, name, first) => {
+        const text = name === 'maestro.copiedText' ? copied : given[name];
+        const found = first ? text?.split('\n')[0] : text;
+        return found === undefined ? all : JSON.stringify(found).slice(1, -1);
+      },
+    ),
   ) ?? undefined;
 
 const commands = {
@@ -174,9 +184,11 @@ const commands = {
       answer === 'allow' ? [name === 'location' ? 'geolocation' : name] : [],
     );
     await context.grantPermissions(['clipboard-read', 'clipboard-write', ...allowed], { origin });
+    const voice = value?.arguments?.voice;
     await page.addInitScript((given) => Object.assign(window.tupaStandIns, given), {
       microphone: value?.permissions?.microphone,
       ...value?.arguments,
+      ...(voice && { voice: recording(voice) }),
     });
     // The home page of a server is at its root.
     await page.goto(app === 'home' ? origin : `${origin}/${app}/`);
@@ -187,7 +199,9 @@ const commands = {
     stage.copied = await stage.page.evaluate(() => navigator.clipboard.readText());
     await stage.next();
   },
-  async openLink({ page }, value) {
+  async openLink(stage, value) {
+    stage.launched = true;
+    const { page } = stage;
     await page.goto(value.link ?? value);
     await page.locator('h1').first().waitFor({ timeout: 20_000 });
   },
@@ -235,6 +249,12 @@ const commands = {
   async back({ page }) {
     // A page that stays, because something closed instead, never reports that it has loaded.
     await page.evaluate(() => history.back());
+  },
+  async setClipboard({ page }, value) {
+    await page.evaluate((text) => navigator.clipboard.writeText(text), value.text ?? value);
+  },
+  async pasteText({ page }) {
+    await page.keyboard.press('ControlOrMeta+V');
   },
   async eraseText({ page }, value) {
     await page.keyboard.press('End');
@@ -310,6 +330,7 @@ const uses = (folder, words) =>
     .find((file) => words.test(readFileSync(file, 'utf8')));
 const folderOf = (id) => values.film && join(values.film, id.replace('/', '-'));
 let failed = 0;
+const results = [];
 const pictures = mkdtempSync(join(tmpdir(), 'tupa-flows-'));
 /** What the pages asked of the browser, such as `trip clipboard`. */
 const used = new Set();
@@ -321,6 +342,22 @@ async function setupLink({ origin, bootstrap }) {
     body: JSON.stringify({ bootstrap }),
   });
   return `${origin}/setup#${(await answer.json()).ticket}`;
+}
+/** What the camera of a phone reads from the code on the start page. */
+async function pairLink({ origin, person }) {
+  const post = async (path, token, body) =>
+    (
+      await fetch(`${origin}/v1/auth/${path}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: JSON.stringify(body),
+      })
+    ).json();
+  const { accessToken } = await post('login', undefined, person);
+  return `${origin}/pair#${(await post('device/pair', accessToken, {})).code}`;
 }
 async function play({ app, id, name, steps, folder: from, tags }) {
   const needsServer = tags.includes('server');
@@ -336,9 +373,11 @@ async function play({ app, id, name, steps, folder: from, tags }) {
   const helper = needsServer && (await assistant(origin));
   /** What a flow cannot know, such as an address with a secret in it. */
   stage.given = {
+    SERVER: origin,
     EMAIL: server.person?.email,
     PASSWORD: server.person?.password,
     SETUP_LINK: tags.includes('no-owner') && (await setupLink(server)),
+    PAIR_LINK: JSON.stringify(steps).includes('PAIR_LINK') && (await pairLink(server)),
     CONNECT_LINK: helper?.link,
   };
   /** A new phone. Only the first one is signed in, and the film goes on with whoever holds it. */
@@ -357,6 +396,13 @@ async function play({ app, id, name, steps, folder: from, tags }) {
     await context.route(
       (url) => url.origin !== origin && url.protocol.startsWith('http'),
       (route) => route.abort(),
+    );
+    // The website asks for the address of the server and sends a copied trip on to it.
+    await context.route('https://tupa.one/i', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<script>location.replace('${origin}/${app}/' + location.hash)</script>`,
+      }),
     );
     if (helper) await context.route(`${helper.origin}/**`, helper.answer);
     if (person) await signIn(context, origin, person);
@@ -412,7 +458,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
   await stage.next(
     tags.includes('signed-out') || tags.includes('no-owner') ? undefined : server.person,
   );
-  const report = { name, platform: 'Web', steps: [], frames, problems };
+  const report = { id, name, platform: 'Web', steps: [], frames, problems };
   const list = flatten(steps);
   for (const [at, { command, value, label }] of list.entries()) {
     const step = { label, command, from: Date.now() };
@@ -440,6 +486,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
   await stage.end();
   if (needsServer) server.close();
   if (problems.length) failed++;
+  results.push({ id, passed: !problems.length });
   console.log(`${problems.length ? '✗' : '✓'} ${id}: ${name}`);
   for (const problem of problems) console.log(`    ${problem}`);
 }
@@ -450,6 +497,7 @@ await Promise.all(
     for (let flow = waiting.shift(); flow; flow = waiting.shift()) await play(flow);
   }),
 );
+if (values.results) writeFileSync(values.results, JSON.stringify(results));
 await browser.close();
 demo.close();
 // A test browser lacks some abilities and refuses others, so a feature that needs one can be missing

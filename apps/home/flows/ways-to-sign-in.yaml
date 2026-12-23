@@ -1,0 +1,97 @@
+appId: one.tupa.home
+name: Make recovery codes, add a passkey and change the password
+tags:
+  - server
+---
+- launchApp:
+    label: Open Tupa on your own server
+- tapOn:
+    text: .*Settings.*
+    label: Open the settings
+- tapOn:
+    text: Ways to sign in.*
+    label: See the ways to sign in
+- tapOn:
+    text: Make recovery codes
+    label: Make recovery codes
+- tapOn:
+    text: Your password
+    label: Confirm it with the password
+- inputText: not this one
+- tapOn:
+    text: Make recovery codes
+    label: Try a wrong one
+- assertVisible:
+    text: The password is not correct\.
+    label: It is refused
+- tapOn:
+    text: Your password
+    label: Type the right one
+- eraseText
+- inputText: ${PASSWORD}
+- tapOn:
+    text: Make recovery codes
+    label: Make them
+- tapOn:
+    text: Copy
+    label: Copy the codes
+- tapOn:
+    text: I saved them
+    label: They are in a safe place
+- assertVisible:
+    text: 6 left
+    label: Six are left
+- tapOn:
+    text: Add a passkey
+    label: Add a passkey too
+- tapOn:
+    text: Your password
+    label: Confirm again
+- inputText: ${PASSWORD}
+- tapOn:
+    text: Add a passkey
+    label: Add it
+- assertVisible:
+    text: 1 in use
+    label: It is there
+- tapOn:
+    text: Change password
+    label: Change the password
+- tapOn:
+    text: Your password
+    label: Confirm with the old one
+- inputText: ${PASSWORD}
+- tapOn:
+    text: New password .*
+    label: Think of a new one
+- inputText: short
+- tapOn:
+    text: Change password
+    label: Try one that is too short
+- assertVisible:
+    text: Use at least 8 characters\.
+    label: It is refused
+- tapOn:
+    text: New password .*
+    label: Make it longer
+- inputText: ' but longer now'
+- tapOn:
+    text: Change password
+    label: Save it
+- longPressOn:
+    text: Hold to sign out
+    label: Sign out
+- tapOn:
+    text: Email
+    label: Come back with the new password
+- inputText: ${EMAIL}
+- tapOn:
+    text: Password
+    label: Type the new one
+- inputText: short but longer now
+- tapOn:
+    text: Sign in
+    label: Sign in
+- assertVisible:
+    text: Good .*, Dana.*
+    label: It works

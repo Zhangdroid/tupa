@@ -5,7 +5,7 @@ import type { InventoryItem } from '@tupa/schemas/inventory';
 import { dateFormat, numberFormat } from '@tupa/schemas/formats';
 import { useMemo } from 'react';
 import { readable, titleOf, type Fact } from './facts';
-import type { Kind } from './kinds';
+import { appOf, type Kind } from './kinds';
 import { useDataMessages } from './messages';
 import type { Reader } from './readers';
 
@@ -62,11 +62,24 @@ export function useWords(apps: readonly InstalledApp[]) {
         hour: 'numeric',
         minute: '2-digit',
       }).format(new Date(at));
-    const typeName = (type: string) => word(type.split('.').at(-1)!);
+    // An app of someone else may call it "item". The name of the app says more.
+    const typeName = (type: string) => {
+      const name = type.split('.').at(-1)!;
+      const app = common[name] ? undefined : appOf(type);
+      return app ? appName(app) : word(name);
+    };
     const plainDay = (value: string) =>
       dateFormat(region, { year: 'numeric', month, day: 'numeric', timeZone: 'UTC' }).format(
         new Date(value),
       );
+    const reader = ({ name, kind, id }: Reader) =>
+      kind === 'token'
+        ? text.token
+        : kind === 'link'
+          ? text.link
+          : name === undefined || name === id
+            ? appName(id)
+            : name;
     return {
       text,
       language,
@@ -108,14 +121,16 @@ export function useWords(apps: readonly InstalledApp[]) {
           .formatToParts(new Set(names))
           .map(({ value }) => (value === '和' ? ' 和 ' : value))
           .join(''),
-      reader: ({ name, kind, id }: Reader) =>
-        kind === 'token'
-          ? text.token
-          : kind === 'link'
-            ? text.link
-            : name === undefined || name === id
-              ? appName(id)
-              : name,
+      reader,
+      /** Their names for a sentence. Links come last, where their words stand inside it. */
+      readers(all: readonly Reader[]) {
+        const links = all.some(({ kind }) => kind === 'link');
+        const known = [...new Set(all.filter(({ kind }) => kind !== 'link').map(reader))];
+        const link = known.length
+          ? text.link.charAt(0).toLowerCase() + text.link.slice(1)
+          : text.link;
+        return links ? [...known, link] : known;
+      },
       /** `Itinerary, place` for a field inside another. Wrappers for a version say nothing. */
       field: ({ path }: Fact) => word(path.at(-1)!),
       value({ path, value }: Fact, currency?: string) {

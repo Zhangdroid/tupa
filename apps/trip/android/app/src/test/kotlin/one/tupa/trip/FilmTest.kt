@@ -11,6 +11,8 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -26,6 +28,9 @@ import one.tupa.account.ServerAddress
 import one.tupa.app.AppSession
 import one.tupa.records.RecordServer
 import one.tupa.records.RecordStore
+import one.tupa.trip.Trip
+import one.tupa.trip.TripPlan
+import one.tupa.trip.remove
 import one.tupa.trip.addSamples
 import org.junit.Assume.assumeNotNull
 import org.junit.Rule
@@ -126,7 +131,7 @@ class FilmTest {
     rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
 
   @Test
-  fun signInAndOpenATrip() {
+  fun signInPlanAndSettle() {
     val origin = System.getenv("TUPA_FILM_SERVER")
     val email = System.getenv("TUPA_FILM_EMAIL")
     val password = System.getenv("TUPA_FILM_PASSWORD")
@@ -156,17 +161,43 @@ class FilmTest {
     step("Open the trip", 3200) {
       press(rule.onAllNodes(hasText("Seven days in Kyoto")).onFirst())
     }
-    step("Read day after day", 3000) { drag(-1300f, 26); repeat(8) { frame() }; drag(-1200f, 26) }
-    step("Go back to all trips", 1700) { press(rule.onNode(hasContentDescription("All trips"))) }
-    step("Open the settings", 1500) { press(rule.onNode(hasContentDescription("Settings"))) }
-    step("Choose dark", 1700) { press(rule.onNode(hasText("Dark"))) }
-    step("Everything is dark at once", 1600) {
-      press(rule.onNode(hasContentDescription("Close")))
+    step("Press the plus. One sheet opens", 1500) { press(described("Add")) }
+    step("Write a plan the way one would say it", 3000) {
+      type(described("What would you like to add?"), "Dinner today at 7:30 PM")
+    }
+    step("The day and the time are in their fields. Add it", 2400) {
+      press(rule.onAllNodes(hasContentDescription("Add")).onLast())
+    }
+    step("It stands in the day, in order", 2600) { drag(-900f, 28); repeat(4) { frame() }; drag(-520f, 22) }
+    step("Open it", 1900) {
+      press(rule.onAllNodes(hasText("Dinner")).onFirst())
+    }
+    step("Change it", 1900) { press(described("Edit")) }
+    step("Delete it with one tap", 2200) {
+      val form = rule.onAllNodes(hasScrollAction()).onLast()
+      form.performTouchInput { swipeUp() }
+      repeat(20) { frame() }
+      press(rule.onNode(hasText("Delete")))
+    }
+    step("Take the deletion back", 1900) { press(rule.onNode(hasText("Undo"))) }
+    step("Go back up", 2600) { drag(1300f, 24); repeat(6) { frame() }; drag(1300f, 24) }
+    step("Open what the trip costs", 2600) {
+      press(rule.onAllNodes(hasText("Money")).onFirst())
+    }
+    step("Someone paid me back", 1900) {
+      press(rule.onAllNodes(hasText("Mark as paid")).onFirst())
+    }
+    step("Take it back", 1900) { press(rule.onNode(hasText("Undo"))) }
+    step("Go back to the plan", 1700) { press(described("Back to the plan")) }
+    step("Read about an idea before giving it a day", 3200) {
+      press(rule.onAllNodes(hasText("Ideas")).onFirst())
+      repeat(34) { frame() }
+      press(rule.onAllNodes(hasText("Walk the Philosopher’s Path")).onFirst())
     }
     val report =
       JsonObject(
         mapOf(
-          "name" to JsonPrimitive("Sign in and see my trips"),
+          "name" to JsonPrimitive("Plan a trip and share its costs"),
           "platform" to JsonPrimitive("Android"),
           "steps" to JsonArray(steps),
           "frames" to JsonArray(frames),
@@ -175,6 +206,8 @@ class FilmTest {
       )
     File(folder, "report.json").writeText(report.toString())
   }
+
+  private fun described(text: String) = rule.onNode(hasContentDescription(text))
 
   private fun drag(by: Float, length: Int) {
     val node = rule.onAllNodes(hasScrollAction()).onFirst()
@@ -204,6 +237,10 @@ class FilmTest {
       store.addSamples("en")
       store.sync()
     }
+    // What an earlier film added.
+    val plan = TripPlan.of(Trip.all(store.content.value.records).first().id, store.content.value.records)!!
+    plan.stops.filter { it.title.startsWith("Dinner today") || it.title == "Dinner" }.forEach { val _ = store.remove(plan.trip, it.id) }
+    store.sync()
     check(store.content.value.pending == 0) { "The server did not take the samples" }
     account.signOut()
     work.deleteRecursively()

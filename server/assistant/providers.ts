@@ -6,29 +6,23 @@ interface Hosted {
   protocol: Protocol;
   endpoint: string;
   models: string;
-  /** The first of these that the key can use is the first choice. */
-  prefer: readonly string[];
 }
-// Models change every few weeks, so people choose from the list that the provider gives.
 export const hosted: Record<Exclude<AssistantProvider, 'own'>, Hosted> = {
   anthropic: {
     protocol: 'messages',
     endpoint: 'https://api.anthropic.com/v1/messages',
     models: 'https://api.anthropic.com/v1/models?limit=100',
-    prefer: ['claude-opus-5-6'],
   },
   openai: {
     // OpenAI's newer models use tools only through this address, not through chat completions.
     protocol: 'responses',
     endpoint: 'https://api.openai.com/v1/responses',
     models: 'https://api.openai.com/v1/models',
-    prefer: ['gpt-6.2-sol', 'gpt-6.1-sol'],
   },
   deepseek: {
     protocol: 'messages',
     endpoint: 'https://api.deepseek.com/anthropic/v1/messages',
     models: 'https://api.deepseek.com/models',
-    prefer: ['deepseek-flash'],
   },
 };
 

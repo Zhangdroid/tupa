@@ -13,6 +13,7 @@ struct AddSheet: View {
   let isHome: Bool
   @Environment(RecordStore.self) private var store
   @Environment(Router.self) private var router
+  @Environment(Session.self) private var session
   @Environment(Toasts.self) private var toasts
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var text = ""
@@ -23,6 +24,9 @@ struct AddSheet: View {
   /// Another sentence begins, and what the one before said will no longer count.
   @State private var anew = false
   @State private var reading = Reading()
+  /// What a model read in the same words. It comes later and knows more ways to say things.
+  @State private var better: (text: String, draft: Draft)?
+  @State private var asked: (line: String, answer: Task<Void, Never>)?
   @State private var chosen: AddKind?
   @State private var known: AddKind?
   @State private var stopLayers: Layers<StopValues>
@@ -62,7 +66,9 @@ struct AddSheet: View {
   // MARK: What the line says
 
   private var draft: Draft? {
-    text == settled ? nil : reading.of(text) { readSentence(text, context) }
+    if text == settled { return nil }
+    if let better, better.text == text { return better.draft }
+    return reading.of(text) { readSentence(text, context) }
   }
   private var filled: Filled { Filled(draft, before: known) }
   private var kind: AddKind? { chosen ?? filled.kind ?? known }
@@ -77,11 +83,15 @@ struct AddSheet: View {
     form.read = filled.expense
     return form
   }
-  /// Words whose meaning is in the fields go. A flight without other words is called by its number.
+  /// Words whose meaning is in the fields go.
   private var name: String {
     let whole = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let draft, kind != .task else { return whole }
-    return switch draft {
+    return name(of: draft)
+  }
+  /// A flight without other words is called by its number.
+  private func name(of draft: Draft) -> String {
+    switch draft {
     case .stop(let stop), .idea(let stop): stop.title.isEmpty ? stop.number ?? "" : stop.title
     case .expense(let expense): expense.title
     }
@@ -98,9 +108,41 @@ struct AddSheet: View {
       monthFirst: order?.first == "M")
   }
 
+  /// A model reads the words too, if there is one.
+  private func consult(_ line: String) {
+    guard session.understanding.reader != nil, asked?.line != line, isSentence(line) else { return }
+    asked?.answer.cancel()
+    let (context, known) = (context, known)
+    asked = (
+      line,
+      Task {
+        let read = readSentence(line, context)
+        guard let draft = await session.understanding.draft(line, context, read: read),
+          !Task.isCancelled
+        else { return }
+        accept(draft, for: line, before: known)
+      }
+    )
+  }
+  private func accept(_ draft: Draft, for line: String, before: AddKind?) {
+    if text == line {
+      better = (line, draft)
+      return
+    }
+    // The words are gone already. Another name or another sentence counts more than the answer.
+    guard text == settled, whole == line, kind != .task else { return }
+    let found = Filled(draft, before: before)
+    stopLayers.learn(found.stop)
+    expenseLayers.learn(found.expense)
+    if let kind = found.kind { known = kind }
+    let name = name(of: draft)
+    if !name.isEmpty { write(name) }
+  }
+
   private func settle() {
     // Without a name the words stay, so that nobody wonders where they went.
     guard draft != nil, kind != .task, !name.isEmpty else { return }
+    consult(text)
     whole = text
     let (name, kind) = (name, filled.kind)
     var (stop, expense) = (stop, expense)
@@ -159,7 +201,7 @@ struct AddSheet: View {
             Text(status)
           }
           .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-          .transition(.opacity)
+          .padding(.top, 4).transition(.opacity)
         }
       }
       Section {
@@ -203,7 +245,10 @@ struct AddSheet: View {
     .animation(TupaTokens.Motion.morph, value: status)
     .contentMargins(.top, 12, for: .scrollContent)
     .presentationDetents([.medium, .large], selection: $height)
-    .onDisappear { voice.cancel() }
+    .onDisappear {
+      voice.cancel()
+      asked?.answer.cancel()
+    }
     .onChange(of: voice.text) {
       guard !voice.text.isEmpty else { return }
       let own = Filled(readSentence(voice.text, context), before: nil)
@@ -227,6 +272,12 @@ struct AddSheet: View {
       guard !shown, !text.isEmpty, !listening else { return }
       try? await Task.sleep(for: .seconds(0.7))
       if !Task.isCancelled { open() }
+    }
+    // Every letter would be too often.
+    .task(id: text) {
+      guard text != settled, !listening, kind != .task else { return }
+      try? await Task.sleep(for: .seconds(0.7))
+      if !Task.isCancelled, text != settled { consult(text) }
     }
     .sensoryFeedback(.selection, trigger: listening)
     .task(id: text.isEmpty) {
@@ -332,7 +383,7 @@ struct AddSheet: View {
 
   private var status: String? {
     switch voice.phase {
-    case .idle: text.isEmpty && !shown ? t(voice.able ? "add.hint" : "add.hintTyped") : nil
+    case .idle: nil
     case .asking: t("say.asking")
     case .listening: t("say.listening")
     case .failed: t("say.unheard")
@@ -367,4 +418,9 @@ struct AddSheet: View {
     }
     return nil
   }
+}
+
+/// One word is a name. There is nothing in it for a model to find.
+private func isSentence(_ line: String) -> Bool {
+  line.contains(/\S\s+\S|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]{4}/)
 }

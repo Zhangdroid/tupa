@@ -1,6 +1,6 @@
 import type { RegionCatalog } from '../memory/regions';
 import type { VectorLookup } from '../memory/search';
-import type { StorageEnv } from '../storage/config';
+import { externalObjects, type StorageEnv } from '../storage/config';
 import { s3 } from '../storage/s3';
 import { memoryConfig, type MemoryEnv, type MediaReader } from '../memory/engine';
 import type { ModelProfile } from '@tupa/schemas/inference';
@@ -60,14 +60,17 @@ export function services(
   const world = worldFromEnvironment(env, extensions.world);
   const metadata = (extensions.metadata ?? defaults.metadata)();
   try {
-    if (env.TUPA_OBJECTS && !['default', 's3'].includes(env.TUPA_OBJECTS))
+    const external = externalObjects(env);
+    if (env.TUPA_OBJECTS && env.TUPA_OBJECTS !== 'default' && !external)
       throw Error('invalid_objects');
-    if (extensions.objects && env.TUPA_OBJECTS === 's3') throw Error('conflicting_object_drivers');
-    const objects =
-      env.TUPA_OBJECTS === 's3' ? s3(env) : (extensions.objects ?? defaults.objects)();
+    if (extensions.objects && external) throw Error('conflicting_object_drivers');
+    const objects = external ? s3(env) : (extensions.objects ?? defaults.objects)();
     try {
+      const connected = connectStorage(metadata, objects);
       return {
-        ...connectStorage(metadata, objects),
+        ...connected,
+        // A quota that the operator chose holds for everyone.
+        fileLimit: policy?.initialQuotaBytes === undefined ? connected.fileLimit : undefined,
         initialQuotaBytes,
         models,
         catalog,

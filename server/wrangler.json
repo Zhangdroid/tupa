@@ -6,6 +6,9 @@
   "observability": {
     "enabled": false
   },
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
   "workers_dev": true,
   "preview_urls": false,
   "d1_databases": [

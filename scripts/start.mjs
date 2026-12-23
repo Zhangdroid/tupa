@@ -1,18 +1,20 @@
 import { objectPlan } from '../server/storage/config.ts';
 import { parseArgs } from 'node:util';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { plan, targets, select } from './start/targets.mjs';
 import { environment } from '../server/runtime/environment.ts';
 import { modelPlan, shortcuts, modelBindings } from '../server/ai/config.ts';
+import { smallModel, smallModelQuestion } from '../server/ai/workers-ai-config.ts';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const fields = [...new Set(Object.values(targets).flatMap((t) => Object.keys(t.fields)))];
 const usage =
   'node scripts/start.mjs [' +
   Object.keys(targets).join('|') +
-  '] [target options] [--ai shortcut] [--plan [--json] | --apply | --check]';
+  '] [target options] [--files default|s3|b2] [--ai shortcut] [--plan [--json] | --apply | --check]';
 function execute(name, args, env = process.env) {
   const result = spawnSync(name, args, {
     stdio: 'inherit',
@@ -49,11 +51,17 @@ async function verify(origin, retries) {
   }
   throw Error('Tupa did not answer at ' + origin + '. Check the host and retry with --check.');
 }
+async function hasNoOwner(origin) {
+  const setup = await fetch(origin + '/v1/auth/setup', { signal: AbortSignal.timeout(5000) })
+    .then((response) => response.json())
+    .catch(() => null);
+  return setup?.open === true;
+}
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-      ...Object.fromEntries([...fields, 'ai'].map((name) => [name, { type: 'string' }])),
+      ...Object.fromEntries([...fields, 'ai', 'files'].map((name) => [name, { type: 'string' }])),
       plan: { type: 'boolean' },
       json: { type: 'boolean' },
       apply: { type: 'boolean' },
@@ -74,12 +82,18 @@ async function main() {
   if (!target && (values.apply || values.check || Object.keys(input).length)) throw Error(usage);
   const spec = plan(target, input);
   if (values.ai !== undefined) process.env.TUPA_AI = values.ai;
+  if (values.files !== undefined) process.env.TUPA_OBJECTS = values.files;
   const env = environment();
   const ai = modelPlan(env);
   spec.objects = objectPlan(env);
-  if (target && spec.objects.driver === 's3') {
+  const external = spec.objects.driver !== 'default';
+  if (target && external) {
+    const service = spec.objects.driver === 'b2' ? 'Backblaze B2' : 'S3';
     spec.storage =
-      (target === 'cloudflare' ? 'D1' : 'SQLite') + ' and an existing private S3 bucket';
+      (target === 'cloudflare' ? 'D1' : 'SQLite') +
+      ' and an existing private ' +
+      service +
+      ' bucket';
     spec.requires = spec.requires
       .filter((s) => s !== 'R2 enabled')
       .map((s) =>
@@ -88,11 +102,21 @@ async function main() {
           'Workers Scripts Write and D1 Edit',
         ),
       )
-      .concat('S3 bucket access for object reads, writes and deletes');
+      .concat(service + ' bucket access for object reads, writes and deletes');
     spec.changes = spec.changes.map((s) =>
-      s.replace('Create D1 and R2', 'Create D1 and connect S3'),
+      s.replace('Create D1 and R2', 'Create D1 and connect ' + service),
+    );
+    const { limitGB } = spec.objects;
+    spec.cost = `The files are on your bill at ${service}, see docs/operate/file-stores.md. The rest: https://tupa.one/docs/cost`;
+    spec.changes.push(
+      'Keep at most ' + (limitGB ?? 1) + ' GB of files. Set TUPA_FILES_LIMIT_GB for more or less.',
     );
     if (spec.resources) delete spec.resources.bucket;
+  }
+  if (target === 'cloudflare') {
+    const on = Boolean(smallModel(env));
+    spec.smallModel = { question: smallModelQuestion, setting: 'TUPA_CLOUDFLARE_AI=on', on };
+    if (on && spec.changes) spec.changes.push('Let Tupa use a small model at Cloudflare');
   }
   const blocked = !!target && ai.mode === 'local' && select(target).localAI === false;
   spec.ai = {
@@ -110,6 +134,7 @@ async function main() {
   }
   if (!target) spec.ai.shortcuts = shortcuts.map(({ id }) => id);
   if (blocked || ai.missing.length || spec.objects.missing.length) delete spec.apply;
+  if (spec.apply && values.files !== undefined) spec.apply.splice(-1, 0, '--files', values.files);
   if (spec.apply && values.ai !== undefined) spec.apply.splice(-1, 0, '--ai', ai.mode);
   if (values.json) return console.log(JSON.stringify(spec));
   if (!target)
@@ -121,12 +146,21 @@ async function main() {
           .join('\n'),
     );
   if (spec.question) throw Error(spec.question + ' ' + spec.required.join(' '));
-  const origin = spec.origin.replace('http://localhost:', 'http://127.0.0.1:');
-  if (values.check) return verify(origin, 0);
+  const reachable = () => spec.origin.replace('http://localhost:', 'http://127.0.0.1:');
+  if (values.check) {
+    if (!spec.origin) throw Error('Give the whole address, such as ' + spec.address + '.');
+    return verify(reachable(), 0);
+  }
   console.log(
-    [spec.title, spec.origin, spec.storage, spec.exposure, ...spec.changes, 'AI — ' + ai.mode].join(
-      '\n',
-    ),
+    [
+      spec.title,
+      spec.origin ?? spec.address,
+      spec.storage,
+      spec.exposure,
+      'Cost — ' + spec.cost,
+      ...spec.changes,
+      'AI — ' + ai.mode,
+    ].join('\n'),
   );
   if (spec.resources) console.log(JSON.stringify(spec.resources));
   if (spec.objects.missing.length) throw Error('Missing ' + spec.objects.missing.join(', '));
@@ -135,13 +169,21 @@ async function main() {
     throw Error('Set ' + ai.missing.join(', ') + ' in .env or the process environment.');
   if (!values.apply) return console.log('To continue: ' + spec.apply.join(' '));
   const driver = select(target);
+  // Find a wrong key or bucket before anything is created. A NAS may have nothing but Docker.
+  if (external && target !== 'nas') {
+    install();
+    execute(process.execPath, ['scripts/ops/check-files.mjs']);
+  }
   await driver.apply(spec, { install, execute, bindings: modelBindings(env) });
+  const origin = reachable();
   await verify(origin, driver.retries ?? 4);
-  if (driver.ownerArgs)
-    console.log(
-      'First account only — run privately: ' +
-        ['node', 'scripts/setup.mjs', ...driver.ownerArgs].join(' '),
-    );
+  await driver.settle?.(origin);
+  if (driver.ownerArgs && (await hasNoOwner(origin))) {
+    const setup = ['scripts/setup.mjs', ...driver.ownerArgs, '--link'];
+    // A local server answers from this process, so do not block it.
+    await once(spawn(process.execPath, setup, { stdio: 'inherit' }), 'close');
+    console.log('The link belongs to the owner alone. For a new one: node ' + setup.join(' '));
+  }
   if (driver.hint) console.log(driver.hint);
 }
 try {

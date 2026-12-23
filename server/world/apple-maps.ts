@@ -74,6 +74,7 @@ export function appleMaps(key: AppleMapsKey, transport: typeof fetch = fetch): P
     return { Authorization: `Bearer ${access.value}` };
   };
   return {
+    name: 'Apple Maps',
     async search({ q, language, latitude, longitude }) {
       const url = new URL('/v1/searchAutocomplete', host);
       url.searchParams.set('q', q);

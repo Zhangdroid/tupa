@@ -7,29 +7,42 @@ import TupaWorld
 
 extension Session {
   /// Only things to see. A dinner is not the temple beside it, even when it has its name.
-  func sight(of stop: Stop) async -> WorldLandmark? {
+  func sight(of stop: Stop, near places: [TripDestination]) async -> WorldLandmark? {
     guard stop.kind == .activity, preferences[.sights] == nil else { return nil }
     if isDemo { return sampleSight(stop.title, language: t.language) }
-    guard let latitude = stop.details.latitude,
-      let longitude = stop.details.longitude
-    else { return nil }
+    var point: Positions.Point?
+    if let latitude = stop.details.latitude, let longitude = stop.details.longitude {
+      point = .init(latitude: latitude, longitude: longitude)
+    } else if let one = Unplaced(stop) {
+      point = await Spots.shared.find(one, near: places, in: stop.timeZone)
+    }
+    guard let point else { return nil }
     return await world.landmark(
-      stop.title, latitude: latitude, longitude: longitude, language: t.language)
+      stop.title, latitude: point.latitude, longitude: point.longitude, language: t.language)
   }
-}
 
-extension Session {
-  /// An idea has no position, so the map of the phone looks for it first.
-  func sight(of idea: Idea, near place: TripDestination?) async -> WorldLandmark? {
+  /// An idea often has no position, so the map of the phone looks for it first.
+  func sight(of idea: Idea, near places: [TripDestination], in zone: TimeZone) async
+    -> WorldLandmark?
+  {
     guard idea.kind == .activity, preferences[.sights] == nil else { return nil }
     if isDemo { return sampleSight(idea.name, language: t.language) }
-    guard let latitude = place?.latitude,
-      let longitude = place?.longitude,
-      let found = await PlaceSearch.spot(idea.name, latitude: latitude, longitude: longitude)
-    else { return nil }
+    var point: Positions.Point?
+    if let latitude = idea.latitude, let longitude = idea.longitude {
+      point = .init(latitude: latitude, longitude: longitude)
+    } else {
+      let one = Unplaced(id: idea.id, name: idea.name, loose: true)
+      point = await Spots.shared.find(one, near: places, in: zone)
+    }
+    guard let found = point else { return nil }
     return await world.landmark(
       idea.name, latitude: found.latitude, longitude: found.longitude, language: t.language)
   }
+}
+
+extension EnvironmentValues {
+  /// Where the trip goes, to find the sights that have only a name.
+  @Entry var destinations: [TripDestination] = []
 }
 
 /// The sign of a plan: a photo of the sight when there is one, or the icon of its kind.
@@ -37,6 +50,7 @@ struct StopMark: View {
   let stop: Stop
   var side: CGFloat = 48
   @Environment(Session.self) private var session
+  @Environment(\.destinations) private var destinations
   // A long trip looks up only the days someone reads.
   @State private var seen = false
   @State private var photo: WorldLandmark.Photo?
@@ -56,7 +70,7 @@ struct StopMark: View {
     .animation(.easeOut(duration: 0.4), value: photo)
     .onScrollVisibilityChange(threshold: 0.01) { if $0 { seen = true } }
     .task(id: seen ? stop.title : nil) {
-      if seen { photo = await session.sight(of: stop)?.photo }
+      if seen { photo = await session.sight(of: stop, near: destinations)?.photo }
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(t("kind.\(stop.kind.rawValue)"))
@@ -67,6 +81,7 @@ struct StopMark: View {
 struct SightView: View {
   let stop: Stop
   @Environment(Session.self) private var session
+  @Environment(\.destinations) private var destinations
   @State private var sight: WorldLandmark?
 
   var body: some View {
@@ -84,7 +99,7 @@ struct SightView: View {
       }
     }
     .animation(TupaTokens.Motion.morph, value: sight)
-    .task(id: stop.title) { sight = await session.sight(of: stop) }
+    .task(id: stop.title) { sight = await session.sight(of: stop, near: destinations) }
   }
 }
 

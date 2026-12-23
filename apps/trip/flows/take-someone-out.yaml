@@ -1,0 +1,106 @@
+appId: one.tupa.trip
+name: Take someone out of a trip
+tags:
+  - server
+---
+- launchApp:
+    label: Dana opens Trip on their own server
+- tapOn:
+    text: New trip
+    label: Start a trip
+- tapOn:
+    text: Where to
+    label: Name a place
+- inputText: Kyoto
+- tapOn:
+    text: Create trip
+    label: Create the trip
+- tapOn:
+    text: People
+    label: Open the people of the trip
+- tapOn:
+    text: Invite with a link
+    label: Invite with a link
+- assertVisible:
+    text: Works until .*
+    label: The link is ready
+- tapOn:
+    text: Copy link
+    label: Copy the link to send it
+- assertVisible:
+    text: Link copied
+    label: It is copied
+- clearState:
+    label: Ken has a phone of their own and no account
+- openLink:
+    link: ${maestro.copiedText}
+    label: Ken opens the link
+- tapOn:
+    text: Your name
+    label: Ken fills in a name
+- inputText: Ken Mori
+- tapOn:
+    text: Email
+    label: And an address
+- inputText: ken@example.test
+- tapOn:
+    text: Use a password instead
+    label: Choose a password instead of a passkey
+- tapOn:
+    text: Password \(.*
+    label: Think of a password
+- inputText: another horse 7
+- tapOn:
+    text: 'Create account.*|Join.*'
+    label: Join
+- assertVisible:
+    text: .*Kyoto.*
+    label: The trip is there
+- launchApp:
+    clearState: true
+    label: Dana takes another phone
+- tapOn:
+    text: .*Kyoto.*
+    label: Open the trip
+- tapOn:
+    text: People
+    label: Look who is on it
+- assertVisible:
+    text: Ken Mori
+    label: Ken has joined
+- tapOn:
+    text: What Ken Mori may do
+    label: Decide what Ken may do
+- tapOn:
+    text: Remove from trip
+    label: Take Ken out
+- assertVisible:
+    text: Ken Mori can no longer open this trip
+    label: Ken is out
+- clearState:
+    label: Ken comes back on another phone
+- launchApp:
+    label: Ken opens Trip
+- tapOn:
+    text: Continue
+    label: Turn the page of the introduction
+- tapOn:
+    text: Continue
+    label: And the next one
+- tapOn:
+    text: Start
+    label: Go on to signing in
+- tapOn:
+    text: Email
+    label: Ken signs in
+- inputText: ken@example.test
+- tapOn:
+    text: Password
+    label: With the password
+- inputText: another horse 7
+- tapOn:
+    text: Sign in
+    label: Sign in
+- assertVisible:
+    text: Where to.*
+    label: No trip is there

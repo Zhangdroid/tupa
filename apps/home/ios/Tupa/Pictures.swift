@@ -60,7 +60,8 @@ struct Thumb: View {
         if let picture = pictures.ready(item) ?? picture {
           Image(uiImage: picture).resizable().scaledToFill().transition(.opacity)
         } else {
-          TupaIconView(TupaIcon(rawValue: describe(item.record.type).icon) ?? .chip)
+          // The light stays with the kind that is chosen.
+          TupaIconView(TupaIcon(rawValue: describe(item.record.type).icon) ?? .chip, lit: false)
             .frame(width: 26, height: 26).foregroundStyle(.muted)
         }
       }

@@ -65,7 +65,7 @@ struct StopSheet: View {
     }
     .font(tupaFont(17)).foregroundStyle(.ink).tint(.ink)
     .overlay(alignment: .bottom) { ToastView().padding(.bottom, 80) }
-    .presentationDetents([.fraction(0.62), .large])
+    .presentationDetents([.fraction(plan.readOnly ? 0.62 : 0.72), .large])
     .glassSheet()
   }
 
@@ -163,7 +163,7 @@ struct StopSheet: View {
     HStack(alignment: .top, spacing: 14) {
       IconLabel(label, icon, size: 24).frame(width: 40, height: 40)
         .background(.ink.opacity(0.08), in: .circle)
-      VStack(alignment: .leading, spacing: 2) { content() }
+      VStack(alignment: .leading, spacing: 4) { content() }
         .fontWeight(.semibold).frame(minHeight: 40, alignment: .leading)
     }
   }

@@ -133,9 +133,15 @@ function Rate({
         error={wrong ? t('wrong') : null}
         onChange={(event) => setText(event.target.value)}
         onBlur={save}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
+        }}
       />
       <p className="hint">
-        {t(typed !== undefined ? 'typed' : found === undefined ? 'missing' : 'found')}
+        {/* The message of the field takes this place. */}
+        {wrong
+          ? '\u00a0'
+          : t(typed !== undefined ? 'typed' : found === undefined ? 'missing' : 'found')}
       </p>
     </div>
   );

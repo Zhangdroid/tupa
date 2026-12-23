@@ -23,7 +23,16 @@ node scripts/tupa.mjs doctor --agent --origin http://localhost:8787
 
 ## 设置链接过期了 {#link}
 
-再运行一次 `node scripts/setup.mjs --link`。第一个账号创建之前，可以一直生成新链接。之后服务器就有主人了，直接登录就行。
+在 Tupa 的文件夹里重新生成一个，按你安装的地方选一行：
+
+| 地方             | 命令                                                     |
+| ---------------- | -------------------------------------------------------- |
+| 电脑             | `node scripts/setup.mjs --link`                          |
+| 用 Docker 的 NAS | `docker compose exec cloud node setup.mjs --here --link` |
+| Cloudflare       | `node scripts/setup.mjs --worker --link`                 |
+| AWS              | `node scripts/setup.mjs --aws --link`                    |
+
+第一个账号创建之前，可以一直生成新链接。之后服务器就有主人了，直接登录就行。
 
 ## 手机连不上服务器 {#phone}
 

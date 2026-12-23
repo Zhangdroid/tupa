@@ -9,7 +9,7 @@
 
 **Your personal cloud. One private memory for all your apps and your AI, on a server you own.**
 
-[Website](https://tupa.one) · [Docs](https://tupa.one/docs) · [Demo](https://demo.tupa.one)
+[Website](https://tupa.one) · [Docs](https://tupa.one/docs) · [Demo](https://demo.tupa.one) · [Developers](https://dev.tupa.one)
 
 <img src="docs/tupa.webp" alt="Photos, a boarding pass, a hotel email, a receipt and a bill flow as threads of light through a stone arch with a lit door: one private memory, on a server you own. On the other side are windows, one for each app. Trip is lit, and Photos, Mail and Money are still dark. An AI is asked: When can I check in? From 3 PM, found in your hotel’s email." width="100%">
 
@@ -42,9 +42,9 @@ cd tupa
 node scripts/start.mjs local --apply
 ```
 
-When it says that Tupa is verified, leave that terminal open. In a second one, run `node scripts/setup.mjs --link` in the same folder and open the link it prints to create your account. Tupa then runs at [localhost:8787](http://localhost:8787).
+Open the link it prints at the end to create your account, and leave that terminal open. Tupa then runs at [localhost:8787](http://localhost:8787).
 
-For a NAS, Docker or Cloudflare, follow the [install page](https://tupa.one/docs/install).
+For a NAS, Docker or Cloudflare, follow the [install page](https://tupa.one/docs/install). For most people each of them [costs nothing or very little](https://tupa.one/docs/cost) a month.
 
 </details>
 
@@ -77,7 +77,7 @@ One command starts an app of your own, with sign-in, sync, offline use, settings
 pnpm new-app reading --name Reading
 ```
 
-[Make an app](https://tupa.one/docs/build) · [API and MCP](https://tupa.one/docs/developers) · [Technical guides](docs/README.md) · [Work in this repository](docs/build/repository.md) · [Contribute](CONTRIBUTING.md) · [Report a weakness](SECURITY.md)
+[Make an app](https://tupa.one/docs/build) · [API to try](https://dev.tupa.one) · [API and MCP](https://tupa.one/docs/developers) · [Technical guides](docs/README.md) · [Work in this repository](docs/build/repository.md) · [Contribute](CONTRIBUTING.md) · [Report a weakness](SECURITY.md)
 
 ## License
 

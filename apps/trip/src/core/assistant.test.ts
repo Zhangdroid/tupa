@@ -143,6 +143,7 @@ it('writes a plan exactly as the app does', async () => {
     seat: '12A',
     latitude: 32.7,
     longitude: -117.1,
+    carrier: 'United',
   };
   const input = {
     title: 'Flight home',
@@ -155,9 +156,10 @@ it('writes a plan exactly as the app does', async () => {
   };
   await apply('propose_trip_changes', {
     trip: trip().record.id,
-    addPlans: [{ ...input, ...details }],
+    addPlans: [{ ...input, ...details, price: { amount: 129.5, currency: 'USD' } }],
   });
-  await saveStop(store, trip(), { ...input, details });
+  const price = { minor: 12950, currency: 'USD' };
+  await saveStop(store, trip(), { ...input, details: { ...details, price } });
   await sync();
   const [a, b] = trip().days.at(-1)!.stops;
   expect(a!.record.type).toBe(b!.record.type);

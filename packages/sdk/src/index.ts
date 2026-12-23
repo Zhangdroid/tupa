@@ -10,6 +10,7 @@ import {
   type ZoneInviteInput,
 } from '@tupa/schemas/members';
 import { serverPeople } from '@tupa/schemas/people';
+import { serverStatus } from '@tupa/schemas/server-status';
 import { userSettings, type UserSettingsChange } from '@tupa/schemas/profile';
 import {
   worldCapabilities,
@@ -33,6 +34,11 @@ import {
   type AssistantSettingsInput,
   assistantState,
 } from '@tupa/schemas/assistant';
+import {
+  understandingState,
+  understandOutput,
+  type UnderstandInput,
+} from '@tupa/schemas/understanding';
 import {
   eraseResult,
   inventory,
@@ -115,6 +121,7 @@ export {
 } from './reviewed-drafts';
 import {
   deviceClaim,
+  devicePreview,
   devicePairing,
   deviceSession,
   deviceSignIn,
@@ -489,7 +496,23 @@ export class TupaClient implements SyncProvider {
     turnOff: async () => {
       await this.send('assistant/settings', 'DELETE');
     },
-    models: async () => assistantModels.parse(await this.json('assistant/models')).items,
+    /** What the saved key can use, and what Tupa would take for each kind of work. */
+    models: async () => assistantModels.parse(await this.json('assistant/models')),
+    /** Who would read a few words now, such as a line that fills a form. */
+    understanding: async () => understandingState.parse(await this.json('assistant/understanding')),
+    /** Reads a few words into the object that the schema describes. Check it before you use it. */
+    understand: async (input: UnderstandInput, signal?: AbortSignal) => {
+      const response = await this.send(
+        'assistant/understanding',
+        'POST',
+        input,
+        true,
+        this.session(),
+        this.credentials.zoneId,
+        signal,
+      );
+      return understandOutput.parse(await response.json());
+    },
     conversations: async () =>
       assistantConversations.parse(await this.json('assistant/conversations')).items,
     conversation: async (id: string) =>
@@ -751,6 +774,10 @@ export class TupaClient implements SyncProvider {
   /** Everyone with an account on this server. Only its administrator may ask. */
   async people() {
     return serverPeople.parse(await this.json('me/people'));
+  }
+  /** How the server is doing: space, storage and services. Only its administrator may ask. */
+  async serverStatus() {
+    return serverStatus.parse(await this.json('me/server'));
   }
   /** The picture of someone whose `photo` is set. */
   async personPhoto(id: string) {
@@ -1577,9 +1604,15 @@ export class TupaClient implements SyncProvider {
   async pairDevice() {
     return devicePairing.parse(await this.json('auth/device/pair', 'POST', {}));
   }
+  /** Whose account a code signs in to. The code can still be used afterwards. */
+  async previewDevice(code: string) {
+    return devicePreview.parse(await this.json('auth/device/preview', 'POST', { code }));
+  }
   /** Signs this device in with a code from another one. Continue with `deviceSession`. */
-  async claimDevice(code: string, label?: string) {
-    return deviceClaim.parse(await this.json('auth/device/claim', 'POST', { code, label }));
+  async claimDevice(code: string, label?: string, options: { cookie?: boolean } = {}) {
+    return deviceClaim.parse(
+      await this.json('auth/device/claim', 'POST', { code, label, ...options }),
+    );
   }
   /** Whether the server still waits for its owner, and whether it is only for tests. */
   async setupState() {

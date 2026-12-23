@@ -5,6 +5,8 @@
 !tsconfig.base.json
 !scripts/build.mjs
 !scripts/build-web.mjs
+!scripts/setup.mjs
+!scripts/start/aws.mjs
 !scripts/ops/recovery-core.mjs
 !server/package.json
 !server/*/*.ts
@@ -18,6 +20,7 @@
 !design/scenes/src/
 !design/tokens/generated/
 !design/icons/generated/
+!design/map/generated/
 !design/fonts/
 !apps/*/
 apps/*/ios/

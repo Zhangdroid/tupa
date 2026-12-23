@@ -1,6 +1,6 @@
 import { addScene, calm, Ground, Icon, type Scene } from '@tupa/controls';
 import { type MouseEvent, useEffect, useRef } from 'react';
-import { homeHref, pageHref } from '../address';
+import { DEV, homeHref, pageHref, SOURCE } from '../address';
 import type { Part } from '../App';
 import { useCopy } from '../content';
 import { Lines } from './Lines';
@@ -54,6 +54,8 @@ export const Footer = ({ onOpen }: { onOpen?: (part: Part) => void }) => {
           <nav aria-label={footer.more}>
             <h3>{footer.more}</h3>
             <a href={pageHref('docs')}>{nav.docs}</a>
+            <a href={DEV}>{footer.developers}</a>
+            <a href={SOURCE}>GitHub</a>
             <a href={pageHref('support')}>{footer.support}</a>
             <a href={pageHref('privacy')}>{footer.privacy}</a>
             <a href={pageHref('terms')}>{footer.terms}</a>

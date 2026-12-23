@@ -2,15 +2,34 @@ import type { AppCredential } from '@tupa/schemas/apps';
 import type { VectorLookup } from '../memory/search';
 import type { MemoryConfig } from '../memory/engine';
 import type { Models } from '../ai/service';
+import type { SmallModel } from '../ai/small';
 import type { RecordCatalog } from '@tupa/schemas/catalog';
 import type { World } from '../world/contracts';
 import type { DB, Storage } from '../storage/contracts';
 /** Ids sort in the order they were made, so the first record of a zone stays the first. */
 export { uuid7 as id } from '@tupa/sdk/uuid';
 export type { DB, Storage, Arg, Statement } from '../storage/contracts';
+/** What only the host knows about itself. Everything in it is optional for the rest of the server. */
+export interface Host {
+  /** `local`, `cloudflare`, `aws` or another short name. */
+  place: string;
+  /** The disk that holds the data, where there is one that can fill up. */
+  disk?(): Promise<{ free: number; total: number }>;
+}
 export interface Platform {
+  host?: Host;
+  /** Who keeps the records and the files, such as `SQLite` and `R2`. */
+  names?: { records?: string | undefined; files?: string | undefined };
+  /** Bytes that the free plans of the two cover. */
+  included?: { records?: number | undefined; files?: number | undefined };
+  /** How many bytes of files fit in all, when this many are stored now. */
+  fileLimit?: ((stored: number) => Promise<number>) | undefined;
+  /** How large the database is. */
+  recordBytes?: (() => Promise<number>) | undefined;
   initialQuotaBytes?: number;
   models?: Models;
+  /** Comes with the host and reads the lines that fill a form. The operator agreed to it. */
+  smallModel?: SmallModel | undefined;
   memory?: MemoryConfig;
   vectorLookup?: VectorLookup;
   catalog?: RecordCatalog;

@@ -99,7 +99,8 @@ private struct IdeaCard: View {
     .onScrollVisibilityChange(threshold: 0.05) { if $0 { seen = true } }
     .task(id: seen ? idea.name : nil) {
       guard seen else { return }
-      let found = await session.sight(of: idea, near: plan.destinations.first)
+      let found = await session.sight(
+        of: idea, near: plan.destinations, in: plan.timeZone)
       if !Task.isCancelled { withAnimation(motion) { sight = found } }
     }
   }
@@ -119,7 +120,7 @@ private struct IdeaCard: View {
           }
         }
         .frame(width: 48, height: 48)
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 4) {
           Text(idea.name).font(tupaFont(18, .semibold))
           if let notes = idea.notes {
             Text(notes).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)

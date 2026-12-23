@@ -4,7 +4,9 @@
 //   node scripts/verify/film.mjs /tmp/films/trip-new-trip [--words zh.json]
 //
 // The folder holds report.json, written by flows.mjs, and its frames. --words translates the labels.
-// Next to film.mp4 it writes sheet.jpg, the end of every step in one picture, for an agent to read.
+// Next to film.mp4 it writes sheet.jpg, the end of every step in one picture, for an agent to read,
+// screen.mp4, the screen alone, for a page that has the words itself, and film.json, when each step
+// begins in both.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -99,25 +101,29 @@ writeFileSync(join(folder, 'pictures.txt'), list(pictures));
 writeFileSync(join(folder, 'texts.txt'), list(texts));
 writeFileSync(join(folder, 'ends.txt'), list(ends).split('\n').slice(0, -2).join('\n'));
 
+let begins = 0;
+const times = parts.map((part) => {
+  const at = begins;
+  begins += lengthOf(part) / 1000;
+  return { label: part.label, at, ...(part.error && { error: part.error }) };
+});
+writeFileSync(join(folder, 'film.json'), JSON.stringify(times));
+
 const ffmpeg = (...args) =>
   execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { cwd: folder, stdio: 'inherit' });
 const read = (file) => ['-f', 'concat', '-safe', '0', '-i', file];
+const video = [
+  ...['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21'],
+  ...['-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
+];
+ffmpeg(...read('pictures.txt'), '-vf', "fps=30,scale='trunc(iw/2)*2':-2", ...video, 'screen.mp4');
 ffmpeg(
   ...read('texts.txt'),
   ...read('pictures.txt'),
   '-filter_complex',
   `[0]fps=30[words];[1]fps=30,scale=${screen.width}:${screen.height}[screen];[words][screen]overlay=${screen.x}:${screen.y}:shortest=1,format=yuv420p`,
-  ...[
-    '-c:v',
-    'libx264',
-    '-preset',
-    'veryfast',
-    '-crf',
-    '21',
-    '-movflags',
-    '+faststart',
-    'film.mp4',
-  ],
+  ...video,
+  'film.mp4',
 );
 const columns = Math.min(6, ends.length);
 ffmpeg(

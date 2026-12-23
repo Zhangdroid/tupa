@@ -3,6 +3,7 @@ import type { Context } from 'hono';
 import {
   deviceClaimInput,
   deviceKey,
+  devicePreviewInput,
   deviceSessionInput,
   deviceSignInInput,
 } from '@tupa/schemas/device-sign-in';
@@ -143,8 +144,29 @@ export function deviceSignIn(app: CloudApp, platform: Platform) {
     return c.json({ code, expiresAt }, 201);
   });
 
+  // Names the account before someone signs in to it, because a stranger can send a code of their own.
+  app.post('/v1/auth/device/preview', async (c) => {
+    const { code } = input(devicePreviewInput, await c.req.json().catch(() => null));
+    await rateLimit(platform, 'pair-ip', c.req.header('CF-Connecting-IP') ?? 'local', 60);
+    const now = Date.now();
+    const [found] = await db.all<{ name: string; email: string; expiresAt: number }>(
+      `SELECT u.name,u.email,c.expires AS expiresAt FROM ceremonies c
+       JOIN users u ON u.id=c.user AND u.deleting=0 AND u.auth_epoch=c.epoch
+       JOIN sessions s ON s.token=c.session_hash AND s.until_ms>?
+       WHERE c.token=? AND c.kind='pair' AND c.expires>?`,
+      now,
+      await digest(code),
+      now,
+    );
+    requireThat(found, 400, 'invalid_code');
+    return c.json(found);
+  });
+
   app.post('/v1/auth/device/claim', async (c) => {
-    const { code, label } = input(deviceClaimInput, await c.req.json().catch(() => null));
+    const { code, label, cookie } = input(deviceClaimInput, await c.req.json().catch(() => null));
+    // Another website must not sign this browser in to an account of its choice.
+    const site = c.req.header('Sec-Fetch-Site');
+    requireThat(!cookie || !site || site === 'same-origin', 403, 'cross_site_request');
     await rateLimit(platform, 'pair-ip', c.req.header('CF-Connecting-IP') ?? 'local', 60);
     const key = 'device_' + random();
     const now = Date.now();
@@ -184,6 +206,25 @@ export function deviceSignIn(app: CloudApp, platform: Platform) {
     ]);
     const claimed = await db.all('SELECT 1 FROM sessions WHERE token=?', token);
     requireThat(claimed.length, 400, 'invalid_code');
+    if (cookie) {
+      // The new cookie replaces the old one, so end the sign-in that nobody could reach any more.
+      const earlier = deviceKey.safeParse(getCookie(c, cookieName));
+      if (earlier.success) {
+        const old = await digest(earlier.data);
+        const same = `FROM sessions s JOIN sessions o ON o.user=s.user AND o.device=s.device
+                      WHERE o.refresh=? AND s.scope='session'`;
+        await db.batch([
+          [
+            `INSERT INTO audit(user,action,at,device) SELECT s.user,'logout',?,s.device ${same} LIMIT 1`,
+            now,
+            old,
+          ],
+          [`DELETE FROM sessions WHERE token IN (SELECT s.token ${same})`, old],
+        ]);
+      }
+      setCookie(c, cookieName, key, { ...cookieOptions(platform), maxAge: idleLifetime / 1000 });
+      return c.json({ expiresAt }, 201);
+    }
     return c.json({ deviceKey: key, expiresAt }, 201);
   });
 }

@@ -40,6 +40,8 @@ export interface AIRequest {
   maxTokens: number;
   tools?: readonly AITool[];
   output?: { name: string; schema: JsonObject; parse: (value: unknown) => unknown };
+  /** For a model that can think: a short task needs little of it. */
+  effort?: 'low';
 }
 
 export type AIEvent =
@@ -84,7 +86,7 @@ export function aiEndpoint(config: AIProviderConfig): string | undefined {
 }
 
 function providerBody(config: NetworkConfig, request: AIRequest) {
-  const { messages, system, maxTokens, output, tools = [] } = request;
+  const { messages, system, maxTokens, output, effort, tools = [] } = request;
   const base = { model: config.model, stream: true };
   if (config.framing === 'messages') {
     return {
@@ -101,8 +103,13 @@ function providerBody(config: NetworkConfig, request: AIRequest) {
             })),
           }
         : {}),
-      ...(output
-        ? { output_config: { format: { type: 'json_schema', schema: output.schema } } }
+      ...(output || effort
+        ? {
+            output_config: {
+              ...(effort ? { effort } : {}),
+              ...(output ? { format: { type: 'json_schema', schema: output.schema } } : {}),
+            },
+          }
         : {}),
     };
   }
@@ -124,8 +131,9 @@ function providerBody(config: NetworkConfig, request: AIRequest) {
   if (config.framing === 'ollama-chat') {
     return {
       ...body,
-      options: { num_predict: maxTokens },
-      ...(output ? { format: output.schema } : {}),
+      options: { num_predict: maxTokens, ...(output ? { temperature: 0 } : {}) },
+      // Thoughts would come before the object and take most of the time on a small machine.
+      ...(output ? { format: output.schema, think: false } : {}),
     };
   }
   const chat = { ...body, stream_options: { include_usage: true } };
@@ -144,6 +152,7 @@ function providerBody(config: NetworkConfig, request: AIRequest) {
   return {
     ...chat,
     max_completion_tokens: maxTokens,
+    ...(effort ? { reasoning_effort: effort } : {}),
     ...(output
       ? {
           response_format: {

@@ -20,10 +20,13 @@ const messages: Messages = {
   noApps: 'Aucune app pour l’instant',
   noAppsHint: 'Les apps que vous ajoutez à ce serveur apparaissent ici.',
   phone: 'Utiliser Tupa sur votre téléphone',
-  phoneHint: 'Scannez un code pour vous connecter. Ni adresse ni mot de passe à saisir.',
+  phoneHint: 'Scannez un code avec l’appareil photo. Ni adresse ni mot de passe à saisir.',
   showCode: 'Voir le code',
-  scan: 'Scannez avec une app Tupa',
-  scanHint: 'Sur l’écran de connexion d’une app Tupa, touchez « Scanner un code ».',
+  scan: 'Scannez avec votre téléphone',
+  scanHint: 'Utilisez l’appareil photo, ou « Scanner un code » dans une app Tupa.',
+  phoneAway:
+    'Cette adresse ne marche que sur cet ordinateur. Votre téléphone ne peut pas encore l’ouvrir.',
+  phoneAwayHow: 'Accéder à Tupa depuis votre téléphone',
   codeLabel: 'Code qui connecte un autre appareil',
   codeSecret: 'Il sert une fois, pendant trois minutes. Ne le partagez pas.',
   codeExpired: 'Ce code a expiré.',
@@ -31,6 +34,57 @@ const messages: Messages = {
   codeFailed: 'Impossible de créer un code. Vérifiez votre connexion.',
   paired: (device) => `${device} : connexion réussie`,
   aDevice: 'Votre appareil',
+  server: {
+    title: 'Votre serveur',
+    well: (room) => `Tout fonctionne. Il reste ${room}.`,
+    issues: {
+      files_unavailable: {
+        title: 'Certains fichiers ne s’ouvrent pas',
+        advice:
+          'Le serveur ne peut pas lire ses fichiers. Vérifiez que son disque ou son service de stockage est connecté, puis redémarrez Tupa.',
+      },
+      disk_low: {
+        title: 'Le disque est presque plein',
+        advice:
+          'Libérez de la place sur le disque du serveur, ou déplacez Tupa sur un disque plus grand.',
+      },
+      account_low: {
+        title: 'Votre espace est presque plein',
+        advice:
+          'Effacez les fichiers dont vous n’avez plus besoin. Ceux de la corbeille prennent encore de la place.',
+      },
+      records_low: {
+        title: 'La base de données est presque pleine',
+        advice:
+          'Une fois l’offre gratuite épuisée, plus rien ne peut être enregistré. Passez à l’offre payante avant.',
+      },
+    },
+    openData: 'Ouvrir vos données',
+    runs: 'Où il tourne',
+    places: { local: 'Une machine à vous', cloudflare: 'Cloudflare', aws: 'AWS' },
+    disk: 'Disque',
+    free: (free, total) => `${free} libres sur ${total}`,
+    yourFiles: 'Vos fichiers',
+    used: (used, total) => `${used} utilisés sur ${total}`,
+    allFiles: 'Tous les fichiers du serveur',
+    records: 'Base de données',
+    keptIn: (size, name) => `${size} dans ${name}`,
+    included: (size) => `L’offre gratuite couvre ${size}`,
+    connected: 'Connecté',
+    canConnect: 'Prêt à être connecté',
+    services: {
+      photos: 'Photos de lieux',
+      places: 'Recherche de lieux',
+      weather: 'Météo',
+      landmarks: 'Sites à voir',
+      rates: 'Taux de change',
+      flights: 'Vols',
+      model: 'IA pour les phrases courtes',
+      assistants: 'ChatGPT et Claude',
+    },
+    missing: (names) =>
+      `Pas encore configuré : ${names}. L’agent IA qui a installé Tupa peut s’en charger.`,
+  },
   sandbox: 'Serveur de test',
   sandboxHint: 'Efface le compte, les données et les fichiers, puis relance la configuration.',
   erase: 'Maintenir pour tout effacer',
@@ -111,9 +165,15 @@ const messages: Messages = {
   joinInvalid: 'Cette invitation n’est plus valable',
   joinInvalidHint: 'Elle a peut-être expiré ou été retirée. Demandez un nouveau lien.',
 
-  pairTitle: 'Scannez ce code dans Tupa',
-  pairIntro:
-    'Ouvrez une app Tupa sur ce téléphone, touchez « Scanner un code » et visez de nouveau le code.',
+  pairTitle: 'Utiliser Tupa *sur ce téléphone*',
+  pairIntro: (name, server) =>
+    `Connectez-vous en tant que ${name} sur ${server}. Tupa s’ouvre dans ce navigateur.`,
+  pairInstead: (name) => `Cela déconnecte ${name} dans ce navigateur.`,
+  pairButton: 'Se connecter ici',
+  pairing: 'Connexion en cours',
+  pairEnded: 'Ce code n’est plus valable',
+  pairEndedHint:
+    'Un code marche une seule fois, pendant trois minutes. Créez-en un autre sur votre ordinateur.',
 
   tryAgain: 'Réessayer',
   connectChecking: 'Vérification de la demande',

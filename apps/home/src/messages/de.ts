@@ -20,10 +20,12 @@ const messages: Messages = {
   noApps: 'Noch keine Apps',
   noAppsHint: 'Apps, die du zu diesem Server hinzufügst, erscheinen hier.',
   phone: 'Tupa auf dem Handy nutzen',
-  phoneHint: 'Scanne einen Code, um dich anzumelden. Ohne Adresse und Passwort.',
+  phoneHint: 'Scanne einen Code mit der Kamera. Ohne Adresse und Passwort.',
   showCode: 'Code zeigen',
-  scan: 'Mit einer Tupa-App scannen',
-  scanHint: 'Tippe in einer Tupa-App beim Anmelden auf „Code scannen“.',
+  scan: 'Mit dem Handy scannen',
+  scanHint: 'Nimm die Kamera oder „Code scannen“ in einer Tupa-App.',
+  phoneAway: 'Diese Adresse gilt nur auf diesem Computer. Dein Handy kann sie noch nicht öffnen.',
+  phoneAwayHow: 'So erreicht dein Handy Tupa',
   codeLabel: 'Code, der ein anderes Gerät anmeldet',
   codeSecret: 'Er gilt einmal und drei Minuten lang. Gib ihn nicht weiter.',
   codeExpired: 'Dieser Code ist abgelaufen.',
@@ -31,6 +33,56 @@ const messages: Messages = {
   codeFailed: 'Der Code ließ sich nicht erstellen. Prüf deine Verbindung.',
   paired: (device) => `${device} ist angemeldet`,
   aDevice: 'Dein Gerät',
+  server: {
+    title: 'Dein Server',
+    well: (room) => `Alles läuft. Noch ${room} frei für dich.`,
+    issues: {
+      files_unavailable: {
+        title: 'Manche Dateien lassen sich nicht öffnen',
+        advice:
+          'Der Server kann seinen Dateispeicher nicht lesen. Prüfe, ob Festplatte oder Speicherdienst verbunden sind, und starte Tupa neu.',
+      },
+      disk_low: {
+        title: 'Die Festplatte ist fast voll',
+        advice:
+          'Schaffe Platz auf der Festplatte des Servers oder zieh mit Tupa auf eine größere um.',
+      },
+      account_low: {
+        title: 'Dein Speicherplatz ist fast voll',
+        advice: 'Lösche Dateien, die du nicht mehr brauchst. Auch der Papierkorb belegt Platz.',
+      },
+      records_low: {
+        title: 'Die Datenbank ist fast voll',
+        advice:
+          'Ist der Gratis-Tarif ausgeschöpft, lässt sich nichts Neues speichern. Wechsle vorher zum bezahlten Tarif.',
+      },
+    },
+    openData: 'Deine Daten öffnen',
+    runs: 'Wo er läuft',
+    places: { local: 'Auf deinem eigenen Gerät', cloudflare: 'Cloudflare', aws: 'AWS' },
+    disk: 'Festplatte',
+    free: (free, total) => `${free} von ${total} frei`,
+    yourFiles: 'Deine Dateien',
+    used: (used, total) => `${used} von ${total} belegt`,
+    allFiles: 'Alle Dateien auf dem Server',
+    records: 'Datenbank',
+    keptIn: (size, name) => `${size} in ${name}`,
+    included: (size) => `Im Gratis-Tarif enthalten: ${size}`,
+    connected: 'Verbunden',
+    canConnect: 'Kann verbunden werden',
+    services: {
+      photos: 'Fotos von Orten',
+      places: 'Ortssuche',
+      weather: 'Wetter',
+      landmarks: 'Sehenswürdigkeiten',
+      rates: 'Wechselkurse',
+      flights: 'Flüge',
+      model: 'KI für kurze Sätze',
+      assistants: 'ChatGPT und Claude',
+    },
+    missing: (names) =>
+      `Nicht eingerichtet: ${names}. Der KI-Agent, der Tupa installiert hat, kann das ergänzen.`,
+  },
   sandbox: 'Testserver',
   sandboxHint: 'Löscht Konto, Einträge und Dateien und beginnt die Einrichtung von vorn.',
   erase: 'Halten, um alles zu löschen',
@@ -111,9 +163,15 @@ const messages: Messages = {
   joinInvalid: 'Diese Einladung gilt nicht mehr',
   joinInvalidHint: 'Sie ist abgelaufen oder wurde zurückgezogen. Bitte um einen neuen Link.',
 
-  pairTitle: 'Scanne das in Tupa',
-  pairIntro:
-    'Öffne eine Tupa-App auf diesem Handy, tippe auf „Code scannen“ und richte es noch mal auf den Code.',
+  pairTitle: 'Tupa *auf diesem Handy* nutzen',
+  pairIntro: (name, server) =>
+    `Melde dich als ${name} auf ${server} an. Es öffnet sich in diesem Browser.`,
+  pairInstead: (name) => `Dabei wird ${name} in diesem Browser abgemeldet.`,
+  pairButton: 'Hier anmelden',
+  pairing: 'Anmeldung läuft',
+  pairEnded: 'Dieser Code gilt nicht mehr',
+  pairEndedHint:
+    'Ein Code funktioniert einmal, drei Minuten lang. Erstelle auf deinem Computer einen neuen.',
 
   tryAgain: 'Noch mal versuchen',
   connectChecking: 'Anfrage wird geprüft',

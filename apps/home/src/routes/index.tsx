@@ -8,9 +8,10 @@ import { useEffect, useState } from 'react';
 import { useDataMessages } from '../data/messages';
 import { Footer } from '../frame';
 import { useMessages } from '../messages';
-import { PairingCode } from '../pairing';
+import { onlyHere, PhoneCode } from '../pairing';
 import { Picture } from '../picture';
 import { useLanguage } from '../preferences';
+import { ServerLine, ServerNotice, ServerSheet, useServerStatus } from '../server/status';
 import { useServer } from '../setup-state';
 
 export const Route = createFileRoute('/')({ component: Home });
@@ -83,7 +84,8 @@ const Apps = ({ name }: { name: string }) => {
   const data = useDataMessages();
   const navigate = useNavigate();
   const [apps, setApps] = useState(lastApps);
-  const [sheet, setSheet] = useState<'phone' | 'assistant' | null>(null);
+  const [sheet, setSheet] = useState<'phone' | 'assistant' | 'server' | null>(null);
+  const { isAdmin, status } = useServerStatus();
   const [now] = useState(() => new Date());
   const { greeting, scene } = partOfDay(now.getHours());
   const assistants = useAssistants();
@@ -118,6 +120,7 @@ const Apps = ({ name }: { name: string }) => {
           <div className="th-hero-scene" aria-hidden="true">
             <Picture scene={scene} />
           </div>
+          <ServerNotice status={status} onOpen={() => setSheet('server')} />
           <Ground light="var(--th-door)" />
         </header>
         <section aria-label={text.apps} className="th-apps" data-page>
@@ -174,16 +177,17 @@ const Apps = ({ name }: { name: string }) => {
             onOpen={() => setSheet('assistant')}
           />
         )}
+        {isAdmin && !isDemo && <ServerLine status={status} onOpen={() => setSheet('server')} />}
       </section>
       <Footer />
       <Sheet
         open={sheet === 'phone'}
         onOpenChange={(open) => setSheet(open ? 'phone' : null)}
-        title={text.scan}
+        title={onlyHere() ? text.phone : text.scan}
       >
-        <p className="th-hint">{text.scanHint}</p>
-        {sheet === 'phone' && <PairingCode />}
+        {sheet === 'phone' && <PhoneCode />}
       </Sheet>
+      <ServerSheet open={sheet === 'server'} onClose={() => setSheet(null)} status={status} />
       <Sheet
         open={sheet === 'assistant'}
         onOpenChange={(open) => setSheet(open ? 'assistant' : null)}

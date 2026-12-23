@@ -1,0 +1,42 @@
+appId: one.tupa.trip
+name: Speak Chinese while the app is in English
+tags:
+  - web
+---
+- launchApp:
+    permissions:
+      microphone: allow
+    arguments:
+      speech: ready
+      voice: zh
+      speaks: zh
+      hear: 明天 晚上 七点半 吃 寿司
+    label: Open Trip with the examples
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: Speak
+    label: Touch the microphone
+- assertVisible:
+    text: Listening.*
+    label: It listens
+- assertVisible:
+    text: .*寿司.*
+    label: The words come in Chinese, without a choice of language
+- tapOn:
+    text: Stop listening
+    label: That is all
+- assertVisible:
+    text: Place
+    label: The form is open
+- tapOn:
+    text: Add
+    label: Add the dinner
+- scrollUntilVisible:
+    element: .*7:30.PM.*寿司.*
+    centerElement: true
+    label: It is in the plan, at half past seven

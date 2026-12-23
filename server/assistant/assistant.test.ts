@@ -1,3 +1,5 @@
+import type { SmallModel } from '../ai/small';
+import { workersAI } from '../ai/workers-ai';
 import { expect, it, vi } from 'vite-plus/test';
 import type { AssistantEvent, AssistantQuestion } from '@tupa/schemas/assistant';
 import { TupaClient } from '@tupa/sdk';
@@ -47,9 +49,21 @@ const claude = (blocks: Json[], reason = 'end_turn') =>
     { type: 'message_stop' },
   );
 
-async function assistant(answers: (string | Response | ((sent: Sent) => string))[] = []) {
-  const base = await fixture();
+/** An object in the form that each provider sends it. */
+const structured = ({ url }: Sent, value: unknown) =>
+  url.includes('/chat/completions')
+    ? sse({ choices: [{ delta: { content: JSON.stringify(value) }, finish_reason: 'stop' }] }) +
+      'data: [DONE]\n\n'
+    : claude([{ type: 'text', text: JSON.stringify(value) }]);
+
+async function assistant(
+  answers: (string | Response | ((sent: Sent) => string | Response))[] = [],
+  env = {},
+) {
+  const base = await fixture(undefined, env);
   const sent: Sent[] = [];
+  /** Before each answer the quick model says whether the question is a large one. */
+  const judged: Sent[] = [];
   const platform: Platform = base.platform;
   platform.assistantFetch = async (url, init) => {
     const address = url instanceof Request ? url.url : String(url);
@@ -78,12 +92,18 @@ async function assistant(answers: (string | Response | ((sent: Sent) => string))
       });
     }
     const request = { url: address, headers, body: JSON.parse(init.body as string) as Json };
+    if (JSON.stringify(request.body).includes('Decide how much thinking')) {
+      judged.push(request);
+      const { messages } = request.body as { messages: { content: string }[] };
+      return new Response(
+        structured(request, { deep: messages.at(-1)!.content.includes('whole trip') }),
+      );
+    }
     sent.push(request);
     const next = answers.shift();
     if (next === undefined) throw Error('unexpected_request');
-    return next instanceof Response
-      ? next
-      : new Response(typeof next === 'function' ? next(request) : next);
+    const answer = typeof next === 'function' ? next(request) : next;
+    return answer instanceof Response ? answer : new Response(answer);
   };
   const { client } = base;
   const ask = async (question: AssistantQuestion, signal?: AbortSignal) => {
@@ -91,7 +111,7 @@ async function assistant(answers: (string | Response | ((sent: Sent) => string))
     for await (const event of client.assistant.ask(question, signal)) events.push(event);
     return events;
   };
-  return { ...base, ask, sent };
+  return { ...base, ask, sent, judged };
 }
 const started = (events: AssistantEvent[]) => {
   const [first] = events;
@@ -108,7 +128,8 @@ it('keeps a key encrypted and never shows it again', async () => {
   const settings = await client.assistant.save({ provider: 'anthropic', key });
   expect(settings).toEqual({
     provider: 'anthropic',
-    model: 'claude-opus-5-6',
+    model: 'claude-sonnet-5-6',
+    models: {},
     host: 'api.anthropic.com',
     hasKey: true,
   });
@@ -116,7 +137,15 @@ it('keeps a key encrypted and never shows it again', async () => {
   expect(JSON.stringify(row)).not.toContain(key);
   // Another model keeps the key. Another provider does not get it.
   await client.assistant.save({ provider: 'anthropic', model: 'claude-sonnet-5-6' });
-  expect(await client.assistant.models()).toContain('claude-opus-5-6');
+  expect(await client.assistant.models()).toEqual({
+    items: ['claude-sonnet-5-6', 'claude-opus-5-6'],
+    // This key has no quick model, so another does its work.
+    recommended: {
+      quick: 'claude-sonnet-5-6',
+      daily: 'claude-sonnet-5-6',
+      deep: 'claude-opus-5-6',
+    },
+  });
   await expect(client.assistant.save({ provider: 'openai' })).rejects.toEqual(status(422));
   await expect(client.assistant.save({ provider: 'anthropic', model: 'claude-9' })).rejects.toEqual(
     status(422, 'model_missing'),
@@ -213,7 +242,10 @@ it('continues a conversation with another provider, in words only', async () => 
   expect(await client.assistant.save({ provider: 'openai', key })).toMatchObject({
     model: 'gpt-6.2-sol',
   });
-  expect(await client.assistant.models()).toEqual(['gpt-6.2-sol', 'gpt-6-luna']);
+  expect(await client.assistant.models()).toEqual({
+    items: ['gpt-6.2-sol', 'gpt-6-luna'],
+    recommended: { quick: 'gpt-6-luna', daily: 'gpt-6.2-sol', deep: 'gpt-6.2-sol' },
+  });
   const events = await ask({ conversationId, text: 'Which trips do I have?' });
   expect(events.at(-1)).toEqual({ type: 'end', state: 'done' });
   const [, first, second] = sent;
@@ -567,4 +599,174 @@ it('creates a discoverable app list once and refuses a newly shared destination'
   await client.undoChangeSet(second);
   await client.undoChangeSet(first);
   expect((await client.ownedRecords(directory)).items).toHaveLength(0);
+});
+
+it('gives large plans to the stronger model, and small ones to the everyday model', async () => {
+  const said = (text: string) => claude([{ type: 'text', text }]);
+  const { client, ask, sent, judged } = await assistant([
+    said('At nine.'),
+    said('Day one.'),
+    said('Day one again.'),
+  ]);
+  await client.assistant.save({ provider: 'anthropic', key });
+  await ask({ text: 'When is dinner?' });
+  await ask({ text: 'Plan the whole trip to Kyoto' });
+  expect(judged.map(({ body }) => body.model)).toEqual(['claude-haiku-5-5', 'claude-haiku-5-5']);
+  expect(sent.map(({ body }) => body.model)).toEqual(['claude-sonnet-5-6', 'claude-opus-5-6']);
+  // Whoever chose one model gets it, without a question to another one.
+  await client.assistant.save({ provider: 'anthropic', model: 'claude-sonnet-5-6' });
+  await ask({ text: 'Plan the whole trip to Kyoto' });
+  expect(judged).toHaveLength(2);
+  expect(sent.at(-1)!.body.model).toBe('claude-sonnet-5-6');
+});
+
+it('takes the next model when the key cannot use the recommended one', async () => {
+  const gone = () => Response.json({ error: { type: 'not_found_error' } }, { status: 404 });
+  const { client, ask, sent } = await assistant([
+    gone,
+    gone,
+    claude([{ type: 'text', text: 'Here.' }]),
+  ]);
+  await client.assistant.save({ provider: 'anthropic', key, models: { deep: 'claude-opus-5-6' } });
+  const events = await ask({ text: 'Hello' });
+  expect(sent.map(({ body }) => body.model)).toEqual(['claude-sonnet-5-6', 'claude-sonnet-5-5']);
+  expect(events.at(-1)).toEqual({ type: 'end', state: 'failed', failure: 'model_missing' });
+});
+
+it('keeps a model that someone chose before there were kinds of work', async () => {
+  const { client, platform } = await assistant();
+  await client.assistant.save({ provider: 'anthropic', key });
+  const before = (model: string) =>
+    platform.db.run('UPDATE assistant_settings SET model=?,models=NULL', model);
+  await before('claude-sonnet-5-6');
+  expect((await client.assistant.state()).settings).toMatchObject({
+    models: { quick: 'claude-sonnet-5-6', deep: 'claude-sonnet-5-6' },
+  });
+  // This one was our own first choice, so ours may change.
+  await before('claude-opus-5-6');
+  expect((await client.assistant.state()).settings).toMatchObject({ models: {} });
+});
+
+const line = {
+  text: 'Dinner on day two',
+  instructions: 'Say which day.',
+  schema: {
+    type: 'object',
+    properties: { day: { type: 'integer' } },
+    required: ['day'],
+    additionalProperties: false,
+  },
+  examples: [{ text: 'Lunch on day one', value: { day: 1 } }],
+};
+
+it('reads a line with the quick model of the person, and sends nothing without one', async () => {
+  const { client, sent } = await assistant([
+    () => new Response('{}', { status: 404 }),
+    (request) => structured(request, { day: 2 }),
+    (request) => structured(request, { day: 2 }),
+    () => new Response('Dinner on day two is not allowed', { status: 500 }),
+  ]);
+  expect(await client.assistant.understanding()).toEqual({ reader: null });
+  await expect(client.assistant.understand(line)).rejects.toEqual(status(409, 'understanding_off'));
+  await client.assistant.save({ provider: 'anthropic', key });
+  expect(await client.assistant.understanding()).toEqual({
+    reader: { by: 'person', model: 'claude-haiku-5-5', host: 'api.anthropic.com' },
+  });
+  expect(await client.assistant.understand(line)).toEqual({ value: { day: 2 }, by: 'person' });
+  expect(sent.map(({ body }) => body.model)).toEqual(['claude-haiku-5-5', 'claude-sonnet-5-6']);
+  expect(sent[0]!.body).toMatchObject({
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: line.schema } },
+    messages: [{ role: 'user' }, { role: 'assistant', content: '{"day":1}' }, { role: 'user' }],
+  });
+  await client.assistant.save({ provider: 'openai', key });
+  await client.assistant.understand(line);
+  expect(sent.at(-1)).toMatchObject({
+    url: 'https://api.openai.com/v1/chat/completions',
+    body: { model: 'gpt-6-luna', reasoning_effort: 'low' },
+  });
+  // What a provider says can repeat the line, so it is not passed on.
+  await expect(client.assistant.understand(line)).rejects.toEqual(
+    status(502, 'understanding_failed'),
+  );
+});
+
+it('asks for the fields in the order that the app gives them', async () => {
+  const { client, platform } = await assistant([]);
+  let asked = '';
+  const small: SmallModel = {
+    model: 'small',
+    host: 'example.com',
+    read: async (question) => {
+      asked = JSON.stringify([question.schema.properties, question.messages[2]]);
+      return { day: 1, name: 'x' };
+    },
+  };
+  Object.assign(platform, { smallModel: small });
+  const type = { type: 'string' };
+  await client.assistant.understand({
+    text: 'Lunch',
+    instructions: 'Read it.',
+    schema: { type: 'object', properties: { name: type, day: type }, required: ['day', 'name'] },
+    examples: [{ text: 'Dinner', value: { name: 'Dinner', day: 'none' } }],
+  });
+  expect(asked.match(/name|day/g)).toEqual(['day', 'name', 'day', 'name']);
+});
+
+it('never sends a line to a model that the operator pays for elsewhere', async () => {
+  const { client } = await assistant([], { TUPA_AI: 'openai', OPENAI_API_KEY: 'sk-operator' });
+  expect(await client.assistant.understanding()).toEqual({ reader: null });
+  const local = await assistant([], { TUPA_AI: 'local', TUPA_AI_MODEL: 'gemma4:e2b' });
+  expect(await local.client.assistant.understanding()).toEqual({
+    reader: { by: 'server', model: 'gemma4:e2b' },
+  });
+});
+
+it('uses the small model at Cloudflare last, and never beyond what a day allows', async () => {
+  const { client, ...rest } = await assistant([]);
+  const platform: Platform = rest.platform;
+  const asked: Json[] = [];
+  let answer: Json = {
+    choices: [{ message: { content: '{"day":2}' } }],
+    usage: { prompt_tokens: 100, completion_tokens: 10 },
+  };
+  const ai = {
+    run: async (_model: string, input: Json) => {
+      asked.push(input);
+      return answer;
+    },
+  };
+  platform.smallModel = workersAI(ai, platform.db, '30');
+  expect(await client.assistant.understanding()).toEqual({
+    reader: { by: 'server', model: 'gemma-4-26b-a4b-it', host: 'cloudflare.com' },
+  });
+  expect(await client.assistant.understand(line)).toEqual({ value: { day: 2 }, by: 'server' });
+  expect(asked[0]).toMatchObject({
+    messages: [
+      { role: 'system', content: line.instructions },
+      { role: 'user' },
+      { role: 'assistant' },
+      { role: 'user', content: line.text },
+    ],
+    response_format: { json_schema: { schema: line.schema } },
+  });
+  const used = () =>
+    platform.db.all<{ count: number }>("SELECT count FROM limits WHERE key LIKE 'workers-ai:%'");
+  // 100 tokens in and 10 out, in thousandths of a neuron.
+  expect(await used()).toEqual([{ count: 1182 }]);
+
+  answer = { response: { day: 1 }, usage: { neurons: 2.5 } };
+  await client.assistant.understand(line);
+  expect(await used()).toEqual([{ count: 3682 }]);
+
+  // Without a bill the most it could have cost stays taken, so the day ends early, not late.
+  answer = { response: { day: 1 } };
+  expect((await client.assistant.understand(line)).value).toEqual({ day: 1 });
+  await expect(client.assistant.understand(line)).rejects.toEqual(
+    status(502, 'understanding_failed'),
+  );
+  expect(asked).toHaveLength(3);
+  expect((await used())[0]!.count).toBeLessThanOrEqual(30_000);
+
+  await client.assistant.save({ provider: 'anthropic', key });
+  expect((await client.assistant.understanding()).reader).toMatchObject({ by: 'person' });
 });

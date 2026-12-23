@@ -14,7 +14,10 @@ export const abilities = {
 /**
  * Runs in the page before the app. `launchApp: arguments` changes `tupaStandIns`:
  *   hear  what the person says into the microphone
+ *   speaks  its language, such as `zh`: a recognizer for another one hears nonsense
+ *   voice  a recording that the microphone gives, such as `zh`, so that the real model listens to it
  *   microphone  `allow`, `deny`, or nothing while the person has not answered the question
+ *   reads  what a model of the server finds in a line, as JSON. It takes 1.5 s
  *   speech  the words of the language: `ready`, `download` (takes 6 s), `stuck` or `missing`
  */
 export function standIns() {
@@ -36,14 +39,37 @@ export function standIns() {
   watch(window.Clipboard?.prototype, 'writeText', 'clipboard');
   watch(window.Geolocation?.prototype, 'getCurrentPosition', 'location');
   watch(window.Notification, 'requestPermission', 'notifications');
-  watch(window.MediaDevices?.prototype, 'getUserMedia', 'microphone');
+  // What the person says comes from `hear`.
+  Object.defineProperty(navigator, 'mediaDevices', {
+    value: {
+      async getUserMedia() {
+        note('microphone');
+        if (given.microphone === 'deny') throw new DOMException('', 'NotAllowedError');
+        // Nothing more comes while the question of the browser is open.
+        if (given.microphone !== 'allow') await new Promise(() => {});
+        const context = new AudioContext();
+        const out = context.createMediaStreamDestination();
+        if (given.voice) {
+          const file = await (await fetch(given.voice)).arrayBuffer();
+          const source = context.createBufferSource();
+          source.buffer = await context.decodeAudioData(file);
+          source.connect(out);
+          source.start();
+        }
+        return out.stream;
+      },
+    },
+  });
   addEventListener(
     'click',
     ({ target }) => target instanceof HTMLInputElement && target.type === 'file' && note('files'),
     true,
   );
-  // Every phone can share.
-  navigator.share = async () => note('share');
+  // Every phone can share, and the choices there include a copy of the link.
+  navigator.share = async ({ url }) => {
+    note('share');
+    if (url) await navigator.clipboard.writeText(url);
+  };
   navigator.canShare = () => true;
 
   const { userAgentData } = navigator;
@@ -57,6 +83,15 @@ export function standIns() {
     });
   let fetched = false;
   const wait = (time) => new Promise((done) => setTimeout(done, time));
+  const ask = window.fetch;
+  window.fetch = async (input, init) => {
+    const { pathname } = new URL(input instanceof Request ? input.url : input, location.href);
+    if (!given.reads || !pathname.endsWith('/assistant/understanding')) return ask(input, init);
+    if ((init?.method ?? input.method ?? 'GET') === 'GET')
+      return Response.json({ reader: { by: 'server', model: 'stand-in' } });
+    await wait(1500);
+    return Response.json({ value: JSON.parse(given.reads), by: 'server' });
+  };
   /** Behaves as the recognizer of Chrome 159 did when it was measured on a Mac. */
   window.SpeechRecognition = class extends EventTarget {
     static async available() {
@@ -96,7 +131,8 @@ export function standIns() {
       if (given.microphone !== 'allow') return;
       await wait(600);
       this.#tell('audiostart');
-      const words = given.hear.split(' ').filter(Boolean);
+      const wrong = given.speaks && !this.lang.startsWith(given.speaks);
+      const words = (wrong ? 'Loo sing the are ten' : given.hear).split(' ').filter(Boolean);
       for (let count = 1; count <= words.length; count++) {
         await wait(220);
         if (!this.#running) return;

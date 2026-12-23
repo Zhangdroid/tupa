@@ -24,7 +24,17 @@ export function d1(database: D1Database): MetadataAdapter {
       if (queries.length) await database.batch(queries.map(([sql, ...args]) => stmt(sql, args)));
     },
   };
-  return { protocol: 'tupa.sqlite.v1', db };
+  return {
+    protocol: 'tupa.sqlite.v1',
+    name: 'D1',
+    // https://developers.cloudflare.com/d1/platform/limits/
+    included: 500e6,
+    db,
+    async size() {
+      const { meta } = await database.prepare('SELECT 1').all();
+      return meta.size_after;
+    },
+  };
 }
 export function r2(bucket: R2Bucket): ObjectAdapter {
   const storage: Storage = {
@@ -38,5 +48,13 @@ export function r2(bucket: R2Bucket): ObjectAdapter {
       await bucket.delete(key);
     },
   };
-  return { protocol: 'tupa.objects.v1', storage };
+  return {
+    protocol: 'tupa.objects.v1',
+    name: 'R2',
+    // https://developers.cloudflare.com/r2/pricing/
+    included: 10e9,
+    // The free amount is for the whole account, so a part of it stays for other projects.
+    limit: async () => 9e9,
+    storage,
+  };
 }

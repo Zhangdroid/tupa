@@ -20,10 +20,12 @@ const messages: Messages = {
   noApps: 'Todavía no hay apps',
   noAppsHint: 'Las apps que añadas a este servidor aparecen aquí.',
   phone: 'Usar Tupa en el móvil',
-  phoneHint: 'Escanea un código para entrar. Sin escribir direcciones ni contraseñas.',
+  phoneHint: 'Escanea un código con la cámara. Sin escribir direcciones ni contraseñas.',
   showCode: 'Ver el código',
-  scan: 'Escanéalo con una app de Tupa',
-  scanHint: 'En la pantalla de inicio de sesión de una app de Tupa, toca «Escanear un código».',
+  scan: 'Escanéalo con el móvil',
+  scanHint: 'Usa la cámara o «Escanear un código» en una app de Tupa.',
+  phoneAway: 'Esta dirección solo funciona en este ordenador. Tu móvil aún no puede abrirla.',
+  phoneAwayHow: 'Cómo llegar a Tupa desde el móvil',
   codeLabel: 'Código que inicia sesión en otro dispositivo',
   codeSecret: 'Sirve una vez, durante tres minutos. No lo compartas.',
   codeExpired: 'Este código ha caducado.',
@@ -31,6 +33,56 @@ const messages: Messages = {
   codeFailed: 'No se pudo crear el código. Revisa tu conexión.',
   paired: (device) => `${device} ya tiene la sesión iniciada`,
   aDevice: 'Tu dispositivo',
+  server: {
+    title: 'Tu servidor',
+    well: (room) => `Todo funciona. Te quedan ${room}.`,
+    issues: {
+      files_unavailable: {
+        title: 'Algunos archivos no se abren',
+        advice:
+          'El servidor no puede leer sus archivos. Comprueba que su disco o servicio de almacenamiento esté conectado y reinicia Tupa.',
+      },
+      disk_low: {
+        title: 'El disco está casi lleno',
+        advice: 'Libera espacio en el disco del servidor o traslada Tupa a uno más grande.',
+      },
+      account_low: {
+        title: 'Tu espacio está casi lleno',
+        advice:
+          'Borra los archivos que ya no necesites. Lo que hay en la papelera también ocupa espacio.',
+      },
+      records_low: {
+        title: 'La base de datos está casi llena',
+        advice:
+          'Cuando se agote el plan gratuito, no se podrá guardar nada nuevo. Pasa antes al plan de pago.',
+      },
+    },
+    openData: 'Abrir tus datos',
+    runs: 'Dónde funciona',
+    places: { local: 'En una máquina tuya', cloudflare: 'Cloudflare', aws: 'AWS' },
+    disk: 'Disco',
+    free: (free, total) => `${free} libres de ${total}`,
+    yourFiles: 'Tus archivos',
+    used: (used, total) => `${used} usados de ${total}`,
+    allFiles: 'Todos los archivos del servidor',
+    records: 'Base de datos',
+    keptIn: (size, name) => `${size} en ${name}`,
+    included: (size) => `El plan gratuito cubre ${size}`,
+    connected: 'Conectado',
+    canConnect: 'Listo para conectar',
+    services: {
+      photos: 'Fotos de lugares',
+      places: 'Búsqueda de lugares',
+      weather: 'El tiempo',
+      landmarks: 'Lugares de interés',
+      rates: 'Tipos de cambio',
+      flights: 'Vuelos',
+      model: 'IA para frases cortas',
+      assistants: 'ChatGPT y Claude',
+    },
+    missing: (names) =>
+      `Sin configurar: ${names}. El agente de IA que instaló Tupa puede añadirlo.`,
+  },
   sandbox: 'Servidor de pruebas',
   sandboxHint: 'Borra la cuenta, los datos y los archivos, y empieza de nuevo la configuración.',
   erase: 'Mantén pulsado para borrar todo',
@@ -110,9 +162,14 @@ const messages: Messages = {
   joinInvalid: 'Esta invitación ya no sirve',
   joinInvalidHint: 'Puede que haya caducado o que la hayan retirado. Pide otro enlace.',
 
-  pairTitle: 'Escanea esto dentro de Tupa',
-  pairIntro:
-    'Abre una app de Tupa en este móvil, toca «Escanear un código» y apunta otra vez al código.',
+  pairTitle: 'Usa Tupa *en este móvil*',
+  pairIntro: (name, server) =>
+    `Inicia sesión como ${name} en ${server}. Se abre en este navegador.`,
+  pairInstead: (name) => `Así se cierra la sesión de ${name} en este navegador.`,
+  pairButton: 'Iniciar sesión aquí',
+  pairing: 'Iniciando sesión',
+  pairEnded: 'Este código ya no sirve',
+  pairEndedHint: 'Un código funciona una vez, durante tres minutos. Crea otro en tu ordenador.',
 
   tryAgain: 'Intentar de nuevo',
   connectChecking: 'Comprobando la solicitud',

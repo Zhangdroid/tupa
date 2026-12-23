@@ -34,10 +34,12 @@ import androidx.navigation3.ui.NavDisplay
 import one.tupa.app.LocalSession
 import one.tupa.app.LocalSpeech
 import one.tupa.app.SettingsSheet
+import one.tupa.design.Notices
 import one.tupa.design.Smooth
 import one.tupa.design.Tupa
 import one.tupa.records.RecordStore
 import one.tupa.trip.Formats
+import one.tupa.trip.Phase
 import one.tupa.trip.Trip
 import one.tupa.trip.TripPlan
 import one.tupa.trip.Viewer
@@ -45,6 +47,8 @@ import one.tupa.trip.Viewer
 private data object HomeKey : NavKey
 
 private data class TripKey(val id: String) : NavKey
+
+private data class PartKey(val id: String, val part: TripPart) : NavKey
 
 val LocalFormats = staticCompositionLocalOf<Formats> { error("Outside of TripScreens") }
 
@@ -65,20 +69,34 @@ fun TripScreens(store: RecordStore) {
   val now by one.tupa.app.everyMinute()
   val viewer = remember(signIn, content.joined) { Viewer(signIn?.user?.id, content.joined) }
   val trips = remember(content.records, viewer, now) { Trip.all(content.records, now, viewer) }
+  Dress(trips, store)
   // Only the names of the open pages are kept while the system stops the app.
   var open by rememberSaveable { mutableStateOf<String?>(null) }
-  val pages = listOfNotNull(HomeKey, open?.let(::TripKey))
+  var part by rememberSaveable { mutableStateOf<TripPart?>(null) }
+  val pages = buildList {
+    add(HomeKey)
+    open?.let { trip ->
+      add(TripKey(trip))
+      part?.let { add(PartKey(trip, it)) }
+    }
+  }
+  // The trip under way, while something is added to it from the first page.
+  var adding by remember { mutableStateOf<String?>(null) }
+  var starting by remember { mutableStateOf(false) }
   var settings by rememberSaveable { mutableStateOf(false) }
   val calm = Tupa.reduceMotion
   val length = if (calm) 120 else GROW
   val change = fadeIn(tween(length * 2 / 3, easing = Smooth)) togetherWith fadeOut(tween(length, easing = Smooth))
 
-  CompositionLocalProvider(LocalFormats provides remember(speech) { Formats(speech.days) }) {
+  CompositionLocalProvider(
+    LocalFormats provides remember(speech) { Formats(speech.days) },
+    LocalNotices provides remember { Notices() },
+  ) {
     SharedTransitionLayout {
       CompositionLocalProvider(LocalShared provides this.takeUnless { calm }) {
         NavDisplay(
           backStack = pages,
-          onBack = { open = null },
+          onBack = { if (part != null) part = null else open = null },
           transitionSpec = { change },
           popTransitionSpec = { change },
           predictivePopTransitionSpec = { change },
@@ -92,7 +110,25 @@ fun TripScreens(store: RecordStore) {
                   now = now,
                   onSettings = { settings = true },
                   onOpen = { open = it.id },
+                  onAdd = {
+                    adding = trips.find { it.phase is Phase.Now && !it.readOnly }?.id
+                    starting = adding == null
+                  },
                 )
+                adding?.let { id ->
+                  val plan = TripPlan.of(id, content.records, now, viewer)
+                  TripSheets(
+                    plan ?: return@let,
+                    store,
+                    TripSheet.Add(plan.openingDay(now), isHome = true),
+                    onNewTrip = { starting = true },
+                  ) {
+                    adding = null
+                  }
+                }
+                if (starting) {
+                  TripForm(null, store, onClosed = { starting = false }, onMade = { open = it })
+                }
               }
               entry<TripKey> { key ->
                 val plan =
@@ -101,7 +137,19 @@ fun TripScreens(store: RecordStore) {
                   }
                 // Someone may delete it on another device.
                 if (plan == null) MissingTrip { open = null }
-                else TripPage(plan, content.sync, now) { open = null }
+                else TripPage(plan, store, content.sync, now, { open = null }) { part = it }
+              }
+              entry<PartKey> { (id, page) ->
+                val plan =
+                  remember(content.records, viewer, now) {
+                    TripPlan.of(id, content.records, now, viewer)
+                  }
+                if (plan == null) {
+                  MissingTrip {
+                    part = null
+                    open = null
+                  }
+                } else PartPage(plan, page, store, content.sync, now) { part = null }
               }
             },
         )

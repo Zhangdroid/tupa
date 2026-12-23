@@ -6,6 +6,7 @@
 //   pnpm check:screens home       the page that opens them, with more apps than there are yet
 //   pnpm check:screens trip --pictures /tmp/trip
 //   pnpm check:screens trip --language de --language ja
+//   pnpm check:screens trip --pictures /tmp/trip --photo bridge.webp   only pictures, with this photo
 //   pnpm check:screens sample     the template of a new app, once it is built
 //
 // It follows the links from the first screen of the public demo (`node scripts/build-web.mjs
@@ -25,6 +26,7 @@ const { values, positionals } = parseArgs({
     pictures: { type: 'string' },
     root: { type: 'string', default: 'dist/demo' },
     language: { type: 'string', multiple: true },
+    photo: { type: 'string' },
   },
 });
 
@@ -71,9 +73,15 @@ const report = (where, size, problems) => {
 };
 
 /** A photo so pale that words on it need their shade. */
-const pale = Buffer.from(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"><rect width="1600" height="1200" fill="#f4f6f8"/></svg>',
-);
+const pale = {
+  contentType: 'image/svg+xml',
+  body: Buffer.from(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200"><rect width="1600" height="1200" fill="#f4f6f8"/></svg>',
+  ),
+};
+const photo = values.photo ? { contentType: 'image/webp', body: readFileSync(values.photo) } : pale;
+/** What each picture shows, for whoever puts them on a page. */
+const pictures = [];
 const seen = new Set();
 /** What the home page may hold one day: names and sentences of every length, and one without any. */
 const manyApps = [
@@ -95,13 +103,13 @@ async function look({ app, locale, photos, colors }) {
     (route) =>
       photos && route.request().resourceType() !== 'fetch'
         ? route.fulfill({
-            contentType: 'image/svg+xml',
-            body: pale,
+            ...photo,
             headers: { 'Access-Control-Allow-Origin': '*' },
           })
         : route.abort(),
   );
-  if (app === 'home')
+  // A picture for others shows only the apps that there are.
+  if (app === 'home' && !values.photo)
     await context.route('**/apps.json', (route) => route.fulfill({ json: manyApps }));
   const page = await context.newPage();
   page.on('pageerror', (error) =>
@@ -148,8 +156,14 @@ async function look({ app, locale, photos, colors }) {
       await settle();
       const problems = await lasting(() => page.evaluate(findProblems));
       const atEnd = async () => {
-        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-        await settle();
+        // A page can still grow after that, on a slow computer more than once. Then its end is lower.
+        for (let turn = 0, there = false; turn < 5 && !there; turn++) {
+          await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+          await settle();
+          there = await page.evaluate(
+            () => scrollY + innerHeight >= document.documentElement.scrollHeight - 1,
+          );
+        }
         return await page.evaluate(findProblems, { end: true });
       };
       problems.push(...(await lasting(atEnd)));
@@ -168,7 +182,10 @@ async function look({ app, locale, photos, colors }) {
           const file = `${where} ${size.name} ${colorScheme}.png`.replaceAll(/[/?&=:]/g, '-');
           mkdirSync(values.pictures, { recursive: true });
           await page.screenshot({ path: join(values.pictures, file) });
+          pictures.push({ file, screen: where, size: size.name, scheme: colorScheme });
         }
+        // Measuring takes most of the time, and only counts with a pale photo.
+        if (values.photo) continue;
         report(where, `${size.name}, ${colorScheme}`, await lasting(() => readColors(page)));
       }
     }
@@ -340,7 +357,7 @@ async function readColors(page) {
 const began = performance.now();
 // The second round is the one that nobody looks at by hand.
 const rounds = apps.flatMap((app) =>
-  [true, false].flatMap((colors) => [
+  (values.photo ? [true] : [true, false]).flatMap((colors) => [
     ...(values.language ?? ['en-US', 'zh-CN']).map((locale, index) => ({
       app,
       locale,
@@ -359,6 +376,8 @@ await Promise.all(
 await browser.close();
 close();
 
+if (values.pictures)
+  writeFileSync(join(values.pictures, 'pictures.json'), JSON.stringify(pictures));
 const seconds = Math.round((performance.now() - began) / 1000);
 console.log(`Looked at ${seen.size} screens in ${sizes.length} sizes, ${seconds} s.`);
 for (const { rule, text, detail, places } of found.values()) {

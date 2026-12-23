@@ -294,6 +294,10 @@ public struct Idea: Hashable, Sendable, Identifiable {
   public let name: String
   public let kind: StopKind
   public let notes: String?
+  /// Where it is, when an assistant knew.
+  public var latitude: Double? = nil
+  public var longitude: Double? = nil
+  public var address: String? = nil
 }
 
 public struct TripTask: Hashable, Sendable, Identifiable {
@@ -512,7 +516,10 @@ extension TripPlan {
     ideas = of("tupa.place").map {
       Idea(
         id: $0.id, name: $0.payload["name"]?.string ?? "",
-        kind: StopKind(known: $0.payload["kind"]?.string), notes: $0.payload["notes"]?.string)
+        kind: StopKind(known: $0.payload["kind"]?.string), notes: $0.payload["notes"]?.string,
+        latitude: $0.payload["location"]?["lat"]?.double,
+        longitude: $0.payload["location"]?["lng"]?.double,
+        address: $0.payload["address"]?.string)
     }
     tasks = of("tupa.task").map {
       TripTask(

@@ -26,6 +26,10 @@ countries = source.get_countries()
 preferred = set("深圳 香港 新加坡 台北 高雄 曼谷 清迈 首尔 釜山 大阪 札幌 福冈 名古屋 悉尼 墨尔本 奥克兰 纽约 旧金山 洛杉矶 西雅图 波士顿 芝加哥 拉斯维加斯 温哥华 多伦多 伦敦 巴黎 罗马 佛罗伦萨 威尼斯 米兰 巴塞罗那 马德里 里斯本 阿姆斯特丹 柏林 慕尼黑 维也纳 布拉格 布达佩斯 雅典 伊斯坦布尔 迪拜 开罗 苏黎世 日内瓦 雷克雅未克 皇后镇 暹粒".split())
 
 
+# Common in Chinese and missing there.
+missing = {("San Diego", "US"): "圣地亚哥"}
+
+
 def chinese_names(names):
     """Simplified forms, the most common first. 京都市 counts for 京都 when both exist."""
     forms = collections.Counter(simplified(n) for n in names if chinese.fullmatch(n))
@@ -55,6 +59,8 @@ rows, zones, seen = [], [], set()
 for city in cities:
     name, code, state = city["name"], city["countrycode"], city["admin1code"]
     local = chinese_names(city["alternatenames"])
+    if extra := missing.get((name, code)):
+        local = "/".join(filter(None, [extra, local]))
     # A small town is worth its bytes when people write about it in other languages.
     if city["population"] < 40_000 and not local:
         continue

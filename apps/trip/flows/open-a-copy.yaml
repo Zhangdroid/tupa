@@ -1,0 +1,49 @@
+appId: one.tupa.trip
+name: Open a trip that someone sent as a link
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: People
+    label: Open the people of the trip
+- tapOn:
+    text: Invite with a link
+    label: Go to the links
+- tapOn:
+    text: Send a copy
+    label: Send a copy
+- clearState:
+    label: A friend has a phone of their own
+- openLink:
+    link: ${maestro.copiedText}
+    label: The friend opens the link
+- assertVisible:
+    text: Seven days in Kyoto
+    label: It says what is in it, before anything is saved
+- tapOn:
+    text: Add this trip
+    label: Add it
+- assertVisible:
+    text: '“Seven days in Kyoto” is here'
+    label: It is there
+- assertVisible:
+    text: .*Kyoto, Nara, Osaka.*
+    label: With all its places

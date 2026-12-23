@@ -19,6 +19,8 @@ export const Route = createRootRoute({
     links: [
       ...[controls, account, assistant, shared, own].map((href) => ({ rel: 'stylesheet', href })),
       { rel: 'icon', type: 'image/svg+xml', href: '/trip/icon.svg' },
+      { rel: 'apple-touch-icon', href: '/trip/icon-180.png' },
+      { rel: 'manifest', href: '/trip/app.webmanifest' },
     ],
   }),
   shellComponent: Document,

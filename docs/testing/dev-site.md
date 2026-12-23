@@ -1,0 +1,70 @@
+# The developer site: dev.tupa.one
+
+[dev.tupa.one](https://dev.tupa.one) is the site for developers. It holds the [first steps, the API and the guides](#the-pages), and shows how Tupa is tested: a film of each feature with its steps, every screen in light and dark, how much code the tests run, and every run. It is for people who build on Tupa, for those who want to know how much they can trust the project, and for those who work on it.
+
+## What runs by itself
+
+The workflow [Report](../../.github/workflows/report.yml) starts after each push to `main` and once a night. It runs `pnpm report`, builds the pages from the same commit and publishes both. A failed check is published too, and holds back the [release of the websites](../operate/release.md). While one run is under way, only the newest commit waits for the next.
+
+Nothing has to be kept secret in the repository. GitHub signs a ticket that says which repository, branch and event the workflow belongs to, and the site checks it. It accepts `push`, `schedule` and `workflow_dispatch` on `main`, and never a pull request.
+
+## Publish a run of your own computer
+
+```sh
+pnpm report                                          # every check, films and pictures
+pnpm report --frontend                               # one side
+node scripts/dev-site.mjs start dist/report/<id>     # look at it first, at http://127.0.0.1:8788
+node scripts/dev-site.mjs publish dist/report/<id>
+```
+
+Needs `ffmpeg` and Chrome besides what [`pnpm verify`](../build/repository.md#check-a-change) needs. A report from another branch, or with changes that are not committed, is listed as unfinished work and never says how Tupa is doing.
+
+The key is in `~/.config/tupa/report-key` or `TUPA_REPORT_KEY`. The computer that deployed the site has it. It can only add results and pages to this site.
+
+A film that was made elsewhere, such as on the [iPhone simulator](flows.md#play-it-on-the-iphone-simulator), needs a folder with `report.json` and its frames, as [film.mjs](../../scripts/verify/film.mjs) reads it:
+
+```sh
+pnpm report --films /tmp/films
+```
+
+It appears beside the film of the browser, under the same feature.
+
+## What a report holds
+
+`dist/report/<id>` has one `run.json`, described in [report.ts](../../apps/dev/src/report.ts), next to its films (`.mp4`) and pictures (`.webp`). Everything comes from the same run: the film is the one in which the flow passed or failed.
+
+- **Everyone can read it.** Only made-up data may appear. The flows and pictures use the examples of the demo or a new server. Paths of the computer are taken out.
+- The number for the code counts lines that `vp test` ran. Files without a test count with zero.
+- The last 40 runs are kept, and older ones as long as they hold the newest film of a feature.
+
+## The site itself
+
+### The pages
+
+| Part     | What it shows                                                                       | Where it comes from                                                                      |
+| -------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Start    | From nothing to a first record                                                      | `apps/dev/src/pages/start.tsx`. Type the commands into a new folder when you change them |
+| API      | Every request with its values, an example, and code for curl, JavaScript and Python | `/openapi.json` of a real server, with the words of `server/api/reference.ts`            |
+| AI tools | What an assistant can call                                                          | `tools/list` of the same server                                                          |
+| Guides   | This folder                                                                         | [docs/README.md](../README.md)                                                           |
+| Quality  | Films, screens, coverage and runs                                                   | The reports                                                                              |
+| Changes  | Features and fixes by day                                                           | `feat` and `fix` commits on `main`                                                       |
+
+**Try it** starts the server code in the page itself, with SQLite in memory and a made-up library. No request leaves the page, and leaving it forgets everything. So nobody needs an account, and no server has to answer to another site.
+
+A new route needs one line in [reference.ts](../../server/api/reference.ts), and a test says so when it is missing. Give it an example in [samples.ts](../../apps/dev/src/live/samples.ts) if it works without a model, a mail or another server. The test of the examples sends each one.
+
+`/openapi.json` is the description for tools that generate clients, and `/llms.txt` an index for assistants.
+
+### Behind the pages
+
+The pages are in [apps/dev](../../apps/dev). The build takes the guides from [docs/README.md](../README.md), the features from [covered.md](covered.md) and the flows from `apps/*/flows`, so there is nothing to copy. A test fails when a flow is missing in the list, or when a check of `pnpm verify` has no sentence in `apps/dev/src/content.ts`.
+
+A small Worker, `tupa-dev`, serves the pages and reports from one R2 bucket. Only a change of `apps/dev/src/worker` needs a deployment, which [happens by itself](../operate/release.md) too. By hand, from a computer where Wrangler is signed in:
+
+```sh
+node scripts/dev-site.mjs deploy
+node scripts/dev-site.mjs publish site
+```
+
+The first deployment also makes the bucket and the key. For a copy of the project, set `TUPA_ORIGIN` and the number of the repository in `TUPA_REPOSITORY_ID`.

@@ -1,7 +1,7 @@
 import type { ChangeSet } from '@tupa/schemas/change-sets';
 import type { z } from 'zod';
 import type { Platform, Principal } from '../core/platform';
-import { propose } from './change-sets';
+import { complete, propose } from './change-sets';
 import type { AppToolSet } from './contracts';
 import { tripTools } from './trip';
 
@@ -13,7 +13,7 @@ export interface AssistantTool {
   description: string;
   input: z.ZodObject;
   /** `propose` saves nothing. A person accepts the change set before anything is written. */
-  effect: 'read' | 'propose';
+  effect: 'read' | 'propose' | 'complete';
   run(input: unknown): Promise<object>;
 }
 
@@ -42,10 +42,19 @@ export function toolsFor(platform: Platform, p: Principal): AssistantTool[] {
           { name, description, input, effect: 'read', run: (value) => tool.run(owner, value) },
         ];
       if (allowed !== 'write') return [];
-      const run = async (value: unknown): Promise<{ changeSet: ChangeSet }> => ({
-        changeSet: await propose(platform, p, set, await tool.plan(owner, value)),
-      });
-      return [{ name, description, input, effect: 'propose', run }];
+      const run = async (value: unknown): Promise<{ changeSet: ChangeSet }> => {
+        if (tool.effect === 'complete') {
+          const { id } = tool.input.parse(value);
+          const { changeSet, writes, known } = await complete(platform, p, set, id, (plan) =>
+            tool.complete(owner, plan, value),
+          );
+          return { changeSet, ...set.review?.({ writes, items: changeSet.items, known }, true) };
+        }
+        const plan = await tool.plan(owner, value);
+        const changeSet = await propose(platform, p, set, plan);
+        return { changeSet, ...set.review?.(plan, false) };
+      };
+      return [{ name, description, input, effect: tool.effect, run }];
     });
   });
 }

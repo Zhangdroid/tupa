@@ -13,7 +13,8 @@ Send JSON with `Content-Type: application/json`. Protected account endpoints use
 | `POST /v1/auth/device`         | Session bearer and `{cookie?,label?}`                     | `201`, `{deviceKey?,expiresAt}`            |
 | `POST /v1/auth/device/session` | `{deviceKey?}` or the device cookie                       | `200`, `{accessToken,zoneId,expiresAt}`    |
 | `POST /v1/auth/device/pair`    | Session bearer                                            | `201`, `{code,expiresAt}`                  |
-| `POST /v1/auth/device/claim`   | `{code,label?}`                                           | `201`, `{deviceKey,expiresAt}`             |
+| `POST /v1/auth/device/preview` | `{code}`                                                  | `{name,email,expiresAt}`                   |
+| `POST /v1/auth/device/claim`   | `{code,label?,cookie?}`                                   | `201`, `{deviceKey?,expiresAt}`            |
 | `POST /v1/auth/recovery-codes` | Session bearer and `{password?}`                          | `201`, `{recoveryCodes}`                   |
 | `POST /v1/auth/recover`        | `{email,code,device?}`                                    | `200`, `{accessToken,refreshToken,zoneId}` |
 | `POST /v1/auth/invites`        | Administrator session bearer and `{email}`                | `201`, `{token}`                           |
@@ -30,7 +31,7 @@ The key does not rotate, so apps can ask at the same time without signing each o
 
 ### Sign in another device with a QR code
 
-A signed-in device calls `POST /v1/auth/device/pair` and shows the server's address with the code as a QR code: `https://my.example.com/pair#pair_…`. The new device sends the code to `POST /v1/auth/device/claim` and receives its own device key. The code works once, for three minutes, and only while the first device stays signed in. The new sign-in appears in the list of devices and never counts as a recent sign-in. Anyone who sees the code can use it, so show it only on request.
+A signed-in device calls `POST /v1/auth/device/pair` and shows the server's address with the code as a QR code: `https://my.example.com/pair#pair_…`. The new device sends the code to `POST /v1/auth/device/claim` and receives its own device key. A browser sends `cookie: true` and gets the key as an HttpOnly cookie, so the camera of any phone can open the address and sign in there. If that browser was signed in before, the earlier sign-in ends. The page first asks `POST /v1/auth/device/preview` whose account it is, which leaves the code unused, and claims it only after a tap. Someone could otherwise send a link that signs a person in to a foreign account. The code works once, for three minutes, and only while the first device stays signed in. The new sign-in appears in the list of devices and never counts as a recent sign-in. Anyone who sees the code can use it, so show it only on request.
 
 ## First setup in a browser
 
@@ -86,6 +87,8 @@ All account management endpoints require a session bearer.
 | `DELETE /v1/me/tokens/:id`  |                                          | `204`, personal access token revoked                                                                  |
 | `GET /v1/me/audit`          | Optional `?before=<seq>`                 | `200`, `{events}` with up to 100 entries containing `seq`, `action`, `at`, and `device`, newest first |
 | `DELETE /v1/me`             | `{password}`                             | `204`, owned cloud data and account removed                                                           |
+
+`quota` is the fixed quota of the account. An administrator [may keep more](../build/extensions.md#installation-policy), which `GET /v1/storage` tells.
 
 `photo` is `null` or an ID that changes with every new photo, so a client knows when to load it again. Send photos cropped to a square. They take no storage quota. People in a [shared zone](zone-members.md#show-joined-zones) see each other's.
 

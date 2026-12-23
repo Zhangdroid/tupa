@@ -6,7 +6,7 @@ const en: Text = {
   tab: 'Privacy · Tupa',
   title: ['Your data', '*stays with you.*'],
   lead: 'This is our privacy policy. It says *where your data is kept*, and *every service that is asked for something*, with exactly what it gets.',
-  since: 'In effect since December 22, 2026',
+  since: 'In effect since December 23, 2026',
   brief: {
     title: 'In short',
     points: [
@@ -25,8 +25,7 @@ const en: Text = {
           <p>There are two ways to use Tupa, and they keep your data in different places.</p>
           <ul>
             <li>
-              <b>Tupa on your own server</b>, with apps that share one memory. It is still being
-              prepared for release.
+              <b>Tupa on your own server</b>, with apps that share one memory.
             </li>
             <li>
               <b>The first Trip app for iPhone</b>, which works without a server and uses your
@@ -99,18 +98,30 @@ const en: Text = {
       body: (
         <>
           <p>
-            Your server asks these services for you. They see the address of the server, and never
-            your account, the name of a trip or its dates.
+            Your server asks most of these services for you, so they see the address of the server.
+            None of them gets your account or the name of a trip.
           </p>
           <Asks
             of={[
               [
                 <a href="https://open-meteo.com/en/terms">Open-Meteo</a>,
-                'For the weather: the position of the place, rounded to about 10 km.',
+                'For the weather: the position of the place, rounded to about 10 km. For days it can’t forecast, also the dates, moved to past years for days still to come.',
               ],
               [
                 <a href="https://www.apple.com/legal/privacy/">Apple Maps</a>,
-                'For places, if the server is set up for it: the words you search for, your language, and the rounded position of your first destination.',
+                'For places, if the server is set up for it: the words you search for, the names and addresses of plans that have no position yet, your language, and roughly where your destinations are. The iPhone app asks Apple itself, which then sees your IP address.',
+              ],
+              [
+                <a href="https://openfreemap.org/privacy/">OpenFreeMap</a>,
+                'For the map: the part of the world it shows. Your browser or phone loads it directly, so OpenFreeMap sees your IP address, but not your plans.',
+              ],
+              [
+                <a href="https://frankfurter.dev">Frankfurter</a>,
+                'For exchange rates, unless the server turns this off: two currency codes and the days, never an amount.',
+              ],
+              [
+                <a href="https://aerodatabox.com">AeroDataBox</a>,
+                'For a flight, if the server is set up for it: its number and date.',
               ],
               [
                 <a href="https://unsplash.com/privacy">Unsplash</a>,
@@ -286,7 +297,7 @@ const zh: Text = {
   tab: '隐私 · Tupa',
   title: ['你的数据，', '*留在你那里。*'],
   lead: '这是我们的隐私政策，说明*数据存在哪里*，以及应用会*向哪些服务查询*、每个服务会收到什么。',
-  since: '自 2026 年 12 月 22 日起生效',
+  since: '自 2026 年 12 月 23 日起生效',
   brief: {
     title: '简单说',
     points: [
@@ -305,7 +316,7 @@ const zh: Text = {
           <p>使用 Tupa 有两种方式，数据存放的地方不同。</p>
           <ul>
             <li>
-              <b>装在你自己服务器上的 Tupa</b>，各个应用共用一份记忆。它还在为发布做准备。
+              <b>装在你自己服务器上的 Tupa</b>，各个应用共用一份记忆。
             </li>
             <li>
               <b>第一版 iPhone Trip</b>，不需要服务器，使用你的 iCloud。
@@ -366,17 +377,29 @@ const zh: Text = {
       body: (
         <>
           <p>
-            这些服务由你的服务器代为查询。它们看到的是服务器的地址，看不到你的账号、行程名称和日期。
+            大部分服务由你的服务器代为查询，它们看到的是服务器的地址。它们都不会收到你的账号和行程名称。
           </p>
           <Asks
             of={[
               [
                 <a href="https://open-meteo.com/en/terms">Open-Meteo</a>,
-                '查天气：地点的位置，精确到约 10 公里。',
+                '查天气：地点的位置，精确到约 10 公里。预报覆盖不到的日子还会发送日期，还没到的日子会换成往年的同一天。',
               ],
               [
                 <a href="https://www.apple.com/legal/privacy/">Apple 地图</a>,
-                '查地点（服务器设置后才有）：你输入的文字、你的语言，以及第一个目的地的大致位置。',
+                '查地点（服务器设置后才有）：你输入的文字、还没有位置的安排的名称和地址、你的语言，以及目的地的大致位置。iPhone 应用会直接向 Apple 查询，这时它会看到你的 IP 地址。',
+              ],
+              [
+                <a href="https://openfreemap.org/privacy/">OpenFreeMap</a>,
+                '显示地图：地图上显示的是哪个区域。地图由你的浏览器或手机直接加载，所以它会看到你的 IP 地址，但看不到你的安排。',
+              ],
+              [
+                <a href="https://frankfurter.dev">Frankfurter</a>,
+                '查汇率（服务器可以关闭）：两个货币代码和日期，绝不包括金额。',
+              ],
+              [
+                <a href="https://aerodatabox.com">AeroDataBox</a>,
+                '查航班（服务器设置后才有）：航班号和日期。',
               ],
               [
                 <a href="https://unsplash.com/privacy">Unsplash</a>,

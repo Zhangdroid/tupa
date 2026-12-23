@@ -1,0 +1,89 @@
+// The sites of Tupa, in the order in which they go out, and which files change each of them.
+const SHARED = ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc'];
+const WEB_APPS = ['design/', 'packages/', 'server/web/', 'scripts/build-web.mjs'];
+
+/** Files that never reach a site: tests, guides and the apps for phones. */
+const ELSEWHERE = /\.(test\.tsx?|swift|kt|kts)$|^(apps\/[^/]+|design)\/(ios|android|flows)\//;
+const isWebApp = (path) => path.startsWith('apps/') && !/^apps\/(site|dev)\//.test(path);
+const server = (path) => path.startsWith('server/') || path === 'scripts/deploy.mjs';
+
+export const targets = {
+  site: {
+    worker: 'tupa-site',
+    origin: 'https://tupa.one',
+    run: ['scripts/site.mjs', 'deploy'],
+    from: [...SHARED, 'apps/site/', 'design/', 'docs/operate/agent-setup.md', 'scripts/site.mjs'],
+    // `shell` is the start page of the build. The site has to show it after the release.
+    build: ['pnpm', '--filter', '@tupa/site', 'build'],
+    shell: 'apps/site/dist/index.html',
+    /** Address, status and a word in the answer. */
+    pages: [
+      ['/setup.md', 200, 'Tupa'],
+      ['/docs/install', 200, 'Tupa'],
+      ['/privacy', 200, 'Tupa'],
+      ['/i', 200, 'Tupa'],
+      ['/no-such-page', 404, 'Tupa'],
+      ['/.well-known/apple-app-site-association', 200, 'one.tupa.trip'],
+      // Without a question it says no. That it answers at all shows that the earlier Worker is there.
+      ['/api/photos', 404, ''],
+    ],
+  },
+  demo: {
+    worker: 'tupa-demo',
+    origin: 'https://demo.tupa.one',
+    // It builds the apps itself.
+    run: ['scripts/demo.mjs', 'deploy'],
+    from: [...SHARED, ...WEB_APPS, 'server/runtime/demo.ts', 'scripts/demo.mjs'],
+    alsoFrom: isWebApp,
+    shell: 'dist/demo/index.html',
+    pages: [['/trip/', 200, 'Trip']],
+  },
+  sandbox: {
+    worker: 'tupa-sandbox',
+    origin: 'https://sandbox.tupa.one',
+    run: ['scripts/deploy.mjs'],
+    // Its accounts, records and keys stay: no key is passed on, and Cloudflare keeps those it has.
+    env: { TUPA_CLOUD_NAME: 'tupa-sandbox', TUPA_BUCKET: 'tupa-sandbox' },
+    from: [...SHARED, ...WEB_APPS],
+    alsoFrom: (path) => isWebApp(path) || server(path),
+    build: ['node', 'scripts/build-web.mjs'],
+    shell: 'dist/web/index.html',
+    pages: [
+      ['/trip/', 200, 'Trip'],
+      ['/health', 200, 'tupa-cloud'],
+    ],
+  },
+  dev: {
+    worker: 'tupa-dev',
+    origin: 'https://dev.tupa.one',
+    run: ['scripts/dev-site.mjs', 'deploy'],
+    // Its pages come from the workflow Report.
+    from: ['apps/dev/src/worker/', 'scripts/dev-site.mjs'],
+    pages: [['/data/index.json', 200, '']],
+  },
+  /** Zhuo's own server holds real records. It goes out only when it is named. */
+  my: {
+    worker: 'tupa-cloud-dev',
+    origin: 'https://my.tupa.one',
+    byName: true,
+    run: ['scripts/deploy.mjs'],
+    env: { TUPA_CLOUDFLARE_AI: 'on', TUPA_CONNECT_PAGE: 'https://my.tupa.one/connect' },
+    from: [...SHARED, ...WEB_APPS],
+    alsoFrom: (path) => isWebApp(path) || server(path),
+    build: ['node', 'scripts/build-web.mjs'],
+    shell: 'dist/web/index.html',
+    pages: [
+      ['/trip/', 200, 'Trip'],
+      ['/health', 200, 'tupa-cloud'],
+    ],
+  },
+};
+
+/** Whether one of these files changes the site. */
+export const affects = ({ from, alsoFrom }, files) =>
+  files.some(
+    (path) =>
+      !ELSEWHERE.test(path) &&
+      (from.some((start) => (start.endsWith('/') ? path.startsWith(start) : path === start)) ||
+        alsoFrom?.(path)),
+  );

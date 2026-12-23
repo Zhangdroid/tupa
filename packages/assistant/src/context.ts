@@ -1,4 +1,5 @@
 import type { AssistantContext, AssistantState } from '@tupa/schemas/assistant';
+import type { UnderstandingState } from '@tupa/schemas/understanding';
 import type { ChangeSet } from '@tupa/schemas/change-sets';
 import type { TupaClient } from '@tupa/sdk';
 import { createContext, use } from 'react';
@@ -18,6 +19,8 @@ export interface Assistant {
   /** Set up, so it can answer. Remembered from the last visit until the server has answered. */
   isReady: boolean;
   setState: (state: AssistantState) => void;
+  /** Who reads a line that fills a form. `null` when nobody can, `undefined` until it is known. */
+  reader: UnderstandingState['reader'] | undefined;
   openRecord: { current: OpenRecord | undefined };
   onSaved: (set: ChangeSet) => void;
   /** Opens the assistant. With a question it asks at once. */

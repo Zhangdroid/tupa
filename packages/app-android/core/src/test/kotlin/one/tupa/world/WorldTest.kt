@@ -96,6 +96,22 @@ class WorldTest {
   }
 
   @Test
+  fun findsPlacesNearAPoint() = runBlocking {
+    val server =
+      Server(
+        "world" to """{"photos":false,"weather":false,"places":true}""",
+        "world/places" to """{"items":[{"name":"Nishiki","latitude":35.0,"longitude":135.7}]}""",
+      )
+    val world = World(Notes(), server)
+    assertEquals(emptyList(), world.places("N", "en"))
+    assertEquals("Nishiki", world.places("Nishiki", "en", 35.0, 135.8).single().name)
+    assertEquals(
+      setOf("q=Nishiki", "language=en", "latitude=35.0", "longitude=135.8"),
+      server.paths.last().substringAfter('?').split('&').toSet(),
+    )
+  }
+
+  @Test
   fun escapesWhatAPersonTyped() = runBlocking {
     val server =
       Server("world" to """{"photos":true,"weather":false}""", "world/photos" to """{"items":[]}""")

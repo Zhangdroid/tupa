@@ -20,7 +20,7 @@
         Button { isOpen = true } label: {
           stack {
             AccountAvatar(size: 68)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 4) {
               Text(verbatim: user.name).font(tupaFont(23, .bold, relativeTo: .title2))
               Text(verbatim: user.email)
               .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
@@ -138,7 +138,7 @@
       (self.title, self.detail, self.isProblem) = (title, detail, isProblem)
     }
     var body: some View {
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: 4) {
         Text(title).font(tupaFont(20, .bold, relativeTo: .title3)).accessibilityAddTraits(.isHeader)
         Text(detail).font(tupaFont(15, relativeTo: .subheadline))
           .foregroundStyle(isProblem ? .danger : .muted).contentTransition(.opacity)

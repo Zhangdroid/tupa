@@ -28,6 +28,7 @@ import TupaUI
         .onChange(of: phase, initial: true) {
           if phase == .active {
             session.store?.resume()
+            session.learnReader()
             photos.retry()
           } else {
             session.store?.pause()

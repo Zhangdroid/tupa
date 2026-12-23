@@ -5,6 +5,7 @@ export const local = {
   about: {
     title: 'This computer',
     purpose: 'Try Tupa on this machine. Close the process to stop it.',
+    cost: 'Free',
     requires: ['Node.js 24.11+', 'pnpm 12.30.1'],
     storage: 'SQLite and files under .tupa-cloud (or TUPA_DATA)',
     exposure: 'Loopback only',

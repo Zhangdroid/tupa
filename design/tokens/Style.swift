@@ -40,6 +40,12 @@ extension ShapeStyle where Self == Color {
   /// Tell a cold value from a warm one. The value itself is always written too.
   public static var cool: Color { Color(TupaTokens.ColorValue.cool) }
   public static var warm: Color { Color(TupaTokens.ColorValue.warm) }
+  /// A map is paper with signs, see Maps in design/language.md.
+  public static var mapPaper: Color { Color(TupaTokens.ColorValue.mapPaper) }
+  public static var mapPanel: Color { Color(TupaTokens.ColorValue.mapPanel) }
+  public static var mapSign: Color { Color(TupaTokens.ColorValue.mapSign) }
+  public static var onMapSign: Color { Color(TupaTokens.ColorValue.onMapSign) }
+  public static var mapQuiet: Color { Color(TupaTokens.ColorValue.mapQuiet) }
   public static var danger: Color { Color(TupaTokens.ColorValue.danger) }
 }
 
