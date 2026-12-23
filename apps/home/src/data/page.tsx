@@ -1,6 +1,7 @@
 import {
   Button,
   Ground,
+  Grow,
   Headline,
   HoldButton,
   Icon,
@@ -104,21 +105,23 @@ export const DataPage = ({
       <section className="thd-top" data-plain={filter.bin}>
         <header className="thd-head">
           <Headline as="h1" of={text.title} lit />
-          <p className="t-lead" role="status">
-            {overview ? (
-              isEmpty ? (
-                <>
-                  <b>{text.empty}</b>
-                  {words.gap}
-                  {text.emptyHint}
-                </>
+          <Grow>
+            <p className="t-lead" role="status">
+              {overview ? (
+                isEmpty ? (
+                  <>
+                    <b>{text.empty}</b>
+                    {words.gap}
+                    {text.emptyHint}
+                  </>
+                ) : (
+                  <Summary overview={overview} words={words} />
+                )
               ) : (
-                <Summary overview={overview} words={words} />
-              )
-            ) : (
-              '\u00a0'
-            )}
-          </p>
+                '\u00a0'
+              )}
+            </p>
+          </Grow>
           {overview && !filter.bin && (
             <div className="thd-ask">
               {isEmpty ? (
@@ -475,15 +478,17 @@ const Shelf = ({
       {list ? (
         <section key={list.key} className="thd-arrive" aria-live="polite">
           {list.items.length ? (
-            <Items
-              items={list.items.filter(({ record }) => record.id !== place?.header?.id)}
-              asWall={kind?.id === 'photos'}
-              zones={zones}
-              inside={place?.id}
-              readersFor={readersFor}
-              onOpen={openItem}
-              words={words}
-            />
+            <Grow>
+              <Items
+                items={list.items.filter(({ record }) => record.id !== place?.header?.id)}
+                asWall={kind?.id === 'photos'}
+                zones={zones}
+                inside={place?.id}
+                readersFor={readersFor}
+                onOpen={openItem}
+                words={words}
+              />
+            </Grow>
           ) : q ? (
             <Nothing title={text.notFound} hint={text.notFoundHint} />
           ) : who === 'people' ? (
@@ -593,18 +598,20 @@ const Bin = ({
                   {busy ? text.erasing : text.holdToEmpty}
                 </HoldButton>
               </div>
-              <Items
-                items={list.items}
-                asWall={false}
-                zones={zones}
-                inside={undefined}
-                readersFor={undefined}
-                onOpen={(item) => {
-                  setOpen(item);
-                  setIsOpen(true);
-                }}
-                words={words}
-              />
+              <Grow>
+                <Items
+                  items={list.items}
+                  asWall={false}
+                  zones={zones}
+                  inside={undefined}
+                  readersFor={undefined}
+                  onOpen={(item) => {
+                    setOpen(item);
+                    setIsOpen(true);
+                  }}
+                  words={words}
+                />
+              </Grow>
             </>
           ) : (
             <Nothing title={text.binEmpty} hint={text.binEmptyHint} />
