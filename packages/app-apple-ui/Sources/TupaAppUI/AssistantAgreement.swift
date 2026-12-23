@@ -40,8 +40,11 @@
           VStack(alignment: .leading, spacing: 0) {
             Text(t("assistant.agree.later")).foregroundStyle(.muted)
             if let page = URL(string: offer.terms) {
-              Link(t("assistant.agree.terms", company), destination: page)
-                .multilineTextAlignment(.leading).fontWeight(.semibold).frame(minHeight: 44)
+              // A link centers its lines unless the text itself says otherwise.
+              Link(destination: page) {
+                Text(t("assistant.agree.terms", company)).multilineTextAlignment(.leading)
+              }
+              .fontWeight(.semibold).frame(minHeight: 44)
             }
           }
           .font(tupaFont(15, relativeTo: .subheadline))
