@@ -402,8 +402,8 @@ async function play(flow, alone = false) {
   if (folder) mkdirSync(join(folder, 'frames'), { recursive: true });
   const stage = { origin, app, folder: from, person: server.person };
   // Taking pictures of the screen makes the frames too long to tell a glide from a jump.
-  // The lists of the two older apps still jump, so only `--motion` looks at them.
-  const watches = !folder && (values.motion || !['home', 'trip'].includes(app));
+  // The lists of Trip still jump, so only `--motion` looks at them.
+  const watches = !folder && (values.motion || app !== 'trip');
   const helper = needsServer && (await assistant(origin));
   /** What a flow cannot know, such as an address with a secret in it. */
   stage.given = {
