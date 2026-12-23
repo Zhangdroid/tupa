@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.AccessibilityManager
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -83,14 +86,20 @@ class Notices {
   }
 }
 
+/** Android can be told that its owner needs longer to read or to tap. */
+internal fun AccessibilityManager?.enough(usual: Long, hasButton: Boolean = false): Long =
+  this?.calculateRecommendedTimeoutMillis(usual, containsText = true, containsControls = hasButton) ?: usual
+
 /** Where [notices] appear: at the bottom, beside the plus. */
 @Composable
 fun BoxScope.NoticeBar(notices: Notices) {
   val shown = notices.now
+  val people = LocalAccessibilityManager.current
   LaunchedEffect(shown) {
     if (shown == null) return@LaunchedEffect
     // Taking something back needs time to think.
-    delay(if (shown.undoLabel == null) 2600 else 6000)
+    val usual = if (shown.undoLabel == null) 2600L else 6000L
+    delay(people.enough(usual, hasButton = shown.undoLabel != null))
     if (notices.now == shown) notices.now = null
   }
   // Beside the plus, or above it where a narrow phone or large text would break the words into three lines.
@@ -98,6 +107,8 @@ fun BoxScope.NoticeBar(notices: Notices) {
   AnimatedContent(
     shown,
     Modifier.align(Alignment.BottomStart)
+      // Above the keyboard too: what goes away while someone writes can be taken back as well.
+      .imePadding()
       .navigationBarsPadding()
       .padding(start = 16.dp, end = if (narrow) 16.dp else 92.dp, bottom = if (narrow) 88.dp else 20.dp),
     transitionSpec = {

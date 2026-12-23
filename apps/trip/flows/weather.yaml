@@ -4,28 +4,26 @@ name: See the weather of each day, also of far and past days
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
-- scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
-    element: .*(Tomorrow|Day 3).*°.*
-    label: A day in reach of the forecast shows it
+# On Android every word of a day stands alone.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element: Tomorrow|Day 3
+          label: A day in reach of the forecast shows it
+      - assertVisible: .*°
+- runFlow:
+    when:
+      true: ${maestro.platform != 'android'}
+    commands:
+      - scrollUntilVisible:
+          element: .*(Tomorrow|Day 3).*°.*
+          label: A day in reach of the forecast shows it
 - assertNotVisible:
     text: .*Usually.*
     label: It is a forecast, so it needs no remark
@@ -33,20 +31,26 @@ name: See the weather of each day, also of far and past days
     text: All trips
     label: Go back to all trips
 - scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
     element: .*Lisbon and Porto.*
     label: Look for a trip that is weeks away
 - tapOn:
     text: .*Lisbon and Porto.*
     label: Open it
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element: .*Usually.*
+          label: Its days show what the time of the year brings
+      - assertVisible: .*°
+- runFlow:
+    when:
+      true: ${maestro.platform != 'android'}
+    commands:
+      - scrollUntilVisible:
+          element: .*°.*Usually.*
+          label: Its days show what the time of the year brings
 - scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
-    element: .*°.*Usually.*
-    label: Its days show what the time of the year brings
-- scrollUntilVisible:
-    timeout: 120000
-    speed: 80
     element: Days further than two weeks ahead.*
     label: The end of the page says that this is no forecast

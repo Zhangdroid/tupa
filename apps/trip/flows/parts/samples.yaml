@@ -1,0 +1,11 @@
+# A phone begins with its first pages. The demo on the web is full of examples at once.
+appId: one.tupa.trip
+---
+- runFlow:
+    when:
+      platform: iOS
+    file: first-pages.yaml
+- runFlow:
+    when:
+      platform: Android
+    file: first-pages.yaml

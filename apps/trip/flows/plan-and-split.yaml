@@ -4,20 +4,7 @@ name: Plan a tea stop and split the bill
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
@@ -41,8 +28,6 @@ name: Plan a tea stop and split the bill
     text: Add
     label: Save the plan
 - scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
     element: .*Tea in Uji.*
     label: The day now shows the plan
 - tapOn:
@@ -59,26 +44,20 @@ name: Plan a tea stop and split the bill
     text: Description
     label: Say what it was for
 - inputText: Matcha for three
-- assertVisible:
-    text: .*400 each.*
+# A keyboard may lie over it.
+- scrollUntilVisible:
+    element: .*400 each.*
     label: Each person owes 400 yen
 - tapOn:
     text: Add
     label: Save the expense
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - scrollUntilVisible:
-          element: Money.*
-          direction: UP
-          timeout: 60000
-          label: Go back to the top of the trip
+- scrollUntilVisible:
+    element: Money.*
+    direction: UP
+    label: Go back to the top of the trip
 - tapOn:
     text: Money.*
     label: Open the money of the trip
 - scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
     element: .*Matcha for three.*
     label: The expense is in the list

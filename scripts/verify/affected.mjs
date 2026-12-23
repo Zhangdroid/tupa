@@ -100,7 +100,7 @@ const RULES = [
 
   [/^scripts\/verify\/(browser|crossing|quiet|scroll|serve)\.mjs$/, { web: 'all' }],
   // What no check of a page or of the server uses.
-  [/^scripts\/verify\/(affected|film|plan|report|aws-install)\b/, { tools: true }],
+  [/^scripts\/verify\/(affected|film|phone-flows|plan|report|aws-install)\b/, { tools: true }],
   [/^scripts\/verify\/website\.mjs$/, { web: ['apps/site'] }],
   [/^scripts\/verify\/dev-pages\.mjs$/, { web: ['apps/dev'] }],
   [

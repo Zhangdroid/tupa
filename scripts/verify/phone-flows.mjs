@@ -1,0 +1,323 @@
+// Plays the flows of the apps on a phone that a computer draws: the iPhone simulator or the Android
+// emulator. The phone runs already and the app is on it. Needs Maestro and Java 17 or later.
+//
+//   node scripts/verify/phone-flows.mjs ios <udid> /tmp/phone [trip | trip/new-trip …] [--shard 1/2]
+//   node scripts/verify/phone-flows.mjs android emulator-5554 /tmp/phone
+//   node scripts/verify/phone-flows.mjs films /tmp/phone /tmp/films
+//
+// It leaves the recording and the steps of each flow. The last line turns them into what film.mjs and
+// report.mjs --films read. It needs ffmpeg and can run on another computer. A flow that fails is
+// played once more, because these computers are slow and share their processor.
+// Flows with the tag `server` or `web` are for the browser, `no-ios` and `no-android` name an app that
+// cannot do it yet: docs/testing/flows.md.
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  existsSync,
+  globSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
+import { parseAllDocuments, stringify } from 'yaml';
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { shard: { type: 'string', default: '1/1' } },
+});
+const [kind, ...rest] = positionals;
+const names = { ios: 'iOS', android: 'Android' };
+
+/** Its first document says what the flow is called and who can play it. */
+const flows = () =>
+  globSync('apps/*/flows/*.yaml')
+    .toSorted()
+    .map((path) => {
+      const [, app, , file] = path.split(/[/\\]/);
+      const { appId, name, tags = [] } = parseAllDocuments(readFileSync(path, 'utf8'))[0].toJS();
+      return { id: `${app}/${file.slice(0, -5)}`, path, appId, name, tags };
+    })
+    .filter(({ tags }) => !tags.some((tag) => ['server', 'web', `no-${kind}`].includes(tag)));
+
+/** Records until it is told to stop. An answer says when the first picture was taken. */
+async function record(device, to) {
+  if (kind === 'ios') {
+    const child = spawn(
+      'xcrun',
+      ['simctl', 'io', device, 'recordVideo', '--codec', 'h264', '--force', to],
+      { stdio: ['ignore', 'ignore', 'pipe'] },
+    );
+    const ended = new Promise((done) => child.on('close', done));
+    await new Promise((done) => {
+      child.stderr.on('data', (text) => `${text}`.includes('Recording started') && done());
+      void ended.then(done);
+    });
+    return {
+      start: Date.now(),
+      stop: async () => {
+        child.kill('SIGINT');
+        await ended;
+        // The simulator writes 100 MB a minute, which takes longer to send than to play.
+        const small = `${to}.small.mp4`;
+        const { status } = spawnSync(
+          'avconvert',
+          ['--source', to, '--output', small, '--preset', 'Preset1280x720', '--replace'],
+          { stdio: ['ignore', 'ignore', 'inherit'], timeout: 6 * 60_000 },
+        );
+        if (status === 0) renameSync(small, to);
+        else for (const part of globSync(`${small}*`)) rmSync(part, { force: true });
+        console.log(`The film has ${Math.round(statSync(to).size / 1e6)} MB.`);
+      },
+    };
+  }
+  const adb = (...args) => execFileSync('adb', ['-s', device, ...args], { encoding: 'utf8' });
+  const onPhone = '/sdcard/tupa-flow.mp4';
+  adb('shell', 'rm', '-f', onPhone);
+  // Without a limit it would end after three minutes.
+  const child = spawn(
+    'adb',
+    ['-s', device, 'shell', 'screenrecord', '--time-limit', '0', '--bit-rate', '6M', onPhone],
+    { stdio: 'ignore' },
+  );
+  const ended = new Promise((done) => child.on('close', done));
+  await wait(700);
+  return {
+    start: Date.now(),
+    stop: async () => {
+      try {
+        adb('shell', 'pkill', '-INT', 'screenrecord');
+      } catch {
+        // It has ended by itself, for example because the phone has no room left.
+      }
+      await ended;
+      try {
+        execFileSync('adb', ['-s', device, 'pull', onPhone, to], { stdio: 'ignore' });
+      } catch {
+        console.log('The phone is gone, and the recording with it.');
+      }
+    },
+  };
+}
+
+/** Files that Maestro left, the newest last. */
+const left = (debug, pattern) =>
+  globSync(`${debug}/**/${pattern}`).toSorted((a, b) => statSync(a).mtimeMs - statSync(b).mtimeMs);
+
+/** Every command with the time it took. */
+function commands(debug) {
+  const file = left(debug, 'commands*.json').at(-1);
+  return file ? JSON.parse(readFileSync(file, 'utf8')) : [];
+}
+
+/** The words on the screen when a flow failed, so that the log alone often says why. */
+function shown(debug) {
+  const file = left(debug, 'screen-hierarchy/*.json').at(-1);
+  if (!file) return 'nothing that Maestro noted.';
+  const words = [];
+  JSON.parse(readFileSync(file, 'utf8'), (key, value) => {
+    if (/^(text|accessibilityText|hintText)$/.test(key) && value && words.at(-1) !== value)
+      words.push(value);
+    return value;
+  });
+  return words.map((word) => JSON.stringify(word)).join(' ');
+}
+
+/** What a phone does that no longer answers: its picture, who uses its processor, and its last words. */
+function noteState(device, folder) {
+  const ask = (...args) =>
+    spawnSync('adb', ['-s', device, ...args], { timeout: 30_000, maxBuffer: 1e8 }).stdout ?? '';
+  writeFileSync(join(folder, 'stuck.png'), ask('exec-out', 'screencap', '-p'));
+  const busy = `${ask('shell', 'top', '-b', '-n', '1', '-m', '12')}`;
+  writeFileSync(join(folder, 'stuck.txt'), `${busy}\n${ask('logcat', '-d', '-t', '3000')}`);
+  console.log(busy);
+}
+
+/** An emulator can fall over. Whoever names a script in START_PHONE gets it back. */
+function awake(device) {
+  if (kind !== 'android' || !process.env.START_PHONE) return;
+  try {
+    execFileSync('adb', ['-s', device, 'shell', 'true'], { stdio: 'ignore', timeout: 20_000 });
+  } catch {
+    execFileSync('bash', [process.env.START_PHONE], { stdio: 'inherit' });
+  }
+}
+
+/** What is found at the bottom of an iPhone may still lie under the row of days, which would get the tap. */
+const lift = { swipe: { start: '50%,68%', end: '50%,50%', duration: 1000 } };
+
+/** The simulated phones on GitHub are slow, so they get more time to scroll and less to stand still. */
+function patient(step) {
+  if (Array.isArray(step))
+    return step.flatMap((one) => {
+      const down = one.scrollUntilVisible && !one.scrollUntilVisible.direction;
+      return kind === 'ios' && down ? [patient(one), lift] : [patient(one)];
+    });
+  if (step === null || typeof step !== 'object') return step;
+  return Object.fromEntries(
+    Object.entries(step).map(([key, value]) => [
+      key,
+      key === 'scrollUntilVisible'
+        ? { timeout: 240_000, waitToSettleTimeoutMs: 500, ...value }
+        : patient(value),
+    ]),
+  );
+}
+
+/** The flows of an app as the phone gets them. They name each other, so all of them move. */
+function prepared(path) {
+  const from = dirname(path);
+  const to = mkdtempSync(join(tmpdir(), 'flows-'));
+  cpSync(from, to, { recursive: true });
+  for (const file of globSync('**/*.yaml', { cwd: to })) {
+    const [head, steps] = parseAllDocuments(readFileSync(join(to, file), 'utf8'));
+    const moved = patient(steps.toJS());
+    // A button that takes something back would be gone before it is found. Android has a setting for it.
+    for (const { launchApp } of kind === 'ios' ? moved : [])
+      if (launchApp) launchApp.arguments = { TupaNoticeSeconds: 600 };
+    // Files at hand stay where they are.
+    for (const { addMedia } of moved)
+      if (addMedia)
+        addMedia.files = addMedia.files.map((media) => resolve(from, dirname(file), media));
+    writeFileSync(join(to, file), `${head.toString()}---\n${stringify(moved)}`);
+  }
+  return join(to, basename(path));
+}
+
+async function play({ id, path, name }, device, output) {
+  awake(device);
+  const folder = join(output, id.replace('/', '-'));
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  const { start, stop } = await record(device, join(folder, 'raw.mp4'));
+  const debug = join(folder, 'debug');
+  const maestro = spawn(
+    process.env.MAESTRO ?? 'maestro',
+    ['--device', device, 'test', '--test-output-dir', debug, prepared(path)],
+    {
+      env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: '1' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      // The command only starts Java. As a group, both can be stopped.
+      detached: true,
+    },
+  );
+  let said = '';
+  const began = Date.now();
+  const heard = [];
+  for (const stream of [maestro.stdout, maestro.stderr])
+    stream.on('data', (text) => {
+      said += text;
+      heard.push(`${Math.round((Date.now() - began) / 1000)} s ${text}`);
+    });
+  const limit = setTimeout(() => {
+    said += '\nIt took more than 20 minutes.';
+    console.log(`Where the time went:\n${heard.slice(-60).join('')}`);
+    if (kind === 'android') noteState(device, folder);
+    process.kill(-maestro.pid, 'SIGKILL');
+    // Its helper on the phone has to go as well, or the next flow finds it busy. Maestro brings a new one.
+    if (kind === 'android')
+      for (const helper of ['dev.mobile.maestro.test', 'dev.mobile.maestro'])
+        spawnSync('adb', ['-s', device, 'uninstall', helper], { timeout: 30_000 });
+  }, 20 * 60_000);
+  const code = await new Promise((done) => maestro.on('close', done));
+  clearTimeout(limit);
+  await wait(800);
+  await stop();
+  const passed = code === 0;
+  writeFileSync(join(folder, 'maestro.txt'), said);
+  writeFileSync(
+    join(folder, 'flow.json'),
+    JSON.stringify({ id, name, platform: names[kind], start, passed }),
+  );
+  console.log(`${passed ? '✓' : '✗'} ${id}: ${name}`);
+  if (!passed) {
+    console.log(said.trim().split('\n').slice(-12).join('\n'));
+    console.log(`  The phone showed: ${shown(debug)}`);
+  }
+  return passed;
+}
+
+/** The commands as Maestro noted them become the steps of a film. */
+function film(from, to) {
+  const { id, name, platform, start, passed } = JSON.parse(
+    readFileSync(join(from, 'flow.json'), 'utf8'),
+  );
+  const noted = commands(join(from, 'debug'));
+  const steps = [];
+  for (const { command: one, metadata } of noted) {
+    const [command, value] = Object.entries(one)[0];
+    const { status, timestamp, duration = 0, error } = metadata;
+    // A group only holds others, which are in the list too.
+    if (
+      status === 'SKIPPED' ||
+      !timestamp ||
+      /^(defineVariables|applyConfiguration|runFlow|repeat)Command$/.test(command)
+    )
+      continue;
+    const step = {
+      command: command.replace(/Command$/, ''),
+      from: timestamp,
+      to: timestamp + duration,
+    };
+    const before = steps.findLast(({ label }) => label)?.label;
+    if (value?.label && value.label !== before) step.label = value.label;
+    if (status !== 'COMPLETED') step.error = error?.message ?? 'It did not happen.';
+    steps.push(step);
+  }
+  if (!steps.length) return console.log(`${id} has no steps.`);
+  const pictures = join(to, 'frames');
+  mkdirSync(pictures, { recursive: true });
+  const fps = 20;
+  execFileSync('ffmpeg', [
+    ...['-v', 'error', '-y', '-i', join(from, 'raw.mp4')],
+    ...['-vf', `fps=${fps},scale=758:-2`, '-q:v', '3', join(pictures, '%05d.jpg')],
+  ]);
+  const frames = readdirSync(pictures)
+    .toSorted()
+    .map((file, index) => ({ file: `frames/${file}`, at: start + (index / fps) * 1000 }))
+    // What the phone showed before belongs to the flow before.
+    .filter(({ at }) => at >= steps[0].from + 1000);
+  const problems = passed ? [] : [steps.find(({ error }) => error)?.error ?? 'It did not end.'];
+  writeFileSync(
+    join(to, 'report.json'),
+    JSON.stringify({ id, name, platform, steps, frames, problems }),
+  );
+}
+
+if (kind === 'films') {
+  const [from, to] = rest.map((path) => resolve(path));
+  for (const folder of readdirSync(from))
+    if (existsSync(join(from, folder, 'flow.json')) && existsSync(join(from, folder, 'raw.mp4')))
+      film(join(from, folder), join(to, folder));
+} else {
+  if (!(kind in names) || rest.length < 2)
+    throw Error('Say ios or android, the phone and a folder.');
+  const [device, to, ...only] = rest;
+  const [number, of] = values.shard.split('/').map(Number);
+  const chosen = flows()
+    .filter(({ id }) => !only.length || only.includes(id) || only.includes(id.split('/')[0]))
+    .filter((_, index) => index % of === number - 1);
+  if (!chosen.length) throw Error('No such flow.');
+  const failed = [];
+  for (const flow of chosen)
+    if (!(await play(flow, device, resolve(to)))) {
+      console.log('  Once more.');
+      // The film of the first time often says more than the second.
+      const folder = join(resolve(to), flow.id.replace('/', '-'));
+      const first = `${folder}-first`;
+      rmSync(first, { recursive: true, force: true });
+      renameSync(folder, first);
+      rmSync(join(first, 'flow.json'), { force: true });
+      if (!(await play(flow, device, resolve(to)))) failed.push(flow.id);
+    }
+  console.log(`\n${chosen.length - failed.length} of ${chosen.length} flows passed.`);
+  process.exitCode = failed.length ? 1 : 0;
+}

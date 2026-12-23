@@ -1,10 +1,11 @@
 # GitHub gives up on a job when no Mac is free for about 15 minutes. This asks again, so that a release
-# goes on by itself. A build that began and failed is left alone: it needs a person.
+# goes on by itself, and so do the films of the phones at night. A build that began and failed is left
+# alone: it needs a person.
 name: iPhone again
 
 on:
   workflow_run:
-    workflows: [iPhone]
+    workflows: [iPhone, Phones]
     types: [completed]
 
 permissions:
@@ -13,7 +14,10 @@ permissions:
 jobs:
   again:
     name: Ask for a Mac again
-    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 20
+    # Nobody waits for the films, and a newer pull request starts its own.
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.run_attempt < (github.event.workflow_run.name == 'iPhone' && 20 || 6)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -21,7 +25,7 @@ jobs:
       RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
     steps:
       - run: |
-          waited=$(gh api "$RUN/jobs" --jq '[.jobs[] | select(.labels[0] == "xcode-27" and (.steps | length) == 0) | .check_run_url][0] // ""')
+          waited=$(gh api "$RUN/jobs" --jq '[.jobs[] | select((.labels[0] | IN("xcode-27", "macos-26")) and (.steps | length) == 0) | .check_run_url][0] // ""')
           test -n "$waited" || exit 0
           gh api "$waited/annotations" --jq '.[].message' | grep -q 'not acquired by Runner' || exit 0
           gh api -X POST "$RUN/rerun-failed-jobs"

@@ -45,8 +45,6 @@ tags:
     text: Add
     label: Add the plan
 - scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
     element: .*Tapas by the river.*
     label: The plan is on its day
 - assertVisible:

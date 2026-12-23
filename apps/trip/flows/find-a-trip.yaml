@@ -4,37 +4,21 @@ name: Find a trip on the first screen
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - assertVisible:
-    text: Tupa.*Trip
+    text: Tupa.*Trip.*
     label: The mark of Tupa stands above the trips
 # Which plan that is depends on the hour in Kyoto.
 - assertVisible:
     text: .*(Fushimi Inari Taisha|Coffee by the Kamo River|Kiyomizu-dera|Dinner in Pontocho|Arashiyama bamboo grove).*
     label: The trip that is under way says what comes next
 - scrollUntilVisible:
-    timeout: 60000
     element: .*Marrakesh.*
     label: The other trips follow, also one without dates
 - assertNotVisible:
     text: .*Around Iceland by van.*
     label: A finished trip stays folded away
 - scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
     element: Places you’ve been.*
     label: Look for the finished trips
 - tapOn:

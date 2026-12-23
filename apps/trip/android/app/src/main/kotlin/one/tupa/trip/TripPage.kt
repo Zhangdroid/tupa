@@ -1,5 +1,6 @@
 package one.tupa.trip.app
 
+import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -41,6 +42,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,12 +54,17 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +77,7 @@ import java.time.LocalTime
 import kotlin.math.ceil
 import kotlin.math.log2
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import one.tupa.app.Degrees
 import one.tupa.app.Faces
 import one.tupa.app.Living
@@ -194,11 +202,9 @@ fun TripPage(
       Greeting(plan, now, weather, scroll::value, view)
       if (trip.phase is Phase.Upcoming) First(plan, now, view)
       Tiles(plan, Modifier.arrives(6), onPart)
-      // During a trip, today matters more than the whole way.
-      val isOn = trip.phase is Phase.Now
-      if (!isOn) MapCard(plan, Modifier.arrives(7), onMap)
+      // Before the days, because nobody looks for it below the last one.
+      MapCard(plan, Modifier.arrives(7), onMap)
       Stream(plan, now, days, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly })
-      if (isOn) MapCard(plan, Modifier.arrives(12), onMap)
       Column(
         Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 12.dp),
         Arrangement.spacedBy(6.dp),
@@ -419,7 +425,12 @@ private fun Stream(
           .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Text(formats.t("trip.noDates"), Modifier.weight(1f), style = tupaText(18, 600))
+        Column(Modifier.weight(1f).padding(vertical = 14.dp), Arrangement.spacedBy(2.dp)) {
+          Text(formats.t(if (onDates == null) "trip.noDates" else "trip.undated"), style = tupaText(18, 600))
+          if (onDates != null) {
+            Text(formats.t("trip.undatedBody"), style = tupaText(15, color = Tupa.colors.muted))
+          }
+        }
         if (onDates != null) Icon(TupaIcon.Calendar, size = 22.dp)
       }
     }
@@ -470,10 +481,11 @@ private fun DayCard(
   onAdd: ((LocalDate, LocalTime?) -> Unit)?,
 ) {
   val formats = LocalFormats.current
+  val today = now.day(plan.trip.timeZone)
   Card(padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
     DayHead(plan, date.day, now, weather[date.day])
     val nights = plan.nights(date.day)
-    val isFree = date.stops.isEmpty() && onAdd != null && date.day >= now.day(plan.trip.timeZone)
+    val isFree = date.stops.isEmpty() && onAdd != null && date.day >= today
     if (date.stops.isEmpty() && nights.isEmpty() && !isFree) return@Card
     Spacer(Modifier.height(16.dp))
     DayPlans(plan, date, now, onOpen, onAdd)
@@ -501,7 +513,7 @@ private fun DayCard(
           Icon(TupaIcon.Bed, size = 22.dp, color = Tupa.colors.muted)
         }
         Text(
-          formats.t("trip.staying", "title" to (stay.place ?: stay.title)),
+          formats.t(if (date.day == today) "trip.staying" else "trip.stayingOn", "title" to stay.title),
           style = tupaText(15, color = Tupa.colors.muted),
         )
       }
@@ -820,7 +832,7 @@ fun StopSheet(
             for ((name, value) in facts) {
               Column {
                 Text(name, style = tupaText(13, color = Tupa.colors.muted))
-                Text(value, style = tupaText(17))
+                if (value == details.confirmation) Copyable(value) else Text(value, style = tupaText(17))
               }
             }
           }
@@ -845,6 +857,38 @@ fun StopSheet(
         QuietButton(t(label), Modifier.fillMaxWidth(), onClick = onCost)
       }
     }
+  }
+}
+
+/** A booking number is asked for at a counter or on another page, so a tap takes it along. */
+@Composable
+private fun Copyable(value: String) {
+  val t = LocalFormats.current.t
+  val clipboard = LocalClipboard.current
+  val scope = rememberCoroutineScope()
+  var copied by remember(value) { mutableStateOf(false) }
+  val state = if (copied) t("stop.copied") else t("stop.copy", "text" to value)
+  Row(
+    Modifier.fillMaxWidth()
+      .pressable {
+        copied = true
+        scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(value, value))) }
+      }
+      .heightIn(min = TupaTokens.Size.Touch)
+      .semantics {
+        contentDescription = state
+        liveRegion = LiveRegionMode.Polite
+      },
+    Arrangement.spacedBy(14.dp),
+    Alignment.CenterVertically,
+  ) {
+    // The whole line speaks for both.
+    Text(value, Modifier.weight(1f).clearAndSetSemantics {}, style = tupaText(17, 600, digits = true))
+    Text(
+      t(if (copied) "stop.copied" else "stop.copyShort"),
+      Modifier.clearAndSetSemantics {},
+      style = tupaText(15, 600, color = Tupa.colors.muted),
+    )
   }
 }
 

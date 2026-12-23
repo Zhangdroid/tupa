@@ -12,6 +12,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,13 +53,19 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -88,8 +97,9 @@ fun FormSheet(
   var problem by remember { mutableStateOf<String?>(null) }
   // Counts the problems shown, so each one stays for its own time.
   var told by remember { mutableStateOf(0) }
+  val people = LocalAccessibilityManager.current
   LaunchedEffect(told) {
-    delay(5000)
+    delay(people.enough(5000))
     problem = null
   }
   val action =
@@ -222,8 +232,7 @@ fun LineRow(
   after: @Composable () -> Unit = {},
 ) {
   Row(modifier.row(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-    Text(label, Modifier.widthIn(max = 190.dp), style = tupaText(17))
-    Typed(value, onChange, label, example, Modifier.weight(1f), options, atEnd = true)
+    Typed(value, onChange, label, example, Modifier.weight(1f).heightIn(min = 36.dp), options, atEnd = true)
     after()
   }
 }
@@ -258,9 +267,17 @@ private fun Typed(
   lines: Int = 1,
 ) {
   val align = if (atEnd) TextAlign.End else TextAlign.Start
+  var latest by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+  var wide by remember { mutableFloatStateOf(0f) }
+  var before by remember { mutableStateOf(false) }
   BasicTextField(
-    value,
-    onChange,
+    if (latest.text == value) latest else latest.copy(text = value),
+    { next ->
+      // Whoever taps the name or the space beside it wants to write on, not in front of what is there.
+      latest = if (before && next.text == value) next.copy(selection = TextRange(value.length)) else next
+      before = false
+      if (next.text != value) onChange(next.text)
+    },
     modifier.semantics { contentDescription = label },
     textStyle = tupaText(17, color = Tupa.colors.ink).copy(textAlign = align),
     keyboardOptions = options,
@@ -268,13 +285,30 @@ private fun Typed(
     singleLine = lines == 1,
     minLines = lines,
     maxLines = if (lines == 1) 1 else 8,
+    onTextLayout = { wide = it.getLineRight(0) - it.getLineLeft(0) },
     cursorBrush = SolidColor(Tupa.colors.ink),
   ) { field ->
-    Box(contentAlignment = if (atEnd) Alignment.CenterEnd else Alignment.TopStart) {
-      if (value.isEmpty()) {
-        Text(example, style = tupaText(17, color = Tupa.colors.muted).copy(textAlign = align))
+    val words =
+      @Composable {
+        if (value.isEmpty()) {
+          Text(example, style = tupaText(17, color = Tupa.colors.muted).copy(textAlign = align))
+        }
+        field()
       }
-      field()
+    if (!atEnd) {
+      Box { words() }
+      return@BasicTextField
+    }
+    // Its name belongs to the field, so a tap on the name begins to write too.
+    val taps =
+      Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+          before = awaitFirstDown(false, PointerEventPass.Initial).position.x < size.width - wide - 12.dp.toPx()
+        }
+      }
+    Row(taps, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+      Text(label, Modifier.widthIn(max = 190.dp).clearAndSetSemantics {}, style = tupaText(17))
+      Box(Modifier.weight(1f), Alignment.CenterEnd) { words() }
     }
   }
 }

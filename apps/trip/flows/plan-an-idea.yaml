@@ -4,23 +4,12 @@ name: Give an idea a day in its form, with all that it kept
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
+- scrollUntilVisible:
+    element: .*Dinner in Pontocho.*
 - tapOn:
     text: .*Dinner in Pontocho.*
     label: Open the dinner of tonight
@@ -28,7 +17,7 @@ name: Give an idea a day in its form, with all that it kept
     text: Edit
     label: Change it
 - tapOn:
-    text: Day .*
+    text: Day( .*)?
     label: Choose another day
 - tapOn:
     text: Decide later
@@ -36,6 +25,9 @@ name: Give an idea a day in its form, with all that it kept
 - tapOn:
     text: Save
     label: Save it
+- scrollUntilVisible:
+    element: Ideas.*
+    direction: UP
 - tapOn:
     text: Ideas.*
     label: Look at the ideas
@@ -52,7 +44,7 @@ name: Give an idea a day in its form, with all that it kept
     text: Time
     label: It still knows its time
 - tapOn:
-    text: Day .*
+    text: Day( .*)?
     label: Choose a day
 - tapOn:
     text: '[A-Z][a-z]{2} [0-9]+.*'

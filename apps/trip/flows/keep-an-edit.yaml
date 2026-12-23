@@ -33,5 +33,4 @@ tags:
     label: The new name is still there, so save it
 - scrollUntilVisible:
     element: .*Supper by the river.*
-    centerElement: true
     label: The day shows the new name

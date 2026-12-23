@@ -21,7 +21,7 @@ tags:
     text: Create trip
     label: Create the trip
 - tapOn:
-    text: People
+    text: People|\d+ people
     label: Open the people of the trip
 - tapOn:
     text: Invite with a link
@@ -60,7 +60,7 @@ tags:
     text: .*Ken.*
     label: The trip is there. Ken says who they are on it
 - tapOn:
-    text: People
+    text: People|\d+ people
     label: Look at the people of the trip
 - assertVisible:
     text: .*Dana.*

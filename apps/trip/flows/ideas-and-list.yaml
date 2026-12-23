@@ -4,23 +4,12 @@ name: Put an idea on a day and tick off a task
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
+- scrollUntilVisible:
+    element: Ideas.*
 - tapOn:
     text: Ideas.*
     label: Look at the ideas
@@ -40,14 +29,10 @@ name: Put an idea on a day and tick off a task
     text: Back to the plan
     label: Go back
 - scrollUntilVisible:
-    timeout: 60000
     element: .*Tea at Ippodo.*
-    centerElement: true
     label: The day has it
 - scrollUntilVisible:
-    timeout: 60000
     direction: UP
-    centerElement: true
     element: List.*
     label: Go up to the list
 - tapOn:
@@ -64,7 +49,7 @@ name: Put an idea on a day and tick off a task
 - tapOn:
     text: Buy stamps
     label: Tick it off
-# On iPhone a task has a menu and a swipe instead of a button.
+# A phone has a swipe instead of the button, the iPhone a menu too.
 - runFlow:
     when:
       platform: iOS
@@ -77,7 +62,15 @@ name: Put an idea on a day and tick off a task
           label: Delete it
 - runFlow:
     when:
-      true: ${maestro.platform != 'ios'}
+      platform: Android
+    commands:
+      - swipe:
+          from: Buy stamps
+          direction: RIGHT
+          label: Swipe it away
+- runFlow:
+    when:
+      platform: Web
     commands:
       - tapOn:
           text: Delete “Buy stamps”

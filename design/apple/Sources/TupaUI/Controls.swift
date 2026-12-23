@@ -303,12 +303,21 @@
           )
           .transition(.move(edge: .bottom).combined(with: .opacity))
           .task(id: toast.id) {
-            try? await Task.sleep(for: .seconds(toast.undo == nil ? 6 : 8))
+            try? await Task.sleep(for: .seconds(Self.stay(toast)))
             if !Task.isCancelled, toasts.current == toast { toasts.current = nil }
           }
         }
       }
       .animation(TupaTokens.Motion.morph, value: toasts.current)
+    }
+
+    /// Whoever listens to the screen or steps through it needs longer to reach the button.
+    /// So does a test on a slow computer, which starts the app with `-TupaNoticeSeconds 600`.
+    private static func stay(_ toast: Toasts.Toast) -> Double {
+      let wanted = UserDefaults.standard.double(forKey: "TupaNoticeSeconds")
+      if wanted > 0 { return wanted }
+      if UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning { return 60 }
+      return toast.undo == nil ? 6 : 8
     }
   }
 #endif
