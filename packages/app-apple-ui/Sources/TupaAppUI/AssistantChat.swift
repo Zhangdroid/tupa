@@ -25,7 +25,7 @@
             isOpen = true
           } label: {
             // As high as the person beside it, so the page stays where it is when it appears.
-            AssistantFace().frame(width: 48, height: 44).contentShape(.rect)
+            WatchfulFace().frame(width: 48, height: 44).contentShape(.rect)
           }
           .buttonStyle(PressButton())
           .accessibilityLabel(t("assistant.title"))
@@ -127,7 +127,7 @@
     private var start: some View {
       VStack(alignment: .leading, spacing: 10) {
         // The drawing keeps some room around the face, which starts where the words do.
-        AssistantFace(size: 60).padding(.bottom, 6).padding(.leading, -4)
+        WatchfulFace(size: 60).padding(.bottom, 6).padding(.leading, -4)
         Text(t("assistant.intro")).foregroundStyle(.muted)
           .fixedSize(horizontal: false, vertical: true).padding(.bottom, 10)
         let place = assistant?.app == "trip" ? "trip" : "other"

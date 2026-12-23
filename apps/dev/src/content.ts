@@ -444,8 +444,8 @@ export const zh: Copy = {
     kinds: { request: '接口', guide: '指南', type: '类型', tool: 'AI 工具', feature: '录像' },
   },
   home: {
-    title: ['在*用户自己的云*上', '做应用'],
-    lead: '应用的数据存在*使用者自己的服务器*里。记录、文件、同步、搜索和 AI 助手，都用同一套接口。',
+    title: ['在*用户自己的服务器*上', '做应用'],
+    lead: '数据*归使用者自己*。记录、文件、同步、搜索和 AI 助手，都用同一套接口。',
     start: '五分钟上手',
     read: '看接口文档',
     facts: { requests: '个接口', types: '种记录类型', tools: '个 AI 工具' },

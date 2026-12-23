@@ -16,7 +16,7 @@
       if let assistant {
         VStack(alignment: .leading, spacing: 14) {
           HStack(spacing: 12) {
-            AssistantFace(lit: assistant.isReady, size: 44)
+            WatchfulFace(lit: assistant.isReady)
             Text(t("assistant.title")).font(tupaFont(20, .bold, relativeTo: .title3))
               .accessibilityAddTraits(.isHeader)
           }

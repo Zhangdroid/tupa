@@ -10,7 +10,8 @@ export const arrive = (words?: string) => {
       const direction = html.dataset['awaits'];
       html.setAttribute('data-arrived', '');
       dispatchEvent(new Event('arrive'));
-      if (words && (direction === 'forward' || direction === 'back'))
+      // Through the door the page comes as a whole.
+      if (words && !('door' in html.dataset) && (direction === 'forward' || direction === 'back'))
         glide(direction, document.querySelectorAll<HTMLElement>(words));
     }),
   );

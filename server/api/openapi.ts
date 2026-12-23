@@ -789,7 +789,7 @@ export function openapi(app: CloudApp) {
       title: 'Tupa',
       version: '0.1.0',
       description:
-        'The API of a personal cloud that you run yourself. Explained at https://dev.tupa.one/api.',
+        'The API of a Tupa server that you run yourself. Explained at https://dev.tupa.one/api.',
     },
     tags: reference.map(({ name, about }) => ({ name, description: about })),
     paths,

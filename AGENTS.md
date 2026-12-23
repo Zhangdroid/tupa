@@ -5,7 +5,7 @@ Tupa is building an open-source family of personal apps with a shared design sys
 ## Product decisions
 
 - Self-hosting comes first. Every feature must work without a Tupa-operated service, license check, telemetry or paid unlock. Keep billing out of the protocol. Resource policies protect capacity, never limit records to sell upgrades.
-- The user's personal cloud is the single source of truth. Clients must read and edit offline, retain pending changes across restarts and reconcile through sync without losing unsent edits.
+- The user's own server is the single source of truth. Clients must read and edit offline, retain pending changes across restarts and reconcile through sync without losing unsent edits.
 - Enforce explicit grants for cross-app and AI access. Isolate zones, scope temporary links and keep remote inference opt-in. Never log personal content or credentials.
 - Keep hosts, storage and AI replaceable. CloudKit was a Trip prototype. Confine vendor SDKs to [adapters](docs/build/extensions.md), use portable defaults and preserve records and original files across export and restore.
 - Keep old records readable. Use additive schema changes, append-only migrations and atomic writes for data and change events.

@@ -6,9 +6,10 @@ import { type Lang, LangContext } from '../content';
 import { spoken, useSpoken } from '../language';
 import { Footer } from '../sections/Footer';
 import { Lines, Words } from '../sections/Lines';
-import { Nav } from '../sections/Nav';
+import { Nav, PLACES } from '../sections/Nav';
 import { Apps, APPS } from './apps';
 import { Import, IMPORT } from './import';
+import { Install, INSTALL } from './install';
 import type { Text } from './kit';
 import { Lost, LOST } from './lost';
 import { PRIVACY } from './privacy';
@@ -17,6 +18,14 @@ import { TERMS } from './terms';
 
 const TEXTS = { support: SUPPORT, privacy: PRIVACY, terms: TERMS };
 const isText = (page: PageName): page is keyof typeof TEXTS => page in TEXTS;
+
+/** The pages with a component of their own. */
+const PAGES = {
+  apps: [Apps, APPS],
+  install: [Install, INSTALL],
+  i: [Import, IMPORT],
+  '404': [Lost, LOST],
+} as const;
 
 const WORDS = { en: 'On this page', zh: '本页内容' };
 
@@ -77,9 +86,8 @@ export const Page = ({
   first?: () => Lang;
 }) => {
   const lang = useSpoken(first);
-  const tab =
-    docs?.tab(lang) ??
-    (isText(page) ? TEXTS[page] : page === 'apps' ? APPS : page === 'i' ? IMPORT : LOST)[lang].tab;
+  const [Own, own] = page in PAGES ? PAGES[page as keyof typeof PAGES] : [];
+  const tab = docs?.tab(lang) ?? (isText(page) ? TEXTS[page] : own!)[lang].tab;
   useEffect(() => {
     document.title = tab;
   }, [tab]);
@@ -87,17 +95,13 @@ export const Page = ({
   useInside();
   return (
     <LangContext value={lang}>
-      <Stage dock={<Nav value={page === 'docs' || page === 'apps' ? page : undefined} />}>
+      <Stage dock={<Nav value={PLACES.find((place) => place === page)} />}>
         {docs ? (
           docs.body(lang)
         ) : isText(page) ? (
           <TextPage of={TEXTS[page][lang]} lang={lang} />
-        ) : page === 'apps' ? (
-          <Apps lang={lang} />
-        ) : page === 'i' ? (
-          <Import lang={lang} />
         ) : (
-          <Lost lang={lang} />
+          Own && <Own lang={lang} />
         )}
         <Footer />
       </Stage>

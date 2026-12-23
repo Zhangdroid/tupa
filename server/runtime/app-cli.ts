@@ -73,7 +73,7 @@ function exercise(input: unknown) {
 }
 
 // Generated apps share this JSON between Web and iPhone. Never import the
-// project, consult its environment or use records from a personal cloud.
+// project, consult its environment or use records from a person's server.
 async function testTypes(folder: string) {
   const info = (await read(folder, 'package.json')) as {
     tupa?: { path?: unknown; revision?: unknown };

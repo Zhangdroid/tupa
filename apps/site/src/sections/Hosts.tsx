@@ -1,13 +1,11 @@
-import { Niche } from '@tupa/controls';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCopy } from '../content';
 import still from '../models/house.webp';
-import { expose } from '../scene/expose';
-import { HostStage } from '../scene/host-stage';
 import { Headline } from './Headline';
 import { Words } from './Lines';
 import { FilmThing, Suitcase } from './Things';
-import { useStill } from './useStill';
+import { Places } from './Places';
+import { useModel } from './useModel';
 
 const ICONS = ['computer', 'nas', 'server', 'cloud'] as const;
 const THINGS = [
@@ -19,18 +17,8 @@ const THINGS = [
 export const Hosts = () => {
   const { hosts } = useCopy();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const stage = useRef<HostStage | null>(null);
-  useStill(canvas, still);
+  const model = useModel(canvas, still, { name: '__hosts' });
   const [host, setHost] = useState(0);
-  useEffect(() => {
-    try {
-      stage.current = new HostStage(canvas.current!);
-      expose('__hosts', stage.current);
-    } catch {
-      return;
-    }
-    return () => stage.current?.dispose();
-  }, []);
   const place = hosts.places[host]!;
   return (
     <section className="wide" id="home">
@@ -40,44 +28,20 @@ export const Hosts = () => {
           <p className="t-lead">
             <Words of={hosts.lead} />
           </p>
-          <div
-            className="places"
-            role="radiogroup"
-            aria-label={hosts.label}
-            onPointerEnter={() => stage.current?.prepare()}
-            onFocus={() => stage.current?.prepare()}
-          >
-            {hosts.places.map(({ name, note }, i) => (
-              <label key={name} data-on={i === host || undefined}>
-                <input
-                  type="radio"
-                  name="host"
-                  checked={i === host}
-                  onChange={() => {
-                    setHost(i);
-                    stage.current?.show(i);
-                  }}
-                />
-                <Niche icon={ICONS[i]!} lit={i === host} />
-                <span>
-                  <b>{name}</b>
-                  <small>{note}</small>
-                </span>
-              </label>
-            ))}
-          </div>
+          <Places
+            of={hosts.places}
+            icons={ICONS}
+            label={hosts.label}
+            value={host}
+            onChange={(next) => {
+              setHost(next);
+              model.show(next);
+            }}
+            {...model.near}
+          />
         </div>
         <div className="house">
-          <canvas
-            ref={canvas}
-            role="img"
-            aria-label={hosts.picture(place.name)}
-            onPointerMove={(e) => {
-              const box = e.currentTarget.getBoundingClientRect();
-              stage.current?.lean(((e.clientX - box.left) / box.width) * 2 - 1);
-            }}
-            onPointerLeave={() => stage.current?.lean(0)}
-          />
+          <canvas ref={canvas} role="img" aria-label={hosts.picture(place.name)} {...model.lean} />
           {/* The number plate of the house */}
           <p className="plate" aria-live="polite">
             <small>{hosts.address}</small>

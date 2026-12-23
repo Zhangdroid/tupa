@@ -61,7 +61,7 @@ html[data-dusk] :is(.t-dock, .logo) {
   color-scheme: only dark;
   color: var(--t-ink);
 }
-:is(#home, #agents, #start),
+:is(#what, #home, #agents, #start),
 html:not([data-dusk]) :is(.t-dock, .logo) {
   color-scheme: only light;
   color: var(--t-ink);
@@ -187,21 +187,24 @@ html {
 .words > * {
   grid-column: 1;
 }
-/* Both stand on the buttons, which stay where they are when the text changes. */
-.before,
+/* First only a few words. What Tupa is comes next, with what to do about it. */
+.before {
+  grid-row: 1 / 4;
+  align-self: center;
+}
 .after {
   grid-row: 1;
-  align-self: end;
 }
 .before,
 .after,
+.actions,
 .ask {
   transition: opacity 0.5s 0.22s;
 }
 /* The old words leave before the new ones come. */
 [data-phase='0'] .after,
 [data-phase='1'] .before,
-[data-phase='0'] .ask {
+[data-phase='0'] :is(.actions, .ask) {
   opacity: 0;
   transition: opacity 0.25s;
 }
@@ -212,8 +215,7 @@ html {
   letter-spacing: -0.025em;
 }
 .after > *,
-.actions,
-.ask > div {
+:is(.actions, .ask) > div {
   opacity: var(--text, 1);
 }
 .after > p {
@@ -232,12 +234,13 @@ html {
   gap: 10px;
 }
 .actions {
-  display: flex;
-  gap: 12px;
   margin-top: 34px;
 }
-.actions > *,
-[data-phase='1'] .ask > div > * {
+.actions > div {
+  display: flex;
+  gap: 12px;
+}
+[data-phase='1'] :is(.actions, .ask) > div > * {
   pointer-events: auto;
 }
 .ask .t-button {
@@ -289,17 +292,80 @@ html {
   visibility: hidden;
 }
 
-/* ---------- where it lives ---------- */
+/* ---------- what it is ---------- */
 /* It comes out of the light while the first screen is still behind it. */
-#home {
+#what {
   position: relative;
   z-index: 1;
   margin-top: calc(-18svh - 100lvh);
   padding-top: 112px;
   opacity: var(--rise, 1);
-  color-scheme: only light;
-  color: var(--t-ink);
 }
+#what > .t-lead {
+  max-width: 37em;
+}
+/* The app, the server and the AI stand on one line. Dots lead from one to the next. */
+.whole {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  --gap: clamp(20px, 4vw, 72px);
+  gap: 0 var(--gap);
+  margin-top: clamp(28px, 3.4vw, 56px);
+}
+.whole li {
+  position: relative;
+  grid-row: span 3;
+  display: grid;
+  grid-template-rows: subgrid;
+  justify-items: center;
+  text-align: center;
+}
+.whole h3 {
+  margin-top: 22px;
+}
+.whole p {
+  max-width: 21em;
+  margin-top: 6px;
+  text-wrap: balance;
+  font-size: 17px;
+  color: var(--t-muted);
+}
+.phone {
+  width: min(100%, 248px);
+  padding: 7px;
+  border-radius: 38px;
+  /* design: the frame of a phone is dark in both schemes, as a real one is */
+  background: #121614;
+  box-shadow: 0 26px 48px -20px color-mix(in srgb, var(--t-shade) 38%, transparent);
+}
+.whole li:nth-child(2)::before,
+.whole li:nth-child(2)::after {
+  content: '';
+  position: absolute;
+  top: 236px;
+  /* From the edge of the phone, which stands in the middle of its column, to the box. */
+  left: calc(134px - 50% - var(--gap));
+  right: 84%;
+  height: 4px;
+  background: radial-gradient(circle, var(--t-outline) 1.5px, #0000 1.9px) 50% / 10px 4px round;
+}
+.whole li:nth-child(2)::after {
+  left: 84%;
+  right: calc(134px - 50% - var(--gap));
+}
+.phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 31px;
+}
+.box {
+  align-self: center;
+  width: 100%;
+  height: auto;
+}
+
+/* ---------- where it lives ---------- */
 .hosts {
   display: grid;
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -797,9 +863,9 @@ html {
     right: var(--side);
     translate: none;
   }
-  /* The buttons stand at the bottom, by the thumb, and the first text comes down to them. */
+  /* The buttons stand at the bottom, by the thumb, where the first text was. */
   .before {
-    grid-row: 1 / 3;
+    align-self: end;
   }
   .actions {
     grid-row: 3;
@@ -862,6 +928,30 @@ html {
     flex-direction: column;
     align-items: start;
   }
+  /* The app and the AI stand side by side, and the server is under both. */
+  .whole {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+  .whole li:nth-child(2) {
+    grid-area: 4 / 1 / span 3 / 3;
+    margin-top: 32px;
+  }
+  .whole li:nth-child(2)::before,
+  .whole li:nth-child(2)::after {
+    content: none;
+  }
+  .phone {
+    padding: 5px;
+    border-radius: 27px;
+  }
+  .phone img {
+    border-radius: 22px;
+  }
+  .box {
+    width: min(100%, 290px);
+    margin-top: -24px;
+  }
   .facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
@@ -891,6 +981,9 @@ html {
   }
 }
 @media (max-width: 380px) {
+  #what h2 {
+    font-size: 27px;
+  }
   html {
     --nav: calc(100vw - 62px);
   }
@@ -921,6 +1014,11 @@ html {
   .steps h3 {
     margin-top: 3px;
   }
+}
+
+/* The file holds the English page. */
+html:lang(zh):not([data-ready]) #root {
+  visibility: hidden;
 }
 
 /* ---------- from one page to another ---------- */
@@ -963,12 +1061,25 @@ html[data-awaits] {
     display: none;
   }
 }
+/* On a small phone the words stay below the lit door, so the questions give way. */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .ask {
+    display: none;
+  }
+  html[lang='en'] .after h1 {
+    font-size: 8.7vw;
+  }
+}
 @media (max-height: 480px) {
   .words {
-    top: calc(50svh - 6px);
+    top: calc(50svh + 6px);
+    width: 54%;
   }
   .after h1 {
-    font-size: 36px;
+    font-size: 32px;
+  }
+  html[lang='en'] h1 br:nth-of-type(2) {
+    display: none;
   }
   .before {
     font-size: 32px;

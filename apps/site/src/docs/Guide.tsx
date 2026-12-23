@@ -43,11 +43,12 @@ const WORDS = {
 const LOGOS: Record<string, typeof Claude> = { claude: Claude, chatgpt: ChatGPT };
 
 const ICONS: Record<Exclude<DocName, 'index'>, IconName> = {
+  what: 'arch',
   install: 'computer',
   'first-steps': 'key',
   cost: 'receipt',
   trip: 'suitcase',
-  data: 'arch',
+  data: 'photo',
   sharing: 'letter',
   ai: 'assistant',
   assistant: 'talk',
@@ -308,7 +309,13 @@ export const Guide = ({ name: first, lang }: { name: DocName; lang: Lang }) => {
       </header>
       {start && <Drawing name="front" alt="" lang={lang} />}
       {start ? (
-        <Board lang={lang} />
+        <>
+          {/* Whoever does not know what this is yet needs that before a list of pages. */}
+          <div className="parts">
+            <Part of={doc.parts[0]!} lang={lang} />
+          </div>
+          <Board lang={lang} />
+        </>
       ) : (
         <>
           <div className="contents">{list}</div>
@@ -317,7 +324,7 @@ export const Guide = ({ name: first, lang }: { name: DocName; lang: Lang }) => {
       )}
       <div className="parts">
         {name === 'trip-connector' && <Copyable of={CONNECTOR} label={words.address} lang={lang} />}
-        {doc.parts.map((part) => (
+        {doc.parts.slice(start ? 1 : 0).map((part) => (
           <Part key={part.id} of={part} lang={lang} />
         ))}
         {following && !start && (

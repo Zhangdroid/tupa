@@ -20,12 +20,13 @@ export const Footer = ({ onOpen }: { onOpen?: (part: Part) => void }) => {
         {
           title: footer.explore,
           links: [
-            ...(['home', 'agents', 'start'] as const).map((part) => ({
-              label: part === 'start' ? nav.install : nav[part],
+            ...(['home', 'agents'] as const).map((part) => ({
+              label: nav[part],
               href: homeHref(part),
               onClick: go(part),
             })),
             { label: nav.apps, href: pageHref('apps') },
+            { label: nav.install, href: pageHref('install') },
           ],
         },
         {

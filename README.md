@@ -7,17 +7,17 @@
 
 # Tupa
 
-**Your personal cloud. One private memory for all your apps and your AI, on a server you own.**
+**One place you own, for all your apps and your AI. Open source, on your own server.**
 
 [Website](https://tupa.one) · [Docs](https://tupa.one/docs) · [Demo](https://demo.tupa.one) · [Developers](https://dev.tupa.one)
 
-<img src="docs/tupa.webp" alt="Photos, a boarding pass, a hotel email, a receipt and a bill flow as threads of light through a stone arch with a lit door: one private memory, on a server you own. On the other side are windows, one for each app. Trip is lit, and Photos, Mail and Money are still dark. An AI is asked: When can I check in? From 3 PM, found in your hotel’s email." width="100%">
+<img src="docs/tupa.webp" alt="Photos, a boarding pass, a hotel email, a receipt and a bill flow as threads of light through a stone arch with a lit door: one place you own, on your computer, a NAS or Cloudflare. On the other side are windows, one for each app. Trip is lit, and Photos, Mail and Money are still dark. An AI is asked: When can I check in? From 3 PM, found in your hotel’s email." width="100%">
 
 <br>
 
 </div>
 
-Your life is spread over dozens of services. Each keeps its own piece, on its own server, for its own subscription, and none of them knows the others. Tupa turns that around. What you keep goes into one memory that belongs to you, and apps and AI come to it.
+Your life is spread over dozens of services. Each keeps its own piece, on its own server, for its own subscription, and none of them knows the others. Tupa turns that around. What you keep goes into one place that belongs to you, and apps and AI come to it.
 
 ## Install it with your agent
 
