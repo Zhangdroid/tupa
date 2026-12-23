@@ -234,7 +234,10 @@ it('keeps deleted things in the bin, a trip as one, and brings a trip back whole
   expect(zones.find(({ id }) => id === trip.id)).toMatchObject({ header: null, types: [] });
 
   const { items } = await client.bin({ zoneId: trip.id });
-  expect(items.map(({ record }) => record.id)).toEqual([header.id, flight.id]);
+  // Both can go within the same millisecond, and then their order means nothing.
+  expect(items.map(({ record }) => record.id).toSorted()).toEqual(
+    [header.id, flight.id].toSorted(),
+  );
   await client.setDeleted(
     trip.id,
     items.map(({ record }) => record),
