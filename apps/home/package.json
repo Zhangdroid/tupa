@@ -31,7 +31,7 @@
     "vite": "^8.4.4"
   },
   "tupa": {
-    "name": "Tupa",
+    "name": "Home",
     "about": {
       "en": "Your start page. See what you keep, who can open it, and how your server is doing.",
       "zh-Hans": "你的首页。看看存了什么、谁能打开、服务器好不好。",

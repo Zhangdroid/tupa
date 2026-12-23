@@ -62,12 +62,12 @@ There is no subscription, no tracking and no feature behind a payment.
 
 Tupa is young, and the foundation comes first.
 
-|             | Works today                                                                                                              | Planned                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| **Server**  | Your computer (Mac, Windows or Linux)<br>A NAS or any machine with Docker<br>Cloudflare                                  | AWS, [ready to try](docs/operate/aws.md)<br>Other clouds          |
-| **Apps**    | Trip, for travel<br>Your data, to see and manage everything                                                              | Photos, mail, money, calendar and many more                       |
-| **Devices** | Any browser<br>iPhone, [Trip in the App Store](https://apps.apple.com/app/id6849414581)                                  | The main app on iPhone<br>Android, [begun](docs/build/android.md) |
-| **AI**      | Claude, ChatGPT and other MCP clients<br>An assistant in the web apps, with Anthropic, OpenAI, DeepSeek or a local model | The assistant on iPhone                                           |
+|             | Works today                                                                                                              | Planned                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| **Server**  | Your computer (Mac, Windows or Linux)<br>A NAS or any machine with Docker<br>Cloudflare                                  | AWS, [ready to try](docs/operate/aws.md)<br>Other clouds  |
+| **Apps**    | Trip, for travel<br>Home, to see and manage everything you keep                                                          | Photos, mail, money, calendar and many more               |
+| **Devices** | Any browser<br>iPhone, [Trip in the App Store](https://apps.apple.com/app/id6849414581)                                  | Home on iPhone<br>Android, [begun](docs/build/android.md) |
+| **AI**      | Claude, ChatGPT and other MCP clients<br>An assistant in the web apps, with Anthropic, OpenAI, DeepSeek or a local model | The assistant on iPhone                                   |
 
 ## Build on it
 
