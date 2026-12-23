@@ -35,7 +35,7 @@ about: 装在电脑、NAS 或 Cloudflare 上
 
 ## 装在电脑上 {#computer}
 
-需要 Git、[Node.js](https://nodejs.org) 24.11 或更新的版本，以及 pnpm 12.30.1。Mac 和 Linux 都可以。
+需要 Git、[Node.js](https://nodejs.org) 24.11 或更新的版本，以及 pnpm 12.30.1。Mac、Windows 和 Linux 都可以。在 Windows 上请用“命令提示符”，因为 PowerShell 可能不让 `npm` 运行。
 
 ```sh
 npm install --global pnpm@12.30.1

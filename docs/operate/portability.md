@@ -4,7 +4,7 @@ The host supplies a runtime. Metadata, files and inference are separate decision
 
 | Host                      | Metadata default   | File default | Background work                                     | Local media                                                                   |
 | ------------------------- | ------------------ | ------------ | --------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Node.js on Linux or macOS | SQLite             | Disk         | Automatic queue                                     | Bundled Tesseract WASM. Optional FFmpeg on PATH.                              |
+| Node.js on Linux, macOS or Windows | SQLite             | Disk         | Automatic queue                                     | Bundled Tesseract WASM. Optional FFmpeg on PATH.                              |
 | NAS or Docker             | SQLite in a volume | Volume       | Automatic queue                                     | Same OCR. Set `TUPA_FFMPEG=1` and rebuild for video.                          |
 | Cloudflare Workers        | D1                 | R2           | Owner process endpoint or a configured Cron Trigger | No binary execution. Use a reachable task endpoint or a custom media adapter. |
 

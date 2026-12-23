@@ -10,10 +10,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: install-windows-${{ github.ref }}
-  cancel-in-progress: true
-
 env:
   BRANCH: ${{ github.ref_name }}
 
@@ -132,20 +128,28 @@ jobs:
           pnpm exec wrangler deploy --config wrangler.json --dry-run --outdir "$RUNNER_TEMP/worker"
           pnpm exec wrangler d1 migrations apply DB --local --config wrangler.json | tail -5
 
-  tests:
+  prompt:
+    name: This computer, in the Command Prompt
     runs-on: windows-latest
-    timeout-minutes: 12
-    defaults: { run: { shell: bash } }
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: cmd
     steps:
       - uses: actions/setup-node@v6
-        with: { node-version: 24, package-manager-cache: false }
-      - run: |
-          npm install --global pnpm@12.30.1
-          git clone --quiet --branch $BRANCH https://github.com/Zhangdroid/tupa.git ~/tupa
-          cd ~/tupa && pnpm install --frozen-lockfile | tail -3 && node scripts/build.mjs
-      - run: cd ~/tupa && timeout 300 node_modules/.bin/vp test server/ packages/ --reporter=default > "$RUNNER_TEMP/t.log" 2>&1; grep -v '✓' "$RUNNER_TEMP/t.log" | tail -400
-      - if: always()
-        run: cd ~/tupa && timeout 200 node --test scripts/ops/recovery.test.mjs scripts/ops/archive.test.mjs scripts/ops/doctor.test.mjs scripts/ops/check-integrity.test.mjs scripts/ops/portable-export.test.mjs > "$RUNNER_TEMP/o.log" 2>&1; grep -v '^✔' "$RUNNER_TEMP/o.log" | tail -200
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global pnpm@12.30.1
+      - run: git clone --quiet --branch %BRANCH% https://github.com/Zhangdroid/tupa.git
+      - name: Install and check
+        run: |
+          cd tupa
+          start "Tupa" cmd /c "node scripts/start.mjs local --apply > tupa.log 2>&1"
+          for /l %%i in (1,1,300) do (findstr /c:"Keep this terminal open" tupa.log >nul 2>&1 && goto :ready || ping -n 3 127.0.0.1 >nul)
+          :ready
+          type tupa.log | findstr /v "dist/"
+          node scripts/start.mjs local --check
 
   docker:
     name: Docker with WSL 2

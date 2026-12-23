@@ -48,6 +48,8 @@ git clone https://github.com/Zhangdroid/tupa.git ~/tupa
 cd ~/tupa
 ```
 
+On Windows, these commands and the ones below work in Git Bash. In PowerShell, write `"$HOME\tupa"` instead of `~/tupa`, and `npm.cmd` and `pnpm.cmd` instead of `npm` and `pnpm`, because Windows blocks the scripts behind the short names. Set a variable on a line of its own, such as `$env:PORT = '8788'`.
+
 The repository is public, so this needs no account. If it fails, tell the person what GitHub answered and stop. Do not look for another copy.
 
 Run every command below in this folder. If it has a `docs/operate/agent-setup.md` that differs from this page, follow that one.
@@ -69,16 +71,22 @@ Run the one for their place. Tell the person in a few lines where the data will 
 
 ### This computer
 
-The command keeps running, so start it in the background and write its output to a file. On Windows, start `node scripts/start.mjs local --apply` in a terminal window of its own instead.
+The command keeps running, so start it in the background and write its output to a file.
 
 ```sh
 nohup node scripts/start.mjs local --apply > tupa.log 2>&1 &
 echo $! > tupa.pid
 ```
 
+In PowerShell on Windows:
+
+```powershell
+(Start-Process node 'scripts/start.mjs local --apply' -WindowStyle Hidden -PassThru -RedirectStandardOutput tupa.log -RedirectStandardError tupa-errors.log).Id | Set-Content tupa.pid
+```
+
 It is ready when `tupa.log` says "Verified Tupa". That takes from a few seconds to a few minutes. Records and files are in `.tupa-cloud` inside the folder. If port 8787 is taken, set `PORT` to another one for this and all later commands.
 
-`kill "$(cat tupa.pid)"` stops it. It does not start by itself after a restart of the computer. The person can start it from the folder with `node scripts/start.mjs local --apply` and stop it with Ctrl+C.
+`kill "$(cat tupa.pid)"` stops it, and in PowerShell `Stop-Process -Id (Get-Content tupa.pid)`. It does not start by itself after a restart of the computer. The person can start it from the folder with `node scripts/start.mjs local --apply` and stop it with Ctrl+C.
 
 ### Cloudflare
 
