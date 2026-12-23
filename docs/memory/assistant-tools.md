@@ -63,6 +63,12 @@ An agent that can send a header, such as Claude Code, can use a personal token w
 
 Trips in the Personal space are left out, because that space also holds records of other apps.
 
+`get_trip` also says what a model gets wrong when it works it out itself: `now`, the time where the trip is, `next`, the first plan after it, and `spent`, the sum of the expenses in each currency. A plan keeps its length when only its start changes.
+
+## Change what is not saved yet
+
+Someone often wants something else before they save a proposal. The records in it do not exist yet, so nothing can change them. The assistant proposes all of it again and names the old set in `replaces`, which every `propose_` tool accepts. The old set is then dismissed, so there are never two versions to save. A set that was saved is refused with `change_set_applied`, and one that another connection proposed is not found.
+
 ## Ask for complete places
 
 The weather, the map and local times need a position, a country and a time zone, and a model often leaves them out. The tools ask for them, and the answer to a proposal then checks what arrived. `incomplete` lists each place by its `ref`, with what is `missing` and what looks `wrong`:

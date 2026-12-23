@@ -501,7 +501,7 @@ const getTrip = readTool({
 
 const proposeTrip = proposeTool({
   name: 'propose_trip',
-  description: `Propose a new trip in the user's Trip app, with everything already discussed: destinations, dates, plans and ideas. ${nothingSaved} Put things without a day in ideas. ${factsRule} Never invent what only the user knows, such as a booking, a price or a time. For a trip that exists, use propose_trip_changes.`,
+  description: `Propose a new trip in the user's Trip app, with everything already discussed: destinations, dates, plans and ideas. ${nothingSaved} Put things without a day in ideas. ${factsRule} When the user asks you to plan, fill each day with real places by name, at times that suit them, and say which dates you assumed. Never invent what only the user knows, such as a booking or a price. For a trip that exists, use propose_trip_changes.`,
   input: z.strictObject({
     title: words.describe('Short name in the language of the user, such as San Diego 2027'),
     destinations: destinations.describe(
@@ -572,11 +572,21 @@ function changePlan(
   const record = trip.plans.find((one) => one.id === key);
   if (record) {
     const before = readPlan(record);
-    if (before.endDay && !('endDay' in edits)) {
+    const named = (...names: string[]) => names.some((name) => name in edits);
+    // Someone who arrives later still leaves on the same morning.
+    const stays = (edits.kind ?? before.kind) === 'stay';
+    const { day = before.day, time = before.time } = edits as Partial<PlanInput>;
+    if (edits.time && before.time && before.endTime && !stays && !named('endTime', 'endDay')) {
+      // It takes as long as before. An end that stays behind could come before the start.
+      const at = (day: string, time: string) => Date.parse(`${day}T${time}:00Z`);
+      const lasts = at(before.endDay ?? before.day, before.endTime) - at(before.day, before.time);
+      const end = new Date(at(day, time!) + lasts).toISOString();
+      edits.endTime = end.slice(11, 16);
+      edits.endDay = end.slice(0, 10) === day ? undefined : end.slice(0, 10);
+    } else if (before.endDay && !named('endDay')) {
       // The last day moves with the first one, and goes with the end time.
-      const moved =
-        Date.parse((edits.day as string | undefined) ?? before.day) - Date.parse(before.day);
-      const ends = !('endTime' in edits) || edits.endTime;
+      const moved = Date.parse(day) - Date.parse(before.day);
+      const ends = !named('endTime') || edits.endTime;
       edits.endDay = ends ? addDays(before.endDay, moved / 86_400_000) : undefined;
     }
     const next = plan.parse(compact({ ...before, ...edits }));
@@ -615,7 +625,7 @@ function changePlan(
 
 const proposeTripChanges = proposeTool({
   name: 'propose_trip_changes',
-  description: `Propose changes to a trip the user already has: add plans, ideas or people, change or remove plans and ideas, rename it or set its dates. ${nothingSaved} Read the trip with get_trip first, and send only what should differ. ${factsRule} To give an idea a day, change it and set day. New dates do not move the plans.`,
+  description: `Propose changes to a trip the user already has: add plans, ideas or people, change or remove plans and ideas, rename it or set its dates. ${nothingSaved} Read the trip with get_trip first, and send only what should differ. ${factsRule} To give an idea a day, change it and set day. When time changes, endTime moves along. New dates do not move the plans.`,
   input: z.strictObject({
     trip: uuid.describe('ID from list_trips'),
     title: words.optional(),

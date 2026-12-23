@@ -1,7 +1,8 @@
 import type { ChangeSet } from '@tupa/schemas/change-sets';
-import type { z } from 'zod';
-import type { Platform, Principal } from '../core/platform';
-import { complete, propose } from './change-sets';
+import { uuid } from '@tupa/schemas';
+import { z } from 'zod';
+import { requireThat, type Platform, type Principal } from '../core/platform';
+import { complete, decide, propose, readChangeSet } from './change-sets';
 import type { AppToolSet } from './contracts';
 import { tripTools } from './trip';
 
@@ -16,6 +17,18 @@ export interface AssistantTool {
   effect: 'read' | 'propose' | 'complete';
   run(input: unknown): Promise<object>;
 }
+
+/**
+ * Someone often wants something else in a proposal before they save it. The old one then goes away,
+ * so that they never have two versions of the same thing to save.
+ */
+const replacement = z.object({
+  replaces: uuid
+    .optional()
+    .describe(
+      'ID of a proposal that is not saved yet, if this one takes its place. Give everything in it again, with the difference',
+    ),
+});
 
 function mode(p: Principal, app: string): 'read' | 'write' | undefined {
   if (p.guest) return;
@@ -50,11 +63,20 @@ export function toolsFor(platform: Platform, p: Principal): AssistantTool[] {
           );
           return { changeSet, ...set.review?.({ writes, items: changeSet.items, known }, true) };
         }
-        const plan = await tool.plan(owner, value);
+        const { replaces, ...wanted } = value as { replaces?: unknown };
+        const old = replacement.parse({ replaces }).replaces;
+        const before = old ? await readChangeSet(platform, p, old) : undefined;
+        requireThat(!before || before.app === set.app, 403, 'app_forbidden');
+        // What is saved already needs a change of its own.
+        requireThat(before?.status !== 'applied', 409, 'change_set_applied');
+        const plan = await tool.plan(owner, wanted);
         const changeSet = await propose(platform, p, set, plan);
+        if (before?.status === 'proposed')
+          await decide(platform, p, appToolSets, before.id, 'dismiss');
         return { changeSet, ...set.review?.(plan, false) };
       };
-      return [{ name, description, input, effect: tool.effect, run }];
+      const accepted = tool.effect === 'propose' ? input.extend(replacement.shape) : input;
+      return [{ name, description, input: accepted, effect: tool.effect, run }];
     });
   });
 }

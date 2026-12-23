@@ -99,6 +99,19 @@ class ChangeSets(Case):
         self.use(agent, "apply_changes", "change_set_dismissed", id=proposed["id"])
         self.assertEqual(self.person.get("change-sets?limit=1")["items"], [dismissed])
 
+    def test_new_proposal_takes_the_place_of_one_that_is_not_saved(self):
+        agent, second = self.agent(scope="write"), self.agent(scope="write")
+        trip = {"title": "Dunes", "timeZone": "Europe/Paris", "destinations": [{"name": "Arcachon"}]}
+        old = self.use(agent, "propose_trip", **trip)["changeSet"]
+        self.use(second, "propose_trip", "change_set_not_found", replaces=old["id"], **trip)
+        self.assertEqual(self.person.get("change-sets/" + old["id"])["changeSet"]["status"],
+                         "proposed")
+        new = self.use(agent, "propose_trip", replaces=old["id"], **trip)["changeSet"]
+        self.assertEqual(new["status"], "proposed")
+        self.use(agent, "apply_changes", "change_set_dismissed", id=old["id"])
+        self.use(agent, "apply_changes", id=new["id"])
+        self.use(agent, "propose_trip", "change_set_applied", replaces=new["id"], **trip)
+
     def test_missing_places_are_named_and_completed_before_saving(self):
         agent, second = self.agent(scope="write"), self.agent(scope="write")
         answer = self.use(

@@ -13,7 +13,8 @@ export const assistantTools = (platform: Platform, p: Principal): readonly Tool[
 ];
 
 const became = {
-  proposed: 'waiting for a decision',
+  proposed:
+    'waiting for a decision. Nothing in it exists yet, so to change it, propose all of it again with replaces',
   applied: 'accepted and saved',
   dismissed: 'dismissed, nothing was saved',
   undone: 'saved, then undone',
@@ -31,7 +32,7 @@ export async function changeSetLines(
     ids.slice(-20).map(async (id): Promise<[string, string][]> => {
       try {
         const { status, title } = await readChangeSet(platform, p, id);
-        return [[id, `${title}, ${became[status]}`]];
+        return [[id, `${title} (id ${id}), ${became[status]}`]];
       } catch (error) {
         if (error instanceof Failure && error.status === 404) return [];
         throw error;

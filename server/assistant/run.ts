@@ -43,9 +43,21 @@ Each question starts with a context block that the app adds. It tells the time a
 
 const maximumSteps = 16;
 
-/** Without these words a small model says that everything is done. */
-const notSaved =
-  'Prepared, but NOT saved. The person now sees every change on a card with a button. Say what waits for their yes, and never that it was added or changed.';
+/**
+ * Without these words a small model says that everything is done, and later changes something else
+ * that it finds in the saved records.
+ */
+const notSaved = (id: string) =>
+  `Prepared as ${id}, but NOT saved. The person now sees every change on a card with a button. Say what waits for their yes, and never that it was added or changed. Nothing in it exists yet, so change cannot reach it. If they want it different, propose all of it again with the difference and replaces ${id}.`;
+
+const readBefore = '(Read for an earlier question. It may differ by now, so read it again.)';
+/** Earlier questions without what was read for them. It is long, and saving a proposal changes it. */
+const forget = (items: readonly Item[]) =>
+  items.map((item) =>
+    item.role === 'tool' && String(item.content).length > 800
+      ? { ...item, content: readBefore }
+      : item,
+  );
 
 const schemaOf = (tool: Tool): WireTool => {
   const { $schema: _, ...schema } = z.toJSONSchema(tool.input, { io: 'input' }) as Item;
@@ -127,7 +139,13 @@ export async function run(
 
   // Providers check that their earlier thoughts still follow the same words. So the past is either
   // exactly what they saw, or only what was said.
-  const { past } = question;
+  const past = small
+    ? question.past.map((message) =>
+        message.replay
+          ? { ...message, replay: { ...message.replay, items: forget(message.replay.items) } }
+          : message,
+      )
+    : question.past;
   const exact =
     past.every(({ replay }, index) =>
       past[index]!.role === 'user' ? replay : replay?.fingerprint === fingerprint,
@@ -173,7 +191,11 @@ export async function run(
       const value = await tool.run(parsed.data as never);
       const id = (value as { changeSet?: { id?: unknown } } | null)?.changeSet?.id;
       const result = answer(
-        !small ? value : tool.effect === 'propose' ? notSaved : lean(value),
+        !small
+          ? value
+          : tool.effect === 'propose' && typeof id === 'string'
+            ? notSaved(id)
+            : lean(value),
         true,
       );
       if (tool.effect === 'propose' && typeof id === 'string') show({ type: 'change-set', id });

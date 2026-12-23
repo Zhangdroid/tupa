@@ -227,6 +227,9 @@ const Messages = ({
     };
   }, []);
   const count = messages.length;
+  const newest = messages
+    .flatMap(({ parts }) => parts)
+    .findLast((part) => part.type === 'change-set')?.id;
   useLayoutEffect(() => {
     follows.current = true;
     const scroller = list.current?.closest('.t-sheet-body');
@@ -245,6 +248,7 @@ const Messages = ({
           <Answer
             key={message.id}
             message={message}
+            newest={newest}
             {...(index === count - 1
               ? {
                   onAgain: () => {
@@ -288,10 +292,12 @@ export function shownParts(parts: readonly AssistantPart[]): Shown[] {
 
 const Answer = ({
   message: { state, parts, failure },
+  newest,
   onAgain,
   onSettings,
 }: {
   message: Message;
+  newest: string | undefined;
   onAgain?: () => void;
   onSettings?: () => void;
 }) => {
@@ -315,7 +321,7 @@ const Answer = ({
             <RichText text={part.text} />
           </div>
         ) : part.type === 'change-set' ? (
-          <ChangeSetCard key={part.id} id={part.id} />
+          <ChangeSetCard key={part.id} id={part.id} newest={newest} />
         ) : (
           <p key={index} className="ts-quiet">
             {part.busy && running

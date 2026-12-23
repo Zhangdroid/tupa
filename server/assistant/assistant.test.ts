@@ -856,6 +856,73 @@ it('answers with the small model at Cloudflare while nobody chose another', asyn
   expect(asked).toHaveLength(before);
 });
 
+it('tells the small model that a proposal is not there yet, and what to do to change it', async () => {
+  const { client, ask, platform } = await assistant();
+  const asked: { messages: { role: string; content: string }[] }[] = [];
+  const uses = (name: string, input: object) =>
+    streamed(
+      {
+        tool_calls: [{ index: 0, id: name, function: { name, arguments: JSON.stringify(input) } }],
+      },
+      'tool_calls',
+      { neurons: 1 },
+    );
+  const trip = {
+    ...{ title: 'Lisbon', timeZone: 'Europe/Lisbon' },
+    destinations: [{ name: 'Lisbon', country: 'PT' }],
+    ideas: Array.from({ length: 30 }, (_, i) => ({ title: `An idea with a long name ${i}` })),
+  };
+  let answer = (): string => uses('propose_trip', trip);
+  platform.smallModel = workersAI(
+    {
+      run: async (_model: string, input: Json) => {
+        asked.push(input as (typeof asked)[number]);
+        const next = answer();
+        answer = () => streamed({ content: 'Look.' }, 'stop', { neurons: 1 });
+        return new Response(next).body!;
+      },
+    },
+    platform.db,
+  );
+  const events = await ask({ text: 'Plan Lisbon' });
+  const conversationId = started(events);
+  const proposed = (list: AssistantEvent[]) =>
+    list.flatMap((event) => (event.type === 'change-set' ? [event.id] : []))[0]!;
+  const first = proposed(events);
+  expect(asked[1]!.messages.at(-1)!.content).toContain(`replaces ${first}`);
+  await client.applyChangeSet(first);
+  answer = () => uses('list_trips', {});
+  await ask({ text: 'Which trips?', conversationId });
+  const { trips } = JSON.parse(asked.at(-1)!.messages.at(-1)!.content) as {
+    trips: { id: string }[];
+  };
+  answer = () => uses('get_trip', { trip: trips[0]!.id });
+  await ask({ text: 'What is in it?', conversationId });
+  expect(asked.at(-1)!.messages.at(-1)!.content).toContain('An idea with a long name 29');
+
+  const dinner = { title: 'Dinner', kind: 'meal', day: '2027-03-01' };
+  const add = (time: string, more = {}) =>
+    uses('propose_trip_changes', {
+      trip: trips[0]!.id,
+      addPlans: [{ ...dinner, time }],
+      ...more,
+    });
+  answer = () => add('19:00');
+  const second = proposed(await ask({ text: 'Add dinner at 7', conversationId }));
+  // What was read before may have changed by now, so it is gone, and its own proposals stay.
+  const { messages } = asked.at(-1)!;
+  const read = messages.filter(({ role }) => role === 'tool').map(({ content }) => content);
+  expect(read.some((content) => content.includes('An idea with'))).toBe(false);
+  expect(read.some((content) => content.includes('read it again'))).toBe(true);
+  expect(JSON.stringify(messages)).toContain('accepted and saved');
+
+  answer = () => add('20:00', { replaces: second });
+  const third = proposed(await ask({ text: 'Make it 8 pm', conversationId }));
+  expect(asked.at(-2)!.messages.at(-1)!.content).toContain(`(id ${second}), waiting`);
+  expect((await client.changeSet(second)).status).toBe('dismissed');
+  expect((await client.changeSet(third)).items[0]!.detail).toContain('20:00');
+});
+
 it('stops the small model for the person, and still counts what it cost', async () => {
   const { client, platform } = await assistant();
   let go = () => {};

@@ -336,3 +336,66 @@ it('changes, schedules and removes, and one undo restores all of it', async () =
   await client.undoChangeSet(changeSet.id);
   expect(await live()).toEqual(before);
 });
+
+it('moves the end of a plan with its start, but not the end of a stay', async () => {
+  const { client, call, newTrip } = await setup();
+  const trip = await newTrip();
+  const day = '2027-01-05';
+  const { changeSet } = await call('propose_trip_changes', {
+    trip,
+    addPlans: [
+      { title: 'Temple', kind: 'activity', day, time: '09:30', endTime: '11:00' },
+      { title: 'Tacos', kind: 'meal', day, time: '22:00', endTime: '00:30' },
+      {
+        ...{ title: 'Hotel', kind: 'stay', day, time: '15:00' },
+        ...{ endDay: '2027-01-07', endTime: '10:00' },
+      },
+    ],
+  });
+  await client.applyChangeSet(changeSet.id);
+  const { plans } = (await call('get_trip', { trip })) as unknown as {
+    plans: { id: string; title: string }[];
+  };
+  const at = (title: string, time: string) => ({
+    id: plans.find((one) => one.title === title)!.id,
+    time,
+  });
+  const moved = await call('propose_trip_changes', {
+    trip,
+    change: [at('Temple', '20:00'), at('Tacos', '18:00'), at('Hotel', '18:00')],
+  });
+  expect(moved.changeSet.items.map(({ detail }) => detail?.split(' → ')[1])).toEqual([
+    '2027-01-05 20:00 – 21:30',
+    '2027-01-05 18:00 – 20:30',
+    '2027-01-05 18:00 – 2027-01-07 10:00',
+  ]);
+  const named = await call('propose_trip_changes', {
+    trip,
+    change: [{ ...at('Temple', '10:00'), endTime: '11:00' }],
+  });
+  expect(named.changeSet.items[0]!.detail).toContain('→ 2027-01-05 10:00 – 11:00');
+});
+
+it('puts a new proposal in the place of one that is not saved yet', async () => {
+  const { client, call, newTrip } = await setup();
+  const id = await newTrip();
+  const dinner = { title: 'Dinner', kind: 'meal', day: '2027-01-05', time: '19:00' };
+  const propose = async (time: string, replaces?: string) =>
+    (
+      await call('propose_trip_changes', {
+        trip: id,
+        addPlans: [{ ...dinner, time }],
+        ...(replaces ? { replaces } : {}),
+      })
+    ).changeSet;
+  const first = await propose('19:00');
+  // What cannot be proposed leaves the old one alone.
+  await expect(propose('99:00', first.id)).rejects.toThrow();
+  expect((await client.changeSet(first.id)).status).toBe('proposed');
+  const second = await propose('20:00', first.id);
+  expect((await client.changeSet(first.id)).status).toBe('dismissed');
+  expect(second.items[0]!.detail).toContain('20:00');
+  await client.applyChangeSet(second.id);
+  await expect(propose('21:00', second.id)).rejects.toThrow('change_set_applied');
+  await expect(propose('21:00', id)).rejects.toThrow('change_set_not_found');
+});

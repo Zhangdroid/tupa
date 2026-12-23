@@ -17,7 +17,7 @@ const readable = (detail: string, language: string) =>
   );
 
 /** What the assistant suggests, line by line. Only the button here saves it. */
-export const ChangeSetCard = ({ id }: { id: string }) => {
+export const ChangeSetCard = ({ id, newest }: { id: string; newest: string | undefined }) => {
   const { client, text, language, app, onSaved } = useAssistantContext();
   const [set, setSet] = useState<ChangeSet>();
   const [problem, setProblem] = useState('');
@@ -25,7 +25,9 @@ export const ChangeSetCard = ({ id }: { id: string }) => {
   useEffect(() => {
     let current = true;
     client.changeSet(id).then(
-      (found) => current && setSet(found),
+      (found) =>
+        current &&
+        setSet((old) => (old && !found.items.length ? { ...found, items: old.items } : found)),
       (error: unknown) =>
         current &&
         setProblem(error instanceof CloudError && error.status === 404 ? text.gone : text.offline),
@@ -33,7 +35,8 @@ export const ChangeSetCard = ({ id }: { id: string }) => {
     return () => {
       current = false;
     };
-  }, [client, id, text]);
+    // A newer suggestion may have taken the place of this one.
+  }, [client, id, newest, text]);
 
   const decide = async (action: 'apply' | 'dismiss' | 'undo') => {
     setProblem('');
