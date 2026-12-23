@@ -6,7 +6,9 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import java.io.File
@@ -88,10 +90,41 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onNode(hasContentDescription(plan.next!!.title, substring = true)).performClick()
     pass(1200)
     keep("5-plan")
-    rule.onNode(hasContentDescription(t("common.close"))).performClick()
-    pass(1200)
+    rule.onNode(hasContentDescription(t("common.edit"))).performClick()
+    pass(1600)
+    keep("5b-edit")
+    // The form is the last thing on the screen that scrolls.
+    val form = rule.onAllNodes(hasScrollAction()).onLast()
+    form.performTouchInput { swipeUp() }
+    pass(900)
+    rule.onNode(hasText(t("form.details"))).performClick()
+    pass(900)
+    form.performTouchInput { swipeUp() }
+    pass(900)
+    keep("5c-edit-details")
+    rule.onNode(hasText(t("common.delete"))).performClick()
+    pass(1500)
+    keep("5d-deleted")
+    rule.onNode(hasText(t("common.undo"))).performClick()
+    pass(900)
+    keep("5e-back")
     rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
     pass(1800)
     keep("6-days")
+    rule.onNode(hasContentDescription(t("nav.add"))).performClick()
+    pass(1200)
+    keep("7-add")
+    val line = rule.onNode(hasContentDescription(t("say.label")))
+    line.performTextInput(if (t.language.startsWith("zh")) "明天晚上7点和小林吃饭" else "Dinner tomorrow at 7:30 PM")
+    pass(2600)
+    keep("8-add-plan")
+    rule.onNode(hasText(t("nav.expense"))).performClick()
+    pass(1200)
+    keep("9-add-expense")
+    rule.onNode(hasText(t("kind.meal"))).performClick()
+    pass(600)
+    rule.onAllNodes(hasContentDescription(t("common.add"))).onLast().performClick()
+    pass(1200)
+    keep("10-added")
   }
 }

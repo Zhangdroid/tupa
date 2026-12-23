@@ -108,6 +108,8 @@ fun SoftButton(
   text: String,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
+  /** It takes something away. */
+  removes: Boolean = false,
   onClick: () -> Unit,
 ) {
   Box(
@@ -119,7 +121,8 @@ fun SoftButton(
       .padding(horizontal = 16.dp),
     contentAlignment = Alignment.Center,
   ) {
-    Text(text, style = tupaText(16, 600), textAlign = TextAlign.Center)
+    val color = if (removes) Tupa.colors.danger else Tupa.colors.ink
+    Text(text, style = tupaText(16, 600, color), textAlign = TextAlign.Center)
   }
 }
 

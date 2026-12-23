@@ -61,6 +61,11 @@ import androidx.compose.ui.unit.dp
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import one.tupa.trip.StopKind
+import one.tupa.trip.AddKind
+import java.time.LocalTime
 import kotlin.math.ceil
 import kotlin.math.log2
 import one.tupa.app.Degrees
@@ -74,8 +79,11 @@ import one.tupa.app.SystemBars
 import one.tupa.app.degrees
 import one.tupa.app.skyOf
 import one.tupa.design.Card
+import one.tupa.design.DockRoom
 import one.tupa.design.Icon
+import one.tupa.design.NoticeBar
 import one.tupa.design.OnPhoto
+import one.tupa.design.Plus
 import one.tupa.design.PrimaryButton
 import one.tupa.design.QuietButton
 import one.tupa.design.RoundButton
@@ -86,6 +94,7 @@ import one.tupa.design.TupaTokens
 import one.tupa.design.arrives
 import one.tupa.design.pressable
 import one.tupa.design.tupaText
+import one.tupa.records.RecordStore
 import one.tupa.records.SyncState
 import one.tupa.time.clock
 import one.tupa.time.day
@@ -109,7 +118,13 @@ private object Board {
 
 /** One trip over its photo: what a friend would say about it, and every day in one long stream. */
 @Composable
-fun TripPage(plan: TripPlan, sync: SyncState, now: Instant, onBack: () -> Unit) = OnPhoto {
+fun TripPage(
+  plan: TripPlan,
+  store: RecordStore,
+  sync: SyncState,
+  now: Instant,
+  onBack: () -> Unit,
+) = OnPhoto {
   val trip = plan.trip
   val formats = LocalFormats.current
   val density = LocalDensity.current
@@ -117,7 +132,11 @@ fun TripPage(plan: TripPlan, sync: SyncState, now: Instant, onBack: () -> Unit) 
   val scroll = rememberScrollState()
   val shade = Tupa.colors.shade
   val weather = weatherOf(trip, plan.whereabouts(now))
-  var shown by rememberSaveable { mutableStateOf<String?>(null) }
+  var sheet by remember { mutableStateOf<TripSheet?>(null) }
+  val view = { stop: Stop -> sheet = TripSheet.View(stop.id) }
+  val add =
+    { day: LocalDate, time: LocalTime? -> sheet = TripSheet.Add(day, time, AddKind.Plan(StopKind.Activity)) }
+      .takeUnless { trip.readOnly }
 
   SystemBars(light = true)
   val journey = rememberJourney(trip.id)
@@ -142,13 +161,13 @@ fun TripPage(plan: TripPlan, sync: SyncState, now: Instant, onBack: () -> Unit) 
         .fillMaxSize()
         .verticalScroll(scroll, overscrollEffect = null)
         .padding(horizontal = 16.dp)
-        .padding(top = (height * 0.45f).coerceAtLeast(230.dp), bottom = 24.dp)
+        .padding(top = (height * 0.45f).coerceAtLeast(230.dp), bottom = if (trip.readOnly) 24.dp else DockRoom)
         .navigationBarsPadding(),
       Arrangement.spacedBy(16.dp),
     ) {
-      Greeting(plan, now, weather, scroll::value) { shown = it.id }
-      if (trip.phase is Phase.Upcoming) First(plan, now) { shown = it.id }
-      Stream(plan, now, weather) { shown = it.id }
+      Greeting(plan, now, weather, scroll::value, view)
+      if (trip.phase is Phase.Upcoming) First(plan, now, view)
+      Stream(plan, now, weather, view, add)
       Column(
         Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 12.dp),
         Arrangement.spacedBy(6.dp),
@@ -172,13 +191,16 @@ fun TripPage(plan: TripPlan, sync: SyncState, now: Instant, onBack: () -> Unit) 
         .statusBarsPadding()
         .height(84.dp)
     )
+    if (!trip.readOnly) {
+      Plus(formats.t("nav.add"), behind = shade) {
+        sheet = TripSheet.Add(day = plan.openingDay(now))
+      }
+    }
+    NoticeBar(LocalNotices.current)
     Bar(plan, scroll::value, onBack)
     }
   }
-  shown?.let { id ->
-    val stop = plan.stops.find { it.id == id }
-    if (stop == null) shown = null else StopSheet(plan, stop) { shown = null }
-  }
+  TripSheets(plan, store, sheet) { sheet = it }
 }
 
 /** The name begins at the top of the photo and moves into the bar when the page scrolls. */
@@ -327,6 +349,8 @@ private fun Stream(
   now: Instant,
   weather: WorldWeather?,
   onOpen: (Stop) -> Unit,
+  /** Adds a plan at a free time. Null when nothing can be changed. */
+  onAdd: ((LocalDate, LocalTime?) -> Unit)?,
 ) {
   val formats = LocalFormats.current
   val today = now.day(plan.trip.timeZone)
@@ -361,13 +385,13 @@ private fun Stream(
         exit = shrinkVertically(tween(320)) + fadeOut(tween(140)),
       ) {
         Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(16.dp)) {
-          for (date in over) DayCard(plan, date, now, weather, onOpen)
+          for (date in over) DayCard(plan, date, now, weather, onOpen, onAdd)
         }
       }
     }
   }
   plan.days.drop(over.size).forEachIndexed { index, date ->
-    Box(Modifier.arrives(minOf(7 + index, 12))) { DayCard(plan, date, now, weather, onOpen) }
+    Box(Modifier.arrives(minOf(7 + index, 12))) { DayCard(plan, date, now, weather, onOpen, onAdd) }
   }
 }
 
@@ -378,14 +402,29 @@ private fun DayCard(
   now: Instant,
   weather: WorldWeather?,
   onOpen: (Stop) -> Unit,
+  onAdd: ((LocalDate, LocalTime?) -> Unit)?,
 ) {
   val formats = LocalFormats.current
   Card(padding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
     DayHead(plan, date.day, now, weather?.days?.find { it.day == date.day })
     val nights = plan.nights(date.day)
-    if (date.stops.isEmpty() && nights.isEmpty()) return@Card
+    val isFree = date.stops.isEmpty() && onAdd != null && date.day >= now.day(plan.trip.timeZone)
+    if (date.stops.isEmpty() && nights.isEmpty() && !isFree) return@Card
     Spacer(Modifier.height(16.dp))
-    DayPlans(plan, date, now, onOpen)
+    DayPlans(plan, date, now, onOpen, onAdd)
+    if (isFree) {
+      Row(
+        Modifier.fillMaxWidth()
+          .clickable(role = Role.Button) { onAdd?.invoke(date.day, null) }
+          .heightIn(min = 48.dp),
+        Arrangement.spacedBy(Board.Gap),
+        Alignment.CenterVertically,
+      ) {
+        Spacer(Modifier.width(Board.Time))
+        Box(Modifier.width(Board.Mark), Alignment.Center) { Icon(TupaIcon.Plus, size = 20.dp) }
+        Text(formats.t("trip.addPlan"), style = tupaText(16, 600))
+      }
+    }
     for (stay in nights) {
       Row(
         Modifier.fillMaxWidth().clickable { onOpen(stay) }.heightIn(min = 44.dp),
@@ -454,7 +493,13 @@ private fun DayHead(
 
 /** A free hour takes up visible room, so the rhythm of a day shows without reading the times. */
 @Composable
-private fun DayPlans(plan: TripPlan, date: TripPlan.Date, now: Instant, onOpen: (Stop) -> Unit) {
+private fun DayPlans(
+  plan: TripPlan,
+  date: TripPlan.Date,
+  now: Instant,
+  onOpen: (Stop) -> Unit,
+  onAdd: ((LocalDate, LocalTime?) -> Unit)?,
+) {
   val formats = LocalFormats.current
   val isToday = now.day(plan.trip.timeZone) == date.day
   val (later, timed) = date.stops.partition { it.anytime }
@@ -477,11 +522,25 @@ private fun DayPlans(plan: TripPlan, date: TripPlan.Date, now: Instant, onOpen: 
               formats.days.clock(now.clock(plan.trip.timeZone)),
               style = tupaText(14, 600, digits = true),
             )
-          free >= 90 && !(isToday && stop.start <= now) ->
-            Text(
-              formats.t("trip.gap", "duration" to formats.duration(free)),
-              style = tupaText(14, color = Tupa.colors.muted),
-            )
+          free >= 90 && !(isToday && stop.start <= now) -> {
+            val length = formats.duration(free)
+            val label = formats.t("trip.fillGap", "duration" to length)
+            val from = end?.clock(plan.trip.timeZone)
+            Box(
+              if (onAdd == null) Modifier
+              else
+                Modifier.clickable(role = Role.Button) { onAdd(date.day, from) }
+                  .heightIn(min = 48.dp)
+                  .fillMaxWidth()
+                  .semantics { contentDescription = label },
+              Alignment.CenterStart,
+            ) {
+              Text(
+                formats.t("trip.gap", "duration" to length),
+                style = tupaText(14, color = Tupa.colors.muted),
+              )
+            }
+          }
         }
       }
     }
@@ -620,11 +679,16 @@ private fun NowLight() {
 
 /** Everything about one plan, to read. */
 @Composable
-private fun StopSheet(plan: TripPlan, stop: Stop, onClosed: () -> Unit) {
+fun StopSheet(plan: TripPlan, stop: Stop, onEdit: (() -> Unit)?, onClosed: () -> Unit) {
   val formats = LocalFormats.current
   val t = formats.t
   val links = LocalUriHandler.current
-  Sheet(stop.title, t("common.close"), onClosed) {
+  Sheet(
+    stop.title,
+    t("common.close"),
+    onClosed,
+    action = { if (onEdit != null) RoundButton(TupaIcon.Edit, t("common.edit"), onClick = onEdit) },
+  ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
       val times =
         if (stop.anytime) t("trip.anytime")

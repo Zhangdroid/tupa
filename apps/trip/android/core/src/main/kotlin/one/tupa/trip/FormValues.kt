@@ -1,0 +1,132 @@
+package one.tupa.trip
+
+import java.net.URI
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import one.tupa.time.clock
+import one.tupa.time.day
+import one.tupa.time.daysUntil
+
+// What the forms start with, and what they save. `ios/Trip/StopFields.swift` does the same.
+
+/** What a form has to save, or the text that says what is wrong. */
+sealed interface Checked<out T> {
+  data class Ready<T>(val input: T) : Checked<T>
+
+  data class Mistake(val text: String, val example: String? = null) : Checked<Nothing>
+}
+
+private val wrongAmount = Checked.Mistake("error.amount", "1280")
+
+/** The currency that costs of this trip start in. [home] is that of the person. */
+fun TripPlan.currency(home: String) = trip.details.currency ?: home
+
+fun StopValues.Companion.of(
+  plan: TripPlan,
+  home: String,
+  day: LocalDate? = null,
+  time: LocalTime? = null,
+  stop: Stop? = null,
+  idea: Idea? = null,
+): StopValues {
+  val price = stop?.details?.price
+  return StopValues(
+    currency = price?.currency ?: plan.currency(home),
+    kind = stop?.kind ?: idea?.kind ?: StopKind.Activity,
+    day = stop?.day ?: day,
+    time = if (stop == null) time else stop.start.clock(stop.timeZone).takeUnless { stop.anytime },
+    endTime = stop?.end?.clock(stop.endTimeZone),
+    nights = maxOf(1, stop?.endDay?.let(stop.day::daysUntil) ?: 1),
+    place = stop?.place.orEmpty(),
+    notes = stop?.notes ?: idea?.notes.orEmpty(),
+    details = stop?.details ?: StopDetails(),
+    going = (stop?.details?.people ?: plan.trip.people.map { it.id }).toSet(),
+    price = price?.let { amountText(it.minor, it.currency) }.orEmpty(),
+  )
+}
+
+/** What to save. [before] is the plan as it was. */
+fun StopValues.input(title: String, plan: TripPlan, before: Stop? = null): Checked<StopInput> {
+  if (title.isBlank()) return Checked.Mistake("error.what")
+  val link = webAddress(details.link)
+  if (link != null && runCatching { URI(link).host }.getOrNull().isNullOrEmpty()) {
+    return Checked.Mistake("error.link")
+  }
+  val minor = parseAmount(price, currency)
+  if (price.isNotBlank() && minor == null) return wrongAmount
+  val journey = kind == StopKind.Flight || kind == StopKind.Train
+  val stay = kind == StopKind.Stay
+  val everyone = plan.trip.people.map { it.id }
+  val saved =
+    details.copy(
+      link = link,
+      price = minor?.let { Price(it, currency) },
+      number = details.number.takeIf { journey },
+      seat = details.seat.takeIf { journey },
+      carrier = details.carrier.takeIf { journey },
+      room = details.room.takeIf { stay },
+      people = everyone.filter { it in going }.takeIf { it.isNotEmpty() && it.size < everyone.size },
+    )
+  // A plan that lasts longer than a day keeps its length. A shorter one ends on the next time the
+  // clock shows its end, which `saveStop` works out.
+  val known = before?.endDay?.let(before.day::daysUntil) ?: 0
+  val over = if (stay) nights else known.takeIf { it > 1 || it < 0 }
+  return Checked.Ready(
+    StopInput(
+      title = title,
+      kind = kind,
+      day = day,
+      time = time ?: LocalTime.of(15, 0).takeIf { stay && day != null },
+      endTime = endTime ?: LocalTime.of(11, 0).takeIf { stay && day != null },
+      endDay = over?.let { day?.plusDays(it.toLong()) },
+      place = place,
+      notes = notes,
+      details = saved,
+    )
+  )
+}
+
+/** People leave out the first part of an address. */
+private fun webAddress(text: String?): String? {
+  val clean = text?.trim().orEmpty()
+  return when {
+    clean.isEmpty() -> null
+    Regex("https?://.*", RegexOption.IGNORE_CASE).matches(clean) -> clean
+    else -> "https://$clean"
+  }
+}
+
+fun ExpenseValues.Companion.of(
+  plan: TripPlan,
+  home: String,
+  expense: Expense? = null,
+  /** The plan that cost something. */
+  about: Stop? = null,
+  now: Instant = Instant.now(),
+): ExpenseValues {
+  val known = expense?.purchase
+  val price = about?.details?.price
+  val people = plan.trip.people
+  return ExpenseValues(
+    price =
+      known?.let { amountText(it.totalMinor, it.currency) }
+        ?: price?.let { amountText(it.minor, it.currency) }.orEmpty(),
+    currency = known?.currency ?: price?.currency ?: plan.currency(home),
+    day = known?.day ?: about?.day ?: now.day(plan.trip.timeZone),
+    payer = known?.payer ?: plan.trip.me?.id ?: people.firstOrNull()?.id.orEmpty(),
+    sharedBy =
+      (known?.shares?.map { it.participant } ?: about?.details?.people ?: people.map { it.id })
+        .toSet(),
+  )
+}
+
+val ExpenseValues.isReady
+  get() = parseAmount(price, currency) != null && sharedBy.isNotEmpty()
+
+fun ExpenseValues.input(title: String): Checked<ExpenseInput> {
+  val minor = parseAmount(price, currency) ?: return wrongAmount
+  if (title.isBlank()) return Checked.Mistake("error.expense")
+  if (sharedBy.isEmpty()) return Checked.Mistake("error.sharedBy")
+  return Checked.Ready(ExpenseInput(title, minor, currency, day, payer, sharedBy.toList()))
+}

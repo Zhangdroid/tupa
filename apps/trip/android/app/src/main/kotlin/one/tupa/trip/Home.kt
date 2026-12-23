@@ -60,8 +60,11 @@ import one.tupa.app.Living
 import one.tupa.app.SyncNote
 import one.tupa.app.SystemBars
 import one.tupa.app.skyOf
+import one.tupa.design.DockRoom
 import one.tupa.design.Icon
+import one.tupa.design.NoticeBar
 import one.tupa.design.OnPhoto
+import one.tupa.design.Plus
 import one.tupa.design.SceneCover
 import one.tupa.design.Tupa
 import one.tupa.design.TupaIcon
@@ -86,6 +89,8 @@ fun Home(
   now: Instant,
   onSettings: () -> Unit,
   onOpen: (Trip) -> Unit,
+  /** Null while there is no trip to add something to. */
+  onAdd: (() -> Unit)?,
 ) {
   val t = LocalFormats.current.t
   val (past, ahead) = trips.partition { it.phase == Phase.Past }
@@ -99,7 +104,8 @@ fun Home(
         .statusBarsPadding()
         .navigationBarsPadding()
         // Everything stands on the same two edges.
-        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 12.dp),
+        .padding(start = 20.dp, end = 20.dp, top = 8.dp)
+        .padding(bottom = if (onAdd == null) 12.dp else DockRoom),
       Arrangement.spacedBy(16.dp),
     ) {
       Mast(ahead.isNotEmpty(), now, onSettings)
@@ -126,6 +132,8 @@ fun Home(
       } else if (past.isNotEmpty()) Finished(past, onOpen)
       SyncNote(sync, Modifier.padding(top = 12.dp))
     }
+    if (onAdd != null) Plus(t("nav.add"), onClick = onAdd)
+    NoticeBar(LocalNotices.current)
   }
 }
 

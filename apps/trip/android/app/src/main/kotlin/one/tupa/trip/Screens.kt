@@ -34,10 +34,12 @@ import androidx.navigation3.ui.NavDisplay
 import one.tupa.app.LocalSession
 import one.tupa.app.LocalSpeech
 import one.tupa.app.SettingsSheet
+import one.tupa.design.Notices
 import one.tupa.design.Smooth
 import one.tupa.design.Tupa
 import one.tupa.records.RecordStore
 import one.tupa.trip.Formats
+import one.tupa.trip.Phase
 import one.tupa.trip.Trip
 import one.tupa.trip.TripPlan
 import one.tupa.trip.Viewer
@@ -68,12 +70,17 @@ fun TripScreens(store: RecordStore) {
   // Only the names of the open pages are kept while the system stops the app.
   var open by rememberSaveable { mutableStateOf<String?>(null) }
   val pages = listOfNotNull(HomeKey, open?.let(::TripKey))
+  // The trip under way, while something is added to it from the first page.
+  var adding by remember { mutableStateOf<String?>(null) }
   var settings by rememberSaveable { mutableStateOf(false) }
   val calm = Tupa.reduceMotion
   val length = if (calm) 120 else GROW
   val change = fadeIn(tween(length * 2 / 3, easing = Smooth)) togetherWith fadeOut(tween(length, easing = Smooth))
 
-  CompositionLocalProvider(LocalFormats provides remember(speech) { Formats(speech.days) }) {
+  CompositionLocalProvider(
+    LocalFormats provides remember(speech) { Formats(speech.days) },
+    LocalNotices provides remember { Notices() },
+  ) {
     SharedTransitionLayout {
       CompositionLocalProvider(LocalShared provides this.takeUnless { calm }) {
         NavDisplay(
@@ -92,7 +99,17 @@ fun TripScreens(store: RecordStore) {
                   now = now,
                   onSettings = { settings = true },
                   onOpen = { open = it.id },
+                  onAdd =
+                    trips
+                      .find { it.phase is Phase.Now && !it.readOnly }
+                      ?.let { trip -> { adding = trip.id } },
                 )
+                adding?.let { id ->
+                  val plan = TripPlan.of(id, content.records, now, viewer)
+                  TripSheets(plan ?: return@let, store, TripSheet.Add(plan.openingDay(now), isHome = true)) {
+                    adding = null
+                  }
+                }
               }
               entry<TripKey> { key ->
                 val plan =
@@ -101,7 +118,7 @@ fun TripScreens(store: RecordStore) {
                   }
                 // Someone may delete it on another device.
                 if (plan == null) MissingTrip { open = null }
-                else TripPage(plan, content.sync, now) { open = null }
+                else TripPage(plan, store, content.sync, now) { open = null }
               }
             },
         )
