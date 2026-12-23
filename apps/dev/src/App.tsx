@@ -38,7 +38,9 @@ const Nav = ({ path }: { path: string }) => {
       />
       <a className="logo" href="/" aria-label={name}>
         <img src="/tupa.svg" alt="" width="40" height="40" />
-        <span>Tupa</span>
+        <span>
+          Tupa <span>Developer</span>
+        </span>
       </a>
       <Search />
     </>
