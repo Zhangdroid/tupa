@@ -140,7 +140,7 @@ private val rest = Color(0xFFE7E3D6)
 private val animals = listOf("🦊", "🐳", "🐨", "🐥", "🐼", "🦉", "🐢", "🐰")
 
 /** What an app writes for the person who uses it. The name stays when the language changes. */
-private val own = setOf("Me", "我")
+private val own = setOf("Me", "我", "自分", "나", "Moi", "Ich", "Yo")
 
 /** A picture that lies in a record. Null until it is here. */
 @Composable

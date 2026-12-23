@@ -228,29 +228,32 @@ describe('money', () => {
   });
 });
 
-it.each(['zh-Hans', 'en'])('fills a store with valid %s samples', async (locale) => {
-  const store = memoryStore();
-  await addSamples(store, locale, now);
-  const trips = readTrips(store.getSnapshot().records, now);
-  expect(trips.map((t) => t.phase.kind)).toEqual([
-    'now',
-    'upcoming',
-    'upcoming',
-    'undated',
-    'past',
-  ]);
-  const trip = readTrip(store.getSnapshot().records, trips[0]!.record.id, now)!;
-  expect(trip.days).toHaveLength(7);
-  expect(trip.next?.record.payload.itineraryV1.kind).not.toBe('stay');
-  expect(trip.ideas).toHaveLength(5);
-  expect(trip.days.flatMap(({ stops }) => stops)).toHaveLength(22);
-  expect(
-    transfers(
-      trip.purchases.map((p) => ({ id: p.id, purchase: p.payload.purchase })),
-      [],
-    ),
-  ).not.toHaveLength(0);
-});
+it.each(['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'fr', 'de', 'es'])(
+  'fills a store with valid %s samples',
+  async (locale) => {
+    const store = memoryStore();
+    await addSamples(store, locale, now);
+    const trips = readTrips(store.getSnapshot().records, now);
+    expect(trips.map((t) => t.phase.kind)).toEqual([
+      'now',
+      'upcoming',
+      'upcoming',
+      'undated',
+      'past',
+    ]);
+    const trip = readTrip(store.getSnapshot().records, trips[0]!.record.id, now)!;
+    expect(trip.days).toHaveLength(7);
+    expect(trip.next?.record.payload.itineraryV1.kind).not.toBe('stay');
+    expect(trip.ideas).toHaveLength(5);
+    expect(trip.days.flatMap(({ stops }) => stops)).toHaveLength(22);
+    expect(
+      transfers(
+        trip.purchases.map((p) => ({ id: p.id, purchase: p.payload.purchase })),
+        [],
+      ),
+    ).not.toHaveLength(0);
+  },
+);
 
 it('tells two people with the same face apart', async () => {
   const { store, read } = await kyoto();

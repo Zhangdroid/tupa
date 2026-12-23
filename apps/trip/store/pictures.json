@@ -1,0 +1,82 @@
+{
+  "pictures": [
+    {
+      "name": "home",
+      "words": {
+        "en": ["*Your trips*, kept", "on *your own server*"],
+        "zh-Hans": ["*你的旅程*", "存在*自己的服务器*上"],
+        "zh-Hant": ["*你的旅程*", "存在*自己的伺服器*上"],
+        "ja": ["*あなたの旅*を", "*自分のサーバー*に"],
+        "ko": ["*내 여행*을", "*내 서버*에"],
+        "fr": ["*Vos voyages*, sur", "*votre serveur*"],
+        "de": ["*Deine Reisen*, auf", "*deinem Server*"],
+        "es": ["*Tus viajes*, en", "*tu propio servidor*"]
+      }
+    },
+    {
+      "name": "days",
+      "words": {
+        "en": ["*Every day* in order,", "in *local time*"],
+        "zh-Hans": ["*每一天*都排好", "用的是*当地时间*"],
+        "zh-Hant": ["*每一天*都排好", "用的是*當地時間*"],
+        "ja": ["*毎日の予定*を", "*現地時間*の順に"],
+        "ko": ["*하루하루* 순서대로", "*현지 시간*으로"],
+        "fr": ["*Chaque jour* en ordre,", "à *l’heure locale*"],
+        "de": ["*Jeder Tag* geordnet,", "in *Ortszeit*"],
+        "es": ["*Cada día* en orden,", "en *hora local*"]
+      }
+    },
+    {
+      "name": "map",
+      "words": {
+        "en": ["*See the way*", "through your days"],
+        "zh-Hans": ["每天*怎么走*", "一看就明白"],
+        "zh-Hant": ["每天*怎麼走*", "一看就明白"],
+        "ja": ["*毎日の道のり*が", "地図でわかる"],
+        "ko": ["*날마다 가는 길*을", "지도에서 한눈에"],
+        "fr": ["*Le chemin*", "de vos journées"],
+        "de": ["*Der Weg*", "durch deine Tage"],
+        "es": ["*El camino*", "de tus días"]
+      }
+    },
+    {
+      "name": "sight",
+      "words": {
+        "en": ["*A photo and a story*", "for the famous sights"],
+        "zh-Hans": ["知名景点", "有*照片*，也有*故事*"],
+        "zh-Hant": ["知名景點", "有*照片*，也有*故事*"],
+        "ja": ["有名な見どころに", "*写真*と*物語*を"],
+        "ko": ["유명한 명소마다", "*사진*과 *이야기*"],
+        "fr": ["*Photo et histoire*", "des grands sites"],
+        "de": ["*Foto und Geschichte*", "zu bekannten Orten"],
+        "es": ["*Foto e historia*", "de los grandes sitios"]
+      }
+    },
+    {
+      "name": "money",
+      "words": {
+        "en": ["*Split costs*", "without the math"],
+        "zh-Hans": ["*一起花的钱*", "不用自己算"],
+        "zh-Hant": ["*一起花的錢*", "不用自己算"],
+        "ja": ["*割り勘*は", "計算いらず"],
+        "ko": ["*함께 쓴 돈*", "계산은 필요 없어요"],
+        "fr": ["*Partagez les frais*", "sans calculer"],
+        "de": ["*Kosten teilen*,", "ohne zu rechnen"],
+        "es": ["*Divide los gastos*", "sin hacer cuentas"]
+      }
+    },
+    {
+      "name": "add",
+      "words": {
+        "en": ["*Say it once*, and", "Trip fills in the rest"],
+        "zh-Hans": ["*说一句话*", "Trip 帮你填好"],
+        "zh-Hant": ["*說一句話*", "Trip 幫你填好"],
+        "ja": ["*一言話せば*", "Tripが入力します"],
+        "ko": ["*한 번만 말하면*", "Trip이 채워요"],
+        "fr": ["*Dites-le*, et Trip", "remplit le reste"],
+        "de": ["*Sag es einmal*,", "Trip füllt den Rest aus"],
+        "es": ["*Dilo una vez* y", "Trip rellena el resto"]
+      }
+    }
+  ]
+}

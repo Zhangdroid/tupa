@@ -38,6 +38,7 @@
   },
   "settings": {
     "title": "Settings",
+    "privacy": "Privacy policy",
     "account": "Account",
     "language": "Language",
     "appearance": "Appearance",

@@ -52,6 +52,8 @@ struct TripForm: View {
   @Environment(\.colorScheme) private var scheme
   @State private var scrolled = false
   @State private var searchesPhotos = false
+  /// A server without a photo service offers no search.
+  @State private var offersPhotos = false
   @State private var photoQuery = ""
   @State private var foundNone = false
   @State private var problem: String?
@@ -307,18 +309,20 @@ struct TripForm: View {
         HStack {
           caption("form.photo")
           Spacer()
-          Button {
-            searchesPhotos.toggle()
-            focus = searchesPhotos ? .photos : nil
-          } label: {
-            HStack(spacing: 6) {
-              TupaIconView(searchesPhotos ? .close : .search).frame(width: 18, height: 18)
-              Text(t(searchesPhotos ? "common.close" : "form.searchPhotos"))
-                .font(tupaFont(14, .semibold, relativeTo: .footnote))
+          if offersPhotos {
+            Button {
+              searchesPhotos.toggle()
+              focus = searchesPhotos ? .photos : nil
+            } label: {
+              HStack(spacing: 6) {
+                TupaIconView(searchesPhotos ? .close : .search).frame(width: 18, height: 18)
+                Text(t(searchesPhotos ? "common.close" : "form.searchPhotos"))
+                  .font(tupaFont(14, .semibold, relativeTo: .footnote))
+              }
+              .frame(minHeight: 44).contentShape(.rect).padding(.vertical, -8)
             }
-            .frame(minHeight: 44).contentShape(.rect).padding(.vertical, -8)
+            .buttonStyle(.plain)
           }
-          .buttonStyle(.plain)
         }
         if searchesPhotos {
           TextField(t("form.searchPhotos"), text: $photoQuery, prompt: hint("form.searchPhotos"))
@@ -602,6 +606,7 @@ struct TripForm: View {
   }
 
   private func findPhotos() async {
+    offersPhotos = await session.world.offersPhotos()
     guard let place = places.first else { return offered = [] }
     let found = await session.world.photos(of: place.searchName)
     if !Task.isCancelled { offered = found }

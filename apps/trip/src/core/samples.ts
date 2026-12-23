@@ -1,6 +1,4 @@
 import type { RecordStore } from '@tupa/app-web/records';
-import chinese from '../../shared/samples.zh-Hans.json';
-import english from '../../shared/samples.en.json';
 import {
   createTrip,
   newPurchase,
@@ -43,7 +41,10 @@ interface Sample {
 
 /** Adds example trips around today's date. They are marked, so that they can be taken out again. */
 export async function addSamples(store: RecordStore, locale: string, now = new Date()) {
-  for (const sample of (locale === 'zh-Hans' ? chinese : english) as Sample[]) {
+  const { default: samples }: { default: Sample[] } = await import(
+    `../../shared/samples.${locale}.json`
+  );
+  for (const sample of samples) {
     const { timeZone, currency, starts, length = 1 } = sample;
     const first = starts === undefined ? undefined : addDays(today(timeZone, now), starts);
     const { zoneId } = await createTrip(store, {

@@ -58,7 +58,7 @@ export function SyncNote() {
 /** The iPhone has the same ones, in the same order, in `Faces.swift`. */
 const animals = ['🦊', '🐳', '🐨', '🐥', '🐼', '🦉', '🐢', '🐰'];
 /** What an app writes for the person who uses it. The name stays when the language changes. */
-const own = ['Me', '我'];
+const own = ['Me', '我', '自分', '나', 'Moi', 'Ich', 'Yo'];
 
 /** Someone in a list of people. */
 export interface Someone {

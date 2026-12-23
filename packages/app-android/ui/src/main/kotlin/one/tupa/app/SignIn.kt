@@ -70,7 +70,7 @@ import one.tupa.design.pageChange
 import one.tupa.design.tupaText
 
 /** How to set up a server, for people who have none. */
-private const val GUIDE = "https://github.com/Zhangdroid/tupa#run-it"
+private const val GUIDE = "https://tupa.one/docs/install"
 
 /** Where the ground lies in a tall picture. The words begin below it. */
 internal const val GROUND = 0.7f
