@@ -4,7 +4,7 @@ export const GROUPS = [
     id: 'start',
     icon: 'key',
     title: { en: 'Start', zh: '开始' },
-    pages: ['install', 'first-steps', 'cost'],
+    pages: ['what', 'install', 'first-steps', 'cost'],
   },
   {
     id: 'everyday',

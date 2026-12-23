@@ -53,7 +53,9 @@ test('every link leads to a page, a part or a file that exists', () => {
             if (kind === 'repo')
               expect(existsSync(here(`../../../../${target}`)), where).toBe(true);
             else if (kind === 'page')
-              expect(['support', 'privacy', 'terms', 'i'], where).toContain(target);
+              expect(['apps', 'install', 'support', 'privacy', 'terms', 'i'], where).toContain(
+                target,
+              );
             else if (kind === 'home') expect(['agents', 'apps', 'start'], where).toContain(target);
             else {
               expect(['docs', ''], where).toContain(kind);

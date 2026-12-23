@@ -824,6 +824,169 @@ html[data-page] :is(.t-dock, .logo) {
   width: 30px;
   height: 30px;
 }
+/* All of Tupa in one picture: apps, the server as a house, and assistants. */
+.whole {
+  display: grid;
+  grid-template-columns: minmax(0, 132px) minmax(28px, 1fr) minmax(0, 360px) minmax(
+      28px,
+      1fr
+    ) minmax(0, 132px);
+  align-items: center;
+  margin-block: 10px 34px;
+}
+.parts .whole ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.parts .whole li {
+  margin: 0;
+  padding: 0;
+}
+.parts .whole li::before {
+  content: none;
+}
+.whole b {
+  font-weight: 680;
+}
+.whole .side {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.whole .side > b {
+  font-size: 19px;
+}
+.parts .whole .side ul {
+  gap: 16px;
+}
+.whole .side li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.whole .side .t-icon {
+  width: 38px;
+  height: 38px;
+}
+.whole .going {
+  max-width: none;
+  height: auto;
+  margin: 0;
+  padding: 0 4px 12px;
+}
+/* The house has the shape of the logo and its colors, by day and by night. */
+.walls {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  padding: 54px 26px 0;
+  border-radius: 180px 180px 14px 14px;
+  overflow: clip;
+  color-scheme: only dark;
+  /* design: the ink and the paper of the footer, which is the same house */
+  color: #f3ecda;
+  /* design: the ink of the footer, with the light of the lamp at its foot */
+  background: radial-gradient(90% 60% at 50% 100%, #5a3416, #0d1d19 78%);
+}
+.walls > b {
+  font-size: 21px;
+}
+.parts .walls ul {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.walls li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-height: 132px;
+  padding: 16px 10px 14px !important;
+  border-radius: 14px;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.3;
+  background: color-mix(in srgb, currentcolor 7%, transparent);
+}
+.walls .t-icon {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 4px;
+}
+.walls small,
+.whole .stands {
+  font-size: 14px;
+  line-height: 1.35;
+  opacity: 0.74;
+}
+/* Its lit door, with a key beside the words of who may come in. */
+.walls .door {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 200px;
+  padding: 22px 20px 16px;
+  border-radius: 100px 100px 0 0;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.3;
+  color-scheme: only light;
+  color: var(--t-ink);
+  /* design: the light of the door in the logo */
+  background: linear-gradient(#fff6e0, #ffdf9f);
+  box-shadow: 0 0 46px color-mix(in srgb, var(--t-lit) 60%, transparent);
+}
+.walls .door p,
+.walls .door small {
+  display: block;
+  margin: 0;
+}
+.whole .stands {
+  margin: 16px 0 12px;
+  text-align: center;
+}
+.parts .whole .ground {
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+}
+.whole .ground li {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+}
+.whole .ground .t-icon {
+  width: 26px;
+  height: 26px;
+}
+@media (max-width: 700px) {
+  .whole {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .parts .whole .side ul {
+    grid-auto-flow: column;
+    gap: 28px;
+  }
+  .whole .going {
+    display: grid;
+    align-items: center;
+    width: auto;
+    height: 64px;
+    padding: 0 0 0 18px;
+    background: radial-gradient(circle, var(--t-outline) 1.3px, #0000 1.7px) 0 0 / 4px 10px repeat-y;
+  }
+  .server {
+    width: min(100%, 360px);
+  }
+}
 /* The start page: the same server in a window and on a phone. Both stand on one line, and the phone
    covers nothing that can be read. */
 .front {

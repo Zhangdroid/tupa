@@ -9,7 +9,7 @@ about: What Tupa is, and what works today
 
 ![Your devices sync with your server. Your AI gets in only if you allow it](draw:home)
 
-A family of personal apps that share one memory, on a server that you own. Nobody else keeps a copy, and there is no central Tupa account. AI is off until you turn it on.
+Tupa is your personal cloud. It runs on a server you own, and your apps and your AI share what is in it. [See the whole picture](docs:what)
 
 ## What works today {#today}
 
