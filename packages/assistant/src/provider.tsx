@@ -2,6 +2,7 @@ import { isDemo } from '@tupa/account/demo';
 import { useAccount } from '@tupa/account/react';
 import type { AssistantState } from '@tupa/schemas/assistant';
 import type { ChangeSet } from '@tupa/schemas/change-sets';
+import type { UnderstandingState, UnderstandInput } from '@tupa/schemas/understanding';
 import type { TupaClient } from '@tupa/sdk';
 import { type ReactNode, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Chat } from './chat';
@@ -79,6 +80,20 @@ function Session({
       // Without storage the button appears once the server has answered.
     }
   }, [state, user]);
+  const [reader, setReader] = useState<UnderstandingState['reader']>();
+  const chosen = state?.settings;
+  useEffect(() => {
+    if (chosen === undefined) return;
+    let current = true;
+    client.assistant.understanding().then(
+      (next) => current && setReader(next.reader),
+      // An older server cannot read lines.
+      () => current && setReader(null),
+    );
+    return () => {
+      current = false;
+    };
+  }, [client, chosen]);
   const openRecord = useRef<OpenRecord | undefined>(undefined);
   const saved = useRef(onSaved);
   saved.current = onSaved;
@@ -126,11 +141,12 @@ function Session({
       state,
       isReady,
       setState,
+      reader,
       openRecord,
       onSaved: (set) => saved.current?.(set),
       open,
     }),
-    [app, client, conversation, isReady, language, open, state, text],
+    [app, client, conversation, isReady, language, open, reader, state, text],
   );
   useEffect(() => publish(assistant), [assistant, publish]);
   useEffect(() => () => publish(null), [publish]);
@@ -151,6 +167,32 @@ function Session({
 export const useAssistant = () => {
   const assistant = use(Context);
   return assistant && { open: assistant.open, isReady: assistant.isReady };
+};
+
+/** Reads a few words into the object that a schema describes, or gives `undefined`. */
+export type Understand = (
+  input: UnderstandInput,
+  signal?: AbortSignal,
+) => Promise<Record<string, unknown> | undefined>;
+
+/**
+ * For a line that fills a form. The app never learns which model reads it. `undefined` while none
+ * can, so nothing is sent then.
+ */
+export const useUnderstanding = (): Understand | undefined => {
+  const assistant = use(Context);
+  const client = assistant?.reader ? assistant.client : undefined;
+  return useMemo(
+    () =>
+      client &&
+      ((input, signal) =>
+        client.assistant.understand(input, signal).then(
+          ({ value }) => value,
+          // What the app understood by itself stays.
+          () => undefined,
+        )),
+    [client],
+  );
 };
 
 /** Tells the assistant what is on the screen, so "this trip" means something. */

@@ -49,6 +49,8 @@ export const chatInput = z.strictObject({
     .min(1)
     .max(100),
   maxTokens: z.int().positive().max(32768),
+  /** A JSON schema. The answer is then an object that follows it, as text. */
+  schema: z.record(z.string(), z.json()).optional(),
 });
 export const chatOutput = z.strictObject({
   text: z.string().max(1000000),

@@ -303,6 +303,10 @@
 .ts-setup > .t-button {
   justify-self: stretch;
 }
+.ts-tier {
+  display: grid;
+  gap: 6px;
+}
 .ts-off {
   display: grid;
   gap: 8px;

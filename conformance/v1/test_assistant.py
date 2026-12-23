@@ -39,9 +39,19 @@ class Assistant(Case):
     def test_tokens_of_programs_have_no_assistant(self):
         issued = self.owner.post("me/tokens", {"scope": "write"}, 201)
         program = self.public.as_token(issued["token"])
-        for path in ("assistant", "assistant/models", "assistant/conversations"):
+        for path in ("assistant", "assistant/models", "assistant/conversations",
+                     "assistant/understanding"):
             program.get(path, 403)
             self.public.get(path, 401)
         program.delete("assistant/settings", 403)
         program.post("assistant/questions", {"text": "Hello"}, 403)
         program.call("PUT", "assistant/settings", {"provider": "openai", "key": "disposable"}, 403)
+        program.post("assistant/understanding", {}, 403)
+
+    def test_reading_a_line_needs_a_model(self):
+        line = {"text": "Dinner on day two", "instructions": "Say which day.",
+                "schema": {"type": "object", "properties": {"day": {"type": "integer"}}}}
+        self.assertIsNone(self.other.get("assistant/understanding")["reader"])
+        self.other.post("assistant/understanding", line, 409)
+        self.other.post("assistant/understanding", {**line, "text": " "}, 400)
+        self.public.post("assistant/understanding", line, 401)
