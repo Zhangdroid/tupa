@@ -58,7 +58,7 @@ private fun behind(face: String) =
 
 /** An emoji as a picture. It does not grow with the text of the device. */
 @Composable
-private fun Emoji(text: String, size: Dp) {
+internal fun Emoji(text: String, size: Dp) {
   val font = with(LocalDensity.current) { size.toSp() }
   Text(text, style = TextStyle(fontSize = font))
 }

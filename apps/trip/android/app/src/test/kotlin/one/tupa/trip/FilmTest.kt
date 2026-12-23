@@ -41,8 +41,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /** There is no key store in a test, so this one forgets. */
-private class ShortVault : DeviceVault {
-  private var value: DeviceSignIn? = null
+internal class ShortVault(private var value: DeviceSignIn? = null) : DeviceVault {
 
   override fun read() = value
 

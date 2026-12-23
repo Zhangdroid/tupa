@@ -758,6 +758,7 @@ fun StopSheet(plan: TripPlan, stop: Stop, onEdit: (() -> Unit)?, onClosed: () ->
           }
         }
       }
+      SightOf(stop)
       if (stop.hasPlace) {
         PrimaryButton(t("trip.route")) {
           links.openUri(MapLinks(stop, plan.trip.destinations.firstOrNull()?.name).google)

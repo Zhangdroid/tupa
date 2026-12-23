@@ -223,6 +223,12 @@ class AccountStore(
     }
   }
 
+  /** Whether this person runs the server, which has no other owner. */
+  suspend fun isOwner(): Boolean {
+    @Serializable class Role(val admin: Boolean)
+    return read<Role>(data("me")).admin
+  }
+
   /**
    * Erases the account and everything in it from the server. After an answer of 503 the server has
    * begun, and the same call finishes it. [leaving] runs once it is gone, before the screens change.

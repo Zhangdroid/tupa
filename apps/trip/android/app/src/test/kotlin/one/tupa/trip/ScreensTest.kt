@@ -1,5 +1,6 @@
 package one.tupa.trip.app
 
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.hasContentDescription
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import java.io.File
+import one.tupa.messages.AccountTexts
 import one.tupa.messages.Messages
 import one.tupa.trip.Trip
 import one.tupa.trip.TripPlan
@@ -21,6 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -47,6 +50,8 @@ class ScreensTest(private val name: String, private val device: String) {
 
   init {
     RuntimeEnvironment.setQualifiers(device)
+    val phone = shadowOf(RuntimeEnvironment.getApplication().packageManager)
+    phone.setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
   }
 
   private fun pass(milliseconds: Long) {
@@ -69,12 +74,31 @@ class ScreensTest(private val name: String, private val device: String) {
   fun everyPage() {
     rule.mainClock.autoAdvance = false
     pass(2400)
-    keep("1-sign-in")
+    keep("0-intro")
     val session = (rule.activity.application as TripApp).session
     val t = Messages(
       Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!,
       "trip/messages",
     )
+    rule.onNode(hasText(t("front.next"))).performClick()
+    pass(1500)
+    keep("0b-days")
+    rule.onNode(hasText(t("front.next"))).performClick()
+    pass(1500)
+    rule.onAllNodes(hasText(t("intro.example.money"))).onLast().performClick()
+    pass(900)
+    keep("0c-example")
+    rule.onNode(hasText(t("front.next"))).performClick()
+    pass(1500)
+    keep("0d-own")
+    rule.onNode(hasText(t("front.connect"))).performClick()
+    pass(1500)
+    keep("1-sign-in")
+    rule.onNode(hasText(AccountTexts(t.language)("Scan a code"))).performClick()
+    pass(1500)
+    keep("1b-scan")
+    rule.onNode(hasText(AccountTexts(t.language)("Cancel"))).performClick()
+    pass(900)
     rule.runOnUiThread { session.openSamples(t.language) }
     pass(3000)
     keep("2-home")

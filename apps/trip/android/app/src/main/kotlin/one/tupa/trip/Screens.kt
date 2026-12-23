@@ -155,7 +155,7 @@ fun TripScreens(store: RecordStore) {
         )
       }
     }
-    if (settings) SettingsSheet { settings = false }
+    if (settings) SettingsSheet(more = { SightsCard() }) { settings = false }
   }
 }
 
