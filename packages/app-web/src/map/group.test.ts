@@ -1,5 +1,5 @@
 import { expect, it } from 'vite-plus/test';
-import { group, nearby } from './group';
+import { group, inView, nearby } from './group';
 
 it('gathers signs that would cover each other', () => {
   const all = [
@@ -20,4 +20,11 @@ it('leaves out what is on another continent', () => {
   const nara = { latitude: 34.7, longitude: 135.8 };
   expect(nearby([{ latitude: 31.1, longitude: 121.8 }, kyoto, nara])).toEqual([kyoto, nara]);
   expect(nearby([])).toEqual([]);
+});
+
+it('shows the places of a chosen day, and all when that day has none', () => {
+  const all = [{ id: 'hotel' }, { id: 'cafe' }];
+  expect(inView(all, new Set(['hotel']))).toEqual([{ id: 'cafe' }]);
+  expect(inView(all, new Set(['hotel', 'cafe']))).toEqual(all);
+  expect(inView(all)).toEqual(all);
 });
