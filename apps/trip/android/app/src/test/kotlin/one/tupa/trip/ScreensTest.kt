@@ -186,10 +186,13 @@ class ScreensTest(private val name: String, private val device: String) {
     val form = rule.onAllNodes(hasScrollAction()).onLast()
     form.performTouchInput { swipeUp() }
     pass(900)
-    rule.onNode(hasText(t("form.details"))).performClick()
+    // What is next depends on the hour. The details of a booked plan, such as the dinner, are open.
+    if (plan.next!!.details.status == null) rule.onNode(hasText(t("form.details"))).performClick()
+    else rule.onNode(hasText(t("form.details"))).assertDoesNotExist()
     pass(900)
     form.performTouchInput { swipeUp() }
     pass(900)
+    rule.onNode(hasText(t("form.provider"))).assertExists()
     keep("5c-edit-details")
     rule.onNode(hasText(t("common.delete"))).performClick()
     pass(1500)

@@ -119,7 +119,12 @@ async function find(page, text, within = patience, wordsFirst = false) {
   do {
     for (const kind of kinds)
       for (const one of await kind.all())
-        if ((await one.isVisible().catch(() => false)) && (await one.evaluate(inFront))) return one;
+        // A page that fills may take it away again in between.
+        if (
+          (await one.isVisible().catch(() => false)) &&
+          (await one.evaluate(inFront, undefined, { timeout: 1000 }).catch(() => false))
+        )
+          return one;
     await page.waitForTimeout(60);
   } while (Date.now() < end);
   throw Error(`“${text}” is not on the screen.`);
@@ -284,8 +289,17 @@ const commands = {
     if (await isThere()) throw Error(`“${textOf(value)}” is still on the screen.`);
   },
   async scrollUntilVisible({ page }, { element }) {
-    const found = await find(page, textOf(element));
-    await found.evaluate((node) => node.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    const scroll = (node) => node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const end = Date.now() + patience;
+    for (;;) {
+      const found = await find(page, textOf(element));
+      try {
+        return await found.evaluate(scroll, undefined, { timeout: 1000 });
+      } catch (error) {
+        // The page was drawn again in between, so it is looked for once more.
+        if (Date.now() > end) throw error;
+      }
+    }
   },
 };
 
