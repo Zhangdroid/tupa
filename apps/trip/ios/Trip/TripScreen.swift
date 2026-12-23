@@ -29,6 +29,8 @@ struct TripScreen: View {
   /// The words are here. They wait until the card has given its own away, and they leave before the
   /// page shrinks back into it, so that no name ever stands there twice.
   @State private var present = false
+  /// How much of a page can be seen at once.
+  @State private var pageHeight: CGFloat = 0
 
   var body: some View {
     let main = router.tripPage == .plan
@@ -241,13 +243,13 @@ struct TripScreen: View {
           .padding(.horizontal, 6).padding(.top, 6)
           switch page {
           case .plan: EmptyView()
-          case .ideas: IdeasView(plan: plan) { idea in
-            Task {
-              // It has its new height one step after it is opened.
-              try? await Task.sleep(for: .milliseconds(120))
-              withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) { reader.scrollTo(idea) }
+          case .ideas:
+            IdeasView(plan: plan) { idea, height in
+              withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) {
+                // A card that is taller than the page shows its beginning.
+                reader.scrollTo(idea, anchor: height > pageHeight ? .top : nil)
+              }
             }
-          }
           case .money: MoneyView(plan: plan)
           case .list: ListView(plan: plan)
           }
@@ -256,6 +258,11 @@ struct TripScreen: View {
         .padding(.horizontal, 16).padding(.bottom, 96)
       }
       .modifier(SwipesRows())
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.height
+      } action: {
+        pageHeight = $0
+      }
       .scrollIndicators(.hidden)
       .scrollEdgeEffectStyle(.soft, for: .top)
       .onScrollGeometryChange(for: [Bool].self) {
