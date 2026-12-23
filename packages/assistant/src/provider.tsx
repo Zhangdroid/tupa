@@ -1,3 +1,4 @@
+import { matchLanguage } from '@tupa/account/languages';
 import { useAccount } from '@tupa/account/react';
 import type { AssistantState } from '@tupa/schemas/assistant';
 import type { ChangeSet } from '@tupa/schemas/change-sets';
@@ -8,7 +9,7 @@ import { Chat } from './chat';
 import { type Assistant, Context, type OpenRecord } from './context';
 import { Conversation } from './conversation';
 import { Face } from './face';
-import { assistantMessages } from './messages';
+import { type AssistantMessages, loadAssistantMessages } from './messages';
 
 export interface AssistantProviderProps {
   /** The path of the app, such as `trip`. */
@@ -56,7 +57,14 @@ function Session({
   publish: (assistant: Assistant | null) => void;
 }) {
   const { language } = useAccount();
-  const text = assistantMessages(language);
+  const [text, setText] = useState<AssistantMessages>();
+  useEffect(() => {
+    let current = true;
+    void loadAssistantMessages(matchLanguage([language])).then((next) => current && setText(next));
+    return () => {
+      current = false;
+    };
+  }, [language]);
   const [isOpen, setOpen] = useState(false);
   const [state, setState] = useState<AssistantState>();
   const [known, setKnown] = useState(() => {
@@ -131,26 +139,28 @@ function Session({
   }, [client, conversation, isOpen]);
   useEffect(() => () => conversation.stop(), [conversation]);
 
-  const assistant = useMemo<Assistant>(
-    () => ({
-      client,
-      text,
-      language,
-      app,
-      conversation,
-      state,
-      isReady,
-      setState,
-      reader,
-      openRecord,
-      onSaved: (set) => saved.current?.(set),
-      open,
-    }),
+  const assistant = useMemo<Assistant | undefined>(
+    () =>
+      text && {
+        client,
+        text,
+        language,
+        app,
+        conversation,
+        state,
+        isReady,
+        setState,
+        reader,
+        openRecord,
+        onSaved: (set) => saved.current?.(set),
+        open,
+      },
     [app, client, conversation, isReady, language, open, reader, state, text],
   );
-  useEffect(() => publish(assistant), [assistant, publish]);
+  useEffect(() => assistant && publish(assistant), [assistant, publish]);
   useEffect(() => () => publish(null), [publish]);
 
+  if (!assistant) return null;
   return (
     <Context value={assistant}>
       <Chat

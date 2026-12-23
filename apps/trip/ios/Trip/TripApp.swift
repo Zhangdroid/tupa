@@ -21,6 +21,7 @@ import TupaUI
         .foregroundStyle(.ink)
         .tint(.ink)
         .environment(session)
+        .environment(session.assistant)
         .environment(router)
         .environment(scenes)
         .environment(photos)

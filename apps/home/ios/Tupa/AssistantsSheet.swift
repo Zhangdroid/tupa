@@ -5,6 +5,9 @@ import TupaAppUI
 import TupaTokens
 import TupaUI
 
+/// Here an assistant is one that was let in, not the one that TupaAppUI brings along.
+typealias Assistant = HomeCore.Assistant
+
 /// What ChatGPT, Claude and the like can open, as windows with the lamp on, how to end it, and how to
 /// let another one in.
 struct AssistantsSheet: View {

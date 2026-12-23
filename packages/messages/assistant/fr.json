@@ -1,0 +1,133 @@
+{
+  "assistant": {
+    "title": "Demander à Tupa",
+    "ask": "Posez une question",
+    "send": "Envoyer",
+    "stop": "Arrêter",
+    "fresh": "Nouveau",
+    "earlier": "Historique",
+    "back": "Retour",
+    "loading": "Chargement",
+    "you": "Vous",
+    "intro": "Il connaît ce que vous gardez dans Tupa. Avant de changer quoi que ce soit, il vous le montre.",
+    "ideas": {
+      "trip": {
+        "one": "Planifie un voyage avec moi",
+        "two": "Quelle est la suite de mon voyage ?",
+        "three": "Combien avons-nous dépensé ?"
+      },
+      "other": {
+        "one": "Quoi de prévu bientôt ?",
+        "two": "Planifie un voyage avec moi",
+        "three": "Que contient mon Tupa ?"
+      }
+    },
+    "thinking": "Réflexion",
+    "seconds": "Réflexion, {count} s",
+    "looking": "Recherche dans vos données",
+    "looked": "Vos données ont été consultées",
+    "preparing": "Préparation des changements",
+    "prepared": "Changements préparés",
+    "notPrepared": "A essayé de préparer des changements",
+    "stopped": "Arrêté.",
+    "again": "Réessayer",
+    "openSettings": "Changer le modèle ou la clé",
+    "failures": {
+      "key_rejected": "Le fournisseur n’a pas accepté votre clé.",
+      "no_credit": "Votre compte chez le fournisseur n’a plus de crédit.",
+      "busy": "Le fournisseur est occupé ou votre limite est atteinte. Réessayez dans une minute.",
+      "model_missing": "Ce modèle n’est plus disponible. Choisissez-en un autre.",
+      "declined": "Le modèle a refusé de répondre.",
+      "too_long": "La réponse est devenue trop longue. Demandez une partie plus petite.",
+      "unreachable": "Le serveur n’a pas pu joindre le modèle.",
+      "failed": "Un problème est survenu. Réessayez.",
+      "used_up": "La part gratuite d’aujourd’hui est épuisée."
+    },
+    "offline": "Impossible de joindre votre serveur. Vérifiez votre connexion.",
+    "busyElsewhere": "Une réponse à cette conversation est en cours ailleurs.",
+    "full": "Cette conversation est très longue. Commencez-en une nouvelle.",
+    "limited": "Trop de questions à la fois. Réessayez plus tard.",
+    "waiting": "Rien n’est encore enregistré.",
+    "action": {
+      "create": "Ajout",
+      "update": "Modif.",
+      "remove": "Retrait"
+    },
+    "person": "Du voyage",
+    "more": "Afficher {count} de plus",
+    "accept": "Tout enregistrer",
+    "accepting": "Enregistrement",
+    "accepted": "Enregistré",
+    "dismiss": "Ignorer",
+    "undo": "Tout annuler",
+    "undoing": "Annulation",
+    "openApp": "Ouvrir {name}",
+    "status": {
+      "applied": "Enregistré.",
+      "dismissed": "Ignoré. Rien n’a été enregistré.",
+      "undone": "Annulé. Tout est comme avant.",
+      "expired": "Cette proposition a plus d’un jour. Redemandez pour la renouveler."
+    },
+    "changedSince": "Un élément a été modifié entre-temps. Redemandez pour obtenir une nouvelle proposition.",
+    "changedUndo": "Un élément a été modifié entre-temps, l’ensemble ne peut donc pas être annulé.",
+    "changeFailed": "Cela n’a pas fonctionné. Rien n’a changé.",
+    "gone": "Cette proposition n’est plus sur le serveur.",
+    "noConversations": "Vos conversations apparaîtront ici.",
+    "remove": "Supprimer",
+    "removeHold": "Maintenir pour supprimer",
+    "off": "Posez des questions sur tout ce que vous gardez dans Tupa, et laissez-le préparer vos projets. Il utilise le modèle de votre choix, avec votre propre clé.",
+    "on": "Utilise {model}. Vos questions, les données nécessaires et les phrases qui remplissent un formulaire vont à {host}.",
+    "readsHost": "Un petit modèle chez {host} lit les phrases qui remplissent un formulaire. Le propriétaire de votre serveur l’a activé.",
+    "readsServer": "Un petit modèle sur votre serveur lit les phrases qui remplissent un formulaire. Elles ne vont nulle part ailleurs.",
+    "where": " Il se trouve en haut à droite, à côté de votre photo.",
+    "setUp": "Configurer",
+    "change": "Modifier",
+    "setUpIntro": "Choisissez qui répond. Vous utilisez votre propre compte, et Tupa ne prend rien au passage.",
+    "provider": "Qui répond",
+    "providers": {
+      "anthropic": "Claude",
+      "openai": "OpenAI",
+      "deepseek": "DeepSeek",
+      "own": "Le vôtre"
+    },
+    "key": "Clé API",
+    "keySaved": "Clé API (enregistrée)",
+    "keyOptional": "Clé API, si nécessaire",
+    "needKey": "Saisissez votre clé.",
+    "getKey": "Obtenir une clé",
+    "address": "Adresse du modèle",
+    "addressHint": "Pour Ollama et les programmes similaires. L’adresse est ouverte par votre serveur Tupa, elle doit donc être sur le même ordinateur ou utiliser HTTPS. Le modèle doit savoir utiliser des outils.",
+    "needAddress": "Saisissez une adresse.",
+    "badAddress": "Utilisez une adresse sur le même ordinateur que le serveur, ou en HTTPS.",
+    "goesTo": "Vos questions, les données nécessaires et les phrases qui remplissent un formulaire sont envoyées à {host}. La clé est chiffrée sur votre serveur et n’est plus jamais affichée.",
+    "bills": " Le fournisseur facture chaque question à votre compte.",
+    "check": "Vérifier et enregistrer",
+    "checking": "Vérification",
+    "model": "Modèle",
+    "automatic": "Automatique (conseillé)",
+    "eachKind": "Un par tâche",
+    "chosenByTupa": "Auto ({model})",
+    "tiers": {
+      "quick": {
+        "name": "Remplir un formulaire",
+        "hint": "Lit une phrase. Le modèle le plus rapide et le moins cher suffit."
+      },
+      "daily": {
+        "name": "Questions courantes",
+        "hint": "Trouve des éléments et fait de petits changements."
+      },
+      "deep": {
+        "name": "Grands projets",
+        "hint": "Planifie tout un voyage. Plus lent et le plus cher."
+      }
+    },
+    "noModels": "Aucun modèle trouvé à cet endroit.",
+    "turnOff": "Maintenir pour retirer",
+    "turnOffHint": "Retire la clé de votre serveur. Vos conversations restent.",
+    "done": "Terminé",
+    "onServer": "Un petit modèle chez {host} répond, sans clé. Vos questions, les données nécessaires et les phrases qui remplissent un formulaire y sont envoyées. Le propriétaire de votre serveur l’a activé. Il a une part gratuite chaque jour.",
+    "ownKey": "Utiliser ma clé",
+    "ownKeyIntro": "Avec votre propre compte, un modèle plus puissant répond et la limite de ce serveur ne compte plus. Tupa ne prend rien au passage.",
+    "renews": " Il reprend à {time}. Avec votre propre clé, vous pouvez continuer maintenant."
+  }
+}

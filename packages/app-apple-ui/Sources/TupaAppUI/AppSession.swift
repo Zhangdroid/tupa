@@ -1,6 +1,7 @@
 #if os(iOS)
   import Foundation
   import TupaAccount
+  import TupaAssistant
   import TupaRecords
   import TupaWorld
 
@@ -31,6 +32,8 @@
     public private(set) var store: RecordStore?
     /// Photos and weather from this person's server. Samples look nothing up.
     public private(set) var world = World()
+    /// Nil while nobody is signed in. Samples stay on the device, so nobody can answer about them.
+    public private(set) var assistant: Assistant?
     public private(set) var isDemo = false
     @ObservationIgnored private let app: AppInfo
     @ObservationIgnored private var opened: String?
@@ -66,6 +69,8 @@
     public func close() {
       store?.pause()
       (store, world, opened, folder, isDemo) = (nil, World(), nil, nil, false)
+      assistant?.stop()
+      assistant = nil
     }
 
     /// Opens the records of whoever is signed in now.
@@ -90,15 +95,24 @@
       world = World { [account] path, method, body in
         try await account.data(path, method: method, body: body)
       }
+      // The main app is `app.home`, and it looks at everything.
+      let path = app.id.replacing(/^app\./, with: "")
+      assistant = Assistant(account, app: path == "home" ? nil : path, person: key)
       store.resume()
+      learnAssistant()
       Task { await declare(for: key) }
     }
 
     func resume() {
       store?.resume()
+      learnAssistant()
       if let opened { Task { await declare(for: opened) } }
     }
     func pause() { store?.pause() }
+    /// Someone may have chosen a model on another device in the meantime.
+    private func learnAssistant() {
+      if let assistant { Task { await assistant.update() } }
+    }
 
     /// Tells the server what the app's record types mean. Once for each person and version, so that
     /// taking it out on the server lasts.

@@ -11,7 +11,8 @@ public struct Messages: Sendable {
   /// `app` is the folder with the app's own messages. They add to the shared ones.
   public init(language: String, app: URL? = nil) throws {
     self.language = Self.languages.contains(language) ? language : Self.languages[0]
-    for folder in [Bundle.module.resourceURL ?? Bundle.module.bundleURL, app].compactMap(\.self) {
+    let shared = Bundle.module.resourceURL ?? Bundle.module.bundleURL
+    for folder in [shared, shared.appending(path: "assistant"), app].compactMap(\.self) {
       let file = folder.appending(path: self.language + ".json")
       add(try JSONDecoder().decode(Tree.self, from: Data(contentsOf: file)), at: "")
     }

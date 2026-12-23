@@ -1,3 +1,4 @@
+import { preferences, regional } from '@tupa/account/preferences';
 import { Button, IconButton, Sheet, TextArea } from '@tupa/controls';
 import type { AssistantConversationSummary, AssistantPart } from '@tupa/schemas/assistant';
 import {
@@ -78,7 +79,7 @@ export const Chat = ({
     <Sheet
       open={isOpen}
       onOpenChange={onOpenChange}
-      title={shown === 'earlier' ? text.earlier : needsSetUp ? text.assistant : text.title}
+      title={shown === 'earlier' ? text.earlier : text.title}
       footer={
         shown === 'chat' && (
           <form
@@ -304,7 +305,9 @@ const Answer = ({
   const { text, language, state: assistant } = useAssistantContext();
   const renewsAt = assistant?.server?.renewsAt;
   const clock = (time: string) =>
-    new Intl.DateTimeFormat(language, { timeStyle: 'short' }).format(new Date(time));
+    new Intl.DateTimeFormat(regional(language, preferences.values), { timeStyle: 'short' }).format(
+      new Date(time),
+    );
   /** What another try would not change. */
   const inSettings =
     failure !== undefined &&
@@ -342,7 +345,7 @@ const Answer = ({
         <div className="ts-failure" role="alert">
           <p>
             {text.failures[failure ?? 'failed']}
-            {failure === 'used_up' && renewsAt && onAgain && ` ${text.renews(clock(renewsAt))}`}
+            {failure === 'used_up' && renewsAt && onAgain && text.renews(clock(renewsAt))}
           </p>
           {onAgain && failure !== 'declined' && (
             <Button onClick={inSettings ? onSettings : onAgain}>

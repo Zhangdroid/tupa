@@ -47,7 +47,7 @@ export const AssistantSection = () => {
     <Card as="section" className="ts-section">
       <header>
         <Face lit={isReady} />
-        <h2 className="t-heading">{text.assistant}</h2>
+        <h2 className="t-heading">{text.title}</h2>
       </header>
       {/* In place, because a settings sheet cannot open a second sheet over itself. */}
       {open ? (
@@ -161,7 +161,7 @@ export const SetUp = ({
           {...key.props}
         />
         <p className="ts-quiet">
-          {own ? text.addressHint : `${text.goesTo(providers[provider].host)} ${text.bills}`}{' '}
+          {own ? text.addressHint : `${text.goesTo(providers[provider].host)}${text.bills}`}{' '}
           {!own && (
             <a href={providers[provider].keys} target="_blank" rel="noreferrer noopener">
               {text.getKey}

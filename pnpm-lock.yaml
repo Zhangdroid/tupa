@@ -218,6 +218,9 @@ importers:
       '@tupa/assistant':
         specifier: workspace:*
         version: link:../../packages/assistant
+      '@tupa/messages':
+        specifier: workspace:*
+        version: link:../../packages/messages
       '@tupa/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
@@ -559,6 +562,9 @@ importers:
       '@tupa/controls':
         specifier: workspace:*
         version: link:../../design/web
+      '@tupa/messages':
+        specifier: workspace:*
+        version: link:../messages
       '@tupa/schemas':
         specifier: workspace:*
         version: link:../schemas

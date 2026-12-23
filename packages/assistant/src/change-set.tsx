@@ -1,3 +1,4 @@
+import { preferences, regional } from '@tupa/account/preferences';
 import { AsyncButton, Button, Card } from '@tupa/controls';
 import type { ChangeSet } from '@tupa/schemas/change-sets';
 import { CloudError } from '@tupa/sdk';
@@ -6,15 +7,22 @@ import { useAssistantContext } from './context';
 
 const few = 5;
 
-/** The server writes days as 2027-02-13. People read them in their own way. */
-const readable = (detail: string, language: string) =>
-  detail.replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, (_, year, month, day) =>
-    new Date(Number(year), Number(month) - 1, Number(day)).toLocaleDateString(language, {
+/** The server writes 2027-02-13 and 15:30. People read them in their own way. */
+const readable = (detail: string, language: string) => {
+  const locale = regional(language, preferences.values);
+  const days = detail.replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, (_, year, month, day) =>
+    new Date(Number(year), Number(month) - 1, Number(day)).toLocaleDateString(locale, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
     }),
   );
+  return days.replace(/\b([01]\d|2[0-3]):([0-5]\d)\b/g, (_, hour, minute) =>
+    new Date(2027, 0, 15, Number(hour), Number(minute)).toLocaleTimeString(locale, {
+      timeStyle: 'short',
+    }),
+  );
+};
 
 /** What the assistant suggests, line by line. Only the button here saves it. */
 export const ChangeSetCard = ({ id, newest }: { id: string; newest: string | undefined }) => {
