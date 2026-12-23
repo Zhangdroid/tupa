@@ -18,7 +18,6 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
-import { prepareDemo } from './demo-libraries.mjs';
 
 const demo = process.argv.includes('--demo');
 const chosen = process.argv.slice(2).filter((one) => !one.startsWith('--'));
@@ -129,6 +128,8 @@ if (demo) {
     );
     if (status !== 0) throw Error('Could not build the server of the demo.');
   }
+  // Not at the top: the container of a real server is built without this file.
+  const { prepareDemo } = await import('./demo-libraries.mjs');
   const welcome = await prepareDemo({ output, build });
   for (const path of paths) {
     const file = join(output, path, 'index.html');
