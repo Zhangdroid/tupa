@@ -31,6 +31,7 @@ const LOGOS: Record<string, typeof Claude> = { claude: Claude, chatgpt: ChatGPT 
 const ICONS: Record<Exclude<DocName, 'index'>, IconName> = {
   install: 'computer',
   'first-steps': 'key',
+  cost: 'receipt',
   trip: 'suitcase',
   data: 'arch',
   sharing: 'letter',

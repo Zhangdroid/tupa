@@ -28,7 +28,7 @@ Ask where Tupa should live. Suggest a trial on this computer if they are unsure.
 Then ask only what that place needs:
 
 - **Cloudflare:** a name for the start of the address, such as `tupa` in `tupa.example.workers.dev`. The installer finds the rest. Passkeys work only at the address where they were made, so choose a name to keep.
-- **AWS:** the region closest to them, and a hostname they own, such as `tupa.example.com`, whose DNS records they can change. Passkeys work only at that address. If they have no domain, suggest another place. Say that this way is new and that few have used it.
+- **AWS:** the region closest to them, and a hostname they own, such as `tupa.example.com`, whose DNS records they can change. Passkeys work only at that address. If they have no domain, suggest another place. Say that this way is new and has not run in a real AWS account yet.
 - **NAS:** how you reach it, such as SSH, and whether they want to use it away from home.
 
 - **Cloudflare, one more question:** "May Tupa use a small model at Cloudflare to understand sentences, such as 'dinner in Kyoto on day two', and fill in the form for you?" Say that only that sentence and what the form needs to know, such as the days and people of the trip, go to the model. It runs in their own Cloudflare account, inside its free daily allowance, and Tupa stops before that is used up. Without it, simple rules read the sentence. Suggest yes.

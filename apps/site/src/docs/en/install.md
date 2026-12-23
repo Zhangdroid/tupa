@@ -85,7 +85,7 @@ Afterwards, keep a private copy of `server/.wrangler/install-secrets.json`. With
 
 ## On AWS {#aws}
 
-This way is new, and nobody outside the project has tried it yet. It rents one small machine for [a fixed price](docs:cost#aws), and you need a hostname of your own. The [guide for AWS](repo:docs/operate/aws.md) has the steps.
+This way is new and has not run in a real AWS account yet. It rents one small machine for [a fixed price](docs:cost#aws), and you need a hostname of your own. The [guide for AWS](repo:docs/operate/aws.md) has the steps.
 
 ## Reach it from outside {#outside}
 

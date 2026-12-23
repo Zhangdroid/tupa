@@ -11,7 +11,7 @@ about: What each place costs a month
 | Place                         | A month     | What you pay for                     |
 | ----------------------------- | ----------- | ------------------------------------ |
 | A computer that is on anyway  | $0          | Nothing                              |
-| Cloudflare, up to 10 GB       | $0          | Nothing                              |
+| Cloudflare                    | $0          | Nothing                              |
 | Mac mini, always on           | About $0.50 | Electricity                          |
 | NAS with two disks, always on | About $2    | Electricity                          |
 | AWS                           | About $8    | A small machine and its daily copies |
@@ -30,13 +30,13 @@ The free plan fits a person or a family. This is what it allows, and what we mea
 | 100,000 requests a day     | Normal use by a whole family   |
 
 - **A payment method is needed** to turn on R2, the part that keeps files, also when you pay nothing.
-- **Past 10 GB**, each GB costs about $0.02 a month. 50 GB are $0.74, 200 GB are $3.50 and 1 TB is about $18. Downloads cost nothing.
+- **Files stay free.** Tupa stops taking files at 9 GB, before Cloudflare charges for them. If you use R2 for something else too, both count together.
 - **At the daily limits** nothing is charged. Tupa answers with errors until midnight UTC and then goes on.
 - **It may become $5 a month.** The free plan allows little computing time for each request, and Tupa sometimes takes more. In our tests Cloudflare let that pass. If it stops doing so, you need its paid plan.
 
 A [budget alert](https://developers.cloudflare.com/billing/manage/budget-alerts/) sends you an email when the bill grows. It does not stop anything.
 
-## At home {#home}
+## At home {#own-machine}
 
 Your own computer or NAS costs only its electricity, however much you keep. A Mac mini at rest uses about 4 watts and a NAS with two disks about 17, at 18.6 cents per kWh. [Tailscale](https://tailscale.com/pricing), which lets your phone reach it, is free for up to six people.
 
@@ -53,7 +53,9 @@ The machine is $7 a month with 40 GB, and the daily copies add up to about a dol
 
 ## What fits today {#limits}
 
-Each account holds up to 1 GB of files for now, wherever Tupa lives. That is enough for trips, tickets and receipts, but not for all your photos.
+- **On your own machine**, you can fill the disk except for the last 2 GB.
+- **On Cloudflare**, everybody together can keep 9 GB of files. That is enough for trips, tickets and receipts, but not for all your photos. For those, choose a machine at home for now. The storage itself would cost $0.74 a month for 50 GB, $3.50 for 200 GB and about $18 for 1 TB.
+- **People you invite** get 200 MB each.
 
 ## The sources {#sources}
 

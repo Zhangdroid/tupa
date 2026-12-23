@@ -226,7 +226,7 @@ export const cloudflare = {
   about: {
     title: 'Cloudflare',
     purpose: 'Create a new deployment in your Cloudflare account.',
-    cost: 'Usually $0 a month. The free allowances cover a family with up to 10 GB of files. More files cost about $0.02 per GB a month. See https://tupa.one/docs/cost',
+    cost: 'Usually $0 a month. The free allowances cover a family, and Tupa stops taking files at 9 GB, before Cloudflare charges for them. See https://tupa.one/docs/cost',
     requires: [
       'Node.js 24.11+',
       'pnpm 12.30.1',

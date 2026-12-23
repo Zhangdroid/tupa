@@ -85,7 +85,7 @@ node scripts/start.mjs cloudflare --worker tupa --apply
 
 ## 装在 AWS 上 {#aws}
 
-这种方式刚做好，项目以外还没有人试过。它会租一台小机器，[每月价格固定](docs:cost#aws)，另外需要一个你自己的域名。步骤写在 [AWS 指南](repo:docs/operate/aws.md)里。
+这种方式刚做好，还没有在真实的 AWS 账号里跑过。它会租一台小机器，[每月价格固定](docs:cost#aws)，另外需要一个你自己的域名。步骤写在 [AWS 指南](repo:docs/operate/aws.md)里。
 
 ## 从外面连接 {#outside}
 
