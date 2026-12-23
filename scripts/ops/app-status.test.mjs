@@ -101,6 +101,11 @@ void test('Reads the answer of the store', async () => {
   const app = { bundleId: 'one.tupa.trip', version: '1.0', trackId: 7 };
   assert.deepEqual(await lookUp('one.tupa.trip', answer({ results: [app] })), FIRST);
   assert.equal(await lookUp('one.tupa.trip', answer({ results: [] })), null);
+  // Apple answers an address from before with the version from before, so each look has its own.
+  let asked;
+  const note = (url) => ((asked = new URL(url)), answer({ results: [app] })());
+  await lookUp('one.tupa.trip', note);
+  assert.ok(Math.abs(Date.now() - Number(asked.searchParams.get('t'))) < 60_000);
   await assert.rejects(lookUp('one.tupa.trip', answer({}, 503)));
   await assert.rejects(lookUp('one.tupa.trip', answer({ error: 1 })));
 });
