@@ -5,6 +5,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -44,6 +45,44 @@ class WorldTest {
     val known = world.known.value
     assertEquals(WeatherCondition.PartlyCloudy, known.weather(35.0, 135.8)?.now?.condition)
     assertNull(known.weather(35.0, 135.8, now.plusSeconds(7200)))
+  }
+
+  @Test
+  fun knowsWhatIsUsualBeyondTheForecast() = runBlocking {
+    val server =
+      Server(
+        "world" to """{"photos":false,"weather":true,"weatherDays":true}""",
+        "world/weather" to
+          """{"now":{"temperature":9,"condition":"clear","daylight":true},"days":[{"day":"2026-05-15","high":20,"low":11,"condition":"rain"}]}""",
+        "world/weather/days" to
+          """{"days":[{"day":"2026-05-15","high":25,"low":14,"condition":"clear","kind":"usual"},{"day":"2026-05-16","high":26,"low":15,"condition":"clear","kind":"usual"}]}""",
+      )
+    val world = World(Notes(), server)
+    val now = Instant.parse("2026-05-01T12:00:00Z")
+    val days = listOf("2026-05-15", "2026-05-16").map(LocalDate::parse)
+    assertTrue(world.updateWeather(35.0, 135.0, now))
+    // A forecast that reaches every day leaves nothing to ask.
+    assertTrue(world.updateWeather(days.take(1), 35.0, 135.0, now))
+    assertEquals(2, server.paths.size)
+    repeat(2) { assertTrue(world.updateWeather(days, 35.0, 135.0, now)) }
+    assertEquals(
+      "world/weather/days?end=2026-05-16&latitude=35.0&longitude=135.0&start=2026-05-15",
+      server.paths.drop(2).single(),
+    )
+    val known = world.known.value.weather(days, 35.0, 135.0, now)
+    assertEquals(
+      listOf(20.0 to WorldWeatherDays.Kind.Forecast, 26.0 to WorldWeatherDays.Kind.Usual),
+      days.map { known.getValue(it).run { high to kind } },
+    )
+    // Offline it says so, to be asked again. An older server has nothing to say.
+    assertFalse(World(Notes(), Server()).updateWeather(days, 1.0, 1.0, now))
+    val old = Server("world" to """{"weather":true}""")
+    assertTrue(World(Notes(), old).updateWeather(days, 1.0, 1.0, now))
+    // A plan far outside the trip asks for itself.
+    val apart = Server("world" to """{"weatherDays":true}""", "world/weather/days" to """{"days":[]}""")
+    World(Notes(), apart).updateWeather(days + days.last().plusYears(1), 1.0, 1.0, now)
+    // The forecast reaches the first day.
+    assertEquals(3, apart.paths.size)
   }
 
   @Test

@@ -162,7 +162,7 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 
 /** Draws one scene, or a point between two, as grains of light. Throws without WebGL2. */
 export class SceneRenderer {
-  private readonly gl: WebGL2RenderingContext;
+  readonly gl: WebGL2RenderingContext;
   private readonly program: WebGLProgram;
   private readonly field: WebGLTexture;
   private readonly uniforms = new Map<string, WebGLUniformLocation | null>();

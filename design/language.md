@@ -44,7 +44,7 @@ A page should not look bare, and its decoration must come from the house. There 
 | ----------- | -------------------------------------------------------------- | -------------------------------------- | ------------------ |
 | Ground line | One fine line that fades at both ends. Light may fall over it. | Under a picture, or above the footer   | `<Ground light />` |
 | Stones      | Faint joints of a wall under the ground line                   | Once on a page, away from reading text | `<Ground stones>`  |
-| Path        | Dots that join steps                                           | Only between steps that have an order  | `<Trail>`          |
+| Path        | Dots that join steps, or the pages of a guide                  | Only between things that have an order | `<Trail>`          |
 
 - **Owner.** Line decoration is welcome, but it must not repeat the shape of the picture. No arch lines around an arch.
 - **Owner.** It stays faint. If you notice it before the content, it is too strong.
@@ -59,6 +59,7 @@ A page should not look bare, and its decoration must come from the house. There 
 - **Owner.** One look in every app: the same green stone, the same warm light, the same size of grain. No app chooses a color of its own. `@tupa/scenes` holds the scenes, the colors and the light, and takes no color from outside. The website draws its own models.
 - The light of a scene comes from the upper right. Edges catch it, corners stay dark, and a lamp or the low sun warms what is near. The shared code does this, so a new scene only says what its surfaces are made of.
 - A surface is closed. The page never shines through it, and only its rim crumbles into finer grain.
+- A picture may measure something, such as the space that is used. Then every grain counts the same and the number stands beside it in words. `Heap` does this on the page of the server.
 - One picture on a screen. It stands on the ground, with its light falling forward.
 - No grain lies below the ground, so the picture never covers the words under it. Pass the line to `Scene` as `ground`. The picture and the line move together when the page grows.
 - **Owner.** The light on the ground leans towards a mouse that comes near, and returns when it leaves. `Ground` does this by itself. It stays still with reduced motion and on touch screens.
@@ -135,6 +136,7 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 - **Owner.** Every app has the same frame. The person's avatar stands at the top right and opens the settings, so settings are never a tab. One plus button in the bottom right corner adds things. Use `AvatarButton` and `Dock`.
 - **Owner.** The avatar is a quiet part of the page: 44 px, the face or photo of the person, and nothing around it. Behind a face lies a soft, pale color that fits it. Never a dark circle, a ring or a letter in place of someone we know. The face looks in from below once for each visit, and tilts its head when the pointer reaches it.
 - **Owner.** A bar of pages is only for parts of an app that people switch between all the time. Without them, `Dock` shows only the plus.
+- **Owner.** A guide has a list beside its pages that is designed and unfolds with a motion. The list and the words stand close together in the middle of the window, with no empty half. Use `PathNav`: its groups are openings, its pages the stops of a path, and one light walks to what is read. The list stays where it is while the words change.
 - A line is whole or on its way out, and never loses its end behind the plus. On a narrow screen the page fades out below the upper edge of the plus. At the end of the page there is room for it, and the fade goes. The web does this by itself with `Dock`.
 - **Owner.** Nothing jumps. Loading, choosing or an error never moves the neighbors, and a card that changes height does it smoothly.
 - Deleting for good and signing out need a long press. Everything else that removes something offers undo.
@@ -206,6 +208,8 @@ One font, Tupa Rounded (our smaller version of WenYuan Rounded SC), for all lang
 - **Owner.** Inputs and checkboxes have no directional wipes. Nothing reacts to the pointer while it is still opening.
 - Light and dark melt into each other in 0.45 s, on every platform. The cards of a sheet trail a little behind it when it opens.
 - The first pages of a phone app come in part by part: headline, text, buttons, each a moment after the last. On the way out the last goes first. They follow one number, so a page turned back in the middle runs back.
+- **Owner.** Beauty and speed are balanced: no page may make a computer or phone feel slow. A page that nobody touches draws nothing, and a picture that drifts by itself draws at most half the frames of the screen. A loading sign stops once it is hidden, and nothing is drawn below something that covers it. `node scripts/verify/quiet.mjs` checks this.
+- Lower the quality of a picture only when the graphics chip falls behind (`Strain` in `@tupa/controls`). A computer that saves its battery shows 30 frames a second, and a coarser picture would not help it.
 - With reduced motion, everything still works. Pages change with a fade of 0.12 s and nothing glides.
 
 ## Words

@@ -9,14 +9,42 @@ tags:
     text: Everything works\. Room for .* more\.
     label: One quiet line says that all is well
 - assertVisible:
-    text: A machine of your own
-    label: It names the place it runs
+    text: Everything works\. Room left .*
+    label: A page says it again, with the room in large digits
+- assertVisible:
+    text: Storage costs nothing extra\..*
+    label: And that keeping things costs nothing
+- tapOn:
+    text: More photos
+    label: Try out how many more photos fit
+- assertVisible:
+    text: .* left after that
+    label: The heap of light grows, and the page says what is left
+- scrollUntilVisible:
+    element:
+      text: Open-Meteo
+    label: Who provides the weather, without a tap
+- scrollUntilVisible:
+    element:
+      text: 'Set up: Flights'
+    label: Flights are missing
+- tapOn:
+    text: 'Set up: Flights'
+    label: Ask how to add them
+- assertVisible:
+    text: .*tupa\.one/setup\.md.*
+    label: The words to give to an AI agent
+- pressKey: Escape
+- scrollUntilVisible:
+    element:
+      text: A machine of your own
+    label: The place it runs stands with the exact numbers
 - assertVisible:
     text: .* of .* free
-    label: And how much room the disk has
+    label: And so does the disk
+- tapOn:
+    text: Home
+    label: Go back
 - assertVisible:
-    text: Open-Meteo
-    label: Weather is connected
-- assertVisible:
-    text: Not set up. .*Flights.*
-    label: What is missing, and who can add it
+    text: Everything works\. Room for .* more\.
+    label: The home page is as before

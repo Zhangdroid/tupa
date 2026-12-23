@@ -417,6 +417,10 @@ importers:
         version: 4.175.0(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/browser@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(vitest@5.1.2)
 
   design/scenes:
+    dependencies:
+      '@tupa/controls':
+        specifier: workspace:*
+        version: link:../web
     devDependencies:
       '@types/react':
         specifier: ^19.2.0

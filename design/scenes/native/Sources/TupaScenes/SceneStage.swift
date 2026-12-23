@@ -22,6 +22,7 @@
     private var angleTarget = 0.0
     private var time = 0.0
     private var restAt = 0.0
+    private var touchedAt = 0.0
     private var last = 0.0
     private var loading: Set<SceneName> = []
     private var parting = Field()
@@ -142,7 +143,8 @@
     }
 
     public func wake() {
-      restAt = CACurrentMediaTime() + Self.restAfter
+      touchedAt = CACurrentMediaTime()
+      restAt = touchedAt + Self.restAfter
       if isHidden { return }
       if canvas.isPaused {
         last = CACurrentMediaTime()
@@ -183,10 +185,12 @@
       return (mix(flight.from, place), quiet.map { mix(flight.quiet ?? $0, $0) })
     }
 
-    /// Fewer, larger grains when the device cannot keep up for a while. Rare on current phones.
+    /// Fewer, larger grains when the graphics chip cannot keep up for a while. Rare on current phones.
+    /// Late frames alone say nothing: in Low Power Mode the screen shows only 30 a second.
     private func judge(_ elapsed: Double) {
       if gathered < 1 || elapsed > 0.4 { return }
-      slow = elapsed > 0.027 ? slow + 1 : max(0, slow - 2)
+      let behind = elapsed > 0.027 && (renderer?.cost ?? 0) > 0.016
+      slow = behind ? slow + 1 : max(0, slow - 2)
       if slow > 40, stride < 4 { (stride, slow) = (stride * 2, 0) }
     }
   }
@@ -222,6 +226,10 @@
       if !ready || (!moving && !parting.isBusy && gathered == 1 && (still || now > restAt)) {
         canvas.isPaused = true
       }
+      // Half the frames are enough for the slow drift, once nobody has touched it for a while.
+      let busy = !ready || moving || parting.isBusy || gathered < 1 || now < touchedAt + 2.5
+      let frames = busy ? 60 : 30
+      if canvas.preferredFramesPerSecond != frames { canvas.preferredFramesPerSecond = frames }
     }
   }
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { inOrder } from './bin';
 import { factsOf, readable, sniff, titleOf } from './facts';
 import { kindsIn, thingsIn } from './kinds';
-import { appScopes, doorsOf, openThings, readersOf } from './readers';
+import { appScopes, doorsOf, openKinds, openThings, readersOf } from './readers';
 
 const id = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const zone = (n: number, types: Record<string, number>, more: Partial<InventoryZone> = {}) =>
@@ -93,6 +93,10 @@ describe('who can open it', () => {
     expect(appScopes([personal, trip], doors, 'things')).toEqual([
       { zoneId: id(1), types: ['tupa.note'] },
     ]);
+    const { total, kinds } = openKinds([personal, trip], doors, 'apps');
+    expect(total).toBe(3);
+    expect([...kinds]).toEqual([['notes', 3]]);
+    expect(openKinds([personal, trip], doors, 'people').total).toBe(0);
   });
   it('lets the tools of Trip into every trip, and nothing personal', () => {
     const doors = granted(app({ apps: [{ app: 'trip', mode: 'write' }], connection: chatgpt }));
@@ -131,6 +135,9 @@ describe('who can open it', () => {
     ]);
     expect(readersOf(personal, doors, { id: id(51), type: 'tupa.note' })).toEqual([]);
     expect(openThings([personal], doors).count).toBe(1);
+    const { total, kinds } = openKinds([personal, trip], doors, 'apps');
+    expect(total).toBe(1);
+    expect([...kinds]).toEqual([['notes', 1]]);
   });
   it('says that a token for the account opens everything', () => {
     const doors = doorsOf({

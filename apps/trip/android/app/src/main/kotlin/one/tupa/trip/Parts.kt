@@ -20,6 +20,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import java.time.Instant
+import java.time.LocalDate
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
 import one.tupa.app.LocalOpen
@@ -35,9 +37,15 @@ import one.tupa.trip.Stop
 import one.tupa.trip.StopKind
 import one.tupa.trip.Trip
 import one.tupa.trip.TripDestination
+import one.tupa.trip.TripPlan
 import one.tupa.trip.area
+import one.tupa.trip.sampleDay
 import one.tupa.trip.sampleWeather
+import one.tupa.trip.whereabouts
+import one.tupa.world.Point
+import one.tupa.world.World
 import one.tupa.world.WorldWeather
+import one.tupa.world.WorldWeatherDays
 
 /** An own picture, else a photo of the place, else the drawing. */
 @Composable
@@ -79,30 +87,56 @@ fun weatherOf(trip: Trip, here: TripDestination? = null): WorldWeather? {
   val place = here ?: trip.destinations.firstOrNull()
   // Samples look nothing up. Their weather is made up, like the rest of them.
   if (open.isDemo) return sampleWeather(place?.country)
-  val area = trip.area(place ?: return null)
-  val language = LocalFormats.current.t.language
-  val spots by open.world.spots.known.collectAsStateWithLifecycle()
-  val owner = LocalLifecycleOwner.current
-  val point = spots.point(area)
-  if (point == null) {
-    LaunchedEffect(open.world, area) {
-      owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-        while (!open.world.spots.find(emptyList(), listOf(area), language)) delay(1.minutes)
-      }
-    }
-    return null
-  }
-  val (latitude, longitude) = point
-  LaunchedEffect(open.world, latitude, longitude) {
-    owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-      while (true) {
-        open.world.updateWeather(latitude, longitude)
-        delay(30.minutes)
-      }
-    }
-  }
+  val (latitude, longitude) = pointOf(trip, place) ?: return null
+  Fresh(latitude, longitude) { updateWeather(latitude, longitude) }
   val known by open.world.known.collectAsStateWithLifecycle()
   return known.weather(latitude, longitude)
+}
+
+/** The weather of each day: the forecast, how it was, or what is usual when none reaches it. */
+@Composable
+fun dayWeatherOf(plan: TripPlan, now: Instant): Map<LocalDate, WorldWeatherDays.Day> {
+  val open = LocalOpen.current
+  val place = plan.whereabouts(now) ?: plan.trip.destinations.firstOrNull()
+  val days = plan.days.map { it.day }
+  if (open.isDemo) {
+    return days.mapNotNull { sampleDay(it, place?.country, now) }.associateBy { it.day }
+  }
+  val (latitude, longitude) = pointOf(plan.trip, place) ?: return emptyMap()
+  Fresh(latitude, longitude, days) { updateWeather(days, latitude, longitude) }
+  val known by open.world.known.collectAsStateWithLifecycle()
+  return known.weather(days, latitude, longitude)
+}
+
+/** Where a place is. It is looked up by its name when nobody said so. */
+@Composable
+private fun pointOf(trip: Trip, place: TripDestination?): Point? {
+  val world = LocalOpen.current.world
+  val area = trip.area(place ?: return null)
+  val language = LocalFormats.current.t.language
+  val spots by world.spots.known.collectAsStateWithLifecycle()
+  val point = spots.point(area)
+  if (point == null) {
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(world, area) {
+      owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+        while (!world.spots.find(emptyList(), listOf(area), language)) delay(1.minutes)
+      }
+    }
+  }
+  return point
+}
+
+/** Asks again while the screen shows, and sooner when nobody could be asked. */
+@Composable
+private fun Fresh(vararg about: Any, ask: suspend World.() -> Boolean) {
+  val world = LocalOpen.current.world
+  val owner = LocalLifecycleOwner.current
+  LaunchedEffect(world, *about) {
+    owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+      while (true) delay(if (world.ask()) 30.minutes else 1.minutes)
+    }
+  }
 }
 
 val Trip.looks

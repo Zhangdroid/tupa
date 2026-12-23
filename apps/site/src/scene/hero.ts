@@ -631,13 +631,13 @@ export class Hero implements Scene {
     if (this.ready) for (const job of this.jobs.splice(0)) job(gl);
     /* The stage lowers the resolution on a slow device. After that, draw fewer grains. */
     if (gap < 400 && this.build > 0 && this.build < 1) {
-      this.slow = gap > 28 ? this.slow + 1 : Math.max(0, this.slow - 2);
+      this.slow = gap > 28 && target.behind ? this.slow + 1 : Math.max(0, this.slow - 2);
       if (this.slow > 40 && this.stride < 4) {
         this.stride *= 2;
         this.slow = 0;
       }
     }
-    this.watch(gap);
+    this.watch(gap, target.behind);
     if (!this.frozen) this.advance(clamp(gap / 1000, 0.001, 0.034));
     if (this.ready && !this.drawn) this.rehearse(gl, target);
     this.render(gl, target);
@@ -652,10 +652,10 @@ export class Hero implements Scene {
     for (this.build of [0.5, 1]) this.render(gl, target);
     this.build = build;
   }
-  /** Draws the scene smaller when frames come late, before anyone notices a stutter. */
-  private watch(gap: number) {
+  /** Draws the scene smaller when the graphics chip falls behind, before anyone notices a stutter. */
+  private watch(gap: number, behind: boolean) {
     if (this.resting || gap > 400) return;
-    this.late = gap > 21 ? this.late + 1 : Math.max(0, this.late - 0.5);
+    this.late = gap > 21 && behind ? this.late + 1 : Math.max(0, this.late - 0.5);
     if (this.late < 10 || this.detail < 0.6) return;
     this.detail *= 0.82;
     this.late = -10;
