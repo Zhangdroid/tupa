@@ -187,7 +187,11 @@ function prepared(path) {
     for (const { addMedia } of moved)
       if (addMedia)
         addMedia.files = addMedia.files.map((media) => resolve(from, dirname(file), media));
-    writeFileSync(join(to, file), `${head.toString()}---\n${stringify(moved)}`);
+    // Maestro knows no references inside a file.
+    writeFileSync(
+      join(to, file),
+      `${head.toString()}---\n${stringify(moved, { aliasDuplicateObjects: false })}`,
+    );
   }
   return join(to, basename(path));
 }
