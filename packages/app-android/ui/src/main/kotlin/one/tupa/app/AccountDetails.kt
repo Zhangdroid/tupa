@@ -51,6 +51,7 @@ import one.tupa.design.TupaIcon
 import one.tupa.design.besideIcon
 import one.tupa.design.tupaText
 import one.tupa.records.ServerFailure
+import one.tupa.time.day
 
 /** What a card is about, and one line that explains it. */
 @Composable
@@ -179,7 +180,7 @@ private fun DevicesFold() {
         detail =
           words(
             "Since %@",
-            speech.days.short(LocalDate.ofInstant(Instant.ofEpochMilli(device.createdAt.toLong()), ZoneId.systemDefault())),
+            speech.days.short(Instant.ofEpochMilli(device.createdAt.toLong()).day(ZoneId.systemDefault())),
           ),
         icon = if ("phone" in label || "android" in label) TupaIcon.Phone else TupaIcon.Computer,
         lit = false,

@@ -51,7 +51,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.DayOfWeek
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.TextStyle
 import java.util.Currency
@@ -71,6 +70,7 @@ import one.tupa.design.TupaIcon
 import one.tupa.design.TupaTokens
 import one.tupa.design.pressable
 import one.tupa.design.tupaText
+import one.tupa.time.clock
 
 /** What a person chooses once for all of their apps and devices. */
 @Composable
@@ -174,7 +174,7 @@ private fun Tiles(device: Locale) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
       Tile(
         words("Time"),
-        speech.days.clock(LocalTime.ofInstant(now, ZoneId.systemDefault())),
+        speech.days.clock(now.clock(ZoneId.systemDefault())),
         listOf(words("12 h"), words("24 h")),
         if (halfDays) 0 else 1,
         Modifier.weight(1f),
