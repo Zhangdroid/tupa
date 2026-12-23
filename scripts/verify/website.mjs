@@ -271,11 +271,43 @@ async function turns() {
   await page.close();
 }
 
+/** The rooms of the house on the first page of the docs and the list beside it light and open the same. */
+async function rooms() {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 760 } });
+  await page.goto(`${origin}/docs`);
+  await page.waitForSelector('[data-arrived]', { state: 'attached' });
+  await page.waitForTimeout(1800);
+  await page.locator('.rooms a').nth(2).hover();
+  const sign = await page.locator('.house-model[data-near="2"] > b').textContent();
+  if (sign !== 'With AI') problems.push('docs: the list does not light its room');
+  if (await page.locator('.house-model[data-live]').count())
+    problems.push('docs: a look at the list draws the whole house');
+  const { x, y, width, height } = await page.locator('.house-model').boundingBox();
+  await page.mouse.move(x + width * 0.22, y + height * 0.7);
+  await page
+    .waitForSelector('.rooms a:nth-child(2)[data-near]', { timeout: 5000 })
+    .catch(() => problems.push('docs: a room does not light its row'));
+  await page.mouse.click(x + width * 0.22, y + height * 0.7);
+  await page
+    .waitForURL(/docs\/trip$/)
+    .catch(() => problems.push('docs: a press on a room does not open it'));
+  await page.close();
+  for (const locale of ['en-US', 'zh-CN']) {
+    const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, locale });
+    await phone.goto(`${origin}/docs`);
+    const end = await phone.locator('.rooms a').last().boundingBox();
+    if (end.y + end.height > 780)
+      problems.push(`docs: on a phone the navigation covers the last group (${locale})`);
+    await phone.close();
+  }
+}
+
 try {
   await story();
   await lead(false);
   await lead(true);
   await turns();
+  await rooms();
   for (const [from, press] of WAYS) await go({ from, press, colorScheme: 'light' });
   await stay('light');
   await stay('dark');

@@ -76,8 +76,7 @@ test('every link leads to a page, a part or a file that exists', () => {
 
 test('every picture is there, in both languages, and none is left over', () => {
   const taken = new Set(readdirSync(here('shots')).filter((file) => file.endsWith('.webp')));
-  // The start page has these two in its drawing.
-  const used = new Set(['shot:home', 'shot:trip-start']);
+  const used = new Set<string>();
   for (const name of DOC_NAMES) {
     const pictures = picturesOf(en.get(name)!);
     expect(picturesOf(zh.get(name)!), name).toEqual(pictures);

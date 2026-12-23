@@ -381,7 +381,6 @@ const GROUPS = {
 
       const at = (view) => links[0].replace('view=plan', `view=${view}`);
       await page.goto(at('plan'));
-      await take('trip-start');
       await page.locator('.day[data-today]').evaluate((day) => {
         scrollBy(0, day.getBoundingClientRect().top - 76);
       });

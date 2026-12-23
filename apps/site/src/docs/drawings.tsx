@@ -1,11 +1,9 @@
 import { Icon, type IconName } from '@tupa/controls';
 import type { ReactNode } from 'react';
 import type { Lang } from '../content';
-import type { ModelName } from '../scene/views';
 import { ChatGPT, Claude } from '../sections/Logos';
-import { Model } from '../sections/Model';
+import { Model, type ThingName } from '../sections/Model';
 import type { Picture } from './markdown';
-import { Shot } from './Shot';
 
 /*
  * The drawings of the docs. They are made of the things that stand on the home page, so a server
@@ -14,7 +12,7 @@ import { Shot } from './Shot';
 
 type Said = Record<Lang, string>;
 /** A thing of the house, or an icon for something small. */
-type Look = { model: ModelName } | { icon: IconName } | { logos: true };
+type Look = { model: ThingName } | { icon: IconName } | { logos: true };
 type Stop = Look & { name: Said; note?: Said };
 /** What goes along the path to the next thing. */
 type Way = [Stop, ...(Said | Stop)[]];
@@ -63,7 +61,11 @@ const WAYS: Record<string, Way[]> = {
       said('in sync', '同步'),
       { model: 'nas', name: home, note: said('Everything you keep', '你存的一切都在这里') },
       said('only if you allow it', '你允许才行'),
-      { ...assistants, name: said('Your AI', '你的 AI') },
+      {
+        ...assistants,
+        name: said('Your AI', '你的 AI'),
+        note: said('Answers and plans for you', '帮你查，帮你安排'),
+      },
     ],
   ],
   outside: [
@@ -416,20 +418,7 @@ const Whole = ({ lang }: { lang: Lang }) => (
   </div>
 );
 
-/** What someone gets, at the top of the docs. */
-const FRONT = {
-  en: ['The start page of a server', 'A trip to Kyoto on a phone'],
-  zh: ['服务器的首页', '手机上的京都行程'],
-};
-const Front = ({ lang }: { lang: Lang }) => (
-  <div className="front">
-    <Shot name="home" alt={FRONT[lang][0]!} lang={lang} />
-    <Shot name="trip-start" alt={FRONT[lang][1]!} lang={lang} />
-  </div>
-);
-
 const SCENES: Record<string, (props: { lang: Lang }) => ReactNode> = {
-  front: Front,
   places: Places,
   talk: Talk,
   floors: Floors,

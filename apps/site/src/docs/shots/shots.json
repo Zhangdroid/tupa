@@ -274,17 +274,5 @@
       "frame": "phone",
       "marks": [[0.0872, 0.1365, 0.8256, 0.0923]]
     }
-  },
-  "trip-start": {
-    "zh": {
-      "size": [390, 780],
-      "frame": "phone",
-      "marks": []
-    },
-    "en": {
-      "size": [390, 780],
-      "frame": "phone",
-      "marks": []
-    }
   }
 }

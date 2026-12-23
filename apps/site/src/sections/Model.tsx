@@ -9,25 +9,31 @@ import phone from '../models/phone.webp';
 import rack from '../models/server.webp';
 import ground from '../models/suitcase-ground.webp';
 import suitcase from '../models/suitcase.webp';
+import type { Lamps } from '../scene/rooms';
 import { Turn, turnable } from '../scene/turn';
 import type { Seat, turntable } from '../scene/turntable';
 import { type ModelName, VIEWS } from '../scene/views';
 
 const STILLS = { computer, nas, cloud, phone, letter, cabinet, padlock, suitcase, rack };
 /** The home page lifts the suitcase, so its ground is a picture of its own. */
-const GROUNDS: Partial<Record<ModelName, string>> = { suitcase: ground };
+const GROUNDS: Partial<Record<ThingName, string>> = { suitcase: ground };
 
 /**
- * A thing of the house that leans to the mouse and can be turned around. It is a picture until then,
- * so a page full of them costs nothing. What draws it is loaded at the first touch.
+ * Lets someone turn a model that is a picture until then, so a page full of them costs nothing. What
+ * draws it is loaded at the first touch. `onMove` runs whenever it may stand in another way.
  */
-export const Model = ({ name }: { name: ModelName }) => {
+export const useTurning = (name: ModelName, lamps?: Lamps, onMove?: Seat['onMove']) => {
   const frame = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const hand = useRef({ wake: () => {}, turn: new Turn(VIEWS[name].facing) });
   const [live, setLive] = useState(false);
   useEffect(() => {
     const turn = new Turn(VIEWS[name].facing);
-    const seat: Seat = { name, turn, canvas: canvas.current!, onShow: setLive };
+    const seat: Seat = {
+      ...{ name, turn, canvas: canvas.current!, onShow: setLive },
+      ...(lamps && { lamps }),
+      ...(onMove && { onMove }),
+    };
     let table: typeof turntable | undefined;
     let asked = false;
     let gone = false;
@@ -44,13 +50,21 @@ export const Model = ({ name }: { name: ModelName }) => {
         () => (asked = false),
       );
     };
+    hand.current = { wake, turn };
     const stop = turnable(frame.current!, turn, wake);
     return () => {
       gone = true;
       stop();
       table?.()?.leave(seat);
     };
-  }, [name]);
+  }, [name, lamps, onMove]);
+  return { frame, canvas, hand, live };
+};
+
+export type ThingName = keyof typeof STILLS;
+/** A thing of the house that leans to the mouse and can be turned around. */
+export const Model = ({ name }: { name: ThingName }) => {
+  const { frame, canvas, live } = useTurning(name);
   const under = GROUNDS[name];
   return (
     <span ref={frame} className="model" data-live={live || undefined}>

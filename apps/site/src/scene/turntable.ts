@@ -7,10 +7,12 @@
 import { Strain } from '@tupa/controls';
 import { icons } from '../../../../design/icons/generated/icons';
 import { bind, dataTexture, prepareProgram, type Program } from './gl';
+import { HOUSE } from './house';
 import { spread, TRACE, VERTEX } from './host-stage';
 import { clamp } from './math';
 import { NOISE } from './shaders';
 import { signField, THINGS } from './things';
+import { type Lamps, zoomOf } from './rooms';
 import type { Turn } from './turn';
 import { type ModelName, VIEWS } from './views';
 
@@ -18,9 +20,13 @@ import { type ModelName, VIEWS } from './views';
 export interface Seat {
   name: ModelName;
   turn: Turn;
+  /** Only the house has lamps, one in each room. */
+  lamps?: Lamps;
   canvas: HTMLCanvasElement;
   /** Tells whether the canvas shows the model, or the picture does. */
   onShow: (live: boolean) => void;
+  /** Runs before each frame in which it moved. */
+  onMove?: (turn: number) => void;
 }
 interface Sitting extends Seat {
   film?: WebGLFramebuffer;
@@ -28,7 +34,8 @@ interface Sitting extends Seat {
   gathered: number;
   live: boolean;
 }
-type Kind = 'house' | 'thing';
+type Kind = 'server' | 'thing' | 'home';
+const BODIES: Record<Kind, string> = { server: TRACE, thing: THINGS, home: HOUSE };
 
 /** So many slightly shifted frames give clean edges and soft shadows. */
 const FRAMES = 32;
@@ -78,14 +85,13 @@ class Turntable {
   }
   /** Something about this model changed. */
   wake(seat: Seat) {
-    if (seat.turn.isHome && !this.moving.has(seat)) return;
+    if (isHome(seat) && !seat.lamps && !this.moving.has(seat)) return;
     const one = this.moving.get(seat) ?? { ...seat, gathered: 0, live: false };
     one.gathered = 0;
     this.moving.set(seat, one);
     const kind = kindOf(seat);
     if (!this.tracers.has(kind)) {
-      const body = kind === 'house' ? TRACE : THINGS;
-      this.tracers.set(kind, prepareProgram(this.gl, VERTEX, body));
+      this.tracers.set(kind, prepareProgram(this.gl, VERTEX, BODIES[kind]));
       this.gl.flush();
     }
     this.go();
@@ -118,13 +124,15 @@ class Turntable {
         waiting = true;
         continue;
       }
-      const moves = one.turn.step(dt);
+      const lights = one.lamps?.step(dt) ?? false;
+      const moves = one.turn.step(dt) || lights;
       if (moves) one.gathered = 0;
+      if (one.gathered === 0) one.onMove?.(one.turn.x);
       // Under a finger it moves by itself, and starts again with each move.
       const fresh = one.gathered === 0;
       turning ||= fresh;
       if (one.gathered < FRAMES) this.draw(one, fresh ? this.scale : 1);
-      if (one.turn.isHome && one.gathered >= HOME) this.leave(seat);
+      if (isHome(one) && one.gathered >= HOME) this.leave(seat);
       else again ||= moves || one.gathered < FRAMES;
     }
     if (turning) {
@@ -177,7 +185,11 @@ class Turntable {
     const [lx, ly] = spread(one.gathered + 7);
     gl.bindFramebuffer(gl.FRAMEBUFFER, one.film!);
     p.use();
-    if ('zoom' in view) {
+    if (one.lamps) {
+      gl.uniform1f(p.at('zoom'), zoomOf({ turn: one.turn.x, zoom: VIEWS.home.zoom }));
+      gl.uniform1fv(p.at('lamps'), one.lamps.now);
+      gl.uniform3f(p.at('lamp'), -0.62 + lx * 0.4, 1.05, 0.72 + ly * 0.4);
+    } else if ('zoom' in view) {
       gl.uniform1i(p.at('model'), view.shape);
       gl.uniform1i(p.at('part'), 0);
       // Its corners come nearer while it turns. The one that fills its picture steps back for them.
@@ -244,7 +256,9 @@ class Turntable {
     return texture;
   }
 }
-const kindOf = ({ name }: Seat): Kind => ('zoom' in VIEWS[name] ? 'thing' : 'house');
+const kindOf = ({ name }: Seat): Kind =>
+  name === 'home' ? 'home' : 'zoom' in VIEWS[name] ? 'thing' : 'server';
+const isHome = ({ turn, lamps }: Seat) => turn.isHome && (lamps?.isHome ?? true);
 
 let table: Turntable | undefined;
 let broken = false;

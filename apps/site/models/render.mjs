@@ -5,6 +5,7 @@
 import { createRequire } from 'node:module';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { icons } from '../../../design/icons/generated/icons.ts';
+import { HOUSE } from '../src/scene/house.ts';
 import { signField, THINGS } from '../src/scene/things.ts';
 
 const HEAD = '#version 300 es\nprecision highp float; precision highp sampler2D;\n';
@@ -38,6 +39,11 @@ const MODELS = {
   cabinet: {
     model: 3, width: 960, height: 960, turn: [0, 0.12], zoom: 0.97,
     shots: film('swing', 24, 1.95, [2, 21]),
+  },
+  /* The house of the docs, with its lamps on and off. */
+  home: {
+    body: HOUSE, model: 0, width: 1440, height: 1120, turn: [-0.24, 0.2], zoom: 0.97,
+    shots: [{ lamps: 1 }, { lamps: 0 }],
   },
 }; // prettier-ignore
 const draft = process.argv.includes('--draft');
@@ -87,6 +93,7 @@ const draw = ({ model, width, height, turn, zoom, shot, frames, vertex, fragment
   gl.uniform1f(at('zoom'), zoom);
   gl.uniform1i(at('part'), shot.part ?? 0);
   for (const key of ['swing', 'go', 'lift']) gl.uniform1f(at(key), shot[key] ?? 0);
+  gl.uniform1fv(at('lamps'), Array(5).fill(shot.lamps ?? 0));
   gl.uniform2f(at('size'), width, height);
   gl.uniform2f(at('turn'), ...turn);
   const cell = 128;
@@ -139,7 +146,7 @@ const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
 for (const name of wanted.length ? wanted : Object.keys(MODELS)) {
-  const { shots, ...model } = MODELS[name];
+  const { shots, body = THINGS, ...model } = MODELS[name];
   const half = draft ? 0.5 : 1;
   for (const [i, shot] of shots.entries()) {
     if (only && !only.includes(i)) continue;
@@ -151,7 +158,7 @@ for (const name of wanted.length ? wanted : Object.keys(MODELS)) {
       shot,
       frames: draft ? 6 : 32,
       vertex: VERTEX,
-      fragment: HEAD + THINGS,
+      fragment: HEAD + body,
       signs: { paths: SIGNS, field: signField.toString() },
     });
     await page.close();
