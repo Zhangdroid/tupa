@@ -220,7 +220,7 @@ const Actions = ({ lang }: { lang: Lang }) => {
           <a className="cta" href={href}>
             {words.open}
           </a>
-          <a href={`tupa://i${hash}`}>{words.direct}</a>
+          <a href={`tupa-trip://i${hash}`}>{words.direct}</a>
         </>
       )}
       <OnServer lang={lang} first={!ios} />
