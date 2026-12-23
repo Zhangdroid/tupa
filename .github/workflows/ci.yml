@@ -42,7 +42,10 @@ jobs:
           node-version-file: .nvmrc
           cache: true
       - name: Install the backup and PDF tools
+        timeout-minutes: 10
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y restic poppler-utils
+          for try in 1 2 3; do
+            sudo timeout 170 sh -c 'apt-get update -qq && apt-get install -y restic poppler-utils' && exit
+          done
+          exit 1
       - run: pnpm verify --group ${{ matrix.group }} ${{ inputs.scope && inputs.scope != 'changed' && format('--{0}', inputs.scope) || '' }}
