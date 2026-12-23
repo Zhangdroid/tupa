@@ -244,15 +244,19 @@
       .sensoryFeedback(.selection, trigger: asked)
     }
 
-    /// The other conversations, a new one, and who answers, as on the web.
+    /// The other conversations, a new one, and the model of an own key, as on the web.
     private func below(_ assistant: Assistant) -> some View {
-      HStack(spacing: 0) {
+      // Only a model that the person chose. Who runs the one of the server stands where they agreed to
+      // it, and in the settings.
+      let model = assistant.state?.settings?.model
+      return HStack(spacing: 0) {
         // These two stay whole. A long name of a model gives way.
         Button(t("assistant.earlier")) {
           follows = true
           showsEarlier = true
         }
         .fixedSize().padding(.trailing, 22)
+        if model == nil { Spacer(minLength: 0) }
         Button(t("assistant.fresh")) {
           follows = true
           withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { assistant.startAgain() }
@@ -260,14 +264,14 @@
         .disabled(assistant.messages.isEmpty)
         .opacity(assistant.messages.isEmpty ? 0.4 : 1)
         .fixedSize()
-        Spacer(minLength: 16)
-        if let who = assistant.state?.settings?.model ?? assistant.state?.server?.host {
+        if let model {
+          Spacer(minLength: 16)
           Button {
             showsSettings = true
           } label: {
-            Text(who).truncationMode(.middle)
+            Text(model).truncationMode(.middle)
           }
-          .accessibilityLabel("\(t("assistant.openSettings")): \(who)")
+          .accessibilityLabel("\(t("assistant.openSettings")): \(model)")
         }
       }
       .lineLimit(1)
