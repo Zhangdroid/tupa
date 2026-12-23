@@ -110,12 +110,6 @@ const messages: Messages = {
   sandboxHint: '清空账号、记录和文件，然后重新开始设置。',
   erase: '按住清空全部数据',
   eraseFailed: '没能全部清空，请再试一次。',
-  demo: '演示',
-  demoTitle: '你正在看演示',
-  demoHint: '这里的内容都是示例。你的改动只留在这个浏览器里。',
-  demoOwn: '搭建自己的',
-  demoAgain: '去掉你在所有应用里的改动，恢复最初的示例。',
-  demoHold: '按住恢复',
 
   progress: (step, of) => `第 ${step} 步，共 ${of} 步`,
 

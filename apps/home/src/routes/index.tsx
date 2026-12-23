@@ -1,6 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { isDemo } from '@tupa/account/demo';
-import { AccountAvatar, Brand, SignInScreen, useAccount } from '@tupa/account/react';
+import { AccountAvatar, Brand, DemoOnlyHere, SignInScreen, useAccount } from '@tupa/account/react';
 import { AssistantButton } from '@tupa/assistant';
 import { AsyncButton, Button, Card, Ground, Icon, Niche, PageSwitch, Sheet } from '@tupa/controls';
 import type { SceneName } from '@tupa/scenes';
@@ -65,7 +64,6 @@ const partOfDay = (
 const useAssistants = () => {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (isDemo) return;
     fetch('/.well-known/oauth-authorization-server').then(
       (response) =>
         setReady(response.ok && /json/.test(response.headers.get('Content-Type') ?? '')),
@@ -140,8 +138,7 @@ const Apps = ({ name }: { name: string }) => {
               <p>{text.noAppsHint}</p>
             </div>
           )}
-          {/* The demo has no server that could answer. */}
-          {apps && !isDemo && (
+          {apps && (
             <Link to="/data">
               <Card>
                 <Niche icon="arch" lit className="th-data-door" />
@@ -154,21 +151,12 @@ const Apps = ({ name }: { name: string }) => {
         </section>
       </main>
       <section className="th-tools" aria-label={text.tools} data-page>
-        {isDemo ? (
-          <Tool
-            title={text.demoTitle}
-            hint={text.demoHint}
-            action={text.demoOwn}
-            onOpen={() => location.assign('https://tupa.one')}
-          />
-        ) : (
-          <Tool
-            title={text.phone}
-            hint={text.phoneHint}
-            action={text.showCode}
-            onOpen={() => setSheet('phone')}
-          />
-        )}
+        <Tool
+          title={text.phone}
+          hint={text.phoneHint}
+          action={text.showCode}
+          onOpen={() => setSheet('phone')}
+        />
         {assistants && (
           <Tool
             title={text.assistant}
@@ -177,7 +165,7 @@ const Apps = ({ name }: { name: string }) => {
             onOpen={() => setSheet('assistant')}
           />
         )}
-        {isAdmin && !isDemo && <ServerLine status={status} />}
+        {isAdmin && <ServerLine status={status} />}
       </section>
       <Footer />
       <Sheet
@@ -194,6 +182,7 @@ const Apps = ({ name }: { name: string }) => {
       >
         <div className="th-steps">
           <p>{text.assistantSteps}</p>
+          <DemoOnlyHere />
           <code>{`${location.origin}/mcp`}</code>
           <AsyncButton
             variant="primary"

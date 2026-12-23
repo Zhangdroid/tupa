@@ -114,12 +114,6 @@ const messages: Messages = {
   sandboxHint: 'Löscht Konto, Einträge und Dateien und beginnt die Einrichtung von vorn.',
   erase: 'Halten, um alles zu löschen',
   eraseFailed: 'Es ließ sich nicht alles löschen. Versuch es noch mal.',
-  demo: 'Demo',
-  demoTitle: 'Du siehst eine Demo',
-  demoHint: 'Alles hier ist erfunden. Deine Änderungen bleiben in diesem Browser.',
-  demoOwn: 'Eigenen Server holen',
-  demoAgain: 'Nimmt deine Änderungen in allen Apps zurück und holt die Beispiele wieder.',
-  demoHold: 'Halten für Neustart',
 
   progress: (step, of) => `Schritt ${step} von ${of}`,
 

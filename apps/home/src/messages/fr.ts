@@ -116,12 +116,6 @@ const messages: Messages = {
   sandboxHint: 'Efface le compte, les données et les fichiers, puis relance la configuration.',
   erase: 'Maintenir pour tout effacer',
   eraseFailed: 'Tout n’a pas pu être effacé. Réessayez.',
-  demo: 'Démo',
-  demoTitle: 'Vous regardez une démo',
-  demoHint: 'Tout est inventé ici. Vos changements restent dans ce navigateur.',
-  demoOwn: 'Avoir le vôtre',
-  demoAgain: 'Retire vos changements dans toutes les apps et rétablit les exemples.',
-  demoHold: 'Maintenir pour recommencer',
 
   progress: (step, of) => `Étape ${step} sur ${of}`,
 

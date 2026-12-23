@@ -70,6 +70,7 @@ const shared = [
   'scripts/verify/abilities.mjs',
   'scripts/verify/assistant.mjs',
   'scripts/verify/buttons.mjs',
+  'scripts/verify/demo.mjs',
   'scripts/verify/flows.mjs',
   'scripts/verify/quiet.mjs',
   'scripts/verify/screens.mjs',
@@ -193,7 +194,8 @@ const steps = [
         },
         {
           name: 'Backend tests',
-          run: `vp test server/ ${packages.join(' ')}${counted('backend')}`,
+          // The demo runs the same server on its examples.
+          run: `vp test server/ apps/demo/ ${packages.join(' ')}${counted('backend')}`,
         },
         {
           name: 'Container',
@@ -278,30 +280,35 @@ pnpm --filter @tupa/site build
 pnpm --filter @tupa/dev-site build`,
           // It opens what was just built.
           then: {
-            name: 'Every screen in every size',
+            name: 'Every page in the demo',
             needs: () => (findBrowser() ? '' : 'install Chrome'),
-            run: "node scripts/verify/screens.mjs home $(node -p \"JSON.parse(fs.readFileSync('dist/demo/apps.json')).map((app) => app.path).join(' ')\") sample",
+            run: 'node scripts/verify/demo.mjs',
             then: {
-              name: 'Every flow in a browser',
+              name: 'Every screen in every size',
               needs: () => (findBrowser() ? '' : 'install Chrome'),
-              run: `node scripts/verify/flows.mjs${reports ? ` --results '${reports}/flows.json'` : ''}`,
+              run: "node scripts/verify/screens.mjs home $(node -p \"JSON.parse(fs.readFileSync('dist/demo/apps.json')).map((app) => app.path).join(' ')\") sample",
               then: {
-                name: 'Every button once',
-                run: 'node scripts/verify/buttons.mjs',
-                then: inTurn(
-                  {
-                    name: 'Pages at rest draw nothing',
-                    run: 'node scripts/verify/quiet.mjs',
-                  },
-                  website && {
-                    name: 'From page to page on the website',
-                    run: 'node scripts/verify/website.mjs',
-                  },
-                  devSite && {
-                    name: 'From page to page on the developer site',
-                    run: 'node scripts/verify/dev-pages.mjs',
-                  },
-                ),
+                name: 'Every flow in a browser',
+                needs: () => (findBrowser() ? '' : 'install Chrome'),
+                run: `node scripts/verify/flows.mjs${reports ? ` --results '${reports}/flows.json'` : ''}`,
+                then: {
+                  name: 'Every button once',
+                  run: 'node scripts/verify/buttons.mjs',
+                  then: inTurn(
+                    {
+                      name: 'Pages at rest draw nothing',
+                      run: 'node scripts/verify/quiet.mjs',
+                    },
+                    website && {
+                      name: 'From page to page on the website',
+                      run: 'node scripts/verify/website.mjs',
+                    },
+                    devSite && {
+                      name: 'From page to page on the developer site',
+                      run: 'node scripts/verify/dev-pages.mjs',
+                    },
+                  ),
+                },
               },
             },
           },

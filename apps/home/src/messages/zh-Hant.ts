@@ -110,12 +110,6 @@ const messages: Messages = {
   sandboxHint: '清除帳號、記錄和檔案，然後重新開始設定。',
   erase: '按住清除全部資料',
   eraseFailed: '沒能全部清除，請再試一次。',
-  demo: '示範',
-  demoTitle: '你正在看示範',
-  demoHint: '這裡的內容都是範例。你的更動只留在這個瀏覽器裡。',
-  demoOwn: '架設自己的',
-  demoAgain: '去掉你在所有 App 裡的更動，恢復最初的範例。',
-  demoHold: '按住重新開始',
 
   progress: (step, of) => `第 ${step} 步，共 ${of} 步`,
 

@@ -33,8 +33,7 @@
     "signed-out": "Inicia sesión otra vez para sincronizar. Los cambios siguen en este dispositivo",
     "demo": "Datos de ejemplo. Los cambios no se guardan",
     "pending": "{count, plural, one {# cambio} other {# cambios}} por sincronizar",
-    "now": "Sincronizar",
-    "demoSite": "Demo. Los cambios se quedan en este navegador"
+    "now": "Sincronizar"
   },
   "settings": {
     "title": "Ajustes",
@@ -96,14 +95,6 @@
     "adding": "Añadiendo…",
     "removing": "Quitando…"
   },
-  "demoSite": {
-    "label": "Estás viendo una demo",
-    "body": "Todo esto es inventado. Lo que cambies se queda en este navegador.",
-    "getOwn": "Consigue el tuyo",
-    "again": "Empezar de nuevo",
-    "againBody": "Quita lo que cambiaste y recupera los ejemplos.",
-    "hold": "Mantén pulsado para empezar de nuevo"
-  },
   "data": {
     "title": "Tus datos",
     "summary": "Guardar una copia o borrarlo todo",
@@ -130,7 +121,7 @@
     "failed": "No ha funcionado. Revisa la conexión con tu servidor e inténtalo de nuevo.",
     "retry": "Intentar de nuevo",
     "another": "Crear otro enlace",
-    "demo": "Esto es una demo y no hay adónde invitar. En tu propio servidor basta con un enlace.",
+    "demo": "La demo solo funciona en tu navegador, así que nadie más puede abrir este enlace.",
     "noServer": "Inicia sesión primero en tu servidor. Luego basta con un enlace para invitar."
   },
   "join": {

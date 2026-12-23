@@ -112,12 +112,6 @@ const messages: Messages = {
   sandboxHint: '계정, 기록, 파일을 지우고 설정을 처음부터 다시 시작해요.',
   erase: '길게 눌러 모두 지우기',
   eraseFailed: '모두 지우지 못했어요. 다시 해 보세요.',
-  demo: '데모',
-  demoTitle: '지금 데모를 보고 있어요',
-  demoHint: '여기 있는 내용은 모두 예시예요. 바꾼 내용은 이 브라우저에만 남아요.',
-  demoOwn: '내 서버 만들기',
-  demoAgain: '모든 앱에서 바꾼 내용을 없애고 예시를 되돌려요.',
-  demoHold: '길게 눌러 처음으로',
 
   progress: (step, of) => `${of}단계 중 ${step}단계`,
 

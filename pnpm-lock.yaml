@@ -204,6 +204,27 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
 
+  apps/demo:
+    dependencies:
+      '@sqlite.org/sqlite-wasm':
+        specifier: ^3.55.0-build1
+        version: 3.55.0-build1
+      '@tupa/account':
+        specifier: workspace:*
+        version: link:../../packages/account
+      '@tupa/app-web':
+        specifier: workspace:*
+        version: link:../../packages/app-web
+      '@tupa/assistant':
+        specifier: workspace:*
+        version: link:../../packages/assistant
+      '@tupa/schemas':
+        specifier: workspace:*
+        version: link:../../packages/schemas
+      '@tupa/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+
   apps/dev:
     dependencies:
       '@tanstack/react-router':
@@ -212,6 +233,9 @@ importers:
       '@tupa/controls':
         specifier: workspace:*
         version: link:../../design/web
+      '@tupa/demo':
+        specifier: workspace:*
+        version: link:../demo
       '@tupa/scenes':
         specifier: workspace:*
         version: link:../../design/scenes
@@ -225,9 +249,6 @@ importers:
         specifier: ^5.0.0
         version: 5.0.0
     devDependencies:
-      '@sqlite.org/sqlite-wasm':
-        specifier: ^3.55.0-build1
-        version: 3.55.0-build1
       '@types/react':
         specifier: ^19.2.0
         version: 19.3.4

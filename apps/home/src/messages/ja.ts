@@ -113,12 +113,6 @@ const messages: Messages = {
   sandboxHint: 'アカウント、記録、ファイルを消して、設定を最初からやり直します。',
   erase: '長押しですべて消去',
   eraseFailed: 'すべては消去できませんでした。もう一度お試しください。',
-  demo: 'デモ',
-  demoTitle: 'これはデモです',
-  demoHint: '内容はすべて見本です。変更はこのブラウザにだけ残ります。',
-  demoOwn: '自分用を用意する',
-  demoAgain: 'すべてのアプリでの変更を取り消し、見本を元に戻します。',
-  demoHold: '長押しで最初に戻す',
 
   progress: (step, of) => `ステップ${step}/${of}`,
 

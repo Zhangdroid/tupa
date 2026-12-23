@@ -1,4 +1,3 @@
-import { isDemo } from '@tupa/account/demo';
 import { useFile } from '../photo/own';
 import { useOwnLook } from '@tupa/account/react';
 import { Button } from '@tupa/controls';
@@ -50,7 +49,7 @@ export function SyncNote() {
   if (sync === 'synced' || sync === 'syncing') return null;
   return (
     <p className="a-sync-note" role="status">
-      {t(isDemo ? 'demoSite' : sync)}
+      {t(sync)}
     </p>
   );
 }

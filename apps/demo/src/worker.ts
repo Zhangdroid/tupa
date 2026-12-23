@@ -1,0 +1,343 @@
+/// <reference lib="webworker" />
+import {
+  demoAddress,
+  demoPerson,
+  type DemoAnswer,
+  type DemoOpening,
+  type DemoRequest,
+  type DemoState,
+  type DemoVisit,
+} from '@tupa/account/demo';
+import { type Engine, startEngine } from './engine';
+import { fill, signOutAll, visit } from './library';
+import { type Library, situations } from './situations';
+import { follow, staged } from './clock';
+import { kept, keptObjects } from './store';
+import { nameSources } from './world';
+
+/*
+ * The server of the public demo. It runs in this browser as a service worker, so every tab and every
+ * app asks it as they would ask a real one, and nothing they send leaves the browser.
+ */
+
+declare const self: ServiceWorkerGlobalScope;
+
+const { origin } = self.location;
+const build = String(import.meta.env.VITE_TUPA_DEMO ?? '');
+/** What a real server answers itself. Everything else is a file of the apps. */
+const api = /^\/(v1|mcp|oauth|download|\.well-known|health|openapi\.json)(\/|$)/;
+
+/** What is known about one library besides its database. */
+interface About {
+  /** The day, language, apps and build that its examples are for. */
+  made: string;
+  /** The last change that belongs to the examples. */
+  last: number;
+  /** The ID of Alex in this library. */
+  person?: string;
+  /** Stands in for the cookie, which a service worker can't set. */
+  deviceKey?: string;
+  /** The one from before this browser became the new phone, for a visitor who turns back. */
+  before?: string;
+}
+interface Running {
+  library: Library;
+  engine: Engine;
+  about: About;
+}
+
+let state: DemoState & { opening: Omit<DemoOpening, 'now'> & { ahead: number } } = {
+  situation: 'everyday',
+  connected: true,
+  opening: { locale: 'en', app: '/', label: 'Browser', settings: {}, isNewPhone: false, ahead: 0 },
+};
+let known: Promise<void> | undefined;
+/** The browser stops this worker when nobody asks, so the first question reads what was kept. */
+const remember = () =>
+  (known ??= kept.read<typeof state>('state').then((saved) => {
+    if (saved) state = saved;
+    follow(state.opening.ahead);
+  }));
+
+const jsonOf = (body: unknown) => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+/** Proves that a server is one's own while it has no account. */
+const bootstrap = 'example-setup-key';
+
+async function start(library: Library): Promise<Running> {
+  const { locale, app, label, settings } = state.opening;
+  nameSources(locale);
+  const saved = await kept.read<{ data?: Uint8Array; about: About }>(library);
+  const made = [new Date().toDateString(), locale, build, app === '/sample/' && app].join(' ');
+  const { platform } = situations[state.situation];
+  const server = (data?: Uint8Array) =>
+    startEngine({ origin, data, objects: keptObjects(library), platform: fixed(platform) });
+  if (saved?.data) {
+    const engine = await server(saved.data);
+    if (saved.about.made === made || (await lastChange(engine)) > saved.about.last)
+      return { library, engine, about: saved.about };
+    engine.close();
+  }
+  // New examples: a new day, another language or a new version, and nothing that would be lost.
+  await kept.removeAll(`${library}/`);
+  const engine = await server();
+  const about: About = { made, last: 0 };
+  if (library !== 'setup') {
+    await staged((set) => fill({ engine, set, locale, origin, isEmpty: library === 'empty', app }));
+    await signOutAll(engine);
+    // Fills the search, as the timer of a real server does.
+    const session = await ask<{ accessToken: string }>(engine, '/v1/auth/login', demoPerson);
+    const headers = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.accessToken}`,
+    };
+    for (let i = 0; i < 100; i++) {
+      const response = await engine.request('/v1/memory/process', {
+        ...jsonOf({ limit: 10 }),
+        headers,
+      });
+      const { processed } = (await response.json()) as { processed?: number };
+      if (!processed) break;
+    }
+    if (Object.keys(settings).length)
+      await engine.request('/v1/me/settings', {
+        ...jsonOf({ settings }),
+        method: 'PATCH',
+        headers,
+      });
+    const me = await engine.request('/v1/me', { headers });
+    about.person = ((await me.json()) as { id: string }).id;
+    const device = await engine.request('/v1/auth/device', { ...jsonOf({ label }), headers });
+    about.deviceKey = ((await device.json()) as { deviceKey: string }).deviceKey;
+  }
+  about.last = await lastChange(engine);
+  const running = { library, engine, about };
+  await save(running);
+  return running;
+}
+
+/** The parts that stay the same through every restart of this worker. */
+const fixed = (platform: (typeof situations)['everyday']['platform']) => ({
+  pepper: 'tupa-demo',
+  registration: 'invite' as const,
+  bootstrap,
+  connectPage: `${origin}/connect`,
+  ...platform,
+});
+
+async function ask<Result>(engine: Engine, path: string, body: unknown) {
+  const response = await engine.request(path, jsonOf(body));
+  if (!response.ok) throw Error(`${path}: ${response.status} ${await response.text()}`);
+  return (await response.json()) as Result;
+}
+const lastChange = async ({ platform }: Engine) => {
+  const [row] = await platform.db.all<{ last: number | null }>(
+    'SELECT max(seq) AS last FROM changes',
+  );
+  return row?.last ?? 0;
+};
+const save = ({ library, engine, about }: Running) =>
+  kept.write(library, { data: engine.save(), about });
+
+let running: Promise<Running> | undefined;
+/** Keeps the library as it is and closes it. The next question opens the one that fits by then. */
+const leave = async () => {
+  if (running) await save(await running);
+  running = undefined;
+};
+const current = () => {
+  const { library } = situations[state.situation];
+  return (running ??= start(library).then(async (now) => {
+    await arrange(now);
+    return now;
+  }));
+};
+
+/** Makes the server the one of the chosen situation, with the same records. */
+async function arrange({ engine }: Running) {
+  const { more, platform } = situations[state.situation];
+  engine.change({
+    ...fixed(platform),
+    ...(state.situation === 'failing' && {
+      storage: { ...engine.platform.storage, get: () => Promise.reject(Error('unreachable')) },
+    }),
+  });
+  const { db } = engine.platform;
+  await db.run("DELETE FROM blobs WHERE hash='counted-only'");
+  if (more)
+    await db.run(
+      `INSERT INTO blobs(zone,hash,size,created) SELECT z.id,'counted-only',?,? FROM zones z
+       JOIN spaces s ON s.id=z.space JOIN users u ON u.id=s.owner AND u.admin=1
+       WHERE z.name='Personal'`,
+      more,
+      Date.now(),
+    );
+}
+
+let saving: Promise<void> | undefined;
+let waiting = false;
+/** Several changes in a row are kept once. */
+const keep = () => {
+  waiting = true;
+  return (saving ??= (async () => {
+    while (waiting) {
+      await new Promise((done) => setTimeout(done, 300));
+      waiting = false;
+      if (running) await save(await running);
+    }
+    saving = undefined;
+  })());
+};
+
+/** The page behind the link that a new server prints. */
+async function setupPage() {
+  const { engine } = await current();
+  const { ticket } = await ask<{ ticket: string }>(engine, '/v1/auth/setup', { bootstrap });
+  return `/setup#${ticket}`;
+}
+
+const visits: Record<DemoVisit, true> = { assistant: true, invitation: true, phone: true };
+
+async function control(request: DemoRequest): Promise<DemoAnswer> {
+  let next: string | undefined;
+  const { situation, opening } = state;
+  if (request.do === 'open') {
+    const {
+      do: _,
+      now,
+      ...asked
+    } = { ...request, ahead: opening.ahead + request.now - Date.now() };
+    if (Math.abs(asked.ahead - opening.ahead) > 60_000) await leave();
+    follow(asked.ahead);
+    state = { ...state, opening: asked };
+    // Another language brings its own examples, unless something was changed here.
+    if (asked.locale !== opening.locale || asked.app === '/sample/') await leave();
+    const { about } = await current();
+    if (about.before && !asked.isNewPhone) {
+      about.deviceKey ??= about.before;
+      delete about.before;
+    }
+  } else if (request.do === 'change') {
+    state = {
+      ...state,
+      situation: request.situation ?? situation,
+      connected: request.connected ?? state.connected,
+    };
+    const [before, after] = [situations[situation].library, situations[state.situation].library];
+    if (before !== after) {
+      await leave();
+      // The links of a new server work once, so that one starts again each time.
+      if (after === 'setup') await kept.remove('setup');
+      next = after === 'setup' ? await setupPage() : '/';
+    } else if (running) await arrange(await running);
+  } else if (request.do === 'again') {
+    const { library, about } = await current();
+    await kept.write(library, { about });
+    running = undefined;
+    state = { ...state, situation: 'everyday', connected: true };
+    next = '/';
+  } else if (Object.hasOwn(visits, request.what)) {
+    const { engine, about } = await current();
+    next = await visit(request.what, { engine, origin, locale: opening.locale });
+    // The new phone is this browser, so it can't be signed in already.
+    if (request.what === 'phone' && about.deviceKey) {
+      about.before = about.deviceKey;
+      delete about.deviceKey;
+    }
+  }
+  await kept.write('state', state);
+  await current();
+  const others = await Promise.all(
+    (['full', 'empty'] as const).map((library) => kept.read<{ about: About }>(library)),
+  );
+  return {
+    situation: state.situation,
+    connected: state.connected,
+    people: others.flatMap((one) => one?.about.person ?? []),
+    ...(next && { next }),
+  };
+}
+
+/** Sign-ins stay in a cookie on a real server. Here this worker keeps them. */
+async function answer(request: Request) {
+  const now = await current();
+  const { engine, about } = now;
+  const { pathname, search } = new URL(request.url);
+  let body: BodyInit | undefined = ['GET', 'HEAD'].includes(request.method)
+    ? undefined
+    : await request.arrayBuffer();
+  const inJar = /^\/v1\/auth\/device(\/claim)?$/.test(pathname);
+  if (inJar || pathname === '/v1/auth/device/session') {
+    const asked = JSON.parse(new TextDecoder().decode(body as ArrayBuffer) || '{}') as object;
+    body = JSON.stringify(
+      inJar ? { ...asked, cookie: false } : { deviceKey: about.deviceKey, ...asked },
+    );
+  }
+  let response = await engine.request(pathname + search, {
+    method: request.method,
+    headers: request.headers,
+    ...(body !== undefined && { body }),
+  });
+  if (inJar && response.ok) {
+    const { deviceKey, ...rest } = (await response.json()) as { deviceKey: string };
+    about.deviceKey = deviceKey;
+    delete about.before;
+    response = Response.json(rest, { status: response.status });
+  } else if (pathname === '/v1/auth/logout' || (!inJar && response.status === 401)) {
+    if (/^\/v1\/auth\/(logout|device\/session)$/.test(pathname)) delete about.deviceKey;
+  }
+  return response;
+}
+
+self.addEventListener('install', () => void self.skipWaiting());
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+// A page that was loaded past this worker asks to be taken in.
+self.addEventListener('message', (event) => event.waitUntil(self.clients.claim()));
+
+/** One after the other, so that nobody asks a library that is being replaced. */
+let turn: Promise<unknown> = Promise.resolve();
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (url.origin !== origin || !api.test(url.pathname)) return;
+  event.respondWith(
+    (async () => {
+      await remember();
+      if (url.pathname === demoAddress) {
+        const asked = (await request.json()) as DemoRequest;
+        const result = turn.then(() => control(asked));
+        turn = result.catch(() => {});
+        try {
+          return Response.json(await result);
+        } catch (error) {
+          console.error(error);
+          return Response.json({ error: String(error) }, { status: 500 });
+        }
+      }
+      await turn;
+      if (!state.connected) return Response.error();
+      const response = await answer(request);
+      if (request.method === 'GET') return response;
+      event.waitUntil(keep());
+      if (!/event-stream/.test(response.headers.get('Content-Type') ?? '')) return response;
+      // An answer of the assistant is written down when it ends.
+      const reader = response.body!.getReader();
+      const words = new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          const { done, value } = await reader.read();
+          if (value) controller.enqueue(value);
+          if (!done) return;
+          controller.close();
+          void keep();
+        },
+        cancel: () => reader.cancel(),
+      });
+      return new Response(words, response);
+    })(),
+  );
+});

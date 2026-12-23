@@ -33,7 +33,8 @@ export const targets = {
     origin: 'https://demo.tupa.one',
     // It builds the apps itself.
     run: ['scripts/demo.mjs', 'deploy'],
-    from: [...SHARED, ...WEB_APPS, 'server/runtime/demo.ts', 'scripts/demo.mjs'],
+    // The code of the server runs in it, in the browser of the visitor.
+    from: [...SHARED, ...WEB_APPS, 'server/', 'scripts/demo.mjs'],
     alsoFrom: isWebApp,
     shell: 'dist/demo/index.html',
     pages: [['/trip/', 200, 'Trip']],

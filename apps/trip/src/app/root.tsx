@@ -1,9 +1,8 @@
 import { AppFrame, appMessages } from '@tupa/app-web/app';
 import { Welcome } from '@tupa/app-web/front';
 import { useTranslations } from '@tupa/app-web/i18n';
-import type { AppInfo } from '@tupa/app-web/session';
 import type { ReactNode } from 'react';
-import { addSamples, hasSamples, removeSamples } from '../core/samples';
+import { app } from '../core/app';
 import { FormsProvider } from '../forms/sheets';
 import { AppDock } from './dock';
 import { Dress } from './dress';
@@ -18,15 +17,6 @@ const messages = appMessages({
   de: () => import('../../shared/messages/de.json'),
   es: () => import('../../shared/messages/es.json'),
 });
-
-const app: AppInfo = {
-  name: 'Trip',
-  path: 'trip',
-  directory: 'tupa.trip',
-  addSamples,
-  hasSamples,
-  removeSamples,
-};
 
 export function App({ children }: { children: ReactNode }) {
   return (

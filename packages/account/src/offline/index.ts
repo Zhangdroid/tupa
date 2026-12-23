@@ -5,6 +5,7 @@ import { isDemo } from '../demo';
  * browser allows that on https and on this computer only.
  */
 export function keepPages() {
+  // In the demo another service worker is the server.
   if (isDemo || !import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   // Each app is built for the path it answers at.
   const app = import.meta.env.BASE_URL.replaceAll('/', '');

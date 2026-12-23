@@ -28,7 +28,7 @@ Write it before the feature and add it to the [list](covered.md). A feature with
 
 ## A flow that needs a server
 
-The demo has no server, so what depends on one, such as uploads, needs `tags: [server]` in the head of the flow. The player then starts a new Tupa server for this flow, with one account and nothing in it, and signs in before the film begins. Build it first with `pnpm build` and `pnpm build:web`.
+A flow plays in the [public demo](../operate/demo.md), which runs its own server in the browser, full of examples. What needs an empty server, a second person or a second device takes `tags: [server]` in the head of the flow. The player then starts a new Tupa server for this flow, with one account and nothing in it, and signs in before the film begins. Build it first with `pnpm build` and `pnpm build:web`.
 
 `addMedia` puts files at hand, with paths beside the flow. A phone puts them into its photo library. In a browser the next choice of files takes them.
 

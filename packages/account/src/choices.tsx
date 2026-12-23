@@ -1,6 +1,5 @@
 import { Button, Card, Segmented, SelectField } from '@tupa/controls';
 import { useAccount, useAccountContext } from './context';
-import { isDemo } from './demo';
 import { languageNames, languages, matchLanguage } from './languages';
 import { accountMessages } from './messages';
 import {
@@ -29,9 +28,7 @@ export const PreferencesSection = () => {
     <Card as="section" className="ta-choices">
       <header>
         <h2 className="t-heading">{text.preferences}</h2>
-        <p>
-          {state.status === 'signed-in' && !isDemo ? text.preferencesHint : text.preferencesHere}
-        </p>
+        <p>{state.status === 'signed-in' ? text.preferencesHint : text.preferencesHere}</p>
       </header>
       <Row icon="palette" lit label={text.colors}>
         <Segmented

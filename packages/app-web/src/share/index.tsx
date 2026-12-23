@@ -21,7 +21,7 @@ export function useSharing() {
 /** The client, where people can be invited: on a server, not in the examples. */
 function useServer(): TupaClient | undefined {
   const { account, state } = useAccount();
-  return !isDemo && state.status === 'signed-in' ? account?.client : undefined;
+  return state.status === 'signed-in' ? account?.client : undefined;
 }
 
 /** Everyone with access to a zone. Nothing while nobody else has it, or without a connection. */
@@ -118,7 +118,7 @@ export function Invitation({ zoneId, recordId, label, app, prepare }: Invitation
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client, zoneId, recordId, role, attempt]);
 
-  if (!client) return <p className="a-invite-none">{t(isDemo ? 'demo' : 'noServer')}</p>;
+  if (!client) return <p className="a-invite-none">{t('noServer')}</p>;
 
   const shown = state === 'ready' ? link : undefined;
   const again = () => setAttempt((before) => before + 1);
@@ -145,6 +145,7 @@ export function Invitation({ zoneId, recordId, label, app, prepare }: Invitation
   return (
     <div className="a-invite">
       <p>{t('body', { label })}</p>
+      {isDemo && <p className="a-invite-none">{t('demo')}</p>}
       <div className="a-invite-code" data-state={state}>
         {link && <QrCode text={link.link} label={t('code')} />}
         {(state === 'off' || state === 'failed') && (

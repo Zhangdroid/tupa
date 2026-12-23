@@ -78,6 +78,12 @@
   left: calc(50% - 50vw);
   width: 100vw;
 }
+/* Six windows side by side are too narrow for a word such as "Photos" on a phone. */
+@media (max-width: 479px) {
+  .thd-wall .t-arches[data-rows] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
 .thd-ask {
   display: flex;
   flex-wrap: wrap;
