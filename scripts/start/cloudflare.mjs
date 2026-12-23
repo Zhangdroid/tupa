@@ -72,14 +72,14 @@ export async function addressOf(
   return `https://${spec.resources.worker}.${result.subdomain}.workers.dev`;
 }
 /**
- * Waits until the new database keeps answering. In its first minutes it can fail for a while, also after
- * it has accepted something, and the first account would run into that.
+ * Waits until the new database keeps answering for two minutes. In one installation it accepted the setup
+ * link and then failed from one to two minutes after publishing, just when the owner made the account.
  */
 export async function settle(origin, { request = fetch, wait = delay, log = console.log } = {}) {
-  const needed = 6;
+  const needed = 12;
   let good = 0;
-  log('Waiting until the new database answers every time.');
-  for (let attempt = 0; attempt < 60 && good < needed; attempt++) {
+  log('Making sure that the new database keeps answering. This takes two minutes.');
+  for (let attempt = 0; attempt < 36 && good < needed; attempt++) {
     // A sign-in for an account that cannot exist reads and writes, and leaves nothing behind.
     const response = await request(origin + '/v1/auth/login', {
       method: 'POST',
@@ -91,7 +91,7 @@ export async function settle(origin, { request = fetch, wait = delay, log = cons
       signal: AbortSignal.timeout(20_000),
     }).catch(() => null);
     good = response?.status === 401 ? good + 1 : 0;
-    if (good < needed) await wait(5000);
+    if (good < needed) await wait(10_000);
   }
   if (good < needed)
     log('The database still fails at times. Wait some minutes before you open the link.');

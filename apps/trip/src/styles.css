@@ -1,4 +1,5 @@
 @import './plan/sky.css';
+@import './plan/map.css';
 /* Screens of Trip. Controls, settings and forms bring their own styles. */
 :root {
   --side: max(20px, env(safe-area-inset-left));
@@ -761,6 +762,7 @@ details[open] > :nth-child(n + 2) {
   color: var(--t-ink);
 }
 .next-open .t-button {
+  flex: none;
   margin-right: -14px;
   padding: 0 14px;
 }
@@ -1710,7 +1712,7 @@ summary.day-head::-webkit-details-marker {
   font-size: 15px;
 }
 .your-share {
-  margin-top: 2px;
+  margin-top: 6px;
   color: var(--t-ink);
 }
 .owed .t-heading > span {
@@ -1790,9 +1792,10 @@ summary.day-head::-webkit-details-marker {
   height: 38px;
   font-size: 21px;
 }
-.line small > span {
-  display: inline-block;
-  margin-right: 10px;
+.line small:has(> span) {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 10px;
 }
 .owed-row b {
   font-size: 20px;
@@ -1836,6 +1839,28 @@ summary.day-head::-webkit-details-marker {
 }
 .line .a-faces {
   flex: none;
+}
+
+/* On the narrowest phones the words keep their line, and what stands around them gives way. */
+@media (max-width: 379px) {
+  .line {
+    gap: 8px;
+  }
+  .line small {
+    font-size: 13px;
+  }
+  .line .a-face {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+  .day-head {
+    gap: 9px;
+  }
+  .day-number {
+    min-width: 40px;
+    font-size: 34px;
+  }
 }
 
 /* To-do list */
@@ -2381,9 +2406,12 @@ input.task-words {
 .add-line {
   position: relative;
 }
-/* The line below says what is missing, in the place of the hint. */
+/* The line below says what is missing, next to what the voice says. */
 .add-line .t-field-message {
   display: none;
+}
+.a-form .add-line .t-field {
+  margin-bottom: 0;
 }
 /* The example is what the field says about itself, so it does not wait for the cursor. */
 .add-line textarea:placeholder-shown ~ .t-field-label {
@@ -2459,7 +2487,7 @@ input.task-words {
 }
 .add-status {
   min-height: 1.45em;
-  margin: -6px 0 -4px;
+  margin: -4px 0 -6px;
   padding: 0 18px;
   line-height: 1.45;
   font-size: 14px;

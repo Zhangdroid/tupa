@@ -19,6 +19,7 @@ packages/
   account/      The sign-in that every web app shares
   assistant/    The AI assistant that every web app shares
   account-apple/  The same for iPhone and iPad, as a Swift package
+  spoken-language/  A small model that tells which language someone speaks, on the web and iPhone
 scripts/        Commands to set up, run, back up and verify an installation. `new-app` makes a new app
 conformance/    Black-box tests that any implementation of the protocol must pass
 examples/       Small samples: a custom record type and an AI SDK client

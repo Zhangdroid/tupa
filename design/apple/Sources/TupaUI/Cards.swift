@@ -358,7 +358,7 @@
     }
 
     private var words: some View {
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: 4) {
         title.font(tupaFont(17, .medium))
         if let detail {
           detail.font(tupaFont(14, relativeTo: .footnote))

@@ -178,7 +178,7 @@ struct UploadCard: View {
     Sentence(t.pieces("upload.failed", ["count": uploads.failures.count])) { _ in EmptyView() }
       .font(tupaFont(19, .medium, relativeTo: .title3))
     ForEach(uploads.failures.prefix(5)) { failure in
-      VStack(alignment: .leading, spacing: 1) {
+      VStack(alignment: .leading, spacing: 4) {
         Text(failure.name).lineLimit(1).truncationMode(.middle)
         Text(t("upload.\(failure.reason.rawValue)", ["size": words.bytes(uploads.limit ?? 0)]))
           .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)

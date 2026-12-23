@@ -54,9 +54,9 @@ The machine is $7 a month with 40 GB, and the daily copies add up to about a dol
 ## What fits today {#limits}
 
 - **On your own machine**, you can fill the disk except for the last 2 GB.
-- **On Cloudflare**, everybody together can keep 9 GB of files. That is enough for trips, tickets and receipts, but not for all your photos. For those, choose a machine at home for now. The storage itself would cost $0.74 a month for 50 GB, $3.50 for 200 GB and about $18 for 1 TB.
+- **On Cloudflare**, everybody together can keep 9 GB of files. That is enough for trips, tickets and receipts, but not for all your photos. For those, choose a machine at home, or let Cloudflare keep the files [at Backblaze](repo:docs/operate/file-stores.md): $0.28 a month for 50 GB, $1.32 for 200 GB and about $7 for 1 TB. That way is new too, and you choose it before you install.
 - **People you invite** get 200 MB each.
 
 ## The sources {#sources}
 
-Prices change, so look here before you decide: [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [D1](https://developers.cloudflare.com/d1/platform/pricing/) and [R2](https://developers.cloudflare.com/r2/pricing/) of Cloudflare, and [Lightsail](https://aws.amazon.com/lightsail/pricing/) of AWS. The prices for R2 above are the ones from January 2027.
+Prices change, so look here before you decide: [Workers](https://developers.cloudflare.com/workers/platform/pricing/), [D1](https://developers.cloudflare.com/d1/platform/pricing/) and [R2](https://developers.cloudflare.com/r2/pricing/) of Cloudflare, [Lightsail](https://aws.amazon.com/lightsail/pricing/) of AWS, and [B2](https://www.backblaze.com/cloud-storage/pricing) of Backblaze.

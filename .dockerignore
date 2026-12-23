@@ -20,6 +20,7 @@
 !design/scenes/src/
 !design/tokens/generated/
 !design/icons/generated/
+!design/map/generated/
 !design/fonts/
 !apps/*/
 apps/*/ios/

@@ -74,7 +74,7 @@
         : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
       layout {
         PersonAvatar(person: person, size: TupaTokens.Size.touch)
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
           Text(verbatim: person.name).font(tupaFont(17, .medium))
           Group {
             // A long address breaks after the @ rather than inside a word.

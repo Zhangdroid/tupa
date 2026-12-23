@@ -360,7 +360,7 @@ Jinjiang	CN		24.82	118.57	0	晋江/青阳/青阳镇
 Faridabad	IN		28.41	77.31	6	
 Bozhou	CN		33.88	115.77	0	亳州
 Qujing	CN		25.48	103.78	0	曲靖
-San Diego	US	CA	32.72	-117.16	37	圣地牙哥
+San Diego	US	CA	32.72	-117.16	37	圣地亚哥/圣地牙哥
 Gwangju	KR		35.15	126.92	11	光州/光州广域市/光州広域市
 Zhanjiang	CN		21.23	110.39	0	湛江
 Fushun	CN		41.89	123.94	0	抚顺

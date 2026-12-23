@@ -26,6 +26,8 @@ export type Copy = {
     install: string;
     docs: string;
   };
+  /** Leads to the demo, wherever it stands. */
+  demo: string;
   hero: {
     before: string[];
     title: string[];
@@ -97,6 +99,7 @@ export type Copy = {
     source: string;
     explore: string;
     more: string;
+    developers: string;
     support: string;
     privacy: string;
     terms: string;
@@ -114,6 +117,7 @@ const en: Copy = {
     install: 'Install',
     docs: 'Docs',
   },
+  demo: 'Try the demo',
   hero: {
     before: ['*Photos* in one cloud.', '*Mail* in another.', '*Bills* in a third.'],
     title: ['Your life,', 'under *your*', '*own roof.*'],
@@ -231,7 +235,7 @@ const en: Copy = {
   apps: {
     title: ['*One window* lit.', '*A hundred* to go.'],
     lead: 'Each window is an app. They work alike and share *one memory*, so a new app *knows you* from the day it moves in.',
-    first: 'Trip is being built now.',
+    first: 'Trip works today.',
     rest: 'The others are ideas, and there are many more. You can also ask your AI to build one just for you on the same foundation.',
     wall: 'Apps we would like to build',
     names:
@@ -263,6 +267,7 @@ const en: Copy = {
     source: 'Tupa is open source. Read it, change it and run it yourself.',
     explore: 'Explore',
     more: 'More',
+    developers: 'Developers',
     support: 'Support',
     privacy: 'Privacy',
     terms: 'Terms',
@@ -280,6 +285,7 @@ const zh: Copy = {
     install: '安装',
     docs: '文档',
   },
+  demo: '先试试演示',
   hero: {
     before: ['*照片*在一个云里，', '*邮件*在另一个，', '*账单*又在第三个。'],
     title: ['你的生活，', '住进*自己的家。*'],
@@ -375,7 +381,7 @@ const zh: Copy = {
   apps: {
     title: ['先亮*一扇窗*，', '再亮*一百扇*。'],
     lead: '每扇窗是一个应用。它们用起来像一家人，也共用*同一份记忆*，所以新应用搬进来的第一天，就*认识你*了。',
-    first: 'Trip 正在做。',
+    first: 'Trip 已经能用了。',
     rest: '其他是我们想做的，还没开始，后面还有很多。你也可以让 AI 照着同一套基础，做一个只给自己用的。',
     wall: '我们想做的应用',
     names:
@@ -404,6 +410,7 @@ const zh: Copy = {
     source: 'Tupa 是开源的，可以看，可以改，也可以自己运行。',
     explore: '看看',
     more: '更多',
+    developers: '开发者',
     support: '支持',
     privacy: '隐私',
     terms: '条款',

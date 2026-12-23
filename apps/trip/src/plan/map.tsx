@@ -1,0 +1,295 @@
+import { Link, useNavigate, useRouter } from '@tanstack/react-router';
+import { stepBack } from '@tupa/app-web/app/back';
+import { useTranslations } from '@tupa/app-web/i18n';
+import { TupaMap, type MapHandle, type MapPlace } from '@tupa/app-web/map';
+import { usePoint, useSpots } from '@tupa/app-web/world';
+import { Icon } from '@tupa/controls';
+import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNow } from '../app/clock';
+import { useFormats } from '../app/format';
+import { KindIcon } from '../app/kinds';
+import { mapLinks } from '../core/maps';
+import { kindOf, type Stop, type TripView } from '../core/model';
+import { unplaced } from '../core/spots';
+import { today } from '../core/time';
+import { useForms } from '../forms/sheets';
+import { destinationNow } from '../trip/greeting';
+import { StopMark, useNear } from './sight';
+
+type Placed = MapPlace & { stop: Stop };
+
+/** Every plan with a position, its own or the one that was found for it, and those without one. */
+function usePlaced(trip: TripView, look = true) {
+  const wanted = useMemo(() => (look ? unplaced(trip) : []), [trip, look]);
+  const found = useSpots(wanted, trip.destinations);
+  const center = usePoint(destinationNow(trip, new Date(useNow())));
+  return useMemo(() => {
+    const placed: Placed[] = [];
+    const lost: Stop[] = [];
+    for (const stop of trip.days.flatMap(({ stops }) => stops)) {
+      const { id, payload } = stop.record;
+      const { kind, latitude, longitude } = payload.itineraryV1;
+      const point =
+        latitude !== undefined && longitude !== undefined ? { latitude, longitude } : found.get(id);
+      if (point)
+        placed.push({
+          ...point,
+          id,
+          stop,
+          way: stop.day,
+          label: payload.title,
+          sign: <KindIcon kind={kindOf(kind)} />,
+        });
+      // A missing answer is still on its way.
+      else if (point === null) lost.push(stop);
+    }
+    return { placed, lost, center };
+  }, [trip, found, center]);
+}
+
+/** Where the trip goes, as a picture on its page. It opens the map to move around in. */
+export function TripMap({ trip }: { trip: TripView }) {
+  const t = useTranslations('trip');
+  const [card, near] = useNear<HTMLAnchorElement>();
+  const { placed, lost, center } = usePlaced(trip, near);
+  const known = placed.length > 0 || !!center;
+  const [nowhere, setNowhere] = useState(false);
+  useEffect(() => {
+    if (known) return setNowhere(false);
+    if (!near) return;
+    // A place may still be on its way.
+    const timer = setTimeout(() => setNowhere(true), 4000);
+    return () => clearTimeout(timer);
+  }, [known, near]);
+  // A trip that says nothing about where it goes has no map.
+  if (!trip.destinations.length && !trip.days.some(({ stops }) => stops.length)) return null;
+  return (
+    <Link
+      ref={card}
+      to="/$tripId"
+      params={{ tripId: trip.record.id }}
+      search={{ view: 'map' }}
+      resetScroll={false}
+      className="map-card"
+      data-nowhere={nowhere || undefined}
+      aria-label={t('map')}
+    >
+      {near && !nowhere && (
+        <TupaMap
+          places={placed}
+          center={center}
+          several={(count) => t('places', { count })}
+          room={{ top: 84, right: 44, bottom: 30, left: 44 }}
+        />
+      )}
+      <span className="map-label">
+        <Icon name="pin" />
+        {placed.length || !lost.length
+          ? placed.length
+            ? t('places', { count: placed.length })
+            : t('map')
+          : t('unplaced', { count: lost.length })}
+      </span>
+      {nowhere && lost.length > 0 && !trip.readOnly && <small>{t('unplacedBody')}</small>}
+    </Link>
+  );
+}
+
+/** The whole map. A day shows its own way, and its plans pass by below. */
+export function MapPage({ trip, day: asked }: { trip: TripView; day?: string | undefined }) {
+  const t = useTranslations();
+  const formats = useFormats();
+  const open = useForms();
+  const router = useRouter();
+  const navigate = useNavigate();
+  const { placed, lost, center } = usePlaced(trip);
+  const now = today(trip.timeZone);
+  const [day, setDay] = useState(
+    () => asked ?? (trip.phase.kind === 'now' && trip.days.some((d) => d.day === now) ? now : ''),
+  );
+  const [chosen, setChosen] = useState<string>();
+  const page = useRef<HTMLDivElement>(null);
+  const map = useRef<MapHandle>(null);
+  const row = useRef<HTMLDivElement>(null);
+
+  const close = () => {
+    const path = `/${trip.record.id}`;
+    const plan = (href: string) => {
+      const { pathname, searchParams } = new URL(href, location.origin);
+      return pathname.endsWith(path) && searchParams.get('view') !== 'map';
+    };
+    if (!stepBack(router, plan))
+      void navigate({
+        to: '/$tripId',
+        params: { tripId: trip.record.id },
+        search: { view: 'plan' },
+        replace: true,
+      });
+  };
+
+  const leave = useRef(close);
+  leave.current = close;
+  // Not a native dialog, because the glass of a sheet that opens from here would stay below it.
+  useEffect(() => {
+    const below = [...document.querySelectorAll<HTMLElement>('.t-main, .t-dock')];
+    for (const element of below) element.inert = true;
+    const before = document.activeElement;
+    page.current!.focus();
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) leave.current();
+    };
+    addEventListener('keydown', escape);
+    return () => {
+      removeEventListener('keydown', escape);
+      for (const element of below) element.inert = false;
+      if (before instanceof HTMLElement) before.focus({ preventScroll: true });
+    };
+  }, []);
+
+  const ofDay = (stop: Stop) => !day || stop.day === day;
+  const shown = placed.filter(({ stop }) => ofDay(stop));
+  const missing = lost.filter(ofDay);
+  const quiet = useMemo(
+    () => new Set(day ? placed.filter(({ stop }) => stop.day !== day).map(({ id }) => id) : []),
+    [placed, day],
+  );
+  const turn = (to: string) => {
+    setDay(to);
+    setChosen(undefined);
+    const there = placed.filter(({ stop }) => !to || stop.day === to);
+    map.current?.show(there.length ? there : placed);
+  };
+  // Another day begins with its first card, once its cards are there.
+  useEffect(() => {
+    if (!chosen) row.current?.scrollTo({ left: 0, behavior: 'instant' });
+  }, [day]);
+  const first = useRef(day);
+  // It opens on today, as soon as the plans of today are known.
+  const known = shown.length;
+  useEffect(() => {
+    if (first.current && known) map.current?.show(shown);
+    first.current = '';
+    // Only once.
+  }, [known]);
+
+  const choose = (id: string | undefined) => {
+    const place = placed.find((one) => one.id === id);
+    if (place && !ofDay(place.stop)) setDay(place.stop.day);
+    setChosen(id);
+    if (id)
+      requestAnimationFrame(() =>
+        row.current
+          ?.querySelector(`[data-stop="${id}"]`)
+          ?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }),
+      );
+  };
+  return createPortal(
+    <div
+      ref={page}
+      className="map-page"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('trip.map')}
+      tabIndex={-1}
+    >
+      <TupaMap
+        ref={map}
+        places={placed}
+        center={center}
+        quiet={quiet}
+        chosen={chosen}
+        onChoose={choose}
+        several={(count) => t('trip.places', { count })}
+        room={{ top: 150, right: 56, bottom: 190, left: 56 }}
+      />
+      <header className="map-top">
+        <button type="button" className="round" aria-label={t('common.close')} onClick={close}>
+          <Icon name="close" />
+        </button>
+        {trip.days.length > 1 && (
+          <nav aria-label={t('trip.days')}>
+            <button type="button" aria-pressed={!day} onClick={() => turn('')}>
+              {t('trip.allDays')}
+            </button>
+            {trip.days.map((item) => (
+              <button
+                key={item.day}
+                type="button"
+                aria-pressed={item.day === day}
+                aria-label={formats.longDay(item.day)}
+                data-empty={!placed.some(({ stop }) => stop.day === item.day) || undefined}
+                onClick={() => turn(item.day)}
+              >
+                <small>{formats.weekday(item.day)}</small>
+                <b className="t-num">{Number(item.day.slice(8))}</b>
+              </button>
+            ))}
+          </nav>
+        )}
+      </header>
+      <div className="map-row" ref={row}>
+        {shown.map(({ stop, id }) => (
+          <article key={id} data-stop={id} data-chosen={id === chosen || undefined}>
+            <button
+              type="button"
+              aria-current={id === chosen || undefined}
+              onClick={() => {
+                // The first press shows where it is, the next one opens it.
+                if (id === chosen) return open({ kind: 'view', trip, view: stop });
+                choose(id);
+                map.current?.show(placed.filter((one) => one.id === id));
+              }}
+            >
+              <StopMark stop={stop} />
+              <span>
+                <b>{stop.record.payload.title}</b>
+                <small className="t-num">
+                  {[
+                    !day && formats.day(stop.day),
+                    stop.record.payload.anytime ? t('trip.anytime') : formats.start(stop.record),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
+              </span>
+            </button>
+            <a
+              className="round"
+              href={mapLinks(stop.record, trip.destinations[0]?.name).google}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={t('stop.directions', { title: stop.record.payload.title })}
+            >
+              <Icon name="directions" />
+            </a>
+          </article>
+        ))}
+        {missing.length > 0 && (
+          <article className="map-lost">
+            <b>{t('trip.unplaced', { count: missing.length })}</b>
+            {!trip.readOnly && <small>{t('trip.unplacedBody')}</small>}
+            <span>
+              {missing.map((stop) => (
+                <button
+                  key={stop.record.id}
+                  type="button"
+                  onClick={() =>
+                    open(
+                      trip.readOnly
+                        ? { kind: 'view', trip, view: stop }
+                        : { kind: 'stop', trip, stop: stop.record },
+                    )
+                  }
+                >
+                  {stop.record.payload.title}
+                </button>
+              ))}
+            </span>
+          </article>
+        )}
+      </div>
+    </div>,
+    document.querySelector('.t-main')!.parentElement!,
+  );
+}

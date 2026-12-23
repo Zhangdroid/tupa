@@ -24,7 +24,9 @@ Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Doc
 
 - These five places are the most it may have, each one that many people look for.
 - A new app goes under Apps, first as a window of the home page and later as a page of its own at `/apps/<name>`. It never gets a place in the navigation.
+- The demo has its place on the first screen, next to Install, and in the Apps part. It is not in the navigation.
 - News, such as a blog and a list of changes, shares one page and starts in the footer.
+- dev.tupa.one, the site for developers, is in the footer, in the overview of the docs and on their page for developers. Details for developers belong there, so the docs keep them short.
 - Support and the policies are in the footer only. Their addresses stay, because stores and connector listings point to them.
 - The contents of the docs stand at the left of a page, and fold away above the text on a phone.
 - Between two pages the navigation stays where it is. `public/arrive.js` keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most. It also starts a part of the home page, such as `/#start`, in the light of the day.

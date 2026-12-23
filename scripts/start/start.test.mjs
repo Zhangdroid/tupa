@@ -322,6 +322,56 @@ await test('a Worker can use an existing S3 bucket without provisioning or inspe
   assert.equal(missing.calls.length, 0);
 });
 
+await test('Backblaze B2 needs a bucket, a region and a key, and is told apart in the plan', (t) => {
+  const keys = {
+    TUPA_S3_BUCKET: 'private-test-bucket',
+    TUPA_S3_REGION: 'us-east-005',
+    TUPA_S3_ACCESS_KEY_ID: 'fixture',
+    TUPA_S3_SECRET_ACCESS_KEY: 'fixture-storage-secret',
+  };
+  const run = (env) =>
+    spawnSync(
+      process.execPath,
+      ['scripts/start.mjs', 'cloudflare', '--worker', hostname, '--files', 'b2', '--json'],
+      { encoding: 'utf8', env: { ...process.env, TUPA_AI: 'off', ...env } },
+    );
+  const ready = run(keys);
+  assert.equal(ready.status, 0);
+  assert.doesNotMatch(ready.stdout + ready.stderr, /fixture-storage-secret/);
+  const b2 = JSON.parse(ready.stdout);
+  assert.match(b2.storage, /Backblaze B2/);
+  assert.equal(b2.resources.bucket, undefined);
+  assert.ok(!b2.requires.includes('R2 enabled'));
+  assert.equal(b2.objects.limitGB, 9);
+  assert.equal(
+    JSON.parse(run({ ...keys, TUPA_FILES_LIMIT_GB: '200' }).stdout).objects.limitGB,
+    200,
+  );
+  assert.equal(run({ ...keys, TUPA_FILES_LIMIT_GB: 'lots' }).status, 1);
+  assert.deepEqual(b2.apply.slice(-3), ['--files', 'b2', '--apply']);
+  const waiting = JSON.parse(run({ ...keys, TUPA_S3_SECRET_ACCESS_KEY: '' }).stdout);
+  assert.deepEqual(waiting.objects.missing, ['TUPA_S3_SECRET_ACCESS_KEY']);
+  assert.equal(waiting.apply, undefined);
+
+  let deployed;
+  const f = fixture(t, {
+    env: { TUPA_OBJECTS: 'b2', ...keys },
+    inspect(bindings) {
+      deployed = bindings;
+    },
+  });
+  f.apply();
+  assert.equal(deployed.TUPA_OBJECTS, 's3');
+  assert.equal(deployed.TUPA_S3_ENDPOINT, 'https://s3.us-east-005.backblazeb2.com');
+  assert.equal(deployed.TUPA_FILES_LIMIT_GB, '9');
+  assert.throws(
+    fixture(t, {
+      env: { TUPA_OBJECTS: 'b2', ...keys, TUPA_S3_ENDPOINT: 'https://elsewhere.example' },
+    }).apply,
+    /TUPA_S3_ENDPOINT/,
+  );
+});
+
 const awsPlace = { region: 'us-west-2', address: 'tupa.example.com' };
 function awsFixture(t, opts = {}) {
   const root = mkdtempSync(join(tmpdir(), 'tupa-aws-'));
@@ -451,7 +501,7 @@ await test('a new Cloudflare installation waits until its database answers every
   };
   const wait = async () => {};
   await settle('https://tupa.example.workers.dev', { request, wait, log: (v) => logs.push(v) });
-  assert.equal(tries.length, 5 + 6);
+  assert.equal(tries.length, 5 + 12);
   assert.equal(new Set(tries.map(([, email]) => email)).size, tries.length);
   assert.equal(logs.length, 1);
 

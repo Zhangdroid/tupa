@@ -62,7 +62,7 @@ struct PeopleSheet: View {
     .sheet(isPresented: $inviting, onDismiss: { Task { await load() } }) {
       InviteSheet(trip: plan.trip).preferredColorScheme(router.open == nil ? nil : .dark)
     }
-    .presentationDetents([.fraction(0.72), .large])
+    .presentationDetents([.fraction(0.8), .large])
   }
 
   private var entry: some View {
@@ -114,10 +114,10 @@ struct PeopleSheet: View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 14) {
         Face(member.name, index: plan.people.count, side: 46)
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 4) {
           Text(member.name).font(tupaFont(17, .semibold))
           // Whoever only looks is never asked.
-          Text(t(member.role == .view ? "people.joinedView" : "people.waiting"))
+          Text(t(member.access == .view ? "people.joinedView" : "people.waiting"))
             .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         }
         Spacer(minLength: 0)
@@ -184,7 +184,7 @@ struct PeopleSheet: View {
           colors: [.shade.opacity(0), .shade.opacity(0.72)], startPoint: .top, endPoint: .bottom)
       }
       .overlay(alignment: .bottomLeading) {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
           Text(formats.caption(plan.trip)).font(tupaFont(13, .semibold, relativeTo: .caption))
           Text(plan.title).font(tupaFont(26, .bold, relativeTo: .title2)).tracking(-0.4)
         }
@@ -209,7 +209,7 @@ struct PeopleSheet: View {
       } label: {
         HStack(spacing: 14) {
           Face(plan.trip.look(person), index: index, side: 46)
-          VStack(alignment: .leading, spacing: 1) {
+          VStack(alignment: .leading, spacing: 4) {
             Text(person.name).font(tupaFont(17, .semibold))
             Text(standing(person, member))
               .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)

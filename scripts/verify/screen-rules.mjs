@@ -117,6 +117,42 @@ export function findProblems({ end = false } = {}) {
       );
   }
 
+  // Words about a field keep away from it, above and below. What is inside belongs to the field.
+  const fields = [
+    ...scope.querySelectorAll('.t-field-box, .t-segmented, .t-icon-choice, .t-stepper, textarea'),
+  ].filter(
+    (field) =>
+      field.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+      !field.parentElement.closest('.t-field-box'),
+  );
+  for (const field of fields) {
+    const box = field.getBoundingClientRect();
+    for (const { element, boxes, up } of words) {
+      if (field.contains(element) || pinned(up) !== pinned(parents(field))) continue;
+      const gaps = boxes
+        .filter((word) => word.right > box.left && word.left < box.right)
+        .map((word) => Math.max(word.top - box.bottom, box.top - word.bottom));
+      const gap = Math.round(Math.min(...gaps));
+      // Far below zero it lies on the field, such as a button in it.
+      if (gap > -12 && gap < 8) add('Too close to a field', element, `${gap} pixels instead of 8`);
+    }
+  }
+
+  // The name of a field, a button or a choice stays on one line while it is short. What people wrote
+  // themselves stands in <b> or a heading and may wrap, and so may facts in a row, such as
+  // “TU 219 · Seat 21A”.
+  for (const one of scope.querySelectorAll('button, legend, label, summary, dt, .t-field-label')) {
+    const own = words.filter(({ element }) => one.contains(element));
+    for (const { node, element, boxes } of own) {
+      const isShort =
+        [...node.data.trim()].length <= 20 &&
+        !/@| · /.test(node.data) &&
+        !element.closest('b, h1, h2, h3, h4');
+      if (isShort && boxes.some((word) => word.top > boxes[0].bottom - 4))
+        add('A short label on two lines', element);
+    }
+  }
+
   // Cards that lead somewhere are equals: one height for all of a list, and their titles on one line.
   const lists = new Map();
   for (const card of scope.querySelectorAll('a[href] > .t-card')) {

@@ -169,7 +169,7 @@ struct MoneyView: View {
     let mine = plan.me.map { standing(transfers, of: $0.id) } ?? []
     return VStack(alignment: .leading, spacing: 14) {
       if plan.people.count > 1 {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
           if mine.isEmpty {
             Text(t(transfers.isEmpty ? "money.settled" : "money.owing"))
           } else {
@@ -191,7 +191,7 @@ struct MoneyView: View {
             face(transfer.from)
             face(transfer.to)
           }
-          VStack(alignment: .leading, spacing: 1) {
+          VStack(alignment: .leading, spacing: 4) {
             Text(
               between(
                 transfer.from, transfer.to, ["money.owes", "money.youOwe", "money.owesYou"])
@@ -249,7 +249,7 @@ struct MoneyView: View {
         face(repaid.from)
         face(repaid.to)
       }
-      VStack(alignment: .leading, spacing: 1) {
+      VStack(alignment: .leading, spacing: 4) {
         Text(
           between(
             repaid.from, repaid.to, ["money.repaidTo", "money.repaidByYou", "money.repaidToYou"])
@@ -324,12 +324,12 @@ struct MoneyView: View {
     } label: {
       HStack(spacing: 14) {
         if plan.people.count > 1, let payer = purchase.payer { face(payer) }
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 4) {
           Text(purchase.title ?? "").font(tupaFont(17, .semibold))
           // What does not fit beside the first goes below it.
           ViewThatFits(in: .horizontal) {
             HStack(spacing: 12) { ForEach(detail, id: \.self) { Text($0) } }
-            VStack(alignment: .leading, spacing: 1) { ForEach(detail, id: \.self) { Text($0) } }
+            VStack(alignment: .leading, spacing: 4) { ForEach(detail, id: \.self) { Text($0) } }
           }
           .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         }

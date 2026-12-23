@@ -186,7 +186,7 @@ private struct FactRow: View {
         Spacer(minLength: 0)
         Text(value).fixedSize()
       }
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: 4) {
         label
         Text(value).frame(maxWidth: .infinity, alignment: .leading)
       }

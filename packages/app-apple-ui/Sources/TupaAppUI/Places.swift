@@ -117,18 +117,25 @@
       return found.map { ($0.location.coordinate.latitude, $0.location.coordinate.longitude) }
     }
 
-    /// Where something with this name is, at most a day trip away from a point.
-    public static func spot(_ name: String, latitude: Double, longitude: Double) async
-      -> (latitude: Double, longitude: Double)?
-    {
+    /// Where something with this name is, at most a day trip away from a point. `fits` looks at the
+    /// name of what was found. It throws without a connection.
+    public static func spot(
+      _ name: String, latitude: Double, longitude: Double, fits: (String) -> Bool = { _ in true }
+    ) async throws -> (latitude: Double, longitude: Double)? {
+      let center = CLLocation(latitude: latitude, longitude: longitude)
       let request = MKLocalSearch.Request()
       request.naturalLanguageQuery = name
       request.region = MKCoordinateRegion(
-        center: .init(latitude: latitude, longitude: longitude), latitudinalMeters: 60_000,
-        longitudinalMeters: 60_000)
+        center: center.coordinate, latitudinalMeters: 80_000, longitudinalMeters: 80_000)
       request.regionPriority = .required
-      let found = try? await MKLocalSearch(request: request).start().mapItems.first
-      return found.map { ($0.location.coordinate.latitude, $0.location.coordinate.longitude) }
+      do {
+        let found = try await MKLocalSearch(request: request).start().mapItems.first {
+          $0.location.distance(from: center) < 80_000 && fits($0.name ?? "")
+        }
+        return found.map { ($0.location.coordinate.latitude, $0.location.coordinate.longitude) }
+      } catch let error as MKError where error.code == .placemarkNotFound {
+        return nil
+      }
     }
 
     /// Photo services know places best by their English name.
@@ -136,7 +143,9 @@
       let request = MKReverseGeocodingRequest(
         location: CLLocation(latitude: latitude, longitude: longitude))
       request?.preferredLocale = Locale(identifier: "en")
-      guard let place = try? await request?.mapItems.first?.addressRepresentations else { return nil }
+      guard let place = try? await request?.mapItems.first?.addressRepresentations else {
+        return nil
+      }
       let words = [place.cityName, place.regionName].compactMap(\.self)
       return words.isEmpty ? nil : words.joined(separator: " ")
     }
@@ -162,10 +171,12 @@
     }
     public var body: some View {
       ForEach(search.items) { item in
-        Button { choose(item) } label: {
+        Button {
+          choose(item)
+        } label: {
           HStack(spacing: 12) {
             TupaIconView(.pin).frame(width: 22)
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 4) {
               Text(item.title).font(tupaFont(17, .semibold))
               if !item.detail.isEmpty {
                 Text(item.detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)

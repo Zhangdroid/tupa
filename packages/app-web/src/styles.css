@@ -1,5 +1,6 @@
 @import './moment/moment.css';
 @import './faces.css';
+@import './map/map.css';
 /* Layout shared by every app: settings and forms. The controls bring their own styles. */
 .a-settings {
   max-width: 640px;
@@ -49,7 +50,7 @@
 }
 /* The line kept for a message already separates the fields. */
 .a-form .t-field:has(> .t-field-message) {
-  margin-bottom: -10px;
+  margin-bottom: -14px;
 }
 .a-choices {
   margin: 0;
@@ -57,7 +58,7 @@
   border: 0;
 }
 .a-choices legend {
-  padding: 0 0 8px 2px;
+  padding: 0 0 12px 2px;
   font-size: 14px;
   color: var(--t-muted);
 }

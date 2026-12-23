@@ -9,7 +9,7 @@ about: On your computer, a NAS or Cloudflare
 
 ![Tupa can live on your computer, on a NAS at home or on Cloudflare](draw:places)
 
-You can move later. All three run the same Tupa, and for most people each of them costs [little or nothing](docs:cost).
+You can move later. All three run the same Tupa, and for most people each of them costs [little or nothing](docs:cost). To look around first, [try the demo](https://demo.tupa.one).
 
 ## Let your AI install it {#ai}
 

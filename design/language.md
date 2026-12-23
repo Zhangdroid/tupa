@@ -83,6 +83,18 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - **Owner.** Name the photographer and the source in small text, with links, at the very end of the page that the photo belongs to. A home page with a card for each of them names nobody.
 - The place of a photo is reserved before it loads, and it fades in. **Owner.** It shifts a few pixels when the person tilts the phone, and stays still with reduced motion.
 
+## Maps
+
+A map shows the way through someone's days. It is paper that carries our signs, so it stays quieter than what lies on it.
+
+- One style for all apps, in `design/map`: warm paper by day, dark green at night, with parks and water as the only colors. Never the colors of a map service. It follows the phone also on a photo page, because it is a picture and no surface.
+- A sign is a green disc with the icon of the entry, above a dot at the exact place. The chosen one is larger and orange. Several in one place share a disc with their number.
+- A dotted line joins the entries of one day in their order. It never runs from one day to the next.
+- A page shows a still map as a card, with the number of places in words. A tap opens the whole map, with the days above and the entries as cards below.
+- The card never goes away because a position is missing. The app looks for the place by its name and says how many entries it could not find. Each of them opens to be completed. When it knows no place at all, the card is a line that says so, never an empty map.
+- Without a connection the signs and the line stay on plain paper.
+- Name OpenStreetMap on every map, and OpenFreeMap and OpenMapTiles on the whole one.
+
 ## Small details
 
 **Owner.** Every app has a few small human details that surprise a little. Plan them with the app, not at the end. In Trip these are a greeting that knows the hour of the place, the days that are left, the local time, and the temperature in a color from cold to warm.
@@ -116,6 +128,8 @@ The grain picture shows what Tupa is. A photo shows a real place or thing in som
 - **Owner.** What is finished folds together, so that people arrive at today. In a list to tick off, a line stays where it is while the list is open, and finished lines stand at the end the next time.
 - **Owner.** A page with nothing in it yet is laid out like any other. The words and the button stand at the bottom, where the thumb is, and the picture has the middle, with the same room above and below it, at least 28 pixels. Grains fly a little beyond the place of a picture.
 - **Owner.** A label or a button has the same room at both ends, whatever it holds. Something that may be missing, such as the weather, leaves no gap: on iPhone use `Line` instead of an `HStack`.
+- **Owner.** Words have air. A message or note stands at least 8 pixels from the edge of the field it is about, above and below, and 12 is the usual distance of a label over a set of choices. A sentence under its title keeps 4 to 6 pixels from it. The shared fields, forms and rows do this by themselves, so never pull words closer with a negative margin. `pnpm check:screens` finds words that are too close to a field.
+- **Owner.** The name of a field, a button or a choice stays on one line. Shorten it first, also in the longest language. In a row with a name and a value, show the short value, such as “Los Angeles” instead of “America/Los Angeles”. If both still do not fit, the value stands under the name. `pnpm check:screens` finds short names on two lines.
 - Three equal cards with an icon, a title and a line are not a design. Show the thing itself.
 - **Owner.** Every app has the same frame. The person's avatar stands at the top right and opens the settings, so settings are never a tab. One plus button in the bottom right corner adds things. Use `AvatarButton` and `Dock`.
 - **Owner.** The avatar is a quiet part of the page: 44 px, the face or photo of the person, and nothing around it. Behind a face lies a soft, pale color that fits it. Never a dark circle, a ring or a letter in place of someone we know. The face looks in from below once for each visit, and tilts its head when the pointer reaches it.
@@ -197,6 +211,7 @@ One font, Tupa Rounded (our smaller version of WenYuan Rounded SC), for all lang
 
 - **Owner.** English is the default. Others are translations. The language follows the browser or device, can be changed only in the settings, and is never offered in a footer.
 - Name the thing and what happens next: “This server is yours”, not “Welcome to the future of data”.
+- **Owner.** Where a screen explains itself, say nothing. A microphone and an example in the field already tell what to do, so no line below repeats it. Keep a note only for what people cannot see: what a choice costs or erases, who sees something, where data goes, or what went wrong.
 - Short sentences. No slogans, or words such as seamless, powerful and unlock. An exclamation mark belongs only in a greeting.
 - Say only what is true today. An idea is called an idea, and sample data is called sample data.
 - **Owner.** Ask people for their name. Do not guess it from an email address.
@@ -208,8 +223,9 @@ One font, Tupa Rounded (our smaller version of WenYuan Rounded SC), for all lang
 3. Does every line, shape and color come from this guide?
 4. Is every screen finished in light and dark, in English and Chinese, with a photo and without one, at each size under [Layout](#layout)? On a MacBook, are the title and the main cards in full view?
 5. Does moving in and out of it feel natural, and still work with reduced motion?
-6. Which small detail would make someone smile, and is it true?
-7. Read only the strong words. Do they carry the message?
-8. Put it next to the website and the home page. Do they look like one house?
+6. Cover each note and hint. If the screen is as clear without it, delete it. Does any word touch a field, or a short name take two lines?
+7. Which small detail would make someone smile, and is it true?
+8. Read only the strong words. Do they carry the message?
+9. Put it next to the website and the home page. Do they look like one house?
 
 Attach light and dark screenshots to the pull request, and name anything that is not covered here.

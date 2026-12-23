@@ -28,10 +28,11 @@ Ask where Tupa should live. Suggest a trial on this computer if they are unsure.
 Then ask only what that place needs:
 
 - **Cloudflare:** a name for the start of the address, such as `tupa` in `tupa.example.workers.dev`. The installer finds the rest. Passkeys work only at the address where they were made, so choose a name to keep.
+- **Cloudflare, one more question:** "May Tupa use a small model at Cloudflare to understand sentences, such as 'dinner in Kyoto on day two', and fill in the form for you?" Say that only that sentence and what the form needs to know, such as the days and people of the trip, go to the model. It runs in their own Cloudflare account, inside its free daily allowance, and Tupa stops before that is used up. Without it, simple rules read the sentence. Suggest yes.
 - **AWS:** the region closest to them, and a hostname they own, such as `tupa.example.com`, whose DNS records they can change. Passkeys work only at that address. If they have no domain, suggest another place. Say that this way is new and has not run in a real AWS account yet.
 - **NAS:** how you reach it, such as SSH, and whether they want to use it away from home.
 
-- **Cloudflare, one more question:** "May Tupa use a small model at Cloudflare to understand sentences, such as 'dinner in Kyoto on day two', and fill in the form for you?" Say that only that sentence and what the form needs to know, such as the days and people of the trip, go to the model. It runs in their own Cloudflare account, inside its free daily allowance, and Tupa stops before that is used up. Without it, simple rules read the sentence. Suggest yes.
+If they expect more than 10 GB of photos and files, or do not want to enable R2, say that the files can live at Backblaze B2 instead, which costs about a third as much for large libraries. If they choose it, ask how many GB Tupa may keep there at most, tell them what that costs a month, and follow `docs/operate/file-stores.md` before step 3. Do not raise it otherwise.
 
 Ask nothing else about AI. Tupa works without it, and each person can choose a model of their own later in the settings.
 
@@ -65,7 +66,7 @@ node scripts/start.mjs cloudflare --worker NAME --plan --json
 node scripts/start.mjs aws --region REGION --address HOSTNAME --plan --json
 ```
 
-Run the one for their place. Tell the person in a few lines where the data will live, who can reach the server, what will be created, what they must do themselves and what it costs. The plan names the cost, and <https://tupa.one/docs/cost> explains it. For Cloudflare, say that it asks for a payment method to turn on file storage (R2), although the first 10 GB are free, and that a budget alert there only informs and stops nothing. For AWS, read "What it costs" in `docs/operate/aws.md` and check the pages it links, above all the end of the free plan for a new account. Wait for a yes.
+Run the one for their place. Tell the person in a few lines where the data will live, who can reach the server, what will be created, what they must do themselves and what it costs. For Cloudflare the plan leaves the middle of the address open until they have signed in. The plan names the cost, and <https://tupa.one/docs/cost> explains it. For Cloudflare, say that it asks for a payment method to turn on file storage (R2), although the first 10 GB are free, and that a budget alert there only informs and stops nothing. For AWS, read "What it costs" in `docs/operate/aws.md` and check the pages it links, above all the end of the free plan for a new account. Wait for a yes.
 
 ## 4. Install
 
@@ -90,16 +91,16 @@ It is ready when `tupa.log` says "Verified Tupa". That takes from a few seconds 
 
 ### Cloudflare
 
-1. Ask the person to open <https://dash.cloudflare.com/?to=/:account/r2/overview>, create an account if they have none, and turn on R2. Only they can do it, because Cloudflare asks for a payment method there. Skip this if R2 is already on.
+1. Ask the person to open <https://dash.cloudflare.com/?to=/:account/r2/overview>, create an account if they have none, and turn on R2. Only they can do it, because Cloudflare asks for a payment method there. If they have used R2 before, skip this: `pnpm exec wrangler r2 bucket list` in step 3 shows whether it is on.
 2. Run `pnpm install --frozen-lockfile`. A note about packages awaiting approval is normal. Approve nothing.
-3. Run `pnpm exec wrangler login`. It opens a browser, where the person signs in and allows access. If they have several accounts, ask which one and set `CLOUDFLARE_ACCOUNT_ID`.
+3. Run `pnpm exec wrangler login`. It opens a browser, where the person signs in and allows access. If they have several accounts, ask which one and set `CLOUDFLARE_ACCOUNT_ID`. Then `pnpm exec wrangler r2 bucket list` must work without an error.
 4. Install. The variable at the front turns on the small model. Leave it out if they said no.
 
    ```sh
    TUPA_CLOUDFLARE_AI=on node scripts/start.mjs cloudflare --worker NAME --apply
    ```
 
-   It takes about five minutes and says what it is doing. Let it run for at least ten. Warnings about the size of a file are normal. At the end it waits until the new database answers every time, and prints the setup link.
+   It takes about five minutes and says what it is doing. Let it run for at least ten. Warnings about the size of a file are normal. At the end it watches the new database for two minutes, and prints the setup link.
 
 5. Ask the person to keep a private copy of `server/.wrangler/install-secrets.json`, for example in a password manager. Do not open or print it. Without it, existing passwords stop working if the server must be rebuilt.
 

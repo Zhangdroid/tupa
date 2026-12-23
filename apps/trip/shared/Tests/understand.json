@@ -48,7 +48,10 @@
       {
         "form": "expense",
         "title": "Lunch",
-        "price": { "minor": 8500, "currency": "USD" },
+        "price": {
+          "minor": 8500,
+          "currency": "USD"
+        },
         "payer": "Mia"
       }
     ],
@@ -70,7 +73,7 @@
       },
       {
         "form": "stop",
-        "title": "The last evening just grab ramen somewhere",
+        "title": "Evening just grab ramen somewhere",
         "kind": "meal",
         "day": "2027-04-10"
       }
@@ -91,7 +94,12 @@
         "maybe": false,
         "title": "museum"
       },
-      { "form": "stop", "title": "museum", "kind": "activity", "day": "2027-04-10" }
+      {
+        "form": "stop",
+        "title": "museum",
+        "kind": "activity",
+        "day": "2027-04-10"
+      }
     ],
     [
       "晚上七点半跟Mia吃烤肉",
@@ -158,7 +166,13 @@
         "maybe": false,
         "title": "hotel"
       },
-      { "form": "stop", "title": "hotel", "kind": "stay", "day": "2027-04-06", "nights": 3 }
+      {
+        "form": "stop",
+        "title": "hotel",
+        "kind": "stay",
+        "day": "2027-04-06",
+        "nights": 3
+      }
     ],
     [
       "maybe a boat trip with Mia",
@@ -225,7 +239,14 @@
         "maybe": false,
         "title": "打车去机场"
       },
-      { "form": "expense", "title": "打车去机场", "price": { "minor": 8500, "currency": "USD" } }
+      {
+        "form": "expense",
+        "title": "打车去机场",
+        "price": {
+          "minor": 8500,
+          "currency": "USD"
+        }
+      }
     ],
     [
       "from nine to eleven walk along the river tomorrow",
@@ -255,13 +276,138 @@
     ],
     [
       "Dinner with Mia at 7",
-      { "kind": 9, "day": {}, "time": "late", "people": "x", "amount": "a" },
+      {
+        "kind": 9,
+        "day": {},
+        "time": "late",
+        "people": "x",
+        "amount": "a"
+      },
       {
         "form": "stop",
         "title": "Dinner",
         "kind": "meal",
         "time": "19:00",
         "people": ["Lin", "Mia"]
+      }
+    ],
+    [
+      "walk along the river on day two",
+      {
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": "null",
+        "endTime": "null",
+        "nights": null,
+        "place": "null",
+        "people": [],
+        "number": "null",
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "Walk along the river"
+      },
+      {
+        "form": "stop",
+        "title": "Walk along the river",
+        "kind": "activity",
+        "day": "2027-04-07"
+      }
+    ],
+    [
+      "第二天博物馆之后去公园逛逛",
+      {
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": "14:30",
+        "endTime": "19:00",
+        "nights": null,
+        "place": "公园",
+        "people": [],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "逛逛"
+      },
+      {
+        "form": "stop",
+        "title": "逛逛",
+        "kind": "activity",
+        "day": "2027-04-07",
+        "place": "公园"
+      }
+    ],
+    [
+      "最后一天上午去湖边散步",
+      {
+        "kind": "activity",
+        "day": "2027-04-10",
+        "time": "08:00",
+        "endTime": "10:00",
+        "nights": null,
+        "place": "湖边",
+        "people": [],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "散步"
+      },
+      {
+        "form": "stop",
+        "title": "散步",
+        "kind": "activity",
+        "day": "2027-04-10",
+        "place": "湖边"
+      }
+    ],
+    [
+      "第二天早上九点去公园散步",
+      {
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": "09:00",
+        "endTime": null,
+        "nights": null,
+        "place": "公园",
+        "people": [],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "散步"
+      },
+      {
+        "form": "stop",
+        "title": "散步",
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": "09:00",
+        "place": "公园"
+      }
+    ],
+    [
+      "paella the night we get there",
+      {
+        "kind": "meal",
+        "day": "2027-04-06",
+        "time": null,
+        "endTime": null,
+        "nights": null,
+        "place": null,
+        "people": [],
+        "number": null,
+        "amount": 85,
+        "payer": "Lin",
+        "maybe": false,
+        "title": "paella"
+      },
+      {
+        "form": "stop",
+        "title": "paella",
+        "kind": "meal",
+        "day": "2027-04-06"
       }
     ]
   ],
@@ -289,16 +435,41 @@
             "Sat 周六, day 5, 2027-04-10"
           ]
         },
-        "time": { "type": ["string", "null"] },
-        "endTime": { "type": ["string", "null"] },
-        "nights": { "type": ["integer", "null"] },
-        "place": { "type": ["string", "null"] },
-        "people": { "type": "array", "items": { "type": "string", "enum": ["Lin", "Mia", "Ken"] } },
-        "number": { "type": ["string", "null"] },
-        "amount": { "type": ["number", "null"] },
-        "payer": { "type": "string", "enum": ["none", "Lin", "Mia", "Ken"] },
-        "maybe": { "type": "boolean" },
-        "title": { "type": "string" }
+        "time": {
+          "type": ["string", "null"]
+        },
+        "endTime": {
+          "type": ["string", "null"]
+        },
+        "nights": {
+          "type": ["integer", "null"]
+        },
+        "place": {
+          "type": ["string", "null"]
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["Lin", "Mia", "Ken"]
+          }
+        },
+        "number": {
+          "type": ["string", "null"]
+        },
+        "amount": {
+          "type": ["number", "null"]
+        },
+        "payer": {
+          "type": "string",
+          "enum": ["none", "Lin", "Mia", "Ken"]
+        },
+        "maybe": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string"
+        }
       },
       "required": [
         "kind",

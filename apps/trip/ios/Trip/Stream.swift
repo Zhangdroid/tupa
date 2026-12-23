@@ -515,6 +515,7 @@ private struct FocusCard: View {
   let now: Date
   let plan: TripPlan
   let open: () -> Void
+  @Environment(\.destinations) private var destinations
   @Environment(Session.self) private var session
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var photo: WorldLandmark.Photo?
@@ -563,7 +564,7 @@ private struct FocusCard: View {
     .background(.field, in: .rect(cornerRadius: 24, style: .continuous))
     .padding(.horizontal, -8).padding(.vertical, 6)
     .animation(.easeOut(duration: 0.4), value: photo)
-    .task(id: stop.title) { photo = await session.sight(of: stop)?.photo }
+    .task(id: stop.title) { photo = await session.sight(of: stop, near: destinations)?.photo }
   }
 
   private var facts: String {

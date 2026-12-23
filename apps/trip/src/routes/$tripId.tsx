@@ -1,12 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { tripViews, type TripViewName } from '../app/dock';
+import { pages, type PageName } from '../app/dock';
 import { Trip } from '../trip/trip';
 
 export const Route = createFileRoute('/$tripId')({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { view: TripViewName; day?: string | undefined } => ({
-    view: tripViews.find((view) => view === search.view) ?? 'plan',
+  ): { view: PageName; day?: string | undefined } => ({
+    view: pages.find((view) => view === search.view) ?? 'plan',
     ...(typeof search.day === 'string' ? { day: search.day } : {}),
   }),
   component: () => <Trip key={Route.useParams().tripId} />,

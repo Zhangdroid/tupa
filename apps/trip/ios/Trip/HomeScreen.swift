@@ -211,7 +211,7 @@ private struct PastRow: View {
         .matchedTransitionSource(id: trip.id, in: space) {
           $0.clipShape(.rect(cornerRadius: 18, style: .continuous))
         }
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 4) {
           Text(trip.title).font(tupaFont(17, .semibold))
           Text(formats.facts(trip).joined(separator: " · "))
             .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
@@ -244,7 +244,7 @@ private struct Poster: View {
     let feature = height != nil
     let shape = RoundedRectangle(cornerRadius: TupaTokens.Radius.card, style: .continuous)
     AtLeast(height: height ?? 230) {
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: 4) {
         HStack(alignment: .top) {
           chip
           Spacer(minLength: 10)
