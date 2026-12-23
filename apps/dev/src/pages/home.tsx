@@ -13,7 +13,7 @@ import { ChangeList } from './changes';
 import { Console } from './console';
 import { Page } from './kit';
 import { FilmRow, State } from './quality';
-import { hrefOf } from './reference';
+import { hrefOf, useNameOf } from './reference';
 import { Ways } from './start';
 
 export const TASKS = {
@@ -55,7 +55,7 @@ const Try = ({ examples }: { examples: Example[] }) => {
           }))}
         />
       </div>
-      <Console key={task} example={example} />
+      <Console example={example} />
     </section>
   );
 };
@@ -65,6 +65,7 @@ const counts = api.groups.map((group) => group.requests.length);
 /** The whole API as a wall. Each part is an opening, and each of its requests is one light. */
 const Parts = () => {
   const { home } = useCopy();
+  const nameOf = useNameOf();
   const dark = usePrefersDark();
   const [near, setNear] = useState(0);
   const lamps = useMemo(() => counts.map((_, at) => (at === near ? 1 : 0)), [near]);
@@ -83,7 +84,7 @@ const Parts = () => {
               <Icon name={iconOfPart(group.slug)} />
             </span>
             <span className="t-band" data-band>
-              {group.name}
+              {nameOf(group)}
             </span>
           </a>
         ))}

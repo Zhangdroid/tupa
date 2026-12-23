@@ -711,6 +711,8 @@ void main(){
       e.tagName === 'SCRIPT' ||
       // What is only hidden, such as by `Activity`, can be large, and none of it can be seen.
       (e instanceof HTMLElement && e.style.display === 'none') ||
+      // What is folded away has a place all the same as soon as someone asks for it.
+      (e.parentElement?.tagName === 'DETAILS' && !e.checkVisibility()) ||
       (root === mainRoot && (e.tagName === 'DIALOG' || e.hasAttribute('data-notext')));
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
       acceptNode: (node) => {

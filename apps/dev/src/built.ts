@@ -2,7 +2,7 @@ import index from 'virtual:api';
 import allDetails from 'virtual:api/details';
 import allGuides from 'virtual:guides';
 import all from 'virtual:repository';
-import type { Api, Change, Field, RequestDetail } from './api';
+import type { Api, Change, Field, RequestDetail, ToolDetail } from './api';
 import type { Example } from './live/record';
 import type { Guide, Repository } from './repository';
 
@@ -18,4 +18,5 @@ export const details = allDetails as Record<string, Later<Record<string, Request
 export const recordTypes = (() => import('virtual:api/types')) as Later<
   Record<string, { fields: Field[]; example?: Example }>
 >;
+export const tools = (() => import('virtual:api/tools')) as Later<Record<string, ToolDetail>>;
 export const changes = (() => import('virtual:api/changes')) as Later<Change[]>;

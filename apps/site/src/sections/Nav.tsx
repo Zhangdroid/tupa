@@ -1,4 +1,5 @@
 import { Dock } from '@tupa/controls';
+import { Berth, Logo } from '@tupa/controls/site';
 import type { MouseEvent } from 'react';
 import { homeHref, logoHref, pageHref, SOURCE } from '../address';
 import { useCopy } from '../content';
@@ -59,15 +60,11 @@ export const Nav = ({
           href: HREF[place](),
         }))}
         value={value}
-        brand={<span className="berth" />}
+        brand={<Berth />}
         onValueChange={open}
         labels={{ navigation: nav.label, add: '', close: hero.close, undo: '' }}
       />
-      {/* It starts in the corner and moves into the navigation when the scroll goes inside. */}
-      <a className="logo" href={homeHref()} aria-label="Tupa" onClick={onLogo}>
-        <img src={logoHref()} alt="" width="40" height="40" />
-        <span>Tupa</span>
-      </a>
+      <Logo href={homeHref()} src={logoHref()} onClick={onLogo} />
     </>
   );
 };

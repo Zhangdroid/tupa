@@ -3,6 +3,7 @@ import type { PageName } from '../address';
 import { arrive } from '../arrive';
 import { Page } from './Page';
 import '@tupa/controls/styles.css';
+import '@tupa/controls/site.css';
 import '../drawn.css';
 import '../style.css';
 import './pages.css';

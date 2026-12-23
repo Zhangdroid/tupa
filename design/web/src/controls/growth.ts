@@ -4,6 +4,8 @@ import { hasStage, onFrame, wake } from '../engine/stage';
 import { useBrowserLayoutEffect } from '../hooks';
 
 const MS = 420;
+/** The most that one frame moves on, so that every change is seen on the way. */
+const SLOWEST = 34;
 const EASING = 'cubic-bezier(0.3, 0.9, 0.25, 1)';
 /** Something inside that already animates its own height is followed, not animated twice. */
 const RESIZES = ['height', 'gridTemplateRows', 'maxHeight', 'blockSize'];
@@ -58,7 +60,8 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       return animation;
     };
     const step = (dt: number) => {
-      elapsed += dt * 1000;
+      // A device that is busy would jump to the end. It takes a little longer there instead.
+      elapsed += Math.min(dt * 1000, SLOWEST);
       for (const animation of [growing, ...glides.values()]) {
         if (!animation || !isGoing(animation)) continue;
         if (elapsed < MS) animation.currentTime = elapsed;

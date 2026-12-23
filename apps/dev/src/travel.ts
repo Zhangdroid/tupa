@@ -12,7 +12,7 @@ type Path = string;
 /** Pages of one area have the same frame. */
 export const areaOf = (path: Path) => {
   const [, first = ''] = path.split('/');
-  if (first === 'api' || first === 'types') return 'api';
+  if (['api', 'types', 'tools'].includes(first)) return 'api';
   if (first === 'guides') return 'guides';
   if (['quality', 'features', 'screens', 'coverage', 'runs'].includes(first)) return 'quality';
   return '';

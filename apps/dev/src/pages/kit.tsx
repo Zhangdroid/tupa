@@ -1,5 +1,6 @@
-import { Ground, Headline, Segmented, Words } from '@tupa/controls';
-import { type ReactNode, useEffect } from 'react';
+import { enterPart, Headline, Segmented, Words } from '@tupa/controls';
+import { Foot } from '@tupa/controls/site';
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import { CHECKS, COPY, lasted, useCopy, useLang } from '../content';
 import { choosePlatform, usePlatform } from '../platform';
 import { type Check, hasFailed, PLATFORMS, type Summary } from '../report';
@@ -139,20 +140,71 @@ export const Checks = ({ checks, whole }: { checks: Check[]; whole?: boolean }) 
   });
 };
 
-export const Footer = () => {
-  const { foot } = useCopy();
+/** Content that is exchanged where it stands. The new one fades in as soon as `of` differs. */
+export const Swap = ({ of, children }: { of: string; children: ReactNode }) => {
+  const part = useRef<HTMLDivElement>(null);
+  const shown = useRef(of);
+  useLayoutEffect(() => {
+    if (shown.current === of) return;
+    shown.current = of;
+    enterPart([part.current!]);
+  }, [of]);
   return (
-    <footer className="wide">
-      <p>{foot.line}</p>
-      <nav>
-        <a href="/changes">{foot.changes}</a>
-        <a href="/openapi.json">{foot.openapi}</a>
-        <a href="/llms.txt">{foot.llms}</a>
-        <a href={SOURCE}>{foot.source}</a>
-        <a href="https://tupa.one">{foot.site}</a>
-        <a href="https://demo.tupa.one">{foot.demo}</a>
-      </nav>
-      <Ground light="50%" stones />
-    </footer>
+    <div ref={part} className="swap">
+      {children}
+    </div>
+  );
+};
+
+/** The end of every page, with everything that this site holds. */
+export const Footer = () => {
+  const { api, foot, nav, types, tools, quality, start } = useCopy();
+  const link = (label: string, href: string) => ({ label, href });
+  return (
+    <Foot
+      line={foot.line.map((line, i) => (
+        <Fragment key={line}>
+          {i > 0 && <br />}
+          <Words of={line} />
+        </Fragment>
+      ))}
+      groups={[
+        {
+          title: foot.build,
+          links: [
+            link(nav.start, '/start'),
+            link(start.paths.app[0]!, '/guides/build/new-app'),
+            link(nav.guides, '/guides'),
+            link(foot.changes, '/changes'),
+          ],
+        },
+        {
+          title: nav.api,
+          links: [
+            link(api.all, '/api'),
+            link(tools.name, '/tools'),
+            link(types.name, '/types'),
+            link(foot.openapi, '/openapi.json'),
+            link(foot.llms, '/llms.txt'),
+          ],
+        },
+        {
+          title: quality.parts,
+          links: PARTS.map((part) =>
+            link(part === 'quality' ? quality.name : quality[part], `/${part}`),
+          ),
+        },
+        {
+          title: foot.more,
+          links: [
+            link('GitHub', SOURCE),
+            link(foot.site, 'https://tupa.one'),
+            link(foot.demo, 'https://demo.tupa.one'),
+          ],
+        },
+      ]}
+      note={foot.note}
+      top={foot.top}
+    />
   );
 };

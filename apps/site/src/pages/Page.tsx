@@ -1,4 +1,5 @@
 import { Card, Stage } from '@tupa/controls';
+import { useInside } from '@tupa/controls/site';
 import { type ReactNode, useEffect } from 'react';
 import type { PageName } from '../address';
 import { type Lang, LangContext } from '../content';
@@ -82,13 +83,8 @@ export const Page = ({
   useEffect(() => {
     document.title = tab;
   }, [tab]);
-  // The logo stands in the corner and moves into the navigation, as on the home page.
-  useEffect(() => {
-    const onScroll = () => document.documentElement.toggleAttribute('data-inside', scrollY > 60);
-    onScroll();
-    addEventListener('scroll', onScroll, { passive: true });
-    return () => removeEventListener('scroll', onScroll);
-  }, []);
+  // On the home page the picture of the first screen decides.
+  useInside();
   return (
     <LangContext value={lang}>
       <Stage dock={<Nav value={page === 'docs' || page === 'apps' ? page : undefined} />}>

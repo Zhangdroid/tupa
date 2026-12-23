@@ -16,6 +16,10 @@ declare module 'virtual:api/details' {
   const details: unknown;
   export default details;
 }
+declare module 'virtual:api/tools' {
+  const tools: unknown;
+  export default tools;
+}
 declare module 'virtual:api/types' {
   const types: unknown;
   export default types;

@@ -1,5 +1,15 @@
 import { reference } from '../../../../server/api/reference';
-import { type Answer, fill, type Ready, RECORDS, type Sample, SAMPLES, send } from './samples';
+import {
+  type Answer,
+  callOf,
+  fill,
+  type Ready,
+  RECORDS,
+  type Sample,
+  SAMPLES,
+  send,
+  TOOLS,
+} from './samples';
 import { openWorld, type World } from './world';
 
 /** What the build asks a running server about itself, so that no page can describe another one. */
@@ -11,6 +21,8 @@ export interface Recorded {
   /** How a record of a type is saved, by the type. */
   records: Record<string, Example>;
   tools: Tool[];
+  /** A call of each tool, by its name. */
+  calls: Record<string, Example>;
   /** Values of the library that the examples name. A server started later has others in their place. */
   values: Record<string, string>;
 }
@@ -48,7 +60,7 @@ export interface Operation {
 const ask = async <T>(world: World, path: string) =>
   JSON.parse((await send(world, { method: 'GET', path, headers: {} }, undefined)).body) as T;
 
-const toolsOf = async (world: World, as: Sample['as']) => {
+export const toolsOf = async (world: World, as: Sample['as']) => {
   const request: Ready = {
     method: 'POST',
     path: '/mcp',
@@ -64,13 +76,8 @@ const toolsOf = async (world: World, as: Sample['as']) => {
 
 export const record = async (): Promise<Recorded> => {
   const world = await openWorld();
-  const examples: Recorded['examples'] = {};
-  // Reading first, so that a deleted note is still there for those who read it.
-  const order = Object.entries(SAMPLES).toSorted(
-    ([a], [b]) => Number(!a.startsWith('GET')) - Number(!b.startsWith('GET')),
-  );
-  for (const [op, sample] of order) {
-    const reads = op.startsWith('GET');
+  /** Reading leaves the library as it is. Everything else gets a fresh one. */
+  const answerOf = async (op: string, sample: Sample, reads: boolean): Promise<Example> => {
     const own = reads ? world : await openWorld();
     // The path and the body name what the reader sees elsewhere, whichever library answered.
     const same = (text: string) =>
@@ -79,11 +86,19 @@ export const record = async (): Promise<Recorded> => {
         text,
       );
     const answer = await send(own, fill(op, sample, own.values), sample.as);
-    examples[op] = {
+    return {
       ...fill(op, sample, world.values),
       ...(sample.as && { as: sample.as }),
       answer: { ...answer, body: op === 'GET /openapi.json' ? '' : same(answer.body) },
     };
+  };
+  const examples: Recorded['examples'] = {};
+  // Reading first, so that a deleted note is still there for those who read it.
+  const order = Object.entries(SAMPLES).toSorted(
+    ([a], [b]) => Number(!a.startsWith('GET')) - Number(!b.startsWith('GET')),
+  );
+  for (const [op, sample] of order) {
+    examples[op] = await answerOf(op, sample, op.startsWith('GET'));
   }
   const { types } = await ask<{ types: string[] }>(world, '/v1/schemas');
   const schemas = await Promise.all(
@@ -99,14 +114,26 @@ export const record = async (): Promise<Recorded> => {
     const answer = await send(saving, fill('POST /v1/records', sample, saving.values), undefined);
     records[type] = { ...fill('POST /v1/records', sample, world.values), answer };
   }
-  const tools = [...(await toolsOf(world, 'script')), ...(await toolsOf(world, 'app'))];
+  const listed = [...(await toolsOf(world, 'script')), ...(await toolsOf(world, 'app'))];
+  // The first of two with one name is that of a script, which may do more.
+  const tools = [...new Map(listed.toReversed().map((tool) => [tool.name, tool])).values()];
+  tools.reverse();
+  const calls: Recorded['calls'] = {};
+  for (const { name, annotations } of tools)
+    if (TOOLS[name])
+      calls[name] = await answerOf(
+        'POST /mcp',
+        callOf(name, TOOLS[name]),
+        annotations?.readOnlyHint ?? false,
+      );
   return {
     spec: await ask<Spec>(world, '/openapi.json'),
     groups: reference,
     examples,
     types: Object.fromEntries(schemas),
     records,
-    tools: [...new Map(tools.toReversed().map((tool) => [tool.name, tool])).values()].toReversed(),
+    tools,
+    calls,
     values: world.values,
   };
 };

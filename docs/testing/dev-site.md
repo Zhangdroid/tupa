@@ -53,7 +53,7 @@ It appears beside the film of the browser, under the same feature.
 | -------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Start    | From nothing to a first record                                                      | `apps/dev/src/pages/start.tsx`. Type the commands into a new folder when you change them |
 | API      | Every request with its values, an example, and code for curl, JavaScript and Python | `/openapi.json` of a real server, with the words of `server/api/reference.ts`            |
-| AI tools | What an assistant can call                                                          | `tools/list` of the same server                                                          |
+| AI tools | Part of the API. What an assistant can call, each with a call to try                | `tools/list` of the same server, with the sentences of `apps/dev/src/content.ts`         |
 | Guides   | This folder                                                                         | [docs/README.md](../README.md)                                                           |
 | Quality  | Films, screens, coverage and runs                                                   | The reports                                                                              |
 | Changes  | Features and fixes by day                                                           | `feat` and `fix` commits on `main`                                                       |
@@ -61,6 +61,10 @@ It appears beside the film of the browser, under the same feature.
 **Try it** starts the server code in the page itself, with SQLite in memory and a made-up library. No request leaves the page, and leaving it forgets everything. So nobody needs an account, and no server has to answer to another site.
 
 A new route needs one line in [reference.ts](../../server/api/reference.ts), and a test says so when it is missing. Give it an example in [samples.ts](../../apps/dev/src/live/samples.ts) if it works without a model, a mail or another server. The test of the examples sends each one.
+
+A new tool for assistants needs a sentence in both languages in `content.ts`, a group in [tools.ts](../../apps/dev/src/tools.ts) and a call in `samples.ts`. A test names what is missing.
+
+The logo that moves into the navigation, and the footer, are those of tupa.one: `@tupa/controls/site`.
 
 `/openapi.json` is the description for tools that generate clients, and `/llms.txt` an index for assistants.
 

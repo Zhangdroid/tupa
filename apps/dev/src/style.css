@@ -48,14 +48,14 @@ video {
 .part > .t-heading {
   margin-bottom: 14px;
 }
-:is(.page, .part, footer) a {
+:is(.page, .part) a {
   color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
   text-underline-offset: 4px;
 }
-:is(.page, .part, footer) a:hover {
+:is(.page, .part) a:hover {
   text-decoration-color: currentcolor;
 }
 .waiting {
@@ -68,60 +68,18 @@ small {
 }
 
 /* ---------- navigation ---------- */
-.t-dock {
-  top: 18px;
-  bottom: auto;
-  height: 50px;
+/* The logo, its place in the navigation and the footer are those of tupa.one, see its site.css. */
+:root {
+  --nav: 500px;
+  --word: 158px;
 }
-.t-dock-nav {
-  width: 480px;
-  height: 50px;
+.find {
+  display: grid;
+  place-items: center;
 }
-.t-dock-nav a {
-  font-size: 15px;
-}
-.logo {
-  position: absolute;
-  z-index: 13;
-  left: var(--side);
-  top: 23px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--t-ink);
-  text-decoration: none;
-  font-size: 21px;
-  font-weight: 680;
-  letter-spacing: -0.01em;
-}
-/* The house is strong, the room in it steps back. */
-.logo span span {
-  font-weight: 430;
-}
-.logo img {
-  border-radius: 10px;
-}
-
-/* Where nothing passes below it, the logo stays, and only its word goes. */
-@media (min-width: 1330px) {
-  .logo {
-    position: fixed;
-  }
-  @supports (animation-timeline: scroll()) {
-    .logo > span {
-      animation-name: word-goes;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: scroll();
-      animation-range: 20px 90px;
-    }
-  }
-}
-@keyframes word-goes {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
+.find svg {
+  width: 19px;
+  height: 19px;
 }
 
 /* ---------- results ---------- */
@@ -603,12 +561,6 @@ code {
 }
 
 /* ---------- finding something ---------- */
-.find {
-  position: absolute;
-  z-index: 13;
-  right: calc(var(--side) - 10px);
-  top: 21px;
-}
 .found {
   display: grid;
   gap: 12px;
@@ -685,12 +637,6 @@ code {
     width: min(100%, 640px);
   }
 }
-/* Between a phone and a laptop the toolbar needs this room. */
-@media (min-width: 861px) and (max-width: 1040px) {
-  .logo span span {
-    display: none;
-  }
-}
 .wall {
   position: relative;
   padding: 16px 8px 0;
@@ -743,7 +689,7 @@ code {
 .part > .t-lead {
   margin-top: 18px;
 }
-.ways {
+:is(.ways, .changes, .t-display + .board) {
   margin-top: 20px;
 }
 .ways a {
@@ -925,7 +871,7 @@ code {
 .code pre[data-folds] {
   padding-left: 10px;
 }
-.line {
+.code .line {
   display: block;
   position: relative;
   padding-left: 20px;
@@ -1074,7 +1020,7 @@ code {
 }
 .groups a {
   display: grid;
-  grid-template-columns: 28px minmax(0, 0.8fr) minmax(0, 2fr) 40px;
+  grid-template-columns: 28px minmax(0, 0.8fr) minmax(0, 2fr) 92px;
   gap: 2px 28px;
 }
 .groups .t-icon {
@@ -1142,7 +1088,7 @@ code {
   gap: 2px 14px;
   color: var(--t-muted);
 }
-:is(.fields, .tools) summary {
+.fields summary {
   display: inline-block;
   min-height: 32px;
   padding: 3px 0;
@@ -1158,19 +1104,87 @@ details .fields {
 }
 .how {
   display: grid;
-  gap: 12px;
-  padding-left: 22px;
-  list-style: decimal;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px clamp(24px, 3vw, 48px);
+  margin-top: 28px;
 }
-.tools li {
+.how b {
+  font-weight: 640;
+}
+.how p {
+  margin-top: 6px;
+  color: var(--t-muted);
+  text-wrap: pretty;
+}
+.purpose {
+  margin-top: 40px;
+}
+.purpose .t-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 6px;
+}
+.purpose .t-niche {
+  --size: 42px;
+}
+.tools a {
   display: grid;
-  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 230px) minmax(0, 1fr) auto;
   gap: 2px 28px;
-  scroll-margin-top: 88px;
+  align-items: baseline;
 }
-.tools li > code {
+.tools code {
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+.tools span {
+  text-wrap: pretty;
+}
+.effect {
+  color: var(--t-muted);
+  font-size: 15px;
+}
+/* What changes something is said more clearly than what only looks. */
+.effect[data-is='saves'] {
+  color: var(--t-ink);
+  font-weight: 640;
+}
+.swap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.talk .request > div:first-child > .t-segmented {
+  max-width: 420px;
+}
+.talk .request > div:first-child {
+  display: block;
+}
+.talk .request > div:first-child .swap {
+  gap: 22px;
+  margin-top: 30px;
+  max-width: 520px;
+}
+/* A question looks as it does in the assistant of the apps. */
+.person {
+  justify-self: end;
+  max-width: 86%;
+  padding: 10px 16px;
+  border-radius: 22px;
+  background: var(--t-recess);
+}
+.part .called {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  text-decoration: none;
+}
+.called .t-niche {
+  --size: 36px;
+}
+.called code {
+  font-weight: 700;
 }
 .lessons .part {
   display: grid;
@@ -1292,24 +1306,6 @@ details .fields {
   margin-top: 48px;
 }
 
-/* ---------- the end of a page ---------- */
-footer {
-  margin-top: clamp(72px, 9vw, 128px);
-  padding-bottom: 40px;
-}
-footer > p {
-  color: var(--t-muted);
-}
-footer .t-ground {
-  margin-top: 40px;
-}
-footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
-  margin-top: 8px;
-}
-
 /* Three columns need room. Below it, the request stands under its title and the values follow. */
 @media (max-width: 1240px) {
   .shelf .request {
@@ -1334,15 +1330,8 @@ footer nav {
   }
 }
 @media (max-width: 860px) {
-  .t-dock {
-    top: auto;
-    bottom: max(14px, env(safe-area-inset-bottom));
-  }
-  .t-dock-nav {
-    width: min(460px, 100vw - 20px);
-  }
-  .t-dock-nav a {
-    font-size: 14px;
+  :root {
+    --nav: min(440px, 100vw - 84px);
   }
   .page {
     padding-top: 104px;
@@ -1424,9 +1413,10 @@ footer nav {
   .request > .console {
     position: static;
   }
+  .how,
   .ways a,
   .requests a,
-  .tools li,
+  .tools a,
   .rules > div {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1438,9 +1428,6 @@ footer nav {
     grid-column: 2;
     grid-row: 2;
   }
-  .find {
-    top: 20px;
-  }
   .bars li {
     grid-template-columns: 104px minmax(0, 1fr) 44px;
     gap: 14px;
@@ -1449,15 +1436,15 @@ footer nav {
     position: static;
     margin-inline: auto;
   }
-  footer {
-    padding-bottom: 104px;
-  }
 }
 @media (max-width: 600px) {
-  .t-dock-nav a {
+  :root {
+    --nav: calc(100vw - 62px);
+  }
+  .t-dock-nav :is(a, button) {
     flex: 1 1 auto;
     padding-inline: 0;
-    font-size: clamp(11.5px, 3.5vw, 13.5px);
+    font-size: 14px;
   }
   .standing li:nth-child(n + 4) {
     display: none;
@@ -1475,5 +1462,20 @@ footer nav {
   }
   .platforms {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The house stands on the last of the page. */
+.house-foot {
+  margin-top: clamp(72px, 9vw, 128px);
+}
+/* Beside a choice, an answer is a glimpse. It goes on inside, and on the page of the request in full. */
+:is(.try, .talk) .answer pre {
+  max-height: 300px;
+}
+@media (min-width: 1241px) {
+  :is(.try, .talk .request) > div:first-child {
+    position: sticky;
+    top: 104px;
   }
 }

@@ -4,9 +4,10 @@ import {
   createRouter,
   notFound,
   Outlet,
+  redirect,
 } from '@tanstack/react-router';
 import { App, Lost, useShown } from './App';
-import { api, changes, details, guides, recordTypes } from './built';
+import { api, changes, details, guides, recordTypes, tools as allTools } from './built';
 import { runs } from './data';
 import { Changes } from './pages/changes';
 import { Coverage } from './pages/coverage';
@@ -20,7 +21,8 @@ import { ApiFrame, GroupPage, Reference, RequestPage, TypePage, Types } from './
 import { RunPage, Runs } from './pages/runs';
 import { Screens } from './pages/screens';
 import { Start } from './pages/start';
-import { ToolsPage } from './pages/tools';
+import { ToolPage, ToolsPage } from './pages/tools';
+import { groupTools } from './tools';
 import { arrive, leave } from './travel';
 
 const root = createRootRoute({
@@ -66,17 +68,6 @@ const home = createRoute({
   component: () => <Home {...home.useLoaderData()} />,
 });
 const start = createRoute({ getParentRoute: () => plain, path: '/start', component: Start });
-const tools = createRoute({
-  getParentRoute: () => plain,
-  path: '/tools',
-  loader: () =>
-    load(
-      details[
-        need(api.groups.find(({ requests }) => requests.some(({ path }) => path === '/mcp'))).slug
-      ],
-    ),
-  component: () => <ToolsPage example={tools.useLoaderData()['POST /mcp']?.example} />,
-});
 const changed = createRoute({
   getParentRoute: () => plain,
   path: '/changes',
@@ -119,6 +110,35 @@ const request = createRoute({
   component: () => {
     const found = request.useLoaderData();
     return <RequestPage key={found.request.method + found.request.path} {...found} />;
+  },
+});
+const tools = createRoute({
+  getParentRoute: () => apiFrame,
+  path: '/tools',
+  // Each tool had a place on this page before it got a page of its own.
+  beforeLoad: ({ location }) => {
+    if (api.tools.some(({ name }) => name === location.hash))
+      throw redirect({ to: '/tools/$tool', params: { tool: location.hash }, replace: true });
+  },
+  loader: () => load(allTools),
+  component: () => <ToolsPage details={tools.useLoaderData()} />,
+});
+const tool = createRoute({
+  getParentRoute: () => apiFrame,
+  path: '/tools/$tool',
+  loader: async ({ params }) => {
+    const group = need(
+      groupTools(api.tools).find(({ tools }) => tools.some(({ name }) => name === params.tool)),
+    );
+    return {
+      group,
+      tool: group.tools.find(({ name }) => name === params.tool)!,
+      detail: (await load(allTools))[params.tool]!,
+    };
+  },
+  component: () => {
+    const found = tool.useLoaderData();
+    return <ToolPage key={found.tool.name} {...found} />;
   },
 });
 const types = createRoute({ getParentRoute: () => apiFrame, path: '/types', component: Types });
@@ -206,8 +226,8 @@ const run = createRoute({
 
 export const router = createRouter({
   routeTree: root.addChildren([
-    plain.addChildren([home, start, tools, changed]),
-    apiFrame.addChildren([reference, group, request, types, type]),
+    plain.addChildren([home, start, changed]),
+    apiFrame.addChildren([reference, group, request, tools, tool, types, type]),
     guidesFrame.addChildren([allGuides, guide]),
     qualityFrame.addChildren([quality, features, flow, screens, coverage, allRuns, run]),
   ]),
