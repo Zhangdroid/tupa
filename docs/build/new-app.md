@@ -10,7 +10,7 @@ pnpm install
 pnpm --filter @tupa/reading dev
 ```
 
-This writes `apps/reading`, a small app for the web and for iPhone that works at once: first pages, sign-in, records that work offline and sync, one list, one form, settings, samples, English and Chinese, tests, and a flow to play. The web app shows up on the home page and in the public demo by itself. For the iPhone app, open `ios/Reading.xcodeproj` in Xcode and choose your team under Signing. The [template](../../scripts/new-app/template) is itself such an app, under the name Sample, and `pnpm verify` checks and builds it.
+This writes `apps/reading`, a small app for the web, for iPhone and [for Android](android.md#start-another-app) that works at once: first pages, sign-in, records that work offline and sync, one list, one form, settings, samples, English and Chinese, tests, and a flow to play. The web app shows up on the home page and in the public demo by itself. For the iPhone app, open `ios/Reading.xcodeproj` in Xcode and choose your team under Signing. For the Android app, open `android` in Android Studio. The [template](../../scripts/new-app/template) is itself such an app, under the name Sample, and `pnpm verify` checks and builds it.
 
 After defining your records, [check the backend integration](app-kit.md#check-a-generated-app-against-a-disposable-server)
 with `pnpm build` and `node scripts/tupa.mjs app test-types apps/reading`.
@@ -56,8 +56,9 @@ Do them in this order. Each ends with something to look at, so a mistake shows b
 6. **Plan the small surprises** before the screens, see [below](#small-surprises).
 7. **Build the screens**, one at a time. Finish each on a phone, a MacBook and a very large screen before the next one starts, and run `pnpm check:screens reading` after each. Write the [flow](../testing/flows.md) of a feature before you build it, add it to the [list](../testing/covered.md), and play it when the screen is done. A feature without a flow is not finished. Run `pnpm check:buttons reading` as well, which presses every button once.
 8. **Build the iPhone app.** Keep texts, samples and tables in `shared/`, which is both a web folder and a Swift package. The Swift logic has the same tests as the web.
-9. **Check it** as described [below](#before-you-show-it), fix what you find and check again. Film every new or changed [flow](../testing/flows.md), look at its pictures yourself, and hand over the films. They are what the project owner checks.
-10. **Leave the next app better off.** Move what a second app needs into the shared packages, add a new mistake to a check or, if no check can see it, to the lists here.
+9. **Build the Android app** when the iPhone app is right, from the same `shared/`. See [its guide](android.md#start-another-app).
+10. **Check it** as described [below](#before-you-show-it), fix what you find and check again. Film every new or changed [flow](../testing/flows.md), look at its pictures yourself, and hand over the films. They are what the project owner checks.
+11. **Leave the next app better off.** Move what a second app needs into the shared packages, add a new mistake to a check or, if no check can see it, to the lists here.
 
 The iPhone app has the same parts: `ios` holds the screens and `shared/Core` the logic. Its icon is `icon.png` in `ios/Reading/Assets.xcassets/AppIcon.appiconset`, 1024 pixels wide and without transparency. Make it from `public/icon.svg` on a Mac. The step through JPEG removes the transparency, which the App Store refuses:
 

@@ -1,0 +1,25 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application
+    android:name=".SampleApp"
+    android:allowBackup="false"
+    android:dataExtractionRules="@xml/transfer"
+    android:enableOnBackInvokedCallback="true"
+    android:icon="@drawable/icon"
+    android:label="@string/name"
+    android:localeConfig="@xml/locales"
+    android:networkSecurityConfig="@xml/network"
+    android:supportsRtl="true"
+    android:theme="@style/Start">
+    <activity
+      android:name=".MainActivity"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+      android:exported="true"
+      android:launchMode="singleTask"
+      android:windowSoftInputMode="adjustResize">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

@@ -5,3 +5,8 @@ plugins {
   alias(libs.plugins.kotlin.jvm) apply false
   alias(libs.plugins.serialization) apply false
 }
+
+// Each app builds the shared parts for itself, so two apps never write to the same place.
+subprojects {
+  if (name.startsWith("tupa-")) layout.buildDirectory = rootProject.layout.buildDirectory.dir(name)
+}

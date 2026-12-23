@@ -98,8 +98,11 @@ fun AccountButton(onClick: () -> Unit) {
  * is strong, and the room in it steps back.
  */
 @Composable
-fun Brand(modifier: Modifier = Modifier, note: String? = null) {
-  val app = LocalSession.current.app.name
+fun Brand(
+  modifier: Modifier = Modifier,
+  note: String? = null,
+  app: String = LocalSession.current.app.name,
+) {
   Row(
     modifier.clearAndSetSemantics {
       contentDescription = listOfNotNull("Tupa $app", note).joinToString()
