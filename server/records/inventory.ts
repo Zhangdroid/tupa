@@ -231,16 +231,17 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
   me.post('/data/erase', async (c) => {
     const p = c.get('principal');
     const { zoneId, id } = eraseInput.parse(await json(c));
-    const [thing] = await db.all<{ personal: number }>(
-      `SELECT z.name='Personal' AS personal FROM zones z JOIN records r ON r.zone=z.id
+    const [thing] = await db.all<{ personal: number; op: string; head: number }>(
+      `SELECT z.name='Personal' AS personal,r.op,
+       (SELECT max(seq) FROM changes WHERE zone=z.id) AS head
+       FROM zones z JOIN records r ON r.zone=z.id
        WHERE z.id=? AND r.id=? AND ${inBin.join(' AND ')}`,
       zoneId,
       id,
       p.space,
     );
-    // Also after it is erased, so that a repeated call knows that nothing is left to do.
     requireThat(thing, 404, 'not_in_bin');
     await recheckPrincipal(platform, p);
-    return c.json({ done: await erase(platform, p, zoneId, thing.personal ? id : undefined) });
+    return c.json({ done: await erase(platform, p, zoneId, id, thing) });
   });
 }
