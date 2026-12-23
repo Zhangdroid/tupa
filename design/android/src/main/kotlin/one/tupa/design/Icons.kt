@@ -74,7 +74,7 @@ fun Icon(
   lit: Boolean = true,
 ) {
   val on by animateFloatAsState(if (lit) 1f else 0f, tween(500), label = "light")
-  val light = lerp(Tupa.colors.page.copy(alpha = 0.32f), Tupa.colors.lit, on)
+  val light = lerp(color.copy(alpha = color.alpha * 0.72f), Tupa.colors.lit, on)
   val named = if (label == null) modifier else modifier.semantics { contentDescription = label }
   val glass = (LocalOnGlass.current || Tupa.standsOnPhoto) && icon.outside != null
   Canvas(named.size(size)) {
