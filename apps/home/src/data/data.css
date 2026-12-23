@@ -84,6 +84,11 @@
     grid-template-columns: repeat(var(--across-small, 4), minmax(0, 1fr));
   }
 }
+@media (max-width: 379px) {
+  .thd-wall .t-arches {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .thd-ask {
   display: flex;
   flex-wrap: wrap;

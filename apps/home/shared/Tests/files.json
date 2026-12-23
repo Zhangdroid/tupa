@@ -1,6 +1,6 @@
 [
-  ["Ticket.pdf", "%PDF-1.7", "tupa.document", "application/pdf"],
-  ["Wrong ending.mp3", "%PDF-1.7", "tupa.document", "application/pdf"],
+  ["Ticket.pdf", "%PDF-1.7", "tupa.file", "application/pdf"],
+  ["Wrong ending.mp3", "%PDF-1.7", "tupa.file", "application/pdf"],
   ["Evening.HEIC", "\u0000\u0000\u0000\u0018ftypheic", "tupa.photo", "image/heic"],
   ["Scan.tif", "II*\u0000", "tupa.photo", "image/tiff"],
   ["Film.mov", "\u0000\u0000\u0000\u0014ftypqt  ", "tupa.video", "video/quicktime"],
@@ -16,16 +16,16 @@
   ["Song.ogg", "OggS\u0000\u0002", "tupa.audio", "audio/ogg"],
   ["Memo.m4a", "\u0000\u0000\u0000\u001cftypM4A ", "tupa.audio", "audio/mp4"],
   ["Memo.wav", "RIFF1234WAVEfmt ", "tupa.audio", "audio/wav"],
-  ["Text in two bytes.txt", "\u00ff\u00feh\u0000i\u0000", "tupa.document", "text/plain"],
+  ["Text in two bytes.txt", "\u00ff\u00feh\u0000i\u0000", "tupa.file", "text/plain"],
   [
     "Letter.DOCX",
     "PK\u0003\u0004",
-    "tupa.document",
+    "tupa.file",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   ],
-  ["Letter.pages", "PK\u0003\u0004", "tupa.document", "application/vnd.apple.pages"],
-  ["Everything.zip", "PK\u0003\u0004", "tupa.file", "application/zip"],
-  ["Drawing.svg", "<svg", "tupa.file", "image/svg+xml"],
-  ["Something.xyz", "hello", "tupa.file", null],
-  ["Without an ending", "hello", "tupa.file", null]
+  ["Letter.pages", "PK\u0003\u0004", "tupa.file", "application/vnd.apple.pages"],
+  ["Everything.zip", "PK\u0003\u0004", "app.home.other", "application/zip"],
+  ["Drawing.svg", "<svg", "app.home.other", "image/svg+xml"],
+  ["Something.xyz", "hello", "app.home.other", null],
+  ["Without an ending", "hello", "app.home.other", null]
 ]

@@ -140,7 +140,9 @@ const Readers = ({
   return (
     <section>
       <h3 className="t-heading">{text.who}</h3>
-      {readers.length === 0 && <p className="th-hint">{text.isPrivate}</p>}
+      {readers.length === 0 && (
+        <p className="th-hint">{assistant ? text.isPrivateButAssistant : text.isPrivate}</p>
+      )}
       <ul className="thd-readers">
         {readers.map((reader) => (
           <li key={`${reader.kind} ${reader.id}`}>

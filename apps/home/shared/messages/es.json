@@ -83,6 +83,7 @@
   "who": {
     "title": "Quién puede abrirlo",
     "private": "Nadie más. Ni una persona, ni una app, ni una IA.",
+    "privateButAssistant": "Ninguna otra persona ni app.",
     "edit": "Puede leerlo y cambiarlo",
     "view": "Puede leerlo",
     "suggest": "Puede proponer cambios. Tú decides.",
@@ -151,7 +152,8 @@
     "photo": "Foto",
     "video": "Vídeo",
     "audio": "Audio",
-    "file": "Archivo",
+    "file": "Documento",
+    "other": "Archivo",
     "document": "Documento",
     "folder": "Carpeta",
     "note": "Nota",

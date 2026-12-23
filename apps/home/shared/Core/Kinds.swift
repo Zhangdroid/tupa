@@ -15,7 +15,7 @@ private let builtin: [(id: String, icon: String, names: String)] = [
   ("photos", "photo", "photo"),
   ("videos", "film", "video"),
   ("audio", "music", "audio"),
-  ("documents", "receipt", "document"),
+  ("documents", "receipt", "file document folder"),
   ("notes", "notebook", "note bookmark collection tag"),
   ("plans", "calendar", "event booking task reminder visit"),
   ("books", "books", "book highlight"),
@@ -30,9 +30,10 @@ private let known: [String: (id: String, icon: String)] = Dictionary(
     kind.names.split(separator: " ").map { ("tupa." + $0, (kind.id, kind.icon)) }
   })
 
-/// `app.herbs` for `app.herbs.item`, and nothing for a type of Tupa itself.
+/// `app.herbs` for `app.herbs.item`, and nothing for a type of Tupa itself or of this app.
 public func appOf(_ type: String) -> String? {
-  type.hasPrefix("tupa.") ? nil : type.split(separator: ".").prefix(2).joined(separator: ".")
+  type.hasPrefix("tupa.") || type.hasPrefix("app.home.")
+    ? nil : type.split(separator: ".").prefix(2).joined(separator: ".")
 }
 
 public func describe(_ type: String) -> (id: String, icon: String) {

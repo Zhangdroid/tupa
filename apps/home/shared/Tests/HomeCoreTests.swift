@@ -273,7 +273,7 @@ extension Record { fileprivate var fields: Payload { (try? JSON(encoding: self).
     try await settle(uploads) { uploads.waiting == 0 }
     #expect(uploads.added == 2 && uploads.failures.isEmpty)
     let records = server.state.withLock { $0.records.values.map { $0 } }
-    #expect(Set(records.compactMap { $0["type"]?.string }) == ["tupa.photo", "tupa.document"])
+    #expect(Set(records.compactMap { $0["type"]?.string }) == ["tupa.photo", "tupa.file"])
     let photo = records.first { $0["type"]?.string == "tupa.photo" }?["payload"]
     #expect(photo?["title"]?.string == "Evening.gif" && photo?["takenAt"] != nil)
     #expect(photo?["mime"]?.string == "image/gif")
@@ -294,10 +294,10 @@ extension Record { fileprivate var fields: Payload { (try? JSON(encoding: self).
     try await settle(uploads) { uploads.waiting == 0 }
     let old = try #require(server.state.withLock { $0.records.values.first })
     let record = try JSONDecoder().decode(Record.self, from: JSONEncoder().encode(old))
-    #expect(record.fileType == .file)
+    #expect(record.fileType == .other)
     try await server.api.refile(record, as: .document)
     let now = server.state.withLock { $0.records.values.filter { $0["deleted"]?.bool != true } }
-    #expect(now.count == 1 && now[0]["type"]?.string == "tupa.document")
+    #expect(now.count == 1 && now[0]["type"]?.string == "tupa.file")
     #expect(now[0]["payload"] == old["payload"] && now[0]["source"] == old["source"])
     #expect(server.state.withLock { $0.calls.contains("POST me/data/erase") })
 

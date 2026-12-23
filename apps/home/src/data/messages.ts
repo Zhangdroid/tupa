@@ -143,6 +143,7 @@ function build(language: string, own: typeof en) {
     versionCount: (count: string) => say('web.versions', { count }),
     size: item.size,
     isPrivate: who.private,
+    isPrivateButAssistant: who.privateButAssistant,
     can: { edit: who.edit, view: who.view, suggest: who.suggest, fields: who.part },
     only: (fields: string) => say('who.fields', { fields }),
     until: (day: string) => say('who.until', { day }),

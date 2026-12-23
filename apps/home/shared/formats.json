@@ -43,7 +43,7 @@
     "wav": "audio/wav",
     "wma": "audio/x-ms-wma"
   },
-  "document": {
+  "file": {
     "csv": "text/csv",
     "doc": "application/msword",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -67,7 +67,7 @@
     "xls": "application/vnd.ms-excel",
     "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
   },
-  "file": {
+  "other": {
     "7z": "application/x-7z-compressed",
     "gz": "application/gzip",
     "json": "application/json",

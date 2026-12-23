@@ -7,7 +7,7 @@ const builtin = {
   photos: ['photo', 'photo'],
   videos: ['film', 'video'],
   audio: ['music', 'audio'],
-  documents: ['receipt', 'document'],
+  documents: ['receipt', 'file document folder'],
   notes: ['notebook', 'note bookmark collection tag'],
   plans: ['calendar', 'event booking task reminder visit'],
   books: ['books', 'book highlight'],
@@ -39,9 +39,9 @@ const kindOf = new Map<string, [BuiltinKind, IconName]>(
 );
 const order = Object.keys(builtin);
 
-/** `app.herbs` for `app.herbs.item`, and nothing for a type of Tupa itself. */
+/** `app.herbs` for `app.herbs.item`, and nothing for a type of Tupa itself or of this app. */
 export const appOf = (type: string) =>
-  type.startsWith('tupa.') ? undefined : type.split('.').slice(0, 2).join('.');
+  /^(tupa|app\.home)\./.test(type) ? undefined : type.split('.').slice(0, 2).join('.');
 
 export function describeType(type: string): { kind: string; icon: IconName } {
   const app = appOf(type);

@@ -83,6 +83,7 @@
   "who": {
     "title": "볼 수 있는 사람",
     "private": "아무도 없습니다. 사람도, 앱도, AI도 볼 수 없습니다.",
+    "privateButAssistant": "다른 사람이나 앱은 열 수 없습니다.",
     "edit": "보고 바꿀 수 있음",
     "view": "볼 수 있음",
     "suggest": "변경을 제안할 수 있고, 결정은 내가 합니다",
@@ -151,7 +152,8 @@
     "photo": "사진",
     "video": "동영상",
     "audio": "오디오",
-    "file": "파일",
+    "file": "문서",
+    "other": "파일",
     "document": "문서",
     "folder": "폴더",
     "note": "메모",

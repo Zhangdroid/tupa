@@ -1,13 +1,15 @@
 import Foundation
 import TupaRecords
 
-/// What a file can be.
+/// What a file can be. A document is no `tupa.document`, because assistants that may read notes may
+/// read those too, and nobody agreed to that for what they upload. The last one is no
+/// built-in type, so that a server of any version takes it.
 public enum FileType: String, CaseIterable, Hashable, Sendable {
   case photo = "tupa.photo"
   case video = "tupa.video"
   case audio = "tupa.audio"
-  case document = "tupa.document"
-  case file = "tupa.file"
+  case document = "tupa.file"
+  case other = "app.home.other"
 }
 
 /// The formats that are known by name. The web app reads the same list.
@@ -25,7 +27,7 @@ struct Formats: Sendable {
     for (kind, own) in kinds ?? [:] {
       for (ending, mime) in own {
         endings[ending] = mime
-        types[mime] = FileType(rawValue: "tupa." + kind)
+        types[mime] = kind == "other" ? .other : FileType(rawValue: "tupa." + kind)
       }
     }
   }
@@ -33,17 +35,17 @@ struct Formats: Sendable {
   func mime(ofName name: String) -> String? {
     name.split(separator: ".").last.flatMap { endings[$0.lowercased()] }
   }
-  /// Nobody is asked for it, and what is unknown is a file like any other.
+  /// Nobody is asked for it, and what is unknown is taken like any other.
   func type(of mime: String?) -> FileType {
-    guard let mime else { return .file }
+    guard let mime else { return .other }
     if let known = types[mime] { return known }
-    if mime.hasPrefix("image/vnd.") { return .file }
+    if mime.hasPrefix("image/vnd.") { return .other }
     return switch mime.split(separator: "/").first {
     case "image": .photo
     case "video": .video
     case "audio": .audio
     case "text": .document
-    default: .file
+    default: .other
     }
   }
 }

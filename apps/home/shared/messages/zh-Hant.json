@@ -83,6 +83,7 @@
   "who": {
     "title": "誰能打開",
     "private": "沒有別人。沒有分享給人，也沒有授權給 App 或 AI。",
+    "privateButAssistant": "其他人和其他 App 都打不開。",
     "edit": "可以檢視和修改",
     "view": "可以檢視",
     "suggest": "可以提出修改建議，由你決定",
@@ -151,7 +152,8 @@
     "photo": "照片",
     "video": "影片",
     "audio": "音訊",
-    "file": "檔案",
+    "file": "文件",
+    "other": "檔案",
     "document": "文件",
     "folder": "資料夾",
     "note": "筆記",

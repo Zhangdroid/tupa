@@ -373,7 +373,10 @@ private struct ReadersCard: View {
     let readers = library.overview?.readers(of: record) ?? []
     VStack(alignment: .leading, spacing: 12) {
       CardTitle(t("who.title"))
-      if readers.isEmpty { Text(t("who.private")).foregroundStyle(.muted) }
+      if readers.isEmpty {
+        Text(t(library.overview?.assistant == nil ? "who.private" : "who.privateButAssistant"))
+          .foregroundStyle(.muted)
+      }
       ForEach(readers, id: \.self) { reader in
         SettingRow(
           Text(words.reader(reader)), detail: Text(detail(reader, readers)), icon: reader.icon,
