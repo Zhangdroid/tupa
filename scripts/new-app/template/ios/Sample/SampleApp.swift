@@ -4,6 +4,7 @@ import TupaAppUI
 import TupaMessages
 
 @main struct SampleApp: App {
+  @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   @State private var session = AppSession(
     AppInfo(id: "app.sample", directory: directory, types: try? recordTypes()) {
       try $0.addSamples(language: t.language)
