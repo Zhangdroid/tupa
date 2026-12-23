@@ -10,10 +10,11 @@ import type { Context } from 'hono';
 import { json, session } from '../api/request';
 import type { CloudApp } from '../api/types';
 import { photoResponse } from '../auth/profile';
-import { audit, findPrincipal, rateLimit } from '../auth/credentials';
+import { audit, findPrincipal, rateLimit, recheckPrincipal } from '../auth/credentials';
 import {
   day,
   digest,
+  Failure,
   id,
   random,
   requireThat,
@@ -263,18 +264,14 @@ export function memberRoutes(app: CloudApp, platform: Platform) {
     const now = Date.now();
     const expires = now + days * day;
     await db.run('DELETE FROM zone_invites WHERE zone=? AND expires<=?', zone, now);
-    const [known] = await db.all<{ record: number; links: number }>(
-      `SELECT EXISTS(SELECT 1 FROM records WHERE zone=? AND id=? AND deleted=0) AS record,
-       (SELECT count(*) FROM zone_invites WHERE zone=?) AS links`,
-      zone,
-      recordId,
-      zone,
-    );
-    requireThat(known?.record, 404, 'record_not_found');
-    requireThat(known.links < linksPerZone, 409, 'too_many_invites');
-    await db.run(
+    const created = await db.run(
       `INSERT INTO zone_invites(id,hash,zone,role,label,app,record,created,expires)
-       VALUES(?,?,?,?,?,?,?,?,?)`,
+       SELECT ?,?,?,?,?,?,?,?,?
+       WHERE EXISTS(SELECT 1 FROM records WHERE zone=? AND id=? AND deleted=0)
+         AND (SELECT count(*) FROM zone_invites WHERE zone=?)<?
+         AND EXISTS(SELECT 1 FROM sessions a JOIN users u ON u.id=a.user
+           WHERE a.token=? AND a.user=? AND a.scope='session' AND u.deleting=0
+           AND min(a.expires,a.until_ms)>unixepoch('subsec')*1000)`,
       invite,
       await digest(secret),
       zone,
@@ -284,7 +281,23 @@ export function memberRoutes(app: CloudApp, platform: Platform) {
       recordId,
       now,
       expires,
+      zone,
+      recordId,
+      zone,
+      linksPerZone,
+      p.token,
+      p.user,
     );
+    if (!created) {
+      await recheckPrincipal(platform, p);
+      const [record] = await db.all(
+        'SELECT 1 FROM records WHERE zone=? AND id=? AND deleted=0',
+        zone,
+        recordId,
+      );
+      requireThat(record, 404, 'record_not_found');
+      throw new Failure(409, 'too_many_invites');
+    }
     await audit(platform, p.user, 'zone_invite_created', p.device);
     // After the # it never reaches a server log or the preview of a chat app.
     const link = `${platform.origin ?? ''}/join#${secret}`;

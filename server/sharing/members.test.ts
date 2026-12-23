@@ -1,6 +1,6 @@
 import { TupaClient, CloudError } from '@tupa/sdk';
 import { expect, it } from 'vite-plus/test';
-import { digest, id } from '../core/platform';
+import { digest, id, type Arg } from '../core/platform';
 import { fixture } from '../runtime/test-installation';
 
 const password = 'only a disposable fixture';
@@ -424,4 +424,59 @@ it('does not release a file to an old membership when the person rejoins during 
   };
   await expect(there.download(hash)).rejects.toMatchObject({ status: 404 });
   expect(await there.download(hash)).toEqual(data);
+});
+
+it('never labels a joined record as owned when the person leaves during a directory read', async () => {
+  const {
+    platform: { db },
+    zone,
+    link,
+    secret,
+    guest,
+  } = await trip();
+  const lin = await guest('lin', secret(await link()));
+  const all = db.all.bind(db);
+  let left = false;
+  db.all = async <T>(sql: string, ...args: Arg[]) => {
+    const rows = await all<T>(sql, ...args);
+    if (!left && sql.includes('FROM records r')) {
+      left = true;
+      await lin.client.removeMember(zone, lin.id);
+    }
+    return rows;
+  };
+  const page = await lin.client.ownedRecords('tupa.trip', { shared: true });
+  expect(left).toBe(true);
+  for (const item of page.items)
+    expect(page.zones?.[item.zoneId]).toEqual({ role: 'edit', owner: { name: 'owner' } });
+  expect((await lin.client.ownedRecords('tupa.trip', { shared: true })).items).toEqual([]);
+});
+
+it('checks the record and available slots when publishing an invitation', async () => {
+  const {
+    platform: { db },
+    owner,
+    zone,
+    header,
+    link,
+    inZone,
+  } = await trip();
+  const run = db.run.bind(db);
+  const duringInsert = (other: () => Promise<unknown>) => {
+    db.run = async (sql, ...args) => {
+      if (sql.includes('INSERT INTO zone_invites')) {
+        db.run = run;
+        await other();
+      }
+      return run(sql, ...args);
+    };
+  };
+  for (let i = 0; i < 19; i++) await link();
+  duringInsert(link);
+  expect(await failure(link())).toBe('409 too_many_invites');
+  expect((await owner.invites(zone)).items).toHaveLength(20);
+  await db.run('DELETE FROM zone_invites WHERE zone=?', zone);
+  duringInsert(() => inZone.delete(header.id));
+  expect(await failure(link())).toBe('404 record_not_found');
+  expect((await owner.invites(zone)).items).toEqual([]);
 });
