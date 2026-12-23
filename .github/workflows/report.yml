@@ -1,5 +1,6 @@
 # Runs every check on main and shows the results, films and pictures on https://dev.tupa.one. The guide
 # is docs/testing/dev-site.md. Standard runners cost nothing in a public repository.
+# When the checks pass, Cloudflare brings the websites up to date: docs/operate/release.md.
 name: Report
 
 on:
@@ -25,6 +26,8 @@ jobs:
     if: github.repository == 'Zhangdroid/tupa'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      checks: ${{ steps.passed.outputs.checks }}
     strategy:
       fail-fast: false
       matrix:
@@ -64,6 +67,31 @@ jobs:
           if-no-files-found: error
       - if: steps.report.outcome == 'failure'
         run: exit 1
+      - id: passed
+        if: matrix.part == 'checks'
+        run: echo "checks=true" >> "$GITHUB_OUTPUT"
+
+  # Cloudflare watches the branch `live` and releases what is new on it. A film that failed holds nothing
+  # up. This runs no code of the repository, because it is the only job that may write to it.
+  release:
+    name: Release what passed
+    needs: run
+    if: ${{ !cancelled() && needs.run.outputs.checks == 'true' && github.repository == 'Zhangdroid/tupa' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REFS: repos/${{ github.repository }}/git/refs
+    steps:
+      # Without force, so it only ever moves ahead.
+      - run: |
+          if gh api "$REFS/heads/live" --silent; then
+            gh api -X PATCH "$REFS/heads/live" -f sha="$GITHUB_SHA" -F force=false --silent
+          else
+            gh api -X POST "$REFS" -f ref=refs/heads/live -f sha="$GITHUB_SHA" --silent
+          fi
 
   # Apart from the jobs above, because only this one may say to dev.tupa.one who it is. It runs no
   # code of a package.

@@ -12,6 +12,8 @@ Run these from the repository root. Most have a shorter `pnpm` alias in [package
 | `demo.mjs`         | Run or deploy the public demo, which has no server                              |
 | `dev-site.mjs`     | Run, publish or deploy dev.tupa.one, which shows how Tupa is tested             |
 | `sandbox.mjs`      | Deploy or erase a separate test server                                          |
+| `site.mjs`         | Run or deploy the website, tupa.one                                             |
+| `release.mjs`      | Bring every site up to date. [release](release) says which files belong to it.  |
 | `tupa.mjs`         | Reach the operator tools from one command. Run it with `--help`.                |
 | [ops](ops)         | Look after an installation: backup, recovery, export, diagnostics and upgrades  |
 | [verify](verify)   | Test a build end to end on disposable data, and measure performance             |

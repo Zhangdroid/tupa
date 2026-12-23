@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { commitIn, note } from './note.mjs';
+import { affects, targets } from './targets.mjs';
+
+const changed = (...files) =>
+  Object.entries(targets)
+    .filter(([, target]) => !target.byName && affects(target, files))
+    .map(([name]) => name);
+
+test('A change reaches the sites that show it', () => {
+  assert.deepEqual(changed('apps/site/src/content.ts'), ['site']);
+  assert.deepEqual(changed('docs/operate/agent-setup.md'), ['site']);
+  assert.deepEqual(changed('apps/trip/src/start.tsx'), ['demo', 'sandbox']);
+  assert.deepEqual(changed('apps/an-app-of-tomorrow/src/start.tsx'), ['demo', 'sandbox']);
+  assert.deepEqual(changed('design/web/src/index.ts'), ['site', 'demo', 'sandbox']);
+  assert.deepEqual(changed('server/storage/migrations/0099_new.sql'), ['sandbox']);
+  assert.deepEqual(changed('server/runtime/demo.ts'), ['demo', 'sandbox']);
+  assert.deepEqual(changed('apps/dev/src/worker/index.ts'), ['dev']);
+  assert.deepEqual(changed('pnpm-lock.yaml'), ['site', 'demo', 'sandbox']);
+});
+
+test('Guides, tests and the apps for phones reach none', () => {
+  assert.deepEqual(
+    changed(
+      ...['README.md', 'docs/README.md', 'conformance/v1/README.md', '.github/workflows/ci.yml'],
+      ...['apps/trip/ios/App/Trip.swift', 'apps/trip/android/app/build.gradle.kts'],
+      ...['apps/trip/flows/plan.yaml', 'server/api/app.test.ts', 'apps/dev/src/App.tsx'],
+    ),
+    [],
+  );
+});
+
+test('The server with real records goes out only by its name', () => {
+  assert.deepEqual(
+    Object.keys(targets).filter((name) => targets[name].byName),
+    ['my'],
+  );
+  assert.equal(targets.my.worker, 'tupa-cloud-dev');
+});
+
+test('A deployment remembers its commit, and a rollback forgets it', () => {
+  const commit = 'a'.repeat(40);
+  assert.equal(commitIn(note(commit)[1]), commit);
+  assert.equal(commitIn('Went back from aaaaaaa'), undefined);
+  assert.equal(commitIn(undefined), undefined);
+  assert.deepEqual(note(''), []);
+});

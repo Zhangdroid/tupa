@@ -9,7 +9,7 @@ node scripts/demo.mjs start                                         # try it on 
 TUPA_ORIGIN=https://demo.example.com node scripts/demo.mjs deploy   # the Worker tupa-demo
 ```
 
-Deploying needs `wrangler login` and a domain in the same Cloudflare account. It touches no other installation.
+demo.tupa.one [goes out by itself](release.md) after a push to `main`. For a demo of your own, deploying needs `wrangler login` and a domain in the same Cloudflare account. It touches no other installation.
 
 ## What a new app needs
 

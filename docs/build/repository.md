@@ -77,7 +77,7 @@ pnpm test:contract           # protocol tests on Node.js and Workers
 pnpm build                   # bundle the server into dist/
 ```
 
-Deploying to a remote host is a separate [operator action](../operate/setup.md#cloudflare).
+The websites of Tupa [release themselves](../operate/release.md) after a push to `main`. Deploying a server of your own is a separate [operator action](../operate/setup.md#cloudflare).
 
 - Make an app with screens: [new app guide](new-app.md)
 - Add a record type, storage service, AI model or host: [extension guide](extensions.md)
