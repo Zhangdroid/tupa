@@ -335,15 +335,15 @@ private let newYork = TimeZone(identifier: "America/New_York")!
   }
 
   @Test(arguments: [
-    ("en", "10:00", "AM"), ("ko", "10:00", "오전"), ("zh-Hans", "10:00", "上午"),
-    ("zh-Hant", "10:00", "上午"), ("de", "10:00", nil),
-  ] as [(String, String, String?)])
-  func takesTheHalfOfTheDayApart(language: String, time: String, half: String?) throws {
+    ("en", nil, "AM"), ("ko", "오전", nil), ("zh-Hans", "上午", nil), ("zh-Hant", "上午", nil),
+    ("de", nil, nil),
+  ] as [(String, String?, String?)])
+  func takesTheHalfOfTheDayApart(language: String, before: String?, after: String?) throws {
     var parts = Locale.Components(identifier: language)
-    parts.hourCycle = half == nil ? .zeroToTwentyThree : .oneToTwelve
+    parts.hourCycle = before == nil && after == nil ? .zeroToTwentyThree : .oneToTwelve
     let formats = try Formats(language: language).following(Locale(components: parts))
     let found = formats.clockParts("10:00")
-    #expect(found.time == time && found.half == half)
+    #expect(found.time == "10:00" && found.before == before && found.after == after)
   }
 
   @Test func knowsWhoReads() throws {

@@ -9,7 +9,7 @@ import { today } from '../core/time';
 import { useForms } from '../forms/sheets';
 import { useTripDayWeather } from '../trip/greeting';
 import { showDay } from './day-rail';
-import { Timeline } from './timeline';
+import { halfOf, Timeline } from './timeline';
 
 /** Every day of the trip, one after another. `asked` is the day someone came for. */
 export function Stream({ trip, asked }: { trip: TripView; asked: string | undefined }) {
@@ -136,7 +136,13 @@ function Day({ trip, day, stops }: { trip: TripView; day: string; stops: Stop[] 
   // During a trip, the days that are over fold up. They open with one tap.
   const folds = trip.phase.kind === 'now' && day < now;
   return (
-    <Card as="section" id={`day-${day}`} className="day" data-today={day === now || undefined}>
+    <Card
+      as="section"
+      id={`day-${day}`}
+      className="day"
+      data-today={day === now || undefined}
+      data-half={halfOf(formats.clock) || undefined}
+    >
       {weather && <DaySky condition={weather.condition} seed={day} />}
       {folds ? (
         <details>
