@@ -1058,6 +1058,15 @@ html[data-awaits] {
     display: none;
   }
 }
+/* On a small phone the words stay below the lit door, so the questions give way. */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .ask {
+    display: none;
+  }
+  html[lang='en'] .after h1 {
+    font-size: 8.7vw;
+  }
+}
 @media (max-height: 480px) {
   .words {
     top: calc(50svh + 6px);

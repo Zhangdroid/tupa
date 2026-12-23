@@ -7,7 +7,7 @@
 
 # Tupa
 
-**Your personal cloud. One private memory for all your apps and your AI, on a server you own.**
+**One place you own, for all your apps and your AI. It runs on your own server.**
 
 [Website](https://tupa.one) · [Docs](https://tupa.one/docs) · [Demo](https://demo.tupa.one) · [Developers](https://dev.tupa.one)
 

@@ -199,7 +199,7 @@ const forAssistants = (groups: ApiGroup[], guides: GuideGroup[]) => {
   const source = 'https://raw.githubusercontent.com/Zhangdroid/tupa/main';
   return `# Tupa
 
-> Tupa is an open-source personal cloud. A person runs their own server, which keeps their records and files. Apps and assistants read and write them through one HTTP API or MCP, only as far as the person allows.
+> Tupa is open source: one place that a person owns, for all their apps and their AI. They run their own server, which keeps their records and files. Apps and assistants read and write them through one HTTP API or MCP, only as far as the person allows.
 
 Every server describes itself at \`/openapi.json\`. Programs send \`Authorization: Bearer <token>\` and, for a zone other than the personal one, \`X-Zone-Id\`.
 

@@ -155,7 +155,8 @@ async function story() {
   const offers = () => page.evaluate(() => !document.querySelector('.actions').inert);
   if (await offers()) problems.push('The first screen already has buttons');
   await page.evaluate(() => scrollTo({ top: innerHeight * 1.1, behavior: 'instant' }));
-  await page.waitForTimeout(1500);
+  // The arch builds first, which takes a computer without a graphics card a while.
+  await page.waitForFunction(() => !document.querySelector('.actions').inert).catch(() => {});
   if (!(await offers())) problems.push('The second screen has no buttons');
   const parts = await page.evaluate(() =>
     [...document.querySelectorAll('section')].map((s) => s.id),

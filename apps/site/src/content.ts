@@ -129,7 +129,7 @@ const en: Copy = {
   hero: {
     before: ['*Photos* in one cloud.', '*Mail* in another.', '*Bills* in a third.'],
     title: ['Your life,', 'under *your*', '*own roof.*'],
-    lead: 'Tupa is your *personal cloud*. It runs on *a server you own*, and your apps and your AI share what is in it.',
+    lead: 'Tupa is *one place you own*, for all your apps and your AI. It runs on *your own server*.',
     ask: 'Try a question',
     open: 'Show me a memory',
     close: 'Close',
@@ -314,7 +314,7 @@ const zh: Copy = {
   hero: {
     before: ['*照片*在一个云里，', '*邮件*在另一个，', '*账单*又在第三个。'],
     title: ['你的生活，', '住进*自己的家。*'],
-    lead: 'Tupa 是你的*个人云*。它装在*你自己的服务器*上，应用和 AI 共用里面的内容。',
+    lead: 'Tupa 是*属于你自己的地方*，应用和 AI 共用同一份数据，就装在*你自己的服务器*上。',
     ask: '试着问一句',
     open: '翻一段记忆',
     close: '收起',
