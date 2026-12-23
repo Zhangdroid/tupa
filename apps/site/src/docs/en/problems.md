@@ -55,6 +55,7 @@ The settings of each app show whether everything has arrived. While they say **O
 - The address must be public, begin with `https://` and end with `/mcp`.
 - The page for approving must be turned on. See [what you need](docs:ai#need).
 - The connection may have ended by itself after the time you chose. Connect it again.
+- If it is connected but doesn’t answer to @, [ask for Tupa in words](docs:ai#prompts) in a new chat.
 
 ## A trip has no photo {#photo}
 

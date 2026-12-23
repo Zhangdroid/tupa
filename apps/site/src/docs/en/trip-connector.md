@@ -32,7 +32,7 @@ After that it also works in the Claude mobile apps.
 1. On chatgpt.com, open Plugins, then choose + and Add custom MCP server.
 2. Enter the address `https://mcp.tupa.one/mcp` and choose No authentication.
 3. Accept the notice about custom servers, choose Create as a plugin, and install it.
-4. In a chat, mention it with @ and ask for what you need.
+4. In a new chat, say what you need and name Tupa, such as “Use Tupa to …”. You can also type @ and choose Tupa from the list.
 
 ChatGPT offers this on the web, and not in every plan.
 

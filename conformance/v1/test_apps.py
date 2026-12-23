@@ -395,6 +395,18 @@ class Apps(Case):
         self.assertEqual(token(grant_type="refresh_token", client_id=client,
                                refresh_token=first["refresh_token"])[0], 400)
 
+        # The owner changes what it may read. It keeps its token, and cannot do this itself.
+        change = "me/connections/" + shown["appId"]
+        tasks = {"access": [{"type": "tupa.task", "mode": "read"}]}
+        self.public.call("PUT", change, tasks, 401)
+        app.call("PUT", change, tasks, (401, 403))
+        self.issuer.call("PUT", change, {"access": []}, 400)
+        self.issuer.call("PUT", change, {"access": [{"type": "tupa.task", "mode": "write"}]}, 400)
+        self.issuer.call("PUT", "me/connections/ai-client.example", tasks, 404)
+        self.issuer.call("PUT", change, tasks, 204)
+        self.assertTrue(app.rpc("get_record", {"id": note["id"]})["result"]["isError"])
+        self.assertFalse(app.rpc("get_record", {"id": task["id"]})["result"].get("isError"))
+
         # Replaying a code ends the connection that it created.
         code = approve()
         _, replayed = token(**code)

@@ -55,6 +55,7 @@ node scripts/tupa.mjs doctor --agent --origin http://localhost:8787
 - 地址必须是公开的，以 `https://` 开头，以 `/mcp` 结尾。
 - 用来批准的页面必须已经开启，请看[需要什么](docs:ai#need)。
 - 连接可能到了你选的期限，自动结束了。重新连接一次就好。
+- 已经连上，但用 @ 叫不出来时，新开一个聊天，[直接说出 Tupa 的名字](docs:ai#prompts)。
 
 ## 行程没有照片 {#photo}
 

@@ -2500,15 +2500,15 @@ input.task-words {
   scale: 0.3;
   opacity: 0;
 }
-.add-mic[aria-pressed='true'] {
+.add-mic[data-on] {
   background: var(--t-ink);
   color: var(--t-on-ink);
 }
-.add-mic[aria-pressed='true'] svg {
+.add-mic[data-on] svg {
   scale: 0.3;
   opacity: 0;
 }
-.add-mic[aria-pressed='true'] i {
+.add-mic[data-on] i {
   scale: 1;
   opacity: 1;
 }

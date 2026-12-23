@@ -13,7 +13,7 @@ export { AccountAvatar, AccountSection, AccountWindow, EditAccount, useOwnLook }
 export { faces } from './faces';
 export { AccountDetails, SignOut } from './details';
 export { AccessSection } from './access';
-export { ConnectionsSection } from './connections';
+export { connectionsOf, ConnectionsSection } from './connections';
 export { DataSection } from './data';
 export { DevicesSection } from './devices';
 export { PeopleSection } from './people';

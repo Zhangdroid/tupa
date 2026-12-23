@@ -32,7 +32,22 @@ it('lists each connected client once, with the most it may do', () => {
     },
   ];
   expect(connectionsOf({ apps })).toEqual([
-    { appId: 'ai-client.com.chatgpt', name: 'ChatGPT', host: 'chatgpt.com', canEdit: true },
-    { appId: 'ai-client.ai.claude', name: 'Claude', host: 'claude.ai', canEdit: false },
+    {
+      appId: 'ai-client.com.chatgpt',
+      name: 'ChatGPT',
+      host: 'chatgpt.com',
+      edits: ['trip'],
+      until: 1,
+    },
+    { appId: 'ai-client.ai.claude', name: 'Claude', host: 'claude.ai', edits: [], until: 1 },
+  ]);
+});
+
+it('names every program of a device, because they end together', () => {
+  const local = (clientName: string) =>
+    grant({ connection: { clientName, redirectHost: 'localhost:1234' } });
+  const grants = [local('Codex'), local('Claude Code'), local('Codex')];
+  expect(connectionsOf({ apps: [{ appId: 'ai-client.local', grants }] })).toMatchObject([
+    { name: 'Codex, Claude Code' },
   ]);
 });

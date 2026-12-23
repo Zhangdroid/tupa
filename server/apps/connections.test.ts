@@ -389,6 +389,77 @@ const toolText = async (response: Response) => {
   return /^data: (.*)$/m.exec(text)?.[1] ?? text;
 };
 
+it('changes what a connected assistant may do, and only for the owner', async () => {
+  const { server, client, platform, approve, exchange, refresh, rpc, issue, transport } =
+    await setup();
+  const connect = async () =>
+    (await exchange((await approve()).code)).body as {
+      access_token: string;
+      refresh_token: string;
+    };
+  const [first, second] = [await connect(), await connect()];
+  const tools = async (token: string) =>
+    [...(await toolText(await rpc(token))).matchAll(/"name":"([a-z_]+)"/g)].map(([, name]) => name);
+  expect(await tools(first.access_token)).not.toContain('propose_trip');
+  const appId = 'ai-client.com.chatgpt';
+  const before = (await client.authorizations()).apps[0]!.grants;
+
+  // More: it may edit trips. Both of its connections change, and neither has to sign in again.
+  await client.changeConnection(appId, { access: [], apps: [{ app: 'trip', mode: 'write' }] });
+  for (const { access_token } of [first, second]) {
+    expect(await tools(access_token)).toContain('propose_trip');
+    expect(await tools(access_token)).not.toContain('get_record');
+  }
+  const after = (await client.authorizations()).apps[0]!.grants;
+  expect(after).toEqual(
+    before.map((grant) => ({
+      ...grant,
+      access: [],
+      allowMemory: false,
+      apps: [{ app: 'trip', mode: 'write' }],
+    })),
+  );
+  // Less: what it may no longer do is gone at once, also after it renews its token.
+  await client.changeConnection(appId, { access: [notes] });
+  const renewed = (await refresh(first.refresh_token)).body as { access_token: string };
+  for (const token of [renewed.access_token, second.access_token]) {
+    expect(await tools(token)).not.toContain('propose_trip');
+    expect(await tools(token)).toContain('get_record');
+  }
+  expect(
+    await platform.db.all("SELECT device FROM audit WHERE action='app_access_changed'"),
+  ).toHaveLength(4);
+
+  const refused = (input: object, id = appId) =>
+    client.changeConnection(id, input as { access: [] });
+  await expect(refused({ access: [{ ...notes, mode: 'write' }] })).rejects.toMatchObject({
+    status: 400,
+  });
+  await expect(refused({ access: [], apps: [] })).rejects.toMatchObject({ status: 400 });
+  await expect(refused({ apps: [{ app: 'unknown', mode: 'read' }] })).rejects.toThrow(
+    'unknown_app',
+  );
+  await expect(refused({ access: [notes] }, 'ai-client.example')).rejects.toMatchObject({
+    status: 404,
+  });
+  const other = new TupaClient(origin, undefined, transport);
+  await other.register('other@example.test', 'only a disposable fixture');
+  await expect(other.changeConnection(appId, { access: [notes] })).rejects.toMatchObject({
+    status: 404,
+  });
+  const pat = await issue('me/tokens', { scope: 'write' });
+  // Least of all may an assistant give itself more.
+  for (const token of [pat.token, renewed.access_token]) {
+    const response = await server.request('/v1/me/connections/' + appId, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ access: [notes], apps: [{ app: 'trip', mode: 'write' }] }),
+    });
+    expect([401, 403]).toContain(response.status);
+  }
+  expect(await tools(renewed.access_token)).not.toContain('propose_trip');
+});
+
 it('lets an approved assistant write a trip, only as proposed, and undo it', async () => {
   const { server, client, approve, exchange, rpc, zoneId } = await setup();
   const connect = async (mode: 'read' | 'write') => {

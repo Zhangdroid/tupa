@@ -46,6 +46,19 @@ The page must:
 
 `access` takes the same entries as an [app credential](../build/app-data.md#issue-a-credential), except that `mode` must be `read`. `apps` gives the assistant the [tools of an app](assistant-tools.md), to read or to propose and save changes. They cover every space of that app, not only `zoneId`. One of the two lists must have an entry. No declaration is needed. The owner's choice is the whole grant, and the requested `scope` does not change it.
 
+## Change what it may do
+
+The owner can give more or take something back at any time, without connecting again. In Tupa: Settings, Connected assistants, Change. The page is `/connect?change=<appId>`.
+
+```ts
+await owner.changeConnection('ai-client.com.chatgpt', {
+  access: [{ type: 'tupa.task', mode: 'read' }],
+  apps: [{ app: 'trip', mode: 'read' }],
+});
+```
+
+`PUT /v1/me/connections/{appId}` replaces the whole choice, with the rules above. It needs the owner's login session, so an assistant cannot give itself more. It applies from the next call on, to every connection of that client, and keeps their end. An assistant may remember its list of tools. When it does not find a new one, start a new chat or refresh the connector there.
+
 ## What the client receives
 
 | Item                 | Lifetime                                                                                 |

@@ -69,6 +69,8 @@ let light = 0;
 let near = false;
 let request = 0;
 let inFrame = false;
+/** Something asked for another frame while this one was made. On a slow device that takes longer than it asked for. */
+let woken = false;
 let busy = false;
 let awakeUntil = 0;
 let last = 0;
@@ -81,6 +83,7 @@ let shade: PhotoShade | undefined;
 export const wake = (ms = 120) => {
   if (!main) return;
   awakeUntil = Math.max(awakeUntil, performance.now() + ms);
+  if (inFrame) woken = true;
   // A wake inside a frame must not queue a second frame: the loop would double every time.
   if (!request && !inFrame) {
     last = performance.now();
@@ -396,6 +399,7 @@ function frame(timestamp: number) {
   request = 0;
   if (document.hidden || !main) return;
   inFrame = true;
+  woken = false;
   sortCards();
   const elapsed = timestamp - last;
   const dt = clamp(elapsed / 1000, 0.001, 0.1);
@@ -424,7 +428,7 @@ function frame(timestamp: number) {
     for (const menu of menus) menu.glass();
   }
   inFrame = false;
-  if (moving || lighting || animating || live || performance.now() < awakeUntil) {
+  if (moving || lighting || animating || live || woken || performance.now() < awakeUntil) {
     request = requestAnimationFrame(frame);
   }
 }

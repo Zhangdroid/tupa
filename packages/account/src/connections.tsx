@@ -1,9 +1,10 @@
-import { HoldButton } from '@tupa/controls';
+import { Button, HoldButton } from '@tupa/controls';
 import type { Authorizations } from '@tupa/schemas/authorizations';
 import { useContext, useEffect, useState } from 'react';
 import { useAccount, useAccountContext, useLastSignedIn } from './context';
 import { Fold, FoldWindowsContext } from './fold';
 import { accountMessages } from './messages';
+import { useRegion } from './use-preferences';
 import { Row } from './row';
 
 /** An AI client, such as ChatGPT, that the person let in. */
@@ -11,21 +12,38 @@ interface Connection {
   appId: string;
   name: string;
   host: string;
-  canEdit: boolean;
+  /** The apps that it may edit. It may read whatever it has. */
+  edits: string[];
+  /** In milliseconds. `null` lasts until the owner ends it. */
+  until: number | null;
 }
+
+/** Without an end, the server names a day that nobody will live to see. */
+const endless = 50 * 365 * 24 * 60 * 60 * 1000;
 
 export function connectionsOf({ apps }: Pick<Authorizations, 'apps'>): Connection[] {
   return apps.flatMap(({ appId, grants }) => {
     const connected = grants.filter((grant) => grant.kind === 'app' && grant.connection);
     const [first] = connected;
     if (first?.kind !== 'app' || !first.connection) return [];
-    const { clientName: name, redirectHost: host } = first.connection;
-    const canEdit = connected.some(
-      (grant) => grant.kind === 'app' && grant.apps?.some(({ mode }) => mode === 'write'),
+    // Programs on one device share an entry and end together, so all of their names are shown.
+    const names = connected.flatMap((grant) =>
+      grant.kind === 'app' && grant.connection ? [grant.connection.clientName] : [],
     );
-    return [{ appId, name, host, canEdit }];
+    const name = [...new Set(names)].join(', ');
+    const { redirectHost: host } = first.connection;
+    const edits = connected.flatMap((grant) =>
+      grant.kind === 'app'
+        ? (grant.apps ?? []).flatMap(({ app, mode }) => (mode === 'write' ? [app] : []))
+        : [],
+    );
+    const last = Math.max(...connected.map(({ expiresAt }) => expiresAt));
+    const until = last - Date.now() > endless ? null : last;
+    return [{ appId, name, host, edits: [...new Set(edits)], until }];
   });
 }
+
+const titled = (app: string) => app[0]!.toUpperCase() + app.slice(1);
 
 /**
  * The connected AI clients, with a way to end each. A line shows nothing while there are none. A
@@ -34,7 +52,9 @@ export function connectionsOf({ apps }: Pick<Authorizations, 'apps'>): Connectio
 export const ConnectionsSection = () => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
-  const text = accountMessages(useAccountContext().language);
+  const { language } = useAccountContext();
+  const text = accountMessages(language);
+  const region = useRegion(language);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [had, setHad] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -67,6 +87,7 @@ export const ConnectionsSection = () => {
       setFailed(true);
     }
   };
+  const day = new Intl.DateTimeFormat(region, { dateStyle: 'long' });
   const none = had ? text.connectionsEnded : text.connectionsNone;
   return (
     <Fold
@@ -89,13 +110,25 @@ export const ConnectionsSection = () => {
                 detail={
                   <>
                     {one.host !== one.name && `${one.host} · `}
-                    {one.canEdit ? text.canEdit : text.canRead}
+                    {one.edits.length
+                      ? text.canEdit(one.edits.map(titled).join(', '))
+                      : text.canRead}
+                    <br />
+                    {one.until ? text.connectedUntil(day.format(one.until)) : text.connectedAlways}
                   </>
                 }
               >
-                <HoldButton icon={false} onConfirm={() => void end(one)}>
-                  {text.endConnection}
-                </HoldButton>
+                <div className="ta-row-ways">
+                  <Button
+                    href={`/connect?change=${encodeURIComponent(one.appId)}`}
+                    aria-label={`${text.change}: ${one.name}`}
+                  >
+                    {text.change}
+                  </Button>
+                  <HoldButton icon={false} onConfirm={() => void end(one)}>
+                    {text.endConnection}
+                  </HoldButton>
+                </div>
               </Row>
             </li>
           ))}

@@ -51,6 +51,7 @@ import {
   connectionApproved,
   connectionPreview,
   type ConnectionApprovalInput,
+  type ConnectionChangeInput,
   type ConnectionRequest,
 } from '@tupa/schemas/connections';
 import {
@@ -1286,6 +1287,10 @@ export class TupaClient implements SyncProvider {
   /** Approve it, then send the browser to redirectUrl within two minutes. */
   async approveConnection(input: ConnectionApprovalInput) {
     return connectionApproved.parse(await this.json('me/connections', 'POST', input));
+  }
+  /** Replace what a connected AI client may do. It stays signed in. */
+  async changeConnection(appId: string, input: ConnectionChangeInput) {
+    await this.send('me/connections/' + encodeURIComponent(appId), 'PUT', input);
   }
   /** What assistants suggested and changed, latest first. */
   async changeSets(page: { before?: string; limit?: number } = {}) {

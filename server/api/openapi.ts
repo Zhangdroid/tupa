@@ -11,6 +11,7 @@ import {
 } from '@tupa/schemas/assistant';
 import {
   connectionApproval,
+  connectionChange,
   connectionApproved,
   connectionPreview,
   connectionPreviewInput,
@@ -179,6 +180,7 @@ const bodies: Record<string, z.ZodType> = {
   'POST /v1/me/apps/{appId}/credentials': appCredentialInput,
   'POST /v1/me/connections/preview': connectionPreviewInput,
   'POST /v1/me/connections': connectionApproval,
+  'PUT /v1/me/connections/{appId}': connectionChange,
   'POST /v1/world/photos/used': worldPhotoUse,
   'POST /v1/me/people/graph': personGraphInput,
   'POST /v1/me/people/isolation': isolatePerson,

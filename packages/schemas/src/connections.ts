@@ -64,21 +64,33 @@ export const connectionPreview = z.strictObject({
 });
 export type ConnectionPreview = z.infer<typeof connectionPreview>;
 
-export const connectionApproval = appCredentialInput
-  .pick({ zoneId: true, access: true, allowMemory: true })
+/** What the owner lets an AI client do. All of it is named, so nothing keeps an older choice by accident. */
+const allowed = appCredentialInput
+  .pick({ access: true, allowMemory: true })
+  .extend({ apps: appTools.default([]) });
+type Allowed = z.output<typeof allowed>;
+// Single records are only read. Writing goes through the tools of an app,
+// which show every change before it is saved.
+const readsRecords = ({ access }: Allowed) =>
+  access.every((entry) => !('mode' in entry) || entry.mode === 'read');
+const allowsSomething = ({ access, apps }: Allowed) => access.length + apps.length > 0;
+const atAccess = { path: ['access'] };
+
+export const connectionApproval = allowed
   .extend({
+    zoneId: appCredentialInput.shape.zoneId,
     request: connectionRequest,
-    apps: appTools.default([]),
     /** `null` keeps the connection until the owner ends it. */
     expiresInDays: z.int().min(1).max(366).nullable().default(30),
   })
-  // Single records are only read. Writing goes through the tools of an app,
-  // which show every change before it is saved.
-  .refine(({ access }) => access.every((entry) => !('mode' in entry) || entry.mode === 'read'), {
-    path: ['access'],
-  })
-  .refine(({ access, apps }) => access.length + apps.length > 0, { path: ['access'] });
+  .refine(readsRecords, atAccess)
+  .refine(allowsSomething, atAccess);
 export type ConnectionApprovalInput = z.input<typeof connectionApproval>;
+/** Replaces what a connected AI client may do. It keeps its sign-in and the day it ends. */
+export const connectionChange = allowed
+  .refine(readsRecords, atAccess)
+  .refine(allowsSomething, atAccess);
+export type ConnectionChangeInput = z.input<typeof connectionChange>;
 export const connectionApproved = z.strictObject({
   version: z.literal(1),
   id: uuid,
