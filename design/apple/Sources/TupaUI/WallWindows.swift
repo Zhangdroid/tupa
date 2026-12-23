@@ -26,7 +26,10 @@
           inside.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).wallOpening()
         }
         VStack(spacing: 1) {
+          // Several words may take two lines. A single one gets smaller, so that it never breaks.
           Text(name).font(tupaFont(14, .semibold, relativeTo: .subheadline))
+            .lineLimit(name.contains(" ") ? 2 : 1)
+            .fixedSize(horizontal: false, vertical: true)
           Text(detail).font(tupaFont(13, relativeTo: .footnote)).opacity(0.84)
             .monospacedDigit().contentTransition(.numericText())
         }

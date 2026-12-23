@@ -313,7 +313,7 @@
       for part in parts {
         let frame = area[part.bounds].offsetBy(dx: rim, dy: rim)
         if part.isBand {
-          let band = frame.minY.rounded()...max(frame.minY, frame.maxY).rounded(.up)
+          let band = Double(frame.minY.rounded())...Double(max(frame.minY, frame.maxY).rounded(.up))
           if !plan.bands.contains(band) { plan.bands.append(band) }
         } else {
           plan.openings.append(

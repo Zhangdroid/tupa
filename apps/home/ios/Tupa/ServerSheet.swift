@@ -178,8 +178,11 @@ private struct Details<Again: View>: View {
         }
         .monospacedDigit()
         .accessibilityHidden(true)
+        // With a `step` of its own the slider would draw a mark for each of them.
+        let step = Double(step(for: status.room / photo))
         Slider(
-          value: $photos, in: 0...Double(most), step: Double(step(for: status.room / photo))
+          value: Binding { photos } set: { photos = ($0 / step).rounded() * step },
+          in: 0...Double(most)
         ) {
           Text(t("server.photosMore"))
         }

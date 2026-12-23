@@ -247,12 +247,37 @@
         .offset(x: -around, y: -around)
       }
       .contentShape(.rect)
-      .simultaneousGesture(
-        DragGesture(minimumDistance: 0)
-          .onChanged { finger = $0.location }
-          .onEnded { _ in finger = nil }
-      )
+      .gesture(Touch { finger = $0 })
       .accessibilityHidden(true)
+    }
+  }
+
+  /// Says where a finger is, and nothing once it has left. A `DragGesture` that starts at once would
+  /// keep the page around the picture from scrolling.
+  private struct Touch: UIGestureRecognizerRepresentable {
+    let onMove: (CGPoint?) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+      func gestureRecognizer(
+        _ recognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+      ) -> Bool { true }
+    }
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+      let touch = UILongPressGestureRecognizer()
+      touch.minimumPressDuration = 0
+      touch.cancelsTouchesInView = false
+      touch.delegate = context.coordinator
+      return touch
+    }
+    func handleUIGestureRecognizerAction(
+      _ recognizer: UILongPressGestureRecognizer, context: Context
+    ) {
+      switch recognizer.state {
+      case .began, .changed: onMove(context.converter.localLocation)
+      default: onMove(nil)
+      }
     }
   }
 
