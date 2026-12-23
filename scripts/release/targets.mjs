@@ -36,6 +36,7 @@ export const targets = {
       ['/i', 200, 'Tupa'],
       ['/no-such-page', 404, 'Tupa'],
       ['/.well-known/apple-app-site-association', 200, 'one.tupa.trip'],
+      ['/.well-known/assetlinks.json', 200, 'one.tupa.trip'],
       // Without a question it says no. That it answers at all shows that the earlier Worker is there.
       ['/api/photos', 404, ''],
     ],

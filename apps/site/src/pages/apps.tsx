@@ -19,6 +19,8 @@ const en = {
   android: 'Android',
   ready: 'Ready',
   sold: 'Version {0}',
+  beta: 'Beta {0}',
+  apk: 'A download, not in a store yet',
   coming: 'In the making',
   waiting: 'Waiting for review',
   review: 'In review',
@@ -49,6 +51,8 @@ const zh: typeof en = {
   android: '安卓',
   ready: '可以用了',
   sold: '版本 {0}',
+  beta: '测试版 {0}',
+  apk: '下载安装，还没上架商店',
   coming: '制作中',
   waiting: '等待审核',
   review: '审核中',
@@ -119,7 +123,8 @@ const PhonePlace = ({
     );
   return (
     <Place name={name} light="on">
-      <a href={sold.url}>{fill(words.sold, sold.version)}</a>
+      <a href={sold.url}>{fill(sold.beta ? words.beta : words.sold, sold.version)}</a>
+      {sold.beta && <span>{words.apk}</span>}
       {name === words.ios && parseInt(sold.version) < Number(SERVER_SINCE[app] ?? 0) && (
         <span>{fill(words.alone, sold.version)}</span>
       )}

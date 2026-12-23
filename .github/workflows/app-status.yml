@@ -12,7 +12,7 @@ on:
     paths:
       - 'apps/*/package.json'
       - 'apps/*/ios/*.xcodeproj/project.pbxproj'
-      - 'apps/*/android/settings.gradle.kts'
+      - 'apps/*/android/app/build.gradle.kts'
       - 'scripts/ops/app-status.mjs'
       - 'apps/dev/src/worker/store.ts'
       - '.github/workflows/app-status.yml'
@@ -47,6 +47,7 @@ jobs:
           node-version-file: .nvmrc
       - run: node scripts/ops/app-status.mjs
         env:
+          GITHUB_TOKEN: ${{ github.token }}
           TUPA_ASC_KEY: ${{ secrets.TUPA_ASC_KEY }}
           TUPA_ASC_KEY_ID: ${{ secrets.TUPA_ASC_KEY_ID }}
           TUPA_ASC_ISSUER: ${{ secrets.TUPA_ASC_ISSUER }}

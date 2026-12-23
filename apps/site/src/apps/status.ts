@@ -4,7 +4,7 @@
  */
 export interface Phone {
   /** What everyone can get. */
-  store: { version: string; url: string } | null;
+  store: { version: string; url: string; beta?: true } | null;
   /** What comes next. */
   next: { version?: string; state: Step } | null;
 }
@@ -30,13 +30,21 @@ const phoneOf = (value: unknown): Phone | null | undefined => {
     isObject(store) &&
     isVersion(store['version']) &&
     typeof store['url'] === 'string' &&
-    /^https:\/\/(apps\.apple|play\.google)\.com\//.test(store['url']);
+    /^https:\/\/((apps\.apple|play\.google)\.com|github\.com\/Zhangdroid\/tupa\/releases)\//.test(
+      store['url'],
+    );
   const step = isObject(next) ? STEPS.find((name) => name === next['state']) : undefined;
   const version = isObject(next) && isVersion(next['version']) ? next['version'] : undefined;
   // Neither for sale nor on its way is no answer.
   if (!isSold && !step) return undefined;
   return {
-    store: isSold ? { version: store['version'] as string, url: store['url'] as string } : null,
+    store: isSold
+      ? {
+          version: store['version'] as string,
+          url: store['url'] as string,
+          ...(store['beta'] === true && { beta: true }),
+        }
+      : null,
     next: step ? { state: step, ...(version && { version }) } : null,
   };
 };

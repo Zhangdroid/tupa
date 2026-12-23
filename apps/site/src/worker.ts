@@ -2,14 +2,14 @@ import { HEADERS, LASTS, PLAIN } from './headers';
 
 /*
  * The Worker of tupa.one, `tupa-site`. It serves the built pages. The first Trip app still asks this
- * domain for photos, flights and weather, and phones for the files that let links open that app. The
+ * domain for photos, flights and weather, and iPhones for the file that lets links open that app. The
  * earlier Worker, `tupa-web`, keeps answering those. It holds their keys, and its source is kept
- * outside this repository.
+ * outside this repository. Android asks for its own file, assetlinks.json, which is in `public`.
  *
  * Cloudflare hands out most files without asking it, see WORKER_FIRST in headers.ts: each question to a
  * Worker counts, and all sites of an account share what its plan allows in a day.
  */
-const EARLIER = /^\/(api|\.well-known)\/|^\/(favicon\.svg|icon-512\.png)$/;
+const EARLIER = /^\/(api|\.well-known(?!\/assetlinks\.json$))\/|^\/(favicon\.svg|icon-512\.png)$/;
 
 interface Answers {
   fetch(request: Request): Promise<Response>;

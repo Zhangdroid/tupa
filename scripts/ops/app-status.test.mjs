@@ -1,15 +1,23 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compare, lookUp } from '../../apps/dev/src/worker/store.ts';
-import { findApps, lookInside, readStatus } from './app-status.mjs';
+import { findApps, lookInside, lookOnGitHub, readStatus } from './app-status.mjs';
 
-const APP = { id: 'trip', ios: { bundle: 'one.tupa.trip', version: '2.0' }, android: true };
+const APP = {
+  id: 'trip',
+  ios: { bundle: 'one.tupa.trip', version: '2.0' },
+  android: { version: '0.9.0' },
+};
 const url = 'https://apps.apple.com/app/id7';
 const FIRST = { version: '1.0', url };
 const now = Date.parse('2027-01-02T10:00:00Z');
 const phone = async (options, before) => {
   const last = before && { apps: { trip: { ios: before } } };
-  const { status, problems } = await readStatus([APP], last, { now, ...options });
+  const { status, problems } = await readStatus([APP], last, {
+    now,
+    onGitHub: async () => ({}),
+    ...options,
+  });
   const { store, next } = status.apps.trip.ios;
   return { store, next, problems: problems.length };
 };
@@ -59,7 +67,11 @@ void test('What does not answer keeps its last result', async () => {
   const both = await phone({ look: fails, inside: fails }, before);
   assert.deepEqual(both, { ...before, problems: 2 });
   // Never read before, so nothing is claimed.
-  const { status } = await readStatus([APP], undefined, { look: fails, now });
+  const { status } = await readStatus([APP], undefined, {
+    look: fails,
+    onGitHub: fails,
+    now,
+  });
   assert.equal(status.apps.trip.ios, undefined);
 });
 
@@ -72,6 +84,35 @@ void test('An app that the store misses stays for a day', async () => {
     (await phone({ look: async () => null, now: later }, { store, next: null })).store,
     null,
   );
+});
+
+void test('An Android app comes from its newest release on GitHub', async () => {
+  const release = (tag_name, more) => ({ tag_name, html_url: `https://x/${tag_name}`, ...more });
+  const releases = [
+    release('trip-android-v0.10.0', { draft: true }),
+    release('trip-android-v0.8.0', { prerelease: true }),
+    release('trip-android-v0.9.0', { prerelease: true }),
+    release('trip-ios-v3.0'),
+    release('home-android-v1.0'),
+  ];
+  const onGitHub = () => lookOnGitHub(async () => Response.json(releases));
+  const beta = { version: '0.9.0', url: 'https://x/trip-android-v0.9.0', beta: true };
+  assert.deepEqual(await onGitHub(), {
+    trip: beta,
+    home: { version: '1.0', url: 'https://x/home-android-v1.0' },
+  });
+  const android = async (options, version = '0.9.0', last = undefined) => {
+    const app = { id: 'trip', android: { version } };
+    return (await readStatus([app], last, { now, ...options })).status.apps.trip.android;
+  };
+  assert.deepEqual(await android({ onGitHub }), { store: beta, next: null });
+  assert.deepEqual((await android({ onGitHub }, '1.0')).next, { version: '1.0', state: 'coming' });
+  assert.deepEqual(await android({ onGitHub: async () => ({}) }), {
+    store: null,
+    next: { state: 'coming' },
+  });
+  const last = { apps: { trip: { android: { store: beta, next: null } } } };
+  assert.deepEqual((await android({ onGitHub: fails }, '0.9.0', last)).store, beta);
 });
 
 void test('A refused version is only on its way, and the reason stays private', async () => {

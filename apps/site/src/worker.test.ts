@@ -26,6 +26,7 @@ it('serves the pages and lets the earlier Worker answer the first Trip app', asy
     ['/apidocs', 'pages'],
     ['/api/weather/at?day=1', 'earlier'],
     ['/.well-known/apple-app-site-association', 'earlier'],
+    ['/.well-known/assetlinks.json', 'pages'],
     ['/icon-512.png', 'earlier'],
   ])
     expect(await (await ask(`https://tupa.one${path}`)).text()).toMatch(new RegExp(`^${from} `));

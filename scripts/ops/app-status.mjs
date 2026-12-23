@@ -4,7 +4,7 @@
 //
 // The workflow "App status" runs it when an app changes, so nobody keeps the list by hand. Between those
 // runs the Worker of dev.tupa.one looks into the store every hour. What is for sale comes from the public
-// search of the App Store, and what is under way from the projects in `apps`. A key for
+// search of the App Store, Android apps from the releases on GitHub, and what is under way from the projects in `apps`. A key for
 // App Store Connect adds whether Apple is reviewing it. It is optional, and only used to read:
 // TUPA_ASC_KEY holds the text of the .p8 file, next to TUPA_ASC_KEY_ID and TUPA_ASC_ISSUER.
 // The file goes public, so it says how far a version is and never why.
@@ -12,9 +12,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { lookUp, nextOf, settle } from '../../apps/dev/src/worker/store.ts';
+import { compare, lookUp, nextOf, settle } from '../../apps/dev/src/worker/store.ts';
 import { connect, stateOf, versionsOf } from './app-store.mjs';
 
+const RELEASES = 'https://api.github.com/repos/Zhangdroid/tupa/releases?per_page=100';
 const PUBLISHED = 'https://dev.tupa.one/data/apps.json';
 
 /** What Apple calls a version, in the four steps that everyone may know. */
@@ -46,7 +47,11 @@ export function findApps(root = 'apps') {
         bundle: value('PRODUCT_BUNDLE_IDENTIFIER'),
         version: value('MARKETING_VERSION'),
       },
-      android: existsSync(join(folder, 'android')),
+      android: existsSync(join(folder, 'android')) && {
+        version: /versionName = "([\d.]+)"/.exec(
+          readFileSync(join(folder, 'android/app/build.gradle.kts'), 'utf8'),
+        )?.[1],
+      },
     };
   });
 }
@@ -59,6 +64,23 @@ export async function lookInside(api, bundle) {
     const state = STEPS[stateOf(version)];
     return state ? [{ version: version.attributes.versionString, state }] : [];
   });
+}
+
+/** The newest Android version of each app on GitHub. Its tag says which: `trip-android-v1.2.0`. */
+export async function lookOnGitHub(send = fetch) {
+  const token = process.env.GITHUB_TOKEN;
+  const answer = await send(RELEASES, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!answer.ok) throw Error(`GitHub answers ${answer.status}`);
+  const found = {};
+  for (const { tag_name, html_url, draft, prerelease } of await answer.json()) {
+    const [, app, version] = /^([a-z\d-]+)-android-v(\d[\d.]*)$/.exec(tag_name) ?? [];
+    if (!app || draft || (found[app] && compare(found[app].version, version) >= 0)) continue;
+    found[app] = { version, url: html_url, ...(prerelease && { beta: true }) };
+  }
+  return found;
 }
 
 const attempt = async (name, read, problems) => {
@@ -85,16 +107,31 @@ async function statusOf({ bundle, version }, before, { look, inside, now, proble
   return { bundle, version, store, next: nextOf(store, version, known) };
 }
 
+const androidOf = (version, store = null) => ({
+  store,
+  // Before the first version is out, only that someone is at work on it.
+  next: store ? nextOf(store, version, []) : { state: 'coming' },
+});
+
 /** `before` is the file that was published last. */
-export async function readStatus(apps, before, { look = lookUp, inside, now = Date.now() } = {}) {
+export async function readStatus(
+  apps,
+  before,
+  { look = lookUp, onGitHub = lookOnGitHub, inside, now = Date.now() } = {},
+) {
   const problems = [];
+  const releases = apps.some(({ android }) => android)
+    ? await attempt('Android', onGitHub, problems)
+    : {};
   const all = {};
   for (const { id, ios, android } of apps)
     all[id] = {
       ios: ios
         ? await statusOf(ios, before?.apps?.[id]?.ios, { look, inside, now, problems })
         : null,
-      android: android ? { store: null, next: { state: 'coming' } } : null,
+      android: android
+        ? androidOf(android.version, releases ? releases[id] : before?.apps?.[id]?.android?.store)
+        : null,
     };
   return { status: { checkedAt: new Date(now).toISOString(), apps: all }, problems };
 }

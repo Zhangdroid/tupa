@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "one.tupa.trip",
+      "sha256_cert_fingerprints": [
+        "4E:AD:53:3C:49:F4:74:B8:FF:B4:6B:00:F3:CA:12:FF:5F:15:C3:ED:98:E1:55:D8:45:2C:75:E7:7C:50:C2:71"
+      ]
+    }
+  }
+]

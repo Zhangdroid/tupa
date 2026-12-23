@@ -95,7 +95,7 @@ function Join() {
   const invites = known
     ? text.joinIntro(known.inviter.name.trim() || text.joinSomeone, known.role === 'view')
     : '';
-  const inApp = known && isPhone() && (
+  const inApp = known && hasApp(known.app) && (
     <Button
       variant="ghost"
       onClick={() => location.assign(appAddress(known.app, account!.origin, secret!))}
@@ -232,7 +232,16 @@ const JoinButton = ({ action }: { action: () => Promise<void> }) => {
 /** Asterisks mark the main words of a headline, so a name cannot have its own. */
 const plain = (label: string) => label.replaceAll('*', '');
 
-const isPhone = () => /iPhone|iPod/.test(navigator.userAgent);
+const isAndroid = () => /Android/.test(navigator.userAgent);
+/** The apps that people can install on Android. */
+const ON_ANDROID = ['trip'];
+const hasApp = (app: string) =>
+  isAndroid() ? ON_ANDROID.includes(app) : /iPhone|iPod/.test(navigator.userAgent);
 /** Each app has its own scheme, so that the phone opens the one that the invitation is for. */
-const appAddress = (app: string, server: string, secret: string) =>
-  `tupa-${app}://join?${new URLSearchParams({ server, secret })}`;
+const appAddress = (app: string, server: string, secret: string) => {
+  const query = new URLSearchParams({ server, secret });
+  if (!isAndroid()) return `tupa-${app}://join?${query}`;
+  // Android can say where to go when the app is missing, instead of doing nothing.
+  const otherwise = encodeURIComponent('https://tupa.one/apps');
+  return `intent://join?${query}#Intent;scheme=tupa-${app};package=one.tupa.${app};S.browser_fallback_url=${otherwise};end`;
+};

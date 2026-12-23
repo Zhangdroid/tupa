@@ -20,6 +20,14 @@ test('tells what is for sale, what comes next and what nobody knows', () => {
     next: { version: '2.0', state: 'waiting' },
   });
   expect(status.of('trip', 'android')).toEqual({ store: null, next: { state: 'coming' } });
+  const beta = {
+    version: '0.9.0',
+    url: 'https://github.com/Zhangdroid/tupa/releases/x',
+    beta: true,
+  };
+  expect(read({ trip: { android: { store: beta } } })!.of('trip', 'android')!.store).toEqual(beta);
+  const other = { ...beta, url: 'https://github.com/someone/tupa/releases/x' };
+  expect(read({ trip: { android: { store: other } } })!.of('trip', 'android')).toBeUndefined();
   expect(status.of('home', 'ios')).toBeUndefined();
   expect(status.of('home', 'android')).toBeNull();
   expect(status.of('constructor', 'ios')).toBeUndefined();

@@ -17,9 +17,9 @@ Android apps are native: Kotlin and Jetpack Compose, for Android 11 and later. T
 
 All of Trip. Speech needs Android 13 and a phone that recognizes one of the languages of the person by itself, or there is no microphone in the form. Nobody has tried it with a real voice yet: the tests use a stand-in for the recognizer.
 
-An invitation opens the app with `tupa-trip://join`. The page `/join` offers this on an iPhone only, until people can install the Android app.
+An invitation opens the app with `tupa-trip://join`. The page `/join` offers this on a phone. Where the Android app is missing, it leads to tupa.one/apps.
 
-A link with a trip in it, `https://tupa.one/i#…`, opens a preview. It can also be pasted into the line behind the plus. Until the app has a release key and tupa.one names it in `/.well-known/assetlinks.json`, Android opens such a link in the browser, unless someone chose Trip for it in the settings of the phone.
+A link with a trip in it, `https://tupa.one/i#…`, opens a preview. It can also be pasted into the line behind the plus. A tapped link opens the app when it was [signed for release](../operate/release-android.md). A build of your own has another key, so there Android opens the browser, unless you choose Trip for these links in the settings of the phone.
 
 The map needs the engine of MapLibre, which exists on a phone and an emulator only. In the tests the signs lie on plain paper.
 
