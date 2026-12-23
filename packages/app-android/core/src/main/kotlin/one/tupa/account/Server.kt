@@ -137,9 +137,14 @@ data class JoinLink(val server: ServerAddress, internal val secret: String) {
       val app = Regex("tupa[a-z-]*://join/?\\?(.*)").matchEntire(text)
       if (app != null) {
         val values =
-          app.groupValues[1].split("&").associate {
-            it.substringBefore("=") to
-              java.net.URLDecoder.decode(it.substringAfter("=", ""), "UTF-8")
+          try {
+            app.groupValues[1].split("&").associate {
+              it.substringBefore("=") to
+                java.net.URLDecoder.decode(it.substringAfter("=", ""), "UTF-8")
+            }
+          } catch (_: IllegalArgumentException) {
+            // Any web page can open such an address.
+            refuse()
           }
         address = values["server"] ?: refuse()
         secret = values["secret"]

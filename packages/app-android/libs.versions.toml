@@ -25,6 +25,7 @@ coroutines = "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0"
 coroutines-test = "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0"
 core-ktx = "androidx.core:core-ktx:1.20.0"
 icu = "com.ibm.icu:icu4j:79.1"
+maplibre = "org.maplibre.gl:android-sdk:13.8.1"
 lifecycle = "androidx.lifecycle:lifecycle-runtime-compose:2.11.1"
 navigation-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation" }
 navigation-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation" }

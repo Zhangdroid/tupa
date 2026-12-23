@@ -8,6 +8,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -171,6 +172,27 @@ class ScreensTest(private val name: String, private val device: String) {
     rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
     pass(1800)
     keep("6-days")
+    val map = rule.onNode(hasContentDescription(t("trip.map")))
+    for (turn in 1..14) {
+      val middle = map.fetchSemanticsNode().boundsInRoot
+      if (middle.height > 0 && middle.bottom < rule.onRoot().fetchSemanticsNode().size.height * 0.8f) break
+      rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = 1000f, endY = 500f) }
+      pass(700)
+    }
+    pass(1800)
+    keep("6b-map-card")
+    map.performClick()
+    pass(2400)
+    keep("6c-map")
+    val far = TripPlan.of(trip.id, session.open.value.store!!.content.value.records)!!
+    val days = one.tupa.time.Days(t, one.tupa.app.AndroidPatterns, false)
+    rule.onNode(hasContentDescription(days.long(far.days[1].day))).performClick()
+    pass(1200)
+    rule.onAllNodes(hasText(far.days[1].stops.first { it.details.latitude != null }.title)).onFirst().performClick()
+    pass(1600)
+    keep("6d-map-day")
+    rule.onNode(hasContentDescription(t("trip.backToPlan"))).performClick()
+    pass(1200)
     rule.onNode(hasContentDescription(t("nav.add"))).performClick()
     pass(1200)
     keep("7-add")

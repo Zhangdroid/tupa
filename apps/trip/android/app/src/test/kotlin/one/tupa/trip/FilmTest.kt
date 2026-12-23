@@ -201,6 +201,29 @@ class FilmTest {
       repeat(34) { frame() }
       press(rule.onAllNodes(hasText("Walk the Philosopher’s Path")).onFirst())
     }
+    step("Go back and see the trip on a map", 3000) {
+      press(described("Back to the plan"))
+      repeat(30) { frame() }
+      for (turn in 1..14) {
+        val card = rule.onAllNodes(hasContentDescription("Map of the trip")).fetchSemanticsNodes().firstOrNull()
+        if (card != null && card.boundsInRoot.run { height > 0 && bottom < 1400 }) break
+        drag(-900f, 14)
+      }
+      repeat(10) { frame() }
+      press(described("Map of the trip"))
+    }
+    step("Look at one place", 2200) {
+      press(rule.onAllNodes(hasText("Fushimi Inari Taisha")).onFirst())
+    }
+    step("Go back and see who comes along", 2400) {
+      press(described("Back to the plan"))
+      repeat(24) { frame() }
+      press(rule.onNode(hasContentDescription("3 people")))
+    }
+    step("Bring them in with one link", 3400) {
+      press(rule.onNode(hasText("Invite with a link")))
+      until("The link") { has("Send link") }
+    }
     val report =
       JsonObject(
         mapOf(

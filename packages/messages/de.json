@@ -128,7 +128,7 @@
     "off": "Der Link gilt nicht mehr. Wer schon dabei ist, bleibt.",
     "failed": "Das hat nicht geklappt. Prüf die Verbindung zu deinem Server und versuch es noch mal.",
     "retry": "Noch mal versuchen",
-    "another": "Neuen Link erstellen",
+    "another": "Neuer Link",
     "demo": "Das ist eine Demo, hier kannst du niemanden einladen. Auf deinem eigenen Server genügt ein Link.",
     "noServer": "Melde dich zuerst bei deinem Server an. Dann genügt ein Link zum Einladen."
   },

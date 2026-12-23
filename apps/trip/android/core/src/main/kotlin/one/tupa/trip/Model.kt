@@ -25,6 +25,7 @@ import one.tupa.time.daysUntil
 import one.tupa.time.instantOf
 import one.tupa.time.through
 import one.tupa.time.zoneOf
+import one.tupa.world.Point
 import one.tupa.world.WorldPhoto
 import one.tupa.world.WorldRateNeed
 
@@ -326,7 +327,13 @@ data class Stop(
 }
 
 /** Somewhere to go or something to do without a day yet. */
-data class Idea(val id: String, val name: String, val kind: StopKind, val notes: String?)
+data class Idea(
+  val id: String,
+  val name: String,
+  val kind: StopKind,
+  val notes: String?,
+  val point: Point? = null,
+)
 
 data class TripTask(val id: String, val title: String, val done: Boolean)
 
@@ -532,7 +539,13 @@ data class TripPlan(
         ideas =
           all("tupa.place").map {
             val kind = StopKind.of(it.payload["kind"].text)
-            Idea(it.id, it.payload["name"].text.orEmpty(), kind, it.payload["notes"].text)
+            Idea(
+              it.id,
+              it.payload["name"].text.orEmpty(),
+              kind,
+              it.payload["notes"].text,
+              pointOf(it.payload["latitude"].number, it.payload["longitude"].number),
+            )
           },
         tasks =
           all("tupa.task").map {

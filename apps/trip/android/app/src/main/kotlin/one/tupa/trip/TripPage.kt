@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -69,6 +70,7 @@ import one.tupa.trip.AddKind
 import java.time.LocalTime
 import kotlin.math.ceil
 import kotlin.math.log2
+import kotlinx.coroutines.delay
 import one.tupa.app.Degrees
 import one.tupa.app.Faces
 import one.tupa.app.Living
@@ -127,6 +129,7 @@ fun TripPage(
   now: Instant,
   onBack: () -> Unit,
   onPart: (TripPart) -> Unit,
+  onMap: () -> Unit,
 ) = OnPhoto {
   val trip = plan.trip
   val formats = LocalFormats.current
@@ -141,6 +144,15 @@ fun TripPage(
     { day: LocalDate, time: LocalTime? -> sheet = TripSheet.Add(day, time, AddKind.Plan(StopKind.Activity)) }
       .takeUnless { trip.readOnly }
 
+  // The trip opens first.
+  val asks = trip.owner != null && trip.me == null && !trip.readOnly
+  var asked by rememberSaveable { mutableStateOf(false) }
+  LaunchedEffect(asks) {
+    if (!asks || asked) return@LaunchedEffect
+    delay(900)
+    asked = true
+    if (sheet == null) sheet = TripSheet.Who
+  }
   SystemBars(light = true)
   val journey = rememberJourney(trip.id)
   Box(Modifier.fillMaxSize().background(shade)) {
@@ -171,7 +183,11 @@ fun TripPage(
       Greeting(plan, now, weather, scroll::value, view)
       if (trip.phase is Phase.Upcoming) First(plan, now, view)
       Tiles(plan, Modifier.arrives(6), onPart)
+      // During a trip, today matters more than the whole way.
+      val isOn = trip.phase is Phase.Now
+      if (!isOn) MapCard(plan, Modifier.arrives(7), onMap)
       Stream(plan, now, weather, view, add, { sheet = TripSheet.EditTrip }.takeUnless { trip.readOnly })
+      if (isOn) MapCard(plan, Modifier.arrives(12), onMap)
       Column(
         Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 12.dp),
         Arrangement.spacedBy(6.dp),
@@ -201,7 +217,7 @@ fun TripPage(
       }
     }
     NoticeBar(LocalNotices.current)
-    Bar(plan, scroll::value, onBack) { sheet = TripSheet.EditTrip }
+    Bar(plan, scroll::value, onBack, { sheet = TripSheet.People }) { sheet = TripSheet.EditTrip }
     }
   }
   TripSheets(plan, store, sheet, onRemoved = onBack) { sheet = it }
@@ -209,7 +225,13 @@ fun TripPage(
 
 /** The name begins at the top of the photo and moves into the bar when the page scrolls. */
 @Composable
-private fun Bar(plan: TripPlan, scrolled: () -> Int, onBack: () -> Unit, onEdit: () -> Unit) {
+private fun Bar(
+  plan: TripPlan,
+  scrolled: () -> Int,
+  onBack: () -> Unit,
+  onPeople: () -> Unit,
+  onEdit: () -> Unit,
+) {
   val formats = LocalFormats.current
   val trip = plan.trip
   Box(Modifier.fillMaxWidth().statusBarsPadding()) {
@@ -220,10 +242,12 @@ private fun Bar(plan: TripPlan, scrolled: () -> Int, onBack: () -> Unit, onEdit:
     ) {
       RoundButton(TupaIcon.Left, formats.t("trip.back"), onClick = onBack)
       Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (trip.people.size > 1) {
-          Faces(trip.looks, formats.t("trip.people", "count" to trip.people.size), size = 36.dp)
-        }
         if (!trip.readOnly) RoundButton(TupaIcon.Edit, formats.t("trip.edit"), onClick = onEdit)
+        if (trip.people.size > 1) {
+          Box(Modifier.pressable(depth = 0.94f, onClick = onPeople).heightIn(min = 48.dp), Alignment.Center) {
+            Faces(trip.looks, formats.t("trip.people", "count" to trip.people.size), size = 38.dp)
+          }
+        } else RoundButton(TupaIcon.PersonAdd, formats.t("form.people"), onClick = onPeople)
       }
     }
     val room = LocalWindowInfo.current.containerSize.width
@@ -758,7 +782,7 @@ fun StopSheet(plan: TripPlan, stop: Stop, onEdit: (() -> Unit)?, onClosed: () ->
           }
         }
       }
-      SightOf(stop)
+      SightOf(plan, stop)
       if (stop.hasPlace) {
         PrimaryButton(t("trip.route")) {
           links.openUri(MapLinks(stop, plan.trip.destinations.firstOrNull()?.name).google)

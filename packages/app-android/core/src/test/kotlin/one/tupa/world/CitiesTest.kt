@@ -37,6 +37,19 @@ class CitiesTest {
   }
 
   @Test
+  fun findsAPlaceThatHasOnlyAName() {
+    val angeles = "America/Los_Angeles"
+    fun latitude(name: String, country: String?, zone: String?) =
+      cities.locate(name, country, zone)?.latitude?.toInt()
+    assertEquals(32, latitude("San Diego, California, USA", null, angeles))
+    // In Chinese it has the name of the capital of Chile.
+    assertEquals(-33, latitude("圣地亚哥", "CL", null))
+    assertEquals(32, latitude("圣地亚哥", "US", angeles))
+    assertNull(latitude("圣地亚哥", "US", "America/New_York"))
+    assertNull(latitude("Nowhere at all", null, null))
+  }
+
+  @Test
   fun aPointHasATimeZone() =
     assertEquals("America/Los_Angeles", cities.nearest(32.7, -117.2, Locale.US).timeZone)
 }

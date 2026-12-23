@@ -1,6 +1,7 @@
 package one.tupa.account
 
 import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.CoroutineScope
@@ -10,7 +11,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import one.tupa.records.JoinedZone
 import one.tupa.records.replaceWith
 
 @Serializable
@@ -202,6 +205,50 @@ class AccountStore(
     } catch (error: AccountProblem.Rejected) {
       throw if (error.code == "invalid_invite") AccountProblem.InvitationEnded() else error
     }
+  }
+
+  /**
+   * Makes a link into a zone. [record] stands for the whole zone, [app] is the path of the app on
+   * the web, and [label] is what people read before they join.
+   */
+  suspend fun invite(
+    zone: String,
+    record: String,
+    app: String,
+    label: String,
+    role: JoinedZone.Role,
+  ): ZoneInvite =
+    read(
+      data(
+        "zones/$zone/invites",
+        "POST",
+        body =
+          bodyOf("role" to role.id, "label" to label.take(120), "app" to app, "recordId" to record),
+      )
+    )
+
+  /** Ends every link into this zone. Whoever joined stays. */
+  suspend fun endInvites(zone: String) {
+    @Serializable class Item(val id: String)
+    @Serializable class Answer(val items: List<Item>)
+    for (link in read<Answer>(data("zones/$zone/invites")).items) {
+      data("zones/$zone/invites/${link.id}", "DELETE")
+    }
+  }
+
+  /** Everyone with access to a zone, its owner first. */
+  suspend fun members(zone: String): List<ZoneMember> {
+    @Serializable class Answer(val items: List<ZoneMember>)
+    return read<Answer>(data("zones/$zone/members")).items
+  }
+
+  suspend fun setRole(zone: String, member: String, role: JoinedZone.Role) {
+    data("zones/$zone/members/$member", "PATCH", body = bodyOf("role" to role.id))
+  }
+
+  /** Takes someone out and ends every link. Someone who removes themselves leaves. */
+  suspend fun removeMember(zone: String, member: String) {
+    data("zones/$zone/members/$member", "DELETE")
   }
 
   // Leaving
@@ -423,8 +470,33 @@ class AccountStore(
 data class JoinPreview(
   val label: String,
   val app: String,
-  val role: one.tupa.records.JoinedZone.Role,
-  val inviter: one.tupa.records.JoinedZone.Owner,
+  val role: JoinedZone.Role,
+  val inviter: JoinedZone.Owner,
   /** Whether someone without an account on this server can make one with the link. */
   val newAccounts: Boolean,
 )
+
+/** Someone with access to a zone. */
+@Serializable
+data class ZoneMember(
+  val id: String,
+  val name: String,
+  /** `owner`, or what the person may do. */
+  private val role: String,
+) {
+  /** Null for the owner. */
+  val access: JoinedZone.Role?
+    get() = JoinedZone.Role.entries.find { it.id == role }
+}
+
+/** A link that brings people into a zone. The server shows it once. */
+@Serializable
+data class ZoneInvite(
+  val id: String,
+  val link: String,
+  /** In milliseconds. */
+  @SerialName("expires") private val ends: Double,
+) {
+  val until: Instant
+    get() = Instant.ofEpochMilli(ends.toLong())
+}

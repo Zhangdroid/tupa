@@ -43,7 +43,7 @@ private const val PERSON =
   """{"id":"dana","email":"dana@example.test","name":"Dana","zoneId":"home","admin":true}"""
 
 /** A server with one account and nothing in it. */
-class ShortServer : AccountTransport {
+open class ShortServer : AccountTransport {
   val asked = CopyOnWriteArrayList<ServerRequest>()
 
   override suspend fun send(request: ServerRequest): ServerAnswer {
