@@ -12,7 +12,7 @@
   "home": {
     "title": "Tupa",
     "headline": "你存下的*一切*",
-    "total": "{count, plural, other {<b># 样东西</b>，共 {size}。}}",
+    "total": "{count, plural, other {# 样东西，共 {size}。}}",
     "onlyYou": "只有<b>你</b>能打开。",
     "openTo": "<b>{names}</b>能打开其中<b> {count} 样</b>。",
     "more": "{first} 和另外 {count} 个",

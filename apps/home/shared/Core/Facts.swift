@@ -44,7 +44,12 @@ public func facts(of payload: Payload) -> [Fact] {
     facts.append(Fact(path: path, value: value))
   }
   walk(.object(payload), [])
-  return facts
+  // A trip has the time zone of its own and that of its place. Entries of one list may be alike.
+  return facts.enumerated().filter { at, fact in
+    !facts[..<at].contains {
+      $0.value == fact.value && $0.path.last == fact.path.last && $0.path != fact.path
+    }
+  }.map(\.element)
 }
 
 private let first = [

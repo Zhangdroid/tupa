@@ -12,7 +12,7 @@
   "home": {
     "title": "Tupa",
     "headline": "しまったもの*ぜんぶ*",
-    "total": "{count, plural, other {<b># 件</b>、{size}。}}",
+    "total": "{count, plural, other {# 件、{size}。}}",
     "onlyYou": "見られるのは<b>あなた</b>だけです。",
     "openTo": "<b>{names}</b>がそのうち<b>{count} 件</b>を見られます。",
     "more": "{first}とほか {count} 件",
