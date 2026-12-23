@@ -2231,7 +2231,7 @@ html:not(:has(dialog[open])) .t-glass-top {
       205deg,
       light-dark(
         color-mix(in srgb, var(--t-stone) 45%, black),
-        color-mix(in srgb, var(--t-stone) 38%, black)
+        color-mix(in srgb, var(--t-stone) 60%, black)
       ),
       var(--t-stone)
     );

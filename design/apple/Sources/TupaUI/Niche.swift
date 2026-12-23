@@ -48,7 +48,7 @@
       let light = Color.lit.mix(with: glow, by: 0.35)
       return ZStack {
         LinearGradient(
-          colors: [.stone.mix(with: .black, by: scheme == .dark ? 0.62 : 0.55), .stone],
+          colors: [.stone.mix(with: .black, by: scheme == .dark ? 0.4 : 0.55), .stone],
           startPoint: UnitPoint(x: 0.7, y: 0), endPoint: UnitPoint(x: 0.3, y: 1))
         RadialGradient(
           colors: [glow.opacity(0.2), glow.opacity(0)], center: UnitPoint(x: 0.5, y: 0.56),
