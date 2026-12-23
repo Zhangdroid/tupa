@@ -32,7 +32,7 @@ iPhone 还有一个应用，叫 Trip。[App Store 里的](https://apps.apple.com
 
 ## 按你的习惯来 {#settings}
 
-![设置页，有颜色、每周第一天、时间和温度](beside:settings)
+![设置页。你在亮着的窗口，旁边是还有谁能进来](beside:settings)
 
 点右上角的头像就能打开设置，每个应用里都一样。
 
