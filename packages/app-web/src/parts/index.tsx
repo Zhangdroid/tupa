@@ -83,14 +83,19 @@ export function Face({
   assetId,
   own: isMe,
   index = 0,
-}: Someone & { index?: number }) {
+  isNew,
+}: Someone & {
+  index?: number;
+  /** Just joined the row, so it makes room for itself. */
+  isNew?: boolean;
+}) {
   const look = useOwnLook();
   const photo = useFile(zoneId, assetId);
   const isOwn = isMe ?? (own.includes(name) || (!!look.name && look.name === name));
   const others = animals.filter((animal) => animal !== look.face);
   const picture = photo ?? (isOwn && !emoji && !assetId ? look.photo : undefined);
   return (
-    <span className="a-face" data-tint={index % 5} aria-hidden="true">
+    <span className="a-face" data-tint={index % 5} data-new={isNew || undefined} aria-hidden="true">
       {picture ? (
         <img src={picture} alt="" />
       ) : (
@@ -103,10 +108,11 @@ export function Face({
 /** The people of something, overlapping in one row. The label says it to a screen reader. */
 export function Faces({ people, label }: { people: readonly Someone[]; label: string }) {
   const shown = people.length > 4 ? people.slice(0, 3) : people;
+  const [atFirst] = useState(shown.length);
   return (
     <span className="a-faces" role="img" aria-label={label}>
       {shown.map((person, index) => (
-        <Face key={index} {...person} index={index} />
+        <Face key={index} {...person} index={index} isNew={index >= atFirst} />
       ))}
       {people.length > shown.length && (
         <span className="a-face" data-more>

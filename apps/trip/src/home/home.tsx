@@ -70,11 +70,13 @@ function Trips() {
       onSettings={() => open({ kind: 'settings' })}
     >
       {ahead.length > 0 ? (
-        <div className="posters">
-          {ahead.map((trip, index) => (
-            <Poster key={trip.record.id} trip={trip} feature={index === 0} />
-          ))}
-        </div>
+        <Grow>
+          <div className="posters">
+            {ahead.map((trip, index) => (
+              <Poster key={trip.record.id} trip={trip} feature={index === 0} />
+            ))}
+          </div>
+        </Grow>
       ) : known ? (
         <div className="home-empty" data-after={past.length > 0 || undefined}>
           {isNew && <SceneSlot scene="arch" className="home-scene" />}

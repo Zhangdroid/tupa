@@ -202,7 +202,12 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       for (const element of box.querySelectorAll('[data-growth]')) growers.get(element)?.();
       follow();
     });
-    changes.observe(box, { childList: true, characterData: true, subtree: true });
+    changes.observe(box, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributeFilter: ['open'], // A folded part changes nothing but this.
+    });
     box.setAttribute('data-growth', '');
     watch();
     follow();

@@ -3,9 +3,9 @@ import { stepBack } from '@tupa/app-web/app/back';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { TupaMap, type MapHandle, type MapPlace } from '@tupa/app-web/map';
 import { usePoint, useSpots } from '@tupa/app-web/world';
-import { Icon } from '@tupa/controls';
+import { enterPart, Icon } from '@tupa/controls';
 import { createPortal } from 'react-dom';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNow } from '../app/clock';
 import { useFormats } from '../app/format';
 import { KindIcon } from '../app/kinds';
@@ -160,9 +160,13 @@ export function MapPage({ trip, day: asked }: { trip: TripView; day?: string | u
     const there = placed.filter(({ stop }) => !to || stop.day === to);
     map.current?.show(there.length ? there : placed);
   };
-  // Another day begins with its first card, once its cards are there.
-  useEffect(() => {
-    if (!chosen) row.current?.scrollTo({ left: 0, behavior: 'instant' });
+  // Another day begins with its first card. The cards come in softly, before anyone sees them change.
+  const dayOfCards = useRef(day);
+  useLayoutEffect(() => {
+    if (dayOfCards.current === day) return;
+    dayOfCards.current = day;
+    if (!chosen) row.current!.scrollTo({ left: 0, behavior: 'instant' });
+    enterPart([row.current!]);
   }, [day]);
 
   const choose = (id: string | undefined) => {

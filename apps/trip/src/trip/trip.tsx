@@ -1,6 +1,6 @@
 import { getRouteApi, useNavigate, useRouter } from '@tanstack/react-router';
 import { useOpenRecord } from '@tupa/assistant';
-import { Button, Card, enterPart, Icon, leavePart, toast } from '@tupa/controls';
+import { Button, Card, enterPart, Grow, Icon, leavePart, toast } from '@tupa/controls';
 import { stepBack } from '@tupa/app-web/app/back';
 import { useTranslations } from '@tupa/app-web/i18n';
 import { Faces, SyncNote } from '@tupa/app-web/parts';
@@ -245,7 +245,9 @@ export function Trip() {
               }
             >
               {main && (
-                <Greeting trip={trip} onOpen={(view) => open({ kind: 'view', trip, view })} />
+                <Grow>
+                  <Greeting trip={trip} onOpen={(view) => open({ kind: 'view', trip, view })} />
+                </Grow>
               )}
             </Head>
           </div>
@@ -254,8 +256,12 @@ export function Trip() {
         {/* The days are the largest part of a trip. They only hide, so coming back is quick. */}
         <Activity mode={plan ? 'visible' : 'hidden'}>
           <div className="trip-body" data-page={onPhoto ? undefined : true}>
-            <NextCard trip={trip} onTurn={(to) => void turn(to)} />
-            <TripMap trip={trip} />
+            <Grow>
+              <div className="trip-top">
+                <NextCard trip={trip} onTurn={(to) => void turn(to)} />
+                <TripMap trip={trip} />
+              </div>
+            </Grow>
             <Stream trip={trip} asked={day} />
             {foot}
           </div>

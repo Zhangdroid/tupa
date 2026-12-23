@@ -5,7 +5,8 @@
 export function watchMotion() {
   const parts =
     'dialog, .t-sheet, .t-card, section, fieldset, form, footer, ul, ol, li, h1, h2, h3, p, button, a[href], .t-field';
-  const surfaces = '.t-sheet, .t-card, .t-field, button';
+  /** A field for a longer text is as tall as its words at any moment, also while someone types. */
+  const surfaces = '.t-sheet, .t-card, .t-field:not(.t-multiline), button';
   /** Less than this is a line that wraps or a border, which nobody sees as a jump. */
   const FAR = 24;
   let running = false;
@@ -15,8 +16,11 @@ export function watchMotion() {
     const places = new Map();
     for (const one of document.querySelectorAll(parts)) {
       if (!one.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      const { top, bottom, left, height, width } = one.getBoundingClientRect();
-      if (width) places.set(one, { top, left, height, isSeen: bottom > 0 && top < innerHeight });
+      // Signs lie on the ground of a map and go wherever it goes.
+      if (one.closest('.a-map-signs')) continue;
+      const { top, bottom, left, right, height, width } = one.getBoundingClientRect();
+      const isSeen = bottom > 0 && top < innerHeight && right > 0 && left < innerWidth;
+      if (width) places.set(one, { top, left, height, isSeen });
     }
     return {
       at: performance.now(),
@@ -60,24 +64,33 @@ export function watchMotion() {
             if (Math.abs(step) < FAR) continue;
             // A part that jumps stands still before and after. One that glides is on its way.
             const rests = (value, first, way) => {
-              for (let i = first; Math.abs(frames[i]?.at - frames[first].at) < 90; i += way) {
+              let i = first;
+              for (; Math.abs(frames[i]?.at - frames[first].at) < 90; i += way) {
                 const place = frames[i].places.get(one);
                 if (!place || Math.abs(place[side] - value) > 1) return false;
+                // Nobody knows whether it stood still while the computer drew nothing.
+                if (Math.abs(frames[i + way]?.at - frames[i].at) > 50) return false;
               }
-              return true;
+              // When the frames end too early, it may just have begun to glide.
+              return way < 0 || !!frames[i];
             };
             if (!rests(before[side], at - 1, -1) || !rests(after[side], at, 1)) continue;
-            if (!worst || Math.abs(step) > Math.abs(worst.step)) worst = { one, side, step };
+            if (!worst || Math.abs(step) > Math.abs(worst.step)) worst = { one, side, step, at };
           }
         }
       }
       if (!worst) return [];
-      const { one, side, step } = worst;
+      const { one, side, step, at } = worst;
       const text = (one.getAttribute('aria-label') ?? one.innerText).replace(/\s+/g, ' ').trim();
       const way = { height: ['shorter', 'taller'], top: ['up', 'down'], left: ['left', 'right'] };
       const by = `${Math.abs(Math.round(step))} pixels ${way[side][Number(step > 0)]}`;
+      /** The time and the place in the frames around it, for a finding that no one can repeat. */
+      const path = frames
+        .slice(Math.max(0, at - 5), at + 6)
+        .map((frame) => `${Math.round(frame.at)} ms ${Math.round(frame.places.get(one)?.[side])}`)
+        .join(', ');
       return [
-        `${by} at once, “${text.slice(0, 50)}” (${one.tagName.toLowerCase()}.${one.className})`,
+        `${by} at once, “${text.slice(0, 50)}” (${one.tagName.toLowerCase()}.${one.className}): ${path}`,
       ];
     },
   };
