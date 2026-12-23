@@ -228,6 +228,142 @@
     "page": "쪽",
     "tags": "태그"
   },
+  "server": {
+    "fine": "모두 정상이에요",
+    "well": "모두 정상이에요. {room} 더 저장할 수 있어요.",
+    "left": "{status}. 남은 공간",
+    "grain": "빛 알갱이 하나가 {size}예요. {count}개가 내 것이에요.",
+    "more": "사진 {count}장 더",
+    "photosMore": "더 넣을 사진",
+    "after": "그 뒤 남는 공간 {room}",
+    "each": "한 장에 {size} 기준",
+    "setUp": "설정",
+    "setUpTitle": "{service} 설정",
+    "setUpHow": "서버를 관리하는 AI 에이전트에게 이 글을 전하세요.",
+    "gratis": "저장 비용은 없어요. Cloudflare 무료 요금제는 {size}까지이고, Tupa는 그 전에 멈춰요.",
+    "own": "저장 비용이 따로 들지 않아요. 모두 서버의 디스크에 있어요.",
+    "aws": "이 서버와 저장 공간의 요금은 AWS에서 청구해요.",
+    "numbers": "자세한 숫자",
+    "ask": "{address}에 있는 내 Tupa 서버에 “{service}”을(를) 설정해 줘. 먼저 https://tupa.one/setup.md 를 읽고, 필요한 것과 비용을 알려 줘. 내가 동의한 다음에 바꿔 줘.",
+    "again": "다시 확인",
+    "unreachable": "서버가 응답하지 않아요",
+    "retry": "연결을 확인하고 다시 해 보세요.",
+    "about": {
+      "photos": "여행지 사진을 더해요.",
+      "places": "장소를 입력할 때 제안해요.",
+      "weather": "여행 중 매일의 날씨예요.",
+      "landmarks": "명소의 사진과 짧은 소개예요.",
+      "rates": "외화 비용을 내 통화로 바꿔요.",
+      "flights": "편명으로 시간과 탑승구를 찾아요.",
+      "model": "한 문장을 계획이나 비용으로 바꿔요.",
+      "assistants": "허락하면 Tupa를 읽고 쓸 수 있어요."
+    },
+    "issues": {
+      "files_unavailable": {
+        "title": "열 수 없는 파일이 있어요",
+        "advice": "서버가 파일 저장소를 읽지 못해요. 디스크나 저장소 서비스가 연결되어 있는지 확인한 다음 Tupa를 다시 시작하세요."
+      },
+      "disk_low": {
+        "title": "디스크가 거의 찼어요",
+        "advice": "서버 디스크의 공간을 비우거나 Tupa를 더 큰 디스크로 옮기세요."
+      },
+      "account_low": {
+        "title": "내 공간을 거의 다 썼어요",
+        "advice": "필요 없는 파일을 지우세요. 휴지통에 있는 것도 공간을 차지해요."
+      },
+      "records_low": {
+        "title": "데이터베이스가 거의 찼어요",
+        "advice": "무료 한도를 다 쓰면 새 내용을 저장할 수 없어요. 그 전에 유료 요금제로 바꾸세요."
+      }
+    },
+    "openData": "내 데이터 열기",
+    "runs": "실행 위치",
+    "places": {
+      "local": "내 컴퓨터나 기기",
+      "cloudflare": "Cloudflare",
+      "aws": "AWS"
+    },
+    "disk": "디스크",
+    "free": "{total} 중 {free} 남음",
+    "yourFiles": "내 파일",
+    "used": "{total} 중 {used} 사용",
+    "allFiles": "서버의 모든 파일",
+    "records": "데이터베이스",
+    "keptIn": "{size}, {name}에 저장",
+    "included": "무료 한도 {size}",
+    "connected": "연결된 서비스",
+    "canConnect": "언제든 연결할 수 있어요",
+    "services": {
+      "photos": "장소 사진",
+      "places": "장소 검색",
+      "weather": "날씨",
+      "landmarks": "명소 소개",
+      "rates": "환율",
+      "flights": "항공편",
+      "model": "짧은 문장을 읽는 AI",
+      "assistants": "ChatGPT와 Claude"
+    }
+  },
+  "topics": {
+    "plans": {
+      "title": "캘린더",
+      "detail": "일정, 예약, 장소, 이전 여행"
+    },
+    "tasks": {
+      "title": "할 일",
+      "detail": "할 일, 미리 알림"
+    },
+    "notes": {
+      "title": "메모와 읽을거리",
+      "detail": "메모, 문서, 북마크, 책"
+    },
+    "people": {
+      "title": "사람",
+      "detail": "사람, 단체, 연락처"
+    },
+    "media": {
+      "title": "사진과 녹음",
+      "detail": "사진, 동영상, 오디오 정보"
+    },
+    "messages": {
+      "title": "메시지",
+      "detail": "이메일, 대화, 메시지"
+    },
+    "fitness": {
+      "title": "피트니스",
+      "detail": "운동, 동작"
+    }
+  },
+  "connect": {
+    "title": "ChatGPT나 Claude 연결",
+    "steps": "ChatGPT에서는 플러그인을 열고 +를 눌러 사용자 지정 MCP 서버를 추가하세요. Claude에서는 커넥터를 열고 사용자 지정 커넥터를 추가하세요. 이 주소를 붙여 넣으면 여기로 돌아와 무엇을 허용할지 고를 수 있어요.",
+    "hint": "내가 고른 것만 쓸 수 있어요.",
+    "modes": {
+      "none": "없음",
+      "read": "읽기",
+      "write": "편집"
+    },
+    "end": "설정에서 언제든지 끝낼 수 있어요.",
+    "sees": "*{name}*이(가) 열 수 있는 것",
+    "nobody": "*연결된 어시스턴트*가 없어요",
+    "another": "하나 더 연결하기",
+    "address": "이 주소를 붙여넣으세요",
+    "which": "어시스턴트",
+    "failed": "누가 연결됐는지 불러오지 못했어요"
+  },
+  "house": {
+    "title": "들어올 수 있는 이들",
+    "devices": "기기",
+    "assistants": "어시스턴트",
+    "people": "사람들",
+    "server": "서버",
+    "signedIn": "{count}대 로그인됨",
+    "none": "아직 없음",
+    "onlyYou": "나만",
+    "left": "{room} 남음",
+    "problem": "확인 필요",
+    "away": "응답 없음"
+  },
   "web": {
     "back": "홈",
     "entrance": "내 데이터",

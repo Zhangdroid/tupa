@@ -56,11 +56,34 @@
     }
   }
 
+  /// The signed-in person, standing in a window without the circle around them.
+  public struct AccountFigure: View {
+    let size: CGFloat
+    @Environment(AccountStore.self) private var account
+    @Environment(Preferences.self) private var preferences: Preferences?
+    public init(size: CGFloat) { self.size = size }
+
+    public var body: some View {
+      let look = account.look(face: preferences?[.face])
+      Group {
+        if let picture = look.photo.flatMap(UIImage.init(data:)) {
+          Image(uiImage: picture).resizable().scaledToFill()
+            .frame(width: size, height: size).clipShape(.circle)
+        } else {
+          Text(verbatim: look.face).font(.system(size: size * 0.9)).fixedSize()
+        }
+      }
+      .accessibilityHidden(true)
+    }
+  }
+
   extension AccountStore {
     /// How others should see the signed-in person: as in the corner of the app.
     public func look(_ preferences: Preferences) -> (face: String, photo: Data?) {
-      let chosen = preferences[.face]
-      return (chosen ?? PersonFace.first(for: user?.id ?? ""), chosen == nil ? photo : nil)
+      look(face: preferences[.face])
+    }
+    fileprivate func look(face chosen: String?) -> (face: String, photo: Data?) {
+      (chosen ?? PersonFace.first(for: user?.id ?? ""), chosen == nil ? photo : nil)
     }
   }
 

@@ -50,7 +50,8 @@ function Data() {
                 // Choosing a kind is no step to go back through. Looking inside a trip or the bin is.
                 replace: search.inside === filter.inside && search.bin === filter.bin,
                 resetScroll: false,
-                viewTransition: false,
+                // The bin is another page. The wall goes for it and comes back.
+                viewTransition: search.bin !== filter.bin,
               })
             }
           />

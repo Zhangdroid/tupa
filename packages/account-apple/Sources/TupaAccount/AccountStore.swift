@@ -345,7 +345,16 @@ import Observation
   // MARK: People
 
   /// Everyone with an account on the server. Only for the one who runs it.
-  func people() async throws -> [ServerPerson] {
+  /// Whether ChatGPT, Claude and the like can be connected to this server.
+  public func takesAssistants() async -> Bool {
+    guard let server else { return false }
+    let answer = try? await ServerClient(server: server, transport: transport)
+      .send("/.well-known/oauth-authorization-server")
+    // A server without it may answer with a web page.
+    return answer.map { (try? JSONSerialization.jsonObject(with: $0)) != nil } ?? false
+  }
+
+  public func people() async throws -> [ServerPerson] {
     struct Answer: Decodable { let items: [ServerPerson] }
     let answer: Answer = try decode(await data("me/people"))
     return answer.items

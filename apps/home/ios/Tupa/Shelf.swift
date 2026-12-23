@@ -15,11 +15,15 @@ struct Shelf: View {
   @Environment(\.words) private var words
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var listing: Listing?
+  /// Every kind that was here since the page opened.
+  @State private var windows: [Kind] = []
   @State private var chosen: String?
   @State private var who = Who.all
   @State private var search = ""
   @FocusState private var isSearching: Bool
   @State private var open: Item?
+  /// The room that the list keeps. It follows a list that gets shorter with the same motion.
+  @State private var room: CGFloat = 0
 
   private struct Ask: Hashable {
     let question: Question
@@ -27,16 +31,22 @@ struct Shelf: View {
   }
 
   var body: some View {
-    let kinds = kinds(in: inside?.contents ?? overview.zones.flatMap(\.types))
+    let found = kinds(in: inside?.contents ?? overview.zones.flatMap(\.types))
+    let kinds = keep(windows, beside: found)
     let kind = kinds.first { $0.id == chosen }
     let question = Question.list(of: overview, kind: kind, who: who, search: search, inside: inside)
     VStack(alignment: .leading, spacing: 18) {
-      if !finds { KindRow(kinds: kinds, total: total, chosen: $chosen).transition(.opacity) }
+      if !finds {
+        KindWall(
+          kinds: kinds, zones: inside.map { [$0] } ?? overview.zones, who: who, chosen: $chosen
+        )
+        .padding(.top, 20).padding(.bottom, 4)
+        .transition(.opacity)
+      }
       tools
-      // Photos have no room of their own above them, as the rows of the list do.
-      list(isWall: kind?.id == "photos", question: question)
-        .padding(.top, kind?.id == "photos" ? 6 : -3)
+      list(photos: kinds.first { $0.id == "photos" }?.types, question: question)
     }
+    .onChange(of: found, initial: true) { windows = kinds }
     .task(id: Ask(question: question, version: library.version)) {
       let listing = listing ?? Listing(library)
       self.listing = listing
@@ -112,30 +122,41 @@ struct Shelf: View {
     .accessibilityAddTraits(on ? .isSelected : [])
   }
 
-  private var total: Int {
-    inside.map { $0.contents.reduce(0) { $0 + $1.count } } ?? overview.things
-  }
-
-  @ViewBuilder private func list(isWall: Bool, question: Question) -> some View {
+  @ViewBuilder private func list(photos: [String]?, question: Question) -> some View {
     if let listing, listing.failed {
       Failed { library.changed() }
     } else if let listing, let items = listing.items {
       let shown = items.filter { $0.id != inside?.header?.id }
-      // The old list stays until the new one is there, and is never drawn as the other sort.
-      let isWall = isWall && shown.allSatisfy(\.isPhoto)
-      Group {
-        if shown.isEmpty {
-          nothing
-        } else if isWall {
-          PhotoWall(items: shown, overview: overview, open: $open)
-        } else {
-          ItemList(items: shown, overview: overview, inside: inside?.id, open: $open)
+      // The old list stays until the new one is there, in the form that it had.
+      let isWall =
+        photos != nil && listing.question?.types == photos && shown.allSatisfy(\.isPhoto)
+      VStack(spacing: 0) {
+        // One form fades into the other in the same place, and rows that stay glide. Photos have no
+        // room of their own above them, as the rows of the list do.
+        ZStack(alignment: .top) {
+          if shown.isEmpty {
+            nothing.transition(.opacity)
+          } else if isWall {
+            PhotoWall(items: shown, overview: overview, open: $open)
+              .padding(.top, 6).transition(.opacity)
+          } else {
+            ItemList(items: shown, overview: overview, inside: inside?.id, open: $open)
+              .padding(.top, -3).transition(.opacity)
+          }
         }
         if listing.hasMore {
           Color.clear.frame(height: 1).onScrollVisibilityChange { if $0 { more(listing) } }
         }
       }
+      // A page that is scrolled down would jump if its end came up at once.
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+        withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { room = height }
+      }
+      .frame(minHeight: room, alignment: .top)
       .opacity(listing.question == question ? 1 : 0.5)
+      .animation(
+        reduceMotion ? .easeOut(duration: 0.2) : TupaTokens.Motion.morph, value: listing.question
+      )
       .animation(.easeOut(duration: 0.2), value: listing.question == question)
     }
   }
@@ -154,58 +175,72 @@ struct Shelf: View {
   }
 }
 
-/// One opening in the wall for each kind. The light is on in the chosen one.
-private struct KindRow: View {
+/// One window for each kind, and all of them at once. The lamp is on in the chosen one, and every
+/// thing is a small light on its sill.
+private struct KindWall: View {
   let kinds: [Kind]
-  let total: Int
+  let zones: [Inventory.Zone]
+  let who: Who
   @Binding var chosen: String?
+  @Environment(Library.self) private var library
   @Environment(\.words) private var words
 
+  private struct Window: Identifiable {
+    let id: String
+    let icon: TupaIcon
+    let name: String
+    let detail: String
+    let things: Int
+    /// The part of them that the chosen readers can open.
+    let bright: Double
+  }
+
   var body: some View {
-    ScrollViewReader { reader in
-      ScrollView(.horizontal) {
-        // So wide that the next one looks out from behind the edge of a phone.
-        HStack(alignment: .top, spacing: 8) {
-          button(nil, .arch, t("nav.all"), total)
-          ForEach(kinds) { kind in
-            button(kind.id, TupaIcon(rawValue: kind.icon) ?? .chip, words.kind(kind), kind.count)
-          }
+    let windows = windows
+    let on = kinds.contains { $0.id == chosen } ? chosen : ""
+    Wall(
+      lamps: windows.map { $0.id == on ? 1 : 0 }, things: windows.map(\.things),
+      bright: windows.map(\.bright)
+    ) {
+      WindowRows(windows) { window, tall in
+        Button {
+          // A second tap lets go of it.
+          chosen = window.id == on || window.id.isEmpty ? nil : window.id
+        } label: {
+          WallWindow(
+            window.icon, window.name, detail: window.detail, isLit: window.id == on, tall: tall)
         }
+        .buttonStyle(WindowButton())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(window.id == on ? .isSelected : [])
       }
-      .scrollIndicators(.hidden)
-      .contentMargins(.horizontal, 7, for: .scrollContent)
-      .softEnds()
-      .onChange(of: chosen) { withAnimation { reader.scrollTo(chosen ?? "") } }
     }
-    .padding(.horizontal, -20)
-    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    .frame(maxWidth: 600).frame(maxWidth: .infinity)
+    // Wider than the words of the page. The stones crumble at the edges of the screen.
+    .padding(.horizontal, -10)
     .sensoryFeedback(.selection, trigger: chosen)
+    .animation(.easeOut(duration: 0.2), value: who)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(t("nav.kinds"))
   }
 
-  private func button(_ id: String?, _ icon: TupaIcon, _ name: String, _ count: Int) -> some View {
-    let on = id == nil ? !kinds.contains { $0.id == chosen } : id == chosen
-    return Button {
-      chosen = on ? nil : id
-    } label: {
-      VStack(spacing: 8) {
-        Niche(icon, lit: on)
-        VStack(spacing: 1) {
-          Text(name).font(tupaFont(15, on ? .bold : .medium, relativeTo: .subheadline))
-            .foregroundStyle(on ? .ink : .muted)
-          Text(words.count(count)).font(tupaFont(13, relativeTo: .footnote))
-            .foregroundStyle(.muted).monospacedDigit()
-        }
-        .lineLimit(1)
+  private var windows: [Window] {
+    let open =
+      who == .all ? nil : openKinds(zones, doors: library.overview?.doors ?? [], who: who)
+    let total = zones.reduce(0) { $0 + $1.things }
+    let all = Window(
+      id: "", icon: .arch, name: t("nav.all"),
+      detail: open.map { words.count($0.total) }
+        ?? words.bytes(zones.reduce(0) { $0 + $1.bytes }),
+      things: total, bright: open.map { Double($0.total) / Double(max(1, total)) } ?? 1)
+    return [all]
+      + kinds.map { kind in
+        let count = open.map { $0.kinds[kind.id] ?? 0 } ?? kind.count
+        return Window(
+          id: kind.id, icon: TupaIcon(rawValue: kind.icon) ?? .chip, name: words.kind(kind),
+          detail: words.count(count), things: kind.count,
+          bright: Double(count) / Double(max(1, kind.count)))
       }
-      .frame(minWidth: 80)
-      .contentShape(.rect)
-    }
-    .buttonStyle(PressButton())
-    .id(id ?? "")
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(on ? .isSelected : [])
   }
 }
 
@@ -223,7 +258,10 @@ struct ItemList: View {
           open = item
         } label: {
           row(item)
-        }.buttonStyle(RowButton())
+        }
+        .buttonStyle(RowButton())
+        // A row glides in one piece, not its words each on their own.
+        .geometryGroup()
       }
     }
   }

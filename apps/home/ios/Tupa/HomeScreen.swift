@@ -24,6 +24,7 @@ struct HomeScreen: View {
         if !finds {
           VStack(spacing: 0) {
             header
+            ServerNotice()
             UploadCard(preparing: preparing)
           }
           .transition(.opacity)
@@ -65,7 +66,7 @@ struct HomeScreen: View {
         Headline(t("home.headline"), size: 38)
           .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         Spacer(minLength: 0)
-        SettingsButton(t)
+        SettingsButton(t, house: AnyView(HouseWall()))
       }
       if let overview = library.overview, overview.things > 0 {
         Sentence(summary(overview), leading: 0) { _ in EmptyView() }
@@ -91,7 +92,9 @@ struct HomeScreen: View {
     }
     let who =
       names.count > 2
-      ? t("home.more", ["first": names[0], "count": names.count - 1]) : words.list(names)
+      ? t("home.more", ["first": names[0], "count": names.count - 1])
+        // A number stays with what it counts.
+        .replacing(#/(\d) /#) { $0.1 + "\u{a0}" } : words.list(names)
     let opens = t.pieces("home.openTo", ["names": who, "count": count])
     return total + [gap] + words.apart(opens)
   }

@@ -5,7 +5,8 @@
 export function watchMotion() {
   const parts =
     'dialog, .t-sheet, .t-card, section, fieldset, form, footer, ul, ol, li, h1, h2, h3, p, button, a[href], .t-field';
-  const surfaces = '.t-sheet, .t-card, .t-field, button';
+  /** A field for a longer text is as tall as its words at any moment, also while someone types. */
+  const surfaces = '.t-sheet, .t-card, .t-field:not(.t-multiline), button';
   /** Less than this is a line that wraps or a border, which nobody sees as a jump. */
   const FAR = 24;
   let running = false;

@@ -6,7 +6,6 @@
 //   pnpm check:flows trip/new-trip         one flow
 //   pnpm check:flows trip --film /tmp/films
 //   pnpm check:flows --results /tmp/flows.json   also writes which ones passed
-//   pnpm check:flows trip --motion    also says where something jumps instead of gliding
 //   pnpm check:flows trip --clock 2026-12-23T16:00Z   at another time, without those that need a server
 import {
   existsSync,
@@ -33,7 +32,6 @@ const { values, positionals } = parseArgs({
   options: {
     film: { type: 'string' },
     plain: { type: 'boolean' },
-    motion: { type: 'boolean' },
     clock: { type: 'string' },
     results: { type: 'string' },
     root: { type: 'string', default: 'dist/demo' },
@@ -402,8 +400,7 @@ async function play(flow, alone = false) {
   if (folder) mkdirSync(join(folder, 'frames'), { recursive: true });
   const stage = { origin, app, folder: from, person: server.person };
   // Taking pictures of the screen makes the frames too long to tell a glide from a jump.
-  // The lists of Home still jump, so only `--motion` looks at them.
-  const watches = !folder && (values.motion || app !== 'home');
+  const watches = !folder;
   const helper = needsServer && (await assistant(origin));
   /** What a flow cannot know, such as an address with a secret in it. */
   stage.given = {

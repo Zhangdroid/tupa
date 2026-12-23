@@ -59,9 +59,17 @@ export function kindsIn(zones: readonly InventoryZone[]): Kind[] {
       kind.count += count;
       kinds.set(id, kind);
     }
-  const place = ({ id }: Kind) =>
-    id === 'other' ? order.length + 1 : id.startsWith('app:') ? order.length : order.indexOf(id);
-  return [...kinds.values()].sort((a, b) => place(a) - place(b) || a.id.localeCompare(b.id));
+  return [...kinds.values()].sort(inOrder);
+}
+const place = ({ id }: Kind) =>
+  id === 'other' ? order.length + 1 : id.startsWith('app:') ? order.length : order.indexOf(id);
+const inOrder = (a: Kind, b: Kind) => place(a) - place(b) || a.id.localeCompare(b.id);
+
+/** A kind that ran out keeps its window, so the wall stands still when someone deletes the last one. */
+export function keepKinds(kinds: readonly Kind[], before: readonly Kind[]): readonly Kind[] {
+  const gone = before.filter(({ id }) => !kinds.some((kind) => kind.id === id));
+  if (!gone.length) return kinds;
+  return [...kinds, ...gone.map((kind) => ({ ...kind, count: 0 }))].sort(inOrder);
 }
 
 /** What a zone holds besides the record that stands for it. */

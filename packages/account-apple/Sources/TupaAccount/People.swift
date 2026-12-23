@@ -8,47 +8,66 @@
   public struct PeopleSection: View {
     @Environment(AccountStore.self) private var account
     @State private var people: [ServerPerson]?
-    @State private var leaving: ServerPerson?
-    @State private var problem: LocalizedStringResource?
     public init() {}
 
     public var body: some View {
       if let user = account.user, user.admin == true {
         let count = people?.count ?? 0
-        let others = (people ?? []).filter { $0.id != user.id }
         Fold(
           Text(accountText("People on this server")),
           summary: people == nil
-            ? Text(verbatim: " ") : Text(count > 1 ? accountText("\(count) people") : accountText("Only you")),
+            ? Text(verbatim: " ")
+            : Text(count > 1 ? accountText("\(count) people") : accountText("Only you")),
           icon: .person, lit: count > 1
         ) {
-          Text(problem ?? hint(isAlone: people != nil && others.isEmpty))
-            .font(tupaFont(15, relativeTo: .subheadline))
-            .foregroundStyle(problem == nil ? .muted : .danger).contentTransition(.opacity)
-            .fixedSize(horizontal: false, vertical: true)
-            .besideIcon()
-          ForEach(others) { person in
-            PersonRow(person: person) { leaving = person }
-              // Whoever leaves is gone before the next one moves into their place.
-              .transition(
-                .asymmetric(
-                  insertion: .opacity.combined(with: .scale(scale: 0.96)),
-                  removal: .opacity.animation(.easeOut(duration: 0.12))))
-          }
+          PeopleList($people)
         }
-        .animation(TupaTokens.Motion.morph, value: people?.map(\.id))
-        .task(id: user.id) {
-          do { people = try await account.people() } catch where !Task.isCancelled {
-            problem = explain(error)
-          } catch {}
+        // The line above has to know how many there are before someone opens the list.
+        .task(id: user.id) { people = try? await account.people() }
+      }
+    }
+  }
+
+  /// The people themselves, with a way to remove one. It asks the server when it appears.
+  public struct PeopleList: View {
+    @Binding var people: [ServerPerson]?
+    @Environment(AccountStore.self) private var account
+    @State private var leaving: ServerPerson?
+    @State private var problem: LocalizedStringResource?
+    public init(_ people: Binding<[ServerPerson]?>) { _people = people }
+
+    public var body: some View {
+      let others = (people ?? []).filter { $0.id != account.user?.id }
+      VStack(alignment: .leading, spacing: 12) {
+        Text(problem ?? hint(isAlone: people != nil && others.isEmpty))
+          .font(tupaFont(15, relativeTo: .subheadline))
+          .foregroundStyle(problem == nil ? .muted : .danger).contentTransition(.opacity)
+          .fixedSize(horizontal: false, vertical: true)
+        ForEach(others) { person in
+          PersonRow(person: person) { leaving = person }
+            // Whoever leaves is gone before the next one moves into their place.
+            .transition(
+              .asymmetric(
+                insertion: .opacity.combined(with: .scale(scale: 0.96)),
+                removal: .opacity.animation(.easeOut(duration: 0.12))))
         }
-        .sheet(item: $leaving) { person in
-          RemovePersonSheet(person: person) { removed in
-            if removed {
-              people?.removeAll { $0.id == person.id }
-            } else if let index = people?.firstIndex(where: { $0.id == person.id }) {
-              people?[index].leaving = true
-            }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .animation(TupaTokens.Motion.morph, value: people?.map(\.id))
+      .task {
+        do {
+          people = try await account.people()
+          problem = nil
+        } catch where people == nil && !Task.isCancelled {
+          problem = explain(error)
+        } catch {}
+      }
+      .sheet(item: $leaving) { person in
+        RemovePersonSheet(person: person) { removed in
+          if removed {
+            people?.removeAll { $0.id == person.id }
+          } else if let index = people?.firstIndex(where: { $0.id == person.id }) {
+            people?[index].leaving = true
           }
         }
       }

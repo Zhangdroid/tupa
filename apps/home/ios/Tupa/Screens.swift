@@ -11,6 +11,7 @@ import TupaUI
   let library: Library
   let uploads: Uploads
   let pictures: Pictures
+  let watch: ServerWatch
   /// The last answers of the server. iOS may clear them, and signing out does.
   private let answers: URL
 
@@ -32,6 +33,7 @@ import TupaUI
     answers = .cachesDirectory.appending(path: "answers/" + user.id, directoryHint: .isDirectory)
     library = Library(server: server, folder: answers)
     pictures = Pictures(library.server)
+    watch = ServerWatch(server)
     guard
       let uploads = try? Uploads(
         folder: folder.appending(path: "uploads", directoryHint: .isDirectory), zone: user.zoneId,
@@ -43,6 +45,21 @@ import TupaUI
   func close() {
     uploads.close()
     try? FileManager.default.removeItem(at: answers)
+  }
+}
+
+/// How the server is doing. Only its administrator learns that.
+@MainActor @Observable final class ServerWatch {
+  private(set) var status: ServerStatus?
+  /// It did not answer the last time.
+  private(set) var isAway = false
+  private let server: DataServer
+  init(_ server: DataServer) { self.server = server }
+
+  func look() async {
+    do { (status, isAway) = (try await server.status(), false) } catch {
+      if !Task.isCancelled { (status, isAway) = (nil, true) }
+    }
   }
 }
 
@@ -62,6 +79,7 @@ struct Screens: View {
       if let room {
         Rooms(room: room)
           .environment(room.library).environment(room.uploads).environment(room.pictures)
+          .environment(room.watch)
           .id(ObjectIdentifier(room))
       }
     }
@@ -95,10 +113,15 @@ private struct Rooms: View {
           .toolbarTitleDisplayMode(.inline)
         }
     }
+    // The wall stands on every page here.
+    .coversPicture()
     .environment(
       \.words, Words(t, locale: session.preferences.locale(language: t.language))
     )
     .task(id: room.library.version) { await room.library.load() }
+    .task(id: phase) {
+      if phase == .active, session.account.user?.admin == true { await room.watch.look() }
+    }
     .onChange(of: room.uploads.changes) { room.library.changedOften() }
     .onChange(of: phase) {
       switch phase {

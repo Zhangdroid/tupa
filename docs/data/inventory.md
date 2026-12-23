@@ -31,6 +31,7 @@ Every person, link, app and token that can open a thing has a button to hold. It
 
 The Tupa app for iPhone is this page as an app of its own, in [apps/home/ios](../../apps/home/ios), with its logic in `apps/home/shared`. It needs iOS 26 and the address of your server, and shares its sign-in with the other Tupa apps.
 
+- The kinds stand in the same wall of windows as on the web. The wall of the settings opens your devices, the assistants with what each can open, and for the administrator the people and the [state of the server](../operate/server-status.md).
 - It shows the same kinds, readers, bin and originals, and opens any file with the viewer of iOS, which can also share or save it.
 - The plus adds photos and videos from the library as they were taken, with their time and place, and files from the Files app. Each is copied first and waits on the phone until the server has it, also after the app was closed or lost its connection.
 - What was shown last is still there without a connection. Deleting and ending an access need one.

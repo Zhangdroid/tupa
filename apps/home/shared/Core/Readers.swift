@@ -26,8 +26,12 @@ public struct Door: Hashable, Sendable {
   var zoneId: String?
   var types: [String]?
   var ids: [String]?
+  /// The type of the one record in `ids`, where the grant says it.
+  var type: String?
   /// Only zones that are one thing of this app, such as the trips.
   var header: String?
+  /// Where an assistant that someone let in lives.
+  var host: String?
 }
 
 private func date(_ value: JSON?) -> Date? {
@@ -58,12 +62,13 @@ public func doors(of authorizations: JSON, selections: [String: [String]] = [:])
           fields: fields, until: until(grant))
       }
       let zoneId = grant["zoneId"]?.string
+      let host = grant["connection"]?["redirectHost"]?.string
       switch grant["kind"]?.string {
       case "proposal":
         doors.append(
           Door(
             reader: reader(.suggest, texts(grant["fields"]) ?? []), zoneId: zoneId,
-            ids: [grant["recordId"]?.string].compactMap(\.self)))
+            ids: [grant["recordId"]?.string].compactMap(\.self), type: grant["type"]?.string))
       case "evidence":
         if let types = texts(grant["access"]?["policy"]?["recordTypes"]) {
           doors.append(Door(reader: reader(.fields), zoneId: zoneId, types: types))
@@ -73,14 +78,15 @@ public func doors(of authorizations: JSON, selections: [String: [String]] = [:])
         }
       case "app":
         if let types = texts(grant["types"]), !types.isEmpty {
-          doors.append(Door(reader: reader(.edit), zoneId: zoneId, types: types))
+          doors.append(Door(reader: reader(.edit), zoneId: zoneId, types: types, host: host))
         }
         for entry in grant["access"]?.array ?? [] {
           guard let type = entry["type"]?.string else { continue }
           let fields = texts(entry["fields"])
           let can: Reader.Can =
             fields != nil ? .fields : entry["mode"]?.string == "write" ? .edit : .view
-          doors.append(Door(reader: reader(can, fields ?? []), zoneId: zoneId, types: [type]))
+          doors.append(
+            Door(reader: reader(can, fields ?? []), zoneId: zoneId, types: [type], host: host))
         }
         for entry in grant["apps"]?.array ?? [] {
           guard let app = entry["app"]?.string else { continue }
@@ -88,7 +94,7 @@ public func doors(of authorizations: JSON, selections: [String: [String]] = [:])
             Door(
               reader: reader(entry["mode"]?.string == "write" ? .edit : .view),
               // Tools of an app reach its zones, which are told by their first record.
-              header: app == "trip" ? "tupa.trip" : "app.\(app)."))
+              header: app == "trip" ? "tupa.trip" : "app.\(app).", host: host))
         }
       // A personal view shows something of another owner, so it opens nothing here.
       default: break
@@ -178,6 +184,51 @@ public func openThings(_ zones: [Inventory.Zone], doors: [Door]) -> (count: Int,
     count += zone.types.reduce(ids.count) { open.contains($1.type) ? $0 + $1.count : $0 }
   }
   return (count, all)
+}
+
+/// How many things of each kind other people, or apps and assistants, can open. The kinds count
+/// single records, and `total` counts a trip once.
+public func openKinds(_ zones: [Inventory.Zone], doors: [Door], who: Who) -> (
+  total: Int, kinds: [String: Int]
+) {
+  var kinds: [String: Int] = [:]
+  var total = 0
+  func add(_ type: String, _ count: Int) { kinds[describe(type).id, default: 0] += count }
+  for var zone in zones {
+    let all = zone.things
+    let isShared = !zone.people.isEmpty
+    var isOpen: (String) -> Bool = { _ in isShared }
+    if who == .apps {
+      let reached = doors.filter { $0.ids == nil }.map { $0.reach(zone) }
+      isOpen = { type in
+        reached.contains {
+          switch $0 {
+          case .nothing: false
+          case .everything: true
+          case .types(let types): types.contains(type)
+          }
+        }
+      }
+    }
+    let types = zone.types.filter { isOpen($0.type) }
+    for one in types { add(one.type, one.count) }
+    if zone.personal { zone.types = types }
+    var things = types.isEmpty ? 0 : zone.things
+    if who == .apps {
+      // Records that were picked one by one. Not every grant says what kind they are.
+      var picked: [String: String?] = [:]
+      for door in doors {
+        guard let ids = door.ids, case .everything = door.reach(zone) else { continue }
+        for id in ids { picked[id] = .some(door.type ?? picked[id] ?? nil) }
+      }
+      for case (let id, let type?) in picked {
+        if types.contains(where: { $0.type == type }) { picked[id] = nil } else { add(type, 1) }
+      }
+      things = min(all, things + picked.count)
+    }
+    total += things
+  }
+  return (total, kinds)
 }
 
 /// The same for the server, to list what apps and assistants can open.
