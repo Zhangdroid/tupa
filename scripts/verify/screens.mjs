@@ -156,8 +156,14 @@ async function look({ app, locale, photos, colors }) {
       await settle();
       const problems = await lasting(() => page.evaluate(findProblems));
       const atEnd = async () => {
-        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-        await settle();
+        // A page can still grow after that, on a slow computer more than once. Then its end is lower.
+        for (let turn = 0, there = false; turn < 5 && !there; turn++) {
+          await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+          await settle();
+          there = await page.evaluate(
+            () => scrollY + innerHeight >= document.documentElement.scrollHeight - 1,
+          );
+        }
         return await page.evaluate(findProblems, { end: true });
       };
       problems.push(...(await lasting(atEnd)));
