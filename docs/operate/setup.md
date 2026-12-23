@@ -33,13 +33,13 @@ The first command previews a hosted option. The next two use your saved settings
 
 ### This computer
 
-Run `node scripts/start.mjs local --apply` with Node.js 24.11+ and [pnpm](../../package.json). Leave the terminal open. Tupa listens at [localhost:8787](http://localhost:8787). Stop it with Ctrl+C. Restart with the same command. Records and files live under `.tupa-cloud` unless you set `TUPA_DATA`. Set `PORT` for a different port. It prints a link to create the owner account. `node scripts/setup.mjs --link` makes a new one with the same settings. See [account setup](../access/cloud-auth.md).
+On Mac, Windows or Linux, run `node scripts/start.mjs local --apply` with Node.js 24.11+ and [pnpm](../../package.json). Leave the terminal open. Tupa listens at [localhost:8787](http://localhost:8787). Stop it with Ctrl+C. Restart with the same command. Records and files live under `.tupa-cloud` unless you set `TUPA_DATA`. Set `PORT` for a different port. It prints a link to create the owner account. `node scripts/setup.mjs --link` makes a new one with the same settings. See [account setup](../access/cloud-auth.md).
 
 ### Rehearse a fresh local install
 
 Run `python3 -I -B scripts/verify/install-smoke.py` on macOS or Linux from a trusted full checkout after installing the locked dependencies once. The command exercises committed HEAD in a temporary directory without the existing installation, local edits, personal configuration or an inherited model setup. It expects Node and pnpm on PATH and an already populated pnpm store. No new infrastructure is provisioned.
 
-The rehearsal checks a rejected configuration before installation, applies the local setup plan on loopback, verifies closed registration, creates the initial owner with the setup helper, checks a stopped database and signs back in after restart. A successful run covers local provisioning on this machine. Test NAS, Workers and remote providers separately.
+The rehearsal checks a rejected configuration before installation, applies the local setup plan on loopback, verifies closed registration, creates the initial owner with the setup helper, checks a stopped database and signs back in after restart. A successful run covers local provisioning on this machine. Test NAS, Workers and remote providers separately. For Windows, start the workflow **Windows** under Actions on GitHub. It follows the guide on a new machine, up to the sign-in at Cloudflare.
 
 ### NAS or Docker
 

@@ -35,7 +35,7 @@ You installed Tupa by hand? The link stands at the end of what the installation 
 
 ## On your computer {#computer}
 
-You need Git, [Node.js](https://nodejs.org) 24.11 or newer, and pnpm 12.30.1. This works on Mac and Linux.
+You need Git, [Node.js](https://nodejs.org) 24.11 or newer, and pnpm 12.30.1. This works on Mac, Windows and Linux. On Windows, use the Command Prompt, because PowerShell may refuse to run `npm`.
 
 ```sh
 npm install --global pnpm@12.30.1
