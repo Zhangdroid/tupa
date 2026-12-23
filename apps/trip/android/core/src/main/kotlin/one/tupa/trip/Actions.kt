@@ -13,10 +13,12 @@ import one.tupa.records.Payload
 import one.tupa.records.RecordStore
 import one.tupa.records.Write
 import one.tupa.records.fields
+import one.tupa.records.text
 import one.tupa.time.at
 import one.tupa.time.clock
 import one.tupa.time.day
 import one.tupa.time.daysUntil
+import one.tupa.time.instantOf
 import one.tupa.time.written
 import one.tupa.world.WorldPhoto
 
@@ -258,9 +260,21 @@ fun RecordStore.saveStop(
     write(trip.zoneId, listOf(Write.Update(stop.id, after, unset)))
     return null
   }
-  val booked = input.kind in setOf(StopKind.Stay, StopKind.Flight, StopKind.Train)
-  val creation = Write.Create(if (booked) "tupa.booking" else "tupa.event", after)
+  val creation = Write.Create(typeOf(input.kind), after)
   return write(trip.zoneId, listOfNotNull(creation, idea?.let { Write.Remove(it.id) })).first()
+}
+
+private fun typeOf(kind: StopKind) =
+  if (kind in setOf(StopKind.Stay, StopKind.Flight, StopKind.Train)) "tupa.booking" else "tupa.event"
+
+/** A plan or an idea that comes from outside, where an end may lie before its start. */
+internal fun creation(input: StopInput, tripZone: ZoneId): Write.Create {
+  if (input.day == null) return Write.Create("tupa.place", shelved(input, null))
+  val payload = stopPayload(input, input.day, tripZone, null)
+  val start = instantOf(payload["start"].text)
+  val end = instantOf(payload["end"].text)
+  if (start == null || end == null || end >= start) return Write.Create(typeOf(input.kind), payload)
+  return creation(input.copy(endTime = null, endDay = null), tripZone)
 }
 
 /** Put on a day without a form, an idea brings along what it kept. */

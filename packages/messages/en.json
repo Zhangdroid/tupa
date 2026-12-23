@@ -121,7 +121,7 @@
     "failed": "That didn’t work. Check the connection to your server and try again.",
     "retry": "Try again",
     "another": "Make a new link",
-    "demo": "The demo only runs in your browser, so nobody else can open this link.",
+    "demo": "These are samples, so nobody else can open an invitation to them.",
     "noServer": "Sign in to your server first. Then one link brings people in."
   },
   "join": {

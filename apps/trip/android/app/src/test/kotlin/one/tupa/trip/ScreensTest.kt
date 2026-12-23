@@ -1,5 +1,6 @@
 package one.tupa.trip.app
 
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -18,7 +19,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
+import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import one.tupa.messages.AccountTexts
 import one.tupa.messages.Messages
@@ -368,4 +371,69 @@ class ScreensTest(private val name: String, private val device: String) {
     press("common.undo")
     assertEquals(today, plan().stops.single { it.title == title }.day)
   }
+
+  /** Someone sends a copy, and someone else looks at it before it is theirs. */
+  @Test
+  fun aCopyTravels() {
+    rule.mainClock.autoAdvance = false
+    pass(1200)
+    val session = (rule.activity.application as TripApp).session
+    val language = Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!
+    val t = Messages(language, "trip/messages")
+    rule.runOnUiThread { session.openSamples(t.language) }
+    pass(1800)
+    val store = session.open.value.store!!
+    fun trips() = Trip.all(store.content.value.records)
+    fun plan(trip: Trip) = TripPlan.of(trip.id, store.content.value.records)!!
+    fun press(text: String) {
+      rule.onAllNodes(hasText(t(text)) or hasContentDescription(t(text))).onLast().shown().performClick()
+      pass(1500)
+    }
+    val first = trips().first()
+    rule.onAllNodes(hasText(first.title)).onFirst().performClick()
+    pass(3000)
+    rule.onNode(hasContentDescription(t("trip.people", "count" to first.people.size))).performClick()
+    pass(1500)
+    press("people.invite")
+    keep("23-copy")
+    press("copy.send")
+    val chooser = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+    val sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)!!
+    val link = sent.getStringExtra(Intent.EXTRA_TEXT)!!
+    press("common.close")
+    val before = trips().size
+
+    fun open(link: String) {
+      val intent = Intent(Intent.ACTION_VIEW, link.toUri())
+      rule.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(rule.activity, intent) }
+      pass(1800)
+    }
+    open("https://tupa.one/i#9.abcdefghij")
+    keep("23b-newer")
+    press("import.close")
+    open(link)
+    keep("24-import")
+    assertEquals(before, trips().size)
+    press("import.addTrip")
+    keep("24b-added")
+    assertEquals(before + 1, trips().size)
+    val made = trips().single { it.title == first.title && it.id != first.id }
+    assertEquals(first.destinations, made.destinations)
+    assertEquals(plan(first).stops.map { it.title }, plan(made).stops.map { it.title })
+    assertEquals(0, plan(made).expenses.size)
+
+    // An assistant made this one: {"type":"expenses","expenses":[{"title":"Lunch","amount":3000,"currency":"JPY"}]}
+    val spent = trips().sumOf { plan(it).expenses.size }
+    rule.onNode(hasContentDescription(t("nav.add"))).performClick()
+    pass(1500)
+    rule.onNode(hasContentDescription(t("say.label"))).performTextInput(LUNCH)
+    pass(2400)
+    keep("25-paste")
+    press("common.add")
+    keep("25b-money")
+    assertEquals(spent + 1, trips().sumOf { plan(it).expenses.size })
+  }
 }
+
+private const val LUNCH =
+  "https://tupa.one/i#3.RYy7CsMgFIZfRf7ZQejmIyQZAp1K6RDMgQjpUfRYIuK7N5kyf5cGqZFgQUckzpShIclH2Abxsl_oST9itS41K89qrEECur4L-77dqbDbzsfyDYUF9mGM0XAlJWJXT2GYX-if_gc"

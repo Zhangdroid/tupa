@@ -121,7 +121,7 @@
     "failed": "Ça n’a pas marché. Vérifiez la connexion à votre serveur et réessayez.",
     "retry": "Réessayer",
     "another": "Créer un nouveau lien",
-    "demo": "La démo ne tourne que dans votre navigateur : personne d’autre ne peut ouvrir ce lien.",
+    "demo": "Ce sont des exemples : personne d’autre ne peut ouvrir une invitation.",
     "noServer": "Connectez-vous d’abord à votre serveur. Ensuite, un lien suffit pour inviter."
   },
   "join": {

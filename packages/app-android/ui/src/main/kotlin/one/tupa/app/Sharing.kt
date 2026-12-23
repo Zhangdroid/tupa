@@ -101,6 +101,8 @@ fun InvitationSheet(
   label: String,
   prepare: () -> Unit = {},
   onClosed: () -> Unit,
+  /** Other ways to share it. */
+  more: @Composable () -> Unit = {},
 ) {
   val open = LocalOpen.current
   val account = LocalSession.current.account
@@ -135,6 +137,7 @@ fun InvitationSheet(
   Sheet(t("invite.title"), t("common.close"), onClosed) {
     if (open.isDemo) {
       Text(t("invite.demo"), Modifier.fillMaxWidth().padding(bottom = 12.dp))
+      more()
       return@Sheet
     }
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally) {
@@ -181,6 +184,7 @@ fun InvitationSheet(
         }
       }
     }
+    more()
   }
 }
 

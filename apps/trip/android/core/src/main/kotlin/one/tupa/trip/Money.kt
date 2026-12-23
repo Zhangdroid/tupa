@@ -102,6 +102,23 @@ fun equalShares(total: Long, among: List<String>): List<Share> =
     Share(person, total / among.size + if (index < total % among.size) 1 else 0)
   }
 
+/** Splits by [weights]. Whoever loses most by rounding down gets a unit that is left over. */
+internal fun weightedShares(total: Long, weights: Map<String, Long>): List<Share> {
+  val sum = weights.values.sum()
+  if (sum <= 0) return emptyList()
+  val exact = weights.mapValues { total.toBigInteger() * it.value.toBigInteger() }
+  val whole = sum.toBigInteger()
+  val left = total - exact.values.sumOf { (it / whole).toLong() }
+  val first =
+    exact.entries.sortedWith(compareByDescending<Map.Entry<String, java.math.BigInteger>> { it.value % whole }.thenBy { it.key })
+      .take(left.toInt())
+      .map { it.key }
+      .toSet()
+  return exact
+    .map { (person, part) -> Share(person, (part / whole).toLong() + if (person in first) 1 else 0) }
+    .filter { it.minor > 0 }
+}
+
 /** How many decimals a currency has. */
 fun fractionDigits(currency: String): Int =
   runCatching { Currency.getInstance(currency).defaultFractionDigits }.getOrNull()?.takeIf { it >= 0 }

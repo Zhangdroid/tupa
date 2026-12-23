@@ -121,7 +121,7 @@
     "failed": "No ha funcionado. Revisa la conexión con tu servidor e inténtalo de nuevo.",
     "retry": "Intentar de nuevo",
     "another": "Crear otro enlace",
-    "demo": "La demo solo funciona en tu navegador, así que nadie más puede abrir este enlace.",
+    "demo": "Son ejemplos, así que nadie más puede abrir una invitación a ellos.",
     "noServer": "Inicia sesión primero en tu servidor. Luego basta con un enlace para invitar."
   },
   "join": {
