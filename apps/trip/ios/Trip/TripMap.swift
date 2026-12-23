@@ -129,24 +129,6 @@ struct TripMap: View {
   }
 }
 
-extension ShapeStyle where Self == Color {
-  fileprivate static var mapPaper: Color { .init(light: 0xF5F0E5, dark: 0x1A211F) }
-  fileprivate static var mapPanel: Color { .init(light: 0xFFFDF8, dark: 0x303A36) }
-  fileprivate static var mapSign: Color { .init(light: 0x274A42, dark: 0xF3F1E9) }
-  fileprivate static var onMapSign: Color { .init(light: 0xFFFDF8, dark: 0x17201D) }
-  fileprivate static var mapQuiet: Color { .init(light: 0xA9B0A4, dark: 0x4A5651) }
-}
-extension Color {
-  fileprivate init(light: Int, dark: Int) {
-    func color(_ hex: Int) -> UIColor {
-      UIColor(
-        red: Double(hex >> 16) / 255, green: Double(hex >> 8 & 255) / 255,
-        blue: Double(hex & 255) / 255, alpha: 1)
-    }
-    self.init(uiColor: UIColor { color($0.userInterfaceStyle == .dark ? dark : light) })
-  }
-}
-
 /// The plans that a map shows at first. A flight from another continent would make it a map of the
 /// world.
 private func close(_ places: [Placed]) -> [Placed] {

@@ -1,0 +1,471 @@
+package one.tupa.records
+
+import java.io.File
+import java.security.MessageDigest
+import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** [Blocked] means the server refused an edit. The edit stays on the device. */
+enum class SyncState(val id: String) {
+  Synced("synced"),
+  Syncing("syncing"),
+  Offline("offline"),
+  Blocked("blocked"),
+  SignedOut("signed-out"),
+
+  /** Samples in memory, without a server. */
+  Demo("demo"),
+}
+
+/** Why a request had no answer that can be used. */
+sealed class ServerFailure(message: String) : Exception(message) {
+  class Unreachable : ServerFailure("unreachable")
+
+  class SignedOut : ServerFailure("signed_out")
+
+  class Refused(val status: Int) : ServerFailure("refused_$status")
+
+  /** The answer does not follow the protocol. */
+  class Invalid : ServerFailure("invalid")
+}
+
+/** Sends requests as the signed-in person. `path` starts after `/v1/`. */
+fun interface RecordServer {
+  suspend fun send(path: String, method: String, zone: String?, body: ByteArray?): ByteArray
+}
+
+fun sha256(bytes: ByteArray): String =
+  MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+/** A record that starts a zone, or comes with it. */
+class NewRecord(
+  val type: String,
+  val payload: Payload,
+  val id: String? = null,
+  val file: ByteArray? = null,
+)
+
+/**
+ * What a screen needs from storage. Reads and writes the device's own copy, and syncs with the
+ * server whenever it can. Call it from any thread.
+ */
+class RecordStore
+private constructor(
+  private val files: ZoneFiles?,
+  private val server: RecordServer?,
+  /** Whose records these are. */
+  val account: String,
+  private val directory: String,
+) {
+  data class Content(
+    /** Live records of every zone, including edits that are not uploaded yet. */
+    val records: List<Record> = emptyList(),
+    val pending: Int = 0,
+    val sync: SyncState,
+    /** Zones of other people that this person joined. Their own have no entry. */
+    val joined: Map<String, JoinedZone> = emptyMap(),
+  )
+
+  private val device = files?.device ?: uuid7()
+  private val zones = files?.load()?.toMutableMap() ?: mutableMapOf()
+
+  /** Zones already shown, so an edit does not work out every other trip again. */
+  private val views = mutableMapOf<String, List<Record>>()
+
+  /** Files of samples, by their SHA-256. */
+  private val memory = mutableMapOf<String, ByteArray>()
+  private val shown =
+    MutableStateFlow(Content(sync = if (server == null) SyncState.Demo else SyncState.Syncing))
+  val content: StateFlow<Content> = shown.asStateFlow()
+
+  /** Called when someone took away the access to a joined zone, with the records it had. */
+  @Volatile var onLost: ((List<Record>) -> Unit)? = null
+
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+  private val lock = Any()
+  private var running: Job? = null
+  private var again = false
+  private var polling: Job? = null
+
+  /**
+   * [folder] belongs to one person on one server. [directory] is the record type of a zone header,
+   * such as `tupa.trip`. It finds the zones of this app.
+   */
+  constructor(
+    folder: File,
+    account: String,
+    directory: String,
+    server: RecordServer,
+  ) : this(ZoneFiles(folder), server, account, directory)
+
+  /** Keeps records in memory, for samples, previews and tests. */
+  constructor() : this(null, null, "demo", "")
+
+  init {
+    refresh(zones.keys)
+  }
+
+  /** Starts a private zone whose first record is [header]. Returns once it is on the device. */
+  fun createZone(
+    label: String,
+    header: NewRecord,
+    more: List<NewRecord> = emptyList(),
+  ): Created {
+    val zoneId = uuid7()
+    // The server requires a unique name. Apps show the title of the header.
+    val zone = Zone(name = "$label · ${zoneId.takeLast(10)}")
+    val writes = (listOf(header) + more).map { Write.Create(it.type, it.payload, it.id, it.file) }
+    val created = synchronized(lock) { commit(zone, zoneId, writes) }
+    edited()
+    return Created(zoneId, created.first())
+  }
+
+  data class Created(val zoneId: String, val id: String)
+
+  /** Applies all writes, or none. Returns the ids of the created records. */
+  fun write(zoneId: String, writes: List<Write>): List<String> {
+    val created =
+      synchronized(lock) {
+        commit(zones[zoneId] ?: throw RecordProblem.NotFound(), zoneId, writes)
+      }
+    edited()
+    return created
+  }
+
+  private fun commit(zone: Zone, id: String, writes: List<Write>): List<String> {
+    val uploads = mutableListOf<String>()
+    // Files are put away first. The records then only name them.
+    val named = writes.map { shelve(it, id, uploads) }
+    val (next, created) = zone.append(named, id, account, device)
+    save(id, next.copy(uploads = next.uploads.filter { it !in uploads } + uploads))
+    return created
+  }
+
+  private fun shelve(write: Write, zone: String, uploads: MutableList<String>): Write {
+    val file =
+      when (write) {
+        is Write.Create -> write.file
+        is Write.Update -> write.file
+        else -> null
+      } ?: return write
+    val hash = sha256(file)
+    if (files == null) {
+      memory[hash] = file
+    } else {
+      files.keep(file, hash, zone)
+      uploads += hash
+    }
+    fun naming(payload: Payload) = JsonObject(payload + ("assetId" to JsonPrimitive(hash)))
+    return when (write) {
+      is Write.Create -> Write.Create(write.type, naming(write.payload), write.id)
+      is Write.Update -> Write.Update(write.id, naming(write.patch), write.unset - "assetId")
+      else -> write
+    }
+  }
+
+  /** The file that a record of this zone names in `assetId`. Null when it cannot be reached. */
+  suspend fun file(hash: String, zone: String): ByteArray? =
+    withContext(Dispatchers.IO) {
+      synchronized(lock) { memory[hash] }?.let { return@withContext it }
+      files?.file(hash, zone)?.let { return@withContext it }
+      if (server == null || !hash.matches(Regex("[0-9a-f]{64}"))) return@withContext null
+      try {
+        val file = server.send("assets/$hash", "GET", zone, null)
+        if (sha256(file) != hash) return@withContext null
+        val _ = runCatching { files?.keep(file, hash, zone) }
+        file
+      } catch (_: ServerFailure) {
+        null
+      }
+    }
+
+  private fun save(id: String, zone: Zone) {
+    files?.save(id, zone)
+    zones[id] = zone
+    refresh(listOf(id))
+  }
+
+  private fun refresh(ids: Collection<String>) {
+    for (id in ids) {
+      views[id] =
+        zones.getValue(id).records(id, account).values.filter { !it.deleted }.sortedBy { it.id }
+    }
+    val content =
+      Content(
+        records = views.toSortedMap().values.flatten(),
+        pending = if (server == null) 0 else zones.values.sumOf { it.queue.size },
+        sync = shown.value.sync,
+        joined = zones.mapNotNull { (id, zone) -> zone.joined?.let { id to it } }.toMap(),
+      )
+    shown.update { content.copy(sync = it.sync) }
+  }
+
+  private fun edited() {
+    if (server == null) return
+    shown.update { if (it.sync == SyncState.Synced) it.copy(sync = SyncState.Syncing) else it }
+    if (synchronized(lock) { polling } != null) scope.launch { sync() }
+  }
+
+  // Sync
+
+  /** Syncs now and then every half minute, until [pause]. Call these as the app comes and goes. */
+  fun resume() {
+    if (server == null) return
+    synchronized(lock) {
+      if (polling != null) return
+      polling =
+        scope.launch {
+          while (isActive) {
+            sync()
+            delay(30.seconds)
+          }
+        }
+    }
+  }
+
+  fun pause() =
+    synchronized(lock) {
+      polling?.cancel()
+      polling = null
+    }
+
+  /** Stops everything. The store cannot sync any more afterwards. */
+  fun close() {
+    pause()
+    scope.cancel()
+  }
+
+  /** Uploads waiting edits and fetches what changed elsewhere. */
+  suspend fun sync() {
+    if (server == null) return
+    val job =
+      synchronized(lock) {
+        running?.also { again = true } ?: scope.launch { passes() }.also { running = it }
+      }
+    job.join()
+  }
+
+  private suspend fun passes() {
+    do {
+      synchronized(lock) { again = false }
+      pass()
+      val done = synchronized(lock) { (!again).also { if (it) running = null } }
+    } while (!done)
+  }
+
+  private suspend fun pass() {
+    var result = SyncState.Synced
+    try {
+      discover()
+      for (id in synchronized(lock) { zones.keys.sorted() }) {
+        try {
+          reconcile(id)
+        } catch (error: ServerFailure) {
+          result = explain(error)
+          // One refused zone must not stop the others. No connection or no session stops them all.
+          if (result != SyncState.Blocked) break
+        }
+      }
+    } catch (error: ServerFailure) {
+      result = explain(error)
+    } catch (_: java.io.IOException) {
+      // The device could not store what came. The next pass asks again.
+      result = SyncState.Offline
+    }
+    shown.update { it.copy(sync = result) }
+  }
+
+  private fun explain(error: ServerFailure) =
+    when {
+      error is ServerFailure.SignedOut -> SyncState.SignedOut
+      error is ServerFailure.Refused && error.status < 500 && error.status != 429 ->
+        SyncState.Blocked
+      else -> SyncState.Offline
+    }
+
+  @Serializable
+  private class Page(
+    val zoneId: String,
+    val cursor: Long,
+    val hasMore: Boolean,
+    val items: List<Entry>,
+  ) {
+    @Serializable class Entry(val seq: Long, val record: Record)
+  }
+
+  @Serializable
+  private class Listing(
+    val items: List<Item>,
+    val next: String? = null,
+    /** Older servers do not have it. */
+    val zones: Map<String, JoinedZone>? = null,
+  ) {
+    @Serializable class Item(val zoneId: String)
+  }
+
+  @Serializable private class Receipt(val id: String)
+
+  @Serializable private class Receipts(val items: List<Receipt>)
+
+  @Serializable private class Operations(val operations: List<Edit>)
+
+  @Serializable private class Name(val name: String)
+
+  private suspend inline fun <reified T> request(
+    path: String,
+    method: String = "GET",
+    zone: String? = null,
+    body: String? = null,
+  ): T {
+    val answer = server!!.send(path, method, zone, body?.toByteArray())
+    try {
+      return tupaJson.decodeFromString(answer.decodeToString())
+    } catch (_: SerializationException) {
+      throw ServerFailure.Invalid()
+    } catch (_: IllegalArgumentException) {
+      throw ServerFailure.Invalid()
+    }
+  }
+
+  /** The zone as it is now. Null once the access to it was taken away. */
+  private fun zone(id: String) =
+    synchronized(lock) { zones[id] } ?: throw ServerFailure.Refused(404)
+
+  /** Changes a zone as it is now, because an edit may have been made while waiting. */
+  private fun change(id: String, change: (Zone) -> Zone) =
+    synchronized(lock) {
+      val zone = zone(id)
+      val next = change(zone)
+      if (next != zone) save(id, next)
+    }
+
+  /** Finds zones made on other devices, and those of other people that this person joined. */
+  private suspend fun discover() {
+    var others: Map<String, JoinedZone>? = null
+    var after: String? = null
+    do {
+      val start = after?.let { "&after=$it" } ?: ""
+      val page: Listing = request("me/records?type=$directory&limit=30&shared=1$start")
+      page.zones?.let { others = others.orEmpty() + it }
+      for (item in page.items) {
+        // The id becomes a file name.
+        try {
+          UUID.fromString(item.zoneId)
+        } catch (_: IllegalArgumentException) {
+          throw ServerFailure.Invalid()
+        }
+        synchronized(lock) { if (item.zoneId !in zones) zones[item.zoneId] = Zone() }
+      }
+      if (page.next != null && page.next == after) throw ServerFailure.Invalid()
+      after = page.next
+    } while (after != null)
+    val known = others ?: return
+    for ((id, access) in known) {
+      if (synchronized(lock) { id in zones }) change(id) { it.copy(joined = access) }
+    }
+    val lost = synchronized(lock) { zones.filter { it.value.joined != null }.keys - known.keys }
+    lost.forEach(::lose)
+  }
+
+  /** The owner took the access away, or this person left. */
+  private fun lose(id: String) {
+    val had =
+      synchronized(lock) {
+        zones -= id
+        files?.remove(id)
+        views.remove(id).orEmpty().also { refresh(emptyList()) }
+      }
+    onLost?.invoke(had)
+  }
+
+  private suspend fun pull(id: String) {
+    while (true) {
+      val cursor = zone(id).cursor
+      val page: Page = request("sync?cursor=$cursor&limit=30", zone = id)
+      if (page.zoneId != id || page.hasMore && page.items.isEmpty()) throw ServerFailure.Invalid()
+      change(id) { zone ->
+        var next = zone.cursor
+        var clock = zone.clock
+        for (entry in page.items) {
+          if (entry.seq <= next || entry.record.zoneId != id) throw ServerFailure.Invalid()
+          next = entry.seq
+          clock = maxOf(clock, entry.record.updatedAt)
+        }
+        if (page.cursor != next) throw ServerFailure.Invalid()
+        zone.copy(
+          base = zone.base + page.items.map { it.record.id to it.record },
+          cursor = next,
+          clock = clock,
+        )
+      }
+      if (!page.hasMore) return
+    }
+  }
+
+  private suspend fun reconcile(id: String) {
+    zone(id).name?.let { name ->
+      val body = tupaJson.encodeToString(Name.serializer(), Name(name))
+      val receipt: Receipt = request("zones/$id", "PUT", body = body)
+      if (receipt.id != id) throw ServerFailure.Invalid()
+      change(id) { it.copy(name = null) }
+    }
+    pull(id)
+    // Edits made from now on wait for the next pass, so a busy editor cannot keep this one going.
+    val start = zone(id)
+    var left = start.queue.size
+    // A record may only name a file that the server has.
+    for (hash in start.uploads) {
+      files?.file(hash, id)?.let { server!!.send("assets/$hash", "PUT", id, it) }
+      change(id) { it.copy(uploads = it.uploads - hash) }
+    }
+    while (left > 0) {
+      val batch = batch(zone(id).queue.take(left))
+      val body = tupaJson.encodeToString(Operations.serializer(), Operations(batch))
+      val receipts: Receipts = request("sync", "POST", id, body)
+      if (receipts.items.map { it.id } != batch.map { it.id }) throw ServerFailure.Invalid()
+      // A receipt can predate edits from another device. Wait for the feed before letting go.
+      pull(id)
+      change(id) { zone ->
+        if (!batch.all(zone::confirms)) throw ServerFailure.Invalid()
+        zone.copy(queue = zone.queue.drop(batch.size))
+      }
+      left -= batch.size
+    }
+  }
+
+  /** The server takes ten edits and one megabyte at a time. */
+  private fun batch(queue: List<Edit>): List<Edit> {
+    var size = 0
+    return queue.take(10).takeWhile {
+      size += tupaJson.encodeToString(Edit.serializer(), it).toByteArray().size
+      size < 900_000 || it === queue.first()
+    }
+  }
+
+  /**
+   * The zone for an app with one list for each person, such as books or habits. The first edit makes
+   * it. Two devices that start without a connection each make one, so read the records of all zones
+   * and write new ones here. Every device then picks the same zone.
+   */
+  fun homeZone(directory: String): String =
+    // Ids begin with the time, so this is the oldest.
+    content.value.records.filter { it.type == directory }.minOfOrNull { it.zoneId }
+      ?: createZone(directory, NewRecord(directory, JsonObject(emptyMap()))).zoneId
+}

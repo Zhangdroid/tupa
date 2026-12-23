@@ -4,7 +4,7 @@
   inset: 0;
   overflow: hidden;
   /* The paper of the map, so that only its lines come in. */
-  background: light-dark(#f5f0e5, #1a211f);
+  background: var(--t-map-paper);
 }
 .a-map-ground {
   position: absolute !important;
@@ -39,15 +39,14 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 2px solid light-dark(#fffdf8, #2f3a36);
+  border: 2px solid var(--t-map-panel);
   border-radius: 50%;
-  background: light-dark(#274a42, #f3f1e9);
-  color: light-dark(#fffdf8, #17201d);
-  --t-lit: light-dark(#f0a04b, #c8701c);
+  background: var(--t-map-sign);
+  color: var(--t-on-map-sign);
   font-size: 15px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 3px 8px -2px #0f13124d;
+  box-shadow: 0 3px 8px -2px color-mix(in srgb, var(--t-shade) 30%, transparent);
   transform-origin: 50% 100%;
   transition:
     scale 0.3s var(--t-ease-out),
@@ -62,34 +61,35 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: light-dark(#274a42, #f3f1e9);
-  box-shadow: 0 0 0 2px light-dark(#fffdf8, #2f3a36);
+  background: var(--t-map-sign);
+  box-shadow: 0 0 0 2px var(--t-map-panel);
 }
 button.a-map-sign {
   pointer-events: auto;
   cursor: pointer;
 }
 .a-map-sign[data-chosen] {
+  /* The window of its icon has another light. */
+  --chosen: var(--t-lit);
   z-index: 2;
 }
 .a-map-sign[data-chosen] b {
   scale: 1.28;
-  background: var(--t-lit);
-  color: #3b1d08;
-  background: #f0a04b;
-  --t-lit: #fff0c9;
+  color: var(--t-on-lit);
+  background: var(--chosen);
+  --t-lit: var(--t-glow);
 }
 .a-map-sign[data-quiet] {
   z-index: -1;
 }
 .a-map-sign[data-quiet] b {
   scale: 0.72;
-  background: light-dark(#a9b0a4, #4a5651);
-  color: light-dark(#fffdf8, #d5d9d2);
+  background: var(--t-map-quiet);
+  color: var(--t-map-panel);
   --t-lit: currentColor;
 }
 .a-map-sign[data-quiet] i {
-  background: light-dark(#a9b0a4, #4a5651);
+  background: var(--t-map-quiet);
 }
 @keyframes a-map-sign {
   from {
@@ -102,10 +102,10 @@ button.a-map-sign {
   bottom: 8px;
   padding: 1px 7px;
   border-radius: 8px;
-  background: light-dark(#f8f4ebb3, #161c1ab3);
+  background: color-mix(in srgb, var(--t-map-paper) 70%, transparent);
   font-size: 11px;
   line-height: 1.5;
-  color: light-dark(#5f5a4d, #b5beb8);
+  color: var(--t-map-text);
 }
 .a-map-credit a {
   color: inherit;

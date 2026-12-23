@@ -1,0 +1,121 @@
+package one.tupa.trip.app
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.toColorInt
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.delay
+import one.tupa.app.LocalOpen
+import one.tupa.app.PersonLook
+import one.tupa.app.PhotoPicture
+import one.tupa.app.recordPicture
+import one.tupa.design.Icon
+import one.tupa.design.SceneCover
+import one.tupa.design.Tupa
+import one.tupa.design.TupaIcon
+import one.tupa.trip.Stop
+import one.tupa.trip.StopKind
+import one.tupa.trip.Trip
+import one.tupa.trip.TripDestination
+import one.tupa.trip.sampleWeather
+import one.tupa.world.WorldWeather
+
+/** An own picture, else a photo of the place, else the drawing. */
+@Composable
+fun TripPicture(trip: Trip, modifier: Modifier = Modifier, tall: Boolean = true) {
+  val own = trip.assetId
+  if (own == null) {
+    return PhotoPicture(trip.photo, modifier) {
+      SceneCover(trip.scene.id, Modifier.fillMaxSize(), tall)
+    }
+  }
+  val picture = recordPicture(LocalOpen.current.store, own, trip.zoneId)
+  val color = trip.cover?.let { runCatching { Color(it.color.toColorInt()) }.getOrNull() }
+  Box(modifier.background(color ?: Tupa.colors.stone)) {
+    picture?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+  }
+}
+
+/** The picture of a trip that moves between its card and its page, with the shade for the words. */
+@Composable
+fun MovingPicture(
+  trip: Trip,
+  journey: Journey,
+  radius: Dp,
+  modifier: Modifier = Modifier,
+  tall: Boolean = true,
+  shades: Pair<Shade, Shade> = Shade.Card to Shade.Page,
+) {
+  val color = Tupa.colors.shade
+  Box(modifier.then(journey.photo(radius))) {
+    TripPicture(trip, Modifier.fillMaxSize(), tall)
+    with(journey) { Box(Modifier.fillMaxSize().shade(shades.first, shades.second, color)) }
+  }
+}
+
+/** The weather where the trip goes, or at [here]. It stays fresh while the screen shows. */
+@Composable
+fun weatherOf(trip: Trip, here: TripDestination? = null): WorldWeather? {
+  val open = LocalOpen.current
+  val place = here ?: trip.destinations.firstOrNull()
+  // Samples look nothing up. Their weather is made up, like the rest of them.
+  if (open.isDemo) return sampleWeather(place?.country)
+  val latitude = place?.latitude ?: return null
+  val longitude = place.longitude ?: return null
+  val owner = LocalLifecycleOwner.current
+  LaunchedEffect(open.world, latitude, longitude) {
+    owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+      while (true) {
+        open.world.updateWeather(latitude, longitude)
+        delay(30.minutes)
+      }
+    }
+  }
+  val known by open.world.known.collectAsStateWithLifecycle()
+  return known.weather(latitude, longitude)
+}
+
+val Trip.looks
+  get() = people.map { PersonLook(it.name, it.emoji, it.assetId, zoneId) }
+
+val StopKind.icon
+  get() =
+    when (this) {
+      StopKind.Activity -> TupaIcon.Pin
+      StopKind.Meal -> TupaIcon.Bowl
+      StopKind.Stay -> TupaIcon.Bed
+      StopKind.Flight -> TupaIcon.Plane
+      StopKind.Train -> TupaIcon.Train
+      StopKind.Transport -> TupaIcon.Car
+    }
+
+val Stop.hasPlace
+  get() = place != null || details.address != null || details.latitude != null
+
+/** What kind of plan it is. */
+@Composable
+fun KindMark(kind: StopKind, size: Dp = 40.dp) {
+  Box(
+    Modifier.size(size).background(Tupa.colors.ink.copy(alpha = 0.08f), CircleShape),
+    Alignment.Center,
+  ) {
+    Icon(kind.icon, size = size * 0.58f, label = LocalFormats.current.t("kind." + kind.id))
+  }
+}
