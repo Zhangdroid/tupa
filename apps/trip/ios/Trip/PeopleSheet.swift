@@ -117,7 +117,7 @@ struct PeopleSheet: View {
         VStack(alignment: .leading, spacing: 1) {
           Text(member.name).font(tupaFont(17, .semibold))
           // Whoever only looks is never asked.
-          Text(t(member.role == .view ? "people.joinedView" : "people.waiting"))
+          Text(t(member.access == .view ? "people.joinedView" : "people.waiting"))
             .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         }
         Spacer(minLength: 0)
