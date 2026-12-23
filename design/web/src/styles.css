@@ -2677,8 +2677,9 @@ div.t-arches > div {
   height: 34px;
   transition: translate 0.4s var(--t-ease-out);
 }
-.t-arches :is(a, button):hover .t-icon {
-  translate: 0 -3px;
+/* The wall draws it in its own grain. Without WebGL it is there as usual. */
+[data-drawn] .t-opening :is(.t-icon, .t-avatar) {
+  visibility: hidden;
 }
 .t-arches .t-lit {
   fill: var(--t-glow);

@@ -213,7 +213,7 @@ private struct KindWall: View {
           chosen = window.id == on || window.id.isEmpty ? nil : window.id
         } label: {
           WallWindow(
-            window.icon, window.name, detail: window.detail, isLit: window.id == on, tall: tall)
+            window.icon, window.name, detail: window.detail, tall: tall)
         }
         .buttonStyle(WindowButton())
         .accessibilityElement(children: .combine)

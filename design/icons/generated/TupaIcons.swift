@@ -158,6 +158,16 @@ public enum TupaIcon: String, CaseIterable, Sendable {
     }
   }
 
+  /// The dark and the lit shape on a grid of 24 by 24, for a picture that draws the thing itself.
+  public var shapes: (solid: CGPath, lit: CGPath)? {
+    guard let solid = paths.solid else { return nil }
+    let grid = CGRect(x: 0, y: 0, width: 24, height: 24)
+    return (
+      IconShape(data: solid).path(in: grid).cgPath,
+      IconShape(data: paths.lit ?? "").path(in: grid).cgPath
+    )
+  }
+
   /// For glass: the shape without its holes, and the middle and half the size of its opening.
   var gloss: (outside: String, lamp: (x: CGFloat, y: CGFloat, half: CGFloat))? {
     switch self {

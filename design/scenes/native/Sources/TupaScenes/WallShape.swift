@@ -26,6 +26,8 @@ struct WallPlan: Equatable, Sendable {
 /// Where each light stands. They are small windows in even rows, from the sill up, in the middle of
 /// the opening. Few are large, many are fine, and each is one thing.
 struct WallLights: Equatable, Sendable {
+  /// The part of the opening that they may fill. The thing above them stands on it.
+  static let room = 0.31
   var width = 0.0
   var height = 0.0
   var places: [CGPoint] = []
@@ -33,8 +35,7 @@ struct WallLights: Equatable, Sendable {
   init(in opening: WallPlan.Opening, count: Int) {
     guard count > 0 else { return }
     let inner = opening.width * 0.64
-    // The icon above them stays free.
-    let room = opening.height * 0.31
+    let room = opening.height * Self.room
     let rise = 1.3
     var step = 7.5
     func inLine() -> Int { max(1, Int(inner / step)) }

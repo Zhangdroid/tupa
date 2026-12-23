@@ -25,6 +25,8 @@
     #define box(i) u[\(Row.boxes)+i]
     #define state(i) u[\(Row.states)+i]
     #define band(i) u[\(Row.bands)+i]
+    /// What is in an opening: its place on the sheet, or that plus 100 for someone. And how far it is lifted.
+    #define view(i) u[\(Row.views)+i]
 
     struct Stone { float4 position [[position]]; };
     vertex Stone stone_vertex(uint index [[vertex_id]]) {
@@ -49,8 +51,16 @@
       float r = b.z * .5, spring = b.y - b.w + r, dx = abs(p.x - b.x);
       return p.y < spring ? length(float2(dx, p.y - spring)) - r : max(dx - r, p.y - b.y);
     }
+    /// A thing in a window. Red says how thick it is, green where its light comes through, blue where it is.
+    static float4 thing(texture2d<float> views, float2 at, float slot) {
+      if (at.x < 0. || at.x > 1. || at.y < 0. || at.y > 1.) return float4(0.);
+      constexpr sampler smooth(filter::linear);
+      float2 size = float2(\(WallSheet.columns), \(WallSheet.rows));
+      return views.sample(smooth, (float2(fmod(slot, size.x), floor(slot / size.x)) + clamp(at, .004, .996)) / size);
+    }
     // Each pixel takes the color of the nearest of the grains around it, so edges crumble and nothing is flat.
-    fragment float4 stone_fragment(Stone in [[stage_in]], constant float4 *u [[buffer(0)]]) {
+    fragment float4 stone_fragment(Stone in [[stage_in]], constant float4 *u [[buffer(0)]],
+        texture2d<float> views [[texture(0)]]) {
       float2 here = in.position.xy / dpr, cell = floor(here / 1.15);
       float2 p = here; float3 r = float3(.5); float best = 9.;
       for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) {
@@ -64,6 +74,7 @@
       float near = 1e4; int who = 0;
       for (int i = 0; i < count; i++) { float d = arch(box(i), p); if (d < near) { near = d; who = i; } }
       float4 b = box(who); float lamp = state(who).x, heap = state(who).y;
+      float3 sight = 0.; float open = 0., slot = view(who).x, seen = view(who).z;
       float tone, warm = 0., up = (b.y - p.y) / b.w, side = (p.x - b.x) / (b.z * .5);
       float ring = clamp(b.z * .055, 3.5, 9.), deepness = clamp(b.z * .11, 6., 24.);
       if (near > 0.) {
@@ -90,6 +101,24 @@
           float light = hangs > .5 ? .95 - .4 * up - .12 * side * side : .5 * pool;
           tone = .07 + .05 * (1. - up) + (hangs > .5 ? 0. : lamp * (.3 - .13 * up - .06 * side));
           warm = lamp * light + (1. - lamp) * heap * (.15 * exp(-up * 8. - side * side * 1.6) + .09 * exp(-up * 3.));
+          if (slot >= 100.) {
+            float size = min(b.z - deepness * 2.4, b.w * .62); float2 at = float2(p.x - b.x, p.y - b.y) / size + float2(.5, .99);
+            float4 it = thing(views, at, slot - 100.);
+            sight = it.rgb / max(it.a, .01) * mix(float3(.5), mix(float3(.94, .97, 1.), float3(1.1, .94, .76), smoothstep(.3, 1., at.y)), lamp);
+            open = it.a * seen;
+          } else if (slot >= 0.) {
+            // A step of stone holds the lights, and the thing stands on it.
+            float ledge = view(who).w, foot = ledge * b.w + view(who).y * 3., size = min((b.z - deepness * 1.5) * 1.12, (b.w - foot) * .84);
+            if (up < ledge) { tone = .2 + .06 * (1. - side * side) + (up > ledge - 2.4 / b.w ? .2 : 0.); warm *= .8; }
+            // Sharper than the stone, so that a small thing is known at once.
+            float2 at = (mix(here, p, .55) - float2(b.x, b.y - foot)) / size + float2(.5, .8438); float e = 1.6 / size;
+            float4 it = thing(views, at, slot) * step(ledge, up + .5 / b.w);
+            float body = it.b * seen, high = clamp((thing(views, at + float2(e, 0.), slot).r - thing(views, at - float2(e, 0.), slot).r) * .82
+              - (thing(views, at + float2(0., e), slot).r - thing(views, at - float2(0., e), slot).r) * 1.12, -1., 1.);
+            tone = mix(tone, .66 + .3 * high + .08 * (.5 - at.y), body);
+            warm = mix(warm, lamp * (.13 + .3 * smoothstep(.45, .9, at.y) * (1. - max(high, 0.))), body);
+            tone = mix(tone, .5, it.g * seen); warm = mix(warm, .4 + .55 * lamp, it.g * seen);
+          }
           if (hangs > .5) {
             // The door turns on its left hinge. The wider it stands open, the narrower it looks.
             float inner = b.z * .5 - deepness * .9, x = p.x - b.x + inner, turn = ajar * 1.36;
@@ -109,7 +138,8 @@
       tone -= night * .05;
       float grain = (r.y - .5) * mix(.12, .07, smoothstep(.1, .6, warm));
       float glint = step(.988, r.x) * (1. - warm) * .13 * smoothstep(.12, .5, tone);
-      return float4(shade(clamp(tone + glint, 0., 1.), clamp(warm, 0., 1.), u) * (1. + grain), 1.);
+      float3 color = mix(shade(clamp(tone + glint, 0., 1.), clamp(warm, 0., 1.), u), sight, open);
+      return float4(color * (1. + grain), 1.);
     }
 
     /// A slip of light: its place, size and share of its opening, the opening, and when it comes.
@@ -148,7 +178,8 @@
     static let boxes = 9
     static let states = boxes + WallPlan.mostOpenings
     static let bands = states + WallPlan.mostOpenings
-    static let count = bands + WallPlan.mostBands
+    static let views = bands + WallPlan.mostBands
+    static let count = views + WallPlan.mostOpenings
   }
 
   private struct Slip {
@@ -168,6 +199,10 @@
     private var lamps = [Glide](repeating: Glide(), count: WallPlan.mostOpenings)
     private var bright = [Glide](repeating: Glide(), count: WallPlan.mostOpenings)
     private var ajar = Glide()
+    private var lifts = [Glide](repeating: Glide(), count: WallPlan.mostOpenings)
+    private var views: [WallView?] = []
+    private var sheet: (any MTLTexture)?
+    private var seen = Glide()
     private var time = 0.0
     private var end = 0.0
 
@@ -214,6 +249,20 @@
       wake()
     }
 
+    /// What is in the openings, and which of them are pressed.
+    func fill(_ views: [WallView?], pressed: [Bool]) {
+      for index in 0..<WallPlan.mostOpenings {
+        lifts[index].to = index < pressed.count && pressed[index] ? 1 : 0
+      }
+      if views != self.views, let device = Easel.shared?.device {
+        self.views = views
+        sheet = WallSheet.texture(of: views, device: device)
+        seen = Glide()
+      }
+      seen.to = 1
+      wake()
+    }
+
     override func move(_ seconds: Double, isCalm: Bool) -> Bool {
       let share = isCalm ? 1 : 1 - exp(-seconds * 7)
       var moves = false
@@ -221,6 +270,8 @@
         if lamps[index].move(share, close: 0.002) { moves = true }
         if bright[index].move(share, close: 0.002) { moves = true }
       }
+      for index in lifts.indices where lifts[index].move(share, close: 0.002) { moves = true }
+      if seen.move(share, close: 0.002) { moves = true }
       if ajar.move(share, close: 0.002) { moves = true }
       if time < end {
         time = isCalm ? end : time + min(0.05, seconds)
@@ -258,9 +309,18 @@
       for (index, band) in bands.enumerated() {
         u[Row.bands + index] = [Float(band.lowerBound), Float(band.upperBound), 0, 0]
       }
+      let step = counts.contains { $0 > 0 } ? WallLights.room + 0.03 : 0
+      for index in 0..<WallPlan.mostOpenings {
+        let view = index < views.count ? views[index] : nil
+        let slot = view.map { $0.isPerson ? index + 100 : index } ?? -1
+        u[Row.views + index] = [
+          Float(slot), Float(lifts[index].now), Float(seen.now), Float(step),
+        ]
+      }
       let length = u.count * MemoryLayout<SIMD4<Float>>.stride
       encoder.setVertexBytes(u, length: length, index: 0)
       encoder.setFragmentBytes(u, length: length, index: 0)
+      encoder.setFragmentTexture(sheet ?? WallSheet.empty(easel.device), index: 0)
       encoder.setRenderPipelineState(stone)
       encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
       guard let slips else { return }
@@ -296,7 +356,10 @@
       content.backgroundPreferenceValue(WallParts.self) { parts in
         GeometryReader { area in
           let size = area.size
-          Stage(plan: plan(parts, area), wall: self)
+          let openings = parts.filter { !$0.isBand }
+          Stage(
+            plan: plan(parts, area), views: openings.map(\.view), pressed: openings.map(\.isPressed),
+            wall: self)
             // The canvas reaches beyond the wall on three sides, for the stones that crumble.
             .frame(width: size.width + 2 * rim, height: size.height + rim)
             .offset(x: -rim, y: -rim)
@@ -325,6 +388,8 @@
 
     private struct Stage: UIViewRepresentable {
       let plan: WallPlan
+      let views: [WallView?]
+      let pressed: [Bool]
       let wall: Wall
       @Environment(\.colorScheme) private var scheme
 
@@ -333,6 +398,7 @@
       func updateUIView(_ view: MTKView, context: Context) {
         _ = scheme
         context.coordinator.build(plan, wall.things)
+        context.coordinator.fill(views, pressed: pressed)
         context.coordinator.show(lamps: wall.lamps, bright: wall.bright, ajar: wall.door ?? 0)
       }
     }
@@ -341,6 +407,8 @@
   private struct WallPart {
     let isBand: Bool
     let bounds: Anchor<CGRect>
+    var view: WallView?
+    var isPressed = false
   }
   private struct WallParts: PreferenceKey {
     static let defaultValue: [WallPart] = []
@@ -349,10 +417,11 @@
     }
   }
   extension View {
-    /// An arched opening in the `Wall` around it.
-    public func wallOpening() -> some View {
+    /// An arched opening in the `Wall` around it. The wall draws the `view` in it, in its own grain,
+    /// and raises it a little while it is pressed.
+    public func wallOpening(_ view: WallView? = nil, isPressed: Bool = false) -> some View {
       anchorPreference(key: WallParts.self, value: .bounds) {
-        [WallPart(isBand: false, bounds: $0)]
+        [WallPart(isBand: false, bounds: $0, view: view, isPressed: isPressed)]
       }
     }
     /// Words on the `Wall` around them, with quiet stone behind them.

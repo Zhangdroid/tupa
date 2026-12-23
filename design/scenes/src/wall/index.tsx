@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createWall, type Plan } from './renderer';
+import { viewIn } from './view';
 
 export interface WallProps {
   /** How bright each opening is, from 0 to 1, in the order of the `data-opening` elements inside. */
@@ -24,8 +25,9 @@ export interface WallProps {
   className?: string;
   /**
    * The words and buttons on the wall. Mark each opening with `data-opening`, and each line of words
-   * with `data-band`, so that quiet stone lies behind it. An `img` with `data-view` in an opening, 1.5
-   * times as tall as wide, becomes what one sees through it, in the grain of the wall.
+   * with `data-band`, so that quiet stone lies behind it. What is in an opening is drawn by the wall, in its own
+   * grain: an `Icon` becomes a thing of stone, an `Avatar` someone at the window, and an `img` with
+   * `data-view`, 1.5 times as tall as wide, the world outside.
    */
   children: ReactNode;
 }
@@ -41,7 +43,7 @@ const never = () => () => {};
  */
 export function Wall({
   lamps,
-  things = none,
+  things: counted = none,
   bright: given,
   door,
   rim = 16,
@@ -58,8 +60,8 @@ export function Wall({
     () => true,
     () => false,
   );
-  const counts = useMemo(() => things.join(), [things]);
-  const bright = useMemo(() => given ?? things.map(() => 1), [given, things]);
+  const counts = useMemo(() => counted.join(), [counted]);
+  const bright = useMemo(() => given ?? counted.map(() => 1), [given, counted]);
   const hangs = door !== undefined;
 
   useLayoutEffect(() => {
@@ -76,8 +78,7 @@ export function Wall({
   useLayoutEffect(() => {
     const box = root.current!;
     let shape = '';
-    const pictures = [...box.querySelectorAll<HTMLImageElement>('img[data-view]')];
-    const isLoaded = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
+    let seen: ReturnType<typeof viewIn>[] = [];
     const build = () => {
       const all = box.getBoundingClientRect();
       if (!all.width || !all.height) return;
@@ -105,21 +106,26 @@ export function Wall({
           ).values(),
         ],
       };
-      const next = JSON.stringify(plan) + counts + pictures.map(isLoaded).join();
-      if (next === shape) return;
-      shape = next;
-      const views = [...box.querySelectorAll('[data-opening]')].map((element) =>
-        pictures.find((image) => element.contains(image) && isLoaded(image)),
-      );
+      const views = [...box.querySelectorAll('[data-opening]')].map(viewIn);
+      const next = JSON.stringify(plan) + counts;
+      if (next === shape && views.every((view, at) => view === seen[at])) return;
+      [shape, seen] = [next, views];
       wall.current?.build({ ...plan, views }, counts ? counts.split(',').map(Number) : []);
     };
     build();
     const observer = new ResizeObserver(build);
     observer.observe(box);
-    for (const image of pictures) image.addEventListener('load', build);
+    // Another icon, face or photo changes no size.
+    const changes = new MutationObserver(build);
+    changes.observe(box, {
+      ...{ subtree: true, childList: true, characterData: true },
+      attributeFilter: ['src', 'd'],
+    });
+    box.addEventListener('load', build, true);
     return () => {
       observer.disconnect();
-      for (const image of pictures) image.removeEventListener('load', build);
+      changes.disconnect();
+      box.removeEventListener('load', build, true);
     };
   }, [live, rim, counts, hangs]);
 
@@ -127,8 +133,18 @@ export function Wall({
     wall.current?.show({ lamps, bright, ajar: door ?? 0 }, dark);
   }, [live, lamps, bright, door, dark]);
 
+  const lift = ({ target }: { target: EventTarget }) => {
+    const openings = [...root.current!.querySelectorAll('[data-opening]')];
+    const pressed = (target as Element).closest('a, button');
+    wall.current?.lift(pressed ? openings.findIndex((one) => pressed.contains(one)) : -1);
+  };
   return (
-    <div ref={root} className={`t-wall ${className}`.trim()}>
+    <div
+      ref={root}
+      className={`t-wall ${className}`.trim()}
+      onPointerOver={lift}
+      onPointerLeave={() => wall.current?.lift(-1)}
+    >
       <canvas
         ref={canvas}
         aria-hidden="true"
