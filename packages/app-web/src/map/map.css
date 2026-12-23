@@ -1,0 +1,119 @@
+/* A map in our colors. The signs are part of the page and lie over it. */
+.a-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* The paper of the map, so that only its lines come in. */
+  background: var(--t-map-paper);
+}
+.a-map-ground {
+  position: absolute !important;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.a-map[data-ready] .a-map-ground {
+  opacity: 1;
+}
+.a-map-signs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+/* It stands above its point, so that the name of the town stays readable. */
+.a-map-sign {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 44px;
+  margin: -45px 0 0 -22px;
+  padding: 0 0 1px;
+  background: none;
+  animation: a-map-sign 0.4s var(--t-ease-out) backwards;
+}
+.a-map-sign b {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--t-map-panel);
+  border-radius: 50%;
+  background: var(--t-map-sign);
+  color: var(--t-on-map-sign);
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 3px 8px -2px color-mix(in srgb, var(--t-shade) 30%, transparent);
+  transform-origin: 50% 100%;
+  transition:
+    scale 0.3s var(--t-ease-out),
+    background 0.2s,
+    color 0.2s;
+}
+.a-map-sign svg {
+  width: 19px;
+  height: 19px;
+}
+.a-map-sign i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--t-map-sign);
+  box-shadow: 0 0 0 2px var(--t-map-panel);
+}
+button.a-map-sign {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.a-map-sign[data-chosen] {
+  /* The window of its icon has another light. */
+  --chosen: var(--t-lit);
+  z-index: 2;
+}
+.a-map-sign[data-chosen] b {
+  scale: 1.28;
+  color: var(--t-on-lit);
+  background: var(--chosen);
+  --t-lit: var(--t-glow);
+}
+.a-map-sign[data-quiet] {
+  z-index: -1;
+}
+.a-map-sign[data-quiet] b {
+  scale: 0.72;
+  background: var(--t-map-quiet);
+  color: var(--t-map-panel);
+  --t-lit: currentColor;
+}
+.a-map-sign[data-quiet] i {
+  background: var(--t-map-quiet);
+}
+@keyframes a-map-sign {
+  from {
+    opacity: 0;
+  }
+}
+.a-map-credit {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--t-map-paper) 70%, transparent);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--t-map-text);
+}
+.a-map-credit a {
+  color: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-map-sign,
+  .a-map-sign b {
+    animation: none;
+    transition: none;
+  }
+}

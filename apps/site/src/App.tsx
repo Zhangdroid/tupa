@@ -72,7 +72,7 @@ export const App = () => {
           <Nav value={PLACE[part]} onOpen={(place) => open(place === 'product' ? 'top' : place)} />
         }
       >
-        <HeroSection />
+        <HeroSection onOpen={open} />
         <Hosts />
         <Agents />
         <Apps />

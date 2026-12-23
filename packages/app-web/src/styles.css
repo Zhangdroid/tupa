@@ -1,5 +1,6 @@
 @import './moment/moment.css';
 @import './faces.css';
+@import './map/map.css';
 /* Layout shared by every app: settings and forms. The controls bring their own styles. */
 .a-settings {
   max-width: 640px;

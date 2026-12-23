@@ -15,13 +15,15 @@ export interface Host {
   place: string;
   /** The disk that holds the data, where there is one that can fill up. */
   disk?(): Promise<{ free: number; total: number }>;
-  /** Bytes that the free plan of the host covers. */
-  included?: { records?: number; files?: number };
 }
 export interface Platform {
   host?: Host;
   /** Who keeps the records and the files, such as `SQLite` and `R2`. */
   names?: { records?: string | undefined; files?: string | undefined };
+  /** Bytes that the free plans of the two cover. */
+  included?: { records?: number | undefined; files?: number | undefined };
+  /** How many bytes of files fit in all, when this many are stored now. */
+  fileLimit?: ((stored: number) => Promise<number>) | undefined;
   /** How large the database is. */
   recordBytes?: (() => Promise<number>) | undefined;
   initialQuotaBytes?: number;

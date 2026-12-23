@@ -15,6 +15,7 @@ const on = (platform: object, host: Host) => Object.assign(platform, { host });
 
 it('tells the administrator about space, storage and what is set up', async () => {
   const { client, platform } = await fixture({ version: 1 }, { TUPA_RATES: 'off' });
+  Object.assign(platform, { fileLimit: undefined });
   on(platform, {
     place: 'aws',
     disk: async () => ({ free: 40e9, total: 60e9 }),
@@ -48,7 +49,10 @@ it('says what needs attention, the most urgent first', async () => {
   on(platform, {
     place: 'local',
     disk: async () => ({ free: 1e9, total: 500e9 }),
+  });
+  Object.assign(platform, {
     included: { records: (await client.serverStatus()).records.bytes! + 1 },
+    fileLimit: undefined,
   });
   const { storage } = platform;
   const get = storage.get.bind(storage);
@@ -64,6 +68,23 @@ it('says what needs attention, the most urgent first', async () => {
   expect((await client.serverStatus()).files.state).toBe('failing');
   storage.get = get;
   expect((await client.serverStatus()).issues).not.toContain('files_unavailable');
+});
+
+it('speaks of the disk, not of the account, when the disk is what holds the files back', async () => {
+  const { client, platform } = await fixture();
+  await upload(client, 'a letter');
+  await platform.db.run('UPDATE users SET quota=8');
+  on(platform, { place: 'local', disk: async () => ({ free: 3e9, total: 500e9 }) });
+  Object.assign(platform, { fileLimit: async (stored: number) => stored + 1e9 });
+  expect(await client.serverStatus()).toMatchObject({
+    issues: ['disk_low'],
+    account: { used: 8, quota: 1e9 + 8 },
+  });
+  // Nine tenths of a large disk may be in use while there is plenty of room.
+  on(platform, { place: 'local', disk: async () => ({ free: 100e9, total: 1000e9 }) });
+  await platform.db.run('UPDATE blobs SET size=900000000000');
+  Object.assign(platform, { fileLimit: async (stored: number) => stored + 98e9 });
+  expect((await client.serverStatus()).issues).not.toContain('account_low');
 });
 
 it('still answers when the host cannot say how full it is', async () => {

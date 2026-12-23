@@ -82,6 +82,16 @@ describe('plans', () => {
     expect(read().ideas).toHaveLength(1);
   });
 
+  it('keeps where something is while it is an idea', async () => {
+    const { store, read } = await kyoto();
+    const details = { latitude: 35.005, longitude: 135.7649, address: 'Nishikikoji-dori' };
+    await saveStop(store, read(), { ...lunch, place: '', details, day: undefined });
+    const [idea] = read().ideas;
+    expect(idea!.payload.location).toEqual({ lat: 35.005, lng: 135.7649 });
+    await saveStop(store, read(), { ...lunch, place: '' }, { idea: idea! });
+    expect(read().days[1]!.stops[0]!.record.payload.itineraryV1).toMatchObject(details);
+  });
+
   it('puts plans without a time last and drops the old end time', async () => {
     const { store, read } = await kyoto();
     await saveStop(store, read(), { ...lunch, endTime: '13:30' });

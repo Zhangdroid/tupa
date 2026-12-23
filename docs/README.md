@@ -10,6 +10,7 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 - [Run Tupa on AWS](operate/aws.md) for a fixed monthly price
 - [Let an AI agent set it up](operate/agent-setup.md)
 - [Choose hosts, storage and models independently](operate/portability.md)
+- [Keep files at another service](operate/file-stores.md), such as Backblaze B2
 - [Show a public demo](operate/demo.md)
 - [Reach a home NAS remotely](operate/cloud-nas.md)
 - [Back up, restore and upgrade](operate/recovery.md)

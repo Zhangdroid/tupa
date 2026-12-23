@@ -23,6 +23,8 @@ import { useForms } from '../forms/sheets';
 import { Ideas } from '../ideas/ideas';
 import { List } from '../list/list';
 import { Money } from '../money/money';
+import { MapPage, TripMap } from '../plan/map';
+import { Destinations } from '../plan/sight';
 import { Stream } from '../plan/stream';
 import { Greeting, UsualNote } from './greeting';
 import { Head } from './head';
@@ -51,7 +53,9 @@ export function Trip() {
   const formats = useFormats();
   const open = useForms();
   const { tripId } = route.useParams();
-  const { view, day } = route.useSearch();
+  const { view: page, day } = route.useSearch();
+  /** The map lies over the plan, which stays as it is. */
+  const view = page === 'map' ? 'plan' : page;
   const navigate = useNavigate();
   const router = useRouter();
   const trip = useTrip(tripId);
@@ -174,115 +178,121 @@ export function Trip() {
   );
   const title = main ? trip.title : t(`trip.${view}`);
   return (
-    <div
-      className="trip"
-      ref={box}
-      data-photo={onPhoto || undefined}
-      data-inner={!plan || undefined}
-      data-undated={trip.phase.kind === 'undated' || undefined}
-    >
-      <Bar title={title} back={t(plan ? 'trip.back' : 'trip.backToPlan')} onBack={back}>
-        {!trip.readOnly && (
+    <Destinations value={trip.destinations}>
+      <div
+        className="trip"
+        ref={box}
+        data-photo={onPhoto || undefined}
+        data-inner={!plan || undefined}
+        data-undated={trip.phase.kind === 'undated' || undefined}
+      >
+        <Bar title={title} back={t(plan ? 'trip.back' : 'trip.backToPlan')} onBack={back}>
+          {!trip.readOnly && (
+            <button
+              type="button"
+              className="round"
+              aria-label={t('trip.edit')}
+              onClick={() => open({ kind: 'trip', trip })}
+            >
+              <Icon name="edit" />
+            </button>
+          )}
           <button
             type="button"
-            className="round"
-            aria-label={t('trip.edit')}
-            onClick={() => open({ kind: 'trip', trip })}
+            className="trip-people"
+            aria-label={t('form.people')}
+            onClick={() => open({ kind: 'people', tripId: trip.record.id })}
           >
-            <Icon name="edit" />
+            {people.length > 1 ? (
+              <Faces people={people} label={t('trip.people', { count: people.length })} />
+            ) : (
+              <span className="round">
+                <Icon name="person-add" />
+              </span>
+            )}
           </button>
-        )}
-        <button
-          type="button"
-          className="trip-people"
-          aria-label={t('form.people')}
-          onClick={() => open({ kind: 'people', tripId: trip.record.id })}
-        >
-          {people.length > 1 ? (
-            <Faces people={people} label={t('trip.people', { count: people.length })} />
-          ) : (
-            <span className="round">
-              <Icon name="person-add" />
-            </span>
+        </Bar>
+        <header className="trip-head" data-still>
+          {main && !onPhoto && (
+            <SceneSlot scene={sceneOf(trip.record.payload.scene)} className="trip-scene" />
           )}
-        </button>
-      </Bar>
-      <header className="trip-head" data-still>
-        {main && !onPhoto && (
-          <SceneSlot scene={sceneOf(trip.record.payload.scene)} className="trip-scene" />
-        )}
-        <div
-          className="trip-title"
-          key={beside ? 'trip' : view}
-          data-quiet
-          data-page={onPhoto ? undefined : true}
-        >
-          <Head
-            photo={onPhoto ? photo : undefined}
-            title={
-              <>
-                <p className="trip-facts">
-                  {main
-                    ? [
-                        // The words below count the days until a trip.
-                        trip.phase.kind !== 'upcoming' && formats.phase(trip.phase),
-                        ...formats.facts(trip, false),
-                        trip.owner && t('trip.by', { name: trip.owner }),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')
-                    : trip.title}
-                </p>
-                <h1 className="t-title" tabIndex={-1}>
-                  {title}
-                </h1>
-              </>
-            }
+          <div
+            className="trip-title"
+            key={beside ? 'trip' : view}
+            data-quiet
+            data-page={onPhoto ? undefined : true}
           >
-            {main && <Greeting trip={trip} onOpen={(view) => open({ kind: 'view', trip, view })} />}
-          </Head>
-        </div>
-        {main && <Tiles trip={trip} view={view} onOpen={(to) => void turn(to)} />}
-      </header>
-      {/* The days are the largest part of a trip. They only hide, so coming back is quick. */}
-      <Activity mode={plan ? 'visible' : 'hidden'}>
-        <div className="trip-body" data-page={onPhoto ? undefined : true}>
-          <NextCard trip={trip} onTurn={(to) => void turn(to)} />
-          <Stream trip={trip} asked={day} />
-          {foot}
-        </div>
-      </Activity>
-      {!plan && (
-        <div className="trip-body" key={view} data-page={onPhoto ? undefined : true}>
-          {beside && (
-            <h2 className="trip-page" data-theme={onPhoto ? 'dark' : undefined}>
-              {t(`trip.${view}`)}
-            </h2>
-          )}
-          {view === 'ideas' && (
-            <Ideas
-              trip={trip}
-              onOpen={(idea) => open({ kind: 'stop', trip, idea })}
-              onAdd={() => open({ kind: 'stop', trip })}
-            />
-          )}
-          {view === 'money' && (
-            <Money
-              trip={trip}
-              onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
-              onAdd={() => open({ kind: 'expense', trip })}
-              onSettleIn={() => open({ kind: 'settle', tripId })}
-            />
-          )}
-          {view === 'list' && (
-            <Card>
-              <List trip={trip} />
-            </Card>
-          )}
-          {foot}
-        </div>
-      )}
-    </div>
+            <Head
+              photo={onPhoto ? photo : undefined}
+              title={
+                <>
+                  <p className="trip-facts">
+                    {main
+                      ? [
+                          // The words below count the days until a trip.
+                          trip.phase.kind !== 'upcoming' && formats.phase(trip.phase),
+                          ...formats.facts(trip, false),
+                          trip.owner && t('trip.by', { name: trip.owner }),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : trip.title}
+                  </p>
+                  <h1 className="t-title" tabIndex={-1}>
+                    {title}
+                  </h1>
+                </>
+              }
+            >
+              {main && (
+                <Greeting trip={trip} onOpen={(view) => open({ kind: 'view', trip, view })} />
+              )}
+            </Head>
+          </div>
+          {main && <Tiles trip={trip} view={view} onOpen={(to) => void turn(to)} />}
+        </header>
+        {/* The days are the largest part of a trip. They only hide, so coming back is quick. */}
+        <Activity mode={plan ? 'visible' : 'hidden'}>
+          <div className="trip-body" data-page={onPhoto ? undefined : true}>
+            <NextCard trip={trip} onTurn={(to) => void turn(to)} />
+            <TripMap trip={trip} />
+            <Stream trip={trip} asked={day} />
+            {foot}
+          </div>
+        </Activity>
+        {!plan && (
+          <div className="trip-body" key={view} data-page={onPhoto ? undefined : true}>
+            {beside && (
+              <h2 className="trip-page" data-theme={onPhoto ? 'dark' : undefined}>
+                {t(`trip.${view}`)}
+              </h2>
+            )}
+            {view === 'ideas' && (
+              <Ideas
+                trip={trip}
+                onOpen={(idea) => open({ kind: 'stop', trip, idea })}
+                onAdd={() => open({ kind: 'stop', trip })}
+              />
+            )}
+            {view === 'money' && (
+              <Money
+                trip={trip}
+                onOpen={(purchase) => open({ kind: 'expense', trip, purchase })}
+                onAdd={() => open({ kind: 'expense', trip })}
+                onSettleIn={() => open({ kind: 'settle', tripId })}
+              />
+            )}
+            {view === 'list' && (
+              <Card>
+                <List trip={trip} />
+              </Card>
+            )}
+            {foot}
+          </div>
+        )}
+        {page === 'map' && <MapPage trip={trip} day={day} />}
+      </div>
+    </Destinations>
   );
 }
 

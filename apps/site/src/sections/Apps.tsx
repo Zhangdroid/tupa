@@ -1,5 +1,6 @@
 import { addScene } from '@tupa/controls';
 import { useEffect, useRef } from 'react';
+import { DEMO } from '../address';
 import { useCopy } from '../content';
 import { expose } from '../scene/expose';
 import { WindowWall } from '../scene/windows';
@@ -7,7 +8,7 @@ import { Headline } from './Headline';
 import { Words } from './Lines';
 
 export const Apps = () => {
-  const { apps } = useCopy();
+  const { apps, demo } = useCopy();
   const panel = useRef<HTMLElement>(null);
   const wall = useRef<HTMLDivElement>(null);
   const scene = useRef<WindowWall | null>(null);
@@ -109,9 +110,12 @@ export const Apps = () => {
           ))}
         </ul>
       </div>
-      <p className="note">
-        <b>{apps.first}</b> {apps.rest}
-      </p>
+      <div className="note">
+        <p>
+          <b>{apps.first}</b> {apps.rest}
+        </p>
+        <a href={DEMO}>{demo}</a>
+      </div>
     </section>
   );
 };

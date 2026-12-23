@@ -99,7 +99,8 @@ private struct IdeaCard: View {
     .onScrollVisibilityChange(threshold: 0.05) { if $0 { seen = true } }
     .task(id: seen ? idea.name : nil) {
       guard seen else { return }
-      let found = await session.sight(of: idea, near: plan.destinations.first)
+      let found = await session.sight(
+        of: idea, near: plan.destinations, in: plan.timeZone)
       if !Task.isCancelled { withAnimation(motion) { sight = found } }
     }
   }

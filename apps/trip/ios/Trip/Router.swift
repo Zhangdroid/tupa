@@ -41,9 +41,11 @@ enum FormRequest: Identifiable {
   var showsSettings = false
   /// The trip that is open. The first screen lies below it.
   var open: String? {
-    didSet { if open == nil { tripPage = .plan } }
+    didSet { if open == nil { (tripPage, showsMap) = (.plan, false) } }
   }
   var tripPage = TripPage.plan
+  /// The map of the open trip covers everything.
+  var showsMap = false
   /// The day that is being read. A new plan goes there.
   var day: Day?
   /// The day someone came for.

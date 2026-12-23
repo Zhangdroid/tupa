@@ -33,6 +33,8 @@ Then ask only what that place needs:
 
 - **Cloudflare, one more question:** "May Tupa use a small model at Cloudflare to understand sentences, such as 'dinner in Kyoto on day two', and fill in the form for you?" Say that only that sentence and what the form needs to know, such as the days and people of the trip, go to the model. It runs in their own Cloudflare account, inside its free daily allowance, and Tupa stops before that is used up. Without it, simple rules read the sentence. Suggest yes.
 
+If they expect more than 10 GB of photos and files, or do not want to enable R2, say that the files can live at Backblaze B2 instead, which costs about a third as much for large libraries. If they choose it, ask how many GB Tupa may keep there at most, tell them what that costs a month, and follow `docs/operate/file-stores.md` before step 3. Do not raise it otherwise.
+
 Ask nothing else about AI. Tupa works without it, and each person can choose a model of their own later in the settings.
 
 If Tupa already runs there, do not install it again. Go to [If Tupa is already installed](#if-tupa-is-already-installed).

@@ -23,7 +23,7 @@ const landing = (trip: TripView) =>
     );
 
 /** Where someone is on this trip, or its first destination, which lies in the time zone of the trip. */
-function destinationNow(trip: TripSummary | TripView, now: Date) {
+export function destinationNow(trip: TripSummary | TripView, now: Date) {
   const first = trip.destinations[0];
   const here = 'days' in trip ? whereabouts(trip, now) : undefined;
   if (here && here !== first) return here;
