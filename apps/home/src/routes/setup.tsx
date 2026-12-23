@@ -7,11 +7,14 @@ import { useEffect, useRef, useState } from 'react';
 import { CreateAccount, Heading } from '../create-account';
 import { Footer, Progress } from '../frame';
 import { useMessages } from '../messages';
-import { PairingCode } from '../pairing';
+import { onlyHere, PairingCode } from '../pairing';
 import { Picture } from '../picture';
 import { useServer } from '../setup-state';
 
 export const Route = createFileRoute('/setup')({ component: Setup });
+
+/** A phone cannot scan its own screen, and it cannot open a server that only this computer reaches. */
+const skipsPhone = () => matchMedia('(pointer: coarse)').matches || onlyHere();
 
 type Step = 'account' | 'passkey' | 'codes' | 'phone';
 /** The picture changes with every step: through the gate, over the bridge, to the lit city. */
@@ -55,8 +58,7 @@ function Steps({ server }: { server: SetupState | null }) {
   const finish = () => navigate({ to: '/', replace: true });
   const askForPhone = () => {
     password.current = '';
-    // A phone cannot scan its own screen.
-    if (matchMedia('(pointer: coarse)').matches) void finish();
+    if (skipsPhone()) void finish();
     else setStep('phone');
   };
   const [codes, setCodes] = useState<string[]>([]);
@@ -73,9 +75,7 @@ function Steps({ server }: { server: SetupState | null }) {
   };
   const page =
     step !== 'account' ? step : server?.open === false ? 'owned' : ticket ? 'account' : 'link';
-  // A phone cannot scan its own screen, so it has one step less.
-  const count =
-    typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 2 : 3;
+  const count = typeof matchMedia !== 'undefined' && skipsPhone() ? 2 : 3;
   const at = { link: 0, owned: 0, account: 1, passkey: 2, codes: 2, phone: 3 }[page];
   return (
     <WelcomePage

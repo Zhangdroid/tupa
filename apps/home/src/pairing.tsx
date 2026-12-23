@@ -24,6 +24,32 @@ const QrCode = ({ text, label }: { text: string; label: string }) => {
   );
 };
 
+/** Such an address always leads to the device itself, so a phone would look for the server on the phone. */
+export const onlyHere = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
+/** What a phone needs: a code to scan, or first an address that it can reach. */
+export const PhoneCode = () => {
+  const text = useMessages();
+  if (!onlyHere())
+    return (
+      <>
+        <p className="th-hint">{text.scanHint}</p>
+        <PairingCode />
+      </>
+    );
+  return (
+    <div className="th-steps">
+      <p>{text.phoneAway}</p>
+      <Button
+        variant="primary"
+        onClick={() => window.open('https://tupa.one/docs/install#outside', '_blank', 'noopener')}
+      >
+        {text.phoneAwayHow}
+      </Button>
+    </div>
+  );
+};
+
 /** A QR code that signs in a phone. It tells the person when the phone has used it. */
 export const PairingCode = () => {
   const text = useMessages();

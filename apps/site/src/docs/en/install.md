@@ -9,7 +9,7 @@ about: On your computer, a NAS or Cloudflare
 
 ![Tupa can live on your computer, on a NAS at home or on Cloudflare](draw:places)
 
-You can move later. All three run the same Tupa. To look around first, [try the demo](https://demo.tupa.one).
+You can move later. All three run the same Tupa, and for most people each of them costs [little or nothing](docs:cost). To look around first, [try the demo](https://demo.tupa.one).
 
 ## Let your AI install it {#ai}
 
@@ -31,13 +31,7 @@ Keep passwords and keys out of the chat.
 
 Open the link and [create your account](docs:first-steps). Whoever opens it first owns the server, so send it to nobody. It works for ten minutes.
 
-You installed Tupa by hand? Then ask for the link in a second terminal, in the same folder:
-
-```sh
-node scripts/setup.mjs --link
-```
-
-Add `--nas` for Docker or `--worker` for Cloudflare. A NAS without a screen has [its own guide](repo:docs/operate/setup.md#nas-or-docker).
+You installed Tupa by hand? The link stands at the end of what the installation prints. For Docker, or when the ten minutes are over, [make a new one](docs:problems#link).
 
 ## On your computer {#computer}
 
@@ -50,7 +44,7 @@ cd tupa
 node scripts/start.mjs local --apply
 ```
 
-Leave the terminal open and open `http://localhost:8787`.
+After a minute or two it prints the link for your account. Leave the terminal open. From then on, Tupa is at `http://localhost:8787`.
 
 - **Stop it** with Ctrl+C. The last command starts it again.
 - **Your data** is in the folder `.tupa-cloud`.
@@ -61,7 +55,10 @@ You need Docker with Compose. In the folder of Tupa, run:
 
 ```sh
 docker compose up -d --build --wait
+docker compose exec cloud node setup.mjs --here --link
 ```
+
+The second line prints the link for your account. If you want to use Tupa on your phone too, [choose its address](#outside) before you open the link.
 
 - **Stop it** with `docker compose down`. Never add `-v`, because that erases your data.
 - **After a restart** of the machine it starts by itself.
@@ -69,20 +66,26 @@ docker compose up -d --build --wait
 
 ## On Cloudflare {#cloudflare}
 
-You need a Cloudflare account with a workers.dev subdomain and R2 turned on, and the same tools as [on your computer](#computer). Cloudflare may charge you for what you use beyond its free limits.
+You need a [Cloudflare account](https://dash.cloudflare.com/sign-up) and the same tools as [on your computer](#computer).
 
-Put your own subdomain into the last two lines, and a name that you don’t use yet. The first of them only shows the plan, and the second carries it out.
+1. **Turn on R2** in the Cloudflare dashboard. It keeps your files. Cloudflare asks for a payment method there, but the first 10 GB [are free](docs:cost#cloudflare).
+2. **Get Tupa**, with the first three commands [for a computer](#computer).
+3. **Sign in and install.** The third line only shows the plan, and the last one carries it out. It takes about five minutes.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm exec wrangler login
-node scripts/start.mjs cloudflare --worker tupa.YOURS.workers.dev --plan
-TUPA_CONNECT_PAGE=https://tupa.YOURS.workers.dev/connect node scripts/start.mjs cloudflare --worker tupa.YOURS.workers.dev --apply
+node scripts/start.mjs cloudflare --worker tupa --plan
+node scripts/start.mjs cloudflare --worker tupa --apply
 ```
 
-The setting at the front lets you connect Claude or ChatGPT later. Nothing is connected until you allow it.
+`tupa` becomes the start of your address, such as `tupa.example.workers.dev`. Choose a name to keep. At the end you get the link for your account.
 
 Afterwards, keep a private copy of `server/.wrangler/install-secrets.json`. Without it, nobody can sign in with a password after a move or a repair.
+
+## On AWS {#aws}
+
+This way is new and has not run in a real AWS account yet. It rents one small machine for [a fixed price](docs:cost#aws), and you need a hostname of your own. The [guide for AWS](repo:docs/operate/aws.md) has the steps.
 
 ## Reach it from outside {#outside}
 

@@ -362,6 +362,7 @@ export const aws = {
   about: {
     title: 'AWS',
     purpose: 'Create one small machine with a fixed monthly price in your AWS account.',
+    cost: 'About $8 a month before tax, from the first day. See https://tupa.one/docs/cost',
     requires: [
       'Node.js 24.11+',
       'pnpm 12.30.1',

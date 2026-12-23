@@ -16,8 +16,26 @@ const aws = process.argv.includes('--aws') ? await awsSetup() : null;
 const link = process.argv.includes('--link');
 // Keeps that link open for a day, for a person who opens it later.
 const day = process.argv.includes('--day');
+// Talks to the server on this machine and names its public address in the link. The Docker image uses it.
+const here = process.argv.includes('--here');
 if (day && !link) throw Error('--day belongs to --link.');
-if ([dev, worker, nas, aws].filter(Boolean).length > 1) throw Error('Select one setup target.');
+if ([dev, worker, nas, aws, here].filter(Boolean).length > 1)
+  throw Error('Select one setup target.');
+// The container has the key and knows its address, also when the NAS has no Node.js.
+if (nas) {
+  const { status } = spawnSync(
+    'docker',
+    [
+      ...['compose', 'exec', ...(process.stdin.isTTY ? [] : ['-T'])],
+      ...['cloud', 'node', 'setup.mjs', '--here'],
+      ...(link ? ['--link'] : []),
+      ...(day ? ['--day'] : []),
+    ],
+    { stdio: 'inherit' },
+  );
+  if (status !== 0) console.error('Start Tupa from this folder with docker compose first.');
+  process.exit(status ?? 1);
+}
 const config =
   dev || worker ? JSON.parse(await readFile('server/wrangler.generated.json', 'utf8')) : null;
 if (
@@ -34,36 +52,25 @@ const origin = aws
   ? aws.origin
   : dev || worker
     ? config.vars.TUPA_ORIGIN
-    : nas
-      ? 'http://localhost:8787'
-      : env.TUPA_ORIGIN || 'http://localhost:' + (env.PORT || '8787');
+    : env.TUPA_ORIGIN || 'http://localhost:' + (env.PORT || '8787');
 const url = new URL(origin);
 if (
   url.origin !== origin ||
   !(url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === 'localhost'))
 )
   throw Error('Use a trusted HTTPS origin or http://localhost:8787.');
-function nasKey() {
-  const result = spawnSync('docker', ['compose', 'exec', '-T', 'cloud', 'cat', '/data/bootstrap'], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  });
-  if (result.status !== 0) throw Error('Could not read setup key from the local Compose service.');
-  return result.stdout.trim();
-}
 const bootstrap = aws
   ? aws.bootstrap
-  : nas
-    ? nasKey()
-    : worker
-      ? JSON.parse(await readFile('server/.wrangler/install-secrets.json', 'utf8')).TUPA_BOOTSTRAP
-      : dev
-        ? JSON.parse(await readFile('server/.wrangler/dev-secrets.json', 'utf8')).TUPA_BOOTSTRAP
-        : (env.TUPA_BOOTSTRAP ??
-          (await readFile(join(env.TUPA_DATA || '.tupa-cloud', 'bootstrap'), 'utf8')).trim());
+  : worker
+    ? JSON.parse(await readFile('server/.wrangler/install-secrets.json', 'utf8')).TUPA_BOOTSTRAP
+    : dev
+      ? JSON.parse(await readFile('server/.wrangler/dev-secrets.json', 'utf8')).TUPA_BOOTSTRAP
+      : (env.TUPA_BOOTSTRAP ??
+        (await readFile(join(env.TUPA_DATA || '.tupa-cloud', 'bootstrap'), 'utf8')).trim());
 if (!bootstrap) throw Error('Missing setup key');
+const server = here ? 'http://127.0.0.1:' + (env.PORT || '8787') : origin;
 async function post(path, body, token) {
-  return fetch(origin + '/v1/auth/' + path, {
+  return fetch(server + '/v1/auth/' + path, {
     method: 'POST',
     redirect: 'error',
     headers: {

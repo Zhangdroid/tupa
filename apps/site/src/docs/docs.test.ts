@@ -36,6 +36,11 @@ test('every page is in the list and has the same parts in both languages', () =>
   for (const name of DOC_NAMES) expect(partsOf(zh, name), name).toEqual(partsOf(en, name));
 });
 
+test('no part has the id of a part of the home page, which has its own styles', () => {
+  const taken = ['home', 'agents'];
+  for (const { parts } of en.values()) for (const { id } of parts) expect(taken).not.toContain(id);
+});
+
 test('every link leads to a page, a part or a file that exists', () => {
   for (const docs of [en, zh])
     for (const [name, { parts }] of docs)

@@ -33,7 +33,7 @@ The first command previews a hosted option. The next two use your saved settings
 
 ### This computer
 
-Run `node scripts/start.mjs local --apply` with Node.js 24.11+ and [pnpm](../../package.json). Leave the terminal open. Tupa listens at [localhost:8787](http://localhost:8787). Stop it with Ctrl+C. Restart with the same command. Records and files live under `.tupa-cloud` unless you set `TUPA_DATA`. Set `PORT` for a different port. Use the same settings for the private first-account helper `node scripts/setup.mjs` if needed. See [account setup](../access/cloud-auth.md).
+Run `node scripts/start.mjs local --apply` with Node.js 24.11+ and [pnpm](../../package.json). Leave the terminal open. Tupa listens at [localhost:8787](http://localhost:8787). Stop it with Ctrl+C. Restart with the same command. Records and files live under `.tupa-cloud` unless you set `TUPA_DATA`. Set `PORT` for a different port. It prints a link to create the owner account. `node scripts/setup.mjs --link` makes a new one with the same settings. See [account setup](../access/cloud-auth.md).
 
 ### Rehearse a fresh local install
 
@@ -49,18 +49,24 @@ Run `node scripts/start.mjs nas --apply` on the Docker host. For local AI, see [
 docker compose up -d --build --wait
 ```
 
-On a desktop Docker host, run `node scripts/setup.mjs --nas`. For a headless NAS, tunnel the loopback port from your computer with `ssh -L 8787:127.0.0.1:8787 user@nas`. In your own private terminal on the NAS, run `docker compose exec -T cloud cat /data/bootstrap` from the checkout. Then, in a checkout on your computer, run `read -rs TUPA_BOOTSTRAP && export TUPA_BOOTSTRAP`, paste the key and run `node scripts/setup.mjs`. Close that terminal afterwards. Never send the key to an agent. Pick a stable HTTPS origin before enrolling a passkey for remote access.
+Then print the link to create the owner account:
+
+```sh
+docker compose exec cloud node setup.mjs --here --link
+```
+
+Open it on any device that reaches the address in it. The address is `TUPA_ORIGIN`, or `http://localhost:8787` without that setting. For a NAS without a screen, first set up [its private address](cloud-nas.md#owner-access), which is also the one to enroll a passkey at. `node scripts/setup.mjs --nas --link` does the same where Node.js is installed. Without `--link`, both ask for an email and a password in the terminal.
 
 The `cloud-data` volume mounts at `/data`. Stop with `docker compose down`. Keep the volume. See [private access and guest tunnels](cloud-nas.md) to connect Tailscale or Cloudflare Tunnel.
 
 ### Cloudflare
 
-The installer targets **new installations** on workers.dev. Use a fresh checkout, enable R2 when using the default file store and check your account limits. To keep files at Backblaze B2 instead of R2, read [Keep files at another service](file-stores.md) first. Configure your workers.dev subdomain in the Cloudflare dashboard. A public hostname can incur charges.
+The installer targets **new installations** on workers.dev. Use a fresh checkout. Turn on R2 in the [dashboard](https://dash.cloudflare.com/?to=/:account/r2/overview) when using the default file store. Cloudflare asks for a payment method there. To keep files at Backblaze B2 instead of R2, read [Keep files at another service](file-stores.md) first. [What it costs](https://tupa.one/docs/cost) lists the free allowances.
 
 1. Run `pnpm install --frozen-lockfile` and `pnpm exec wrangler login`. If Wrangler lists multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` for the intended account.
-2. Run `node scripts/start.mjs cloudflare --worker tupa.your-subdomain.workers.dev --plan --json` with a new hostname. The first label becomes the Worker and D1 name. The bucket uses the same name with `-files` appended.
-3. Review the plan. Run its `apply` command after authorizing any costs and the transfer of the selected model settings as Worker secrets. The installer checks for collisions, provisions D1 and the default R2 bucket (skipped for an existing S3 store), applies migrations and publishes the Worker. It checks the published URL against the requested hostname before enabling the owner helper.
-4. Keep an encrypted backup of `server/.wrangler/install-secrets.json`. Losing or changing the pepper prevents verification of existing passwords. Run `node scripts/setup.mjs --worker` privately to create the first owner if needed.
+2. Run `node scripts/start.mjs cloudflare --worker tupa --plan --json` with a new name. It becomes the start of the address and the name of the Worker and D1. The installer looks up your workers.dev subdomain. A whole hostname such as `tupa.your-subdomain.workers.dev` works too. The bucket uses the same name with `-files` appended.
+3. Review the plan. Run its `apply` command after authorizing any costs and the transfer of the selected model settings as Worker secrets. The installer checks for collisions, provisions D1 and the default R2 bucket (skipped for an existing S3 store), applies migrations and publishes the Worker. It checks the published URL against the expected hostname, waits until the new database answers every time and prints the link for the owner account.
+4. Keep an encrypted backup of `server/.wrangler/install-secrets.json`. Losing or changing the pepper prevents verification of existing passwords. Run `node scripts/setup.mjs --worker --link` for a new link.
 
 The installer refuses to reuse a checkout with saved deployment state. If provisioning stops partway through, inspect the dashboard for already created resources. The installer never deletes remote resources automatically. Keep both the deployment configuration and secrets. Verify the account, hostname and resource identities before continuing manually.
 
@@ -70,7 +76,7 @@ Run `node scripts/start.mjs aws --region us-west-2 --address tupa.example.com --
 
 ### Existing installations
 
-Use `--check` to verify an existing service. For example, run `node scripts/start.mjs cloudflare --worker tupa.your-subdomain.workers.dev --check`. This checks HTTP readiness and anonymous access without creating an account. Existing installations keep their passwords, passkeys and IDs.
+Use `--check` to verify an existing service. For example, run `node scripts/start.mjs cloudflare --worker tupa --check`. This checks HTTP readiness and anonymous access without creating an account. Existing installations keep their passwords, passkeys and IDs.
 
 Back up before upgrades. For a guided Cloudflare installation, review `server/wrangler.generated.json` and confirm its account, Worker, D1 and bucket before updating. Apply append-only migrations and deploy with that same configuration.
 
@@ -106,7 +112,7 @@ Exit 0 means all requested checks passed. Exit 1 indicates attention or failure.
 
 ## A sandbox to try the first setup
 
-A sandbox is a separate server that its owner can erase and set up again. It has its own Worker, database, file storage and secrets, all named `tupa-sandbox`, so erasing it cannot reach another installation. Put only test data in it. Its setup link works for a day instead of ten minutes. It needs a domain in the same Cloudflare account and a signed-in Wrangler.
+A sandbox is a separate server that its owner can erase and set up again. It has its own Worker, database, file storage and secrets, all named `tupa-sandbox`, so erasing it cannot reach another installation. Put only test data in it. It keeps the usual 1 GiB for files, because it often shares a free plan with the real server. Its setup link works for a day instead of ten minutes. It needs a domain in the same Cloudflare account and a signed-in Wrangler.
 
 ```sh
 export TUPA_ORIGIN=https://sandbox.example.com

@@ -37,6 +37,8 @@ const PHONE = { width: 390, height: 780 };
 const WINDOW = { width: 960, height: 720 };
 /** The address that the docs name, whatever port the server got. */
 const ADDRESS = 'http://localhost:8787';
+/** The same server at an address that a phone could reach, where the start page shows a code. */
+const OUTSIDE = 'https://tupa.example.com';
 /** An afternoon in Kyoto in spring, so the pictures of Trip are the same each time. */
 const SPRING = new Date('2027-04-06T17:00:00+09:00');
 /** A time zone where it is morning now. The clock of a server cannot be set. */
@@ -247,7 +249,13 @@ const withServer = (work) => async (lang) => {
   const { browser, page } = opened;
   try {
     await signIn(page, server.person);
-    await work({ ...opened, lang, take: camera(page, lang), ...(await wordsOf(lang)) });
+    await work({
+      ...opened,
+      port: server.port,
+      lang,
+      take: camera(page, lang),
+      ...(await wordsOf(lang)),
+    });
   } finally {
     await browser.close();
     server.close();
@@ -366,7 +374,7 @@ const GROUPS = {
     }
   },
   /** The home page of a server, and everything that someone keeps there. */
-  home: withServer(async ({ page, take, home, shared }) => {
+  home: withServer(async ({ page, port, take, home, shared }) => {
     await addExamples(page, shared.examples);
     await page.goto(ADDRESS);
     await take('home', { marks: [page.locator('.th-apps a').first()] });
@@ -375,9 +383,15 @@ const GROUPS = {
     await page.setViewportSize(PHONE);
     await tool.evaluate((row) => row.scrollIntoView({ block: 'center' }));
     await take('home-tools', { of: tool, marks: [button(page, phone)] });
+    await page.route(`${OUTSIDE}/**`, async (route) => {
+      const url = route.request().url().replace(OUTSIDE, `http://localhost:${port}`);
+      await route.fulfill({ response: await route.fetch({ url }) });
+    });
+    // The session comes along, because the requests above carry the cookie of the server.
+    await page.goto(OUTSIDE);
     await button(page, phone).click();
     await take('home-code', { of: page.locator('dialog[open] .t-sheet'), room: 0 });
-    await page.keyboard.press('Escape');
+    await page.goto(ADDRESS);
     await button(page, connect).click();
     await take('home-address', { of: page.locator('dialog[open] .t-sheet'), room: 0 });
 

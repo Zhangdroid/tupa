@@ -82,6 +82,10 @@ const chosen = flows.filter(
 );
 if (!chosen.length) throw Error('No such flow.');
 
+/** Someone who really speaks, for the model that tells the language. */
+const recording = (language) =>
+  `data:audio/wav;base64,${readFileSync(`packages/spoken-language/shared/${language}.wav`, 'base64')}`;
+
 /** Maestro compares the whole text and ignores its case. */
 const pattern = (text) => new RegExp(`^(?:${text})$`, 'is');
 
@@ -180,9 +184,11 @@ const commands = {
       answer === 'allow' ? [name === 'location' ? 'geolocation' : name] : [],
     );
     await context.grantPermissions(['clipboard-read', 'clipboard-write', ...allowed], { origin });
+    const voice = value?.arguments?.voice;
     await page.addInitScript((given) => Object.assign(window.tupaStandIns, given), {
       microphone: value?.permissions?.microphone,
       ...value?.arguments,
+      ...(voice && { voice: recording(voice) }),
     });
     // The home page of a server is at its root.
     await page.goto(app === 'home' ? origin : `${origin}/${app}/`);
@@ -337,6 +343,22 @@ async function setupLink({ origin, bootstrap }) {
   });
   return `${origin}/setup#${(await answer.json()).ticket}`;
 }
+/** What the camera of a phone reads from the code on the start page. */
+async function pairLink({ origin, person }) {
+  const post = async (path, token, body) =>
+    (
+      await fetch(`${origin}/v1/auth/${path}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: JSON.stringify(body),
+      })
+    ).json();
+  const { accessToken } = await post('login', undefined, person);
+  return `${origin}/pair#${(await post('device/pair', accessToken, {})).code}`;
+}
 async function play({ app, id, name, steps, folder: from, tags }) {
   const needsServer = tags.includes('server');
   const server = needsServer
@@ -355,6 +377,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
     EMAIL: server.person?.email,
     PASSWORD: server.person?.password,
     SETUP_LINK: tags.includes('no-owner') && (await setupLink(server)),
+    PAIR_LINK: JSON.stringify(steps).includes('PAIR_LINK') && (await pairLink(server)),
     CONNECT_LINK: helper?.link,
   };
   /** A new phone. Only the first one is signed in, and the film goes on with whoever holds it. */

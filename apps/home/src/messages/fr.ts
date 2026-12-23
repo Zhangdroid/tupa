@@ -20,10 +20,13 @@ const messages: Messages = {
   noApps: 'Aucune app pour l’instant',
   noAppsHint: 'Les apps que vous ajoutez à ce serveur apparaissent ici.',
   phone: 'Utiliser Tupa sur votre téléphone',
-  phoneHint: 'Scannez un code pour vous connecter. Ni adresse ni mot de passe à saisir.',
+  phoneHint: 'Scannez un code avec l’appareil photo. Ni adresse ni mot de passe à saisir.',
   showCode: 'Voir le code',
-  scan: 'Scannez avec une app Tupa',
-  scanHint: 'Sur l’écran de connexion d’une app Tupa, touchez « Scanner un code ».',
+  scan: 'Scannez avec votre téléphone',
+  scanHint: 'Utilisez l’appareil photo, ou « Scanner un code » dans une app Tupa.',
+  phoneAway:
+    'Cette adresse ne marche que sur cet ordinateur. Votre téléphone ne peut pas encore l’ouvrir.',
+  phoneAwayHow: 'Accéder à Tupa depuis votre téléphone',
   codeLabel: 'Code qui connecte un autre appareil',
   codeSecret: 'Il sert une fois, pendant trois minutes. Ne le partagez pas.',
   codeExpired: 'Ce code a expiré.',
@@ -162,9 +165,15 @@ const messages: Messages = {
   joinInvalid: 'Cette invitation n’est plus valable',
   joinInvalidHint: 'Elle a peut-être expiré ou été retirée. Demandez un nouveau lien.',
 
-  pairTitle: 'Scannez ce code dans Tupa',
-  pairIntro:
-    'Ouvrez une app Tupa sur ce téléphone, touchez « Scanner un code » et visez de nouveau le code.',
+  pairTitle: 'Utiliser Tupa *sur ce téléphone*',
+  pairIntro: (name, server) =>
+    `Connectez-vous en tant que ${name} sur ${server}. Tupa s’ouvre dans ce navigateur.`,
+  pairInstead: (name) => `Cela déconnecte ${name} dans ce navigateur.`,
+  pairButton: 'Se connecter ici',
+  pairing: 'Connexion en cours',
+  pairEnded: 'Ce code n’est plus valable',
+  pairEndedHint:
+    'Un code marche une seule fois, pendant trois minutes. Créez-en un autre sur votre ordinateur.',
 
   tryAgain: 'Réessayer',
   connectChecking: 'Vérification de la demande',

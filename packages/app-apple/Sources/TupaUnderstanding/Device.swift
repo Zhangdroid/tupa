@@ -16,8 +16,10 @@ import TupaRecords
         instructions: ([question.instructions, "Examples:"] + examples).joined(separator: "\n\n"))
       let answer = try await session.respond(
         to: "Sentence: \(question.text)", schema: try generation(question.schema),
-        options: GenerationOptions(sampling: .greedy))
-      return try JSONDecoder().decode(Payload.self, from: Data(answer.content.jsonString.utf8))
+        options: GenerationOptions(samplingMode: .greedy))
+      return withNulls(
+        try JSONDecoder().decode(Payload.self, from: Data(answer.content.jsonString.utf8)),
+        like: question.schema)
     }
   }
 
@@ -55,6 +57,15 @@ import TupaRecords
 #else
   public func deviceModel() -> Understanding.Device? { nil }
 #endif
+
+/// The model of the iPhone writes the word "null" into most fields that should be empty.
+func withNulls(_ answer: Payload, like schema: JSON) -> Payload {
+  Dictionary(
+    uniqueKeysWithValues: answer.map { name, value in
+      let types = schema["properties"]?[name]?["type"]?.array ?? []
+      return (name, value == "null" && types.contains("null") ? .null : value)
+    })
+}
 
 /// The answer of an example with its fields in the order of the schema. A dictionary has none.
 func text(of value: Payload, like schema: JSON) throws -> String {
