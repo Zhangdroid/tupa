@@ -51,6 +51,21 @@ const signIn = async (engine: Engine) => {
   return { get, send };
 };
 
+test('the trip under way is on its second day, also just after midnight there', async () => {
+  // One in the morning in Kyoto.
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-23T16:00:00Z') });
+  try {
+    const { get } = await signIn(await library('en'));
+    const { items } = (await get('/v1/me/records?type=tupa.trip&limit=100')) as {
+      items: { payload: { title: string; tripV1?: { startDay?: string } } }[];
+    };
+    const trip = items.find(({ payload }) => payload.title === 'Seven days in Kyoto');
+    expect(trip?.payload.tripV1?.startDay).toBe('2026-12-23');
+  } finally {
+    vi.useRealTimers();
+  }
+}, 60_000);
+
 test.each(['en', 'zh-Hans'])(
   'the server accepts every example in %s',
   async (locale) => {
