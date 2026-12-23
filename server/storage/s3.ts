@@ -1,5 +1,5 @@
 import { AwsClient } from 'aws4fetch';
-import { objectBindings, type StorageEnv } from './config';
+import { objectBindings, type StorageEnv } from './config.ts';
 import type { ObjectAdapter } from './contracts';
 
 // An existing private bucket, independent of the compute host and metadata store.
@@ -13,6 +13,7 @@ export function s3(
   const region = cfg.TUPA_S3_REGION!,
     bucket = cfg.TUPA_S3_BUCKET!;
   const origin = cfg.TUPA_S3_ENDPOINT || 'https://s3.' + region + '.amazonaws.com';
+  const limit = Number(cfg.TUPA_FILES_LIMIT_GB ?? 0);
   const client = new AwsClient({
     accessKeyId: cfg.TUPA_S3_ACCESS_KEY_ID!,
     secretAccessKey: cfg.TUPA_S3_SECRET_ACCESS_KEY!,
@@ -45,7 +46,8 @@ export function s3(
   }
   return {
     protocol: 'tupa.objects.v1',
-    name: 'S3',
+    name: origin.endsWith('.backblazeb2.com') ? 'Backblaze B2' : 'S3',
+    ...(limit ? { limit: async () => limit * 1e9 } : {}),
     storage: {
       get: (key) => call('GET', key),
       async put(key, data) {

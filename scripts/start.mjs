@@ -13,7 +13,7 @@ const fields = [...new Set(Object.values(targets).flatMap((t) => Object.keys(t.f
 const usage =
   'node scripts/start.mjs [' +
   Object.keys(targets).join('|') +
-  '] [target options] [--ai shortcut] [--plan [--json] | --apply | --check]';
+  '] [target options] [--files default|s3|b2] [--ai shortcut] [--plan [--json] | --apply | --check]';
 function execute(name, args, env = process.env) {
   const result = spawnSync(name, args, {
     stdio: 'inherit',
@@ -54,7 +54,7 @@ async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-      ...Object.fromEntries([...fields, 'ai'].map((name) => [name, { type: 'string' }])),
+      ...Object.fromEntries([...fields, 'ai', 'files'].map((name) => [name, { type: 'string' }])),
       plan: { type: 'boolean' },
       json: { type: 'boolean' },
       apply: { type: 'boolean' },
@@ -75,12 +75,18 @@ async function main() {
   if (!target && (values.apply || values.check || Object.keys(input).length)) throw Error(usage);
   const spec = plan(target, input);
   if (values.ai !== undefined) process.env.TUPA_AI = values.ai;
+  if (values.files !== undefined) process.env.TUPA_OBJECTS = values.files;
   const env = environment();
   const ai = modelPlan(env);
   spec.objects = objectPlan(env);
-  if (target && spec.objects.driver === 's3') {
+  const external = spec.objects.driver !== 'default';
+  if (target && external) {
+    const service = spec.objects.driver === 'b2' ? 'Backblaze B2' : 'S3';
     spec.storage =
-      (target === 'cloudflare' ? 'D1' : 'SQLite') + ' and an existing private S3 bucket';
+      (target === 'cloudflare' ? 'D1' : 'SQLite') +
+      ' and an existing private ' +
+      service +
+      ' bucket';
     spec.requires = spec.requires
       .filter((s) => s !== 'R2 enabled')
       .map((s) =>
@@ -89,9 +95,13 @@ async function main() {
           'Workers Scripts Write and D1 Edit',
         ),
       )
-      .concat('S3 bucket access for object reads, writes and deletes');
+      .concat(service + ' bucket access for object reads, writes and deletes');
     spec.changes = spec.changes.map((s) =>
-      s.replace('Create D1 and R2', 'Create D1 and connect S3'),
+      s.replace('Create D1 and R2', 'Create D1 and connect ' + service),
+    );
+    const { limitGB } = spec.objects;
+    spec.changes.push(
+      'Keep at most ' + (limitGB ?? 1) + ' GB of files. Set TUPA_FILES_LIMIT_GB for more or less.',
     );
     if (spec.resources) delete spec.resources.bucket;
   }
@@ -116,6 +126,7 @@ async function main() {
   }
   if (!target) spec.ai.shortcuts = shortcuts.map(({ id }) => id);
   if (blocked || ai.missing.length || spec.objects.missing.length) delete spec.apply;
+  if (spec.apply && values.files !== undefined) spec.apply.splice(-1, 0, '--files', values.files);
   if (spec.apply && values.ai !== undefined) spec.apply.splice(-1, 0, '--ai', ai.mode);
   if (values.json) return console.log(JSON.stringify(spec));
   if (!target)
@@ -141,6 +152,11 @@ async function main() {
     throw Error('Set ' + ai.missing.join(', ') + ' in .env or the process environment.');
   if (!values.apply) return console.log('To continue: ' + spec.apply.join(' '));
   const driver = select(target);
+  // Find a wrong key or bucket before anything is created. A NAS may have nothing but Docker.
+  if (external && target !== 'nas') {
+    install();
+    execute(process.execPath, ['scripts/ops/check-files.mjs']);
+  }
   await driver.apply(spec, { install, execute, bindings: modelBindings(env) });
   await verify(origin, driver.retries ?? 4);
   if (driver.ownerArgs)
