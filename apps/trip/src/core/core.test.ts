@@ -8,6 +8,7 @@ import { faceOf, openingDay, readTrip, readTrips } from './model';
 import { guessPlace, isZone } from './places';
 import {
   amountText,
+  exampleAmount,
   parseAmount,
   repaid,
   shareIn,
@@ -167,6 +168,13 @@ describe('money', () => {
     }
     expect(parseAmount('9.5', 'JPY')).toBeUndefined();
     expect(amountText(5, 'EUR')).toBe('0.05');
+    expect([undefined, 1.1, 0.9, 0.0064, 0.0007].map((rate) => exampleAmount(rate))).toEqual([
+      '1',
+      '1',
+      '1',
+      '100',
+      '1000',
+    ]);
   });
 
   it('cancels debts in both directions and settles to zero', async () => {

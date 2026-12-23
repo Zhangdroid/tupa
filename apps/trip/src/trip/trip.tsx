@@ -59,6 +59,7 @@ export function Trip() {
   const navigate = useNavigate();
   const router = useRouter();
   const trip = useTrip(tripId);
+  const { ready, sync } = useSnapshot();
 
   useOpenRecord(trip && { type: 'tupa.trip', id: trip.record.id, title: trip.title });
 
@@ -148,6 +149,15 @@ export function Trip() {
     };
   }, [trip]);
 
+  // On a new device it only arrives with the first sync.
+  if (!trip && (!ready || sync === 'syncing'))
+    return (
+      <div className="lost" data-page aria-busy="true">
+        <SceneSlot scene="arch" className="lost-scene" />
+        <h1 className="t-title">{t('trip.opening')}</h1>
+        <p>{t('trip.openingBody')}</p>
+      </div>
+    );
   if (!trip)
     return (
       <div className="lost" data-page>

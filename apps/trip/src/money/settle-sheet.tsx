@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { useCurrencies } from '../app/currencies';
 import { useFormats } from '../app/format';
 import type { TripView } from '../core/model';
-import { convert, parseAmount } from '../core/money';
+import { convert, exampleAmount, parseAmount } from '../core/money';
 import { today } from '../core/time';
 import { useTripRates } from './rates';
 
@@ -158,7 +158,8 @@ function Converter({ trip }: { trip: TripView }) {
   const day = today(trip.timeZone);
   const { rate, busy, able } = useRates([{ from, to, start: day, end: day }]);
   const now = rate(from, to, day);
-  const minor = parseAmount(text || '1', from);
+  const one = exampleAmount(now);
+  const minor = parseAmount(text || one, from);
   const currencies = useCurrencies([from, to]);
   if (!able) return null;
   return (
@@ -169,7 +170,7 @@ function Converter({ trip }: { trip: TripView }) {
           label={t('amount')}
           inputMode="decimal"
           autoComplete="off"
-          example="1"
+          example={one}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
