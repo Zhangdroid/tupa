@@ -6,7 +6,7 @@ thing: computer
 about: One command makes an app that already works
 ---
 
-## Start with one command {#start}
+## Start with one command {#begin}
 
 ![The new app with its first list, before anything is changed](beside:new-app)
 

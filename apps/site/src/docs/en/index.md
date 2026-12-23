@@ -5,7 +5,7 @@ lead: How to *install* it, use it, connect *your AI* and build on it.
 about: What Tupa is, and what works today
 ---
 
-## What Tupa is {#what}
+## What Tupa is {#tupa}
 
 ![Your devices sync with your server. Your AI gets in only if you allow it](draw:home)
 

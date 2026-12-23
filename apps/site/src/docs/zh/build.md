@@ -6,7 +6,7 @@ thing: computer
 about: 一条命令，得到一个已经能用的应用
 ---
 
-## 一条命令开始 {#start}
+## 一条命令开始 {#begin}
 
 ![刚做好的新应用，已经有一个清单，还没有改过](beside:new-app)
 

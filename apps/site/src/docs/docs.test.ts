@@ -37,8 +37,15 @@ test('every page is in the list and has the same parts in both languages', () =>
 });
 
 test('no part has the id of a part of the home page, which has its own styles', () => {
-  const taken = ['home', 'agents'];
-  for (const { parts } of en.values()) for (const { id } of parts) expect(taken).not.toContain(id);
+  // These pages load the styles of the home page too.
+  const taken = new Set(
+    [...readFileSync(here('../style.css'), 'utf8').matchAll(/#([a-z][\w-]*)(?=[^;{}]*\{)/g)].map(
+      ([, id]) => id,
+    ),
+  );
+  expect(taken).toContain('home');
+  for (const { parts } of en.values())
+    for (const { id } of parts) expect(taken, id).not.toContain(id);
 });
 
 test('every link leads to a page, a part or a file that exists', () => {
