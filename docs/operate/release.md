@@ -15,6 +15,7 @@ This takes about 20 minutes. While a run is under way, only the newest commit wa
 | demo.tupa.one    | `tupa-demo`      | by itself                                                        |
 | sandbox.tupa.one | `tupa-sandbox`   | by itself. Accounts, records and keys stay                       |
 | dev.tupa.one     | `tupa-dev`       | by itself. Its pages and results come from the workflow directly |
+| review.tupa.one  | `tupa-review`    | only when someone names it, so it stays the same during a review |
 | my.tupa.one      | `tupa-cloud-dev` | only when someone names it, because it holds real records        |
 
 Which files belong to which site is in [targets.mjs](../../scripts/release/targets.mjs). A new web app needs nothing: it goes out with the demo and the sandbox.
@@ -28,9 +29,21 @@ node scripts/release.mjs --plan    # what it would do
 node scripts/release.mjs           # every site that changed
 node scripts/release.mjs demo      # this one, changed or not
 node scripts/release.mjs my        # the server with real records
+node scripts/release.mjs review    # the server for reviewers of the App Store
 ```
 
 A deployment made in another way has no note of its commit. The next release then brings that site back to `main`.
+
+## The server for reviewers
+
+App Review signs in at review.tupa.one. It is a usual server, not a sandbox, because anyone who signs in to a sandbox can erase it.
+
+```sh
+node scripts/review.mjs deploy    # the first time: creates what is missing, then deploys
+node scripts/review.mjs trips     # makes the accounts that are missing and renews the example trips
+```
+
+Run `trips` again shortly before a submission. One trip is then under way for the next seven days and one is coming up. The email and password of the reviewer are in `~/.tupa/review.json` on that computer, and never in the repository.
 
 ## Go back
 

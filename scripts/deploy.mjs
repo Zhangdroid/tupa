@@ -22,6 +22,9 @@ if (!database) throw Error('Create a D1 database named ' + name + ' before deplo
 const sandbox = name === 'tupa-sandbox';
 if (sandbox !== (process.env.TUPA_BUCKET === 'tupa-sandbox'))
   throw Error('Deploy the sandbox with scripts/sandbox.mjs');
+const review = name === 'tupa-review';
+if (review !== (process.env.TUPA_BUCKET === 'tupa-review'))
+  throw Error('Deploy the server for reviewers with scripts/review.mjs');
 config.name = name;
 if (process.env.TUPA_ORIGIN) {
   const origin = new URL(process.env.TUPA_ORIGIN);
@@ -29,7 +32,7 @@ if (process.env.TUPA_ORIGIN) {
     throw Error('Use a canonical HTTPS origin');
   // The web apps bring the page where ChatGPT and Claude ask for access.
   const connectPage =
-    process.env.TUPA_CONNECT_PAGE || (sandbox ? origin.origin + '/connect' : undefined);
+    process.env.TUPA_CONNECT_PAGE || (sandbox || review ? origin.origin + '/connect' : undefined);
   config.vars = {
     TUPA_ORIGIN: origin.origin,
     ...(sandbox ? { TUPA_SANDBOX: 'true' } : {}),
@@ -60,10 +63,13 @@ if (!process.argv.includes('--migrate-only')) {
   if (process.argv.includes('--dev-secrets')) {
     if (
       !sandbox &&
+      !review &&
       (name !== 'tupa-cloud-dev' || config.r2_buckets[0].bucket_name !== 'tupa-cloud-assets-dev')
     )
       throw Error('Development secrets require the development resources');
-    const secrets = resolve(`.wrangler/${sandbox ? 'sandbox' : 'dev'}-secrets.json`);
+    const secrets = resolve(
+      `.wrangler/${sandbox ? 'sandbox' : review ? 'review' : 'dev'}-secrets.json`,
+    );
     const values = JSON.parse(readFileSync(secrets, 'utf8'));
     if (
       Object.keys(values).length !== 2 ||
