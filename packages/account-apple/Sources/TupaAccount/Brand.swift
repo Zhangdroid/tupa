@@ -2,9 +2,9 @@
   import SwiftUI
   import TupaTokens
 
-  /// The Tupa mark and name with the name of the app, at the top left of its first screen. The house is
-  /// strong, and the room in it steps back. The main app is the house
-  /// itself, so it names no room. A note, such as the day, stands below the name.
+  /// The icon of the app and its name after the name of the house, at the top left of its first screen.
+  /// The house is strong, and the room in it steps back. The main app is the house itself, so it names
+  /// no room and shows the lit door. A note, such as the day, stands below the name.
   public struct Brand: View {
     let app: String?
     let note: String?
@@ -34,9 +34,18 @@
     private var name: String { ["Tupa", app].compactMap(\.self).joined(separator: " ") }
 
     private var mark: Image {
+      if app != nil, let icon = Self.icon { return Image(uiImage: icon) }
       let image = UIImage(
         named: scheme == .dark ? "tupa-mark-dark" : "tupa-mark", in: .module, with: nil)
       return Image(uiImage: image ?? UIImage())
     }
+
+    /// The icon on the home screen, which Xcode also puts into the app as a file of its own.
+    private static let icon: UIImage? = {
+      let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+      let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
+      let files = primary?["CFBundleIconFiles"] as? [String]
+      return files?.last.flatMap { UIImage(named: $0) }
+    }()
   }
 #endif

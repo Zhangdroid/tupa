@@ -1,6 +1,8 @@
 package one.tupa.app
 
 import android.graphics.BitmapFactory
+import android.graphics.drawable.AdaptiveIconDrawable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,9 +26,11 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
@@ -37,6 +41,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import one.tupa.account.AccountProblem
@@ -126,8 +131,33 @@ fun AccountButton(onClick: () -> Unit) {
 }
 
 /**
- * The Tupa mark and name with the name of the app, at the top left of its first screen. The house
- * is strong, and the room in it steps back.
+ * The icon of the app from the launcher, without the shape that the launcher cuts. The layers of an
+ * icon are half again as large as what shows of them.
+ */
+@Composable
+private fun AppMark(modifier: Modifier) {
+  val context = LocalContext.current
+  val resources = LocalResources.current
+  val layers =
+    remember(context, resources) {
+      val name = context.applicationInfo.icon
+      val icon = if (name == 0) null else resources.getDrawable(name, context.theme)
+      if (icon is AdaptiveIconDrawable) listOfNotNull(icon.background, icon.foreground)
+      else listOfNotNull(icon)
+    }
+  Canvas(modifier) {
+    val (width, height) = size.width.roundToInt() to size.height.roundToInt()
+    for (layer in layers) {
+      val (x, y) = if (layers.size > 1) width / 4 to height / 4 else 0 to 0
+      layer.setBounds(-x, -y, width + x, height + y)
+      layer.draw(drawContext.canvas.nativeCanvas)
+    }
+  }
+}
+
+/**
+ * The icon of the app and its name after the name of the house, at the top left of its first
+ * screen. The house is strong, and the room in it steps back.
  */
 @Composable
 fun Brand(
@@ -144,11 +174,7 @@ fun Brand(
     Alignment.CenterVertically,
   ) {
     val shape = RoundedCornerShape(11.dp)
-    Image(
-      painterResource(if (Tupa.colors.isDark) R.drawable.tupa_mark_dark else R.drawable.tupa_mark),
-      null,
-      Modifier.shadow(3.dp, shape).size(40.dp).clip(shape),
-    )
+    AppMark(Modifier.shadow(3.dp, shape).size(40.dp).clip(shape))
     Column {
       Text(
         buildAnnotatedString {

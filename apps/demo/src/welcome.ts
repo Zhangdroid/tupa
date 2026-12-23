@@ -46,8 +46,15 @@ function show({ texts, files, libraries }: Welcome, match: typeof matchLanguage)
   note.lang = language;
   // From page to page the server runs already, and nobody has to read this again.
   if (!isFirst) note.dataset.later = '';
+  // The mark of the app that is on its way. Only the main app has one for the night.
+  const icon = document.querySelector('link[rel="icon"]')?.getAttribute('href') ?? '/icon.svg';
+  const night =
+    icon === '/icon.svg'
+      ? '<source srcset="/icon-dark.svg" media="(prefers-color-scheme: dark)">'
+      : '';
   note.innerHTML =
-    '<div class="ta-brand"><a><picture><source srcset="/icon-dark.svg" media="(prefers-color-scheme: dark)"><img src="/icon.svg" alt="" width="40" height="40"></picture><span>Tupa<span> Demo</span></span></a></div><div role="status"><p class="t-title"></p><p></p></div>';
+    `<div class="ta-brand"><a><picture>${night}<img src="${icon}" alt="" width="40" height="40"></picture><span>` +
+    'Tupa<span> Demo</span></span></a></div><div role="status"><p class="t-title"></p><p></p></div>';
   const [first, second] = note.querySelectorAll('[role] p');
   first!.textContent = title;
   second!.textContent = body;

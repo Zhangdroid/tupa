@@ -12,8 +12,12 @@ import { accountMessages } from './messages';
 import { colorsKey, preferences } from './preferences';
 import { usePreferences } from './use-preferences';
 
+/** Where this app is served. Its icon is in its `public` folder. Only the main app has one for the night. */
+const base = import.meta.env.BASE_URL;
+
 /**
- * The Tupa mark and name, which lead to the start page of the server. An app adds its own name.
+ * The icon of this app and its name, which lead to the start page of the server. Only the main app
+ * is called Tupa alone and shows the lit door.
  * A note, such as the day, stands below the name. Children sit at the end.
  */
 export const Brand = ({
@@ -31,7 +35,7 @@ export const Brand = ({
     <div className="ta-brand">
       <a href="/" aria-label={app ? `Tupa ${app}` : 'Tupa'}>
         <img
-          src={dark ? '/icon-dark.svg' : '/icon.svg'}
+          src={`${base}${dark && base === '/' ? 'icon-dark' : 'icon'}.svg`}
           alt=""
           width="40"
           height="40"

@@ -19,7 +19,8 @@ const SIZES = [
   { width: 1440, height: 789 },
   { width: 2560, height: 1300 },
 ];
-/** The word goes up a little to make room for the day below it. Everything else stands still. */
+/** The word goes up a little to make room for the day below it. Everything else stands still, but the mark
+ *  turns into the icon of the other app. */
 const STAYS = ['mark', 'ask', 'face'];
 const problems = [];
 
@@ -100,6 +101,9 @@ async function cross(app, viewport) {
     for (const name of STAYS)
       if (!after[name] || before[name] !== after[name])
         problems.push(`${where}: “${name}” goes from ${before[name]} to ${after[name]}`);
+    const mark = await page.locator('[data-stays="mark"]').getAttribute('src');
+    const own = press === link ? `/${app}/icon.svg` : '/icon.svg';
+    if (mark !== own) problems.push(`${where}: the mark is ${mark} instead of ${own}`);
     if (await page.locator('[data-stands-for]').count())
       problems.push(`${where}: a stand-in is left on the page`);
     before = after;

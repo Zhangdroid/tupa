@@ -154,7 +154,7 @@ head: () => ({ scripts: [{ children: pageScript }] }); // from @tupa/account/rea
 - Put `data-page` on words and cards, never around a particle scene. A moving parent cuts off its grains.
 - When a page follows from state and not from the address, such as after signing in, put it in `PageSwitch`.
 - A plain link to another app on the server also fades. The old page stays on screen until the new app has something to show, for two seconds at most. Put `data-soon` on what holds the place of a part that is still on its way, and the change waits for it too.
-- The mark, the assistant and the person stay in place from one app to another, because they carry `data-stays`. `HomePage`, `Brand` and the two buttons bring it along, and `--ta-width` and `--ta-side` are the edges that every app shares. `node scripts/verify/crossing.mjs` goes into every app and back and finds what moves.
+- The mark, the assistant and the person stay in place from one app to another, and the icon of one app turns into that of the next, because they carry `data-stays`. `HomePage`, `Brand` and the two buttons bring it along, and `--ta-width` and `--ta-side` are the edges that every app shares. `node scripts/verify/crossing.mjs` goes into every app and back and finds what moves.
 - A browser without view transitions changes the page at once.
 
 ## How the web version draws glass

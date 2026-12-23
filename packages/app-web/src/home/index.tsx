@@ -7,7 +7,7 @@ import { Avatar } from '../settings';
 import { today } from '../time';
 
 /**
- * The first screen of an app: the mark of Tupa, the day and the person above, the ground it stands on below.
+ * The first screen of an app: its icon and name, the day and the person above, the ground it stands on below.
  * Everything between them stands on the same two edges. The server is named in the settings only.
  */
 export function HomePage({
