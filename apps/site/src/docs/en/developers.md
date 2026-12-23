@@ -30,7 +30,7 @@ Every change is kept in order. A client asks for what is new since its last visi
 
 ## The HTTP API {#api}
 
-Your server describes its whole API at `/openapi.json`. A program signs in with a personal token, which you make with `POST /v1/me/tokens`:
+[dev.tupa.one](https://dev.tupa.one/api) lists every request with an example. Most can be sent right there. Your own server describes them at `/openapi.json`. A program signs in with a personal token, which you make with `POST /v1/me/tokens`:
 
 ```sh
 curl 'https://tupa.example.com/v1/records?type=tupa.note' \

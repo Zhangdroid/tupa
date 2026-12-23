@@ -30,7 +30,7 @@ about: 接口、MCP、各个部分和全部技术指南
 
 ## HTTP 接口 {#api}
 
-你的服务器在 `/openapi.json` 描述了全部接口。程序用个人令牌登录，令牌通过 `POST /v1/me/tokens` 创建：
+[dev.tupa.one](https://dev.tupa.one/api) 列出了全部请求，每个都有例子，多数可以直接在网页里试。你自己的服务器也在 `/openapi.json` 描述它们。程序用个人令牌登录，令牌通过 `POST /v1/me/tokens` 创建：
 
 ```sh
 curl 'https://tupa.example.com/v1/records?type=tupa.note' \

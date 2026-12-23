@@ -12,7 +12,7 @@ export interface Repository {
 }
 export interface GuideGroup {
   title: string;
-  guides: { slug: string; title: string }[];
+  guides: { slug: string; title: string; path: string }[];
 }
 export interface AppFeatures {
   app: string;
@@ -69,7 +69,7 @@ export const readGroups = (
         title: head.split(':')[0]!.trim(),
         guides: paths.flatMap((path) => {
           const title = titles(path);
-          return title ? [{ slug: slugOf(path), title }] : [];
+          return title ? [{ slug: slugOf(path), title, path }] : [];
         }),
       };
     });
@@ -136,11 +136,16 @@ export const readGuide = (source: string, path: string, known: ReadonlySet<strin
   return { title: titleOf(source), html, path, parts };
 };
 
-export const repository = (root: string): Plugin => {
+export const guidesOf = (root: string) => {
   const read = (path: string) => readFileSync(join(root, path), 'utf8');
-  const groups = readGroups(read('docs/README.md'), (path) =>
+  return readGroups(read('docs/README.md'), (path) =>
     existsSync(join(root, path)) ? titleOf(read(path)) : undefined,
   );
+};
+
+export const repository = (root: string): Plugin => {
+  const read = (path: string) => readFileSync(join(root, path), 'utf8');
+  const groups = guidesOf(root);
   const known = new Set(
     [...read('docs/README.md').matchAll(/\]\(([^)#:]+\.md)\)/g)].map(([, to]) =>
       normalize(join('docs', to!)),

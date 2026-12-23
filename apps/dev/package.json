@@ -13,6 +13,7 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "marked": "18.4.2",

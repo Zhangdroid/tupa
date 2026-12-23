@@ -92,5 +92,5 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 - [Generate synthetic data and measure performance](testing/synthetic-data.md)
 - [Play a feature and film it](testing/flows.md)
 - [What a flow plays](testing/covered.md)
-- [Show the tests to everyone](testing/dev-site.md) on dev.tupa.one
+- [The developer site](testing/dev-site.md), dev.tupa.one: the API to try, and the tests on film
 - [Measure memory quality](testing/memory-quality.md)
