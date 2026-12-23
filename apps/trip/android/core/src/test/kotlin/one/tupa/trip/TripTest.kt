@@ -155,6 +155,8 @@ class TripTest {
     }
     assertNull(parseAmount("9.5", "JPY"))
     assertEquals("0.05", amountText(5, "EUR"))
+    val examples = listOf(null, 1.1, 0.9, 0.0064, 0.0007).map(::exampleAmount)
+    assertEquals(listOf("1", "1", "1", "100", "1000"), examples)
   }
 
   @Test

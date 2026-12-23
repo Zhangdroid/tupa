@@ -4,6 +4,8 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.Currency
 import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlinx.serialization.Serializable
@@ -188,6 +190,13 @@ fun convert(minor: Long, from: String, to: String, rate: Double): Long {
   val units = minor / 10.0.pow(fractionDigits(from))
   return (units * rate * 10.0.pow(fractionDigits(to))).roundToLong()
 }
+
+/**
+ * Enough of a weak currency to be worth something in the other one. One yen is less than a cent,
+ * which says nothing about the rate.
+ */
+fun exampleAmount(rate: Double?): String =
+  if (rate == null || rate <= 0) "1" else 10.0.pow(floor(-log10(rate)).coerceAtLeast(0.0)).toLong().toString()
 
 /** Everything spent, in one currency. Null while a rate is missing. */
 fun total(purchases: Collection<Purchase>, currency: String, rates: Rates): Long? =

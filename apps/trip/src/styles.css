@@ -1980,7 +1980,7 @@ input.task-words {
   min-height: 100svh;
   margin: 0 auto;
   padding: calc(28px + env(safe-area-inset-top)) var(--side)
-    calc(48px + env(safe-area-inset-bottom));
+    calc(72px + env(safe-area-inset-bottom));
 }
 .lost-scene {
   flex: 1;

@@ -98,6 +98,12 @@ export type RateOf = (currency: string, day: string) => number | undefined;
 export const convert = (minor: number, from: string, to: string, rate: number) =>
   Math.round((minor / 10 ** fractionDigits(from)) * rate * 10 ** fractionDigits(to));
 
+/**
+ * Enough of a weak currency to be worth something in the other one. One yen is less than a cent,
+ * which says nothing about the rate.
+ */
+export const exampleAmount = (rate = 1) => String(10 ** Math.max(0, Math.floor(-Math.log10(rate))));
+
 /** Everything spent, in one currency. Undefined while a rate is missing. */
 export function totalIn(
   purchases: readonly Purchase[],

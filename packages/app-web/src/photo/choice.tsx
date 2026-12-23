@@ -65,7 +65,13 @@ export function PhotoChoice({
             style={{ background: photo.color }}
             onClick={() => onValueChange(photo)}
           >
-            <img src={photoAddress(photo, 300)} alt="" loading="lazy" />
+            {/* Without a connection its color stands in, not the browser's mark for a missing picture. */}
+            <img
+              src={photoAddress(photo, 300)}
+              alt=""
+              loading="lazy"
+              onError={(event) => (event.currentTarget.hidden = true)}
+            />
             <Icon name="check" />
           </button>
         ))}

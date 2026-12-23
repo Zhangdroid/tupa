@@ -153,9 +153,10 @@ private fun Converter(plan: TripPlan, home: String) {
   val today = Instant.now().day(plan.trip.timeZone)
   LaunchedEffect(from, to) { world.updateRates(listOf(WorldRateNeed(from, to, today, today))) }
   val rate = known.rate(from, to, today)
-  val minor = parseAmount(text.ifEmpty { "1" }, from)
+  val example = exampleAmount(rate)
+  val minor = parseAmount(text.ifEmpty { example }, from)
   FormGroup(title = t("settle.convert")) {
-    LineRow(t("settle.amount"), text, { text = it }, example = "1", options = decimal) {
+    LineRow(t("settle.amount"), text, { text = it }, example = example, options = decimal) {
       CurrencyButton(from, listOf(own), Modifier.offset(x = 16.dp)) { from = it }
     }
     Labelled(t("settle.to")) {

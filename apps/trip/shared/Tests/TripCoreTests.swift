@@ -149,6 +149,8 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     }
     #expect(parseAmount("9.5", "JPY") == nil)
     #expect(amountText(5, "EUR") == "0.05")
+    let examples = [nil, 1.1, 0.9, 0.0064, 0.0007].map { exampleAmount(rate: $0) }
+    #expect(examples == ["1", "1", "1", "100", "1000"])
   }
 
   @Test func cancelsDebtsSettlesAndKeepsHistory() throws {

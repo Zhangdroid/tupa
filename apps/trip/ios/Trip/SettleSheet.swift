@@ -166,12 +166,13 @@ private struct Converter: View {
     let day = Date.now.day(in: plan.timeZone)
     let need = WorldRateNeed(from: from, to: to, start: day, end: day)
     let rate = session.world.rate(from: from, to: to, on: day)
-    let minor = parseAmount(text.isEmpty ? "1" : text, from)
+    let example = exampleAmount(rate: rate)
+    let minor = parseAmount(text.isEmpty ? example : text, from)
     VStack(alignment: .leading, spacing: 12) {
       Text(t("settle.convert")).font(tupaFont(18, .semibold)).accessibilityAddTraits(.isHeader)
       VStack(spacing: 0) {
         row(t("settle.amount")) {
-          TextField("", text: $text, prompt: Text(verbatim: "1").foregroundStyle(Color.muted))
+          TextField("", text: $text, prompt: Text(verbatim: example).foregroundStyle(Color.muted))
             .accessibilityLabel(t("settle.amount"))
             .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
           CurrencyMenu(selection: $from, likely: [plan.details.currency])
