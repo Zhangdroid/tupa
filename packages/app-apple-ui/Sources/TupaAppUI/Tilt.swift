@@ -77,7 +77,9 @@
       if listeners.isEmpty { return }
       parallax.update(time: time, pitch: pitch, yaw: yaw, roll: roll)
       now = parallax.point
-      eyes.update(time: time, pitch: pitch, yaw: yaw, roll: roll)
+      // Around the glass nobody in front of it moves. In a phone that leans back, `roll` comes along
+      // with every turn to the side and would take the eyes the wrong way.
+      eyes.update(time: time, pitch: pitch, yaw: yaw, roll: 0)
       // The phone turns away to one side, and the person is on the other.
       let next = CGPoint(x: -eyes.point.x, y: -eyes.point.y)
       if abs(next.x - gaze.x) + abs(next.y - gaze.y) > 0.004 { gaze = next }
