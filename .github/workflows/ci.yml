@@ -1,5 +1,5 @@
 # Checks each pull request, before it reaches main. After a push to main, report.yml does it
-# again by the same rules, and every night it runs everything.
+# again by the same rules, and once a day it runs everything.
 # It can also be started for a check that your machine cannot run:
 # Actions > CI > Run workflow, then choose the branch.
 # Only standard runners: they cost nothing in a public repository, larger ones do.
@@ -49,4 +49,14 @@ jobs:
             sudo timeout 170 sh -c 'apt-get update -qq && apt-get install -y restic poppler-utils' && exit
           done
           exit 1
+      # The parts of the Android apps, as the last run on main left them. See report.yml.
+      - if: matrix.group == 'code'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: gradle-${{ runner.os }}-${{ hashFiles('packages/app-android/libs.versions.toml', '**/gradle-wrapper.properties', '**/*.gradle.kts') }}
+          restore-keys: gradle-${{ runner.os }}-
       - run: pnpm verify --group ${{ matrix.group }} ${{ inputs.scope && inputs.scope != 'changed' && format('--{0}', inputs.scope) || '' }}

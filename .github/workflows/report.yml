@@ -85,6 +85,17 @@ jobs:
           pnpm build
           pnpm build:web
           pnpm build:web --demo
+      # Maven Central turns away computers that ask for all parts of the Android apps each time.
+      - if: matrix.part == 'code'
+        id: gradle
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: gradle-${{ runner.os }}-${{ hashFiles('packages/app-android/libs.versions.toml', '**/gradle-wrapper.properties', '**/*.gradle.kts') }}
+          restore-keys: gradle-${{ runner.os }}-
       # A failed check is a result too, so it goes out before this job fails.
       - id: report
         run: pnpm report --part "$PART" ${SINCE:+--since "$SINCE"}
@@ -92,6 +103,20 @@ jobs:
           PART: ${{ matrix.part }}
           SINCE: ${{ needs.plan.outputs.since }}
         continue-on-error: true
+      # Whole only after a sound build of the Android apps. A push may not have built them, but one that
+      # changes the key does.
+      - if: matrix.part == 'code' && steps.report.outcome == 'success' && steps.gradle.outputs.cache-hit != 'true'
+        id: parts
+        run: if [ -d ~/.gradle/caches/modules-2 ]; then echo 'found=true' >> "$GITHUB_OUTPUT"; fi
+      - if: steps.parts.outputs.found == 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+            ~/.m2/repository
+          key: gradle-${{ runner.os }}-${{ hashFiles('packages/app-android/libs.versions.toml', '**/gradle-wrapper.properties', '**/*.gradle.kts') }}
       - if: matrix.part == 'code'
         run: |
           pnpm --filter @tupa/dev-site build
