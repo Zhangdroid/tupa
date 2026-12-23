@@ -282,16 +282,18 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           pattern: phone-*
-          path: phones
+          path: ${{ runner.temp }}/films/phones
+      # Beside the repository, so that the report calls the commit clean.
       - name: Make the films
         run: |
-          for phone in phones/*; do
-            node scripts/verify/phone-flows.mjs films "$phone" "films/$(basename "$phone")"
+          films="$RUNNER_TEMP/films"
+          for phone in "$films"/phones/*; do
+            node scripts/verify/phone-flows.mjs films "$phone" "$films/made/$(basename "$phone")"
           done
-          mkdir all
-          for flow in films/*/*; do mv "$flow" "all/$(basename "$flow")-$(basename "$(dirname "$flow")" | cut -d- -f2)"; done
-          printf '%s\n' all/* | xargs -n 1 -P 3 node scripts/verify/film.mjs
-          pnpm report --films all
+          mkdir "$films/all"
+          for flow in "$films"/made/*/*; do mv "$flow" "$films/all/$(basename "$flow")-$(basename "$(dirname "$flow")" | cut -d- -f2)"; done
+          printf '%s\n' "$films"/all/* | xargs -n 1 -P 3 node scripts/verify/film.mjs
+          pnpm report --films "$films/all"
       - uses: actions/upload-artifact@v7
         with:
           name: report
@@ -301,7 +303,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: sheets
-          path: all/*/sheet.jpg
+          path: ${{ runner.temp }}/films/all/*/sheet.jpg
           retention-days: 3
 
   # Apart from the others, because only this one may say to dev.tupa.one who it is.
