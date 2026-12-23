@@ -39,6 +39,7 @@ import one.tupa.records.RecordStore
 import one.tupa.time.day
 import one.tupa.trip.TripPlan
 import one.tupa.trip.convert
+import one.tupa.trip.exampleAmount
 import one.tupa.trip.parseAmount
 import one.tupa.trip.settle
 import one.tupa.world.WorldRateNeed
