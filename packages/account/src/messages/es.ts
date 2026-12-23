@@ -127,6 +127,7 @@ const messages: AccountMessages = {
   connections: 'Asistentes conectados',
   connectionsHint: 'Acceden a tus datos desde fuera de Tupa hasta que lo termines aquí.',
   connectionsEnded: 'Ya no hay ninguno conectado.',
+  connectionsNone: 'Ninguno todavía',
   endConnection: 'Mantén pulsado para cerrar',
   canRead: 'Puede leer',
   canEdit: 'Puede leer y editar',

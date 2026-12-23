@@ -351,15 +351,71 @@
 }
 .th-settings {
   flex: 1;
-  max-width: 608px;
-  padding-top: 36px;
+  padding-top: 28px;
   padding-bottom: 48px;
   display: grid;
   align-content: start;
   gap: 20px;
 }
-.th-settings h1 {
-  margin-bottom: 8px;
+.th-settings[data-plain] {
+  max-width: 608px;
+}
+.th-settings > header {
+  display: grid;
+  gap: 2px;
+}
+.th-settings > header .t-lead {
+  overflow-wrap: anywhere;
+}
+.th-choices,
+.th-house {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+/* The person at the large window, and beside them who else can come in. */
+.th-facade {
+  position: relative;
+  margin-top: 20px;
+  padding: 16px 8px 0;
+}
+.th-facade .t-arches {
+  --tall: clamp(76px, 11vh, 104px);
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  grid-template-rows: 1fr 1fr;
+  gap: 14px 4px;
+}
+.th-facade .ta-resident {
+  grid-row: 1 / -1;
+  grid-template-rows: 1fr auto;
+}
+.th-facade .ta-resident .t-opening {
+  align-items: end;
+  width: min(92%, 190px);
+  height: 100%;
+  padding-bottom: 0;
+}
+/* On a phone the house and the choices are one list, and what is rarely needed comes last. */
+@media (max-width: 899px) {
+  .th-house {
+    display: contents;
+  }
+  .th-house > :is(.ta-server-card, .ta-sign-out) {
+    order: 1;
+  }
+  .th-house > .t-grow:has(.th-room:empty) {
+    margin-bottom: -20px;
+  }
+}
+@media (min-width: 900px) {
+  .th-settings:not([data-plain]) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 24px clamp(40px, 5vw, 72px);
+  }
+  .th-settings:not([data-plain]) > .th-house {
+    grid-area: 1 / 2 / -1 / 3;
+  }
 }
 .th-empty {
   width: 100%;

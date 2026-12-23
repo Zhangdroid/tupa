@@ -123,6 +123,7 @@ const en = {
   connections: 'Connected assistants',
   connectionsHint: 'They reach your data from outside Tupa, until you end it here.',
   connectionsEnded: 'None is connected any more.',
+  connectionsNone: 'None yet',
   endConnection: 'Hold to end',
   canRead: 'Can read',
   canEdit: 'Can read and edit',

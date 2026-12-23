@@ -128,6 +128,7 @@ const messages: AccountMessages = {
   connections: 'Verbundene Assistenten',
   connectionsHint: 'Sie erreichen deine Daten von außerhalb, bis du es hier beendest.',
   connectionsEnded: 'Keiner ist mehr verbunden.',
+  connectionsNone: 'Noch keiner',
   endConnection: 'Zum Beenden halten',
   canRead: 'Darf lesen',
   canEdit: 'Darf lesen und bearbeiten',
