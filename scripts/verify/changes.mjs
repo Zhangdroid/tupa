@@ -29,7 +29,7 @@ const { values } = parseArgs({
 });
 
 // Add a package here when only the frontend uses it.
-const frontendPackages = ['account', 'account-apple', 'assistant'];
+const frontendPackages = ['account', 'account-apple', 'app-android', 'assistant'];
 const isFrontendPackage = (path) =>
   frontendPackages.some((name) => path.startsWith(`packages/${name}/`));
 const shared = [
@@ -62,6 +62,12 @@ const affectsBackend = (path) =>
     isFrontendPackage(path)
   );
 
+// What the apps for Android are built from.
+const affectsAndroid = (path) =>
+  /^(apps\/[^/]+\/(android|shared)|design\/(android|fonts|icons|tokens)|packages\/(app-android|messages))\//.test(
+    path,
+  );
+
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 function changed() {
   const base = git('merge-base', 'origin/main', 'HEAD');
@@ -77,6 +83,7 @@ function changed() {
 const affectsWebsite = (path) => /^(apps\/site|design\/web|scripts\/verify\/website)/.test(path);
 
 let { all = false, backend = all, frontend = all } = values;
+let android = frontend;
 let website = frontend;
 if (!backend && !frontend) {
   let files;
@@ -88,11 +95,12 @@ if (!backend && !frontend) {
   }
   backend = files.some(affectsBackend);
   frontend = files.some(affectsFrontend);
+  android = files.some(affectsAndroid);
   website = files.some(affectsWebsite);
   console.log(`${files.length} changed files compared with origin/main.`);
 }
 console.log(
-  `Checking: ${['format, lint and types', backend && 'backend', frontend && 'frontend'].filter(Boolean).join(', ')}.`,
+  `Checking: ${['format, lint and types', backend && 'backend', frontend && 'frontend', android && 'Android'].filter(Boolean).join(', ')}.`,
 );
 
 const works = (name, ...args) => spawnSync(name, args, { stdio: 'ignore' }).status === 0;
@@ -110,6 +118,10 @@ const tools = () =>
       : '';
 const history = () =>
   git('rev-parse', '--is-shallow-repository') === 'true' ? 'run git fetch --unshallow' : '';
+const androidTools = () =>
+  process.env.ANDROID_HOME || existsSync('apps/trip/android/local.properties')
+    ? ''
+    : 'install the Android SDK, see docs/build/android.md';
 // The container gets its own project and volume. It would read the settings in .env.
 const container = async () =>
   !works('docker', 'info')
@@ -239,6 +251,15 @@ pnpm --filter @tupa/site build`,
               },
             },
           },
+        },
+      ]
+    : []),
+  ...(android
+    ? [
+        {
+          name: 'Trip for Android',
+          needs: androidTools,
+          run: 'cd apps/trip/android && ./gradlew --console=plain -q test lintDebug',
         },
       ]
     : []),

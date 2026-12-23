@@ -1,0 +1,264 @@
+package one.tupa.records
+
+import java.io.File
+import java.nio.file.Files
+import java.util.UUID
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+
+/** Follows the server's protocol closely enough for two devices to meet. */
+private class FakeServer : RecordServer {
+  private val zones = mutableMapOf<String, MutableList<Record>>()
+  val joined = mutableMapOf<String, JoinedZone>()
+  private val assets = mutableMapOf<String, ByteArray>()
+  var failure: ServerFailure? = null
+
+  fun take(zone: String) = zones.remove(zone)
+
+  override suspend fun send(path: String, method: String, zone: String?, body: ByteArray?) =
+    synchronized(this) { answer(path, method, zone, body) }
+
+  private fun answer(path: String, method: String, zone: String?, body: ByteArray?): ByteArray {
+    failure?.let { throw it }
+    if (path.startsWith("me/records")) {
+      return buildJsonObject {
+          putJsonArray("items") {
+            for ((id, log) in zones) {
+              if (log.any { it.type == "tupa.trip" }) add(buildJsonObject { put("zoneId", id) })
+            }
+          }
+          put("zones", tupaJson.encodeToJsonElement(joined.toMap()))
+        }
+        .bytes
+    }
+    if (path.startsWith("zones/")) {
+      val id = path.removePrefix("zones/")
+      val _ = zones.getOrPut(id) { mutableListOf() }
+      return buildJsonObject { put("id", id) }.bytes
+    }
+    if (path.startsWith("assets/")) {
+      val hash = path.removePrefix("assets/")
+      if (method == "PUT") assets[hash] = body!!
+      return assets[hash] ?: throw ServerFailure.Refused(404)
+    }
+    val log = zones[zone] ?: throw ServerFailure.Refused(404)
+    if (method == "GET") {
+      val cursor = path.substringAfter("cursor=").substringBefore("&").toInt()
+      val items = log.drop(cursor).take(3)
+      return buildJsonObject {
+          put("zoneId", zone)
+          put("cursor", cursor + items.size)
+          put("hasMore", cursor + items.size < log.size)
+          putJsonArray("items") {
+            items.forEachIndexed { index, record ->
+              add(
+                buildJsonObject {
+                  put("seq", cursor + index + 1)
+                  put("record", tupaJson.encodeToJsonElement(record))
+                }
+              )
+            }
+          }
+        }
+        .bytes
+    }
+    val sent =
+      tupaJson.parseToJsonElement(body!!.decodeToString()).fields!!["operations"].list!!.map {
+        it.decoded<Edit>()!!
+      }
+    for (edit in sent) {
+      edit.patch["assetId"].text?.let { if (it !in assets) throw ServerFailure.Refused(409) }
+      val state = Zone(base = log.associateBy { it.id }, queue = listOf(edit))
+      log += state.records(zone!!, "a").getValue(edit.id)
+    }
+    return buildJsonObject {
+        put("items", JsonArray(sent.map { buildJsonObject { put("id", it.id) } }))
+      }
+      .bytes
+  }
+
+  private val JsonObject.bytes
+    get() = toString().toByteArray()
+}
+
+private fun fields(vararg values: Pair<String, String>) =
+  JsonObject(values.associate { (key, value) -> key to JsonPrimitive(value) })
+
+private val header = NewRecord("tupa.trip", fields("title" to "Kyoto"))
+
+class RecordStoreTest {
+  private val server = FakeServer()
+  private val folder: File = Files.createTempDirectory("records").toFile()
+
+  private fun open(device: String = "phone") =
+    RecordStore(File(folder, device), "a", "tupa.trip", server)
+
+  private val RecordStore.records
+    get() = content.value.records
+
+  private val RecordStore.titles
+    get() = records.mapNotNull { it.payload["title"].text }.sorted()
+
+  @AfterTest fun clean() = folder.deleteRecursively().let {}
+
+  @Test
+  fun editsInMemory() {
+    val store = RecordStore()
+    val (zone, id) =
+      store.createZone("Trip", header, listOf(NewRecord("tupa.participant", fields("name" to "Lin"))))
+    val task =
+      store
+        .write(
+          zone,
+          listOf(
+            Write.Create("tupa.task", fields("title" to "Pack")),
+            Write.Update(id, fields("title" to "Kyoto in spring")),
+          ),
+        )
+        .single()
+    assertEquals(listOf("Kyoto in spring", "Pack"), store.titles)
+    store.write(zone, listOf(Write.Remove(task)))
+    assertEquals(listOf("Kyoto in spring"), store.titles)
+    store.write(zone, listOf(Write.Restore(task)))
+    assertTrue("Pack" in store.titles)
+  }
+
+  @Test
+  fun keepsOneListForEachPerson() {
+    val store = RecordStore()
+    val first = store.homeZone("app.reading.list")
+    // Another device made one as well before they met.
+    store.createZone("Second", NewRecord("app.reading.list", fields()))
+    assertEquals(first, store.homeZone("app.reading.list"))
+    assertTrue(store.homeZone("app.notes.list") != first)
+  }
+
+  @Test
+  fun appliesAllWritesOrNone() {
+    val store = RecordStore()
+    val (zone, id) = store.createZone("Trip", header)
+    assertFailsWith<RecordProblem.NotFound> {
+      store.write(zone, listOf(Write.Update(id, fields("title" to "Nara")), Write.Remove("missing")))
+    }
+    assertEquals(listOf("Kyoto"), store.titles)
+  }
+
+  @Test
+  fun aPaymentStaysAsItIs() {
+    val store = RecordStore()
+    val (zone) = store.createZone("Trip", header)
+    val payment = store.write(zone, listOf(Write.Create("tupa.repayment", fields()))).single()
+    assertFailsWith<RecordProblem.Immutable> { store.write(zone, listOf(Write.Remove(payment))) }
+  }
+
+  @Test
+  fun keepsOfflineEditsAndDeliversThem() = runBlocking {
+    val phone = open()
+    val laptop = open("laptop")
+    server.failure = ServerFailure.Unreachable()
+    val (zone, id) = phone.createZone("Trip", header)
+    phone.sync()
+    assertEquals(SyncState.Offline to 1, phone.content.value.let { it.sync to it.pending })
+
+    // A restart keeps the edit.
+    val reopened = open()
+    assertEquals(listOf("Kyoto"), reopened.titles)
+    server.failure = null
+    reopened.sync()
+    assertEquals(SyncState.Synced to 0, reopened.content.value.let { it.sync to it.pending })
+    laptop.sync()
+    assertEquals(listOf("Kyoto"), laptop.titles)
+
+    // Two devices change different fields of one record.
+    laptop.write(zone, listOf(Write.Update(id, fields("title" to "Nara"))))
+    reopened.write(zone, listOf(Write.Update(id, fields("scene" to "tower"))))
+    reopened.write(zone, (1..12).map { Write.Create("tupa.task", fields("title" to "t$it")) })
+    for (store in listOf(laptop, reopened, laptop)) store.sync()
+    for (store in listOf(laptop, reopened)) {
+      val trip = store.records.single { it.id == id }.payload
+      assertEquals("Nara" to "tower", trip["title"].text to trip["scene"].text)
+      assertEquals(13, store.records.size)
+    }
+  }
+
+  @Test
+  fun keepsARefusedEdit() = runBlocking {
+    val store = open()
+    val (zone) = store.createZone("Trip", header)
+    store.sync()
+    store.write(zone, listOf(Write.Create("tupa.task", fields("title" to "Pack"))))
+    server.failure = ServerFailure.Refused(409)
+    store.sync()
+    assertEquals(SyncState.Blocked to 1, store.content.value.let { it.sync to it.pending })
+    assertEquals(listOf("Kyoto", "Pack"), store.titles)
+  }
+
+  @Test
+  fun keepsTheFileOfARecord() = runBlocking {
+    val phone = open()
+    val laptop = open("laptop")
+    val photo = "a photo".toByteArray()
+    val (zone, id) = phone.createZone("Trip", header)
+    phone.write(zone, listOf(Write.Update(id, fields(), listOf("photo", "assetId"), photo)))
+    val hash = phone.records.single().payload["assetId"].text!!
+    // It is there before the server has it, and after a restart.
+    assertContentEquals(photo, phone.file(hash, zone))
+    assertContentEquals(photo, open().file(hash, zone))
+    phone.sync()
+    assertEquals(SyncState.Synced, phone.content.value.sync)
+    laptop.sync()
+    assertContentEquals(photo, laptop.file(hash, zone))
+    // Once seen, it needs no connection.
+    server.failure = ServerFailure.Unreachable()
+    assertContentEquals(photo, laptop.file(hash, zone))
+  }
+
+  @Test
+  fun followsTheZonesOfOthers() = runBlocking {
+    val owner = open()
+    val guest = open("guest")
+    val (zone) = owner.createZone("Trip", header)
+    owner.sync()
+    val access = JoinedZone(JoinedZone.Role.Edit, JoinedZone.Owner("Zoe"))
+    server.joined[zone] = access
+    guest.sync()
+    assertEquals(mapOf(zone to access), guest.content.value.joined)
+    assertEquals(mapOf(zone to access), open("guest").content.value.joined)
+    var lost = emptyList<Record>()
+    guest.onLost = { lost = it }
+    server.joined -= zone
+    server.take(zone)
+    guest.sync()
+    assertTrue(guest.records.isEmpty() && guest.content.value.joined.isEmpty())
+    assertEquals(listOf("tupa.trip"), lost.map { it.type })
+    assertTrue(open("guest").records.isEmpty())
+  }
+
+  @Test
+  fun makesIdsInOrder() {
+    val ids = List(5000) { uuid7() }
+    assertEquals(ids.sorted(), ids)
+    assertEquals(ids.size, ids.toSet().size)
+    assertEquals(7 to 2, UUID.fromString(ids.first()).let { it.version() to it.variant() })
+  }
+
+  @Test
+  fun neverTurnsTheClockBack() {
+    val future = "9999999999998-999999-device"
+    assertTrue(Zone.tick(future, "device") > future)
+  }
+}

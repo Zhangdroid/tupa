@@ -35,3 +35,12 @@ xcuserdata/
 # Private product notes
 docs/ideas.md
 /local-ideas/
+
+# Android
+.gradle/
+.kotlin/
+local.properties
+apps/*/android/build/
+apps/*/android/*/build/
+packages/app-android/*/build/
+design/android/build/

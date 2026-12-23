@@ -1,0 +1,543 @@
+package one.tupa.trip
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
+import one.tupa.records.JoinedZone
+import one.tupa.records.Payload
+import one.tupa.records.Record
+import one.tupa.records.decoded
+import one.tupa.records.fields
+import one.tupa.records.flag
+import one.tupa.records.list
+import one.tupa.records.number
+import one.tupa.records.text
+import one.tupa.records.tupaJson
+import one.tupa.records.whole
+import one.tupa.time.day
+import one.tupa.time.dayOf
+import one.tupa.time.daysUntil
+import one.tupa.time.instantOf
+import one.tupa.time.through
+import one.tupa.time.zoneOf
+import one.tupa.world.WorldPhoto
+import one.tupa.world.WorldRateNeed
+
+@Serializable
+enum class StopKind(val id: String) {
+  @SerialName("activity") Activity("activity"),
+  @SerialName("meal") Meal("meal"),
+  @SerialName("stay") Stay("stay"),
+  @SerialName("flight") Flight("flight"),
+  @SerialName("train") Train("train"),
+  @SerialName("transport") Transport("transport");
+
+  companion object {
+    /** Another app may have written a kind that Trip does not know. */
+    fun of(id: String?) = entries.find { it.id == id } ?: Activity
+  }
+}
+
+@Serializable
+enum class SceneChoice(val id: String) {
+  @SerialName("arch") Arch("arch"),
+  @SerialName("tower") Tower("tower"),
+  @SerialName("bridge") Bridge("bridge"),
+  @SerialName("mountain") Mountain("mountain"),
+  @SerialName("coast") Coast("coast"),
+  @SerialName("city") City("city"),
+}
+
+sealed interface Phase {
+  data class Now(val day: Int, val of: Int) : Phase
+
+  data class Upcoming(val days: Int) : Phase
+
+  data object Undated : Phase
+
+  data object Past : Phase
+
+  val rank: Int
+    get() =
+      when (this) {
+        is Now -> 0
+        is Upcoming -> 1
+        Undated -> 2
+        Past -> 3
+      }
+}
+
+data class Person(
+  val id: String,
+  val name: String,
+  /** The face that they or someone else chose, and their own picture, which comes first. */
+  val emoji: String?,
+  val assetId: String?,
+  /** Their account, once they joined through an invitation. */
+  val member: String?,
+)
+
+/** Who reads, and which zones belong to someone else. */
+data class Viewer(val me: String? = null, val joined: Map<String, JoinedZone> = emptyMap())
+
+/** What an own picture is like. [color] stands in while it loads. */
+@Serializable data class TripCover(val width: Int, val height: Int, val color: String)
+
+/** Somewhere a trip goes. Only the name is certain, because a person may have written it. */
+@Serializable
+data class TripDestination(
+  val name: String,
+  val detail: String? = null,
+  val country: String? = null,
+  val timeZone: String? = null,
+  val currency: String? = null,
+  val latitude: Double? = null,
+  val longitude: Double? = null,
+)
+
+internal inline fun <reified T> json(value: T): JsonElement = tupaJson.encodeToJsonElement(value)
+
+private fun word(text: String?) = text?.let(::JsonPrimitive)
+
+data class TripDetails(
+  /** The first destination in words, for readers that know only one. */
+  val destination: String? = null,
+  val destinations: List<TripDestination>? = null,
+  val startDay: LocalDate? = null,
+  val endDay: LocalDate? = null,
+  val timeZone: String? = null,
+  val currency: String? = null,
+  val budgetMinor: Long? = null,
+  /** Settle everything in this currency. Without it, each currency is settled on its own. */
+  val settleCurrency: String? = null,
+  /** Rates that a person typed: how much one unit of a currency is in [settleCurrency]. */
+  val rates: Map<String, Double>? = null,
+) {
+  internal constructor(
+    payload: Payload
+  ) : this(
+    destination = payload["destination"].text,
+    destinations = payload["destinations"].decoded(),
+    startDay = dayOf(payload["startDay"].text),
+    endDay = dayOf(payload["endDay"].text),
+    timeZone = payload["timeZone"].text,
+    currency = payload["currency"].text,
+    budgetMinor = payload["budgetMinor"].whole,
+    settleCurrency = payload["settleCurrency"].text,
+    rates = payload["rates"].decoded(),
+  )
+
+  /** Null clears a field. */
+  internal val payload: Map<String, JsonElement?>
+    get() =
+      mapOf(
+        "destination" to word(destination),
+        "destinations" to destinations?.let { json(it) },
+        "startDay" to word(startDay?.toString()),
+        "endDay" to word(endDay?.toString()),
+        "timeZone" to word(timeZone),
+        "currency" to word(currency),
+        "budgetMinor" to budgetMinor?.let(::JsonPrimitive),
+        "settleCurrency" to word(settleCurrency),
+        "rates" to rates?.let { json(it) },
+      )
+}
+
+/** A trip without what is planned in it. */
+data class Trip(
+  val record: Record,
+  val title: String,
+  val details: TripDetails,
+  val destinations: List<TripDestination>,
+  /** The grain picture. It stands in when there is no photo, or no connection to load it. */
+  val scene: SceneChoice,
+  val photo: WorldPhoto?,
+  /** An own picture instead: [assetId] names the file, [cover] says what it is like. */
+  val assetId: String?,
+  val cover: TripCover?,
+  /** The person chose the drawing, so nothing else puts a photo there. */
+  val drawn: Boolean,
+  val timeZone: ZoneId,
+  val phase: Phase,
+  /** The first one made the trip. */
+  val people: List<Person>,
+  /** Who uses the app. Null right after they joined the trip of someone else. */
+  val me: Person?,
+  /** Who owns the trip, when it is someone else. */
+  val owner: String?,
+  val readOnly: Boolean,
+) {
+  val id
+    get() = record.id
+
+  val zoneId
+    get() = record.zoneId
+
+  fun name(person: String) = people.find { it.id == person }?.name ?: "?"
+
+  companion object {
+    /** The current trip, then the nearest ahead, then those without dates, then the most recent. */
+    fun all(
+      records: List<Record>,
+      now: Instant = Instant.now(),
+      viewer: Viewer = Viewer(),
+    ): List<Trip> {
+      val zones = records.groupBy { it.zoneId }
+      fun near(trip: Trip) = trip.details.startDay?.toEpochDay() ?: Long.MIN_VALUE
+      return records
+        .filter { it.type == "tupa.trip" }
+        .map { tripOf(it, zones.getValue(it.zoneId), now, viewer) }
+        .sortedWith(
+          compareBy<Trip> { it.phase.rank }
+            .thenBy { if (it.phase == Phase.Past) -near(it) else near(it) }
+            .thenBy(byCreation) { it.record }
+        )
+    }
+  }
+}
+
+@Serializable
+enum class StopStatus(val id: String) {
+  @SerialName("planned") Planned("planned"),
+  @SerialName("booked") Booked("booked"),
+  @SerialName("maybe") Maybe("maybe"),
+}
+
+/** What a booking costs. It is not an expense until someone adds it as one. */
+@Serializable data class Price(val minor: Long, val currency: String)
+
+/** The booking and everything else about a plan that is not needed at first. */
+data class StopDetails(
+  val address: String? = null,
+  val latitude: Double? = null,
+  val longitude: Double? = null,
+  /** Nothing said means planned. */
+  val status: StopStatus? = null,
+  val confirmation: String? = null,
+  val link: String? = null,
+  /** The number of a flight or train, and the seat on it. */
+  val number: String? = null,
+  val seat: String? = null,
+  /** The airline or railway, whom it was booked with, and the room of a stay. */
+  val carrier: String? = null,
+  val provider: String? = null,
+  val room: String? = null,
+  val price: Price? = null,
+  /** Who takes part. Nothing said means everyone. */
+  val people: List<String>? = null,
+) {
+  internal constructor(
+    payload: Payload
+  ) : this(
+    address = payload["address"].text,
+    latitude = payload["latitude"].number,
+    longitude = payload["longitude"].number,
+    status = StopStatus.entries.find { it.id == payload["status"].text },
+    confirmation = payload["confirmation"].text,
+    link = payload["link"].text,
+    number = payload["number"].text,
+    seat = payload["seat"].text,
+    carrier = payload["carrier"].text,
+    provider = payload["provider"].text,
+    room = payload["room"].text,
+    price = payload["price"].decoded(),
+    people = payload["people"].list?.mapNotNull { it.text },
+  )
+
+  /** Null clears a field. */
+  internal val payload: Map<String, JsonElement?>
+    get() =
+      mapOf(
+        "address" to filled(address),
+        "latitude" to latitude?.let(::JsonPrimitive),
+        "longitude" to longitude?.let(::JsonPrimitive),
+        "status" to filled(status?.id),
+        "confirmation" to filled(confirmation),
+        "link" to filled(link),
+        "number" to filled(number),
+        "seat" to filled(seat),
+        "carrier" to filled(carrier),
+        "provider" to filled(provider),
+        "room" to filled(room),
+        "price" to price?.let { json(it) },
+        "people" to people?.let { json(it) },
+      )
+}
+
+data class Stop(
+  val record: Record,
+  val title: String,
+  val kind: StopKind,
+  val start: Instant,
+  val end: Instant?,
+  val timeZone: ZoneId,
+  val endTimeZone: ZoneId,
+  val place: String?,
+  val notes: String?,
+  val details: StopDetails,
+  /** The day is decided and the time is not. [start] then holds noon. */
+  val anytime: Boolean,
+) {
+  val id
+    get() = record.id
+
+  val day: LocalDate = start.day(timeZone)
+  val endDay: LocalDate? = end?.day(endTimeZone)
+
+  /** Both ends of a journey, which the title or the place names: "Kyoto to Nara", "PVG → HND". */
+  val ends: Pair<String, String?>
+    get() {
+      for (text in listOfNotNull(place, title)) {
+        val (from, to) = text.split(between).takeIf { it.size == 2 } ?: continue
+        if (from.isNotEmpty() && to.isNotEmpty()) return from to to
+      }
+      // "To Nara" from a station says as much.
+      val towards = toward.find(title)?.let { title.substring(it.range.last + 1) }
+      return if (place != null && !towards.isNullOrEmpty()) place to towards else title to null
+    }
+
+  internal companion object {
+    private val between = Regex("""\s*[→➔]\s*|\s+to\s+|\s*(?:到|至|开往|飞往)\s*""")
+    private val toward = Regex("""^(?:[Tt][Oo]\s+|去|到|往)""")
+
+    fun of(record: Record): Stop? {
+      val details = record.payload["itineraryV1"].fields ?: return null
+      val zone = zoneOf(details["timeZone"].text) ?: return null
+      return Stop(
+        record = record,
+        title = record.payload["title"].text.orEmpty(),
+        kind = StopKind.of(details["kind"].text),
+        start = instantOf(record.payload["start"].text) ?: return null,
+        end = instantOf(record.payload["end"].text),
+        timeZone = zone,
+        endTimeZone = zoneOf(details["endTimeZone"].text) ?: zone,
+        place = details["place"].text,
+        notes = details["notes"].text,
+        details = StopDetails(details),
+        anytime = record.payload["anytime"].flag ?: false,
+      )
+    }
+  }
+}
+
+/** Somewhere to go or something to do without a day yet. */
+data class Idea(val id: String, val name: String, val kind: StopKind, val notes: String?)
+
+data class TripTask(val id: String, val title: String, val done: Boolean)
+
+data class Expense(
+  val id: String,
+  val purchase: Purchase,
+  /** A payment for it was recorded. The server then refuses any change to it. */
+  val locked: Boolean,
+)
+
+private val byCreation = compareBy<Record> { it.createdAt }.thenBy { it.id }
+
+private fun tripOf(record: Record, zone: List<Record>, now: Instant, viewer: Viewer): Trip {
+  val payload = record.payload
+  val details = TripDetails(payload["tripV1"].fields ?: Payload(emptyMap()))
+  val timeZone = zoneOf(details.timeZone) ?: ZoneId.systemDefault()
+  val people =
+    zone
+      .filter { it.type == "tupa.participant" }
+      .sortedWith(byCreation)
+      .map {
+        Person(
+          id = it.id,
+          name = it.payload["name"].text.orEmpty(),
+          emoji = it.payload["emoji"].text,
+          assetId = it.payload["assetId"].text,
+          member = it.payload["member"].text,
+        )
+      }
+  val access = viewer.joined[record.zoneId]
+  return Trip(
+    record = record,
+    title = payload["title"].text.orEmpty(),
+    details = details,
+    destinations = destinationsOf(details),
+    scene = SceneChoice.entries.find { it.id == payload["scene"].text } ?: SceneChoice.Arch,
+    photo = payload["photo"].decoded(),
+    assetId = payload["assetId"].text,
+    cover = payload["cover"].decoded(),
+    drawn = payload["drawn"].flag ?: false,
+    timeZone = timeZone,
+    phase = phaseOf(details, now.day(timeZone)),
+    people = people,
+    me =
+      viewer.me?.let { id -> people.find { it.member == id } }
+        ?: if (access == null) people.firstOrNull() else null,
+    owner = access?.owner?.name,
+    readOnly = access?.role == JoinedZone.Role.View,
+  )
+}
+
+/** Older trips have one destination in words. */
+private fun destinationsOf(details: TripDetails): List<TripDestination> {
+  if (!details.destinations.isNullOrEmpty()) return details.destinations
+  val words = details.destination?.takeIf { it.isNotEmpty() } ?: return emptyList()
+  val parts = words.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }
+  return listOf(
+    TripDestination(
+      name = parts.firstOrNull() ?: words,
+      detail = parts.drop(1).joinToString(", ").ifEmpty { null },
+      timeZone = details.timeZone ?: PlaceGuess.of(words)?.timeZone,
+    )
+  )
+}
+
+private fun phaseOf(details: TripDetails, today: LocalDate): Phase {
+  val start = details.startDay ?: return Phase.Undated
+  val last = details.endDay ?: start
+  return when {
+    today < start -> Phase.Upcoming(today.daysUntil(start))
+    today > last -> Phase.Past
+    else -> Phase.Now(start.daysUntil(today) + 1, start.daysUntil(last) + 1)
+  }
+}
+
+/** Everything in one trip. */
+data class TripPlan(
+  val trip: Trip,
+  /** Every day of the trip, plus any day outside its dates that has something on it. */
+  val days: List<Date>,
+  val ideas: List<Idea>,
+  val tasks: List<TripTask>,
+  /** The latest day first. */
+  val expenses: List<Expense>,
+  /** Payments that were not taken back. */
+  val repayments: List<Repayment>,
+  val next: Stop?,
+) {
+  data class Date(val day: LocalDate, val stops: List<Stop>)
+
+  val stops
+    get() = days.flatMap { it.stops }
+
+  private val bills
+    get() = expenses.associate { it.id to it.purchase }
+
+  /** Where the night of this day is spent, unless its own plans say so. */
+  fun nights(day: LocalDate): List<Stop> =
+    stops.filter { it.kind == StopKind.Stay && it.day < day && (it.endDay ?: day) > day }
+
+  /** The day to show when a trip opens: today during the trip, otherwise its first day. */
+  fun openingDay(now: Instant = Instant.now()): LocalDate? {
+    val today = now.day(trip.timeZone)
+    return if (days.any { it.day == today }) today else days.firstOrNull()?.day
+  }
+
+  val owed: List<Transfer>
+    get() = transfers(bills, repayments)
+
+  /** The currencies that need a rate for [currency], and the days they were paid on. */
+  fun rateNeeds(currency: String): List<WorldRateNeed> =
+    expenses
+      .map { it.purchase }
+      .filter { it.currency != currency }
+      .groupBy { it.currency }
+      .toSortedMap()
+      .map { (from, paid) ->
+        WorldRateNeed(from, currency, paid.minOf { it.day }, paid.maxOf { it.day })
+      }
+
+  /**
+   * What was spent and who owes whom: in one currency when the trip settles in one and every rate
+   * is known, otherwise in each currency. A rate that a person typed counts for every day.
+   */
+  fun settlement(found: Rates): Settlement {
+    val target = trip.details.settleCurrency ?: return Settlement(spent, owed)
+    val rates = Rates { currency, day ->
+      trip.details.rates?.get(currency) ?: found.of(currency, day)
+    }
+    val bills = bills
+    if (bills.isNotEmpty()) {
+      val spent = total(bills.values, target, rates)
+      val owed = transfers(owed, bills, target, rates)
+      if (spent != null && owed != null) {
+        val converted = bills.values.any { it.currency != target }
+        return Settlement(listOf(target to spent), owed, converted = converted)
+      }
+    }
+    val unknown = rateNeeds(target).filter { rates.of(it.from, it.end) == null }.map { it.from }
+    return Settlement(spent, owed, unknown)
+  }
+
+  /** What was spent in each currency, the currency of the trip first. */
+  val spent: List<Pair<String, Long>>
+    get() =
+      expenses
+        .groupBy({ it.purchase.currency }) { it.purchase.totalMinor }
+        .map { it.key to it.value.sum() }
+        .sortedWith(compareBy({ it.first != trip.details.currency }, { it.first }))
+
+  companion object {
+    fun of(
+      id: String,
+      records: List<Record>,
+      now: Instant = Instant.now(),
+      viewer: Viewer = Viewer(),
+    ): TripPlan? {
+      val header = records.find { it.id == id && it.type == "tupa.trip" } ?: return null
+      val zone = records.filter { it.zoneId == header.zoneId }
+      val types = zone.sortedWith(byCreation).groupBy { it.type }
+      fun all(type: String) = types[type].orEmpty()
+      val trip = tripOf(header, zone, now, viewer)
+
+      val stops = (all("tupa.event") + all("tupa.booking")).mapNotNull(Stop::of).sortedBy { it.start }
+      val own = stops.groupBy { it.day }
+      val planned =
+        trip.details.startDay?.let { it.through(trip.details.endDay ?: it) }.orEmpty()
+      val days =
+        (own.keys + planned).sorted().map { day ->
+          val (later, timed) = own[day].orEmpty().partition { it.anytime }
+          Date(day, timed + later)
+        }
+
+      val reversed =
+        all("tupa.repaymentReversal").mapNotNull { record ->
+          record.payload["reversal"].fields?.get("repaymentId").text
+        }
+      val payments =
+        all("tupa.repayment").mapNotNull { record ->
+          record.payload["repayment"].decoded<Repayment>()?.let { record.id to it }
+        }
+      val settled = payments.map { it.second.purchaseId }.toSet()
+
+      return TripPlan(
+        trip = trip,
+        days = days,
+        ideas =
+          all("tupa.place").map {
+            val kind = StopKind.of(it.payload["kind"].text)
+            Idea(it.id, it.payload["name"].text.orEmpty(), kind, it.payload["notes"].text)
+          },
+        tasks =
+          all("tupa.task").map {
+            TripTask(it.id, it.payload["title"].text.orEmpty(), it.payload["done"].flag ?: false)
+          },
+        expenses =
+          all("tupa.purchase")
+            .mapNotNull { record ->
+              record.payload["purchase"].decoded<Purchase>()?.let {
+                Expense(record.id, it, locked = record.id in settled)
+              }
+            }
+            .sortedByDescending { it.purchase.day },
+        repayments = payments.filter { it.first !in reversed }.map { it.second },
+        // Someone is on a flight until it lands, but does not wait for a hotel to end.
+        next =
+          stops.find {
+            val until = if (it.kind == StopKind.Stay) it.start else it.end ?: it.start
+            !it.anytime && until >= now
+          },
+      )
+    }
+  }
+}
