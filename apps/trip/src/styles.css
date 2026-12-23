@@ -823,6 +823,9 @@ details[open] > :nth-child(n + 2) {
 }
 
 /* Of a group with a choice, only the open one is lit. */
+.tiles[data-chosen] a:not([aria-current]) {
+  --t-lamp: 0;
+}
 .tiles[data-chosen] a:not([aria-current]) .t-lit {
   fill: var(--t-page);
 }

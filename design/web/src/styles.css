@@ -132,6 +132,10 @@ html[data-photo],
   display: var(--t-on-glass, none);
   stroke: none;
 }
+/* Where the light of a thing is off, set this to 0 besides the fill of `t-lit`. */
+.t-icon .t-lamp {
+  opacity: var(--t-lamp, 1);
+}
 #t-gloss {
   position: absolute;
   width: 0;
@@ -814,9 +818,9 @@ html:not(.t-gl) .t-droplet {
 .t-icon-choice:has(input:checked) label:not(:has(input:checked)) .t-lit {
   fill: currentColor;
 }
-.t-chip[aria-pressed='false'] .t-lamp,
-.t-icon-choice:has(input:checked) label:not(:has(input:checked)) .t-lamp {
-  opacity: 0;
+.t-chip[aria-pressed='false'],
+.t-icon-choice:has(input:checked) label:not(:has(input:checked)) {
+  --t-lamp: 0;
 }
 :is(.t-chip, .t-icon-choice) :is(.t-lit, .t-lamp) {
   transition:
