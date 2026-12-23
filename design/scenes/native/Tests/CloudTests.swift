@@ -66,7 +66,7 @@ import Testing
     #expect(lights.places.allSatisfy { abs($0.x - 50) < 24 && $0.y <= 198 && $0.y > 168 })
   }
   let many = WallLights(in: opening, count: 90_000).places
-  #expect(many.count > 3000 && many.allSatisfy { $0.y > 168 })
+  #expect(many.count > 500 && many.allSatisfy { $0.y > 168 })
   // In even rows, in the middle of the window.
   let five = WallLights(in: opening, count: 5).places
   #expect(five.map(\.x).reduce(0, +) == 250 && Set(five.map(\.y)).count == 1)

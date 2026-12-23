@@ -39,9 +39,9 @@ struct WallLights: Equatable, Sendable {
     var step = 7.5
     func inLine() -> Int { max(1, Int(inner / step)) }
     func rows(_ count: Int) -> Int { (count + inLine() - 1) / inLine() }
-    while step > 0.5, Double(rows(count)) * step * rise > room { step *= 0.96 }
-    // What is finer than a pixel cannot be told apart, so a full window stays as it is.
-    let count = min(count, inLine() * Int(room / (step * rise)))
+    while step > 1, Double(rows(count)) * step * rise > room { step *= 0.96 }
+    // Past what the eye can tell apart the opening is simply full.
+    let count = min(count, inLine() * max(1, Int(room / (step * rise))))
     // No line holds a single light at its end: the lines share them.
     let line = (count + rows(count) - 1) / rows(count)
     (width, height) = (step * 0.54, step * 0.8)
