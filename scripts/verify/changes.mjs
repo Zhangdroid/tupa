@@ -64,6 +64,7 @@ const shared = [
   'scripts/verify/assistant.mjs',
   'scripts/verify/buttons.mjs',
   'scripts/verify/flows.mjs',
+  'scripts/verify/quiet.mjs',
   'scripts/verify/screens.mjs',
   'scripts/verify/serve.mjs',
   'scripts/verify/screen-rules.mjs',
@@ -273,6 +274,10 @@ pnpm --filter @tupa/dev-site build`,
                 name: 'Every button once',
                 run: 'node scripts/verify/buttons.mjs',
                 then: inTurn(
+                  {
+                    name: 'Pages at rest draw nothing',
+                    run: 'node scripts/verify/quiet.mjs',
+                  },
                   website && {
                     name: 'From page to page on the website',
                     run: 'node scripts/verify/website.mjs',

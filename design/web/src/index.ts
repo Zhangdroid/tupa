@@ -3,6 +3,7 @@ export { type Accent, setAccent } from './engine/materials';
 export { calm, Spring, type SpringConfig } from './engine/motion';
 export type { Scene, SceneTarget } from './engine/glass';
 export { isDark } from './engine/materials';
+export { Strain } from './engine/strain';
 export {
   addScene,
   nightScript,

@@ -65,6 +65,10 @@ export function SceneCanvas({
   if (shown && shown !== last) setLast(shown);
   const ready = last !== undefined;
 
+  const covered = !current || hidden;
+  useEffect(() => {
+    if (ready) stage.current?.cover(covered);
+  }, [stage, ready, covered]);
   // The canvas exists only after the effects of `Scene`, so this cannot be a layout effect.
   useEffect(() => {
     if (!slot || !ready) return;
@@ -103,7 +107,7 @@ export function SceneCanvas({
 
   return (
     last && (
-      <div className="a-scene" data-hidden={!current || hidden || undefined}>
+      <div className="a-scene" data-hidden={covered || undefined}>
         <Scene
           scene={last}
           stage={stage}

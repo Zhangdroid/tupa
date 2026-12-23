@@ -13,6 +13,9 @@
   "scripts": {
     "covers": "node covers.mjs"
   },
+  "dependencies": {
+    "@tupa/controls": "workspace:*"
+  },
   "devDependencies": {
     "@types/react": "^19.2.0",
     "react": "^19.3.1"

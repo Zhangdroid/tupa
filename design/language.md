@@ -206,6 +206,8 @@ One font, Tupa Rounded (our smaller version of WenYuan Rounded SC), for all lang
 - **Owner.** Inputs and checkboxes have no directional wipes. Nothing reacts to the pointer while it is still opening.
 - Light and dark melt into each other in 0.45 s, on every platform. The cards of a sheet trail a little behind it when it opens.
 - The first pages of a phone app come in part by part: headline, text, buttons, each a moment after the last. On the way out the last goes first. They follow one number, so a page turned back in the middle runs back.
+- **Owner.** Beauty and speed are balanced: no page may make a computer or phone feel slow. A page that nobody touches draws nothing, and a picture that drifts by itself draws at most half the frames of the screen. A loading sign stops once it is hidden, and nothing is drawn below something that covers it. `node scripts/verify/quiet.mjs` checks this.
+- Lower the quality of a picture only when the graphics chip falls behind (`Strain` in `@tupa/controls`). A computer that saves its battery shows 30 frames a second, and a coarser picture would not help it.
 - With reduced motion, everything still works. Pages change with a fade of 0.12 s and nothing glides.
 
 ## Words
