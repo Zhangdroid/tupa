@@ -68,6 +68,8 @@ export function watchMotion() {
               for (; Math.abs(frames[i]?.at - frames[first].at) < 90; i += way) {
                 const place = frames[i].places.get(one);
                 if (!place || Math.abs(place[side] - value) > 1) return false;
+                // Nobody knows whether it stood still while the computer drew nothing.
+                if (Math.abs(frames[i + way]?.at - frames[i].at) > 50) return false;
               }
               // When the frames end too early, it may just have begun to glide.
               return way < 0 || !!frames[i];
