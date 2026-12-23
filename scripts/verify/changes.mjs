@@ -84,7 +84,7 @@ const affectsBackend = (path) =>
 
 // What the apps for Android are built from.
 const affectsAndroid = (path) =>
-  /^(apps\/[^/]+\/(android|shared)|design\/(android|fonts|icons|tokens)|packages\/(app-android|messages))\//.test(
+  /^((apps\/[^/]+|scripts\/new-app\/template)\/(android|shared)|design\/(android|fonts|icons|tokens)|packages\/(app-android|messages))\//.test(
     path,
   );
 
@@ -145,6 +145,10 @@ const tools = () =>
       : '';
 const history = () =>
   git('rev-parse', '--is-shallow-repository') === 'true' ? 'run git fetch --unshallow' : '';
+const androidApps = [
+  ...readdirSync('apps').map((app) => `apps/${app}/android`),
+  'scripts/new-app/template/android',
+].filter(existsSync);
 const androidTools = () =>
   process.env.ANDROID_HOME || existsSync('apps/trip/android/local.properties')
     ? ''
@@ -296,9 +300,12 @@ pnpm --filter @tupa/dev-site build`,
   ...(android
     ? [
         {
-          name: 'Trip for Android',
+          name: 'The apps for Android',
           needs: androidTools,
-          run: 'cd apps/trip/android && ./gradlew --console=plain -q test lintDebug',
+          // One after the other, because they build the shared parts in the same place.
+          run: androidApps
+            .map((folder) => `(cd ${folder} && ./gradlew --console=plain -q test lintDebug)`)
+            .join(' && '),
         },
       ]
     : []),

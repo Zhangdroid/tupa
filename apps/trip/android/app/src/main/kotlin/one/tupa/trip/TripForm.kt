@@ -49,7 +49,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -69,15 +68,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import one.tupa.account.firstDay
 import one.tupa.app.Face
+import one.tupa.app.LocalNotices
 import one.tupa.app.LocalOpen
 import one.tupa.app.LocalSpeech
 import one.tupa.app.PersonLook
 import one.tupa.app.PhotoCredit
 import one.tupa.app.PhotoPicture
+import one.tupa.app.calendarWords
 import one.tupa.app.rememberPicturePicker
-import one.tupa.design.CalendarWords
 import one.tupa.design.FormGroup
 import one.tupa.design.FormSheet
 import one.tupa.design.HoldButton
@@ -588,15 +587,6 @@ private fun DayTile(label: String, day: LocalDate?, chosen: Boolean, modifier: M
       Text(formats.days.short(day), style = tupaText(24, 700, tight = true))
       Text(formats.days.weekdayLong(day), style = tupaText(14, color = Tupa.colors.muted))
     }
-  }
-}
-
-@Composable
-private fun calendarWords(): CalendarWords {
-  val days = LocalFormats.current.days
-  val first = LocalSpeech.current.choices.firstDay(LocalConfiguration.current.locales[0])
-  return remember(days, first) {
-    CalendarWords(days.locale, first, { days.monthYear(it.atDay(1)) }, days::long)
   }
 }
 

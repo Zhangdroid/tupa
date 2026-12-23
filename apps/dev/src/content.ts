@@ -627,9 +627,9 @@ export const CHECKS: Record<string, Record<Lang, string>> = {
     en: 'The logo and the menus of this site stay while its pages change.',
     zh: '在本站各页之间切换时，logo 和菜单一直不动。',
   },
-  'Trip for Android': {
-    en: 'The Android app builds and its tests pass.',
-    zh: '安卓应用能构建，测试通过。',
+  'The apps for Android': {
+    en: 'Every Android app, and the start of a new one, builds and passes its tests.',
+    zh: '每个安卓应用，以及新应用的起点，都能构建，测试通过。',
   },
 };
 

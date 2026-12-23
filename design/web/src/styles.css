@@ -2331,3 +2331,150 @@ html:not(:has(dialog[open])) .t-glass-top {
   line-height: 1.2;
   letter-spacing: -0.01em;
 }
+
+/* ---------- the path beside the pages of a guide ---------- */
+.t-path-nav {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.t-path-nav section {
+  margin: 0;
+  padding: 0;
+}
+.t-path-nav :is(a, button) {
+  color: var(--t-muted);
+  text-decoration: none;
+  transition: color 0.3s;
+}
+.t-path-nav :is(a, button):hover,
+.t-path-nav [aria-current] {
+  color: var(--t-ink);
+}
+.t-path-nav :is(.t-path-start, section > button) {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--t-ink);
+  font: inherit;
+  font-weight: 650;
+  text-align: start;
+  cursor: pointer;
+}
+.t-path-nav .t-niche {
+  width: 40px;
+  height: 44px;
+  padding-bottom: 7px;
+  border-radius: 20px 20px 7px 7px;
+  translate: 0 0;
+  transition:
+    color 0.35s,
+    translate 0.4s var(--t-ease-out);
+}
+.t-path-nav .t-niche .t-icon {
+  width: 25px;
+  height: 25px;
+}
+.t-path-nav :is(.t-path-start, button):hover .t-niche {
+  translate: 0 -2px;
+}
+/* Closed it has no height, and what it holds slides out from below the group. */
+.t-path-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.46s var(--t-ease-out),
+    opacity 0.2s;
+}
+.t-path-fold > ul {
+  min-height: 0;
+  overflow: clip;
+  /* The light and the focus ring reach over the edge. */
+  overflow-clip-margin: 8px;
+}
+[data-open] > .t-path-fold,
+.t-path-fold[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.46s var(--t-ease-out),
+    opacity 0.35s 0.08s;
+}
+.t-path-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The dots begin under the opening and lead past every stop. */
+.t-path-nav section > .t-path-fold > ul {
+  background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--t-ink) 30%, transparent) 1.1px,
+      #0000 1.6px
+    )
+    16px 2px / 8px 8px repeat-y;
+}
+.t-path-nav li > a {
+  position: relative;
+  display: block;
+  padding: 6px 0 6px 54px;
+  outline-offset: -2px;
+}
+.t-path-nav li a[aria-current='page'] {
+  font-weight: 680;
+}
+/* A stop is a stone that lies on the path. */
+.t-path-nav li > a::before {
+  content: '';
+  position: absolute;
+  left: 15.5px;
+  top: calc(6px + 0.675em - 4.5px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--t-ink) 46%, var(--t-page));
+  box-shadow: 0 0 0 4px var(--t-page);
+  transition: background 0.3s;
+}
+.t-path-nav li li > a {
+  padding-block: 4px;
+  padding-left: 68px;
+  font-size: 14px;
+}
+.t-path-nav li li > a::before {
+  left: 17.5px;
+  top: calc(4px + 0.675em - 2.5px);
+  width: 5px;
+  height: 5px;
+}
+.t-path-nav > i {
+  position: absolute;
+  z-index: 1;
+  top: -18px;
+  left: 2px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, var(--t-glow) 3.5px, var(--t-lit) 5px 6px, #0000 6.8px),
+    radial-gradient(circle, color-mix(in srgb, var(--t-lit) 62%, transparent) 5px, #0000 17px);
+  transition: opacity 0.3s;
+}
+.t-path-nav > i[data-on] {
+  opacity: 1;
+}
+.t-path-nav :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  border-radius: 12px;
+}

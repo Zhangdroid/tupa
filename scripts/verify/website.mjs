@@ -89,7 +89,7 @@ const contrast = (picture, box) =>
   );
 
 /** What stands on both pages of the docs. */
-const FRAME = { logo: '.logo', list: '.contents > section:nth-of-type(1)' };
+const FRAME = { logo: '.logo', list: '.contents .t-path-nav > section:nth-of-type(1)' };
 
 async function stay(colorScheme) {
   const context = await browser.newContext({
@@ -100,7 +100,6 @@ async function stay(colorScheme) {
   await page.goto(`${origin}/docs/trip`);
   await page.waitForSelector('[data-arrived]', { state: 'attached' });
   await page.waitForTimeout(900);
-  await page.evaluate(() => (window.wasHere = true));
   const boxes = () =>
     page.evaluate(
       (frame) =>
@@ -125,7 +124,9 @@ async function stay(colorScheme) {
   await session.send('Page.startScreencast', { format: 'png' });
   await page.click('.contents a[href$="/docs/data"]');
   await page.waitForFunction(
-    () => window.wasHere === undefined && 'arrived' in document.documentElement.dataset,
+    () =>
+      location.pathname.endsWith('/docs/data') &&
+      document.querySelector('.contents [aria-current=page]')?.pathname === location.pathname,
   );
   await page.waitForTimeout(2000);
   await session.send('Page.stopScreencast');

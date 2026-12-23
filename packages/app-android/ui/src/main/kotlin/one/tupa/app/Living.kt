@@ -158,7 +158,7 @@ fun Sentence(
   order: Int = 0,
   shown: Boolean = true,
   spoken: @Composable (tag: String) -> String = { "" },
-  detail: @Composable (tag: String) -> Unit,
+  detail: @Composable (tag: String) -> Unit = {},
 ) {
   val lines = remember(pieces) {
     // What may not be parted by the end of a line stays in one group.
