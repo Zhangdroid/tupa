@@ -18,7 +18,7 @@ Put a new guide in the matching [docs](docs/README.md) folder and add it to that
 
 ## Interface and design
 
-Before you change anything a person sees, read the [design language](design/language.md). It is the only source for how Tupa looks, moves and speaks. Use its shared components, go through its checklist before you show the work, look at every screen on a phone, a MacBook and a very large screen (`pnpm check:screens`), and attach light and dark screenshots. Do not invent a decoration, color, icon or animation inside an app. Propose it to the project owner first. Before the owner sees a new app or a page that matters, a fresh [critic](docs/testing/critic.md) looks for its faults. When the owner points something out, look for it on every screen of every app and turn it into a check, so that nobody has to say it twice.
+Before you give people something new to do or to choose, [write down why it works that way](docs/build/reasons.md) and what the other way would have been. Never ask for what the app can find out. Before you change anything a person sees, read the [design language](design/language.md). It is the only source for how Tupa looks, moves and speaks. Use its shared components, go through its checklist before you show the work, look at every screen on a phone, a MacBook and a very large screen (`pnpm check:screens`), and attach light and dark screenshots. Do not invent a decoration, color, icon or animation inside an app. Propose it to the project owner first. Before the owner sees a new app or a page that matters, a fresh [critic](docs/testing/critic.md) looks for its faults. When the owner points something out, look for it on every screen of every app and turn it into a check, so that nobody has to say it twice.
 
 ## How to work
 

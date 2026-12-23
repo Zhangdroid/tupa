@@ -4,7 +4,7 @@ Whoever builds a screen sees what they meant. The checks see what can be measure
 
 ## Who
 
-A fresh agent that did not build it and does not know how it was built. It gets files, never an explanation: a page that has to be explained is not finished. The critic only looks and writes. Whoever built the screen decides about each finding and may disagree, with a reason in `APP.md`.
+A fresh agent that did not build it and does not know how it was built. It gets files, never an explanation: a page that has to be explained is not finished. The critic only looks and writes, and judges the screen, not the idea behind it. [Someone else doubts the idea](../build/reasons.md#let-someone-doubt-it), before the screen exists. Whoever built the screen decides about each finding and may disagree, with a reason in `APP.md`.
 
 ## What it gets
 

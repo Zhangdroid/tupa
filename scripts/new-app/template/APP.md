@@ -6,6 +6,17 @@ Fill this in before the first screen is built. `pnpm check:app` fails while a TO
 
 TODO: what a person gets from it, in their words.
 
+## Why it works this way
+
+One block for each thing that people can do or have to choose, before it is built. How, and when not to, is in [the guide](../../docs/build/reasons.md).
+
+### TODO: what a person can do
+
+- **Someone wants to** TODO
+- **Ways:** (A) TODO (B) TODO, each with what is good and what is bad about it
+- **Chosen:** TODO, because
+- **Ten times more:** TODO
+
 ## At a glance
 
 One line for each screen. If the answer needs a tap, choose another form for the screen.

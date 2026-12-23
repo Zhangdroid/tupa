@@ -76,6 +76,7 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 
 - [Find your way around this repository](build/repository.md), test and release it
 - [Make a new app](build/new-app.md) for the web and iPhone
+- [Say why before you build](build/reasons.md) a feature, and let someone doubt it
 - [Put an app in the App Store](build/app-store.md), with one look for the pictures of every app
 - [Work on the Android apps](build/android.md)
 - [Choose a backend integration and test it](build/app-readiness.md)

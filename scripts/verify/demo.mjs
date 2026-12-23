@@ -57,6 +57,8 @@ await context.addInitScript(withoutDrawing);
 const problems = new Set();
 // A link to the demo needs its card where people post it.
 for (const { path } of apps.filter(({ path }) => path !== 'sample')) {
+  // A change of one app builds only that one.
+  if (only.length && !only.includes(path || 'home')) continue;
   const html = readFileSync(join('dist/demo', path, 'index.html'), 'utf8');
   const [, picture] = /<meta property="og:image" content="([^"]+)"/.exec(html) ?? [];
   if (!picture || !existsSync(join('dist/demo', new URL(picture).pathname)))
