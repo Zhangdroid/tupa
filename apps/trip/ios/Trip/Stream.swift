@@ -308,14 +308,15 @@ private struct Board: DynamicProperty {
   static let mark: CGFloat = 40
   static let gap: CGFloat = 10
   @Environment(\.dynamicTypeSize) private var typeSize
-  @ScaledMetric(relativeTo: .callout) private var scale: CGFloat = 1
+  // Out of 100, because a scaled 1 is rounded to whole pixels and stays 1.
+  @ScaledMetric(relativeTo: .callout) private var scale: CGFloat = 100
 
   /// Room for 13:00, or for 10:00 PM on one line. The words of other languages, such as p. m., are
   /// longer. With large text the time stands above the name instead, and there is no such column.
   var time: CGFloat? {
     let (before, _, after) = formats.clockParts("22:00")
     guard let half = before ?? after else { return typeSize.isAccessibilitySize ? nil : 50 }
-    return typeSize >= .xxLarge ? nil : (half == "PM" ? 72 : 78) * max(scale, 1)
+    return typeSize >= .xxLarge ? nil : (half == "PM" ? 72 : 78) * max(scale / 100, 1)
   }
 }
 
