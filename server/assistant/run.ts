@@ -14,7 +14,7 @@ export interface Tool {
   name: string;
   description: string;
   input: z.ZodType;
-  effect: 'read' | 'propose';
+  effect: 'read' | 'propose' | 'complete';
   run(input: never): Promise<unknown>;
 }
 
