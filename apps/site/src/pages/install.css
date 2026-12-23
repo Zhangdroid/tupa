@@ -1,69 +1,105 @@
-/* The page Install: a place on the left, the letter that goes there on the right, and what follows. */
+/* The page Install: the letter for an AI first, then the places it can go to, and what follows. */
 .install {
-  padding-top: clamp(96px, 13vh, 132px);
+  padding-top: clamp(92px, 11vh, 132px);
   padding-bottom: clamp(56px, 7vw, 104px);
 }
-.pick {
+.tell {
   display: grid;
-  grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 0.86fr);
-  column-gap: clamp(40px, 6vw, 96px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: clamp(32px, 5vw, 80px);
+  align-items: center;
 }
-.pick h1 {
+.tell h1 {
   font-size: clamp(38px, 4.4vw, 62px);
 }
-.pick .t-lead {
-  max-width: 28em;
+.tell .t-lead {
+  max-width: 30em;
   margin-top: 18px;
   text-wrap: balance;
 }
-.pick .places {
-  align-content: start;
-  gap: 4px;
-  /* The icons stand on the edge of the title, and the light of a row goes over it. */
-  margin: clamp(14px, 2.4vh, 28px) -16px 0 -12px;
-}
-.pick .places label {
-  grid-template-columns: 54px 1fr auto;
-  padding: 11px 16px 11px 12px;
-  border-radius: 20px;
+/* Paper stays paper at night. */
+.tell .letter {
+  margin-top: clamp(22px, 3vh, 34px);
+  color-scheme: only light;
   color: var(--t-ink);
-  transition: background 0.35s;
 }
-.pick .places [data-on] {
-  background: var(--t-surface-soft);
+.tell .letter p {
+  /* Room for the longest letter, so that nothing moves when someone chooses a place. */
+  min-height: 68px;
+  font-size: clamp(18px, 1.4vw, 20px);
 }
-.pick .places label::before {
-  display: none;
+.free {
+  margin-top: 24px;
+  font-size: clamp(18px, 1.4vw, 20px);
+  color: var(--t-muted);
 }
-.pick .places b {
-  font-size: clamp(20px, 1.6vw, 24px);
+.free strong {
+  color: var(--t-ink);
 }
-.pick .places .price {
-  min-width: 76px;
-  text-align: right;
-}
-.price b {
-  font-variant-numeric: tabular-nums;
-}
-.pick .send {
-  grid-area: 1 / 2 / 3 / 3;
-  align-self: center;
-  display: grid;
-}
-.send canvas {
-  grid-row: 1;
+.tell canvas {
   display: block;
-  width: min(100%, 52vh * 1.12);
-  margin: 0 auto -46px;
+  width: 100%;
   aspect-ratio: 1.12;
   background: center / 100% 100% no-repeat;
   touch-action: pan-y;
 }
-/* It lies in front of the house, and paper stays paper at night. */
-.send .letter {
-  margin-top: 0;
-  color-scheme: only light;
+/* Smaller than the letter in everything, because nobody has to choose. */
+.where {
+  margin-top: clamp(28px, 4vh, 56px);
+  padding-top: 22px;
+  border-top: 1px solid var(--t-line);
+}
+.where header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+.where header p {
+  color: var(--t-muted);
+}
+.where .places {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  /* The icons stand on the edge of the title, and the light of a place goes over it. */
+  margin: 16px -12px 0;
+}
+.where .places label {
+  grid-template-columns: 40px 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 2px 14px;
+  padding: 12px;
+  border-radius: 20px;
   color: var(--t-ink);
+  transition: background 0.35s;
+}
+.where .places [data-on] {
+  background: var(--t-surface-soft);
+}
+.where .places label::before {
+  display: none;
+}
+.where .places .t-niche {
+  grid-row: 1 / 3;
+  align-self: start;
+  margin-top: 4px;
+  width: 40px;
+  height: 40px;
+}
+.where .places b {
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.where .places small {
+  margin-top: 1px;
+  font-size: 15px;
+}
+.where .places .paid {
+  grid-column: 2;
+  margin: 0;
+}
+.install .steps {
+  margin-top: clamp(40px, 5vw, 72px);
 }
 .by-hand {
   display: flex;
@@ -85,41 +121,35 @@
   text-decoration-color: currentcolor;
 }
 
+@media (max-width: 1100px) {
+  .where .places {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 860px) {
-  .pick {
+  .tell {
     display: block;
   }
-  .send {
-    max-width: 560px;
-    margin: 0 auto;
-  }
-  /* The letter comes first, so that it can be copied without a scroll. */
-  .send {
-    margin-top: 22px;
-  }
-  .send canvas {
-    grid-row: auto;
-    width: 84%;
-    margin: 10px auto -20px;
+  .tell canvas {
+    max-width: 480px;
+    margin: 12px auto 0;
   }
 }
 @media (max-width: 700px) {
   .install {
     padding-top: 100px;
   }
-  .pick h1 {
+  .tell h1 {
     font-size: clamp(33px, 9.6vw, 44px);
   }
-  .pick .places label {
-    grid-template-columns: 46px 1fr auto;
-    gap: 14px;
-    padding-block: 7px;
+  .tell .letter {
+    margin-top: 22px;
   }
-  .pick .places .t-niche {
-    width: 46px;
-    height: 46px;
+  .where .places {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
-  .pick .places .price {
-    min-width: 58px;
+  .where .places label {
+    padding-block: 9px;
   }
 }

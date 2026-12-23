@@ -285,7 +285,7 @@ const en: Copy = {
     copy: 'Copy',
     copied: 'Copied',
     to: 'To my AI',
-    more: 'See the four places and what they cost',
+    more: 'See how it goes, and where Tupa can live',
     picture: 'A letter on its way into a lit door',
   },
   footer: {
@@ -432,7 +432,7 @@ const zh: Copy = {
     copy: '复制',
     copied: '已复制',
     to: '写给我的 AI',
-    more: '看看能放在哪里，各要多少钱',
+    more: '看看怎么装，能放在哪里',
     picture: '一封信正要送进亮着灯的门',
   },
   footer: {

@@ -3,20 +3,22 @@ name: What it costs
 title: Most months, | *nothing*
 lead: Tupa itself is *free*. You pay only for *the place* where it lives.
 thing: cloud
-about: What each place costs a month
+about: Tupa is free. What a place may charge
 ---
 
 ## At a glance {#overview}
 
-| Place                         | A month     | What you pay for                     |
-| ----------------------------- | ----------- | ------------------------------------ |
-| A computer that is on anyway  | $0          | Nothing                              |
-| Cloudflare                    | $0          | Nothing                              |
-| Mac mini, always on           | About $0.50 | Electricity                          |
-| NAS with two disks, always on | About $2    | Electricity                          |
-| AWS, not yet tested           | About $8    | A small machine and its daily copies |
+**Tupa is free and open source.** There is no paid version, and nothing here is paid to us. A place can have its own price:
 
-There is no paid version of Tupa. The prices are those of the United States on December 22, 2026.
+| Place                         | A month     | Who gets it                               |
+| ----------------------------- | ----------- | ----------------------------------------- |
+| A computer that is on anyway  | $0          | Nobody                                    |
+| Cloudflare                    | $0          | Nobody, while you stay in its free plan   |
+| Mac mini, always on           | About $0.50 | Your power company                        |
+| NAS with two disks, always on | About $2    | Your power company                        |
+| AWS, not yet tested           | About $8    | AWS, for a small machine and daily copies |
+
+The prices are those of the United States on December 22, 2026.
 
 ## Cloudflare {#cloudflare}
 
