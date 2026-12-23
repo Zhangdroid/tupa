@@ -202,6 +202,32 @@ it('keeps one small copy beside a photo, and lists those that have none', async 
   expect(answer.status).toBe(403);
 });
 
+it('paginates same-millisecond deletions in server order, even after a restore', async () => {
+  const { client } = await fixture();
+  const notes = [];
+  for (const title of ['First', 'Second', 'Third']) {
+    notes.push(await client.create('tupa.note', { title, content: title }));
+  }
+  notes.sort((a, b) => a.id.localeCompare(b.id));
+  const clock = `${Date.now() + 5000}-000000-${notes[0]!.id}`;
+  for (const { id } of notes.toReversed()) {
+    await client.push([{ op: id, id, deleted: true, patch: {}, clock }]);
+  }
+  const page = await client.bin({ limit: 2 });
+  expect(page.items.map(({ record }) => record.id)).toEqual(notes.slice(0, 2).map((n) => n.id));
+  const after = page.next!;
+  const remaining = async () =>
+    (await client.bin({ after, limit: 1 })).items.map(({ record }) => record.id);
+  expect(await remaining()).toEqual([notes[2]!.id]);
+  expect(await client.setDeleted(after.zoneId, [page.items[1]!.record], false)).toEqual([]);
+  expect(await remaining()).toEqual([notes[2]!.id]);
+  const first = (await client.bin({ limit: 1 })).next!;
+  await client.erase({ zoneId: first.zoneId, id: first.id });
+  expect((await client.bin({ after: first })).items.map(({ record }) => record.id)).toEqual([
+    notes[2]!.id,
+  ]);
+});
+
 it('keeps deleted things in the bin, a trip as one, and brings a trip back whole', async () => {
   const { client, personal, trip, header, flight, note } = await filled();
   const bin = async (query: Parameters<typeof client.bin>[0] = {}) =>
@@ -234,10 +260,7 @@ it('keeps deleted things in the bin, a trip as one, and brings a trip back whole
   expect(zones.find(({ id }) => id === trip.id)).toMatchObject({ header: null, types: [] });
 
   const { items } = await client.bin({ zoneId: trip.id });
-  // Both can go within the same millisecond, and then their order means nothing.
-  expect(items.map(({ record }) => record.id).toSorted()).toEqual(
-    [header.id, flight.id].toSorted(),
-  );
+  expect(items.map(({ record }) => record.id)).toEqual([header.id, flight.id]);
   await client.setDeleted(
     trip.id,
     items.map(({ record }) => record),

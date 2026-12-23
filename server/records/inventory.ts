@@ -30,6 +30,10 @@ const binned = `(z.name<>'Personal' AND EXISTS(SELECT 1 FROM records f WHERE f.z
 /** When it was deleted. Nothing changes a record in the bin after that. */
 const deletedAt = `strftime('%Y-%m-%dT%H:%M:%fZ',CAST(substr(r.stamp,1,13) AS INTEGER)/1000.0,'unixepoch')`;
 
+// Millisecond clocks can tie across devices and zones. The change log assigns
+// one server-wide sequence per write, indexed by (zone, op).
+const deletionOrder = '(SELECT seq FROM changes WHERE zone=r.zone AND op=r.op)';
+
 // Someone can still open the zone, or accept an invitation to it.
 const readable = "g.expires>? AND c.expires>? AND (c.state='active' OR c.redeem_by>?)";
 const liveLink = `i.expires>? AND i.joined<${peoplePerLink}`;
@@ -44,6 +48,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
     params: readonly Arg[],
     time: string,
     limit: number,
+    tie = 'r.id',
   ): Promise<InventoryPage> {
     // Order the narrow rows first, and read the documents of one page only.
     const rows = await db.all<{
@@ -53,14 +58,15 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       thumbnail: number;
     }>(
       `WITH page AS MATERIALIZED (
-         SELECT r.rowid AS row FROM zones z JOIN records r ON r.zone=z.id
-         WHERE ${where.join(' AND ')} ORDER BY ${time} DESC,r.id DESC,r.zone DESC LIMIT ?
+         SELECT r.rowid AS row,${time} AS at_time,${tie} AS tie,r.zone AS zone
+         FROM zones z JOIN records r ON r.zone=z.id
+         WHERE ${where.join(' AND ')} ORDER BY at_time DESC,tie DESC,r.zone DESC LIMIT ?
        )
-       SELECT r.doc,${time} AS occurred,b.size AS bytes,
+       SELECT r.doc,page.at_time AS occurred,b.size AS bytes,
          EXISTS(SELECT 1 FROM thumbnails t WHERE t.zone=b.zone AND t.hash=b.hash) AS thumbnail
        FROM page JOIN records r ON r.rowid=page.row
        LEFT JOIN blobs b ON b.zone=r.zone AND b.hash=json_extract(r.doc,'$.payload.assetId')
-       ORDER BY ${time} DESC,r.id DESC,r.zone DESC`,
+       ORDER BY page.at_time DESC,page.tie DESC,page.zone DESC`,
       ...params,
       limit + 1,
     );
@@ -221,10 +227,24 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
     const where = zoneId ? [...wentAlong] : [...inBin];
     const params = zoneId ? [p.space, zoneId] : [p.space];
     if (after) {
-      where.push(`(${deletedAt},r.id,r.zone)<(?,?,?)`);
-      params.push(after.occurred, after.id, after.zoneId);
+      // Keep the public cursor stable. Resolve its deletion in the owner's
+      // history even after a restore. Erasure removes history, so replay the
+      // tied millisecond in that case rather than skipping unread entries.
+      where.push(`(${deletedAt},${deletionOrder}) < (?,coalesce((
+        SELECT h.seq FROM changes h JOIN zones owner ON owner.id=h.zone
+        WHERE owner.space=? AND h.zone=? AND h.id=? AND json_extract(h.doc,'$.deleted')=1
+          AND substr(json_extract(h.doc,'$.updatedAt'),1,13)=?
+        ORDER BY h.seq DESC LIMIT 1
+      ),9223372036854775807))`);
+      params.push(
+        after.occurred,
+        p.space,
+        after.zoneId,
+        after.id,
+        String(Date.parse(after.occurred)).padStart(13, '0'),
+      );
     }
-    const page = await list(where, params, deletedAt, limit);
+    const page = await list(where, params, deletedAt, limit, deletionOrder);
     await recheckPrincipal(platform, p);
     return c.json(page);
   });
