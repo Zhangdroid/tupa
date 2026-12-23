@@ -45,3 +45,5 @@ apps/*/android/build/
 apps/*/android/*/build/
 packages/app-android/*/build/
 design/android/build/
+scripts/new-app/template/android/build/
+scripts/new-app/template/android/*/build/

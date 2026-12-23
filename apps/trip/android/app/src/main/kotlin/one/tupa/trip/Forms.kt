@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -21,13 +20,13 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalTime
 import one.tupa.account.homeCurrency
+import one.tupa.app.LocalNotices
 import one.tupa.app.LocalSpeech
 import one.tupa.design.Choices
 import one.tupa.design.FormGroup
 import one.tupa.design.FormLabels
 import one.tupa.design.FormSheet
 import one.tupa.design.KindTile
-import one.tupa.design.Notices
 import one.tupa.design.QuietButton
 import one.tupa.design.TextRow
 import one.tupa.design.TimeLabels
@@ -87,8 +86,6 @@ sealed interface TripSheet {
   /** Without an [expense] it is a new one, [about] the plan that cost it. */
   data class Cost(val expense: String? = null, val about: String? = null) : TripSheet
 }
-
-val LocalNotices = staticCompositionLocalOf { Notices() }
 
 /** The sheet that [sheet] asks for. It closes by itself when another device removed the thing. */
 @Composable

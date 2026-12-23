@@ -85,7 +85,11 @@ class IntroPage(
  * in every app: [home] is their picture.
  */
 @Composable
-fun Onboarding(pages: List<IntroPage>, home: String = "tower") = OnPhoto {
+fun Onboarding(
+  pages: List<IntroPage>,
+  home: String = "tower",
+  app: String = LocalSession.current.app.name,
+) = OnPhoto {
   val session = LocalSession.current
   val t = LocalSpeech.current.t
   // Someone who has seen the pages and signs out only wants to sign in again.
@@ -111,12 +115,12 @@ fun Onboarding(pages: List<IntroPage>, home: String = "tower") = OnPhoto {
         scope.launch { pager.scrollToPage(all.lastIndex) }
         signingIn = false
       }
-    } else Pages(all, pager, ::signIn)
+    } else Pages(app, all, pager, ::signIn)
   }
 }
 
 @Composable
-private fun Pages(pages: List<IntroPage>, pager: PagerState, onSignIn: () -> Unit) {
+private fun Pages(app: String, pages: List<IntroPage>, pager: PagerState, onSignIn: () -> Unit) {
   val session = LocalSession.current
   val t = LocalSpeech.current.t
   val scope = rememberCoroutineScope()
@@ -195,7 +199,7 @@ private fun Pages(pages: List<IntroPage>, pager: PagerState, onSignIn: () -> Uni
       Arrangement.SpaceBetween,
       Alignment.CenterVertically,
     ) {
-      Text(session.app.name, style = tupaText(20, 700))
+      Text(app, style = tupaText(20, 700))
       // People who know Tupa from another device skip the rest.
       AnimatedVisibility(!last, enter = fadeIn(), exit = fadeOut()) {
         QuietButton(t("front.signIn"), onClick = onSignIn)

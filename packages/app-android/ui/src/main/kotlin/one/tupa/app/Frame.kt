@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.Instant
 import kotlinx.coroutines.delay
 import one.tupa.account.Preferences
+import one.tupa.design.Notices
 import one.tupa.design.Tupa
 import one.tupa.design.TupaTheme
 import one.tupa.messages.AccountTexts
@@ -46,6 +47,9 @@ class Speech(
 
 val LocalSpeech = staticCompositionLocalOf<Speech> { error("Outside of AppFrame") }
 val LocalSession = staticCompositionLocalOf<AppSession> { error("Outside of AppFrame") }
+
+/** What has just happened, said at the bottom of the page. Every page shows it with a `NoticeBar`. */
+val LocalNotices = staticCompositionLocalOf { Notices() }
 val LocalOpen = staticCompositionLocalOf<AppSession.Open> { error("Outside of AppFrame") }
 
 /**
@@ -88,7 +92,11 @@ fun AppFrame(
       else -> null
     }
   TupaTheme(language, dark) {
-    CompositionLocalProvider(LocalSpeech provides speech, LocalSession provides session) {
+    CompositionLocalProvider(
+      LocalSpeech provides speech,
+      LocalSession provides session,
+      LocalNotices provides remember { Notices() },
+    ) {
       Box(Modifier.fillMaxSize().background(Tupa.colors.page)) {
         AnimatedContent(
           open,
