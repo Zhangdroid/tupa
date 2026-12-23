@@ -981,6 +981,9 @@ html {
   }
 }
 @media (max-width: 380px) {
+  #what h2 {
+    font-size: 27px;
+  }
   html {
     --nav: calc(100vw - 62px);
   }
