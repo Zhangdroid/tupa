@@ -131,9 +131,50 @@ const knownApps = (apps: AppTools) =>
 
 /** Mounted under the login-session-only account router. */
 export function connectionApprovals(me: CloudApp, platform: Platform) {
+  const { db } = platform;
+
+  // Every connection of this client changes at once, as ending it ends them all. An app that the
+  // owner installed keeps what its credential says.
+  me.put('/connections/:appId', async (c) => {
+    const p = c.get('principal');
+    const appId = appCredential.shape.appId.parse(c.req.param('appId'));
+    const { access, apps, allowMemory } = connectionChange.parse(await json(c));
+    knownApps(apps);
+    await rateLimit(platform, 'connection', p.user, 60);
+    const now = Date.now();
+    const theirs = ` FROM sessions WHERE scope='app' AND user=? AND until_ms>?
+      AND json_extract(app_access,'$.appId')=?
+      AND json_extract(app_access,'$.connection.clientId') IS NOT NULL
+      AND EXISTS(SELECT 1 FROM sessions a JOIN users u ON u.id=a.user
+        WHERE a.token=? AND a.scope='session' AND min(a.expires,a.until_ms)>? AND u.deleting=0)`;
+    const args = [p.user, now, appId, p.token, now];
+    const [found] = await db.all('SELECT 1' + theirs + ' LIMIT 1', ...args);
+    requireThat(found, 404, 'connection_not_found');
+    await db.batch([
+      [
+        `INSERT INTO audit(user,action,at,device) SELECT user,'app_access_changed',?,device` +
+          theirs,
+        now,
+        ...args,
+      ],
+      [
+        `UPDATE sessions SET app_access=json_set(app_access,
+           '$.access',json(?),'$.apps',json(?),'$.allowMemory',json(?))
+         WHERE token IN (SELECT token` +
+          theirs +
+          ')',
+        JSON.stringify(access),
+        JSON.stringify(apps),
+        JSON.stringify(allowMemory),
+        ...args,
+      ],
+    ]);
+    await recheckPrincipal(platform, p);
+    return c.body(null, 204);
+  });
+
   const at = addresses(platform);
   if (!at) return;
-  const { db } = platform;
 
   me.post('/connections/preview', async (c) => {
     const { request } = connectionPreviewInput.parse(await json(c));
@@ -198,46 +239,6 @@ export function connectionApprovals(me: CloudApp, platform: Platform) {
     );
     const redirectUrl = redirect(request, at.origin, { code });
     return c.json({ version: 1, id: credential.id, redirectUrl }, 201);
-  });
-
-  // Every connection of this client changes at once, as ending it ends them all. An app that the
-  // owner installed keeps what its credential says.
-  me.put('/connections/:appId', async (c) => {
-    const p = c.get('principal');
-    const appId = appCredential.shape.appId.parse(c.req.param('appId'));
-    const { access, apps, allowMemory } = connectionChange.parse(await json(c));
-    knownApps(apps);
-    await rateLimit(platform, 'connection', p.user, 60);
-    const now = Date.now();
-    const theirs = ` FROM sessions WHERE scope='app' AND user=? AND until_ms>?
-      AND json_extract(app_access,'$.appId')=?
-      AND json_extract(app_access,'$.connection.clientId') IS NOT NULL
-      AND EXISTS(SELECT 1 FROM sessions a JOIN users u ON u.id=a.user
-        WHERE a.token=? AND a.scope='session' AND min(a.expires,a.until_ms)>? AND u.deleting=0)`;
-    const args = [p.user, now, appId, p.token, now];
-    const [found] = await db.all('SELECT 1' + theirs + ' LIMIT 1', ...args);
-    requireThat(found, 404, 'connection_not_found');
-    await db.batch([
-      [
-        `INSERT INTO audit(user,action,at,device) SELECT user,'app_access_changed',?,device` +
-          theirs,
-        now,
-        ...args,
-      ],
-      [
-        `UPDATE sessions SET app_access=json_set(app_access,
-           '$.access',json(?),'$.apps',json(?),'$.allowMemory',json(?))
-         WHERE token IN (SELECT token` +
-          theirs +
-          ')',
-        JSON.stringify(access),
-        JSON.stringify(apps),
-        JSON.stringify(allowMemory),
-        ...args,
-      ],
-    ]);
-    await recheckPrincipal(platform, p);
-    return c.body(null, 204);
   });
 }
 

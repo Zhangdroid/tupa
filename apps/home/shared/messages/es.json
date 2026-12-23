@@ -346,7 +346,7 @@
   },
   "connect": {
     "title": "Conectar ChatGPT o Claude",
-    "steps": "En ChatGPT, abre Plugins, pulsa + y añade un servidor MCP personalizado. En Claude, abre Conectores y añade un conector personalizado. Pega allí esta dirección. Volverás aquí para elegir qué puede hacer.",
+    "steps": "En ChatGPT, abre Plugins, pulsa + y añade un servidor MCP personalizado. En Claude, abre Conectores y añade un conector personalizado. Pega allí esta dirección. Volverás aquí para elegir qué puede hacer. Después, basta con nombrar Tupa cuando preguntes.",
     "hint": "Solo recibe lo que tú eliges, nada más.",
     "modes": {
       "none": "Nada",

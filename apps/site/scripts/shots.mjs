@@ -511,12 +511,18 @@ const GROUPS = {
     });
     await context.route('https://claude.ai/**', (route) => route.fulfill({ body: '' }));
     await page.goto(`${ADDRESS}/connect?${request}`);
-    const windows = page.locator('.th-windows button');
-    await windows.first().waitFor();
-    await page.getByText(home.connectTripModes.write, { exact: true }).first().click();
-    for (const at of [1, 3]) await windows.nth(at).click();
-    await page.evaluate(() => scrollTo(0, 0));
-    await take('connect', { marks: [windows.first()], whole: true });
+    const table = page.locator('.th-access');
+    const boxes = table.getByRole('checkbox');
+    await boxes.first().waitFor();
+    for (const box of await table.getByRole('checkbox', { name: /^Trip/ }).all())
+      await box.press('Space');
+    // The first line is for everything. Its box and the first of Trip are above the others.
+    for (const at of [4, 6]) await boxes.nth(at).press('Space');
+    await page.evaluate(() => document.activeElement?.blur());
+    // High enough for the whole table.
+    await page.setViewportSize({ ...PHONE, height: 1400 });
+    await settle(page);
+    await take('connect', { of: table, room: 14 });
     await button(page, home.connectAllow).click();
     await page.waitForURL('https://claude.ai/**');
     const code = new URL(page.url()).searchParams.get('code');
@@ -544,7 +550,11 @@ const GROUPS = {
     await behind.waitFor();
     await settle(page);
     await behind.scrollIntoViewIfNeeded();
-    await take('connected', { of: behind, room: 14, marks: [behind.locator('li button').first()] });
+    await take('connected', {
+      of: behind,
+      room: 14,
+      marks: [behind.locator('.ta-row-ways').first()],
+    });
   }),
   /** The assistant inside the apps. */
   assistant: withServer(async ({ page, lang, take, shared, talk }) => {

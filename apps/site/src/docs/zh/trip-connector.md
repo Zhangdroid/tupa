@@ -32,7 +32,7 @@ about: 由 Claude、ChatGPT 或 Gemini 生成链接，不用访问你的服务�
 1. 在 chatgpt.com 打开 Plugins，点 +，选择 Add custom MCP server。
 2. 地址填 `https://mcp.tupa.one/mcp`，选择 No authentication。
 3. 接受关于自定义服务器的提示，选择 Create as a plugin，然后安装。
-4. 在聊天里用 @ 提到它，说出你要做的事。
+4. 新开一个聊天，说出你要做的事，并提到 Tupa，比如“用 Tupa 帮我……”。也可以输入 @，从列表里选中 Tupa。
 
 ChatGPT 只在网页版提供这个功能，而且不是每种套餐都有。
 

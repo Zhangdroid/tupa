@@ -399,13 +399,13 @@ class Apps(Case):
         change = "me/connections/" + shown["appId"]
         tasks = {"access": [{"type": "tupa.task", "mode": "read"}]}
         self.public.call("PUT", change, tasks, 401)
-        app.call("PUT", change, tasks, 403)
+        app.call("PUT", change, tasks, (401, 403))
         self.issuer.call("PUT", change, {"access": []}, 400)
         self.issuer.call("PUT", change, {"access": [{"type": "tupa.task", "mode": "write"}]}, 400)
         self.issuer.call("PUT", "me/connections/ai-client.example", tasks, 404)
         self.issuer.call("PUT", change, tasks, 204)
         self.assertTrue(app.rpc("get_record", {"id": note["id"]})["result"]["isError"])
-        self.assertNotIn("isError", app.rpc("get_record", {"id": task["id"]})["result"])
+        self.assertFalse(app.rpc("get_record", {"id": task["id"]})["result"].get("isError"))
 
         # Replaying a code ends the connection that it created.
         code = approve()
