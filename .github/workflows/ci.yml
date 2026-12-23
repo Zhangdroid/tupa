@@ -1,4 +1,4 @@
-# Runs only on demand, because Actions minutes are limited. Run `pnpm verify` before each push.
+# Runs only on demand. Run `pnpm verify` before each push. report.yml runs by itself on main.
 # Start this for a release, or for a check that your machine cannot run:
 # Actions > CI > Run workflow, then choose the branch.
 name: CI
