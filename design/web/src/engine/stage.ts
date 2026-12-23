@@ -38,6 +38,10 @@ export interface SheetGlass {
   element: HTMLDialogElement;
   scrim(): number;
   glass(): GlassItem;
+  /** The part that scrolls, and the canvas in it for the glass that scrolls along. */
+  body: HTMLElement;
+  holder: HTMLElement;
+  canvas: HTMLCanvasElement;
 }
 export interface DockGlass {
   root: HTMLElement;
@@ -231,7 +235,8 @@ const isItem = (item: GlassItem | null): item is GlassItem => item !== null;
 /** The browser cuts off content that scrolls or grows into view, so its glass must be too. */
 const cutOff = (element: HTMLElement, item: GlassItem | null): GlassItem | null => {
   const body = item && element.parentElement?.closest('.t-sheet-body,[data-grows]');
-  if (!body) return item;
+  // A sheet does it by itself, because this glass is on a canvas in the part that scrolls.
+  if (!body || body.matches('.t-sheet-body')) return item;
   const [x, y, width, height, radius] = shapeOf(body);
   // A part without a surface of its own hides only what does not fit yet. The shadows of its cards go on
   // to the sides.
@@ -241,9 +246,14 @@ const cutOff = (element: HTMLElement, item: GlassItem | null): GlassItem | null 
 /** Whether an element belongs to `sheet` itself, not to one above or below it. */
 const isIn = (element: Element, sheet: Element | undefined) =>
   !sheet || element.closest('dialog') === sheet;
-const collect = (from: Set<Drawing>, layer: Drawing['layer'], sheet?: Element) =>
+const collect = (
+  from: Set<Drawing>,
+  layer: Drawing['layer'],
+  sheet?: Element,
+  wanted: (element: Element) => boolean = () => true,
+) =>
   [...from]
-    .filter((entry) => entry.layer === layer && isIn(entry.element, sheet))
+    .filter((entry) => entry.layer === layer && isIn(entry.element, sheet) && wanted(entry.element))
     .map(({ element, callback }) => cutOff(element, callback()))
     .filter(isItem);
 const collectElements = (
@@ -293,6 +303,29 @@ const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): 
     ({ element }) => element.open && !element.querySelector('dialog[open]'),
   );
   const hasSize = (item: GlassItem) => item.s[0]![2] > 0;
+  /** The glass of the sheet, in the part that scrolls or around it. */
+  const inSheet = (scrolls: boolean) => {
+    if (!sheet) return { controls: [], lenses: [] };
+    const here = (element: Element) => sheet.body.contains(element) === scrolls;
+    return {
+      controls: [
+        // A card registers after what is in it, and has to lie below it.
+        ...collectElements(
+          'sheet',
+          (kind, element) => kind === 'panel' && here(element),
+          sheet.element,
+        ),
+        ...collectElements(
+          'sheet',
+          (kind, element) => kind !== 'panel' && here(element),
+          sheet.element,
+        ),
+        ...collect(drawings, 'sheet', sheet.element, here),
+      ].filter(hasSize),
+      lenses: collect(lenses, 'sheet', sheet.element, here).filter(hasSize),
+    };
+  };
+  const around = inSheet(false);
   return {
     scenes,
     dark: isDark(),
@@ -322,15 +355,15 @@ const describe = (root: HTMLElement, scenes: ReturnType<typeof visibleScenes>): 
     dockLens: collect(lenses, 'dock'),
     scrim: sheet ? sheet.scrim() : 0,
     sheet: sheet ? [sheet.glass()] : [],
-    sheetCtl: sheet
-      ? [
-          // A card registers after what is in it, and has to lie below it.
-          ...collectElements('sheet', (kind) => kind === 'panel', sheet.element),
-          ...collectElements('sheet', (kind) => kind !== 'panel', sheet.element),
-          ...collect(drawings, 'sheet', sheet.element),
-        ].filter(hasSize)
-      : [],
-    sheetLens: sheet ? collect(lenses, 'sheet', sheet.element).filter(hasSize) : [],
+    sheetCtl: around.controls,
+    sheetLens: around.lenses,
+    sheetBody: sheet && {
+      holder: sheet.holder,
+      canvas: sheet.canvas,
+      box: sheet.body.getBoundingClientRect(),
+      scroll: sheet.body.scrollTop,
+      ...inSheet(true),
+    },
   };
 };
 

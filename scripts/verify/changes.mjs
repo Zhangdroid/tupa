@@ -313,6 +313,11 @@ const pageSteps = [
     run: `node scripts/verify/quiet.mjs ${[...web, site && 'site', dev && 'dev'].filter(Boolean).join(' ')}`,
   },
   {
+    name: 'Everything scrolls together',
+    when: demo.length > 0,
+    run: `node scripts/verify/scroll.mjs ${web.join(' ')}`,
+  },
+  {
     name: 'From page to page on the website',
     when: site,
     run: 'node scripts/verify/website.mjs',

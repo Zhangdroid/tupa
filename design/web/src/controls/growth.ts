@@ -76,7 +76,7 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       const walk = (parent: Element, depth: number) => {
         for (const element of parent.children) {
           if (!isBlock(element) || !visit(element, parent)) continue;
-          if (depth < 7 && !growers.has(element)) walk(element, depth + 1);
+          if (depth < 8 && !growers.has(element)) walk(element, depth + 1);
         }
       };
       walk(box, 0);
@@ -185,7 +185,12 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
     const watched = new Set<Element>();
     const size = new ResizeObserver(follow);
     const watch = () => {
-      const now = new Set([...box.children, ...(scrolls?.children ?? [])]);
+      const inside = [...(scrolls?.children ?? [])];
+      const now = new Set([
+        ...box.children,
+        ...inside,
+        ...inside.flatMap((element) => [...element.children]),
+      ]);
       if (scrolls) now.delete(scrolls);
       for (const element of watched) {
         if (now.has(element)) continue;

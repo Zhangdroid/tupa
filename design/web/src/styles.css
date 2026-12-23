@@ -1896,6 +1896,31 @@ div.t-option[aria-selected='true'] {
   padding: 10px 24px 18px;
   /* What scrolls away fades. A hard edge would cut a field in half. */
   mask: linear-gradient(transparent, #000 10px calc(100% - 18px), transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  isolation: isolate;
+}
+.t-sheet-body > * {
+  grid-area: 1 / 1;
+}
+/* The glass below the words scrolls with them, so neither can be ahead of the other. It is as large as
+   what scrolls and never makes it larger. */
+.t-sheet-glass {
+  position: relative;
+  z-index: -1;
+  margin: -10px -24px -18px;
+  contain: size;
+  overflow: clip;
+  pointer-events: none;
+}
+.t-sheet-glass canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+html:not(.t-gl) .t-sheet-glass {
+  display: none;
 }
 /* A scrolling element takes focus when the dialog opens. The controls in it show their own. */
 .t-sheet-body:focus-visible {

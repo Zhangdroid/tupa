@@ -4,6 +4,7 @@ import type { SceneName } from './names';
 import { clamp } from './geometry';
 import { palette } from './palettes';
 import { Field } from './field';
+import { type Pace, standsStill } from './pace';
 import { type Place, SceneRenderer } from './renderer';
 
 const COUNT = 1024 * 512;
@@ -110,6 +111,8 @@ export class SceneStage {
   private touched = 0;
   private pause = 0;
   private covered = false;
+  /** The picture keeps its place in the window while the page scrolls. */
+  private still = false;
   private readonly returned = () => {
     this.quality.pause(performance.now());
     this.wake();
@@ -128,6 +131,8 @@ export class SceneStage {
     private readonly quiet?: string,
     /** Selects the ground that the picture stands on. The first one in sight counts. */
     private readonly ground?: string,
+    /** Moves a canvas that covers the window along with the page. */
+    private readonly pace?: Pace,
   ) {
     this.renderer = new SceneRenderer(canvas);
     this.strain = new Strain(this.renderer.gl);
@@ -138,7 +143,10 @@ export class SceneStage {
       this.wake();
     });
     intersection.observe(canvas);
-    const size = new ResizeObserver(() => this.wake());
+    const size = new ResizeObserver(() => {
+      if (this.frame instanceof HTMLElement) this.still = standsStill(this.frame);
+      this.wake();
+    });
     size.observe(canvas);
     if (frame instanceof HTMLElement) {
       size.observe(frame);
@@ -222,9 +230,13 @@ export class SceneStage {
     this.wake();
   }
 
-  /** Moves the scene to a part of the window. Call it for every frame of an animation. */
-  moveTo(place: Place) {
+  /**
+   * Moves the scene to a part of the window. Call it for every frame of an animation. `still` says
+   * that this part does not scroll with the page.
+   */
+  moveTo(place: Place, still = false) {
     this.frame = place;
+    this.still = still;
     this.wake();
   }
 
@@ -302,6 +314,7 @@ export class SceneStage {
       if (!still) this.time += dt * clamp((this.restAt - now) / 3000);
       this.angle += (this.angleTarget - this.angle) * Math.min(1, dt * 6);
     }
+    this.pace?.hold(this.still);
     const place = this.frame && this.onCanvas(windowPlace(this.frame));
     this.drawn = place;
     const text = this.quiet ? document.querySelector(this.quiet) : null;
