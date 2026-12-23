@@ -84,3 +84,11 @@ class People(Case):
         self.register("Guest", 404)
         self.assertEqual(self.api.get("records/" + added["id"])["payload"], added["payload"])
         self.remove(person, 404)
+
+    def test_custom_header_uses_only_text_labels(self):
+        record = self.api.create("example.library.list", {"title": 42, "name": "Library"})
+        invite = self.owner.post("zones/" + self.zone + "/invites", {
+            "label": "Library", "app": "library", "recordId": record["id"]}, 201)
+        self.other.post("join", {"secret": invite["link"].split("/join#")[1]})
+        person = self.listed()[self.other.get("me")["id"]]
+        self.assertIn((self.zone, "Library"), [(z["id"], z["title"]) for z in person["zones"]])

@@ -184,7 +184,9 @@ class Inventory(Case):
         last = [item["record"] for item in feed["items"] if item["record"]["id"] == ticket["id"]]
         self.assertEqual([(one["deleted"], one["payload"]) for one in last], [(True, {})])
 
+        empty = user.in_zone(trip).create("example.travel.directory", {})
         while not erase(user, trip, header)["done"]:
             pass
         self.assertEqual(ids(), [])
         self.assertNotIn("Flight", str(user.in_zone(trip).get("sync?cursor=0&limit=100")))
+        self.assertTrue(user.in_zone(trip).get("records/" + empty["id"])["deleted"])

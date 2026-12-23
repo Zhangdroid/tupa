@@ -19,6 +19,7 @@ If a screen needs something that is not here, first try to do without it. If it 
 ## Light
 
 - One warm light in a group, on the thing that is chosen, open or active. The rest stay dark. `Niche` does this.
+- A `Niche` is the door of the logo. The chosen thing stands in green stone with the light on the ground behind it, the others in a shallow hollow of the wall. The thing is in the middle and fills two thirds of the width. Change the size with `--size`, never the proportions.
 - Light never colors a button, a background or small text, and is never there for mood alone.
 - **Owner.** The largest headline on a screen may carry a faint trace of light, only on its main words. It passes over them once when the headline arrives and follows the mouse. With reduced motion it does not pass. `<Headline lit>` does this.
 - On and selected use the ink, as controls do. Light is for things and places, not for switches.

@@ -732,7 +732,7 @@ html[data-logo='inside'] {
   position: absolute;
   left: 70px;
   right: -12px;
-  top: 30px;
+  top: 28px;
   height: 2px;
   background: radial-gradient(circle, var(--t-ink) 1px, #0000 1.3px) 0 0 / 9px 2px;
   clip-path: inset(0 100% 0 0);

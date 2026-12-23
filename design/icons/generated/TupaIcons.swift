@@ -285,7 +285,6 @@ public struct TupaIconView: View {
 
   public var body: some View {
     let paths = icon.paths
-    let light = lit ? light : TupaTokens.ColorValue.page
     GeometryReader { proxy in
       let unit = min(proxy.size.width, proxy.size.height) / 24
       ZStack {
@@ -302,8 +301,10 @@ public struct TupaIconView: View {
           }
         }
         if let window = paths.lit {
+          // Off, it is a paler part of the thing. The gap around it still shows its shape.
+          IconShape(data: window).opacity(lit ? 0 : 0.72)
           IconShape(data: window).fill(Self.color(scheme == .dark ? light.dark : light.light))
-            .opacity(lit ? 1 : 0.32)
+            .opacity(lit ? 1 : 0)
           if onGlass, let (x, y, half) = icon.gloss?.lamp {
             IconShape(data: window)
               .fill(Self.spread(Gloss.lamp, x + half * 0.1, y - half * 0.2, half * 1.5 * unit))

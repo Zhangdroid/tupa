@@ -307,3 +307,40 @@ it('erases a large trip in steps and ends every way into it', async () => {
   expect(items).toEqual([]);
   await expect(mia.zoneRecords(trip.id)).rejects.toMatchObject({ status: 404 });
 });
+
+it('keeps a restored trip, its contents and sharing when the last erase page races a restore', async () => {
+  const { client, trip, platform, header, flight } = await filled();
+  await client.invite(trip.id, { label: 'Trip', app: 'trip', recordId: header.id });
+  await client.setDeleted(trip.id, [header], true);
+  const [deleted] = (await client.bin({ zoneId: trip.id })).items;
+  const batch = platform.db.batch.bind(platform.db);
+  let raced = false;
+  platform.db.batch = async (statements) => {
+    if (!raced && statements.some(([sql]) => sql.includes("search='',source=NULL"))) {
+      raced = true;
+      await client.setDeleted(trip.id, [deleted!.record], false);
+    }
+    return batch(statements);
+  };
+  await expect(client.erase({ zoneId: trip.id, id: header.id })).rejects.toMatchObject({
+    status: 409,
+  });
+  expect(raced).toBe(true);
+  expect((await client.invites(trip.id)).items).toHaveLength(1);
+  const page = await client.zoneRecords(trip.id);
+  expect(page.items).toEqual(
+    expect.arrayContaining([expect.objectContaining({ id: header.id }), flight]),
+  );
+});
+
+it('erases a live empty app record and its older versions with its zone', async () => {
+  const { client, trip, header } = await filled();
+  client.credentials.zoneId = trip.id;
+  const empty = await client.create('app.test.list', {});
+  await client.setDeleted(trip.id, [header], true);
+  await client.erase({ zoneId: trip.id, id: header.id });
+  expect(await client.get(empty.id)).toMatchObject({ deleted: true, payload: {} });
+  expect((await client.pull()).items.filter(({ record }) => record.id === empty.id)).toHaveLength(
+    1,
+  );
+});

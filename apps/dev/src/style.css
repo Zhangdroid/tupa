@@ -336,15 +336,13 @@ small {
 }
 :is(.beside, .kind) .t-heading {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: 42px minmax(0, 1fr);
   gap: 14px;
   align-items: center;
   align-content: start;
 }
 :is(.beside, .kind) .t-niche {
-  width: 40px;
-  height: 44px;
-  padding-bottom: 7px;
+  --size: 42px;
 }
 .kind {
   display: grid;
