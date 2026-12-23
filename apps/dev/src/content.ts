@@ -85,6 +85,8 @@ const en = {
     lead: 'Runs of GitHub start *by themselves*. Others come from the computer of a developer.',
     github: 'GitHub Actions',
     computer: 'A developer’s computer',
+    onGithub: 'on GitHub Actions',
+    onComputer: 'on a developer’s computer',
     unfinished: 'Unfinished work',
     passed: 'Passed',
     failed: 'Failed',
@@ -186,6 +188,8 @@ const zh: Copy = {
     lead: 'GitHub 上的会*自动*开始，其他的来自开发者自己的电脑。',
     github: 'GitHub Actions',
     computer: '开发者的电脑',
+    onGithub: '在 GitHub Actions 上',
+    onComputer: '在开发者的电脑上',
     unfinished: '未完成的改动',
     passed: '通过',
     failed: '没通过',
@@ -294,8 +298,8 @@ export const CHECKS: Record<string, Record<Lang, string>> = {
     zh: '从小手机到超大屏的六种尺寸，没有文字被截断或看不清。',
   },
   'Every flow in a browser': {
-    en: 'Each feature works from beginning to end. These are the films.',
-    zh: '每个功能都能从头用到尾，录像就来自这里。',
+    en: 'Each feature works from beginning to end. The films show it.',
+    zh: '每个功能都能从头用到尾，录像里能看到。',
   },
   'Every button once': { en: 'No button does nothing.', zh: '没有按了没反应的按钮。' },
   'From page to page on the website': {

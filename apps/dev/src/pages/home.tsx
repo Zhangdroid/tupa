@@ -58,7 +58,7 @@ const State = ({ run }: { run: Summary }) => {
       <Mark is={mark} />
       <b>{mark === 'passed' ? home.good : home.bad}</b>
       <span>
-        {ago(lang, run.at)}, {runs[run.where]}
+        {ago(lang, run.at)}, {run.where === 'github' ? runs.onGithub : runs.onComputer}
       </span>
     </a>
   );

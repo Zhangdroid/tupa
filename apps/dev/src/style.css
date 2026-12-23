@@ -642,7 +642,9 @@ footer nav {
 }
 @media (max-width: 600px) {
   .t-dock-nav a {
-    font-size: 13.5px;
+    flex: 1 1 auto;
+    padding-inline: 0;
+    font-size: clamp(11.5px, 3.5vw, 13.5px);
   }
   .standing li:nth-child(n + 4) {
     display: none;

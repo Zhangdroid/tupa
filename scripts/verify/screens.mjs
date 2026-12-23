@@ -108,7 +108,8 @@ async function look({ app, locale, photos, colors }) {
           })
         : route.abort(),
   );
-  if (app === 'home')
+  // A picture for others shows only the apps that there are.
+  if (app === 'home' && !values.photo)
     await context.route('**/apps.json', (route) => route.fulfill({ json: manyApps }));
   const page = await context.newPage();
   page.on('pageerror', (error) =>

@@ -69,7 +69,7 @@ if (!values.films && !values.join && part !== 'films') {
   if (existsSync('dist/demo/apps.json') && !values.backend)
     node(
       ...['scripts/verify/screens.mjs', '--language', 'en-US', '--pictures', join(raw, 'screens')],
-      ...['--photo', 'design/preview/src/language/photo-bridge.webp'],
+      ...['--photo', 'design/preview/src/language/photo-temple.webp'],
     );
 }
 /**
@@ -151,7 +151,9 @@ await each(readJson(join(raw, 'screens/pictures.json'), []).entries(), async ([i
   await picture(join(raw, 'screens', file), join(output, to), 1440);
   // Such as "trip: Kyoto 2027 (en-US)".
   const [, app, name] = /^(\w+): (.*) \(.*\)$/.exec(screen) ?? [null, 'home', screen];
-  screens.push({ index, app, name, size, scheme, picture: to });
+  const words = name.replace(/ \?view=\w+$/, '');
+  const title = words[0].toUpperCase() + words.slice(1);
+  screens.push({ index, app, name: title, size, scheme, picture: to });
 });
 
 /** The parts of the code, as people think of them: an area of the server, a package or an app. */
@@ -164,7 +166,8 @@ const areaOf = (file) => {
 const areas = new Map();
 // Both sides count the same files. The one whose tests are about a file ran more of its lines.
 const files = new Map();
-for (const side of ['backend', 'frontend'])
+// With one side only, the code of the other would look as if nothing tested it.
+for (const side of values.backend || values.frontend ? [] : ['backend', 'frontend'])
   for (const [path, { lines }] of Object.entries(
     readJson(join(raw, 'coverage', side, 'coverage-summary.json'), {}),
   )) {
