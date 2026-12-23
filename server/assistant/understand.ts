@@ -48,7 +48,7 @@ const usable = (choice: Choice | undefined): choice is Choice =>
   Boolean(choice && (choice.key || choice.provider === 'own'));
 
 /** A model that runs with the server. One elsewhere would receive words that nobody agreed to send. */
-const local = ({ models }: Platform) =>
+export const localModel = (models: Platform['models']) =>
   models?.list().find(({ requiresApproval, tasks }) => !requiresApproval && tasks.includes('chat'));
 
 /** The person's own choice comes first, then what the server brings along. */
@@ -61,7 +61,7 @@ export async function understandingOf(
     const { endpoint, models } = readerOf(choice);
     return { reader: { by: 'person', model: models[0]!, host: new URL(endpoint).host } };
   }
-  const profile = local(platform);
+  const profile = localModel(platform.models);
   if (profile) return { reader: { by: 'server', model: profile.model } };
   const small = platform.smallModel;
   return { reader: small ? { by: 'server', model: small.model, host: small.host } : null };
@@ -113,7 +113,7 @@ async function askOwn(platform: Platform, choice: Choice, input: Asked, signal: 
 }
 
 async function askServer(platform: Platform, input: Asked, signal: AbortSignal) {
-  const profile = local(platform);
+  const profile = localModel(platform.models);
   if (!profile)
     return platform.smallModel!.read(
       {
@@ -150,7 +150,8 @@ export async function understand(
   const input = understandInput.parse(raw);
   const choice = await readChoice(platform, user);
   const own = usable(choice) ? choice : undefined;
-  if (!own && !local(platform) && !platform.smallModel) throw new Failure(409, 'understanding_off');
+  if (!own && !localModel(platform.models) && !platform.smallModel)
+    throw new Failure(409, 'understanding_off');
   const signal = AbortSignal.any([leaves, AbortSignal.timeout(longest)]);
   let value;
   try {

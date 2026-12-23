@@ -10,6 +10,7 @@ import {
   type ZoneInviteInput,
 } from '@tupa/schemas/members';
 import { serverPeople } from '@tupa/schemas/people';
+import { serverStatus } from '@tupa/schemas/server-status';
 import { userSettings, type UserSettingsChange } from '@tupa/schemas/profile';
 import {
   worldCapabilities,
@@ -772,6 +773,10 @@ export class TupaClient implements SyncProvider {
   /** Everyone with an account on this server. Only its administrator may ask. */
   async people() {
     return serverPeople.parse(await this.json('me/people'));
+  }
+  /** How the server is doing: space, storage and services. Only its administrator may ask. */
+  async serverStatus() {
+    return serverStatus.parse(await this.json('me/server'));
   }
   /** The picture of someone whose `photo` is set. */
   async personPhoto(id: string) {

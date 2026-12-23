@@ -273,6 +273,110 @@
     gap: 56px;
   }
 }
+/* The server says that all is well in one quiet line. Its place is there before the answer. */
+.th-tools > .th-server {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  min-height: 44px;
+}
+.th-server button,
+.th-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--t-muted);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: start;
+  cursor: pointer;
+}
+.th-server button {
+  animation: th-server 0.3s ease-out;
+}
+@keyframes th-server {
+  from {
+    opacity: 0;
+  }
+}
+/* It stands where nothing is, so it moves nothing: beside the picture, or above the greeting. */
+.th-notice {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  left: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: calc(100% - min(52vw, 220px));
+  color: var(--t-ink);
+  font-size: 16px;
+  font-weight: 640;
+}
+:is(.th-server button, .th-notice):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+:is(.th-server button, .th-notice) .t-icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+:is(.th-server button, .th-notice) .t-icon:last-child {
+  width: 16px;
+  height: 16px;
+}
+.th-notice .t-icon:last-child {
+  display: none;
+}
+@media (min-width: 860px) {
+  .th-notice {
+    flex-direction: row;
+    align-items: center;
+    max-width: none;
+  }
+  .th-notice .t-icon:last-child {
+    display: block;
+  }
+}
+/* A dark house needs someone. */
+.th-notice .t-lit {
+  fill: color-mix(in srgb, currentColor 72%, var(--t-page));
+}
+.th-status {
+  padding-top: 6px;
+  display: grid;
+  gap: 28px;
+}
+.th-status section {
+  display: grid;
+  gap: 10px;
+}
+.th-status h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.th-status small > span {
+  display: block;
+}
+.th-issue {
+  display: grid;
+  gap: 6px;
+}
+.th-issue p {
+  color: var(--t-muted);
+  text-wrap: pretty;
+}
+.th-issue a {
+  justify-self: start;
+  padding: 10px 0;
+  color: inherit;
+  font-weight: 640;
+}
 .th-settings {
   flex: 1;
   max-width: 608px;

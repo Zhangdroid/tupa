@@ -12,29 +12,33 @@ import type {
   WorldWeatherDays,
 } from '@tupa/schemas/world';
 
+interface Named {
+  /** Who answers, shown to the administrator. */
+  name?: string;
+}
 /** Each source stands alone. An installation can replace or leave out any of them. */
-export interface PhotoSource {
+export interface PhotoSource extends Named {
   search(query: string): Promise<WorldPhoto[]>;
   /** Tells the source that someone chose this photo, when its terms ask for that. */
   used?(id: string): Promise<void>;
 }
-export interface PlaceSource {
+export interface PlaceSource extends Named {
   search(query: WorldPlaceQuery): Promise<WorldPlace[]>;
 }
-export interface WeatherSource {
+export interface WeatherSource extends Named {
   at(latitude: number, longitude: number): Promise<WorldWeather>;
   /** Days that `at` does not reach: how they were, or what they usually bring. */
   days?(latitude: number, longitude: number, start: string, end: string): Promise<WorldWeatherDays>;
 }
-export interface LandmarkSource {
+export interface LandmarkSource extends Named {
   /** Resolves to null unless exactly one sight near the point has this name. */
   find(query: WorldLandmarkQuery): Promise<WorldLandmark | null>;
 }
-export interface RateSource {
+export interface RateSource extends Named {
   /** The rate of each day from `start` to `end`. Empty when it does not know one of the two. */
   between(query: WorldRateQuery): Promise<WorldRates>;
 }
-export interface FlightSource {
+export interface FlightSource extends Named {
   /** Every leg that leaves on this day. The day and times are those of each airport. */
   find(query: WorldFlightQuery): Promise<WorldFlights>;
 }

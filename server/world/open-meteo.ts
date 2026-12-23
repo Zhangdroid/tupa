@@ -75,6 +75,7 @@ export function openMeteo(transport: typeof fetch = fetch): WeatherSource {
     return readDays(past.parse(await readJson(transport, url)));
   };
   return {
+    name: 'Open-Meteo',
     async days(latitude, longitude, start, end) {
       const [from, to] = [Date.parse(start), Date.parse(end)];
       /** The last day that the archive is sure to know. */
