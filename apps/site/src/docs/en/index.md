@@ -9,7 +9,7 @@ about: What Tupa is, and what works today
 
 ![Your devices sync with your server. Your AI gets in only if you allow it](draw:home)
 
-Tupa is your personal cloud. It runs on a server you own, and your apps and your AI share what is in it. [See the whole picture](docs:what)
+Tupa is one place you own, for all your apps and your AI. It runs on your own server. [See the whole picture](docs:what)
 
 ## What works today {#today}
 

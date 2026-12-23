@@ -1,7 +1,7 @@
 ---
 name: What is Tupa
-title: Your *own cloud*, | explained
-lead: Tupa is your *personal cloud*. It runs on *a server you own*, and your apps and your AI share what is in it.
+title: One place *you own*, | explained
+lead: Tupa is *one place you own*, for all your apps and your AI. It runs on *your own server*.
 about: What it is, how it is built and what works today
 ---
 
