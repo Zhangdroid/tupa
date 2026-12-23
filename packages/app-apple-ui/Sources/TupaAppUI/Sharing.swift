@@ -242,7 +242,7 @@
         Text(t(preview.role == .edit ? "join.edit" : "join.view", ["name": who]))
         if let user = account.user {
           // Any web page can open an invitation, so the address is always there to read.
-          VStack(alignment: .leading, spacing: 2) {
+          VStack(alignment: .leading, spacing: 4) {
             Text(link.server.display).fontWeight(.semibold)
             Text(t("join.as", ["name": user.name])).foregroundStyle(.muted)
           }

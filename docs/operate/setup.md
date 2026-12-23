@@ -112,7 +112,7 @@ Exit 0 means all requested checks passed. Exit 1 indicates attention or failure.
 
 ## A sandbox to try the first setup
 
-A sandbox is a separate server that its owner can erase and set up again. It has its own Worker, database, file storage and secrets, all named `tupa-sandbox`, so erasing it cannot reach another installation. Put only test data in it. Its setup link works for a day instead of ten minutes. It needs a domain in the same Cloudflare account and a signed-in Wrangler.
+A sandbox is a separate server that its owner can erase and set up again. It has its own Worker, database, file storage and secrets, all named `tupa-sandbox`, so erasing it cannot reach another installation. Put only test data in it. It keeps the usual 1 GiB for files, because it often shares a free plan with the real server. Its setup link works for a day instead of ten minutes. It needs a domain in the same Cloudflare account and a signed-in Wrangler.
 
 ```sh
 export TUPA_ORIGIN=https://sandbox.example.com

@@ -4,13 +4,14 @@ import type { Platform } from '../core/platform';
  * The most an account may keep in files. Whoever runs the server is held back only by the storage
  * itself, because the disk or the bill is theirs. Everyone else has the quota of their account.
  */
-export async function quotaOf({ db, fileLimit }: Platform, user: string) {
+export async function quotaOf({ db, fileLimit, sandbox }: Platform, user: string) {
   const [account] = await db.all<{ quota: number; admin: number; space: string }>(
     'SELECT u.quota,u.admin,s.id AS space FROM users u JOIN spaces s ON s.owner=u.id WHERE u.id=?',
     user,
   );
   if (!account) return 0;
-  if (!account.admin || !fileLimit) return account.quota;
+  // A sandbox often shares its disk or free plan with the real server next to it.
+  if (!account.admin || !fileLimit || sandbox) return account.quota;
   const [stored] = await db.all<{ everyone: number; own: number }>(
     `SELECT coalesce(sum(b.size),0) AS everyone,
      coalesce(sum(CASE WHEN z.space=? THEN b.size END),0) AS own

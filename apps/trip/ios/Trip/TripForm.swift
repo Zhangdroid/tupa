@@ -55,6 +55,7 @@ struct TripForm: View {
   @State private var foundNone = false
   @State private var problem: String?
   @State private var told = 0
+  @State private var choosing: ChoiceSheet.Question?
   @FocusState private var focus: Field?
 
   private enum Field: Hashable { case title, place, photos, person, budget }
@@ -181,6 +182,9 @@ struct TripForm: View {
     .glassSheet(calm: true)
     .presentationDragIndicator(.hidden)
     .presentationDetents([.large])
+    .sheet(item: $choosing) {
+      ChoiceSheet(question: $0).preferredColorScheme(router.open == nil ? nil : .dark)
+    }
     .onChange(of: query) { search.look(for: query) }
     .task(id: places.first) { await findPhotos() }
     .task(id: title) { await guessPlace() }
@@ -393,12 +397,11 @@ struct TripForm: View {
   }
 
   private func caption(_ key: String) -> some View {
-    Text(t(key)).font(tupaFont(14, .semibold, relativeTo: .footnote)).foregroundStyle(.muted)
-      .accessibilityAddTraits(.isHeader)
+    FormCaption(t(key))
   }
 
   private var destinations: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: 12) {
       caption("form.destination")
       placeRows
       VStack(spacing: 0) {
@@ -449,7 +452,7 @@ struct TripForm: View {
   private func placeRow(_ place: TripDestination, drags: Bool) -> some View {
     HStack(spacing: 12) {
       TupaIconView(.pin).frame(width: 22)
-      VStack(alignment: .leading, spacing: 1) {
+      VStack(alignment: .leading, spacing: 4) {
         Text(place.name).font(tupaFont(17, .semibold))
         if let detail = place.detail {
           Text(detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
@@ -591,7 +594,7 @@ struct TripForm: View {
   }
 
   private var dates: some View {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: 12) {
       HStack(alignment: .firstTextBaseline) {
         caption("form.dates")
         Spacer()
@@ -664,23 +667,10 @@ struct TripForm: View {
 
   private var details: some View {
     VStack(spacing: 10) {
-      choice(
-        "form.currency", .coin, currency,
-        Picker(
-          t("form.currency"), selection: Binding(get: { currency }, set: { chosenCurrency = $0 })
-        ) {
-          ForEach(Locale.commonISOCurrencyCodes, id: \.self) { code in
-            Text(code + "   " + (formats.locale.localizedString(forCurrencyCode: code) ?? ""))
-              .tag(code)
-          }
-        })
-      choice(
-        "form.timeZone", .clock, zone.replacingOccurrences(of: "_", with: " "),
-        Picker(t("form.timeZone"), selection: Binding(get: { zone }, set: { chosenZone = $0 })) {
-          ForEach(Self.zones(with: zone), id: \.self) {
-            Text($0.replacingOccurrences(of: "_", with: " ")).tag($0)
-          }
-        })
+      choice("form.currency", .coin, currency, kinds: currencies) { chosenCurrency = $0 }
+      choice("form.timeZone", .clock, Self.city(of: zone), chosen: zone, kinds: zones) {
+        chosenZone = $0
+      }
       HStack(spacing: 12) {
         TupaIconView(.receipt).frame(width: 22)
         Text(t("form.budget"))
@@ -692,20 +682,30 @@ struct TripForm: View {
       .formField()
     }
   }
-  /// A long list opens on a page of its own.
-  private func choice(_ label: String, _ icon: TupaIcon, _ value: String, _ picker: some View)
-    -> some View
-  {
-    NavigationLink {
-      Form { picker.pickerStyle(.inline).labelsHidden() }
-        .navigationTitle(t(label)).toolbarTitleDisplayMode(.inline)
-        .scrollContentBackground(.hidden)
+  /// A long list opens in a sheet of its own.
+  private func choice(
+    _ label: String, _ icon: TupaIcon, _ value: String, chosen: String? = nil,
+    kinds: @escaping () -> [ChoiceSheet.Item], choose: @escaping (String) -> Void
+  ) -> some View {
+    Button {
+      focus = nil
+      choosing = .init(title: t(label), chosen: chosen ?? value, load: kinds, choose: choose)
     } label: {
       HStack(spacing: 12) {
         TupaIconView(icon).frame(width: 22)
-        Text(t(label))
-        Spacer(minLength: 8)
-        Text(value).foregroundStyle(.muted).multilineTextAlignment(.trailing)
+        // Two short texts share a line. Where they do not fit, one stands under the other.
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 0) {
+            Text(t(label)).lineLimit(1)
+            Spacer(minLength: 16)
+            Text(value).foregroundStyle(.muted).lineLimit(1)
+          }
+          VStack(alignment: .leading, spacing: 4) {
+            Text(t(label))
+            Text(value).foregroundStyle(.muted)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
         TupaIconView(.right).frame(width: 18, height: 18).foregroundStyle(.muted)
       }
       .formField()
@@ -713,10 +713,28 @@ struct TripForm: View {
     .buttonStyle(PressButton())
   }
 
-  /// The list of iOS lacks some older names that a record may hold.
-  private static func zones(with zone: String) -> [String] {
+  private func currencies() -> [ChoiceSheet.Item] {
+    Locale.commonISOCurrencyCodes.map {
+      .init(id: $0, name: formats.locale.localizedString(forCurrencyCode: $0) ?? $0, detail: $0)
+    }
+    .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+  }
+  /// Cities by name, each with what its time is called. The list of iOS lacks some older names that
+  /// a record may hold.
+  private func zones() -> [ChoiceSheet.Item] {
     let known = TimeZone.knownTimeZoneIdentifiers
-    return known.contains(zone) ? known : [zone] + known
+    return (known.contains(zone) ? known : known + [zone]).map {
+      .init(
+        id: $0, name: Self.city(of: $0),
+        detail: TimeZone(identifier: $0)?.localizedName(for: .generic, locale: formats.locale) ?? $0)
+    }
+    .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+  }
+
+  /// "Los Angeles" for America/Los_Angeles. The list has the whole name.
+  private static func city(of zone: String) -> String {
+    (zone.split(separator: "/").last.map(String.init) ?? zone)
+      .replacingOccurrences(of: "_", with: " ")
   }
 
   private func save() throws -> String? {
@@ -765,6 +783,77 @@ struct TripForm: View {
     } catch {
       toasts.show(t("common.saveFailed"))
     }
+  }
+}
+
+/// One out of a long list. It opens at the choice made before, finds others by name and closes after
+/// a tap.
+private struct ChoiceSheet: View {
+  struct Item: Identifiable {
+    let id: String
+    let name: String
+    let detail: String
+  }
+  struct Question: Identifiable {
+    let title: String
+    let chosen: String
+    let load: () -> [Item]
+    let choose: (String) -> Void
+    var id: String { title }
+  }
+  let question: Question
+  @Environment(\.dismiss) private var dismiss
+  @State private var items: [Item] = []
+  @State private var query = ""
+  @FocusState private var searches: Bool
+
+  private var found: [Item] {
+    let words = query.trimmingCharacters(in: .whitespaces)
+    guard !words.isEmpty else { return items }
+    let id = words.replacingOccurrences(of: " ", with: "_")
+    return items.filter {
+      $0.name.localizedStandardContains(words) || $0.detail.localizedStandardContains(words)
+        || $0.id.localizedStandardContains(id)
+    }
+  }
+
+  var body: some View {
+    GlassSheet(question.title, close: t("common.close")) {
+      ScrollViewReader { reader in
+        List(found, rowContent: row)
+          .listStyle(.plain).scrollContentBackground(.hidden)
+          .contentMargins(.top, 12, for: .scrollContent)
+          .scrollDismissesKeyboard(.interactively)
+          .onChange(of: items.isEmpty) { reader.scrollTo(question.chosen, anchor: .center) }
+          .scrolls(
+            below: SearchField(question.title, text: $query, isActive: $searches)
+              .padding(.horizontal, 20).padding(.top, 8))
+      }
+    }
+    .presentationDetents([.large])
+    .onAppear { if items.isEmpty { items = question.load() } }
+  }
+
+  private func row(_ item: Item) -> some View {
+    let isChosen = item.id == question.chosen
+    return Button {
+      question.choose(item.id)
+      dismiss()
+    } label: {
+      HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 4) {
+          Text(item.name).foregroundStyle(.ink)
+          Text(item.detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+        }
+        Spacer(minLength: 0)
+        if isChosen { TupaIconView(.check).frame(width: 22, height: 22).foregroundStyle(.ink) }
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(isChosen ? .isSelected : [])
+    .listRowBackground(Color.clear).listRowSeparatorTint(.line)
+    .listRowInsets(.horizontal, 20)
   }
 }
 

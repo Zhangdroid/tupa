@@ -334,7 +334,6 @@ export function TripForm({
           }}
         />
       </Choices>
-      {!more && first && <p className="hint">{t('form.local', { zone: first.name, currency })}</p>}
       {more && (
         <div className="a-form more arrive">
           <SuggestField

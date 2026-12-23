@@ -68,37 +68,58 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
       if (it.value == "今晚") it.value else "${it.groupValues[1]}天${it.groupValues[2]}上"
     }
   // 周五晚 is not five nights.
-  val line =
+  val written =
     pattern("(?:[周週]|星期|[礼禮]拜)[一二三四五六日天][早晚](?!上|餐|饭|飯)")
       .replace(whole) { it.value + "上" }
       .spaced()
-  if (line.isEmpty()) return null
+  if (written.isEmpty()) return null
+  // 小米付 is short for 小米付的.
+  val line = writeAmounts(pattern("(?<![已支])付(?=$|[\\s，。,.])").replace(written) { "付的" })
   val reader = Reader(line)
   val paid = reader.has(words.paid)
   var kind = readKind(line)
   val number = readNumber(reader)
   if (number != null && kind != StopKind.Train) kind = number.first
+  val total = reader.has(words.total)
   var price = readPrice(reader, context, paid)
   val who = readPeople(reader, context)
   if (price != null && reader.drop(anyOf(words.each))) {
     price = price.copy(minor = price.minor * (who.people?.size ?: context.people.size))
   }
-  val nights =
+  var nights =
     reader.take(
       "住?(${anyOf(words.numbers.keys)}|[$HAN\\d]{1,3})\\s*(?:个|個)?${anyOf(words.nights)}(?!上)"
     ) { found ->
       count(found[1]!!)?.takeIf { it in 1..99 }
     }
   if (nights != null && kind != StopKind.Flight) kind = StopKind.Stay
-  val (time, endTime) = readTime(reader, late = reader.has(words.late))
+  val tripDay = readTripDay(reader, context)
+  val holiday = readHoliday(reader, context)
+  val moves = kind in journeys
+  val (time, endTime) =
+    readTime(reader, late = reader.has(words.late) || holiday?.isNight == true, early = moves)
   val tonight = reader.take(anyOf(words.tonight)) { context.today }
-  val day = readDay(reader, context) ?: tonight
+  val day = tripDay ?: readDay(reader, context) ?: tonight ?: holiday?.day
+  val stayed = day?.let { readNights(reader, context, it) }
+  if (kind == StopKind.Stay) {
+    nights = nights ?: stayed
+    if (time == null) reader.drop(anyOf(words.evening))
+  }
   val booked = reader.drop(anyOf(words.booked))
-  val maybe = !booked && reader.drop(anyOf(words.maybe))
+  // 去 stays, because it says where.
+  val wish = (reader.drop("想(?=去)") || reader.drop(anyOf(words.wish))) && day == null
+  val maybe = !booked && (reader.drop(anyOf(words.maybe)) || wish)
+  if (maybe) reader.dropAll(words.maybe)
 
   val planned = time != null || nights != null || number != null || booked || maybe
   if (price != null && (paid || (!planned && (day ?: context.today) <= context.today))) {
-    reader.drop(anyOf(words.paid))
+    reader.dropAll(words.paid + if (total) words.total else emptyList())
+    // 三个人 and "for the three of us" mean everyone.
+    reader.take(
+      "(?:for\\s+)?(?:all\\s+|the\\s+)?(${anyOf(words.numbers.keys)}|[$HAN\\d]{1,3})\\s*(?:of us|people|[个個]?人)"
+    ) {
+      if (count(it[1]!!) == context.people.size) true else null
+    }
     return Draft.Cost(ExpenseDraft(clean(reader.rest), price, day, who.payer, who.people))
   }
   val title = clean(reader.rest)
@@ -110,7 +131,7 @@ fun readSentence(text: String, context: SentenceContext): Draft? {
       time = time,
       endTime = endTime,
       nights = nights,
-      place = placeIn(title),
+      place = placeIn(title, kind) ?: if (moves) null else goalIn(reader.rest),
       number = number?.second,
       price = price,
       people = who.people?.takeIf { it.size < context.people.size },
@@ -151,6 +172,17 @@ private class Words(
   val filler: List<String>,
   val loose: List<String>,
   val leading: List<String>,
+  val wish: List<String>,
+  val midday: List<String>,
+  val around: List<String>,
+  val total: List<String>,
+  val nearStay: List<String>,
+  val firstDay: List<String>,
+  val lastDay: List<String>,
+  val notHoliday: List<String>,
+  val ordinals: Map<String, Int>,
+  val spoken: Map<String, Int>,
+  val holidays: Map<String, List<String>>,
   val currencies: Map<String, List<String>>,
 )
 
@@ -195,6 +227,78 @@ private fun count(text: String): Int? {
   return (if (parts[0].isEmpty()) 1 else digit(parts[0]) ?: 0) * 10 + (digit(parts[1]) ?: 0)
 }
 
+private const val AMOUNT = "〇零一二两兩三四五六七八九十百千万萬"
+
+/** 八十五, 二百一十六 or 一百五, which is 150. */
+private fun amountOf(text: String): Int {
+  var total = 0
+  var digit = 0
+  var unit = 1
+  for (one in text) {
+    when (one) {
+      '万',
+      '萬' -> {
+        total = maxOf(total + digit, 1) * 10_000
+        digit = 0
+        unit = 10_000
+      }
+      '十',
+      '百',
+      '千' -> {
+        unit = if (one == '十') 10 else if (one == '百') 100 else 1000
+        total += maxOf(digit, 1) * unit
+        digit = 0
+      }
+      else -> {
+        digit = if (one == '零') 0 else count(one.toString()) ?: 0
+        if (digit == 0) unit = 1
+      }
+    }
+  }
+  return total + if (unit >= 100) digit * unit / 10 else digit
+}
+
+/** Amounts that were spoken become digits: 三十二块五, eighty five dollars. */
+private fun writeAmounts(line: String): String {
+  val names = words.currencies.values.flatten()
+  val others = names.filter { !isLatin(it.last()) && it.last().isLetter() }
+  val yuan =
+    pattern(
+        "(?<![\\d.,])([$AMOUNT]{1,9})\\s*(${anyOf(others)})(?:(半|[一二三四五六七八九])[毛角]?(?!\\p{IsHan}))?(\\p{IsHan})?"
+      )
+      .replace(line) {
+        val found = Groups(it)
+        val value = amountOf(found[1]!!)
+        val name = found[2]!!
+        val tenth = found[3]
+        // 一块 also means together, and 三块 counts pieces.
+        val pieces = name in setOf("块", "塊") && value < 10 && tenth == null
+        if (value == 0 || (pieces && found[4] != null)) return@replace it.value
+        val cents = tenth?.let { one -> ".${if (one == "半") 5 else count(one)}" }.orEmpty()
+        "$value$cents$name${found[4].orEmpty()}"
+      }
+  val paid =
+    pattern("(${anyOf(words.paid + words.total)})\\s*([$AMOUNT]{2,9})(?=$|[\\s，。,.])")
+      .replace(yuan) { it.groupValues[1] + amountOf(it.groupValues[2]) }
+  val parts = anyOf(words.spoken.keys + listOf("hundred", "thousand", "and", "a"))
+  val named = names.filter { it != "won" && Regex("[a-z]{3,}").matches(it) }
+  return pattern("((?:$parts[\\s-]+)+)(${anyOf(named)})").replace(paid) {
+    var total = 0
+    var value = 0
+    for (word in it.groupValues[1].lowercase().split(Regex("[\\s-]+"))) {
+      when (word) {
+        "hundred" -> value = maxOf(value, 1) * 100
+        "thousand" -> {
+          total += maxOf(value, 1) * 1000
+          value = 0
+        }
+        else -> value += words.spoken[word] ?: 0
+      }
+    }
+    if (total + value > 0) "${total + value} ${it.groupValues[2]}" else it.value
+  }
+}
+
 /** What the brackets of a pattern hold. Null where one is not part of the match. */
 private class Groups(private val match: MatchResult) {
   operator fun get(index: Int): String? = match.groups[index]?.value
@@ -212,6 +316,10 @@ private class Reader(var rest: String) {
   }
 
   fun drop(source: String) = take(source) { true } ?: false
+
+  fun dropAll(list: List<String>) {
+    while (drop(anyOf(list))) Unit
+  }
 
   fun has(list: List<String>) = pattern(anyOf(list)).containsMatchIn(rest)
 }
@@ -257,6 +365,65 @@ private fun nextDay(context: SentenceContext, fits: (LocalDate) -> Boolean): Loc
   return (0L..maxOf(0, length)).map(start::plusDays).firstOrNull(fits)
 }
 
+/** The second day, our last evening, the day we arrive. */
+private fun readTripDay(reader: Reader, context: SentenceContext): LocalDate? {
+  fun nth(count: Int) =
+    if (count == 0) context.endDay else context.startDay?.plusDays(count - 1L)
+  val trip =
+    "(?:\\s+(?:of|der|du|del)\\s+(?:(?:the|our|my|this)\\s+)?(?:trip|vacation|holiday|reise|voyage|viaje))?"
+  val names = "(?<!\\p{L})(?:day|tag|jour|día|날)"
+  val part = "(?:morning|afternoon|evening|night|abend|morgen|soir|matin|noche|tarde)(?!\\p{L})"
+  return reader.take(
+    "(?<!\\p{L})(?:(on|am)\\s+)?((?:the|our|my|le|el)\\s+)?(${anyOf(words.ordinals.keys)})\\s+(?:($names)(?!\\p{L})$trip|(?=$part))"
+  ) {
+    val value = words.ordinals[it[3]!!.lowercase()] ?: return@take null
+    // "Last night" is over.
+    val sure = value > 0 || it[4] != null || it[2] != null || it[1]?.lowercase() == "am"
+    if (sure) nth(value) else null
+  }
+    ?: reader.take(
+      "$names\\s*(\\d{1,2}(?![\\d:])|${anyOf(words.numbers.keys)})$trip|(?:[这這]次)?(?:(?:旅行|旅程|行程)[中的]*)?第\\s*([$HAN\\d]{1,3})\\s*[天日]|([$HAN\\d]{1,3})日目|(\\d{1,2})일차"
+    ) {
+      (it[1] ?: it[2] ?: it[3] ?: it[4])?.let(::count)?.takeIf { count -> count > 0 }?.let(::nth)
+    }
+    ?: reader.take(anyOf(words.firstDay)) { context.startDay }
+    ?: reader.take(anyOf(words.lastDay)) { context.endDay }
+}
+
+private class Holiday(val day: LocalDate, val isNight: Boolean)
+
+/** Christmas Eve. "Christmas dinner" keeps its name, and a Christmas market can be any day. */
+private fun readHoliday(reader: Reader, context: SentenceContext): Holiday? {
+  val name =
+    "(${anyOf(words.holidays.values.flatten())})(?!\\s*${anyOf(words.notHoliday)})"
+  fun read(text: String): Holiday? {
+    val date = words.holidays.entries.firstOrNull { text.lowercase() in it.value }?.key
+    val (month, day) = date?.split("-")?.map(String::toInt) ?: return null
+    return dated(month, day, context)?.let { Holiday(it, isNight = '夜' in text) }
+  }
+  return reader.take(
+    "(?<!\\p{L})(?:on|an|at|zu|à|en|for)\\s+$name|$name(?=\\s*(?:$|[$GAP,.;]))"
+  ) {
+    read((it[1] ?: it[2])!!)
+  }
+    ?: reader.take(name) { if (isLatin(it[1]!!.last())) null else read(it[1]!!) }
+    ?: pattern(name).find(reader.rest)?.let { read(it.groupValues[1]) }
+}
+
+/** "From the 24th to the 28th" and "Saturday and Sunday night" say how many nights. */
+private fun readNights(reader: Reader, context: SentenceContext, day: LocalDate): Int? {
+  val found =
+    pattern("$GAP(?:\\s*(${anyOf(words.and)})\\s*|$TO)").find(reader.rest) ?: return null
+  val after = Reader(pattern("^the\\s+").replace(reader.rest.substring(found.range.last + 1), ""))
+  val end = readDay(after, context) ?: return null
+  if (end <= day || !after.rest.startsWith(GAP)) return null
+  val both = found.groups[1] != null
+  val edge = pattern(if (both) "^$GAP\\s*${anyOf(words.nights + words.evening)}" else "^$GAP")
+  if (!edge.containsMatchIn(after.rest)) return null
+  reader.rest = reader.rest.substring(0, found.range.first) + edge.replace(after.rest, GAP)
+  return day.daysUntil(end).toInt() + if (both) 1 else 0
+}
+
 private fun readDay(reader: Reader, context: SentenceContext): LocalDate? {
   val month = "(" + words.months.joinToString("|") { anyOf(it) } + ")\\.?"
   fun position(text: String, lists: List<List<String>>) =
@@ -290,14 +457,6 @@ private fun readDay(reader: Reader, context: SentenceContext): LocalDate? {
       if (context.monthFirst) dated(a, b, context) else dated(b, a, context)
     }
     ?.let { return it }
-  reader
-    .take(
-      "(?<!\\p{L})(?:day|tag|jour|día)\\s*(\\d{1,2})(?!\\d)|第\\s*([$HAN\\d]{1,3})\\s*[天日]|(\\d{1,2})일차"
-    ) {
-      val nth = (it[1] ?: it[2] ?: it[3])?.let(::count)?.takeIf { nth -> nth > 0 }
-      nth?.let { context.startDay?.plusDays(nth - 1L) }
-    }
-    ?.let { return it }
   for ((names, days) in
     listOf(words.dayAfter to 2L, words.tomorrow to 1L, words.today to 0L, words.yesterday to -1L)) {
     if (reader.drop(anyOf(names))) return today.plusDays(days)
@@ -318,11 +477,18 @@ private fun readDay(reader: Reader, context: SentenceContext): LocalDate? {
   }
 }
 
-private fun readTime(reader: Reader, late: Boolean): Pair<LocalTime?, LocalTime?> {
-  val to = "\\s*(?:-|–|—|~|～|to|until|till|到|至|から|bis|à|a|부터)\\s*"
+private const val TO = "\\s*(?:-|–|—|~|～|to|until|till|到|至|から|bis|à|a|부터)\\s*"
+
+private fun readTime(
+  reader: Reader,
+  late: Boolean,
+  early: Boolean,
+): Pair<LocalTime?, LocalTime?> {
   // "tonight" says the part of the day, and its day was not read yet.
   val morning = reader.has(words.morning)
   val past = !morning && reader.has(words.afternoon + words.evening + words.tonight)
+  val midday = reader.has(words.midday)
+  val written = pattern("(?<!\\d)0\\d[:：]").containsMatchIn(reader.rest)
   fun at(hours: Int?, minutes: Int? = 0, half: String? = null): LocalTime? {
     if (hours == null || minutes == null || hours > 24 || minutes !in 0..59) return null
     var hour = if (hours == 24) 0 else hours
@@ -331,18 +497,20 @@ private fun readTime(reader: Reader, late: Boolean): Pair<LocalTime?, LocalTime?
     if (mark == 'a' && hour == 12) hour = 0
     // Nobody has dinner at seven in the morning.
     if (mark == null && hour < 12 && (past || (!morning && late && hour > 0))) hour += 12
+    // Few plans begin before six in the morning, except for a flight or a train.
+    else if (mark == null && !morning && !written && hour in 1..5 && (midday || !early)) hour += 12
     return LocalTime.of(hour, minutes)
   }
   val mark = "(a\\.?m\\.?|p\\.?m\\.?)"
   val half = "$mark(?!\\p{L})"
   val clock = "(\\d{1,2})[:：](\\d{2})"
   val range =
-    reader.take("(?<!\\d)$clock\\s*$mark?$to$clock(?:\\s*$half)?") {
+    reader.take("(?<!\\d)$clock\\s*$mark?$TO$clock(?:\\s*$half)?") {
       val start = at(it[1]?.toInt(), it[2]?.toInt(), it[3] ?: it[6])
       val end = at(it[4]?.toInt(), it[5]?.toInt(), it[6])
       if (start == null || end == null) null else start to end
     }
-      ?: reader.take("(?<!\\d)(\\d{1,2})$to(\\d{1,2})\\s*$half") {
+      ?: reader.take("(?<!\\d)(\\d{1,2})$TO(\\d{1,2})\\s*$half") {
         // From 11 to 1 PM begins before noon.
         val (from, until) = it[1]!!.toInt() to it[2]!!.toInt()
         val start = at(from, 0, if (from > until && from != 12) "a" else it[3])
@@ -352,9 +520,11 @@ private fun readTime(reader: Reader, late: Boolean): Pair<LocalTime?, LocalTime?
   if (range == null) {
     val time = reader.oneTime(half, clock, ::at) ?: return null to null
     val until =
-      if (reader.drop("$GAP$to(?=[$HAN\\d])")) reader.oneTime(half, clock, ::at) else null
+      if (reader.drop("$GAP$TO(?=[$HAN\\d])")) reader.oneTime(half, clock, ::at) else null
     reader.dropParts()
-    return time to until
+    // From 11 to 1 goes on after noon.
+    val later = until?.takeIf { it < time && it.hour < 12 }?.plusHours(12)?.takeIf { it > time }
+    return time to (later ?: until)
   }
   reader.dropParts()
   return range
@@ -362,7 +532,7 @@ private fun readTime(reader: Reader, late: Boolean): Pair<LocalTime?, LocalTime?
 
 /** A bare "evening" belongs to the name of the plan when no time goes with it. */
 private fun Reader.dropParts() {
-  for (names in listOf(words.morning, words.afternoon, words.evening)) drop(anyOf(names))
+  for (names in listOf(words.midday, words.morning, words.afternoon, words.evening)) drop(anyOf(names))
 }
 
 private fun Reader.oneTime(
@@ -375,7 +545,7 @@ private fun Reader.oneTime(
   // What may follow an hour in words. "Dinner at Four Seasons" names no time.
   val days = words.today + words.tomorrow + words.dayAfter + words.tonight
   val parts = words.morning + words.afternoon + words.evening
-  val next = listOf("on", "for", "am", "le", "el") + days + parts + words.with + words.weekdays.flatten()
+  val next = listOf("on", "for", "am", "le", "el", "al") + days + parts + words.with + words.weekdays.flatten()
   val after = "(?=\\s*(?:$|[$GAP,.;]|${anyOf(next)}))"
   /** Minutes before or after a full hour. */
   fun around(hours: String, minutes: Int, half: String? = null): LocalTime? {
@@ -407,7 +577,7 @@ private fun Reader.oneTime(
       around(it[1]!!, 0, it[2])
     }
     ?.let { return it }
-  take("(?<!\\p{L})(?:at|um)\\s+(?!once?\\b)($named)$after") { around(it[1]!!, 0) }
+  take("(?:(?<!\\p{L})(?:at|um)|${anyOf(words.around)})\\s+(?!once?\\b)($named)$after") { around(it[1]!!, 0) }
     ?.let { return it }
   take("(?<!\\d)$clock(?:\\s*$half|\\s*uhr(?!\\p{L}))?(?!\\d)") {
       at(it[1]?.toInt(), it[2]?.toInt(), it[3])
@@ -433,7 +603,7 @@ private fun Reader.oneTime(
     ?.let { return it }
   if (drop(anyOf(words.noon))) return LocalTime.NOON
   if (drop(anyOf(words.midnight))) return LocalTime.MIDNIGHT
-  return take("(?<!\\p{L})(?:at|um|à|a las?)\\s+(\\d{1,2})(?![\\d\\p{L}.,%]|\\s*[$€£¥])") {
+  return take("(?<!\\p{L})(?:at|um|à|a las?|around|gegen|vers)\\s+(\\d{1,2})(?![\\d\\p{L}.,%]|\\s*[$€£¥])") {
     at(it[1]?.toInt(), 0, null)
   }
 }
@@ -447,7 +617,9 @@ private fun currencyOf(mark: String, own: String): String {
   return when {
     text == "$" -> if (own in dollars) own else "USD"
     text == "¥" || text == "￥" -> if (own == "JPY") own else "CNY"
-    text in setOf("元", "块", "塊", "块钱", "塊錢") && (own == "TWD" || own == "HKD") -> own
+    // Chinese speakers say 块 for the money of wherever they are.
+    text in setOf("块", "塊", "块钱", "塊錢") -> own
+    text == "元" && (own == "TWD" || own == "HKD") -> own
     else ->
       words.currencies.entries.firstOrNull { (_, names) -> names.any { it.lowercase() == text } }?.key
         ?: own
@@ -474,16 +646,26 @@ private fun readPrice(reader: Reader, context: SentenceContext, paid: Boolean): 
     ?: reader.take("(?<![\\d:])$amount\\s*(${anyOf(names + listOf("$", "¥"))})") {
       read(it[1]!!, it[2], currencyOf(it[3]!!, context.currency))
     }
+    // Taxi was 32.50
+    ?: reader.take(
+      "${anyOf(words.total)}\\s*$amount(?=\\s*(?:$|[$GAP,.;，。]|${anyOf(listOf("for") + words.each + words.with)}))"
+    ) {
+      read(it[1]!!, it[2], context.currency)
+    }
     ?: if (paid) {
       reader.take("(?<![\\d:])$amount(?![\\d:])") { read(it[1]!!, it[2], context.currency) }
     } else null
 }
 
-private fun readKind(text: String): StopKind? =
-  words.kinds.entries
+private val journeys = setOf(StopKind.Flight, StopKind.Train, StopKind.Transport)
+
+private fun readKind(line: String): StopKind? {
+  val text = pattern(anyOf(words.nearStay)).replace(line, "")
+  return words.kinds.entries
     .mapNotNull { (name, list) -> pattern(anyOf(list)).find(text)?.let { it.range.first to name } }
     .minByOrNull { it.first }
     ?.let { StopKind.of(it.second) }
+}
 
 private class Who(val payer: String? = null, val people: List<String>? = null)
 
@@ -515,7 +697,7 @@ private fun clean(text: String): String {
   val loose = anyOf(words.loose)
   val steps =
     listOf(
-      "^[\\s$GAP]*(?:${anyOf(words.filler)})" to "",
+      "^[\\s$GAP]*(?:${anyOf(words.filler)})(?!街)" to "",
       "^[\\s$GAP]*$GAP\\s*${anyOf(words.leading)}\\s*" to "",
       // A word such as "at" or "on" that led to something that is gone.
       "(?:^|[\\s$GAP])$loose\\s*(?=$GAP|$)" to GAP,
@@ -525,7 +707,13 @@ private fun clean(text: String): String {
   var title = text.trim()
   do {
     val before = title
-    for ((source, with) in steps) title = pattern(source).replace(title) { with }
+    for ((source, with) in steps) {
+      title =
+        pattern(source).replace(title) {
+          // LA is a city.
+          if (with == GAP && "LA" in it.value) it.value else with
+        }
+    }
     title =
       pattern("^[\\s$GAP\\p{P}]+|[\\s$GAP\\p{P}]+$").replace(title) {
         // Brackets and quotes belong to the name.
@@ -540,9 +728,20 @@ private fun clean(text: String): String {
     .replaceFirstChar(Char::uppercase)
 }
 
-private val chinesePlace = Regex("在(.{2,}?)(?:吃|喝|看|逛|玩|见|走|住|买|拍照|散步|集合|$)")
+private const val DOING = "喂|吃|喝|看|逛|玩|见|走|住|买|找|接|拍照|散步|集合"
 
 /** "Dinner at Nishiki" names its place. The words after "at" begin with a capital letter. */
-private fun placeIn(title: String): String? =
-  Regex("${anyOf(words.at)}\\s+(\\p{Lu}.*)$").find(title)?.groupValues?.get(1)
-    ?: chinesePlace.find(title)?.groupValues?.get(1)
+private fun placeIn(title: String, kind: StopKind?): String? {
+  fun find(source: String) = Regex(source).find(title)?.groupValues?.get(1)
+  return find("${anyOf(words.at)}\\s+(?:the\\s+)?(\\p{Lu}.*)$")
+    ?: find("在(.{2,}?)(?:$DOING|$)")
+    ?: if (kind == StopKind.Stay) find("住(?:在)?(\\p{IsHan}{2,})$") else null
+}
+
+/** Where a sentence goes to: 去奈良喂鹿, "go to the Kyoto Zoo". */
+private fun goalIn(rest: String): String? {
+  fun find(source: String) = Regex(source).find(rest)?.groupValues?.get(1)
+  return find(
+    "去(?!$DOING|[爬滑游潜购拍健泡骑打跑])([^$GAP\\s\\p{P}]{2,}?)(?:$DOING|[$GAP\\s\\p{P}]|$)"
+  ) ?: find("(?:[Gg]o to|around)\\s+(?:the\\s+)?(\\p{Lu}[^$GAP,.]*)")?.trim()
+}

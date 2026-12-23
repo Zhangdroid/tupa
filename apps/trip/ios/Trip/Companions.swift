@@ -98,7 +98,7 @@ struct WhoSheet: View {
     Button(action: action) {
       HStack(spacing: 14) {
         face()
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 4) {
           Text(name).font(tupaFont(17, .semibold))
           if let detail {
             Text(detail).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
