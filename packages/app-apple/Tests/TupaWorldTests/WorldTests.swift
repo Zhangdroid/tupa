@@ -138,6 +138,7 @@ import Testing
     #expect(await server.paths.last == "world/flights?day=2026-12-22&number=NH%20106")
     let (old, _) = self.world(["world": #"{"photos":true,"places":false,"weather":true}"#])
     #expect(await old.offersFlights() == false)
+    #expect(await old.offersPhotos() == false)
   }
 
   @Test func escapesWhatAPersonTyped() async {
