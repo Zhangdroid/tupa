@@ -91,10 +91,10 @@ const RULES = [
   [/^(Dockerfile|\.dockerignore|\.env\.example|compose[\w.]*\.yaml)$/, { backend: true }],
   [/^scripts\/site\.mjs$/, { web: ['apps/site'] }],
   [/^scripts\/dev-site\.mjs$/, { web: ['apps/dev'] }],
-  [/^scripts\/release(\/|\.mjs)/, { tools: true }],
+  [/^scripts\/(demo|release|review|sandbox)(\/|\.mjs)/, { tools: true }],
   [/^scripts\/ops\/(app-status|app-store|main-status)\b/, { tools: true }],
   [/^scripts\/(ops|start|app-kit)\//, { backend: true }],
-  [/^scripts\/(demo|deploy|review|sandbox|setup|start|tupa|web-assets)\.mjs$/, { backend: true }],
+  [/^scripts\/(deploy|setup|start|tupa|web-assets)\.mjs$/, { backend: true }],
 
   [/^scripts\/verify\/(browser|quiet|scroll|serve)\.mjs$/, { web: 'all' }],
   // What no check of a page or of the server uses.
