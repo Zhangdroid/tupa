@@ -130,7 +130,7 @@ struct HomeScreen: View {
   }
 }
 
-/// The mark of Tupa with the day, and the person. The mark names the page, so no title follows it.
+/// The icon and name of the app with the day, and the person. They name the page, so no title follows it.
 private struct Mast: View {
   @Environment(Router.self) private var router
   @Environment(RecordStore.self) private var store

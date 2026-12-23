@@ -132,7 +132,7 @@ A map shows the way through someone's days. It is paper that carries our signs, 
 
 ## Layout
 
-- **Owner.** Whoever opens an app sees at once which one it is. The first screen of every app, also on a phone, has the mark of Tupa with the name of the app at the top left, and the person at the top right. `Brand` does this on the web and on iPhone. The main app is only called Tupa.
+- **Owner.** Whoever opens an app sees at once which one it is. The first screen of every app, also on a phone, has the icon of that app and its name after the name of the house at the top left, such as the blue arch with “Tupa Trip”, and the person at the top right. It is the same icon as on the home screen of a phone. The lit door stands for the main app only, which is just called Tupa. `Brand` does this on the web, on iPhone and on Android and takes the icon by itself.
 - **Owner.** Every page is finished, also setup and sign-in: the logo, a footer, and something worth looking at.
 - **Owner.** Every page that matters is as good as the first screen of the website and the page of the server. What people came to see is readable at a glance: how each thing stands, how much there is, and who can open it. None of it waits behind a tap or a sheet. The picture carries this information and is not a decoration beside it.
 - **Owner.** Both halves of a wide window have something to say. Words stand on one side and the picture on the other, or two columns of the same weight, and no half stays empty.

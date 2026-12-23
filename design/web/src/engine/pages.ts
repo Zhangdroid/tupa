@@ -129,15 +129,20 @@ export const pageChanged = (main: HTMLElement, changes: MutationRecord[]) => {
   }
   const direction = arriving();
   if (direction && main.innerText.trim() && !main.querySelector('[data-soon]')) {
-    // The glass needs a frame before the page can be shown.
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        if (!arriving()) return;
-        placeStays();
-        delete document.documentElement.dataset.arriving;
-        glide(direction);
-      }),
-    );
+    const show = () =>
+      // The glass needs a frame before the page can be shown.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (!arriving()) return;
+          placeStays();
+          delete document.documentElement.dataset.arriving;
+          glide(direction);
+        }),
+      );
+    // The mark of the old app clears away over the one of this app, so that has to be there.
+    const mark = document.querySelector<HTMLImageElement>("img[data-stays='mark']");
+    if (mark && !mark.complete) mark.decode().then(show, show);
+    else show();
   }
 };
 

@@ -2180,6 +2180,19 @@ html:not(:has(dialog[open])) :is([data-stays='face'], [data-stands-for='face']) 
   display: block;
   animation: none;
 }
+/* Every app has a mark of its own in the same place. The old one waits until the new page is there and
+   then clears away, so one arch turns into the other. */
+:root[data-crossing]::view-transition-old(t-mark) {
+  animation: t-mark-turns 0.3s 0.25s ease-in-out both;
+}
+:root[data-arriving]::view-transition-old(t-mark) {
+  animation-play-state: paused;
+}
+@keyframes t-mark-turns {
+  to {
+    opacity: 0;
+  }
+}
 /* Below the old picture of the word the new one is in its place already. It shows once both meet. */
 :root[data-arriving]:has([data-stands-for='word']) [data-stays='word'] {
   opacity: 0;
