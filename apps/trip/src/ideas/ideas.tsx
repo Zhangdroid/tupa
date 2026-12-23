@@ -79,7 +79,7 @@ function Idea({
     try {
       await leavePart(parts);
       const input = { title: name, kind, day, time: undefined, notes };
-      const added = await saveStop(store, trip, input, { idea });
+      const { plan: added } = await saveStop(store, trip, input, { idea });
       toast(t('ideas.scheduled', { title: name, day: formats.day(day) }), {
         onUndo: () =>
           void store.write(trip.zoneId, [

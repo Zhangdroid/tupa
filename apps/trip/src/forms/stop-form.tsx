@@ -46,8 +46,19 @@ export function StopForm({
   const save = async () => {
     if (!what.check()) return false;
     const saved = await form.save(what.value);
-    if (saved && saved.added) showPlan(saved.added);
-    return Boolean(saved);
+    if (!saved) return false;
+    if (saved.added) showPlan(saved.added);
+    if (stop && saved.opened) {
+      const { opened } = saved;
+      toast(t('stop.isIdea'), {
+        onUndo: () =>
+          void store.write(trip.zoneId, [
+            { kind: 'restore', id: stop.id },
+            { kind: 'remove', id: opened },
+          ]),
+      });
+    }
+    return true;
   };
   const remove = async (id: string) => {
     onClose();

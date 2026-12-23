@@ -3,8 +3,8 @@ import { equalShares, type Purchase } from '@tupa/schemas/finance';
 import { memoryStore } from '@tupa/app-web/records';
 import { uuid7 } from '@tupa/sdk/uuid';
 import type { WorldPhoto } from '@tupa/schemas/world';
-import { createTrip, saveStop, settle, stopInput, updateTrip } from './actions';
-import { faceOf, openingDay, readTrip, readTrips } from './model';
+import { createTrip, savePurchase, saveStop, settle, stopInput, updateTrip } from './actions';
+import { expenseOf, faceOf, openingDay, plannedOf, readTrip, readTrips } from './model';
 import { guessPlace, isZone } from './places';
 import {
   amountText,
@@ -62,7 +62,7 @@ describe('plans', () => {
   it('keeps every night of a stay that a sentence named', async () => {
     const { store, read } = await kyoto();
     const draft = { title: 'Inn', kind: 'stay', nights: 2 } as const;
-    const id = await saveStop(store, read(), stopInput(draft, '2027-04-05'));
+    const { plan: id } = await saveStop(store, read(), stopInput(draft, '2027-04-05'));
     const [stay] = read().days[0]!.stops;
     expect(stay!.record.id).toBe(id);
     expect(stay!.endDay).toBe('2027-04-07');
@@ -109,6 +109,90 @@ describe('plans', () => {
     const { store, read } = await kyoto();
     await saveStop(store, read(), { ...lunch, time: '22:00', endTime: '00:30' });
     expect(read().days[1]!.stops[0]!.endDay).toBe('2027-04-07');
+  });
+
+  it('keeps a booking while its day is open, and gives everything back', async () => {
+    const { store, read } = await kyoto();
+    const details = {
+      confirmation: 'KX-88',
+      link: 'https://example.com/b',
+      seat: '12A',
+      price: { minor: 4200, currency: 'JPY' },
+    };
+    const booked = { ...lunch, endTime: '13:30', place: 'Giro Giro', notes: 'Window', details };
+    await saveStop(store, read(), booked);
+    const stop = read().days[1]!.stops[0]!.record;
+    await saveStop(store, read(), { ...booked, day: undefined }, { stop });
+    const [idea] = read().ideas;
+    // Other apps read these words.
+    expect(idea!.payload.notes).toBe('Giro Giro\nWindow');
+    expect(plannedOf(idea!)).toMatchObject({ ...details, place: 'Giro Giro', time: '12:30' });
+
+    // The list of ideas knows only the name and the notes.
+    const { name: title, notes } = idea!.payload;
+    const onDay = { title, kind: 'meal', day: '2027-04-07', time: undefined, notes } as const;
+    await saveStop(store, read(), onDay, { idea: idea! });
+    const { payload } = read().days[2]!.stops[0]!.record;
+    expect(payload.itineraryV1).toMatchObject({ ...details, place: 'Giro Giro', notes: 'Window' });
+    expect(localClock(payload.start, 'Asia/Tokyo')).toBe('12:30');
+    expect(localClock(payload.end!, 'Asia/Tokyo')).toBe('13:30');
+  });
+
+  it('forgets what someone emptied in the form of an idea', async () => {
+    const { store, read } = await kyoto();
+    const input = { ...lunch, day: undefined, time: undefined };
+    await saveStop(store, read(), { ...input, details: { confirmation: 'KX-88' } });
+    const [idea] = read().ideas;
+    await saveStop(store, read(), { ...input, details: { confirmation: '' } }, { idea: idea! });
+    expect(plannedOf(read().ideas[0]!)).toBeUndefined();
+  });
+
+  it('believes newer notes of another app over the ones it kept', async () => {
+    const { store, read } = await kyoto();
+    const details = { confirmation: 'KX-88' };
+    await saveStop(store, read(), { ...lunch, day: undefined, notes: 'Window', details });
+    const [idea] = read().ideas;
+    await store.write(read().zoneId, [
+      { kind: 'update', id: idea!.id, patch: { notes: 'Terrace' } },
+    ]);
+    expect(plannedOf(read().ideas[0]!)).toMatchObject({ ...details, notes: 'Terrace' });
+  });
+
+  it('keeps plans on their days when only one end of the trip moves', async () => {
+    const { store, read } = await kyoto();
+    await saveStop(store, read(), lunch);
+    const input = { title: 'Kyoto', scene: 'tower' };
+    const dates = (startDay: string, endDay: string) => ({
+      ...input,
+      details: { startDay, endDay },
+    });
+    await updateTrip(store, read(), dates('2027-04-04', '2027-04-07'));
+    expect(read().next?.day).toBe('2027-04-06');
+    // Longer at both ends is no move either.
+    await updateTrip(store, read(), dates('2027-04-03', '2027-04-08'));
+    expect(read().next?.day).toBe('2027-04-06');
+    // A trip that moves may also get longer.
+    const undo = await updateTrip(store, read(), dates('2027-04-10', '2027-04-16'));
+    expect(read().next?.day).toBe('2027-04-13');
+    await undo!();
+    expect(read().next?.day).toBe('2027-04-06');
+    expect(read().details).toMatchObject({ startDay: '2027-04-03', endDay: '2027-04-08' });
+    // Without a change of the dates there is nothing to take back.
+    expect(await updateTrip(store, read(), { ...input, details: {} })).toBeUndefined();
+  });
+
+  it('finds the expense that a plan already has', async () => {
+    const { store, read } = await kyoto();
+    const price = { minor: 4200, currency: 'JPY' };
+    await saveStop(store, read(), { ...lunch, details: { price } });
+    const stop = () => read().days[1]!.stops[0]!;
+    expect(expenseOf(read(), stop())).toBeUndefined();
+    const [payer] = read().people.map(({ id }) => id);
+    const cost = { ...price, day: '2027-04-06', payer: payer!, sharedBy: [payer!] };
+    await savePurchase(store, read().zoneId, { ...cost, title: 'Lunch', minor: 900 });
+    expect(expenseOf(read(), stop())).toBeUndefined();
+    await savePurchase(store, read().zoneId, { ...cost, title: ' lunch' });
+    expect(expenseOf(read(), stop())?.payload.purchase.totalMinor).toBe(4200);
   });
 
   it('moves plans with the trip', async () => {

@@ -2,7 +2,16 @@ import type { Payload } from '@tupa/schemas';
 import { contributions, equalShares, type Repayment } from '@tupa/schemas/finance';
 import type { ItineraryDetails, TripCover, TripDetails } from '@tupa/schemas/trip';
 import type { RecordStore } from '@tupa/app-web/records';
-import type { IdeaRecord, PurchaseRecord, StopKind, StopRecord, TripView } from './model';
+import {
+  ideaNotes,
+  plannedOf,
+  type IdeaRecord,
+  type Planned,
+  type PurchaseRecord,
+  type StopKind,
+  type StopRecord,
+  type TripView,
+} from './model';
 import type { WorldPhoto } from '@tupa/schemas/world';
 import type { Transfer } from './money';
 import type { StopDraft } from './sentence';
@@ -55,10 +64,19 @@ export async function createTrip(store: RecordStore, input: TripInput) {
   );
 }
 
+type Dates = Pick<TripInput['details'], 'startDay' | 'endDay'>;
 /**
- * Edit the trip itself. Moving the start moves every plan with it, because people shift a whole
- * trip far more often than they shorten its beginning.
+ * By how many days new dates move the plans. A trip moves when both ends go the same way. When only
+ * one does, it gets longer or shorter, and a booking keeps its day.
  */
+export function daysMoved(before: Dates, after: Dates) {
+  if (!before.startDay || !after.startDay) return 0;
+  const start = daysBetween(before.startDay, after.startDay);
+  const end = daysBetween(before.endDay ?? before.startDay, after.endDay ?? after.startDay);
+  return Math.sign(start) === Math.sign(end) ? start : 0;
+}
+
+/** Edits the trip itself. Returns how to take new dates back, when there are any. */
 export async function updateTrip(
   store: RecordStore,
   trip: TripView,
@@ -66,11 +84,10 @@ export async function updateTrip(
     /** The own picture that the trip already has stays. */
     keepOwn?: boolean;
   },
-  { movePlans = true } = {},
 ) {
   const details = compact({ ...trip.details, ...input.details });
-  const from = trip.details.startDay;
-  const shift = movePlans && from && details.startDay ? daysBetween(from, details.startDay) : 0;
+  const shift = daysMoved(trip.details, details);
+  const moved = shift ? trip.days.flatMap(({ stops }) => stops.map(({ record }) => record)) : [];
   const before = trip.record.payload;
   const next: Looks = input.keepOwn
     ? { assetId: before.assetId, cover: before.cover }
@@ -93,16 +110,27 @@ export async function updateTrip(
       ),
       ...(input.own ? { file: input.own.file } : {}),
     },
-    ...(shift
-      ? trip.days.flatMap(({ stops }) =>
-          stops.map(({ record }) => ({
-            kind: 'update' as const,
-            id: record.id,
-            patch: shiftStop(record, shift),
-          })),
-        )
-      : []),
+    ...moved.map((stop) => ({
+      kind: 'update' as const,
+      id: stop.id,
+      patch: shiftStop(stop, shift),
+    })),
   ]);
+  const { startDay, endDay } = trip.details;
+  if (startDay === details.startDay && endDay === details.endDay) return;
+  return () =>
+    store.write(trip.zoneId, [
+      {
+        kind: 'update',
+        id: trip.record.id,
+        patch: json({ tripV1: { ...details, startDay, endDay } }),
+      },
+      ...moved.map(({ id, payload: { start, end } }) => ({
+        kind: 'update' as const,
+        id,
+        patch: compact({ start, end }),
+      })),
+    ]);
 }
 
 /** Keep the wall clock, not the elapsed hours, when a plan crosses a clock change. */
@@ -226,7 +254,6 @@ export const newStop = (input: StopInput & { day: string }, timeZone: string) =>
   payload: stopPayload(input, timeZone),
 });
 
-/** Save a plan or an idea. Giving an idea a day turns it into a plan, and the other way round. */
 /** What a sentence said, on this day. A stay has the usual hours and one night unless it said more. */
 export function stopInput(draft: StopDraft, day: string | undefined): StopInput {
   const { title, kind, time, endTime, nights, place, number, price, people, status } = draft;
@@ -243,43 +270,83 @@ export function stopInput(draft: StopDraft, day: string | undefined): StopInput 
   };
 }
 
-/** Returns the id of a new plan. */
+/** What an idea keeps in `planV1`, if it has more to keep than its own fields hold. */
+function planned(input: StopInput, { idea, stop }: Previous): Planned | undefined {
+  const known = stop?.payload.itineraryV1;
+  const { time, endTime, ...before }: { [K in keyof Planned]: Planned[K] | undefined } = stop
+    ? {
+        ...known,
+        time: stop.payload.anytime ? undefined : localClock(stop.payload.start, known!.timeZone),
+        endTime:
+          stop.payload.end && localClock(stop.payload.end, known!.endTimeZone ?? known!.timeZone),
+      }
+    : ((idea && plannedOf(idea)) ?? {});
+  const { kind: _, ...kept } = { ...before, ...input.details };
+  // Without details nobody saw a form, so nothing was emptied there.
+  const [starts, ends] = input.details ? [input.time, input.endTime] : [time, endTime];
+  const plan = compact({
+    ...kept,
+    place: input.place?.trim(),
+    notes: input.notes?.trim(),
+    time: input.time ?? starts,
+    endTime: input.endTime ?? ends,
+  });
+  const plain = ['place', 'notes', 'address', 'latitude', 'longitude', 'timeZone', 'endTimeZone'];
+  return Object.keys(plan).some((key) => !plain.includes(key)) ? (plan as Planned) : undefined;
+}
+
+/**
+ * Saves a plan or an idea. Giving an idea a day turns it into a plan, and the other way round.
+ * Returns the id of what is new.
+ */
 export async function saveStop(
   store: RecordStore,
   trip: Pick<TripView, 'zoneId' | 'timeZone'>,
   input: StopInput,
   { idea, stop }: Previous = {},
-) {
+): Promise<{ plan?: string | undefined; idea?: string | undefined }> {
   const { day } = input;
   if (day === undefined) {
     const { latitude, longitude, address } = input.details ?? stop?.payload.itineraryV1 ?? {};
     const payload = compact({
       name: input.title.trim(),
       kind: input.kind,
-      notes: [input.place, input.notes].filter(Boolean).join('\n'),
+      notes: ideaNotes(input.place, input.notes),
       location:
         latitude !== undefined && longitude !== undefined
           ? { lat: latitude, lng: longitude }
           : undefined,
       address,
+      planV1: planned(input, { ...(idea && { idea }), ...(stop && { stop }) }),
     });
-    await store.write(
-      trip.zoneId,
-      idea
-        ? [
-            {
-              kind: 'update',
-              id: idea.id,
-              patch: payload,
-              ...(payload.notes || !idea.payload.notes ? {} : { unset: ['notes'] }),
-            },
-          ]
-        : [
-            { kind: 'create', type: 'tupa.place', payload },
-            ...(stop ? [{ kind: 'remove' as const, id: stop.id }] : []),
-          ],
-    );
-    return;
+    if (idea) {
+      const unset = (['notes', 'planV1'] as const).filter(
+        (key) => idea.payload[key] !== undefined && payload[key] === undefined,
+      );
+      await store.write(trip.zoneId, [
+        { kind: 'update', id: idea.id, patch: json(payload), unset },
+      ]);
+      return {};
+    }
+    const [added] = await store.write(trip.zoneId, [
+      { kind: 'create', type: 'tupa.place', payload: json(payload) },
+      ...(stop ? [{ kind: 'remove' as const, id: stop.id }] : []),
+    ]);
+    return { idea: added };
+  }
+  // Put on a day without a form, an idea brings along what it kept.
+  const kept = idea && !input.details ? plannedOf(idea) : undefined;
+  if (kept) {
+    const { time, endTime, kind: _, place, notes, ...details } = kept;
+    const same = input.notes === idea?.payload.notes;
+    input = {
+      ...input,
+      time: input.time ?? time,
+      endTime: input.endTime ?? (input.time ? undefined : endTime),
+      place: input.place ?? place,
+      notes: same ? notes : input.notes,
+      details: details as Partial<StopDetails>,
+    };
   }
   // An idea may know where it is. That still holds while it has its name and no other place.
   const { location, address, name } = idea?.payload ?? {};
@@ -294,13 +361,13 @@ export async function saveStop(
       (key) => stop.payload[key] !== undefined && payload[key] === undefined,
     );
     await store.write(trip.zoneId, [{ kind: 'update', id: stop.id, patch: payload, unset }]);
-    return;
+    return {};
   }
   const [added] = await store.write(trip.zoneId, [
     { ...creation(input.kind), payload },
     ...(idea ? [{ kind: 'remove' as const, id: idea.id }] : []),
   ]);
-  return added;
+  return { plan: added };
 }
 
 export interface PurchaseInput {

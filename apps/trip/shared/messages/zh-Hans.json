@@ -214,6 +214,8 @@
     "withPeople": "和谁一起",
     "addPersonExample": "名字，按回车添加",
     "moved": "原有安排会跟着出发日期一起挪动",
+    "stayed": "原有安排留在原来的日期",
+    "newDates": "日期已修改",
     "remove": "移除 {name}",
     "photo": "背景",
     "nights": "{count, plural, =0 {当天往返} other {# 晚}}",
@@ -337,6 +339,7 @@
     "isIdea": "已放回灵感",
     "moved": "已移到{day}",
     "addPrice": "记入花费",
+    "seeExpense": "查看花费",
     "copyShort": "复制"
   },
   "example": {

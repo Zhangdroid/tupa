@@ -134,6 +134,17 @@ public struct OwnLook: Sendable {
   }
 }
 
+extension TripDetails {
+  /// By how many days new dates move the plans. A trip moves when both ends go the same way. When only
+  /// one does, it gets longer or shorter, and a booking keeps its day.
+  public func daysMoved(to next: TripDetails) -> Int {
+    guard let from = startDay, let to = next.startDay else { return 0 }
+    let start = from.days(until: to)
+    let end = (endDay ?? from).days(until: next.endDay ?? to)
+    return start.signum() == end.signum() ? start : 0
+  }
+}
+
 public enum TripError: Error { case invalidTime }
 
 /// The changes that screens make. Each one is saved completely or not at all.
@@ -154,10 +165,12 @@ extension RecordStore {
       })
   }
 
-  /// Moving the start moves every plan with it, because people shift a whole trip far more often
-  /// than they shorten its beginning.
-  public func updateTrip(_ plan: TripPlan, _ input: TripInput) throws {
-    let payload = input.payload(over: plan.record.payload["tripV1"]?.object ?? [:])
+  /// Saves the trip itself. Returns how to take new dates back, when there are any.
+  @discardableResult public func updateTrip(_ plan: TripPlan, _ input: TripInput) throws
+    -> (@MainActor () throws -> Void)?
+  {
+    let known = plan.record.payload["tripV1"]?.object ?? [:]
+    let payload = input.payload(over: known)
     // Only one of them stands behind a trip.
     let looks = input.keepsOwn ? ["photo", "drawn"] : ["photo", "drawn", "cover", "assetId"]
     var writes: [Write] = [
@@ -166,23 +179,41 @@ extension RecordStore {
         unset: looks.filter { plan.record.payload[$0] != nil && payload[$0] == nil },
         file: input.own?.file)
     ]
-    if let from = plan.details.startDay, let to = input.details.startDay, from != to {
-      let shift = from.days(until: to)
-      writes += try plan.days.flatMap(\.stops).map { stop in
-        // Keep the wall clock, not the elapsed hours, when a plan crosses a clock change.
-        func move(_ date: Date, _ zone: TimeZone) throws -> JSON {
-          guard
-            let moved = Date(
-              day: date.day(in: zone).adding(shift), clock: date.clock(in: zone), in: zone)
-          else { throw TripError.invalidTime }
-          return .string(moved.instant)
-        }
-        var patch: Payload = ["start": try move(stop.start, stop.timeZone)]
-        patch["end"] = try stop.end.map { try move($0, stop.endTimeZone) }
-        return .update(id: stop.id, patch)
+    var back: [Write] = []
+    let shift = plan.details.daysMoved(to: input.details)
+    if shift != 0 {
+      for stop in plan.days.flatMap(\.stops) {
+        let (patch, before) = try Self.shifted(stop, by: shift)
+        writes.append(.update(id: stop.id, patch))
+        back.append(.update(id: stop.id, before))
       }
     }
     try write(plan.zoneId, writes)
+    let days = ["startDay", "endDay"]
+    var dates = payload["tripV1"]?.object ?? [:]
+    if days.allSatisfy({ dates[$0] == known[$0] }) { return nil }
+    for day in days { dates[day] = known[day] }
+    let (zone, undo) = (plan.zoneId, [.update(id: plan.id, ["tripV1": .object(dates)])] + back)
+    return { try self.write(zone, undo) }
+  }
+
+  /// A plan some days later, and as it was. It keeps the wall clock, not the elapsed hours, when it
+  /// crosses a clock change.
+  private static func shifted(_ stop: Stop, by days: Int) throws -> (Payload, Payload) {
+    func moved(_ date: Date, _ zone: TimeZone) throws -> JSON {
+      guard
+        let next = Date(
+          day: date.day(in: zone).adding(days), clock: date.clock(in: zone), in: zone)
+      else { throw TripError.invalidTime }
+      return .string(next.instant)
+    }
+    var patch: Payload = ["start": try moved(stop.start, stop.timeZone)]
+    var before: Payload = ["start": .string(stop.start.instant)]
+    if let end = stop.end {
+      patch["end"] = try moved(end, stop.endTimeZone)
+      before["end"] = .string(end.instant)
+    }
+    return (patch, before)
   }
 
   /// Gives a photo to a trip that came without one.
@@ -230,25 +261,31 @@ extension RecordStore {
     _ input: StopInput, in trip: Trip, stop: Stop? = nil, idea: Idea? = nil
   ) throws -> String? {
     guard let day = input.day else {
-      var payload: Payload = [
-        "name": .string(trimmed(input.title)), "kind": .string(input.kind.rawValue),
-      ]
-      payload["notes"] = filled(
-        [input.place, input.notes].map(trimmed).filter { !$0.isEmpty }.joined(separator: "\n"))
-      let details = input.details ?? stop?.details
-      if let latitude = details?.latitude, let longitude = details?.longitude {
-        payload["location"] = ["lat": .double(latitude), "lng": .double(longitude)]
+      if let stop {
+        _ = try shelve(stop, as: input, in: trip)
+        return nil
       }
-      payload["address"] = filled(details?.address)
+      let payload = Self.shelved(input, over: idea?.planned)
       if let idea {
-        let unset = payload["notes"] == nil && idea.notes != nil ? ["notes"] : []
+        let unset = [
+          payload["notes"] == nil && idea.notes != nil ? "notes" : nil,
+          payload["planV1"] == nil && idea.planned != nil ? "planV1" : nil,
+        ].compactMap(\.self)
         try write(trip.zoneId, [.update(id: idea.id, payload, unset: unset)])
       } else {
-        try write(
-          trip.zoneId,
-          [.create(type: "tupa.place", payload)] + (stop.map { [.remove(id: $0.id)] } ?? []))
+        try write(trip.zoneId, [.create(type: "tupa.place", payload)])
       }
       return nil
+    }
+    var input = input
+    // Put on a day without a form, an idea brings along what it kept.
+    if input.details == nil, let idea, let kept = idea.planned {
+      if input.time == nil { (input.time, input.endTime) = (kept.time, kept.endTime) }
+      input.place = input.place ?? kept.place
+      if input.notes == idea.notes { input.notes = kept.notes }
+      input.details = kept.details
+      input.timeZone = input.timeZone ?? kept.timeZone.flatMap(TimeZone.init(identifier:))
+      input.endTimeZone = input.endTimeZone ?? kept.endTimeZone.flatMap(TimeZone.init(identifier:))
     }
     var payload = try Self.payload(input, day: day, trip.timeZone, before: stop)
     // An idea may know where it is. That still holds while it has its name and no other place.
@@ -272,6 +309,44 @@ extension RecordStore {
       trip.zoneId,
       [Self.creation(input.kind, payload)] + (idea.map { [.remove(id: $0.id)] } ?? [])
     ).first
+  }
+
+  /// Takes the day from a plan, which then waits among the ideas with everything it knows. Returns how
+  /// to put it back.
+  public func shelve(_ stop: Stop, as input: StopInput, in trip: Trip) throws
+    -> @MainActor () throws -> Void
+  {
+    let zone = trip.zoneId
+    let added = try write(
+      zone,
+      [
+        .create(type: "tupa.place", Self.shelved(input, over: Planned(stop))),
+        .remove(id: stop.id),
+      ]
+    ).first
+    return {
+      try self.write(zone, [.restore(id: stop.id)] + (added.map { [.remove(id: $0)] } ?? []))
+    }
+  }
+  private static func shelved(_ input: StopInput, over before: Planned?) -> Payload {
+    var plan = before ?? Planned()
+    // Without details nobody saw a form, so nothing was emptied there.
+    if let details = input.details {
+      (plan.details, plan.time, plan.endTime) = (details, input.time, input.endTime)
+    }
+    (plan.place, plan.notes) = (input.place, input.notes)
+    if let zone = input.timeZone { plan.timeZone = zone.identifier }
+    if let zone = input.endTimeZone { plan.endTimeZone = zone.identifier }
+    var payload: Payload = [
+      "name": .string(trimmed(input.title)), "kind": .string(input.kind.rawValue),
+    ]
+    payload["notes"] = Planned.words(input.place, input.notes).map(JSON.string)
+    if let latitude = plan.details.latitude, let longitude = plan.details.longitude {
+      payload["location"] = ["lat": .double(latitude), "lng": .double(longitude)]
+    }
+    payload["address"] = filled(plan.details.address)
+    payload["planV1"] = plan.payload
+    return payload
   }
 
   private static func creation(_ kind: StopKind, _ payload: Payload) -> Write {
@@ -349,24 +424,10 @@ extension RecordStore {
   /// Moves a plan to another day at the same time on the clock. Returns how to move it back.
   public func move(_ stop: Stop, to day: Day, in trip: Trip) throws -> @MainActor () throws -> Void
   {
-    let shift = stop.day.days(until: day)
-    func moved(_ date: Date, _ zone: TimeZone) throws -> JSON {
-      guard
-        let next = Date(
-          day: date.day(in: zone).adding(shift), clock: date.clock(in: zone), in: zone)
-      else { throw TripError.invalidTime }
-      return .string(next.instant)
-    }
-    var (patch, before): (Payload, Payload) = (
-      ["start": try moved(stop.start, stop.timeZone)], ["start": .string(stop.start.instant)]
-    )
-    if let end = stop.end {
-      patch["end"] = try moved(end, stop.endTimeZone)
-      before["end"] = .string(end.instant)
-    }
-    let (zone, old) = (trip.zoneId, before)
+    let (patch, before) = try Self.shifted(stop, by: stop.day.days(until: day))
+    let zone = trip.zoneId
     try write(zone, [.update(id: stop.id, patch)])
-    return { try self.write(zone, [.update(id: stop.id, old)]) }
+    return { try self.write(zone, [.update(id: stop.id, before)]) }
   }
 
   /// How someone looks: a face, or a picture of their own.

@@ -642,8 +642,8 @@ struct TripForm: View {
         .background(.formField, in: .rect(cornerRadius: 24, style: .continuous))
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
       }
-      if let from = plan?.details.startDay, let start, Day(utc: start) != from {
-        Text(t("form.moved")).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
+      if let datesNote {
+        Text(t(datesNote)).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
           .transition(.opacity)
       }
     }
@@ -756,6 +756,17 @@ struct TripForm: View {
       .replacingOccurrences(of: "_", with: " ")
   }
 
+  /// What new dates do to the plans, said before anyone saves them.
+  private var datesNote: String? {
+    guard let plan, let from = plan.details.startDay, let start,
+      plan.days.contains(where: { !$0.stops.isEmpty })
+    else { return nil }
+    var next = TripDetails()
+    (next.startDay, next.endDay) = (Day(utc: start), Day(utc: end ?? start))
+    if next.startDay == from, next.endDay == plan.details.endDay ?? from { return nil }
+    return plan.details.daysMoved(to: next) == 0 ? "form.stayed" : "form.moved"
+  }
+
   private func save() throws -> String? {
     guard let first else { return t("error.destination") }
     let money = budget.trimmingCharacters(in: .whitespaces)
@@ -785,7 +796,9 @@ struct TripForm: View {
     let last = name.trimmingCharacters(in: .whitespaces)
     let people = names + (last.isEmpty ? [] : [last])
     if let plan {
-      try store.updateTrip(plan, input)
+      if let undo = try store.updateTrip(plan, input) {
+        toasts.show(t("form.newDates"), undoLabel: t("common.undo")) { try? undo() }
+      }
       try store.addPeople(people, to: plan.trip)
     } else {
       let trip = try store.createTrip(input, people: [t("form.me")] + people)

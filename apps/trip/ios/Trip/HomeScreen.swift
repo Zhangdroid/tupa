@@ -384,7 +384,13 @@ private struct Poster: View {
             TupaIconView(stop.kind.icon).frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 0) {
               TimelineView(.everyMinute) { clock in
-                small(t(stop.start <= clock.date ? "trip.nowOn" : waits) + " · " + when(stop))
+                let isOn = stop.start <= clock.date
+                let state = t(isOn ? "trip.nowOn" : waits)
+                // On a narrow screen the time would stand alone on a second line, so one of the two goes.
+                ViewThatFits(in: .horizontal) {
+                  small(state + " · " + when(stop))
+                  small(isOn ? state : when(stop))
+                }
               }
               Text(stop.title).font(tupaFont(16, .semibold, relativeTo: .callout))
                 .multilineTextAlignment(.leading)

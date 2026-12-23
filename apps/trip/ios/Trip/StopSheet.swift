@@ -33,8 +33,12 @@ struct StopSheet: View {
       .scrolls(
         above: HStack(spacing: 10) {
           if !plan.readOnly {
-            quiet(t(stop.details.price == nil ? "stop.addCost" : "stop.addPrice")) {
-              router.form = .expense(plan, about: stop)
+            if let expense = plan.expense(of: stop) {
+              quiet(t("stop.seeExpense")) { router.form = .expense(plan, expense) }
+            } else {
+              quiet(t(stop.details.price == nil ? "stop.addCost" : "stop.addPrice")) {
+                router.form = .expense(plan, about: stop)
+              }
             }
             quiet(t("common.edit")) { router.form = .stop(plan, day: stop.day, stop: stop) }
           }

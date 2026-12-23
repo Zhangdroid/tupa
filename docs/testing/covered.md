@@ -30,7 +30,9 @@ More checks need no list. `pnpm check:demo` opens every page in the public demo 
 | Open and use it without a connection, find it on another phone later  | offline                |
 | Change the language                                                   | language               |
 | Delete a trip, undo                                                   | delete-a-trip          |
-| Take a plan off its day, back to the ideas                            | move-a-plan            |
+| Take a plan off its day, back to the ideas, undo                      | move-a-plan            |
+| Put the price of a plan into the expenses only once                   | expense-once           |
+| Make a trip longer while the plans keep their days, undo              | make-a-trip-longer     |
 | Move a plan straight to another day                                   | none                   |
 | Change the dates and the people of a trip                             | change-a-trip          |
 | Settle in one currency, type a rate                                   | settle-in-one-currency |

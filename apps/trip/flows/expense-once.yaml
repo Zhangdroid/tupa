@@ -1,0 +1,59 @@
+appId: one.tupa.trip
+name: Put the price of a plan into the expenses only once
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: What would you like to add.*
+    label: Say it in one line
+- inputText: Boat ride today at 23:10 for 3000 yen
+- tapOn:
+    text: Add
+    label: Save the plan
+- scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
+    element: .*Boat ride.*
+    label: The day shows it
+- tapOn:
+    text: .*Boat ride.*
+    label: Open it
+- tapOn:
+    text: Add to expenses
+    label: Put its price into the expenses
+- tapOn:
+    text: Save
+    label: Save the expense
+- assertNotVisible:
+    text: Save
+    label: The form is gone
+- tapOn:
+    text: .*Boat ride.*
+    label: Open the plan again
+- tapOn:
+    text: See the expense
+    label: It knows the expense
+- assertVisible:
+    text: Edit expense
+    label: The same expense opens
