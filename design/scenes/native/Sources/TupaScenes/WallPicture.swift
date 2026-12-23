@@ -344,7 +344,8 @@
 
     /// `lamps` says how bright each opening is, from 0 to 1, in the order in which they stand inside.
     /// `things` is how many small lit windows each holds, and `bright` which part of them shines.
-    /// A window where nothing shines stays dim.    /// `door` hangs a door in the first opening, from 0 (shut) to 1 (wide open).
+    /// A window where nothing shines stays dim.
+    /// `door` hangs a door in the first opening, from 0 (shut) to 1 (wide open).
     public init(
       lamps: [Double], things: [Int] = [], bright: [Double]? = nil, door: Double? = nil,
       rim: CGFloat = 12, @ViewBuilder content: () -> Content
@@ -359,11 +360,13 @@
           let size = area.size
           let openings = parts.filter { !$0.isBand }
           Stage(
-            plan: plan(parts, area), views: openings.map(\.view), pressed: openings.map(\.isPressed),
-            wall: self)
-            // The canvas reaches beyond the wall on three sides, for the stones that crumble.
-            .frame(width: size.width + 2 * rim, height: size.height + rim)
-            .offset(x: -rim, y: -rim)
+            plan: plan(parts, area), views: openings.map(\.view),
+            pressed: openings.map(\.isPressed),
+            wall: self
+          )
+          // The canvas reaches beyond the wall on three sides, for the stones that crumble.
+          .frame(width: size.width + 2 * rim, height: size.height + rim)
+          .offset(x: -rim, y: -rim)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -412,7 +415,7 @@
     var isPressed = false
   }
   private struct WallParts: PreferenceKey {
-    static let defaultValue: [WallPart] = []
+    static var defaultValue: [WallPart] { [] }
     static func reduce(value: inout [WallPart], nextValue: () -> [WallPart]) {
       value += nextValue()
     }

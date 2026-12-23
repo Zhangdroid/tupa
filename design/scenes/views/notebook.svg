@@ -8,7 +8,7 @@
     </linearGradient>
   </defs>
   <rect width="100" height="150" fill="url(#sky)"/>
-  <circle cx="66" cy="46" r="34" fill="#ffd38a" opacity=".22"/>
+  <circle cx="66" cy="46" r="31" fill="#ffd38a" opacity=".22"/>
   <circle cx="66" cy="46" r="23" fill="#ffd38a" opacity=".28"/>
   <path d="M49 54L57 30H75L83 54Z" fill="#ffd38a"/>
   <path d="M66 54v64" stroke="#0e312e" stroke-width="5"/>
