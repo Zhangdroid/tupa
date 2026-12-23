@@ -41,7 +41,6 @@ struct Shelf: View {
       tools
       // Photos have no room of their own above them, as the rows of the list do.
       list(photos: kinds.first { $0.id == "photos" }?.types, question: question)
-        .padding(.top, kind?.id == "photos" ? 6 : -3)
     }
     .task(id: Ask(question: question, version: library.version)) {
       let listing = listing ?? Listing(library)
@@ -126,19 +125,27 @@ struct Shelf: View {
       // The old list stays until the new one is there, in the form that it had.
       let isWall =
         photos != nil && listing.question?.types == photos && shown.allSatisfy(\.isPhoto)
-      Group {
-        if shown.isEmpty {
-          nothing
-        } else if isWall {
-          PhotoWall(items: shown, overview: overview, open: $open)
-        } else {
-          ItemList(items: shown, overview: overview, inside: inside?.id, open: $open)
+      VStack(spacing: 0) {
+        // One form fades into the other in the same place, and rows that stay glide.
+        ZStack(alignment: .top) {
+          if shown.isEmpty {
+            nothing.transition(.opacity)
+          } else if isWall {
+            PhotoWall(items: shown, overview: overview, open: $open)
+              .padding(.top, 6).transition(.opacity)
+          } else {
+            ItemList(items: shown, overview: overview, inside: inside?.id, open: $open)
+              .padding(.top, -3).transition(.opacity)
+          }
         }
         if listing.hasMore {
           Color.clear.frame(height: 1).onScrollVisibilityChange { if $0 { more(listing) } }
         }
       }
       .opacity(listing.question == question ? 1 : 0.5)
+      .animation(
+        reduceMotion ? .easeOut(duration: 0.2) : TupaTokens.Motion.morph, value: listing.question
+      )
       .animation(.easeOut(duration: 0.2), value: listing.question == question)
     }
   }
