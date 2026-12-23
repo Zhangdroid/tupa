@@ -37,6 +37,14 @@ export type Copy = {
     groups: string[];
     questions: { ask: string; answer: string; from: string }[];
   };
+  what: {
+    title: string[];
+    lead: string;
+    /** What the two screens show, for people who can't see them. */
+    pictures: string[];
+    /** The app, the server and the AI. */
+    parts: { name: string; text: string }[];
+  };
   hosts: {
     title: string[];
     lead: string;
@@ -121,7 +129,7 @@ const en: Copy = {
   hero: {
     before: ['*Photos* in one cloud.', '*Mail* in another.', '*Bills* in a third.'],
     title: ['Your life,', 'under *your*', '*own roof.*'],
-    lead: 'Trips, photos, mail and bills in a family of apps that share *one memory*, kept on *your own server*.',
+    lead: 'Tupa is your *personal cloud*. It runs on *a server you own*, and your apps and your AI share what is in it.',
     ask: 'Try a question',
     open: 'Show me a memory',
     close: 'Close',
@@ -149,8 +157,30 @@ const en: Copy = {
       },
     ],
   },
+  what: {
+    title: ['*Apps* on your phone.', '*Everything* at your place.'],
+    lead: 'Use Trip like any other app. What you add is kept on *your own server*, where your *next app* and your *AI* find it too.',
+    pictures: [
+      'A day of a trip to Kyoto in the app Trip',
+      'The assistant suggests two plans for the same trip and asks before it saves them',
+    ],
+    parts: [
+      {
+        name: 'Your apps',
+        text: 'Trip is ready. It plans the days and splits the bill. More apps will follow.',
+      },
+      {
+        name: 'Your server',
+        text: 'A computer, a small box at home or a rented server. Everything is kept here.',
+      },
+      {
+        name: 'Your AI',
+        text: 'It already knows the trip. In the app it saves nothing before you agree.',
+      },
+    ],
+  },
   hosts: {
-    title: ['*Your data* is yours.', 'So is *its address.*'],
+    title: ['*Your data* lives', 'where *you choose.*'],
     lead: 'Tupa *keeps nothing* for you. Pick *a place you trust*, and move out whenever you like.',
     label: 'Where Tupa runs',
     address: 'Example address',
@@ -284,7 +314,7 @@ const zh: Copy = {
   hero: {
     before: ['*照片*在一个云里，', '*邮件*在另一个，', '*账单*又在第三个。'],
     title: ['你的生活，', '住进*自己的家。*'],
-    lead: '旅行、照片、邮件、账单，一套应用共用*一份记忆*，存在*你自己的服务器*上。',
+    lead: 'Tupa 是你的*个人云*。它装在*你自己的服务器*上，应用和 AI 共用里面的内容。',
     ask: '试着问一句',
     open: '翻一段记忆',
     close: '收起',
@@ -302,6 +332,16 @@ const zh: Copy = {
         from: '四个人平分 ¥12,000，来自晚饭的账单',
       },
       { ask: '去年樱花哪天开的？', answer: '3 月 28 日', from: '来自你去年拍的第一张樱花照片' },
+    ],
+  },
+  what: {
+    title: ['*应用*在手机上，', '*东西*在自己家。'],
+    lead: '旅行和平常的应用一样用。你记下的一切都存在*你自己的服务器*上，*下一个应用*和*你的 AI* 也能接着用。',
+    pictures: ['旅行应用里京都之行的一天', '助手为同一趟旅行提了两个安排，保存前先问你'],
+    parts: [
+      { name: '你的应用', text: '旅行已经能用了，排行程、分账单都行。更多应用会陆续加入。' },
+      { name: '你的服务器', text: '一台电脑、家里的小盒子，或者租来的服务器。东西都存在这里。' },
+      { name: '你的 AI', text: '它已经知道这趟旅行。在应用里，你同意之前它什么都不会保存。' },
     ],
   },
   hosts: {

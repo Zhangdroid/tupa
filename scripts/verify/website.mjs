@@ -147,6 +147,23 @@ async function stay(colorScheme) {
   await context.close();
 }
 
+/** A visitor learns what Tupa is before the page offers anything or says where it lives. */
+async function story() {
+  const page = await browser.newPage({ viewport: { width: 1000, height: 640 } });
+  await page.goto(origin);
+  await page.waitForSelector('[data-arrived]', { state: 'attached' });
+  const offers = () => page.evaluate(() => !document.querySelector('.actions').inert);
+  if (await offers()) problems.push('The first screen already has buttons');
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.1, behavior: 'instant' }));
+  await page.waitForTimeout(1500);
+  if (!(await offers())) problems.push('The second screen has no buttons');
+  const parts = await page.evaluate(() =>
+    [...document.querySelectorAll('section')].map((s) => s.id),
+  );
+  if (parts[0] !== 'what') problems.push(`The page starts with ${parts[0]}, not with what Tupa is`);
+  await page.close();
+}
+
 async function go({ from, press, colorScheme, slow }) {
   const where = `${from} to ${press}, ${colorScheme}${slow ? ', slow network' : ''}`;
   const context = await browser.newContext({
@@ -212,6 +229,7 @@ async function go({ from, press, colorScheme, slow }) {
 }
 
 try {
+  await story();
   for (const [from, press] of WAYS) await go({ from, press, colorScheme: 'light' });
   await stay('light');
   await stay('dark');

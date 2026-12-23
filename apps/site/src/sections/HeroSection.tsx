@@ -135,14 +135,16 @@ export const HeroSection = () => {
               <Words of={words.lead} />
             </p>
           </div>
-          <div className="actions" data-fades>
-            <Button variant="primary" href={DEMO}>
-              {demo}
-            </Button>
-            <Button href={pageHref('install')}>{nav.install}</Button>
+          <div className="actions" data-fades inert={phase === 0}>
+            {/* These parts go with the scroll, and their glass with them. */}
+            <div data-fades>
+              <Button variant="primary" href={DEMO}>
+                {demo}
+              </Button>
+              <Button href={pageHref('install')}>{nav.install}</Button>
+            </div>
           </div>
           <div className="ask" data-fades inert={phase === 0} role="group" aria-label={words.ask}>
-            {/* This part goes with the scroll, and its glass with it. */}
             <div data-fades>
               {words.questions.map((q, i) => (
                 <Chip

@@ -9,7 +9,7 @@
     const [{ type } = {}] = performance.getEntriesByType('navigation');
     const again = type === 'reload' || type === 'back_forward';
     const kept = again ? sessionStorage.getItem('below') : null;
-    const isPart = ['#home', '#agents', '#apps', '#start'].includes(location.hash);
+    const isPart = ['#what', '#home', '#agents', '#apps', '#start'].includes(location.hash);
     if (kept === null ? isPart : kept !== '0') {
       html.dataset.below = kept ?? '';
       html.dataset.theme = 'light';

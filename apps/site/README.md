@@ -18,6 +18,10 @@ pnpm --filter @tupa/site build   # writes dist/, which runs at any address
 - `/setup.md` is [the guide for AI agents](../../docs/operate/agent-setup.md), copied when the site is built. Deploy the site after you change it.
 - The names in the wall of windows are ideas, except Trip. Do not show an app as finished before it is.
 
+## The story of the home page
+
+Someone who has never heard of Tupa should know what it is before they read what is good about it: things lie scattered, then one sentence says what Tupa is, with the demo and Install. Then the real app, the server and the AI stand side by side. Only after that come where it lives, which AI, and more apps. The first screen has no buttons, because nobody can want something that has not been named yet.
+
 ## The navigation
 
 Every page has the same one, `src/sections/Nav.tsx`: Apps, Install, Docs and the mark of GitHub. It marks the page someone is on, and nothing on the home page. On a phone it is at the bottom.
@@ -34,7 +38,7 @@ The rest of the rules:
 - These four places are the most it may have, each one that many people look for. A place that is only a part of a page does not belong here.
 - Install helps to decide and hands over the letter for an AI. The commands stay in the docs, and it links to those of the chosen place.
 - Apps leads to the [list of apps](#the-list-of-apps). A new app appears there by itself, may get a page of its own at `/apps/<name>` later, and never gets a place in the navigation.
-- The demo has its place on the first screen, next to Install, and in the Apps part. It is not in the navigation.
+- The demo has its place on the second screen, next to Install, once it is clear what Tupa is, and in the Apps part. It is not in the navigation.
 - News, such as a blog and a list of changes, shares one page and starts in the footer.
 - dev.tupa.one, the site for developers, is in the footer, in the overview of the docs and on their page for developers. Details for developers belong there, so the docs keep them short.
 - Support and the policies are in the footer only. Their addresses stay, because stores and connector listings point to them.

@@ -9,8 +9,9 @@ import { HeroSection } from './sections/HeroSection';
 import { Hosts } from './sections/Hosts';
 import { Nav } from './sections/Nav';
 import { Start } from './sections/Start';
+import { What } from './sections/What';
 
-const PARTS = ['top', 'home', 'agents', 'apps', 'start'] as const;
+const PARTS = ['top', 'what', 'home', 'agents', 'apps', 'start'] as const;
 export type Part = (typeof PARTS)[number];
 
 /** Goes to a part of this page, and starts at the one in the address. */
@@ -42,6 +43,7 @@ export const App = ({ first = spoken }: { first?: () => Lang }) => {
     <LangContext value={lang}>
       <Stage dock={<Nav onHome={() => open('top')} />}>
         <HeroSection />
+        <What />
         <Hosts />
         <Agents />
         <Apps />
