@@ -1,11 +1,9 @@
 import type { AppDeclarationInput } from '@tupa/schemas/apps';
-import { demoBuild, demoStorage, isDemo } from '@tupa/account/demo';
 import { AccountProvider, useAccount } from '@tupa/account/react';
 import { AssistantProvider } from '@tupa/assistant';
 import { type Language, useLocale } from '../i18n';
 import { memoryStore, RecordsProvider, type RecordStore } from '../records';
 import { browserStore } from '../records/browser';
-import { demoStore } from '../records/demo';
 import {
   createContext,
   use,
@@ -95,23 +93,6 @@ function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
   const [id, zoneId] = [user?.id, user?.zoneId];
   const key = id ?? (demo ? 'demo' : undefined);
   useEffect(() => {
-    if (isDemo && id) {
-      let current = true;
-      let own: RecordStore | undefined;
-      void demoStore({
-        name: demoStorage + app.path,
-        made: `${new Date().toDateString()} ${locale} ${demoBuild}`,
-        addSamples: (store) => app.addSamples(store, locale),
-      }).then((store) => {
-        own = store;
-        if (current) setOpened({ key: id, store });
-        else void store.close();
-      });
-      return () => {
-        current = false;
-        void own?.close();
-      };
-    }
     if (id && zoneId) {
       const store = browserStore({
         user: { id, zoneId },
@@ -132,7 +113,7 @@ function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
 
   const online = state.status === 'signed-in' && !state.offline;
   useEffect(() => {
-    if (!app.types || isDemo || !id || !online || !account) return;
+    if (!app.types || !id || !online || !account) return;
     // Once for each person and version, so that taking it out on the server lasts.
     const manifest = { version: 2, appId: `app.${app.path}`, types: app.types } as const;
     const [name, mark] = [`${app.directory}.types`, `${id} ${JSON.stringify(manifest)}`];
@@ -147,7 +128,7 @@ function Session({ app, children }: { app: AppInfo; children: ReactNode }) {
   const store = opened && opened.key === key ? opened.store : undefined;
   const phase = store ? 'open' : state.status === 'signed-out' && !demo ? 'welcome' : 'loading';
   const value = useMemo(
-    () => ({ app, phase, demo: isDemo || demo, setDemo }) as const,
+    () => ({ app, phase, demo, setDemo }) as const,
     [app, phase, demo, setDemo],
   );
   return (

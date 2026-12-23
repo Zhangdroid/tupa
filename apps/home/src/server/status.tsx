@@ -10,7 +10,7 @@ import { roomOf } from './room';
 /** Kept for the next visit to this page, so it is there from the first frame. */
 let last: { user: string; status: ServerStatus } | undefined;
 
-/** Only the administrator learns this. Everyone else, and the demo, gets nothing. */
+/** Only the administrator learns this. Everyone else gets nothing. */
 export function useServerStatus() {
   const { account, state } = useAccount();
   const user = state.status === 'signed-in' && state.user.admin ? state.user.id : undefined;

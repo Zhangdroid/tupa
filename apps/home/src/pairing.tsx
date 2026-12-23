@@ -1,4 +1,4 @@
-import { useAccount } from '@tupa/account/react';
+import { DemoOnlyHere, useAccount } from '@tupa/account/react';
 import { Button, Icon } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import { encode } from 'uqr';
@@ -107,6 +107,7 @@ export const PairingCode = () => {
               ? text.codeFailed
               : text.codeSecret}
       </p>
+      <DemoOnlyHere />
     </div>
   );
 };

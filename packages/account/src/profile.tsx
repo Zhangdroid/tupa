@@ -179,7 +179,8 @@ export const AccountWindow = ({ onEdit }: { onEdit: () => void }) => {
       aria-label={text.editPerson}
       onClick={onEdit}
     >
-      <span className="t-opening" data-opening>
+      {/* The face looks over the sill, so its lower end is out of sight. */}
+      <span className="t-opening" data-opening data-may-cut="">
         <Avatar name={name} {...look} />
       </span>
       <span className="t-band" data-band>

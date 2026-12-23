@@ -70,7 +70,7 @@ const Details = ({
 }) => {
   const text = useMessages().server;
   const words = useWords([]);
-  const bytes = (size: number) => words.bytes(size).replaceAll(' ', '\u00a0');
+  const bytes = (size: number) => words.bytes(size);
   const region = useRegion(useLanguage());
   const count = (value: number) => numberFormat(region, {}).format(value);
   const [photos, setPhotos] = useState(0);
@@ -224,7 +224,7 @@ const Services = ({ services }: Pick<ServerStatus, 'services'>) => {
 const Numbers = ({ status }: { status: ServerStatus }) => {
   const text = useMessages().server;
   const words = useWords([]);
-  const bytes = (size: number) => words.bytes(size).replaceAll(' ', '\u00a0');
+  const bytes = (size: number) => words.bytes(size);
   const { place, records, files, disk, account } = status;
   const kept = (size: number, name: string | null, included: number | null) => (
     <dd>

@@ -1,5 +1,4 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { forgetDemo, isDemo } from '@tupa/account/demo';
 import {
   AccessSection,
   AccountWindow,
@@ -46,16 +45,15 @@ function Settings() {
               {text.done}
             </Link>
           </Brand>
-          <main className="th-settings" data-plain={isDemo || undefined} data-page>
+          <main className="th-settings" data-page>
             <header>
               <h1 className="t-title">{text.settings}</h1>
-              {!isDemo && <p className="t-lead">{state.user.email}</p>}
+              <p className="t-lead">{state.user.email}</p>
             </header>
-            {!isDemo && <House admin={state.user.admin ?? false} />}
+            <House admin={state.user.admin ?? false} />
             <div className="th-choices">
               <PreferencesSection />
-              {!isDemo && <AssistantSection />}
-              {isDemo && <Demo />}
+              <AssistantSection />
               {server?.sandbox && <Sandbox />}
             </div>
           </main>
@@ -116,25 +114,6 @@ const House = ({ admin }: { admin: boolean }) => {
       <SignOut />
       <EditAccount open={editing} onOpenChange={setEditing} />
     </div>
-  );
-};
-
-const Demo = () => {
-  const text = useMessages();
-  return (
-    <Card as="section">
-      <h2 className="t-heading">{text.demoTitle}</h2>
-      <p className="th-hint">{text.demoAgain}</p>
-      <HoldButton
-        className="th-start"
-        onConfirm={() => {
-          forgetDemo();
-          location.assign('/');
-        }}
-      >
-        {text.demoHold}
-      </HoldButton>
-    </Card>
   );
 };
 

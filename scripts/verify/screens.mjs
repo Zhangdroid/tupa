@@ -3,14 +3,14 @@
 //
 //   pnpm check:screens            all apps
 //   pnpm check:screens trip       one of them
-//   pnpm check:screens home       the page that opens them, with more apps than there are yet
+//   pnpm check:screens home       the pages of the server itself, with more apps than there are yet
 //   pnpm check:screens trip --pictures /tmp/trip
 //   pnpm check:screens trip --language de --language ja
 //   pnpm check:screens trip --pictures /tmp/trip --photo bridge.webp   only pictures, with this photo
 //   pnpm check:screens sample     the template of a new app, once it is built
 //
 // It follows the links from the first screen of the public demo (`node scripts/build-web.mjs
-// --demo`), so the examples of an app decide what it sees. Give them long names, missing facts and
+// --demo`), so the examples decide what it sees. Give them long names, missing facts and
 // an entry without a photo. docs/build/new-app.md says what still needs eyes.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -222,8 +222,11 @@ async function look(round, alone = false) {
 
   const start = app === 'home' ? '/' : `/${app}/`;
   const kindOf = ({ pathname, searchParams }) =>
-    pathname.slice(start.length).split('/').filter(Boolean).length +
-    (searchParams.get('view') ?? '');
+    // The pages of the server itself have nothing in common.
+    app === 'home'
+      ? pathname
+      : pathname.slice(start.length).split('/').filter(Boolean).length +
+        (searchParams.get('view') ?? '');
   // Two trips have the same screens but not the same facts, so the words of each have to fit. Their
   // colors are the same.
   const [known, waiting, visited, moved] = [new Set([start]), [start], new Set(), new Set()];
@@ -232,6 +235,8 @@ async function look(round, alone = false) {
     const open = async () => {
       await page.goto(origin + address);
       await page.waitForSelector('[data-page], main, h1', { state: 'attached' });
+      // The first page of a visitor starts the server of the demo, which fills itself.
+      await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
       await page.waitForTimeout(300);
       await settle();
     };
@@ -246,13 +251,17 @@ async function look(round, alone = false) {
     const links = await page.$$eval('a[href]', (links) => links.map(({ href }) => href));
     for (const href of links) {
       const next = new URL(href);
-      // The links of the home page lead into the other apps.
-      if (app === 'home' || next.origin !== origin || !next.pathname.startsWith(start)) continue;
+      // Links of the home page also lead into the other apps, which have their own turn.
+      if (app === 'home' && installed.includes(next.pathname.split('/')[1])) continue;
+      if (next.origin !== origin || !next.pathname.startsWith(start)) continue;
       const way = `${kind} to ${kindOf(next)}`;
       if (!colors && !moved.has(way) && kind !== kindOf(next)) {
         moved.add(way);
         const clicked = await page.evaluate((href) => {
-          const link = [...document.querySelectorAll('a[href]')].find((link) => link.href === href);
+          // The logo loads another document, and the browser fades between those itself.
+          const link = [
+            ...document.querySelectorAll('a[href]:not(.ta-brand > [aria-label^=Tupa])'),
+          ].find((link) => link.href === href);
           link?.click();
           return !!link;
         }, href);
@@ -269,24 +278,24 @@ async function look(round, alone = false) {
       known.add(key);
       waiting.push(next.pathname + next.search);
     }
-    if (address !== start || app === 'home') continue;
+    if (address !== start) continue;
 
     // The same screen before someone has added anything.
-    const kept = await page.evaluate(() => {
-      const all = { ...localStorage };
-      for (const [name, text] of Object.entries(all)) {
-        const saved = text.includes('"records"') && JSON.parse(text);
-        if (saved?.made)
-          localStorage.setItem(name, JSON.stringify({ ...saved, records: [], changed: true }));
-      }
-      return all;
-    });
+    const change = (situation) =>
+      page.evaluate(
+        (situation) =>
+          fetch('/v1/demo', {
+            method: 'POST',
+            body: JSON.stringify({ do: 'change', situation }),
+          }).then(({ ok }) => ok),
+        situation,
+      );
+    if (!(await change('empty'))) throw Error('The demo can’t be emptied.');
     await open();
     await check(`${app}: with nothing in it`);
-    await page.evaluate((kept) => {
-      for (const [name, text] of Object.entries(kept)) localStorage.setItem(name, text);
-    }, kept);
+    await change('everyday');
     await open();
+    if (app === 'home') continue;
 
     // What opens over the first screen: the settings, and each thing that can be added.
     await page.locator('.t-avatar-button').first().click();

@@ -191,8 +191,12 @@ export function setClock(start) {
   };
 }
 
-/** A quick person starts the next change of the page before the last one ends. That is no fault. */
-export const harmless = (message) => message.startsWith('Transition was skipped');
+/**
+ * A quick person starts the next change of the page before the last one ends, and a busy computer
+ * may take too long for one. The page changes all the same.
+ */
+export const harmless = (message) =>
+  /^Transition was (skipped|aborted because of timeout)/.test(message);
 
 /** Runs in the page before the app. Drawn surfaces take most of the time where there is no graphics card. */
 export function withoutDrawing() {

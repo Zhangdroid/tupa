@@ -357,9 +357,6 @@
   align-content: start;
   gap: 20px;
 }
-.th-settings[data-plain] {
-  max-width: 608px;
-}
 .th-settings > header {
   display: grid;
   gap: 2px;
@@ -408,12 +405,12 @@
   }
 }
 @media (min-width: 900px) {
-  .th-settings:not([data-plain]) {
+  .th-settings {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     gap: 24px clamp(40px, 5vw, 72px);
   }
-  .th-settings:not([data-plain]) > .th-house {
+  .th-settings > .th-house {
     grid-area: 1 / 2 / -1 / 3;
   }
 }

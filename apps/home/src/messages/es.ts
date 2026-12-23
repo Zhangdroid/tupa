@@ -114,12 +114,6 @@ const messages: Messages = {
   sandboxHint: 'Borra la cuenta, los datos y los archivos, y empieza de nuevo la configuración.',
   erase: 'Mantén pulsado para borrar todo',
   eraseFailed: 'No se pudo borrar todo. Inténtalo de nuevo.',
-  demo: 'Demo',
-  demoTitle: 'Estás viendo una demo',
-  demoHint: 'Aquí todo es inventado. Lo que cambies se queda en este navegador.',
-  demoOwn: 'Consigue el tuyo',
-  demoAgain: 'Quita tus cambios en todas las apps y recupera los ejemplos.',
-  demoHold: 'Mantén pulsado para reiniciar',
 
   progress: (step, of) => `Paso ${step} de ${of}`,
 

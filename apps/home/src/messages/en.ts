@@ -113,12 +113,6 @@ const en = {
   sandboxHint: 'Erases the account, records and files, then starts the setup again.',
   erase: 'Hold to erase everything',
   eraseFailed: 'Could not erase everything. Try again.',
-  demo: 'Demo',
-  demoTitle: 'You’re looking at a demo',
-  demoHint: 'Everything here is made up. What you change stays in this browser.',
-  demoOwn: 'Get your own',
-  demoAgain: 'Takes out what you changed in every app and brings the examples back.',
-  demoHold: 'Hold to start over',
 
   progress: (step: number, of: number) => `Step ${step} of ${of}`,
 

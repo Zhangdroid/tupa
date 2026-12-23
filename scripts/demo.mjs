@@ -1,4 +1,4 @@
-// The public demo: every web app on examples, without a server behind it. See docs/operate/demo.md.
+// The public demo: every web app on examples. Its server runs in the browser of the visitor. See docs/operate/demo.md.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';

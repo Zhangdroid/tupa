@@ -643,6 +643,10 @@ export const CHECKS: Record<string, Record<Lang, string>> = {
     zh: '每个功能都能从头用到尾，录像里能看到。',
   },
   'Every button once': { en: 'No button does nothing.', zh: '没有按了没反应的按钮。' },
+  'Every page in the demo': {
+    en: 'The public demo has every page of the real apps, and each of them works.',
+    zh: '公开演示里有真实应用的每一页，而且每页都能用。',
+  },
   'Pages at rest draw nothing': {
     en: 'A page that nobody touches leaves the computer alone.',
     zh: '没人动的页面不再占用电脑。',

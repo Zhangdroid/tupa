@@ -33,8 +33,7 @@
     "signed-out": "Melde dich zum Synchronisieren neu an. Änderungen bleiben auf diesem Gerät",
     "demo": "Beispieldaten. Änderungen werden nicht behalten",
     "pending": "{count, plural, one {# Änderung wartet} other {# Änderungen warten}}",
-    "now": "Aktualisieren",
-    "demoSite": "Demo. Änderungen bleiben in diesem Browser"
+    "now": "Aktualisieren"
   },
   "settings": {
     "title": "Einstellungen",
@@ -96,14 +95,6 @@
     "adding": "Wird hinzugefügt…",
     "removing": "Wird entfernt…"
   },
-  "demoSite": {
-    "label": "Du siehst eine Demo",
-    "body": "Hier ist alles erfunden. Deine Änderungen bleiben in diesem Browser.",
-    "getOwn": "Hol dir deine eigene",
-    "again": "Neu beginnen",
-    "againBody": "Entfernt deine Änderungen und bringt die Beispiele zurück.",
-    "hold": "Halten, um neu zu beginnen"
-  },
   "data": {
     "title": "Deine Daten",
     "summary": "Kopie sichern oder alles löschen",
@@ -130,7 +121,7 @@
     "failed": "Das hat nicht geklappt. Prüf die Verbindung zu deinem Server und versuch es noch mal.",
     "retry": "Noch mal versuchen",
     "another": "Neuer Link",
-    "demo": "Das ist eine Demo, hier kannst du niemanden einladen. Auf deinem eigenen Server genügt ein Link.",
+    "demo": "Die Demo läuft nur in deinem Browser. Niemand sonst kann diesen Link öffnen.",
     "noServer": "Melde dich zuerst bei deinem Server an. Dann genügt ein Link zum Einladen."
   },
   "join": {

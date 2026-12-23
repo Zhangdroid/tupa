@@ -2,11 +2,9 @@ import { AppFrame, appMessages, useDockLabels } from '@tupa/app-web/app';
 import { useSheets } from '@tupa/app-web/form';
 import { Welcome } from '@tupa/app-web/front';
 import { useTranslations } from '@tupa/app-web/i18n';
-import type { AppInfo } from '@tupa/app-web/session';
 import { Dock } from '@tupa/controls';
 import type { ReactNode } from 'react';
-import { directory, types } from '../core/model';
-import { addSamples, hasSamples, removeSamples } from '../core/samples';
+import { app } from '../core/app';
 import { ItemForm } from './item-form';
 
 const messages = appMessages({
@@ -19,17 +17,6 @@ const messages = appMessages({
   de: () => import('../../shared/messages/de.json'),
   es: () => import('../../shared/messages/es.json'),
 });
-
-const app: AppInfo = {
-  name: 'Sample',
-  names: { 'zh-Hans': '示例' },
-  path: 'sample',
-  directory,
-  types,
-  addSamples,
-  hasSamples,
-  removeSamples,
-};
 
 export function App({ children }: { children: ReactNode }) {
   return (

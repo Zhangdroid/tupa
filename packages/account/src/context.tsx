@@ -7,7 +7,9 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { demoUser, isDemo } from './demo';
+import { isDemo } from './demo';
+import { openDemo } from './demo/connect';
+import { DemoNote } from './demo/note';
 import { Account, type AccountState } from './index';
 import type { AccountMessages } from './messages';
 import { keepPages } from './offline';
@@ -29,30 +31,35 @@ export interface AccountProviderProps {
   account?: Account;
 }
 
-/** Without a server every lookup ends as it does without a connection. */
-const demoAccount = () =>
-  new Account({
-    demo: demoUser,
-    storage: undefined,
-    channel: undefined,
-    transport: () => Promise.reject(new TypeError('The demo has no server.')),
-  });
-
 /** Put one around the app. It finds the sign-in left by any Tupa app on the same server. */
 export const AccountProvider = ({ children, language, account: given }: AccountProviderProps) => {
   // A page rendered ahead of time has no browser yet and shows the loading state.
   const [account, setAccount] = useState<Account | null>(given ?? null);
   useEffect(() => {
-    const current = given ?? (isDemo ? demoAccount() : new Account({ label: browserName() }));
-    setAccount(current);
-    void current.restore();
+    let current: Account | undefined;
+    let isOver = false;
+    const open = () => {
+      if (isOver) return;
+      current = given ?? new Account({ label: browserName() });
+      setAccount(current);
+      void current.restore();
+    };
+    // The server of the demo starts in this browser before anyone asks it.
+    if (isDemo && !given) openDemo(browserName()).then(open, () => {});
+    else open();
     return () => {
-      if (!given) current.close();
+      isOver = true;
+      if (!given) current?.close();
     };
   }, [given]);
   useEffect(keepPages, []);
   usePreferenceSync(account);
-  return <Context value={{ account, language }}>{children}</Context>;
+  return (
+    <Context value={{ account, language }}>
+      {children}
+      {isDemo && <DemoNote language={language} />}
+    </Context>
+  );
 };
 
 /** Coming back to a tab looks for changes from other devices, at most this often. */
@@ -61,7 +68,7 @@ const syncPause = 60_000;
 /** Keeps the choices of the signed-in person the same on all devices. */
 const usePreferenceSync = (account: Account | null) => {
   useEffect(() => {
-    if (!account || isDemo) return;
+    if (!account) return;
     let last = 0;
     let person: string | undefined;
     const user = () => (account.state.status === 'signed-in' ? account.state.user.id : undefined);

@@ -1,5 +1,4 @@
 import type { Account } from '@tupa/account';
-import { isDemo } from '@tupa/account/demo';
 import { useAccount } from '@tupa/account/react';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
@@ -103,7 +102,7 @@ const none = () => noUploads;
 /** The files on their way. Used once around all pages, it goes on with those of an earlier visit. */
 export function useUploads() {
   const { account, state } = useAccount();
-  const user = !isDemo && state.status === 'signed-in' ? state.user : undefined;
+  const user = state.status === 'signed-in' ? state.user : undefined;
   const queue = account && user ? uploadsOf(account, user) : undefined;
   const uploads = useSyncExternalStore(queue?.subscribe ?? never, queue?.getSnapshot ?? none, none);
   useEffect(() => {

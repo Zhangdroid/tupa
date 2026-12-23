@@ -33,7 +33,7 @@ const browser = await chromium.launch({
 });
 const problems = [];
 
-async function look(origin, path, most) {
+async function look(origin, path, most, inDemo) {
   const context = await browser.newContext({ viewport: { width: 1000, height: 640 } });
   const page = await context.newPage();
   await page.addInitScript(() => {
@@ -46,6 +46,8 @@ async function look(origin, path, most) {
       });
   });
   await page.goto(`${origin}${path}`);
+  // The demo first starts its own server. Before that, nothing is there to move.
+  if (inDemo) await page.locator('.ta-demo:enabled').waitFor({ timeout: 60_000 });
   let least = Infinity;
   const until = Date.now() + PATIENCE;
   await page.waitForTimeout(3000);
@@ -65,7 +67,8 @@ try {
     if (!existsSync(folder)) throw Error(`${folder} is not built.`);
     const { origin, close } = await serveApps(folder);
     // One after the other: side by side they would share the processor and draw fewer frames.
-    for (const [path, most] of Object.entries(pages)) await look(origin, path, most);
+    for (const [path, most] of Object.entries(pages))
+      await look(origin, path, most, folder === 'dist/demo');
     close();
   }
 } finally {
