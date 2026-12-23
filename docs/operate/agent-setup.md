@@ -29,7 +29,9 @@ Then ask only what that place needs:
 - **Cloudflare:** a name for the address, such as `tupa` in `tupa.example.workers.dev`. The middle part is their workers.dev subdomain, shown in the Cloudflare dashboard under Workers. Passkeys work only at the address where they were made, so choose a name to keep.
 - **NAS:** how you reach it, such as SSH, and whether they want to use it away from home.
 
-Do not ask about AI. Tupa works without it, and each person can choose a model later in the settings.
+- **Cloudflare, one more question:** "May Tupa use a small model at Cloudflare to understand sentences, such as 'dinner in Kyoto on day two', and fill in the form for you?" Say that only that sentence and what the form needs to know, such as the days and people of the trip, go to the model. It runs in their own Cloudflare account, inside its free daily allowance, and Tupa stops before that is used up. Without it, simple rules read the sentence. Suggest yes.
+
+Ask nothing else about AI. Tupa works without it, and each person can choose a model of their own later in the settings.
 
 If Tupa already runs there, do not install it again. Go to [If Tupa is already installed](#if-tupa-is-already-installed).
 
@@ -79,10 +81,10 @@ It is ready when `tupa.log` says "Verified Tupa". That takes from a few seconds 
 
 1. Run `pnpm install --frozen-lockfile`.
 2. Run `pnpm exec wrangler login`. It opens a browser, where the person signs in and allows access. If they have several accounts, ask which one and set `CLOUDFLARE_ACCOUNT_ID`.
-3. Install. The command in the plan leaves out the variable at the front, which lets them connect Claude or ChatGPT later. Nothing is connected until they allow it.
+3. Install. The command in the plan leaves out the variables at the front. The first lets them connect Claude or ChatGPT later. Nothing is connected until they allow it. The second turns on the small model. Leave it out if they said no.
 
    ```sh
-   TUPA_CONNECT_PAGE=https://NAME.SUBDOMAIN.workers.dev/connect node scripts/start.mjs cloudflare --worker NAME.SUBDOMAIN.workers.dev --apply
+   TUPA_CONNECT_PAGE=https://NAME.SUBDOMAIN.workers.dev/connect TUPA_CLOUDFLARE_AI=on node scripts/start.mjs cloudflare --worker NAME.SUBDOMAIN.workers.dev --apply
    ```
 
 4. Ask the person to keep a private copy of `server/.wrangler/install-secrets.json`, for example in a password manager. Do not open or print it. Without it, existing passwords stop working if the server must be rebuilt.

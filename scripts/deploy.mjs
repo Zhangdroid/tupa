@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { addWebApps } from './web-assets.mjs';
+import { smallModel } from '../server/ai/workers-ai-config.ts';
 const wrangler = resolve('node_modules/.bin/wrangler');
 process.chdir('server');
 function run(args, output = 'inherit') {
@@ -38,6 +39,13 @@ if (process.env.TUPA_ORIGIN) {
   if (!origin.hostname.endsWith('.workers.dev'))
     config.routes = [{ pattern: origin.hostname, custom_domain: true }];
 }
+// Every deployment states this again. Without it the server loses the small model.
+const small = smallModel(process.env);
+if (small) {
+  config.ai = small.ai;
+  config.vars = { ...config.vars, ...small.vars };
+}
+console.log('Small model at Cloudflare: ' + (small ? 'on' : 'off'));
 config.d1_databases[0].database_name = name;
 config.d1_databases[0].database_id = database.uuid;
 config.r2_buckets[0].bucket_name = process.env.TUPA_BUCKET || 'tupa-cloud-assets-dev';

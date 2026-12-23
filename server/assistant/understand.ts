@@ -62,7 +62,9 @@ export async function understandingOf(
     return { reader: { by: 'person', model: models[0]!, host: new URL(endpoint).host } };
   }
   const profile = local(platform);
-  return { reader: profile ? { by: 'server', model: profile.model } : null };
+  if (profile) return { reader: { by: 'server', model: profile.model } };
+  const small = platform.smallModel;
+  return { reader: small ? { by: 'server', model: small.model, host: small.host } : null };
 }
 
 type Asked = z.output<typeof understandInput>;
@@ -110,11 +112,21 @@ async function askOwn(platform: Platform, choice: Choice, input: Asked, signal: 
     }
 }
 
-async function askServer(platform: Platform, model: string, input: Asked, signal: AbortSignal) {
+async function askServer(platform: Platform, input: Asked, signal: AbortSignal) {
+  const profile = local(platform);
+  if (!profile)
+    return platform.smallModel!.read(
+      {
+        messages: [{ role: 'system', content: input.instructions }, ...conversation(input)],
+        schema: input.schema,
+        maxTokens: 500,
+      },
+      signal,
+    );
   const { output } = await platform.models!.invoke(
     {
       version: 1,
-      model,
+      model: profile.id,
       task: 'chat',
       input: {
         system: input.instructions,
@@ -138,14 +150,13 @@ export async function understand(
   const input = understandInput.parse(raw);
   const choice = await readChoice(platform, user);
   const own = usable(choice) ? choice : undefined;
-  const profile = own ? undefined : local(platform);
-  if (!own && !profile) throw new Failure(409, 'understanding_off');
+  if (!own && !local(platform) && !platform.smallModel) throw new Failure(409, 'understanding_off');
   const signal = AbortSignal.any([leaves, AbortSignal.timeout(longest)]);
   let value;
   try {
     value = own
       ? await askOwn(platform, own, input, signal)
-      : await askServer(platform, profile!.id, input, signal);
+      : await askServer(platform, input, signal);
   } catch {
     // The provider's words can repeat the request, so they are not passed on.
     throw new Failure(502, 'understanding_failed');

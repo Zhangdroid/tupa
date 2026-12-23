@@ -75,7 +75,10 @@ const en = {
   off: 'Ask questions about everything you keep in Tupa, and let it prepare plans for you. It uses a model that you choose, with your own key.',
   on: (model: string, host: string) =>
     `Uses ${model}. Your questions, the records they need and the lines that fill a form go to ${host}.`,
-  reads: 'A small model on your server reads the lines that fill a form. They go nowhere else.',
+  reads: (host?: string) =>
+    host
+      ? `A small model at ${host} reads the lines that fill a form. The owner of your server turned it on.`
+      : 'A small model on your server reads the lines that fill a form. They go nowhere else.',
   where: ' You find it at the top right, next to your picture.',
   setUp: 'Set up',
   change: 'Change',
@@ -190,7 +193,10 @@ const zh: AssistantMessages = {
   off: '可以问它你存在 Tupa 里的任何内容，也可以让它帮你准备计划。模型由你选择，用你自己的密钥。',
   on: (model, host) =>
     `正在使用 ${model}。你的问题、回答所需的记录，以及用来填表的那句话会发给 ${host}。`,
-  reads: '用来填表的那句话由你服务器上的小模型读取，不会发到别处。',
+  reads: (host?: string) =>
+    host
+      ? `用来填表的那句话由 ${host} 上的小模型读取。这是服务器的主人开启的。`
+      : '用来填表的那句话由你服务器上的小模型读取，不会发到别处。',
   where: '点右上角头像旁边的它就能提问。',
   setUp: '开始设置',
   change: '更改',

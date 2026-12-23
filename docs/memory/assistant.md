@@ -59,16 +59,17 @@ An answer starts with `start` and finishes with `end`. Between them come `text`,
 
 ## Read a line into a form
 
-An app sends the words, what the fields mean and a JSON schema, and gets an object. It never learns which model answered. The person's quick model comes first, then a model that runs on the server's own machine, such as Ollama with `TUPA_AI=local`. A model that the operator pays for elsewhere is never used for this, because the person did not agree to it. Without any model the answer is 409, and `useUnderstanding` from `@tupa/assistant` gives the app nothing to call, so nothing is sent.
+An app sends the words, what the fields mean and a JSON schema, and gets an object. It never learns which model answered. The person's quick model comes first, then a model that runs on the server's own machine, such as Ollama with `TUPA_AI=local`, then the [small model at Cloudflare](cloud-ai.md#a-small-model-at-cloudflare). A model that the operator pays for elsewhere is never used for this, because the person did not agree to it. Without any model the answer is 409, and `useUnderstanding` from `@tupa/assistant` gives the app nothing to call, so nothing is sent.
 
 Fill in what the app can read by itself first, because a model takes a few seconds. Then check every field of the answer. [understand.ts](../../apps/trip/src/core/understand.ts) in Trip is the example. The words and the answer are neither saved nor logged.
 
-A test with 67 sentences about trips, mostly Chinese and English, on four CPU cores without a graphics card:
+A test with 67 sentences about trips, mostly Chinese and English. The first two readers ran on four CPU cores without a graphics card:
 
-| Reader                        | Everything right | Time  |
-| ----------------------------- | ---------------- | ----- |
-| Rules of the app              | 22               | 1 ms  |
-| Rules and Gemma 4 E2B, 2.6 GB | 60               | 3.5 s |
+| Reader                               | Everything right | Time  |
+| ------------------------------------ | ---------------- | ----- |
+| Rules of the app                     | 22               | 1 ms  |
+| Rules and Gemma 4 E2B, 2.6 GB        | 60               | 3.5 s |
+| Rules and Gemma 4 26B, at Cloudflare | 64               | 2.4 s |
 
 Part of the checks around the model were written after seeing its mistakes in these sentences, so expect somewhat less with new ones. Among the models alone, Gemma 4 E2B read 29 of the first 36 sentences right, Qwen 3.5 4B 26, Qwen 3.5 2B 23, Qwen 3 1.7B 19 and Qwen 3.5 0.8B 7.
 

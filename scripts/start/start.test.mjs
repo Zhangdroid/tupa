@@ -207,6 +207,28 @@ await test('Cloudflare deploys only the selected secret and removes the temporar
   );
 });
 
+await test('the small model at Cloudflare is bound only after a yes', (t) => {
+  const deployed = (env) => {
+    const f = fixture(t, { env });
+    f.apply();
+    return JSON.parse(readFileSync(join(f.root, 'server/wrangler.generated.json'), 'utf8'));
+  };
+  const without = deployed({});
+  assert.equal(without.ai, undefined);
+  assert.equal(without.vars.TUPA_CLOUDFLARE_AI_DAILY, undefined);
+  const on = deployed({ TUPA_CLOUDFLARE_AI: 'on' });
+  assert.deepEqual(on.ai, { binding: 'AI' });
+  assert.equal(on.vars.TUPA_CLOUDFLARE_AI_DAILY, '8000');
+  const refused = fixture(t, {
+    env: { TUPA_CLOUDFLARE_AI: 'on', TUPA_CLOUDFLARE_AI_DAILY: 'all' },
+  });
+  assert.throws(refused.apply, /TUPA_CLOUDFLARE_AI_DAILY/);
+  assert.deepEqual(refused.calls, []);
+  const planned = JSON.parse(start('cloudflare', '--worker', hostname, '--json').stdout);
+  assert.equal(planned.smallModel.on, false);
+  assert.match(planned.smallModel.question, /Cloudflare/);
+});
+
 await test('root environment uses an allowlist and shell overrides without printing private values', async (t) => {
   const { environment } = await import('../../server/runtime/environment.ts');
   const { modelBindings } = await import('../../server/ai/config.ts');
