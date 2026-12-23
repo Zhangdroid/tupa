@@ -233,6 +233,7 @@ export function MapPage({ trip, day: asked }: { trip: TripView; day?: string | u
           <article key={id} data-stop={id} data-chosen={id === chosen || undefined}>
             <button
               type="button"
+              aria-current={id === chosen || undefined}
               onClick={() => {
                 // The first press shows where it is, the next one opens it.
                 if (id === chosen) return open({ kind: 'view', trip, view: stop });
