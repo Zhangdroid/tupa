@@ -12,7 +12,7 @@
   "home": {
     "title": "Tupa",
     "headline": "*Tout* ce que vous gardez",
-    "total": "{count, plural, one {<b># chose</b>} other {<b># choses</b>}}, {size}.",
+    "total": "{count, plural, one {# chose} other {# choses}}, {size}.",
     "onlyYou": "<b>Vous</b> seul y avez accès.",
     "openTo": "Accès à <b>{count}</b> pour <b>{names}</b>.",
     "more": "{first} et {count} autres",
@@ -35,7 +35,7 @@
     "bin": "Corbeille",
     "search": "Rechercher",
     "all": "Tout",
-    "people": "Personnes",
+    "people": "Partagé",
     "apps": "IA et apps",
     "kinds": "Types de choses"
   },

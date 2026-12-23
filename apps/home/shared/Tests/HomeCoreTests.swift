@@ -29,6 +29,13 @@ struct ReadingTests {
     #expect(found[1].count == 4 && found[1].types == ["tupa.photo", "tupa.video"])
   }
 
+  @Test func setsLatinNamesApartInChinese() throws {
+    let who: [Messages.Piece] = [.tag("b", "Mia"), .text("能打开")]
+    let words = Words(try messages(language: "zh-Hans"), locale: Locale(identifier: "zh_CN"))
+    #expect(words.apart(who) == [.tag("b", "Mia"), .text(" 能打开")])
+    #expect(words.apart([.tag("b", "小明"), .text("能打开")]) == [.tag("b", "小明"), .text("能打开")])
+  }
+
   @Test func readsAnyRecord() {
     let one = record(
       "app.herbs.item",
@@ -42,6 +49,12 @@ struct ReadingTests {
         "title", "isDry", "potV1.place", "potV1.size", "tags",
       ])
     #expect(facts(of: one.payload).last?.value == "green, dry")
+    let twice = facts(of: [
+      "timeZone": "Asia/Tokyo", "place": ["name": "Kyoto", "timeZone": "Asia/Tokyo"],
+      "shares": [["minor": 620], ["minor": 620]],
+    ])
+    #expect(twice.count { $0.path.last == "timeZone" } == 1)
+    #expect(twice.count { $0.path.last == "minor" } == 2)
     #expect(title(of: record("tupa.note", ["content": "First line\nSecond"])) == "First line")
     #expect(title(of: record("tupa.visit")) == nil)
     #expect(readable("startDay") == "Start day" && readable("itineraryV1") == "Itinerary")

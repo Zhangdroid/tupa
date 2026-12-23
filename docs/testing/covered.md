@@ -46,7 +46,8 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 | Sign in with a recovery code, add or change ways to sign in | none                  |
 | Show and remove the people on the server                    | none                  |
 | End the access of an assistant                              | connect-an-assistant  |
-| End the access of a person, a link or a device              | none                  |
+| See who can open a trip, and end a link                     | end-access            |
+| End the access of a person or a device                      | none                  |
 | Connect an assistant and choose what it may do              | connect-an-assistant  |
 
 ## What no flow can show

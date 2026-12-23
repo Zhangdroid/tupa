@@ -199,6 +199,14 @@ describe('reading any record', () => {
       { path: ['done'], value: false },
     ]);
   });
+  it('says a fact once, however often an app stores it', () => {
+    const names = factsOf({
+      place: { name: 'Kyoto', timeZone: 'Asia/Tokyo' },
+      timeZone: 'Asia/Tokyo',
+      shares: [{ minor: 620 }, { minor: 620 }],
+    }).map(({ path }) => path.at(-1));
+    expect(names).toEqual(['name', 'timeZone', 'minor', 'minor']);
+  });
   it('calls a record by its name', () => {
     expect(titleOf({ payload: { purchase: { title: 'Dinner' } } })).toBe('Dinner');
     expect(titleOf({ payload: { plant: 'Basil', title: '' } }, 'plant')).toBe('Basil');
