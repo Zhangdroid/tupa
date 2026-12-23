@@ -1,5 +1,7 @@
 package one.tupa.account
 
+import java.time.DayOfWeek
+import java.time.temporal.WeekFields
 import java.util.Currency
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -167,6 +169,11 @@ class Preferences(private val memory: Memory) {
 fun Preferences.Choices.usesFahrenheit(device: Locale): Boolean =
   this[Preferences.Key.Temperature]?.let { it == "fahrenheit" }
     ?: (device.country in listOf("US", "LR", "KY", "BS", "PW", "FM", "MH"))
+
+/** The day that a week starts on, here and for this person. */
+fun Preferences.Choices.firstDay(device: Locale): DayOfWeek =
+  DayOfWeek.entries.find { it.name.equals(this[Preferences.Key.WeekStart], ignoreCase = true) }
+    ?: WeekFields.of(device).firstDayOfWeek
 
 /** What amounts start in, such as `USD`. */
 fun Preferences.Choices.homeCurrency(device: Locale): String {

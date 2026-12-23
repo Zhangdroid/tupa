@@ -30,10 +30,12 @@ import one.tupa.design.Icon
 import one.tupa.design.SceneCover
 import one.tupa.design.Tupa
 import one.tupa.design.TupaIcon
+import one.tupa.trip.Person
 import one.tupa.trip.Stop
 import one.tupa.trip.StopKind
 import one.tupa.trip.Trip
 import one.tupa.trip.TripDestination
+import one.tupa.trip.area
 import one.tupa.trip.sampleWeather
 import one.tupa.world.WorldWeather
 
@@ -77,9 +79,20 @@ fun weatherOf(trip: Trip, here: TripDestination? = null): WorldWeather? {
   val place = here ?: trip.destinations.firstOrNull()
   // Samples look nothing up. Their weather is made up, like the rest of them.
   if (open.isDemo) return sampleWeather(place?.country)
-  val latitude = place?.latitude ?: return null
-  val longitude = place.longitude ?: return null
+  val area = trip.area(place ?: return null)
+  val language = LocalFormats.current.t.language
+  val spots by open.world.spots.known.collectAsStateWithLifecycle()
   val owner = LocalLifecycleOwner.current
+  val point = spots.point(area)
+  if (point == null) {
+    LaunchedEffect(open.world, area) {
+      owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+        while (!open.world.spots.find(emptyList(), listOf(area), language)) delay(1.minutes)
+      }
+    }
+    return null
+  }
+  val (latitude, longitude) = point
   LaunchedEffect(open.world, latitude, longitude) {
     owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
       while (true) {
@@ -93,7 +106,10 @@ fun weatherOf(trip: Trip, here: TripDestination? = null): WorldWeather? {
 }
 
 val Trip.looks
-  get() = people.map { PersonLook(it.name, it.emoji, it.assetId, zoneId) }
+  get() = people.map(::look)
+
+/** How a list shows someone. */
+fun Trip.look(person: Person) = PersonLook(person.name, person.emoji, person.assetId, zoneId)
 
 val StopKind.icon
   get() =

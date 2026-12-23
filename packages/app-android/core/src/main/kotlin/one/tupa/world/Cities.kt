@@ -130,6 +130,21 @@ class Cities internal constructor(text: String) {
       ?: rows.find { name in it.keys }?.place(locale)
   }
 
+  /**
+   * The city that someone only wrote down, such as "San Diego, California, USA". Many names exist
+   * twice, and Santiago is 圣地亚哥 as well, so what else is known must fit. Rather none than another.
+   */
+  fun locate(name: String, country: String?, timeZone: String?): City? {
+    val first = fold(name.split(commas).first())
+    return rows
+      .find {
+        first in it.keys &&
+          (country == null || it.country == country) &&
+          (timeZone == null || it.timeZone == timeZone)
+      }
+      ?.place(Locale.ENGLISH)
+  }
+
   /** People also travel to a whole country. Its largest city stands in for its time and position. */
   private fun countries(text: String, locale: Locale): List<City> =
     head.currencies.keys

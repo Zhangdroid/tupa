@@ -3,6 +3,7 @@ package one.tupa.app
 import android.content.Context
 import android.os.Build
 import java.io.File
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,12 +21,15 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import one.tupa.account.AccountProblem
 import one.tupa.account.AccountStore
+import one.tupa.account.AccountTransport
+import one.tupa.account.NetworkTransport
 import one.tupa.account.DeviceSignIn
 import one.tupa.account.DeviceVault
 import one.tupa.account.Preferences
 import one.tupa.records.RecordServer
 import one.tupa.records.RecordStore
 import one.tupa.records.ServerFailure
+import one.tupa.records.saveAccountCopy
 import one.tupa.world.World
 
 /** What is particular to one app. */
@@ -49,6 +53,7 @@ class AppSession(
   context: Context,
   val app: AppInfo,
   vault: DeviceVault = KeystoreVault(context.applicationContext),
+  transport: AccountTransport = NetworkTransport,
 ) {
   /** What the screens show. [store] is null while nobody is signed in and no samples are open. */
   class Open(val store: RecordStore?, val world: World, val isDemo: Boolean = false)
@@ -56,8 +61,22 @@ class AppSession(
   private val context = context.applicationContext
   val memory = DeviceMemory(this.context)
   val account =
-    AccountStore(vault, File(this.context.filesDir, "account"), Build.MODEL)
+    AccountStore(vault, File(this.context.filesDir, "account"), Build.MODEL, transport)
   val preferences = Preferences(memory)
+
+  private val server = RecordServer { path, method, zone, body ->
+    try {
+      account.data(path, method, zone, body)
+    } catch (error: AccountProblem) {
+      throw when (error) {
+        is AccountProblem.SignedOut,
+        is AccountProblem.AccountChanged -> ServerFailure.SignedOut()
+        is AccountProblem.Rejected -> ServerFailure.Refused(error.status)
+        is AccountProblem.Unreachable -> ServerFailure.Unreachable()
+        else -> ServerFailure.Invalid()
+      }
+    }
+  }
 
   private val shown = MutableStateFlow(open(account.signIn.value))
   val open: StateFlow<Open> = shown.asStateFlow()
@@ -98,21 +117,11 @@ class AppSession(
     return File(context.filesDir, "servers/$server/${signIn.user.id}")
   }
 
+  /** Everything in the account as one ZIP file. */
+  suspend fun saveCopy(to: File) = saveAccountCopy(server, "tupa-${LocalDate.now()}", to)
+
   private fun open(signIn: DeviceSignIn?): Open {
     if (signIn == null) return Open(null, World(memory))
-    val server = RecordServer { path, method, zone, body ->
-      try {
-        account.data(path, method, zone, body)
-      } catch (error: AccountProblem) {
-        throw when (error) {
-          is AccountProblem.SignedOut,
-          is AccountProblem.AccountChanged -> ServerFailure.SignedOut()
-          is AccountProblem.Rejected -> ServerFailure.Refused(error.status)
-          is AccountProblem.Unreachable -> ServerFailure.Unreachable()
-          else -> ServerFailure.Invalid()
-        }
-      }
-    }
     return Open(
       RecordStore(folder(signIn), signIn.user.id, app.directory, server),
       World(memory) { path, method, body -> account.data(path, method, body = body) },

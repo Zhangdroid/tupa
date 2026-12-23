@@ -58,6 +58,8 @@ fun AppFrame(
   session: AppSession,
   messages: String,
   welcome: @Composable () -> Unit = { SignIn() },
+  /** Lies above everything, such as an invitation. Signing in replaces the screens, not this. */
+  above: @Composable () -> Unit = {},
   screens: @Composable (RecordStore) -> Unit,
 ) {
   val context = LocalContext.current
@@ -98,6 +100,7 @@ fun AppFrame(
             if (now.store == null) welcome() else screens(now.store)
           }
         }
+        CompositionLocalProvider(LocalOpen provides open, content = above)
       }
     }
   }

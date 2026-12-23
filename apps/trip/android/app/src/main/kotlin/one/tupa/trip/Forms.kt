@@ -68,6 +68,15 @@ sealed interface TripSheet {
   /** The frame of the trip: where, when and with whom. */
   data object EditTrip : TripSheet
 
+  /** Who comes along. */
+  data object People : TripSheet
+
+  /** A link that brings people in. */
+  data object Invite : TripSheet
+
+  /** Someone who just joined says which of the people they are. */
+  data object Who : TripSheet
+
   /** How the money is settled, and what it is worth. */
   data object Settle : TripSheet
 
@@ -106,6 +115,10 @@ fun TripSheets(
         )
       } ?: close()
     TripSheet.EditTrip -> TripForm(plan, store, close, onRemoved = onRemoved)
+    TripSheet.People ->
+      PeopleSheet(plan, store, { onChange(TripSheet.Invite) }, onLeft = onRemoved, onClosed = close)
+    TripSheet.Invite -> InviteSheet(plan, store) { onChange(TripSheet.People) }
+    TripSheet.Who -> WhoSheet(plan, store, close)
     TripSheet.Settle -> SettleSheet(plan, store, close)
     is TripSheet.EditStop ->
       plan.stops.find { it.id == sheet.stop }?.let { StopForm(plan, store, it, null, close) } ?: close()

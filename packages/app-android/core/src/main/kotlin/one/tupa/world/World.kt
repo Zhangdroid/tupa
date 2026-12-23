@@ -27,7 +27,7 @@ import one.tupa.time.day
 class World(
   private val memory: Memory,
   /** Null looks nothing up, as for samples. */
-  private val request: Request? = null,
+  internal val request: Request? = null,
 ) {
   fun interface Request {
     suspend fun send(path: String, method: String, body: ByteArray?): ByteArray
@@ -43,7 +43,7 @@ class World(
     val places: Boolean = false,
   )
 
-  @Serializable private class Spots(val items: List<WorldPlace>)
+  @Serializable private class Places(val items: List<WorldPlace>)
 
   @Serializable private class Sight(val item: WorldLandmark? = null)
 
@@ -101,23 +101,34 @@ class World(
   /** Kept until the app closes, also when there is nothing to say. */
   private val sights = ConcurrentHashMap<String, Sight>()
 
+  /** Where things are that have only a name. */
+  val spots = Spots(this)
+
+  /** The answer, or null when the server does not offer this. Fails without a connection. */
+  private suspend inline fun <reified T> read(
+    path: String,
+    crossinline offered: Services.() -> Boolean,
+  ): T? {
+    if (request == null) return null
+    val offers =
+      services
+        ?: asking.withLock {
+          services
+            ?: tupaJson
+              .decodeFromString<Services>(request.send("world", "GET", null).decodeToString())
+              .also { services = it }
+        }
+    if (!offers.offered()) return null
+    return tupaJson.decodeFromString<T>(request.send(path, "GET", null).decodeToString())
+  }
+
   /** The answer, or null for any reason. */
   private suspend inline fun <reified T> ask(
     path: String,
     crossinline offered: Services.() -> Boolean,
   ): T? {
-    if (request == null) return null
     return try {
-      val offers =
-        services
-          ?: asking.withLock {
-            services
-              ?: tupaJson
-                .decodeFromString<Services>(request.send("world", "GET", null).decodeToString())
-                .also { services = it }
-          }
-      if (!offers.offered()) return null
-      tupaJson.decodeFromString<T>(request.send(path, "GET", null).decodeToString())
+      read<T>(path, offered)
     } catch (stop: CancellationException) {
       throw stop
     } catch (_: Exception) {
@@ -138,6 +149,21 @@ class World(
     language: String,
     latitude: Double? = null,
     longitude: Double? = null,
+  ): List<WorldPlace> =
+    try {
+      findPlaces(name, language, latitude, longitude)
+    } catch (stop: CancellationException) {
+      throw stop
+    } catch (_: Exception) {
+      emptyList()
+    }
+
+  /** The same, but it says when nobody could be asked. */
+  internal suspend fun findPlaces(
+    name: String,
+    language: String,
+    latitude: Double? = null,
+    longitude: Double? = null,
   ): List<WorldPlace> {
     val words = name.trim()
     if (words.length < 2) return emptyList()
@@ -145,7 +171,7 @@ class World(
       if (latitude == null || longitude == null) emptyMap()
       else mapOf("latitude" to "$latitude", "longitude" to "$longitude")
     val asked = query(mapOf("q" to words, "language" to language) + near)
-    return ask<Spots>("world/places?$asked") { places }?.items.orEmpty()
+    return read<Places>("world/places?$asked") { places }?.items.orEmpty()
   }
 
   /** Tells the source of the photo that someone kept it. */

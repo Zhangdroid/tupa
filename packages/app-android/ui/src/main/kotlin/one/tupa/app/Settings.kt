@@ -8,31 +8,37 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import one.tupa.account.Preferences
+import one.tupa.account.AccountUser
 import one.tupa.design.Card
-import one.tupa.design.HoldButton
+import one.tupa.design.Icon
 import one.tupa.design.PrimaryButton
-import one.tupa.design.Segments
 import one.tupa.design.SettingRow
 import one.tupa.design.Sheet
 import one.tupa.design.SoftButton
 import one.tupa.design.Tupa
 import one.tupa.design.TupaIcon
 import one.tupa.design.besideIcon
+import one.tupa.design.pressable
 import one.tupa.design.tupaText
 import one.tupa.records.RecordStore
 import one.tupa.records.SyncState
 
-/** Who is signed in and how their apps look. The same in every app. */
+/**
+ * The settings of every app, in a sheet: the person, what this app adds, their preferences, sync,
+ * data and devices. [more] holds a card for each thing of this app alone.
+ */
 @Composable
-fun SettingsSheet(onClosed: () -> Unit) {
+fun SettingsSheet(more: @Composable () -> Unit = {}, onClosed: () -> Unit) {
   val session = LocalSession.current
   val open = LocalOpen.current
   val speech = LocalSpeech.current
@@ -41,9 +47,9 @@ fun SettingsSheet(onClosed: () -> Unit) {
   val signIn by session.account.signIn.collectAsStateWithLifecycle()
   Sheet(speech.t("settings.title"), speech.t("common.close"), onClosed) { dismiss ->
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-      Card {
-        val user = signIn?.user
-        if (open.isDemo || user == null) {
+      val user = signIn?.user
+      if (open.isDemo || user == null) {
+        Card {
           Text(speech.t("session.demo"), style = tupaText(20, 600))
           Text(
             speech.t("session.demoBody"),
@@ -54,37 +60,43 @@ fun SettingsSheet(onClosed: () -> Unit) {
             dismiss()
             session.leaveSamples()
           }
-        } else {
-          Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-          ) {
-            AccountAvatar(size = 64.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-              Text(user.name, style = tupaText(22, 700))
-              Text(user.email, style = tupaText(15, color = Tupa.colors.muted))
-            }
-          }
         }
-      }
-      Card {
-        Text(words("Colors"), Modifier.padding(bottom = 12.dp), style = tupaText(17, 600))
-        Segments(
-          listOf(null to words("Auto"), "light" to words("Light"), "dark" to words("Dark")),
-          speech.choices[Preferences.Key.Colors],
-        ) {
-          session.preferences[Preferences.Key.Colors] = it
-        }
-      }
-      signIn?.let { ServerCard(it.server.display, open.store) }
-      if (signIn != null) {
-        HoldButton(words("Hold to sign out")) {
-          dismiss()
-          scope.launch { session.account.signOut() }
-        }
+      } else PersonCard(user)
+      more()
+      PreferencesCard()
+      signIn?.let {
+        ServerCard(it.server.display, open.store)
+        AccountDetails(
+          onSignOut = {
+            dismiss()
+            scope.launch { session.account.signOut() }
+          },
+          onDeleted = onClosed,
+        )
       }
     }
   }
+}
+
+/** The person: face, name and address. The card opens them. */
+@Composable
+private fun PersonCard(user: AccountUser) {
+  val words = LocalSpeech.current.account
+  var isOpen by rememberSaveable { mutableStateOf(false) }
+  Card(Modifier.pressable(label = words("About you")) { isOpen = true }) {
+    Row(
+      horizontalArrangement = Arrangement.spacedBy(16.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      AccountAvatar(size = 68.dp)
+      Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+        Text(user.name, style = tupaText(23, 700))
+        Text(user.email, style = tupaText(15, color = Tupa.colors.muted))
+      }
+      Icon(TupaIcon.Edit, size = 22.dp, color = Tupa.colors.muted)
+    }
+  }
+  if (isOpen) PersonSheet { isOpen = false }
 }
 
 /** Where the records are, and whether everything has arrived there. The house is lit once it has. */

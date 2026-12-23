@@ -41,8 +41,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 
 /** There is no key store in a test, so this one forgets. */
-private class ShortVault : DeviceVault {
-  private var value: DeviceSignIn? = null
+internal class ShortVault(private var value: DeviceSignIn? = null) : DeviceVault {
 
   override fun read() = value
 
@@ -142,7 +141,15 @@ class FilmTest {
 
     rule.mainClock.autoAdvance = false
     val address = origin.removePrefix("http://")
-    step("Open Trip", 1600) {}
+    step("Open Trip for the first time", 1800) {}
+    step("Read what it can do", 1500) { press(rule.onNode(hasText("Continue"))) }
+    step("Try a plan and what it costs", 2600) {
+      press(rule.onNode(hasText("Continue")))
+      repeat(26) { frame() }
+      press(rule.onAllNodes(hasText("Cost")).onLast())
+    }
+    step("Everything stays on my own server", 1700) { press(rule.onNode(hasText("Continue"))) }
+    step("Connect it", 1400) { press(rule.onNode(hasText("Connect your server"))) }
     step("Enter the address of my own server", 1600) {
       type(rule.onNode(hasSetTextAction()), address)
       press(rule.onNode(hasText("Continue")))
@@ -193,6 +200,29 @@ class FilmTest {
       press(rule.onAllNodes(hasText("Ideas")).onFirst())
       repeat(34) { frame() }
       press(rule.onAllNodes(hasText("Walk the Philosopher’s Path")).onFirst())
+    }
+    step("Go back and see the trip on a map", 3000) {
+      press(described("Back to the plan"))
+      repeat(30) { frame() }
+      for (turn in 1..14) {
+        val card = rule.onAllNodes(hasContentDescription("Map of the trip")).fetchSemanticsNodes().firstOrNull()
+        if (card != null && card.boundsInRoot.run { height > 0 && bottom < 1400 }) break
+        drag(-900f, 14)
+      }
+      repeat(10) { frame() }
+      press(described("Map of the trip"))
+    }
+    step("Look at one place", 2200) {
+      press(rule.onAllNodes(hasText("Fushimi Inari Taisha")).onFirst())
+    }
+    step("Go back and see who comes along", 2400) {
+      press(described("Back to the plan"))
+      repeat(24) { frame() }
+      press(rule.onNode(hasContentDescription("3 people")))
+    }
+    step("Bring them in with one link", 3400) {
+      press(rule.onNode(hasText("Invite with a link")))
+      until("The link") { has("Send link") }
     }
     val report =
       JsonObject(

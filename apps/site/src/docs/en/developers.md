@@ -3,12 +3,10 @@ name: For developers
 title: What is *inside*, | and how to *talk to it*
 lead: One server with *an open HTTP API*, MCP for assistants, and parts that you can *replace*.
 thing: server
-about: The API, MCP, the parts and all technical guides
+about: The parts, the license and the way to dev.tupa.one
 ---
 
 ## The parts {#parts}
-
-This page is the short version. [dev.tupa.one](https://dev.tupa.one) is the site for developers.
 
 ![Apps stand on the server. The server stands on a database, files and an AI model that you choose](draw:floors)
 
@@ -22,44 +20,19 @@ This page is the short version. [dev.tupa.one](https://dev.tupa.one) is the site
 
 They are separate choices, so a server on your computer can keep its files in S3.
 
-## Records and zones {#records}
+## The site for developers {#site}
 
-Everything you keep is a record with a type, such as `tupa.note`, and lives in a zone. A zone is the border for syncing and sharing: a trip is one, and your personal things are another. A record can point to files, which are named by their SHA-256 hash.
+[dev.tupa.one](https://dev.tupa.one) has the details, with examples that run in the page:
 
-Every change is kept in order. A client asks for what is new since its last visit, and sends its own changes when it can.
-
-## The HTTP API {#api}
-
-[dev.tupa.one](https://dev.tupa.one/api) lists every request with an example. Most can be sent right there. Your own server describes them at `/openapi.json`. A program signs in with a personal token, which you make with `POST /v1/me/tokens`:
-
-```sh
-curl 'https://tupa.example.com/v1/records?type=tupa.note' \
-  -H "Authorization: Bearer $TUPA_TOKEN"
-```
-
-`@tupa/sdk` in the repository is the client for TypeScript. It includes the offline copy.
-
-- [Data and sync](repo:docs/data/protocol.md)
-- [Accounts and tokens](repo:docs/access/cloud-auth.md)
-- [Work offline](repo:docs/sync/offline.md)
-
-## MCP {#mcp}
-
-Assistants connect at `/mcp` over Streamable HTTP, and sign in with OAuth or a token. They can search and read what the owner allowed, and propose changes to apps that offer it.
-
-- [Connect an agent](repo:docs/memory/cloud-mcp.md)
-- [Let an assistant write in an app](repo:docs/memory/assistant-tools.md)
-
-## Replace a part {#extend}
-
-- [Write an adapter](repo:docs/build/extensions.md) for another store, model or source of photos
-- [Mix hosts, storage and models](repo:docs/operate/portability.md)
-- [Test your own server](repo:conformance/README.md) against ours, in any language
+- [Start](https://dev.tupa.one/start), from nothing to your first record
+- [HTTP API](https://dev.tupa.one/api), every request, most of them to try right there
+- [Tools for AI](https://dev.tupa.one/tools), what an assistant can call over MCP
+- [Record types](https://dev.tupa.one/types), the shape of what is kept
+- [Guides](https://dev.tupa.one/guides), such as how to sync, work offline, replace a part or test a server of your own
 
 ## Work on Tupa itself {#contribute}
 
 - [Find your way around the repository](repo:docs/build/repository.md)
-- [All technical guides](repo:docs/README.md)
 - [Contribute a change](repo:CONTRIBUTING.md)
 - [Report a weakness](repo:SECURITY.md) in private
 

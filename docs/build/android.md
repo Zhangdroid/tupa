@@ -5,7 +5,8 @@ Android apps are native: Kotlin and Jetpack Compose, for Android 11 and later. T
 | Module         | Folder                                                       | What it holds                                                                            |
 | -------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | `:tupa-core`   | [packages/app-android/core](../../packages/app-android/core) | Offline records, sync, account, texts, days, weather and rates. Plain Kotlin, no Android |
-| `:tupa-ui`     | [packages/app-android/ui](../../packages/app-android/ui)     | `AppFrame` and `AppSession`, sign-in, avatar, settings, photos and living details        |
+| `:tupa-ui`     | [packages/app-android/ui](../../packages/app-android/ui)     | `AppFrame` and `AppSession`, sign-in, avatar, settings, invitations, photos and motion   |
+| `:tupa-map`    | [packages/app-android/map](../../packages/app-android/map)   | A map in the style of Tupa, with MapLibre. Only apps that show a map take it             |
 | `:tupa-design` | [design/android](../../design/android)                       | Theme, font, icons, controls and motion, over the shared tokens                          |
 | `:trip-core`   | [apps/trip/android/core](../../apps/trip/android/core)       | What a trip is, as in `src/core` on the web. Plain Kotlin                                |
 | `:app`         | [apps/trip/android/app](../../apps/trip/android/app)         | The screens of Trip                                                                      |
@@ -14,7 +15,11 @@ Android apps are native: Kotlin and Jetpack Compose, for Android 11 and later. T
 
 ## What works so far
 
-Signing in with an address, an email and a password, trips and their days with photos and weather, offline and in sync, samples, colors and signing out. Adding and changing things, scanning a sign-in code, the first pages, the map, money, ideas and lists come next.
+All of Trip except speech, a model that reads along, exact weather for days beyond the forecast, "People on this server" for administrators, and links and files that carry a trip. `pnpm new-app` does not make an Android app yet.
+
+An invitation opens the app with `tupa-trip://join`. The page `/join` offers this on an iPhone only, until people can install the Android app.
+
+The map needs the engine of MapLibre, which exists on a phone and an emulator only. In the tests the signs lie on plain paper.
 
 ## Build and test
 

@@ -86,6 +86,9 @@ private constructor(
   private val device = files?.device ?: uuid7()
   private val zones = files?.load()?.toMutableMap() ?: mutableMapOf()
 
+  /** Zones that this person left while the app was open. */
+  private val left = mutableSetOf<String>()
+
   /** Zones already shown, so an edit does not work out every other trip again. */
   private val views = mutableMapOf<String, List<Record>>()
 
@@ -384,6 +387,12 @@ private constructor(
     lost.forEach(::lose)
   }
 
+  /** This person left a zone. It goes at once, and [onLost] is not told. */
+  fun left(id: String) {
+    synchronized(lock) { left += id }
+    lose(id)
+  }
+
   /** The owner took the access away, or this person left. */
   private fun lose(id: String) {
     val had =
@@ -392,7 +401,7 @@ private constructor(
         files?.remove(id)
         views.remove(id).orEmpty().also { refresh(emptyList()) }
       }
-    onLost?.invoke(had)
+    if (synchronized(lock) { id !in left }) onLost?.invoke(had)
   }
 
   private suspend fun pull(id: String) {

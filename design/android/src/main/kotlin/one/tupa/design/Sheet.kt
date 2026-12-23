@@ -59,7 +59,7 @@ fun Sheet(
   close: String,
   onClosed: () -> Unit,
   action: @Composable (dismiss: () -> Unit) -> Unit = {},
-  foot: @Composable () -> Unit = {},
+  foot: (@Composable () -> Unit)? = null,
   content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit,
 ) {
   val colors = Tupa.colors
@@ -101,11 +101,15 @@ fun Sheet(
           .verticalScroll(rememberScrollState())
           .padding(horizontal = 16.dp)
           .padding(top = 8.dp, bottom = 20.dp)
-          .navigationBarsPadding(),
+          .then(if (foot == null) Modifier.navigationBarsPadding() else Modifier),
       ) {
         content(dismiss)
       }
-      foot()
+      foot?.let {
+        Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).navigationBarsPadding()) {
+          it()
+        }
+      }
     }
   }
 }

@@ -93,9 +93,9 @@ sealed interface Write {
 @Serializable
 data class JoinedZone(val role: Role, val owner: Owner) {
   @Serializable
-  enum class Role {
-    @SerialName("edit") Edit,
-    @SerialName("view") View,
+  enum class Role(val id: String) {
+    @SerialName("edit") Edit("edit"),
+    @SerialName("view") View("view"),
   }
 
   @Serializable data class Owner(val name: String)

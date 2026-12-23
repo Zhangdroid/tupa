@@ -25,6 +25,8 @@ android {
       initWith(getByName("release"))
       signingConfig = signingConfigs.getByName("debug")
       matchingFallbacks += "release"
+      // Phones and emulators of today. The map brings a large engine for each kind of processor.
+      ndk.abiFilters += listOf("arm64-v8a", "x86_64")
     }
   }
   testOptions.unitTests {
@@ -44,6 +46,7 @@ kotlin { jvmToolchain(21) }
 
 dependencies {
   implementation(project(":tupa-ui"))
+  implementation(project(":tupa-map"))
   implementation(project(":trip-core"))
   implementation(libs.navigation.runtime)
   implementation(libs.navigation.ui)

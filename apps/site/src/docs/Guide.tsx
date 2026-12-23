@@ -17,7 +17,7 @@ const WORDS = {
     next: 'Next',
     address: 'Address for your assistant',
     dev: 'Developer site',
-    devAbout: 'dev.tupa.one, with guides and tests',
+    devAbout: 'dev.tupa.one, with the API to try',
   },
   zh: {
     all: '全部页面',
@@ -25,7 +25,7 @@ const WORDS = {
     next: '下一页',
     address: '填给助手的地址',
     dev: '开发者网站',
-    devAbout: 'dev.tupa.one，有指南和测试',
+    devAbout: 'dev.tupa.one，接口可以直接试',
   },
 };
 
