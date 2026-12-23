@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
-import { openVersion, parseTexts, pictureLanguage, submit } from './app-store.mjs';
+import { openVersion, parseTexts, pictureLanguage, readReviewer, submit } from './app-store.mjs';
 
 const app = { id: 'app' };
 const version = (state, releaseType = 'MANUAL') => ({
@@ -40,6 +40,14 @@ await test('a text that is too long or missing stops before anything changes', (
 
 await test('pictures use the languages of the app', () => {
   assert.deepEqual(['en-US', 'zh-Hant', 'ja'].map(pictureLanguage), ['en', 'zh-Hant', 'ja']);
+});
+
+await test('the reviewer is never the account that runs the server', () => {
+  const reviewer = { email: 'reviewer@example.com', password: 'fixture' };
+  const owner = { email: 'owner@example.com', password: 'other' };
+  assert.deepEqual(readReviewer(JSON.stringify({ reviewer, owner })), reviewer);
+  assert.deepEqual(readReviewer(JSON.stringify(reviewer)), reviewer);
+  assert.throws(() => readReviewer(JSON.stringify({ owner })), /needs "email"/);
 });
 
 await test('a new version waits for a person after the approval', async () => {

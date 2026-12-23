@@ -6,7 +6,8 @@
 //   node scripts/ops/app-store.mjs submit one.tupa.trip --version 2.0 --build 20
 //
 // `status` only reads. The key comes from three variables: TUPA_ASC_KEY (path of the .p8 file),
-// TUPA_ASC_KEY_ID and TUPA_ASC_ISSUER. The reviewer file is JSON with `email` and `password`.
+// TUPA_ASC_KEY_ID and TUPA_ASC_ISSUER. The reviewer file is JSON with `email` and `password`,
+// or the one that scripts/review.mjs keeps.
 // An approved version waits until a person releases it.
 import { createHash, sign } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -62,6 +63,14 @@ export function parseTexts(markdown) {
 /** The folder of pictures for a language of the store: `en-US` is `en`, `zh-Hans` stays. */
 export const pictureLanguage = (locale) =>
   locale.startsWith('zh-') ? locale : locale.split('-')[0];
+
+/** The account for App Review. The file of the review server also holds the one that runs it. */
+export function readReviewer(json) {
+  const found = JSON.parse(json);
+  const { email, password } = found.reviewer ?? found;
+  if (!email || !password) throw Error('The reviewer file needs "email" and "password"');
+  return { email, password };
+}
 
 function token({ key, keyId, issuer }) {
   const now = Math.floor(Date.now() / 1000);
@@ -212,9 +221,7 @@ async function fill(api, app, { store, version: name, pictures, reviewer }) {
   );
   const notes = readFileSync(join(store, 'review-notes.txt'), 'utf8').trim();
   if (notes.length > 4000) throw Error('The notes for the reviewer are longer than 4000');
-  const account = reviewer && JSON.parse(readFileSync(reviewer, 'utf8'));
-  if (account && !(account.email && account.password))
-    throw Error('The reviewer file needs "email" and "password"');
+  const account = reviewer && readReviewer(readFileSync(reviewer, 'utf8'));
   if (pictures)
     for (const locale of Object.keys(texts))
       if (!existsSync(join(pictures, pictureLanguage(locale))))

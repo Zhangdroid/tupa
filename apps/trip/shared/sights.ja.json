@@ -9,6 +9,10 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Torii_path_with_lantern_at_Fushimi_Inari_Taisha_Shrine,_Kyoto,_Japan.jpg"
+    },
+    "summary": {
+      "text": "伏見稲荷大社（ふしみいなりたいしゃ）は、京都府京都市伏見区深草薮之内町にある神社。式内社（名神大社）、二十二社（上七社）の一社。旧社格は官幣大社で、現在は単立神社。",
+      "url": "https://ja.wikipedia.org/wiki/%E4%BC%8F%E8%A6%8B%E7%A8%B2%E8%8D%B7%E5%A4%A7%E7%A4%BE"
     }
   },
   "清水寺": {
@@ -21,6 +25,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kiyomizu.jpg"
+    },
+    "summary": {
+      "text": "清水寺 は、京都府京都市東山区清水にある北法相宗の大本山の寺院。山号は音羽山。本尊は十一面千手観世音菩薩。西国三十三所第16番札所。洛陽三十三所観音霊場第10から14番札所。正式には音羽山清水寺（おとわさんきよみずでら）と号する。もとは法相宗に属していたが、現在は独立して北法相宗を名乗る。境内（敷地面積）は約13万平方メートル。",
+      "url": "https://ja.wikipedia.org/wiki/%E6%B8%85%E6%B0%B4%E5%AF%BA"
     }
   },
   "嵐山の竹林": {
@@ -33,6 +41,10 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:2021_Sagano_Bamboo_forest_in_Arashiyama,_Kyoto,_Japan.jpg"
+    },
+    "summary": {
+      "text": "竹林（ちくりん）、嵐山竹林の小径（あらしやまちくりんのこみち）、または嵯峨野竹林（さがのちくりん）は、日本の京都府京都市右京区嵐山にある自然の竹林である。",
+      "url": "https://ja.wikipedia.org/wiki/%E7%AB%B9%E6%9E%97_(%E4%BA%AC%E9%83%BD%E5%B8%82)"
     }
   },
   "天龍寺": {
@@ -45,6 +57,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tenryuji_Kyoto.jpg"
+    },
+    "summary": {
+      "text": "天龍寺（てんりゅうじ）は、京都市右京区嵯峨天龍寺芒ノ馬場町にある臨済宗天龍寺派の大本山の寺院。山号は霊亀山（れいぎざん）。本尊は釈迦三尊。正式には霊亀山天龍資聖禅寺（れいぎざんてんりゅうしせいぜんじ）と号する。開基（創立者）は足利尊氏、開山（初代住職）は夢窓疎石である。足利将軍家と後醍醐天皇ゆかりの禅寺として京都五山の第一位とされてきた。「古都京都の文化財」としてユネスコ世界遺産に登録されている。",
+      "url": "https://ja.wikipedia.org/wiki/%E5%A4%A9%E9%BE%8D%E5%AF%BA"
     }
   },
   "金閣寺": {
@@ -57,6 +73,10 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Golden_Pavilion_Kinkaku-ji_water_mirror_2024.jpg"
+    },
+    "summary": {
+      "text": "鹿苑寺（ろくおんじ）は、京都府京都市北区金閣寺町にある臨済宗相国寺派の寺院。大本山相国寺の境外塔頭。山号は北山（ほくざん）。本尊は聖観音。正式名称は北山鹿苑禅寺（ほくざんろくおんぜんじ）である。舎利殿「金閣」の建物の内外に金箔が貼られていることから金閣寺（きんかくじ）という通称で呼ばれることも多い。",
+      "url": "https://ja.wikipedia.org/wiki/%E9%B9%BF%E8%8B%91%E5%AF%BA"
     }
   },
   "龍安寺": {
@@ -69,6 +89,10 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kare-sansui_zen_garden,_Ry%C5%8Dan-ji,_Kyoto_20190416_1.jpg"
+    },
+    "summary": {
+      "text": "龍安寺（りょうあんじ）は、京都市右京区龍安寺御陵ノ下町にある臨済宗妙心寺派の寺院。大本山妙心寺の境外塔頭。山号は大雲山。本尊は釈迦如来。開基（創建者）は細川勝元、開山（初代住職）は義天玄詔である。枯山水の石庭で有名である。「古都京都の文化財」として世界遺産に登録されている。",
+      "url": "https://ja.wikipedia.org/wiki/%E9%BE%8D%E5%AE%89%E5%AF%BA"
     }
   },
   "東大寺": {
@@ -81,6 +105,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:T%C5%8Ddai-ji_Kon-d%C5%8D.jpg"
+    },
+    "summary": {
+      "text": "東大寺 は、奈良県奈良市雑司町にある、華厳宗大本山（けごんしゅうだいほんざん）である日本の仏教寺院。山号はなし。本尊は奈良の大仏と呼ばれる盧舎那仏（るしゃなぶつ）。開山（初代別当）は良弁である。",
+      "url": "https://ja.wikipedia.org/wiki/%E6%9D%B1%E5%A4%A7%E5%AF%BA"
     }
   },
   "大阪城": {
@@ -93,6 +121,10 @@
       "license": "CC BY 2.5",
       "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Osaka_Castle_03bs3200.jpg"
+    },
+    "summary": {
+      "text": "大坂城または大阪城（おおさかじょう）は、現在の大阪府大阪市中央区大阪城（上町台地の先端、摂津国東成郡生玉荘大坂）にあった、安土桃山時代に築かれ、江戸時代に再築された日本の城。別称は錦城（きんじょう、金城とも表記）。",
+      "url": "https://ja.wikipedia.org/wiki/%E5%A4%A7%E5%9D%82%E5%9F%8E"
     }
   },
   "28番の路面電車に乗る": {
@@ -105,6 +137,10 @@
       "license": "CC BY 2.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tram_28;_Lisbon_(5282021178).jpg"
+    },
+    "summary": {
+      "text": "リスボンのトラム は、ポルトガルの首都リスボンで運行されている路面電車である。1873年に運行を開始した。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%88%E3%83%A9%E3%83%A0_(%E3%83%AA%E3%82%B9%E3%83%9C%E3%83%B3)"
     }
   },
   "サン・ジョルジェ城": {
@@ -117,6 +153,10 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Castelo_de_S%C3%A3o_Jorge,_Lisboa_34.jpg"
+    },
+    "summary": {
+      "text": "サン・ジョルジェ城 は、ポルトガル・リスボン中央部にある城。市内の高台にそびえ、たくさんの観光客が訪れる。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%B5%E3%83%B3%E3%83%BB%E3%82%B8%E3%83%A7%E3%83%AB%E3%82%B8%E3%82%A7%E5%9F%8E"
     }
   },
   "ジェロニモス修道院": {
@@ -129,6 +169,10 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:1502_legte_K%C3%B6nig_Manuel_I._den_Grundstein_f%C3%BCr_das_Hieronymus_Kloster_in_Lissabon._06.jpg"
+    },
+    "summary": {
+      "text": "ジェロニモス修道院 は、ポルトガルの首都リスボンのベレン地区にある修道院であり、世界遺産「リスボンのジェロニモス修道院とベレンの塔」の構成資産のひとつである。マヌエル様式の最高傑作ともいわれ、大航海時代の富をつぎ込んで建築された。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%B8%E3%82%A7%E3%83%AD%E3%83%8B%E3%83%A2%E3%82%B9%E4%BF%AE%E9%81%93%E9%99%A2"
     }
   },
   "ベレンの塔": {
@@ -141,6 +185,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Torre_Bel%C3%A9m_April_2009-4a.jpg"
+    },
+    "summary": {
+      "text": "ベレンの塔はリスボンのベレン地区にある塔で、「リスボンのジェロニモス修道院とベレンの塔」の構成資産として世界遺産リストに登録されている。16世紀にマヌエル1世によって作られたテージョ川の船の出入りを監視する目的の要塞である。建築様式はマヌエル様式である。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%99%E3%83%AC%E3%83%B3%E3%81%AE%E5%A1%94"
     }
   },
   "ペーナ宮殿": {
@@ -153,6 +201,10 @@
       "license": "CC BY 2.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sintra_-_Palacio_da_Pena_(20332995770).jpg"
+    },
+    "summary": {
+      "text": "ペーナ国立宮殿 は、ポルトガル・シントラにある宮殿。19世紀ロマン主義を象徴する建築として有名である。現在、国の文化財となっているペーナ宮殿は、1836年に女王マリア2世の王配フェルナンド2世により建てられた。十分な教育を受けた未来の王フェルナンド2世は、初めて山に登り旧フラデス・ヒエロニミタス修道院の廃墟を目にしたとき、すぐにシントラに一目惚れした。（旧修道院は、ジョアン2世時代にディオゴ・ボイタクにより建てられた物が原型で、すぐにマヌエル1世により、ジェロニモ修道会へ再び寄進し聖ペーナを讃えるという約束を実行するため岩山の上に修道院が再建された）。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%9A%E3%83%BC%E3%83%8A%E5%AE%AE%E6%AE%BF"
     }
   },
   "グルベンキアン美術館": {
@@ -165,6 +217,10 @@
       "license": "CC0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:2019-05-16_18-41-39_PT_Lisbon_JHe_K70_(54088789241).jpg"
+    },
+    "summary": {
+      "text": "Lisbon's Calouste Gulbenkian Museum houses one of the world's most important private art collections. It includes works from Ancient Egypt to the early 20th century, spanning the arts of the Islamic World, China and Japan, as well as French decorative arts. It also features the jewellery of René Lalique and works by some of the most important painters of all time, such as Rembrandt, Monet, Rubens, Manet, Renoir, Degas and Turner. The Museum was founded by Armenian Portugal-based oil magnate Calouste Gulbenkian. After being closed for renovation the Gulbenkian Museum reopened on 18 July 2026.",
+      "url": "https://en.wikipedia.org/wiki/Calouste_Gulbenkian_Museum"
     }
   },
   "ドン・ルイス1世橋": {
@@ -177,6 +233,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Puente_Don_Luis_I,_Oporto,_Portugal,_2012-05-09,_DD_02.JPG"
+    },
+    "summary": {
+      "text": "ドン・ルイス1世橋 はポルトガルのポルトにある道路・鉄道併用橋で、ドウロ川に架かっている。世界遺産「ポルト歴史地区」に含まれ、2016年からは「ポルト歴史地区、ルイス1世橋およびセラ・ド・ピラール修道院」として、登録名にも明記された。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%89%E3%83%B3%E3%83%BB%E3%83%AB%E3%82%A4%E3%82%B91%E4%B8%96%E6%A9%8B"
     }
   },
   "レロ書店": {
@@ -189,6 +249,10 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Livraria_Lello,_Porto.jpg"
+    },
+    "summary": {
+      "text": "The Livraria Lello & Irmão, commonly known in English as the Lello Bookshop, is a bookshop located in the civil parish of Cedofeita, Santo Ildefonso, Sé, Miragaia, São Nicolau e Vitória, in the northern Portuguese municipality of Porto.",
+      "url": "https://en.wikipedia.org/wiki/Livraria_Lello"
     }
   },
   "シンクヴェトリル国立公園": {
@@ -201,6 +265,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:%C3%9Eingvellir_from_the_information_centre.JPG"
+    },
+    "summary": {
+      "text": "シンクヴェトリル は、アイスランドの国立公園地域。ユネスコの世界遺産にも登録されている。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%B7%E3%83%B3%E3%82%AF%E3%83%B4%E3%82%A7%E3%83%88%E3%83%AA%E3%83%AB"
     }
   },
   "ゲイシール": {
@@ -213,6 +281,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Erupting_geysir.jpg"
+    },
+    "summary": {
+      "text": "ゲイシール（Geysir、ギェイシル、ガイサーとも）は、アイスランドの首都・レイキャヴィクの東北東80kmに存在する間欠泉。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%B2%E3%82%A4%E3%82%B7%E3%83%BC%E3%83%AB"
     }
   },
   "グトルフォスの滝": {
@@ -225,6 +297,10 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gullfoss_from_the_Air_(cropped).jpg"
+    },
+    "summary": {
+      "text": "グトルフォス（Gullfoss）は、アイスランド南部にある滝。アイスランド語で\"gull\"は「金」、\"foss\"は「滝」を意味し、「黄金の滝」という名をもつ。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%B0%E3%83%88%E3%83%AB%E3%83%95%E3%82%A9%E3%82%B9"
     }
   },
   "セリャラントスフォスの滝": {
@@ -237,6 +313,10 @@
       "license": "CC0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Idyllic_landscape_with_a_waterfall_(Unsplash).jpg"
+    },
+    "summary": {
+      "text": "セリャラントスフォス (Seljalandsfoss) は、アイスランド南部にある滝。直瀑に分類される。裏見の滝。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%BB%E3%83%AA%E3%83%A3%E3%83%A9%E3%83%B3%E3%83%88%E3%82%B9%E3%83%95%E3%82%A9%E3%82%B9"
     }
   },
   "スコゥガフォスの滝": {
@@ -249,6 +329,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:2008-05-24_35_Sk%C3%B3gafoss.jpg"
+    },
+    "summary": {
+      "text": "スコゥガフォス はアイスランド島南部にある滝である。スコゥグアゥ川にかかっている。名前は「スコゥガル（雑木林）の滝」を意味する。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%B9%E3%82%B3%E3%82%A5%E3%82%AC%E3%83%95%E3%82%A9%E3%82%B9"
     }
   },
   "レイニスフィヤラ": {
@@ -261,6 +345,10 @@
       "license": "CC BY 2.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Peak_of_Reynisfjall_(44789358445).jpg"
+    },
+    "summary": {
+      "text": "Reynisfjara is a popular black sand beach in southern Iceland near the town of Vík í Mýrdal. It is part of the Katla UNESCO Global Geopark on privately owned land. In February 2026, following weeks of strong waves and easterly winds, part of the iconic basalt columns collapsed along with significant erosion of the beach. With the return of westerly winds in March, Reynisfjara is expected to return to its familiar appearance.",
+      "url": "https://en.wikipedia.org/wiki/Reynisfjara"
     }
   },
   "ヨークルスアゥルロゥン": {
@@ -273,6 +361,10 @@
       "license": "CC BY-SA 2.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:J%C3%B6kuls%C3%A1rl%C3%B3n_lagoon_in_southeastern_Iceland.jpg"
+    },
+    "summary": {
+      "text": "ヨークルスアゥルロゥン はアイスランドで最大の湖あるいは潟湖である。ヨークルサルロン湖とも表記する。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%A8%E3%83%BC%E3%82%AF%E3%83%AB%E3%82%B9%E3%82%A2%E3%82%A5%E3%83%AB%E3%83%AD%E3%82%A5%E3%83%B3"
     }
   },
   "オーロラ": {
@@ -285,6 +377,10 @@
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Church_of_light.jpg"
+    },
+    "summary": {
+      "text": "オーロラ は、天体の極域近辺に見られる大気の発光現象である。極光 または観測される極域により、北極寄りなら北極光、南極寄りなら南極光 ともいう。以下本項では特に断らない限り、地球のオーロラについて述べる。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%82%AA%E3%83%BC%E3%83%AD%E3%83%A9"
     }
   },
   "ブルーラグーン": {
@@ -297,6 +393,10 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Blue_Lagoon_with_%C3%9Eorbj%C3%B6rn,_Iceland,_20230430_1626_3692.jpg"
+    },
+    "summary": {
+      "text": "ブルーラグーン は、アイスランドにある温泉施設。アイスランドの南西部、首都レイキャヴィークの南西約40キロメートルに位置する。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%96%E3%83%AB%E3%83%BC%E3%83%A9%E3%82%B0%E3%83%BC%E3%83%B3"
     }
   },
   "フィラからイアまで歩く": {
@@ -309,6 +409,10 @@
       "license": "CC BY 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Oia_sunset_-_panoramio_(2).jpg"
+    },
+    "summary": {
+      "text": "Oia or Ia is a small village and former community in the South Aegean on the islands of Thira (Santorini) and Therasia, in the Cyclades, Greece. Since the 2011 local government reform, it has been part of the municipality of Santorini, of which it is a municipal unit. It covers the whole island of Therasia and the northwesternmost part of Santorini, which it shares with the municipal unit of Santorini. The main street is named Nikolaou Nomikou. The population was 1,087 inhabitants at the 2021 census, and the land area is 19.449 km2.",
+      "url": "https://en.wikipedia.org/wiki/Oia%2C_Greece"
     }
   },
   "アクロティリ遺跡": {
@@ -321,6 +425,10 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ancient_Akrotiri.jpeg"
+    },
+    "summary": {
+      "text": "Akrotiri is a Cycladic Bronze Age settlement site on the volcanic Greek island of Santorini. The name comes from the nearby village of Akrotiri; the name of the site in antiquity is unknown.",
+      "url": "https://en.wikipedia.org/wiki/Akrotiri_(prehistoric_city)"
     }
   },
   "ポルタラの夕日": {
@@ -333,6 +441,10 @@
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:20221029_Naxos_762.jpg"
+    },
+    "summary": {
+      "text": "The Temple of Apollo, or Portara, was an ancient Greek temple in Naxos, dedicated to the god Apollo. The temple was constructed in the 6th century BC by the tyrant Lygdamis.",
+      "url": "https://en.wikipedia.org/wiki/Temple_of_Apollo_(Naxos)"
     }
   },
   "アギオス・プロコピオスで泳ぐ": {
@@ -345,6 +457,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Spiaggia_di_Agios_Prokopios,_guardando_verso_l%27isola_di_Paros_-_panoramio.jpg"
+    },
+    "summary": {
+      "text": "Agios Prokopios is a seaside village on the island of Naxos, Greece. It is known for its beaches on the Aegean and is a favorite tourist attraction.",
+      "url": "https://en.wikipedia.org/wiki/Agios_Prokopios"
     }
   },
   "哲学の道を歩く": {
@@ -357,6 +473,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Japan_Kyoto_philosophers_walk_DSC00297.jpg"
+    },
+    "summary": {
+      "text": "哲学の道（てつがくのみち）は、京都府京都市左京区で、琵琶湖疏水分線の西岸に沿って、若王子（にゃくおうじ）橋と銀閣寺橋を結ぶ約1.5キロメートル（㎞）の歩道。京都帝国大学で哲学を研究した西田幾多郎や田辺元が思索しながら散策したことから、こう呼ばれるようになった。春は約420本の桜が花を咲かせるなど観光地としても知られており、「日本の道100選」にも入っている。",
+      "url": "https://ja.wikipedia.org/wiki/%E5%93%B2%E5%AD%A6%E3%81%AE%E9%81%93"
     }
   },
   "貴船神社": {
@@ -369,6 +489,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kifune-jinja_haiden.jpg"
+    },
+    "summary": {
+      "text": "貴船神社（きふねじんじゃ）は、京都市左京区鞍馬貴船町にある神社。式内社（名神大社）、二十二社（下八社）の一社。旧社格は官幣中社で、現在は神社本庁の別表神社。全国に二千社を数える水神の総本宮である。地域名の貴船「きぶね」とは違い、水神であることから濁らず「きふね」という。付近は紅葉の名所のひとつでもある。",
+      "url": "https://ja.wikipedia.org/wiki/%E8%B2%B4%E8%88%B9%E7%A5%9E%E7%A4%BE"
     }
   },
   "ロカ岬の夕日": {
@@ -381,6 +505,10 @@
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Coasts_of_Cabo_da_Roca_13.jpg"
+    },
+    "summary": {
+      "text": "ロカ岬 は、ポルトガル共和国リスボン都市圏にある、ユーラシア大陸最西端の岬である。位置、北緯38度47分、西経9度30分。西には大西洋が広がり、その遥か先にはポルトガル領のアゾレス諸島がある。世界遺産として有名な観光都市シントラやカスカイスから、バスが出ており、リスボンからの日帰り観光も可能である。",
+      "url": "https://ja.wikipedia.org/wiki/%E3%83%AD%E3%82%AB%E5%B2%AC"
     }
   },
   "マジョレル庭園": {
@@ -393,6 +521,10 @@
       "license": "CC BY-SA 3.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
       "sourceUrl": "https://commons.wikimedia.org/wiki/File:Le_jardin_des_majorelle_40.JPG"
+    },
+    "summary": {
+      "text": "The Majorelle Garden is a one-hectare (two-acre) botanical garden and artist's landscape garden in Marrakesh, Morocco. It was created by the French Orientalist artist Jacques Majorelle over almost forty years, starting in 1923, and features a Cubist villa designed by French architect Paul Sinoir in the 1930s. The property was the residence of the artist and his wife from 1923 until their divorce in the 1950s.",
+      "url": "https://en.wikipedia.org/wiki/Majorelle_Garden"
     }
   }
 }
