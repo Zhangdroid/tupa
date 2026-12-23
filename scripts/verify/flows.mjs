@@ -153,10 +153,14 @@ async function mustChange({ page }, value, touch) {
 /** Puts in what a flow leaves open, as Maestro does. */
 const fill = (value, { given, copied }) =>
   JSON.parse(
-    JSON.stringify(value ?? null).replace(/\$\{([\w.]+)\}/g, (all, name) => {
-      const found = name === 'maestro.copiedText' ? copied : given[name];
-      return found === undefined ? all : JSON.stringify(found).slice(1, -1);
-    }),
+    JSON.stringify(value ?? null).replace(
+      /\$\{([\w.]+?)(\.split\(.+?\)\[0\])?\}/g,
+      (all, name, first) => {
+        const text = name === 'maestro.copiedText' ? copied : given[name];
+        const found = first ? text?.split('\n')[0] : text;
+        return found === undefined ? all : JSON.stringify(found).slice(1, -1);
+      },
+    ),
   ) ?? undefined;
 
 const commands = {
@@ -187,7 +191,9 @@ const commands = {
     stage.copied = await stage.page.evaluate(() => navigator.clipboard.readText());
     await stage.next();
   },
-  async openLink({ page }, value) {
+  async openLink(stage, value) {
+    stage.launched = true;
+    const { page } = stage;
     await page.goto(value.link ?? value);
     await page.locator('h1').first().waitFor({ timeout: 20_000 });
   },
@@ -235,6 +241,12 @@ const commands = {
   async back({ page }) {
     // A page that stays, because something closed instead, never reports that it has loaded.
     await page.evaluate(() => history.back());
+  },
+  async setClipboard({ page }, value) {
+    await page.evaluate((text) => navigator.clipboard.writeText(text), value.text ?? value);
+  },
+  async pasteText({ page }) {
+    await page.keyboard.press('ControlOrMeta+V');
   },
   async eraseText({ page }, value) {
     await page.keyboard.press('End');
@@ -336,6 +348,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
   const helper = needsServer && (await assistant(origin));
   /** What a flow cannot know, such as an address with a secret in it. */
   stage.given = {
+    SERVER: origin,
     EMAIL: server.person?.email,
     PASSWORD: server.person?.password,
     SETUP_LINK: tags.includes('no-owner') && (await setupLink(server)),
@@ -357,6 +370,13 @@ async function play({ app, id, name, steps, folder: from, tags }) {
     await context.route(
       (url) => url.origin !== origin && url.protocol.startsWith('http'),
       (route) => route.abort(),
+    );
+    // The website asks for the address of the server and sends a copied trip on to it.
+    await context.route('https://tupa.one/i', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<script>location.replace('${origin}/${app}/' + location.hash)</script>`,
+      }),
     );
     if (helper) await context.route(`${helper.origin}/**`, helper.answer);
     if (person) await signIn(context, origin, person);

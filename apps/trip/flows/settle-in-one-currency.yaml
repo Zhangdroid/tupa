@@ -1,0 +1,60 @@
+appId: one.tupa.trip
+name: Settle everything in one currency, with a rate of your own
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Money.*
+    label: Open the money of the trip
+- tapOn:
+    text: 'Each currency settled separately|Currencies and rates|Settling in .*'
+    label: See how it is settled
+- tapOn:
+    text: In one currency
+    label: Settle in one currency
+- tapOn:
+    text: Settle in
+    label: Choose which one
+- tapOn:
+    text: '.*EUR.*|.*Euro.*'
+    label: Take euros
+- tapOn:
+    text: 1 JPY in EUR
+    label: No rate was found, so type one
+- inputText: abc
+- pressKey: Enter
+- assertVisible:
+    text: Enter a number, such as .*
+    label: A word is no rate
+- tapOn:
+    text: 1 JPY in EUR
+    label: Try again
+- eraseText
+- inputText: 0.006
+- pressKey: Enter
+- assertVisible:
+    text: Your rate, for every day
+    label: It says that this is my rate
+- back:
+    label: Close it
+- assertVisible:
+    text: You get back €209.07
+    label: What I get back is in euros now
