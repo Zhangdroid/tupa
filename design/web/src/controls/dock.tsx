@@ -220,7 +220,8 @@ export const Dock = <T extends string>({
       clearTimeout(timer);
       timer = window.setTimeout(() => shown.to(0), ms);
     };
-    const show: ShowToast = (message, { onUndo }) => {
+    const show: ShowToast = (message, options) => {
+      const { onUndo } = options;
       undo.current = onUndo;
       messageRef.current!.textContent = message;
       action.hidden = !onUndo;
@@ -233,7 +234,7 @@ export const Dock = <T extends string>({
       if (shown.target === 1) shown.kick(3);
       pulled.set(0);
       shown.to(1);
-      hideAfter(toastTime({ onUndo }));
+      hideAfter(toastTime(options));
     };
     const stopShowing = setDockToast(show, labels.undo);
     action.addEventListener(
