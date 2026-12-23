@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { demoPerson } from '@tupa/account/demo';
+import { addDays, today } from '@tupa/app-web/time';
 import { afterAll, beforeAll, expect, test, vi } from 'vite-plus/test';
 import { staged } from './clock';
 import demoHost from '../../../server/runtime/demo';
@@ -15,7 +16,7 @@ beforeAll(() => {
 }, 30_000);
 afterAll(() => vi.unstubAllGlobals());
 
-async function library(locale: string) {
+async function library(locale: string, now = new Date()) {
   const engine = await startEngine({
     origin,
     platform: {
@@ -26,7 +27,10 @@ async function library(locale: string) {
       bootstrap: 'example-setup-key',
     },
   });
-  await staged((set) => fill({ engine, set, locale, origin, isEmpty: false, app: '/trip/' }));
+  await staged((set) => {
+    set(now);
+    return fill({ engine, set, locale, origin, isEmpty: false, app: '/trip/' });
+  });
   await signOutAll(engine);
   return engine;
 }
@@ -75,6 +79,22 @@ test.each(['en', 'zh-Hans'])(
       schema: { type: 'object', properties: {} },
     });
     expect(read).toMatchObject({ value: {} });
+    engine.close();
+  },
+  30_000,
+);
+
+test.each(['14:30', '15:30', '20:30', '21:30'])(
+  'the trip under way is on its second day where it is, at %s UTC',
+  async (time) => {
+    const now = new Date(`${new Date().toISOString().slice(0, 10)}T${time}:00Z`);
+    const engine = await library('en', now);
+    const { get } = await signIn(engine);
+    const { items } = (await get('/v1/me/records?type=tupa.trip&limit=100')) as {
+      items: { payload: { title: string; tripV1: { startDay?: string } } }[];
+    };
+    const kyoto = items.find(({ payload }) => payload.title === 'Seven days in Kyoto')!;
+    expect(kyoto.payload.tripV1.startDay).toBe(addDays(today('Asia/Tokyo', now), -1));
     engine.close();
   },
   30_000,

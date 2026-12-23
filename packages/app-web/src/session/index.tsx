@@ -40,8 +40,8 @@ export interface AppInfo {
    * it to find records and to answer questions about them. It gives nobody access.
    */
   types?: AppDeclarationInput['types'];
-  /** Adds examples in this language. */
-  addSamples: (store: RecordStore, locale: string) => Promise<void>;
+  /** Adds examples in this language, around the day of `now`. Without it that is today. */
+  addSamples: (store: RecordStore, locale: string, now?: Date) => Promise<void>;
   /** Whether examples are among the records, and how to take only those out. */
   hasSamples: (store: RecordStore) => boolean;
   removeSamples: (store: RecordStore) => Promise<void>;

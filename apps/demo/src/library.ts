@@ -107,7 +107,7 @@ export async function fill(filling: Filling) {
   });
   await cancelledTrip(alex, t, ago);
 
-  // The examples of an app are about today, so they are written today.
+  // They were written this morning, but they are about today. Where a trip is, that may be another day.
   ago(0, 6);
   const isTemplate = filling.app === '/sample/';
   const store = {
@@ -121,7 +121,7 @@ export async function fill(filling: Filling) {
     if (types) await alex.client.installApp({ version: 2, appId: `app.${app.path}`, types });
     const records = replicaStore({ ...store, directory, types });
     await records.sync();
-    await app.addSamples(records, locale);
+    await app.addSamples(records, locale, new Date(now));
     await records.sync();
     const { pending } = records.getSnapshot();
     if (pending) throw Error(`${app.name} left ${pending} examples behind.`);
