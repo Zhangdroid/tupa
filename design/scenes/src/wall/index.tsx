@@ -24,7 +24,8 @@ export interface WallProps {
   className?: string;
   /**
    * The words and buttons on the wall. Mark each opening with `data-opening`, and each line of words
-   * with `data-band`, so that quiet stone lies behind it.
+   * with `data-band`, so that quiet stone lies behind it. An `img` with `data-view` in an opening, 1.5
+   * times as tall as wide, becomes what one sees through it, in the grain of the wall.
    */
   children: ReactNode;
 }
@@ -75,6 +76,8 @@ export function Wall({
   useLayoutEffect(() => {
     const box = root.current!;
     let shape = '';
+    const pictures = [...box.querySelectorAll<HTMLImageElement>('img[data-view]')];
+    const isLoaded = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
     const build = () => {
       const all = box.getBoundingClientRect();
       if (!all.width || !all.height) return;
@@ -102,15 +105,22 @@ export function Wall({
           ).values(),
         ],
       };
-      const next = JSON.stringify(plan) + counts;
+      const next = JSON.stringify(plan) + counts + pictures.map(isLoaded).join();
       if (next === shape) return;
       shape = next;
-      wall.current?.build(plan, counts ? counts.split(',').map(Number) : []);
+      const views = [...box.querySelectorAll('[data-opening]')].map((element) =>
+        pictures.find((image) => element.contains(image) && isLoaded(image)),
+      );
+      wall.current?.build({ ...plan, views }, counts ? counts.split(',').map(Number) : []);
     };
     build();
     const observer = new ResizeObserver(build);
     observer.observe(box);
-    return () => observer.disconnect();
+    for (const image of pictures) image.addEventListener('load', build);
+    return () => {
+      observer.disconnect();
+      for (const image of pictures) image.removeEventListener('load', build);
+    };
   }, [live, rim, counts, hangs]);
 
   useEffect(() => {

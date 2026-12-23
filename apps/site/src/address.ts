@@ -20,6 +20,8 @@ export const logoHref = () => (loose ? `${up}tupa.svg` : '/tupa.svg');
 
 /** The icon of an app in this repository. The build copies them, see src/apps/plugin.ts. */
 export const iconHref = (app: string) => `./icons/${app}.svg`;
+/** What one sees through the arch of its icon. */
+export const viewHref = (app: string) => `./views/${app}.svg`;
 
 export const MAIL = 'support@tupa.one';
 export const CONNECTOR = 'https://mcp.tupa.one/mcp';

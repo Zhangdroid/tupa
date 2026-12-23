@@ -1,5 +1,6 @@
 import { expect, test } from 'vite-plus/test';
-import { readApps } from './plugin';
+import { readFileSync } from 'node:fs';
+import { readApps, viewOf } from './plugin';
 import { readStatus } from './status';
 
 const at = '2027-01-02T10:00:00.000Z';
@@ -38,4 +39,14 @@ test('lists every app that a server shows, the home app first', () => {
   expect(apps.map(({ id }) => id)).not.toContain('site');
   for (const { name, about } of apps)
     for (const words of [name.en, name.zh, about.en, about.zh]) expect(words).not.toBe('');
+});
+
+test('every app has something to see through its window', () => {
+  for (const { id } of readApps()) {
+    const icon = readFileSync(`${import.meta.dirname}/../../../${id}/public/icon.svg`, 'utf8');
+    const view = viewOf(icon);
+    expect(view, id).toContain('viewBox="25 7 50 75" width="400" height="600"');
+    expect(view, id).not.toContain('url(#arch)');
+    expect(icon, `The icon of ${id} needs its picture in an arch`).toContain('url(#arch)');
+  }
 });

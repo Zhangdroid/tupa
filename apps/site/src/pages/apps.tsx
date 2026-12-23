@@ -1,8 +1,8 @@
 import { Ground, usePrefersDark } from '@tupa/controls';
 import { Wall } from '@tupa/scenes/wall';
-import { type ReactNode, useLayoutEffect, useMemo, useState } from 'react';
+import { type CSSProperties, type ReactNode, useLayoutEffect, useMemo, useState } from 'react';
 import apps from 'virtual:apps';
-import { DEMO, docHref, homeHref, iconHref } from '../address';
+import { DEMO, docHref, homeHref, iconHref, viewHref } from '../address';
 import { type Phone, readStatus, type Status, type Step } from '../apps/status';
 import type { Lang } from '../content';
 import { Headline } from '../sections/Headline';
@@ -17,10 +17,7 @@ const en = {
   ios: 'iPhone',
   android: 'Android',
   ready: 'Ready',
-  demo: 'Try the demo',
   sold: 'Version {0}',
-  store: 'App Store',
-  play: 'Google Play',
   coming: 'In the making',
   waiting: 'Waiting for review',
   review: 'In review',
@@ -49,10 +46,7 @@ const zh: typeof en = {
   ios: 'iPhone',
   android: '安卓',
   ready: '可以用了',
-  demo: '试试演示',
   sold: '版本 {0}',
-  store: 'App Store',
-  play: 'Google Play',
   coming: '制作中',
   waiting: '等待审核',
   review: '审核中',
@@ -99,13 +93,11 @@ const SERVER_SINCE: Record<string, string> = { trip: '2' };
 const PhonePlace = ({
   app,
   name,
-  store,
   of,
   words,
 }: {
   app: string;
   name: string;
-  store: string;
   of: Phone | null | undefined;
   words: typeof en;
 }) => {
@@ -124,8 +116,7 @@ const PhonePlace = ({
     );
   return (
     <Place name={name} light="on">
-      <b>{fill(words.sold, sold.version)}</b>
-      <a href={sold.url}>{store}</a>
+      <a href={sold.url}>{fill(words.sold, sold.version)}</a>
       {name === words.ios && parseInt(sold.version) < Number(SERVER_SINCE[app] ?? 0) && (
         <span>{fill(words.alone, sold.version)}</span>
       )}
@@ -134,9 +125,12 @@ const PhonePlace = ({
   );
 };
 
-/** Windows in a row of the wall, and how many it has at least. The renderer draws up to 16. */
-const ROW = 4;
-const WINDOWS = Math.min(16, Math.max(ROW * 2, Math.ceil(apps.length / ROW) * ROW));
+/** Without a server of one's own, the demo is the place to open an app. */
+const demoHref = (path: string) => `${DEMO}/${path && `${path}/`}`;
+
+/** Windows in a row of the wall. One at least is still dark, for the next app. The wall holds 16. */
+const ROW = Math.min(4, Math.max(3, apps.length + 1));
+const WINDOWS = Math.min(16, Math.ceil((apps.length + 1) / ROW) * ROW);
 
 export const Apps = ({ lang }: { lang: Lang }) => {
   const words = APPS[lang];
@@ -149,7 +143,7 @@ export const Apps = ({ lang }: { lang: Lang }) => {
     () =>
       Array.from({ length: WINDOWS }, (_, at) => {
         const app = apps[at];
-        return app ? (!near || near === app.id ? 1 : 0.35) : 0;
+        return app ? (near ? (near === app.id ? 1 : 0.45) : 0.8) : 0;
       }),
     [near],
   );
@@ -161,7 +155,7 @@ export const Apps = ({ lang }: { lang: Lang }) => {
           <Words of={words.lead} />
         </p>
       </header>
-      <div className="lit-wall">
+      <div className="lit-wall" style={{ '--across': ROW } as CSSProperties}>
         <Wall dark={dark} lamps={lamps}>
           <nav className="t-arches" aria-label={words.app}>
             {Array.from({ length: WINDOWS }, (_, at) => {
@@ -175,12 +169,12 @@ export const Apps = ({ lang }: { lang: Lang }) => {
               return (
                 <a
                   key={app.id}
-                  href={`#app-${app.id}`}
+                  href={demoHref(app.path)}
                   onPointerEnter={() => setNear(app.id)}
                   onPointerLeave={() => setNear(undefined)}
                 >
                   <span className="t-opening" data-opening>
-                    <img src={iconHref(app.id)} alt="" width="64" height="64" />
+                    <img data-view src={viewHref(app.id)} alt="" />
                   </span>
                   <span className="t-band" data-band>
                     {app.name[lang]}
@@ -210,24 +204,17 @@ export const Apps = ({ lang }: { lang: Lang }) => {
               onPointerLeave={() => setNear(undefined)}
             >
               <th scope="row">
+                <img src={iconHref(id)} alt="" width="56" height="56" />
                 <span className="t-heading">{name[lang]}</span>
                 <span>{about[lang]}</span>
               </th>
               <Place name={words.web} light="on">
-                <b>{words.ready}</b>
-                <a href={`${DEMO}/${path && `${path}/`}`}>{words.demo}</a>
+                <a href={demoHref(path)}>{words.ready}</a>
               </Place>
-              <PhonePlace
-                app={id}
-                name={words.ios}
-                store={words.store}
-                of={status?.of(id, 'ios')}
-                words={words}
-              />
+              <PhonePlace app={id} name={words.ios} of={status?.of(id, 'ios')} words={words} />
               <PhonePlace
                 app={id}
                 name={words.android}
-                store={words.play}
                 of={status?.of(id, 'android')}
                 words={words}
               />
