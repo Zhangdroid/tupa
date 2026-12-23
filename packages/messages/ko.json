@@ -38,6 +38,7 @@
   },
   "settings": {
     "title": "설정",
+    "privacy": "개인정보 처리방침",
     "account": "계정",
     "language": "언어",
     "appearance": "화면 스타일",

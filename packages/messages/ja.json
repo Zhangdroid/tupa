@@ -38,6 +38,7 @@
   },
   "settings": {
     "title": "設定",
+    "privacy": "プライバシーポリシー",
     "account": "アカウント",
     "language": "言語",
     "appearance": "外観",

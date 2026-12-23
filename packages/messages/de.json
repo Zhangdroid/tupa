@@ -38,6 +38,7 @@
   },
   "settings": {
     "title": "Einstellungen",
+    "privacy": "Datenschutz",
     "account": "Konto",
     "language": "Sprache",
     "appearance": "Darstellung",
