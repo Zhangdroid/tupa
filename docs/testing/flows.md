@@ -34,7 +34,7 @@ The demo has no server, so what depends on one, such as uploads, needs `tags: [s
 
 With the further tag `signed-out` nobody has signed in yet, and `${EMAIL}` and `${PASSWORD}` belong to the account. With `no-owner` the server has no account, and `${SETUP_LINK}` is what its installation prints. `${CONNECT_LINK}` is where an assistant asks for access; [assistant.mjs](../../scripts/verify/assistant.mjs) plays the assistant and says on its page what it may use.
 
-A flow with two people starts as Dana. `clearState` then hands over to someone with a phone of their own and no account, and `openLink: ${maestro.copiedText}` opens what Dana copied, as in [invite.yaml](../../apps/trip/flows/invite.yaml).
+A flow with two people starts as Dana. `clearState` then hands over to someone with a phone of their own and no account, and `openLink: ${maestro.copiedText}` opens what Dana copied, as in [invite.yaml](../../apps/trip/flows/invite.yaml). `launchApp` with `clearState` is another phone of Dana. `${SERVER}` is the address of the server, for a flow of Home that begins in another app, and `${maestro.copiedText.split('\n')[0]}` is the first line of what was copied.
 
 ## What the player notices by itself
 

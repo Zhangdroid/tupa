@@ -64,8 +64,11 @@ export function standIns() {
     ({ target }) => target instanceof HTMLInputElement && target.type === 'file' && note('files'),
     true,
   );
-  // Every phone can share.
-  navigator.share = async () => note('share');
+  // Every phone can share, and the choices there include a copy of the link.
+  navigator.share = async ({ url }) => {
+    note('share');
+    if (url) await navigator.clipboard.writeText(url);
+  };
   navigator.canShare = () => true;
 
   const { userAgentData } = navigator;

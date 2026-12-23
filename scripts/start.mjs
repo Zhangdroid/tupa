@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { plan, targets, select } from './start/targets.mjs';
 import { environment } from '../server/runtime/environment.ts';
 import { modelPlan, shortcuts, modelBindings } from '../server/ai/config.ts';
+import { smallModel, smallModelQuestion } from '../server/ai/workers-ai-config.ts';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const fields = [...new Set(Object.values(targets).flatMap((t) => Object.keys(t.fields)))];
@@ -93,6 +94,11 @@ async function main() {
       s.replace('Create D1 and R2', 'Create D1 and connect S3'),
     );
     if (spec.resources) delete spec.resources.bucket;
+  }
+  if (target === 'cloudflare') {
+    const on = Boolean(smallModel(env));
+    spec.smallModel = { question: smallModelQuestion, setting: 'TUPA_CLOUDFLARE_AI=on', on };
+    if (on && spec.changes) spec.changes.push('Let Tupa use a small model at Cloudflare');
   }
   const blocked = !!target && ai.mode === 'local' && select(target).localAI === false;
   spec.ai = {

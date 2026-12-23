@@ -1,6 +1,7 @@
 import { addWebApps } from '../web-assets.mjs';
 import { objectBindings } from '../../server/storage/config.ts';
 import { modelBindings } from '../../server/ai/config.ts';
+import { smallModel } from '../../server/ai/workers-ai-config.ts';
 import { environment } from '../../server/runtime/environment.ts';
 import { unlinkSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
@@ -47,6 +48,7 @@ export function provision(
   } = {},
 ) {
   const bindings = { ...modelBindings(env), ...objectBindings(env) };
+  const small = smallModel(env);
   const external = bindings.TUPA_OBJECTS === 's3';
   for (const key of [
     'TUPA_CONNECT_PAGE',
@@ -111,7 +113,8 @@ export function provision(
   if (!external) log('Created R2 ' + bucket);
   binding.name = worker;
   binding.account_id = account;
-  binding.vars = { TUPA_ORIGIN: spec.origin };
+  binding.vars = { TUPA_ORIGIN: spec.origin, ...small?.vars };
+  if (small) binding.ai = small.ai;
   Object.assign(binding.d1_databases[0], { database_name: database, database_id: db.uuid });
   if (external) delete binding.r2_buckets;
   else binding.r2_buckets[0].bucket_name = bucket;

@@ -1,0 +1,22 @@
+appId: one.tupa.home
+name: Sign out a phone that was lost
+tags:
+  - server
+---
+- launchApp:
+    label: Open Tupa on your own server
+- launchApp:
+    clearState: true
+    label: Dana signs in on a new phone
+- tapOn:
+    text: .*Settings.*
+    label: Open the settings
+- tapOn:
+    text: Your devices.*
+    label: See where Dana is signed in
+- longPressOn:
+    text: Hold to end
+    label: Sign out the lost phone
+- assertVisible:
+    text: .*2 signed in
+    label: It is out

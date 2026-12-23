@@ -1,4 +1,4 @@
-import type { AssistantFailure, AssistantProvider } from '@tupa/schemas/assistant';
+import type { AssistantFailure, AssistantProvider, AssistantTier } from '@tupa/schemas/assistant';
 import type { ChangeItem } from '@tupa/schemas/change-sets';
 
 const en = {
@@ -74,7 +74,11 @@ const en = {
   assistant: 'Assistant',
   off: 'Ask questions about everything you keep in Tupa, and let it prepare plans for you. It uses a model that you choose, with your own key.',
   on: (model: string, host: string) =>
-    `Uses ${model}. Your questions and the records they need go to ${host}.`,
+    `Uses ${model}. Your questions, the records they need and the lines that fill a form go to ${host}.`,
+  reads: (host?: string) =>
+    host
+      ? `A small model at ${host} reads the lines that fill a form. The owner of your server turned it on.`
+      : 'A small model on your server reads the lines that fill a form. They go nowhere else.',
   where: ' You find it at the top right, next to your picture.',
   setUp: 'Set up',
   change: 'Change',
@@ -98,11 +102,19 @@ const en = {
   needAddress: 'Enter an address.',
   badAddress: 'Use an address on the same computer as the server, or one with HTTPS.',
   goesTo: (host: string) =>
-    `Your questions, and the records needed to answer them, are sent to ${host}. The key is encrypted on your server and never shown again.`,
+    `Your questions, the records needed to answer them and the lines that fill a form are sent to ${host}. The key is encrypted on your server and never shown again.`,
   bills: 'The provider bills your account for each question.',
   check: 'Check and save',
   checking: 'Checking',
   model: 'Model',
+  automatic: 'Automatic (recommended)',
+  eachKind: 'One for each task',
+  chosenByTupa: (model: string) => `Auto (${model})`,
+  tiers: {
+    quick: ['Filling in a form', 'Reads one line. The fastest and cheapest model is enough.'],
+    daily: ['Everyday questions', 'Finds things and makes small changes.'],
+    deep: ['Large plans', 'Plans a whole trip. Slower, and costs the most.'],
+  } satisfies Record<AssistantTier, [string, string]>,
   noModels: 'No model was found there.',
   turnOff: 'Hold to remove',
   turnOffHint: 'Removes the key from your server. Your conversations stay.',
@@ -179,7 +191,12 @@ const zh: AssistantMessages = {
 
   assistant: '助手',
   off: '可以问它你存在 Tupa 里的任何内容，也可以让它帮你准备计划。模型由你选择，用你自己的密钥。',
-  on: (model, host) => `正在使用 ${model}。你的问题和回答所需的记录会发给 ${host}。`,
+  on: (model, host) =>
+    `正在使用 ${model}。你的问题、回答所需的记录，以及用来填表的那句话会发给 ${host}。`,
+  reads: (host?: string) =>
+    host
+      ? `用来填表的那句话由 ${host} 上的小模型读取。这是服务器的主人开启的。`
+      : '用来填表的那句话由你服务器上的小模型读取，不会发到别处。',
   where: '点右上角头像旁边的它就能提问。',
   setUp: '开始设置',
   change: '更改',
@@ -197,11 +214,19 @@ const zh: AssistantMessages = {
   needAddress: '请输入地址。',
   badAddress: '请使用和服务器同一台电脑上的地址，或者 HTTPS 地址。',
   goesTo: (host) =>
-    `你的问题和回答所需的记录会发给 ${host}。密钥加密保存在你的服务器上，不会再显示。`,
+    `你的问题、回答所需的记录，以及用来填表的那句话会发给 ${host}。密钥加密保存在你的服务器上，不会再显示。`,
   bills: '每次提问由服务商向你的账号收费。',
   check: '检查并保存',
   checking: '正在检查',
   model: '模型',
+  automatic: '自动（推荐）',
+  eachKind: '按用途分别选择',
+  chosenByTupa: (model) => `自动（${model}）`,
+  tiers: {
+    quick: ['填表', '读懂一句话。用最快、最便宜的模型就够。'],
+    daily: ['日常问题', '查找内容，做小改动。'],
+    deep: ['大计划', '规划整趟旅行。更慢，也最贵。'],
+  },
   noModels: '那里没有找到模型。',
   turnOff: '按住移除',
   turnOffHint: '从你的服务器删除密钥，对话会保留。',

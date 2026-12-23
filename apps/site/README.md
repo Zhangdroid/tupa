@@ -20,9 +20,9 @@ pnpm --filter @tupa/site build   # writes dist/, which runs at any address
 
 ## The navigation
 
-Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Docs. It only marks where someone is. On a phone it is at the bottom.
+Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Docs and the mark of GitHub. It only marks where someone is. On a phone it is at the bottom.
 
-- Keep it at five places at most, each one that many people look for. GitHub becomes the fifth once the repository is public.
+- These five places are the most it may have, each one that many people look for.
 - A new app goes under Apps, first as a window of the home page and later as a page of its own at `/apps/<name>`. It never gets a place in the navigation.
 - News, such as a blog and a list of changes, shares one page and starts in the footer.
 - Support and the policies are in the footer only. Their addresses stay, because stores and connector listings point to them.
@@ -41,7 +41,6 @@ https://tupa.one/docs explains Tupa to the people who use it. The [guides in thi
 - `thing: nas` at the start of a page puts a model of the website beside the title.
 - Show it before you explain it. A picture is a paragraph by itself, with words for people who can't see it: `![The form for a new trip](shot:trip-new)` is a real screen, `![…](beside:trip-new)` is one at the side of the whole part, and `![…](draw:pair)` is a drawing from `src/docs/drawings.tsx`. A list whose every line starts with a `shot:` stands side by side, and with numbers it shows steps.
 - Never take a screen by hand. `scripts/shots.mjs` takes all of them with made-up data, in both languages, light and dark, and says at its top how to run it. Run its group again whenever such a screen changes, look at the result, and commit the files in `src/docs/shots` with the change.
-- `SOURCE_IS_OPEN` in `src/address.ts` is off while the repository is private: links to it are plain text, and pages that need it say so. Turn it on when the repository becomes public.
 - Write only what already works, and change the page in the same release as the feature.
 
 ## Put it on tupa.one

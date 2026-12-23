@@ -8,19 +8,39 @@ export type AssistantProvider = z.infer<typeof assistantProvider>;
 const model = z.string().trim().min(1).max(200);
 const key = z.string().trim().min(1).max(1000);
 
-/** Leave out the key to keep the saved one, and the model to get a sensible first choice. */
+/**
+ * How much a piece of work asks of a model. `quick` reads a line into a form, `daily` answers and
+ * makes small changes, and `deep` plans something large.
+ */
+export const assistantTiers = ['quick', 'daily', 'deep'] as const;
+export type AssistantTier = (typeof assistantTiers)[number];
+/** A kind of work that is left out gets the model that Tupa recommends. */
+export const assistantModelChoice = z.strictObject({
+  quick: model.optional(),
+  daily: model.optional(),
+  deep: model.optional(),
+});
+export type AssistantModelChoice = z.infer<typeof assistantModelChoice>;
+
+/** Leave out the key to keep the saved one, and both models to keep the choice of models. */
 export const assistantSettingsInput = z.strictObject({
   provider: assistantProvider,
+  /** One model for everything. */
   model: model.optional(),
+  /** Models for some kinds of work. `{}` leaves all of them to Tupa. */
+  models: assistantModelChoice.optional(),
   key: key.optional(),
   /** Only for `own`. */
   endpoint: z.string().trim().min(1).max(500).optional(),
 });
 export type AssistantSettingsInput = z.input<typeof assistantSettingsInput>;
 
-export const assistantSettings = z.strictObject({
+// Pages that a browser kept meet a newer server, so fields they do not know are no error.
+export const assistantSettings = z.object({
   provider: assistantProvider,
+  /** The model for everyday questions. */
   model,
+  models: assistantModelChoice.default({}),
   hasKey: z.boolean(),
   /** The host that receives messages and the records they need. */
   host: z.string(),
@@ -28,14 +48,19 @@ export const assistantSettings = z.strictObject({
 });
 export type AssistantSettings = z.infer<typeof assistantSettings>;
 
-export const assistantState = z.strictObject({
+export const assistantState = z.object({
   settings: assistantSettings.nullable(),
   /** Whether this person may enter an address of their own. */
   ownAddress: z.boolean(),
 });
 export type AssistantState = z.infer<typeof assistantState>;
 
-export const assistantModels = z.strictObject({ items: z.array(model) });
+export const assistantModels = z.object({
+  items: z.array(model),
+  /** What Tupa would use for each kind of work with this key. */
+  recommended: z.strictObject({ quick: model, daily: model, deep: model }),
+});
+export type AssistantModels = z.infer<typeof assistantModels>;
 
 /** What the person has in front of them, so "this trip" means something. */
 export const assistantContext = z.strictObject({

@@ -268,10 +268,15 @@ export function AddSheet({
           onChange={({ target: { value } }) => {
             // Whoever types no longer needs to know why nothing was heard.
             if (!busy) hush();
-            // A link from an assistant can be pasted here as well.
-            if (isLink(value)) onOther({ kind: 'import', link: value });
-            else setText(value.replaceAll('\n', ' '));
+            setText(value.replaceAll('\n', ' '));
             if (replaces(value, settled)) setAnew(true);
+          }}
+          onPaste={(event) => {
+            // A link from an assistant can be pasted here as well. It is longer than a sentence may be.
+            const link = event.clipboardData.getData('text').trim();
+            if (busy || !isLink(link)) return;
+            event.preventDefault();
+            onOther({ kind: 'import', link });
           }}
           onBlur={() => {
             // Another window is not another field.

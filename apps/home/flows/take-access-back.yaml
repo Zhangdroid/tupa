@@ -1,0 +1,80 @@
+appId: one.tupa.home
+name: End what a person can open
+tags:
+  - server
+---
+- openLink:
+    link: ${SERVER}/trip/
+    label: Dana opens Trip on their own server
+- tapOn:
+    text: New trip
+    label: Start a trip
+- tapOn:
+    text: Where to
+    label: Name a place
+- inputText: Kyoto
+- tapOn:
+    text: Add someone
+    label: Write down who comes along
+- inputText: Ken
+- pressKey: Enter
+- tapOn:
+    text: Create trip
+    label: Create the trip
+- tapOn:
+    text: People
+    label: Open the people of the trip
+- tapOn:
+    text: Invite with a link
+    label: Invite with a link
+- assertVisible:
+    text: Works until .*
+    label: The link is ready, and it says how long it works
+- tapOn:
+    text: Copy link
+    label: Copy the link to send it
+- assertVisible: Link copied
+- clearState:
+    label: Ken has a phone of their own and no account
+- openLink:
+    link: ${maestro.copiedText}
+    label: Ken opens the link
+- tapOn:
+    text: Your name
+    label: It says who invites and to what. Ken fills in a name
+- inputText: Ken Mori
+- tapOn:
+    text: Email
+    label: And an address
+- inputText: ken@example.test
+- tapOn:
+    text: Use a password instead
+    label: Choose a password instead of a passkey
+- tapOn:
+    text: Password \(.*
+    label: Think of a password
+- inputText: another horse 7
+- tapOn:
+    text: Create account.*|Join.*
+    label: Join
+- tapOn:
+    text: .*Ken.*
+    label: The trip is there. Ken says who they are on it
+- launchApp:
+    clearState: true
+    label: Dana takes another phone
+- tapOn:
+    text: .*Your data.*All you keep.*
+    label: See everything that is kept here
+- tapOn:
+    text: Kyoto 2026.*
+    label: Open the trip
+- longPressOn:
+    text: 'Hold to end: Ken Mori'
+    label: End what Ken can do
+- assertVisible:
+    text: Ken Mori can no longer open it
+    label: Ken is out
+- assertVisible:
+    text: Nobody else\. Not a person, an app or an AI\.
+    label: The trip is only Dana’s again

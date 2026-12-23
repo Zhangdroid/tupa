@@ -8,7 +8,13 @@ import {
   TextField,
   useField,
 } from '@tupa/controls';
-import type { AssistantProvider, AssistantState } from '@tupa/schemas/assistant';
+import {
+  type AssistantModelChoice,
+  type AssistantModels,
+  type AssistantProvider,
+  type AssistantState,
+  assistantTiers,
+} from '@tupa/schemas/assistant';
 import { CloudError } from '@tupa/sdk';
 import { use, useEffect, useState } from 'react';
 import type { AssistantMessages } from './messages';
@@ -33,7 +39,7 @@ export const AssistantSection = () => {
     if (online && client && setState) client.assistant.state().then(setState, () => {});
   }, [client, online, setState]);
   if (!assistant) return null;
-  const { state, isReady, text } = assistant;
+  const { state, isReady, reader, text } = assistant;
   const settings = state?.settings;
   return (
     <Card as="section" className="ts-section">
@@ -47,6 +53,7 @@ export const AssistantSection = () => {
       ) : (
         <>
           <p>{settings ? `${text.on(settings.model, settings.host)}${text.where}` : text.off}</p>
+          {reader?.by === 'server' && <p className="ts-quiet">{text.reads(reader.host)}</p>}
           <div>
             <Button disabled={!state} onClick={() => setOpen(true)}>
               {settings ? text.change : text.setUp}
@@ -185,6 +192,10 @@ export const SetUp = ({ onDone }: { onDone: () => void }) => {
   );
 };
 
+const automatic = 'automatic';
+const each = 'each';
+
+/** Most people leave it to Tupa. Whoever wants to can use one model, or one for each kind of work. */
 const ModelChoice = ({
   onSaved,
   onProblem,
@@ -193,27 +204,66 @@ const ModelChoice = ({
   onProblem: (error: unknown) => void;
 }) => {
   const { client, state, text } = useAssistantContext();
-  const { provider, model, host } = state!.settings!;
-  const [models, setModels] = useState<string[]>([]);
+  const { provider, models, host } = state!.settings!;
+  const [offer, setOffer] = useState<AssistantModels>();
   useEffect(() => {
     let current = true;
     client.assistant.models().then(
-      (items) => current && setModels(items),
+      (next) => current && setOffer(next),
       () => {},
     );
     return () => {
       current = false;
     };
   }, [client, provider, host]);
-  const items = models.includes(model) ? models : [model, ...models];
+  const names = assistantTiers.map((tier) => models[tier]);
+  const [first] = names;
+  const single = first && names.every((name) => name === first) ? first : undefined;
+  const [open, setOpen] = useState(!single && names.some(Boolean));
+  const save = (next: AssistantModelChoice) =>
+    void client.assistant.save({ provider, models: next }).then(onSaved, onProblem);
+  const all = [...new Set([...names.flatMap((name) => name ?? []), ...(offer?.items ?? [])])];
+  const plain = all.map((value) => ({ value, label: value }));
   return (
-    <SelectField
-      label={text.model}
-      value={model}
-      onValueChange={(next) => {
-        client.assistant.save({ provider, model: next }).then(onSaved, onProblem);
-      }}
-      items={items.map((value) => ({ value, label: value }))}
-    />
+    <>
+      <SelectField
+        label={text.model}
+        value={open ? each : (single ?? automatic)}
+        onValueChange={(next) => {
+          setOpen(next === each);
+          if (next === automatic) save({});
+          else if (next !== each) save({ quick: next, daily: next, deep: next });
+        }}
+        items={[
+          { value: automatic, label: text.automatic },
+          { value: each, label: text.eachKind },
+          ...plain,
+        ]}
+      />
+      {open &&
+        assistantTiers.map((tier) => {
+          const [label, hint] = text.tiers[tier];
+          return (
+            <div key={tier} className="ts-tier">
+              <SelectField
+                label={label}
+                value={models[tier] ?? automatic}
+                onValueChange={(next) => {
+                  const { [tier]: _, ...others } = models;
+                  save(next === automatic ? others : { ...others, [tier]: next });
+                }}
+                items={[
+                  {
+                    value: automatic,
+                    label: offer ? text.chosenByTupa(offer.recommended[tier]) : text.automatic,
+                  },
+                  ...plain,
+                ]}
+              />
+              <p className="ts-quiet">{hint}</p>
+            </div>
+          );
+        })}
+    </>
   );
 };

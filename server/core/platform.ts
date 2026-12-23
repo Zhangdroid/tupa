@@ -2,6 +2,7 @@ import type { AppCredential } from '@tupa/schemas/apps';
 import type { VectorLookup } from '../memory/search';
 import type { MemoryConfig } from '../memory/engine';
 import type { Models } from '../ai/service';
+import type { SmallModel } from '../ai/small';
 import type { RecordCatalog } from '@tupa/schemas/catalog';
 import type { World } from '../world/contracts';
 import type { DB, Storage } from '../storage/contracts';
@@ -11,6 +12,8 @@ export type { DB, Storage, Arg, Statement } from '../storage/contracts';
 export interface Platform {
   initialQuotaBytes?: number;
   models?: Models;
+  /** Comes with the host and reads the lines that fill a form. The operator agreed to it. */
+  smallModel?: SmallModel | undefined;
   memory?: MemoryConfig;
   vectorLookup?: VectorLookup;
   catalog?: RecordCatalog;

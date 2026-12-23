@@ -14,7 +14,7 @@ import {
 import { Records, type Staging } from '../records/records';
 import { personalSet, checkDeclaration, checkPrivateUndo } from './declared';
 import { changeHints } from '../records/sync-watch';
-import type { AppToolSet, Plan, Write } from './contracts';
+import type { AppToolSet, Plan, Proposed, Write } from './contracts';
 
 const lifetime = day;
 const maximumWrites = 200;
@@ -302,6 +302,38 @@ export async function propose(
     row.expires,
   );
   return result;
+}
+
+/** Add facts to a proposal that nobody has decided about. What the person reads stays the same. */
+export async function complete(
+  platform: Platform,
+  p: Principal,
+  set: AppToolSet,
+  key: string,
+  edit: (plan: Proposed) => Promise<Pick<Plan, 'writes' | 'known'>>,
+) {
+  const row = await find(platform, p, key);
+  requireThat(row.app === set.app, 403, 'app_forbidden');
+  const { status, items } = view(row);
+  requireThat(status === 'proposed', 409, 'change_set_' + status);
+  await rateLimit(platform, 'change-set', p.user, 120);
+  const { writes, known } = await edit({
+    writes: JSON.parse(row.writes) as Write[],
+    items,
+    zoneId: row.zone,
+  });
+  const encoded = JSON.stringify(writes);
+  requireThat(bytes(encoded).length <= maximumBytes, 413, 'too_many_changes');
+  await prepare(platform, p, set, { zone: row.zone, created: row.zoneName !== null }, writes);
+  const saved = await platform.db.run(
+    `UPDATE change_sets SET writes=? WHERE id=? AND owner=? AND state='proposed' AND writes=?`,
+    encoded,
+    row.id,
+    p.user,
+    row.writes,
+  );
+  requireThat(saved, 409, 'changed_since');
+  return { changeSet: view(row), writes, known };
 }
 
 const goals = { apply: 'applied', undo: 'undone', dismiss: 'dismissed' } as const;
