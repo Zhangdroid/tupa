@@ -1,3 +1,4 @@
+import given from '../../shared/Tests/understand.json';
 import { expect, it } from 'vite-plus/test';
 import { readSentence, type SentenceContext } from './sentence';
 import { combine, question, understand } from './understand';
@@ -102,3 +103,21 @@ it('describes a trip without dates and one that is very long', () => {
 it('gives nothing when no model could read the line', async () => {
   expect(await understand(async () => undefined, 'Dinner', context, undefined)).toBeUndefined();
 });
+
+const shared: SentenceContext = {
+  ...given,
+  people: given.people.map((name) => ({ id: name, name })),
+  monthFirst: true,
+};
+it('asks what the iPhone app asks', () => {
+  expect(question('Museum', shared)).toEqual(given.question);
+});
+// The answers name a day by its date, so that they stay readable.
+it.each(given.cases as unknown as [string, Record<string, unknown>, object][])(
+  'reads “%s” as the iPhone app does',
+  (line, { day, ...answer }, draft) => {
+    const picked = given.question.schema.properties.day.enum.find((one) => one.endsWith(`${day}`));
+    const rules = readSentence(line, shared);
+    expect(combine(line, shared, { ...answer, day: picked ?? day }, rules)).toEqual(draft);
+  },
+);

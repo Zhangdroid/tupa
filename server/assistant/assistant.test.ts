@@ -1,3 +1,4 @@
+import type { SmallModel } from '../ai/small';
 import { workersAI } from '../ai/workers-ai';
 import { expect, it, vi } from 'vite-plus/test';
 import type { AssistantEvent, AssistantQuestion } from '@tupa/schemas/assistant';
@@ -687,6 +688,28 @@ it('reads a line with the quick model of the person, and sends nothing without o
   await expect(client.assistant.understand(line)).rejects.toEqual(
     status(502, 'understanding_failed'),
   );
+});
+
+it('asks for the fields in the order that the app gives them', async () => {
+  const { client, platform } = await assistant([]);
+  let asked = '';
+  const small: SmallModel = {
+    model: 'small',
+    host: 'example.com',
+    read: async (question) => {
+      asked = JSON.stringify([question.schema.properties, question.messages[2]]);
+      return { day: 1, name: 'x' };
+    },
+  };
+  Object.assign(platform, { smallModel: small });
+  const type = { type: 'string' };
+  await client.assistant.understand({
+    text: 'Lunch',
+    instructions: 'Read it.',
+    schema: { type: 'object', properties: { name: type, day: type }, required: ['day', 'name'] },
+    examples: [{ text: 'Dinner', value: { name: 'Dinner', day: 'none' } }],
+  });
+  expect(asked.match(/name|day/g)).toEqual(['day', 'name', 'day', 'name']);
 });
 
 it('never sends a line to a model that the operator pays for elsewhere', async () => {
