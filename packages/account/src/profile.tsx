@@ -177,6 +177,7 @@ export const AccountWindow = ({ onEdit }: { onEdit: () => void }) => {
       className="ta-resident"
       data-first=""
       aria-label={text.editPerson}
+      tabIndex={-1}
       onClick={onEdit}
     >
       {/* The face looks over the sill, so its lower end is out of sight. */}

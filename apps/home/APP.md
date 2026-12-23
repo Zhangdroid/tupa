@@ -9,6 +9,14 @@
 - **Chosen:** B, because the file says what it is. What is unknown goes to Other, and a wrong guess can be changed under Kind. iPhone keeps photos and files in two places, so there the plus opens on the photos, with a way to the files above them.
 - **Ten times more:** scans, films and formats of tomorrow come in the same way. The plus stays as it is.
 
+### Look at one kind
+
+- **Someone wants to** see only their photos, or only their bills.
+- **Ways:** (A) The windows of the wall are the choice. A nice surprise, but people took them for a picture and believed that nothing could be sorted. (B) A menu behind a filter sign. Short, but it hides which kinds there are. (C) A row of buttons above the list, one for each kind, with its number.
+- **Chosen:** C, asked for by the owner. What is chosen is dark, a second press shows everything again, and the address keeps the choice. Next to it stand who else can open things and the search. The wall is lower now and shows the first kinds only. It follows the row, and the row follows it.
+- **The settings** had the same fault: devices, ways to sign in, assistants and people opened only through the wall. Each has its line below it now.
+- **Ten times more:** the row wraps on a computer and moves sideways on a phone. Past about thirty kinds it needs groups.
+
 ### Touch the picture
 
 - **Someone wants to** be surprised a little by a page they open every day.

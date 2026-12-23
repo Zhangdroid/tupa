@@ -66,8 +66,8 @@
 .thd-top {
   position: relative;
   display: grid;
-  gap: 60px;
-  margin-bottom: 40px;
+  gap: 40px;
+  margin-bottom: 28px;
 }
 .thd-top[data-plain] {
   margin-bottom: 0;
@@ -78,26 +78,11 @@
   left: calc(50% - 50vw);
   width: 100vw;
 }
-/* More than four side by side are too narrow for a word such as "Documents" on a phone. */
-@media (max-width: 479px) {
-  .thd-wall .t-arches {
-    grid-template-columns: repeat(var(--across-small, 4), minmax(0, 1fr));
-  }
-}
-@media (max-width: 379px) {
-  .thd-wall .t-arches {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 .thd-ask {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 10px;
-}
-.thd-ask > .t-segmented {
-  flex: 1;
-  max-width: 400px;
 }
 .thd-wall {
   position: relative;
@@ -118,18 +103,46 @@
   outline-offset: 2px;
 }
 
-.thd-tools {
+/* What the list shows: the kinds in one row, and below them who can open it and the search. */
+.thd-filters {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
   gap: 14px;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
-.thd-tools h2 {
-  overflow-wrap: anywhere;
+.thd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.thd-tools .thd-find {
-  grid-column: 1 / -1;
+.thd-chips small {
+  margin-inline-start: 3px;
+  font-size: 14px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+/* On a small screen all kinds stay in one line that moves sideways from edge to edge. */
+@media (max-width: 719px) {
+  .thd-chips {
+    flex-wrap: nowrap;
+    margin: -8px calc(-1 * var(--ta-side));
+    padding: 8px var(--ta-side);
+    overflow-x: auto;
+    overscroll-behavior: none;
+    scrollbar-width: none;
+  }
+  .thd-chips > * {
+    flex: none;
+  }
+}
+@media (min-width: 720px) {
+  .thd-filters {
+    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+    align-items: center;
+  }
+  .thd-chips {
+    grid-column: 1 / -1;
+  }
 }
 .thd-foot {
   display: grid;
@@ -168,15 +181,15 @@
     grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
     gap: 72px;
     align-items: center;
-    min-height: min(47vh, 440px);
+    min-height: min(44vh, 440px);
   }
   .thd-wall {
     --tall: clamp(150px, 26vh, 230px);
-    margin-top: 44px;
+    margin-top: 24px;
     padding: 24px 16px 0;
   }
   .thd-wall:has([data-rows]) {
-    --tall: clamp(84px, 14vh, 128px);
+    --tall: clamp(74px, 11vh, 128px);
   }
   .thd-wall .t-opening .t-icon {
     width: 40px;

@@ -24,7 +24,12 @@ export function watchMotion() {
     }
     return {
       at: performance.now(),
-      scroll: [scrollY, ...[...document.querySelectorAll('dialog *')].map((one) => one.scrollTop)]
+      scroll: [
+        scrollY,
+        ...[...document.querySelectorAll('dialog *')].map((one) => one.scrollTop),
+        // A row of buttons that goes on past the edge of a phone.
+        ...[...document.querySelectorAll('[role=group]')].map((one) => one.scrollLeft),
+      ]
         .filter(Boolean)
         .join(),
       // The browser then moves pictures of the page, and the page itself is already where it will be.

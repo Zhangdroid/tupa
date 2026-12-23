@@ -37,11 +37,12 @@ struct Shelf: View {
     let question = Question.list(of: overview, kind: kind, who: who, search: search, inside: inside)
     VStack(alignment: .leading, spacing: 18) {
       if !finds {
-        KindWall(
-          kinds: kinds, zones: inside.map { [$0] } ?? overview.zones, who: who, chosen: $chosen
-        )
-        .padding(.top, 20).padding(.bottom, 4)
-        .transition(.opacity)
+        let choices = choices(of: kinds, in: inside.map { [$0] } ?? overview.zones)
+        KindWall(choices: choices, chosen: $chosen)
+          .padding(.top, 20)
+          .transition(.opacity)
+        KindRow(choices: choices, chosen: $chosen)
+          .transition(.opacity)
       }
       tools
       list(photos: kinds.first { $0.id == "photos" }?.types, question: question)
@@ -57,6 +58,21 @@ struct Shelf: View {
     .sheet(item: $open) { item in
       DetailSheet(item: item) { path.append(.inside($0)) }
     }
+  }
+
+  /// Everything, and then each kind. While someone asks who can open them, only those count.
+  private func choices(of kinds: [Kind], in zones: [Inventory.Zone]) -> [KindChoice] {
+    let open = who == .all ? nil : openKinds(zones, doors: overview.doors, who: who)
+    let total = zones.reduce(0) { $0 + $1.things }
+    let all = KindChoice(
+      id: "", icon: .arch, name: t("nav.all"), things: total, shown: open?.total ?? total,
+      size: open == nil ? words.bytes(zones.reduce(0) { $0 + $1.bytes }) : nil)
+    return [all]
+      + kinds.map { kind in
+        KindChoice(
+          id: kind.id, icon: TupaIcon(rawValue: kind.icon) ?? .chip, name: words.kind(kind),
+          things: kind.count, shown: open.map { $0.kinds[kind.id] ?? 0 } ?? kind.count, size: nil)
+      }
   }
 
   /// Who can open it, and the way to find it. The search takes the whole line while it is in use.
@@ -180,72 +196,113 @@ struct Shelf: View {
   }
 }
 
-/// One window for each kind, and all of them at once. The lamp is on in the chosen one, and every
-/// thing is a small light on its sill.
-private struct KindWall: View {
-  let kinds: [Kind]
-  let zones: [Inventory.Zone]
-  let who: Who
-  @Binding var chosen: String?
-  @Environment(Library.self) private var library
-  @Environment(\.words) private var words
+/// One kind of thing that the list can be narrowed to. Without an ID it is everything.
+private struct KindChoice: Identifiable {
+  let id: String
+  let icon: TupaIcon
+  let name: String
+  let things: Int
+  /// How many of them the chosen readers can open.
+  let shown: Int
+  /// All together show their size in the wall.
+  let size: String?
+}
 
-  private struct Window: Identifiable {
-    let id: String
-    let icon: TupaIcon
-    let name: String
-    let detail: String
-    let things: Int
-    /// The part of them that the chosen readers can open.
-    let bright: Double
+/// The kinds as ordinary buttons with their numbers. The row moves sideways from edge to edge.
+private struct KindRow: View {
+  let choices: [KindChoice]
+  @Binding var chosen: String?
+  @Environment(\.words) private var words
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  var body: some View {
+    let on = choices.contains { $0.id == chosen } ? chosen : ""
+    ScrollViewReader { reader in
+      ScrollView(.horizontal) {
+        HStack(spacing: 8) {
+          ForEach(choices) { choice in
+            chip(choice, isOn: choice.id == on)
+          }
+        }
+        .padding(.horizontal, 22)
+      }
+      .scrollIndicators(.hidden)
+      .onChange(of: on) { _, now in
+        withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) {
+          reader.scrollTo(now ?? "", anchor: .center)
+        }
+      }
+    }
+    .padding(.horizontal, -22)
+    .sensoryFeedback(.selection, trigger: chosen)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(t("nav.kinds"))
+  }
+
+  /// A second tap lets go of it.
+  private func chip(_ choice: KindChoice, isOn: Bool) -> some View {
+    Button {
+      chosen = isOn || choice.id.isEmpty ? nil : choice.id
+    } label: {
+      HStack(spacing: 7) {
+        TupaIconView(choice.icon, lit: isOn).frame(width: 20, height: 20)
+        Text(choice.name).font(tupaFont(15, .semibold, relativeTo: .subheadline))
+        Text(words.count(choice.shown)).font(tupaFont(14, relativeTo: .footnote))
+          .monospacedDigit().opacity(0.72)
+      }
+      .fixedSize()
+      .padding(.leading, 13).padding(.trailing, 16)
+      .frame(minHeight: TupaTokens.Size.control)
+      .foregroundStyle(isOn ? .onInk : .ink)
+      .background(isOn ? AnyShapeStyle(.ink) : AnyShapeStyle(.field), in: .capsule)
+      .animation(.easeOut(duration: 0.2), value: isOn)
+    }
+    .buttonStyle(PressButton())
+    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(isOn ? .isSelected : [])
+  }
+}
+
+/// The first kinds as windows, in one row so that the list begins on the first screen. The lamp is on
+/// in the chosen one, and every thing is a small light on its sill. It is a second way to choose:
+/// `KindRow` below has every kind as an ordinary button.
+private struct KindWall: View {
+  let choices: [KindChoice]
+  @Binding var chosen: String?
+  @Environment(\.words) private var words
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// What was chosen always has a window. Without room for it, it takes the last one.
+  private var windows: [KindChoice] {
+    let room = typeSize > .xLarge ? 3 : 4
+    guard choices.count > room else { return choices }
+    let rest = choices[(room - 1)...]
+    return choices.prefix(room - 1) + [rest.first { $0.id == chosen } ?? rest[room - 1]]
   }
 
   var body: some View {
     let windows = windows
-    let on = kinds.contains { $0.id == chosen } ? chosen : ""
+    let on = windows.contains { $0.id == chosen } ? chosen : ""
     Wall(
       lamps: windows.map { $0.id == on ? 1 : 0 }, things: windows.map(\.things),
-      bright: windows.map(\.bright)
+      bright: windows.map { Double($0.shown) / Double(max(1, $0.things)) }
     ) {
       WindowRows(windows) { window, tall in
         Button {
-          // A second tap lets go of it.
           chosen = window.id == on || window.id.isEmpty ? nil : window.id
         } label: {
           WallWindow(
-            window.icon, window.name, detail: window.detail, tall: tall)
+            window.icon, window.name, detail: window.size ?? words.count(window.shown), tall: tall)
         }
         .buttonStyle(WindowButton())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(window.id == on ? .isSelected : [])
       }
     }
     .frame(maxWidth: 600).frame(maxWidth: .infinity)
     // A band that ends just beyond the edges of the screen, so only its upper edge crumbles.
     .padding(.horizontal, -22)
-    .sensoryFeedback(.selection, trigger: chosen)
-    .animation(.easeOut(duration: 0.2), value: who)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(t("nav.kinds"))
-  }
-
-  private var windows: [Window] {
-    let open =
-      who == .all ? nil : openKinds(zones, doors: library.overview?.doors ?? [], who: who)
-    let total = zones.reduce(0) { $0 + $1.things }
-    let all = Window(
-      id: "", icon: .arch, name: t("nav.all"),
-      detail: open.map { words.count($0.total) }
-        ?? words.bytes(zones.reduce(0) { $0 + $1.bytes }),
-      things: total, bright: open.map { Double($0.total) / Double(max(1, total)) } ?? 1)
-    return [all]
-      + kinds.map { kind in
-        let count = open.map { $0.kinds[kind.id] ?? 0 } ?? kind.count
-        return Window(
-          id: kind.id, icon: TupaIcon(rawValue: kind.icon) ?? .chip, name: words.kind(kind),
-          detail: words.count(count), things: kind.count,
-          bright: Double(count) / Double(max(1, kind.count)))
-      }
+    .animation(.easeOut(duration: 0.2), value: windows.map(\.shown))
+    .accessibilityHidden(true)
   }
 }
 

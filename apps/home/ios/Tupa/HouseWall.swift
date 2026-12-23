@@ -5,8 +5,8 @@ import TupaAppUI
 import TupaTokens
 import TupaUI
 
-/// The top of the settings: the person at their window, and who or what else can come in. Every
-/// number can be read here, and a tap opens the list behind it.
+/// The top of the settings: the person at their window, and who or what else can come in. The wall
+/// shows how each of them stands, and below it the same stand as ordinary rows. Both open the same.
 struct HouseWall: View {
   private enum Window: String, Identifiable {
     case person, devices, assistants, server, people
@@ -28,6 +28,45 @@ struct HouseWall: View {
 
   var body: some View {
     let assistants = library.overview?.assistants ?? []
+    VStack(spacing: 14) {
+      wall(assistants)
+      AccountSection()
+      VStack(alignment: .leading, spacing: 4) {
+        ForEach(windows) { window in
+          Button {
+            open = window
+          } label: {
+            SettingRow(
+              Text(t("house.\(window.rawValue)")), detail: Text(detail(window, assistants)),
+              icon: icon(window)
+            ) {
+              TupaIconView(.right).frame(width: 20, height: 20).foregroundStyle(.muted)
+            }
+            // As far apart as the rows of `Fold` further down.
+            .padding(.vertical, 6)
+          }
+          .buttonStyle(RowButton())
+        }
+      }
+      .card()
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(t("house.title"))
+    }
+    .task { if let all = try? await account.devices() { devices = all } }
+    .task { if isAdmin { people = try? await account.people() } }
+    .task { if isAdmin { await watch.look() } }
+    .sheet(item: $open) { window in
+      switch window {
+      case .person: PersonSheet()
+      case .devices: list(window) { DevicesList($devices) }
+      case .people: list(window) { PeopleList($people) }
+      case .assistants: AssistantsSheet()
+      case .server: ServerSheet()
+      }
+    }
+  }
+
+  private func wall(_ assistants: [Assistant]) -> some View {
     Wall(
       lamps: [1] + windows.map { _ in 0 },
       things: [0] + windows.map { things($0, assistants.count) }
@@ -61,20 +100,7 @@ struct HouseWall: View {
     // A band that ends just beyond the edges of the sheet, so only its upper edge crumbles.
     .padding(.horizontal, -16)
     .padding(.top, 26).padding(.bottom, 6)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(t("house.title"))
-    .task { if let all = try? await account.devices() { devices = all } }
-    .task { if isAdmin { people = try? await account.people() } }
-    .task { if isAdmin { await watch.look() } }
-    .sheet(item: $open) { window in
-      switch window {
-      case .person: PersonSheet()
-      case .devices: list(window) { DevicesList($devices) }
-      case .people: list(window) { PeopleList($people) }
-      case .assistants: AssistantsSheet()
-      case .server: ServerSheet()
-      }
-    }
+    .accessibilityHidden(true)
   }
 
   private func button(_ window: Window, @ViewBuilder label: () -> some View) -> some View {
@@ -84,7 +110,6 @@ struct HouseWall: View {
       label()
     }
     .buttonStyle(WindowButton())
-    .accessibilityElement(children: .combine)
   }
 
   private func list(_ window: Window, @ViewBuilder content: () -> some View) -> some View {

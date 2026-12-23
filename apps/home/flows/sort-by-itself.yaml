@@ -25,7 +25,7 @@ tags:
     label: It took every one of them
 - assertVisible:
     text: Photos.*
-    label: The photo has its window
+    label: The photo is under its kind
 - assertVisible:
     text: Videos.*
     label: So has the film

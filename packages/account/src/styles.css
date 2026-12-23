@@ -429,11 +429,11 @@
   flex: none;
   width: 178px;
 }
-:is(.ta-details, .ta-window-body) .ta-row-ways > .t-button,
-:is(.ta-details, .ta-window-body) .ta-row > .t-button {
+.ta-details .ta-row-ways > .t-button,
+.ta-details .ta-row > .t-button {
   padding: 0 16px;
 }
-:is(.ta-details, .ta-window-body) ul {
+.ta-details ul {
   display: grid;
   gap: 10px;
   margin: 0;
@@ -734,12 +734,6 @@
 }
 .ta-broken .t-button {
   margin-top: 14px;
-}
-/* What is behind a window of the wall, in the room below it. */
-.ta-window-body {
-  display: grid;
-  gap: 10px;
-  animation: ta-arrive 0.5s var(--t-ease-out);
 }
 /* The person looks out of the window: the head stands on its sill. */
 .ta-resident .t-avatar {

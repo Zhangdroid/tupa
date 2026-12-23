@@ -13,11 +13,14 @@ const RESIZES = ['height', 'gridTemplateRows', 'maxHeight', 'blockSize'];
 /** A paused one is moved by the frame loop, see below. */
 const isGoing = ({ playState }: Animation) => playState === 'running' || playState === 'paused';
 
-const hasOwnMotion = (animation: Animation) => {
+const hasOwnMotion = (box: Element) => (animation: Animation) => {
   const { effect } = animation;
+  if (!(effect instanceof KeyframeEffect)) return false;
+  // A sheet that closes lies above the page and takes no room in it.
+  const sheet = effect.target?.closest('dialog');
   return (
     isGoing(animation) &&
-    effect instanceof KeyframeEffect &&
+    !(sheet && sheet !== box && box.contains(sheet)) &&
     effect.getKeyframes().some((frame) => RESIZES.some((name) => name in frame))
   );
 };
@@ -158,7 +161,8 @@ export const useGrowth = (ref: RefObject<HTMLElement | null>, scroller?: string)
       width = nextWidth;
       content = nextContent;
       const before = places;
-      const isStill = isNew || calm() || box.getAnimations({ subtree: true }).some(hasOwnMotion);
+      const isStill =
+        isNew || calm() || box.getAnimations({ subtree: true }).some(hasOwnMotion(box));
       box.toggleAttribute('data-grows', !isStill);
       remember();
       if (isStill) return;

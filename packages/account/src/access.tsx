@@ -31,7 +31,6 @@ export const AccessSection = () => {
   const { account, state } = useAccount();
   const shown = useLastSignedIn(state);
   const text = accountMessages(useAccountContext().language);
-  const isWindow = useContext(FoldWindowsContext) !== null;
   const [access, setAccess] = useState<Access | null>(null);
   const [task, setTask] = useState<Task>('passkey');
   const [open, setOpen] = useState(false);
@@ -62,11 +61,10 @@ export const AccessSection = () => {
       title={text.access}
       summary={
         access
-          ? isWindow
-            ? inShort(access, text)
-            : text.accessSummary(access.hasPassword, access.keys.length, access.recoveryCodes)
+          ? text.accessSummary(access.hasPassword, access.keys.length, access.recoveryCodes)
           : text.checking
       }
+      inShort={access ? inShort(access, text) : text.checking}
     >
       <Row
         label={text.passkeys}

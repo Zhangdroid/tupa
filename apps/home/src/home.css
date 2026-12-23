@@ -376,9 +376,6 @@
   display: grid;
   gap: 2px;
 }
-.th-settings > header .t-lead {
-  overflow-wrap: anywhere;
-}
 .th-choices,
 .th-house {
   display: grid;
@@ -420,9 +417,6 @@
   }
   .th-house > :is(.ta-server-card, .ta-sign-out) {
     order: 1;
-  }
-  .th-house > .t-grow:has(.th-room:empty) {
-    margin-bottom: -20px;
   }
 }
 @media (min-width: 900px) {

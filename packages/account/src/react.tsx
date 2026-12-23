@@ -18,7 +18,7 @@ export { connectionsOf, ConnectionsSection } from './connections';
 export { DataSection } from './data';
 export { DevicesSection } from './devices';
 export { PeopleSection } from './people';
-export { type FoldName, type FoldWindows, FoldWindowsContext } from './fold';
+export { type FoldName, type FoldState, type FoldWindows, FoldWindowsContext } from './fold';
 export { ServerSection } from './server';
 export { PreferencesSection } from './choices';
 export { Row as SettingLine } from './row';

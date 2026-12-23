@@ -37,6 +37,29 @@ export function findProblems({ end = false } = {}) {
     if (flat.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
       add('Lies flat on the wall', flat, 'Let Wall draw it: an Icon, an Avatar or data-view');
 
+  // A window in the wall is a second way. Someone who takes it for a picture needs the first one.
+  const wordsOf = (one) =>
+    [one.getAttribute('aria-label'), one.closest('label, tr, li')?.innerText, one.innerText]
+      .join(' ')
+      .toLowerCase();
+  const isPlain = (one) =>
+    !one.closest('.t-wall, [aria-hidden=true]') &&
+    one.checkVisibility({ visibilityProperty: true });
+  const plain = [...scope.querySelectorAll('button, a, input')].filter(isPlain);
+  for (const picture of scope.querySelectorAll('.t-wall :is(a, button)')) {
+    if (!picture.checkVisibility()) continue;
+    const name =
+      picture.getAttribute('aria-label') ??
+      picture.querySelector('[data-band]')?.firstChild?.textContent;
+    const hasTwin = plain.some(
+      (one) =>
+        (picture.href && one.href === picture.href) ||
+        (name && wordsOf(one).includes(name.trim().toLowerCase())),
+    );
+    if (!hasTwin)
+      add('Only a picture does this', picture, 'Add an ordinary control with the same words');
+  }
+
   const words = [];
   const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {

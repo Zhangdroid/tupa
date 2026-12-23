@@ -1,11 +1,13 @@
 import {
   Button,
+  Chip,
   Ground,
   Grow,
   Headline,
   HoldButton,
   Icon,
   IconButton,
+  type IconName,
   SearchField,
   Segmented,
   Sheet,
@@ -16,13 +18,13 @@ import {
 import type { InventoryItem, InventoryQuery, InventoryZone } from '@tupa/schemas/inventory';
 import {
   type CSSProperties,
-  type KeyboardEvent,
   useCallback,
   useDeferredValue,
   useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { useAccount } from '@tupa/account/react';
 import { Wall } from '@tupa/scenes/wall';
@@ -114,6 +116,21 @@ export const DataPage = ({
     () => (who === 'all' || !doors ? undefined : openKinds(shown, doors, who)),
     [doors, shown, who],
   );
+  const choices = useMemo((): KindChoice[] => {
+    const total = place
+      ? place.types.reduce((sum, { count }) => sum + count, 0)
+      : shown.reduce((sum, zone) => sum + thingsIn(zone), 0);
+    return [
+      { id: undefined, icon: 'arch', name: text.all, count: total, shown: open?.total ?? total },
+      ...kinds.map((kind) => ({
+        id: kind.id,
+        icon: kind.icon,
+        name: words.kind(kind),
+        count: kind.count,
+        shown: open ? (open.kinds.get(kind.id) ?? 0) : kind.count,
+      })),
+    ];
+  }, [kinds, open, place, shown, text, words]);
   return (
     <main className="thd" data-page>
       <section className="thd-top" data-plain={filter.bin}>
@@ -136,47 +153,24 @@ export const DataPage = ({
               )}
             </p>
           </Grow>
-          {overview && !filter.bin && (
+          {overview && isEmpty && !filter.bin && (
             <div className="thd-ask">
-              {isEmpty ? (
-                <>
-                  <Button
-                    variant="primary"
-                    onClick={() => pickFiles((files) => void queue?.add(files))}
-                  >
-                    {text.add}
-                  </Button>
-                  <Button onClick={() => onFilter({ bin: true })}>{text.bin}</Button>
-                </>
-              ) : (
-                <Segmented
-                  aria-label={text.who}
-                  surface="bar"
-                  value={who}
-                  onValueChange={(next) =>
-                    onFilter({ ...filter, who: next === 'all' ? undefined : next })
-                  }
-                  items={[
-                    { value: 'all', label: text.anyone },
-                    { value: 'people', label: text.shared },
-                    { value: 'apps', label: text.apps },
-                  ]}
-                />
-              )}
+              <Button
+                variant="primary"
+                onClick={() => pickFiles((files) => void queue?.add(files))}
+              >
+                {text.add}
+              </Button>
+              <Button onClick={() => onFilter({ bin: true })}>{text.bin}</Button>
             </div>
           )}
         </header>
         {!filter.bin &&
           (overview && !isEmpty ? (
             <Kinds
-              kinds={kinds}
-              total={
-                place
-                  ? place.types.reduce((sum, { count }) => sum + count, 0)
-                  : shown.reduce((sum, zone) => sum + thingsIn(zone), 0)
-              }
+              choices={choices}
+              isPart={open !== undefined}
               bytes={shown.reduce((sum, zone) => sum + zone.bytes, 0)}
-              open={open}
               chosen={kind?.id}
               onChoose={(next) => onFilter({ ...filter, kind: next })}
               words={words}
@@ -206,6 +200,7 @@ export const DataPage = ({
           place={place}
           shown={shown}
           kind={kind}
+          choices={choices}
           filter={filter}
           onFilter={onFilter}
           onChange={onChange}
@@ -266,51 +261,110 @@ const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
   );
 };
 
+/** One kind of thing that the list can be narrowed to. Without an ID it is everything. */
+interface KindChoice {
+  id: string | undefined;
+  icon: IconName;
+  name: string;
+  count: number;
+  /** How many of them stand open to the people or apps that were asked for. */
+  shown: number;
+}
+
+/** What the list shows, in plain sight above it: the kind, who else can open it, and words. */
+const Filters = ({
+  choices,
+  filter,
+  onFilter,
+  search,
+  onSearch,
+  words: { text, language },
+}: {
+  choices: readonly KindChoice[];
+  filter: Filter;
+  onFilter: (next: Filter) => void;
+  search: string;
+  onSearch: (search: string) => void;
+  words: Words;
+}) => {
+  const row = useRef<HTMLDivElement>(null);
+  const chosen = choices.find(({ id }) => id === filter.kind)?.id;
+  // On a phone the row goes on past its edge, and the wall may choose something out there.
+  useEffect(() => {
+    const box = row.current!;
+    const chip = box.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (!chip) return;
+    const left = chip.offsetLeft - (box.clientWidth - chip.offsetWidth) / 2;
+    box.scrollTo({ left, behavior: 'smooth' });
+  }, [chosen]);
+  return (
+    <div className="thd-filters">
+      <div ref={row} role="group" aria-label={text.kinds} className="thd-chips">
+        {choices.map(({ id, icon, name, shown }) => (
+          <Chip
+            key={id ?? ''}
+            icon={icon}
+            pressed={id === chosen}
+            onPressedChange={(on) => onFilter({ ...filter, kind: on ? id : undefined })}
+          >
+            {name} <small>{shown.toLocaleString(language)}</small>
+          </Chip>
+        ))}
+      </div>
+      <Segmented
+        aria-label={text.who}
+        surface="bar"
+        value={filter.who ?? 'all'}
+        onValueChange={(next) => onFilter({ ...filter, who: next === 'all' ? undefined : next })}
+        items={[
+          { value: 'all', label: text.anyone },
+          { value: 'people', label: text.shared },
+          { value: 'apps', label: text.apps },
+        ]}
+      />
+      <div className="thd-find">
+        <SearchField
+          label={text.search}
+          clearLabel={text.clear}
+          value={search}
+          onValueChange={onSearch}
+        />
+        <IconButton icon="trash" label={text.bin} onClick={() => onFilter({ bin: true })} />
+      </div>
+    </div>
+  );
+};
+
 /**
  * The wall of the house, with one opening for each kind of thing. Everything that is kept is one
- * light in it. Asking who else can open them leaves only those lights on.
+ * light in it. Asking who else can open them leaves only those lights on. A window is a second way
+ * to choose: `Filters` has the same choice as an ordinary control.
  */
 const Kinds = ({
-  kinds,
-  total,
+  choices,
+  isPart,
   bytes,
-  open,
   chosen,
   onChoose,
   words,
 }: {
-  kinds: readonly Kind[];
-  total: number;
+  choices: readonly KindChoice[];
+  /** Only what stands open to someone is counted. */
+  isPart: boolean;
   /** A trip counts as one thing here but opens into many, so all together shows its size. */
   bytes: number;
-  /** How many of each kind stand open to the people or apps that were asked for. */
-  open: { total: number; kinds: ReadonlyMap<string, number> } | undefined;
   chosen: string | undefined;
   onChoose: (kind: string | undefined) => void;
   words: Words;
 }) => {
-  const list = useRef<HTMLDivElement>(null);
   const dark = usePrefersDark();
   const [near, setNear] = useState<number>();
-  const items = [
-    { id: undefined, icon: 'arch' as const, name: words.text.all, count: total },
-    ...kinds.map((kind) => ({ ...kind, name: words.kind(kind) })),
-  ].map((item) => ({
-    ...item,
-    shown: open ? (item.id ? (open.kinds.get(item.id) ?? 0) : open.total) : item.count,
-  }));
+  const room = useRoom();
+  const items = fitting(choices, room, chosen);
   const at = Math.max(
     0,
     items.findIndex(({ id }) => id === chosen),
   );
-  const onKeyDown = (event: KeyboardEvent) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    const next = (at + step + items.length) % items.length;
-    onChoose(items[next]!.id);
-    list.current!.querySelectorAll<HTMLElement>('button')[next]?.focus();
-  };
   const things = items.map(({ count }) => count).join();
   const shares = items.map(({ count, shown }) => (count ? shown / count : 0)).join();
   return (
@@ -325,27 +379,18 @@ const Kinds = ({
       bright={useMemo(() => shares.split(',').map(Number), [shares])}
     >
       <div
-        ref={list}
-        role="radiogroup"
-        aria-label={words.text.kinds}
         className="t-arches"
+        aria-hidden="true"
         data-rows={items.length > 5 ? '' : undefined}
-        style={
-          {
-            '--across': across(items.length),
-            '--across-small': acrossSmall(items.length),
-          } as CSSProperties
-        }
-        onKeyDown={onKeyDown}
+        style={{ '--across': across(items.length) } as CSSProperties}
         onPointerLeave={() => setNear(undefined)}
       >
         {items.map(({ id, icon, name, shown }, index) => (
           <button
             key={id ?? ''}
             type="button"
-            role="radio"
-            aria-checked={index === at}
-            tabIndex={index === at ? 0 : -1}
+            tabIndex={-1}
+            data-first={index === at ? '' : undefined}
             onClick={() => onChoose(id)}
             onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setNear(index)}
           >
@@ -355,7 +400,7 @@ const Kinds = ({
             <span className="t-band" data-band>
               {name}
               <small>
-                {id || open ? shown.toLocaleString(words.language) : words.bytes(bytes)}
+                {id || isPart ? shown.toLocaleString(words.language) : words.bytes(bytes)}
               </small>
             </span>
           </button>
@@ -363,6 +408,27 @@ const Kinds = ({
       </div>
     </Wall>
   );
+};
+
+const narrow = ['(max-width: 379px)', '(max-width: 479px)'] as const;
+const onWidth = (change: () => void) => {
+  const queries = narrow.map((query) => matchMedia(query));
+  for (const query of queries) query.addEventListener('change', change);
+  return () => {
+    for (const query of queries) query.removeEventListener('change', change);
+  };
+};
+/** The wall has two storeys, and one on a phone, so that the list begins on the first screen. */
+const useRoom = () =>
+  useSyncExternalStore(
+    onWidth,
+    () => (matchMedia(narrow[0]).matches ? 3 : matchMedia(narrow[1]).matches ? 4 : 12),
+    () => 12,
+  );
+/** What was chosen always has a window. Without room for it, it takes the last one. */
+const fitting = (all: readonly KindChoice[], room: number, chosen: string | undefined) => {
+  const last = all.slice(room - 1).find(({ id }) => id === chosen) ?? all[room - 1];
+  return last ? [...all.slice(0, room - 1), last] : all;
 };
 
 /** The wall before anything is there: its openings are dark, and the first one waits with a light. */
@@ -401,9 +467,6 @@ const firstLamp = [1];
 /** One storey while there is little, and then two or more of the same width. */
 const across = (count: number) => (count > 5 ? Math.min(6, Math.ceil(count / 2)) : count);
 
-/** Four at most on a phone, so that a word such as "Documents" stays whole. No row holds a single one. */
-const acrossSmall = (count: number) => Math.ceil(count / Math.ceil(count / 4));
-
 const Shelf = ({
   overview: { inventory, doors, assistant, apps },
   version,
@@ -411,6 +474,7 @@ const Shelf = ({
   place,
   shown,
   kind,
+  choices,
   filter,
   onFilter,
   onChange,
@@ -422,6 +486,7 @@ const Shelf = ({
   place: InventoryZone | undefined;
   shown: readonly InventoryZone[];
   kind: Kind | undefined;
+  choices: readonly KindChoice[];
   filter: Filter;
   onFilter: (next: Filter) => void;
   /** After something was deleted or an access ended. */
@@ -498,24 +563,28 @@ const Shelf = ({
 
   return (
     <>
-      <div className="thd-tools">
-        <h2 className="t-heading">
-          {place ? text.insideOf(nameOf(place, words)) : kind ? words.kind(kind) : text.all}
-        </h2>
-        {place && <Button onClick={() => onFilter({ who: filter.who })}>{text.leave}</Button>}
-        <div className="thd-find">
-          <SearchField
-            label={text.search}
-            clearLabel={text.clear}
-            value={search}
-            onValueChange={setSearch}
-          />
-          <IconButton icon="trash" label={text.bin} onClick={() => onFilter({ bin: true })} />
+      {place && (
+        <div className="thd-place">
+          <h2 className="t-heading">{text.insideOf(nameOf(place, words))}</h2>
+          <Button onClick={() => onFilter({ who: filter.who })}>{text.leave}</Button>
         </div>
-      </div>
+      )}
+      <Filters
+        choices={choices}
+        filter={filter}
+        onFilter={onFilter}
+        search={search}
+        onSearch={setSearch}
+        words={words}
+      />
       <Grow>
         {list ? (
-          <section key={list.key} className="thd-arrive" aria-live="polite">
+          <section
+            key={list.key}
+            className="thd-arrive"
+            aria-label={kind ? words.kind(kind) : text.all}
+            aria-live="polite"
+          >
             {list.items.length ? (
               <Items
                 items={list.items.filter(({ record }) => record.id !== place?.header?.id)}
