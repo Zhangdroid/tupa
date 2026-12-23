@@ -40,18 +40,9 @@ export function createApp(platform: Platform) {
     if (e instanceof HTTPException) return c.json({ error: 'http_error' }, e.status);
     if (e instanceof z.ZodError || e instanceof SyntaxError)
       return c.json({ error: 'invalid_request' }, 400);
-    // D1 names tables and its own state, never a value. Other messages could quote a person.
-    const storage = /^D1_ERROR|^Network connection lost/.test(e.message)
-      ? { storage: e.message.slice(0, 200) }
-      : {};
-    console.error(
-      JSON.stringify({
-        event: 'request_failed',
-        name: e.name,
-        method: c.req.method,
-        ...storage,
-      }),
-    );
+    // Adapter messages and custom error names may quote private values.
+    const storage = /^(D1_ERROR|Network connection lost)/.exec(e.message)?.[1];
+    console.error(JSON.stringify({ event: 'request_failed', method: c.req.method, storage }));
     return c.json({ error: 'internal_error' }, 500);
   });
   app.use('*', async (c, next) => {

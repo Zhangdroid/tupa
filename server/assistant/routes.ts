@@ -354,10 +354,8 @@ function events(
       // Thinking can be silent for longer than some proxies wait.
       const beat = setInterval(() => write(': \n\n'), 15_000);
       const working = work((event) => write(`data: ${JSON.stringify(event)}\n\n`))
-        .catch((error: unknown) => {
-          console.error(
-            JSON.stringify({ event: 'assistant_not_saved', name: (error as Error)?.name }),
-          );
+        .catch(() => {
+          console.error(JSON.stringify({ event: 'assistant_not_saved' }));
           write('data: {"type":"end","state":"failed","failure":"failed"}\n\n');
         })
         .finally(() => {

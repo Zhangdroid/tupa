@@ -218,7 +218,7 @@ export async function run(
     if (error instanceof ProviderError) return end('failed', error.failure);
     if (error instanceof WireError) return end('failed', 'failed');
     // A connection that breaks in the middle of an answer surfaces as a plain error.
-    console.error(JSON.stringify({ event: 'assistant_failed', name: (error as Error)?.name }));
+    console.error(JSON.stringify({ event: 'assistant_failed' }));
     return end('failed', 'failed');
   }
 }
