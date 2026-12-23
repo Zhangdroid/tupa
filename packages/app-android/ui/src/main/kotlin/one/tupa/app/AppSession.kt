@@ -66,6 +66,7 @@ class AppSession(
   )
 
   private val context = context.applicationContext
+  private val problems = ProblemWatch(this.context, app)
   val memory = DeviceMemory(this.context)
   val account =
     AccountStore(vault, File(this.context.filesDir, "account"), Build.MODEL, transport)
@@ -167,6 +168,7 @@ class AppSession(
           if (it !is AccountProblem) throw it
         }
         syncChoices()
+        problems.send(account)
         // Someone may have chosen a model on another device in the meantime.
         shown.value.understanding.update()
       }
