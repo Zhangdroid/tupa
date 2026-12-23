@@ -2637,9 +2637,10 @@ div.t-arches > div {
 .t-opening {
   display: grid;
   place-items: center;
-  width: min(74%, 112px);
+  /* An opening is taller than it is wide, or as good as that in a low window. */
+  width: min(74%, 112px, calc(var(--tall, 124px) * 0.94));
   height: var(--tall, 124px);
-  padding-bottom: 14px;
+  padding-bottom: calc(var(--tall, 124px) * 0.2);
   border-radius: 999px 999px 0 0;
   transition: color 0.4s;
 }
@@ -2655,13 +2656,19 @@ div.t-arches > div {
   fill: var(--t-glow);
 }
 :is(.t-arches button[aria-checked='true'], .t-arches [data-first]) .t-opening {
-  color: var(--t-on-lit);
+  color: color-mix(in srgb, var(--t-glow), white 50%);
+  .t-lit {
+    fill: var(--t-lit);
+  }
 }
 .t-band {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
+  padding-block: 6px 10px;
   hyphens: auto;
+  /* Only a word that is too long for its place, as in German. */
+  hyphenate-limit-chars: 14 5 5;
   overflow-wrap: anywhere;
   width: 100%;
   min-height: 50px;

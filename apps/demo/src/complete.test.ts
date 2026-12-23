@@ -18,6 +18,7 @@ const allowed: Record<string, string> = {
   'packages/account/src/demo/index.ts': 'defines it',
   'packages/account/src/demo/only-here.tsx':
     'says next to a code for another device where it leads',
+  'packages/account/src/frame.tsx': 'puts its name beside the logo',
   'packages/account/src/offline/index.ts': 'leaves the place of the service worker to that server',
   'packages/account/src/react.tsx': 'fills in the account of the example',
   'packages/app-web/src/records/leader.worker.ts': 'goes on where a browser keeps no files',

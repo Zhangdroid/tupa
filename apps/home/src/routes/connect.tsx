@@ -180,7 +180,7 @@ const icons = {
 
 /**
  * What the assistant will see, as the windows of a house. A window with its light on is open to it,
- * and everything that is kept behind it is one light. Pressing a window opens or closes it.
+ * and everything that is kept behind it is one small lit window. Pressing a window opens or closes it.
  */
 const Windows = ({
   user,

@@ -89,7 +89,7 @@ export interface AppScope {
 export interface Principal {
   /** Uses a zone of someone else. Without `member` there is no account behind it. */
   guest?: boolean;
-  member?: { joined: number };
+  member?: { joined: number; invite: string; since: number };
   appGrant?: string | null;
   appAccess?: string | null;
   app?: AppScope;

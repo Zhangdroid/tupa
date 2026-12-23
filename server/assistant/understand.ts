@@ -8,9 +8,9 @@ import type { AssistantTier } from '@tupa/schemas/assistant';
 import { chatOutput } from '@tupa/schemas/inference';
 import type { z } from 'zod';
 import { AIError, streamAI } from '../ai/providers';
-import { Failure, type Platform } from '../core/platform';
+import { Failure, type Platform, type Principal } from '../core/platform';
 import { candidates } from './models';
-import { readChoice, type Choice } from './settings';
+import { currentChoice, readChoice, type Choice } from './settings';
 
 /** Someone waits with a form open. After this long the answer would only be in the way. */
 const longest = 20_000;
@@ -98,11 +98,18 @@ const conversation = ({ text, examples }: Asked) => [
 const isObject = (value: unknown): value is UnderstandOutput['value'] =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-async function askOwn(platform: Platform, choice: Choice, input: Asked, signal: AbortSignal) {
+async function askOwn(
+  platform: Platform,
+  choice: Choice,
+  input: Asked,
+  signal: AbortSignal,
+  current: () => Promise<boolean>,
+) {
   const { format, endpoint, models } = readerOf(choice);
   const transport = platform.assistantFetch ?? fetch;
   for (const [index, model] of models.entries())
     try {
+      if (!(await current())) throw new Failure(409, 'settings_changed');
       const events = streamAI(
         { provider: format, endpoint, model },
         {
@@ -162,22 +169,24 @@ async function askServer(platform: Platform, input: Asked, signal: AbortSignal) 
 /** Nothing of it is saved or logged. */
 export async function understand(
   platform: Platform,
-  user: string,
+  p: Principal,
   raw: UnderstandInput,
   leaves: AbortSignal,
 ): Promise<UnderstandOutput> {
+  const user = p.user;
   const input = inOrder(understandInput.parse(raw));
   const choice = await readChoice(platform, user);
-  const own = usable(choice) ? choice : undefined;
+  const own = choice && usable(choice) ? choice : undefined;
   if (!own && !localModel(platform.models) && !platform.smallModel)
     throw new Failure(409, 'understanding_off');
   const signal = AbortSignal.any([leaves, AbortSignal.timeout(longest)]);
   let value;
   try {
     value = own
-      ? await askOwn(platform, own, input, signal)
+      ? await askOwn(platform, own, input, signal, () => currentChoice(platform, p, own))
       : await askServer(platform, input, signal);
-  } catch {
+  } catch (error) {
+    if (error instanceof Failure && error.message === 'settings_changed') throw error;
     // The provider's words can repeat the request, so they are not passed on.
     throw new Failure(502, 'understanding_failed');
   }
@@ -195,6 +204,7 @@ export async function tierOf(
   choice: Choice,
   { text, before }: { text: string; before: string | undefined },
   leaves: AbortSignal,
+  current: () => Promise<boolean>,
 ): Promise<AssistantTier> {
   if (candidates(choice, 'deep')[0] === candidates(choice, 'daily')[0]) return 'daily';
   try {
@@ -214,6 +224,7 @@ export async function tierOf(
         },
       }),
       AbortSignal.any([leaves, AbortSignal.timeout(5000)]),
+      current,
     );
     return isObject(value) && value.deep === true ? 'deep' : 'daily';
   } catch {

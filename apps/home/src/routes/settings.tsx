@@ -68,7 +68,7 @@ const beside: readonly FoldName[] = ['devices', 'access', 'connections', 'people
 
 /**
  * The house, with the person at its window. Around them is who else can come in: their devices, the
- * keys, the assistants and the other people. Each thing is one light, so nobody has to open a list
+ * keys, the assistants and the other people. Each thing is one small lit window, so nobody has to open a list
  * to know how it stands.
  */
 const House = ({ admin }: { admin: boolean }) => {

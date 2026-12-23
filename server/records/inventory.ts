@@ -126,16 +126,17 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
       ),
       quotaOf(platform, p.user),
     ]);
+    // Bucket once, preserving SQL order even for zones without a record or a reader.
+    const byType = Map.groupBy(types, (row) => row.zone);
+    const byReader = Map.groupBy(people, (row) => row.zone);
     const page: Inventory = {
       version: 1,
       zones: zones.map((zone) => ({
         ...zone,
         header: zone.header ? upgrade(JSON.parse(zone.header) as CloudRecord) : null,
         personal: zone.name === 'Personal',
-        types: types.flatMap(({ zone: id, type, count }) =>
-          id === zone.id ? [{ type, count }] : [],
-        ),
-        people: people.flatMap(({ zone: id, ...person }) => (id === zone.id ? [person] : [])),
+        types: (byType.get(zone.id) ?? []).map(({ type, count }) => ({ type, count })),
+        people: (byReader.get(zone.id) ?? []).map(({ zone: _zone, ...person }) => person),
       })),
       quota,
     };
@@ -231,16 +232,17 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
   me.post('/data/erase', async (c) => {
     const p = c.get('principal');
     const { zoneId, id } = eraseInput.parse(await json(c));
-    const [thing] = await db.all<{ personal: number }>(
-      `SELECT z.name='Personal' AS personal FROM zones z JOIN records r ON r.zone=z.id
+    const [thing] = await db.all<{ personal: number; op: string; head: number }>(
+      `SELECT z.name='Personal' AS personal,r.op,
+       (SELECT max(seq) FROM changes WHERE zone=z.id) AS head
+       FROM zones z JOIN records r ON r.zone=z.id
        WHERE z.id=? AND r.id=? AND ${inBin.join(' AND ')}`,
       zoneId,
       id,
       p.space,
     );
-    // Also after it is erased, so that a repeated call knows that nothing is left to do.
     requireThat(thing, 404, 'not_in_bin');
     await recheckPrincipal(platform, p);
-    return c.json({ done: await erase(platform, p, zoneId, thing.personal ? id : undefined) });
+    return c.json({ done: await erase(platform, p, zoneId, id, thing) });
   });
 }

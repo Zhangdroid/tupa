@@ -16,7 +16,7 @@ const query = z.strictObject({
     .optional(),
 });
 
-const joinedZone = `SELECT m.zone FROM zone_members m JOIN zones z ON z.id=m.zone
+const joinedZone = `SELECT m.zone,m.role,o.name FROM zone_members m JOIN zones z ON z.id=m.zone
   JOIN spaces s ON s.id=z.space JOIN users o ON o.id=s.owner WHERE m.user=? AND o.deleting=0`;
 
 // This route is mounted only behind the account session gate. The cursor
@@ -26,34 +26,33 @@ export function ownerDirectory(me: CloudApp, db: DB) {
     requireThat(Object.values(c.req.queries()).every((values) => values?.length === 1));
     const { type, limit, after, shared } = query.parse(c.req.query());
     const { space, user } = c.get('principal');
-    const rows = await db.all<{ doc: string }>(
-      `SELECT r.doc FROM records r WHERE r.zone IN (
-         SELECT id FROM zones WHERE space=? UNION SELECT zone FROM (${joinedZone}) WHERE ?=1)
+    // The page and its ownership labels must describe the same snapshot, even if
+    // someone leaves during a read. A missing label means the reader owns the zone.
+    const rows = await db.all<{
+      doc: string;
+      zone: string;
+      role: string | null;
+      name: string | null;
+    }>(
+      `WITH joined AS (${joinedZone} AND ?=1)
+       SELECT r.doc,r.zone,j.role,j.name FROM records r LEFT JOIN joined j ON j.zone=r.zone
+       WHERE r.zone IN (SELECT id FROM zones WHERE space=? UNION SELECT zone FROM joined)
        AND r.type=? AND r.deleted=0 AND (r.zone,r.id)>(?,?)
        ORDER BY r.zone,r.id LIMIT ?`,
-      space,
       user,
       Number(shared === '1'),
+      space,
       type,
       after?.[0] ?? '',
       after?.[1] ?? '',
       limit + 1,
     );
-    const items = rows.slice(0, limit).map((row) => upgrade(JSON.parse(row.doc) as CloudRecord));
+    const zones: Record<string, unknown> | undefined = shared ? {} : undefined;
+    const items = rows.slice(0, limit).map(({ doc, zone, role, name }) => {
+      if (zones && role) zones[zone] = { role, owner: { name } };
+      return upgrade(JSON.parse(doc) as CloudRecord);
+    });
     const last = items.at(-1);
-    let zones: Record<string, unknown> | undefined;
-    if (shared) {
-      const joined = await db.all<{ zone: string; role: string; name: string }>(
-        `SELECT m.zone,m.role,o.name FROM zone_members m JOIN zones z ON z.id=m.zone
-         JOIN spaces s ON s.id=z.space JOIN users o ON o.id=s.owner
-         WHERE m.user=? AND m.zone IN (SELECT value FROM json_each(?))`,
-        user,
-        JSON.stringify(items.map(({ zoneId }) => zoneId)),
-      );
-      zones = Object.fromEntries(
-        joined.map(({ zone, role, name }) => [zone, { role, owner: { name } }]),
-      );
-    }
     return c.json({
       ...(zones ? { zones } : {}),
       items,

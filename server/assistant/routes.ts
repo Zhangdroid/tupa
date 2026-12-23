@@ -15,6 +15,7 @@ import { id, requireThat, type Platform, type Principal } from '../core/platform
 import { candidates } from './models';
 import { run, type Past } from './run';
 import {
+  currentChoice,
   forgetChoice,
   mayUseOwnAddress,
   models,
@@ -104,7 +105,12 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
     const user = person(c.get('principal'));
     await rateLimit(platform, 'assistant-understanding', user, 200);
     return c.json(
-      await understand(platform, user, (await json(c)) as UnderstandInput, c.req.raw.signal),
+      await understand(
+        platform,
+        c.get('principal'),
+        (await json(c)) as UnderstandInput,
+        c.req.raw.signal,
+      ),
     );
   });
 
@@ -245,11 +251,13 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
           emit({ type: 'start', conversationId, questionId, answerId });
           const asked = rows.findLast(({ role }) => role === 'user');
           const before = (asked && (JSON.parse(asked.body) as Body))?.parts[0];
+          const current = () => currentChoice(platform, p, choice, answerId);
           const tier = await tierOf(
             platform,
             choice,
             { text: input.text, before: before?.type === 'text' ? before.text : undefined },
             signal,
+            current,
           );
           const answerWith = (model: string) =>
             run(
@@ -259,6 +267,7 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
               { text, past, changeSets: changes },
               emit,
               signal,
+              current,
               (parts) =>
                 db
                   .run(
@@ -345,10 +354,8 @@ function events(
       // Thinking can be silent for longer than some proxies wait.
       const beat = setInterval(() => write(': \n\n'), 15_000);
       const working = work((event) => write(`data: ${JSON.stringify(event)}\n\n`))
-        .catch((error: unknown) => {
-          console.error(
-            JSON.stringify({ event: 'assistant_not_saved', name: (error as Error)?.name }),
-          );
+        .catch(() => {
+          console.error(JSON.stringify({ event: 'assistant_not_saved' }));
           write('data: {"type":"end","state":"failed","failure":"failed"}\n\n');
         })
         .finally(() => {
