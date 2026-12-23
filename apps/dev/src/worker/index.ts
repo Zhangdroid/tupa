@@ -18,7 +18,7 @@ export interface Bucket {
   get(key: string, options?: { range?: Headers }): Promise<Stored | null>;
   put(
     key: string,
-    value: ReadableStream | string | null,
+    value: ReadableStream | Uint8Array<ArrayBuffer> | string | null,
     options?: {
       httpMetadata?: { contentType: string };
       onlyIf?: { etagMatches?: string; etagDoesNotMatch?: string };
@@ -153,6 +153,44 @@ const showSite = async (bucket: Bucket, build: string) => {
   return say(200, 'Published.');
 };
 
+/**
+ * Keeps many files of one run or build. Cloudflare counts requests, not files, so they come together: the
+ * length of a list in four bytes, the list with the name and size of each file, and then their bytes.
+ */
+const unpack = async (request: Request, path: string, bucket: Bucket) => {
+  const body = await request.arrayBuffer();
+  let files: { name: string; size: number }[];
+  let from: number;
+  try {
+    from = 4 + new DataView(body).getUint32(0);
+    files = JSON.parse(new TextDecoder().decode(new Uint8Array(body, 4, from - 4))) as typeof files;
+    if (from + files.reduce((sum, { size }) => sum + size, 0) !== body.byteLength) throw Error();
+  } catch {
+    return say(400, 'These are not files with a list of them.');
+  }
+  const parts = files.map(({ name, size }) => {
+    const start = from;
+    from += size;
+    return { place: placeOf(`${path}/${name}`), bytes: new Uint8Array(body, start, size) };
+  });
+  // All or none, so that a wrong name is not found out half way.
+  if (parts.some(({ place }) => !place)) return say(415, 'One of these has no place here.');
+  await Promise.all(
+    parts.map(({ place, bytes }) =>
+      bucket.put(place!.key, bytes, { httpMetadata: { contentType: place!.contentType } }),
+    ),
+  );
+  return say(201, 'Kept.');
+};
+
+/** Where an uploaded file belongs in the bucket. */
+const placeOf = (path: string) => {
+  const [, build, file] = SITE_FILE.exec(path) ?? [];
+  const contentType = typeOf(path);
+  if (!contentType || !(build || RUN_FILE.test(path))) return undefined;
+  return { key: build ? `site/${build}/${file}` : path.slice(1), contentType };
+};
+
 const publish = async (request: Request, path: string, env: Env) => {
   const trust = {
     repository: env.REPOSITORY_ID,
@@ -160,22 +198,20 @@ const publish = async (request: Request, path: string, env: Env) => {
     key: env.TUPA_REPORT_KEY,
   };
   if (!(await mayPublish(request, trust))) return say(401, 'You may not publish here.');
-  const [, run] = RUN_FILE.exec(path) ?? [];
-  const [, build, file] = SITE_FILE.exec(path) ?? [];
   if (request.method === 'PUT' && path === APPS) {
     await env.FILES.put(APPS.slice(1), request.body, {
       httpMetadata: { contentType: 'application/json' },
     });
     return say(201, 'Kept.');
   }
-  if (request.method === 'PUT' && (run || (build && file))) {
-    const contentType = typeOf(path);
-    if (!contentType) return say(415, 'This kind of file has no place here.');
-    const key = run ? path.slice(1) : `site/${build}/${file}`;
+  const place = placeOf(path);
+  if (request.method === 'PUT' && place) {
+    const { key, contentType } = place;
     await env.FILES.put(key, request.body, { httpMetadata: { contentType } });
     return say(201, 'Kept.');
   }
   const [, kind, id] = /^\/data\/(runs|site)\/([\w-]{1,64})$/.exec(path) ?? [];
+  if (request.method === 'PUT' && id) return unpack(request, path, env.FILES);
   if (request.method === 'POST' && id)
     return kind === 'runs' ? listRun(env.FILES, id) : showSite(env.FILES, id);
   return say(404, 'Not found');

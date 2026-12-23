@@ -62,21 +62,36 @@ async function send(method, path, body) {
   }
 }
 
+/** Files go out together: each request counts, and all sites of the account share what a day allows. */
+const TOGETHER = { files: 40, bytes: 8 * 2 ** 20 };
+/** Many files as one body, see `unpack` in apps/dev/src/worker/index.ts. */
+const pack = (files) => {
+  const list = Buffer.from(
+    JSON.stringify(files.map(({ name, body }) => ({ name, size: body.length }))),
+  );
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(list.length);
+  return Buffer.concat([length, list, ...files.map(({ body }) => body)]);
+};
+
 async function publish(folder, path) {
   const files = readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name));
-  const waiting = [...files];
-  await Promise.all(
-    Array.from({ length: 8 }, async () => {
-      for (let file = waiting.pop(); file; file = waiting.pop())
-        await send(
-          'PUT',
-          `${path}/${relative(folder, file).split(sep).join('/')}`,
-          readFileSync(file),
-        );
-    }),
-  );
+  let some = [];
+  let bytes = 0;
+  const flush = async () => {
+    if (some.length) await send('PUT', path, pack(some));
+    some = [];
+    bytes = 0;
+  };
+  for (const file of files) {
+    const body = readFileSync(file);
+    if (some.length === TOGETHER.files || bytes + body.length > TOGETHER.bytes) await flush();
+    some.push({ name: relative(folder, file).split(sep).join('/'), body });
+    bytes += body.length;
+  }
+  await flush();
   // Nobody sees it before all of it is there.
   await send('POST', path);
   console.log(`${origin} has ${basename(path)}, ${files.length} files.`);

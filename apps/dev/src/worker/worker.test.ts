@@ -58,7 +58,7 @@ const setUp = () => {
   const env: Env = { FILES: bucket, REPOSITORY_ID: '7', TUPA_REPORT_KEY: 'thekey' };
   const ask = (path: string, init?: RequestInit) =>
     worker.fetch(new Request(ORIGIN + path, init), env);
-  const send = (method: string, path: string, body?: string, key = 'thekey') =>
+  const send = (method: string, path: string, body?: BodyInit, key = 'thekey') =>
     ask(path, { method, body: body ?? null, headers: { Authorization: `Bearer ${key}` } });
   return { env, files, ask, send };
 };
@@ -97,6 +97,40 @@ test('only known kinds of files in their own folder are kept', async () => {
   ])
     expect((await site.send('PUT', path, 'x')).status, path).toBeGreaterThanOrEqual(400);
   expect(site.files.size).toBe(0);
+});
+
+/** As scripts/dev-site.mjs packs them. */
+const pack = (files: Record<string, string>) => {
+  const list = JSON.stringify(
+    Object.entries(files).map(([name, text]) => ({ name, size: new Blob([text]).size })),
+  );
+  const length = new DataView(new ArrayBuffer(4));
+  length.setUint32(0, new Blob([list]).size);
+  return new Blob([length.buffer, list, ...Object.values(files)]);
+};
+
+test('many files come in one request, and all of them or none are kept', async () => {
+  const site = setUp();
+  const run = runOf('one', '2026-12-23T10:00:00Z');
+  const files = { 'run.json': JSON.stringify(run), 'trip.mp4': 'a film', 'é.webp': 'x' };
+  expect((await site.send('PUT', '/data/runs/one', pack(files))).status).toBe(415);
+  expect((await site.send('PUT', '/data/runs/one', 'no files')).status).toBe(400);
+  expect((await site.send('PUT', '/data/runs/one', pack({}), 'wrong')).status).toBe(401);
+  expect(site.files.size).toBe(0);
+
+  const { 'é.webp': _, ...good } = files;
+  expect((await site.send('PUT', '/data/runs/one', pack(good))).status).toBe(201);
+  expect((await site.send('POST', '/data/runs/one')).status).toBe(200);
+  expect((await listed(site)).map(({ id }) => id)).toEqual(['one']);
+  const film = await site.ask('/data/runs/one/trip.mp4');
+  expect(film.headers.get('Content-Type')).toBe('video/mp4');
+  expect(await film.text()).toBe('a film');
+
+  const page = { 'index.html': 'Grüße', 'assets/a.js': '1' };
+  expect((await site.send('PUT', '/data/site/new', pack(page))).status).toBe(201);
+  await site.send('POST', '/data/site/new');
+  expect(await (await site.ask('/')).text()).toBe('Grüße');
+  expect(await (await site.ask('/assets/a.js')).text()).toBe('1');
 });
 
 test('keeps where each app can be used', async () => {

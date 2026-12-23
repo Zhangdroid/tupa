@@ -72,7 +72,7 @@ The logo that moves into the navigation, and the footer, are those of tupa.one: 
 
 The pages are in [apps/dev](../../apps/dev). The build takes the guides from [docs/README.md](../README.md), the features from [covered.md](covered.md) and the flows from `apps/*/flows`, so there is nothing to copy. A test fails when a flow is missing in the list, or when a check of `pnpm verify` has no sentence in `apps/dev/src/content.ts`.
 
-A small Worker, `tupa-dev`, serves the pages and reports from one R2 bucket. Only a change of `apps/dev/src/worker` needs a deployment, which [happens by itself](../operate/release.md) too. By hand, from a computer where Wrangler is signed in:
+A small Worker, `tupa-dev`, serves the pages and reports from one R2 bucket. Files are uploaded many at a time, because every request counts against what the plan of the account allows in a day. Only a change of `apps/dev/src/worker` needs a deployment, which [happens by itself](../operate/release.md) too. By hand, from a computer where Wrangler is signed in:
 
 ```sh
 node scripts/dev-site.mjs deploy
