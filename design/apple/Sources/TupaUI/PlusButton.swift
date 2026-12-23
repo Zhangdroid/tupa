@@ -38,12 +38,15 @@
             .background {
               LinearGradient(
                 stops: [
+                  // Slow at both ends, so no edge shows, and whole where the plus begins.
                   .init(color: .page.opacity(0), location: 0),
-                  .init(color: .page.opacity(0.96), location: 0.3),
-                  .init(color: .page, location: 1),
+                  .init(color: .page.opacity(0.15), location: 0.1),
+                  .init(color: .page.opacity(0.5), location: 0.2),
+                  .init(color: .page.opacity(0.85), location: 0.3),
+                  .init(color: .page, location: 0.4),
                 ], startPoint: .top, endPoint: .bottom
               )
-              .padding(.top, -44)
+              .padding(.top, -64)
               .ignoresSafeArea(edges: .bottom)
               .allowsHitTesting(false)
             }

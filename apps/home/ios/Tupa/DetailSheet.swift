@@ -322,7 +322,7 @@ private struct ReadersCard: View {
       if readers.isEmpty { Text(t("who.private")).foregroundStyle(.muted) }
       ForEach(readers, id: \.self) { reader in
         SettingRow(
-          Text(words.reader(reader)), detail: Text(detail(reader, readers)), icon: icon(reader),
+          Text(words.reader(reader)), detail: Text(detail(reader, readers)), icon: reader.icon,
           hasLongAction: true
         ) {
           HoldButton(t("who.hold"), small: true) { end(reader) }
@@ -338,15 +338,6 @@ private struct ReadersCard: View {
     }
     .card()
     .animation(TupaTokens.Motion.morph, value: readers)
-  }
-
-  /// A link and a token work for anyone who holds them, like a key.
-  private func icon(_ reader: Reader) -> TupaIcon {
-    switch reader.sort {
-    case .person: .person
-    case .link, .token: .key
-    case .app: .assistant
-    }
   }
 
   private func detail(_ reader: Reader, _ readers: [Reader]) -> String {
@@ -443,5 +434,16 @@ private struct Original: View {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
     return (try? encoder.encode(record)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+  }
+}
+
+extension Reader {
+  /// A link and a token work for anyone who holds them, like a key.
+  var icon: TupaIcon {
+    switch sort {
+    case .person: .person
+    case .link, .token: .key
+    case .app: .assistant
+    }
   }
 }

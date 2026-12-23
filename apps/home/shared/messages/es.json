@@ -12,7 +12,7 @@
   "home": {
     "title": "Tupa",
     "headline": "*Todo* lo que guardas",
-    "total": "{count, plural, one {<b># cosa</b>} other {<b># cosas</b>}}, {size}.",
+    "total": "{count, plural, one {# cosa} other {# cosas}}, {size}.",
     "onlyYou": "Solo <b>tú</b> puedes abrirlas.",
     "openTo": "Acceso a <b>{count}</b> para <b>{names}</b>.",
     "more": "{first} y {count} más",

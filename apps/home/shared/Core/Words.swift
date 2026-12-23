@@ -51,7 +51,10 @@ public struct Words: Sendable {
     return app.names?[t.language] ?? app.name
   }
   public func typeName(_ type: String) -> String {
-    word(type.split(separator: ".").last.map(String.init) ?? type)
+    let name = type.split(separator: ".").last.map(String.init) ?? type
+    // An app of someone else may call it "item". The name of the app says more.
+    guard t("word." + name) == "word." + name, let app = appOf(type) else { return word(name) }
+    return appName(app)
   }
   public func kind(_ kind: Kind) -> String {
     kind.id.hasPrefix("app:") ? appName(String(kind.id.dropFirst(4))) : t("kind." + kind.id)

@@ -68,7 +68,7 @@ struct HomeScreen: View {
         SettingsButton(t)
       }
       if let overview = library.overview, overview.things > 0 {
-        Sentence(summary(overview)) { _ in EmptyView() }
+        Sentence(summary(overview), leading: 0) { _ in EmptyView() }
           .font(tupaFont(18, relativeTo: .title3)).foregroundStyle(.muted)
       }
       // The card of the uploads says it already.
