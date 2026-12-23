@@ -628,8 +628,14 @@ export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
   const controller = new AbortController();
   light = pointer.x = innerWidth * 0.3;
   listen(root, controller.signal);
-  if (Glass.init(canvases)) html.classList.add('t-gl');
-  if (Glass.ok) Glass.size();
+  // The page is there before its glass: compiling that can take a new phone a second or more.
+  const drawn = () => {
+    html.classList.add('t-gl');
+    Glass.size();
+    applyScheme();
+    wake(900);
+  };
+  if (Glass.init(canvases, drawn)) html.dataset.glassComing = '';
   applyScheme();
   const theme = new MutationObserver(applyScheme);
   theme.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
@@ -652,17 +658,9 @@ export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
   // The page keeps its size when only the height of the window changes.
   addEventListener('resize', onResize, { signal: controller.signal });
   // A phone takes the context away from a page in the background, and gives it back later.
-  canvases.under.addEventListener(
-    'webglcontextrestored',
-    () => {
-      if (!Glass.init(canvases)) return;
-      html.classList.add('t-gl');
-      Glass.size();
-      applyScheme();
-      wake(900);
-    },
-    { signal: controller.signal },
-  );
+  canvases.under.addEventListener('webglcontextrestored', () => void Glass.init(canvases, drawn), {
+    signal: controller.signal,
+  });
   wake(900);
   return () => {
     controller.abort();
@@ -674,6 +672,7 @@ export const startStage = (root: HTMLElement, canvases: Canvases): Remove => {
     awakeUntil = 0;
     Glass.destroy();
     html.classList.remove('t-gl');
+    delete html.dataset.glassComing;
     main = undefined;
   };
 };
