@@ -128,7 +128,6 @@
     "onServer": "A small model at {host} answers, and nobody needs a key. Your questions, the records they need and the lines that fill a form go there. The owner of your server turned it on. It has a free allowance for each day.",
     "ownKey": "Use your own key",
     "ownKeyIntro": "With your own account at a provider, a stronger model answers and the allowance of this server no longer matters. Tupa takes nothing in between.",
-    "renews": " It starts again at {time}. With your own key you can go on now.",
-    "assistant": "Assistant"
+    "renews": " It starts again at {time}. With your own key you can go on now."
   }
 }

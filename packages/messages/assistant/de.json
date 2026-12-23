@@ -128,7 +128,6 @@
     "onServer": "Ein kleines Modell bei {host} antwortet, ganz ohne Schlüssel. Deine Fragen, die nötigen Einträge und die Sätze für ein Formular gehen dorthin. Eingeschaltet hat es, wem dein Server gehört. Für jeden Tag gibt es eine freie Menge.",
     "ownKey": "Eigenen Schlüssel nutzen",
     "ownKeyIntro": "Mit deinem eigenen Konto antwortet ein stärkeres Modell, und die Menge dieses Servers spielt keine Rolle mehr. Tupa verdient nichts daran.",
-    "renews": " Um {time} geht es weiter. Mit deinem eigenen Schlüssel geht es sofort.",
-    "assistant": "Assistent"
+    "renews": " Um {time} geht es weiter. Mit deinem eigenen Schlüssel geht es sofort."
   }
 }

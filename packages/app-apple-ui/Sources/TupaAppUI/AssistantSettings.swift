@@ -17,7 +17,7 @@
         VStack(alignment: .leading, spacing: 14) {
           HStack(spacing: 12) {
             AssistantFace(lit: assistant.isReady, size: 44)
-            Text(t("assistant.assistant")).font(tupaFont(20, .bold, relativeTo: .title3))
+            Text(t("assistant.title")).font(tupaFont(20, .bold, relativeTo: .title3))
               .accessibilityAddTraits(.isHeader)
           }
           Text(detail(assistant.state)).font(tupaFont(15, relativeTo: .subheadline))
@@ -67,7 +67,7 @@
     private var isOwn: Bool { provider == .own }
 
     var body: some View {
-      GlassSheet(t("assistant.assistant"), close: t("common.close")) {
+      GlassSheet(t("assistant.title"), close: t("common.close")) {
         Form {
           Section {
             Picker(t("assistant.provider"), selection: $provider) {
@@ -89,7 +89,7 @@
               t(assistant?.state?.server == nil ? "assistant.setUpIntro" : "assistant.ownKeyIntro")
             )
             .font(tupaFont(16, relativeTo: .callout)).foregroundStyle(.muted).textCase(nil)
-            .padding(.bottom, 14).padding(.horizontal, -4)
+            .padding(.bottom, 14)
           } footer: {
             VStack(alignment: .leading, spacing: 8) {
               Text(explanation).fixedSize(horizontal: false, vertical: true)
@@ -100,7 +100,7 @@
               }
             }
             .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
-            .padding(.top, 6).padding(.horizontal, -4)
+            .padding(.top, 6)
           }
           .listRowBackground(Rectangle().fill(.formField))
           .textInputAutocapitalization(.never).autocorrectionDisabled()

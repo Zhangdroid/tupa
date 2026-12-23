@@ -32,7 +32,7 @@
       }
       .font(tupaFont(size, relativeTo: .largeTitle)).tracking(size * -0.018)
       .lineHeight(.multiple(factor: 1.1))
-      .accessibilityLabel(parts.joined())
+      .accessibilityLabel(parts.joined().replacing("\n", with: " "))
       .accessibilityAddTraits(.isHeader)
     }
   }

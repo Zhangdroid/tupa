@@ -24,7 +24,8 @@
           Button {
             isOpen = true
           } label: {
-            AssistantFace().frame(width: 48, height: 48).contentShape(.rect)
+            // As high as the person beside it, so the page stays where it is when it appears.
+            AssistantFace().frame(width: 48, height: 44).contentShape(.rect)
           }
           .buttonStyle(PressButton())
           .accessibilityLabel(t("assistant.title"))
@@ -47,6 +48,8 @@
     @State private var showsSettings = false
     @State private var position = ScrollPosition(edge: .bottom)
     @State private var asked = 0
+    /// Until someone scrolls away from the end to read something else.
+    @State private var follows = true
 
     init(_ messages: Messages, onSaved: @escaping @MainActor () -> Void) {
       (t, self.onSaved) = (messages, onSaved)
@@ -75,20 +78,22 @@
           .defaultScrollAnchor(.bottom, for: .sizeChanges)
           .scrollDismissesKeyboard(.interactively)
           .scrollEdgeEffectStyle(.soft, for: .bottom)
-          .safeAreaInset(edge: .bottom, spacing: 0) { composer(assistant) }
+          .safeAreaBar(edge: .bottom, spacing: 0) { composer(assistant) }
+          // The anchors above do not follow an answer that fits at first and then grows longer.
+          .onScrollPhaseChange { before, now, context in
+            guard now == .idle, before == .interacting || before == .decelerating else { return }
+            let sight = context.geometry
+            follows =
+              sight.visibleRect.maxY >= sight.contentSize.height + sight.contentInsets.bottom - 40
+          }
+          .onScrollGeometryChange(for: CGFloat.self) {
+            $0.contentSize.height
+          } action: { before, now in
+            if now > before, assistant.isRunning { toEnd() }
+          }
+          .onChange(of: assistant.messages.count) { toEnd() }
+          .onChange(of: assistant.isRunning) { toEnd() }
         }
-      } actions: {
-        Button {
-          showsEarlier = true
-        } label: {
-          IconLabel(t("assistant.earlier"), .clock, size: 25)
-        }
-        Button {
-          withAnimation(TupaTokens.Motion.morph) { assistant?.startAgain() }
-        } label: {
-          IconLabel(t("assistant.fresh"), .plus, size: 25)
-        }
-        .disabled(assistant?.messages.isEmpty != false)
       }
       .task { await assistant?.update() }
       .sheet(isPresented: $showsEarlier) { EarlierConversations(t: t) }
@@ -103,11 +108,17 @@
       Text(words).font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
     }
 
+    private func toEnd() {
+      guard follows else { return }
+      withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { position.scrollTo(edge: .bottom) }
+    }
+
     // MARK: Nothing asked yet
 
     private var start: some View {
       VStack(alignment: .leading, spacing: 10) {
-        AssistantFace(size: 60).padding(.bottom, 6)
+        // The drawing keeps some room around the face, which starts where the words do.
+        AssistantFace(size: 60).padding(.bottom, 6).padding(.leading, -4)
         Text(t("assistant.intro")).foregroundStyle(.muted)
           .fixedSize(horizontal: false, vertical: true).padding(.bottom, 10)
         let place = assistant?.app == "trip" ? "trip" : "other"
@@ -188,11 +199,38 @@
           .padding(5)
         }
         .onGlass(.regular.interactive(), in: .rect(cornerRadius: 26, style: .continuous))
+        below(assistant)
       }
       .frame(maxWidth: 640).frame(maxWidth: .infinity)
-      .padding(.horizontal, 14).padding(.bottom, 10)
+      .padding(.horizontal, 14).padding(.bottom, 2)
       .animation(reduceMotion ? nil : TupaTokens.Motion.morph, value: assistant.refusal)
       .sensoryFeedback(.selection, trigger: asked)
+    }
+
+    /// The other conversations, a new one, and who answers, as on the web.
+    private func below(_ assistant: Assistant) -> some View {
+      HStack(spacing: 22) {
+        Button(t("assistant.earlier")) { showsEarlier = true }
+        Button(t("assistant.fresh")) {
+          follows = true
+          withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { assistant.startAgain() }
+        }
+        .disabled(assistant.messages.isEmpty)
+        .opacity(assistant.messages.isEmpty ? 0.4 : 1)
+        Spacer(minLength: 0)
+        if let who = assistant.state?.settings?.model ?? assistant.state?.server?.host {
+          Button {
+            showsSettings = true
+          } label: {
+            Text(who).truncationMode(.middle)
+          }
+          .accessibilityLabel("\(t("assistant.openSettings")): \(who)")
+        }
+      }
+      .lineLimit(1)
+      .buttonStyle(QuietButton())
+      .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+      .padding(.horizontal, 8)
     }
 
     private var isEmpty: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -211,8 +249,8 @@
       let wanted = words.trimmingCharacters(in: .whitespacesAndNewlines)
       guard let assistant, !wanted.isEmpty, !assistant.isRunning else { return }
       asked += 1
+      follows = true
       draft = ""
-      withAnimation(reduceMotion ? nil : TupaTokens.Motion.morph) { position.scrollTo(edge: .bottom) }
       Task {
         // Whoever leaves the app for a moment still gets the answer.
         let time = UIApplication.shared.beginBackgroundTask()
@@ -357,7 +395,10 @@
       .textSelection(.enabled)
     }
     private func words(_ line: String) -> some View {
-      Text(styledLine(line)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+      var styled = styledLine(line)
+      // Links have the color of the words, so a line shows them.
+      for run in styled.runs where run.link != nil { styled[run.range].underlineStyle = .single }
+      return Text(styled).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
     }
   }
 
@@ -378,6 +419,15 @@
     private let few = 5
 
     var body: some View {
+      VStack(spacing: 0) {
+        // Nothing stands here before there is something to read, or the page would jump twice.
+        if set != nil || problem != nil { card }
+      }
+      // A newer suggestion may have taken the place of this one.
+      .task(id: newest) { await load() }
+    }
+
+    private var card: some View {
       VStack(alignment: .leading, spacing: 14) {
         if let set {
           Text(set.title).font(tupaFont(20, .bold, relativeTo: .title3))
@@ -388,15 +438,15 @@
             .contentTransition(.opacity)
           buttons(set)
         } else {
-          Text(problem ?? t("assistant.loading")).foregroundStyle(.muted)
+          Text(problem ?? "").foregroundStyle(.muted)
         }
       }
       .fixedSize(horizontal: false, vertical: true)
+      // New lines wait inside the card until it has grown.
+      .clipShape(Rectangle().inset(by: -16))
       .card()
       .animation(TupaTokens.Motion.morph, value: set)
       .sensoryFeedback(.success, trigger: decided)
-      // A newer suggestion may have taken the place of this one.
-      .task(id: newest) { await load() }
     }
 
     private func status(_ set: ChangeSet) -> String { "assistant.status.\(set.status)" }
@@ -409,7 +459,8 @@
         ForEach(Array(shown.enumerated()), id: \.offset) { _, item in
           VStack(alignment: .leading, spacing: 2) {
             if isMixed { small(t("assistant.action.\(item.action)")) }
-            Text(item.title)
+            // A new trip has the name that stands above already.
+            if item.title != set.title || item.detail == nil { Text(item.title) }
             if let detail = item.detail {
               small(readable(detail))
             } else if item.type == "tupa.participant" {
@@ -432,7 +483,7 @@
       Text(words).font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
     }
 
-    /// The server writes days as 2027-02-13. People read them in their own way.
+    /// The server writes 2027-02-13 and 15:30. People read them in their own way.
     private func readable(_ detail: String) -> String {
       detail.replacing(/\b(\d{4})-(\d\d)-(\d\d)\b/) { found in
         let parts = DateComponents(
@@ -441,6 +492,13 @@
         guard let date = parts.date else { return String(found.0) }
         return date.formatted(
           Date.FormatStyle(locale: locale).weekday(.abbreviated).month(.abbreviated).day())
+      }
+      .replacing(/\b([01]\d|2[0-3]):([0-5]\d)\b/) { found in
+        let parts = DateComponents(
+          calendar: .init(identifier: .gregorian), year: 2027, month: 1, day: 15,
+          hour: Int(found.1), minute: Int(found.2))
+        guard let date = parts.date else { return String(found.0) }
+        return date.formatted(Date.FormatStyle(locale: locale).hour().minute())
       }
     }
 
@@ -451,7 +509,13 @@
       switch set.status {
       case "proposed":
         row {
-          Button(t("assistant.dismiss")) { decide(.dismiss) }.buttonStyle(SoftButton())
+          Button {
+            decide(.dismiss)
+          } label: {
+            // As high as the button beside it.
+            Text(t("assistant.dismiss")).frame(minHeight: TupaTokens.Size.control + 4)
+          }
+          .buttonStyle(SoftButton())
           Button(t(busy == .apply ? "assistant.accepting" : "assistant.accept")) { decide(.apply) }
             .buttonStyle(PrimaryButton())
         }
@@ -542,7 +606,7 @@
           VStack(alignment: .leading, spacing: 2) {
             Text(item.title).lineLimit(1)
             if let day = item.updated {
-              Text(day.formatted(Date.FormatStyle(locale: locale).month(.abbreviated).day()))
+              Text(day.formatted(Date.FormatStyle(locale: locale).month(.abbreviated).day().hour().minute()))
                 .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
             }
           }
@@ -558,6 +622,8 @@
               .frame(width: 44, height: 44).contentShape(.rect)
           }
           .foregroundStyle(.muted)
+          // The icon ends where the page ends, and the finger keeps its room.
+          .padding(.trailing, -12)
           .transition(.opacity)
         }
       }

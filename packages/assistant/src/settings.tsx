@@ -47,7 +47,7 @@ export const AssistantSection = () => {
     <Card as="section" className="ts-section">
       <header>
         <Face lit={isReady} />
-        <h2 className="t-heading">{text.assistant}</h2>
+        <h2 className="t-heading">{text.title}</h2>
       </header>
       {/* In place, because a settings sheet cannot open a second sheet over itself. */}
       {open ? (

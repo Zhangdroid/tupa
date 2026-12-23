@@ -128,7 +128,6 @@
     "onServer": "Un modelo pequeño en {host} responde, y nadie necesita una clave. Tus preguntas, los datos necesarios y las frases que rellenan un formulario van allí. Lo activó quien lleva tu servidor. Cada día hay una cantidad gratuita.",
     "ownKey": "Usar mi clave",
     "ownKeyIntro": "Con tu propia cuenta responde un modelo más potente y el límite de este servidor ya no importa. Tupa no se queda con nada.",
-    "renews": " Vuelve a empezar a las {time}. Con tu propia clave puedes seguir ahora.",
-    "assistant": "Asistente"
+    "renews": " Vuelve a empezar a las {time}. Con tu propia clave puedes seguir ahora."
   }
 }
