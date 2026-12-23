@@ -27,7 +27,8 @@ Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Doc
 - News, such as a blog and a list of changes, shares one page and starts in the footer.
 - Support and the policies are in the footer only. Their addresses stay, because stores and connector listings point to them.
 - The contents of the docs stand at the left of a page, and fold away above the text on a phone.
-- Between two pages the navigation stays where it is. `public/arrive.js` keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most.
+- Between two pages the navigation stays where it is. `public/arrive.js` keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most. It also starts a part of the home page, such as `/#start`, in the light of the day.
+- `node scripts/verify/website.mjs` goes from page to page and fails when one flashes in another color or the navigation cannot be read. `pnpm verify` runs it.
 
 ## The docs
 
@@ -45,11 +46,11 @@ https://tupa.one/docs explains Tupa to the people who use it. The [guides in thi
 
 ## Put it on tupa.one
 
-The Worker `tupa-web` serves the website. The earlier site on the `archive` branch still holds the services of the first Trip app and the files that let links open it, so the new pages are laid over a build of it:
+The Worker `tupa-web` serves the website. The earlier site, whose source is kept outside this repository, still holds the services of the first Trip app and the files that let links open it, so the new pages are laid over a build of it:
 
 ```sh
 pnpm --filter @tupa/site build
-# In a checkout of `archive`, in apps/web:
+# In the source of the earlier site, in apps/web:
 TUPA_APPLE_TEAM_ID=<team> pnpm build
 # Back here:
 node scripts/ops/site.mjs <that apps/web>

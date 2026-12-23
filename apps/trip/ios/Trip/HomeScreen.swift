@@ -29,7 +29,7 @@ struct HomeScreen: View {
       ZStack(alignment: .top) {
         ScrollView {
           VStack(alignment: .leading, spacing: 16) {
-            Mast(showsTitle: !ahead.isEmpty)
+            Mast()
             EarlierCard()
             if trips.isEmpty {
               // The card already says what to do first, so the picture alone follows it.
@@ -130,44 +130,17 @@ struct HomeScreen: View {
   }
 }
 
-/// The mark of Tupa and the person above, what the page is and the day below. Both rows end where the
-/// cards end.
+/// The mark of Tupa with the day, and the person. The mark names the page, so no title follows it.
 private struct Mast: View {
-  let showsTitle: Bool
   @Environment(Router.self) private var router
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      HStack {
-        Brand("Trip")
-        Spacer()
-        AccountAvatarButton(t("settings.title")) { router.showsSettings = true }
+    HStack {
+      TimelineView(.everyMinute) { clock in
+        Brand("Trip", note: formats.longDay(clock.date.day(in: .current)))
       }
-      if showsTitle {
-        // Large text takes a line for each.
-        ViewThatFits(in: .horizontal) {
-          HStack(alignment: .firstTextBaseline, spacing: 16) {
-            title.fixedSize()
-            Spacer(minLength: 0)
-            day.fixedSize()
-          }
-          VStack(alignment: .leading, spacing: 2) {
-            title
-            day
-          }
-        }
-      }
-    }
-  }
-
-  private var title: some View {
-    Text(t("home.title")).font(tupaFont(34, .bold, relativeTo: .largeTitle)).tracking(-0.8)
-      .accessibilityAddTraits(.isHeader)
-  }
-  private var day: some View {
-    TimelineView(.everyMinute) { clock in
-      Text(formats.longDay(clock.date.day(in: .current)))
-        .font(tupaFont(15, relativeTo: .subheadline)).foregroundStyle(.muted)
+      Spacer()
+      AccountAvatarButton(t("settings.title")) { router.showsSettings = true }
     }
   }
 }

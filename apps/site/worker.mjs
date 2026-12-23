@@ -1,7 +1,7 @@
 /*
- * The Worker of tupa.one. The earlier website, on the `archive` branch in apps/web, still serves the
- * guide, the policies, the import links and the services of the first Trip app. This wraps its
- * Worker, so all of that stays as it was. scripts/ops/site.mjs puts this file next to it.
+ * The Worker of tupa.one. The earlier website, whose source is kept outside this repository, still
+ * serves the guide, the policies, the import links and the services of the first Trip app. This
+ * wraps its Worker, so all of that stays as it was. scripts/ops/site.mjs puts this file next to it.
  */
 import before from './worker.ts';
 
