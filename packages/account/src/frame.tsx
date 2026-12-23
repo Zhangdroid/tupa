@@ -30,9 +30,16 @@ export const Brand = ({
   return (
     <div className="ta-brand">
       <a href="/" aria-label={app ? `Tupa ${app}` : 'Tupa'}>
-        <img src={dark ? '/icon-dark.svg' : '/icon.svg'} alt="" width="40" height="40" />
+        <img
+          src={dark ? '/icon-dark.svg' : '/icon.svg'}
+          alt=""
+          width="40"
+          height="40"
+          data-stays="mark"
+        />
         <span>
-          Tupa{app && <span> {app}</span>}
+          <b data-stays="word">Tupa</b>
+          {app && <span> {app}</span>}
           {note && <small>{note}</small>}
         </span>
       </a>

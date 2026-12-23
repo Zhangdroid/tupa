@@ -48,6 +48,7 @@ export const AvatarButton = ({ label, href, onClick, ...avatar }: AvatarButtonPr
   href ? (
     <a
       className="t-avatar-button"
+      data-stays="face"
       href={href}
       aria-label={label}
       onClick={(event: MouseEvent) => {
@@ -59,7 +60,13 @@ export const AvatarButton = ({ label, href, onClick, ...avatar }: AvatarButtonPr
       <Avatar {...avatar} />
     </a>
   ) : (
-    <button type="button" className="t-avatar-button" aria-label={label} onClick={onClick}>
+    <button
+      type="button"
+      className="t-avatar-button"
+      data-stays="face"
+      aria-label={label}
+      onClick={onClick}
+    >
       <Avatar {...avatar} />
     </button>
   );

@@ -3,9 +3,9 @@
   z-index: 1;
   flex: 1;
   width: 100%;
-  max-width: 1120px;
+  max-width: var(--ta-width);
   margin: 0 auto;
-  padding: 16px 24px 72px;
+  padding: 16px var(--ta-side) 72px;
 }
 .ths-top {
   /* The middle of the arch, where its light falls. */
@@ -184,7 +184,7 @@
 
 @media (min-width: 860px) {
   .ths-top {
-    --ths-door: calc(50% + min(1072px, 100vw - 48px) / 4 + 28px);
+    --ths-door: calc(50% + min(var(--ta-width), 100vw) / 4 - var(--ta-side) / 2 + 28px);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-rows: 1fr auto;

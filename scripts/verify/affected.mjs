@@ -98,7 +98,7 @@ const RULES = [
   [/^scripts\/(ops|start|app-kit)\//, { backend: true }],
   [/^scripts\/(deploy|setup|start|tupa|web-assets)\.mjs$/, { backend: true }],
 
-  [/^scripts\/verify\/(browser|quiet|scroll|serve)\.mjs$/, { web: 'all' }],
+  [/^scripts\/verify\/(browser|crossing|quiet|scroll|serve)\.mjs$/, { web: 'all' }],
   // What no check of a page or of the server uses.
   [/^scripts\/verify\/(affected|film|plan|report|aws-install)\b/, { tools: true }],
   [/^scripts\/verify\/website\.mjs$/, { web: ['apps/site'] }],

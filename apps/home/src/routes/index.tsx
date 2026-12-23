@@ -121,6 +121,7 @@ const Apps = ({ name }: { name: string }) => {
           <Ground light="var(--th-door)" />
         </header>
         <section aria-label={text.apps} className="th-apps" data-page>
+          {!apps && <span data-soon hidden />}
           {apps?.map((app) => (
             <a key={app.path} href={`/${app.path}/`}>
               <Card>

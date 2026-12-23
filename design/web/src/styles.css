@@ -2102,10 +2102,12 @@ html:not(.t-gl) .t-scrim {
   animation-timing-function: ease-out;
 }
 /* The toolbar is on both pages, so it stays. Its glass is on the top canvas. */
-html:not(:has(dialog[open])) .t-dock {
+/* Between two apps it is not the same one. The new app hides its glass while there is none to draw, and
+   the browser gives up a change when a named part goes. */
+html:not([data-crossing], :has(dialog[open])) .t-dock {
   view-transition-name: t-dock;
 }
-html:not(:has(dialog[open])) .t-glass-top {
+html:not([data-crossing], :has(dialog[open])) .t-glass-top {
   view-transition-name: t-glass;
 }
 /* A name has to be unique, so only the ground of the page itself has one. */
@@ -2121,6 +2123,84 @@ html:not(:has(dialog[open])) .t-glass-top {
 ::view-transition-new(t-glass) {
   animation: none;
 }
+:root[data-crossing]::view-transition-old(t-dock),
+:root[data-crossing]::view-transition-old(t-glass) {
+  display: block;
+  animation-duration: 0.14s;
+  animation-timing-function: ease-in;
+}
+/* The mark, the assistant and the person are at the top of every app, so they stay while the page around
+   them changes. Between two apps, stand-ins hold their places until the new app is there. */
+[data-stays] {
+  view-transition-class: stays;
+}
+[data-stands-for] {
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  view-transition-class: stays;
+}
+html:not(:has(dialog[open])) :is([data-stays='mark'], [data-stands-for='mark']) {
+  view-transition-name: t-mark;
+}
+html:not(:has(dialog[open])) :is([data-stays='word'], [data-stands-for='word']) {
+  view-transition-name: t-word;
+}
+html:not(:has(dialog[open])) :is([data-stays='ask'], [data-stands-for='ask']) {
+  view-transition-name: t-ask;
+}
+html:not(:has(dialog[open])) :is([data-stays='face'], [data-stands-for='face']) {
+  view-transition-name: t-face;
+}
+/* Where it has to go a little way, it glides. */
+::view-transition-group(*.stays) {
+  animation: revert;
+  animation-duration: 0.3s;
+  animation-timing-function: var(--t-ease-out);
+}
+::view-transition-old(*.stays) {
+  display: none;
+}
+::view-transition-new(*.stays) {
+  animation: none;
+}
+/* Only one of the two pages has it, so it comes and goes with the words. */
+::view-transition-old(*.stays):only-child {
+  display: block;
+  animation-duration: 0.14s;
+}
+::view-transition-new(*.stays):only-child {
+  animation: revert;
+  animation-duration: 0.3s;
+  animation-delay: 0.1s;
+  animation-fill-mode: both;
+}
+/* The stand-in is empty, so the old picture is the one to see. */
+:root[data-crossing]::view-transition-old(*.stays) {
+  display: block;
+  animation: none;
+}
+/* Below the old picture of the word the new one is in its place already. It shows once both meet. */
+:root[data-arriving]:has([data-stands-for='word']) [data-stays='word'] {
+  opacity: 0;
+}
+:root:not([data-arriving]):has([data-stands-for='word']) [data-stays='word'] {
+  animation: t-word-waits 0.3s;
+}
+@keyframes t-word-waits {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+/* It has been there on the page before, so it does not come in again. */
+:root[data-travelled] [data-stays],
+:root[data-travelled] [data-stays] .t-avatar > * {
+  animation: none;
+}
+:root[data-travelled] .t-avatar-button:hover .t-avatar > span {
+  animation: t-face-nod 0.7s ease-in-out;
+}
 /* Nothing moves when the colors change, so the two pictures of the page melt into each other. */
 :root[data-recolors] * {
   view-transition-name: none !important;
@@ -2131,6 +2211,7 @@ html:not(:has(dialog[open])) .t-glass-top {
   animation-delay: 0s;
   animation-timing-function: ease-in-out;
 }
+:root[data-arriving]::view-transition-group(*),
 :root[data-arriving]::view-transition-old(*),
 :root[data-arriving]::view-transition-new(*) {
   animation-play-state: paused;

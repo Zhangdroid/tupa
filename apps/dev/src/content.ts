@@ -876,6 +876,10 @@ export const CHECKS: Record<string, Record<Lang, string> & { on?: Platform }> = 
     en: 'Words stay on their cards in a fast scroll, also while the computer is busy.',
     zh: '快速滚动时文字不会离开卡片，电脑忙的时候也一样。',
   },
+  'From the start page into every app': {
+    en: 'The mark, the assistant and the person stay in place, and no empty page shows in between.',
+    zh: '标志、助手和头像留在原位，中间也不会闪出空白页。',
+  },
   'From page to page on the website': {
     on: 'Web',
     en: 'Nothing flashes when you go through the website.',

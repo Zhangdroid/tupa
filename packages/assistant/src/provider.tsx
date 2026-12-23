@@ -22,6 +22,13 @@ export interface AssistantProviderProps {
 const remembered = 'tupa.assistant';
 /** Who has set it up on this browser, so the button stands there from the first moment. */
 const setUpBy = 'tupa.assistant.user';
+const isSetUpBy = (user: string) => {
+  try {
+    return localStorage.getItem(setUpBy) === user;
+  } catch {
+    return false;
+  }
+};
 
 /** Whoever turned the model of the server off sees no button, like anyone without a model. */
 const isThere = (state: AssistantState) => canAnswer(state) || offerOf(state)?.refused === false;
@@ -66,13 +73,7 @@ function Session({
   }, [language]);
   const [isOpen, setOpen] = useState(false);
   const [state, setState] = useState<AssistantState>();
-  const [known, setKnown] = useState(() => {
-    try {
-      return localStorage.getItem(setUpBy) === user;
-    } catch {
-      return false;
-    }
-  });
+  const [known, setKnown] = useState(() => isSetUpBy(user));
   const isReady = state ? isThere(state) : known;
   useEffect(() => {
     client.assistant.state().then(setState, () => {});
@@ -222,11 +223,16 @@ export const useOpenRecord = (record: OpenRecord | undefined) => {
 /** Stands in front of the avatar at the top right of every app. Shows nothing until it is set up in the settings. */
 export const AssistantButton = () => {
   const assistant = use(Context);
+  const { state } = useAccount();
+  const user = state.status === 'signed-in' ? state.user.id : undefined;
+  // Its words are still on the way. The place is kept, so nothing moves when they come.
+  if (!assistant && user && isSetUpBy(user)) return <span className="ts-room" data-soon />;
   if (!assistant?.isReady) return null;
   return (
     <button
       type="button"
       className="ts-open"
+      data-stays="ask"
       aria-label={assistant.text.open}
       onClick={() => assistant.open()}
     >

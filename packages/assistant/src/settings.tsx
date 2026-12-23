@@ -92,10 +92,11 @@ export const AssistantSection = () => {
             {problem}
           </p>
           <div className="ts-ways">
-            {offer && <Button onClick={() => setOpen('agree')}>{text.turnOn}</Button>}
             <Button disabled={!state} onClick={() => setOpen('key')}>
               {settings ? text.change : server || offer ? text.ownKey : text.setUp}
             </Button>
+            {/* Turning it on and off take the same place, so the first button never moves. */}
+            {offer && <Button onClick={() => setOpen('agree')}>{text.turnOn}</Button>}
             {server && (
               <Button
                 onClick={() => {

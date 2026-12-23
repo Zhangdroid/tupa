@@ -326,6 +326,11 @@ const pageSteps = [
     run: `node scripts/verify/scroll.mjs ${web.join(' ')}`,
   },
   {
+    name: 'From the start page into every app',
+    when: demo.length > 0,
+    run: `node scripts/verify/crossing.mjs ${web.join(' ')}`,
+  },
+  {
     name: 'From page to page on the website',
     when: site,
     run: 'node scripts/verify/website.mjs',

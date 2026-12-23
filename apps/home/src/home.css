@@ -92,9 +92,9 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1120px;
+  max-width: var(--ta-width);
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 var(--ta-side);
 }
 .th-home main {
   flex: 1;
@@ -116,7 +116,9 @@
   font-weight: 640;
 }
 .th-hero {
-  --th-door: calc(50% + min(1072px, 100vw - 48px) / 2 - min(26vw, 110px));
+  /* Half of the room between the edges of the page. */
+  --half: calc(min(var(--ta-width), 100vw) / 2 - var(--ta-side));
+  --th-door: calc(50% + var(--half) - min(26vw, 110px));
   position: relative;
   display: grid;
   align-items: end;
@@ -169,7 +171,7 @@
   .th-hero {
     grid-template-columns: minmax(0, 1fr) 400px;
     --size: min(44vh, 400px);
-    --th-door: calc(50% + min(1072px, 100vw - 48px) / 2 - 20px - var(--size) / 2);
+    --th-door: calc(50% + var(--half) - 20px - var(--size) / 2);
     min-height: min(46vh, 420px);
     align-items: center;
   }
@@ -413,7 +415,7 @@
   /* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
   .th-facade,
   .th-windows {
-    margin-inline: -24px;
+    margin-inline: calc(-1 * var(--ta-side));
     padding-inline: 20px;
   }
   .th-house > :is(.ta-server-card, .ta-sign-out) {

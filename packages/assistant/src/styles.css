@@ -3,6 +3,11 @@
   transition: scale 0.3s var(--t-ease-out);
   animation: ts-arrive 0.5s var(--t-ease-out);
 }
+.ts-room {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
 .ts-open:active {
   scale: 0.94;
 }

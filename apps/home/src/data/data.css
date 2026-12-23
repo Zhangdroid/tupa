@@ -3,9 +3,9 @@
   z-index: 1;
   flex: 1;
   width: 100%;
-  max-width: 1120px;
+  max-width: var(--ta-width);
   margin: 0 auto;
-  padding: 28px 24px 48px;
+  padding: 28px var(--ta-side) 48px;
 }
 .thd-head {
   text-autospace: normal;
@@ -107,7 +107,7 @@
 /* On a small screen the wall is a band from edge to edge, so only its upper edge crumbles. */
 @media (max-width: 959px) {
   .thd-wall {
-    margin-inline: -24px;
+    margin-inline: calc(-1 * var(--ta-side));
     padding-inline: 20px;
   }
 }

@@ -89,6 +89,33 @@ export const changePage = (update: () => void, direction: Direction = 'none') =>
   change.ready.catch(() => {});
 };
 
+/**
+ * The parts at the top that every app has, marked with `data-stays`. The browser looks for what two
+ * pages share before the new app has drawn anything, so `arrivalScript` puts empty stand-ins where
+ * they were. Once the page is known, each goes where its part is, and the picture of the old one glides there.
+ */
+const placeStays = () => {
+  for (const standIn of document.querySelectorAll<HTMLElement>('[data-stands-for]')) {
+    const name = standIn.dataset.standsFor;
+    const part = document.querySelector(`[data-stays='${name}']`);
+    // Not on this page. Its old picture fades with the words.
+    if (!part) {
+      document.documentElement.animate(
+        { opacity: [1, 0] },
+        { duration: 140, fill: 'forwards', pseudoElement: `::view-transition-old(t-${name})` },
+      );
+      continue;
+    }
+    const { left, top, width, height } = part.getBoundingClientRect();
+    Object.assign(standIn.style, {
+      left: `${left}px`,
+      top: `${top}px`,
+      width: `${width}px`,
+      height: `${height}px`,
+    });
+  }
+};
+
 /** The stage calls this after every change of the content, before the browser draws it. */
 export const pageChanged = (main: HTMLElement, changes: MutationRecord[]) => {
   if (
@@ -101,11 +128,12 @@ export const pageChanged = (main: HTMLElement, changes: MutationRecord[]) => {
     coming = undefined;
   }
   const direction = arriving();
-  if (direction && main.innerText.trim()) {
+  if (direction && main.innerText.trim() && !main.querySelector('[data-soon]')) {
     // The glass needs a frame before the page can be shown.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         if (!arriving()) return;
+        placeStays();
         delete document.documentElement.dataset.arriving;
         glide(direction);
       }),
@@ -115,15 +143,24 @@ export const pageChanged = (main: HTMLElement, changes: MutationRecord[]) => {
 
 /**
  * Runs in the head, before the first frame of an app. When the person comes from another app on this
- * server, the page they left stays on screen until this one has something to show.
+ * server, the page they left stays on screen until this one has something to show. The page itself
+ * notes where it was, because the server asks the browser not to tell.
  */
-export const arrivalScript = `addEventListener('pagereveal',function(e){
+export const arrivalScript = `addEventListener('pageswap',function(){
+var s={};document.querySelectorAll('[data-stays]').forEach(function(p){
+var b=p.getBoundingClientRect();if(b.width)s[p.dataset.stays]=[b.left,b.top,b.width,b.height]});
+try{sessionStorage.setItem('tupa:left',JSON.stringify({path:location.pathname,stays:s}))}catch(e){}});
+addEventListener('pagereveal',function(e){
 var t=e.viewTransition,m=document.querySelector('.t-main'),r=document.documentElement;
 if(t){r.dataset.travelled=r.dataset.crossing='';t.finished.finally(function(){delete r.dataset.crossing})}
 if(!t||m&&m.innerText.trim())return;
-var d=function(u){return new URL(u).pathname.split('/').filter(Boolean).length},
-f=window.navigation&&navigation.activation&&navigation.activation.from,
-n=f&&f.url?d(location.href)-d(f.url):0;
+var d=function(p){return p.split('/').filter(Boolean).length},f=null;
+try{f=JSON.parse(sessionStorage.getItem('tupa:left'))}catch(e){}
+var n=f?d(location.pathname)-d(f.path):0;
 r.dataset.arriving=n>0?'forward':n<0?'back':'none';
+var s=Object.entries(f?f.stays:{}).map(function(k){var i=document.createElement('i'),b=k[1];
+i.dataset.standsFor=k[0];i.ariaHidden='true';
+i.style.cssText='left:'+b[0]+'px;top:'+b[1]+'px;width:'+b[2]+'px;height:'+b[3]+'px';return r.appendChild(i)});
+t.finished.finally(function(){s.forEach(function(i){i.remove()})});
 setTimeout(function(){delete r.dataset.arriving},2000)
 });`.replaceAll('\n', '');

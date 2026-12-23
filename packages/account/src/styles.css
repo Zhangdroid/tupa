@@ -512,18 +512,43 @@
 .ta-task .t-button {
   justify-self: stretch;
 }
+/* The edges of a page, the same in every app, so the mark and the person stand in one place. */
+:root {
+  --ta-width: 1120px;
+  --ta-side: max(20px, env(safe-area-inset-left));
+}
+@media (min-width: 720px) {
+  :root {
+    --ta-side: 24px;
+  }
+}
+@media (min-width: 1800px) and (min-height: 1000px) {
+  :root {
+    --ta-width: 1520px;
+  }
+}
 .ta-brand,
 .ta-footer {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1120px;
+  max-width: var(--ta-width);
   margin: 0 auto;
-  padding: 18px 24px;
+  padding: 18px var(--ta-side);
   display: flex;
   align-items: center;
 }
+.ta-brand {
+  justify-content: space-between;
+  padding-block: calc(14px + env(safe-area-inset-top)) 18px;
+}
+@media (min-width: 720px) {
+  .ta-brand {
+    padding-block: 20px 22px;
+  }
+}
 .ta-brand a {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -536,6 +561,12 @@
 /* The house is strong, the room in it steps back. */
 .ta-brand a > span > span {
   font-weight: 430;
+}
+.ta-brand b {
+  /* As tall with a note below it as without, so its picture meets the word when the app changes. */
+  display: inline-block;
+  font-weight: inherit;
+  line-height: 1.15;
 }
 .ta-brand small {
   display: block;
@@ -651,10 +682,6 @@
     position: sticky;
     bottom: var(--ta-sink);
   }
-}
-/* Every page shares it, so it stays when the page changes. */
-.ta-page > .ta-brand {
-  view-transition-name: ta-brand;
 }
 
 .ta-lists {
@@ -828,7 +855,7 @@
 .ta-demo-welcome .ta-brand {
   height: 44px;
   box-sizing: content-box;
-  max-width: 1072px;
+  max-width: calc(var(--ta-width) - 2 * var(--ta-side));
   width: auto;
   margin: 0;
 }
