@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { plan } from './targets.mjs';
 import { provision } from './cloudflare.mjs';
+import { provision as provisionAws } from './aws.mjs';
 
 const hostname = 'tupa.example.workers.dev';
 const spec = plan('cloudflare', { worker: hostname });
@@ -33,7 +34,12 @@ const start = (...args) =>
 await test('a noninteractive run only describes options and never prints secrets', () => {
   const menu = start('--plan', '--json');
   assert.equal(menu.status, 0);
-  assert.deepEqual(Object.keys(JSON.parse(menu.stdout).targets), ['local', 'nas', 'cloudflare']);
+  assert.deepEqual(Object.keys(JSON.parse(menu.stdout).targets), [
+    'local',
+    'nas',
+    'cloudflare',
+    'aws',
+  ]);
   for (const target of ['local', 'nas', 'cloudflare']) {
     const result = start(target, '--json');
     assert.equal(result.status, 0);
@@ -46,7 +52,7 @@ await test('a noninteractive run only describes options and never prints secrets
   assert.match(start('local').stdout, /To continue/);
 });
 await test('only implemented targets and canonical Worker hosts can be planned', () => {
-  for (const target of ['aws', 'constructor', 'toString', '__proto__'])
+  for (const target of ['azure', 'constructor', 'toString', '__proto__'])
     assert.throws(() => plan(target));
   for (const worker of [
     'tupa.example.com',
@@ -277,4 +283,121 @@ await test('a Worker can use an existing S3 bucket without provisioning or inspe
   const missing = fixture(t, { env: { TUPA_OBJECTS: 's3' } });
   assert.throws(missing.apply, /TUPA_S3_BUCKET/);
   assert.equal(missing.calls.length, 0);
+});
+
+const awsPlace = { region: 'us-west-2', address: 'tupa.example.com' };
+function awsFixture(t, opts = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'tupa-aws-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const calls = [];
+  let instance = opts.instance;
+  let staticIp;
+  const answers = {
+    'get-regions': () => ({
+      regions: [
+        {
+          name: 'us-west-2',
+          availabilityZones: [
+            { zoneName: 'us-west-2a', state: 'unavailable' },
+            { zoneName: 'us-west-2b', state: 'available' },
+          ],
+        },
+      ],
+    }),
+    'get-bundles': () => ({
+      bundles: [
+        // Cheaper, but without an address that every network can reach.
+        { bundleId: 'v6', price: 5, publicIpv4AddressCount: 0 },
+        { bundleId: 'fits', price: opts.price ?? 7, publicIpv4AddressCount: 1 },
+      ].map((b) => ({
+        ...b,
+        ramSizeInGb: 1,
+        isActive: true,
+        supportedPlatforms: ['LINUX_UNIX'],
+      })),
+    }),
+    'get-instance': () => instance && { instance },
+    'create-instances': ({ tags }) => {
+      instance = { tags, state: { name: 'running' } };
+      return {};
+    },
+    'get-static-ip': () => staticIp && { staticIp },
+    'allocate-static-ip': () => {
+      staticIp = { ipAddress: '203.0.113.7', isAttached: false };
+      return {};
+    },
+  };
+  const runner = async (name, args) => {
+    calls.push([name, ...args]);
+    if (name !== 'aws') return { ok: true, out: '', err: '' };
+    if (opts.error) return { ok: false, out: '', err: opts.error };
+    const answer = answers[args[1]] ?? (() => ({}));
+    const out = answer(JSON.parse(args.at(-1)));
+    return out
+      ? { ok: true, out: JSON.stringify(out), err: '' }
+      : { ok: false, out: '', err: 'An error occurred (NotFoundException) when calling' };
+  };
+  return {
+    root,
+    calls,
+    did: (operation) => calls.filter((c) => c[2] === operation),
+    apply: (place = awsPlace, env = {}) =>
+      provisionAws(plan('aws', place), {
+        root,
+        runner,
+        env,
+        log() {},
+        lookup: async () => opts.points ?? [],
+        wait: async () => {},
+      }),
+  };
+}
+await test('an AWS plan names its price and accepts only a hostname of the person', () => {
+  const planned = JSON.parse(
+    start('aws', '--region', 'us-west-2', '--address', 'tupa.example.com', '--json').stdout,
+  );
+  assert.equal(planned.origin, 'https://tupa.example.com');
+  assert.equal(planned.monthly.machine, 7);
+  assert.match(planned.changes.join(), /\$7 a month/);
+  for (const address of [
+    'https://tupa.example.com',
+    'tupa.example.com/path',
+    '203.0.113.7',
+    'tupa',
+    'Tupa.example.com',
+    'tupa.example.com;reboot',
+    'ec2-203-0-113-7.us-west-2.compute.amazonaws.com',
+  ])
+    assert.throws(() => plan('aws', { ...awsPlace, address }), /hostname/);
+  assert.throws(() => plan('aws', { ...awsPlace, region: 'us-west-2a' }), /region/);
+});
+await test('AWS creates one machine and waits for the hostname before it installs', async (t) => {
+  const f = awsFixture(t);
+  await assert.rejects(f.apply(), /203\.0\.113\.7/);
+  const created = JSON.parse(f.did('create-instances')[0].at(-1));
+  assert.equal(created.bundleId, 'fits');
+  assert.equal(created.availabilityZone, 'us-west-2b');
+  assert.deepEqual(created.addOns, [{ addOnType: 'AutoSnapshot' }]);
+  assert.equal(f.did('put-instance-public-ports').length, 0);
+  await assert.rejects(f.apply(), /203\.0\.113\.7/);
+  assert.equal(f.did('create-instances').length, 1);
+  assert.equal(f.did('allocate-static-ip').length, 1);
+  await assert.rejects(f.apply({ ...awsPlace, region: 'eu-west-1' }), /new folder/);
+});
+await test('AWS stops before it spends more, or touches a machine it did not make', async (t) => {
+  const other = { tags: [], state: { name: 'running' } };
+  for (const [opts, reason] of [
+    [{ price: 9 }, /\$9/],
+    [{ instance: other }, /already exists/],
+    [{ error: 'Unable to locate credentials' }, /aws login/],
+    [{ error: 'An error occurred (AccessDeniedException) when calling' }, /AccessDenied/],
+  ]) {
+    const f = awsFixture(t, opts);
+    await assert.rejects(f.apply(), reason);
+    assert.deepEqual(
+      f.calls.map((c) => c[2]).filter((name) => !name.startsWith('get-')),
+      [],
+    );
+    assert.equal(existsSync(join(f.root, 'server/.aws/install.json')), false);
+  }
 });

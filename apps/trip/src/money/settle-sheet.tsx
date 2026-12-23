@@ -138,7 +138,10 @@ function Rate({
         }}
       />
       <p className="hint">
-        {t(typed !== undefined ? 'typed' : found === undefined ? 'missing' : 'found')}
+        {/* The message of the field takes this place. */}
+        {wrong
+          ? '\u00a0'
+          : t(typed !== undefined ? 'typed' : found === undefined ? 'missing' : 'found')}
       </p>
     </div>
   );

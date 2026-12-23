@@ -7,6 +7,7 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 ## Run and maintain: [operate](operate)
 
 - [Run Tupa](operate/setup.md) on a computer, NAS or Cloudflare
+- [Run Tupa on AWS](operate/aws.md) for a fixed monthly price
 - [Let an AI agent set it up](operate/agent-setup.md)
 - [Choose hosts, storage and models independently](operate/portability.md)
 - [Show a public demo](operate/demo.md)

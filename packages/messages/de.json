@@ -45,7 +45,13 @@
     "light": "Hell",
     "dark": "Dunkel",
     "sync": "Synchronisierung",
-    "me": "Ich"
+    "me": "Ich",
+    "reads": {
+      "title": "Sätze, die ein Formular ausfüllen",
+      "device": "Das Modell auf diesem Gerät liest sie. Sie werden nirgendwohin gesendet.",
+      "server": "Ein kleines Modell auf deinem Server liest sie. Sie werden nirgendwo anders hingesendet.",
+      "host": "Ein Modell bei {host} liest sie."
+    }
   },
   "front": {
     "signIn": "Anmelden",

@@ -46,31 +46,31 @@ struct SentenceTests {
     let dinner = StopInput(StopDraft(title: "Dinner", kind: .meal), day: "2027-04-06")
     #expect(dinner.time == nil && dinner.endDay == nil)
   }
+}
 
-  /// The draft with the names of the web app.
-  private func fields(_ draft: Draft) -> [String: JSON] {
-    func text(_ value: String?) -> JSON? { value.map { .string($0) } }
-    func price(_ price: Price?) -> JSON? {
-      price.map { .object(["minor": .int($0.minor), "currency": .string($0.currency)]) }
-    }
-    func list(_ people: [String]?) -> JSON? { people.map { .array($0.map { .string($0) }) } }
-    var found: [String: JSON?]
-    switch draft {
-    case .expense(let expense):
-      found = [
-        "form": .string("expense"), "title": .string(expense.title), "price": price(expense.price),
-        "day": text(expense.day), "payer": text(expense.payer), "sharedBy": list(expense.sharedBy),
-      ]
-    case .stop(let stop), .idea(let stop):
-      found = [
-        "form": .string("stop"), "title": .string(stop.title), "kind": .string(stop.kind.rawValue),
-        "day": text(stop.day), "time": text(stop.time), "endTime": text(stop.endTime),
-        "nights": stop.nights.map { .int($0) }, "place": text(stop.place),
-        "number": text(stop.number), "price": price(stop.price), "people": list(stop.people),
-        "status": text(stop.status?.rawValue),
-      ]
-      if case .idea = draft { found["form"] = .string("idea") }
-    }
-    return found.compactMapValues(\.self)
+/// The draft with the names of the web app.
+func fields(_ draft: Draft) -> [String: JSON] {
+  func text(_ value: String?) -> JSON? { value.map { .string($0) } }
+  func price(_ price: Price?) -> JSON? {
+    price.map { .object(["minor": .int($0.minor), "currency": .string($0.currency)]) }
   }
+  func list(_ people: [String]?) -> JSON? { people.map { .array($0.map { .string($0) }) } }
+  var found: [String: JSON?]
+  switch draft {
+  case .expense(let expense):
+    found = [
+      "form": .string("expense"), "title": .string(expense.title), "price": price(expense.price),
+      "day": text(expense.day), "payer": text(expense.payer), "sharedBy": list(expense.sharedBy),
+    ]
+  case .stop(let stop), .idea(let stop):
+    found = [
+      "form": .string("stop"), "title": .string(stop.title), "kind": .string(stop.kind.rawValue),
+      "day": text(stop.day), "time": text(stop.time), "endTime": text(stop.endTime),
+      "nights": stop.nights.map { .int($0) }, "place": text(stop.place),
+      "number": text(stop.number), "price": price(stop.price), "people": list(stop.people),
+      "status": text(stop.status?.rawValue),
+    ]
+    if case .idea = draft { found["form"] = .string("idea") }
+  }
+  return found.compactMapValues(\.self)
 }

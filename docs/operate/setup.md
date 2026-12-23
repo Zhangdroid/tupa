@@ -7,6 +7,7 @@ Choose where to keep your data. These are the defaults. [Mix hosts, object store
 | This computer | A first look or a Mac mini | SQLite and a file directory                | Loopback                                       |
 | NAS           | A server you leave on      | A named Docker volume                      | Loopback until you configure remote access     |
 | Cloudflare    | A managed installation     | D1 and a private R2 bucket in your account | Public HTTPS endpoint with closed registration |
+| AWS (new)     | A fixed monthly price      | SQLite and files on one Lightsail machine  | Public HTTPS endpoint with closed registration |
 
 ## Start with an agent
 
@@ -62,6 +63,10 @@ The installer targets **new installations** on workers.dev. Use a fresh checkout
 4. Keep an encrypted backup of `server/.wrangler/install-secrets.json`. Losing or changing the pepper prevents verification of existing passwords. Run `node scripts/setup.mjs --worker` privately to create the first owner if needed.
 
 The installer refuses to reuse a checkout with saved deployment state. If provisioning stops partway through, inspect the dashboard for already created resources. The installer never deletes remote resources automatically. Keep both the deployment configuration and secrets. Verify the account, hostname and resource identities before continuing manually.
+
+### AWS
+
+Run `node scripts/start.mjs aws --region us-west-2 --address tupa.example.com --plan --json` with a region near you and a hostname you own. The machine costs about $7 a month. See [Tupa on AWS](aws.md) for prices, the steps, updates and removal.
 
 ### Existing installations
 

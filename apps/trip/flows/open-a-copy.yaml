@@ -44,3 +44,6 @@ name: Open a trip that someone sent as a link
 - assertVisible:
     text: '“Seven days in Kyoto” is here'
     label: It is there
+- assertVisible:
+    text: .*Kyoto, Nara, Osaka.*
+    label: With all its places

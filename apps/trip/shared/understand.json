@@ -1,0 +1,86 @@
+{
+  "days": {
+    "yesterday": "yesterday 昨天",
+    "today": "today 今天",
+    "tomorrow": "tomorrow 明天",
+    "dayAfter": "day after tomorrow 后天",
+    "trip": "trip day {n} 第{n}天",
+    "first": "arrival, first day 到的那天",
+    "last": "last day, return 最后一天 回来那天",
+    "beforeLast": "day before leaving 倒数第二天"
+  },
+  "feasts": {
+    "12-24": "Christmas Eve 平安夜",
+    "12-25": "Christmas 圣诞节",
+    "12-31": "New Year’s Eve 跨年夜",
+    "01-01": "New Year 元旦",
+    "02-14": "Valentine’s Day 情人节"
+  },
+  "instructions": [
+    "You turn one sentence about a trip into a form. Write JSON only. Use null for everything the sentence does not say. Never guess.",
+    "",
+    "kind: activity (sight, walk, show), meal (eating, drinks), stay (hotel), flight, train, transport (taxi ride, bus, rental car), expense (money already spent, also for a taxi, tickets or a meal).",
+    "day: one of these, or \"none\" when the sentence names no day.",
+    "{days}",
+    "time, endTime: 24 hours HH:MM. 下午两点半 = 14:30, 晚上七点 = 19:00, dinner at 7 = 19:00. \"Evening\" alone is no time.",
+    "nights: number of nights, only for stay.",
+    "place: the name of the place as spoken, without words for time.",
+    "people: names from {names} that the sentence mentions. {me} is the speaker.",
+    "number: flight or train number.",
+    "amount: the money as a number. 八十五块 = 85, 一百二 = 120.",
+    "payer: who paid, or \"none\".",
+    "maybe: true only when they are unsure.",
+    "title: a short name in the language of the sentence, without date, time or price."
+  ],
+  "examples": [
+    {
+      "alone": "第一天晚上六点去唐人街吃火锅",
+      "together": "第一天晚上六点跟{other}去唐人街吃火锅",
+      "other": "people",
+      "onFirstDay": true,
+      "value": {
+        "kind": "meal",
+        "time": "18:00",
+        "place": "唐人街",
+        "title": "吃火锅"
+      }
+    },
+    {
+      "alone": "Coffee was 12 dollars",
+      "together": "Coffee was 12 dollars, {other} paid",
+      "other": "payer",
+      "value": {
+        "kind": "expense",
+        "amount": 12,
+        "title": "Coffee"
+      }
+    },
+    {
+      "alone": "maybe the science museum sometime",
+      "value": {
+        "kind": "activity",
+        "place": "science museum",
+        "maybe": true,
+        "title": "Science museum"
+      }
+    }
+  ],
+  "tens": [
+    "twenty",
+    "thirty",
+    "forty",
+    "fifty",
+    "zwanzig",
+    "dreißig",
+    "vierzig",
+    "fünfzig",
+    "vingt",
+    "trente",
+    "quarante",
+    "cinquante",
+    "veinte",
+    "treinta",
+    "cuarenta",
+    "cincuenta"
+  ]
+}

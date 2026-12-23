@@ -22,6 +22,7 @@ let package = Package(
         "TupaTokens", "TupaUI", "TupaMessages", "TupaAccount", "TupaScenes", "TupaSpoken",
         .product(name: "TupaRecords", package: "TupaApp"),
         .product(name: "TupaTime", package: "TupaApp"),
+        .product(name: "TupaUnderstanding", package: "TupaApp"),
         .product(name: "TupaWorld", package: "TupaApp"),
       ])
   ])

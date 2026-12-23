@@ -45,7 +45,13 @@
     "light": "Clair",
     "dark": "Sombre",
     "sync": "Synchronisation",
-    "me": "Moi"
+    "me": "Moi",
+    "reads": {
+      "title": "Phrases qui remplissent un formulaire",
+      "device": "Le modèle de cet appareil les lit. Elles ne sont envoyées nulle part.",
+      "server": "Un petit modèle sur votre serveur les lit. Elles ne vont nulle part ailleurs.",
+      "host": "Un modèle chez {host} les lit."
+    }
   },
   "front": {
     "signIn": "Se connecter",
