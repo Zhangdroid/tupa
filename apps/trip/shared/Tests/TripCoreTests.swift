@@ -281,6 +281,18 @@ private let newYork = TimeZone(identifier: "America/New_York")!
     #expect(en.following(Locale(identifier: "en_US")).halfDays)
   }
 
+  @Test(arguments: [
+    ("en", "10:00", "AM"), ("ko", "10:00", "오전"), ("zh-Hans", "10:00", "上午"),
+    ("zh-Hant", "10:00", "上午"), ("de", "10:00", nil),
+  ] as [(String, String, String?)])
+  func takesTheHalfOfTheDayApart(language: String, time: String, half: String?) throws {
+    var parts = Locale.Components(identifier: language)
+    parts.hourCycle = half == nil ? .zeroToTwentyThree : .oneToTwelve
+    let formats = try Formats(language: language).following(Locale(components: parts))
+    let found = formats.clockParts("10:00")
+    #expect(found.time == time && found.half == half)
+  }
+
   @Test func knowsWhoReads() throws {
     let store = RecordStore()
     let input = TripInput(title: "T", details: Self.details("2027-04-05", "2027-04-06"), scene: .arch)

@@ -663,10 +663,12 @@ private fun StopRow(stop: Stop, over: Boolean, lined: Boolean, onOpen: () -> Uni
       // "Anytime" is too long for this column in most languages, so it stands below the name.
       if (!stop.anytime) {
         // The half of the day is small print: 6:30, and AM below it.
-        val parts =
-          formats.days.clock(stop.start.clock(stop.timeZone)).split(Regex("[\\s\u00A0\u202F]"), limit = 2)
-        Text(parts[0], style = tupaText(16, 700, digits = true), softWrap = false)
-        if (parts.size > 1) Text(parts[1], style = tupaText(12, 600, muted), softWrap = false)
+        // Chinese and Korean write it first, and Chinese without a space.
+        val text = formats.days.clock(stop.start.clock(stop.timeZone))
+        val time = Regex("""\d{1,2}(?:[:.]\d{2})?""").find(text)?.value ?: text
+        val half = text.replace(time, "").trim { it.isWhitespace() || it == '\u00A0' || it == '\u202F' }
+        Text(time, style = tupaText(16, 700, digits = true), softWrap = false)
+        if (half.isNotEmpty()) Text(half, style = tupaText(12, 600, muted), softWrap = false)
       }
     }
     Column(Modifier.width(Board.Mark), horizontalAlignment = Alignment.CenterHorizontally) {
