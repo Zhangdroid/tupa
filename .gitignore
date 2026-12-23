@@ -11,6 +11,7 @@ xcuserdata/
 # Local accounts, databases and deployment secrets
 .tupa-cloud/
 .wrangler/
+server/.aws/
 *wrangler.generated.json
 .env
 .env.*

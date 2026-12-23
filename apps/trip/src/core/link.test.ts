@@ -169,6 +169,7 @@ it('gives someone else a copy without costs, people and codes', async () => {
   if (copy.type !== 'trip') throw Error('not a trip');
   expect(copy).toMatchObject({ title: content.title, start: content.start, end: content.end });
   expect(copy.people).toEqual([]);
+  expect(copy.destinations).toEqual(readTrip(store.getSnapshot().records, id)!.destinations);
   const facts = (stops: typeof content.stops) =>
     stops
       .map(({ title, kind, day, time, endTime, place, details }) =>
@@ -179,4 +180,20 @@ it('gives someone else a copy without costs, people and codes', async () => {
   const flight = copy.stops.find(({ title }) => title === 'UA 837')!;
   expect(flight.details).toMatchObject({ number: 'UA 837', confirmation: undefined });
   expect(flight.details?.price).toBeUndefined();
+});
+
+it('keeps every place of a trip in a copy', async () => {
+  const store = memoryStore();
+  const places = [
+    { name: 'Kyoto', detail: 'Japan', country: 'JP', latitude: 35.01, longitude: 135.77 },
+    { name: 'Nara', timeZone: 'Asia/Tokyo', currency: 'JPY' },
+  ];
+  const wrong = [{ name: '' }, { name: 'Uji', country: 'Japan', latitude: 95, longitude: 0 }];
+  const data = { type: 'trip', trip: { ...kyoto.trip, destinations: [...places, ...wrong] } };
+  const content = await readLink(link(data));
+  if (content.type !== 'trip') throw Error('not a trip');
+  const { id } = await bringTrip(store, content, { name: 'Me' });
+  const trip = readTrip(store.getSnapshot().records, id)!;
+  expect(trip.destinations).toEqual([...places, { name: 'Uji' }]);
+  expect(await readLink(await copyLink(trip))).toMatchObject({ destinations: trip.destinations });
 });

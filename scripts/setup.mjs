@@ -6,16 +6,18 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import { environment } from '../server/runtime/environment.ts';
+import { awsSetup } from './start/aws.mjs';
 const env = environment();
 const dev = process.argv.includes('--dev');
 const worker = process.argv.includes('--worker');
 const nas = process.argv.includes('--nas');
+const aws = process.argv.includes('--aws') ? await awsSetup() : null;
 // Prints a link to the setup page instead of asking for the account here.
 const link = process.argv.includes('--link');
 // Keeps that link open for a day, for a person who opens it later.
 const day = process.argv.includes('--day');
 if (day && !link) throw Error('--day belongs to --link.');
-if ([dev, worker, nas].filter(Boolean).length > 1) throw Error('Select one setup target.');
+if ([dev, worker, nas, aws].filter(Boolean).length > 1) throw Error('Select one setup target.');
 const config =
   dev || worker ? JSON.parse(await readFile('server/wrangler.generated.json', 'utf8')) : null;
 if (
@@ -28,8 +30,9 @@ if (
   (await readFile('server/.wrangler/verified-origin', 'utf8')) !== config.vars?.TUPA_ORIGIN
 )
   throw Error('The deployed origin could not be verified.');
-const origin =
-  dev || worker
+const origin = aws
+  ? aws.origin
+  : dev || worker
     ? config.vars.TUPA_ORIGIN
     : nas
       ? 'http://localhost:8787'
@@ -48,14 +51,16 @@ function nasKey() {
   if (result.status !== 0) throw Error('Could not read setup key from the local Compose service.');
   return result.stdout.trim();
 }
-const bootstrap = nas
-  ? nasKey()
-  : worker
-    ? JSON.parse(await readFile('server/.wrangler/install-secrets.json', 'utf8')).TUPA_BOOTSTRAP
-    : dev
-      ? JSON.parse(await readFile('server/.wrangler/dev-secrets.json', 'utf8')).TUPA_BOOTSTRAP
-      : (env.TUPA_BOOTSTRAP ??
-        (await readFile(join(env.TUPA_DATA || '.tupa-cloud', 'bootstrap'), 'utf8')).trim());
+const bootstrap = aws
+  ? aws.bootstrap
+  : nas
+    ? nasKey()
+    : worker
+      ? JSON.parse(await readFile('server/.wrangler/install-secrets.json', 'utf8')).TUPA_BOOTSTRAP
+      : dev
+        ? JSON.parse(await readFile('server/.wrangler/dev-secrets.json', 'utf8')).TUPA_BOOTSTRAP
+        : (env.TUPA_BOOTSTRAP ??
+          (await readFile(join(env.TUPA_DATA || '.tupa-cloud', 'bootstrap'), 'utf8')).trim());
 if (!bootstrap) throw Error('Missing setup key');
 async function post(path, body, token) {
   return fetch(origin + '/v1/auth/' + path, {

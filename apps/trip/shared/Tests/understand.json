@@ -1,0 +1,373 @@
+{
+  "today": "2027-04-04",
+  "startDay": "2027-04-06",
+  "endDay": "2027-04-10",
+  "currency": "USD",
+  "people": ["Lin", "Mia", "Ken"],
+  "cases": [
+    [
+      "旅行中第二天我们想去上野动物园",
+      {
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": null,
+        "endTime": null,
+        "nights": null,
+        "place": "上野动物园",
+        "people": [],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "上野动物园"
+      },
+      {
+        "form": "stop",
+        "title": "上野动物园",
+        "kind": "activity",
+        "day": "2027-04-07",
+        "place": "上野动物园"
+      }
+    ],
+    [
+      "Mia paid eighty five dollars for lunch",
+      {
+        "kind": "meal",
+        "day": "none",
+        "time": null,
+        "endTime": null,
+        "nights": null,
+        "place": null,
+        "people": [],
+        "number": null,
+        "amount": 85,
+        "payer": "Mia",
+        "maybe": false,
+        "title": "Lunch"
+      },
+      {
+        "form": "expense",
+        "title": "Lunch",
+        "price": { "minor": 8500, "currency": "USD" },
+        "payer": "Mia"
+      }
+    ],
+    [
+      "the last evening just grab ramen somewhere",
+      {
+        "kind": "meal",
+        "day": "2027-04-10",
+        "time": "18:00",
+        "endTime": null,
+        "nights": null,
+        "place": "Ichiran",
+        "people": ["Mia"],
+        "number": "UA 1",
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "吃拉面"
+      },
+      {
+        "form": "stop",
+        "title": "The last evening just grab ramen somewhere",
+        "kind": "meal",
+        "day": "2027-04-10"
+      }
+    ],
+    [
+      "museum on Saturday",
+      {
+        "kind": "activity",
+        "day": "2027-04-07",
+        "time": null,
+        "endTime": null,
+        "nights": null,
+        "place": null,
+        "people": [],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "museum"
+      },
+      { "form": "stop", "title": "museum", "kind": "activity", "day": "2027-04-10" }
+    ],
+    [
+      "晚上七点半跟Mia吃烤肉",
+      {
+        "kind": "meal",
+        "day": "none",
+        "time": "19:30",
+        "endTime": null,
+        "nights": null,
+        "place": null,
+        "people": ["Mia"],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "吃烤肉"
+      },
+      {
+        "form": "stop",
+        "title": "吃烤肉",
+        "kind": "meal",
+        "time": "19:30",
+        "people": ["Lin", "Mia"]
+      }
+    ],
+    [
+      "half past two at the art museum on day three",
+      {
+        "kind": "activity",
+        "day": "2027-04-08",
+        "time": "14:30",
+        "endTime": null,
+        "nights": null,
+        "place": "art museum",
+        "people": [],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "Art museum"
+      },
+      {
+        "form": "stop",
+        "title": "Art museum",
+        "kind": "activity",
+        "day": "2027-04-08",
+        "time": "14:30",
+        "place": "art museum"
+      }
+    ],
+    [
+      "hotel for three nights from when we arrive",
+      {
+        "kind": "stay",
+        "day": "2027-04-06",
+        "time": null,
+        "endTime": null,
+        "nights": 3,
+        "place": null,
+        "people": [],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "hotel"
+      },
+      { "form": "stop", "title": "hotel", "kind": "stay", "day": "2027-04-06", "nights": 3 }
+    ],
+    [
+      "maybe a boat trip with Mia",
+      {
+        "kind": "activity",
+        "day": "none",
+        "time": null,
+        "endTime": null,
+        "nights": null,
+        "place": null,
+        "people": ["Mia"],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": true,
+        "title": "Boat trip"
+      },
+      {
+        "form": "idea",
+        "title": "Boat trip",
+        "kind": "activity",
+        "people": ["Lin", "Mia"],
+        "status": "maybe"
+      }
+    ],
+    [
+      "Zug ICE 599 übermorgen nach Kyoto",
+      {
+        "kind": "train",
+        "day": "2027-04-06",
+        "time": null,
+        "endTime": null,
+        "nights": null,
+        "place": "Kyoto",
+        "people": [],
+        "number": "ICE 599",
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "Zug nach Kyoto"
+      },
+      {
+        "form": "stop",
+        "title": "Zug nach Kyoto",
+        "kind": "train",
+        "day": "2027-04-06",
+        "place": "Kyoto",
+        "number": "ICE 599"
+      }
+    ],
+    [
+      "打车去机场花了八十五块",
+      {
+        "kind": "expense",
+        "day": "none",
+        "time": null,
+        "endTime": null,
+        "nights": null,
+        "place": null,
+        "people": [],
+        "number": null,
+        "amount": 85,
+        "payer": "none",
+        "maybe": false,
+        "title": "打车去机场"
+      },
+      { "form": "expense", "title": "打车去机场", "price": { "minor": 8500, "currency": "USD" } }
+    ],
+    [
+      "from nine to eleven walk along the river tomorrow",
+      {
+        "kind": "activity",
+        "day": "2027-04-05",
+        "time": "09:00",
+        "endTime": "11:00",
+        "nights": null,
+        "place": "river",
+        "people": [],
+        "number": null,
+        "amount": null,
+        "payer": "none",
+        "maybe": false,
+        "title": "Walk along the river"
+      },
+      {
+        "form": "stop",
+        "title": "Walk along the river",
+        "kind": "activity",
+        "day": "2027-04-05",
+        "time": "09:00",
+        "endTime": "11:00",
+        "place": "river"
+      }
+    ],
+    [
+      "Dinner with Mia at 7",
+      { "kind": 9, "day": {}, "time": "late", "people": "x", "amount": "a" },
+      {
+        "form": "stop",
+        "title": "Dinner",
+        "kind": "meal",
+        "time": "19:00",
+        "people": ["Lin", "Mia"]
+      }
+    ]
+  ],
+  "question": {
+    "text": "Museum",
+    "instructions": "You turn one sentence about a trip into a form. Write JSON only. Use null for everything the sentence does not say. Never guess.\n\nkind: activity (sight, walk, show), meal (eating, drinks), stay (hotel), flight, train, transport (taxi ride, bus, rental car), expense (money already spent, also for a taxi, tickets or a meal).\nday: one of these, or \"none\" when the sentence names no day.\n\"Sat 周六, yesterday 昨天, 2027-04-03\": yesterday 昨天\n\"Sun 周日, today 今天, 2027-04-04\": today 今天\n\"Mon 周一, tomorrow 明天, 2027-04-05\": tomorrow 明天\n\"Tue 周二, day 1, 2027-04-06\": day after tomorrow 后天, trip day 1 第1天, arrival, first day 到的那天\n\"Wed 周三, day 2, 2027-04-07\": trip day 2 第2天\n\"Thu 周四, day 3, 2027-04-08\": trip day 3 第3天\n\"Fri 周五, day 4, 2027-04-09\": trip day 4 第4天, day before leaving 倒数第二天\n\"Sat 周六, day 5, 2027-04-10\": trip day 5 第5天, last day, return 最后一天 回来那天\ntime, endTime: 24 hours HH:MM. 下午两点半 = 14:30, 晚上七点 = 19:00, dinner at 7 = 19:00. \"Evening\" alone is no time.\nnights: number of nights, only for stay.\nplace: the name of the place as spoken, without words for time.\npeople: names from [\"Lin\",\"Mia\",\"Ken\"] that the sentence mentions. \"Lin\" is the speaker.\nnumber: flight or train number.\namount: the money as a number. 八十五块 = 85, 一百二 = 120.\npayer: who paid, or \"none\".\nmaybe: true only when they are unsure.\ntitle: a short name in the language of the sentence, without date, time or price.",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["activity", "meal", "stay", "flight", "train", "transport", "expense"]
+        },
+        "day": {
+          "type": "string",
+          "enum": [
+            "none",
+            "Sat 周六, yesterday 昨天, 2027-04-03",
+            "Sun 周日, today 今天, 2027-04-04",
+            "Mon 周一, tomorrow 明天, 2027-04-05",
+            "Tue 周二, day 1, 2027-04-06",
+            "Wed 周三, day 2, 2027-04-07",
+            "Thu 周四, day 3, 2027-04-08",
+            "Fri 周五, day 4, 2027-04-09",
+            "Sat 周六, day 5, 2027-04-10"
+          ]
+        },
+        "time": { "type": ["string", "null"] },
+        "endTime": { "type": ["string", "null"] },
+        "nights": { "type": ["integer", "null"] },
+        "place": { "type": ["string", "null"] },
+        "people": { "type": "array", "items": { "type": "string", "enum": ["Lin", "Mia", "Ken"] } },
+        "number": { "type": ["string", "null"] },
+        "amount": { "type": ["number", "null"] },
+        "payer": { "type": "string", "enum": ["none", "Lin", "Mia", "Ken"] },
+        "maybe": { "type": "boolean" },
+        "title": { "type": "string" }
+      },
+      "required": [
+        "kind",
+        "day",
+        "time",
+        "endTime",
+        "nights",
+        "place",
+        "people",
+        "number",
+        "amount",
+        "payer",
+        "maybe",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "examples": [
+      {
+        "text": "第一天晚上六点跟Mia去唐人街吃火锅",
+        "value": {
+          "kind": "meal",
+          "day": "Tue 周二, day 1, 2027-04-06",
+          "time": "18:00",
+          "endTime": null,
+          "nights": null,
+          "place": "唐人街",
+          "people": ["Mia"],
+          "number": null,
+          "amount": null,
+          "payer": "none",
+          "maybe": false,
+          "title": "吃火锅"
+        }
+      },
+      {
+        "text": "Coffee was 12 dollars, Mia paid",
+        "value": {
+          "kind": "expense",
+          "day": "none",
+          "time": null,
+          "endTime": null,
+          "nights": null,
+          "place": null,
+          "people": [],
+          "number": null,
+          "amount": 12,
+          "payer": "Mia",
+          "maybe": false,
+          "title": "Coffee"
+        }
+      },
+      {
+        "text": "maybe the science museum sometime",
+        "value": {
+          "kind": "activity",
+          "day": "none",
+          "time": null,
+          "endTime": null,
+          "nights": null,
+          "place": "science museum",
+          "people": [],
+          "number": null,
+          "amount": null,
+          "payer": "none",
+          "maybe": true,
+          "title": "Science museum"
+        }
+      }
+    ]
+  }
+}
