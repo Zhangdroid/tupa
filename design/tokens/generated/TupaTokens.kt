@@ -39,7 +39,7 @@ object TupaTokens {
     val MapPanel = Pair(light = Color(0xFFFFFDF8), dark = Color(0xFF303A36))
     val MapSign = Pair(light = Color(0xFF274A42), dark = Color(0xFFF3F1E9))
     val OnMapSign = Pair(light = Color(0xFFFFFDF8), dark = Color(0xFF17201D))
-    val MapQuiet = Pair(light = Color(0xFFA9B0A4), dark = Color(0xFF4A5651))
+    val MapQuiet = Pair(light = Color(0xFFB3BAAE), dark = Color(0xFF4A5651))
     val MapText = Pair(light = Color(0xFF5F5A4D), dark = Color(0xFFB5BEB8))
   }
 

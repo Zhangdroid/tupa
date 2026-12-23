@@ -22,7 +22,8 @@
   }
 
   /// A map in our colors to move around in, with the ways of the days as dotted lines. The signs are
-  /// views of the app. It says where they go each time the map moves.
+  /// views of the app. It says where they go each time the map moves. They leave every touch to the
+  /// map, so that a drag can begin on one, and the map says where someone tapped.
   public struct MapCanvas: UIViewRepresentable {
     let dark: Bool
     let language: String
@@ -31,15 +32,19 @@
     /// Room for what lies over the map.
     let room: UIEdgeInsets
     let onMove: (MapPlaces) -> Void
-    let onTap: () -> Void
+    /// Whether a sign is there. It answers at once, while the ground waits for a second tap.
+    let isSign: (CGPoint) -> Bool
+    let onTap: (CGPoint) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(
       dark: Bool, language: String, ways: [[CLLocationCoordinate2D]], view: MapView,
-      room: UIEdgeInsets, onMove: @escaping (MapPlaces) -> Void, onTap: @escaping () -> Void
+      room: UIEdgeInsets, onMove: @escaping (MapPlaces) -> Void,
+      isSign: @escaping (CGPoint) -> Bool, onTap: @escaping (CGPoint) -> Void
     ) {
       (self.dark, self.language, self.ways) = (dark, language, ways)
-      (self.view, self.room, self.onMove, self.onTap) = (view, room, onMove, onTap)
+      (self.view, self.room, self.onMove) = (view, room, onMove)
+      (self.isSign, self.onTap) = (isSign, onTap)
     }
 
     public func makeCoordinator() -> Coordinator { Coordinator() }
@@ -55,8 +60,8 @@
         : UIColor(red: 0.961, green: 0.941, blue: 0.898, alpha: 1)
       map.logoView.isHidden = true
       map.compassView.isHidden = true
-      map.attributionButtonPosition = .bottomRight
-      map.attributionButton.tintColor = dark ? .white : .darkGray
+      // The app names the sources itself, with links.
+      map.attributionButton.isHidden = true
       map.automaticallyAdjustsContentInset = false
       map.isRotateEnabled = false
       map.isPitchEnabled = false
@@ -64,12 +69,8 @@
       map.onLayout = { [weak coordinator, weak map] in
         if let coordinator, let map { coordinator.laidOut(map) }
       }
-      let tap = UITapGestureRecognizer(target: coordinator, action: #selector(Coordinator.tapped))
-      for other in map.gestureRecognizers ?? [] {
-        if let other = other as? UITapGestureRecognizer, other.numberOfTapsRequired > 1 {
-          tap.require(toFail: other)
-        }
-      }
+      let tap = UITapGestureRecognizer(target: coordinator, action: #selector(Coordinator.tapped(_:)))
+      tap.delegate = coordinator
       map.addGestureRecognizer(tap)
       return map
     }
@@ -90,7 +91,9 @@
       }
     }
 
-    @MainActor public final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate {
+    @MainActor public final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate,
+      UIGestureRecognizerDelegate
+    {
       fileprivate var canvas: MapCanvas?
       private var size = CGSize.zero
 
@@ -138,7 +141,17 @@
       }
 
       private func moved(_ map: MLNMapView) { canvas?.onMove(MapPlaces(map: map)) }
-      @objc fileprivate func tapped() { canvas?.onTap() }
+      @objc fileprivate func tapped(_ tap: UITapGestureRecognizer) {
+        canvas?.onTap(tap.location(in: tap.view))
+      }
+      public func gestureRecognizer(
+        _ tap: UIGestureRecognizer, shouldRequireFailureOf other: UIGestureRecognizer
+      ) -> Bool {
+        guard let other = other as? UITapGestureRecognizer, other.numberOfTapsRequired > 1 else {
+          return false
+        }
+        return canvas?.isSign(tap.location(in: tap.view)) != true
+      }
 
       public func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) { draw(style) }
       public func mapViewRegionIsChanging(_ mapView: MLNMapView) { moved(mapView) }

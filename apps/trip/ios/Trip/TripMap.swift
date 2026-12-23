@@ -323,7 +323,8 @@ private struct MapSign: View {
             .monospacedDigit()
         }
       }
-      .foregroundStyle(chosen ? Color(TupaTokens.ColorValue.onLit) : .onMapSign)
+      .foregroundStyle(
+        chosen ? Color(TupaTokens.ColorValue.onLit) : spot.quiet ? .mapSign : .onMapSign)
       .frame(width: 34, height: 34)
       .background(fill, in: .circle)
       .overlay { Circle().strokeBorder(.mapPanel, lineWidth: 2) }
@@ -365,11 +366,13 @@ private struct WholeMap: View {
       ) { map in
         points = map
         arrange(places.placed)
+      } isSign: {
+        sign(at: $0) != nil
       } onTap: {
-        chosen = nil
+        if let spot = sign(at: $0) { press(spot) } else { chosen = nil }
       }
       .id(scheme)
-      // The signs lie over it and can be pressed. Everything else goes to the map.
+      // The signs lie over it, but every touch goes to the map, so a drag can begin on one.
       ForEach(spots) { spot in
         Button {
           press(spot)
@@ -377,7 +380,7 @@ private struct WholeMap: View {
           MapSign(spot: spot, chosen: chosen == spot.id).padding(.horizontal, 5)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).allowsHitTesting(false)
         .accessibilityLabel(
           spot.places.count == 1
             ? spot.places[0].stop.title : t("trip.places", ["count": spot.places.count])
@@ -437,6 +440,13 @@ private struct WholeMap: View {
     spots = Spot.gather(placed.map { ($0, points.point($0.point)) }, chosen: chosen, day: day)
   }
 
+  /// The nearest sign that a finger there can mean.
+  private func sign(at point: CGPoint) -> Spot? {
+    func away(_ spot: Spot) -> CGFloat {
+      hypot(spot.at.x - point.x, spot.at.y - MapSign.rise - point.y)
+    }
+    return spots.filter { away($0) < 26 }.min { away($0) < away($1) }
+  }
   private func press(_ spot: Spot) {
     let first = MKMapPoint(spot.places[0].point)
     let apart = spot.places.contains { MKMapPoint($0.point).distance(to: first) > 40 }
