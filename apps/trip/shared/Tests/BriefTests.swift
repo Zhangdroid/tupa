@@ -131,6 +131,22 @@ private let tokyo = TripDestination(
     #expect(plan(at).days[0].stops[0].details == StopDetails())
   }
 
+  @Test func keepsWhereSomethingIsWhileItIsAnIdea() throws {
+    let at = "2027-04-06T00:00:00Z"
+    var input = StopInput(title: "Lunch", kind: .meal)
+    var details = StopDetails()
+    (details.latitude, details.longitude, details.address) = (35.005, 135.7649, "Nishiki")
+    input.details = details
+    try store.saveStop(input, in: plan(at).trip)
+    let idea = try #require(plan(at).ideas.first)
+    #expect(idea.latitude == 35.005 && idea.address == "Nishiki")
+    input.details = nil
+    input.day = "2027-04-05"
+    try store.saveStop(input, in: plan(at).trip, idea: idea)
+    let stop = try #require(plan(at).days.flatMap(\.stops).first)
+    #expect(stop.details.longitude == 135.7649 && stop.details.address == "Nishiki")
+  }
+
   @Test func readsAnOlderDestinationAndRemovesAPhoto() throws {
     let samples = RecordStore()
     try samples.addSamples(language: "en")

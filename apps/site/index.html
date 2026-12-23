@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark" data-night>
+<html lang="en" data-theme="dark" data-dusk>
   <head>
     <meta charset="utf-8" />
     <title>Tupa: your life, under your own roof</title>
@@ -35,6 +35,13 @@
       /* The lit door of the logo, until the first picture is there. It needs no other file. */
       html {
         background: #0a1412;
+      }
+      /* Below the first screen it is day, and there is nothing to wait for. See arrive.js. */
+      html[data-below] {
+        background: #ebece7;
+      }
+      html[data-below] .wait {
+        display: none;
       }
       .wait {
         position: fixed;

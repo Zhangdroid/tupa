@@ -184,6 +184,7 @@ export function wikimedia(transport: typeof fetch = fetch): LandmarkSource {
   }
 
   return {
+    name: 'Wikipedia',
     async find({ name, latitude, longitude, language }) {
       const base = language.split('-')[0]!.toLowerCase();
       const edition = editions.includes(base) ? base : 'en';

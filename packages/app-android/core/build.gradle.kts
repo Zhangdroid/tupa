@@ -1,0 +1,37 @@
+// Records, sign-in, texts and days without any Android code, so they are tested in seconds.
+plugins {
+  `java-test-fixtures`
+  alias(libs.plugins.kotlin.jvm)
+  alias(libs.plugins.serialization)
+}
+
+kotlin { jvmToolchain(21) }
+
+dependencies {
+  api(libs.coroutines)
+  api(libs.serialization)
+  implementation(libs.okhttp)
+  // Android has this library built in, so tests on a computer write dates and money the same way.
+  testFixturesImplementation(libs.icu)
+  testImplementation(kotlin("test"))
+  testImplementation(libs.coroutines.test)
+}
+
+tasks.test { useJUnitPlatform() }
+
+// The same texts as the web and the iPhone. Each keeps its own folder inside the app.
+val texts = tasks.register<Sync>("texts") {
+  into(layout.buildDirectory.dir("texts"))
+  from("../../messages") {
+    include("*.json")
+    exclude("package.json")
+    into("tupa/messages")
+  }
+  from("../../account-apple/Sources/TupaAccount/Resources/Localizable.xcstrings") {
+    into("tupa")
+    rename { "account.json" }
+  }
+  from("../../app-web/src/world/cities.txt") { into("tupa") }
+}
+
+sourceSets.main { resources.srcDir(texts) }

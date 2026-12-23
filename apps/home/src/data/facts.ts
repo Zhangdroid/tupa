@@ -16,6 +16,12 @@ const names = ['title', 'name', 'subject', 'label'];
 
 const isEmpty = (value: Json) => value === null || value === '';
 
+/** A trip has the time zone of its own and that of its place. Entries of one list may be alike. */
+const says = (one: Fact, other: Fact) =>
+  one.value === other.value &&
+  one.path.at(-1) === other.path.at(-1) &&
+  one.path.join() !== other.path.join();
+
 /** Reads any payload, also one of an app that this page has never heard of. */
 export function factsOf(payload: CloudRecord['payload']): Fact[] {
   const facts: Fact[] = [];
@@ -36,7 +42,7 @@ export function factsOf(payload: CloudRecord['payload']): Fact[] {
     facts.push({ path, value });
   };
   walk(payload as Json, []);
-  return facts;
+  return facts.filter((fact, at) => !facts.slice(0, at).some((other) => says(other, fact)));
 }
 
 /** The words that a person would call it by. Nothing when the record has none. */

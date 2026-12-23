@@ -8,7 +8,8 @@ import { capabilities, useClient } from './client';
 export type { WeatherCondition, WorldPhoto, WorldWeather } from '@tupa/schemas/world';
 export { WorldCredits } from './credits';
 export { useRates } from './rates';
-export { useDayWeather, useWeather, type DayWeather } from './weather';
+export { useDayWeather, usePoint, useWeather, type DayWeather, type Point } from './weather';
+export { distance, useSpots, type Unplaced } from './spots';
 export { Cities, countryName, loadCities, type Place } from './cities';
 
 /** Runs a lookup after a pause in typing and drops the answers that come too late. */

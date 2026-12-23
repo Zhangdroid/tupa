@@ -8,6 +8,7 @@
   padding: 28px 24px 48px;
 }
 .thd-head {
+  text-autospace: normal;
   display: grid;
   gap: 12px;
 }
@@ -63,15 +64,7 @@
 
 /* ---------- the wall of kinds ---------- */
 .thd-wall {
-  position: relative;
   margin: 34px 0 30px;
-  padding-bottom: 20px;
-}
-.thd-wall .t-ground {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
 }
 .thd-kinds {
   position: relative;

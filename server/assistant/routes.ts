@@ -6,11 +6,13 @@ import {
   type AssistantMessage,
   type AssistantPart,
 } from '@tupa/schemas/assistant';
+import type { UnderstandInput } from '@tupa/schemas/understanding';
 import type { Context } from 'hono';
 import { json, session } from '../api/request';
 import type { CloudApp } from '../api/types';
 import { rateLimit } from '../auth/credentials';
 import { id, requireThat, type Platform, type Principal } from '../core/platform';
+import { candidates } from './models';
 import { run, type Past } from './run';
 import {
   forgetChoice,
@@ -22,6 +24,7 @@ import {
   type Choice,
 } from './settings';
 import { assistantTools, changeSetLines } from './tools';
+import { tierOf, understand, understandingOf } from './understand';
 import type { Item } from './wire';
 
 /** An answer may take this long. After that a `running` one was left behind by a lost connection. */
@@ -91,7 +94,18 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
     await rateLimit(platform, 'assistant-settings', user, 40);
     const choice = await readChoice(platform, user);
     requireThat(choice, 409, 'assistant_off');
-    return c.json({ items: await models(platform, choice) });
+    return c.json(await models(platform, choice));
+  });
+
+  own.get('/understanding', async (c) =>
+    c.json(await understandingOf(platform, person(c.get('principal')))),
+  );
+  own.post('/understanding', async (c) => {
+    const user = person(c.get('principal'));
+    await rateLimit(platform, 'assistant-understanding', user, 200);
+    return c.json(
+      await understand(platform, user, (await json(c)) as UnderstandInput, c.req.raw.signal),
+    );
   });
 
   own.get('/conversations', async (c) => {
@@ -229,22 +243,38 @@ export function assistantRoutes(app: CloudApp, platform: Platform) {
         c,
         async (emit) => {
           emit({ type: 'start', conversationId, questionId, answerId });
-          const outcome = await run(
+          const asked = rows.findLast(({ role }) => role === 'user');
+          const before = (asked && (JSON.parse(asked.body) as Body))?.parts[0];
+          const tier = await tierOf(
             platform,
-            choice satisfies Choice,
-            assistantTools(platform, p),
-            { text, past, changeSets: changes },
-            emit,
+            choice,
+            { text: input.text, before: before?.type === 'text' ? before.text : undefined },
             signal,
-            (parts) =>
-              db
-                .run(
-                  "UPDATE assistant_messages SET body=? WHERE id=? AND state='running'",
-                  JSON.stringify({ parts }),
-                  answerId,
-                )
-                .then(() => {}),
           );
+          const answerWith = (model: string) =>
+            run(
+              platform,
+              { ...choice, model } satisfies Choice,
+              assistantTools(platform, p),
+              { text, past, changeSets: changes },
+              emit,
+              signal,
+              (parts) =>
+                db
+                  .run(
+                    "UPDATE assistant_messages SET body=? WHERE id=? AND state='running'",
+                    JSON.stringify({ parts }),
+                    answerId,
+                  )
+                  .then(() => {}),
+            );
+          const [first, ...others] = candidates(choice, tier);
+          let outcome = await answerWith(first!);
+          // Not every key can use every model, and providers retire them.
+          for (const model of others) {
+            if (outcome.failure !== 'model_missing' || outcome.parts.length) break;
+            outcome = await answerWith(model);
+          }
           const { state, failure, parts, replay } = outcome;
           await db.run(
             "UPDATE assistant_messages SET state=?,body=?,replay=? WHERE id=? AND state='running'",

@@ -1,0 +1,239 @@
+package one.tupa.trip.app
+
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import androidx.navigation3.ui.NavDisplay
+import one.tupa.app.LocalSession
+import one.tupa.app.LocalSpeech
+import one.tupa.app.SettingsSheet
+import one.tupa.design.Notices
+import one.tupa.design.Smooth
+import one.tupa.design.Tupa
+import one.tupa.records.RecordStore
+import one.tupa.trip.Formats
+import one.tupa.trip.Phase
+import one.tupa.trip.Trip
+import one.tupa.trip.TripPlan
+import one.tupa.trip.Viewer
+
+private data object HomeKey : NavKey
+
+private data class TripKey(val id: String) : NavKey
+
+private data class PartKey(val id: String, val part: TripPart) : NavKey
+
+val LocalFormats = staticCompositionLocalOf<Formats> { error("Outside of TripScreens") }
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+private val LocalShared = staticCompositionLocalOf<SharedTransitionScope?> { null }
+
+/** How long a trip takes to grow out of its card. */
+private const val GROW = 460
+
+/** All pages of the app over the records of one person. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun TripScreens(store: RecordStore) {
+  val session = LocalSession.current
+  val speech = LocalSpeech.current
+  val content by store.content.collectAsStateWithLifecycle()
+  val signIn by session.account.signIn.collectAsStateWithLifecycle()
+  val now by one.tupa.app.everyMinute()
+  val viewer = remember(signIn, content.joined) { Viewer(signIn?.user?.id, content.joined) }
+  val trips = remember(content.records, viewer, now) { Trip.all(content.records, now, viewer) }
+  Dress(trips, store)
+  // Only the names of the open pages are kept while the system stops the app.
+  var open by rememberSaveable { mutableStateOf<String?>(null) }
+  var part by rememberSaveable { mutableStateOf<TripPart?>(null) }
+  val pages = buildList {
+    add(HomeKey)
+    open?.let { trip ->
+      add(TripKey(trip))
+      part?.let { add(PartKey(trip, it)) }
+    }
+  }
+  // The trip under way, while something is added to it from the first page.
+  var adding by remember { mutableStateOf<String?>(null) }
+  var starting by remember { mutableStateOf(false) }
+  var settings by rememberSaveable { mutableStateOf(false) }
+  val calm = Tupa.reduceMotion
+  val length = if (calm) 120 else GROW
+  val change = fadeIn(tween(length * 2 / 3, easing = Smooth)) togetherWith fadeOut(tween(length, easing = Smooth))
+
+  CompositionLocalProvider(
+    LocalFormats provides remember(speech) { Formats(speech.days) },
+    LocalNotices provides remember { Notices() },
+  ) {
+    SharedTransitionLayout {
+      CompositionLocalProvider(LocalShared provides this.takeUnless { calm }) {
+        NavDisplay(
+          backStack = pages,
+          onBack = { if (part != null) part = null else open = null },
+          transitionSpec = { change },
+          popTransitionSpec = { change },
+          predictivePopTransitionSpec = { change },
+          entryProvider =
+            entryProvider {
+              entry<HomeKey> {
+                Home(
+                  trips,
+                  plan = { TripPlan.of(it.id, content.records, now, viewer) },
+                  sync = content.sync,
+                  now = now,
+                  onSettings = { settings = true },
+                  onOpen = { open = it.id },
+                  onAdd = {
+                    adding = trips.find { it.phase is Phase.Now && !it.readOnly }?.id
+                    starting = adding == null
+                  },
+                )
+                adding?.let { id ->
+                  val plan = TripPlan.of(id, content.records, now, viewer)
+                  TripSheets(
+                    plan ?: return@let,
+                    store,
+                    TripSheet.Add(plan.openingDay(now), isHome = true),
+                    onNewTrip = { starting = true },
+                  ) {
+                    adding = null
+                  }
+                }
+                if (starting) {
+                  TripForm(null, store, onClosed = { starting = false }, onMade = { open = it })
+                }
+              }
+              entry<TripKey> { key ->
+                val plan =
+                  remember(content.records, viewer, now) {
+                    TripPlan.of(key.id, content.records, now, viewer)
+                  }
+                // Someone may delete it on another device.
+                if (plan == null) MissingTrip { open = null }
+                else TripPage(plan, store, content.sync, now, { open = null }) { part = it }
+              }
+              entry<PartKey> { (id, page) ->
+                val plan =
+                  remember(content.records, viewer, now) {
+                    TripPlan.of(id, content.records, now, viewer)
+                  }
+                if (plan == null) {
+                  MissingTrip {
+                    part = null
+                    open = null
+                  }
+                } else PartPage(plan, page, store, content.sync, now) { part = null }
+              }
+            },
+        )
+      }
+    }
+    if (settings) SettingsSheet { settings = false }
+  }
+}
+
+/**
+ * The way of a photo between a card and the page it opens. Both draw the same photo, so one grows out
+ * of the other, and its shade changes on the way instead of all at once.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+class Journey
+internal constructor(
+  private val shared: SharedTransitionScope?,
+  private val screen: AnimatedVisibilityScope,
+  private val photo: SharedTransitionScope.SharedContentState?,
+  /** 1 while this side stands still, 0 where the other side has the photo. */
+  private val here: State<Float>,
+) {
+  /** For the photo itself, with its shade in it. */
+  @Composable
+  fun photo(radius: Dp): Modifier {
+    if (shared == null || photo == null) return Modifier
+    return with(shared) {
+      Modifier.sharedElement(
+        photo,
+        screen,
+        boundsTransform = { _, _ -> tween(GROW, easing = Smooth) },
+        clipInOverlayDuringTransition = OverlayClip(RoundedCornerShape(radius)),
+      )
+    }
+  }
+
+  /** For the words on the photo. They stay above it, leave first and come last. */
+  @Composable
+  fun words(): Modifier {
+    if (shared == null || photo == null) return Modifier
+    return with(shared) {
+      Modifier.renderInSharedTransitionScopeOverlay(
+          zIndexInOverlay = 1f,
+          renderInOverlay = { isTransitionActive && photo.isMatchFound },
+        )
+        .graphicsLayer {
+          alpha = if (photo.isMatchFound) ((here.value - 0.5f) * 2).coerceIn(0f, 1f) else 1f
+        }
+    }
+  }
+
+  /** The shade of this side, or on the way there from the other. */
+  fun Modifier.shade(own: Shade, other: Shade, color: Color): Modifier = drawBehind {
+    val along = if (photo?.isMatchFound == true) here.value else 1f
+    fun mix(from: Float, to: Float) = from + (to - from) * along
+    drawRect(
+      Brush.verticalGradient(
+        *Array(4) {
+          mix(other.stops[it].first, own.stops[it].first) to
+            color.copy(alpha = mix(other.stops[it].second, own.stops[it].second))
+        }
+      )
+    )
+  }
+}
+
+/** Where a photo is darker and how much, from top to bottom, so that light words can be read. */
+class Shade(vararg val stops: Pair<Float, Float>) {
+  companion object {
+    val None = Shade(0f to 0f, 0.32f to 0f, 0.66f to 0f, 1f to 0f)
+    val Card = Shade(0f to 0.34f, 0.32f to 0f, 0.66f to 0.62f, 1f to 0.76f)
+    val Page = Shade(0f to 0.42f, 0.24f to 0.12f, 0.52f to 0.55f, 1f to 0.72f)
+  }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun rememberJourney(trip: String): Journey {
+  val shared = LocalShared.current
+  val screen = LocalNavAnimatedContentScope.current
+  val photo = shared?.run { rememberSharedContentState("photo/$trip") }
+  val here =
+    screen.transition.animateFloat({ tween(GROW, easing = Smooth) }, "photo") {
+      if (it == EnterExitState.Visible) 1f else 0f
+    }
+  return remember(shared, screen, photo, here) { Journey(shared, screen, photo, here) }
+}

@@ -4,10 +4,10 @@ import { SettingsSection } from '@tupa/app-web/settings';
 import { SwitchRow } from '@tupa/controls';
 import { useLocale, useTranslations } from '@tupa/app-web/i18n';
 import { useSession } from '@tupa/app-web/session';
-import { useLandmark, usePlaces } from '@tupa/app-web/world';
+import { useLandmark, useSpots } from '@tupa/app-web/world';
 import type { TripDestination } from '@tupa/schemas/trip';
 import type { WorldLandmark } from '@tupa/schemas/world';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, use, useEffect, useRef, useState } from 'react';
 import { KindIcon } from '../app/kinds';
 import { kindOf, type IdeaRecord, type Stop } from '../core/model';
 
@@ -51,25 +51,37 @@ function useSampleSight(title: string | undefined) {
   return wanted ? sights?.[title] : undefined;
 }
 
+/** Where the trip goes, to find the sights that have only a name. */
+export const Destinations = createContext<readonly TripDestination[]>([]);
+
 /** Only things to see. A dinner is not the temple beside it, even when it has its name. */
 function useSight(stop: Stop, look = true) {
   const { title, itineraryV1 } = stop.record.payload;
-  const { kind, latitude, longitude } = itineraryV1;
+  const { kind, place, address, latitude, longitude } = itineraryV1;
   const wanted = useShowsSights() && look && kindOf(kind) === 'activity';
   const sample = useSampleSight(wanted ? title : undefined);
-  const found = useLandmark(wanted ? { name: title, latitude, longitude } : undefined);
+  const { id } = stop.record;
+  const spot = useSpots(
+    wanted && latitude === undefined ? [{ id, name: place ?? title, address, loose: !place }] : [],
+    use(Destinations),
+  ).get(id);
+  const found = useLandmark(
+    wanted ? { name: title, ...(spot ?? { latitude, longitude }) } : undefined,
+  );
   return sample ?? found;
 }
 
-/** An idea has no position, so the map service looks for it first. */
+/** An idea often has no position, so the map service looks for it first. */
 export function useIdeaSight(idea: IdeaRecord, near: TripDestination | undefined, look: boolean) {
-  const { name, kind } = idea.payload;
+  const { name, kind, location } = idea.payload;
   const wanted = useShowsSights() && look && kindOf(kind) === 'activity';
   const sample = useSampleSight(wanted ? name : undefined);
-  const [place] = usePlaces(wanted ? name : '', near).items;
-  const found = useLandmark(
-    place && { name, latitude: place.latitude, longitude: place.longitude },
-  );
+  const looked = useSpots(
+    wanted && !location ? [{ id: idea.id, name, loose: true }] : [],
+    near ? [near] : [],
+  ).get(idea.id);
+  const spot = wanted && location ? { latitude: location.lat, longitude: location.lng } : looked;
+  const found = useLandmark(spot ? { name, ...spot } : undefined);
   return sample ?? found;
 }
 

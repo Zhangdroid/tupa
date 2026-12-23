@@ -94,3 +94,38 @@ class ChangeSets(Case):
         self.assertEqual((dismissed["status"], dismissed["items"]), ("dismissed", []))
         self.use(agent, "apply_changes", "change_set_dismissed", id=proposed["id"])
         self.assertEqual(self.person.get("change-sets?limit=1")["items"], [dismissed])
+
+    def test_missing_places_are_named_and_completed_before_saving(self):
+        agent, second = self.agent(scope="write"), self.agent(scope="write")
+        answer = self.use(
+            agent, "propose_trip", title="Lanterns", timeZone="Asia/Tokyo",
+            destinations=[{"name": "Kyoto", "country": "JP"}],
+            plans=[{"title": "Market", "kind": "activity", "day": "2027-10-12",
+                    "latitude": 35.005, "longitude": 135.7649}],
+            ideas=[{"title": "Shrine", "latitude": 35.0, "longitude": -135.7}])
+        proposed = answer["changeSet"]
+        places = {place["title"]: place for place in answer["incomplete"]["places"]}
+        self.assertEqual(set(places), {"Kyoto", "Shrine"})
+        self.assertEqual(set(places["Kyoto"]["missing"]), {"latitude", "longitude"})
+        self.assertTrue(places["Shrine"]["wrong"])
+
+        kyoto = {"ref": places["Kyoto"]["ref"], "latitude": 35.0116, "longitude": 135.7681}
+        shrine = {"ref": places["Shrine"]["ref"], "latitude": 34.9671, "longitude": 135.7727}
+        self.use(second, "complete_proposal", "change_set_not_found",
+                 id=proposed["id"], places=[kyoto])
+        completed = self.use(agent, "complete_proposal", id=proposed["id"], places=[kyoto, shrine])
+        self.assertNotIn("incomplete", completed)
+        self.assertEqual(completed["changeSet"]["status"], "proposed")
+        # What was there already stays, because the person may have read it.
+        self.use(agent, "complete_proposal", id=proposed["id"],
+                 places=[{**kyoto, "latitude": 34.9, "country": "US"}])
+        self.use(agent, "apply_changes", id=proposed["id"])
+        trip = next(trip for trip in self.use(agent, "list_trips")["trips"]
+                    if trip["title"] == "Lanterns")
+        saved = self.use(agent, "get_trip", trip=trip["id"])
+        self.assertEqual(saved["trip"]["destinations"][0]["latitude"], 35.0116)
+        self.assertEqual(saved["trip"]["destinations"][0]["country"], "JP")
+        self.assertEqual(saved["ideas"][0]["longitude"], 135.7727)
+        self.assertNotIn("incomplete", saved)
+        self.use(agent, "complete_proposal", "change_set_applied",
+                 id=proposed["id"], places=[kyoto])

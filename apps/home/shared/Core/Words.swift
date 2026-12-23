@@ -29,6 +29,16 @@ public struct Words: Sendable {
   private var isChinese: Bool { t.language.hasPrefix("zh") }
   /// What stands between two sentences.
   public var gap: String { isChinese || t.language == "ja" ? "" : " " }
+  /// A name in Latin letters stands a little apart from the Chinese words around it.
+  public func apart(_ pieces: [Messages.Piece]) -> [Messages.Piece] {
+    guard isChinese else { return pieces }
+    return pieces.enumerated().map { at, piece in
+      guard at > 0, case .text(let text) = piece, case .tag(let name, let before) = pieces[at - 1],
+        name == "b", before.last?.isASCII == true, text.first?.isASCII == false
+      else { return piece }
+      return .text(" " + text)
+    }
+  }
 
   public func word(_ name: String) -> String {
     let key = "word." + name
@@ -41,7 +51,10 @@ public struct Words: Sendable {
     return app.names?[t.language] ?? app.name
   }
   public func typeName(_ type: String) -> String {
-    word(type.split(separator: ".").last.map(String.init) ?? type)
+    let name = type.split(separator: ".").last.map(String.init) ?? type
+    // An app of someone else may call it "item". The name of the app says more.
+    guard t("word." + name) == "word." + name, let app = appOf(type) else { return word(name) }
+    return appName(app)
   }
   public func kind(_ kind: Kind) -> String {
     kind.id.hasPrefix("app:") ? appName(String(kind.id.dropFirst(4))) : t("kind." + kind.id)

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useFormats } from '../app/format';
 import { mapLinks } from '../core/maps';
 import type { Stop, TripView } from '../core/model';
-import { Sight } from '../plan/sight';
+import { Destinations, Sight } from '../plan/sight';
 
 /** Everything about one plan, to read on the way: when, where, how to get there and the booking. */
 export function StopSheet({
@@ -152,7 +152,9 @@ export function StopSheet({
           </a>
         )}
       </nav>
-      <Sight stop={stop} />
+      <Destinations value={trip.destinations}>
+        <Sight stop={stop} />
+      </Destinations>
     </Sheet>
   );
 }

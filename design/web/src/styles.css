@@ -403,7 +403,9 @@ html:not(.t-gl) .t-droplet {
   height: 50px;
   padding: 0 22px;
   border-radius: 25px;
+  color: inherit;
   font-weight: 640;
+  text-decoration: none;
   white-space: nowrap;
   user-select: none;
   -webkit-user-select: none;

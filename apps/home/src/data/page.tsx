@@ -1,6 +1,5 @@
 import {
   Button,
-  Ground,
   Headline,
   HoldButton,
   Icon,
@@ -149,11 +148,7 @@ const Summary = ({ overview, words }: { overview: Overview; words: Words }) => {
   const things = zones.reduce((sum, zone) => sum + thingsIn(zone), 0);
   const bytes = zones.reduce((sum, zone) => sum + zone.bytes, 0);
   const { count, readers } = openThings(zones, overview.doors);
-  // Links come last, where their words stand inside the sentence.
-  const links = readers.some(({ kind }) => kind === 'link');
-  const known = readers.filter(({ kind }) => kind !== 'link').map(words.reader);
-  const link = known.length ? text.link.charAt(0).toLowerCase() + text.link.slice(1) : text.link;
-  const names = [...new Set(known), ...(links ? [link] : [])];
+  const names = words.readers(readers);
   const changed = Math.max(...zones.map(({ changedAt }) => changedAt ?? 0));
   if (!things) return '\u00a0';
   return (
@@ -190,7 +185,6 @@ const Kinds = ({
   words: Words;
 }) => {
   const wall = useRef<HTMLDivElement>(null);
-  const [light, setLight] = useState<number>();
   const items = [
     { id: undefined, icon: 'arch' as const, name: words.text.all, count: total },
     ...kinds.map((kind) => ({ ...kind, name: words.kind(kind) })),
@@ -199,17 +193,6 @@ const Kinds = ({
     0,
     items.findIndex(({ id }) => id === chosen),
   );
-  useEffect(() => {
-    const element = wall.current!;
-    const measure = () => {
-      const button = element.querySelector<HTMLElement>('[aria-checked="true"]');
-      if (button) setLight(button.offsetLeft + button.offsetWidth / 2);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [at, items.length]);
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!step) return;
@@ -244,7 +227,6 @@ const Kinds = ({
           </button>
         ))}
       </div>
-      <Ground {...(light === undefined ? {} : { light: `${light}px` })} />
     </div>
   );
 };

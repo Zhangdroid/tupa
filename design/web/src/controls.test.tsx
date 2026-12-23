@@ -3,6 +3,7 @@ import { expect, test } from 'vite-plus/test';
 import {
   AsyncButton,
   AvatarButton,
+  Button,
   Checkbox,
   Chip,
   DateField,
@@ -58,6 +59,13 @@ test('a page of the toolbar with an address is a link', () => {
   );
   expect(html).toMatch(/<a href="\/docs"[^>]*aria-current="page"/);
   expect(html.match(/<button type="button"(?! class)/g)).toHaveLength(2);
+});
+
+test('a button with an address is a link', () => {
+  const html = renderToString(<Button href="/demo">Try it</Button>);
+  expect(html).toContain('<a href="/demo"');
+  expect(html).not.toContain('type=');
+  expect(renderToString(<Button>Save</Button>)).toContain('<button type="button"');
 });
 
 test('an avatar shows a letter of any script, or a figure without a name', () => {

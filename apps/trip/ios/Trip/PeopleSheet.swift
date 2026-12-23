@@ -62,7 +62,7 @@ struct PeopleSheet: View {
     .sheet(isPresented: $inviting, onDismiss: { Task { await load() } }) {
       InviteSheet(trip: plan.trip).preferredColorScheme(router.open == nil ? nil : .dark)
     }
-    .presentationDetents([.fraction(0.72), .large])
+    .presentationDetents([.fraction(0.8), .large])
   }
 
   private var entry: some View {
@@ -116,7 +116,8 @@ struct PeopleSheet: View {
         Face(member.name, index: plan.people.count, side: 46)
         VStack(alignment: .leading, spacing: 1) {
           Text(member.name).font(tupaFont(17, .semibold))
-          Text(t("people.waiting"))
+          // Whoever only looks is never asked.
+          Text(t(member.access == .view ? "people.joinedView" : "people.waiting"))
             .font(tupaFont(14, relativeTo: .footnote)).foregroundStyle(.muted)
         }
         Spacer(minLength: 0)

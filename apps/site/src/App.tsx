@@ -1,5 +1,5 @@
 import { calm, Stage } from '@tupa/controls';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LangContext } from './content';
 import { useSpoken } from './language';
 import { Agents } from './sections/Agents';
@@ -26,17 +26,25 @@ const usePart = () => {
       });
       setPart(passed.at(-1) ?? 'top');
     };
+    onScroll();
     addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);
   }, []);
-  // The other pages link to a part of this one. It was not there yet when the browser looked for it.
-  useEffect(() => {
-    const wanted = PARTS.find((id) => location.hash === `#${id}`);
-    if (!wanted) return;
-    setPart(wanted);
-    document.getElementById(wanted)?.scrollIntoView({ behavior: 'instant' });
+  // Someone who comes to a part of this page, or back to where they were, is there from the first
+  // frame. The first screen would otherwise turn everything dark for a moment.
+  useLayoutEffect(() => {
+    const { documentElement: html } = document;
+    const { below } = html.dataset;
+    if (below === undefined) return;
+    if (below) scrollTo({ top: Number(below), behavior: 'instant' });
+    else {
+      const wanted = PARTS.find((id) => location.hash === `#${id}`);
+      if (wanted) setPart(wanted);
+      document.getElementById(wanted ?? '')?.scrollIntoView({ behavior: 'instant' });
+    }
     // The first picture is far above, so there is nothing to wait for.
-    if (wanted !== 'top') document.documentElement.setAttribute('data-drawn', '');
+    html.setAttribute('data-drawn', '');
+    delete html.dataset['below'];
   }, []);
   const open = (next: Part) => {
     ignoreUntil.current = performance.now() + 1000;
@@ -64,7 +72,7 @@ export const App = () => {
           <Nav value={PLACE[part]} onOpen={(place) => open(place === 'product' ? 'top' : place)} />
         }
       >
-        <HeroSection />
+        <HeroSection onOpen={open} />
         <Hosts />
         <Agents />
         <Apps />

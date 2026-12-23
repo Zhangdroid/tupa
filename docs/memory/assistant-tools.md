@@ -49,18 +49,36 @@ An agent that can send a header, such as Claude Code, can use a personal token w
 
 ## Tools
 
-| Tool                   | What it does                                                             |
-| ---------------------- | ------------------------------------------------------------------------ |
-| `list_trips`           | Trips with their IDs                                                     |
-| `get_trip`             | Plans, ideas, people and expenses of one trip                            |
-| `propose_trip`         | A new trip with everything already discussed                             |
-| `propose_trip_changes` | Add, change or remove plans and ideas, add people, set the name or dates |
-| `propose_expenses`     | Expenses, split equally between the people named                         |
-| `apply_changes`        | MCP only. Saves a set that this connection proposed                      |
-| `undo_changes`         | MCP only. Undoes it                                                      |
-| `recent_changes`       | MCP only. Sets this connection proposed                                  |
+| Tool                   | What it does                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `list_trips`           | Trips with their IDs                                                                            |
+| `get_trip`             | Plans, ideas, people and expenses of one trip                                                   |
+| `propose_trip`         | A new trip with everything already discussed                                                    |
+| `propose_trip_changes` | Add, change or remove plans and ideas, complete destinations, add people, set the name or dates |
+| `propose_expenses`     | Expenses, split equally between the people named                                                |
+| `complete_proposal`    | Adds positions, addresses, countries and time zones to a list that is not saved yet             |
+| `apply_changes`        | MCP only. Saves a set that this connection proposed                                             |
+| `undo_changes`         | MCP only. Undoes it                                                                             |
+| `recent_changes`       | MCP only. Sets this connection proposed                                                         |
 
 Trips in the Personal space are left out, because that space also holds records of other apps.
+
+## Ask for complete places
+
+The weather, the map and local times need a position, a country and a time zone, and a model often leaves them out. The tools ask for them, and the answer to a proposal then checks what arrived. `incomplete` lists each place by its `ref`, with what is `missing` and what looks `wrong`:
+
+```json
+{
+  "ref": "p3",
+  "title": "Tacos",
+  "day": "2027-01-05",
+  "missing": ["address", "latitude", "longitude"]
+}
+```
+
+The assistant fills the gaps with one call to `complete_proposal`, before it shows the list. It can do that only while the set is still proposed, and only for sets it made. It fills what is missing or was reported as wrong and leaves the rest alone, so nothing changes behind a list that the person has read. Nothing here blocks saving. A place that the model does not know stays open, because an invented address is worse than none. `get_trip` returns the same list for a saved trip, so “complete the places of my trip” works later too.
+
+A position looks wrong when it lies outside its country, far from its time zone, or more than 400 km from every destination. Flights, trains and other transport may start anywhere. It also looks wrong when it is the position of the city itself, or when places with different addresses share it. The server checks this [offline](../../server/tools/positions.ts), so no place name leaves it.
 
 ## What is guaranteed
 
@@ -87,7 +105,7 @@ A set has a `title`, a `status` and `items` with an `action`, a `title` and a `d
 
 1. Create `server/tools/<app>.ts` that exports an `AppToolSet`. [trip.ts](../../server/tools/trip.ts) is the example.
 2. Name the header type of its spaces, and list the record types that its tools may write. Nothing else can be written.
-3. Write a `readTool` that returns records in simple words with their IDs, and a `proposeTool` that returns a plan: a title, the items a person reads, and the writes. Storing, saving and undoing are shared.
+3. Write a `readTool` that returns records in simple words with their IDs, and a `proposeTool` that returns a plan: a title, the items a person reads, and the writes. Storing, saving and undoing are shared. When useful facts can be missing, let `review` name them and add a `completeTool`.
 4. Add the set to `appToolSets` in [index.ts](../../server/tools/index.ts).
 5. Offer the app on the approval page, in `apps/home/src/routes/connect.tsx`.
 

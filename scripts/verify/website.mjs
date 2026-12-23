@@ -1,0 +1,143 @@
+// Goes from page to page on the built website and films it. The page may only fade from the color
+// before to the color after, and the words of the navigation have to be readable where it ends.
+//
+//   pnpm --filter @tupa/site build && node scripts/verify/website.mjs
+import { existsSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { chromium } from 'playwright-core';
+import { findBrowser } from './browser.mjs';
+
+const { values } = parseArgs({ options: { root: { type: 'string', default: 'apps/site/dist' } } });
+const root = resolve(values.root);
+if (!existsSync(join(root, 'index.html'))) throw Error('The website is not built.');
+const executablePath = findBrowser();
+if (!executablePath) throw Error('Install Chrome, or set TUPA_BROWSER to its path.');
+
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.svg': 'image/svg+xml',
+};
+const server = createServer((request, response) => {
+  const { pathname } = new URL(request.url, 'http://localhost');
+  const name = pathname === '/' ? '/index.html' : extname(pathname) ? pathname : `${pathname}.html`;
+  const file = join(root, name);
+  if (!existsSync(file)) return response.writeHead(404).end();
+  response.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' });
+  response.end(readFileSync(file));
+});
+await new Promise((done) => server.listen(0, '127.0.0.1', done));
+const origin = `http://127.0.0.1:${server.address().port}`;
+const browser = await chromium.launch({
+  executablePath,
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+});
+
+/** Where someone is, and what they press. `reload` stands for the button of the browser. */
+const WAYS = [
+  ['/docs', 'start'],
+  ['/docs/install', 'apps'],
+  ['/docs', 'product'],
+  ['/privacy', 'docs'],
+  ['/', 'docs'],
+  ['/#start', 'docs'],
+  ['/#start', 'reload'],
+  ['/#agents', 'reload'],
+];
+/** Which place the navigation marks after a reload. The first screen and what follows are one place. */
+const AFTER_RELOAD = { '/#start': 'start', '/#agents': 'product' };
+const LINKS = { product: 1, apps: 2, start: 3, docs: 4 };
+const problems = [];
+
+const luminance = (r, g, b) => {
+  const [x, y, z] = [r, g, b].map((v) =>
+    v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4,
+  );
+  return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+};
+const reader = await browser.newPage();
+/** The color of the page in a picture, at its left edge halfway down where no content is. */
+const pageColor = (picture) =>
+  reader.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = new OffscreenCanvas(1, 1).getContext('2d');
+    canvas.drawImage(image, 0, -Math.round(image.height * 0.6));
+    return [...canvas.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  }, picture);
+
+async function go({ from, press, colorScheme, slow }) {
+  const where = `${from} to ${press}, ${colorScheme}${slow ? ', slow network' : ''}`;
+  const context = await browser.newContext({
+    colorScheme,
+    viewport: { width: 1000, height: 640 },
+  });
+  const page = await context.newPage();
+  page.on('pageerror', (error) => problems.push(`${where}: ${error.message}`));
+  await page.goto(origin + from);
+  await page.waitForSelector('[data-arrived]', { state: 'attached' });
+  await page.waitForTimeout(900);
+  await page.evaluate(() => (window.wasHere = true));
+  const session = await context.newCDPSession(page);
+  if (slow)
+    await context.route('**/assets/**', async (route) => {
+      await new Promise((done) => setTimeout(done, 400));
+      await route.continue();
+    });
+  const frames = [];
+  session.on('Page.screencastFrame', ({ data, sessionId }) => {
+    frames.push(data);
+    session.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+  });
+  await session.send('Page.startScreencast', { format: 'png', maxWidth: 250, maxHeight: 160 });
+  if (press === 'reload') await page.reload();
+  else await page.click(`.t-dock-nav a:nth-child(${LINKS[press]})`);
+  // A busy computer takes its time, so this waits for the new page and then for what fades in.
+  await page.waitForFunction(
+    () => window.wasHere === undefined && 'arrived' in document.documentElement.dataset,
+  );
+  await page.waitForTimeout(2500);
+  await session.send('Page.stopScreencast');
+
+  const colors = [];
+  for (const frame of frames) colors.push(luminance(...(await pageColor(frame))));
+  const [low, high] = [Math.min(colors[0], colors.at(-1)), Math.max(colors[0], colors.at(-1))];
+  const wrong = colors.filter((color) => color < low - 0.04 || color > high + 0.04);
+  if (wrong.length)
+    problems.push(
+      `${where}: the page flashes to ${wrong[0].toFixed(2)} on its way from ${colors[0].toFixed(2)} to ${colors.at(-1).toFixed(2)}`,
+    );
+  const place = LINKS[press === 'reload' ? AFTER_RELOAD[from] : press];
+  if (!(await page.$(`.t-dock-nav a:nth-child(${place})[aria-current]`)))
+    problems.push(`${where}: the navigation marks another place`);
+  const words = await page.evaluate(() =>
+    getComputedStyle(document.querySelector('.t-dock-nav a'))
+      .color.match(/[\d.]+/g)
+      .slice(0, 3)
+      .map(Number),
+  );
+  // Under the navigation is its glass, which has nearly the color of the page.
+  const [a, b] = [luminance(...words), colors.at(-1)].toSorted((x, y) => y - x);
+  if ((a + 0.05) / (b + 0.05) < 4.5) problems.push(`${where}: the navigation cannot be read`);
+  await context.close();
+}
+
+try {
+  for (const [from, press] of WAYS) await go({ from, press, colorScheme: 'light' });
+  // Only the pages without pictures follow the person, so these two stand for dark mode.
+  await go({ from: '/docs', press: 'start', colorScheme: 'dark' });
+  await go({ from: '/privacy', press: 'docs', colorScheme: 'dark' });
+  await go({ from: '/docs', press: 'start', colorScheme: 'light', slow: true });
+} finally {
+  await browser.close();
+  server.close();
+}
+if (problems.length) {
+  console.error(problems.join('\n'));
+  process.exit(1);
+}
+console.log('Every page of the website comes in its own colors, and its navigation can be read.');

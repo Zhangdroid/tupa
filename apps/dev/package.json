@@ -1,0 +1,22 @@
+{
+  "name": "@tupa/dev-site",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build"
+  },
+  "dependencies": {
+    "@tupa/controls": "workspace:*",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "marked": "18.4.2",
+    "yaml": "^2.9.1"
+  },
+  "tupa": false
+}

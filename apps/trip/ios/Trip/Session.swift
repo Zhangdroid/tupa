@@ -3,6 +3,7 @@ import TripCore
 import TupaAccount
 import TupaMessages
 import TupaRecords
+import TupaUnderstanding
 import TupaWorld
 
 typealias Messages = TupaMessages.Messages
@@ -14,6 +15,8 @@ typealias Messages = TupaMessages.Messages
   private(set) var store: RecordStore?
   /// Photos and weather from this person's server. Samples look nothing up.
   private(set) var world = World()
+  /// Reads a sentence into a form. Samples only use the model of the device.
+  private(set) var understanding = Understanding()
   private(set) var isDemo = false
   @ObservationIgnored private var opened: String?
 
@@ -39,7 +42,16 @@ typealias Messages = TupaMessages.Messages
     world = World { [account] path, method, body in
       try await account.data(path, method: method, body: body)
     }
+    understanding = Understanding { [account] path, method, body in
+      try await account.data(path, method: method, body: body)
+    }
+    learnReader()
     store.resume()
+  }
+
+  /// Someone may have chosen a model on another device in the meantime.
+  func learnReader() {
+    Task { [understanding] in await understanding.update() }
   }
 
   func openSamples() {
@@ -51,6 +63,7 @@ typealias Messages = TupaMessages.Messages
   func close() {
     store?.pause()
     (store, world, opened, isDemo) = (nil, World(), nil, false)
+    understanding = Understanding()
   }
 }
 

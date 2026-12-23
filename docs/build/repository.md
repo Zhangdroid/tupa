@@ -1,6 +1,6 @@
 # Work in this repository
 
-The repository holds the backend (the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it), the shared [design base](../../design/README.md), and the apps in [apps](../../apps). Trip is the first one, on the web and iPhone. `home` is the page of a server with all apps and data, also as an iPhone app. [THIRD_PARTY.md](../../THIRD_PARTY.md) lists the fonts, data and pictures made by others: add to it when you bring in one. Earlier app prototypes are on the [archive branch](https://github.com/Zhangdroid/tupa/tree/archive).
+The repository holds the backend (the server, the TypeScript SDK that apps use to talk to it, and the tools to run and test it), the shared [design base](../../design/README.md), and the apps in [apps](../../apps). Trip is the first one, on the web and iPhone, and [begun on Android](android.md). `home` is the page of a server with all apps and data, also as an iPhone app. [THIRD_PARTY.md](../../THIRD_PARTY.md) lists the fonts, data and pictures made by others: add to it when you bring in one.
 
 ![Apps connect through the HTTP API or SDK, AI agents through MCP and guests by invitation. Tupa checks every request before it reaches records, files, search and sync. On the other side are the database (SQLite or D1), file storage (disk, R2 or S3) and optional AI models.](../architecture.svg)
 
@@ -12,6 +12,7 @@ packages/
   schemas/      Record types and validation shared by the server and every client
   sdk/          TypeScript client, including the offline SQLite replica
   app-web/      What every web app needs: offline records, sign-in, languages, settings and forms
+  app-android/  Versions, records, sign-in, texts, days and the frame of Android apps, in Kotlin
   app-apple/    Offline records, sync and days for iPhone apps, as a Swift package
   app-apple-ui/ The frame, first pages, settings, photos and living details of iPhone apps, as a Swift package
   messages/     Texts that every app shares, read by the web and by iPhone apps
@@ -22,7 +23,7 @@ scripts/        Commands to set up, run, back up and verify an installation. `ne
 conformance/    Black-box tests that any implementation of the protocol must pass
 examples/       Small samples: a custom record type and an AI SDK client
 design/         Shared design tokens and basic controls, with a web preview, and grain illustrations
-apps/           One folder for each app. Trip is the example to copy for a new one
+apps/           One folder for each app. Trip is the example to copy for a new one. `site` is tupa.one, `dev` is dev.tupa.one
 docs/           Guides, grouped by topic
 ```
 
@@ -52,7 +53,7 @@ The `compose*.yaml` files and the `Dockerfile` run the service in a container. [
 
 ## Check a change
 
-Run this before every push. GitHub Actions minutes are limited, so nothing runs there on its own.
+Run this before every push. GitHub does the same on its own after each push to `main` and shows the result on [dev.tupa.one](../testing/dev-site.md). A pull request starts nothing there.
 
 ```sh
 pnpm verify                  # the checks that match the change

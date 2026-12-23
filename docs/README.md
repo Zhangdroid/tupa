@@ -7,12 +7,15 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 ## Run and maintain: [operate](operate)
 
 - [Run Tupa](operate/setup.md) on a computer, NAS or Cloudflare
+- [Run Tupa on AWS](operate/aws.md) for a fixed monthly price
 - [Let an AI agent set it up](operate/agent-setup.md)
 - [Choose hosts, storage and models independently](operate/portability.md)
+- [Keep files at another service](operate/file-stores.md), such as Backblaze B2
 - [Show a public demo](operate/demo.md)
 - [Reach a home NAS remotely](operate/cloud-nas.md)
 - [Back up, restore and upgrade](operate/recovery.md)
 - [Rehearse an upgrade and monitor a host](operate/upgrade-rehearsal.md)
+- [See how the server is doing](operate/server-status.md) on the home page
 - [Diagnose a problem](operate/agent-diagnostics.md)
 - [Inspect local storage](operate/storage-report.md)
 - [Export a space or move it to another host](operate/cloud-archive.md)
@@ -72,6 +75,7 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 
 - [Find your way around this repository](build/repository.md), test and release it
 - [Make a new app](build/new-app.md) for the web and iPhone
+- [Work on the Android apps](build/android.md)
 - [Choose a backend integration and test it](build/app-readiness.md)
 - [Start an app](build/app-kit.md)
 - [Give an app its own record types](build/app-data.md)
@@ -88,4 +92,5 @@ New here? Read [Run Tupa](operate/setup.md), then [Data and sync](data/protocol.
 - [Generate synthetic data and measure performance](testing/synthetic-data.md)
 - [Play a feature and film it](testing/flows.md)
 - [What a flow plays](testing/covered.md)
+- [Show the tests to everyone](testing/dev-site.md) on dev.tupa.one
 - [Measure memory quality](testing/memory-quality.md)

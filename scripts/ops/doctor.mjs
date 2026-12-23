@@ -118,7 +118,7 @@ async function inspect(args) {
         const plan = objectPlan(env);
         if (plan.missing.length) throw Error();
         return {
-          objects: plan.driver === 's3' ? 's3' : 'local',
+          objects: plan.driver === 'default' ? 'local' : 's3',
           findings: values.agent ? checkSettings(env) : [],
         };
       } catch {

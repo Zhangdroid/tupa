@@ -57,12 +57,12 @@ input[type='radio'] {
 
 /* Night above, day below, for everyone. Each part says so itself, whatever theme is around it. */
 .pin,
-html[data-night] :is(.t-dock, .logo) {
+html[data-dusk] :is(.t-dock, .logo) {
   color-scheme: only dark;
   color: var(--t-ink);
 }
 :is(#home, #agents, #start),
-html:not([data-night]) :is(.t-dock, .logo) {
+html:not([data-dusk]) :is(.t-dock, .logo) {
   color-scheme: only light;
   color: var(--t-ink);
 }
@@ -151,7 +151,7 @@ html:not([data-night]) :is(.t-dock, .logo) {
 html {
   /* What the bars of a phone's browser cover until they slide away. */
   --bars: calc(100lvh - 100svh);
-  --nav: 344px;
+  --nav: 380px;
   --berth: 50px;
   transition: --join 0.85s var(--quick);
 }
@@ -181,6 +181,13 @@ html[data-logo='inside'] {
 }
 .t-dock-nav a {
   font-size: 15px;
+}
+.mark-only {
+  display: grid;
+}
+.mark-only .t-icon {
+  width: 19px;
+  height: 19px;
 }
 .berth {
   display: block;
@@ -247,17 +254,27 @@ html[data-logo='inside'] {
   top: max(50svh, 280px);
   width: min(43%, 640px);
   pointer-events: none;
+  display: grid;
+  translate: 0 -50%;
 }
+.words > * {
+  grid-column: 1;
+}
+/* Both stand on the buttons, which stay where they are when the text changes. */
 .before,
 .after {
-  position: absolute;
-  inset: 0 0 auto;
-  translate: 0 -50%;
+  grid-row: 1;
+  align-self: end;
+}
+.before,
+.after,
+.ask {
   transition: opacity 0.5s 0.22s;
 }
 /* The old words leave before the new ones come. */
 [data-phase='0'] .after,
-[data-phase='1'] .before {
+[data-phase='1'] .before,
+[data-phase='0'] .ask {
   opacity: 0;
   transition: opacity 0.25s;
 }
@@ -267,7 +284,9 @@ html[data-logo='inside'] {
   line-height: 1.36;
   letter-spacing: -0.025em;
 }
-.after > * {
+.after > *,
+.actions,
+.ask > * {
   opacity: var(--text, 1);
 }
 .after > p {
@@ -281,8 +300,14 @@ html[data-logo='inside'] {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 34px -4px 0;
+  margin: 22px -4px 0;
 }
+.actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 34px;
+}
+.actions > *,
 [data-phase='1'] .ask > * {
   pointer-events: auto;
 }
@@ -536,7 +561,7 @@ html[data-logo='inside'] {
   fill: #d97757;
   stroke: none;
 }
-.logo-chatgpt path {
+:is(.logo-chatgpt, .logo-github) path {
   fill: currentColor;
   stroke: none;
 }
@@ -649,10 +674,22 @@ html[data-logo='inside'] {
   opacity: 0;
 }
 .note {
-  max-width: 62em;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px 40px;
   margin-top: 26px;
   font-size: 16px;
   color: var(--t-muted);
+}
+.note p {
+  max-width: 54em;
+  text-wrap: pretty;
+}
+.note a {
+  flex: none;
+  color: var(--t-ink);
+  font-weight: 640;
 }
 .note b {
   color: var(--t-ink);
@@ -665,6 +702,9 @@ html[data-logo='inside'] {
 }
 .self a {
   color: inherit;
+}
+.self a,
+.note a {
   text-underline-offset: 4px;
   text-decoration-thickness: 1px;
 }
@@ -783,7 +823,7 @@ html[data-logo='inside'] {
 }
 @media (max-width: 860px) {
   html {
-    --nav: min(312px, 100vw - 84px);
+    --nav: min(340px, 100vw - 84px);
     --berth: 50px;
   }
   .t-dock {
@@ -850,11 +890,14 @@ html[data-logo='inside'] {
     bottom: calc(var(--bars) + 96px);
     width: auto;
     right: var(--side);
-  }
-  .before,
-  .after {
-    inset: auto 0 0;
     translate: none;
+  }
+  /* The buttons stand at the bottom, by the thumb, and the first text comes down to them. */
+  .before {
+    grid-row: 1 / 3;
+  }
+  .actions {
+    grid-row: 3;
   }
   h1 {
     font-size: min(9.4vw, 66px);
@@ -877,7 +920,11 @@ html[data-logo='inside'] {
   .after > p {
     color: color-mix(in oklab, var(--t-ink) 86%, var(--t-page));
   }
+  .actions {
+    margin-top: 20px;
+  }
   .ask {
+    grid-row: 2;
     margin-top: 20px;
     gap: 8px;
   }
@@ -886,12 +933,10 @@ html[data-logo='inside'] {
     padding-inline: 14px;
     font-size: 14px;
   }
-  /* A long and a short one side by side, so they take two rows and the words stay below the door. */
-  .ask > :nth-child(2) {
-    order: 1;
-  }
+  /* One row, so the words stay below the door. A tap on the arch opens a brick here too. */
+  .ask > :nth-child(2),
   .ask > :last-child {
-    order: 2;
+    display: none;
   }
   .caption {
     left: 14px;
@@ -906,6 +951,10 @@ html[data-logo='inside'] {
   }
 }
 @media (max-width: 600px) {
+  .note {
+    flex-direction: column;
+    align-items: start;
+  }
   .facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 36px;
@@ -932,6 +981,14 @@ html[data-logo='inside'] {
   .agent .t-icon {
     width: 21px;
     height: 21px;
+  }
+}
+@media (max-width: 380px) {
+  html {
+    --nav: calc(100vw - 62px);
+  }
+  .t-dock-nav a {
+    font-size: 13.5px;
   }
 }
 @media (max-width: 360px) {
@@ -992,4 +1049,31 @@ html[data-awaits] {
 ::view-transition-old(logo):only-child {
   animation-duration: 0.15s;
   animation-delay: 0.25s;
+}
+/* A small phone has no room for the questions, and one on its side only for a small headline. */
+@media (max-height: 600px) {
+  .ask {
+    display: none;
+  }
+}
+@media (max-height: 480px) {
+  .words {
+    top: calc(50svh - 6px);
+  }
+  .after h1 {
+    font-size: 36px;
+  }
+  .before {
+    font-size: 32px;
+  }
+  .after > p {
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .actions {
+    margin-top: 16px;
+  }
+  .actions .t-button {
+    height: 44px;
+  }
 }

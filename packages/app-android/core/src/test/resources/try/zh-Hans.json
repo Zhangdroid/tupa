@@ -1,0 +1,5 @@
+{
+  "test": {
+    "one": "{n, plural, one {wrong} other {# 项}}"
+  }
+}

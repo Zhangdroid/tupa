@@ -1,0 +1,109 @@
+package one.tupa.trip
+
+import java.time.LocalDate
+
+/**
+ * What the sheet that adds everything knows: one line, written or said, and the form below it. The
+ * line fills in the form. What someone chose by hand stays until newer words say something else.
+ */
+data class AddDraft(
+  private val context: SentenceContext,
+  private val stopLayers: Layers<StopValues>,
+  private val expenseLayers: Layers<ExpenseValues>,
+  private val chosen: AddKind? = null,
+  private val known: AddKind? = null,
+  val text: String = "",
+  /** Its facts are in the fields already, so it only is a name now. */
+  private val settled: String = "",
+  /** The words from which the name was made. */
+  private val whole: String = "",
+  /** Another sentence begins, and what the one before said will no longer count. */
+  private val anew: Boolean = false,
+) {
+  private val draft: Draft? = if (text == settled) null else readSentence(text, context)
+  private val filled = Filled.of(draft, known)
+  val kind: AddKind? = chosen ?: filled.kind ?: known
+  val stop: Layers<StopValues> =
+    stopLayers.reading(filled.stop).let {
+      if (kind is AddKind.Plan) it.with(StopValues.Kind, kind.kind) else it
+    }
+  val expense: Layers<ExpenseValues> = expenseLayers.reading(filled.expense)
+
+  /** There is something to put in a form. */
+  val wantsForm = kind != AddKind.Task && (chosen != null || filled.speaks)
+
+  /** Words whose meaning is in the fields go. A flight without other words is called by its number. */
+  val name: String =
+    when {
+      kind == AddKind.Task || draft == null -> text.trim()
+      draft is Draft.Cost -> draft.expense.title
+      draft is Draft.Plan -> draft.stop.title.ifEmpty { draft.stop.number.orEmpty() }
+      else -> (draft as Draft.Idea).stop.title
+    }
+
+  val isReady = name.isNotEmpty() && (kind != AddKind.Expense || expense.values.isReady)
+
+  /** Moves what the line says into the fields, and leaves its name. */
+  fun settle(): AddDraft {
+    // Without a name the words stay, so that nobody wonders where they went.
+    if (draft == null || kind == AddKind.Task || name.isEmpty()) return this
+    return copy(
+        stopLayers = stop.settle(),
+        expenseLayers = expense.settle(),
+        known = filled.kind ?: known,
+        whole = text,
+      )
+      .naming(name)
+  }
+
+  /** What someone chooses by hand comes after what they wrote. */
+  fun choose(next: AddKind): AddDraft {
+    val after = settle()
+    val words = if (next == AddKind.Task && after.isSettled) after.whole else after.text
+    return after.copy(chosen = next, text = words)
+  }
+
+  private val isSettled
+    get() = text == settled && whole.isNotEmpty()
+
+  fun withStop(stop: Layers<StopValues>) = copy(stopLayers = stop).settle()
+
+  fun withExpense(expense: Layers<ExpenseValues>) = copy(expenseLayers = expense).settle()
+
+  /** A name without anything to read in it. */
+  fun naming(name: String) = copy(settled = name, text = name)
+
+  /** New words are newer than the choices made by hand. */
+  fun write(words: String): AddDraft {
+    if (words == text) return this
+    val next = copy(text = words, anew = anew || replaces(words, settled))
+    return if (words == settled) next else next.listen()
+  }
+
+  private fun listen(): AddDraft {
+    val fresh = anew && filled.speaks
+    // What this was known to be came from the sentence before.
+    val before = if (fresh) copy(anew = false, known = null) else this
+    fun <V> Layers<V>.after(read: Layer<V>) = (if (fresh) forget() else this).reading(read).giveWay()
+    return before.copy(
+      stopLayers = stopLayers.after(filled.stop),
+      expenseLayers = expenseLayers.after(filled.expense),
+    )
+  }
+}
+
+/** What a sentence about this trip can refer to. The person who uses the app comes first. */
+fun TripPlan.sentenceContext(home: String, monthFirst: Boolean, today: LocalDate): SentenceContext {
+  val me = trip.me ?: trip.people.firstOrNull()
+  return SentenceContext(
+    today = today,
+    startDay = trip.details.startDay,
+    endDay = trip.details.endDay ?: trip.details.startDay,
+    currency = currency(home),
+    people =
+      (listOfNotNull(me) + trip.people.filter { it.id != me?.id }).map {
+        SentenceContext.Named(it.id, it.name)
+      },
+    monthFirst = monthFirst,
+  )
+}

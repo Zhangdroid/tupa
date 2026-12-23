@@ -15,18 +15,18 @@ icons/
 fonts/          Tupa Rounded for the web and for native apps, the license and the scripts
 brand/          App icons: Tupa (light and dark) and Trip
 scenes/         Grain illustrations: six scenes for the web, and the same in C and Metal in scenes/native
+map/            Our map style by day and night, for the web and as the Swift package TupaMapStyle
 web/            The package @tupa/controls: React controls and the WebGL glass renderer
+android/        The Kotlin module :tupa-design: theme, buttons, fields, cards, sheets and motion
 apple/          The Swift package TupaUI: buttons, dock, forms and the place of a scene
 preview/        A TanStack Start app that shows every control in English, with a Chinese translation
 ```
 
-| Platform | Tokens    | Controls    |
-| -------- | --------- | ----------- |
-| Web      | Ready     | Ready       |
-| iOS      | Ready     | First ones  |
-| Android  | Generated | Not started |
-
-The Kotlin file has not been compiled in an app yet.
+| Platform | Tokens    | Controls                                      |
+| -------- | --------- | --------------------------------------------- |
+| Web      | Ready     | Ready                                         |
+| iOS      | Ready     | First ones                                    |
+| Android  | Generated | [`:tupa-design`](android), in Jetpack Compose |
 
 ## Run the preview
 
@@ -69,7 +69,7 @@ The [design language](language.md#icons) explains how icons look. A thing has `s
 - **Anything else:** `icons/generated/svg` has one file for each icon.
 - **One color only**, such as an icon carved into a door: leave out `lit`. Its opening is already cut out of `solid`.
 
-To add an icon, describe it in [`icons/draw.py`](icons/draw.py) and run the script. The Swift and Kotlin files have not been compiled in an app yet.
+To add an icon, describe it in [`icons/draw.py`](icons/draw.py) and run the script.
 
 ## Colors in code
 
@@ -96,6 +96,7 @@ An app can draw its own WebGL picture behind an element with `addScene(element, 
 - A control keeps its own state, or follows yours when you pass `value` or `checked`.
 - `useField(initial, validate)` holds one text field. Spread its `props` on a `TextField` and call `check()` before you save.
 - `Sheet` scrolls when its content is taller than the screen. Put the button that finishes a form in `footer`.
+- `Button` with an `href` is a link, for a button that leads to another page.
 - `toast()` needs a `Dock` on the page, because the message comes out of it.
 - The controls contain no words of their own. Pass labels in the language of the app.
 - They render on a server. The glass appears once the page is running.

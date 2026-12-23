@@ -428,6 +428,7 @@ it('lets an approved assistant write a trip, only as proposed, and undo it', asy
       ...reads,
       'apply_changes',
       'propose_expenses',
+      'complete_proposal',
       'propose_trip',
       'propose_trip_changes',
       'recent_changes',

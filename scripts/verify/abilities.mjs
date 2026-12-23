@@ -42,8 +42,11 @@ export function standIns() {
     ({ target }) => target instanceof HTMLInputElement && target.type === 'file' && note('files'),
     true,
   );
-  // Every phone can share.
-  navigator.share = async () => note('share');
+  // Every phone can share, and the choices there include a copy of the link.
+  navigator.share = async ({ url }) => {
+    note('share');
+    if (url) await navigator.clipboard.writeText(url);
+  };
   navigator.canShare = () => true;
 
   const { userAgentData } = navigator;
@@ -139,6 +142,21 @@ export const notice = (page) =>
     // The page is changing right now.
     () => Symbol('changing'),
   );
+
+/** Runs in the page before the app. The clock starts at another time and goes on from there. */
+export function setClock(start) {
+  const ahead = start - Date.now();
+  const Real = Date;
+  globalThis.Date = class extends Real {
+    constructor(...given) {
+      if (given.length) super(...given);
+      else super(Real.now() + ahead);
+    }
+    static now() {
+      return Real.now() + ahead;
+    }
+  };
+}
 
 /** A quick person starts the next change of the page before the last one ends. That is no fault. */
 export const harmless = (message) => message.startsWith('Transition was skipped');

@@ -31,6 +31,56 @@ const messages: Messages = {
   codeFailed: 'Der Code ließ sich nicht erstellen. Prüf deine Verbindung.',
   paired: (device) => `${device} ist angemeldet`,
   aDevice: 'Dein Gerät',
+  server: {
+    title: 'Dein Server',
+    well: (room) => `Alles läuft. Noch ${room} frei für dich.`,
+    issues: {
+      files_unavailable: {
+        title: 'Manche Dateien lassen sich nicht öffnen',
+        advice:
+          'Der Server kann seinen Dateispeicher nicht lesen. Prüfe, ob Festplatte oder Speicherdienst verbunden sind, und starte Tupa neu.',
+      },
+      disk_low: {
+        title: 'Die Festplatte ist fast voll',
+        advice:
+          'Schaffe Platz auf der Festplatte des Servers oder zieh mit Tupa auf eine größere um.',
+      },
+      account_low: {
+        title: 'Dein Speicherplatz ist fast voll',
+        advice: 'Lösche Dateien, die du nicht mehr brauchst. Auch der Papierkorb belegt Platz.',
+      },
+      records_low: {
+        title: 'Die Datenbank ist fast voll',
+        advice:
+          'Ist der Gratis-Tarif ausgeschöpft, lässt sich nichts Neues speichern. Wechsle vorher zum bezahlten Tarif.',
+      },
+    },
+    openData: 'Deine Daten öffnen',
+    runs: 'Wo er läuft',
+    places: { local: 'Auf deinem eigenen Gerät', cloudflare: 'Cloudflare', aws: 'AWS' },
+    disk: 'Festplatte',
+    free: (free, total) => `${free} von ${total} frei`,
+    yourFiles: 'Deine Dateien',
+    used: (used, total) => `${used} von ${total} belegt`,
+    allFiles: 'Alle Dateien auf dem Server',
+    records: 'Datenbank',
+    keptIn: (size, name) => `${size} in ${name}`,
+    included: (size) => `Im Gratis-Tarif enthalten: ${size}`,
+    connected: 'Verbunden',
+    canConnect: 'Kann verbunden werden',
+    services: {
+      photos: 'Fotos von Orten',
+      places: 'Ortssuche',
+      weather: 'Wetter',
+      landmarks: 'Sehenswürdigkeiten',
+      rates: 'Wechselkurse',
+      flights: 'Flüge',
+      model: 'KI für kurze Sätze',
+      assistants: 'ChatGPT und Claude',
+    },
+    missing: (names) =>
+      `Nicht eingerichtet: ${names}. Der KI-Agent, der Tupa installiert hat, kann das ergänzen.`,
+  },
   sandbox: 'Testserver',
   sandboxHint: 'Löscht Konto, Einträge und Dateien und beginnt die Einrichtung von vorn.',
   erase: 'Halten, um alles zu löschen',

@@ -18,18 +18,24 @@ You need a terminal on the computer where Tupa will run, or on one that can reac
 
 Ask where Tupa should live. Suggest a trial on this computer if they are unsure.
 
-| Place                | Good for                                   | They need                                                    | Reachable from                              |
-| -------------------- | ------------------------------------------ | ------------------------------------------------------------ | ------------------------------------------- |
-| This computer        | A first look                               | Nothing else                                                 | This computer only, while Tupa runs         |
-| Cloudflare           | Everyday use, also on a phone              | Their own Cloudflare account with R2 enabled. It may cost    | Anywhere, at a public address with sign-in  |
-| NAS or home computer | Keeping everything at home, always running | Docker with Compose v2, and Tailscale or similar for a phone | That machine, until remote access is set up |
+| Place                | Good for                                   | They need                                                       | Reachable from                              |
+| -------------------- | ------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------- |
+| This computer        | A first look                               | Nothing else                                                    | This computer only, while Tupa runs         |
+| Cloudflare           | Everyday use, also on a phone              | Their own Cloudflare account with R2 enabled. It may cost       | Anywhere, at a public address with sign-in  |
+| AWS (new)            | People who already use AWS                 | Their own AWS account and a hostname they own. About $7 a month | Anywhere, at a public address with sign-in  |
+| NAS or home computer | Keeping everything at home, always running | Docker with Compose v2, and Tailscale or similar for a phone    | That machine, until remote access is set up |
 
 Then ask only what that place needs:
 
 - **Cloudflare:** a name for the address, such as `tupa` in `tupa.example.workers.dev`. The middle part is their workers.dev subdomain, shown in the Cloudflare dashboard under Workers. Passkeys work only at the address where they were made, so choose a name to keep.
+- **AWS:** the region closest to them, and a hostname they own, such as `tupa.example.com`, whose DNS records they can change. Passkeys work only at that address. If they have no domain, suggest another place. Say that this way is new and that few have used it.
 - **NAS:** how you reach it, such as SSH, and whether they want to use it away from home.
 
-Do not ask about AI. Tupa works without it, and each person can choose a model later in the settings.
+- **Cloudflare, one more question:** "May Tupa use a small model at Cloudflare to understand sentences, such as 'dinner in Kyoto on day two', and fill in the form for you?" Say that only that sentence and what the form needs to know, such as the days and people of the trip, go to the model. It runs in their own Cloudflare account, inside its free daily allowance, and Tupa stops before that is used up. Without it, simple rules read the sentence. Suggest yes.
+
+If they expect more than 10 GB of photos and files, or do not want to enable R2, say that the files can live at Backblaze B2 instead, which costs about a third as much for large libraries. If they choose it, ask how many GB Tupa may keep there at most, tell them what that costs a month, and follow `docs/operate/file-stores.md` before step 3. Do not raise it otherwise.
+
+Ask nothing else about AI. Tupa works without it, and each person can choose a model of their own later in the settings.
 
 If Tupa already runs there, do not install it again. Go to [If Tupa is already installed](#if-tupa-is-already-installed).
 
@@ -44,7 +50,7 @@ git clone https://github.com/Zhangdroid/tupa.git ~/tupa
 cd ~/tupa
 ```
 
-If GitHub answers that the repository does not exist, or asks for a password, the source is not public yet. Tell the person and stop. Do not look for another copy.
+The repository is public, so this needs no account. If it fails, tell the person what GitHub answered and stop. Do not look for another copy.
 
 Run every command below in this folder. If it has a `docs/operate/agent-setup.md` that differs from this page, follow that one.
 
@@ -56,9 +62,10 @@ These commands change nothing. They print what would happen and what the place r
 node scripts/start.mjs local --plan --json
 node scripts/start.mjs nas --plan --json
 node scripts/start.mjs cloudflare --worker NAME.SUBDOMAIN.workers.dev --plan --json
+node scripts/start.mjs aws --region REGION --address HOSTNAME --plan --json
 ```
 
-Run the one for their place. Tell the person in a few lines where the data will live, who can reach the server, what will be created, what they must do themselves and what it may cost. For Cloudflare, check its current prices for Workers, D1 and R2 instead of quoting them from memory. Wait for a yes.
+Run the one for their place. Tell the person in a few lines where the data will live, who can reach the server, what will be created, what they must do themselves and what it may cost. For Cloudflare, check its current prices for Workers, D1 and R2 instead of quoting them from memory. For AWS, read "What it costs" in `docs/operate/aws.md` and check the pages it links, above all the end of the free plan for a new account. Wait for a yes.
 
 ## 4. Install
 
@@ -79,15 +86,29 @@ It is ready when `tupa.log` says "Verified Tupa". That takes from a few seconds 
 
 1. Run `pnpm install --frozen-lockfile`.
 2. Run `pnpm exec wrangler login`. It opens a browser, where the person signs in and allows access. If they have several accounts, ask which one and set `CLOUDFLARE_ACCOUNT_ID`.
-3. Install. The command in the plan leaves out the variable at the front, which lets them connect Claude or ChatGPT later. Nothing is connected until they allow it.
+3. Install. The command in the plan leaves out the variables at the front. The first lets them connect Claude or ChatGPT later. Nothing is connected until they allow it. The second turns on the small model. Leave it out if they said no.
 
    ```sh
-   TUPA_CONNECT_PAGE=https://NAME.SUBDOMAIN.workers.dev/connect node scripts/start.mjs cloudflare --worker NAME.SUBDOMAIN.workers.dev --apply
+   TUPA_CONNECT_PAGE=https://NAME.SUBDOMAIN.workers.dev/connect TUPA_CLOUDFLARE_AI=on node scripts/start.mjs cloudflare --worker NAME.SUBDOMAIN.workers.dev --apply
    ```
 
 4. Ask the person to keep a private copy of `server/.wrangler/install-secrets.json`, for example in a password manager. Do not open or print it. Without it, existing passwords stop working if the server must be rebuilt.
 
 If it stops partway, some resources may already exist. Read the error, look at what is there with the person, and do not run it again under the same name.
+
+### AWS
+
+1. Check `aws --version`. It must be 2.32 or later. If it is missing, ask before you install it from <https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html>.
+2. Run `aws login`. It opens a browser, where the person signs in. Never ask for an access key.
+3. Run the installation. It creates the machine, and the monthly price starts.
+
+   ```sh
+   node scripts/start.mjs aws --region REGION --address HOSTNAME --apply
+   ```
+
+4. The first run ends with the IP address of the machine. Ask the person to add an A record for the hostname with that address, where they manage their domain. Then run the same command again. It takes a few minutes.
+
+If it stops, read the message and run the same command again. It continues where it stopped and does not create a second machine.
 
 ### NAS or home computer
 
@@ -105,6 +126,7 @@ It starts again by itself with Docker. Keep the `cloud-data` volume, because eve
 node scripts/start.mjs local --check
 node scripts/start.mjs nas --check
 node scripts/start.mjs cloudflare --worker NAME.SUBDOMAIN.workers.dev --check
+node scripts/start.mjs aws --region REGION --address HOSTNAME --check
 ```
 
 Run the one for their place. It passes when the server answers and refuses to show records to a stranger. On a NAS without Node.js, `curl -s http://localhost:8787/health` must name the service `tupa-cloud`, and `curl -s -o /dev/null -w '%{http_code}' http://localhost:8787/v1/records` must print 401.
@@ -117,6 +139,7 @@ Make a link to the setup page:
 | ------------- | ---------------------------------------- |
 | This computer | `node scripts/setup.mjs --link`          |
 | Cloudflare    | `node scripts/setup.mjs --worker --link` |
+| AWS           | `node scripts/setup.mjs --aws --link`    |
 | NAS           | `node scripts/setup.mjs --nas --link`    |
 
 Give the link to the person and to nobody else, because whoever opens it first can become the owner. It works for ten minutes. Add `--day` if they may be away, and it works for a day. You can make a new one until the first account exists. Do not open it yourself. Without `--link` the command asks for an email and a password: leave that to the person.
@@ -138,4 +161,4 @@ Offer to help with backups next. `docs/operate/recovery.md` covers a computer or
 
 ## If Tupa is already installed
 
-Find its folder and address, and run the check from step 5. Never run the installation again, replace the database or change the secrets. To update it, make a backup first and follow "Existing installations" in `docs/operate/setup.md`.
+Find its folder and address, and run the check from step 5. Never run the installation again, replace the database or change the secrets. To update it, make a backup first and follow "Existing installations" in `docs/operate/setup.md`. On AWS, follow "Update" in `docs/operate/aws.md`, which uses the installation command.

@@ -2,6 +2,22 @@
 // stays on the screen until the new one has drawn its navigation, and the logo starts where it was.
 (() => {
   const html = document.documentElement;
+  // The home page starts at night. Below its first screen it is day, so it has to start like that.
+  if (html.hasAttribute('data-dusk')) {
+    const [{ type } = {}] = performance.getEntriesByType('navigation');
+    const again = type === 'reload' || type === 'back_forward';
+    const kept = again ? sessionStorage.getItem('below') : null;
+    const isPart = ['#home', '#agents', '#apps', '#start'].includes(location.hash);
+    if (kept === null ? isPart : kept !== '0') {
+      html.dataset.below = kept ?? '';
+      html.dataset.theme = 'light';
+      delete html.dataset.dusk;
+    }
+    addEventListener('pagehide', () => {
+      const isDay = !html.hasAttribute('data-dusk');
+      sessionStorage.setItem('below', isDay ? String(Math.round(scrollY)) : '0');
+    });
+  }
   addEventListener('pageswap', () => {
     sessionStorage.setItem('logo', html.hasAttribute('data-inside') ? 'inside' : 'corner');
   });

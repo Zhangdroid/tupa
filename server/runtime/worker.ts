@@ -5,6 +5,7 @@ import { createApp } from '../api/app';
 import { webApps, workerFiles } from '../web/apps';
 import { processJobs } from '../memory/jobs';
 import type { ModelEnv } from '../ai/config';
+import { workersAI, type WorkersAI } from '../ai/workers-ai';
 import type { MemoryEnv } from '../memory/engine';
 import type { WorldEnv } from '../world/keys';
 import type { StorageEnv } from '../storage/config';
@@ -16,6 +17,9 @@ interface Env extends ModelEnv, MemoryEnv, StorageEnv, WorldEnv {
   ASSETS?: R2Bucket;
   /** The built web apps, when they are deployed with the server. */
   WEB?: Fetcher;
+  /** Bound only when the operator allowed a small model at Cloudflare. */
+  AI?: WorkersAI;
+  TUPA_CLOUDFLARE_AI_DAILY?: string;
   TUPA_BOOTSTRAP?: string;
   TUPA_SANDBOX?: string;
 }
@@ -24,18 +28,21 @@ export function createWorker(configure?: (env: Env) => Extensions) {
   function platform(env: Env) {
     if (env.TUPA_AI?.trim() === 'local')
       throw Error('A Worker cannot use the local model shortcut.');
-    return {
-      ...services(
-        env,
-        {
-          metadata: () => d1(env.DB),
-          objects: () => {
-            if (!env.ASSETS) throw Error('missing_object_storage');
-            return r2(env.ASSETS);
-          },
+    const parts = services(
+      env,
+      {
+        metadata: () => d1(env.DB),
+        objects: () => {
+          if (!env.ASSETS) throw Error('missing_object_storage');
+          return r2(env.ASSETS);
         },
-        configure?.(env),
-      ),
+      },
+      configure?.(env),
+    );
+    return {
+      ...parts,
+      host: { place: 'cloudflare' },
+      smallModel: env.AI && workersAI(env.AI, parts.db, env.TUPA_CLOUDFLARE_AI_DAILY),
       registration: 'closed' as const,
       passwordIterations: 100000,
       origin: env.TUPA_ORIGIN,

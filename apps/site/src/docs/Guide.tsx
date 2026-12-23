@@ -1,14 +1,6 @@
-import { AsyncButton, Card, Ground, Icon, type IconName } from '@tupa/controls';
+import { AsyncButton, Ground, Icon, type IconName } from '@tupa/controls';
 import { type MouseEvent, useRef } from 'react';
-import {
-  CONNECTOR,
-  docHref,
-  homeHref,
-  pageHref,
-  type PageName,
-  SOURCE,
-  SOURCE_IS_OPEN,
-} from '../address';
+import { CONNECTOR, docHref, homeHref, pageHref, type PageName, SOURCE } from '../address';
 import { COPY, type Lang } from '../content';
 import { Lines, Words } from '../sections/Lines';
 import { ChatGPT, Claude } from '../sections/Logos';
@@ -24,14 +16,12 @@ const WORDS = {
     start: 'Overview',
     next: 'Next',
     address: 'Address for your assistant',
-    soon: 'The source of Tupa isn’t public yet. Everything here that needs it works from the day it opens.',
   },
   zh: {
     all: '全部页面',
     start: '总览',
     next: '下一页',
     address: '填给助手的地址',
-    soon: 'Tupa 的代码还没有公开。这里需要用到代码的步骤和指南，开放那天起就能用。',
   },
 };
 
@@ -63,21 +53,11 @@ const target = (kind: string, to: string) => {
 /** Links name what they lead to, such as docs:trip or repo:docs/README.md, and get their address here. */
 const linked = (html: string) =>
   html
-    .replace(/<a href="repo:([^"]+)">([\s\S]*?)<\/a>/g, (_, path, words) =>
-      SOURCE_IS_OPEN ? `<a href="${SOURCE}/blob/main/${path}">${words}</a>` : `<b>${words}</b>`,
-    )
+    .replaceAll('href="repo:', `href="${SOURCE}/blob/main/`)
     .replace(
       /href="(docs|page|home):([^"]+)"/g,
       (_, kind: string, to: string) => `href="${target(kind, to)}"`,
     );
-const needsSource = ({ parts }: Doc) =>
-  parts.some(({ body }) =>
-    body.some((piece) =>
-      'html' in piece
-        ? piece.html.includes('"repo:')
-        : 'code' in piece && piece.code.includes('git clone'),
-    ),
-  );
 
 /** Something to paste somewhere else. A word such as --plan is broken only if it is very long. */
 const Copyable = ({ of, label, lang }: { of: string; label?: string; lang: Lang }) => {
@@ -258,11 +238,6 @@ export const Guide = ({ name, lang }: { name: DocName; lang: Lang }) => {
         </>
       )}
       <div className="parts">
-        {!SOURCE_IS_OPEN && needsSource(doc) && (
-          <Card>
-            <p>{words.soon}</p>
-          </Card>
-        )}
         {name === 'trip-connector' && <Copyable of={CONNECTOR} label={words.address} lang={lang} />}
         {doc.parts.map((part) => (
           <Part key={part.id} of={part} lang={lang} />

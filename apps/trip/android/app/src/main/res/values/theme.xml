@@ -1,0 +1,12 @@
+<!-- What shows before the first frame. The colors are those of `page` in the design. -->
+<resources>
+  <color name="page">#EBECE7</color>
+  <style name="App" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/page</item>
+  </style>
+  <style name="Start" parent="Theme.SplashScreen">
+    <item name="windowSplashScreenBackground">@color/page</item>
+    <item name="windowSplashScreenAnimatedIcon">@drawable/icon_arch</item>
+    <item name="postSplashScreenTheme">@style/App</item>
+  </style>
+</resources>

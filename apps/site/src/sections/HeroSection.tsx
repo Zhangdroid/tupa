@@ -1,5 +1,7 @@
 import { addScene, Bar, Button, Chip, IconButton, setScheme } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
+import { DEMO, homeHref } from '../address';
+import type { Part } from '../App';
 import { GROUPS, SOURCES, useCopy, useLang } from '../content';
 import { Headline } from './Headline';
 import { Lines, Words } from './Lines';
@@ -17,9 +19,9 @@ const INSIDE = 1.4;
 /** How far the page scrolls while the picture stays, as in style.css. */
 const WAY = 2.65;
 
-export const HeroSection = () => {
+export const HeroSection = ({ onOpen }: { onOpen: (part: Part) => void }) => {
   const lang = useLang();
-  const { hero: words } = useCopy();
+  const { hero: words, demo, nav } = useCopy();
   const section = useRef<HTMLElement>(null);
   const pin = useRef<HTMLDivElement>(null);
   const hero = useRef<Hero | null>(null);
@@ -72,7 +74,7 @@ export const HeroSection = () => {
         night = p < DAY;
         setScheme(night ? 'dark' : 'light');
         // The styles go by this and not by `data-theme`, which a frame around the page may change.
-        document.documentElement.toggleAttribute('data-night', night);
+        document.documentElement.toggleAttribute('data-dusk', night);
       }
     };
     onScroll();
@@ -116,7 +118,7 @@ export const HeroSection = () => {
             if (hit) openMemory(hit.memory, hit.index);
           }}
         />
-        {/* Both are always here, each in its own place, so they only fade and nothing moves. */}
+        {/* Both texts are always here, so they only fade. The buttons below them never move. */}
         <div className="words">
           <p className="before" inert={phase === 1}>
             <Lines of={words.before} />
@@ -126,23 +128,35 @@ export const HeroSection = () => {
             <p>
               <Words of={words.lead} />
             </p>
-            <div className="ask" data-fades role="group" aria-label={words.ask}>
-              {words.questions.map((q, i) => (
-                <Chip
-                  key={q.ask}
-                  pressed={asked === i}
-                  onPressedChange={(on) => (on ? ask(i) : close())}
-                >
-                  {q.ask}
-                </Chip>
-              ))}
-              <Button
-                variant="ghost"
-                onClick={() => openMemory([0, 6, 12, 10][turn.current++ % 4]!)}
+          </div>
+          <div className="actions" data-fades>
+            <Button variant="primary" href={DEMO}>
+              {demo}
+            </Button>
+            <Button
+              href={homeHref('start')}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                onOpen('start');
+              }}
+            >
+              {nav.install}
+            </Button>
+          </div>
+          <div className="ask" data-fades inert={phase === 0} role="group" aria-label={words.ask}>
+            {words.questions.map((q, i) => (
+              <Chip
+                key={q.ask}
+                pressed={asked === i}
+                onPressedChange={(on) => (on ? ask(i) : close())}
               >
-                {words.open}
-              </Button>
-            </div>
+                {q.ask}
+              </Chip>
+            ))}
+            <Button variant="ghost" onClick={() => openMemory([0, 6, 12, 10][turn.current++ % 4]!)}>
+              {words.open}
+            </Button>
           </div>
         </div>
         <div className="caption" aria-live="polite">

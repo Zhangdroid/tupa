@@ -30,6 +30,8 @@ export interface Plan {
   /** Every effect, in words a person understands. */
   items: ChangeItem[];
   writes: Write[];
+  /** What the app knows already and `review` compares with. It is not stored. */
+  known?: unknown;
 }
 
 interface Definition {
@@ -48,6 +50,17 @@ export interface ProposeTool extends Definition {
   plan(owner: Owner, input: unknown): Promise<Plan>;
 }
 
+/**
+ * Adds facts to a proposal that nobody has decided about yet. The person may have read its items
+ * already, so it fills what was reported as missing or wrong and leaves everything else alone.
+ */
+export type Proposed = Pick<Plan, 'writes' | 'items'> & { zoneId: string };
+export interface CompleteTool extends Definition {
+  effect: 'complete';
+  input: z.ZodObject<{ id: z.ZodType<string> }>;
+  complete(owner: Owner, plan: Proposed, input: unknown): Promise<Pick<Plan, 'writes' | 'known'>>;
+}
+
 export interface AppToolSet {
   /** The name in a permission, such as `trip`. Never change it. */
   app: string;
@@ -57,7 +70,9 @@ export interface AppToolSet {
   label: string;
   /** The only record types these tools may write. */
   types: readonly string[];
-  tools: readonly (ReadTool | ProposeTool)[];
+  tools: readonly (ReadTool | ProposeTool | CompleteTool)[];
+  /** What an assistant should still add. It comes with the proposal, and never holds it up. */
+  review?(plan: Pick<Plan, 'writes' | 'items' | 'known'>, again: boolean): object;
 }
 
 export function readTool<Input extends z.ZodObject>(tool: {
@@ -82,5 +97,21 @@ export function proposeTool<Input extends z.ZodObject>(tool: {
     ...tool,
     effect: 'propose',
     plan: (owner, input) => tool.plan(owner, tool.input.parse(input)),
+  };
+}
+export function completeTool<Input extends z.ZodObject<{ id: z.ZodType<string> }>>(tool: {
+  name: string;
+  description: string;
+  input: Input;
+  complete(
+    owner: Owner,
+    plan: Proposed,
+    input: z.output<Input>,
+  ): Promise<Pick<Plan, 'writes' | 'known'>>;
+}): CompleteTool {
+  return {
+    ...tool,
+    effect: 'complete',
+    complete: (owner, plan, input) => tool.complete(owner, plan, tool.input.parse(input)),
   };
 }

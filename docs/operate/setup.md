@@ -7,6 +7,7 @@ Choose where to keep your data. These are the defaults. [Mix hosts, object store
 | This computer | A first look or a Mac mini | SQLite and a file directory                | Loopback                                       |
 | NAS           | A server you leave on      | A named Docker volume                      | Loopback until you configure remote access     |
 | Cloudflare    | A managed installation     | D1 and a private R2 bucket in your account | Public HTTPS endpoint with closed registration |
+| AWS (new)     | A fixed monthly price      | SQLite and files on one Lightsail machine  | Public HTTPS endpoint with closed registration |
 
 ## Start with an agent
 
@@ -54,7 +55,7 @@ The `cloud-data` volume mounts at `/data`. Stop with `docker compose down`. Keep
 
 ### Cloudflare
 
-The installer targets **new installations** on workers.dev. Use a fresh checkout, enable R2 when using the default file store and check your account limits. Configure your workers.dev subdomain in the Cloudflare dashboard. A public hostname can incur charges.
+The installer targets **new installations** on workers.dev. Use a fresh checkout, enable R2 when using the default file store and check your account limits. To keep files at Backblaze B2 instead of R2, read [Keep files at another service](file-stores.md) first. Configure your workers.dev subdomain in the Cloudflare dashboard. A public hostname can incur charges.
 
 1. Run `pnpm install --frozen-lockfile` and `pnpm exec wrangler login`. If Wrangler lists multiple accounts, set `CLOUDFLARE_ACCOUNT_ID` for the intended account.
 2. Run `node scripts/start.mjs cloudflare --worker tupa.your-subdomain.workers.dev --plan --json` with a new hostname. The first label becomes the Worker and D1 name. The bucket uses the same name with `-files` appended.
@@ -62,6 +63,10 @@ The installer targets **new installations** on workers.dev. Use a fresh checkout
 4. Keep an encrypted backup of `server/.wrangler/install-secrets.json`. Losing or changing the pepper prevents verification of existing passwords. Run `node scripts/setup.mjs --worker` privately to create the first owner if needed.
 
 The installer refuses to reuse a checkout with saved deployment state. If provisioning stops partway through, inspect the dashboard for already created resources. The installer never deletes remote resources automatically. Keep both the deployment configuration and secrets. Verify the account, hostname and resource identities before continuing manually.
+
+### AWS
+
+Run `node scripts/start.mjs aws --region us-west-2 --address tupa.example.com --plan --json` with a region near you and a hostname you own. The machine costs about $7 a month. See [Tupa on AWS](aws.md) for prices, the steps, updates and removal.
 
 ### Existing installations
 

@@ -1,5 +1,6 @@
 import {
   type ComponentPropsWithRef,
+  createElement,
   type ReactNode,
   useEffect,
   useImperativeHandle,
@@ -15,6 +16,8 @@ import { Icon, type IconName } from '../icon';
 export interface ButtonProps extends ComponentPropsWithRef<'button'> {
   /** `primary` is filled with ink. `ghost` shows its surface only while pressed. */
   variant?: 'default' | 'primary' | 'ghost';
+  /** Makes it a link, for a button that leads to another page. */
+  href?: string | undefined;
 }
 
 const kinds = { default: 'button', primary: 'primary', ghost: 'ghost' } as const;
@@ -23,6 +26,7 @@ export const Button = ({
   variant = 'default',
   className = '',
   type = 'button',
+  href,
   children,
   ref,
   ...props
@@ -31,16 +35,16 @@ export const Button = ({
   useImperativeHandle(ref, () => element.current!, []);
   const kind = kinds[variant];
   useGlass(element, kind);
-  return (
-    <button
-      ref={element}
-      type={type}
-      {...props}
-      className={`t-button ${variant === 'default' ? '' : `t-${variant}`} ${className}`}
-      data-glass={kind}
-    >
-      <span className="t-label">{children}</span>
-    </button>
+  return createElement(
+    href === undefined ? 'button' : 'a',
+    {
+      ref: element,
+      ...(href === undefined ? { type } : { href, draggable: false }),
+      ...props,
+      className: `t-button ${variant === 'default' ? '' : `t-${variant}`} ${className}`,
+      'data-glass': kind,
+    },
+    <span className="t-label">{children}</span>,
   );
 };
 
@@ -56,7 +60,7 @@ export const IconButton = ({ icon, label, className = '', ...props }: IconButton
   </Button>
 );
 
-export interface AsyncButtonProps extends Omit<ButtonProps, 'onClick' | 'action'> {
+export interface AsyncButtonProps extends Omit<ButtonProps, 'onClick' | 'action' | 'href'> {
   /** The button confirms when this resolves and goes back to its label when it rejects. */
   action: () => Promise<unknown>;
   /** Receives what `action` rejected with. */

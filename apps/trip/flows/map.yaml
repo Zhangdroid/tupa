@@ -1,0 +1,95 @@
+appId: one.tupa.trip
+name: See the trip on a map, also when nobody knows where it is
+---
+- launchApp:
+    clearState: true
+    label: Open Trip with the examples
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - repeat:
+          while:
+            notVisible: Look at samples first
+          commands:
+            - tapOn:
+                text: Continue
+                label: Turn the page of the introduction
+      - tapOn:
+          text: Look at samples first
+          label: Look at the samples without an account
+- tapOn:
+    text: .*Seven days in Kyoto.*
+    label: Open the trip that is under way
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: Activity
+    label: Choose an activity by hand
+- tapOn:
+    text: What would you like to add.*
+    label: Name a plan that no map knows
+- inputText: Grandma's birthday
+- tapOn:
+    text: Add
+    label: Save the plan
+- scrollUntilVisible:
+    timeout: 60000
+    centerElement: true
+    element: .*Grandma's birthday.*
+    label: The day shows the plan
+- scrollUntilVisible:
+    timeout: 60000
+    direction: UP
+    centerElement: true
+    element: Map of the trip
+    label: Go up to the map
+- tapOn:
+    text: Map of the trip
+    label: Open the map
+- assertVisible:
+    text: All days
+    label: The whole map can show each day
+- tapOn:
+    text: All days
+    label: Look at the whole trip
+- scrollUntilVisible:
+    timeout: 60000
+    direction: RIGHT
+    element: 1 plan is not on the map yet
+    label: The last card says which plan has no place, instead of hiding it
+- tapOn:
+    text: Grandma's birthday
+    label: Give it a place
+- assertVisible:
+    text: Place
+    label: The form of the plan opens over the map
+- tapOn:
+    text: Save
+    label: Leave it for later
+- tapOn:
+    text: Close
+    label: Close the map
+- tapOn:
+    text: All trips
+    label: Go back to all trips
+- tapOn:
+    text: Add
+    label: Press the plus
+- tapOn:
+    text: New trip
+    label: Start a trip to a place that no list knows
+- tapOn:
+    text: Where to|Kyoto, Nara, Osaka
+    label: Name the place
+- inputText: Grandma's village
+- tapOn:
+    text: Create trip|Save
+    label: Create the trip
+- tapOn:
+    text: Map of the trip
+    label: It has a map all the same
+- assertVisible:
+    text: OpenFreeMap
+    label: The map opens and says where it comes from

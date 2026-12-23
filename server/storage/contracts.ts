@@ -35,11 +35,26 @@ export interface Storage {
 }
 export interface MetadataAdapter {
   protocol: 'tupa.sqlite.v1';
+  /** Shown to the administrator, such as `SQLite`. */
+  name?: string;
+  /** How large the database is, in bytes. */
+  size?(): Promise<number>;
+  /** Bytes that the free plan of the provider covers. */
+  included?: number;
   db: DB;
   close?(): void;
 }
 export interface ObjectAdapter {
   protocol: 'tupa.objects.v1';
+  /** Shown to the administrator, such as `S3`. */
+  name?: string;
+  /** Bytes that the free plan of the provider covers. */
+  included?: number;
+  /**
+   * How many bytes it can hold for all accounts, when it holds `stored` now. Leave it out where
+   * nobody can tell. The administrator then has a fixed quota, like everyone else.
+   */
+  limit?(stored: number): Promise<number>;
   storage: Storage;
   close?(): void;
 }
@@ -63,6 +78,10 @@ export function connectStorage(metadata: MetadataAdapter, objects: ObjectAdapter
   return {
     db: metadata.db,
     storage: objects.storage,
+    names: { records: metadata.name, files: objects.name },
+    included: { records: metadata.included, files: objects.included },
+    fileLimit: objects.limit && ((stored: number) => objects.limit!(stored)),
+    recordBytes: metadata.size && (() => metadata.size!()),
     close() {
       try {
         objects.close?.();

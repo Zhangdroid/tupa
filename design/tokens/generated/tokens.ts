@@ -92,6 +92,30 @@ export const tokens = {
     "outline": {
       "light": "#16211e80",
       "dark": "#ffffff66"
+    },
+    "mapPaper": {
+      "light": "#f5f0e5",
+      "dark": "#1a211f"
+    },
+    "mapPanel": {
+      "light": "#fffdf8",
+      "dark": "#303a36"
+    },
+    "mapSign": {
+      "light": "#274a42",
+      "dark": "#f3f1e9"
+    },
+    "onMapSign": {
+      "light": "#fffdf8",
+      "dark": "#17201d"
+    },
+    "mapQuiet": {
+      "light": "#a9b0a4",
+      "dark": "#4a5651"
+    },
+    "mapText": {
+      "light": "#5f5a4d",
+      "dark": "#b5beb8"
     }
   },
   "font": {

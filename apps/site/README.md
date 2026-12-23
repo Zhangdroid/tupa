@@ -20,14 +20,16 @@ pnpm --filter @tupa/site build   # writes dist/, which runs at any address
 
 ## The navigation
 
-Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Docs. It only marks where someone is. On a phone it is at the bottom.
+Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Docs and the mark of GitHub. It only marks where someone is. On a phone it is at the bottom.
 
-- Keep it at five places at most, each one that many people look for. GitHub becomes the fifth once the repository is public.
+- These five places are the most it may have, each one that many people look for.
 - A new app goes under Apps, first as a window of the home page and later as a page of its own at `/apps/<name>`. It never gets a place in the navigation.
+- The demo has its place on the first screen, next to Install, and in the Apps part. It is not in the navigation.
 - News, such as a blog and a list of changes, shares one page and starts in the footer.
 - Support and the policies are in the footer only. Their addresses stay, because stores and connector listings point to them.
 - The contents of the docs stand at the left of a page, and fold away above the text on a phone.
-- Between two pages the navigation stays where it is. `public/arrive.js` keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most.
+- Between two pages the navigation stays where it is. `public/arrive.js` keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most. It also starts a part of the home page, such as `/#start`, in the light of the day.
+- `node scripts/verify/website.mjs` goes from page to page and fails when one flashes in another color or the navigation cannot be read. `pnpm verify` runs it.
 
 ## The docs
 
@@ -40,16 +42,15 @@ https://tupa.one/docs explains Tupa to the people who use it. The [guides in thi
 - `thing: nas` at the start of a page puts a model of the website beside the title.
 - Show it before you explain it. A picture is a paragraph by itself, with words for people who can't see it: `![The form for a new trip](shot:trip-new)` is a real screen, `![…](beside:trip-new)` is one at the side of the whole part, and `![…](draw:pair)` is a drawing from `src/docs/drawings.tsx`. A list whose every line starts with a `shot:` stands side by side, and with numbers it shows steps.
 - Never take a screen by hand. `scripts/shots.mjs` takes all of them with made-up data, in both languages, light and dark, and says at its top how to run it. Run its group again whenever such a screen changes, look at the result, and commit the files in `src/docs/shots` with the change.
-- `SOURCE_IS_OPEN` in `src/address.ts` is off while the repository is private: links to it are plain text, and pages that need it say so. Turn it on when the repository becomes public.
 - Write only what already works, and change the page in the same release as the feature.
 
 ## Put it on tupa.one
 
-The Worker `tupa-web` serves the website. The earlier site on the `archive` branch still holds the services of the first Trip app and the files that let links open it, so the new pages are laid over a build of it:
+The Worker `tupa-web` serves the website. The earlier site, whose source is kept outside this repository, still holds the services of the first Trip app and the files that let links open it, so the new pages are laid over a build of it:
 
 ```sh
 pnpm --filter @tupa/site build
-# In a checkout of `archive`, in apps/web:
+# In the source of the earlier site, in apps/web:
 TUPA_APPLE_TEAM_ID=<team> pnpm build
 # Back here:
 node scripts/ops/site.mjs <that apps/web>

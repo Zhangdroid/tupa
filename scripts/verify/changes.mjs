@@ -1,10 +1,21 @@
 // Runs the checks that match a change: pnpm verify [--all | --backend | --frontend]
+// With --report <folder> it also keeps what report.mjs shows to others: every result, also of each flow,
+// and which lines the tests ran.
 // Without an option it compares the working tree with origin/main. CI runs this same file.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:net';
 import { availableParallelism, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { findBrowser } from './browser.mjs';
@@ -25,11 +36,19 @@ const { values } = parseArgs({
     all: { type: 'boolean' },
     backend: { type: 'boolean' },
     frontend: { type: 'boolean' },
+    report: { type: 'string' },
   },
 });
+const reports = values.report && resolve(values.report);
+if (reports) mkdirSync(reports, { recursive: true });
+/** Counts the lines of each file that the tests ran, also those of files without a test. */
+const counted = (name) =>
+  reports
+    ? ` --coverage.enabled --coverage.reporter=json-summary --coverage.reportsDirectory='${reports}/coverage/${name}' --coverage.include='{server,packages,apps,design}/**/*.{ts,tsx}' --coverage.exclude='**/{generated,dist}/**'`
+    : '';
 
 // Add a package here when only the frontend uses it.
-const frontendPackages = ['account', 'account-apple', 'assistant'];
+const frontendPackages = ['account', 'account-apple', 'app-android', 'assistant'];
 const isFrontendPackage = (path) =>
   frontendPackages.some((name) => path.startsWith(`packages/${name}/`));
 const shared = [
@@ -62,6 +81,12 @@ const affectsBackend = (path) =>
     isFrontendPackage(path)
   );
 
+// What the apps for Android are built from.
+const affectsAndroid = (path) =>
+  /^(apps\/[^/]+\/(android|shared)|design\/(android|fonts|icons|tokens)|packages\/(app-android|messages))\//.test(
+    path,
+  );
+
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 function changed() {
   const base = git('merge-base', 'origin/main', 'HEAD');
@@ -73,7 +98,12 @@ function changed() {
     .filter(Boolean);
 }
 
+/** The website, or the controls that it is made of. */
+const affectsWebsite = (path) => /^(apps\/site|design\/web|scripts\/verify\/website)/.test(path);
+
 let { all = false, backend = all, frontend = all } = values;
+let android = frontend;
+let website = frontend;
 if (!backend && !frontend) {
   let files;
   try {
@@ -84,10 +114,12 @@ if (!backend && !frontend) {
   }
   backend = files.some(affectsBackend);
   frontend = files.some(affectsFrontend);
+  android = files.some(affectsAndroid);
+  website = files.some(affectsWebsite);
   console.log(`${files.length} changed files compared with origin/main.`);
 }
 console.log(
-  `Checking: ${['format, lint and types', backend && 'backend', frontend && 'frontend'].filter(Boolean).join(', ')}.`,
+  `Checking: ${['format, lint and types', backend && 'backend', frontend && 'frontend', android && 'Android'].filter(Boolean).join(', ')}.`,
 );
 
 const works = (name, ...args) => spawnSync(name, args, { stdio: 'ignore' }).status === 0;
@@ -105,6 +137,10 @@ const tools = () =>
       : '';
 const history = () =>
   git('rev-parse', '--is-shallow-repository') === 'true' ? 'run git fetch --unshallow' : '';
+const androidTools = () =>
+  process.env.ANDROID_HOME || existsSync('apps/trip/android/local.properties')
+    ? ''
+    : 'install the Android SDK, see docs/build/android.md';
 // The container gets its own project and volume. It would read the settings in .env.
 const container = async () =>
   !works('docker', 'info')
@@ -136,7 +172,10 @@ const steps = [
           name: 'Contract on Node.js and Workers',
           run: 'node scripts/verify/roundtrip.mjs --conformance',
         },
-        { name: 'Backend tests', run: `vp test server/ ${packages.join(' ')}` },
+        {
+          name: 'Backend tests',
+          run: `vp test server/ ${packages.join(' ')}${counted('backend')}`,
+        },
         {
           name: 'Container',
           needs: container,
@@ -205,14 +244,15 @@ ${python} conformance/test_benchmark.py`,
         {
           name: 'Frontend tests',
           run: `node --test scripts/new-app/create.test.mjs
-vp test design/ apps/ scripts/new-app/ ${frontendPackages.map((name) => `packages/${name}/`).join(' ')}`,
+vp test design/ apps/ scripts/new-app/ ${frontendPackages.map((name) => `packages/${name}/`).join(' ')}${counted('frontend')}`,
         },
         {
           name: 'Build the web apps and website',
           run: `node scripts/build-web.mjs
 node scripts/build-web.mjs --demo
 (cd scripts/new-app/template && VITE_TUPA_DEMO=1 node ../../../node_modules/vite/bin/vite.js build)
-pnpm --filter @tupa/site build`,
+pnpm --filter @tupa/site build
+pnpm --filter @tupa/dev-site build`,
           // It opens what was just built.
           then: {
             name: 'Every screen in every size',
@@ -221,13 +261,28 @@ pnpm --filter @tupa/site build`,
             then: {
               name: 'Every flow in a browser',
               needs: () => (findBrowser() ? '' : 'install Chrome'),
-              run: 'node scripts/verify/flows.mjs',
+              run: `node scripts/verify/flows.mjs${reports ? ` --results '${reports}/flows.json'` : ''}`,
               then: {
                 name: 'Every button once',
                 run: 'node scripts/verify/buttons.mjs',
+                ...(website && {
+                  then: {
+                    name: 'From page to page on the website',
+                    run: 'node scripts/verify/website.mjs',
+                  },
+                }),
               },
             },
           },
+        },
+      ]
+    : []),
+  ...(android
+    ? [
+        {
+          name: 'Trip for Android',
+          needs: androidTools,
+          run: 'cd apps/trip/android && ./gradlew --console=plain -q test lintDebug',
         },
       ]
     : []),
@@ -236,12 +291,15 @@ pnpm --filter @tupa/site build`,
 const logs = mkdtempSync(join(tmpdir(), 'tupa-verify-'));
 const failed = [];
 const skipped = [];
+/** Every check with its result, in the order in which they ended. */
+const results = [];
 async function runStep({ name, run, needs, env, then }) {
   const missing = (await needs?.()) || '';
   if (missing) {
     // CI prepares everything, so a missing tool there is a mistake.
     if (process.env.CI) failed.push(name);
     else skipped.push(`${name} (${missing})`);
+    results.push({ name, result: 'skipped', reason: missing });
     console.log(`- ${name}: not run, ${missing}`);
     return;
   }
@@ -262,7 +320,9 @@ async function runStep({ name, run, needs, env, then }) {
       .once('close', done);
   });
   closeSync(log);
-  console.log(`${status === 0 ? '✓' : '✗'} ${name} ${Math.round((Date.now() - started) / 1000)}s`);
+  const seconds = Math.round((Date.now() - started) / 1000);
+  results.push({ name, result: status === 0 ? 'passed' : 'failed', seconds });
+  console.log(`${status === 0 ? '✓' : '✗'} ${name} ${seconds}s`);
   if (status === 0) return then && runStep(then);
   failed.push(name);
   const lines = readFileSync(path, 'utf8').trimEnd().split('\n');
@@ -283,6 +343,7 @@ if (!failed.length) {
     }),
   );
 }
+if (reports) writeFileSync(join(reports, 'checks.json'), JSON.stringify(results));
 if (skipped.length) console.log(`Not run here: ${skipped.join('; ')}`);
 console.log(failed.length ? `Failed: ${failed.join(', ')}` : 'Passed.');
 process.exitCode = failed.length ? 1 : 0;

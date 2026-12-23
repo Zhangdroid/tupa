@@ -45,7 +45,13 @@
     "light": "Claro",
     "dark": "Oscuro",
     "sync": "Sincronización",
-    "me": "Yo"
+    "me": "Yo",
+    "reads": {
+      "title": "Frases que rellenan un formulario",
+      "device": "El modelo de este dispositivo las lee. No se envían a ningún otro sitio.",
+      "server": "Un pequeño modelo en tu servidor las lee. No se envían a ningún otro sitio.",
+      "host": "Un modelo en {host} las lee."
+    }
   },
   "front": {
     "signIn": "Iniciar sesión",

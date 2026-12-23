@@ -10,6 +10,7 @@ import {
   type ZoneInviteInput,
 } from '@tupa/schemas/members';
 import { serverPeople } from '@tupa/schemas/people';
+import { serverStatus } from '@tupa/schemas/server-status';
 import { userSettings, type UserSettingsChange } from '@tupa/schemas/profile';
 import {
   worldCapabilities,
@@ -33,6 +34,11 @@ import {
   type AssistantSettingsInput,
   assistantState,
 } from '@tupa/schemas/assistant';
+import {
+  understandingState,
+  understandOutput,
+  type UnderstandInput,
+} from '@tupa/schemas/understanding';
 import {
   eraseResult,
   inventory,
@@ -489,7 +495,23 @@ export class TupaClient implements SyncProvider {
     turnOff: async () => {
       await this.send('assistant/settings', 'DELETE');
     },
-    models: async () => assistantModels.parse(await this.json('assistant/models')).items,
+    /** What the saved key can use, and what Tupa would take for each kind of work. */
+    models: async () => assistantModels.parse(await this.json('assistant/models')),
+    /** Who would read a few words now, such as a line that fills a form. */
+    understanding: async () => understandingState.parse(await this.json('assistant/understanding')),
+    /** Reads a few words into the object that the schema describes. Check it before you use it. */
+    understand: async (input: UnderstandInput, signal?: AbortSignal) => {
+      const response = await this.send(
+        'assistant/understanding',
+        'POST',
+        input,
+        true,
+        this.session(),
+        this.credentials.zoneId,
+        signal,
+      );
+      return understandOutput.parse(await response.json());
+    },
     conversations: async () =>
       assistantConversations.parse(await this.json('assistant/conversations')).items,
     conversation: async (id: string) =>
@@ -751,6 +773,10 @@ export class TupaClient implements SyncProvider {
   /** Everyone with an account on this server. Only its administrator may ask. */
   async people() {
     return serverPeople.parse(await this.json('me/people'));
+  }
+  /** How the server is doing: space, storage and services. Only its administrator may ask. */
+  async serverStatus() {
+    return serverStatus.parse(await this.json('me/server'));
   }
   /** The picture of someone whose `photo` is set. */
   async personPhoto(id: string) {

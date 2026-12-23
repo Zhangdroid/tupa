@@ -5,6 +5,8 @@
 //   pnpm check:flows                       every flow of every app, without a film
 //   pnpm check:flows trip/new-trip         one flow
 //   pnpm check:flows trip --film /tmp/films
+//   pnpm check:flows --results /tmp/flows.json   also writes which ones passed
+//   pnpm check:flows trip --clock 2026-12-23T16:00Z   at another time, without those that need a server
 import {
   existsSync,
   mkdirSync,
@@ -20,7 +22,7 @@ import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
 import { parseAllDocuments } from 'yaml';
 import { assistant } from './assistant.mjs';
-import { abilities, harmless, notice, standIns, withoutDrawing } from './abilities.mjs';
+import { abilities, harmless, notice, setClock, standIns, withoutDrawing } from './abilities.mjs';
 import { findBrowser } from './browser.mjs';
 import { serveApps, startServer } from './serve.mjs';
 
@@ -29,11 +31,16 @@ const { values, positionals } = parseArgs({
   options: {
     film: { type: 'string' },
     plain: { type: 'boolean' },
+    clock: { type: 'string' },
+    results: { type: 'string' },
     root: { type: 'string', default: 'dist/demo' },
   },
 });
 // Reading a photo in one flow can hold up the other for seconds, on a computer without a graphics card.
 const patience = 20_000;
+
+const clock = Date.parse(values.clock ?? '');
+if (values.clock && !clock) throw Error('--clock needs a time such as 2026-12-23T16:00Z.');
 
 const template = 'scripts/new-app/template';
 const places = new Map(
@@ -67,9 +74,12 @@ const flows = [...places].flatMap(([app, place]) => {
       };
     });
 });
-const chosen = positionals.length
-  ? flows.filter(({ app, id }) => positionals.includes(app) || positionals.includes(id))
-  : flows;
+const chosen = flows.filter(
+  ({ app, id, tags }) =>
+    (!positionals.length || positionals.includes(app) || positionals.includes(id)) &&
+    // The server would still go by the real time.
+    !(values.clock && tags.includes('server')),
+);
 if (!chosen.length) throw Error('No such flow.');
 
 /** Maestro compares the whole text and ignores its case. */
@@ -145,10 +155,14 @@ async function mustChange({ page }, value, touch) {
 /** Puts in what a flow leaves open, as Maestro does. */
 const fill = (value, { given, copied }) =>
   JSON.parse(
-    JSON.stringify(value ?? null).replace(/\$\{([\w.]+)\}/g, (all, name) => {
-      const found = name === 'maestro.copiedText' ? copied : given[name];
-      return found === undefined ? all : JSON.stringify(found).slice(1, -1);
-    }),
+    JSON.stringify(value ?? null).replace(
+      /\$\{([\w.]+?)(\.split\(.+?\)\[0\])?\}/g,
+      (all, name, first) => {
+        const text = name === 'maestro.copiedText' ? copied : given[name];
+        const found = first ? text?.split('\n')[0] : text;
+        return found === undefined ? all : JSON.stringify(found).slice(1, -1);
+      },
+    ),
   ) ?? undefined;
 
 const commands = {
@@ -179,7 +193,9 @@ const commands = {
     stage.copied = await stage.page.evaluate(() => navigator.clipboard.readText());
     await stage.next();
   },
-  async openLink({ page }, value) {
+  async openLink(stage, value) {
+    stage.launched = true;
+    const { page } = stage;
     await page.goto(value.link ?? value);
     await page.locator('h1').first().waitFor({ timeout: 20_000 });
   },
@@ -227,6 +243,12 @@ const commands = {
   async back({ page }) {
     // A page that stays, because something closed instead, never reports that it has loaded.
     await page.evaluate(() => history.back());
+  },
+  async setClipboard({ page }, value) {
+    await page.evaluate((text) => navigator.clipboard.writeText(text), value.text ?? value);
+  },
+  async pasteText({ page }) {
+    await page.keyboard.press('ControlOrMeta+V');
   },
   async eraseText({ page }, value) {
     await page.keyboard.press('End');
@@ -302,6 +324,7 @@ const uses = (folder, words) =>
     .find((file) => words.test(readFileSync(file, 'utf8')));
 const folderOf = (id) => values.film && join(values.film, id.replace('/', '-'));
 let failed = 0;
+const results = [];
 const pictures = mkdtempSync(join(tmpdir(), 'tupa-flows-'));
 /** What the pages asked of the browser, such as `trip clipboard`. */
 const used = new Set();
@@ -328,6 +351,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
   const helper = needsServer && (await assistant(origin));
   /** What a flow cannot know, such as an address with a secret in it. */
   stage.given = {
+    SERVER: origin,
     EMAIL: server.person?.email,
     PASSWORD: server.person?.password,
     SETUP_LINK: tags.includes('no-owner') && (await setupLink(server)),
@@ -350,6 +374,13 @@ async function play({ app, id, name, steps, folder: from, tags }) {
       (url) => url.origin !== origin && url.protocol.startsWith('http'),
       (route) => route.abort(),
     );
+    // The website asks for the address of the server and sends a copied trip on to it.
+    await context.route('https://tupa.one/i', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<script>location.replace('${origin}/${app}/' + location.hash)</script>`,
+      }),
+    );
     if (helper) await context.route(`${helper.origin}/**`, helper.answer);
     if (person) await signIn(context, origin, person);
     const page = await context.newPage();
@@ -370,6 +401,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
         );
     });
     await page.exposeFunction('tupaUsed', (ability) => used.add(`${app} ${ability}`));
+    if (values.clock) await page.addInitScript(setClock, clock);
     await page.addInitScript(standIns);
     // Only a film shows how it looks, and drawing it takes long without a graphics card.
     if (!folder || values.plain) await page.addInitScript(withoutDrawing);
@@ -403,7 +435,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
   await stage.next(
     tags.includes('signed-out') || tags.includes('no-owner') ? undefined : server.person,
   );
-  const report = { name, platform: 'Web', steps: [], frames, problems };
+  const report = { id, name, platform: 'Web', steps: [], frames, problems };
   const list = flatten(steps);
   for (const [at, { command, value, label }] of list.entries()) {
     const step = { label, command, from: Date.now() };
@@ -431,6 +463,7 @@ async function play({ app, id, name, steps, folder: from, tags }) {
   await stage.end();
   if (needsServer) server.close();
   if (problems.length) failed++;
+  results.push({ id, passed: !problems.length });
   console.log(`${problems.length ? '✗' : '✓'} ${id}: ${name}`);
   for (const problem of problems) console.log(`    ${problem}`);
 }
@@ -441,11 +474,12 @@ await Promise.all(
     for (let flow = waiting.shift(); flow; flow = waiting.shift()) await play(flow);
   }),
 );
+if (values.results) writeFileSync(values.results, JSON.stringify(results));
 await browser.close();
 demo.close();
 // A test browser lacks some abilities and refuses others, so a feature that needs one can be missing
 // or broken without anyone noticing. Therefore each one that an app uses needs a flow.
-if (!positionals.length)
+if (!positionals.length && !values.clock)
   for (const [app, place] of places)
     for (const [ability, inSource] of Object.entries(abilities))
       if (!used.has(`${app} ${ability}`) && uses(join(place, 'src'), inSource)) {

@@ -9,6 +9,7 @@ import {
 } from '@tupa/schemas/inventory';
 import { thumbnailLimit } from '@tupa/schemas/thumbnails';
 import { json } from '../api/request';
+import { quotaOf } from '../assets/quota';
 import type { CloudApp } from '../api/types';
 import { recheckPrincipal } from '../auth/credentials';
 import { requireThat, type Arg, type Platform } from '../core/platform';
@@ -86,7 +87,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
     type Row = Pick<InventoryZone, 'id' | 'name' | 'files' | 'bytes' | 'changedAt'> & {
       header: string | null;
     };
-    const [zones, types, people, [user]] = await Promise.all([
+    const [zones, types, people, quota] = await Promise.all([
       db.all<Row>(
         `SELECT z.id,z.name,CASE WHEN z.name='Personal' OR ${binned} THEN NULL ELSE
             (SELECT doc FROM records WHERE zone=z.id AND id=${header}) END AS header,
@@ -123,7 +124,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
         p.space,
         now,
       ),
-      db.all<{ quota: number }>('SELECT quota FROM users WHERE id=?', p.user),
+      quotaOf(platform, p.user),
     ]);
     const page: Inventory = {
       version: 1,
@@ -136,7 +137,7 @@ export function inventoryRoutes(me: CloudApp, platform: Platform) {
         ),
         people: people.flatMap(({ zone: id, ...person }) => (id === zone.id ? [person] : [])),
       })),
-      quota: user?.quota ?? 0,
+      quota,
     };
     await recheckPrincipal(platform, p);
     return c.json(page);
