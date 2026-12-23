@@ -115,3 +115,29 @@ test('propagates an interrupted request and preserves the unread feed on reconne
   expect(await client.watchSync(0, 0)).toEqual({ changed: true });
   expect((await client.pull()).items[0]?.record.payload.title).toBe('After disconnect');
 });
+
+test('a revoked read token cannot receive a sync page prepared under its old scope', async () => {
+  const {
+    client,
+    platform: { db },
+    app,
+    post,
+  } = await fixture();
+  const { zoneId } = await client.account();
+  await client.create('tupa.note', { title: 'Unreleased page', content: 'Private' });
+  const { token } = await post('me/tokens', { scope: 'read', zoneId });
+  const all = db.all.bind(db);
+  let revoked = false;
+  db.all = async <T>(sql: string, ...args: Arg[]) => {
+    const rows = await all<T>(sql, ...args);
+    if (!revoked && sql.includes('FROM changes') && rows.length) {
+      revoked = true;
+      await db.run("DELETE FROM sessions WHERE scope='read'");
+    }
+    return rows;
+  };
+  const result = await app.request('/v1/sync', { headers: { Authorization: 'Bearer ' + token } });
+  expect(revoked).toBe(true);
+  expect(result.status).toBe(401);
+  expect(await result.text()).not.toContain('Unreleased page');
+});

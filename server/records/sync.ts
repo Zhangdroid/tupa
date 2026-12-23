@@ -24,17 +24,30 @@ export function syncRoutes(app: CloudApp, platform: Platform) {
     let changed: boolean;
     for (;;) {
       const left = Math.max(0, deadline - Date.now());
-      changed = await changeHints(db).wait(p.zoneId, seen, left, signal);
-      if (!changed || !p.app) break;
-      // Keep waiting through changes to types this app cannot see. Read the
-      // head first, so a change that lands in between is checked next time.
-      const [head] = await db.all<{ seq: number }>(
-        'SELECT max(seq) AS seq FROM changes WHERE zone=?',
+      if (!p.app || left > 0) {
+        changed = await changeHints(db).wait(p.zoneId, seen, left, signal);
+        if (!changed || !p.app) break;
+      }
+      // Read the zone head and visibility in the same snapshot. Each type
+      // probes the feed_by_type index without loading a document or advancing
+      // the caller's cursor. A zero-wait request needs just this one query.
+      requireThat(!signal.aborted, 499, 'watch_cancelled');
+      const [snapshot] = await db.all<{ seq: number; visible: number }>(
+        `SELECT coalesce(max(seq),0) AS seq, EXISTS(
+           SELECT 1 FROM json_each(?) t WHERE EXISTS(
+             SELECT 1 FROM changes c WHERE c.zone=? AND json_extract(c.doc,'$.type')=t.value
+               AND c.seq>?
+           )
+         ) AS visible FROM changes WHERE zone=?`,
+        JSON.stringify(p.app.read),
+        p.zoneId,
+        seen,
         p.zoneId,
       );
-      changed = (await records(p).pull(cursor, 1)).items.length > 0;
-      if (changed) break;
-      seen = head!.seq;
+      requireThat(!signal.aborted, 499, 'watch_cancelled');
+      changed = !!snapshot!.visible;
+      if (changed || Date.now() >= deadline) break;
+      seen = snapshot!.seq;
     }
     // The shared-zone middleware rechecks members and guests at release.
     if (!p.guest) await recheckPrincipal(platform, p);

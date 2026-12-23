@@ -46,6 +46,24 @@ class Apps(Case):
                                  {"zoneId": self.zone, "access": list(access)}, status)
         return (self.public.as_token(grant["token"]), grant) if status == 201 else None
 
+    def test_app_watch_sees_whole_record_grants_and_deletions_only(self):
+        piano, _ = self.connect("example.piano")
+        reader, _ = self.connect("example.piano", [{"type": "tupa.task", "mode": "read"}])
+        fields, _ = self.connect("example.fitness", [{"type": PRACTICE, "fields": ["piece"]}])
+        watch = "sync/watch?waitMs=0&cursor="
+        task = self.api.create("tupa.task", {"title": "Tune piano"})
+        self.assertEqual(piano.get(watch + "0"), {"changed": False})
+        self.assertEqual(reader.get(watch + "0"), {"changed": True})
+        self.api.create(PRACTICE, SESSION)
+        self.assertEqual(piano.get(watch + "0"), {"changed": True})
+        self.assertEqual(fields.get(watch + "0"), {"changed": False})
+        cursor = str(reader.get("sync")["cursor"])
+        self.api.create("tupa.note", {"title": "Other", "content": "Not shared"})
+        self.assertEqual(reader.get(watch + cursor), {"changed": False})
+        self.api.delete("records/" + task["id"], 200)
+        self.assertEqual(reader.get(watch + cursor), {"changed": True})
+        self.assertEqual(piano.get(watch + cursor), {"changed": False})
+
     def test_declaration_is_data_and_requires_a_login(self):
         listed = self.issuer.get("me/apps")
         self.assertEqual(listed["version"], 1)
