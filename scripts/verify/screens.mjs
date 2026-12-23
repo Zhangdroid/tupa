@@ -303,19 +303,55 @@ async function look({ app, locale, photos, colors }) {
         situation,
       );
     if (!(await change('empty'))) throw Error('The demo can’t be emptied.');
+    // The device still shows what it had until it has asked the server.
+    const waitFor = (filled) =>
+      page
+        .waitForFunction(
+          ([start, filled]) =>
+            [...document.querySelectorAll('main a[href]')].some(
+              ({ pathname }) => pathname.startsWith(start) && pathname !== start,
+            ) === filled,
+          [start, filled],
+          { polling: 100, timeout: 15_000 },
+        )
+        .catch(() => {});
+    /** Presses the plus, and says what opened: a sheet, or the things to choose from. */
+    const pressPlus = async () => {
+      await page.locator('.t-add-toggle').click();
+      await page
+        .locator('dialog[open], .t-add button:not(.t-add-toggle):visible')
+        .first()
+        .waitFor({ timeout: 60_000 });
+      return page.evaluate(() => document.querySelector('dialog[open] :is(h1, h2)')?.innerText);
+    };
     await open();
+    if (app !== 'home') await waitFor(false);
+    await settle();
     await check(`${app}: with nothing in it`);
+    if (app !== 'home' && (await pressPlus()) !== undefined) {
+      await settle();
+      await check(`${app}: the first form of the plus`);
+    }
     await change('everyday');
     await open();
     if (app === 'home') continue;
+    await waitFor(true);
+    await settle();
 
     // What opens over the first screen: the settings, and each thing that can be added.
     await page.locator('.t-avatar-button').first().click();
     await settle();
     await check(`${app}: settings`);
+    await page.goto(origin + address);
+    const early = await pressPlus();
     for (let item = 0; ; item++) {
       await open();
-      await page.locator('.t-add-toggle').click();
+      const late = await pressPlus();
+      // A quick person must not get another form than one who waits.
+      if (early !== late)
+        report(`${app} ${locale}`, 'any size', [
+          { rule: 'The plus opens something else at first', text: `${early}, then ${late}` },
+        ]);
       await settle();
       if (await page.locator('dialog[open]').count()) {
         await check(`${app}: the form of the plus`);

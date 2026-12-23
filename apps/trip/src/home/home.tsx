@@ -9,7 +9,7 @@ import { coverOf, sceneOf, SceneSlot } from '@tupa/app-web/scene';
 import { Fragment, useEffect, useState } from 'react';
 import { useFormats } from '../app/format';
 import { useTripPhoto } from '../app/photo';
-import { useTrips } from '../app/trips';
+import { useTrips, useTripsKnown } from '../app/trips';
 import { isLink } from '../core/link';
 import type { TripSummary } from '../core/model';
 import { useForms } from '../forms/sheets';
@@ -61,6 +61,7 @@ function Trips() {
   const past = trips.filter((trip) => trip.phase.kind === 'past');
   const ahead = trips.filter((trip) => trip.phase.kind !== 'past');
   const isNew = trips.length === 0;
+  const known = useTripsKnown();
 
   return (
     <HomePage
@@ -74,7 +75,7 @@ function Trips() {
             <Poster key={trip.record.id} trip={trip} feature={index === 0} />
           ))}
         </div>
-      ) : (
+      ) : known ? (
         <div className="home-empty" data-after={past.length > 0 || undefined}>
           {isNew && <SceneSlot scene="arch" className="home-scene" />}
           <div data-quiet>
@@ -87,7 +88,7 @@ function Trips() {
           {/* With nothing ahead, the places that people have been are the page. */}
           {past[0] && <Poster trip={past[0]} />}
         </div>
-      )}
+      ) : null}
       {past.length > 1 && !ahead.length && (
         <div className="memories">
           {past.slice(1).map((trip) => (

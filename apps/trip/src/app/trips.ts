@@ -11,6 +11,15 @@ export function useTrips() {
   return useMemo(() => readTrips(records, new Date(), viewer), [records, viewer]);
 }
 
+/**
+ * Whether it is clear what trips there are. On a new device the first ones are still on their way,
+ * and until then nobody can say that there are none.
+ */
+export function useTripsKnown() {
+  const { ready, sync } = useSnapshot();
+  return useTrips().length > 0 || (ready && sync !== 'syncing');
+}
+
 export function useTrip(id: string | undefined) {
   const { records } = useSnapshot();
   const viewer = useSharing();
