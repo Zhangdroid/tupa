@@ -1,7 +1,6 @@
 import { addScene, Bar, Button, Chip, IconButton, setScheme } from '@tupa/controls';
 import { useEffect, useRef, useState } from 'react';
-import { DEMO, homeHref } from '../address';
-import type { Part } from '../App';
+import { DEMO, pageHref } from '../address';
 import { GROUPS, SOURCES, useCopy, useLang } from '../content';
 import { Headline } from './Headline';
 import { Lines, Words } from './Lines';
@@ -19,7 +18,7 @@ const INSIDE = 1.4;
 /** How far the page scrolls while the picture stays, as in style.css. */
 const WAY = 2.65;
 
-export const HeroSection = ({ onOpen }: { onOpen: (part: Part) => void }) => {
+export const HeroSection = () => {
   const lang = useLang();
   const { hero: words, demo, nav } = useCopy();
   const section = useRef<HTMLElement>(null);
@@ -80,6 +79,12 @@ export const HeroSection = ({ onOpen }: { onOpen: (part: Part) => void }) => {
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onScroll);
+    // The next page comes out of this door.
+    const onLeave = () => {
+      const door = scene.door();
+      if (door) sessionStorage.setItem('door', JSON.stringify(door));
+    };
+    addEventListener('pageswap', onLeave);
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       scene.close();
@@ -89,6 +94,7 @@ export const HeroSection = ({ onOpen }: { onOpen: (part: Part) => void }) => {
     return () => {
       removeEventListener('scroll', onScroll);
       removeEventListener('resize', onScroll);
+      removeEventListener('pageswap', onLeave);
       removeEventListener('keydown', onKey);
       remove();
       scene.dispose();
@@ -133,16 +139,7 @@ export const HeroSection = ({ onOpen }: { onOpen: (part: Part) => void }) => {
             <Button variant="primary" href={DEMO}>
               {demo}
             </Button>
-            <Button
-              href={homeHref('start')}
-              onClick={(event) => {
-                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                onOpen('start');
-              }}
-            >
-              {nav.install}
-            </Button>
+            <Button href={pageHref('install')}>{nav.install}</Button>
           </div>
           <div className="ask" data-fades inert={phase === 0} role="group" aria-label={words.ask}>
             {/* This part goes with the scroll, and its glass with it. */}

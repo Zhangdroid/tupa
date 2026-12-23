@@ -1,5 +1,5 @@
 // Goes from page to page on the built website and films it. The page may only fade from the color
-// before to the color after, and the words of the navigation have to be readable where it ends. From
+// before to the color after, or show the light of the door between them, and the words of the navigation have to be readable where it ends. From
 // page to page of the docs, the logo and the list of pages may not fade or move.
 //
 //   pnpm --filter @tupa/site build && node scripts/verify/website.mjs
@@ -39,19 +39,18 @@ const browser = await chromium.launch({
 
 /** Where someone is, and what they press. `reload` stands for the button of the browser. */
 const WAYS = [
-  ['/docs', 'start'],
+  ['/docs', 'install'],
   ['/docs/install', 'apps'],
-  ['/docs', 'product'],
+  ['/docs', 'home'],
   ['/privacy', 'docs'],
   ['/apps', 'docs'],
-  ['/', 'docs'],
+  ['/', 'install'],
   ['/#start', 'docs'],
   ['/#start', 'reload'],
   ['/#agents', 'reload'],
 ];
-/** Which place the navigation marks after a reload. The first screen and what follows are one place. */
-const AFTER_RELOAD = { '/#start': 'start', '/#agents': 'product' };
-const LINKS = { product: 1, apps: 2, start: 3, docs: 4 };
+/** Where each place of the navigation leads. The home page is not one of them, the logo leads there. */
+const LINKS = { apps: '/apps', install: '/install', docs: '/docs' };
 const problems = [];
 
 const luminance = (r, g, b) => {
@@ -173,7 +172,7 @@ async function go({ from, press, colorScheme, slow }) {
   });
   await session.send('Page.startScreencast', { format: 'png', maxWidth: 250, maxHeight: 160 });
   if (press === 'reload') await page.reload();
-  else await page.click(`.t-dock-nav a:nth-child(${LINKS[press]})`);
+  else await page.click(press === 'home' ? '.logo' : `.t-dock-nav a[href="${LINKS[press]}"]`);
   // A busy computer takes its time, so this waits for the new page and then for what fades in.
   await page.waitForFunction(
     () => window.wasHere === undefined && 'arrived' in document.documentElement.dataset,
@@ -182,16 +181,24 @@ async function go({ from, press, colorScheme, slow }) {
   await session.send('Page.stopScreencast');
 
   const colors = [];
-  for (const frame of frames) colors.push(luminance(...(await pageColor(frame))));
+  for (const frame of frames) {
+    const color = await pageColor(frame);
+    // The light around the door passes here too.
+    if (color[0] - color[2] < 24) colors.push(luminance(...color));
+  }
   const [low, high] = [Math.min(colors[0], colors.at(-1)), Math.max(colors[0], colors.at(-1))];
   const wrong = colors.filter((color) => color < low - 0.04 || color > high + 0.04);
   if (wrong.length)
     problems.push(
       `${where}: the page flashes to ${wrong[0].toFixed(2)} on its way from ${colors[0].toFixed(2)} to ${colors.at(-1).toFixed(2)}`,
     );
-  const place = LINKS[press === 'reload' ? AFTER_RELOAD[from] : press];
-  if (!(await page.$(`.t-dock-nav a:nth-child(${place})[aria-current]`)))
-    problems.push(`${where}: the navigation marks another place`);
+  const marked = await page.evaluate(() =>
+    [...document.querySelectorAll('.t-dock-nav a[aria-current]')].map((a) => a.pathname).join(),
+  );
+  if (marked !== (LINKS[press] ?? '')) problems.push(`${where}: the navigation marks “${marked}”`);
+  const left = await page.evaluate(() => Object.keys(document.documentElement.dataset));
+  if (left.some((name) => ['door', 'awaits', 'logo'].includes(name)))
+    problems.push(`${where}: the change of the page has not ended`);
   const words = await page.evaluate(() =>
     getComputedStyle(document.querySelector('.t-dock-nav a'))
       .color.match(/[\d.]+/g)
@@ -209,9 +216,9 @@ try {
   await stay('light');
   await stay('dark');
   // Only the pages without pictures follow the person, so these two stand for dark mode.
-  await go({ from: '/docs', press: 'start', colorScheme: 'dark' });
+  await go({ from: '/docs', press: 'install', colorScheme: 'dark' });
   await go({ from: '/privacy', press: 'docs', colorScheme: 'dark' });
-  await go({ from: '/docs', press: 'start', colorScheme: 'light', slow: true });
+  await go({ from: '/docs', press: 'home', colorScheme: 'light', slow: true });
 } finally {
   await browser.close();
   server.close();

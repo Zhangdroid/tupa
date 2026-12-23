@@ -22,6 +22,7 @@ export const targets = {
     /** Address, status and a word in the answer. */
     pages: [
       ['/setup.md', 200, 'Tupa'],
+      ['/install', 200, 'Tupa'],
       ['/docs/install', 200, 'Tupa'],
       ['/apps', 200, 'Trip'],
       ['/privacy', 200, 'Tupa'],

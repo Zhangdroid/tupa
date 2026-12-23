@@ -2,9 +2,6 @@
 html[data-page] :is(.t-dock, .logo) {
   color-scheme: inherit;
 }
-html:lang(zh)[data-page]:not([data-ready]) #root {
-  visibility: hidden;
-}
 .text,
 .import {
   padding-top: clamp(124px, 13vw, 184px);

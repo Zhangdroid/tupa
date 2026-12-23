@@ -1,5 +1,5 @@
 import type { Lang } from '../content';
-import { docHref, homeHref, pageHref, TRIP, SOURCE } from '../address';
+import { docHref, pageHref, TRIP, SOURCE } from '../address';
 import { Mail, type Text } from './kit';
 
 const en: Text = {
@@ -24,7 +24,7 @@ const en: Text = {
         <p>
           <a href={TRIP}>Trip for iPhone</a> is on the App Store, and the Trip connector works with
           it. For everything else you need your own server, and{' '}
-          <a href={homeHref('start')}>your AI can install it for you</a>. The{' '}
+          <a href={pageHref('install')}>your AI can install it for you</a>. The{' '}
           <a href={SOURCE}>source is on GitHub</a>.
         </p>
       ),
@@ -115,7 +115,7 @@ const zh: Text = {
         <p>
           <a href={TRIP}>iPhone 版 Trip</a> 已经上架 App Store，Trip
           连接器可以和它一起用。其他应用需要你自己的服务器，
-          <a href={homeHref('start')}>你的 AI 可以替你装好</a>。
+          <a href={pageHref('install')}>你的 AI 可以替你装好</a>。
           <a href={SOURCE}>源代码在 GitHub 上</a>。
         </p>
       ),

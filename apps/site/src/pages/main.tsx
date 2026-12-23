@@ -6,8 +6,10 @@ import '@tupa/controls/styles.css';
 import '@tupa/controls/site.css';
 import '../drawn.css';
 import '../style.css';
+import '../door.css';
 import './pages.css';
 import './apps.css';
+import './install.css';
 
 const { documentElement: html } = document;
 const root = document.getElementById('root')!;

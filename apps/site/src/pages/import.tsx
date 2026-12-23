@@ -1,7 +1,7 @@
 import { Button, Card, TextField } from '@tupa/controls';
 import { useEffect, useState } from 'react';
 import type { Lang } from '../content';
-import { docHref, homeHref } from '../address';
+import { docHref, pageHref } from '../address';
 import { Model } from '../docs/drawings';
 import { Lines, Words } from '../sections/Lines';
 import { type Link, type Preview, readLink, type Row } from './link';
@@ -224,7 +224,7 @@ const Actions = ({ lang }: { lang: Lang }) => {
         </>
       )}
       <OnServer lang={lang} first={!ios} />
-      <a href={homeHref('start')}>{words.none}</a>
+      <a href={pageHref('install')}>{words.none}</a>
       <p>
         {!ios && words.phone} {words.note}
       </p>

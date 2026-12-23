@@ -20,16 +20,27 @@ pnpm --filter @tupa/site build   # writes dist/, which runs at any address
 
 ## The navigation
 
-Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Docs and the mark of GitHub. It only marks where someone is. On a phone it is at the bottom.
+Every page has the same one, `src/sections/Nav.tsx`: Apps, Install, Docs and the mark of GitHub. It marks the page someone is on, and nothing on the home page. On a phone it is at the bottom.
 
-- These five places are the most it may have, each one that many people look for.
+Why it works this way:
+
+- **Someone wants to** find one thing about Tupa, and know what a press will do before they press.
+- **Ways:** (A) Product and Install scroll inside the home page, Apps and Docs open pages. Nothing to build, but the same row of words does two different things, and from a page of the docs both bring back the whole home page. (B) Every word opens a page of its own, and the logo leads home.
+- **Chosen:** B. Product was only a second name for the logo. Install became a page, because it is a choice between places with a price, which the last part of the home page could not show. That part stays as the invitation and leads there.
+- **Ten times more:** a new app goes into the list behind Apps, a way to install becomes a line on Install. The navigation stays as it is.
+
+The rest of the rules:
+
+- These four places are the most it may have, each one that many people look for. A place that is only a part of a page does not belong here.
+- Install helps to decide and hands over the letter for an AI. The commands stay in the docs, and it links to those of the chosen place.
 - Apps leads to the [list of apps](#the-list-of-apps). A new app appears there by itself, may get a page of its own at `/apps/<name>` later, and never gets a place in the navigation.
 - The demo has its place on the first screen, next to Install, and in the Apps part. It is not in the navigation.
 - News, such as a blog and a list of changes, shares one page and starts in the footer.
 - dev.tupa.one, the site for developers, is in the footer, in the overview of the docs and on their page for developers. Details for developers belong there, so the docs keep them short.
 - Support and the policies are in the footer only. Their addresses stay, because stores and connector listings point to them.
 - The contents of the docs stand at the left of a page, and fold away above the text on a phone.
-- Between two pages the navigation stays where it is. `public/arrive.js` keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most. It also starts a part of the home page, such as `/#start`, in the light of the day.
+- From one page to another someone walks through a lit door: it stands up in the page they leave, and opens onto the new one. On the first screen of the home page, it is the arch in the picture. The way home goes back out: the page steps away and shrinks into the door. The navigation stays in front of it all. `public/arrive.js` says where the door stands, `src/door.css` moves it.
+- `public/arrive.js` also keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most, and starts a part of the home page, such as `/#start`, in the light of the day.
 - From page to page of the docs only the words change. The logo, the navigation and the list of pages stay where they are.
 - `node scripts/verify/website.mjs` goes from page to page and fails when one flashes in another color or the navigation cannot be read. `pnpm verify` runs it.
 

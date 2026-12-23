@@ -923,6 +923,11 @@ html {
   }
 }
 
+/* The file holds the English page. */
+html:lang(zh):not([data-ready]) #root {
+  visibility: hidden;
+}
+
 /* ---------- from one page to another ---------- */
 /* The rest of it is in the shared styles. The logo is on every page too, so it stays. */
 .logo {

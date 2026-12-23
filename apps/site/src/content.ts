@@ -19,7 +19,6 @@ export const SOURCES = [2, 3, 7];
 export type Copy = {
   nav: {
     label: string;
-    product: string;
     home: string;
     agents: string;
     apps: string;
@@ -92,9 +91,8 @@ export type Copy = {
     prompt: string;
     copy: string;
     copied: string;
-    steps: { title: string; text: string }[];
-    /** Leads to the steps for people who install it without an AI. */
-    self: string;
+    /** Leads to the page Install, which tells what happens then. */
+    more: string;
     picture: string;
   };
   footer: {
@@ -113,7 +111,6 @@ export type Copy = {
 const en: Copy = {
   nav: {
     label: 'Main',
-    product: 'Product',
     home: 'Data',
     agents: 'AI',
     apps: 'Apps',
@@ -258,17 +255,8 @@ const en: Copy = {
     copy: 'Copy',
     copied: 'Copied',
     to: 'To my AI',
-    self: 'Or follow the steps yourself',
+    more: 'See the four places and what they cost',
     picture: 'A letter on its way into a lit door',
-    steps: [
-      { title: 'Give it the letter', text: 'Paste it into any AI that can use your computer.' },
-      { title: 'Answer its questions', text: 'Where Tupa should live, and what it needs there.' },
-      {
-        title: 'Watch it build',
-        text: 'It shows a plan first, then sets up and checks the server.',
-      },
-      { title: 'Move in', text: 'You create the first account yourself. Nobody else has the key.' },
-    ],
   },
   footer: {
     line: ['Your life,', 'under *your own roof.*'],
@@ -286,7 +274,6 @@ const en: Copy = {
 const zh: Copy = {
   nav: {
     label: '主导航',
-    product: '产品',
     home: '数据',
     agents: '选 AI',
     apps: '应用',
@@ -405,14 +392,8 @@ const zh: Copy = {
     copy: '复制',
     copied: '已复制',
     to: '写给我的 AI',
-    self: '也可以自己动手安装',
+    more: '看看能放在哪里，各要多少钱',
     picture: '一封信正要送进亮着灯的门',
-    steps: [
-      { title: '把信交给它', text: '贴给任何能操作你电脑的 AI。' },
-      { title: '回答几个问题', text: 'Tupa 住在哪里，那里还需要什么。' },
-      { title: '看它动工', text: '先给你看计划，再装好服务器并检查一遍。' },
-      { title: '搬进去', text: '第一个账号由你自己创建，钥匙只在你手里。' },
-    ],
   },
   footer: {
     line: ['你的生活，', '住进*自己的家。*'],

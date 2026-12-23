@@ -4,6 +4,7 @@ import {
   BRICK,
   MEMORIES,
   POINTS,
+  GROUND,
   SPRING,
   RADIUS,
   RING,
@@ -608,6 +609,16 @@ export class Hero implements Scene {
     const [dx, dy, dz] = turn([(nx - sx) / fx, (ny - sy) / fy, -1]);
     const t = (WALL - oz) / dz;
     return { x: ox + dx * t, y: oy + dy * t + lift };
+  }
+
+  /** Where the lit door stands on the screen, or nothing before the arch is built. See public/arrive.js. */
+  door() {
+    if (this.build < 0.95 || this.scroll > 0.04) return;
+    const { sx, sy, fx, fy, w, h, dist, lift } = this.view;
+    const far = dist - WALL;
+    const high = (y: number) => ((1 - sy - ((y - lift) * fy) / far) / 2) * h;
+    const r = (RADIUS * fx * w) / far / 2;
+    return { x: ((1 + sx) / 2) * w, y: high(GROUND), r, s: high(GROUND) - high(SPRING) };
   }
 
   /* ---------- the loop ---------- */

@@ -207,6 +207,7 @@ One font, Tupa Rounded (our smaller version of WenYuan Rounded SC), for all lang
 ## Motion
 
 - **Owner.** Moving between pages is a natural transition, never a hard cut. What both pages share, such as the logo, the ground and the toolbar, stays where it is. The old words fade out in 0.14 s. The new ones fade in over 0.3 s and glide 28 pixels without a bounce: from the right when going deeper, from the left when going back, and not at all between pages of the same depth.
+- The website tells people what Tupa is, so there the way between two pages may do that too: a lit arch opens onto the new page in 0.7 s, and the way home goes back out through it. Nowhere else, since apps, docs and the developer site are used all day. With less motion wanted, pages only fade.
 - **Owner.** This also holds for a page that opens inside another, such as the money of a trip. In two columns only the one that changes moves.
 - **Owner.** A column that stays while the other scrolls fits the window, with a photo and with the grain picture, and never moves, also at the end of the page. The picture gives way first. Check 1280 by 640.
 - From one app to another, the old page stays until the new app has something to show, for 2 s at most.
