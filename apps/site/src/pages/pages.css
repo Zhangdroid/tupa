@@ -970,6 +970,55 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   max-width: 640px;
   min-height: calc(100svh - 160px);
 }
+/* The words, and beside them what they are about. */
+@media (min-width: 861px) {
+  .import[data-beside] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: 48px clamp(48px, 8vw, 120px);
+    align-items: start;
+    max-width: 1120px;
+  }
+}
+.vacant,
+.posted {
+  align-self: end;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+.vacant .t-ground,
+.posted .t-ground {
+  justify-self: stretch;
+}
+.vacant .t-wall {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: min(100%, 380px);
+  padding-top: 44px;
+}
+.vacant [data-opening] {
+  width: min(56%, 220px);
+  aspect-ratio: 0.72;
+}
+@media (max-width: 860px) {
+  /* The stones that crumble above it stay clear of the buttons. */
+  .vacant {
+    margin-top: 88px;
+  }
+}
+/* No light falls out of a door that is shut. */
+.vacant .t-ground i {
+  transition: opacity 0.6s;
+}
+.vacant:not([data-lit]) .t-ground i {
+  opacity: 0;
+}
+.posted img {
+  width: min(100%, 420px);
+  height: auto;
+}
 .import .t-small + .t-title {
   margin-top: 6px;
 }
