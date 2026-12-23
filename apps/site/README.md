@@ -30,6 +30,7 @@ Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Doc
 - Support and the policies are in the footer only. Their addresses stay, because stores and connector listings point to them.
 - The contents of the docs stand at the left of a page, and fold away above the text on a phone.
 - Between two pages the navigation stays where it is. `public/arrive.js` keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most. It also starts a part of the home page, such as `/#start`, in the light of the day.
+- From page to page of the docs only the words change. The logo, the navigation and the list of pages stay where they are.
 - `node scripts/verify/website.mjs` goes from page to page and fails when one flashes in another color or the navigation cannot be read. `pnpm verify` runs it.
 
 ## The docs

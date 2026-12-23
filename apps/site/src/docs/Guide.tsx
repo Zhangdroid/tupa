@@ -1,5 +1,5 @@
 import { AsyncButton, Ground, Icon, type IconName } from '@tupa/controls';
-import { type MouseEvent, useRef } from 'react';
+import { type MouseEvent, useEffect, useRef } from 'react';
 import { CONNECTOR, DEV, docHref, homeHref, pageHref, type PageName, SOURCE } from '../address';
 import { COPY, type Lang } from '../content';
 import { Lines, Words } from '../sections/Lines';
@@ -233,6 +233,22 @@ export const Guide = ({ name, lang }: { name: DocName; lang: Lang }) => {
   const words = WORDS[lang];
   const following = DOC_NAMES[DOC_NAMES.indexOf(name) + 1];
   const start = name === 'index';
+  const list = useRef<HTMLElement>(null);
+  // The list keeps its place too when it is longer than the screen, and shows the open page.
+  useEffect(() => {
+    const box = list.current;
+    if (!box) return;
+    box.scrollTop = Number(sessionStorage.getItem('docs-list'));
+    const here = box.querySelector('.here')!.getBoundingClientRect();
+    const { top, bottom } = box.getBoundingClientRect();
+    // The end of the list fades out.
+    const under = Math.min(here.bottom - bottom + 40, here.top - top);
+    if (under > 0) box.scrollTop += under;
+    else if (here.top < top) box.scrollTop += here.top - top;
+    const keep = () => sessionStorage.setItem('docs-list', String(box.scrollTop));
+    addEventListener('pagehide', keep);
+    return () => removeEventListener('pagehide', keep);
+  }, []);
   return (
     <article className="wide text guide" data-start={start || undefined} data-thing={doc.thing}>
       <header>
@@ -248,7 +264,7 @@ export const Guide = ({ name, lang }: { name: DocName; lang: Lang }) => {
         <Board lang={lang} />
       ) : (
         <>
-          <nav className="contents pages" aria-label={words.all}>
+          <nav className="contents pages" ref={list} aria-label={words.all}>
             <List lang={lang} open={name} />
           </nav>
           <Folded lang={lang} open={name} />
