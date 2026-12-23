@@ -66,8 +66,6 @@ jobs:
           "owner@example.test`nwindows-trial-password" | node scripts/setup.mjs
           Test-Exit 'The first account'
           foreach ($path in '/', '/trip', '/setup') { "$path $((Invoke-WebRequest -UseBasicParsing "http://localhost:8787$path").StatusCode)" }
-          node scripts/verify/smoke.mjs
-          "smoke $LASTEXITCODE"
           Stop-Process -Id (Get-Content tupa.pid)
           Start-Sleep 2
           Start-Tupa
@@ -112,6 +110,14 @@ jobs:
           kill "$(cat tupa.pid)"
           sleep 2
           ! node scripts/start.mjs local --check
+      - name: Records, files, sharing and an archive on a server of its own
+        run: |
+          cd ~/tupa
+          export PORT=8790 TUPA_DATA="$RUNNER_TEMP/smoke" TUPA_URL=http://127.0.0.1:8790 TUPA_DISPOSABLE=1
+          node dist/server.mjs &
+          sleep 4
+          node scripts/verify/smoke.mjs
+          kill %1
       - name: Everything for Cloudflare that needs no account
         run: |
           cd ~/tupa
