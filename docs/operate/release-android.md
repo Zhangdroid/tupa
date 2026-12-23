@@ -7,20 +7,20 @@ One key signs every Android app of Tupa. Android installs an update only when it
 ## Make the file
 
 1. Raise `versionCode` by one and set `versionName` in `apps/<app>/android/app/build.gradle.kts`. Push it to `main` and wait until its checks have passed.
-2. Build that commit:
+2. Run the workflow [Android](../../.github/workflows/android.yml) on `main` and fetch what it made:
 
 ```sh
-cd apps/trip/android
-./gradlew :app:assembleRelease
+gh workflow run android.yml -f app=trip
+gh run download <run> -n trip-android
 ```
 
-The file `app/build/outputs/apk/release/app-release-unsigned.apk` works on every phone with Android 11 or later.
+`unsigned.apk` works on every phone with Android 11 or later. The key never goes to GitHub, so the file comes without a signature. `./gradlew :app:assembleRelease` in `apps/trip/android` builds the same on your computer.
 
 3. Sign it on the computer that has the key. `apksigner` comes with the build tools of Android. Take the password from where it is kept and pass it in the environment, so that it never appears in a command:
 
 ```sh
 apksigner sign --ks <key>.p12 --ks-key-alias tupa --ks-pass env:TUPA_ANDROID_PASSWORD \
-  --min-sdk-version 30 --out tupa-trip-0.9.0.apk app-release-unsigned.apk
+  --min-sdk-version 30 --out tupa-trip-0.9.0.apk unsigned.apk
 apksigner verify --print-certs tupa-trip-0.9.0.apk
 ```
 
@@ -35,11 +35,11 @@ Install the signed file in an emulator, not the build that was tested before. Si
 Make a release on the commit you built. The tag is the folder in `apps`, then `-android-v` and the version. The website reads it from there, so keep this form.
 
 ```sh
-gh release create trip-android-v0.9.0 tupa-trip-0.9.0.apk mapping.txt --prerelease \
+gh release create trip-android-v0.9.0 tupa-trip-0.9.0.apk mapping.txt.gz --prerelease \
   --target <commit> --title "Trip for Android 0.9.0 (beta)" --notes-file notes.md
 ```
 
-`mapping.txt` comes from `app/build/outputs/mapping/release` of the same build. With it, a [report of a crash](problems.md) leads to the right line.
+`mapping.txt.gz` comes from the same run. With it, a [report of a crash](problems.md) leads to the right line.
 
 A prerelease shows as a beta on the website. The notes say which Android it needs, how to install it, that it needs a server of one's own, what was not tried, and the SHA-256 of the file. Then run the workflow App status, or wait an hour.
 
