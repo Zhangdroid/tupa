@@ -87,6 +87,10 @@ async function look({ path, follows, opens, dark, width = 390, height = 640 }) {
     session.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
   });
   await session.send('Page.startScreencast', { format: 'png' });
+  // The first one can take a while on a slow computer.
+  for (const end = Date.now() + 30_000; !picture && Date.now() < end;)
+    await page.waitForTimeout(50);
+  if (!picture) throw Error(`${name}: the browser sent no picture within 30 seconds.`);
   await page.waitForTimeout(500);
   for (const way of [WAY, -WAY]) {
     const start = picture;
