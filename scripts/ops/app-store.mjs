@@ -272,11 +272,7 @@ export async function fill(
   );
   if (!info) throw Error('The app has no page that can be changed');
   const names = await api('GET', `/v1/appInfos/${info.id}/appInfoLocalizations?limit=50`);
-  const pages = await api(
-    'GET',
-    `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?limit=50`,
-  );
-  for (const [locale, subtitle, page] of filled) {
+  for (const [locale, subtitle] of filled)
     await write(
       api,
       'appInfoLocalizations',
@@ -286,6 +282,12 @@ export async function fill(
       { appInfo: to('appInfos', info.id) },
       { name: app.attributes.name },
     );
+  // A new language here gives the version a page in it, so the pages are read only now.
+  const pages = await api(
+    'GET',
+    `/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?limit=50`,
+  );
+  for (const [locale, , page] of filled) {
     const localization = await write(api, 'appStoreVersionLocalizations', pages, locale, page, {
       appStoreVersion: to('appStoreVersions', version.id),
     });
