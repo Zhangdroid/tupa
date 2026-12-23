@@ -1,6 +1,6 @@
 # See how the server is doing
 
-The home page tells the administrator how the server is doing. While all is well this is one quiet line at the end of the page, with the room that is left. When something needs attention, it stands above the greeting instead. A tap opens `/server`, a page of its own. Nobody else sees any of it.
+The home page tells the administrator how the server is doing. While all is well this is one quiet line at the end of the page, with the room that is left. When something needs attention, it stands above the greeting instead. A tap opens `/server`, a page of its own. Nobody else sees any of it. In the Tupa app for iPhone a notice stands under the headline when something needs attention, and the window **Server** in the settings opens the same page.
 
 | It says                      | When                                                                                    | What helps                                             |
 | ---------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------ |
