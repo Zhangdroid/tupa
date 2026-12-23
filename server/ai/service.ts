@@ -40,7 +40,7 @@ function httpChat(id: string): ModelAdapter {
     version: 1,
     transport: 'http',
     tasks: [
-      chatTask(async (request, ctx) => {
+      chatTask(async ({ schema, ...request }, ctx) => {
         const output: ChatOutput = { text: '', reason: 'stop' };
         const endpoint = ctx.endpoint!;
         const events = streamAI(
@@ -48,6 +48,9 @@ function httpChat(id: string): ModelAdapter {
           {
             ...request,
             ...(request.system === undefined ? { system: '' } : { system: request.system }),
+            ...(schema
+              ? { output: { name: 'answer', schema, parse: (value: unknown) => value } }
+              : {}),
           },
           {
             signal: ctx.signal,

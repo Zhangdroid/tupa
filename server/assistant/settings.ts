@@ -1,20 +1,33 @@
 import {
   assistantSettingsInput,
+  type AssistantModelChoice,
+  type AssistantModels,
   type AssistantProvider,
   type AssistantSettings,
 } from '@tupa/schemas/assistant';
 import { bytes, Failure, requireThat, type Platform, type Principal } from '../core/platform';
 import { hosted, hostedModels, ownModels, ProviderError } from './providers';
+import { candidates, chosenFrom } from './models';
 import type { Protocol } from './wire';
 
 export interface Choice {
   provider: AssistantProvider;
   protocol: Protocol;
   endpoint: string;
+  /** One that the key can use, for everyday questions. */
   model: string;
+  models: AssistantModelChoice;
   key: string | undefined;
 }
-type Row = Omit<Choice, 'key'> & { key: string | null };
+type Row = Omit<Choice, 'key' | 'models'> & { key: string | null; models: string | null };
+
+/** Before there were kinds of work, one model did everything. These were chosen by Tupa. */
+const formerDefaults = ['claude-opus-5-6', 'gpt-6.2-sol', 'gpt-6.1-sol', 'deepseek-flash'];
+const always = (model: string): AssistantModelChoice => ({
+  quick: model,
+  daily: model,
+  deep: model,
+});
 
 /** Keys are encrypted with a secret that is not in the database, so a copy of it reveals none. */
 async function vault(platform: Platform, user: string) {
@@ -59,16 +72,22 @@ async function unlock(platform: Platform, user: string, stored: string) {
 
 export async function readChoice(platform: Platform, user: string): Promise<Choice | undefined> {
   const [row] = await platform.db.all<Row>(
-    'SELECT provider,protocol,endpoint,model,key FROM assistant_settings WHERE user=?',
+    'SELECT provider,protocol,endpoint,model,models,key FROM assistant_settings WHERE user=?',
     user,
   );
   if (!row) return;
-  return { ...row, key: row.key ? await unlock(platform, user, row.key) : undefined };
+  const models = row.models
+    ? (JSON.parse(row.models) as AssistantModelChoice)
+    : formerDefaults.includes(row.model) || row.provider === 'own'
+      ? {}
+      : always(row.model);
+  return { ...row, models, key: row.key ? await unlock(platform, user, row.key) : undefined };
 }
 
-export const shown = ({ provider, model, endpoint, key }: Choice): AssistantSettings => ({
+export const shown = ({ provider, model, models, endpoint, key }: Choice): AssistantSettings => ({
   provider,
   model,
+  models,
   hasKey: key !== undefined,
   host: new URL(endpoint).host,
   ...(provider === 'own' ? { endpoint: endpoint.replace(/(\/api|\/v1)\/.*$/, '') } : {}),
@@ -84,16 +103,19 @@ const refused = (error: unknown): never => {
   throw error;
 };
 
-/** The models that this key or address offers now. */
-export async function models(platform: Platform, choice: Choice) {
+/** The models that this key or address offers now, and which of them Tupa would use. */
+export async function models(platform: Platform, choice: Choice): Promise<AssistantModels> {
   const transport = platform.assistantFetch ?? fetch;
   const { provider, key, endpoint } = choice;
+  let items;
   if (provider !== 'own') {
     requireThat(key, 422, 'key_rejected');
-    return hostedModels(transport, provider, key).catch(refused);
+    items = await hostedModels(transport, provider, key).catch(refused);
+  } else {
+    const base = endpoint.replace(/(\/api|\/v1)\/.*$/, '');
+    ({ items } = await ownModels(transport, base, key).catch(refused));
   }
-  return (await ownModels(transport, endpoint.replace(/(\/api|\/v1)\/.*$/, ''), key).catch(refused))
-    .items;
+  return { items, recommended: chosenFrom({ ...choice, models: {} }, items) };
 }
 
 export async function saveChoice(platform: Platform, p: Principal, raw: unknown) {
@@ -121,29 +143,38 @@ export async function saveChoice(platform: Platform, p: Principal, raw: unknown)
     };
   }
   const { items, protocol, endpoint } = found;
-  const prefer = provider === 'own' ? [] : hosted[provider].prefer;
+  // Another provider has other models, so what was chosen before means nothing there.
+  const kept = before?.provider === provider ? before : undefined;
+  const wanted = input.models ?? (input.model ? always(input.model) : (kept?.models ?? {}));
+  const missing = (name: string | undefined) => name !== undefined && !items.includes(name);
+  const asked = input.model || input.models;
+  requireThat(!asked || !Object.values(wanted).some(missing), 422, 'model_missing');
+  // A model that the provider retired since then makes way for the recommended one.
+  const chosen = Object.fromEntries(
+    Object.entries(wanted).filter(([, name]) => name && !missing(name)),
+  ) as AssistantModelChoice;
+  const last = kept && items.includes(kept.model) ? kept.model : items[0];
+  requireThat(last, 422, 'model_missing');
   const model =
-    input.model ??
-    (before?.provider === provider && items.includes(before.model) ? before.model : undefined) ??
-    prefer.find((name) => items.includes(name)) ??
-    items[0];
-  requireThat(model, 422, 'model_missing');
-  requireThat(items.includes(model), 422, 'model_missing');
+    candidates({ provider, model: last, models: chosen }, 'daily').find((name) =>
+      items.includes(name),
+    ) ?? last;
   const stored = key ? await lock(platform, p.user, key) : null;
   await platform.db.run(
-    `INSERT INTO assistant_settings(user,provider,protocol,endpoint,model,key,updated)
-     VALUES (?,?,?,?,?,?,?) ON CONFLICT(user) DO UPDATE SET provider=excluded.provider,
+    `INSERT INTO assistant_settings(user,provider,protocol,endpoint,model,models,key,updated)
+     VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(user) DO UPDATE SET provider=excluded.provider,
        protocol=excluded.protocol,endpoint=excluded.endpoint,model=excluded.model,
-       key=excluded.key,updated=excluded.updated`,
+       models=excluded.models,key=excluded.key,updated=excluded.updated`,
     p.user,
     provider,
     protocol,
     endpoint,
     model,
+    JSON.stringify(chosen),
     stored,
     Date.now(),
   );
-  return shown({ provider, protocol, endpoint, model, key });
+  return shown({ provider, protocol, endpoint, model, models: chosen, key });
 }
 
 const hostOf = (address: string) => {
