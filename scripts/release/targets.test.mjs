@@ -31,10 +31,10 @@ void test('Guides, tests and the apps for phones reach none', () => {
   );
 });
 
-void test('The server with real records goes out only by its name', () => {
+void test('The server with real records and the one for reviewers go out only by name', () => {
   assert.deepEqual(
     Object.keys(targets).filter((name) => targets[name].byName),
-    ['my'],
+    ['review', 'my'],
   );
   assert.equal(targets.my.worker, 'tupa-cloud-dev');
 });

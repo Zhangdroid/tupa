@@ -22,5 +22,6 @@ requestAnimationFrame(() => {
   html.setAttribute('data-ready', '');
   // Content that was not there yet when the browser looked for the part in the address.
   if (page !== 'i') document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  arrive('.t-main > :not(footer)');
+  // The list of the docs stays where it is.
+  arrive(doc === 'index' ? '.t-main > :not(footer)' : '.guide > :is(header, .parts)');
 });
