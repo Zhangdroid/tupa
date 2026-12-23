@@ -41,4 +41,9 @@ It does not know other languages, and takes Cantonese for Chinese.
 
 3. Run `python make.py <folder>` in `train`, with torch, onnx, onnxruntime, numpy and soundfile. Then run `python apple.py <folder>` with coremltools and torch 2.7.
 
-On a Mac, `TUPA_VOICES=<folder with zh-1.wav, en-1.wav and so on> swift test` tries the Apple model on recordings.
+On a Mac, this tries the Apple model on recordings, from `packages/spoken-language`. `swift test` cannot build the model.
+
+```sh
+TEST_RUNNER_TUPA_VOICES=<folder with zh-1.wav, en-1.wav and so on> \
+  xcodebuild test -scheme TupaSpoken -destination platform=macOS
+```

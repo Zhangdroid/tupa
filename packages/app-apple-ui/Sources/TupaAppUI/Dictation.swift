@@ -50,11 +50,12 @@
     private static let key = "tupa.spoken"
 
     public init(locale: Locale) {
-      locales =
+      let locales =
         [locale]
         + (Locale.preferredLanguages
         + UITextInputMode.activeInputModes.compactMap(\.primaryLanguage))
         .map { Locale(identifier: $0) }
+      self.locales = locales
       let last = UserDefaults.standard.string(forKey: Self.key).flatMap(Spoken.init)
       let likely = [last].compactMap { $0 } + locales.compactMap(Self.spoken)
       let known = likely.first { Self.recognizer($0, among: locales) != nil }
