@@ -41,49 +41,68 @@
   /// Where the person is signed in, with a way to sign out a lost phone. Put it in a card.
   public struct DevicesSection: View {
     @Environment(AccountStore.self) private var account
-    @Environment(\.locale) private var locale
     @State private var devices: [AccountDevice] = []
-    @State private var problem: LocalizedStringResource?
     public init() {}
 
     public var body: some View {
       if account.user != nil {
-        // This device is known at once and without a connection. The others follow.
         let here = devices.first(where: \.current)?.label
-        let hereTitle = here.map { "\($0)" } ?? accountText("This device")
         Fold(
           Text(accountText("Your devices")),
-          summary: Text(devices.count > 1 ? accountText("\(devices.count) signed in") : hereTitle),
+          summary: Text(
+            devices.count > 1
+              ? accountText("\(devices.count) signed in")
+              : here.map { "\($0)" } ?? accountText("This device")),
           icon: .phone
         ) {
-          Text(problem ?? accountText("Signing out a device ends every Tupa app on it."))
-            .font(tupaFont(15, relativeTo: .subheadline))
-            .foregroundStyle(problem == nil ? .muted : .danger).contentTransition(.opacity)
-            .fixedSize(horizontal: false, vertical: true)
-            .besideIcon()
+          DevicesList($devices)
+        }
+        .task(id: account.user?.id) { if let all = try? await account.devices() { devices = all } }
+      }
+    }
+  }
+
+  /// The devices themselves. It asks the server when it appears.
+  public struct DevicesList: View {
+    @Binding var devices: [AccountDevice]
+    @Environment(AccountStore.self) private var account
+    @Environment(\.locale) private var locale
+    @State private var problem: LocalizedStringResource?
+    public init(_ devices: Binding<[AccountDevice]>) { _devices = devices }
+
+    public var body: some View {
+      // This device is known at once and without a connection. The others follow.
+      let here = devices.first(where: \.current)?.label
+      VStack(alignment: .leading, spacing: 12) {
+        Text(problem ?? accountText("Signing out a device ends every Tupa app on it."))
+          .font(tupaFont(15, relativeTo: .subheadline))
+          .foregroundStyle(problem == nil ? .muted : .danger).contentTransition(.opacity)
+          .fixedSize(horizontal: false, vertical: true)
+        SettingRow(
+          Text(here.map { "\($0)" } ?? accountText("This device")),
+          detail: here == nil ? nil : Text(accountText("This device")), icon: .phone)
+        ForEach(devices.filter { !$0.current }) { device in
           SettingRow(
-            Text(hereTitle), detail: here == nil ? nil : Text(accountText("This device")), icon: .phone)
-          ForEach(devices.filter { !$0.current }) { device in
-            SettingRow(
-              Text(device.label.map { "\($0)" } ?? accountText("Unnamed device")),
-              detail: Text(
-                accountText("Since \(device.since.formatted(.dateTime.month().day().locale(locale)))")),
-              icon: isPhone(device) ? .phone : .computer, lit: false
-            ) {
-              HoldButton(String(localized: accountText("Hold to end")), small: true) { end(device) }
-            }
-            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            Text(device.label.map { "\($0)" } ?? accountText("Unnamed device")),
+            detail: Text(
+              accountText("Since \(device.since.formatted(.dateTime.month().day().locale(locale)))")),
+            icon: isPhone(device) ? .phone : .computer, lit: false, hasLongAction: true
+          ) {
+            HoldButton(String(localized: accountText("Hold to end")), small: true) { end(device) }
           }
+          .transition(.opacity.combined(with: .scale(scale: 0.96)))
         }
-        .animation(TupaTokens.Motion.morph, value: devices.map(\.id))
-        .task(id: account.user?.id) {
-          do {
-            devices = try await account.devices()
-          } catch where devices.isEmpty && !Task.isCancelled {
-            // Without a connection the list would be empty for no reason.
-            problem = explain(error)
-          } catch {}
-        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .animation(TupaTokens.Motion.morph, value: devices.map(\.id))
+      .task {
+        do {
+          devices = try await account.devices()
+          problem = nil
+        } catch where devices.isEmpty && !Task.isCancelled {
+          // Without a connection the list would be empty for no reason.
+          problem = explain(error)
+        } catch {}
       }
     }
 

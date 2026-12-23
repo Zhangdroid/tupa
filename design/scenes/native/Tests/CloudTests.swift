@@ -9,7 +9,9 @@ import Testing
     let count = 4096
     var clouds: [[Float]] = []
     for _ in 0..<2 {
-      var (position, look) = ([Float](repeating: 0, count: count * 4), [Float](repeating: 0, count: count * 4))
+      var (position, look) = (
+        [Float](repeating: 0, count: count * 4), [Float](repeating: 0, count: count * 4)
+      )
       tupa_scene_cloud(scene, Int32(count), &position, &look)
       #expect(position.allSatisfy { $0.isFinite && abs($0) < 6 })
       clouds.append(position + look)
@@ -17,7 +19,6 @@ import Testing
     #expect(clouds[0] == clouds[1])
   }
 }
-
 
 /// The same cases as `design/scenes/src/field.test.ts`.
 @Test func grainsPartGentlyAndReturn() {
@@ -38,4 +39,35 @@ import Testing
   field.leave()
   for _ in 0..<180 { field.step(1 / 60, page: page, radius: 60) }
   #expect(!field.isBusy && largest() == 0)
+}
+
+/// The same numbers as `design/scenes/src/heap/shape.ts`.
+@Test func aHeapFillsItsArchFromTheGround() {
+  let plan = HeapPlan(x: 90, y: 90, width: 212, height: 262)
+  let heap = Heap(plan)
+  let grains = stride(from: 0, to: heap.grains.count, by: Heap.stride).map {
+    Array(heap.grains[$0..<$0 + Heap.stride])
+  }
+  let inside = grains.filter { $0[8] >= 0 }
+  #expect(inside.count == heap.inside && heap.inside > 80_000)
+  #expect(grains.allSatisfy { $0[1] <= 352.001 && $0.allSatisfy(\.isFinite) })
+  func height(_ grains: [[Float]]) -> Float {
+    grains.reduce(0) { $0 + 352 - $1[1] } / Float(grains.count)
+  }
+  #expect(height(inside.filter { $0[8] < 0.1 }) < 20)
+  #expect(height(inside.filter { $0[8] > 0.9 }) > 180)
+}
+
+@Test func everyThingIsOneLightInItsWindow() {
+  let opening = WallPlan.Opening(x: 50, bottom: 200, width: 60, height: 90)
+  for count in [0, 1, 5, 12, 180, 1400] {
+    let lights = WallLights(in: opening, count: count)
+    #expect(lights.places.count == count)
+    #expect(lights.places.allSatisfy { abs($0.x - 50) < 24 && $0.y <= 198 && $0.y > 168 })
+  }
+  let many = WallLights(in: opening, count: 90_000).places
+  #expect(many.count > 3000 && many.allSatisfy { $0.y > 168 })
+  // In even rows, in the middle of the window.
+  let five = WallLights(in: opening, count: 5).places
+  #expect(five.map(\.x).reduce(0, +) == 250 && Set(five.map(\.y)).count == 1)
 }

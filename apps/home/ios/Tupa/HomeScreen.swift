@@ -24,6 +24,7 @@ struct HomeScreen: View {
         if !finds {
           VStack(spacing: 0) {
             header
+            ServerNotice()
             UploadCard(preparing: preparing)
           }
           .transition(.opacity)
@@ -65,7 +66,7 @@ struct HomeScreen: View {
         Headline(t("home.headline"), size: 38)
           .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         Spacer(minLength: 0)
-        SettingsButton(t)
+        SettingsButton(t, house: AnyView(HouseWall()))
       }
       if let overview = library.overview, overview.things > 0 {
         Sentence(summary(overview), leading: 0) { _ in EmptyView() }

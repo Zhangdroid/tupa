@@ -2,12 +2,12 @@ import Foundation
 
 /// Someone with an account on the server, as the one who runs it sees them. The same as
 /// `packages/schemas/src/people.ts`.
-struct ServerPerson: Decodable, Equatable, Identifiable, Sendable {
+public struct ServerPerson: Decodable, Equatable, Identifiable, Sendable {
   struct Zone: Decodable, Equatable, Sendable {
     let id: String
     let title: String?
   }
-  let id: String
+  public let id: String
   let name: String
   let email: String
   let createdAt: Double

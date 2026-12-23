@@ -228,6 +228,142 @@
     "page": "頁碼",
     "tags": "標籤"
   },
+  "server": {
+    "fine": "一切正常",
+    "well": "一切正常，還能存 {room}。",
+    "left": "{status}，還能存",
+    "grain": "一粒光是 {size}，{count} 粒是你的。",
+    "more": "再放 {count} 張照片",
+    "photosMore": "再放多少照片",
+    "after": "之後還剩 {room}",
+    "each": "以一張 {size} 計算",
+    "setUp": "設定",
+    "setUpTitle": "設定{service}",
+    "setUpHow": "把這段話傳給幫你管理伺服器的 AI 助理。",
+    "gratis": "儲存不花錢。Cloudflare 的免費方案包含 {size}，Tupa 會在用滿之前停下。",
+    "own": "儲存不另外花錢，都在伺服器自己的硬碟上。",
+    "aws": "這台伺服器和它的儲存由 AWS 收費。",
+    "numbers": "詳細數字",
+    "ask": "請幫我在 {address} 的 Tupa 伺服器設定「{service}」。先讀 https://tupa.one/setup.md，告訴我需要準備什麼、要不要花錢，我同意後再動手。",
+    "again": "再檢查一次",
+    "unreachable": "伺服器沒有回應",
+    "retry": "請檢查網路，然後再試一次。",
+    "about": {
+      "photos": "為旅行配上當地的照片。",
+      "places": "輸入地名時給出建議。",
+      "weather": "旅行裡每一天的天氣。",
+      "landmarks": "景點的照片和簡短介紹。",
+      "rates": "把外幣花費換成你的貨幣。",
+      "flights": "用航班號查時間和登機門。",
+      "model": "把一句話變成計畫或花費。",
+      "assistants": "經你允許後，它們可以讀寫 Tupa。"
+    },
+    "issues": {
+      "files_unavailable": {
+        "title": "有些檔案打不開",
+        "advice": "伺服器讀不到存放檔案的地方。請檢查它的硬碟或儲存服務有沒有連上，再重新啟動 Tupa。"
+      },
+      "disk_low": {
+        "title": "硬碟快滿了",
+        "advice": "請在伺服器的硬碟上騰出空間，或把 Tupa 搬到更大的硬碟。"
+      },
+      "account_low": {
+        "title": "你的空間快用完了",
+        "advice": "請清除不再需要的檔案。垃圾桶裡的內容也會占空間。"
+      },
+      "records_low": {
+        "title": "資料庫快滿了",
+        "advice": "免費額度用完後，就無法儲存新內容。請在那之前改用付費方案。"
+      }
+    },
+    "openData": "打開我的資料",
+    "runs": "執行於",
+    "places": {
+      "local": "你自己的機器",
+      "cloudflare": "Cloudflare",
+      "aws": "AWS"
+    },
+    "disk": "硬碟",
+    "free": "還剩 {free}，共 {total}",
+    "yourFiles": "你的檔案",
+    "used": "用了 {used}，共 {total}",
+    "allFiles": "伺服器上的全部檔案",
+    "records": "資料庫",
+    "keptIn": "{size}，存在 {name}",
+    "included": "免費額度 {size}",
+    "connected": "連接的服務",
+    "canConnect": "隨時可以連接",
+    "services": {
+      "photos": "地點照片",
+      "places": "地點搜尋",
+      "weather": "天氣",
+      "landmarks": "景點介紹",
+      "rates": "匯率",
+      "flights": "航班",
+      "model": "聽懂短句的 AI",
+      "assistants": "ChatGPT 和 Claude"
+    }
+  },
+  "topics": {
+    "plans": {
+      "title": "行程",
+      "detail": "行程、預訂、地點、舊版旅程"
+    },
+    "tasks": {
+      "title": "待辦",
+      "detail": "任務、提醒"
+    },
+    "notes": {
+      "title": "筆記和閱讀",
+      "detail": "筆記、文件、書籤、書籍"
+    },
+    "people": {
+      "title": "人物",
+      "detail": "人物、組織、聯絡人"
+    },
+    "media": {
+      "title": "照片和錄音",
+      "detail": "照片、影片、音訊的資訊"
+    },
+    "messages": {
+      "title": "訊息",
+      "detail": "郵件、對話、訊息"
+    },
+    "fitness": {
+      "title": "健身",
+      "detail": "訓練、動作"
+    }
+  },
+  "connect": {
+    "title": "連接 ChatGPT 或 Claude",
+    "steps": "在 ChatGPT 打開「外掛程式」，按 +，新增自訂 MCP 伺服器。在 Claude 打開「連接器」，新增自訂連接器。貼上這個網址後，它會帶你回到這裡，選擇它可以做什麼。",
+    "hint": "它只能用到你選的內容。",
+    "modes": {
+      "none": "不使用",
+      "read": "讀取",
+      "write": "編輯"
+    },
+    "end": "你可以隨時在設定裡中斷連接。",
+    "sees": "*{name}* 能打開什麼",
+    "nobody": "還沒有*連線助手*",
+    "another": "再連線一個",
+    "address": "把這個位址填進去",
+    "which": "助手",
+    "failed": "沒能讀到連線了誰"
+  },
+  "house": {
+    "title": "誰能進來",
+    "devices": "裝置",
+    "assistants": "助手",
+    "people": "其他人",
+    "server": "伺服器",
+    "signedIn": "{count} 台已登入",
+    "none": "還沒有",
+    "onlyYou": "只有你",
+    "left": "還剩 {room}",
+    "problem": "需要處理",
+    "away": "沒有回應"
+  },
   "web": {
     "back": "首頁",
     "entrance": "我的資料",

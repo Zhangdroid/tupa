@@ -68,18 +68,24 @@
   /// `SettingsCard` for each thing of this app alone.
   public struct SettingsButton<More: View>: View {
     let t: Messages
+    let house: AnyView?
     let more: More
     @State private var isOpen = false
     @Environment(AppSession.self) private var session
 
-    public init(_ messages: Messages, @ViewBuilder more: () -> More = { EmptyView() }) {
-      (t, self.more) = (messages, more())
+    /// `house` is that of `SettingsSheet`.
+    public init(
+      _ messages: Messages, house: AnyView? = nil, @ViewBuilder more: () -> More = { EmptyView() }
+    ) {
+      (t, self.house, self.more) = (messages, house, more())
     }
 
     public var body: some View {
       AccountAvatarButton(t("settings.title")) { isOpen = true }
         .sheet(isPresented: $isOpen) {
-          SettingsSheet(t, leaveSamples: session.isDemo ? { session.close() } : nil) { more }
+          SettingsSheet(
+            t, leaveSamples: session.isDemo ? { session.close() } : nil, house: house
+          ) { more }
         }
     }
   }

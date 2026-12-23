@@ -228,6 +228,142 @@
     "page": "Página",
     "tags": "Etiquetas"
   },
+  "server": {
+    "fine": "Todo funciona",
+    "well": "Todo funciona. Te quedan {room}.",
+    "left": "{status}. Te quedan",
+    "grain": "Un grano de luz son {size}. {count} son tuyos.",
+    "more": "{count} fotos más",
+    "photosMore": "Más fotos",
+    "after": "Quedarían {room}",
+    "each": "A {size} por foto",
+    "setUp": "Configurar",
+    "setUpTitle": "Configurar: {service}",
+    "setUpHow": "Dale esto al agente de IA que cuida de tu servidor.",
+    "gratis": "Guardar no cuesta nada. El plan gratuito de Cloudflare cubre {size}, y Tupa se detiene antes.",
+    "own": "Guardar no cuesta nada más. Todo está en el disco del servidor.",
+    "aws": "AWS te cobra este servidor y su almacenamiento.",
+    "numbers": "En cifras",
+    "ask": "Configura «{service}» en mi servidor de Tupa en {address}. Lee primero https://tupa.one/setup.md. Dime qué necesita y cuánto cuesta antes de cambiar nada.",
+    "again": "Comprobar otra vez",
+    "unreachable": "El servidor no responde",
+    "retry": "Comprueba tu conexión e inténtalo de nuevo.",
+    "about": {
+      "photos": "Fotos de los lugares de tus viajes.",
+      "places": "Sugerencias mientras escribes un lugar.",
+      "weather": "El tiempo de cada día del viaje.",
+      "landmarks": "Fotos y unas palabras sobre cada visita.",
+      "rates": "Pasa los gastos a tu moneda.",
+      "flights": "Busca horas y puertas por número de vuelo.",
+      "model": "Convierte una frase en un plan o un gasto.",
+      "assistants": "Pueden leer y escribir en Tupa si lo permites."
+    },
+    "issues": {
+      "files_unavailable": {
+        "title": "Algunos archivos no se abren",
+        "advice": "El servidor no puede leer sus archivos. Comprueba que su disco o servicio de almacenamiento esté conectado y reinicia Tupa."
+      },
+      "disk_low": {
+        "title": "El disco está casi lleno",
+        "advice": "Libera espacio en el disco del servidor o traslada Tupa a uno más grande."
+      },
+      "account_low": {
+        "title": "Tu espacio está casi lleno",
+        "advice": "Borra los archivos que ya no necesites. Lo que hay en la papelera también ocupa espacio."
+      },
+      "records_low": {
+        "title": "La base de datos está casi llena",
+        "advice": "Cuando se agote el plan gratuito, no se podrá guardar nada nuevo. Pasa antes al plan de pago."
+      }
+    },
+    "openData": "Abrir tus datos",
+    "runs": "Dónde funciona",
+    "places": {
+      "local": "En una máquina tuya",
+      "cloudflare": "Cloudflare",
+      "aws": "AWS"
+    },
+    "disk": "Disco",
+    "free": "{free} libres de {total}",
+    "yourFiles": "Tus archivos",
+    "used": "{used} usados de {total}",
+    "allFiles": "Todos los archivos del servidor",
+    "records": "Base de datos",
+    "keptIn": "{size} en {name}",
+    "included": "El plan gratuito cubre {size}",
+    "connected": "Servicios conectados",
+    "canConnect": "Listo para conectar",
+    "services": {
+      "photos": "Fotos de lugares",
+      "places": "Búsqueda de lugares",
+      "weather": "El tiempo",
+      "landmarks": "Lugares de interés",
+      "rates": "Tipos de cambio",
+      "flights": "Vuelos",
+      "model": "IA para frases cortas",
+      "assistants": "ChatGPT y Claude"
+    }
+  },
+  "topics": {
+    "plans": {
+      "title": "Calendario",
+      "detail": "Eventos, reservas, lugares, viajes antiguos"
+    },
+    "tasks": {
+      "title": "Tareas",
+      "detail": "Tareas, recordatorios"
+    },
+    "notes": {
+      "title": "Notas y lectura",
+      "detail": "Notas, documentos, marcadores, libros"
+    },
+    "people": {
+      "title": "Personas",
+      "detail": "Personas, organizaciones, contactos"
+    },
+    "media": {
+      "title": "Fotos y grabaciones",
+      "detail": "Datos de fotos, vídeos y audio"
+    },
+    "messages": {
+      "title": "Mensajes",
+      "detail": "Correos, conversaciones, mensajes"
+    },
+    "fitness": {
+      "title": "Ejercicio",
+      "detail": "Entrenamientos, ejercicios"
+    }
+  },
+  "connect": {
+    "title": "Conectar ChatGPT o Claude",
+    "steps": "En ChatGPT, abre Plugins, pulsa + y añade un servidor MCP personalizado. En Claude, abre Conectores y añade un conector personalizado. Pega allí esta dirección. Volverás aquí para elegir qué puede hacer.",
+    "hint": "Solo recibe lo que tú eliges, nada más.",
+    "modes": {
+      "none": "Nada",
+      "read": "Leer",
+      "write": "Editar"
+    },
+    "end": "Puedes terminarlo cuando quieras en los ajustes.",
+    "sees": "Lo que puede abrir *{name}*",
+    "nobody": "*Ningún asistente* conectado",
+    "another": "Conectar otro",
+    "address": "Pega allí esta dirección",
+    "which": "Asistente",
+    "failed": "No se pudo ver quién está conectado"
+  },
+  "house": {
+    "title": "Quién puede entrar",
+    "devices": "Dispositivos",
+    "assistants": "Asistentes",
+    "people": "Personas",
+    "server": "Servidor",
+    "signedIn": "{count, plural, one {# conectado} other {# conectados}}",
+    "none": "Ninguno",
+    "onlyYou": "Solo tú",
+    "left": "Quedan {room}",
+    "problem": "Requiere atención",
+    "away": "Sin respuesta"
+  },
   "web": {
     "back": "Inicio",
     "entrance": "Tus datos",

@@ -171,6 +171,8 @@ extension DataServer {
   private static func name(_ path: String, _ method: String, _ zone: String?, _ body: Data?)
     -> String?
   {
+    // How the server is doing is only worth saying while it answers.
+    if path == "me/server" { return nil }
     let isRead =
       method == "GET"
       ? path.hasPrefix("me/") || path == "assistant" || path.hasSuffix("/thumbnail")
