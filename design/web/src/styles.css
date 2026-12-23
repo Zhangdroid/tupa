@@ -2383,7 +2383,7 @@ html:not(:has(dialog[open])) .t-glass-top {
 .t-path-nav [aria-current] {
   color: var(--t-ink);
 }
-.t-path-nav :is(.t-path-start, section > button) {
+.t-path-nav :is(.t-path-start, section > a, section > button) {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
   align-items: center;
@@ -2412,7 +2412,7 @@ html:not(:has(dialog[open])) .t-glass-top {
   width: 25px;
   height: 25px;
 }
-.t-path-nav :is(.t-path-start, button):hover .t-niche {
+.t-path-nav :is(.t-path-start, section > a, section > button):hover .t-niche {
   translate: 0 -2px;
 }
 /* Closed it has no height, and what it holds slides out from below the group. */
@@ -2506,4 +2506,165 @@ html:not(:has(dialog[open])) .t-glass-top {
 .t-path-nav :is(a, button):focus-visible {
   outline: 2px solid currentColor;
   border-radius: 12px;
+}
+
+/* With many groups each is smaller, and the path runs below the middle of the smaller opening. */
+.t-path-nav[data-dense] {
+  gap: 0;
+  font-size: 15px;
+  > section > :is(a, button) {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 12px;
+    padding: 2px 0;
+  }
+  .t-niche {
+    width: 30px;
+    height: 33px;
+    padding-bottom: 5px;
+    border-radius: 15px 15px 5px 5px;
+  }
+  .t-niche .t-icon {
+    width: 19px;
+    height: 19px;
+  }
+  section > .t-path-fold > ul {
+    background-position: 11px 2px;
+  }
+  li > a {
+    padding: 4px 0 4px 42px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  li > a::before {
+    left: 11.5px;
+    top: calc(4px + 0.675em - 3.5px);
+    width: 7px;
+    height: 7px;
+  }
+  li:last-child > a {
+    margin-bottom: 8px;
+  }
+  > i {
+    left: -3px;
+  }
+}
+/* On a phone the list folds away above the page. */
+.t-path-page {
+  /* Solid, so the stones of the path can cover the dots below them. */
+  --fold: color-mix(in srgb, var(--t-ink) 8%, var(--t-page));
+  border-radius: 24px;
+  background: var(--fold);
+  interpolate-size: allow-keywords;
+}
+.t-path-page summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 14px 20px;
+  font-weight: 640;
+  cursor: pointer;
+  list-style: none;
+}
+.t-path-page summary::-webkit-details-marker {
+  display: none;
+}
+.t-path-page summary .t-icon {
+  width: 20px;
+  height: 20px;
+  transition: rotate 0.35s var(--t-ease-out);
+}
+.t-path-page[open] summary .t-icon {
+  rotate: 180deg;
+}
+.t-path-page::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 0.4s var(--t-ease-out),
+    content-visibility 0.4s allow-discrete;
+}
+.t-path-page[open]::details-content {
+  height: auto;
+}
+.t-path-page .t-path-nav {
+  --t-page: var(--fold);
+  margin: 4px 20px 0;
+  padding-bottom: 20px;
+}
+
+/* ---------- arches in a wall, with their words below. `Wall` of @tupa/scenes draws the stone ---------- */
+.t-arches {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+  gap: 20px 4px;
+}
+.t-arches > * {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 8px 8px;
+  background: none;
+  /* The stone is as dark in light mode, so its words are always light. */
+  color: #e9efe6; /* design: carved into the green stone of the scenes */
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+div.t-arches > div {
+  cursor: default;
+}
+.t-opening {
+  display: grid;
+  place-items: center;
+  width: min(74%, 112px);
+  height: var(--tall, 124px);
+  padding-bottom: 14px;
+  border-radius: 999px 999px 0 0;
+  transition: color 0.4s;
+}
+.t-arches .t-icon {
+  width: 34px;
+  height: 34px;
+  transition: translate 0.4s var(--t-ease-out);
+}
+.t-arches :is(a, button):hover .t-icon {
+  translate: 0 -3px;
+}
+.t-arches .t-lit {
+  fill: var(--t-glow);
+}
+:is(.t-arches button[aria-checked='true'], .t-arches [data-first]) .t-opening {
+  color: var(--t-on-lit);
+}
+.t-band {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-height: 50px;
+  font-size: 14px;
+  font-weight: 640;
+  line-height: 1.3;
+}
+.t-band small {
+  font-size: 14px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+.t-arches :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-arches .t-icon,
+  .t-path-fold,
+  .t-path-nav .t-niche,
+  .t-path-page::details-content,
+  .t-path-page summary .t-icon {
+    transition: none;
+  }
 }

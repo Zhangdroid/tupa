@@ -274,7 +274,7 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
 ::view-transition-new(docs-list):not(:only-child) {
   animation: none;
 }
-.folded {
+.guide .t-path-page {
   display: none;
 }
 /* The start page of the docs: a board with one line for each page. */
@@ -1051,50 +1051,9 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   .guide .contents {
     display: none;
   }
-  .folded {
+  .guide .t-path-page {
     display: block;
     margin-bottom: 40px;
-    border-radius: 24px;
-    /* Solid, so the stones of the path can cover the dots below them. */
-    --fold: color-mix(in srgb, var(--t-ink) 8%, var(--t-page));
-    background: var(--fold);
-    interpolate-size: allow-keywords;
-  }
-  .folded summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 20px;
-    font-weight: 640;
-    cursor: pointer;
-    list-style: none;
-  }
-  .folded summary::-webkit-details-marker {
-    display: none;
-  }
-  .folded summary .t-icon {
-    width: 20px;
-    height: 20px;
-    rotate: 180deg;
-    transition: rotate 0.35s var(--quick);
-  }
-  .folded[open] summary .t-icon {
-    rotate: 0deg;
-  }
-  .folded::details-content {
-    height: 0;
-    overflow: clip;
-    transition:
-      height 0.4s var(--quick),
-      content-visibility 0.4s allow-discrete;
-  }
-  .folded[open]::details-content {
-    height: auto;
-  }
-  .folded .t-path-nav {
-    margin: 4px 20px 0;
-    padding-bottom: 20px;
-    --t-page: var(--fold);
   }
   .board section,
   .guide[data-start] .parts section {
@@ -1156,8 +1115,6 @@ html:lang(zh)[data-page]:not([data-ready]) #root {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .folded::details-content,
-  .folded summary .t-icon,
   .board b,
   .next b {
     transition: none;

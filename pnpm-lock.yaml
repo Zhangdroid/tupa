@@ -212,6 +212,9 @@ importers:
       '@tupa/controls':
         specifier: workspace:*
         version: link:../../design/web
+      '@tupa/scenes':
+        specifier: workspace:*
+        version: link:../../design/scenes
       react:
         specifier: ^19.2.0
         version: 19.3.1

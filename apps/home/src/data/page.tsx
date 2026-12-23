@@ -308,7 +308,7 @@ const Kinds = ({
         ref={list}
         role="radiogroup"
         aria-label={words.text.kinds}
-        className="thd-kinds"
+        className="t-arches"
         data-rows={items.length > 5 ? '' : undefined}
         style={{ '--across': across(items.length) } as CSSProperties}
         onKeyDown={onKeyDown}
@@ -324,10 +324,10 @@ const Kinds = ({
             onClick={() => onChoose(id)}
             onPointerEnter={({ pointerType }) => pointerType === 'mouse' && setNear(index)}
           >
-            <span className="thd-opening" data-opening>
+            <span className="t-opening" data-opening>
               <Icon name={icon} />
             </span>
-            <span className="thd-label" data-band>
+            <span className="t-band" data-band>
               {name}
               <small>
                 {id || open ? shown.toLocaleString(words.language) : words.bytes(bytes)}
@@ -346,16 +346,16 @@ const Waiting = ({ isEmpty, words }: { isEmpty: boolean | undefined; words: Word
   return (
     <Wall className="thd-wall" dark={dark} lamps={isEmpty ? firstLamp : noApps}>
       <div
-        className="thd-kinds"
+        className="t-arches"
         aria-hidden="true"
         style={{ '--across': firstKinds.length } as CSSProperties}
       >
         {firstKinds.map(([id, icon], index) => (
           <div key={id} data-first={isEmpty && index === 0 ? '' : undefined}>
-            <span className="thd-opening" data-opening>
+            <span className="t-opening" data-opening>
               {isEmpty && <Icon name={icon} />}
             </span>
-            <span className="thd-label" data-band>
+            <span className="t-band" data-band>
               {isEmpty ? words.kind({ id }) : '\u00a0'}
               <small>{isEmpty ? (0).toLocaleString(words.language) : '\u00a0'}</small>
             </span>

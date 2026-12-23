@@ -250,10 +250,11 @@ export const api = (root: string, guides: () => GuideGroup[]): Plugin => {
       } satisfies Api;
     },
     async types() {
+      const { types, records } = await said();
       return Object.fromEntries(
-        Object.entries((await said()).types).map(([type, schema]) => [
+        Object.entries(types).map(([type, schema]) => [
           type,
-          readFields(schema).inside(),
+          { fields: readFields(schema).inside(), example: records[type] },
         ]),
       );
     },

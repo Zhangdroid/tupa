@@ -1,19 +1,24 @@
+import { Niche, type PathGroup } from '@tupa/controls';
 import { repository } from '../built';
+import { GUIDE_ICONS } from '../icons';
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCopy } from '../content';
 import type { Guide } from '../repository';
 import { Page, SOURCE } from './kit';
-import { Onward, Side, type SideGroup } from './side';
+import { Shelf } from './side';
 
 export const Guides = () => {
   const { guides: words, nav } = useCopy();
   return (
     <Page title={words.title} lead={words.lead} tab={nav.guides}>
-      {repository.guides.map(({ title, guides: list }) => (
-        <section key={title} className="part beside">
-          <h2 className="t-heading">{title}</h2>
+      {repository.guides.map((group) => (
+        <section key={group.title} className="part beside">
+          <h2 className="t-heading">
+            <Niche icon={iconOf(group)} />
+            {group.title}
+          </h2>
           <ul className="board">
-            {list.map(({ slug, title }) => (
+            {group.guides.map(({ slug, title }) => (
               <li key={slug}>
                 <a href={`/guides/${slug}`}>
                   <b>{title}</b>
@@ -27,20 +32,21 @@ export const Guides = () => {
   );
 };
 
-const groups: SideGroup[] = repository.guides.map(({ title, guides }) => ({
-  title,
-  items: guides.map(({ slug, title }) => ({ title, href: `/guides/${slug}` })),
+/** Each group is a folder of `docs`, whose name tells its icon. */
+const iconOf = ({ guides }: (typeof repository.guides)[number]) =>
+  GUIDE_ICONS[guides[0]?.slug.split('/')[0] ?? ''] ?? 'books';
+const groups: PathGroup[] = repository.guides.map((group) => ({
+  id: group.title.toLowerCase().replace(/[^a-z]+/g, '-'),
+  label: group.title,
+  icon: iconOf(group),
+  pages: group.guides.map(({ slug, title }) => ({ label: title, href: `/guides/${slug}` })),
 }));
 export const GuidesFrame = ({ path, children }: { path: string; children: ReactNode }) => {
   const { nav, guides: words } = useCopy();
   return (
-    <div className="shelf" data-area>
-      <Side label={nav.guides} groups={groups} path={path} />
-      <div data-view>
-        {children}
-        {path !== '/guides' && <Onward groups={groups} path={path} label={words.next} />}
-      </div>
-    </div>
+    <Shelf label={nav.guides} all={words.all} groups={groups} path={path} next={words.next}>
+      {children}
+    </Shelf>
   );
 };
 

@@ -13,7 +13,7 @@ export interface WallProps {
   lamps: readonly number[];
   /** What lies in each opening. One thing is one light. */
   things?: readonly number[];
-  /** The part of `things` that shines, from 0 to 1. The rest stays dim. */
+  /** The part of `things` that shines, from 0 to 1. The rest stays dim. Without it all of them do. */
   bright?: readonly number[];
   /** Hangs a door in the first opening, from 0 (shut) to 1 (wide open). */
   door?: number | undefined;
@@ -41,7 +41,7 @@ const never = () => () => {};
 export function Wall({
   lamps,
   things = none,
-  bright = none,
+  bright: given,
   door,
   rim = 44,
   dark,
@@ -58,6 +58,7 @@ export function Wall({
     () => false,
   );
   const counts = useMemo(() => things.join(), [things]);
+  const bright = useMemo(() => given ?? things.map(() => 1), [given, things]);
   const hangs = door !== undefined;
 
   useLayoutEffect(() => {

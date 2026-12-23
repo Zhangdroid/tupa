@@ -1,6 +1,14 @@
-import { type MouseEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { calm } from '../engine/motion';
-import type { IconName } from '../icon';
+import { Icon, type IconName } from '../icon';
 import { Niche } from './decoration';
 
 export interface PathPage {
@@ -13,6 +21,8 @@ export interface PathGroup {
   id: string;
   label: string;
   icon: IconName;
+  /** The page of the group itself. Without it the name only unfolds the group. */
+  href?: string;
   pages: readonly PathPage[];
 }
 export interface PathNavProps {
@@ -25,6 +35,8 @@ export interface PathNavProps {
   at: string;
   /** Goes to a page without loading it again. Return `true` when that is done. */
   onOpen?: (href: string) => boolean;
+  /** For many groups: smaller openings that stand closer together. */
+  dense?: boolean;
   className?: string;
 }
 
@@ -65,11 +77,21 @@ const useReading = (ids: string) => {
  * stops of a path that unfolds from it. One light walks along the path: it stands at the open page
  * and goes down with the part that is read.
  */
-export const PathNav = ({ label, start, groups, at, onOpen, className = '' }: PathNavProps) => {
+export const PathNav = ({
+  label,
+  start,
+  groups,
+  at,
+  onOpen,
+  dense,
+  className = '',
+}: PathNavProps) => {
   const nav = useRef<HTMLElement>(null);
   const lamp = useRef<HTMLElement>(null);
-  const name = useId();
-  const home = groups.find(({ pages }) => pages.some(({ href }) => href === at));
+  const fields = useId();
+  const home = groups.find(
+    ({ href, pages }) => href === at || pages.some(({ href }) => href === at),
+  );
   const page = home?.pages.find(({ href }) => href === at);
   // Someone may look into another group. Going to a page folds it again.
   const [looked, setLooked] = useState<{ at: string; group: string | undefined }>();
@@ -119,12 +141,35 @@ export const PathNav = ({ label, start, groups, at, onOpen, className = '' }: Pa
     follow.current();
   }, [at, open, reading]);
 
+  // The open page is in sight, also in a list that is longer than the window.
+  useEffect(() => {
+    const show = () => {
+      let box: HTMLElement | null = nav.current;
+      while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+      const line = nav.current!.querySelector('[aria-current=page]');
+      if (!box || !line || box === document.body || box === document.documentElement) return;
+      const [frame, own] = [box.getBoundingClientRect(), line.getBoundingClientRect()];
+      if (own.top > frame.top + 8 && own.bottom < frame.bottom - 48) return;
+      box.scrollBy({
+        top: own.top - frame.top - frame.height / 3,
+        behavior: calm() ? 'instant' : 'smooth',
+      });
+    };
+    const unfolded = setTimeout(show, 480);
+    return () => clearTimeout(unfolded);
+  }, [at]);
+
   const go = (event: MouseEvent, href: string) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button) return;
     if (onOpen?.(href)) event.preventDefault();
   };
   return (
-    <nav ref={nav} className={`t-path-nav ${className}`.trim()} aria-label={label}>
+    <nav
+      ref={nav}
+      className={`t-path-nav ${className}`.trim()}
+      data-dense={dense ? '' : undefined}
+      aria-label={label}
+    >
       {start && (
         <a
           className="t-path-start"
@@ -136,20 +181,42 @@ export const PathNav = ({ label, start, groups, at, onOpen, className = '' }: Pa
           {start.label}
         </a>
       )}
-      {groups.map(({ id, label, icon, pages }) => {
+      {groups.map(({ id, label, icon, href, pages }) => {
         const isOpen = id === open;
+        const fold = () => setLooked({ at, group: isOpen ? undefined : id });
+        const name = (
+          <>
+            <Niche icon={icon} lit={id === home?.id} />
+            <span>{label}</span>
+          </>
+        );
         return (
           <section key={id} data-open={isOpen ? '' : undefined}>
-            <button
-              type="button"
-              aria-expanded={isOpen}
-              aria-controls={`${name}${id}`}
-              onClick={() => setLooked({ at, group: isOpen ? undefined : id })}
-            >
-              <Niche icon={icon} lit={id === home?.id} />
-              <span>{label}</span>
-            </button>
-            <div id={`${name}${id}`} className="t-path-fold" inert={!isOpen}>
+            {href ? (
+              <a
+                href={href}
+                aria-current={href === at ? 'page' : undefined}
+                aria-expanded={isOpen}
+                aria-controls={`${fields}${id}`}
+                onClick={(event) => {
+                  if (href !== at) return go(event, href);
+                  event.preventDefault();
+                  fold();
+                }}
+              >
+                {name}
+              </a>
+            ) : (
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={`${fields}${id}`}
+                onClick={fold}
+              >
+                {name}
+              </button>
+            )}
+            <div id={`${fields}${id}`} className="t-path-fold" inert={!isOpen}>
               <ul>
                 {pages.map(({ href, label, parts }) => {
                   const here = href === at;
@@ -194,7 +261,29 @@ export const PathNav = ({ label, start, groups, at, onOpen, className = '' }: Pa
           </section>
         );
       })}
-      <i ref={lamp} aria-hidden="true" data-on={open && open === home?.id ? '' : undefined} />
+      <i
+        ref={lamp}
+        aria-hidden="true"
+        data-on={open && open === home?.id && page ? '' : undefined}
+      />
     </nav>
+  );
+};
+
+/** On a phone the list folds away above the page. It closes once something in it is chosen. */
+export const PathFold = ({ label, children }: { label: string; children: ReactNode }) => {
+  const box = useRef<HTMLDetailsElement>(null);
+  const onClick = ({ target }: MouseEvent) => {
+    const link = (target as Element).closest('a');
+    if (link && !link.hasAttribute('aria-expanded')) box.current!.open = false;
+  };
+  return (
+    <details className="t-path-page" ref={box}>
+      <summary>
+        {label}
+        <Icon name="down" />
+      </summary>
+      <div onClick={onClick}>{children}</div>
+    </details>
   );
 };

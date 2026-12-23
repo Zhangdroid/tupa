@@ -15,6 +15,7 @@ const DRIFT = 40;
 /** The pages, and how many frames a second each may draw while nobody touches it. */
 const SITES = {
   'apps/site/dist': { '/': DRIFT, '/#agents': 0, '/docs.html': 0, '/privacy.html': 0 },
+  'apps/dev/dist': { '/': 0 },
   'dist/demo': { '/': DRIFT, '/settings': 0, '/trip/': 0 },
 };
 /** Entrances and films that play once are over by then. */
