@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { note } from './release/note.mjs';
 
 const [action, ...what] = process.argv.slice(2);
 if (!['start', 'publish', 'deploy'].includes(action) || (action === 'publish' && !what.length))
@@ -128,23 +129,31 @@ if (action === 'deploy') {
       stdio: 'inherit',
     });
   }
-  if (!existsSync(keyFile)) {
-    mkdirSync(dirname(keyFile), { recursive: true, mode: 0o700 });
-    writeFileSync(keyFile, randomBytes(32).toString('hex'), { mode: 0o600 });
+  // A release from main passes no key on. The Worker keeps the one it has.
+  const secrets = process.env.TUPA_RELEASE_COMMIT
+    ? undefined
+    : resolve('server/dev-secrets.wrangler.generated.json');
+  if (secrets) {
+    if (!existsSync(keyFile)) {
+      mkdirSync(dirname(keyFile), { recursive: true, mode: 0o700 });
+      writeFileSync(keyFile, randomBytes(32).toString('hex'), { mode: 0o600 });
+    }
+    writeFileSync(
+      secrets,
+      JSON.stringify({ TUPA_REPORT_KEY: readFileSync(keyFile, 'utf8').trim() }),
+      { mode: 0o600 },
+    );
   }
-  const secrets = resolve('server/dev-secrets.wrangler.generated.json');
-  writeFileSync(
-    secrets,
-    JSON.stringify({ TUPA_REPORT_KEY: readFileSync(keyFile, 'utf8').trim() }),
-    { mode: 0o600 },
-  );
   try {
-    execFileSync(...wrangler('deploy', '--config', file, '--secrets-file', secrets), {
-      cwd: 'server',
-      stdio: 'inherit',
-    });
+    execFileSync(
+      ...wrangler(
+        ...['deploy', '--config', file, ...note()],
+        ...(secrets ? ['--secrets-file', secrets] : []),
+      ),
+      { cwd: 'server', stdio: 'inherit' },
+    );
   } finally {
-    rmSync(secrets);
+    if (secrets) rmSync(secrets);
   }
 }
 if (action === 'start') {

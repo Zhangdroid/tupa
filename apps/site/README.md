@@ -26,6 +26,7 @@ Every page has the same one, `src/sections/Nav.tsx`: Product, Apps, Install, Doc
 - A new app goes under Apps, first as a window of the home page and later as a page of its own at `/apps/<name>`. It never gets a place in the navigation.
 - The demo has its place on the first screen, next to Install, and in the Apps part. It is not in the navigation.
 - News, such as a blog and a list of changes, shares one page and starts in the footer.
+- dev.tupa.one, the site for developers, is in the footer, in the overview of the docs and on their page for developers. Details for developers belong there, so the docs keep them short.
 - Support and the policies are in the footer only. Their addresses stay, because stores and connector listings point to them.
 - The contents of the docs stand at the left of a page, and fold away above the text on a phone.
 - Between two pages the navigation stays where it is. `public/arrive.js` keeps the page before on the screen until the new one is drawn, for 1.4 seconds at most. It also starts a part of the home page, such as `/#start`, in the light of the day.
@@ -46,17 +47,6 @@ https://tupa.one/docs explains Tupa to the people who use it. The [guides in thi
 
 ## Put it on tupa.one
 
-The Worker `tupa-web` serves the website. The earlier site, whose source is kept outside this repository, still holds the services of the first Trip app and the files that let links open it, so the new pages are laid over a build of it:
+It [goes out by itself](../../docs/operate/release.md) after a push to `main`. The Worker is `tupa-site`, in `src/worker.ts`. `node scripts/site.mjs start` runs it on this computer after a build.
 
-```sh
-pnpm --filter @tupa/site build
-# In the source of the earlier site, in apps/web:
-TUPA_APPLE_TEAM_ID=<team> pnpm build
-# Back here:
-node scripts/ops/site.mjs <that apps/web>
-# In that apps/web again. Note the current version first, so you can go back to it.
-wrangler deployments list
-wrangler deploy src/site-worker.mjs --keep-vars
-```
-
-Afterwards open the home page, `/setup.md`, `/docs`, `/docs/install`, `/docs#claude` (it leads to the Trip connector), `/privacy`, `/terms`, `/support`, an import link and an address that does not exist. To go back, run `wrangler rollback <version>`.
+The first Trip app still asks tupa.one for photos, flights and weather, and phones for the files that let links open it. `tupa-site` hands `/api`, `/.well-known` and two pictures to the earlier Worker, `tupa-web`, which has no address of its own any more. Do not deploy or delete `tupa-web`: it holds the keys of these services, and its source is kept outside this repository.

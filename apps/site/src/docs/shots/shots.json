@@ -85,12 +85,12 @@
   },
   "home-code": {
     "zh": {
-      "size": [370, 454],
+      "size": [370, 433],
       "frame": "piece",
       "marks": []
     },
     "en": {
-      "size": [370, 475],
+      "size": [370, 454],
       "frame": "piece",
       "marks": []
     }

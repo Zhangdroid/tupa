@@ -6,7 +6,7 @@ import { newest } from '../report';
 import { Page, Waiting } from './kit';
 
 export const Screens = () => {
-  const { screens: words, nav } = useCopy();
+  const { screens: words, quality } = useCopy();
   const runs = useRuns();
   const last = runs ? newest(runs, ({ screens }) => screens > 0) : undefined;
   const run = useRun(last?.id);
@@ -18,7 +18,7 @@ export const Screens = () => {
   const shown = run?.screens.filter((one) => one.size === size && one.scheme === scheme) ?? [];
   const apps = [...new Set(shown.map(({ app }) => app))];
   return (
-    <Page title={words.title} lead={words.lead} tab={nav.screens}>
+    <Page title={words.title} lead={words.lead} tab={quality.screens} part="screens">
       <div className="choices">
         <Segmented
           aria-label={words.size}

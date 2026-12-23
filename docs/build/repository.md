@@ -19,6 +19,7 @@ packages/
   account/      The sign-in that every web app shares
   assistant/    The AI assistant that every web app shares
   account-apple/  The same for iPhone and iPad, as a Swift package
+  spoken-language/  A small model that tells which language someone speaks, on the web and iPhone
 scripts/        Commands to set up, run, back up and verify an installation. `new-app` makes a new app
 conformance/    Black-box tests that any implementation of the protocol must pass
 examples/       Small samples: a custom record type and an AI SDK client
@@ -77,7 +78,7 @@ pnpm test:contract           # protocol tests on Node.js and Workers
 pnpm build                   # bundle the server into dist/
 ```
 
-Deploying to a remote host is a separate [operator action](../operate/setup.md#cloudflare).
+The websites of Tupa [release themselves](../operate/release.md) after a push to `main`. Deploying a server of your own is a separate [operator action](../operate/setup.md#cloudflare).
 
 - Make an app with screens: [new app guide](new-app.md)
 - Add a record type, storage service, AI model or host: [extension guide](extensions.md)

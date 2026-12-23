@@ -1,0 +1,24 @@
+appId: one.tupa.home
+name: Bring a phone with its camera, without an app
+tags:
+  - server
+  - signed-out
+---
+- openLink:
+    link: ${PAIR_LINK}
+    label: The camera reads the code on the computer
+- assertVisible:
+    text: Sign in as Dana on .*
+    label: It says whose account and which server
+- tapOn:
+    text: Sign in here
+    label: Sign in, without typing anything
+- assertVisible:
+    text: Good .*, Dana.*
+    label: Everything is there
+- openLink:
+    link: ${PAIR_LINK}
+    label: The same code again
+- assertVisible:
+    text: This code has ended
+    label: It worked once

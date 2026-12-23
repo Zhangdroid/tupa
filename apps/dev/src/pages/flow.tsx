@@ -65,7 +65,7 @@ const Film = ({ runId, id, platform }: { runId: string; id: string; platform: st
 
 export const Flow = ({ id }: { id: string }) => {
   const lang = useLang();
-  const { flow: words, nav } = useCopy();
+  const { flow: words, quality } = useCopy();
   const runs = useRuns();
   const source = repository.flows[id];
   const title = source?.name ?? id;
@@ -83,7 +83,7 @@ export const Flow = ({ id }: { id: string }) => {
   return (
     <Page title={`*${title}*`} tab={title}>
       <p className="over">
-        <a href="/features">{nav.features}</a>
+        <a href="/features">{quality.features}</a>
         {run && <span>{words.filmed(ago(lang, run.at))}</span>}
       </p>
       {platforms.length > 1 && (

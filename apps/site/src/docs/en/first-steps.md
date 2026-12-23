@@ -22,11 +22,13 @@ You sign in once, and every Tupa app in that browser knows you. Signing out ends
 ![The computer shows a code, the phone scans it and is signed in](draw:pair)
 
 1. ![The start page of the server. The button Show code is marked](shot:home-tools) **On your computer**, choose **Show code** on the start page of your server.
-2. ![A QR code that works once, for three minutes](shot:home-code) **In Trip for iPhone**, tap **Scan a code** and point the phone at it. It works once, for three minutes.
+2. ![A QR code that works once, for three minutes](shot:home-code) **On your phone**, point the camera at it and open the link. Tap **Sign in here**, and you are in. The code works once, for three minutes.
 
-In a browser on any phone, open the address of your server and sign in. Either way, the phone must be able to [reach your server](docs:install#outside).
+This works in the browser of any phone that can [reach your server](docs:install#outside). There is no app to install.
 
-[Trip in the App Store](https://apps.apple.com/app/id6849414581) is still the first version and can’t connect to a server. For now you build the new one from the source, with Xcode on a Mac.
+**Keep it on the home screen.** In Safari, tap Share and then Add to Home Screen. In Chrome, open the menu and choose Add to Home screen. Tupa then opens like an app.
+
+There is an app for iPhone too, Trip. [The one in the App Store](https://apps.apple.com/app/id6849414581) is still the first version and can’t connect to a server. For now you build the new one from the source, with Xcode on a Mac, and it reads the same code with **Scan a code**.
 
 ## Make it yours {#settings}
 

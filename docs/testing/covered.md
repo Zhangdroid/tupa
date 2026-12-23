@@ -11,8 +11,10 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 | Start a trip with a place only                                        | new-trip               |
 | Add a plan, add an expense and split it                               | plan-and-split         |
 | Add a plan or an expense in one line, by hand or both                 | add-in-one-sheet       |
+| A model finds in a line what the rules miss                           | read-by-a-model        |
 | Find a trip on a long home page                                       | find-a-trip            |
 | Say it instead, on a browser that has to get ready first              | say-it                 |
+| Speak another language than the one of the app                        | say-in-chinese         |
 | The microphone is refused                                             | say-refused            |
 | The browser never gets ready to listen                                | say-stuck              |
 | Rename a plan, copy a booking, delete                                 | change-a-plan          |
@@ -48,6 +50,7 @@ Two more checks need no list. `pnpm check:buttons` presses every button of the d
 | Set up a new server with a passkey, come back with it   | set-up-a-server       |
 | Sign in with a password, after a wrong one              | sign-in               |
 | Sign in with a recovery code                            | recovery-code         |
+| Sign in a phone with its camera, without an app         | bring-a-phone         |
 | Make recovery codes, add a passkey, change the password | ways-to-sign-in       |
 | Show and remove the people on the server                | people-on-the-server  |
 | See how the server is doing, as its administrator       | see-the-server        |

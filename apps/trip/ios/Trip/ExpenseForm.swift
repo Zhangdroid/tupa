@@ -102,7 +102,7 @@ struct ExpenseFields: View {
         .modifier(Took(on: form.isRead(\.day)))
       }
       if plan.people.count > 1 {
-        Section(t("form.payer")) {
+        Section {
           ScrollView(.horizontal) {
             HStack(spacing: 8) {
               ForEach(Array(plan.people.enumerated()), id: \.element.id) { index, person in
@@ -113,17 +113,19 @@ struct ExpenseFields: View {
           }
           .scrollIndicators(.hidden).softEnds()
           .sensoryFeedback(.selection, trigger: form[\.payer])
+        } header: {
+          FormCaption(t("form.payer"))
         }
         Section {
           ForEach(Array(plan.people.enumerated()), id: \.element.id) { index, person in
             share(person, index)
           }
         } header: {
-          Text(t("form.sharedBy"))
+          FormCaption(t("form.sharedBy"))
         } footer: {
           if let minor, !form[\.sharedBy].isEmpty {
             Text(t("form.each", ["amount": formats.money(minor / form[\.sharedBy].count, form[\.currency])]))
-              .contentTransition(.numericText())
+              .padding(.top, 4).contentTransition(.numericText())
               .animation(TupaTokens.Motion.lead, value: form[\.sharedBy].count)
           }
         }

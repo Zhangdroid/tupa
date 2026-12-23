@@ -49,6 +49,8 @@ import { sandboxResetInput, setupState, setupTicket } from '@tupa/schemas/setup'
 import {
   deviceClaim,
   deviceClaimInput,
+  devicePreview,
+  devicePreviewInput,
   devicePairing,
   deviceSession,
   deviceSessionInput,
@@ -162,6 +164,7 @@ import {
 } from '../auth/validation';
 import { applicant } from '../auth/registration';
 import type { CloudApp } from './types';
+import { parameters as meanings, reference } from './reference';
 
 const signIn = z.object({
   email: emailAddress,
@@ -229,6 +232,7 @@ const bodies: Record<string, z.ZodType> = {
   }),
   'POST /v1/auth/device': deviceSignInInput,
   'POST /v1/auth/device/session': deviceSessionInput,
+  'POST /v1/auth/device/preview': devicePreviewInput,
   'POST /v1/auth/device/claim': deviceClaimInput,
   'POST /v1/auth/sandbox/reset': sandboxResetInput,
   'POST /v1/auth/refresh': z.object({ refreshToken: tokenInput }),
@@ -316,6 +320,7 @@ const publicRoutes = new Set([
   '/v1/auth/login',
   '/v1/auth/refresh',
   '/v1/auth/device/session',
+  '/v1/auth/device/preview',
   '/v1/auth/device/claim',
   '/v1/auth/sandbox/reset',
   '/v1/auth/verify',
@@ -392,6 +397,7 @@ const responses: Record<string, z.ZodType> = {
   'POST /v1/auth/device': deviceSignIn,
   'POST /v1/auth/device/session': deviceSession,
   'POST /v1/auth/device/pair': devicePairing,
+  'POST /v1/auth/device/preview': devicePreview,
   'POST /v1/auth/device/claim': deviceClaim,
   'GET /v1/auth/setup': setupState,
   'POST /v1/auth/setup': setupTicket,
@@ -454,6 +460,15 @@ const queries: Record<string, string[]> = {
   '/v1/me/records': ['type', 'limit', 'after', 'shared'],
   '/v1/me/audit': ['before'],
 };
+/** The words of `reference.ts`, by request. */
+const words = new Map(
+  reference.flatMap(({ name, requests }) =>
+    Object.entries(requests).map(([op, text]) => {
+      const [summary, description] = typeof text === 'string' ? [text] : text;
+      return [op, { tags: [name], summary, ...(description && { description }) }] as const;
+    }),
+  ),
+);
 function schema(value: z.ZodType) {
   // Recursive JSON fragments use a local definition. Keep references rooted at the component.
   return z.toJSONSchema(value, { io: 'input', unrepresentable: 'any', cycles: 'ref' });
@@ -604,6 +619,10 @@ export function openapi(app: CloudApp) {
         name: 'X-Zone-Id',
         schema: { type: 'string', format: 'uuid' },
       });
+    for (const parameter of parameters as { name: string; description?: string }[]) {
+      const meaning = meanings[parameter.name];
+      if (meaning) parameter.description ??= meaning;
+    }
     const thumbnail = op === 'GET /v1/assets/{hash}/thumbnail';
     const download = op === 'GET /v1/assets/{hash}' || op === 'GET /download/{token}';
     if (download)
@@ -633,6 +652,7 @@ export function openapi(app: CloudApp) {
     ].includes(op);
     operations[method.toLowerCase()] = {
       operationId,
+      ...words.get(op),
       parameters,
       security: publicRoutes.has(key) ? [] : [{ bearer: [] }],
       ...(content ? { requestBody: { required: true, content } } : {}),
@@ -765,7 +785,13 @@ export function openapi(app: CloudApp) {
   }
   return {
     openapi: '3.1.0',
-    info: { title: 'Tupa', version: '0.1.0' },
+    info: {
+      title: 'Tupa',
+      version: '0.1.0',
+      description:
+        'The API of a personal cloud that you run yourself. Explained at https://dev.tupa.one/api.',
+    },
+    tags: reference.map(({ name, about }) => ({ name, description: about })),
     paths,
     components: { schemas, securitySchemes: { bearer: { type: 'http', scheme: 'bearer' } } },
   };

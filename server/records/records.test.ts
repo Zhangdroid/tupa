@@ -9,6 +9,7 @@ import { list } from './query';
 import { id, type Principal } from '../core/platform';
 import { TupaClient } from '@tupa/sdk';
 import { createApp } from '../api/app';
+import { reference } from '../api/reference';
 const migrations = fileURLToPath(new URL('../storage/migrations', import.meta.url));
 describe('portable cloud', () => {
   let root: string, store: ReturnType<typeof local>, r: Records, p: Principal;
@@ -181,6 +182,18 @@ it('publishes a self-contained OpenAPI contract with protected verification requ
       'cursor',
     );
     expect(Object.keys(doc.paths).length).toBeGreaterThan(30);
+    // The words of the reference belong to the routes that there are, and every route has some.
+    const operations = Object.entries(
+      doc.paths as Record<string, Record<string, { summary?: string; tags?: string[] }>>,
+    ).flatMap(([path, methods]) =>
+      Object.entries(methods).map(([method, { summary, tags }]) => ({
+        name: `${method.toUpperCase()} ${path}`,
+        described: !!summary && tags?.length === 1,
+      })),
+    );
+    expect(operations.filter(({ described }) => !described)).toEqual([]);
+    const described = reference.flatMap(({ requests }) => Object.keys(requests));
+    expect(described.toSorted()).toEqual(operations.map(({ name }) => name).toSorted());
     JSON.stringify(doc, (k, v: unknown) => {
       if (k === '$ref' && typeof v === 'string') {
         let ref = doc;

@@ -11,10 +11,10 @@ const lastOf = (runs: Summary[], id: string) => {
 };
 
 export const Features = () => {
-  const { features: words, nav } = useCopy();
+  const { features: words, quality } = useCopy();
   const runs = useRuns();
   return (
-    <Page title={words.title} lead={words.lead} tab={nav.features}>
+    <Page title={words.title} lead={words.lead} tab={quality.features} part="features">
       {!runs && <Waiting of={runs} />}
       {runs &&
         repository.features.map(({ app, features }) => {

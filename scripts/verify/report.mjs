@@ -61,13 +61,14 @@ mkdirSync(output, { recursive: true });
 
 const raw = mkdtempSync(join(tmpdir(), 'tupa-report-'));
 const node = (...args) => spawnSync(process.execPath, args, { stdio: 'inherit' }).status === 0;
+let pictured = true;
 const [part, shard] = values.part?.split(':') ?? [];
 if (part && !['checks', 'films'].includes(part)) throw Error('--part is checks or films:1/4.');
 if (!values.films && !values.join && part !== 'films') {
   const side = ['backend', 'frontend'].filter((name) => values[name]).map((name) => `--${name}`);
   node('scripts/verify/changes.mjs', ...(side.length ? side : ['--all']), '--report', raw);
   if (existsSync('dist/demo/apps.json') && !values.backend)
-    node(
+    pictured = node(
       ...['scripts/verify/screens.mjs', '--language', 'en-US', '--pictures', join(raw, 'screens')],
       ...['--photo', 'design/preview/src/language/photo-temple.webp'],
     );
@@ -246,6 +247,7 @@ const text = JSON.stringify(report)
 writeFileSync(join(output, 'run.json'), text);
 rmSync(raw, { recursive: true, force: true });
 const bad = [
+  ...(pictured ? [] : ['Pictures of the screens']),
   ...report.checks.filter(({ result }) => result === 'failed').map(({ name }) => name),
   ...Object.keys(report.results).filter((id) => !report.results[id]),
 ];

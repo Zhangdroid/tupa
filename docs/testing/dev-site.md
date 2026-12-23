@@ -1,10 +1,10 @@
-# Show the tests to everyone: dev.tupa.one
+# The developer site: dev.tupa.one
 
-[dev.tupa.one](https://dev.tupa.one) shows how Tupa is built and tested: a film of each feature with its steps, every screen in light and dark, how much code the tests run, every run, and these guides. It is for people who want to know how much they can trust the project, and for those who work on it.
+[dev.tupa.one](https://dev.tupa.one) is the site for developers. It holds the [first steps, the API and the guides](#the-pages), and shows how Tupa is tested: a film of each feature with its steps, every screen in light and dark, how much code the tests run, and every run. It is for people who build on Tupa, for those who want to know how much they can trust the project, and for those who work on it.
 
 ## What runs by itself
 
-The workflow [Report](../../.github/workflows/report.yml) starts after each push to `main` and once a night. It runs `pnpm report`, builds the pages from the same commit and publishes both. A failed check is published too. While one run is under way, only the newest commit waits for the next.
+The workflow [Report](../../.github/workflows/report.yml) starts after each push to `main` and once a night. It runs `pnpm report`, builds the pages from the same commit and publishes both. A failed check is published too, and holds back the [release of the websites](../operate/release.md). While one run is under way, only the newest commit waits for the next.
 
 Nothing has to be kept secret in the repository. GitHub signs a ticket that says which repository, branch and event the workflow belongs to, and the site checks it. It accepts `push`, `schedule` and `workflow_dispatch` on `main`, and never a pull request.
 
@@ -39,9 +39,28 @@ It appears beside the film of the browser, under the same feature.
 
 ## The site itself
 
+### The pages
+
+| Part     | What it shows                                                                       | Where it comes from                                                                      |
+| -------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Start    | From nothing to a first record                                                      | `apps/dev/src/pages/start.tsx`. Type the commands into a new folder when you change them |
+| API      | Every request with its values, an example, and code for curl, JavaScript and Python | `/openapi.json` of a real server, with the words of `server/api/reference.ts`            |
+| AI tools | What an assistant can call                                                          | `tools/list` of the same server                                                          |
+| Guides   | This folder                                                                         | [docs/README.md](../README.md)                                                           |
+| Quality  | Films, screens, coverage and runs                                                   | The reports                                                                              |
+| Changes  | Features and fixes by day                                                           | `feat` and `fix` commits on `main`                                                       |
+
+**Try it** starts the server code in the page itself, with SQLite in memory and a made-up library. No request leaves the page, and leaving it forgets everything. So nobody needs an account, and no server has to answer to another site.
+
+A new route needs one line in [reference.ts](../../server/api/reference.ts), and a test says so when it is missing. Give it an example in [samples.ts](../../apps/dev/src/live/samples.ts) if it works without a model, a mail or another server. The test of the examples sends each one.
+
+`/openapi.json` is the description for tools that generate clients, and `/llms.txt` an index for assistants.
+
+### Behind the pages
+
 The pages are in [apps/dev](../../apps/dev). The build takes the guides from [docs/README.md](../README.md), the features from [covered.md](covered.md) and the flows from `apps/*/flows`, so there is nothing to copy. A test fails when a flow is missing in the list, or when a check of `pnpm verify` has no sentence in `apps/dev/src/content.ts`.
 
-A small Worker, `tupa-dev`, serves the pages and reports from one R2 bucket. Only a change of `apps/dev/src/worker` needs a deployment, from a computer where Wrangler is signed in:
+A small Worker, `tupa-dev`, serves the pages and reports from one R2 bucket. Only a change of `apps/dev/src/worker` needs a deployment, which [happens by itself](../operate/release.md) too. By hand, from a computer where Wrangler is signed in:
 
 ```sh
 node scripts/dev-site.mjs deploy

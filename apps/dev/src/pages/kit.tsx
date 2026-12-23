@@ -6,12 +6,29 @@ import { hasFailed } from '../report';
 
 export const SOURCE = 'https://github.com/Zhangdroid/tupa';
 
-/** The frame of every page. `aside` stands at the right of the title. */
+const PARTS = ['quality', 'features', 'screens', 'coverage', 'runs'] as const;
+/** The pages about tests belong together. */
+const Parts = ({ open }: { open: (typeof PARTS)[number] }) => {
+  const { quality } = useCopy();
+  return (
+    <nav className="parts" aria-label={quality.parts}>
+      {PARTS.map((part) => (
+        <a key={part} href={`/${part}`} aria-current={part === open ? 'page' : undefined}>
+          {part === 'quality' ? quality.name : quality[part]}
+        </a>
+      ))}
+    </nav>
+  );
+};
+
+/** The frame of every page. */
 export const Page = ({
   title,
   lead,
   lit = false,
   tab,
+  part,
+  over,
   children,
 }: {
   title: string | string[];
@@ -19,6 +36,10 @@ export const Page = ({
   lit?: boolean;
   /** The name of the browser tab, if it is not that of the site. */
   tab?: string;
+  /** Which of the pages about tests this is. */
+  part?: (typeof PARTS)[number];
+  /** A line above the title that leads back. */
+  over?: ReactNode;
   children?: ReactNode;
 }) => {
   const lang = useLang();
@@ -28,6 +49,8 @@ export const Page = ({
   return (
     <article className="wide page" data-page>
       <header>
+        {part && <Parts open={part} />}
+        {over && <p className="over">{over}</p>}
         <Headline as="h1" of={title} lit={lit} />
         {lead && (
           <p className="t-lead">
@@ -66,12 +89,14 @@ export const Mark = ({ is }: { is: 'passed' | 'failed' | 'skipped' }) => {
 export const markOf = (run: Summary) => (hasFailed(run) ? 'failed' : 'passed');
 
 export const Footer = () => {
-  const { foot, home } = useCopy();
+  const { foot } = useCopy();
   return (
     <footer className="wide">
       <p>{foot.line}</p>
       <nav>
-        <a href="/runs">{home.runs}</a>
+        <a href="/changes">{foot.changes}</a>
+        <a href="/openapi.json">{foot.openapi}</a>
+        <a href="/llms.txt">{foot.llms}</a>
         <a href={SOURCE}>{foot.source}</a>
         <a href="https://tupa.one">{foot.site}</a>
         <a href="https://demo.tupa.one">{foot.demo}</a>

@@ -23,7 +23,16 @@ node scripts/tupa.mjs doctor --agent --origin http://localhost:8787
 
 ## The setup link has expired {#link}
 
-Run `node scripts/setup.mjs --link` again. A new link can be made until the first account exists. After that the server has an owner, so sign in instead.
+Make a new one in the folder of Tupa, with the line for your place:
+
+| Place           | Command                                                  |
+| --------------- | -------------------------------------------------------- |
+| Computer        | `node scripts/setup.mjs --link`                          |
+| NAS with Docker | `docker compose exec cloud node setup.mjs --here --link` |
+| Cloudflare      | `node scripts/setup.mjs --worker --link`                 |
+| AWS             | `node scripts/setup.mjs --aws --link`                    |
+
+This works until the first account exists. After that the server has an owner, so sign in instead.
 
 ## The phone can’t reach the server {#phone}
 

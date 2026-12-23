@@ -188,7 +188,7 @@ struct StopFields: View {
       field("form.link", \.details.link).keyboardType(.URL).textInputAutocapitalization(.never)
     }
     if plan.people.count > 1 {
-      Section(t("form.who")) {
+      Section {
         ForEach(plan.people) { person in
           let on = form[\.going].contains(person.id)
           Button {
@@ -203,6 +203,8 @@ struct StopFields: View {
           .buttonStyle(RowButton())
           .accessibilityAddTraits(on ? .isSelected : [])
         }
+      } header: {
+        FormCaption(t("form.who"))
       }
     }
   }
