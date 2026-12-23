@@ -20,7 +20,7 @@ export function browserStore(options: {
   const name = `tupa.${options.directory}.${options.user.id}`;
   const tab = crypto.randomUUID();
   const channel = new BroadcastChannel(name);
-  const worker = new Worker(new URL('./leader.worker.ts', import.meta.url), { type: 'module' });
+  let worker: Worker;
   const listeners = new Set<() => void>();
   const waiting = new Map<
     string,
@@ -66,17 +66,29 @@ export function browserStore(options: {
   addEventListener('online', poke);
   document.addEventListener('visibilitychange', poke);
 
-  worker.onerror = (event) => {
-    reportProblem(event, 'crash');
-    // Said here, so the page does not hear of it a second time.
-    event.preventDefault();
-    snapshot = { ...snapshot, failed: true };
-    for (const { reject } of waiting.values()) reject(Error('storage_unavailable'));
-    waiting.clear();
-    for (const listener of listeners) listener();
+  const start = () => {
+    worker = new Worker(new URL('./leader.worker.ts', import.meta.url), { type: 'module' });
+    worker.onerror = (event) => {
+      reportProblem(event, 'crash');
+      // Said here, so the page does not hear of it a second time.
+      event.preventDefault();
+      snapshot = { ...snapshot, failed: true };
+      for (const { reject } of waiting.values()) reject(Error('storage_unavailable'));
+      waiting.clear();
+      for (const listener of listeners) listener();
+    };
+    worker.postMessage({ name, ...options, hasStandIn: hasStandIn() });
+    send({ kind: 'hello' });
   };
-  worker.postMessage({ name, ...options, hasStandIn: hasStandIn() });
-  send({ kind: 'hello' });
+  // Safari puts a page aside with its workers. One that leads would keep the records from the next
+  // page for good, so it ends here and starts again when someone comes back.
+  const leave = () => worker.terminate();
+  const comeBack = ({ persisted }: PageTransitionEvent) => {
+    if (persisted) start();
+  };
+  addEventListener('pagehide', leave);
+  addEventListener('pageshow', comeBack);
+  start();
 
   return {
     subscribe(listener) {
@@ -91,6 +103,8 @@ export function browserStore(options: {
     async close() {
       clearInterval(watcher);
       removeEventListener('online', poke);
+      removeEventListener('pagehide', leave);
+      removeEventListener('pageshow', comeBack);
       document.removeEventListener('visibilitychange', poke);
       listeners.clear();
       worker.terminate();
