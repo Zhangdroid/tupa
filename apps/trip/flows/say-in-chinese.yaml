@@ -38,5 +38,4 @@ tags:
     label: Add the dinner
 - scrollUntilVisible:
     element: .*7:30.PM.*寿司.*
-    centerElement: true
     label: It is in the plan, at half past seven

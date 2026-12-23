@@ -4,20 +4,7 @@ name: Give a trip a photo of your own
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
@@ -28,9 +15,18 @@ name: Give a trip a photo of your own
 - tapOn:
     text: Edit trip
     label: Edit the trip
+- scrollUntilVisible:
+    element: My photo
 - tapOn:
     text: My photo
     label: Choose a photo of your own
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          text: Photo taken on .*
+          label: Take the newest one
 - tapOn:
     text: Save
     label: Save it

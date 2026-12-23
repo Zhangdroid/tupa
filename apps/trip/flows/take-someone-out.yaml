@@ -16,7 +16,7 @@ tags:
     text: Create trip
     label: Create the trip
 - tapOn:
-    text: People
+    text: People|\d+ people
     label: Open the people of the trip
 - tapOn:
     text: Invite with a link
@@ -63,7 +63,7 @@ tags:
     text: .*Kyoto.*
     label: Open the trip
 - tapOn:
-    text: People
+    text: People|\d+ people
     label: Look who is on it
 - assertVisible:
     text: Ken Mori

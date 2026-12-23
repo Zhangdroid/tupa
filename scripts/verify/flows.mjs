@@ -16,7 +16,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
@@ -306,14 +306,20 @@ const commands = {
   },
 };
 
-/** Commands of other platforms fall away, groups become a plain list. */
-const flatten = (steps) =>
+/** Commands of other platforms fall away, groups and files become a plain list. */
+const flatten = (steps, folder) =>
   steps.flatMap((step) => {
     if (typeof step === 'string') return [{ command: step, value: {} }];
     const [[command, value]] = Object.entries(step);
     if (command !== 'runFlow') return [{ command, value, label: value?.label }];
     const { platform } = value.when ?? {};
-    return platform && platform.toLowerCase() !== 'web' ? [] : flatten(value.commands);
+    if (platform && platform.toLowerCase() !== 'web') return [];
+    // The one condition of Maestro that is needed besides: every platform but one.
+    if (value.when?.true?.includes("maestro.platform != 'web'")) return [];
+    const file = typeof value === 'string' ? value : value.file;
+    if (!file) return flatten(value.commands, folder);
+    const path = join(folder, file);
+    return flatten(parseAllDocuments(readFileSync(path, 'utf8'))[1].toJS(), dirname(path));
   });
 
 const executablePath = findBrowser();
@@ -496,7 +502,7 @@ async function play(flow, alone = false) {
     tags.includes('signed-out') || tags.includes('no-owner') ? undefined : server.person,
   );
   const report = { id, name, platform: 'Web', steps: [], frames, problems };
-  const list = flatten(steps);
+  const list = flatten(steps, from);
   /** What jumped since the last touch. A page that has been left in between says nothing. */
   let touched;
   let jumped = 0;

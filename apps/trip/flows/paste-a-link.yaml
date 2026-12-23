@@ -1,23 +1,13 @@
 appId: one.tupa.trip
 name: Paste a link from an assistant
+# Maestro types what it should paste, letter by letter, and Trip opens a link as soon as it sees one.
+# So it would get half a link on phones. On Android, ScreensTest puts a whole one into the box.
+tags: [no-ios, no-android]
 ---
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
@@ -29,7 +19,7 @@ name: Paste a link from an assistant
     retryTapIfNoChange: false
     label: Go to the box
 # What an assistant answers when it is asked for ideas. The part behind the # holds three of them.
-- setClipboard: https://tupa.one/i#3.bZJBa8MwDIX_ivA5BAbbDj0WNsZ2KLS9jR0UW01MUimz5Xah5L_PLmyk0IvBEnrve0IXo9NIZmXQOVMZDX40q4tRr0Op7uhEDA6nCJ7hYxIVM1fGKx2jWX1eTO_ZlWmr_uR1KhJ_o9giC0RL7C0E9MMZS59FKc-afUcgY1a3GILHliDSMESQpHDwIWoNO0KNuc_QEDQiPTlAOAprB9gR5p8C8gTvW7CSWCnU2WEc0FJJwXgsJHsJ0vcChcjMc_VPHSgqpoCsS25psOi-CfcEmzMGP-GCe1OYo2dL8PD4_FSBHSQWsEO2h4OkUFalOd21wiJcw8vPSDazwneiREX-Wr8De2u7pL2z4zVq10mKBK-JUXqEDUfiBe06eG6zr8qZhhoKfCz22gWiKi_PXVFbDC7HarIe2A65pZgzuvzmAwhTuYB7sLeu8_w1_wI
+- setClipboard: https://tupa.one/i#3.bc2xCsJAEIThV1m2zhOktBDBIoWlWIy5xSyJe-Fuk3CEvLumUCxsB775V_YyCteMELhiTzpyvbKrD_t6kVmMAkomNTqX6JG3itXlmbm-rtyrhV23rrN62S8-FA9YpNyKaUsJOiwob_w1SbJjSjD_VfEOgtMpWi_ULEha8Kv-lA7wrotTFjpOhtiDGstivN22Fw
 - pasteText:
     label: Paste the link of the assistant
 - assertVisible:

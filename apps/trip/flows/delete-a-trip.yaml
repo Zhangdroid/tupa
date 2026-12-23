@@ -4,26 +4,15 @@ name: Delete a trip, and bring it back
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
 - tapOn:
     text: Edit trip
     label: Change the trip
+- scrollUntilVisible:
+    element: Hold to delete
 - longPressOn:
     text: Hold to delete
     label: Hold to delete it
@@ -36,6 +25,8 @@ name: Delete a trip, and bring it back
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: It is back. Open it
+- scrollUntilVisible:
+    element: .*Fushimi Inari.*
 - assertVisible:
     text: .*Fushimi Inari.*
     label: With all its plans

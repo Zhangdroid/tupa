@@ -37,7 +37,6 @@ tags:
     label: Open the trip
 - scrollUntilVisible:
     element: Hold to end.*
-    centerElement: true
     label: It says that anyone with the link can open it
 - tapOn:
     text: 'Hold to end.*'

@@ -35,5 +35,4 @@ tags:
     label: Add the dinner
 - scrollUntilVisible:
     element: .*7:00.PM.*Dinner.*Mia.*
-    centerElement: true
     label: It is in the plan, at seven

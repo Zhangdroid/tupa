@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -266,29 +267,32 @@ private fun Line(
     Row(
       Modifier.fillMaxWidth()
         .background(formFill, RoundedCornerShape(TupaTokens.Radius.Card))
-        .padding(start = 20.dp, end = if (voice.able) 12.dp else 20.dp, top = 14.dp, bottom = 14.dp),
-      Arrangement.spacedBy(12.dp),
-      Alignment.CenterVertically,
+        .padding(end = if (voice.able) 12.dp else 0.dp),
+      verticalAlignment = Alignment.CenterVertically,
     ) {
-      Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-        Text(label, style = tupaText(13, color = colors.muted))
-        BasicTextField(
-          draft.text,
-          onWrite,
+      BasicTextField(
+        draft.text,
+        onWrite,
+        Modifier.weight(1f)
+          .onFocusChanged {
+            if (typing && !it.isFocused) onLeft()
+            typing = it.isFocused
+          }
+          .semantics { contentDescription = label },
+        readOnly = voice.listening,
+        textStyle = tupaText(19, 500, colors.ink),
+        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        maxLines = 4,
+        cursorBrush = SolidColor(colors.ink),
+      ) { field ->
+        // All of it belongs to the field, so a touch on its name or its edge begins to write too.
+        Column(
           Modifier.fillMaxWidth()
-            .onFocusChanged {
-              if (typing && !it.isFocused) onLeft()
-              typing = it.isFocused
-            }
-            .semantics { contentDescription = label },
-          readOnly = voice.listening,
-          textStyle = tupaText(19, 500, colors.ink),
-          keyboardOptions =
-            KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-          keyboardActions = KeyboardActions(onDone = { onDone() }),
-          maxLines = 4,
-          cursorBrush = SolidColor(colors.ink),
-        ) { field ->
+            .padding(start = 20.dp, end = if (voice.able) 12.dp else 20.dp, top = 14.dp, bottom = 14.dp),
+          Arrangement.spacedBy(4.dp),
+        ) {
+          Text(label, Modifier.clearAndSetSemantics {}, style = tupaText(13, color = colors.muted))
           Box {
             if (draft.text.isEmpty()) {
               Crossfade(prompt, label = "example") { Text(it, style = tupaText(19, color = colors.muted)) }

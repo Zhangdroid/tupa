@@ -1,0 +1,15 @@
+appId: one.tupa.trip
+---
+- repeat:
+    while:
+      notVisible: Look at samples first
+    commands:
+      - tapOn:
+          text: Continue
+          label: Turn the page of the introduction
+- tapOn:
+    text: Look at samples first
+    label: Look at the samples without an account
+# What is touched while the page still comes in would be lost.
+- waitForAnimationToEnd:
+    timeout: 4000

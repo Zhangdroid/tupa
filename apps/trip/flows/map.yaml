@@ -4,20 +4,7 @@ name: See the trip on a map, also when nobody knows where it is
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
@@ -35,15 +22,11 @@ name: See the trip on a map, also when nobody knows where it is
     text: Add
     label: Save the plan
 - scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
     element: .*Grandma's birthday.*
     label: The day shows the plan
 - scrollUntilVisible:
-    timeout: 60000
     direction: UP
-    centerElement: true
-    element: Map of the trip
+    element: Money.*
     label: Go up to the map
 - tapOn:
     text: Map of the trip
@@ -56,7 +39,7 @@ name: See the trip on a map, also when nobody knows where it is
     label: Look at the whole trip
 - runFlow:
     when:
-      platform: iOS
+      true: ${maestro.platform != 'web'}
     commands:
       # The cards lie at the bottom. A swipe in the middle would move the map.
       - repeat:
@@ -64,16 +47,18 @@ name: See the trip on a map, also when nobody knows where it is
             notVisible: 1 plan is not on the map yet
           commands:
             - swipe:
-                start: 85%, 85%
-                end: 10%, 85%
+                start: 85%, 86%
+                end: 10%, 86%
+                # A quick one passes several cards. The map behind follows and seldom stands still.
+                duration: 120
+                waitToSettleTimeoutMs: 400
                 label: Go through the cards
       # The last card may only peek in.
       - swipe:
-          start: 85%, 85%
-          end: 10%, 85%
+          start: 85%, 86%
+          end: 10%, 86%
           label: Bring the last card in whole
 - scrollUntilVisible:
-    timeout: 60000
     direction: RIGHT
     element: 1 plan is not on the map yet
     label: The last card says which plan has no place, instead of hiding it
@@ -87,7 +72,7 @@ name: See the trip on a map, also when nobody knows where it is
     text: Save
     label: Leave it for later
 - tapOn:
-    text: Close
+    text: Close|Back to the plan
     label: Close the map
 - tapOn:
     text: All trips
@@ -100,14 +85,14 @@ name: See the trip on a map, also when nobody knows where it is
     label: Start a trip to a place that no list knows
 - runFlow:
     when:
-      true: ${maestro.platform != 'ios'}
+      platform: Web
     commands:
       - tapOn:
           text: Where to
           label: Name the place
 - runFlow:
     when:
-      platform: iOS
+      true: ${maestro.platform != 'web'}
     commands:
       # Its title has the same name and comes first, so its example tells it apart.
       - tapOn:
@@ -121,5 +106,5 @@ name: See the trip on a map, also when nobody knows where it is
     text: Map of the trip
     label: It has a map all the same
 - assertVisible:
-    text: OpenFreeMap
+    text: OpenFreeMap.*
     label: The map opens and says where it comes from

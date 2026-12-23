@@ -27,7 +27,7 @@ Needs `ffmpeg` and Chrome besides what [`pnpm verify`](../build/repository.md#ch
 
 The key is in `~/.config/tupa/report-key` or `TUPA_REPORT_KEY`. The computer that deployed the site has it. It can only add results and pages to this site.
 
-A film that was made elsewhere, such as on the [iPhone simulator](flows.md#play-it-on-the-iphone-simulator), needs a folder with `report.json` and its frames, as [film.mjs](../../scripts/verify/film.mjs) reads it:
+A film that was made elsewhere, such as on a [phone](flows.md#play-it-on-a-phone), needs a folder with `report.json` and its frames, as [film.mjs](../../scripts/verify/film.mjs) reads it:
 
 ```sh
 pnpm report --films /tmp/films

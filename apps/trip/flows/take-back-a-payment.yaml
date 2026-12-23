@@ -4,29 +4,20 @@ name: Settle a debt and take it back
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
+- scrollUntilVisible:
+    element: Money.*
 - tapOn:
     text: Money.*
     label: Open the money of the trip
 - assertVisible:
     text: You get back ¥34,845
     label: It says what I get back in all
+- scrollUntilVisible:
+    element: Mark as paid
 - tapOn:
     text: Mark as paid
     label: Theo has paid Mia
@@ -37,16 +28,15 @@ name: Settle a debt and take it back
     text: Theo owes Mia.*
     label: The debt is gone
 - scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
     element: Theo to Mia
     label: The payment stands at the end
+# The plus lies over the end of a page until it is pulled up.
+- scrollUntilVisible:
+    element: Not paid after all.*
 - tapOn:
     text: Not paid after all.*
     label: It was a mistake, so take it back
 - scrollUntilVisible:
-    timeout: 60000
     direction: UP
-    centerElement: true
     element: Theo owes Mia.*
     label: The debt is there again

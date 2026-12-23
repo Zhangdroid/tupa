@@ -1,6 +1,7 @@
 package one.tupa.map
 
 import android.content.Context
+import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -108,6 +109,8 @@ fun TupaMap(state: MapState, language: String, modifier: Modifier = Modifier, on
         .textureMode(true)
         .foregroundLoadColor(paper.toArgb())
     MapView(context, options).apply {
+      // Else a screen reader says in English how to move it. The signs and cards above it have names.
+      importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
       layoutParams =
         ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
       getMapAsync { ready ->

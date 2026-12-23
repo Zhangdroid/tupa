@@ -4,37 +4,30 @@ name: Stay longer, and the plans keep their days
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
 - tapOn:
     text: Edit trip
     label: Change the trip
+- scrollUntilVisible:
+    element: Leave.*
 - tapOn:
     text: Leave.*
     label: Change the last day only
+- scrollUntilVisible:
+    element: Next month
 - tapOn:
     text: Next month
     label: Look at the next month
+- scrollUntilVisible:
+    element: .* 10(, \d+)?
 - tapOn:
-    text: .* 10, \d+
+    text: .* 10(, \d+)?
     label: Leave on the 10th
-- assertVisible:
-    text: Your plans stay on their days
+- scrollUntilVisible:
+    element: Your plans stay on their days
     label: It says that the plans stay
 - tapOn:
     text: Save
@@ -45,6 +38,8 @@ name: Stay longer, and the plans keep their days
 - tapOn:
     text: Undo
     label: Take it back
+- scrollUntilVisible:
+    element: .*Dinner in Pontocho.*
 - assertVisible:
     text: .*Dinner in Pontocho.*
     label: The dinner is still today

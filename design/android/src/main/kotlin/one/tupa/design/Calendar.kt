@@ -1,5 +1,8 @@
 package one.tupa.design
 
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit
+import android.icu.text.RelativeDateTimeFormatter.Direction
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
@@ -51,7 +54,11 @@ class CalendarWords(
   val month: (YearMonth) -> String,
   /** A whole day, for who listens. */
   val day: (LocalDate) -> String,
-)
+) {
+  /** "Last month" or "next month", in the language of the page. */
+  internal fun monthBeside(turn: Direction): String =
+    RelativeDateTimeFormatter.getInstance(locale).format(turn, AbsoluteUnit.MONTH)
+}
 
 /** A month to choose the first and the last day in. A tap says only which day it was. */
 @Composable
@@ -70,12 +77,12 @@ fun RangeCalendar(
         Modifier.weight(1f).padding(start = 6.dp).semantics { heading() },
         style = tupaText(17, 600),
       )
-      for ((icon, to) in listOf(TupaIcon.Left to month.minusMonths(1), TupaIcon.Right to month.plusMonths(1))) {
+      for ((icon, turn) in listOf(TupaIcon.Left to Direction.LAST, TupaIcon.Right to Direction.NEXT)) {
         Box(
-          Modifier.pressable(depth = 0.9f) { month = to }.size(TupaTokens.Size.Touch),
+          Modifier.pressable(depth = 0.9f) { month = month.plusMonths(if (turn == Direction.NEXT) 1 else -1) }.size(TupaTokens.Size.Touch),
           Alignment.Center,
         ) {
-          Icon(icon, label = words.month(to))
+          Icon(icon, label = words.monthBeside(turn))
         }
       }
     }

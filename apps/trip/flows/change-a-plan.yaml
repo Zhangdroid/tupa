@@ -4,26 +4,11 @@ name: Change a plan, copy its booking and delete it
 - launchApp:
     clearState: true
     label: Open Trip with the examples
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
-      - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
+- runFlow: parts/samples.yaml
 - tapOn:
     text: .*Seven days in Kyoto.*
     label: Open the trip that is under way
 - scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
     element: .*Dinner in Pontocho.*
     label: Look for the dinner of tonight
 - tapOn:
@@ -58,8 +43,6 @@ name: Change a plan, copy its booking and delete it
     text: .*Supper by the river.*
     label: The day shows the new name
 - scrollUntilVisible:
-    timeout: 60000
-    centerElement: true
     element: '.*Tonight: Townhouse in Higashiyama.*'
     label: Look for the place to sleep
 - tapOn:
@@ -74,13 +57,12 @@ name: Change a plan, copy its booking and delete it
 - tapOn:
     text: Edit
     label: Change this one too
-# On iPhone it is a button at the end of the form, and a tap is enough.
+# On phones it is a button at the end of the form, and a tap is enough.
 - runFlow:
     when:
-      platform: iOS
+      true: ${maestro.platform != 'web'}
     commands:
       - scrollUntilVisible:
-          timeout: 60000
           element: Delete
           label: Go to the end of the form
       - tapOn:
@@ -88,8 +70,10 @@ name: Change a plan, copy its booking and delete it
           label: Delete it
 - runFlow:
     when:
-      true: ${maestro.platform != 'ios'}
+      platform: Web
     commands:
+      - scrollUntilVisible:
+          element: Hold to delete
       - longPressOn:
           text: Hold to delete
           label: Hold to delete it

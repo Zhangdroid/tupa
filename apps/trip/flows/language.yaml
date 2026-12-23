@@ -4,29 +4,64 @@ name: Use Trip in another language
 - launchApp:
     clearState: true
     label: Open Trip with the examples
+- runFlow: parts/samples.yaml
+- tapOn:
+    text: Settings
+    label: Open the settings
+- scrollUntilVisible:
+    element: Language.*
+# Android keeps the language of each app in its own settings.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element: English.*
+      - tapOn:
+          text: English.*
+          label: Change the language
+      - scrollUntilVisible:
+          element: Deutsch.*
+      - tapOn:
+          text: Deutsch.*
+          label: Choose German
+      # It asks for the country next, and then returns to Trip by itself.
+      - tapOn:
+          text: Deutschland.*
+          label: Choose Germany
+# So does the iPhone, which closes the app for it.
 - runFlow:
     when:
       platform: iOS
     commands:
-      - repeat:
-          while:
-            notVisible: Look at samples first
-          commands:
-            - tapOn:
-                text: Continue
-                label: Turn the page of the introduction
       - tapOn:
-          text: Look at samples first
-          label: Look at the samples without an account
-- tapOn:
-    text: Settings
-    label: Open the settings
-- tapOn:
-    text: Language.*
-    label: Change the language
-- tapOn:
-    text: Deutsch
-    label: Choose German
-- assertVisible:
-    text: Einstellungen
-    label: The settings are in German at once
+          text: English.*
+          label: Open the settings of Trip on the iPhone
+      - tapOn:
+          text: (Preferred )?Language.*
+          label: Change the language
+      - tapOn:
+          text: Deutsch.*|German.*
+          label: Choose German
+      - launchApp:
+          label: Go back to Trip
+      - assertVisible:
+          text: Weiter|Einstellungen
+          label: Trip speaks German now
+- runFlow:
+    when:
+      platform: Web
+    commands:
+      - tapOn:
+          text: Language.*
+          label: Change the language
+      - tapOn:
+          text: Deutsch
+          label: Choose German
+- runFlow:
+    when:
+      true: ${maestro.platform != 'ios'}
+    commands:
+      - assertVisible:
+          text: Einstellungen
+          label: The settings are in German at once

@@ -2,7 +2,7 @@
 
 A flow is a feature written as the steps of a person: what they touch, what they type and what they must see. A computer plays it from beginning to end. A film of it lets someone accept the feature without trying it.
 
-Flows are in `apps/<app>/flows`, in the YAML format of [Maestro](https://docs.maestro.dev). Playwright plays them in a browser, Maestro on the iPhone simulator and on Android, all from the same file. The tags `server` and `web` mark those that only the browser can play.
+Flows are in `apps/<app>/flows`, in the YAML format of [Maestro](https://docs.maestro.dev). Playwright plays them in a browser, Maestro on the iPhone simulator and on Android, all from the same file. The tags `server` and `web` mark those that only the browser can play, `no-ios` and `no-android` those that an app cannot do yet. Say in a comment what it lacks.
 
 ```sh
 node scripts/build-web.mjs --demo
@@ -23,7 +23,8 @@ Write it before the feature and add it to the [list](covered.md). A feature with
 - A flow has to pass at every hour, because the trip of the examples is always under way and shows what comes next. `--clock 2026-12-23T16:00Z` plays it at another time.
 - Include one mistake that people make, such as saving an empty form.
 - If a feature asks for something that a person or the browser can refuse, such as the microphone, write one flow for yes and one for no. Both must say on the screen what goes on.
-- A step for one platform goes into `runFlow` with `when: platform: Web`, `iOS` or `Android`.
+- A step for one platform goes into `runFlow` with `when: platform: Web`, `iOS` or `Android`. For both phones write `when: true: ${maestro.platform != 'web'}`.
+- A phone taps only what is on the screen, the browser scrolls there by itself. Put `scrollUntilVisible` before a tap that may lie further down. Leave out `centerElement`: on Android it scrolls past what it has found.
 - Keep a flow under 20 steps. Ten good flows for an app are better than fifty. Rules with many cases belong into unit tests.
 
 ## A flow that needs a server
@@ -62,17 +63,24 @@ After a failure the player names a picture of the screen at that moment.
 
 The browser knows `launchApp`, `tapOn`, `longPressOn`, `inputText`, `eraseText`, `pressKey`, `back`, `setAirplaneMode`, `clearState`, `openLink`, `addMedia`, `assertVisible`, `assertNotVisible`, `scrollUntilVisible` and `runFlow`. `launchApp` with `clearState` later in a flow is another phone of the same person, `clearState` alone is the phone of someone else. Another command fails with its name; add it to [flows.mjs](../../scripts/verify/flows.mjs).
 
-## Play it on the iPhone simulator
+## Play it on a phone
 
-Needs a Mac with Xcode, Java 17 or later and [Maestro](https://docs.maestro.dev). Build the app for a simulator, install it, and play a flow:
+The iPhone and Android apps look different from the web, so they are played too. The workflow [Phones](../../.github/workflows/phones.yml) starts a simulator and an emulator on GitHub, plays the flows of Trip and shows the films on [dev.tupa.one](dev-site.md), each under its platform. It takes over an hour, so it runs at night and when its player changes, and never holds up a release. Start it by hand, for all flows or for some:
 
 ```sh
-export MAESTRO_CLI_NO_ANALYTICS=1
-xcrun simctl io <udid> recordVideo raw.mp4 &   # stop it with kill -INT
-maestro --device <udid> test apps/trip/flows/new-trip.yaml
+gh workflow run phones.yml -f flows="trip/new-trip trip/weather"
 ```
 
-Run one simulator at a time. A flow takes one to four minutes, because Maestro waits for the screen to stand still after each step. Maestro cannot play on an iPhone itself, so touch, speed and signing in with a real account still need a hand.
+A flow that fails prints the words that were on the screen. Its picture is in the results of the run.
+
+On your own computer it needs Java 17 or later, [Maestro](https://docs.maestro.dev), a running simulator or emulator, and the app on it:
+
+```sh
+node scripts/verify/phone-flows.mjs ios <udid> /tmp/phone trip/new-trip   # or: android emulator-5554
+node scripts/verify/phone-flows.mjs films /tmp/phone /tmp/films           # needs ffmpeg
+```
+
+Run one simulator at a time. A flow takes one to four minutes on a Mac, because Maestro waits for the screen to stand still after each step. Maestro cannot play on an iPhone itself, so touch, speed and signing in with a real account still need a hand.
 
 ## Look at the film
 

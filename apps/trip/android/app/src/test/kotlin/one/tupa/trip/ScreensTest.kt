@@ -3,9 +3,13 @@ package one.tupa.trip.app
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -212,8 +216,21 @@ class ScreensTest(private val name: String, private val device: String) {
     pass(900)
     form.performTouchInput { swipeUp() }
     pass(900)
-    rule.onNode(hasText(t("form.provider"))).assertExists()
+    val provider = rule.onNode(hasContentDescription(t("form.provider")))
+    provider.assertExists()
     keep("5c-edit-details")
+    // A tap on its name begins to write, and goes on after what is there, not in front of it.
+    val typed = provider.fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+    provider.performTouchInput { click(centerLeft + Offset(12f, 0f)) }
+    pass(600)
+    provider.assertIsFocused()
+    provider.performTextInput("Abc")
+    pass(600)
+    provider.performTouchInput { click(centerLeft + Offset(12f, 0f)) }
+    pass(600)
+    provider.performTextInput("d")
+    pass(600)
+    assertEquals("${typed}Abcd", provider.fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
     rule.onNode(hasText(t("common.delete"))).performClick()
     pass(1500)
     keep("5d-deleted")
@@ -225,9 +242,13 @@ class ScreensTest(private val name: String, private val device: String) {
     keep("6-days")
     val map = rule.onNode(hasContentDescription(t("trip.map")))
     for (turn in 1..14) {
-      val middle = map.fetchSemanticsNode().boundsInRoot
-      if (middle.height > 0 && middle.bottom < rule.onRoot().fetchSemanticsNode().size.height * 0.8f) break
-      rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp(startY = 1000f, endY = 500f) }
+      val top = map.fetchSemanticsNode().positionInRoot.y
+      val height = rule.onRoot().fetchSemanticsNode().size.height
+      if (top in height * 0.1f..height * 0.5f) break
+      val isBelow = top > height * 0.5f
+      rule.onAllNodes(hasScrollAction()).onFirst().performTouchInput {
+        if (isBelow) swipeUp(startY = 1000f, endY = 700f) else swipeDown(startY = 700f, endY = 1000f)
+      }
       pass(700)
     }
     pass(1800)
@@ -383,6 +404,8 @@ class ScreensTest(private val name: String, private val device: String) {
       if (box.height > 0 && box.bottom < height * 0.8f) break
       rule.onAllNodes(page).onLast().performTouchInput { swipeUp(centerY, centerY - 300f) }
       pass(700)
+      // The end of the page, or a sheet that shows all of itself. Out of sight, nothing has a size.
+      if (box.height > 0 && fetchSemanticsNode().boundsInRoot == box) break
     }
     return this
   }
@@ -518,6 +541,31 @@ class ScreensTest(private val name: String, private val device: String) {
     press("common.add")
     keep("25b-money")
     assertEquals(spent + 1, trips().sumOf { plan(it).expenses.size })
+  }
+
+  /** What was paid back stands at the end of the money, and can be taken back. */
+  @Test
+  fun paidBack() {
+    rule.mainClock.autoAdvance = false
+    pass(1200)
+    val session = (rule.activity.application as TripApp).session
+    val t = Messages(
+      Messages.closest(rule.activity.resources.configuration.locales[0].toLanguageTag())!!,
+      "trip/messages",
+    )
+    rule.runOnUiThread { session.openSamples(t.language) }
+    pass(1800)
+    val trip = Trip.all(session.open.value.store!!.content.value.records).first()
+    rule.onAllNodes(hasText(trip.title)).onFirst().performClick()
+    pass(3000)
+    rule.onAllNodes(hasText(t("trip.money"))).onFirst().shown().performClick()
+    pass(2400)
+    rule.onAllNodes(hasText(t("money.settle"))).onFirst().shown().performClick()
+    pass(1200)
+    rule.onNode(hasText(t("money.repaid"))).shown()
+    pass(1200)
+    keep("26-paid-back")
+    rule.onNode(hasText(t("money.repaid"))).assertIsDisplayed()
   }
 }
 
