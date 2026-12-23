@@ -23,8 +23,8 @@ if (values.pictures) mkdirSync(values.pictures, { recursive: true });
 
 /** The way of one scroll, in pixels. Glass is drawn this far beyond the edge, see `OV` in the renderer. */
 const WAY = 90;
-/** How long the scripts are busy. The scroll itself is over long before. */
-const BUSY = 1500;
+/** How long the scripts are busy. A slow computer shows nothing of the scroll in the first of these. */
+const BUSY = [1500, 5000, 12_000];
 /** The share of the picture that may differ, in percent. The toolbar bends what moves below it. */
 const MOST = 1;
 
@@ -54,7 +54,7 @@ const browser = await chromium.launch({
 });
 const problems = [];
 
-async function look({ path, follows, opens, dark, width = 390, height = 640 }) {
+async function look({ path, follows, opens, dark, width = 390, height = 640 }, busy) {
   const name = [path, follows && 'one trip', opens, dark && 'dark', width]
     .filter(Boolean)
     .join(' ');
@@ -82,18 +82,31 @@ async function look({ path, follows, opens, dark, width = 390, height = 640 }) {
   // The browser sends these pictures by itself, also while the page is busy.
   const session = await context.newCDPSession(page);
   let picture;
+  let came = 0;
   session.on('Page.screencastFrame', ({ data, sessionId }) => {
     picture = data;
+    came = Date.now();
     session.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
   });
   await session.send('Page.startScreencast', { format: 'png' });
-  // The first one can take a while on a slow computer.
-  for (const end = Date.now() + 30_000; !picture && Date.now() < end;)
-    await page.waitForTimeout(50);
-  if (!picture) throw Error(`${name}: the browser sent no picture within 30 seconds.`);
-  await page.waitForTimeout(500);
+  /** Waits for the last picture. A slow computer sends the first one late, and nothing more at rest. */
+  const settled = async () => {
+    const since = Date.now();
+    // Two frames, so that everything had its chance to follow.
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+    );
+    while (!picture || Date.now() - Math.max(came, since) < 1000) {
+      if (Date.now() - since > 30_000) {
+        if (picture) break;
+        throw Error(`The browser sent no picture of ${name}.`);
+      }
+      await page.waitForTimeout(100);
+    }
+    return picture;
+  };
   for (const way of [WAY, -WAY]) {
-    const start = picture;
+    const start = await settled();
     const moved = await page.evaluate(
       async ({ way, busy }) => {
         const part =
@@ -108,12 +121,11 @@ async function look({ path, follows, opens, dark, width = 390, height = 640 }) {
         window.scrolledFrom = from;
         return part.scrollHeight - part.clientHeight >= Math.abs(way);
       },
-      { way, busy: BUSY },
+      { way, busy },
     );
     const meanwhile = picture;
     if (!moved) throw Error(`${name} is too short to scroll.`);
-    await page.waitForTimeout(1500);
-    const after = picture;
+    const after = await settled();
     const share = (one, other) =>
       page.evaluate(
         async (both) => {
@@ -133,8 +145,10 @@ async function look({ path, follows, opens, dark, width = 390, height = 640 }) {
         },
         [one, other],
       );
-    if ((await share(start, meanwhile)) < MOST)
-      throw Error(`${name} did not scroll while its scripts were busy, so nothing was measured.`);
+    if ((await share(start, meanwhile)) < MOST) {
+      await context.close();
+      return undefined;
+    }
     const apart = await share(meanwhile, after);
     const side = way > 0 ? 'down' : 'up';
     console.log(`${name}, ${side}: ${apart.toFixed(2)} % apart`);
@@ -154,8 +168,19 @@ async function look({ path, follows, opens, dark, width = 390, height = 640 }) {
 try {
   for (const place of PLACES) {
     // A picture that appears just then differs too, so whatever is found has to be there twice.
-    const first = await look(place);
-    if (first.length) problems.push(...(await look(place)));
+    let doubts = 0;
+    let last;
+    for (const busy of [...BUSY, BUSY.at(-1)]) {
+      const found = await look(place, busy);
+      if (!found) continue;
+      last = found;
+      if (!found.length || ++doubts > 1) break;
+    }
+    problems.push(
+      ...(last ?? [
+        `${place.path} did not scroll while its scripts were busy, so nothing is known`,
+      ]),
+    );
   }
 } finally {
   await browser.close();
