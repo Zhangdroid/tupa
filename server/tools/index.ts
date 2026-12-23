@@ -45,10 +45,10 @@ export function toolsFor(platform: Platform, p: Principal): AssistantTool[] {
       const run = async (value: unknown): Promise<{ changeSet: ChangeSet }> => {
         if (tool.effect === 'complete') {
           const { id } = tool.input.parse(value);
-          const { changeSet, writes } = await complete(platform, p, set, id, (plan) =>
-            tool.complete(plan, value),
+          const { changeSet, writes, known } = await complete(platform, p, set, id, (plan) =>
+            tool.complete(owner, plan, value),
           );
-          return { changeSet, ...set.review?.({ writes, items: changeSet.items }, true) };
+          return { changeSet, ...set.review?.({ writes, items: changeSet.items, known }, true) };
         }
         const plan = await tool.plan(owner, value);
         const changeSet = await propose(platform, p, set, plan);

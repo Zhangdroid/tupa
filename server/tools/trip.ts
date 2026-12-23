@@ -171,6 +171,12 @@ async function load({ db, space }: Owner, trip: string) {
   };
 }
 type Trip = Awaited<ReturnType<typeof load>>;
+/** Where the trip in a space goes. A trip that is only proposed is not there yet. */
+async function savedDestinations({ db, space }: Owner, zone: string) {
+  const [row] = await db.all<{ doc: string }>(`SELECT r.doc ${trips} AND r.zone=?`, space, zone);
+  const { payload } = row ? (JSON.parse(row.doc) as CloudRecord) : { payload: {} as Payload };
+  return (payload.tripV1 as TripDetails | undefined)?.destinations;
+}
 
 /** A saved plan in the words of the input, so that a change can start from it. */
 function readPlan({ payload }: CloudRecord): PlanInput {
@@ -710,7 +716,7 @@ const proposeExpenses = proposeTool({
 const completeProposal = completeTool({
   name: 'complete_proposal',
   description:
-    'Add positions, addresses, countries and time zones to places of a trip proposal that is not saved yet. Use it after propose_trip or propose_trip_changes listed places as incomplete. It changes nothing else in the proposal and saves nothing.',
+    'Add positions, addresses, countries and time zones to places of a trip proposal that is not saved yet. Use it after propose_trip or propose_trip_changes listed places as incomplete. It fills only what is missing or was reported as wrong. Everything else stays, because the user may have read it: propose again to change it. It saves nothing.',
   input: z.strictObject({
     id: uuid.describe('ID of the change set'),
     places: z
@@ -731,9 +737,11 @@ const completeProposal = completeTool({
       .min(1)
       .max(250),
   }),
-  complete({ writes, items }, { places }) {
+  async complete(owner, { writes, items, zoneId }, { places }) {
     const next = structuredClone(writes) as Write[];
     const spots = proposedSpots(next, items);
+    const known = await savedDestinations(owner, zoneId);
+    const wrong = new Set(findGaps(spots, known).flatMap((gap) => (gap.wrong ? gap.ref : [])));
     for (const { ref, latitude, longitude, address, country, timeZone } of places) {
       const spot = spots.find((one) => one.ref === ref);
       requireThat(spot, 422, 'unknown_ref');
@@ -747,18 +755,23 @@ const completeProposal = completeTool({
         const { destinations } = payload.tripV1 as { destinations: TripDestination[] };
         const at = Number(ref.slice(1)) - 1;
         const facts = compact({ latitude, longitude, country, timeZone });
-        destinations[at] = { ...destinations[at]!, ...facts };
-      } else if (items[index]!.type === 'tupa.place')
-        Object.assign(
-          payload,
-          compact({
-            address,
-            location: latitude === undefined ? undefined : { lat: latitude, lng: longitude },
-          }),
-        );
-      else Object.assign(payload.itineraryV1!, compact({ latitude, longitude, address }));
+        // A position that contradicts its country or time zone may be the right one of the two.
+        destinations[at] = wrong.has(ref)
+          ? { ...destinations[at]!, ...facts }
+          : ({ ...facts, ...destinations[at]! } as TripDestination);
+        continue;
+      }
+      const idea = items[index]!.type === 'tupa.place';
+      const details = (idea ? payload : payload.itineraryV1) as Payload;
+      if (address) details.address ??= address;
+      if (latitude === undefined || !(wrong.has(ref) || spot.details.latitude === undefined))
+        continue;
+      Object.assign(
+        details,
+        idea ? { location: { lat: latitude, lng: longitude } } : { latitude, longitude },
+      );
     }
-    return next;
+    return { writes: next, known };
   },
 });
 

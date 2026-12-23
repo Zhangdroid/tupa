@@ -16,13 +16,14 @@ let package = Package(
       dependencies: [
         .product(name: "TupaRecords", package: "TupaApp"),
         .product(name: "TupaTime", package: "TupaApp"),
-        .product(name: "TupaWorld", package: "TupaApp"), "TupaMessages",
+        .product(name: "TupaWorld", package: "TupaApp"),
+        .product(name: "TupaUnderstanding", package: "TupaApp"), "TupaMessages",
       ],
       path: ".", exclude: ["Tests"], sources: ["Core"],
       resources: [
-        .copy("messages"), .copy("places.json"), .copy("words.json"), .copy("samples.en.json"),
+        .copy("messages"), .copy("places.json"), .copy("words.json"), .copy("understand.json"), .copy("samples.en.json"),
         .copy("samples.zh-Hans.json"), .copy("sights.en.json"), .copy("sights.zh-Hans.json"),
       ]),
     .testTarget(
-      name: "TripCoreTests", dependencies: ["TripCore"], path: "Tests", exclude: ["earlier.json", "sentences.json"]),
+      name: "TripCoreTests", dependencies: ["TripCore"], path: "Tests", exclude: ["earlier.json", "sentences.json", "understand.json"]),
   ])

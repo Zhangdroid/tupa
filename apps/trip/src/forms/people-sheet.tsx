@@ -108,7 +108,8 @@ export function PeopleSheet({
             <Face name={member.name} index={trip.people.length} />
             <span className="people-stranger">
               <b>{member.name}</b>
-              <small>{t('people.waiting')}</small>
+              {/* Whoever only looks is never asked. */}
+              <small>{t(member.role === 'view' ? 'people.joinedView' : 'people.waiting')}</small>
             </span>
             {!trip.owner && <Access member={member} onChange={change} />}
           </div>

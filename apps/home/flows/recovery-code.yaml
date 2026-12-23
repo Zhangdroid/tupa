@@ -1,0 +1,56 @@
+appId: one.tupa.home
+name: Lose the passkey and come back with a recovery code
+tags:
+  - server
+  - no-owner
+---
+- openLink:
+    link: ${SETUP_LINK}
+    label: Dana sets up a new server
+- tapOn:
+    text: Your name
+    label: Fill in the name
+- inputText: Dana Reyes
+- tapOn:
+    text: Email
+    label: And an address
+- inputText: ${EMAIL}
+- tapOn:
+    text: Continue with a passkey
+    label: Make a passkey
+- tapOn:
+    text: Copy
+    label: Copy the six codes
+- clearState:
+    label: The phone is lost, and the new one has no passkey
+- launchApp:
+    label: Open Tupa on the new phone
+- tapOn:
+    text: Lost your passkey\?
+    label: Say that it is lost
+- tapOn:
+    text: Email
+    label: Fill in the address
+- inputText: ${EMAIL}
+- tapOn:
+    text: Recovery code
+    label: Go to the code
+- inputText: 0000 0000 0000 0000 0000
+- tapOn:
+    text: Sign in
+    label: Try a wrong one
+- assertVisible:
+    text: This code does not work for this email\.
+    label: It is refused
+- tapOn:
+    text: Recovery code
+    label: Type a right one
+- eraseText
+# The copy has one code on each line.
+- inputText: ${maestro.copiedText.split('\n')[0]}
+- tapOn:
+    text: Sign in
+    label: Sign in
+- assertVisible:
+    text: Good .*, Dana.*
+    label: Dana is back in

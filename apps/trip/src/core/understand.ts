@@ -1,4 +1,5 @@
 import type { Understand } from '@tupa/assistant';
+import asking from '../../shared/understand.json';
 import words from '../../shared/words.json';
 import type { StopKind } from './model';
 import { fractionDigits } from './money';
@@ -7,6 +8,7 @@ import { addDays } from './time';
 
 // `readSentence` fills the form at once, offline. A model then reads the same line and knows more
 // ways to say things. This file asks it, and trusts only what the line really says.
+// `shared/Core/Understand.swift` does the same with the same words.
 
 const kinds = ['activity', 'meal', 'stay', 'flight', 'train', 'transport', 'expense'] as const;
 /** A model reads a longer list worse, and few trips are longer. */
@@ -16,14 +18,18 @@ const weekday = (day: string, locale: string) =>
   new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(day));
 
 /** Names every day that a line can mean, so the model picks one and never counts by itself. */
+const { days: called, feasts } = asking as {
+  days: typeof asking.days;
+  feasts: Record<string, string>;
+};
 function calendar({ today, startDay, endDay }: SentenceContext) {
   const names = new Map<string, string[]>();
   const add = (day: string, ...more: string[]) =>
     names.set(day, [...(names.get(day) ?? []), ...more]);
-  add(addDays(today, -1), 'yesterday 昨天');
-  add(today, 'today 今天');
-  add(addDays(today, 1), 'tomorrow 明天');
-  add(addDays(today, 2), 'day after tomorrow 后天');
+  add(addDays(today, -1), called.yesterday);
+  add(today, called.today);
+  add(addDays(today, 1), called.tomorrow);
+  add(addDays(today, 2), called.dayAfter);
   const trip: string[] = [];
   if (startDay)
     for (let day = startDay; day <= (endDay ?? startDay) && trip.length < mostDays;) {
@@ -32,18 +38,11 @@ function calendar({ today, startDay, endDay }: SentenceContext) {
     }
   else for (let after = 3; after < 14; after++) add(addDays(today, after));
   trip.forEach((day, index) => {
-    add(day, `trip day ${index + 1} 第${index + 1}天`);
-    if (index === 0) add(day, 'arrival, first day 到的那天');
-    if (day === endDay) add(day, 'last day, return 最后一天 回来那天');
-    if (index > 0 && addDays(day, 1) === endDay) add(day, 'day before leaving 倒数第二天');
+    add(day, called.trip.replaceAll('{n}', String(index + 1)));
+    if (index === 0) add(day, called.first);
+    if (day === endDay) add(day, called.last);
+    if (index > 0 && addDays(day, 1) === endDay) add(day, called.beforeLast);
   });
-  const feasts: Record<string, string> = {
-    '12-24': 'Christmas Eve 平安夜',
-    '12-25': 'Christmas 圣诞节',
-    '12-31': 'New Year’s Eve 跨年夜',
-    '01-01': 'New Year 元旦',
-    '02-14': 'Valentine’s Day 情人节',
-  };
   return [...names.keys()].sort().map((day) => {
     const index = trip.indexOf(day);
     const feast = feasts[day.slice(5)];
@@ -77,6 +76,7 @@ export function question(line: string, context: SentenceContext) {
     title: { type: 'string' },
   };
   const nothing = {
+    kind: 'activity',
     day: 'none',
     time: null,
     endTime: null,
@@ -89,62 +89,29 @@ export function question(line: string, context: SentenceContext) {
     maybe: false,
   };
   const first = days.find(({ day }) => day === (context.startDay ?? context.today))!.label;
+  const said: Record<string, string> = {
+    '{days}': days.map(({ label, names }) => `"${label}": ${names}`).join('\n'),
+    '{names}': JSON.stringify(names),
+    '{me}': JSON.stringify(me),
+  };
   return {
     text: line,
-    instructions: `You turn one sentence about a trip into a form. Write JSON only. Use null for everything the sentence does not say. Never guess.
-
-kind: activity (sight, walk, show), meal (eating, drinks), stay (hotel), flight, train, transport (taxi ride, bus, rental car), expense (money already spent, also for a taxi, tickets or a meal).
-day: one of these, or "none" when the sentence names no day.
-${days.map(({ label, names }) => `"${label}": ${names}`).join('\n')}
-time, endTime: 24 hours HH:MM. 下午两点半 = 14:30, 晚上七点 = 19:00, dinner at 7 = 19:00. "Evening" alone is no time.
-nights: number of nights, only for stay.
-place: the name of the place as spoken, without words for time.
-people: names from ${JSON.stringify(names)} that the sentence mentions. ${JSON.stringify(me)} is the speaker.
-number: flight or train number.
-amount: the money as a number. 八十五块 = 85, 一百二 = 120.
-payer: who paid, or "none".
-maybe: true only when they are unsure.
-title: a short name in the language of the sentence, without date, time or price.`,
+    instructions: asking.instructions.join('\n').replace(/\{\w+\}/g, (gap) => said[gap] ?? gap),
     schema: {
       type: 'object',
       properties,
       required: Object.keys(properties),
       additionalProperties: false,
     },
-    examples: [
-      {
-        text: `第一天晚上六点${other ? `跟${other}` : ''}去唐人街吃火锅`,
-        value: {
-          kind: 'meal',
-          ...nothing,
-          day: first,
-          time: '18:00',
-          place: '唐人街',
-          people: other ? [other] : [],
-          title: '吃火锅',
-        },
+    examples: asking.examples.map(({ alone, together, other: field, onFirstDay, value }) => ({
+      text: other && together ? together.replace('{other}', () => other) : alone,
+      value: {
+        ...nothing,
+        ...value,
+        ...(onFirstDay ? { day: first } : {}),
+        ...(other && field ? { [field]: field === 'people' ? [other] : other } : {}),
       },
-      {
-        text: `Coffee was 12 dollars${other ? `, ${other} paid` : ''}`,
-        value: {
-          kind: 'expense',
-          ...nothing,
-          amount: 12,
-          payer: other ?? 'none',
-          title: 'Coffee',
-        },
-      },
-      {
-        text: 'maybe the science museum sometime',
-        value: {
-          kind: 'activity',
-          ...nothing,
-          place: 'science museum',
-          maybe: true,
-          title: 'Science museum',
-        },
-      },
-    ],
+    })),
   };
 }
 
@@ -169,13 +136,9 @@ function isFrom(line: string, text: string) {
 
 const anyWord = (list: readonly string[]) =>
   `(?:${list.map((word) => (/^\p{Script=Latin}/u.test(word) ? `(?<!\\p{L})${word}(?!\\p{L})` : word)).join('|')})`;
-/** Rounder numbers, which the rules do not read. */
-const tens =
-  'twenty thirty forty fifty zwanzig dreißig vierzig fünfzig vingt trente quarante cinquante veinte treinta cuarenta cincuenta'.split(
-    ' ',
-  );
+/** With the rounder numbers, which the rules do not read. */
 const numbers = new RegExp(
-  `[\\d零〇一二两兩三四五六七八九十]|${anyWord([...Object.keys(words.numbers), ...tens, ...words.noon, ...words.midnight])}`,
+  `[\\d零〇一二两兩三四五六七八九十]|${anyWord([...Object.keys(words.numbers), ...asking.tens, ...words.noon, ...words.midnight])}`,
   'iu',
 );
 const partOfDay = new RegExp(
